@@ -29,6 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/Components/ui/dialog';
+import { useConfirmarAcao } from '../_components/useConfirmarAcao';
 
 interface MacroLite {
   id: number;
@@ -82,6 +83,7 @@ export default function MacroVariants({ macro, variants }: Props) {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [confirmar, dialogoConfirmacao] = useConfirmarAcao();
 
   function openCreate() {
     setForm(EMPTY_FORM);
@@ -134,21 +136,31 @@ export default function MacroVariants({ macro, variants }: Props) {
     }
   }
 
-  function destroy(v: Variant) {
-    if (!confirm(`Remover variante "${v.label}"? Histórico de uso será preservado.`)) return;
+  async function destroy(v: Variant) {
+    const ok = await confirmar({
+      titulo: `Remover a variante "${v.label}"?`,
+      descricao: 'O histórico de envios e respostas dela é preservado.',
+      acao: 'Remover variante',
+      perigo: true,
+    });
+    if (!ok) return;
     router.delete(
       route('atendimento.macros.variants.destroy', { macro: macro.id, variant: v.id }),
       { preserveScroll: true },
     );
   }
 
-  function markWinner(v: Variant) {
-    if (
-      !confirm(
-        `Marcar "${v.label}" como vencedora? Outras variantes serão desativadas (mantém histórico).`,
-      )
-    )
-      return;
+  async function markWinner(v: Variant) {
+    const ok = await confirmar({
+      titulo: `Marcar "${v.label}" como vencedora?`,
+      itens: [
+        'As outras variantes são desativadas.',
+        'A macro passa a enviar só este texto.',
+        'O histórico de todas é mantido.',
+      ],
+      acao: 'Marcar vencedora',
+    });
+    if (!ok) return;
     router.post(
       route('atendimento.macros.variants.mark_winner', { macro: macro.id, variant: v.id }),
       {},
@@ -160,13 +172,18 @@ export default function MacroVariants({ macro, variants }: Props) {
   // Guard contra crash — mirror do pattern Metricas/Index.tsx (aggregated?.series ?? []).
   const safeVariants = variants ?? [];
   const activeCount = safeVariants.filter((v) => v.active).length;
+  // Melhor taxa entre as variantes com envio — destaca a líder na tabela.
+  const melhorTaxa = safeVariants.reduce<number | null>((max, v) => {
+    if (!v.sent_count || v.response_rate == null) return max;
+    return max == null || v.response_rate > max ? v.response_rate : max;
+  }, null);
 
   return (
     <div className="space-y-4">
       <PageHeader
         icon="beaker"
         title={`Variantes A/B — ${macro.label}`}
-        description="Sorteio ponderado por weight no envio. Compare taxa de resposta entre variantes pra decidir vencedora."
+        description="Cada envio sorteia uma variante ativa conforme o peso. Compare a taxa de resposta e marque a vencedora."
         action={
           <div className="flex gap-2">
             <Button asChild variant="outline" size="sm" className="gap-1.5">
@@ -193,8 +210,8 @@ export default function MacroVariants({ macro, variants }: Props) {
           <div>
             <strong>Variantes ativas:</strong> {activeCount}/{safeVariants.length}
             {activeCount === 0 && safeVariants.length > 0 && (
-              <span className="ml-2 text-amber-600">
-                (sem variantes ativas — apply usa body padrão da macro)
+              <span className="ml-2 text-warning-fg">
+                (sem variantes ativas — a macro envia o texto padrão dela)
               </span>
             )}
           </div>
@@ -228,7 +245,7 @@ export default function MacroVariants({ macro, variants }: Props) {
             <Beaker size={28} className="mx-auto mb-3 opacity-50" aria-hidden />
             <p className="text-sm">Nenhuma variante cadastrada.</p>
             <p className="text-xs mt-1">
-              Sem variantes, apply sempre usa o body padrão da macro.
+              Sem variantes, a macro sempre envia o texto padrão dela.
             </p>
             <Button onClick={openCreate} variant="outline" className="mt-4 gap-1.5">
               <Plus size={14} aria-hidden />
@@ -243,7 +260,7 @@ export default function MacroVariants({ macro, variants }: Props) {
               <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
                 <tr>
                   <th className="text-left px-3 py-2">Rótulo</th>
-                  <th className="text-left px-3 py-2">Body</th>
+                  <th className="text-left px-3 py-2">Texto</th>
                   <th className="text-right px-3 py-2">Peso</th>
                   <th className="text-right px-3 py-2">Envios</th>
                   <th className="text-right px-3 py-2">Respostas</th>
@@ -254,8 +271,19 @@ export default function MacroVariants({ macro, variants }: Props) {
               </thead>
               <tbody>
                 {variants.map((v) => (
-                  <tr key={v.id} className="border-t hover:bg-muted/30">
-                    <td className="px-3 py-2 font-medium">{v.label}</td>
+                  <tr
+                    key={v.id}
+                    className={`border-t hover:bg-muted/30 ${v.active && melhorTaxa != null && v.sent_count > 0 && v.response_rate === melhorTaxa ? 'bg-success/5' : ''}`}
+                  >
+                    <td className="px-3 py-2 font-medium">
+                      {v.label}
+                      {v.active && melhorTaxa != null && v.sent_count > 0 && v.response_rate === melhorTaxa && (
+                        <Badge variant="outline" className="ml-2 text-[10px] text-success-fg">
+                          <Trophy size={10} className="mr-1" aria-hidden />
+                          melhor taxa
+                        </Badge>
+                      )}
+                    </td>
                     <td className="px-3 py-2">
                       <div className="text-xs text-muted-foreground line-clamp-2 max-w-md">
                         {v.body}
@@ -285,8 +313,8 @@ export default function MacroVariants({ macro, variants }: Props) {
                           variant="ghost"
                           onClick={() => markWinner(v)}
                           aria-label={`Marcar ${v.label} como vencedora`}
-                          title="Marcar vencedora (desativa outras + peso=100)"
-                          className="h-7 w-7 p-0 text-amber-600 hover:text-amber-700"
+                          title="Marcar vencedora (desativa as outras)"
+                          className="h-7 w-7 p-0 text-warning-fg hover:text-warning"
                           disabled={!v.active}
                         >
                           <Trophy size={13} aria-hidden />
@@ -296,6 +324,7 @@ export default function MacroVariants({ macro, variants }: Props) {
                           variant="ghost"
                           onClick={() => openEdit(v)}
                           aria-label={`Editar ${v.label}`}
+                          title="Editar"
                           className="h-7 w-7 p-0"
                         >
                           <Pencil size={13} aria-hidden />
@@ -305,6 +334,7 @@ export default function MacroVariants({ macro, variants }: Props) {
                           variant="ghost"
                           onClick={() => destroy(v)}
                           aria-label={`Remover ${v.label}`}
+                          title="Remover"
                           className="h-7 w-7 p-0 text-destructive hover:text-destructive-fg"
                         >
                           <Trash2 size={13} aria-hidden />
@@ -388,6 +418,7 @@ export default function MacroVariants({ macro, variants }: Props) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {dialogoConfirmacao}
     </div>
   );
 }

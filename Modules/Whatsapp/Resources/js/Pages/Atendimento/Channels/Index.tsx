@@ -10,11 +10,12 @@
 // pra consumir Channel direto vai num PR seguinte.
 
 import { Link, router, Deferred } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 // QR vem como data URL PNG do daemon (string Baileys excede limite QR v40 23KB).
 import {
   Plus, Trash2, AlertTriangle, CheckCircle2, Circle, Loader2,
-  MessageCircle, Plug, Smartphone, Zap, Inbox,
+  MessageCircle, Plug, Smartphone, Zap, Inbox, Search,
 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -32,6 +33,8 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
+import { useConfirmarAcao } from '../_components/useConfirmarAcao';
+import { saudeLegivel, statusLegivel, tipoLegivel } from './_components/rotulos';
 
 interface Channel {
   id: number;
@@ -85,6 +88,19 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
   const [qrState, setQrState] = useState<string | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
   const [qrLoading, setQrLoading] = useState(false);
+  const [confirmar, dialogoConfirmacao] = useConfirmarAcao();
+  const [busca, setBusca] = useState('');
+  // Busca só aparece quando a lista fica longa (o caso comum é 1-3 canais).
+  const mostrarBusca = (channels?.length ?? 0) > 4;
+  const canaisFiltrados = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    if (!termo || !channels) return channels ?? [];
+    return channels.filter((c) =>
+      c.label.toLowerCase().includes(termo)
+      || (c.display_identifier ?? '').toLowerCase().includes(termo)
+      || tipoLegivel(c.type).toLowerCase().includes(termo)
+      || saudeLegivel(c.channel_health).toLowerCase().includes(termo));
+  }, [channels, busca]);
 
   // Form state — default Meta Cloud (ADR 0202 — Baileys descontinuado)
   const [type, setType] = useState<string>('whatsapp_meta');
@@ -182,19 +198,19 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
   async function startImportHistory(channel: Channel) {
     if (!channel.history_import_enabled) {
       // Defensive — botão deve estar disabled. Se chegou aqui é bug.
-      alert('Importação de histórico não está habilitada pra este canal.');
+      toast.error('Importação de histórico não está habilitada pra este canal.');
       return;
     }
-    if (!confirm(
-      `Importar histórico do canal "${channel.label}"?\n\n` +
-      `• Vai puxar mensagens até ~90 dias retroativos.\n` +
-      `• Processa em background, leva ~10min.\n` +
-      `• Mensagens aparecem progressivamente no Inbox.\n` +
-      `• Idempotente — pode rodar de novo sem duplicar.\n\n` +
-      `Confirmar?`
-    )) {
-      return;
-    }
+    const ok = await confirmar({
+      titulo: `Importar o histórico de "${channel.label}"?`,
+      itens: [
+        'Puxa mensagens de até ~90 dias atrás.',
+        'Roda em segundo plano (~10 min); as mensagens aparecem aos poucos na caixa.',
+        'Pode rodar de novo sem duplicar.',
+      ],
+      acao: 'Importar histórico',
+    });
+    if (!ok) return;
     try {
       const r = await fetch(route('atendimento.channels.import-history', channel.id), {
         method: 'POST',
@@ -207,12 +223,18 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
       });
       const data = await r.json();
       if (r.ok && data.ok) {
-        alert(data.message || 'Importação iniciada em background.');
+        toast.success(data.message || 'Importação iniciada em segundo plano.');
       } else {
-        alert((data.error || 'Erro desconhecido') + (data.gated ? '\n\nEntre em contato com o suporte oimpresso pra habilitar essa funcionalidade.' : ''));
+        toast.error(data.error || 'Não consegui iniciar a importação.', {
+          description: data.gated
+            ? 'Fale com o suporte oimpresso pra habilitar essa funcionalidade.'
+            : 'Tente de novo em alguns minutos; se repetir, abra o canal e confira a conexão.',
+        });
       }
     } catch (e: any) {
-      alert('Erro de rede: ' + (e?.message || 'desconhecido'));
+      toast.error('Sem conexão com o servidor.', {
+        description: `Confira a internet e tente de novo. (${e?.message || 'erro de rede'})`,
+      });
     }
   }
 
@@ -327,8 +349,35 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
           />
         </Card>
       ) : (
+        <>
+        {mostrarBusca && (
+          <div className="flex items-center gap-2">
+            <div className="relative w-full max-w-sm">
+              <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar por nome, número, tipo ou situação"
+                aria-label="Buscar canal"
+                className="h-8 pl-8"
+              />
+            </div>
+            <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+              {canaisFiltrados.length} de {channels.length}
+            </span>
+          </div>
+        )}
+        {canaisFiltrados.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            Nenhum canal com “{busca.trim()}”.{' '}
+            <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setBusca('')}>
+              Limpar busca
+            </button>
+          </p>
+        ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {channels.map((ch) => (
+          {canaisFiltrados.map((ch) => (
             <ChannelCard
               key={ch.id}
               channel={ch}
@@ -338,6 +387,8 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
             />
           ))}
         </div>
+        )}
+        </>
       )}
       </Deferred>
 
@@ -488,6 +539,8 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
         </DialogContent>
       </Dialog>
 
+      {dialogoConfirmacao}
+
       {/* Confirm delete */}
       <Dialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
         <DialogContent>
@@ -519,10 +572,10 @@ function ChannelCard({
 }: { channel: Channel; onDelete: () => void; onConnect: () => void; onImportHistory: () => void }) {
   const TypeIcon = channel.type.startsWith('whatsapp_') ? MessageCircle : Plug;
   const healthColor = {
-    healthy: 'text-emerald-600 dark:text-emerald-400',
-    degraded: 'text-amber-600 dark:text-amber-400',
-    disconnected: 'text-red-600 dark:text-red-400',
-    banned: 'text-red-700 dark:text-red-500',
+    healthy: 'text-success',
+    degraded: 'text-warning',
+    disconnected: 'text-destructive',
+    banned: 'text-destructive',
     never_checked: 'text-muted-foreground',
   }[channel.channel_health];
 
@@ -553,7 +606,7 @@ function ChannelCard({
             >
               {channel.label}
             </Link>
-            <div className="text-xs text-muted-foreground truncate">{channel.type}</div>
+            <div className="text-xs text-muted-foreground truncate" title={channel.type}>{tipoLegivel(channel.type)}</div>
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -586,7 +639,7 @@ function ChannelCard({
               <Inbox className="h-3.5 w-3.5 mr-1" aria-hidden /> Importar Histórico
             </Button>
           )}
-          <Button variant="ghost" size="icon" onClick={onDelete} title="Remover canal" className="h-7 w-7">
+          <Button variant="ghost" size="icon" onClick={onDelete} title="Remover canal" aria-label={`Remover canal ${channel.label}`} className="h-7 w-7">
             <Trash2 size={14} className="text-muted-foreground hover:text-destructive" aria-hidden />
           </Button>
         </div>
@@ -602,15 +655,15 @@ function ChannelCard({
       <div className="flex items-center gap-2 text-xs">
         <Circle size={8} className={`fill-current ${healthColor}`} aria-hidden />
         <span className="text-muted-foreground">
-          {channel.channel_health === 'never_checked' ? 'Setup pendente' : channel.channel_health}
+          {saudeLegivel(channel.channel_health)}
         </span>
-        <Badge variant="outline" className="text-[10px] ml-auto">
-          {channel.status}
+        <Badge variant="outline" className="text-[10px] ml-auto" title={channel.status}>
+          {statusLegivel(channel.status)}
         </Badge>
       </div>
 
       {channel.last_health_message && (
-        <div className="text-[11px] text-amber-700 dark:text-amber-400 flex items-start gap-1 mt-1">
+        <div className="text-[11px] text-warning-fg flex items-start gap-1 mt-1">
           <AlertTriangle size={11} className="mt-0.5 shrink-0" aria-hidden />
           <span className="line-clamp-2">{channel.last_health_message}</span>
         </div>
@@ -643,7 +696,7 @@ function BaileysFields({
           placeholder="+5511987654321"
           required
         />
-        <p className="text-xs text-amber-700 dark:text-amber-400 inline-flex items-start gap-1">
+        <p className="text-xs text-warning-fg inline-flex items-start gap-1">
           <AlertTriangle size={11} className="mt-0.5 shrink-0" aria-hidden />
           Chip dedicado pra empresa — NUNCA número pessoal. Risco ban Meta.
         </p>
@@ -679,7 +732,7 @@ function WhatsmeowFields({
           placeholder="+5511987654321"
           required
         />
-        <p className="text-xs text-amber-700 dark:text-amber-400 inline-flex items-start gap-1">
+        <p className="text-xs text-warning-fg inline-flex items-start gap-1">
           <AlertTriangle size={11} className="mt-0.5 shrink-0" aria-hidden />
           Chip dedicado pra empresa — NUNCA número pessoal. Risco ban Meta (igual Baileys).
         </p>

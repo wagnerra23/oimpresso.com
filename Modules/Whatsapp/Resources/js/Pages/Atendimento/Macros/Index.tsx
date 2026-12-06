@@ -10,8 +10,8 @@
 // Composer dropdown (em ConversationThread.tsx) consome /atendimento/macros/list JSON.
 
 import { Link, router, Deferred } from '@inertiajs/react';
-import { useState } from 'react';
-import { Plus, Pencil, Trash2, Zap, X, Beaker, Loader2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Plus, Pencil, Trash2, Zap, X, Beaker, Loader2, Search } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PageHeader from '@/Components/shared/PageHeader';
@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/Components/ui/select';
+import { useConfirmarAcao } from '../_components/useConfirmarAcao';
 
 type ActionKind = 'add_tag' | 'set_status' | 'assign_user';
 
@@ -87,6 +88,13 @@ interface FormState {
   showAdvanced: boolean;
 }
 
+// Rótulo PT-BR do tipo de ação (a lista mostrava o código cru: add_tag, set_status…).
+const ACTION_LABEL: Record<ActionKind, string> = {
+  add_tag: 'Aplica tag',
+  set_status: 'Muda status',
+  assign_user: 'Atribui atendente',
+};
+
 const EMPTY_FORM: FormState = {
   id: null,
   label: '',
@@ -100,6 +108,18 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [busca, setBusca] = useState('');
+  const [confirmar, dialogoConfirmacao] = useConfirmarAcao();
+
+  // Busca local por rótulo, atalho ou texto — a lista inteira já vem no payload.
+  const macrosFiltradas = useMemo(() => {
+    const termo = busca.trim().toLowerCase().replace(/^\//, '');
+    if (!termo || !macros) return macros ?? [];
+    return macros.filter((m) =>
+      m.label.toLowerCase().includes(termo)
+      || (m.shortcut ?? '').toLowerCase().includes(termo)
+      || m.body.toLowerCase().includes(termo));
+  }, [macros, busca]);
 
   function openCreate() {
     setForm(EMPTY_FORM);
@@ -159,8 +179,14 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
     }
   }
 
-  function destroy(m: Macro) {
-    if (!confirm(`Remover macro "${m.label}"?`)) return;
+  async function destroy(m: Macro) {
+    const ok = await confirmar({
+      titulo: `Remover a macro "${m.label}"?`,
+      descricao: 'Ela deixa de aparecer no atalho / do composer da caixa. Mensagens já enviadas não mudam.',
+      acao: 'Remover macro',
+      perigo: true,
+    });
+    if (!ok) return;
     router.delete(route('atendimento.macros.destroy', { id: m.id }), { preserveScroll: true });
   }
 
@@ -235,6 +261,30 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
       ) : (
         <Card>
           <CardContent className="p-0">
+            <div className="flex items-center gap-2 border-b px-3 py-2">
+              <div className="relative w-full max-w-sm">
+                <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  type="search"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Buscar por nome, /atalho ou texto"
+                  aria-label="Buscar macro"
+                  className="h-8 pl-8"
+                />
+              </div>
+              <span className="ml-auto text-xs text-muted-foreground tabular-nums" aria-live="polite">
+                {macrosFiltradas.length} de {macros.length}
+              </span>
+            </div>
+            {macrosFiltradas.length === 0 ? (
+              <div className="px-3 py-8 text-center text-sm text-muted-foreground">
+                Nenhuma macro com “{busca.trim()}”.{' '}
+                <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setBusca('')}>
+                  Limpar busca
+                </button>
+              </div>
+            ) : (
             <table className="w-full text-sm">
               <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
                 <tr>
@@ -247,7 +297,7 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
                 </tr>
               </thead>
               <tbody>
-                {macros.map((m) => (
+                {macrosFiltradas.map((m) => (
                   <tr key={m.id} className="border-t hover:bg-muted/30">
                     <td className="px-3 py-2">
                       <div className="font-medium">{m.label}</div>
@@ -271,7 +321,7 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
                         <div className="flex gap-1 flex-wrap">
                           {m.actions_json.map((a, i) => (
                             <Badge key={i} variant="outline" className="text-[10px]">
-                              {a.type}
+                              {ACTION_LABEL[a.type] ?? a.type}
                             </Badge>
                           ))}
                         </div>
@@ -307,6 +357,7 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
                           variant="ghost"
                           onClick={() => openEdit(m)}
                           aria-label={`Editar ${m.label}`}
+                          title="Editar"
                           className="h-7 w-7 p-0"
                         >
                           <Pencil size={13} aria-hidden />
@@ -316,6 +367,7 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
                           variant="ghost"
                           onClick={() => destroy(m)}
                           aria-label={`Remover ${m.label}`}
+                          title="Remover"
                           className="h-7 w-7 p-0 text-destructive hover:text-destructive-fg"
                         >
                           <Trash2 size={13} aria-hidden />
@@ -326,6 +378,7 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
                 ))}
               </tbody>
             </table>
+            )}
           </CardContent>
         </Card>
       )}
@@ -482,6 +535,7 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {dialogoConfirmacao}
     </div>
   );
 }
