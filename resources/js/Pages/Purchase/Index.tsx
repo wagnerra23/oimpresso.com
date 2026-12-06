@@ -12,7 +12,8 @@
 // Tokens: stone (neutro), emerald (paid/received), rose (overdue/cancel), amber (partial/pending), accent (status badges).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 import { router } from '@inertiajs/react';
 import { useState, useMemo, useRef, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
@@ -199,11 +200,14 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
 
   return (
     <>
+      {/* Header canon (@/Components/PageHeader, ADR 0189/0190 · ADR 0409): migrado ao tocar a tela,
+          mesmo mapeamento de Purchase/Show e das listas de Estoque (icon→leading, description→subtitle,
+          action→actions). */}
       <PageHeader
-        icon="shopping-cart"
+        leading={<Icon name="shopping-cart" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
         title="Compras"
-        description={`${rowsFiltradas.length} ${rowsFiltradas.length === 1 ? 'compra' : 'compras'}`}
-        action={permissions.create && (
+        subtitle={`${rowsFiltradas.length} ${rowsFiltradas.length === 1 ? 'compra' : 'compras'}`}
+        actions={permissions.create && (
           <Button size="sm" onClick={() => router.visit('/purchases/create')}>
             <Plus className="h-4 w-4 mr-1" /> Nova compra
           </Button>

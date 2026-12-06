@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "generated_at": "2026-11-10T13:42:18.647Z",
-    "count": 34,
+    "generated_at": "2026-12-06T20:12:22.198Z",
+    "count": 31,
     "adr": "0409 — divida transitoria, nao tolerancia",
     "note": "DIVIDA TRANSITORIA do PageHeader antigo (shared/PageHeader), nao selo de conformidade. Estar nesta lista ADIA a cura; nao perdoa: tocar a tela reprova o gate (ADR 0409). A lista so DESCE — o --write recusa crescimento. Meta: zero, e entao este arquivo e apagado."
   },
@@ -25,12 +25,9 @@
     "resources/js/Pages/_Showcase/Components.tsx",
     "resources/js/Pages/kb/Graph.tsx",
     "resources/js/Pages/kb/Index.v2.tsx",
-    "resources/js/Pages/Nfse/Index.tsx",
-    "resources/js/Pages/Nfse/Show.tsx",
     "resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx",
     "resources/js/Pages/Ponto/Welcome.tsx",
     "resources/js/Pages/Produto/StockHistory.tsx",
-    "resources/js/Pages/Purchase/Index.tsx",
     "resources/js/Pages/Repair/DeviceModels/Create.tsx",
     "resources/js/Pages/Repair/DeviceModels/Edit.tsx",
     "resources/js/Pages/Repair/JobSheet/AddParts.tsx",
