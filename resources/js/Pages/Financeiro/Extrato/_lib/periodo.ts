@@ -1,4 +1,5 @@
-// Atalhos de período do Extrato (UC-EXT-09). Só datas — nenhum valor é calculado aqui.
+// Atalhos de período (UC-EXT-09) e ordenação da lista (UC-EXT-10) do Extrato.
+// Só datas e reordenação — nenhum valor é calculado nem alterado aqui.
 
 export type PeriodoPreset = 'hoje' | '7d' | '30d' | 'mes' | 'mes_passado';
 
@@ -26,4 +27,21 @@ export function periodoPreset(chave: PeriodoPreset, hoje = new Date()): { from: 
     from: isoLocal(new Date(d.getFullYear(), d.getMonth() - 1, 1)),
     to: isoLocal(new Date(d.getFullYear(), d.getMonth(), 0)),
   };
+}
+
+export type Ordem = { coluna: 'data' | 'valor'; dir: 'asc' | 'desc' };
+
+/**
+ * Reordena os lançamentos já recebidos (UC-EXT-10). Valor ordena pelo sinal que a tela mostra
+ * (crédito positivo, débito negativo) — é só comparação, o número exibido não muda.
+ * Empate mantém a ordem original (sort estável).
+ */
+export function ordenarLancamentos<T extends { data: string; valor: number; tipo: 'C' | 'D' }>(lista: T[], ordem: Ordem): T[] {
+  const chave = (l: T) => (ordem.coluna === 'data' ? l.data : (l.tipo === 'C' ? 1 : -1) * l.valor);
+  const fator = ordem.dir === 'asc' ? 1 : -1;
+  return [...lista].sort((a, b) => {
+    const x = chave(a);
+    const y = chave(b);
+    return x < y ? -fator : x > y ? fator : 0;
+  });
 }

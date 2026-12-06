@@ -18,6 +18,7 @@ import { CategoriaSheet } from './components/CategoriaSheet';
 import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { filtrarCategorias, type FiltroTipo } from './_lib/filtro';
+import { Inline } from '@/Components/layout';
 
 interface Categoria {
   id: number;
@@ -104,7 +105,7 @@ function Index({ categorias, planos_conta }: Props) {
         </PageHeader>
 
         <div className="rounded-md border bg-card">
-          <div className="flex flex-wrap items-center gap-3 px-3 py-2.5 border-b">
+          <Inline wrap gap={3} className="px-3 py-2.5 border-b">
             <div className="relative">
               <label htmlFor="categorias-busca" className="sr-only">Buscar categoria pelo nome</label>
               <Search className="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
@@ -131,7 +132,7 @@ function Index({ categorias, planos_conta }: Props) {
               {filtrando ? `${visiveis.length} de ${categorias.length}` : categorias.length}{' '}
               {categorias.length === 1 ? 'categoria' : 'categorias'}
             </span>
-          </div>
+          </Inline>
           <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">Categorias do Financeiro</caption>
@@ -197,7 +198,7 @@ function Index({ categorias, planos_conta }: Props) {
                       {c.ativo ? <Badge variant="success">Ativa</Badge> : <Badge variant="neutral">Inativa</Badge>}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-1">
+                      <Inline justify="end" gap={1}>
                         <Button size="sm" variant="ghost" onClick={() => setEditing(c)} title="Editar" aria-label={`Editar ${c.nome}`}>
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </Button>
@@ -222,7 +223,7 @@ function Index({ categorias, planos_conta }: Props) {
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
-                      </div>
+                      </Inline>
                     </td>
                   </tr>
                 );

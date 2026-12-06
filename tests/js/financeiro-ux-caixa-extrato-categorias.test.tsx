@@ -7,6 +7,8 @@
 //     montam o intervalo certo e aplicam com um clique; período invertido bloqueia o Aplicar com
 //     o motivo escrito; enquanto o extrato adiado não chega, a tela mostra esqueleto — nunca
 //     "Nenhum lançamento".
+//   - UC-EXT-10 · Extrato: Data e Valor ordenam por clique no cabeçalho (aria-sort), sem mudar
+//     nenhum número exibido; débito ordena como negativo.
 //   - UC-CAT-06 · Categorias: busca pelo nome + filtro Receita/Despesa ("Ambos" entra nos dois),
 //     com "Limpar filtros" quando nada casa; excluir pede confirmação no AlertDialog.
 //
@@ -41,7 +43,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 import CaixaPage from '@/Pages/Financeiro/Caixa/Index';
 import ExtratoPage from '@/Pages/Financeiro/Extrato/Index';
 import CategoriasPage from '@/Pages/Financeiro/Categorias/Index';
-import { periodoPreset } from '@/Pages/Financeiro/Extrato/_lib/periodo';
+import { periodoPreset, ordenarLancamentos } from '@/Pages/Financeiro/Extrato/_lib/periodo';
 import { filtrarCategorias } from '@/Pages/Financeiro/Categorias/_lib/filtro';
 
 afterEach(() => {
@@ -135,6 +137,42 @@ describe('UC-EXT-09 · Extrato — atalhos de período', () => {
     render(<ExtratoPage conta={CONTA} filtros={{ from: '2026-01-01', to: '2026-01-31' }} />);
     expect(screen.getByLabelText('Carregando lançamentos')).toBeTruthy();
     expect(screen.queryByText(/Nenhum lançamento no período/)).toBeNull();
+  });
+});
+
+describe('UC-EXT-10 · Extrato — ordenar por Data ou Valor', () => {
+  const L = [
+    { id: 1, data: '2026-01-03', valor: 5, tipo: 'C', descricao: 'Recebimento A', contraparte_documento: null, contraparte_nome: null },
+    { id: 2, data: '2026-01-01', valor: 9, tipo: 'D', descricao: 'Tarifa B', contraparte_documento: null, contraparte_nome: null },
+    { id: 3, data: '2026-01-02', valor: 2, tipo: 'C', descricao: 'Recebimento C', contraparte_documento: null, contraparte_nome: null },
+  ] as const;
+
+  it('UC-EXT-10 · ordena por data e por valor com débito como negativo, sem alterar os itens', () => {
+    const lista = [...L] as any[];
+    expect(ordenarLancamentos(lista, { coluna: 'data', dir: 'asc' }).map((l) => l.id)).toEqual([2, 3, 1]);
+    expect(ordenarLancamentos(lista, { coluna: 'valor', dir: 'desc' }).map((l) => l.id)).toEqual([1, 3, 2]);
+    expect(ordenarLancamentos(lista, { coluna: 'valor', dir: 'asc' }).map((l) => l.id)).toEqual([2, 3, 1]);
+    // a lista original não é mutada
+    expect(lista.map((l) => l.id)).toEqual([1, 2, 3]);
+  });
+
+  it('UC-EXT-10 · clicar nos cabeçalhos Data e Valor reordena a tabela e anuncia aria-sort', () => {
+    render(<ExtratoPage
+      conta={{ id: 5, nome: 'Conta', banco_nome: 'Banco', numero_conta: null, saldo_cached: null, saldo_atualizado_em: null }}
+      lancamentos={[...L] as any}
+      filtros={{ from: '2026-01-01', to: '2026-01-31' }}
+      totais={{ creditos: 0, debitos: 0, count: 3 }}
+    />);
+    const descricoes = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1].textContent);
+    // padrão = o do servidor: data mais recente primeiro
+    expect(descricoes()).toEqual(['Recebimento A', 'Recebimento C', 'Tarifa B']);
+    fireEvent.click(screen.getByRole('button', { name: /^Data/ }));
+    expect(descricoes()).toEqual(['Tarifa B', 'Recebimento C', 'Recebimento A']);
+    fireEvent.click(screen.getByRole('button', { name: /^Valor/ })); // valor: maior primeiro
+    fireEvent.click(screen.getByRole('button', { name: /^Valor/ })); // inverte: débito primeiro
+    expect(descricoes()).toEqual(['Tarifa B', 'Recebimento C', 'Recebimento A']);
+    expect(screen.getByRole('columnheader', { name: /Valor/ }).getAttribute('aria-sort')).toBe('ascending');
+    expect(screen.getByRole('columnheader', { name: /Data/ }).getAttribute('aria-sort')).toBe('none');
   });
 });
 

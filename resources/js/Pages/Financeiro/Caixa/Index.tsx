@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
+import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Segmented } from '@/Components/ui/segmented';
 import {
@@ -85,6 +86,8 @@ function Caixa({ caixas, stats, filters, links }: Props) {
   // lançamento está em andamento — o "carregando" é só daquela linha, não da tabela toda.
   const [aLancar, setALancar] = useState<CaixaRow | null>(null);
   const [lancandoId, setLancandoId] = useState<number | null>(null);
+  // Enquanto o filtro recarrega a lista, a tabela fica esmaecida e marcada como ocupada.
+  const [filtrando, setFiltrando] = useState(false);
 
   const lancar = (c: CaixaRow) => {
     setLancandoId(c.id);
@@ -104,6 +107,8 @@ function Caixa({ caixas, stats, filters, links }: Props) {
       preserveScroll: true,
       replace: true,
       only: ['caixas', 'filters'],
+      onStart: () => setFiltrando(true),
+      onFinish: () => setFiltrando(false),
     });
   };
 
@@ -130,7 +135,7 @@ function Caixa({ caixas, stats, filters, links }: Props) {
       </PageHeader>
 
       {/* Banner explicativo — esta tela é WRAPPER, não substitui POS */}
-      <div role="note" className="flex gap-2 rounded-md border border-info/20 bg-info-soft px-4 py-3 text-sm text-info-fg">
+      <Inline role="note" align="start" gap={2} className="rounded-md border border-info/20 bg-info-soft px-4 py-3 text-sm text-info-fg">
         <Info className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
         <div>
         <strong>Por que essa tela existe?</strong>
@@ -147,7 +152,7 @@ function Caixa({ caixas, stats, filters, links }: Props) {
           .
         </span>
         </div>
-      </div>
+      </Inline>
 
       {/* KPI cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -176,7 +181,7 @@ function Caixa({ caixas, stats, filters, links }: Props) {
       </div>
 
       {/* Filtros — Segmented do DS (setas do teclado trocam a opção, foco visível). */}
-      <div className="flex flex-wrap items-center gap-2">
+      <Inline wrap gap={2}>
         <span className="text-sm text-muted-foreground" id="caixa-filtro-rotulo">Filtrar:</span>
         <Segmented
           aria-labelledby="caixa-filtro-rotulo"
@@ -191,10 +196,13 @@ function Caixa({ caixas, stats, filters, links }: Props) {
         <span className="ml-auto text-xs text-muted-foreground">
           Mostrando últimos {caixas.length} (limite {filters.limit})
         </span>
-      </div>
+      </Inline>
 
       {/* Tabela */}
-      <section className="rounded-md border bg-card overflow-x-auto">
+      <section
+        className={`rounded-md border bg-card overflow-x-auto transition-opacity ${filtrando ? 'opacity-60' : ''}`}
+        aria-busy={filtrando}
+      >
         {caixas.length === 0 ? (
           <div className="px-5 py-12 text-center text-sm text-muted-foreground space-y-3">
             <p className="m-0">
@@ -202,7 +210,7 @@ function Caixa({ caixas, stats, filters, links }: Props) {
                 ? `Nenhum caixa ${filters.status === 'open' ? 'aberto' : 'fechado'} nos últimos turnos.`
                 : 'Nenhum turno de caixa registrado ainda.'}
             </p>
-            <div className="flex flex-wrap justify-center gap-2">
+            <Inline wrap justify="center" gap={2}>
               {filters.status && (
                 <Button size="sm" variant="outline" onClick={() => setStatusFilter(null)}>
                   Ver todos os turnos
@@ -211,7 +219,7 @@ function Caixa({ caixas, stats, filters, links }: Props) {
               <a href={links.pos_create} className="inline-flex items-center text-sm text-primary underline underline-offset-2">
                 Ir para a tela de venda (POS)
               </a>
-            </div>
+            </Inline>
           </div>
         ) : (
           <table className="w-full text-sm">

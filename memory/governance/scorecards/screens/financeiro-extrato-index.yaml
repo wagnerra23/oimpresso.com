@@ -12,16 +12,11 @@ baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
 source: regrade-ux-financeiro-2026-12-06
 graded_at: "2026-12-06"
-resumo: "Lote UX 2026-12 (76→80): atalhos de período Hoje/7 dias/30 dias/Este mês/Mês passado aplicam com 1 clique (UC-EXT-09); período invertido desliga o Aplicar e diz o motivo; Enter aplica (form); esqueleto enquanto o defer não chega (antes mostrava 'Nenhum lançamento' falso durante a carga); busca local por descrição/contraparte com contagem; estado vazio oferece 'Ver os últimos 30 dias'; labels ligados aos campos, caption e C/D legível por leitor de tela. Fica abaixo de 90: sem paginação/virtualização em extrato longo, sem ordenação por coluna e KPIs ainda genéricos (Card)."
-dimensoes: { density: 78, discoverability: 80, speed_to_task: 84, error_recovery: 82, cognitive_load: 78, aesthetic_usability: 77, affordance: 78, brand_confidence: 77, mobile_fit: 74, a11y_wcag: 86, i18n_ptbr: 84, performance_perceived: 84, information_hierarchy: 78, microcopy: 80, internal_consistency: 80, preflight_conformance: 82 }
+resumo: "Lote UX 2026-12 (76→80): atalhos de período Hoje/7 dias/30 dias/Este mês/Mês passado aplicam com 1 clique (UC-EXT-09); período invertido desliga o Aplicar e diz o motivo; Enter aplica (form); esqueleto enquanto o defer não chega (antes mostrava 'Nenhum lançamento' falso durante a carga); busca local por descrição/contraparte com contagem; estado vazio oferece 'Ver os últimos 30 dias'; labels ligados aos campos, caption e C/D legível por leitor de tela. Fica abaixo de 90: sem paginação/virtualização em extrato longo, sem ordenação por coluna e KPIs ainda genéricos (Card). Rodada 2: Data e Valor ordenáveis pelo cabeçalho com aria-sort (UC-EXT-10), padrão igual ao servidor."
+dimensoes: { density: 78, discoverability: 83, speed_to_task: 84, error_recovery: 82, cognitive_load: 78, aesthetic_usability: 77, affordance: 78, brand_confidence: 77, mobile_fit: 74, a11y_wcag: 87, i18n_ptbr: 84, performance_perceived: 84, information_hierarchy: 80, microcopy: 80, internal_consistency: 80, preflight_conformance: 82 }
 gaps:
   - dim: "Density"
     best_of_class: "Stripe (extrato paginado/virtualizado)"
     fix: "lista inteira do período sem paginação nem virtualização; período longo vira rolagem enorme"
     esforco: medio
-    origin: regrade-ux-financeiro-2026-12-06
-  - dim: "Discoverability"
-    best_of_class: "Bling (ordenar por coluna)"
-    fix: "colunas sem ordenação (data/valor)"
-    esforco: baixo
     origin: regrade-ux-financeiro-2026-12-06

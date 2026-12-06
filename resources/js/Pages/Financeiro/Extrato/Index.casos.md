@@ -62,6 +62,12 @@ Status: 🧪 (`ExtratoControllerTest` — valida `business_id` do `contaId`)
 - **Teste:** `tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` (4 casos `UC-EXT-09 · …`, eixo cliente — por isso 🧪).
 - **Status: 🧪**
 
+## UC-EXT-10 · Ordenar a lista por Data ou Valor
+- **Âncora:** charter §Goals (lista do período) + gap Discoverability do scorecard ("colunas sem ordenação").
+- **Aceite:** Dado o extrato carregado · Quando clica no cabeçalho Data ou Valor · Então a lista reordena na hora (padrão = mais recente primeiro, igual ao servidor), o cabeçalho anuncia `aria-sort`, débito ordena como negativo e nenhum número exibido muda.
+- **Teste:** `tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` (2 casos `UC-EXT-10 · …`; mutação que tira o sinal do débito derruba os dois — eixo cliente, por isso 🧪).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Nenhum side-effect no render** — não chama gateway, não dispara sync, não muta saldo (cron é o gatilho).
 - **[BACKLOG] Guard do defer** — o hotfix #3605 (tela branca por defer sem guard) merece uma prova, não só um smoke.
@@ -69,7 +75,7 @@ Status: 🧪 (`ExtratoControllerTest` — valida `business_id` do `contaId`)
 ## Trilha do tempo
 - 2026-08-17 · [CC] criado no espelho Cowork; achada a âncora podre do charter.
 - 2026-10-27 · [CC] UC-EXT-07/08 — OFX por conta na tabela canônica e gravação comum a todos os drivers (US-FIN-084).
-- 2026-12-06 · [CC] UC-EXT-09 — atalhos de período, aviso de período invertido, esqueleto durante a carga adiada, busca na lista, legenda e rótulos ligados aos campos.
+- 2026-12-06 · [CC] UC-EXT-09 — atalhos de período, aviso de período invertido, esqueleto durante a carga adiada, busca na lista, legenda e rótulos ligados aos campos. UC-EXT-10 — ordenação por Data/Valor no cabeçalho.
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md

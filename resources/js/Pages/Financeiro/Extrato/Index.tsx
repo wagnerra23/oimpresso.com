@@ -6,9 +6,9 @@ import { FormEvent, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
-import { ArrowDownCircle, ArrowUpCircle, RefreshCw, ArrowLeft, Search, Loader2 } from 'lucide-react';
+import { ArrowDown, ArrowDownCircle, ArrowUp, ArrowUpCircle, ArrowUpDown, RefreshCw, ArrowLeft, Search, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/Components/ui/skeleton';
-import { periodoPreset, type PeriodoPreset } from './_lib/periodo';
+import { periodoPreset, ordenarLancamentos, type PeriodoPreset, type Ordem } from './_lib/periodo';
 import { PageHeader } from '@/Components/PageHeader';
 import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
 import { piiMask } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
@@ -59,6 +59,7 @@ function Index({ conta, lancamentos, filtros, totais }: Props) {
   const [to, setTo] = useState(filtros.to);
   const [aplicando, setAplicando] = useState(false);
   const [busca, setBusca] = useState('');
+  const [ordem, setOrdem] = useState<Ordem>({ coluna: 'data', dir: 'desc' }) // mesmo default do servidor: mais recente primeiro;
 
   // `lancamentos` chega por Inertia::defer: undefined = ainda carregando (mostra esqueleto,
   // nunca "Nenhum lançamento", que mentiria durante a carga).
@@ -66,12 +67,22 @@ function Index({ conta, lancamentos, filtros, totais }: Props) {
   const lista = useMemo(() => lancamentos ?? [], [lancamentos]);
   const periodoInvalido = !!from && !!to && from > to;
 
-  const visiveis = useMemo(() => {
+  const filtrados = useMemo(() => {
     const q = busca.trim().toLocaleLowerCase('pt-BR');
     if (!q) return lista;
     return lista.filter((l) =>
       `${l.descricao} ${l.contraparte_nome ?? ''}`.toLocaleLowerCase('pt-BR').includes(q));
   }, [lista, busca]);
+  // UC-EXT-10: ordenar por Data ou Valor só reordena o que já veio — nenhum total muda.
+  const visiveis = useMemo(() => ordenarLancamentos(filtrados, ordem), [filtrados, ordem]);
+  const alternar = (coluna: Ordem['coluna']) =>
+    setOrdem((o) => (o.coluna === coluna ? { coluna, dir: o.dir === 'asc' ? 'desc' : 'asc' } : { coluna, dir: coluna === 'valor' ? 'desc' : 'asc' }));
+  const ariaSort = (coluna: Ordem['coluna']) =>
+    ordem.coluna === coluna ? (ordem.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+  const IconeOrdem = ({ coluna }: { coluna: Ordem['coluna'] }) => {
+    const I = ordem.coluna !== coluna ? ArrowUpDown : ordem.dir === 'asc' ? ArrowUp : ArrowDown;
+    return <I className="h-3.5 w-3.5" aria-hidden="true" />;
+  };
 
   const aplicar = (periodo: { from: string; to: string }) => {
     if (!periodo.from || !periodo.to || periodo.from > periodo.to) return;
@@ -256,10 +267,18 @@ function Index({ conta, lancamentos, filtros, totais }: Props) {
               <caption className="sr-only">Lançamentos de {fmtDate(filtros.from)} a {fmtDate(filtros.to)}</caption>
               <thead className="text-left text-xs text-muted-foreground border-b">
                 <tr>
-                  <th scope="col" className="py-2 pr-4 font-medium">Data</th>
+                  <th scope="col" className="py-2 pr-4 font-medium" aria-sort={ariaSort('data')}>
+                    <button type="button" onClick={() => alternar('data')} className="inline-flex items-center gap-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+                      Data <IconeOrdem coluna="data" />
+                    </button>
+                  </th>
                   <th scope="col" className="py-2 pr-4 font-medium">Descrição</th>
                   <th scope="col" className="py-2 pr-4 font-medium">Contraparte</th>
-                  <th scope="col" className="py-2 pr-4 font-medium text-right">Valor</th>
+                  <th scope="col" className="py-2 pr-4 font-medium text-right" aria-sort={ariaSort('valor')}>
+                    <button type="button" onClick={() => alternar('valor')} className="inline-flex items-center gap-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+                      Valor <IconeOrdem coluna="valor" />
+                    </button>
+                  </th>
                 </tr>
               </thead>
               <tbody>
