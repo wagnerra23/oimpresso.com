@@ -78,7 +78,7 @@ class TransactionUtil extends Util
      *
      * @param  int  $business_id
      * @param  array  $input
-     * @param  float  $invoice_total
+     * @param  array<string, mixed>  $invoice_total  chaves `total_before_tax` e `tax` (o corpo lê as duas)
      * @param  int  $user_id
      * @return object
      */
@@ -331,7 +331,7 @@ class TransactionUtil extends Util
      *
      * @param object/int $transaction
      * @param  array  $products
-     * @param  array  $location_id
+     * @param  int  $location_id  id do local (o corpo o repassa a editSellLine/deleteSellLines, que pedem int)
      * @param  bool  $return_deleted = false
      * @param  array  $extra_line_parameters = []
      *   Example: ['database_trasnaction_linekey' => 'products_line_key'];
