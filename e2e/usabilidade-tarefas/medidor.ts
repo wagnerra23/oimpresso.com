@@ -1,0 +1,186 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import type { Locator, Page } from '@playwright/test';
+
+/**
+ * Medidor de usabilidade por TAREFA (relatório, não gate).
+ *
+ * Conta o que o usuário faz para concluir uma tarefa real: cliques, campos digitados, caracteres,
+ * telas (mudança de caminho da URL, inclusive visita Inertia), erros de console e tempo. Cada ação
+ * do teste passa por aqui, então a contagem é exata — o teste age como o usuário, sem atalho de URL
+ * além da entrada do módulo (o que fugir disso é registrado em `contornos`).
+ *
+ * Tempo humano: estimativa pelo modelo KLM (Card, Moran & Newell, 1980; tempos de operador
+ * revisados por Kieras): clique = P 1,1 s + B 0,1 s; cada campo = M 1,35 s (decidir/localizar);
+ * cada caractere = K 0,28 s (digitador médio); cada tela nova = M 1,35 s (reorientação).
+ * O tempo de máquina (do 1º passo ao fim) é medido de verdade e entra separado.
+ *
+ * Saída: test-results/usabilidade-tarefas/<id>.json + linha `USABILIDADE_TAREFA {json}` no log.
+ */
+export type Passo = { nome: string; ok: boolean; ms: number };
+
+export class Medidor {
+  readonly id: string;
+  readonly titulo: string;
+  private readonly page: Page;
+  cliques = 0;
+  teclas = 0;
+  caracteres = 0;
+  campos = new Set<string>();
+  telas: string[] = [];
+  contornos: string[] = [];
+  achados: string[] = [];
+  errosConsole: string[] = [];
+  passos: Passo[] = [];
+  travouEm: string | null = null;
+  erro: string | null = null;
+  diagnostico: unknown = null;
+  concluiu = false;
+  private t0 = 0;
+  private ultimoCaminho = '';
+
+  constructor(page: Page, id: string, titulo: string) {
+    this.page = page;
+    this.id = id;
+    this.titulo = titulo;
+    page.on('console', (m) => {
+      if (m.type() === 'error') this.errosConsole.push(m.text().slice(0, 240));
+    });
+    page.on('pageerror', (e) => this.errosConsole.push(`pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on('framenavigated', (f) => {
+      if (f !== page.mainFrame() || this.t0 === 0) return;
+      const caminho = new URL(f.url()).pathname;
+      if (caminho !== this.ultimoCaminho) {
+        this.ultimoCaminho = caminho;
+        this.telas.push(caminho);
+      }
+    });
+  }
+
+  /** Começa a contar (depois do login e da entrada do módulo — a entrada conta como tela 1). */
+  iniciar(): void {
+    this.t0 = Date.now();
+    this.ultimoCaminho = new URL(this.page.url()).pathname;
+    this.telas.push(this.ultimoCaminho);
+  }
+
+  async clicar(alvo: Locator, timeout = 15_000): Promise<void> {
+    await alvo.click({ timeout });
+    this.cliques++;
+  }
+
+  async digitar(alvo: Locator, campo: string, texto: string, timeout = 15_000): Promise<void> {
+    await alvo.fill(texto, { timeout });
+    this.campos.add(campo);
+    this.caracteres += texto.length;
+  }
+
+  /** Digita tecla a tecla, como gente (buscas com debounce não reagem a `fill` de uma vez). */
+  async teclar(alvo: Locator, campo: string, texto: string): Promise<void> {
+    await alvo.click();
+    await alvo.pressSequentially(texto, { delay: 40 });
+    this.campos.add(campo);
+    this.caracteres += texto.length;
+  }
+
+  async tecla(tecla: string): Promise<void> {
+    await this.page.keyboard.press(tecla);
+    this.teclas++;
+  }
+
+  /** Navegação por URL que o usuário não faria (sem caminho na tela) — conta como contorno e como 1 clique. */
+  async contorno(url: string, motivo: string): Promise<void> {
+    this.contornos.push(`${url} — ${motivo}`);
+    this.cliques++;
+    await this.page.goto(url);
+    await this.page.waitForLoadState('networkidle').catch(() => {});
+  }
+
+  achado(texto: string): void {
+    this.achados.push(texto);
+  }
+
+  async passo(nome: string, fn: () => Promise<void>): Promise<void> {
+    if (this.travouEm) return;
+    const ini = Date.now();
+    try {
+      await fn();
+      this.passos.push({ nome, ok: true, ms: Date.now() - ini });
+    } catch (e) {
+      this.passos.push({ nome, ok: false, ms: Date.now() - ini });
+      this.travouEm = nome;
+      this.erro = String((e as Error)?.message ?? e).split('\n').slice(0, 6).join(' | ').slice(0, 600);
+      this.diagnostico = await diagnosticar(this.page).catch((d) => `diagnóstico falhou: ${String(d)}`);
+    }
+  }
+
+  concluir(): void {
+    if (!this.travouEm) this.concluiu = true;
+  }
+
+  relatorio(): Record<string, unknown> {
+    const segundos = this.t0 ? Math.round((Date.now() - this.t0) / 100) / 10 : 0;
+    const klm =
+      this.cliques * 1.2 + this.campos.size * 1.35 + this.caracteres * 0.28 + this.teclas * 0.28 +
+      Math.max(0, this.telas.length - 1) * 1.35;
+    return {
+      id: this.id,
+      tarefa: this.titulo,
+      concluiu: this.concluiu,
+      travou_em: this.travouEm,
+      erro: this.erro,
+      cliques: this.cliques,
+      campos_digitados: this.campos.size,
+      caracteres_digitados: this.caracteres,
+      teclas: this.teclas,
+      telas: this.telas.length,
+      caminho_de_telas: this.telas,
+      tempo_maquina_s: segundos,
+      tempo_humano_estimado_klm_s: Math.round(klm * 10) / 10,
+      erros_console: this.errosConsole.length,
+      erros_console_amostra: this.errosConsole.slice(0, 5),
+      contornos: this.contornos,
+      achados: this.achados,
+      passos: this.passos,
+      diagnostico: this.diagnostico,
+      viewport: this.page.viewportSize(),
+      medido_em: new Date().toISOString(),
+    };
+  }
+
+  gravar(): Record<string, unknown> {
+    const r = this.relatorio();
+    mkdirSync('test-results/usabilidade-tarefas', { recursive: true });
+    writeFileSync(`test-results/usabilidade-tarefas/${this.id}.json`, JSON.stringify(r, null, 2));
+    console.log(`USABILIDADE_TAREFA ${JSON.stringify(r)}`);
+    return r;
+  }
+}
+
+/** O que está na tela quando a tarefa trava: url, títulos, botões e avisos visíveis. */
+async function diagnosticar(page: Page): Promise<unknown> {
+  return page.evaluate(() => {
+    const vis = (el: Element) => {
+      const r = (el as HTMLElement).getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+    };
+    const txt = (el: Element) =>
+      String((el as HTMLElement).getAttribute('aria-label') || (el as HTMLElement).innerText || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 60);
+    const todos = (sel: string, n: number) =>
+      Array.from(document.querySelectorAll(sel)).filter(vis).map(txt).filter(Boolean).slice(0, n);
+    return {
+      url: location.pathname + location.search,
+      titulos: todos('h1,h2,h3,[role=heading]', 12),
+      botoes: todos('button,[role=button],a[href]', 50),
+      campos: Array.from(document.querySelectorAll('input,select,textarea'))
+        .filter(vis)
+        .map((e) => `${e.id || ''}|${(e as HTMLInputElement).placeholder || ''}|${e.getAttribute('aria-label') || ''}`)
+        .slice(0, 30),
+      avisos: todos('[role=alert],[role=status],[data-sonner-toast],.text-destructive', 10),
+      dialogos: todos('[role=dialog]', 3).map((s) => s.slice(0, 60)),
+    };
+  });
+}

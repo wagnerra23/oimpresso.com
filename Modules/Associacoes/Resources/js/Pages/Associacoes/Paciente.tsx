@@ -22,6 +22,8 @@ import { cn } from '@/Lib/utils';
 import { dataBR } from './_components/tipos';
 import { ConferenciaDoLaudoCard, PedidosDeDireitoCard, type LaudoConferencia, type PedidosDeDireito } from './_components/PedidosEConferencia';
 import { MensalidadeBadge } from './_components/mensalidade';
+import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
 import { ROTULO_TITULO, moedaBR, type Mensalidade } from './_components/mensalidade-formato';
 
 interface Etapa { n: number; titulo: string; dica: string }
@@ -146,8 +148,16 @@ function Caminho({ p }: { p: Props }) {
 function CartaoMensalidade({ p }: { p: Props }) {
   const a = p.associada;
   const m = p.mensalidade!;
+  const [pedirConfirmacao, dialogoConfirmacao] = useConfirmar();
+  const [erro, setErro] = useState<string | null>(null);
+  const enviar = (url: string, dados: Parameters<typeof router.post>[1]) => {
+    setErro(null);
+    router.post(url, dados, { preserveScroll: true, onError: (e) => setErro(primeiroErro(e)) });
+  };
+  const lote = (acao: 'segunda_via' | 'pagar' | 'suspender') => enviar('/associacoes/mensalidades/lote', { acao, associadas: [a.id] });
   return (
     <Card data-contract="mensalidade" id="mensalidade">
+      {dialogoConfirmacao}
       <CardHeader className="flex flex-row items-center justify-between gap-3">
         <CardTitle className="text-base">Mensalidade</CardTitle>
         <MensalidadeBadge m={m} />
@@ -175,19 +185,26 @@ function CartaoMensalidade({ p }: { p: Props }) {
           <p className="text-sm text-muted-foreground">Nenhum título de mensalidade ainda.</p>
         )}
         {m.situacao !== 'sem_mensalidade' && <p className="text-sm text-muted-foreground">No portal a pessoa vê os títulos. A baixa é feita no Financeiro quando o pagamento entra.</p>}
+        <ErroDaAcao mensagem={erro} onFechar={() => setErro(null)} />
         <div className="flex flex-wrap gap-2">
           {p.pode_editar && m.situacao === 'sem_mensalidade' && a.situacao === 'ativa' && (
-            <Button className="min-h-11" onClick={() => router.post(`/associacoes/associadas/${a.id}/mensalidade`, {}, { preserveScroll: true })}>Gerar mensalidade</Button>
+            <Button className="min-h-11" onClick={() => enviar(`/associacoes/associadas/${a.id}/mensalidade`, {})}>Gerar mensalidade</Button>
           )}
           {p.pode_editar && m.situacao === 'atrasada' && (
-            <Button variant="outline" className="min-h-11" onClick={() => router.post('/associacoes/mensalidades/lote', { acao: 'segunda_via', associadas: [a.id] }, { preserveScroll: true })}>Pedir 2ª via</Button>
+            <Button variant="outline" className="min-h-11" onClick={() => lote('segunda_via')}>Pedir 2ª via</Button>
           )}
           <Button variant="outline" asChild className="min-h-11"><a href={m.financeiro_url}>Ver no Financeiro</a></Button>
           {p.pode_editar && m.situacao !== 'sem_mensalidade' && (
-            <Button variant="outline" className="min-h-11" onClick={() => router.post('/associacoes/mensalidades/lote', { acao: 'pagar', associadas: [a.id] }, { preserveScroll: true })}>Marcar como pago</Button>
+            <Button variant="outline" className="min-h-11" onClick={() => lote('pagar')}>Marcar como pago</Button>
           )}
           {p.pode_editar && m.situacao !== 'sem_mensalidade' && (
-            <Button variant="destructive" className="min-h-11" onClick={() => window.confirm('Suspender a mensalidade desta pessoa?') && router.post('/associacoes/mensalidades/lote', { acao: 'suspender', associadas: [a.id] }, { preserveScroll: true })}>Suspender mensalidade</Button>
+            <Button variant="destructive" className="min-h-11" onClick={() => pedirConfirmacao({
+              titulo: `Suspender a mensalidade de ${a.nome || 'esta pessoa'}?`,
+              descricao: 'A Cobrança Recorrente para de gerar as próximas mensalidades. Os títulos já gerados continuam no Financeiro.',
+              rotulo: 'Suspender mensalidade',
+              destrutiva: true,
+              aoConfirmar: () => lote('suspender'),
+            })}>Suspender mensalidade</Button>
           )}
         </div>
       </CardContent>
@@ -453,9 +470,11 @@ function Documentos({ p }: { p: Props }) {
 /** Aba Autorizações: o que a pessoa autorizou; retirar a pedido dela. "Fazer parte" se encerra em Desligar. */
 function Autorizacoes({ p }: { p: Props }) {
   const [enviando, setEnviando] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
   const retirar = (finalidade: string) => {
     setEnviando(finalidade);
-    router.post(`/associacoes/associadas/${p.associada.id}/consentimentos/${finalidade}/revogar`, {}, { preserveScroll: true, onFinish: () => setEnviando(null) });
+    setErro(null);
+    router.post(`/associacoes/associadas/${p.associada.id}/consentimentos/${finalidade}/revogar`, {}, { preserveScroll: true, onError: (e) => setErro(primeiroErro(e)), onFinish: () => setEnviando(null) });
   };
   return (
     <Card data-contract="autorizacoes">
@@ -464,6 +483,7 @@ function Autorizacoes({ p }: { p: Props }) {
         <p className="text-sm text-muted-foreground">Dadas pela própria pessoa, pelo portal ou no cadastro. Ela muda de ideia quando quiser.</p>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        <ErroDaAcao mensagem={erro} onFechar={() => setErro(null)} />
         {p.aceite_pendente && (
           <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm" role="status">
             Aceite pendente: a pessoa ainda não confirmou que quer fazer parte da associação. Mande o link do portal para ela confirmar.

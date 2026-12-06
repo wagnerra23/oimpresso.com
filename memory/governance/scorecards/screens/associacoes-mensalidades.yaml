@@ -11,24 +11,24 @@ screen: Associacoes/Mensalidades
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Mensalidades.tsx
 archetype: list
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 75
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 75   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 75   # nota antes do lote de usabilidade de 2026-12-06
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
 graded_at: "2026-12-06"
-resumo: "list da Associação, nota sobre 10 de 16 dimensões. Sem <Deferred>: o 1º paint espera todas as props. Pior dimensão: performance_perceived 62."
-dimensoes: { performance_perceived: 62, error_recovery: 63, a11y_wcag: 75, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 71, brand_confidence: 70, preflight_conformance: 76 }
+resumo: "window.confirm de suspender virou AlertDialog do DS com quantas associadas e o que acontece; erro de validação das ações (antes mudo) aparece na tela; UC-ASSOCM-09 + tests/js/associacoes-confirmar-acao.test.tsx. Nota 75→78 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 62, error_recovery: 78, a11y_wcag: 75, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 79, brand_confidence: 70, preflight_conformance: 76 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "MensalidadesController.php:60-72 render eager (inclui consulta às contas do Financeiro); tela sem <Deferred>, 1º paint espera tudo"
-  error_recovery: "nenhuma leitura de errors/onError na tela (não verificado se o AppShellV2 exibe flash global); Mensalidades.tsx:59 window.confirm para suspender em lote"
+  error_recovery: 'Mensalidades.tsx: onError das ações em lote e de "Gerar mensalidades do mês" → ErroDaAcao (role=alert) com a mensagem do servidor; suspender confirma no AlertDialog do DS (useConfirmar) dizendo quantas associadas'
   a11y_wcag: "Mensalidades.tsx:102,137,147,162 aria-label em select e checkboxes"
   mobile_fit: "Mensalidades.tsx:157 layout responsivo"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "Mensalidades.tsx:117 vazio sensível ao filtro; :125 VazioPrimeiraVez; :110 aviso sem regra"
   information_hierarchy: "Mensalidades.tsx:71 AssociacaoHeader"
-  internal_consistency: "window.confirm onde o DS oferece AlertDialog; Mensalidades.tsx:64 <button> cru de filtro (com aria-pressed); Mensalidades.tsx:71"
+  internal_consistency: "window.confirm trocado pelo AlertDialog do DS (_components/ConfirmarAcao.tsx); resta o <button> cru de filtro nos KPIs (com aria-pressed)"
   brand_confidence: "Mensalidades.charter.md: status draft — gate visual [W] não fechado"
   preflight_conformance: "charter (draft) + casos.md ao lado; 6 âncoras data-contract; hand-roll: Mensalidades.tsx:64 <button> cru de filtro (com aria-pressed)"
 gaps:

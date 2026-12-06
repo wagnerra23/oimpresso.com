@@ -6,32 +6,27 @@ screen: Atendimento/Macros/Variants
 path: Modules/Whatsapp/Resources/js/Pages/Atendimento/Macros/Variants.tsx
 archetype: list
 persona: misto
-nota: 73
+nota: 77
 nivel: "Advanced"
-baseline_anterior: 70   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 73   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "A/B testing rico (peso/taxa/vencedora); bug do filter pre-guard corrigido (#2018, safeVariants = variants ?? []) e tokenizacao parcial no sweep DS; segue sem charter, com confirm() nativo e amber cru residual."
-dimensoes: { density: 74, discoverability: 72, speed_to_task: 76, error_recovery: 66, cognitive_load: 74, aesthetic_usability: 74, affordance: 72, brand_confidence: 72, mobile_fit: 72, a11y_wcag: 72, i18n_ptbr: 90, performance_perceived: 78, information_hierarchy: 74, microcopy: 74, internal_consistency: 72, preflight_conformance: 62 }
+source: regrade-ux-atendimento-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Remover/marcar vencedora usam AlertDialog do DS com o efeito listado (antes confirm() nativo); a variante ativa com melhor taxa ganha selo 'melhor taxa' e fundo de sucesso; amber cru trocado por tokens warning; jargão (body/apply/weight) virou PT."
+dimensoes: { density: 74, discoverability: 72, speed_to_task: 76, error_recovery: 84, cognitive_load: 77, aesthetic_usability: 74, affordance: 80, brand_confidence: 72, mobile_fit: 72, a11y_wcag: 72, i18n_ptbr: 94, performance_perceived: 78, information_hierarchy: 79, microcopy: 82, internal_consistency: 77, preflight_conformance: 68 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Charter-first (todo .tsx tem .charter.md)"
-    fix: "Sem Variants.charter.md ao lado (so review.md) — criar charter contrato"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Affordance"
-    best_of_class: "Optimizely (vencedora destacada visualmente na linha)"
-    fix: "Trophy so muda cor; destacar linha vencedora c/ bg/badge + barra de taxa de resposta"
+    best_of_class: "Optimizely (barra de taxa por variante + intervalo de confiança)"
+    fix: "Barra horizontal de taxa por linha e aviso de amostra pequena (<30 envios)"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Error-recovery"
-    best_of_class: "Linear (AlertDialog DS com contexto, nao window.confirm)"
-    fix: "Remover/ativar variante usa confirm() nativo (linhas 138/147); trocar por AlertDialog de @/Components/ui"
+    origin: regrade-ux-atendimento-2026-12-06
+  - dim: "Internal-consistency"
+    best_of_class: "Linear"
+    fix: "Tabela hand-rolled e <input type=checkbox> nativo no form; migrar para Checkbox do DS e lista PT-01"
     esforco: medio
-    origin: regrade-onda1-2026-07-05
+    origin: regrade-ux-atendimento-2026-12-06
   - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4 (zero amber cru em estado semantico)"
-    fix: "Tokenizar text-amber-600/700 residual (aviso de peso e botao pausar, linhas 196/289)"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
+    best_of_class: "Telas Champion com UC por comportamento"
+    fix: "Acrescentar UC + teste para remover/marcar vencedora no Variants.casos.md"
+    esforco: medio
+    origin: regrade-ux-atendimento-2026-12-06

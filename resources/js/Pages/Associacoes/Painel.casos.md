@@ -127,12 +127,35 @@ last_run: "2026-12-03"
 
 ---
 
+## UC-PAINEL-10 · O bloco da ficha no Painel só traz a associação da própria empresa
+- **Persona:** equipe ou representante da associação, que desde a ADR 0470 vê no Painel os dados, a diretoria, a regra da mensalidade, as contas que recebem e os atalhos.
+- **Aceite:** Dado uma associação com diretoria, conta e assembleia na empresa 98 e outra na 99 · Quando cada usuário abre o Painel ·
+  Então a ficha é de uma associação da empresa dele, nunca a da outra; a diretoria da outra não aparece; as contas
+  do Financeiro são todas da empresa da sessão; e nenhuma assembleia da outra empresa entra nos atalhos (ADR 0093 · US-ASSOC-004 "nada vaza entre empresas").
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php` — `UC-PAINEL-10` (lê a prop deferida `ficha` pelo partial reload, nos dois sentidos 98→99 e 99→98).
+- **Regressão que defende:** `fichaDoPainel` sem o `business_id` da sessão, ou contas e assembleias lidas sem escopo de empresa.
+- **Status: 🧪** — escrito no item 4 do go-live VivaFibro; veredito vem da lane `verticais-pest` do PR.
+
+---
+
+## UC-PAINEL-11 · Tudo que consulta chega deferido
+- **Persona:** quem abre o Painel num celular ou numa conexão lenta: a tela aparece antes dos números.
+- **Aceite:** Dado o Painel da associação · Quando a 1ª resposta chega · Então ela não carrega `kpis`,
+  `associadasPorAssociacao`, `pendencias`, `prontidao` nem `ficha`; os cinco estão listados em `deferredProps` e chegam
+  no partial reload (DoD da US-ASSOC-004: "Props com `Inertia::defer`").
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php` — `UC-PAINEL-11`.
+- **Regressão que defende:** uma consulta nova entrar eager no `render` e pesar a 1ª carga de todas as associações.
+- **Status: 🧪** — escrito no item 4 do go-live VivaFibro; veredito vem da lane `verticais-pest` do PR.
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** E2E no browser do painel (Pest 4 Browser) com o representante.
 - **[BACKLOG]** Unificar a regra de pendência com o Service da onda 3 (tela de associações).
 
 ## Trilha do tempo
+- 2026-12-06 · [CC] go-live VivaFibro item 4: UC-PAINEL-10 (isolamento 98×99 do bloco da ficha, ADR 0470) e UC-PAINEL-11 (props deferidas, DoD da US-ASSOC-004). Os UC-PAINEL-00..09 já existiam e estavam cobertos; o que faltava era o bloco da ficha e o defer.
 - 2026-12-03 · [CC] avaliação pós-deploy do #11864: coluna Plano ganha pl-4 — o traço de Planos ativos (à direita) encostava no de Plano. Nenhum UC muda.
 - 2026-12-03 · [CC] avaliação pós-deploy: coluna Plano com respiro (pr-4) e traço dos vazios sempre em cinza, igual a Módulos ligados. Nenhum UC muda.
 - 2026-12-02 · [CC] lote T2 (ADR 0469, sem papel de rede): UC-PAINEL-06..08 reescritos para a plataforma (só superadmin, sem nome); UC-PAINEL-07 passa a ser o Admin da associação sem acesso; UC-PAINEL-09 novo (marca no registro de acesso); teste renomeado para `AgregadoDaPlataformaContratoTest`.

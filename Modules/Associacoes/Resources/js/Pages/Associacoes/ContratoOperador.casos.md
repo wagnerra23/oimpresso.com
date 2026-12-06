@@ -5,7 +5,7 @@ irmaos: ContratoOperador.charter.md (lei) · ContratoOperador.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: a associação é a controladora dos dados dos associados e a plataforma a operadora; o aceite precisa provar qual texto foi aceito, por quem e quando.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — o trio nasce com a onda D. O veredito entra quando a lane verticais-pest rodar AssociacoesGestaoParceriasExtrasContratoTest."
 related_us: [US-ASSOC-006]
 ---

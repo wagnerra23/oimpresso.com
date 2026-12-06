@@ -11,19 +11,19 @@ screen: Associacoes/ParaOAssociado
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx
 archetype: list
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 77
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 77   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 77   # nota antes do lote de usabilidade de 2026-12-06
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
 graded_at: "2026-12-06"
-resumo: "list da Associação, nota sobre 10 de 16 dimensões. Carrega em partes (<Deferred>). Pior dimensão: error_recovery 60."
-dimensoes: { performance_perceived: 85, error_recovery: 60, a11y_wcag: 68, mobile_fit: 75, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+resumo: "O erro `associacao_id` (\"Cadastre a associação desta empresa antes.\") deixou de sumir nos dois formulários; registrar avaliação mostra a recusa; erros com role=alert. Nota 77→79 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 85, error_recovery: 75, a11y_wcag: 72, mobile_fit: 75, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "ParaOAssociado.tsx:173,188,218 <Deferred>"
-  error_recovery: "nenhuma leitura de errors/onError na tela (não verificado se o AppShellV2 exibe flash global)"
-  a11y_wcag: "ParaOAssociado.tsx:194,199"
+  error_recovery: "ParaOAssociado.tsx: erro `associacao_id` (antes descartado nos dois formulários) aparece; registrar avaliação mostra a recusa do servidor (ErroDaAcao)"
+  a11y_wcag: "ParaOAssociado.tsx: Erro com role=alert; :194,199 aria-label em select e data"
   mobile_fit: "ParaOAssociado.tsx:75,164 grids responsivas"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "ParaOAssociado.tsx:119,174 \"Nenhum parceiro cadastrado.\" / \"Nenhuma aula marcada.\""

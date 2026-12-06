@@ -30,6 +30,8 @@ import { AvisoSemQuorum, VazioPrimeiraVez } from './_components/VaziosDaGestao';
 import { cn } from '@/Lib/utils';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
+import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
 
 interface Linha {
   id: number; tipo: string; data: string; local: string; pauta: string; edital_publicado_em: string | null;
@@ -271,10 +273,18 @@ function ListaDePresenca({ a, podeEditar }: { a: Aberta; podeEditar: boolean }) 
   const pct = ativas > 0 ? Math.min(100, Math.round((presentes * 100) / minimo)) : 0;
   const atingido = presentes >= minimo && ativas > 0;
   const mudou = presentes !== a.quorum.presentes || a.associadas.some((x) => x.presente !== marcadas.includes(x.contact_id));
-  const salvar = () => router.post(`/associacoes/assembleias/${a.id}/presencas`, { contact_ids: marcadas }, { preserveScroll: true });
+  const [pedirConfirmacao, dialogoConfirmacao] = useConfirmar();
+  const [erro, setErro] = useState<string | null>(null);
+  const enviar = (acao: string, dados: Parameters<typeof router.post>[1] = {}) => {
+    setErro(null);
+    router.post(`/associacoes/assembleias/${a.id}/${acao}`, dados, { preserveScroll: true, onError: (e) => setErro(primeiroErro(e)) });
+  };
+  const salvar = () => enviar('presencas', { contact_ids: marcadas });
 
   return (
     <Grid cols={3} gap={4} data-contract="presenca">
+      {dialogoConfirmacao}
+      {erro && <div className="col-span-3"><ErroDaAcao mensagem={erro} onFechar={() => setErro(null)} /></div>}
       <Card className="col-span-3 p-4 lg:col-span-2">
         <Stack gap={3}>
           <Inline justify="between" wrap gap={2}>
@@ -331,14 +341,20 @@ function ListaDePresenca({ a, podeEditar }: { a: Aberta; podeEditar: boolean }) 
           <Stack gap={2}>
             <Text weight="semibold">Depois da assembleia</Text>
             {podeEditar && a.situacao === 'convocada' && (
-              <Button variant="ghost" onClick={() => router.post(`/associacoes/assembleias/${a.id}/realizada`, {}, { preserveScroll: true })}>Registrar como realizada</Button>
+              <Button variant="ghost" onClick={() => enviar('realizada')}>Registrar como realizada</Button>
             )}
             {podeEditar && a.situacao === 'realizada' && (
-              <Button onClick={() => router.post(`/associacoes/assembleias/${a.id}/ata`, {}, { preserveScroll: true })}><FileText className="size-4" aria-hidden="true" /> {a.ata_url ? 'Gerar a ata de novo' : 'Gerar ata (PDF)'}</Button>
+              <Button onClick={() => enviar('ata')}><FileText className="size-4" aria-hidden="true" /> {a.ata_url ? 'Gerar a ata de novo' : 'Gerar ata (PDF)'}</Button>
             )}
             {a.ata_url && <Button variant="ghost" asChild><a href={a.ata_url} target="_blank" rel="noreferrer">Abrir a ata</a></Button>}
             {podeEditar && a.situacao === 'convocada' && (
-              <Button variant="ghost" size="sm" onClick={() => window.confirm('Cancelar esta assembleia?') && router.post(`/associacoes/assembleias/${a.id}/cancelar`, {}, { preserveScroll: true })}>Cancelar assembleia</Button>
+              <Button variant="ghost" size="sm" onClick={() => pedirConfirmacao({
+                titulo: 'Cancelar esta assembleia?',
+                descricao: 'A assembleia fica marcada como cancelada e a lista de presença deixa de ser editável. Para fazer outra, convoque de novo.',
+                rotulo: 'Cancelar assembleia',
+                destrutiva: true,
+                aoConfirmar: () => enviar('cancelar'),
+              })}>Cancelar assembleia</Button>
             )}
             <Text size="xs" tone="muted">A ata sai com pauta, presentes, quórum e votos de cada item (arts. 53 a 61 do Código Civil) e fica salva em Documentos.</Text>
           </Stack>

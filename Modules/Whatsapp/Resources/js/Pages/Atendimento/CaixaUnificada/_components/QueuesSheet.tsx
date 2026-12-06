@@ -13,6 +13,7 @@
 
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
+import { useConfirmarAcao } from '../../_components/useConfirmarAcao';
 import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   Sheet,
@@ -63,6 +64,7 @@ const EMPTY_FORM: FormState = { id: null, label: '', hue: 220, sla_minutes: '', 
 export default function QueuesSheet({ open, onOpenChange, queues, availableTags, canManage }: Props) {
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmar, dialogoConfirmacao] = useConfirmarAcao();
 
   const reloadOnly = ['queuesAdmin', 'queues', 'stats', 'conversations'];
 
@@ -90,9 +92,15 @@ export default function QueuesSheet({ open, onOpenChange, queues, availableTags,
     }
   }
 
-  function remove(q: QueueAdminItem) {
+  async function remove(q: QueueAdminItem) {
     if (q.is_default || saving) return;
-    if (!confirm(`Remover a fila "${q.label}"? Conversas voltam pra heurística tag→fila.`)) return;
+    const ok = await confirmar({
+      titulo: `Remover a fila "${q.label}"?`,
+      descricao: 'As conversas dela voltam a ser distribuídas pela regra de tags.',
+      acao: 'Remover fila',
+      perigo: true,
+    });
+    if (!ok) return;
     setSaving(true);
     router.delete(route('atendimento.filas.destroy', q.id), {
       preserveScroll: true,
@@ -345,6 +353,7 @@ export default function QueuesSheet({ open, onOpenChange, queues, availableTags,
           )}
         </Stack>
       </SheetContent>
+      {dialogoConfirmacao}
     </Sheet>
   );
 }

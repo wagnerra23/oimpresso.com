@@ -25,8 +25,10 @@ class ModuleManagerTest extends TestCase
         // Shape esperado
         $sample = $list[0];
         $this->assertEqualsCanonicalizing(
-            ['name', 'alias', 'version', 'description', 'area', 'active',
-             'registered', 'has_migrations', 'migration_count', 'has_datacontroller', 'error'],
+            // installed_version/has_installer/install_warning: #11767 (UC-MOD-21, instalação pelo /modulos).
+            ['name', 'alias', 'version', 'installed_version', 'description', 'area', 'active',
+             'registered', 'has_migrations', 'migration_count', 'has_datacontroller',
+             'has_installer', 'install_warning', 'error'],
             array_keys($sample)
         );
     }
