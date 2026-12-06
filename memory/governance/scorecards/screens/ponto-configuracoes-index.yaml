@@ -6,27 +6,17 @@ screen: Ponto/Configuracoes/Index
 path: resources/js/Pages/Ponto/Configuracoes/Index.tsx
 archetype: config
 persona: wagner
-nota: 72
+nota: 76
 nivel: "Advanced"
 baseline_anterior: 72   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Painel CLT bem organizado em 4 cards, sem mudanca desde o baseline: segue read-only e ainda usa border-t-blue-500 (azul proibido) + emerald/violet/amber crus — escapou do sweep #2666."
-dimensoes: { density: 76, discoverability: 74, speed_to_task: 58, error_recovery: 70, cognitive_load: 78, aesthetic_usability: 74, affordance: 62, brand_confidence: 72, mobile_fit: 76, a11y_wcag: 76, i18n_ptbr: 88, performance_perceived: 82, information_hierarchy: 78, microcopy: 78, internal_consistency: 70, preflight_conformance: 58 }
+source: regrade-ux-ponto-2026-12-06
+graded_at: "2026-12-06"
+resumo: "2026-12-06: ultima cor crua (border-t-amber-500) trocada por token warning; rotulo 'Somente leitura' + de onde vem o valor e quem altera, acima dos cards (cards deixam de parecer formulario). Charter ja existia. Segue read-only: editar parametros na UI e esforco alto e Non-Goal do charter."
+dimensoes: { density: 76, discoverability: 74, speed_to_task: 58, error_recovery: 70, cognitive_load: 78, aesthetic_usability: 74, affordance: 72, brand_confidence: 72, mobile_fit: 76, a11y_wcag: 76, i18n_ptbr: 88, performance_perceived: 82, information_hierarchy: 78, microcopy: 80, internal_consistency: 74, preflight_conformance: 70 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS roxo 295"
-    fix: "border-t-blue-500 (AZUL proibido!) + emerald/violet/amber crus nos cards -> tokens v4; sem charter"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Speed-to-task"
     best_of_class: "Stripe settings"
-    fix: "Read-only ('edite config/pontowr2.php') — sem editar na UI quebra task principal de config"
+    fix: "Read-only (config/pontowr2.php) — editar na UI exige tabela por business + permissao; charter Non-Goal vigente, decisao [W]"
     esforco: alto
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Affordance"
-    best_of_class: "Notion"
-    fix: "Cards parecem editaveis mas nao sao; add badge 'somente leitura' explicito por card"
-    esforco: baixo
     origin: screen-grades-baseline-2026-05-30
