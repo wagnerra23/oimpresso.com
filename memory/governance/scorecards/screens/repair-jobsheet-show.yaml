@@ -12,8 +12,8 @@ baseline_anterior: 84   # nota antes do regrade de 2026-12-06; ratchet — não 
 peso_real: 1.0
 source: regrade-ux-oficina-2026-12-06
 graded_at: "2026-12-06"
-resumo: "Peças, anexos e timeline deferidos agora desenhados (antes sempre vazios — UC-JSS-06), confirmação de etapa no Dialog do DS com foco preso/Esc (UC-JSS-07), STAGE_COLOR_MAP em tokens semânticos. Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
-dimensoes: { density: 84, discoverability: 84, speed_to_task: 86, error_recovery: 86, cognitive_load: 84, aesthetic_usability: 83, affordance: 85, brand_confidence: 84, mobile_fit: 78, a11y_wcag: 86, i18n_ptbr: 85, performance_perceived: 86, information_hierarchy: 85, microcopy: 85, internal_consistency: 88, preflight_conformance: 86 }
+resumo: "Peças, anexos e timeline deferidos agora desenhados (antes sempre vazios — UC-JSS-06), confirmação de etapa no Dialog do DS com foco preso/Esc (UC-JSS-07), STAGE_COLOR_MAP em tokens semânticos. + Cabeçalho migrado para @/Components/PageHeader. Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 84, discoverability: 84, speed_to_task: 86, error_recovery: 86, cognitive_load: 84, aesthetic_usability: 83, affordance: 85, brand_confidence: 84, mobile_fit: 78, a11y_wcag: 86, i18n_ptbr: 85, performance_perceived: 86, information_hierarchy: 85, microcopy: 85, internal_consistency: 88, preflight_conformance: 90 }
 gaps:   # o que falta para 97,5 (regrade 2026-12-06)
   - dim: "Mobile-fit"
     fix: "Aside do FSM abaixo do conteúdo longo no mobile"

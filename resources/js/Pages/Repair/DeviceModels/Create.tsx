@@ -12,7 +12,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 
 interface DropdownMap {
   [key: string]: string;
@@ -39,10 +40,10 @@ export default function DeviceModelCreate({ brands, devices }: Props) {
   return (
     <form onSubmit={onSubmit} className="container mx-auto p-4 space-y-4 max-w-3xl">
       <PageHeader
-        icon="plus"
+        leading={<Icon name="plus" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
         title="Novo modelo de dispositivo"
-        description="Cadastre marca, categoria e checklist padrão de reparo"
-        action={
+        subtitle="Cadastre marca, categoria e checklist padrão de reparo"
+        actions={
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" asChild>
               <Link href="/repair/device-models">

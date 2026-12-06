@@ -55,6 +55,7 @@ import {
   SheetTitle,
 } from '@/Components/ui/sheet';
 import EntryCheckinFields from './_components/EntryCheckinFields';
+import QuickAddVehicleSheet from '@/Pages/Sells/_components/QuickAddVehicleSheet';
 import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
 import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 
@@ -88,6 +89,8 @@ interface Props {
   /** Clientes pro combobox (charter: Martinho atende caminhões de terceiros).
       Opcional — campo só renderiza quando o controller enviar. */
   contacts?: ContactOption[];
+  /** Tipos de veículo — habilita o cadastro rápido de veículo dentro do drawer. */
+  vehicleTypes?: Record<string, string>;
 }
 
 function vehicleLabel(v: Vehicle): string {
@@ -95,7 +98,13 @@ function vehicleLabel(v: Vehicle): string {
   return `${v.plate}${secondary} (${v.vehicle_type})`;
 }
 
-export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Props) {
+export default function ServiceOrdersCreate({ vehicles: veiculosIniciais, statuses, contacts, vehicleTypes }: Props) {
+  // Lista local: o veículo cadastrado no drawer rápido entra aqui sem recarregar a página
+  // (a OS em preparo não se perde — antes o link levava a outra tela).
+  const [vehicles, setVehicles] = useState<Vehicle[]>(veiculosIniciais);
+  const [cadastroRapido, setCadastroRapido] = useState(false);
+  const [buscaVeiculo, setBuscaVeiculo] = useState('');
+  const podeCadastrar = !!vehicleTypes && Object.keys(vehicleTypes).length > 0;
   // Sheet abre por default (rota /create dedicada); fechar volta pra lista/producao
   const [open, setOpen] = useState(true);
   const [vehiclePickerOpen, setVehiclePickerOpen] = useState(false);
@@ -246,7 +255,7 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
                     role="combobox"
                     aria-expanded={vehiclePickerOpen}
                     aria-invalid={!!errors.vehicle_id}
-                    disabled={vehicles.length === 0}
+                    disabled={vehicles.length === 0 && !podeCadastrar}
                     className="w-full justify-between font-normal"
                   >
                     <span className={cn(!selectedVehicle && 'text-muted-foreground')}>
@@ -260,9 +269,29 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
                   align="start"
                 >
                   <Command>
-                    <CommandInput placeholder="Buscar por placa ou tipo…" />
+                    <CommandInput
+                      placeholder="Buscar por placa ou tipo…"
+                      value={buscaVeiculo}
+                      onValueChange={setBuscaVeiculo}
+                    />
                     <CommandList>
-                      <CommandEmpty>Nenhum veículo encontrado.</CommandEmpty>
+                      <CommandEmpty>
+                        Nenhum veículo encontrado.
+                        {podeCadastrar && (
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="sm"
+                            className="block mx-auto"
+                            onClick={() => {
+                              setVehiclePickerOpen(false);
+                              setCadastroRapido(true);
+                            }}
+                          >
+                            Cadastrar {buscaVeiculo.trim() ? `"${buscaVeiculo.trim().toUpperCase()}"` : 'veículo'} agora
+                          </Button>
+                        )}
+                      </CommandEmpty>
                       <CommandGroup>
                         {vehicles.map((v) => (
                           <CommandItem
@@ -290,13 +319,26 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
               {errors.vehicle_id && (
                 <p className="text-sm text-destructive mt-1">{errors.vehicle_id}</p>
               )}
-              {vehicles.length === 0 && (
-                <p className="text-sm text-muted-foreground mt-1">
-                  Nenhum veículo cadastrado.{' '}
-                  <Link href="/oficina-auto/veiculos/create" className="underline">
-                    Cadastrar veículo
-                  </Link>
-                </p>
+              {podeCadastrar ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="px-0"
+                  onClick={() => setCadastroRapido(true)}
+                  data-testid="os-cadastrar-veiculo"
+                >
+                  {vehicles.length === 0 ? 'Nenhum veículo ainda — cadastrar agora' : '+ Veículo novo'}
+                </Button>
+              ) : (
+                vehicles.length === 0 && (
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Nenhum veículo cadastrado.{' '}
+                    <Link href="/oficina-auto/veiculos/create" className="underline">
+                      Cadastrar veículo
+                    </Link>
+                  </p>
+                )
               )}
             </div>
 
@@ -464,6 +506,23 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
           </form>
         </SheetContent>
       </Sheet>
+      {podeCadastrar && (
+        <QuickAddVehicleSheet
+          open={cadastroRapido}
+          onClose={() => setCadastroRapido(false)}
+          contactId={data.contact_id ? Number(data.contact_id) : null}
+          vehicleTypes={vehicleTypes!}
+          prefillPlate={buscaVeiculo.trim().toUpperCase()}
+          onCreated={(v) => {
+            setVehicles((lista) => [
+              ...lista,
+              { id: v.id, plate: v.plate, secondary_plate: v.secondary_plate ?? null, vehicle_type: String(v.vehicle_type ?? '') },
+            ]);
+            setData('vehicle_id', String(v.id));
+            setBuscaVeiculo('');
+          }}
+        />
+      )}
       <ConfirmarAcaoDialog
         aberto={confirmarDescarte}
         titulo="Descartar a OS em preparo?"

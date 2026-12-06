@@ -10,7 +10,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Wrench, ArrowLeft, Edit, Package, Printer, Fuel } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import { PageHeaderPrimary } from '@/Components/PageHeader/PageHeaderPrimary';
 import { printServiceOrder } from '@/Lib/printServiceOrder';
 import ServiceOrderItemRow, {
@@ -147,7 +147,7 @@ export default function ServiceOrdersShow({ order }: Props) {
         <PageHeader
           title={`OS #${order.id}`}
           subtitle={order.vehicle ? `${order.vehicle.plate} (${order.vehicle.vehicle_type})` : 'Sem veículo vinculado'}
-          icon={<Wrench className="size-5" />}
+          leading={<Wrench className="mr-2 inline-block size-[18px] align-[-2px] text-primary" />}
           actions={
             <div className="flex gap-2">
               <Link href="/oficina-auto/ordens-servico">

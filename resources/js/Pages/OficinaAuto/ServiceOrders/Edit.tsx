@@ -294,6 +294,11 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="status">Status *</Label>
+                {/* ⚠️ Mantido editável DE PROPÓSITO (2026-12-06): hoje este select é o ÚNICO
+                    escritor de `status`, e é `status === 'concluida'` que dispara a venda
+                    derivada e a baixa de estoque (ServiceOrderObserver.php:72-75). O pipeline FSM
+                    termina em `entregue` sem escrever `status` — gap D1 do BRIEFING, decisão [W]
+                    aberta. Tirar o select sem resolver o D1 desligaria o faturamento da OS. */}
                 <Select value={data.status} onValueChange={(v) => setData('status', v)}>
                   <SelectTrigger id="status" aria-invalid={!!errors.status}>
                     <SelectValue placeholder="Selecione o status…" />

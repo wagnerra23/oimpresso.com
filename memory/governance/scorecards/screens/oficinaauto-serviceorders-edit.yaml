@@ -12,12 +12,12 @@ baseline_anterior: 74   # nota antes do regrade de 2026-12-06; ratchet — não 
 peso_real: 1.0
 source: regrade-ux-oficina-2026-12-06
 graded_at: "2026-12-06"
-resumo: "Selects/textarea nativos trocados pelo Select/Textarea do DS, window.confirm → AlertDialog com nome do item (UC-OED-11), confirmação ao sair sem salvar (UC-OED-12), 4 datas agrupadas em fieldset, resumo de erros + erros em todos os campos, Ctrl+Enter. Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
-dimensoes: { density: 74, discoverability: 74, speed_to_task: 80, error_recovery: 86, cognitive_load: 80, aesthetic_usability: 74, affordance: 80, brand_confidence: 73, mobile_fit: 72, a11y_wcag: 80, i18n_ptbr: 80, performance_perceived: 76, information_hierarchy: 74, microcopy: 80, internal_consistency: 82, preflight_conformance: 78 }
+resumo: "Selects/textarea nativos trocados pelo Select/Textarea do DS, window.confirm → AlertDialog com nome do item (UC-OED-11), confirmação ao sair sem salvar (UC-OED-12), 4 datas agrupadas em fieldset, resumo de erros + erros em todos os campos, Ctrl+Enter. + Item: valor e quantidade com NumericInputPtBR — aceita '850,00' e '1.234,56', e editar item vindo do servidor não infla mais o valor ×100 (UC-OED-13, [V0]). Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 74, discoverability: 74, speed_to_task: 80, error_recovery: 88, cognitive_load: 80, aesthetic_usability: 74, affordance: 84, brand_confidence: 73, mobile_fit: 72, a11y_wcag: 80, i18n_ptbr: 80, performance_perceived: 76, information_hierarchy: 74, microcopy: 80, internal_consistency: 84, preflight_conformance: 78 }
 gaps:   # o que falta para 97,5 (regrade 2026-12-06)
   - dim: "Pre-Flight-conformance"
-    fix: "Select de Status edita o estado direto, contra o charter do Create (status é do FSM) — decisão [W] sobre remover"
-    esforco: medio
+    fix: "Select de Status escreve `status` por fora do FSM (ADR 0143). Hoje é o único caminho que gera a venda derivada e baixa estoque (status=concluida) — tirar exige resolver o D1 do BRIEFING antes: decisão [W]"
+    esforco: alto
     origin: regrade-ux-oficina-2026-12-06
   - dim: "Speed-to-task"
     fix: "Veículo em Select simples (sem busca) para frotas grandes; reusar o combobox do Create"

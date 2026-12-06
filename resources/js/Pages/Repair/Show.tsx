@@ -6,7 +6,8 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, Deferred } from '@inertiajs/react';
 import { Edit3, Printer, FileText, ShoppingCart, Wrench } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 import EmptyState from '@/Components/shared/EmptyState';
 import FsmActionPanel from '@/Pages/Sells/_components/FsmActionPanel';
 import { TimelineAtividades } from './_components/TimelineAtividades';
@@ -77,10 +78,10 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
     <AppShellV2>
       <div className="container mx-auto p-4 space-y-4">
         <PageHeader
-          icon="wrench"
+          leading={<Icon name="wrench" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
           title={`Venda de Reparo #${sell.invoice_no ?? sell.id}`}
-          description={sell.contact_name ?? 'Sem cliente'}
-          action={
+          subtitle={sell.contact_name ?? 'Sem cliente'}
+          actions={
             <div className="flex gap-2">
               <Button variant="outline" size="sm" asChild>
                 <Link href={`/repair/repair/${sell.id}/edit`}>

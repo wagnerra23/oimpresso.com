@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "o técnico só vê a OS que atende" e "o painel FSM aponta para o Repair" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-09-05"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Detalhe da OS

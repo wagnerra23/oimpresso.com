@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: o contrato dura — "esta tela e a VENDA, nao a Ordem-de-Servico", "o historico chega deferido" e "o valor sai formatado em pt-BR" sobrevivem a qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-09-05"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Detalhe da venda-de-reparo

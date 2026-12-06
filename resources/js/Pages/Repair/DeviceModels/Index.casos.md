@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: comportamento e duravel — "o filtro corta no servidor" e "o KPI conta so o meu tenant" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-11-06"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Catálogo de modelos de aparelho

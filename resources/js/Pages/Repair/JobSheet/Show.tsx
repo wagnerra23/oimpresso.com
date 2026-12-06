@@ -29,9 +29,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/Components/ui/dialog';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 import EmptyState from '@/Components/shared/EmptyState';
 import { TimelineAtividades } from '../_components/TimelineAtividades';
+import { Inline } from '@/Components/layout';
 
 interface FsmStage {
   key: string;
@@ -457,10 +459,10 @@ export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexo
     <AppShellV2>
       <div className="container mx-auto p-4 space-y-4">
         <PageHeader
-          icon="clipboard-list"
+          leading={<Icon name="clipboard-list" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
           title={`OS #${job_sheet.job_sheet_no ?? job_sheet.id}`}
-          description={job_sheet.contact_name ?? 'Sem cliente'}
-          action={
+          subtitle={job_sheet.contact_name ?? 'Sem cliente'}
+          actions={
             <div className="flex gap-2">
               {permissions.edit && (
                 <Button variant="outline" size="sm" asChild>
@@ -605,12 +607,14 @@ function PartsTable({ pecas }: { pecas?: Props['parts'] }) {
   return (
     <ul className="divide-y text-sm" data-testid="jobsheet-pecas">
       {pecas.map((p) => (
-        <li key={p.id} className="flex justify-between gap-3 py-1.5">
+        <Inline asChild key={p.id} gap={3} justify="between" className="py-1.5">
+        <li>
           <span className="min-w-0 break-words">{p.variation_name || 'Peça'}</span>
           <span className="shrink-0 tabular-nums text-muted-foreground">
             {p.quantity.toLocaleString('pt-BR')} {p.unit ?? ''}
           </span>
         </li>
+        </Inline>
       ))}
     </ul>
   );

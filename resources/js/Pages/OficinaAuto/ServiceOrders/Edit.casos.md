@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-07-27"
+last_run: "2026-12-06"
 last_run_ci: "0 UC executado — UC-OED-06/07/08 nascem neste PR; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
 related_us: [US-OFICINA-001]
 related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
@@ -100,6 +100,13 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 - **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
 - **Status: 🧪**
 
+## UC-OED-13 · Valor e quantidade do item em pt-BR chegam ao servidor idênticos `[V0]`
+- **Persona:** atendente lançando ou corrigindo peça/mão de obra.
+- **Aceite:** Dado o drawer de item · Quando digita "850,00", "1.234,56" ou "0,1" no valor e "1,5" na quantidade · Então o servidor recebe 850, 1234.56, 0.1 e 1.5 (valor arredondado a 2 casas, quantidade a 3). Dado um item vindo do servidor com `valor_unitario` "850.50" e `quantidade` "1.000" · Quando salva sem mexer · Então volta 850.5 e 1 — não 85050 e 1000.
+- **Regressão que defende:** o campo `type=number` recusava a vírgula decimal (o valor ficava vazio), e o parser antigo tirava todos os pontos do decimal que o servidor devolve — editar um item sem tocar no preço o gravava ×100.
+- **Teste:** `tests/js/oficina-item-valor-ptbr.test.tsx` (dois caminhos: payload do formulário e `parseDecimalPtBR` + conta no teste)
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -117,6 +124,7 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 | UC-OED-10 | must `[T0]` | CU-OFI-15 · US-OFICINA-001 |
 | UC-OED-11 | should | CU-OFI-05 · US-OFICINA-001 |
 | UC-OED-12 | should | CU-OFI-04 · US-OFICINA-001 |
+| UC-OED-13 | must `[V0]` | CU-OFI-05 · US-OFICINA-001 |
 
 > O **quarto id desta série** (entre `UC-OED-03` e `UC-OED-05`) está **reservado**: foi proposto
 > e nunca ratificado, e id proposto não se reusa. Ele **não é escrito por extenso aqui de

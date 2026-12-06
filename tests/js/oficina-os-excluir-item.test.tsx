@@ -1,7 +1,7 @@
 /**
  * OficinaAuto/ServiceOrders/{Edit,Show} — excluir item da OS pede confirmação no diálogo do DS.
  *
- * @covers-us UC-OED-11 UC-OED-12 UC-OSH-24
+ * @covers-us UC-OED-11 UC-OED-12 UC-OSH-24 UC-OSH-25
  *
  * Antes era `window.confirm()` nativo: fora do tema, sem dizer o que acontece e sem o nome do
  * botão. O que importa provar é o comportamento: nada é apagado antes de confirmar.
@@ -128,4 +128,14 @@ describe('OS · excluir item', () => {
     expect(screen.getByRole('alertdialog').textContent).toContain('Troca de lona de freio')
     expect(fetchSpy).not.toHaveBeenCalled()
   })
+
+  it('UC-OSH-25 · o cabeçalho da OS mostra placa, Voltar, Imprimir OS e Editar', () => {
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<ServiceOrdersShow {...({ order } as never)} />)
+    expect(screen.getByText('TST1A23 (caminhao)')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Imprimir OS/ })).toBeTruthy()
+    expect(screen.getByText('Editar').closest('a')?.getAttribute('href')).toBe('/oficina-auto/ordens-servico/77/edit')
+    expect(screen.getByText('Voltar').closest('a')?.getAttribute('href')).toBe('/oficina-auto/ordens-servico')
+  })
+
 })

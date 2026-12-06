@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · ../../../../../memory/requisitos/OficinaAuto/SD
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-11-05"
+last_run: "2026-12-06"
 last_run_ci: "2026-11-05 revalidado: lane PHP / Pest (OficinaAuto · MySQL), run 42066537594 no commit do teste do contact_id — VehicleCrudTest e VehicleMultiTenantTest PASS; VehicleContactTenantContratoTest com os 2 casos de outra empresa vermelhos de propósito (código antigo) e os 2 controles verdes. A tela mudou em 2026-10-27 (#9888, lembrete por data), coberta pelo LembreteRevisaoContratoTest da lane sells-pest. ---- 2026-11-05 revalidado: o .tsx não mudou desde #9888 (commit 2026-10-27, o campo Próxima revisão (data) já descrito na revalidação de 2026-10-26); entra UC-OVREV-03 (o cron de lembrete pula empresa sem o pacote), provado em Modules/OficinaAuto/Tests/Feature/LembreteRevisaoContratoTest.php. ---- 2026-10-26 revalidado: a tela ganhou o campo opcional Próxima revisão (data) — nenhum UC existente muda; o campo é provado por UC-OVREV-02 (Modules/OficinaAuto/Tests/Feature/LembreteRevisaoContratoTest.php, 8 passed no CT 100, cópia isolada do branch). ---- 2026-10-06 revalidado: a tela ganhou o campo opcional Próxima revisão (km) — nenhum UC existente muda; o campo é provado por web cadastro e edição aceitam a próxima revisão (tests/Feature/Sells/AppOsApiContratoTest.php). Antes: 0 UC executado, trio nasceu em 2026-09-23"
 related_us: [US-OFICINA-001, US-OFICINA-002]
 related_cu: [CU-OFI-02, CU-OFI-15]
