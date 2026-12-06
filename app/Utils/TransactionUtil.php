@@ -331,7 +331,7 @@ class TransactionUtil extends Util
      *
      * @param object/int $transaction
      * @param  array  $products
-     * @param  int  $location_id  id do local (o corpo o repassa a editSellLine/deleteSellLines, que pedem int)
+     * @param  int    $location_id
      * @param  bool  $return_deleted = false
      * @param  array  $extra_line_parameters = []
      *   Example: ['database_trasnaction_linekey' => 'products_line_key'];
