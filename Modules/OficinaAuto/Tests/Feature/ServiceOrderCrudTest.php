@@ -126,7 +126,7 @@ it('atualiza status da OS (status livre na V0 — FSM em US-OFICINA-003)', funct
     Vehicle::withoutGlobalScopes()->where('plate', 'SOC004')->forceDelete();
 });
 
-it('UC-OSH-03 · isolamento multi-tenant — OS biz=98 não aparece com session biz=99', function () {
+it('isolamento multi-tenant — OS biz=98 não aparece com session biz=99', function () {
     session(['user.business_id' => BIZ_WAGNER_SO]);
 
     $vehicle = createTestVehicle('SOC005');

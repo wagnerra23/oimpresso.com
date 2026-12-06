@@ -79,7 +79,7 @@ function w27_cleanup(string $suffix): void
 // Entity tests
 // ---------------------------------------------------------------------------
 
-it('UC-OED-02 · cria ServiceOrderItem com auto-cálculo valor_total', function () {
+it('cria ServiceOrderItem com auto-cálculo valor_total', function () {
     session(['user.business_id' => BIZ_W27]);
     $os = w27_criaOsParaItens('A');
 
@@ -97,7 +97,7 @@ it('UC-OED-02 · cria ServiceOrderItem com auto-cálculo valor_total', function 
     expect($item->business_id)->toBe(BIZ_W27);
 })->after(fn () => w27_cleanup('A'));
 
-it('UC-OED-02 · recalcula valor_total no update quando quantidade muda', function () {
+it('recalcula valor_total no update quando quantidade muda', function () {
     session(['user.business_id' => BIZ_W27]);
     $os = w27_criaOsParaItens('B');
 
@@ -141,7 +141,7 @@ it('escopa por business_id global scope (biz=99 não enxerga itens biz=98)', fun
 // Service tests
 // ---------------------------------------------------------------------------
 
-it('UC-OSH-04 · Service::addItem cria peça + mão-de-obra e recalcularTotal soma correto', function () {
+it('Service::addItem cria peça + mão-de-obra e recalcularTotal soma correto', function () {
     session(['user.business_id' => BIZ_W27]);
     $os = w27_criaOsParaItens('D');
     $service = new ServiceOrderItemService();
@@ -196,7 +196,7 @@ it('Service::addItem rejeita OS de outro business (cross-tenant defense)', funct
     ]))->toThrow(InvalidArgumentException::class, 'não pertence ao business');
 })->after(fn () => w27_cleanup('F'));
 
-it('UC-OSH-04 · Service::breakdownPorTipo retorna agregado correto', function () {
+it('Service::breakdownPorTipo retorna agregado correto', function () {
     session(['user.business_id' => BIZ_W27]);
     $os = w27_criaOsParaItens('G');
     $service = new ServiceOrderItemService();
