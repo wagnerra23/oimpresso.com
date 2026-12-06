@@ -7,7 +7,7 @@
 //   permissao: whatsapp.settings.manage
 
 import { useState, type FormEvent } from 'react';
-import { Deferred, router } from '@inertiajs/react';
+import { Deferred, router, usePage } from '@inertiajs/react';
 import { Bot, Loader2 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -41,6 +41,8 @@ export default function JanaTemplates({ config, reguas }: Props) {
   const [tplBillingPaid, setTplBillingPaid] = useState(config?.template_billing_paid_name ?? '');
 
   const [submitting, setSubmitting] = useState(false);
+  // Erros de validação do backend (Inertia devolve em props.errors) — antes não apareciam na tela.
+  const errors = (usePage().props as { errors?: Record<string, string> }).errors ?? {};
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -74,31 +76,37 @@ export default function JanaTemplates({ config, reguas }: Props) {
         <Card>
           <CardHeader>
             <CardTitle>Templates + Bot</CardTitle>
-            <CardDescription>Nomes dos templates HSM Meta (ou locais Z-API/Baileys) que disparam automaticamente.</CardDescription>
+            <CardDescription>
+              Nome de cada modelo de mensagem que sai sozinho. No canal oficial (Meta) é o nome do
+              template aprovado no WhatsApp Manager, igualzinho; em Z-API/Baileys, o nome do modelo local.
+              Deixe em branco para não enviar aquele aviso.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center gap-3">
-              <Switch checked={botEnabled} onCheckedChange={setBotEnabled} />
-              <Label>Bot Jana (HITL — handoff humano via PolicyEngine ADS)</Label>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <CardContent className="space-y-5">
+            <div className="flex items-start gap-3 rounded-md border p-3">
+              <Switch id="bot_enabled" checked={botEnabled} onCheckedChange={setBotEnabled} aria-describedby="bot_enabled_ajuda" />
               <div>
-                <Label htmlFor="tpl_ready">Repair: status ready</Label>
-                <Input id="tpl_ready" value={tplReady} onChange={(e) => setTplReady(e.target.value)} placeholder="repair_status_ready" />
-              </div>
-              <div>
-                <Label htmlFor="tpl_waiting">Repair: aguardando peças</Label>
-                <Input id="tpl_waiting" value={tplWaiting} onChange={(e) => setTplWaiting(e.target.value)} placeholder="repair_status_waiting_parts" />
-              </div>
-              <div>
-                <Label htmlFor="tpl_due">Cobrança: vencimento próximo</Label>
-                <Input id="tpl_due" value={tplBillingDue} onChange={(e) => setTplBillingDue(e.target.value)} placeholder="billing_due_reminder" />
-              </div>
-              <div>
-                <Label htmlFor="tpl_paid">Cobrança: pagamento confirmado</Label>
-                <Input id="tpl_paid" value={tplBillingPaid} onChange={(e) => setTplBillingPaid(e.target.value)} placeholder="billing_paid_thank_you" />
+                <Label htmlFor="bot_enabled">Bot Jana responde primeiro</Label>
+                <p id="bot_enabled_ajuda" className="text-xs text-muted-foreground">
+                  A Jana atende e passa para um atendente humano quando precisa.
+                </p>
               </div>
             </div>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-semibold">Ordem de serviço</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <CampoTemplate id="tpl_ready" rotulo="Serviço pronto para retirar" valor={tplReady} onChange={setTplReady} exemplo="repair_status_ready" erro={errors.template_repair_ready_name} />
+                <CampoTemplate id="tpl_waiting" rotulo="Aguardando peças" valor={tplWaiting} onChange={setTplWaiting} exemplo="repair_status_waiting_parts" erro={errors.template_repair_waiting_parts_name} />
+              </div>
+            </fieldset>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-semibold">Cobrança</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <CampoTemplate id="tpl_due" rotulo="Vencimento próximo" valor={tplBillingDue} onChange={setTplBillingDue} exemplo="billing_due_reminder" erro={errors.template_billing_due_name} />
+                <CampoTemplate id="tpl_paid" rotulo="Pagamento confirmado" valor={tplBillingPaid} onChange={setTplBillingPaid} exemplo="billing_paid_thank_you" erro={errors.template_billing_paid_name} />
+              </div>
+            </fieldset>
+            {errors.bot_enabled && <p role="alert" className="text-xs text-destructive">{errors.bot_enabled}</p>}
           </CardContent>
         </Card>
 
@@ -112,6 +120,27 @@ export default function JanaTemplates({ config, reguas }: Props) {
       <Deferred data="reguas" fallback={<Card className="p-4 text-sm text-muted-foreground">Carregando a régua de relacionamento…</Card>}>
         {reguas ? <ReguaRelacionamentoCard dados={reguas} /> : <></>}
       </Deferred>
+    </div>
+  );
+}
+
+function CampoTemplate({ id, rotulo, valor, onChange, exemplo, erro }: {
+  id: string; rotulo: string; valor: string; onChange: (v: string) => void; exemplo: string; erro?: string;
+}) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id}>{rotulo}</Label>
+      <Input
+        id={id}
+        value={valor}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={exemplo}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={erro ? `${id}_erro` : undefined}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      {erro && <p id={`${id}_erro`} role="alert" className="text-xs text-destructive">{erro}</p>}
     </div>
   );
 }
