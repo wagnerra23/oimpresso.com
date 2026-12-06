@@ -36,6 +36,16 @@ uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class
  * @see memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md
  */
 
+// `partialMock` é protegido no TestCase: a closure nasce no beforeEach (ligada ao teste) e o
+// helper global só a chama. Nada aqui toca banco, então o UC-CV-09 (sem DB) segue rodando em sqlite.
+beforeEach(function () {
+    $this->liberarPacote = function (): void {
+        $this->partialMock(ModuleUtil::class)
+            ->shouldReceive('hasThePermissionInSubscription')
+            ->andReturnUsing(fn ($biz, $permissao = null, ...$resto) => true);
+    };
+});
+
 // Helpers com prefixo: Pest carrega todos os arquivos no MESMO processo.
 
 /** Raiz do repo a partir de Modules/ComunicacaoVisual/Tests/Feature/. */
@@ -57,9 +67,7 @@ function contratoTelaCvArranjo($t, array $permissoes = ['comvis.orcamento.view']
         $t->markTestSkipped('Tenant de teste ausente: ' . $e->getMessage());
     }
 
-    $t->partialMock(ModuleUtil::class)
-        ->shouldReceive('hasThePermissionInSubscription')
-        ->andReturnUsing(fn ($biz, $permissao = null, ...$resto) => true);
+    ($t->liberarPacote)();
 
     return $permissoes === []
         ? \App\User::factory()->create(['business_id' => $t->biz->id, 'allow_login' => 1])
