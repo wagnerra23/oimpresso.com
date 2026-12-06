@@ -22,7 +22,8 @@ import { cn } from '@/Lib/utils';
 import { dataBR } from './_components/tipos';
 import { ConferenciaDoLaudoCard, PedidosDeDireitoCard, type LaudoConferencia, type PedidosDeDireito } from './_components/PedidosEConferencia';
 import { MensalidadeBadge } from './_components/mensalidade';
-import { ErroDaAcao, primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
+import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
 import { ROTULO_TITULO, moedaBR, type Mensalidade } from './_components/mensalidade-formato';
 
 interface Etapa { n: number; titulo: string; dica: string }

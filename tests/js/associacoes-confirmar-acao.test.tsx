@@ -10,11 +10,8 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import {
-  ErroDaAcao,
-  primeiroErro,
-  useConfirmar,
-} from '../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ConfirmarAcao';
+import { primeiroErro, useConfirmar } from '../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ConfirmarAcao';
+import { ErroDaAcao } from '../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ErroDaAcao';
 
 afterEach(cleanup);
 

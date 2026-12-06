@@ -26,7 +26,8 @@ import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { MensalidadeBadge } from './_components/mensalidade';
 import { moedaBR, type SituacaoMensalidade } from './_components/mensalidade-formato';
 import { AvisoSemContaBancaria, VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
-import { ErroDaAcao, primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
+import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
 
 interface Linha { id: number; nome: string; situacao: SituacaoMensalidade; meses: number; valor_aberto: number; canal: string }
 interface Props {

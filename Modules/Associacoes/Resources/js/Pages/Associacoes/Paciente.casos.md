@@ -5,7 +5,7 @@ irmaos: Paciente.charter.md (lei) · Paciente.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado de saúde da associada aparecendo para a associação sem o aceite dela; documento ou direito errado no dossiê.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — veredito quando a lane Pest (Unit) publicar o manifesto."
 related_us: [US-ASSOC-024, US-ASSOC-028, US-ASSOC-037, US-ASSOC-012, US-ASSOC-013]
 ---

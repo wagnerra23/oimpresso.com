@@ -22,7 +22,8 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
-import { ErroDaAcao, primeiroErro } from './_components/ConfirmarAcao';
+import { primeiroErro } from './_components/ConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
 
 interface Parceiro {
   id: number; parceiro: string; exame: string; preco_desconto: number | null; como_usar: string | null;

@@ -5,7 +5,7 @@ irmaos: EntidadeDossie.charter.md (lei) · EntidadeDossie.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: o dossiê é o argumento da conversa com a entidade; prazo do MROSC errado promete verba que ela ainda não pode pedir, e o mapeamento é dado interno da plataforma que não pode vazar para outra empresa.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — nasce com a US-ASSOC-031. O veredito entra quando a lane MySQL rodar AssociacoesDossieDaEntidadeContratoTest."
 related_us: [US-ASSOC-031]
 related_adrs: [93, 469, 470, 472]

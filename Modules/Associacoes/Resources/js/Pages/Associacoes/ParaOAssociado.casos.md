@@ -5,7 +5,7 @@ irmaos: ParaOAssociado.charter.md (lei) · ParaOAssociado.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a associação cadastra aqui aparece no celular de pessoas com fibromialgia; parceiro de outra empresa ou nome de quem se inscreveu numa aula é vazamento.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — o trio nasce com a onda D. O veredito entra quando a lane verticais-pest rodar AssociacoesGestaoParceriasExtrasContratoTest."
 related_us: [US-ASSOC-044, US-ASSOC-046]
 ---

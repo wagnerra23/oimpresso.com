@@ -30,7 +30,8 @@ import { AvisoSemQuorum, VazioPrimeiraVez } from './_components/VaziosDaGestao';
 import { cn } from '@/Lib/utils';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
-import { ErroDaAcao, primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
+import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
 
 interface Linha {
   id: number; tipo: string; data: string; local: string; pauta: string; edital_publicado_em: string | null;

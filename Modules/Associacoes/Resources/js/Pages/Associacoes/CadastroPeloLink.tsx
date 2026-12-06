@@ -15,7 +15,8 @@ import { useState, type ReactNode } from 'react';
 import QRCode from 'react-qr-code';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
-import { ErroDaAcao, primeiroErro } from './_components/ConfirmarAcao';
+import { primeiroErro } from './_components/ConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
 
 interface Props {
   associacao: { id: number; nome: string; sigla: string | null; cidade: string };
