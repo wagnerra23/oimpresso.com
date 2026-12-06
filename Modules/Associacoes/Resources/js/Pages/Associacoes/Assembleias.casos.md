@@ -5,7 +5,7 @@ irmaos: Assembleias.charter.md (lei) · Assembleias.tsx (tela)
 tecnica: Caso de uso = narrativa de quem conduz a assembleia + critério de aceite verificável (Dado/Quando/Então)
 por_que: ata sem lista de presença ou sem quórum não registra em cartório; e presença de associada de outra associação ou empresa é vazamento de dado de saúde (LGPD art. 11).
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — o trio nasce junto com o backend da ADR 0470. O veredito entra quando a lane MySQL rodar AssociacoesAssembleiasContratoTest."
 related_us: [US-ASSOC-025, US-ASSOC-032]
 ---

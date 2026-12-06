@@ -11,24 +11,24 @@ screen: Associacoes/Assembleias
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Assembleias.tsx
 archetype: master-detail
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 78
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 78   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 78   # nota antes do lote de usabilidade de 2026-12-06
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
 graded_at: "2026-12-06"
-resumo: "master-detail da Associação, nota sobre 10 de 16 dimensões. Sem <Deferred>: o 1º paint espera todas as props. Pior dimensão: performance_perceived 62."
-dimensoes: { performance_perceived: 62, error_recovery: 78, a11y_wcag: 75, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 74, brand_confidence: 70, preflight_conformance: 82 }
+resumo: "Cancelar assembleia confirma no AlertDialog do DS; o erro `assembleia` que o controller devolve (DomainException) passa a aparecer na tela em presença/realizada/ata/cancelar. Nota 78→79 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 62, error_recovery: 82, a11y_wcag: 75, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "AssembleiasController.php:101-108 lista eager (presencas_count); tela sem <Deferred>, 1º paint espera tudo"
-  error_recovery: "Assembleias.tsx:110-137 erros por campo; Assembleias.tsx:341 window.confirm cancelar assembleia"
+  error_recovery: "Assembleias.tsx ListaDePresenca: salvar presença, realizada, ata e cancelar com onError → ErroDaAcao (o controller converte DomainException em erro `assembleia`, antes mudo); cancelar confirma no AlertDialog"
   a11y_wcag: "Assembleias.tsx:107,212,293,324"
   mobile_fit: "Assembleias.tsx:278,317 classes responsivas sm:/lg:"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "Assembleias.tsx:29 VazioPrimeiraVez + AvisoSemQuorum; :299 \"Nenhuma associada ativa.\""
   information_hierarchy: "Assembleias.tsx:359 AssociacaoHeader (PageHeader + abas do módulo)"
-  internal_consistency: "window.confirm onde o DS oferece AlertDialog; Assembleias.tsx:359"
+  internal_consistency: "window.confirm trocado pelo AlertDialog do DS (useConfirmar)"
   brand_confidence: "Assembleias.charter.md: status draft — gate visual [W] não fechado"
   preflight_conformance: "charter (draft) + casos.md ao lado; 11 âncoras data-contract"
 gaps:

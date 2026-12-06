@@ -5,7 +5,7 @@ irmaos: Relatorios.charter.md (lei) · Relatorios.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: relatório com número de outra empresa ou com nome de associada para conselho e prefeitura é vazamento.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — o trio nasce com a US-ASSOC-036. O veredito entra quando a lane MySQL rodar AssociacoesAtividadesContratoTest."
 related_us: [US-ASSOC-036, US-ASSOC-014, US-ASSOC-011, US-ASSOC-045]
 ---

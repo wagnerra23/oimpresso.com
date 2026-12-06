@@ -11,19 +11,19 @@ screen: Associacoes/Lembretes
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Lembretes.tsx
 archetype: form
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 76
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 76   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 76   # nota antes do lote de usabilidade de 2026-12-06
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
 graded_at: "2026-12-06"
-resumo: "form da Associação, nota sobre 10 de 16 dimensões. Sem <Deferred>: o 1º paint espera todas as props. Pior dimensão: a11y_wcag 58."
-dimensoes: { performance_perceived: 75, error_recovery: 75, a11y_wcag: 58, mobile_fit: 62, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+resumo: "Cada lembrete rotulado; erro ligado ao campo; status \"Salvo.\"/\"Alteração não salva.\" anunciado. Nota 76→79 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 75, error_recovery: 78, a11y_wcag: 78, mobile_fit: 62, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "GestaoDaAssociacaoController (config de lembrete, payload pequeno) — payload pequeno, não medido em runtime"
-  error_recovery: "Lembretes.tsx:54 erro do modelo"
-  a11y_wcag: "Lembretes.tsx: nenhum aria-*"
+  error_recovery: 'Lembretes.tsx: erro do modelo em role=alert ligado ao campo; status "Alteração não salva."/"Salvo." ao lado do botão'
+  a11y_wcag: 'Lembretes.tsx: cada cartão é region rotulada pelo título; canal (Segmented) com aria-label; texto ligado à dica e ao erro (aria-describedby/aria-invalid); erro role=alert; "Salvo." em role=status'
   mobile_fit: "Lembretes.tsx: sem classe responsiva"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "Lembretes.tsx:75 Alert \"O envio ainda não está ligado\" (honesto sobre o limite)"
