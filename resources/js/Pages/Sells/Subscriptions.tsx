@@ -16,6 +16,7 @@ import { Pause, Play, Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
 import AbasVendas from './_components/AbasVendas';
+import { Inline } from '@/Components/layout';
 import {
   CabecalhoOrdenavel,
   ContagemLista,
@@ -254,7 +255,7 @@ export default function SellsSubscriptions(props: SellsSubscriptionsPageProps) {
         </div>
 
         {/* Search */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Inline wrap gap={4} className="gap-y-2">
         <div className="relative w-full max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           {/* variant=shadcn pra permitir pl-9 (ícone-prefix). Default cowork tem
@@ -281,7 +282,7 @@ export default function SellsSubscriptions(props: SellsSubscriptionsPageProps) {
           <ContagemLista mostrando={filteredRows.length} total={rows.length} singular="assinatura" plural="assinaturas" />
         )}
         <DicaAtalhos />
-        </div>
+        </Inline>
 
         {/* Tabela */}
         <section className="rounded-lg border border-border bg-card overflow-hidden">

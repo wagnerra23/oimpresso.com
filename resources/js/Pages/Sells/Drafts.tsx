@@ -45,7 +45,7 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
-import { Grid } from '@/Components/layout';
+import { Grid, Inline } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
 
@@ -313,7 +313,7 @@ export default function SellsDrafts(props: SellsDraftsPageProps) {
         </div>
 
         {/* Search */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Inline wrap gap={4} className="gap-y-2">
         <div className="relative w-full max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           {/* variant=shadcn pra permitir pl-9 (ícone-prefix). Default cowork tem
@@ -355,7 +355,7 @@ export default function SellsDrafts(props: SellsDraftsPageProps) {
           <ContagemLista mostrando={filteredRows.length} total={rows.length} singular="rascunho" plural="rascunhos" />
         )}
         <DicaAtalhos />
-        </div>
+        </Inline>
 
         {/* Tabela */}
         <section className="rounded-lg border border-border bg-card overflow-hidden">

@@ -15,7 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 243 arquivos em 9 papéis.
+**Total mapeado:** 245 arquivos em 9 papéis.
 
 ## Controllers — 6
 
@@ -166,7 +166,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.tsx](../../../resources/js/Pages/Sells/Show.tsx)
 - [Subscriptions.tsx](../../../resources/js/Pages/Sells/Subscriptions.tsx)
 
-## Componentes / apoio de tela — 54
+## Componentes / apoio de tela — 55
 
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)
 - [AbasVendas.tsx](../../../resources/js/Pages/Sells/_components/AbasVendas.tsx)
@@ -178,6 +178,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [CustomerSearchAutocomplete.tsx](../../../resources/js/Pages/Sells/_components/CustomerSearchAutocomplete.tsx)
 - [FiscalSection.tsx](../../../resources/js/Pages/Sells/_components/FiscalSection.tsx)
 - [FsmActionPanel.tsx](../../../resources/js/Pages/Sells/_components/FsmActionPanel.tsx)
+- [ListaSimplesApoio.tsx](../../../resources/js/Pages/Sells/_components/ListaSimplesApoio.tsx)
 - [NaturezaLancamentoSelect.tsx](../../../resources/js/Pages/Sells/_components/NaturezaLancamentoSelect.tsx)
 - [PadraoDesbloqueio.tsx](../../../resources/js/Pages/Sells/_components/PadraoDesbloqueio.tsx)
 - [PaymentRow.tsx](../../../resources/js/Pages/Sells/_components/PaymentRow.tsx)
@@ -251,7 +252,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.casos.md](../../../resources/js/Pages/Sells/Show.casos.md)
 - [Subscriptions.casos.md](../../../resources/js/Pages/Sells/Subscriptions.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 33
+## Demais arquivos (manifestos, docs, assets e misc) — 34
 
 - [Create.design-spec.json](../../../resources/js/Pages/Sells/Create.design-spec.json)
 - [Index.review.md](../../../resources/js/Pages/Sells/Index.review.md)
@@ -261,6 +262,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [colunasRotulos.ts](../../../resources/js/Pages/Sells/_components/colunasRotulos.ts)
 - [dropdownEntries.ts](../../../resources/js/Pages/Sells/_components/dropdownEntries.ts)
 - [edicaoVenda.ts](../../../resources/js/Pages/Sells/_components/edicaoVenda.ts)
+- [listaSimplesHooks.ts](../../../resources/js/Pages/Sells/_components/listaSimplesHooks.ts)
 - [naturezaLancamento.ts](../../../resources/js/Pages/Sells/_components/naturezaLancamento.ts)
 - [precoDaBusca.ts](../../../resources/js/Pages/Sells/_components/precoDaBusca.ts)
 - [reparoVenda.ts](../../../resources/js/Pages/Sells/_components/reparoVenda.ts)

@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, RotateCw } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Inline, Stack } from '@/Components/layout';
 
 import type { Ordem } from './listaSimplesHooks';
 
@@ -61,11 +62,11 @@ export function TabelaCarregando({ rotulo, colunas, linhas = 5 }: { rotulo: stri
     <div role="status" aria-busy="true" aria-live="polite" className="p-4 space-y-3">
       <span className="sr-only">{rotulo}</span>
       {Array.from({ length: linhas }).map((_, i) => (
-        <div key={i} className="flex gap-4" aria-hidden="true">
+        <Inline key={i} gap={4} aria-hidden="true">
           {Array.from({ length: colunas }).map((__, c) => (
             <Skeleton key={c} className={`h-4 ${c === 0 ? 'w-20' : 'flex-1'}`} />
           ))}
-        </div>
+        </Inline>
       ))}
     </div>
   );
@@ -74,14 +75,14 @@ export function TabelaCarregando({ rotulo, colunas, linhas = 5 }: { rotulo: stri
 /** Erro de carga com o motivo e o botão de tentar de novo (PT-01 estado 6). */
 export function ErroAoCarregar({ mensagem, onTentarDeNovo }: { mensagem: string; onTentarDeNovo: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 p-8 text-center">
+    <Stack role="alert" gap={3} align="center" className="p-8 text-center">
       <AlertTriangle className="h-6 w-6 text-destructive" aria-hidden="true" />
       <p className="text-sm text-foreground">{mensagem}</p>
       <Button variant="outline" size="sm" onClick={onTentarDeNovo}>
         <RotateCw className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
         Tentar de novo
       </Button>
-    </div>
+    </Stack>
   );
 }
 
