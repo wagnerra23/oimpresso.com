@@ -88,7 +88,7 @@ class OrdemController extends Controller
 
             $ordem->status_etapa = $dados['etapa'];
             if ($dados['etapa'] === 'concluida') {
-                $ordem->data_conclusao = Carbon::today();
+                $ordem->data_conclusao = Carbon::today()->toDateString();
             }
             $ordem->save();
 
@@ -143,7 +143,7 @@ class OrdemController extends Controller
             'numero' => (string) $o->numero,
             'etapa' => (string) $o->status_etapa,
             'proximas' => self::proximas((string) $o->status_etapa),
-            'concluida_em' => $o->data_conclusao?->toDateString(),
+            'concluida_em' => $o->data_conclusao ? Carbon::parse($o->data_conclusao)->toDateString() : null,
         ];
     }
 

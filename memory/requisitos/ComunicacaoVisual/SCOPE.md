@@ -23,6 +23,7 @@ contains:
   - "Entities/Instalacao (cv_instalacoes)"
   - "InstalacaoController (agenda da instalação por OS — /comunicacao-visual/api/instalacoes, US-COMVIS-007 · UC-FLX-21)"
   - "InstalacaoComprovanteController + ComprovanteInstalacao (comprovante da instalação: foto antes/depois e assinatura com aceite LGPD no módulo Arquivos, concluir só com os três — /comunicacao-visual/api/instalacoes/{id}/comprovante|fotos|assinatura|concluir, US-COMVIS-007 · UC-PCV-25)"
+  - "OrdemController (lista das OS da gráfica por etapa e avanço até Entregue — /comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
   - "AgendaController (tela da agenda de instalação em semana × equipe — /comunicacao-visual/agenda, US-COMVIS-007 · UC-FLX-21)"
   - "InstalacaoCampoController + ProtocoloInstalacao (tela do instalador no celular: fotos, assinatura e concluir pela API do comprovante, e o protocolo em PDF da instalação concluída — /comunicacao-visual/instalacoes/{id} e /{id}/protocolo, US-COMVIS-007 · UC-PCV-25)"
   - "Services/AgendaInstalacao (agenda equipe e veículo na OS; recusa sem janela — US-COMVIS-007 · UC-FLX-21)"
