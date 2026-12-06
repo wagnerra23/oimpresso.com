@@ -99,10 +99,12 @@ export default function ConfiguracoesIndex({ config }: Props) {
         <Inline gap={2} justify="between" wrap>
           {/* Charter §Non-Goals: a tela não edita parâmetro. Sem este aviso os cards pareciam
               formulários; o rótulo diz de onde vem o valor e quem altera. */}
-          <p className="flex items-center gap-2 text-xs text-muted-foreground" data-contract="configuracoes-somente-leitura">
-            <Badge variant="outline" className="text-[10px]">Somente leitura</Badge>
-            Valores da configuração do sistema — para alterar, fale com o suporte.
-          </p>
+          <Inline asChild gap={2} className="text-xs text-muted-foreground">
+            <p data-contract="configuracoes-somente-leitura">
+              <Badge variant="outline" className="text-[10px]">Somente leitura</Badge>
+              Valores da configuração do sistema — para alterar, fale com o suporte.
+            </p>
+          </Inline>
           <Button asChild variant="outline">
             <Link href="/ponto/configuracoes/reps">Gerenciar REPs</Link>
           </Button>

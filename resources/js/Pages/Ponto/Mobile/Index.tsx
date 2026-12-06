@@ -239,9 +239,9 @@ function SemCadastro({ podeVerModulo }: { podeVerModulo: boolean }) {
         <section aria-label="O que esta tela faz" className="mx-auto max-w-md border-t pt-4">
           <p className="mb-2 text-xs font-medium text-muted-foreground">Com o cadastro feito, aqui você:</p>
           <ul className="space-y-2 text-sm">
-            <li className="flex items-start gap-2"><Clock size={16} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" /> bate entrada, almoço e saída com a localização do celular;</li>
-            <li className="flex items-start gap-2"><CalendarCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" /> confere o seu espelho do mês e dá ciência do mês fechado;</li>
-            <li className="flex items-start gap-2"><FileText size={16} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" /> justifica uma falta ou esquecimento para o gestor aprovar.</li>
+            <Inline asChild align="start" gap={2}><li><Clock size={16} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" /> bate entrada, almoço e saída com a localização do celular;</li></Inline>
+            <Inline asChild align="start" gap={2}><li><CalendarCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" /> confere o seu espelho do mês e dá ciência do mês fechado;</li></Inline>
+            <Inline asChild align="start" gap={2}><li><FileText size={16} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" /> justifica uma falta ou esquecimento para o gestor aprovar.</li></Inline>
           </ul>
         </section>
       </CardContent>
