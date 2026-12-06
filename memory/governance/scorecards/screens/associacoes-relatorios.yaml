@@ -11,18 +11,18 @@ screen: Associacoes/Relatorios
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.tsx
 archetype: report
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 77
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 77   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 77   # nota antes do lote de usabilidade de 2026-12-06
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
 graded_at: "2026-12-06"
-resumo: "report da Associação, nota sobre 9 de 16 dimensões. Carrega em partes (<Deferred>). Pior dimensão: a11y_wcag 58."
-dimensoes: { performance_perceived: 85, a11y_wcag: 58, mobile_fit: 62, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+resumo: "Tabela com scope e coluna de ação nomeada, links com nome completo, regiões rotuladas. Nota 77→79 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 85, a11y_wcag: 80, mobile_fit: 62, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 85, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance, error_recovery]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "Relatorios.tsx:70 <Deferred>"
-  a11y_wcag: "Relatorios.tsx: nenhum aria-*"
+  a11y_wcag: 'Relatorios.tsx: th scope=col e cabeçalho da coluna de ação; links com nome completo e "(abre em nova aba)"; KPIs, checklist e negativas como region rotulada; skeleton com aria-busy'
   mobile_fit: "Relatorios.tsx: sem classe responsiva"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "Relatorios.tsx:40 \"Nenhuma negativa registrada\" + onde registrar"

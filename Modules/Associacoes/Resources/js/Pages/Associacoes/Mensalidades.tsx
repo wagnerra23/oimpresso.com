@@ -26,6 +26,8 @@ import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { MensalidadeBadge } from './_components/mensalidade';
 import { moedaBR, type SituacaoMensalidade } from './_components/mensalidade-formato';
 import { AvisoSemContaBancaria, VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
+import { primeiroErro, useConfirmar } from './_components/ConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
 
 interface Linha { id: number; nome: string; situacao: SituacaoMensalidade; meses: number; valor_aberto: number; canal: string }
 interface Props {
@@ -55,9 +57,30 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
   const todas = useMemo(() => linhas.map((l) => l.id), [linhas]);
   const tudo = selecionadas.length > 0 && selecionadas.length === todas.length;
   const alternar = (id: number, sim: boolean) => setSelecionadas((s) => (sim ? [...s, id] : s.filter((x) => x !== id)));
+  const [pedirConfirmacao, dialogoConfirmacao] = useConfirmar();
+  const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const enviarLote = (acao: 'segunda_via' | 'pagar' | 'suspender') => {
+    setErroAcao(null);
+    router.post('/associacoes/mensalidades/lote', { acao, associadas: selecionadas }, {
+      preserveScroll: true,
+      onSuccess: () => setSelecionadas([]),
+      onError: (e) => setErroAcao(primeiroErro(e)),
+    });
+  };
   const lote = (acao: 'segunda_via' | 'pagar' | 'suspender') => {
-    if (acao === 'suspender' && !window.confirm('Suspender a mensalidade das associadas selecionadas? A Cobrança Recorrente para de gerar as próximas.')) return;
-    router.post('/associacoes/mensalidades/lote', { acao, associadas: selecionadas }, { preserveScroll: true, onSuccess: () => setSelecionadas([]) });
+    if (acao !== 'suspender') return enviarLote(acao);
+    const n = selecionadas.length;
+    pedirConfirmacao({
+      titulo: n === 1 ? 'Suspender a mensalidade de 1 associada?' : `Suspender a mensalidade de ${n} associadas?`,
+      descricao: 'A Cobrança Recorrente para de gerar as próximas mensalidades. Os títulos já gerados continuam no Financeiro.',
+      rotulo: 'Suspender mensalidade',
+      destrutiva: true,
+      aoConfirmar: () => enviarLote('suspender'),
+    });
+  };
+  const gerarMes = () => {
+    setErroAcao(null);
+    router.post('/associacoes/mensalidades/gerar', {}, { preserveScroll: true, onError: (e) => setErroAcao(primeiroErro(e)) });
   };
   const exportarUrl = `/associacoes/mensalidades/exportar?mes=${filtros.mes}${selecionadas.length ? `&ids=${selecionadas.join(',')}` : ''}`;
   const kpi = (chave: string, children: ReactNode) => (
@@ -76,12 +99,14 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_c
           actions={
             <Inline gap={2} wrap>
               <Button variant="ghost" asChild><Link href="/associacoes/mensalidades/lembretes"><Bell className="size-4" aria-hidden="true" /> Lembretes automáticos</Link></Button>
-              {pode_editar && <Button onClick={() => router.post('/associacoes/mensalidades/gerar', {}, { preserveScroll: true })}>Gerar mensalidades do mês</Button>}
+              {pode_editar && <Button onClick={gerarMes}>Gerar mensalidades do mês</Button>}
             </Inline>
           }
         />
       </div>
+      {dialogoConfirmacao}
       <Stack gap={4} className="p-4">
+        <ErroDaAcao mensagem={erroAcao} onFechar={() => setErroAcao(null)} />
         <Grid fit="sm" gap={3} data-contract="kpis">
           {kpi('', <KpiCard label={`Previsto em ${rotuloMes(filtros.mes).split(' ')[0]?.toLowerCase()}`} value={moedaBR(kpis.previsto)} description={`${kpis.previsto_qtd} mensalidades`} selected={filtros.situacao === ''} />)}
           {kpi('em_dia', <KpiCard label="Recebido" value={moedaBR(kpis.recebido)} description={`${kpis.recebido_qtd} pagas`} tone="success" selected={filtros.situacao === 'em_dia'} />)}

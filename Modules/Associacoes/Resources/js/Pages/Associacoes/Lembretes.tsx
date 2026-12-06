@@ -34,26 +34,31 @@ function CartaoLembrete({ l, podeEditar, canais }: { l: Lembrete; podeEditar: bo
     form.post(`/associacoes/mensalidades/lembretes/${l.chave}`, { preserveScroll: true });
   };
   return (
-    <Card className="p-4" data-contract={`lembrete-${l.chave}`}>
+    <Card className="p-4" data-contract={`lembrete-${l.chave}`} role="region" aria-labelledby={`lemb-${l.chave}-titulo`}>
       <form onSubmit={enviar}>
         <Stack gap={3}>
           <Inline justify="between" gap={3}>
             <Stack gap={0}>
-              <Text weight="semibold">{l.rotulo}</Text>
-              <Text size="xs" tone="muted">Use {'{nome}'}, {'{valor}'}, {'{vencimento}'} e {'{associacao}'} no texto.</Text>
+              <Text weight="semibold" id={`lemb-${l.chave}-titulo`}>{l.rotulo}</Text>
+              <Text size="xs" tone="muted" id={`lemb-${l.chave}-dica`}>Use {'{nome}'}, {'{valor}'}, {'{vencimento}'} e {'{associacao}'} no texto.</Text>
             </Stack>
             <Inline gap={2}>
               <Label htmlFor={`lemb-${l.chave}-ativo`}>{form.data.ativo ? 'Ligado' : 'Desligado'}</Label>
               <Switch id={`lemb-${l.chave}-ativo`} checked={form.data.ativo} disabled={!podeEditar} onCheckedChange={(v) => form.setData('ativo', v)} />
             </Inline>
           </Inline>
-          <Segmented value={form.data.canal} onValueChange={(v) => podeEditar && form.setData('canal', v)} options={canais.map((c) => ({ value: c, label: ROTULO_CANAL[c] ?? c, disabled: !podeEditar }))} />
+          <Segmented aria-label={`Canal do lembrete: ${l.rotulo}`} value={form.data.canal} onValueChange={(v) => podeEditar && form.setData('canal', v)} options={canais.map((c) => ({ value: c, label: ROTULO_CANAL[c] ?? c, disabled: !podeEditar }))} />
           <Stack gap={1}>
             <Label htmlFor={`lemb-${l.chave}-modelo`}>Texto</Label>
-            <Textarea id={`lemb-${l.chave}-modelo`} rows={3} value={form.data.modelo} disabled={!podeEditar} onChange={(e) => form.setData('modelo', e.target.value)} />
-            {form.errors.modelo && <Text size="xs" tone="destructive">{form.errors.modelo}</Text>}
+            <Textarea id={`lemb-${l.chave}-modelo`} aria-describedby={form.errors.modelo ? `lemb-${l.chave}-dica lemb-${l.chave}-erro` : `lemb-${l.chave}-dica`} aria-invalid={form.errors.modelo ? true : undefined} rows={3} value={form.data.modelo} disabled={!podeEditar} onChange={(e) => form.setData('modelo', e.target.value)} />
+            {form.errors.modelo && <Text size="xs" tone="destructive" id={`lemb-${l.chave}-erro`} role="alert">{form.errors.modelo}</Text>}
           </Stack>
-          {podeEditar && <Inline justify="end"><Button type="submit" size="sm" disabled={form.processing || !form.isDirty}>Salvar</Button></Inline>}
+          {podeEditar && (
+            <Inline justify="end" gap={3}>
+              <Text size="xs" tone="muted" role="status" aria-live="polite">{form.recentlySuccessful ? 'Salvo.' : form.isDirty ? 'Alteração não salva.' : ''}</Text>
+              <Button type="submit" size="sm" disabled={form.processing || !form.isDirty}>{form.processing ? 'Salvando…' : 'Salvar'}</Button>
+            </Inline>
+          )}
         </Stack>
       </form>
     </Card>

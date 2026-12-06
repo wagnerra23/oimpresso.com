@@ -2,7 +2,7 @@
 id: requisitos-comunicacao-visual-briefing
 module: ComunicacaoVisual
 status: parcial
-updated_at: "2026-11-11"
+updated_at: "2026-12-06"
 ---
 
 # BRIEFING — ComunicacaoVisual
@@ -22,7 +22,7 @@ ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lo
 - **OS sem redigitar** (US-COMVIS-020): por "Aprovar e criar OS" ou pelo aceite do cliente, `OrcamentoViraOs` cria `comvis_os` com itens, arquivos e o total do orçamento, sem recalcular.
 - **OS no quadro do PCP** (US-COMVIS-003, #9885, 2026-10-26): com o roteiro padrão da empresa escolhido no hub, a OS ganha as etapas em `pcp_programacoes` e aparece em `/producao/quadro`. Sem roteiro padrão, ou sem o `Modules/Producao` ligado, nasce fora do quadro. Trocar o roteiro de uma OS à mão ainda não existe.
 - **Produção no `Modules/Producao`** (ADR 0431; ADR 0436 ainda `proposto`): quadro, romaneio, simulador de bobina e apontamento por QR tratam `comvis_os`. O operador informa o m² impresso ao concluir a etapa.
-- **Agenda da instalação** (US-COMVIS-007, #9721): tela semana × equipe, agendar equipe e veículo na OS com bloqueio de conflito, e aviso ao cliente por WhatsApp ao agendar (#9723, listener no `Modules/Whatsapp`). Faltam arrastar na grade, checklist de EPI, foto/comprovante e comissão.
+- **Agenda da instalação** (US-COMVIS-007, #9721): tela semana × equipe, agendar equipe e veículo na OS com bloqueio de conflito, e aviso ao cliente por WhatsApp ao agendar (#9723, listener no `Modules/Whatsapp`). Desde 2026-11-18/21 existem também a tela do instalador no celular (foto antes/depois, assinatura, concluir), o protocolo em PDF com link público assinado e o envio dele por WhatsApp (#11124 a #11256), e a API dos tipos de instalação com itens de verificação (#11289, sem tela). Faltam arrastar na grade e comissão.
 - **Pós-cálculo da OS** (US-COMVIS-005, #9994, 2026-10-28): custo orçado × real e as duas margens, em JSON, para quem vê custo. Atrás de `COMVIS_POS_CALCULO_ENABLED`, desligada por padrão. Sem tela.
 - **API de apontamento do módulo** (spool de plotter, US-COMVIS-004): iniciar/finalizar/cancelar com drift de m². **Sem tela**, e o pós-cálculo não a usa.
 - **Orçamento rápido do app das lojas** (`/api/app/orcamentos`): grava pelo mesmo `OrcamentoGravador` da web.
@@ -42,6 +42,74 @@ ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lo
 **Dependências reais:** UltimatePOS core (auth, `business_id`, permissões `comvis.*`, install 1-click, sidebar); `Modules/Producao` pelos contratos `App\Contracts\Producao\*` (roteiro, custo da hora, custo real); `Modules/Whatsapp` (aviso da instalação); `App\Support\Privacy\PiiRedactor`; `App\Util\OtelHelper`. FSM canon (`app/Domain/Fsm/`) referenciado no schema e num seeder, **não consumido** em runtime.
 
 **SPEC:** [SPEC.md](SPEC.md) · **PII/LGPD:** [PII-LGPD.md](PII-LGPD.md)
+
+## Auditoria de uso (2026-12-06)
+
+**Pergunta do [W]:** o que falta para uma gráfica de comunicação visual (Extreme, Gold, Zoom, Fixar, Mhundo, Produart) usar o oimpresso no dia a dia, de ponta a ponta. Vargas saiu da lista (autopeças, ver [PLANO-MIGRACAO](PLANO-MIGRACAO-6-SAUDAVEIS.md)).
+
+**Veredito: ainda não.** O meio da jornada funciona (calcular, mandar o link, o cliente aceitar, a OS nascer, agendar e instalar com comprovante). As duas pontas não: o cliente da gráfica começa sem catálogo e sem tela para criar um, e a OS não vira nota nem cobrança. Também não há como escolher o cliente no orçamento, e sem isso os avisos por WhatsApp não saem.
+
+Medido no código de `origin/main` em 2026-12-06, lendo os arquivos (não houve smoke em produção nesta auditoria).
+
+### Jornada da gráfica, etapa por etapa
+
+| # | Etapa | Estado | Prova |
+|---|---|---|---|
+| 0 | Ligar o módulo para a empresa | ✅ | Pacote `comunicacao_visual_module` em Superadmin › Pacotes (`DataController::superadmin_package`, default desligado); toda rota do grupo exige o pacote (`Http/Middleware/ComunicacaoVisualLiberado.php`). Seis permissões `comvis.*` no perfil (`DataController::user_permissions`). Para a OS entrar no quadro, o pacote `producao_module` também precisa estar ligado (`Modules/Producao/.../DataController.php:29`), e o Producao não tem piloto. |
+| 0b | Menu | 🟡 | Um item só, "Comunicação Visual", leva à calculadora (`DataController::modifyAdminMenu`). **A Agenda não tem link no menu nem na calculadora**: só se chega digitando `/comunicacao-visual/agenda` ou voltando da tela da instalação (`Instalacao.tsx:325`). Não existe lista das OS da CV; elas só aparecem no quadro do PCP. |
+| 1 | Cadastro do cliente | 🟡 | O contato do core (UltimatePOS) serve. Mas **a calculadora não tem campo de cliente**: a API aceita `contato_id` (`OrcamentoController.php:327`, regra em `:379`) e `Index.tsx` nunca o envia. Todo orçamento feito na web fica sem cliente. |
+| 2 | Catálogo (materiais, acabamentos, máquinas) | ❌ | Não existe tela para materiais (US-COMVIS-002) nem para acabamentos (`cv_acabamentos`). O instalador do módulo semeia 5 materiais só na empresa da sessão de quem instala (`InstallController.php:60-69`), que é a do superadmin: **a empresa do cliente começa com o seletor vazio**. Máquina/custo da hora vem dos postos do `Modules/Producao`. |
+| 3 | Orçamento por m² | 🟡 | Cálculo no servidor com mínimo por peça, perda e emenda (`OrcamentoCalculator.php:19-26`); salvar, reabrir e anexar arte. **Acabamento, instalação e entrega são um campo manual só** (`Index.tsx:243` e `:702`): o servidor sabe calcular acabamento por peça a partir do catálogo (`acabamentosDoItem`, `:348`) e tem `custo_instalacao`/`custo_entrega`, mas a tela não usa. Altura/NR-35 não existe no orçamento; só aparece como tipo em `OrdemProducao.php:141-142`, tabela que nada grava. |
+| 4 | Aprovação do cliente | 🟡 | Link de aceite sem login, 7 dias, uma resposta (rotas `orcamento-cv/*`, `AceitePublico.tsx`). O botão abre `wa.me` **sem número** (`Index.tsx:936`): o vendedor escolhe o contato no WhatsApp dele. **PDF do orçamento não existe** (TODO em `Index.tsx:28`). |
+| 5 | OS e produção | 🟡 | "Aprovar e criar OS" ou o aceite criam `comvis_os` com itens e arquivos (`Services/OrcamentoViraOs.php`). Com roteiro padrão e o Producao ligado, a OS entra no quadro do PCP. **A etapa da OS (`status_etapa`) nasce `arte` e nada a avança**; a aprovação de arte por link existe só para a OS do PCP, não para a da CV. A API de apontamento de plotter não tem tela. |
+| 6 | Instalação e agenda | ✅ | Agenda semana × equipe com bloqueio de conflito (`AgendaController`, `Services/AgendaInstalacao.php`); tela do instalador no celular com foto antes/depois, assinatura e concluir; protocolo em PDF com link assinado. Os avisos por WhatsApp ao agendar e ao concluir **só saem se o orçamento tiver cliente** (`Modules/Whatsapp/Listeners/NotifyInstalacaoCvCustomer.php:23-49`), o que a etapa 1 impede. Tipos de instalação e checklist (EPI, altura) só por API. |
+| 7 | Entrega | ❌ | Não há estado "entregue" nem "concluída" que alguém grave: a OS fica aberta para sempre (mesma causa da etapa 5). |
+| 8 | Faturamento | ❌ | **Nenhum código liga a OS a venda, NF-e ou NFS-e** (US-COMVIS-008/009/NEW-003). Os módulos fiscais existem: `NfeBrasil` em produção, `NFSe` em piloto com certificado A1 pendente. A separação produto (ICMS, NF-e) × serviço de instalação (ISS, NFS-e) não está modelada no orçamento nem na OS; a tabela tributária do CNAE 1813 (US-COMVIS-006) tem colunas e nenhum dado. Hoje a gráfica teria de lançar a venda à mão no core para emitir a nota. |
+| 9 | Cobrança e financeiro | ❌ | Sem venda, sem título no `Financeiro`. Só a venda digitada à mão no core gera conta a receber. |
+| 10 | Pós-venda | 🟡 | Pós-cálculo orçado × real existe em JSON, atrás de `COMVIS_POS_CALCULO_ENABLED` (desligada) e sem tela. Comissão (US-COMVIS-011) não existe. |
+| 11 | Importação do legado Delphi | 🟡 | `php artisan officeimpresso:import {biz}` lê o Firebird e importa **clientes** (`contacts.legacy_id`). Produtos e vendas saem como `blocked` porque as tabelas do core não têm `legacy_id` (decisão B5 do [W], `OfficeimpressoImporterService.php:88-90`). Materiais e preços do legado para `comvis_materiais`: não existe. |
+| 12 | Usabilidade | 🟡 | Notas de tela em 2026-11-11: calculadora 76, Agenda 74, aceite 79 (todas "Advanced", `memory/governance/scorecards/screens/comunicacaovisual-*.yaml`). A tela da instalação (2026-11-18) ainda não tem nota. |
+| 13 | Casos de uso e testes | ✅ | 4 telas com charter e `.casos.md` em `resources/js/Pages/ComunicacaoVisual/`; 47 arquivos em `Modules/ComunicacaoVisual/Tests/Feature/` + testes de JS e de browser. Contagem por veredito: `npm run casos:report`. |
+
+### Lacunas, por prioridade
+
+Esforço com o fator IA-pair (ADR 0106), em dias de trabalho. Dono: **A** = agente, **B** = [W], **C** = cliente/terceiro.
+
+**BLOQUEADOR (o primeiro cliente não consegue trabalhar sem):**
+
+| # | Lacuna | Esforço | Dono |
+|---|---|---|---|
+| B1 | Escolher o faturamento: ligar a OS aprovada a uma venda do core (que já emite NF-e e gera título no Financeiro), ou outro caminho. Inclui a regra produto × serviço de instalação. A decisão de desenho é sua; a construção, do agente | decidir 0,5 · construir 3–5 | **B** decide, **A** constrói |
+| B2 | Tela de materiais e acabamentos da empresa (US-COMVIS-002), com preço/m², mínimo, perda e emenda; e semear o catálogo inicial ao liberar o pacote para a empresa, não na sessão de quem instala | 2 | A |
+| B3 | Campo de cliente na calculadora (busca no cadastro de contatos), gravando `contato_id`; o "Abrir no WhatsApp" passa a abrir no número do cliente | 1 | A |
+| B4 | Fechar a OS: avançar a etapa até "entregue", ao concluir a instalação ou por um botão, e uma lista das OS da CV | 1–2 | A |
+| B5 | Certificado A1 do cliente e cadastro na prefeitura para a NFS-e de instalação, no município de cada gráfica | fora do sistema | **C** (com B) |
+
+**IMPORTANTE (dá para começar sem, mas o uso diário cobra):**
+
+| # | Lacuna | Esforço | Dono |
+|---|---|---|---|
+| I1 | Link para a Agenda no menu e na calculadora | 0,2 | A |
+| I2 | Acabamento, instalação e entrega como linhas no orçamento (o servidor já calcula), no lugar do campo manual único | 1 | A |
+| I3 | PDF do orçamento | 1 | A |
+| I4 | Importar materiais e preços do legado, e produtos/vendas (depende de criar `legacy_id` nas tabelas do core, decisão B5) | decidir 0,5 · 2 | B decide, A constrói |
+| I5 | Tela dos tipos de instalação e do checklist (EPI, altura/NR-35) | 1 | A |
+| I6 | Tabela tributária do CNAE 1813 (NCM/CFOP/CSOSN) com dados conferidos | 1 + revisão contábil | A, revisão **C** (contador) |
+| I7 | Ligar o pacote `producao_module` e definir o roteiro padrão na empresa piloto | configuração | B / C |
+
+**DEPOIS:** pós-cálculo com tela e flag ligada, comissão por OS, aprovação de arte na OS da CV, tela de apontamento de plotter, arrastar na agenda, Jana vertical, loja/whitelabel, CT-e/MDF-e.
+
+### O que o cliente precisa configurar no dia 1
+
+1. Superadmin liga `comunicacao_visual_module` e `producao_module` no pacote da empresa (B).
+2. Perfis com as permissões `comvis.*` para balcão, gerente e instalador (C, com ajuda).
+3. Materiais com preço/m², mínimo, perda e emenda; acabamentos com preço (C, depende de B2).
+4. Postos do PCP com custo da hora e o roteiro padrão (C).
+5. Equipe de instalação (usuários) e tipos de instalação com checklist (C).
+6. Certificado A1, série da NF-e e cadastro da NFS-e no município (C).
+7. Importar os clientes do Delphi com `officeimpresso:import` (A, com o arquivo `.fdb` do cliente).
+
+**Ordem que eu recomendo:** B1 primeiro, porque decide a forma de B4 e das etapas 8–9; B2 e B3 podem andar em paralelo enquanto você decide. Com B1–B4 e I1 prontos (cerca de 8 a 11 dias de agente), dá para chamar uma das gráficas para um piloto assistido.
 
 ---
 **Tipo:** BRIEFING destilado (KL-E3). **Estado:** parcial. **Fonte:** código real `Modules/ComunicacaoVisual/` + `resources/js/Pages/ComunicacaoVisual/`, verificado 2026-06-15; redestilações parciais em 2026-07-28 e 2026-10-26; **revisão de 2026-11-11** (auditoria de 2026-11-05, eixo 3) tirou 5 afirmações que já eram falsas: OS fora do quadro do PCP, acabamento à espera do #9852, "2 telas", aceite pelo link como planejado e "telas de PCP" atribuídas à US-COMVIS-005.

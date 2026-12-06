@@ -13,7 +13,7 @@ import { router, Deferred } from '@inertiajs/react';
 import { Star, Loader2 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -56,12 +56,13 @@ interface Props {
 
 function StarRow({ score }: { score: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`${score} de 5 estrelas`}>
+    <span className="inline-flex items-center gap-0.5" role="img" aria-label={`${score} de 5 estrelas`}>
       {Array.from({ length: 5 }).map((_, i) => (
         <Star
           key={i}
           size={14}
-          className={i < score ? 'fill-amber-400 text-amber-400' : 'text-zinc-300'}
+          aria-hidden
+          className={i < score ? 'fill-warning text-warning' : 'text-muted-foreground/40'}
         />
       ))}
     </span>
@@ -103,13 +104,15 @@ export default function CsatIndex({ range, kpis, distribution, recent }: Props) 
   return (
     <div className="mx-auto max-w-7xl p-6 space-y-4">
       <PageHeader
-        icon="star"
+        leading={<Star className="h-5 w-5 text-primary" aria-hidden="true" />}
         title="CSAT — Satisfação pós-atendimento"
-        description="Pesquisa 1-5 enviada automaticamente quando atendente marca conversa como resolvida. Resposta parseada do próximo inbound do cliente."
+        subtitle="Pesquisa de 1 a 5 enviada quando o atendente marca a conversa como resolvida. A nota vem da próxima mensagem do cliente."
+        // Antes (header antigo `shared/PageHeader`) o seletor ia em `actions`, prop que aquele
+        // header não lia — o filtro 7/30/90 dias nunca aparecia. No canon a prop é `actions`.
         actions={
           <Select value={rangeFilter} onValueChange={onRangeChange}>
-            <SelectTrigger className="w-[160px]">
-              <SelectValue placeholder="Range" />
+            <SelectTrigger className="w-[160px]" aria-label="Período">
+              <SelectValue placeholder="Período" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="7">Últimos 7 dias</SelectItem>
@@ -151,7 +154,7 @@ export default function CsatIndex({ range, kpis, distribution, recent }: Props) 
               tone="default"
               label="Pesquisas enviadas"
               value={kpis.total_asked.toLocaleString('pt-BR')}
-              description="No range selecionado"
+              description="No período selecionado"
             />
             <KpiCard
               icon="message-circle"
@@ -203,8 +206,8 @@ export default function CsatIndex({ range, kpis, distribution, recent }: Props) 
                   <div className="flex-1 bg-muted rounded-full h-3 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${
-                        score >= 4 ? 'bg-emerald-500'
-                          : score === 3 ? 'bg-amber-500'
+                        score >= 4 ? 'bg-success'
+                          : score === 3 ? 'bg-warning'
                             : 'bg-destructive'
                       }`}
                       style={{ width: `${widthPct}%` }}

@@ -11,22 +11,22 @@ screen: Associacoes/Leis
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Leis.tsx
 archetype: list
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 75
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 75   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 75   # nota antes do lote de usabilidade de 2026-12-06
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
 graded_at: "2026-12-06"
-resumo: "list da Associação, nota sobre 10 de 16 dimensões. Sem <Deferred>: o 1º paint espera todas as props. Pior dimensão: a11y_wcag 58."
-dimensoes: { performance_perceived: 62, error_recovery: 75, a11y_wcag: 58, mobile_fit: 75, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 78 }
+resumo: "Todos os controles com nome acessível (busca, filtros, selects, botões por lei); vazio com próximo passo e \"Limpar filtro\"; erros anunciados. Nota 75→78 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 62, error_recovery: 78, a11y_wcag: 80, mobile_fit: 75, i18n_ptbr: 90, microcopy: 80, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 78 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "RedePrivadaController (Leis renderizado sem Inertia::defer); tela sem <Deferred>, 1º paint espera tudo"
-  error_recovery: "Leis.tsx:62 erros por campo"
-  a11y_wcag: "Leis.tsx: nenhum aria-*"
+  error_recovery: "Leis.tsx: erros por campo em role=alert"
+  a11y_wcag: 'Leis.tsx: busca com aria-label e type=search; Segmented de filtro e de "Vale em" rotulados; Situação/Confiança com htmlFor; ícones aria-hidden; Editar/Tirar/Confirmar com o número da lei; lista com contagem; erros role=alert'
   mobile_fit: "Leis.tsx:179 grid responsiva"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
-  microcopy: "Leis.tsx:173 \"Biblioteca vazia…\""
+  microcopy: 'Leis.tsx: vazio com próximo passo ("Cadastrar a primeira lei") e filtro sem resultado com "Limpar filtro"'
   information_hierarchy: "Leis.tsx:146 PageHeader"
   internal_consistency: "usa primitivos do DS (@/Components/ui, layout) e o header do módulo; Leis.tsx:146"
   brand_confidence: "Leis.charter.md: status draft — gate visual [W] não fechado"
