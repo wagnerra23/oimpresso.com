@@ -6,27 +6,27 @@ screen: Financeiro/Caixa/Index
 path: resources/js/Pages/Financeiro/Caixa/Index.tsx
 archetype: list
 persona: eliana
-nota: 76
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 74   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Wrapper read-only maduro pós-sweeps DS (#2666/#3381 removeram blue/red/amber crus): charter excelente, PageHeader v3.8, SubNav, fmtMoney pt-BR; restam badge emerald/stone cru, emojis ℹ️⚠️✅ e confirm() nativo."
-dimensoes: { density: 78, discoverability: 76, speed_to_task: 74, error_recovery: 64, cognitive_load: 78, aesthetic_usability: 74, affordance: 76, brand_confidence: 74, mobile_fit: 70, a11y_wcag: 72, i18n_ptbr: 84, performance_perceived: 74, information_hierarchy: 78, microcopy: 78, internal_consistency: 76, preflight_conformance: 76 }
+source: regrade-ux-financeiro-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Lote UX 2026-12 (76→79): status do turno com Badge success/neutral do DS (sai emerald cru); emojis do banner e da coluna Financeiro viram ícones lucide; confirm() nativo vira AlertDialog com texto do que acontece (UC-FCX-07) + carregando só na linha lançada + toast de erro acionável; filtro vira Segmented do DS (setas do teclado, foco visível); estado vazio com 'Ver todos os turnos' e link pro POS; tabela com caption/scope e rolagem horizontal; valores tabular-nums. Fica abaixo de 90: tabela hand-roll fora do DataTable/PT-01, sem export, sem defer/skeleton e banner explicativo longo."
+dimensoes: { density: 78, discoverability: 79, speed_to_task: 76, error_recovery: 80, cognitive_load: 78, aesthetic_usability: 77, affordance: 80, brand_confidence: 78, mobile_fit: 74, a11y_wcag: 80, i18n_ptbr: 86, performance_perceived: 74, information_hierarchy: 80, microcopy: 82, internal_consistency: 82, preflight_conformance: 82 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4: tokens roxo, zero cor crua"
-    fix: "Sweeps limparam blue/red/amber, mas badge de status ainda usa bg-emerald/stone-100 cru (sem token semântico) e emojis ℹ️⚠️✅ persistem na UI"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Error-recovery"
-    best_of_class: "Linear: AlertDialog confirm"
-    fix: "native confirm() p/ lançar fin_titulo retroativo; trocar por AlertDialog do @/ui"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Internal-consistency"
     best_of_class: "Bling: DataTable + export"
     fix: "Tabela hand-roll (charter mira PT-01); sem export (backlog conhecido)"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-financeiro-2026-12-06
+  - dim: "Performance-perceived"
+    best_of_class: "Dashboard (Deferred+skeleton)"
+    fix: "caixas eager sem Inertia::defer nem skeleton; filtro troca a tabela sem indicador de carga"
+    esforco: medio
+    origin: regrade-ux-financeiro-2026-12-06
+  - dim: "Cognitive-load"
+    best_of_class: "Linear (contexto em 1 linha)"
+    fix: "banner 'Por que essa tela existe?' longo e repetido no rodapé; colapsar em 1 linha com link"
+    esforco: baixo
+    origin: regrade-ux-financeiro-2026-12-06

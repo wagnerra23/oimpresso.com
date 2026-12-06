@@ -6,27 +6,22 @@ screen: Financeiro/Categorias/Index
 path: resources/js/Pages/Financeiro/Categorias/Index.tsx
 archetype: list
 persona: eliana
-nota: 75
+nota: 79
 nivel: "Advanced"
 baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista CRUD com PageHeader canon, FinanceiroPrimaryButton, drawer CategoriaSheet e toasts; sweep #3381 tocou a tela mas os 3 gaps seguem: confirm() nativo, TIPO_LABELS emerald/rose/slate crus e ausência de charter."
-dimensoes: { density: 76, discoverability: 76, speed_to_task: 76, error_recovery: 62, cognitive_load: 78, aesthetic_usability: 76, affordance: 76, brand_confidence: 74, mobile_fit: 70, a11y_wcag: 72, i18n_ptbr: 82, performance_perceived: 74, information_hierarchy: 76, microcopy: 76, internal_consistency: 72, preflight_conformance: 72 }
+source: regrade-ux-financeiro-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Lote UX 2026-12 (75→79): tipo e status com Badge do DS (sai emerald/rose/slate cru); busca pelo nome + filtro Receita/Despesa com contagem e 'Limpar filtros' (UC-CAT-06); nome clicável abre a edição; botões de ícone com nome acessível; confirm() vira AlertDialog que explica soft delete e sugere inativar; toggle/excluir travam só a linha e o toast diz o que fazer; estado vazio com 'Criar a primeira categoria'. Fica abaixo de 90: tabela hand-roll fora do DataTable/PT-01, classes legacy fin-curadoria/vendas-aplus e charter ainda draft."
+dimensoes: { density: 78, discoverability: 80, speed_to_task: 82, error_recovery: 80, cognitive_load: 78, aesthetic_usability: 78, affordance: 82, brand_confidence: 78, mobile_fit: 74, a11y_wcag: 82, i18n_ptbr: 84, performance_perceived: 74, information_hierarchy: 78, microcopy: 82, internal_consistency: 78, preflight_conformance: 80 }
 gaps:
-  - dim: "Error-recovery"
-    best_of_class: "Linear: AlertDialog confirm"
-    fix: "native confirm() p/ excluir/soft-delete; migrar p/ AlertDialog do @/ui"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4: tokens semânticos"
-    fix: "TIPO_LABELS hardcodam bg-emerald/rose/slate; sem charter; classes legacy fin-curadoria/vendas-aplus/fin-cowork"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Internal-consistency"
     best_of_class: "Bling: DataTable compartilhada"
     fix: "Tabela hand-roll em vez de PT-01/DataTable padrão"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-financeiro-2026-12-06
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "DS v4: wrappers canônicos"
+    fix: "classes legacy fin-curadoria/vendas-aplus/fin-cowork; charter draft aguardando [W]"
+    esforco: medio
+    origin: regrade-ux-financeiro-2026-12-06

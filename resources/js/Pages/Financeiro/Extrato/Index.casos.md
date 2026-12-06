@@ -56,6 +56,12 @@ Status: 🧪 (`ExtratoControllerTest` — valida `business_id` do `contaId`)
 - **Regressão que defende:** SPEC US-FIN-084 (gravação comum a todos os drivers) e ADR 0236 (chave unificada do extrato).
 - **Status: ⬜** — o teste roda na lane `PHP / Pest (Financeiro · MySQL)`, que ainda não executou neste PR.
 
+## UC-EXT-09 · Atalhos de período, período inválido e carga sem falso vazio
+- **Âncora:** charter §Goals (filtro de período) + gap Speed-to-task do scorecard ("Eliana digita datas manualmente").
+- **Aceite:** Dado o extrato de uma conta · Quando clica em Hoje / 7 dias / 30 dias / Este mês / Mês passado · Então o período é montado em data local e aplicado com um clique (a mudança do campo de data segue manual, anti-hook do charter). Com "De" depois de "Até" o Aplicar fica desligado e a tela diz o motivo. Enquanto os lançamentos adiados não chegam, aparece esqueleto — nunca "Nenhum lançamento".
+- **Teste:** `tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` (4 casos `UC-EXT-09 · …`, eixo cliente — por isso 🧪).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Nenhum side-effect no render** — não chama gateway, não dispara sync, não muta saldo (cron é o gatilho).
 - **[BACKLOG] Guard do defer** — o hotfix #3605 (tela branca por defer sem guard) merece uma prova, não só um smoke.
@@ -63,6 +69,7 @@ Status: 🧪 (`ExtratoControllerTest` — valida `business_id` do `contaId`)
 ## Trilha do tempo
 - 2026-08-17 · [CC] criado no espelho Cowork; achada a âncora podre do charter.
 - 2026-10-27 · [CC] UC-EXT-07/08 — OFX por conta na tabela canônica e gravação comum a todos os drivers (US-FIN-084).
+- 2026-12-06 · [CC] UC-EXT-09 — atalhos de período, aviso de período invertido, esqueleto durante a carga adiada, busca na lista, legenda e rótulos ligados aos campos.
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md

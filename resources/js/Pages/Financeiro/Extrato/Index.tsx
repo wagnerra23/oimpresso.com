@@ -2,11 +2,13 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
-import { ArrowDownCircle, ArrowUpCircle, RefreshCw, ArrowLeft } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, RefreshCw, ArrowLeft, Search, Loader2 } from 'lucide-react';
+import { Skeleton } from '@/Components/ui/skeleton';
+import { periodoPreset, type PeriodoPreset } from './_lib/periodo';
 import { PageHeader } from '@/Components/PageHeader';
 import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
 import { piiMask } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
@@ -44,19 +46,66 @@ const fmtDate = (iso: string) => {
   return `${d}/${m}/${y}`;
 };
 
-function Index({ conta, lancamentos = [], filtros, totais }: Props) {
+const PRESETS: { chave: PeriodoPreset; label: string }[] = [
+  { chave: 'hoje', label: 'Hoje' },
+  { chave: '7d', label: '7 dias' },
+  { chave: '30d', label: '30 dias' },
+  { chave: 'mes', label: 'Este mês' },
+  { chave: 'mes_passado', label: 'Mês passado' },
+];
+
+function Index({ conta, lancamentos, filtros, totais }: Props) {
   const [from, setFrom] = useState(filtros.from);
   const [to, setTo] = useState(filtros.to);
+  const [aplicando, setAplicando] = useState(false);
+  const [busca, setBusca] = useState('');
 
-  const aplicarFiltro = () => {
+  // `lancamentos` chega por Inertia::defer: undefined = ainda carregando (mostra esqueleto,
+  // nunca "Nenhum lançamento", que mentiria durante a carga).
+  const carregando = lancamentos === undefined;
+  const lista = useMemo(() => lancamentos ?? [], [lancamentos]);
+  const periodoInvalido = !!from && !!to && from > to;
+
+  const visiveis = useMemo(() => {
+    const q = busca.trim().toLocaleLowerCase('pt-BR');
+    if (!q) return lista;
+    return lista.filter((l) =>
+      `${l.descricao} ${l.contraparte_nome ?? ''}`.toLocaleLowerCase('pt-BR').includes(q));
+  }, [lista, busca]);
+
+  const aplicar = (periodo: { from: string; to: string }) => {
+    if (!periodo.from || !periodo.to || periodo.from > periodo.to) return;
     // D-14: partial reload — só re-busca o que muda com filtro de período
     // (conta é por business → closure no controller, pula no partial).
     router.get(
       route('financeiro.extrato.index', conta.id),
-      { from, to },
-      { preserveScroll: true, preserveState: true, only: ['lancamentos', 'totais', 'filtros'] }
+      periodo,
+      {
+        preserveScroll: true,
+        preserveState: true,
+        only: ['lancamentos', 'totais', 'filtros'],
+        onStart: () => setAplicando(true),
+        onFinish: () => setAplicando(false),
+      }
     );
   };
+
+  const aplicarFiltro = (e?: FormEvent) => {
+    e?.preventDefault();
+    aplicar({ from, to });
+  };
+
+  const usarPreset = (chave: PeriodoPreset) => {
+    const p = periodoPreset(chave);
+    setFrom(p.from);
+    setTo(p.to);
+    aplicar(p);
+  };
+
+  const presetAtivo = PRESETS.find((p) => {
+    const v = periodoPreset(p.chave);
+    return v.from === filtros.from && v.to === filtros.to;
+  })?.chave;
 
   return (
     // Wave 4 (2026-05-31) — header canon via <PageHeader> + FinanceiroSubNav (substitui os-page-h inline)
@@ -67,7 +116,7 @@ function Index({ conta, lancamentos = [], filtros, totais }: Props) {
         subnav={<FinanceiroSubNav active="extrato" hidePrimary />}
         actions={
           <Button variant="outline" size="sm" onClick={() => router.visit(route('financeiro.contas-bancarias.index'))}>
-            <ArrowLeft className="h-4 w-4 mr-1.5" /> Voltar pra contas
+            <ArrowLeft className="h-4 w-4 mr-1.5" /> Voltar para contas
           </Button>
         }
       />
@@ -78,7 +127,7 @@ function Index({ conta, lancamentos = [], filtros, totais }: Props) {
             <CardTitle className="text-sm font-medium">Saldo atual</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{fmtBrl(conta.saldo_cached)}</div>
+            <div className="text-2xl font-bold tabular-nums">{fmtBrl(conta.saldo_cached)}</div>
             <p className="text-xs text-muted-foreground">
               {conta.saldo_atualizado_em
                 ? `Sincronizado em ${new Date(conta.saldo_atualizado_em).toLocaleString('pt-BR')}`
@@ -90,22 +139,22 @@ function Index({ conta, lancamentos = [], filtros, totais }: Props) {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <ArrowDownCircle className="h-4 w-4 text-success" /> Créditos
+              <ArrowDownCircle className="h-4 w-4 text-success" aria-hidden="true" /> Créditos
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-success">{fmtBrl(totais?.creditos ?? null)}</div>
+            <div className="text-2xl font-bold tabular-nums text-success">{fmtBrl(totais?.creditos ?? null)}</div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <ArrowUpCircle className="h-4 w-4 text-destructive" /> Débitos
+              <ArrowUpCircle className="h-4 w-4 text-destructive" aria-hidden="true" /> Débitos
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">{fmtBrl(totais?.debitos ?? null)}</div>
+            <div className="text-2xl font-bold tabular-nums text-destructive">{fmtBrl(totais?.debitos ?? null)}</div>
           </CardContent>
         </Card>
 
@@ -121,42 +170,100 @@ function Index({ conta, lancamentos = [], filtros, totais }: Props) {
       </div>
 
       <Card>
-        <CardContent className="pt-6 flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <label className="text-xs text-muted-foreground">De</label>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
+        <CardContent className="pt-6 space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Atalhos de período">
+            <span className="text-xs text-muted-foreground mr-1">Período:</span>
+            {PRESETS.map((p) => (
+              <Button
+                key={p.chave}
+                type="button"
+                size="sm"
+                variant={presetAtivo === p.chave ? 'default' : 'outline'}
+                aria-pressed={presetAtivo === p.chave}
+                className="h-7 text-xs"
+                disabled={aplicando}
+                onClick={() => usarPreset(p.chave)}
+              >
+                {p.label}
+              </Button>
+            ))}
           </div>
-          <div className="space-y-1">
-            <label className="text-xs text-muted-foreground">Até</label>
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
-          </div>
-          <Button onClick={aplicarFiltro} size="sm">
-            <RefreshCw className="h-4 w-4 mr-2" /> Aplicar filtro
-          </Button>
+          <form onSubmit={aplicarFiltro} className="flex flex-wrap items-end gap-3" noValidate>
+            <div className="space-y-1">
+              <label htmlFor="extrato-de" className="text-xs text-muted-foreground">De</label>
+              <Input id="extrato-de" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40"
+                aria-invalid={periodoInvalido || undefined} aria-describedby={periodoInvalido ? 'extrato-periodo-erro' : undefined} />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="extrato-ate" className="text-xs text-muted-foreground">Até</label>
+              <Input id="extrato-ate" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40"
+                aria-invalid={periodoInvalido || undefined} aria-describedby={periodoInvalido ? 'extrato-periodo-erro' : undefined} />
+            </div>
+            <Button type="submit" size="sm" disabled={aplicando || periodoInvalido || !from || !to}>
+              {aplicando
+                ? <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                : <RefreshCw className="h-4 w-4 mr-2" aria-hidden="true" />}
+              {aplicando ? 'Aplicando…' : 'Aplicar filtro'}
+            </Button>
+            <div className="space-y-1 ml-auto">
+              <label htmlFor="extrato-busca" className="text-xs text-muted-foreground">Buscar na lista</label>
+              <div className="relative">
+                <Search className="h-4 w-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
+                <Input id="extrato-busca" type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Descrição ou contraparte" className="w-64 pl-8" />
+              </div>
+            </div>
+          </form>
+          {periodoInvalido && (
+            <p id="extrato-periodo-erro" role="alert" className="text-xs text-destructive m-0">
+              A data inicial ("De") está depois da final ("Até"). Ajuste uma das duas para aplicar.
+            </p>
+          )}
         </CardContent>
       </Card>
 
       <Card>
         <CardContent className="pt-6">
-          {lancamentos.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <p>Nenhum lançamento no período {fmtDate(filtros.from)} a {fmtDate(filtros.to)}.</p>
-              <p className="text-xs mt-2">
-                Sync diário roda às 07:00 BRT. Se a conta foi conectada agora, aguarde o próximo ciclo.
+          {carregando ? (
+            <div className="space-y-2 py-2" aria-busy="true" aria-label="Carregando lançamentos">
+              {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}
+            </div>
+          ) : lista.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground space-y-3">
+              <p className="m-0">Nenhum lançamento no período {fmtDate(filtros.from)} a {fmtDate(filtros.to)}.</p>
+              <p className="text-xs m-0">
+                O extrato é sincronizado todo dia às 07:00 (horário de Brasília). Se a conta foi conectada agora, aguarde o próximo ciclo.
               </p>
+              {presetAtivo !== '30d' && (
+                <Button type="button" size="sm" variant="outline" onClick={() => usarPreset('30d')} disabled={aplicando}>
+                  Ver os últimos 30 dias
+                </Button>
+              )}
+            </div>
+          ) : visiveis.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground space-y-3">
+              <p className="m-0">Nenhum lançamento com "{busca}" neste período.</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => setBusca('')}>Limpar busca</Button>
             </div>
           ) : (
+            <div className="overflow-x-auto">
+            {busca.trim() && (
+              <p className="text-xs text-muted-foreground mb-2" aria-live="polite">
+                Mostrando {visiveis.length} de {lista.length} lançamentos do período (os totais acima são do período inteiro).
+              </p>
+            )}
             <table className="w-full text-sm">
+              <caption className="sr-only">Lançamentos de {fmtDate(filtros.from)} a {fmtDate(filtros.to)}</caption>
               <thead className="text-left text-xs text-muted-foreground border-b">
                 <tr>
-                  <th className="py-2 pr-4 font-medium">Data</th>
-                  <th className="py-2 pr-4 font-medium">Descrição</th>
-                  <th className="py-2 pr-4 font-medium">Contraparte</th>
-                  <th className="py-2 pr-4 font-medium text-right">Valor</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Data</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Descrição</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Contraparte</th>
+                  <th scope="col" className="py-2 pr-4 font-medium text-right">Valor</th>
                 </tr>
               </thead>
               <tbody>
-                {lancamentos.map((l) => (
+                {visiveis.map((l) => (
                   <tr key={l.id} className="border-b hover:bg-muted/30">
                     <td className="py-2 pr-4 whitespace-nowrap">{fmtDate(l.data)}</td>
                     <td className="py-2 pr-4">{l.descricao}</td>
@@ -167,16 +274,18 @@ function Index({ conta, lancamentos = [], filtros, totais }: Props) {
                       ) : ''}
                     </td>
                     <td
-                      className={`py-2 pr-4 text-right font-mono whitespace-nowrap ${
+                      className={`py-2 pr-4 text-right font-mono tabular-nums whitespace-nowrap ${
                         l.tipo === 'C' ? 'text-success' : 'text-destructive'
                       }`}
                     >
-                      {l.tipo === 'C' ? '+' : '-'} {fmtBrl(l.valor)}
+                      <span className="sr-only">{l.tipo === 'C' ? 'Crédito ' : 'Débito '}</span>
+                      <span aria-hidden="true">{l.tipo === 'C' ? '+' : '-'} </span>{fmtBrl(l.valor)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent>
       </Card>

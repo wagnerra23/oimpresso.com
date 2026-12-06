@@ -36,13 +36,17 @@ DELETE marca `deleted_at`; lançamentos antigos seguem vinculados (nunca hard de
 Status: 🧪 (`CategoriaCrudTest` / `MultiTenantIsolationTest`)
 Categoria usa `BusinessScope`; nenhuma operação atravessa business ([ADR 0093]).
 
+## UC-CAT-06 — Busca, filtro de tipo e exclusão confirmada
+Status: 🧪 (`tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` — 3 casos `UC-CAT-06 · …`, eixo cliente)
+Quando digita na busca ou escolhe Receita/Despesa · Então a lista mostra só o que casa ("Ambos" entra nos dois lados); sem resultado, "Limpar filtros" traz a lista de volta. Excluir abre o diálogo do DS e só chama o DELETE ao confirmar (sai o `confirm()` nativo).
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Não recategoriza lançamentos ao inativar/excluir** — Anti-hook do charter, hoje sem asserção.
-- **[BACKLOG] `confirm()` nativo → `AlertDialog` DS** — a tela ainda usa `window.confirm` (regressão de DS catalogada em outras telas).
 - **[PENDÊNCIA [W]]** comportamento esperado de categoria vinculada ao ser excluída (o charter deixou a pergunta aberta).
 
 ## Trilha do tempo
 - 2026-08-17 · [CC] criado no espelho Cowork. Existe teste de CRUD; falta os `it()` citarem os ids (G-2).
+- 2026-12-06 · [CC] lote de usabilidade: tipo e status com `Badge` do DS (sai emerald/rose/slate cru), busca + filtro de tipo, nome clicável abre a edição, botões de ícone com nome acessível, diálogo de exclusão do DS (UC-CAT-06) e estado vazio com ação.
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md

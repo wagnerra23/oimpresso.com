@@ -6,22 +6,22 @@ screen: Financeiro/Extrato/Index
 path: resources/js/Pages/Financeiro/Extrato/Index.tsx
 archetype: detail
 persona: eliana
-nota: 76
+nota: 80
 nivel: "Advanced"
-baseline_anterior: 67   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Os 3 gaps do baseline foram corrigidos: piiMask na contraparte (LGPD), PageHeader canon + FinanceiroSubNav (Wave 4), text-red cru removido (sweep #3381); props agora via Inertia::defer com guard anti-tela-branca (#3605)."
-dimensoes: { density: 76, discoverability: 76, speed_to_task: 76, error_recovery: 72, cognitive_load: 78, aesthetic_usability: 76, affordance: 74, brand_confidence: 76, mobile_fit: 70, a11y_wcag: 78, i18n_ptbr: 82, performance_perceived: 78, information_hierarchy: 76, microcopy: 74, internal_consistency: 80, preflight_conformance: 78 }
+source: regrade-ux-financeiro-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Lote UX 2026-12 (76→80): atalhos de período Hoje/7 dias/30 dias/Este mês/Mês passado aplicam com 1 clique (UC-EXT-09); período invertido desliga o Aplicar e diz o motivo; Enter aplica (form); esqueleto enquanto o defer não chega (antes mostrava 'Nenhum lançamento' falso durante a carga); busca local por descrição/contraparte com contagem; estado vazio oferece 'Ver os últimos 30 dias'; labels ligados aos campos, caption e C/D legível por leitor de tela. Fica abaixo de 90: sem paginação/virtualização em extrato longo, sem ordenação por coluna e KPIs ainda genéricos (Card)."
+dimensoes: { density: 78, discoverability: 80, speed_to_task: 84, error_recovery: 82, cognitive_load: 78, aesthetic_usability: 77, affordance: 78, brand_confidence: 77, mobile_fit: 74, a11y_wcag: 86, i18n_ptbr: 84, performance_perceived: 84, information_hierarchy: 78, microcopy: 80, internal_consistency: 80, preflight_conformance: 82 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "ContasPagar (casos.md ao lado)"
-    fix: "Sem casos.md — extrato passou por incidente de tela branca (#3605); UC de contrato (render com defer undefined, filtro de período) evitaria regressão"
+  - dim: "Density"
+    best_of_class: "Stripe (extrato paginado/virtualizado)"
+    fix: "lista inteira do período sem paginação nem virtualização; período longo vira rolagem enorme"
+    esforco: medio
+    origin: regrade-ux-financeiro-2026-12-06
+  - dim: "Discoverability"
+    best_of_class: "Bling (ordenar por coluna)"
+    fix: "colunas sem ordenação (data/valor)"
     esforco: baixo
-    origin: regrade-onda1-2026-07-05
-  - dim: "Speed-to-task"
-    best_of_class: "Cobranca (presets de período)"
-    fix: "Filtro de período sem presets rápidos (hoje/7d/mês); Eliana digita datas manualmente"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
+    origin: regrade-ux-financeiro-2026-12-06
