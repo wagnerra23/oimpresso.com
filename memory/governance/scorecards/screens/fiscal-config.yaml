@@ -8,12 +8,12 @@ archetype: config
 persona: eliana
 nota: 82
 nivel: "Advanced"
-baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Config fiscal unificada solida (cert A1 upload+ambiente+testar SEFAZ live+series+SPED, 4 tabs, useForm+toast) — radios agora RadioGroup DS com htmlFor (#3407) e emoji -> lucide (#2041); inputs ainda inline-style fora do DS."
-dimensoes: { density: 82, discoverability: 80, speed_to_task: 82, error_recovery: 84, cognitive_load: 82, aesthetic_usability: 76, affordance: 82, brand_confidence: 80, mobile_fit: 75, a11y_wcag: 82, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 84, microcopy: 86, internal_consistency: 78, preflight_conformance: 74 }
+source: regrade-ux-fiscal-2026-12-06
+graded_at: "2026-12-06"
+resumo: 'Regrade 2026-12-06 (UX Fiscal): arquivo e senha do certificado com aria-invalid, aria-describedby para ajuda e erro e erro anunciado (role=alert); ajuda da senha em português. Falta para 97,5: inputs com estilo inline verboso, form fora do padrão DS — esforço alto.'
+dimensoes: { density: 82, discoverability: 80, speed_to_task: 82, error_recovery: 84, cognitive_load: 82, aesthetic_usability: 76, affordance: 82, brand_confidence: 80, mobile_fit: 75, a11y_wcag: 84, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 84, microcopy: 86, internal_consistency: 78, preflight_conformance: 74 }
 gaps:
   - dim: "Pre-Flight-conformance"
     best_of_class: "shadcn Form + Input"

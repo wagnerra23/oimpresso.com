@@ -33,7 +33,7 @@ Configurar **tributação default + regras NCM específicas** do business — ú
 
 - AppShellV2 + Head `Tributação · NF-e Brasil`
 - Templates L1 (US-NFE-TPL-001): cards setoriais com `{titulo, descricao, regime, UF, modelo NFe}` e botão "Aplicar template"
-- Confirmação destrutiva ao aplicar template se já existe config (`window.confirm` com aviso "vai SUBSTITUIR a configuração atual")
+- Confirmação destrutiva ao aplicar template se já existe config (diálogo `ConfirmarAcao` do DS avisando que substitui a configuração atual; até 2026-12-06 era `window.confirm`)
 - Listagem regras NCM ordenadas por NCM → uf_origem → uf_destino (NULL last via `IS NULL DESC`)
 - Cada regra mostra: NCM formatado (XXXX.XX.XX), UF origem→destino (ou "todas"), CFOP, CSOSN/CST, alíquotas (ICMS/PIS/COFINS/IPI) em `pct()` PT-BR
 - Switch "Emissão automática NFC-e" — gate per-business (ADR 0093 Tier 0); requer config existir antes de toggle
@@ -77,7 +77,7 @@ Configurar **tributação default + regras NCM específicas** do business — ú
 ## UX Anti-patterns
 
 - ❌ Modal pra editar regra (canon = navegar pra `/regras/{id}/edit` ou `_components/RegraForm`)
-- ❌ Apply template sem confirm quando já há config (canon = `window.confirm` explícito)
+- ❌ Apply template sem confirm quando já há config (canon = confirmação explícita; desde 2026-12-06 pelo diálogo do DS em vez do `window.confirm`)
 - ❌ Mostrar alíquota com mais de 2 casas decimais (canon = `(decimal * 100).toFixed(2)` PT-BR com vírgula)
 - ❌ Cor crua `bg-(green|red)-N` (canon = `bg-emerald-50` / `bg-destructive/10` ADR 0110)
 - ❌ Auto-aplicar template sem clique (canon = botão explícito "Aplicar template")

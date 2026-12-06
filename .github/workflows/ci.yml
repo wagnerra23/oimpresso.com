@@ -206,8 +206,10 @@ jobs:
 
       - name: Status fiscal da venda (vitest, UC-NFST-06/07)
         run: npx vitest run tests/js/nfe-status-tela.test.tsx
-      - name: Importar regras por CSV — resumo na tela e confirmação ao aplicar (vitest, UC-NFIM-12/13)
+      - name: Importar regras por CSV — resumo na tela e confirmação ao aplicar (vitest, UC-NFIM-12/13/16)
         run: npx vitest run tests/js/nfe-import-csv-confirmacao.test.tsx
+      - name: Manifestação — justificativa no diálogo (vitest, UC-NFMA-07)
+        run: npx vitest run tests/js/nfe-manifestacao-justificativa.test.tsx
       - name: Natureza da operação ao emitir a NF-e (vitest, UC-NFTR-63/64)
         run: npx vitest run tests/js/nfe-natureza-lancamento.test.tsx
       - name: Importar nota de referência na natureza nova (vitest, UC-NFTR-73..77)

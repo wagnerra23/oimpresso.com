@@ -21,6 +21,7 @@ import NaturezasSecao from './_components/Naturezas/NaturezasSecao';
 import type { ProductSearchResult } from '@/Pages/Sells/_components/ProductSearchAutocomplete';
 import SaudeFiscal, { type SaudePayload } from './_components/SaudeFiscal';
 import { Inline } from '@/Components/layout';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 
 interface Regra {
   id: number;
@@ -109,16 +110,21 @@ function Index({ regras, config, templates, localPadrao, produtoInicial, saude, 
   // Guardas defensivas: props deferidas são undefined no first render.
   const rows = regras ?? [];
   const [onboarding, setOnboarding] = useState(false);
+  const { pedir, dialogo } = useConfirmarAcao();
 
   const aplicarTemplate = (tpl: Template) => {
-    const aviso = config
-      ? `Aplicar template "${tpl.titulo}"?\n\nIsso vai SUBSTITUIR a configuração atual (regime + tributação default).\nRegras NCM existentes ${rows.length > 0 ? `(${rows.length})` : ''} permanecem inalteradas.`
-      : `Aplicar template "${tpl.titulo}"?\n\nIsso vai criar a configuração tributária inicial do business.`;
-
-    if (!confirm(aviso)) return;
-    router.post(`/nfe-brasil/tributacao/templates/${tpl.slug}/aplicar`, {}, {
-      preserveScroll: true,
-      onError: () => toast.error('Falha ao aplicar template.'),
+    pedir({
+      titulo: `Aplicar o template "${tpl.titulo}"?`,
+      descricao: config
+        ? `Substitui a configuração atual (regime e tributação padrão).${rows.length === 1 ? ' A regra por NCM cadastrada continua como está.' : rows.length > 1 ? ` As ${rows.length} regras por NCM continuam como estão.` : ''}`
+        : 'Cria a configuração tributária inicial da empresa. Você pode ajustar tudo depois.',
+      rotuloConfirmar: 'Aplicar template',
+      perigo: !!config,
+      onConfirmar: () =>
+        router.post(`/nfe-brasil/tributacao/templates/${tpl.slug}/aplicar`, {}, {
+          preserveScroll: true,
+          onError: () => toast.error('Não consegui aplicar o template. Confira a conexão e tente de novo.'),
+        }),
     });
   };
 
@@ -133,13 +139,17 @@ function Index({ regras, config, templates, localPadrao, produtoInicial, saude, 
   };
 
   const remover = (regra: Regra) => {
-    if (!confirm(`Remover regra NCM ${formatNcm(regra.ncm)} ${regra.uf_origem}→${regra.uf_destino ?? 'todas'}?`)) {
-      return;
-    }
-    router.delete(`/nfe-brasil/tributacao/regras/${regra.id}`, {
-      preserveScroll: true,
-      onSuccess: () => toast.success('Regra removida.'),
-      onError: () => toast.error('Falha ao remover.'),
+    pedir({
+      titulo: `Remover a regra do NCM ${formatNcm(regra.ncm)}?`,
+      descricao: `Origem ${regra.uf_origem} → destino ${regra.uf_destino ?? 'todas as UFs'}. Os produtos desse NCM passam a seguir a próxima regra da ordem de prioridade.`,
+      rotuloConfirmar: 'Remover regra',
+      perigo: true,
+      onConfirmar: () =>
+        router.delete(`/nfe-brasil/tributacao/regras/${regra.id}`, {
+          preserveScroll: true,
+          onSuccess: () => toast.success('Regra removida.'),
+          onError: () => toast.error('Não consegui remover a regra. Tente de novo.'),
+        }),
     });
   };
 
@@ -421,6 +431,7 @@ function Index({ regras, config, templates, localPadrao, produtoInicial, saude, 
           <Badge variant="secondary">4 · Padrão</Badge>
         </div>
       </div>
+      {dialogo}
     </>
   );
 }

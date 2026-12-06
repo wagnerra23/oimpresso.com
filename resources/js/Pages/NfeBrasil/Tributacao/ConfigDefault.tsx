@@ -6,6 +6,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 import { ArrowLeft, Save, Settings, Wand2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
+import { Badge } from '@/Components/ui/badge';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Inline } from '@/Components/layout/inline';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -114,6 +115,9 @@ function ConfigDefault({ config }: Props) {
             <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
               <Settings className="h-6 w-6" />
               Configuração padrão
+              <Badge variant="secondary" title="Ordem de prioridade: 1 Produto · 2 NCM + UF origem + destino · 3 NCM (qualquer UF) · 4 Padrão">
+                Nível 4 de 4 · último recurso
+              </Badge>
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               Cascade Nível 4 — usado quando produto não tem regra específica nem override. Pré-requisito para
@@ -136,7 +140,7 @@ function ConfigDefault({ config }: Props) {
               <div className="space-y-1.5">
                 <Label htmlFor="regime">Regime *</Label>
                 <Select value={form.data.regime} onValueChange={(v) => form.setData('regime', v)}>
-                  <SelectTrigger id="regime"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="regime" aria-describedby={regimeAtual ? 'regime-ajuda' : undefined}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {REGIMES.map((r) => (
                       <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -144,7 +148,7 @@ function ConfigDefault({ config }: Props) {
                   </SelectContent>
                 </Select>
                 {regimeAtual && (
-                  <p className="text-xs text-muted-foreground">{regimeAtual.hint}</p>
+                  <p id="regime-ajuda" className="text-xs text-muted-foreground">{regimeAtual.hint}</p>
                 )}
               </div>
               <div className="flex items-center justify-between gap-3 pt-2 border-t">
@@ -177,8 +181,10 @@ function ConfigDefault({ config }: Props) {
                     onChange={(e) => form.setData('ncm_default', e.target.value.replace(/\D/g, '').slice(0, 8))}
                     placeholder="49019900"
                     className="font-mono"
+                    aria-invalid={form.errors.ncm_default ? true : undefined}
+                    aria-describedby={form.errors.ncm_default ? 'ncm_default-erro' : undefined}
                   />
-                  {form.errors.ncm_default && <p className="text-xs text-destructive">{form.errors.ncm_default}</p>}
+                  {form.errors.ncm_default && <p id="ncm_default-erro" className="text-xs text-destructive">{form.errors.ncm_default}</p>}
                 </div>
 
                 <div className="space-y-1.5">
@@ -189,21 +195,26 @@ function ConfigDefault({ config }: Props) {
                     onChange={(e) => form.setData('cfop_default', e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="5102"
                     className="font-mono"
+                    aria-invalid={form.errors.cfop_default ? true : undefined}
+                    aria-describedby={form.errors.cfop_default ? 'cfop_default-erro' : undefined}
                   />
-                  {form.errors.cfop_default && <p className="text-xs text-destructive">{form.errors.cfop_default}</p>}
+                  {form.errors.cfop_default && <p id="cfop_default-erro" className="text-xs text-destructive">{form.errors.cfop_default}</p>}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label>Código tributário</Label>
+                  <Label htmlFor="tipo_codigo">Código tributário</Label>
                   <Select value={tipoCodigoTributario} onValueChange={(v) => setTipoCodigoTributario(v as 'csosn' | 'cst')}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="tipo_codigo" aria-describedby="tipo_codigo-ajuda"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="csosn">Simples (CSOSN)</SelectItem>
                       <SelectItem value="cst">Normal (CST)</SelectItem>
                     </SelectContent>
                   </Select>
+                  <p id="tipo_codigo-ajuda" className="text-xs text-muted-foreground">
+                    CSOSN é usado por empresa do Simples Nacional; CST pelas demais (Lucro Presumido ou Real).
+                  </p>
                 </div>
 
                 <div className="space-y-1.5">
@@ -217,9 +228,11 @@ function ConfigDefault({ config }: Props) {
                     )}
                     placeholder={tipoCodigoTributario === 'csosn' ? '102' : '000'}
                     className="font-mono"
+                    aria-invalid={form.errors[tipoCodigoTributario] ? true : undefined}
+                    aria-describedby={form.errors[tipoCodigoTributario] ? 'codigo-erro' : undefined}
                   />
                   {form.errors[tipoCodigoTributario] && (
-                    <p className="text-xs text-destructive">{form.errors[tipoCodigoTributario]}</p>
+                    <p id="codigo-erro" className="text-xs text-destructive">{form.errors[tipoCodigoTributario]}</p>
                   )}
                 </div>
               </div>
@@ -229,7 +242,7 @@ function ConfigDefault({ config }: Props) {
           <Card className="mt-4">
             <CardHeader>
               <CardTitle className="text-base">Alíquotas</CardTitle>
-              <p className="text-xs text-muted-foreground">Decimal: 0.18 = 18%, 0.0065 = 0,65%.</p>
+              <p id="aliquotas-ajuda" className="text-xs text-muted-foreground">Decimal: 0.18 = 18%, 0.0065 = 0,65%.</p>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -252,8 +265,10 @@ function ConfigDefault({ config }: Props) {
                         value={form.data[field]}
                         onChange={(e) => form.setData(field, parseFloat(e.target.value) || 0)}
                         className="font-mono"
+                        aria-invalid={form.errors[field] ? true : undefined}
+                        aria-describedby={form.errors[field] ? `aliquotas-ajuda ${field}-erro` : 'aliquotas-ajuda'}
                       />
-                      {form.errors[field] && <p className="text-xs text-destructive">{form.errors[field]}</p>}
+                      {form.errors[field] && <p id={`${field}-erro`} className="text-xs text-destructive">{form.errors[field]}</p>}
                     </div>
                   );
                 })}

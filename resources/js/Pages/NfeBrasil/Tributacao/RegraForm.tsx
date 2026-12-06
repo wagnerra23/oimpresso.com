@@ -87,9 +87,17 @@ function RegraForm({ regra }: Props) {
     form[method](url, {
       preserveScroll: true,
       onSuccess: () => toast.success(editing ? 'Regra atualizada.' : 'Regra criada.'),
-      onError: () => toast.error('Verifique os campos destacados.'),
+      onError: (erros) => {
+        const n = Object.keys(erros).length;
+        toast.error(n === 1 ? 'Um campo precisa de correção — veja o resumo no topo.' : `${n} campos precisam de correção — veja o resumo no topo.`);
+        // Leva o foco ao primeiro campo com erro, na ordem em que aparecem na tela.
+        const primeiro = ORDEM_CAMPOS.find((k) => k in erros);
+        if (primeiro) focarCampo(idDoCampo(primeiro));
+      },
     });
   };
+
+  const errosVisiveis = ORDEM_CAMPOS.filter((k) => (form.errors as Record<string, string | undefined>)[k]);
 
   return (
     <>
@@ -112,6 +120,33 @@ function RegraForm({ regra }: Props) {
           </Button>
         </header>
 
+        {errosVisiveis.length > 0 && (
+          <div
+            role="alert"
+            data-contract="regra-erros-resumo"
+            className="rounded-md border border-destructive/40 bg-destructive-soft px-4 py-3 text-sm"
+          >
+            <p className="font-medium text-destructive">
+              {errosVisiveis.length === 1 ? 'Corrija o campo abaixo para salvar:' : `Corrija os ${errosVisiveis.length} campos abaixo para salvar:`}
+            </p>
+            <ul className="mt-1.5 list-disc pl-5 space-y-0.5">
+              {errosVisiveis.map((k) => (
+                <li key={k}>
+                  <button
+                    type="button"
+                    className="underline underline-offset-2 text-left hover:text-destructive"
+                    onClick={() => focarCampo(idDoCampo(k))}
+                  >
+                    {ROTULO_CAMPO[k] ?? k}
+                  </button>
+                  {': '}
+                  {(form.errors as Record<string, string | undefined>)[k]}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <form onSubmit={submit}>
           <Card>
             <CardHeader>
@@ -127,8 +162,10 @@ function RegraForm({ regra }: Props) {
                     onChange={(e) => form.setData('ncm', e.target.value.replace(/\D/g, '').slice(0, 8))}
                     placeholder="49019900"
                     className="font-mono"
+                    aria-invalid={form.errors.ncm ? true : undefined}
+                    aria-describedby={form.errors.ncm ? 'ncm-erro' : undefined}
                   />
-                  {form.errors.ncm && <p className="text-xs text-destructive">{form.errors.ncm}</p>}
+                  {form.errors.ncm && <p id="ncm-erro" className="text-xs text-destructive">{form.errors.ncm}</p>}
                 </div>
 
                 <div className="space-y-1.5">
@@ -168,14 +205,16 @@ function RegraForm({ regra }: Props) {
                     onChange={(e) => form.setData('cfop', e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="5102"
                     className="font-mono"
+                    aria-invalid={form.errors.cfop ? true : undefined}
+                    aria-describedby={form.errors.cfop ? 'cfop-erro' : undefined}
                   />
-                  {form.errors.cfop && <p className="text-xs text-destructive">{form.errors.cfop}</p>}
+                  {form.errors.cfop && <p id="cfop-erro" className="text-xs text-destructive">{form.errors.cfop}</p>}
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Regime</Label>
+                  <Label htmlFor="regime_codigo">Regime</Label>
                   <Select value={tipoCodigoTributario} onValueChange={(v) => setTipoCodigoTributario(v as 'csosn' | 'cst')}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="regime_codigo"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="csosn">Simples (CSOSN)</SelectItem>
                       <SelectItem value="cst">Normal (CST)</SelectItem>
@@ -194,9 +233,11 @@ function RegraForm({ regra }: Props) {
                     )}
                     placeholder={tipoCodigoTributario === 'csosn' ? '102' : '000'}
                     className="font-mono"
+                    aria-invalid={form.errors[tipoCodigoTributario] ? true : undefined}
+                    aria-describedby={form.errors[tipoCodigoTributario] ? 'codigo-erro' : undefined}
                   />
                   {form.errors[tipoCodigoTributario] && (
-                    <p className="text-xs text-destructive">{form.errors[tipoCodigoTributario]}</p>
+                    <p id="codigo-erro" className="text-xs text-destructive">{form.errors[tipoCodigoTributario]}</p>
                   )}
                 </div>
               </div>
@@ -259,6 +300,7 @@ function RegraForm({ regra }: Props) {
                   onChange={(v) => form.setData('mva', v)}
                   error={form.errors.mva}
                   optional
+                  dica="Margem de valor agregado da substituição tributária (ICMS-ST)."
                 />
                 <FieldDecimal
                   id="fcp" label="FCP (opcional)"
@@ -266,6 +308,7 @@ function RegraForm({ regra }: Props) {
                   onChange={(v) => form.setData('fcp', v)}
                   error={form.errors.fcp}
                   optional
+                  dica="Fundo de Combate à Pobreza, cobrado junto com o ICMS em algumas UFs."
                 />
               </div>
             </CardContent>
@@ -333,12 +376,40 @@ function RegraForm({ regra }: Props) {
   );
 }
 
+/** Ordem dos campos na tela — usada no resumo de erros e para levar o foco ao primeiro. */
+const ORDEM_CAMPOS = [
+  'ncm', 'uf_origem', 'uf_destino', 'cfop', 'csosn', 'cst',
+  'aliquota_icms', 'aliquota_pis', 'aliquota_cofins', 'aliquota_ipi', 'cst_pis', 'cst_cofins',
+  'mva', 'fcp', 'c_class_trib', 'cst_ibs', 'cst_cbs', 'aliquota_ibs', 'aliquota_cbs',
+] as const;
+
+const ROTULO_CAMPO: Record<string, string> = {
+  ncm: 'NCM', uf_origem: 'UF de origem', uf_destino: 'UF de destino', cfop: 'CFOP',
+  csosn: 'CSOSN', cst: 'CST', aliquota_icms: 'Alíquota ICMS', aliquota_pis: 'Alíquota PIS',
+  aliquota_cofins: 'Alíquota COFINS', aliquota_ipi: 'Alíquota IPI', cst_pis: 'CST PIS',
+  cst_cofins: 'CST COFINS', mva: 'MVA', fcp: 'FCP', c_class_trib: 'Classificação tributária',
+  cst_ibs: 'CST IBS', cst_cbs: 'CST CBS', aliquota_ibs: 'Alíquota IBS', aliquota_cbs: 'Alíquota CBS',
+};
+
+/** CSOSN e CST dividem o mesmo campo na tela. */
+function idDoCampo(chave: string): string {
+  return chave === 'csosn' || chave === 'cst' ? 'codigo' : chave;
+}
+
+function focarCampo(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  (el as HTMLElement).focus({ preventScroll: true });
+}
+
 function FieldDecimal({
-  id, label, value, onChange, error, optional,
+  id, label, value, onChange, error, optional, dica,
 }: {
   id: string; label: string; value: number;
-  onChange: (v: number) => void; error?: string; optional?: boolean;
+  onChange: (v: number) => void; error?: string; optional?: boolean; dica?: string;
 }) {
+  const descritores = [dica ? `${id}-dica` : null, error ? `${id}-erro` : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}{!optional && ' *'}</Label>
@@ -351,8 +422,11 @@ function FieldDecimal({
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
         className="font-mono"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={descritores}
       />
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {dica && <p id={`${id}-dica`} className="text-xs text-muted-foreground">{dica}</p>}
+      {error && <p id={`${id}-erro`} className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }
@@ -372,8 +446,10 @@ function FieldCodigo({
         onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, digitos))}
         placeholder={placeholder}
         className="font-mono"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-erro` : undefined}
       />
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p id={`${id}-erro`} className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }
