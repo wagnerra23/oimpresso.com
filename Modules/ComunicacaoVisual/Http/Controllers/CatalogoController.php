@@ -1,0 +1,245 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ComunicacaoVisual\Http\Controllers;
+
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\ComunicacaoVisual\Entities\Acabamento;
+use Modules\ComunicacaoVisual\Entities\Material;
+use Modules\ComunicacaoVisual\Services\CatalogoInicial;
+
+/**
+ * US-COMVIS-002 — catálogo de materiais e acabamentos da empresa (auditoria de uso 2026-12-06, lacuna B2).
+ *
+ *   GET  /comunicacao-visual/materiais                           → tela ComunicacaoVisual/Materiais
+ *   POST /comunicacao-visual/api/materiais                       → 201 { material }
+ *   PUT  /comunicacao-visual/api/materiais/{id}                  → { material }
+ *   POST /comunicacao-visual/api/acabamentos                     → 201 { acabamento }
+ *   PUT  /comunicacao-visual/api/acabamentos/{id}                → { acabamento }
+ *   POST /comunicacao-visual/api/materiais/catalogo-padrao       → { criados }
+ *
+ * Quem cuida do catálogo: `comvis.material.manage` ou superadmin. Nada se apaga: material ou
+ * acabamento que saiu de uso é desativado (`ativo: false`) e some do seletor da calculadora; os
+ * orçamentos antigos guardam o preço do dia em que foram feitos.
+ *
+ * Esta tela grava o PREÇO DE CATÁLOGO que a empresa digita. Ela não calcula orçamento: a conta
+ * por m² continua no OrcamentoCalculator, intocada.
+ *
+ * Tier 0 (ADR 0093): `business_id` da sessão, explícito em toda consulta; item de outra empresa é 404.
+ */
+class CatalogoController extends Controller
+{
+    public const UNIDADES = ['m2', 'unidade', 'metro_linear'];
+
+    public const TIPOS_ACABAMENTO = ['m_linear', 'unitario', 'm2', 'fixo'];
+
+    public function __construct(private readonly CatalogoInicial $catalogoInicial) {}
+
+    public function index(): Response
+    {
+        $biz = $this->empresa();
+        $this->catalogoInicial->garantirAoAbrir($biz);
+
+        return Inertia::render('ComunicacaoVisual/Materiais', [
+            'bizName' => session('business.name', 'oimpresso'),
+            'materiais' => Inertia::defer(fn () => Material::query()
+                ->where('comvis_materiais.business_id', $biz)
+                ->orderByDesc('ativo')->orderBy('categoria')->orderBy('nome')
+                ->get()->map(fn (Material $m) => $this->formatoMaterial($m))->values()),
+            'acabamentos' => Inertia::defer(fn () => Acabamento::query()
+                ->where('cv_acabamentos.business_id', $biz)
+                ->orderByDesc('ativo')->orderBy('nome')
+                ->get()->map(fn (Acabamento $a) => $this->formatoAcabamento($a))->values()),
+            'catalogoVazio' => $this->catalogoInicial->vazio($biz),
+        ]);
+    }
+
+    public function materialStore(Request $request): JsonResponse
+    {
+        $biz = $this->empresa();
+        $dados = $this->validarMaterial($request, $biz, null);
+        $material = Material::create($dados + ['business_id' => $biz, 'ativo' => true]);
+
+        return response()->json(['material' => $this->formatoMaterial($material)], 201);
+    }
+
+    public function materialUpdate(Request $request, int $id): JsonResponse
+    {
+        $biz = $this->empresa();
+        $material = Material::query()->where('comvis_materiais.business_id', $biz)->find($id)
+            ?? abort(404, 'Material não encontrado.');
+        $material->update($this->validarMaterial($request, $biz, (int) $material->id));
+
+        return response()->json(['material' => $this->formatoMaterial($material->refresh())]);
+    }
+
+    public function acabamentoStore(Request $request): JsonResponse
+    {
+        $biz = $this->empresa();
+        $dados = $this->validarAcabamento($request, $biz, null);
+        $acabamento = Acabamento::create($dados + ['business_id' => $biz, 'ativo' => true]);
+
+        return response()->json(['acabamento' => $this->formatoAcabamento($acabamento)], 201);
+    }
+
+    public function acabamentoUpdate(Request $request, int $id): JsonResponse
+    {
+        $biz = $this->empresa();
+        $acabamento = Acabamento::query()->where('cv_acabamentos.business_id', $biz)->find($id)
+            ?? abort(404, 'Acabamento não encontrado.');
+        $acabamento->update($this->validarAcabamento($request, $biz, (int) $acabamento->id));
+
+        return response()->json(['acabamento' => $this->formatoAcabamento($acabamento->refresh())]);
+    }
+
+    /** Botão "Carregar materiais padrão": só na empresa da sessão, só se ela nunca teve material. */
+    public function catalogoPadrao(): JsonResponse
+    {
+        $biz = $this->empresa();
+
+        return response()->json(['criados' => $this->catalogoInicial->garantir($biz)]);
+    }
+
+    /** @return array<string, mixed> */
+    private function validarMaterial(Request $request, int $biz, ?int $ignorar): array
+    {
+        $novo = $ignorar === null;
+        $entrada = $this->aparar($request->all(), ['nome', 'categoria']);
+        $req = $novo ? 'required' : 'sometimes';
+
+        $dados = validator($entrada, [
+            'nome' => [$req, 'string', 'max:150'],
+            'categoria' => [$req, 'string', 'max:50'],
+            'unidade' => ['sometimes', Rule::in(self::UNIDADES)],
+            'preco_venda_m2' => [$req, 'numeric', 'min:0', 'max:9999999'],
+            'preco_custo_m2' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999'],
+            'minimo_m2' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999'],
+            'perda_pct' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
+            'largura_bobina_m' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:999'],
+            'preco_solda_m' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999'],
+            'ativo' => [$novo ? 'prohibited' : 'sometimes', 'boolean'],
+            'observacoes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ], [
+            'nome.required' => 'Dê um nome ao material.',
+            'categoria.required' => 'Diga a categoria (lona, vinil, ACM…).',
+            'preco_venda_m2.required' => 'Informe o preço de venda.',
+            'preco_venda_m2.min' => 'O preço de venda não pode ser negativo.',
+            'perda_pct.max' => 'A perda vai de 0 a 100%.',
+            'largura_bobina_m.gt' => 'A largura da bobina tem de ser maior que zero.',
+        ])->validate();
+
+        $this->naoRepetido(Material::query()->where('comvis_materiais.business_id', $biz), $dados, $ignorar,
+            'Já existe um material com esse nome.');
+
+        // Custo zerado quando vier vazio: a coluna é NOT NULL default 0.
+        if (array_key_exists('preco_custo_m2', $dados) && $dados['preco_custo_m2'] === null) {
+            $dados['preco_custo_m2'] = 0;
+        }
+
+        return $dados;
+    }
+
+    /** @return array<string, mixed> */
+    private function validarAcabamento(Request $request, int $biz, ?int $ignorar): array
+    {
+        $novo = $ignorar === null;
+        $entrada = $this->aparar($request->all(), ['nome']);
+        $req = $novo ? 'required' : 'sometimes';
+
+        $dados = validator($entrada, [
+            'nome' => [$req, 'string', 'max:150'],
+            'tipo' => [$req, Rule::in(self::TIPOS_ACABAMENTO)],
+            'preco' => [$req, 'numeric', 'min:0', 'max:999999'],
+            'ativo' => [$novo ? 'prohibited' : 'sometimes', 'boolean'],
+            'observacoes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ], [
+            'nome.required' => 'Dê um nome ao acabamento.',
+            'tipo.required' => 'Diga como o acabamento é cobrado.',
+            'tipo.in' => 'Cobrança do acabamento: por metro linear, por unidade, por m² ou valor fixo.',
+            'preco.required' => 'Informe o preço do acabamento.',
+            'preco.min' => 'O preço não pode ser negativo.',
+        ])->validate();
+
+        $this->naoRepetido(Acabamento::query()->where('cv_acabamentos.business_id', $biz), $dados, $ignorar,
+            'Já existe um acabamento com esse nome.');
+
+        return $dados;
+    }
+
+    /** Nome repetido na empresa (sem diferença de maiúscula) é recusado, contando os desativados. */
+    private function naoRepetido($query, array $dados, ?int $ignorar, string $mensagem): void
+    {
+        if (! isset($dados['nome'])) {
+            return;
+        }
+        $repetido = $query->whereRaw('LOWER(nome) = ?', [mb_strtolower($dados['nome'])])
+            ->when($ignorar !== null, fn ($q) => $q->where('id', '!=', $ignorar))
+            ->exists();
+        if ($repetido) {
+            throw ValidationException::withMessages(['nome' => $mensagem]);
+        }
+    }
+
+    /** @param list<string> $campos */
+    private function aparar(array $entrada, array $campos): array
+    {
+        foreach ($campos as $c) {
+            if (isset($entrada[$c]) && is_string($entrada[$c])) {
+                $entrada[$c] = trim($entrada[$c]);
+            }
+        }
+
+        return $entrada;
+    }
+
+    /** @return array<string, mixed> */
+    private function formatoMaterial(Material $m): array
+    {
+        $num = fn ($v) => $v === null ? null : (float) $v;
+
+        return [
+            'id' => (int) $m->id,
+            'nome' => (string) $m->nome,
+            'categoria' => (string) $m->categoria,
+            'unidade' => (string) $m->unidade,
+            'preco_venda_m2' => (float) $m->preco_venda_m2,
+            'preco_custo_m2' => (float) $m->preco_custo_m2,
+            'minimo_m2' => $num($m->minimo_m2),
+            'perda_pct' => $num($m->perda_pct),
+            'largura_bobina_m' => $num($m->largura_bobina_m),
+            'preco_solda_m' => $num($m->preco_solda_m),
+            'ativo' => (bool) $m->ativo,
+            'observacoes' => $m->observacoes,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function formatoAcabamento(Acabamento $a): array
+    {
+        return [
+            'id' => (int) $a->id,
+            'nome' => (string) $a->nome,
+            'tipo' => (string) $a->tipo,
+            'preco' => (float) $a->preco,
+            'ativo' => (bool) $a->ativo,
+            'observacoes' => $a->observacoes,
+        ];
+    }
+
+    private function empresa(): int
+    {
+        $user = auth()->user();
+        if (! $user->can('superadmin') && ! $user->can('comvis.material.manage')) {
+            abort(403, 'Sem permissão no catálogo da Comunicação Visual (comvis.material.manage).');
+        }
+
+        return (int) (session('user.business_id') ?? session('business.id'));
+    }
+}

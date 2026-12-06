@@ -1,0 +1,81 @@
+---
+id: resources-js-pages-comunicacao-visual-ordens-casos
+casos: Ordens de serviço · /comunicacao-visual/ordens
+irmaos: Ordens.charter.md (lei) · Ordens.tsx (código)
+tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
+por_que: a OS da CV nascia em "arte" e nada a avançava; ficava aberta para sempre e não havia onde vê-las fora do quadro do PCP.
+owner: wagner
+last_run: "2026-12-06"
+last_run_ci: "2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVOSL-03..05). Os casos de API rodam na lane verticais-pest deste PR (OrdensCvContratoTest)."
+---
+
+# Casos de Uso & Aceite — Ordens de serviço (`/comunicacao-visual/ordens`)
+
+> **Âncora:** auditoria de uso de 2026-12-06 ([BRIEFING](../../../../memory/requisitos/ComunicacaoVisual/BRIEFING.md),
+> lacuna B4 e I1): *"A etapa da OS (`status_etapa`) nasce `arte` e nada a avança"*, *"Não há estado entregue nem
+> concluída que alguém grave"*, *"Não existe lista das OS da CV"*, *"A Agenda não tem link no menu"*.
+
+> **Valor:** avançar a etapa não muda o valor da OS. Faturamento é decisão [W] pendente (lacuna B1).
+
+| UC | Caso | Prioridade | Teste | Status |
+|---|---|---|---|---|
+| UC-CVOSL-01 | A lista abre as OS em aberto desta empresa; filtrar por etapa traz as entregues | must `[T0]` | `OrdensCvContratoTest` | 🧪 |
+| UC-CVOSL-02 | Avança uma etapa por vez da arte até entregue, gravando a data da entrega | must | `OrdensCvContratoTest` | 🧪 |
+| UC-CVOSL-03 | Pronta para entrega pode ir direto a entregue, sem instalação | must | `OrdensCvContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
+| UC-CVOSL-04 | Pular, voltar, mexer em entregue e OS da 99 são recusados sem gravar | must `[T0]` | `OrdensCvContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
+| UC-CVOSL-05 | Quem só vê abre a lista sem botão; sem permissão 403 | must | `OrdensCvContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
+| UC-CVMENU-01 | As abas do módulo seguem a permissão (Orçamento, Ordens, Agenda, Materiais) | should | `OrdensCvContratoTest` | 🧪 |
+
+## UC-CVOSL-01 · A lista abre as OS em aberto desta empresa; filtrar por etapa traz as entregues · `must` `[T0]`
+
+**Dado** OS da empresa em arte, pronta para entrega e entregue, e uma OS da empresa 99 **Quando** o gerente abre
+a lista **Então** vêm a de arte e a pronta para entrega (com os próximos passos `instalacao` e `concluida`), sem a
+entregue e sem a da 99. Filtrando "Entregue", vem a entregue.
+
+Status: 🧪
+
+## UC-CVOSL-02 · Avança uma etapa por vez da arte até entregue, gravando a data da entrega · `must`
+
+**Quando** o operador com `comvis.os.update_status` leva a OS por produção, acabamento, pronta para entrega,
+instalação e entregue **Então** cada passo volta 200; no fim a etapa é `concluida` (mostrada como Entregue),
+`data_conclusao` é hoje e o valor da OS é o mesmo.
+
+Status: 🧪
+
+## UC-CVOSL-03 · Pronta para entrega pode ir direto a entregue, sem instalação · `must`
+
+**Dado** uma OS pronta para entrega **Quando** o operador clica "Marcar entregue" **Então** ela fica entregue e
+sem próximos passos.
+
+Status: 🧪
+
+## UC-CVOSL-04 · Pular, voltar, mexer em entregue e OS da 99 são recusados sem gravar · `must` `[T0]`
+
+**Quando** pedem para pular de arte para entrega, voltar etapa, mudar uma OS entregue ou cancelar por aqui
+**Então** 422 dizendo o próximo passo certo; OS da empresa 99 é 404. Nada muda. A tela mostra a recusa e não
+recarrega a lista.
+
+Status: 🧪
+
+## UC-CVOSL-05 · Quem só vê abre a lista sem botão; sem permissão 403 · `must`
+
+**Dado** um usuário só com `comvis.os.view` **Então** abre a lista sem botões e avançar dá 403; sem permissão
+nenhuma da CV, a lista dá 403.
+
+Status: 🧪
+
+## UC-CVMENU-01 · As abas do módulo seguem a permissão · `should`
+
+**Quando** o menu monta o item Comunicação Visual **Então** as abas são Orçamento, Ordens de serviço, Agenda de
+instalação e Materiais e acabamentos, cada uma só para quem passa no gate da tela dela: quem vê OS tem Ordens e
+Agenda; quem cuida do catálogo tem Materiais.
+
+Status: 🧪
+
+## Backlog — prosa honesta, sem id
+
+- `[BACKLOG]` **Concluir a instalação avançar a OS sozinha** (hoje é o botão) — lacuna B4, segunda metade.
+- `[BACKLOG]` **Faturar a OS entregue** — decisão [W] (lacuna B1).
+
+## Trilha do tempo
+- 2026-12-06 · [CC] carimbado por criar-tela.mjs e preenchido com os casos da auditoria de uso (B4, I1).

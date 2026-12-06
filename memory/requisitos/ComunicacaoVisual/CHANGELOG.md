@@ -6,6 +6,19 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-06 — bloqueadores de uso da auditoria (B2, B3, B4, I1)
+
+### Added
+
+- **Tela `/comunicacao-visual/materiais`** (US-COMVIS-002): cadastro de materiais (venda e custo por m², mínimo, perda, bobina, emenda) e de acabamentos, por empresa; desativa em vez de apagar. `CatalogoController`. UC-CVMAT-01..05.
+- **Tela `/comunicacao-visual/ordens`**: OS da gráfica por etapa e avanço até "Entregue" (`POST /api/os/{os}/etapa`, só para a frente, atalho entrega→entregue sem instalação). `OrdemController`. UC-CVOSL-01..05.
+- **Cliente na calculadora** (reuso do combobox de cliente da venda): grava `contato_id`; "Abrir no WhatsApp" abre no celular do cliente. UC-CVCLI-01..03.
+- **Abas do módulo no menu** (Orçamento, Ordens, Agenda, Materiais), por permissão. UC-CVMENU-01.
+
+### Changed
+
+- **Catálogo inicial por empresa** (`Services/CatalogoInicial`): o `InstallController` não semeia mais a empresa da sessão (era a do superadmin); a empresa recebe os 5 materiais padrão ao abrir o módulo pela 1ª vez, nunca pelo superadmin navegando. UC-CVCAT-01..03.
+
 ## [Unreleased] - 2026-05-17 — Wave 26 SATURATION FINAL forensic D7 raiz tripla
 
 ### Added

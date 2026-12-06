@@ -1,0 +1,97 @@
+---
+id: resources-js-pages-comunicacao-visual-materiais-casos
+casos: Materiais e acabamentos · /comunicacao-visual/materiais
+irmaos: Materiais.charter.md (lei) · Materiais.tsx (código)
+tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
+por_que: sem catálogo a calculadora abre vazia e o balcão digita preço à mão em toda peça; e o catálogo padrão ia para a empresa de quem instalava o módulo, não para a do cliente.
+owner: wagner
+last_run: "2026-12-06"
+last_run_ci: "2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVMAT-01, UC-CVCAT-02). Os casos de API rodam na lane verticais-pest deste PR (CatalogoMateriaisContratoTest)."
+---
+
+# Casos de Uso & Aceite — Materiais e acabamentos (`/comunicacao-visual/materiais`)
+
+> **Âncora:** SPEC [US-COMVIS-002](../../../../memory/requisitos/ComunicacaoVisual/SPEC.md) e a auditoria de uso
+> de 2026-12-06 ([BRIEFING](../../../../memory/requisitos/ComunicacaoVisual/BRIEFING.md), lacuna B2): *"Não existe
+> tela para materiais nem para acabamentos. O instalador do módulo semeia 5 materiais só na empresa da sessão de
+> quem instala, que é a do superadmin: a empresa do cliente começa com o seletor vazio."*
+
+> **Valor:** a tela grava o preço de catálogo que a empresa digita. A conta do orçamento por m² não muda.
+
+| UC | Caso | Prioridade | Teste | Status |
+|---|---|---|---|---|
+| UC-CVMAT-01 | Cria material com preço, mínimo, perda e emenda; a lista só traz os da empresa | must `[T0]` | `CatalogoMateriaisContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
+| UC-CVMAT-02 | Nome vazio ou repetido, preço negativo e perda acima de 100% são recusados sem gravar | must | `CatalogoMateriaisContratoTest` | 🧪 |
+| UC-CVMAT-03 | Desativar tira da calculadora sem apagar | must | `CatalogoMateriaisContratoTest` | 🧪 |
+| UC-CVMAT-04 | Acabamento: cria, edita, recusa tipo desconhecido; o da 99 é 404 | must `[T0]` | `CatalogoMateriaisContratoTest` | 🧪 |
+| UC-CVMAT-05 | Sem `comvis.material.manage` não abre nem grava | must | `CatalogoMateriaisContratoTest` | 🧪 |
+| UC-CVCAT-01 | A empresa recebe os materiais padrão ao abrir o módulo pela 1ª vez, uma vez só | must `[T0]` | `CatalogoMateriaisContratoTest` | 🧪 |
+| UC-CVCAT-02 | Superadmin navegando não semeia; o botão semeia só a empresa da sessão | must `[T0]` | `CatalogoMateriaisContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
+| UC-CVCAT-03 | Instalar o módulo não semeia empresa nenhuma | must | `CatalogoMateriaisContratoTest` | 🧪 |
+
+## UC-CVMAT-01 · Cria material com preço, mínimo, perda e emenda; a lista só traz os da empresa · `must` `[T0]`
+
+**Dado** o gerente com `comvis.material.manage` **Quando** grava "Lona 440g" (categoria lona, venda e custo por
+m², mínimo, perda %, largura da bobina e preço da emenda) **Então** volta 201 com os mesmos valores e o material
+é da empresa dele; a lista da tela traz o novo e não traz o material da empresa 99. Na tela, o preço aceita
+vírgula decimal.
+
+Status: 🧪
+
+## UC-CVMAT-02 · Nome vazio ou repetido, preço negativo e perda acima de 100% são recusados sem gravar · `must`
+
+**Quando** o nome é vazio, repete outro da empresa (sem diferença de maiúscula), o preço é negativo ou a perda
+passa de 100% **Então** 422 com a mensagem em português e nada é gravado.
+
+Status: 🧪
+
+## UC-CVMAT-03 · Desativar tira da calculadora sem apagar · `must`
+
+**Quando** o gerente muda o preço e desativa um material **Então** ele sai do seletor da calculadora
+(`Material::ativos`) e continua no cadastro, sem `deleted_at`.
+
+Status: 🧪
+
+## UC-CVMAT-04 · Acabamento: cria, edita, recusa tipo desconhecido; o da 99 é 404 · `must` `[T0]`
+
+**Quando** o gerente grava um acabamento (nome, cobrança por metro linear, unidade, m² ou fixo, preço) **Então**
+ele aparece na lista; cobrança fora das quatro é 422; editar o acabamento ou o material da empresa 99 é 404 e
+não muda nada lá.
+
+Status: 🧪
+
+## UC-CVMAT-05 · Sem `comvis.material.manage` não abre nem grava · `must`
+
+**Dado** um usuário só com `comvis.orcamento.view` **Então** a tela, gravar material e carregar o padrão dão 403.
+
+Status: 🧪
+
+## UC-CVCAT-01 · A empresa recebe os materiais padrão ao abrir o módulo pela 1ª vez, uma vez só · `must` `[T0]`
+
+**Dado** uma empresa com o pacote e que nunca teve material **Quando** um usuário dela abre o módulo (hub ou esta
+tela) **Então** ela recebe os 5 materiais padrão e a empresa 99 não muda. Se depois ela apagar ou desativar
+tudo, o padrão não volta sozinho.
+
+Status: 🧪
+
+## UC-CVCAT-02 · Superadmin navegando não semeia; o botão semeia só a empresa da sessão · `must` `[T0]`
+
+**Dado** o superadmin (que passa no pacote de qualquer empresa) **Quando** abre a tela **Então** nada é semeado e
+a tela oferece "Carregar materiais padrão"; o botão cria os 5 na empresa da sessão e, repetido, não duplica.
+
+Status: 🧪
+
+## UC-CVCAT-03 · Instalar o módulo não semeia empresa nenhuma · `must`
+
+**Quando** o superadmin instala o módulo **Então** só as migrations rodam: o `InstallController` não tem mais o
+passo que semeava a empresa da sessão.
+
+Status: 🧪
+
+## Backlog — prosa honesta, sem id
+
+- `[BACKLOG]` **Importar materiais e preços do Delphi** (lacuna I4 da auditoria) — depende de decisão [W].
+- `[BACKLOG]` **Calculadora escolher o acabamento da peça** — o servidor já soma (UC-CVPRC-02); falta a tela.
+
+## Trilha do tempo
+- 2026-12-06 · [CC] carimbado por criar-tela.mjs e preenchido com os casos da auditoria de uso (B2).

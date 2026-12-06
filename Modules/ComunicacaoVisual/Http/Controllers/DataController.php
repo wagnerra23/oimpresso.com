@@ -92,6 +92,33 @@ class DataController extends Controller
      *
      * APIs /comunicacao-visual/api/* continuam ativas (Sprint 1 entrega).
      */
+    /**
+     * Abas que o usuário pode abrir, na ordem do trabalho da gráfica. Só entra a aba cuja tela o
+     * usuário passa no gate (a mesma permissão que o controller confere).
+     *
+     * @return list<array{key: string, label: string, href: string, icon: string}>
+     */
+    public static function abas(): array
+    {
+        $user = auth()->user();
+        $pode = fn (string ...$perms) => $user !== null && ($user->can('superadmin')
+            || collect($perms)->contains(fn ($p) => $user->can($p)));
+
+        $abas = [];
+        if ($pode('comvis.orcamento.view', 'comvis.os.view')) {
+            $abas[] = ['key' => 'orcamento', 'label' => 'Orçamento', 'href' => '/comunicacao-visual', 'icon' => 'calculator'];
+        }
+        if ($pode('comvis.os.view', 'comvis.os.update_status')) {
+            $abas[] = ['key' => 'ordens', 'label' => 'Ordens de serviço', 'href' => '/comunicacao-visual/ordens', 'icon' => 'clipboard-list'];
+            $abas[] = ['key' => 'agenda', 'label' => 'Agenda de instalação', 'href' => '/comunicacao-visual/agenda', 'icon' => 'calendar-days'];
+        }
+        if ($pode('comvis.material.manage')) {
+            $abas[] = ['key' => 'materiais', 'label' => 'Materiais e acabamentos', 'href' => '/comunicacao-visual/materiais', 'icon' => 'layers'];
+        }
+
+        return $abas;
+    }
+
     public function modifyAdminMenu(): void
     {
         $module_util = new ModuleUtil();
@@ -120,10 +147,11 @@ class DataController extends Controller
         }
 
         $segmento_ativo = request()->segment(1) === 'comunicacao-visual';
+        $abas = self::abas();
 
         Menu::modify(
             'admin-sidebar-menu',
-            function ($menu) use ($segmento_ativo) {
+            function ($menu) use ($segmento_ativo, $abas) {
                 $menu->url(
                     url('/comunicacao-visual'),
                     'Comunicação Visual',
@@ -133,6 +161,9 @@ class DataController extends Controller
                         // group: legacy default → LEGACY_GROUP_MAP frontend
                         // mapeia pra 'producao' (vertical gráfica = produção).
                         'group'  => 'producao',
+                        // Abas do módulo (ADR 0180 · 0182): o sidebar e o ModuleTabs leem esta lista.
+                        // Até 2026-12-06 a Agenda não tinha caminho no menu (auditoria de uso, I1).
+                        'ghosts' => $abas,
                     ]
                 )->order(55);
             }
