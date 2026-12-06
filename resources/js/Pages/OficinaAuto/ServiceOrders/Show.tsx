@@ -6,7 +6,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Wrench, ArrowLeft, Edit, Package, Printer, Fuel } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
@@ -19,6 +19,7 @@ import ServiceOrderItemRow, {
 import ServiceOrderItemFormSheet from './_components/ServiceOrderItemFormSheet';
 import DviBudgetSection, { type DviItemDto } from './_components/DviBudgetSection';
 import ServiceOrderStagePipeline from './_components/ServiceOrderStagePipeline';
+import ServiceOrderFsmActionPanel from './_components/ServiceOrderFsmActionPanel';
 import ApprovalGateCard from './_components/ApprovalGateCard';
 import FiscalSplitCard from './_components/FiscalSplitCard';
 import ServiceOrderStatusBadge from './_components/ServiceOrderStatusBadge';
@@ -289,6 +290,21 @@ export default function ServiceOrdersShow({ order }: Props) {
             O componente já existia e estava ORFAO (zero consumidor .tsx); aqui ele é ligado, não criado.
             Autossuficiente: busca /service-orders/{id}/fsm/actions (Routes/web.php:140). */}
         <ServiceOrderStagePipeline serviceOrderId={order.id} enabled />
+
+        {/* Ações de etapa na própria tela da OS (achado do teste por tarefa 2026-12-06: avançar
+            exigia voltar ao Quadro e abrir o card). É o MESMO painel do drawer do quadro —
+            transição pelo ExecuteStageActionService no servidor, RBAC por etapa e confirmação
+            nas ações críticas (UX Anti-patterns do charter). */}
+        <section className="mt-4 rounded-md border bg-card p-4" aria-labelledby="os-etapa-titulo">
+          <h2 id="os-etapa-titulo" className="mb-2 text-sm font-semibold text-foreground">
+            Avançar etapa
+          </h2>
+          <ServiceOrderFsmActionPanel
+            serviceOrderId={order.id}
+            enabled
+            onTransition={() => router.reload()}
+          />
+        </section>
 
         {/* Gate de aprovação do cliente (US-OFICINA-041) — execução travada até aprovar */}
         <ApprovalGateCard serviceOrderId={order.id} status={order.status} />

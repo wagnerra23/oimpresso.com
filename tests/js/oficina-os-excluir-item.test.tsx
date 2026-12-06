@@ -1,7 +1,7 @@
 /**
  * OficinaAuto/ServiceOrders/{Edit,Show} — excluir item da OS pede confirmação no diálogo do DS.
  *
- * @covers-us UC-OED-11 UC-OED-12 UC-OSH-24 UC-OSH-25
+ * @covers-us UC-OED-11 UC-OED-12 UC-OSH-24 UC-OSH-25 UC-OSH-26
  *
  * Antes era `window.confirm()` nativo: fora do tema, sem dizer o que acontece e sem o nome do
  * botão. O que importa provar é o comportamento: nada é apagado antes de confirmar.
@@ -15,7 +15,7 @@ const visit = vi.fn()
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
-  router: { visit: (...a: unknown[]) => visit(...a) },
+  router: { visit: (...a: unknown[]) => visit(...a), reload: vi.fn() },
   useForm: (inicial: Record<string, unknown>) => ({
     data: inicial,
     setData: vi.fn(),
@@ -35,6 +35,9 @@ vi.mock('@/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderStagePipeline
 vi.mock('@/Pages/OficinaAuto/ServiceOrders/_components/DviBudgetSection', () => ({ default: () => null }))
 vi.mock('@/Pages/OficinaAuto/ServiceOrders/_components/FiscalSplitCard', () => ({ default: () => null }))
 vi.mock('@/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderItemFormSheet', () => ({ default: () => null }))
+vi.mock('@/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderFsmActionPanel', () => ({
+  default: ({ serviceOrderId }: { serviceOrderId: number }) => <div data-testid="os-fsm-panel">painel {serviceOrderId}</div>,
+}))
 
 import ServiceOrdersEdit from '@/Pages/OficinaAuto/ServiceOrders/Edit'
 import ServiceOrdersShow from '@/Pages/OficinaAuto/ServiceOrders/Show'
@@ -138,4 +141,11 @@ describe('OS · excluir item', () => {
     expect(screen.getByText('Voltar').closest('a')?.getAttribute('href')).toBe('/oficina-auto/ordens-servico')
   })
 
+
+  it('UC-OSH-26 · a tela da OS traz as ações de etapa (mesmo painel do quadro)', () => {
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<ServiceOrdersShow {...({ order } as never)} />)
+    expect(screen.getByRole('heading', { name: 'Avançar etapa' })).toBeTruthy()
+    expect(screen.getByTestId('os-fsm-panel').textContent).toBe('painel 77')
+  })
 })

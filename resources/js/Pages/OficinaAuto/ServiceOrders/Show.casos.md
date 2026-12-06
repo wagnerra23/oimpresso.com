@@ -253,6 +253,13 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
 - **Status: 🧪**
 
+## UC-OSH-26 · Avançar etapa na própria tela da OS
+- **Persona:** mecânico/atendente que abriu a OS pelo link (achado do teste de usabilidade por tarefa, 2026-12-06).
+- **Aceite:** Dado a tela da OS · Então há a seção "Avançar etapa" com o mesmo painel de ações do drawer do quadro (transição pelo `ExecuteStageActionService`, RBAC por etapa, confirmação nas críticas); depois de transitar, a página recarrega.
+- **Regressão que defende:** avançar a OS exigia voltar ao Quadro e abrir o card.
+- **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -283,6 +290,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 | UC-OSH-22 | should | US-OFICINA-048 |
 | UC-OSH-24 | should | CU-OFI-05 · US-OFICINA-001 |
 | UC-OSH-25 | must | CU-OFI-04 · US-OFICINA-001 |
+| UC-OSH-26 | should | CU-OFI-07 · US-OFICINA-003 · ADR 0143 |
 | UC-OSPECA-01 | must | US-AUTO-008 |
 | UC-OSPECA-02 | should | US-AUTO-008 |
 | UC-OSPECA-03 | must `[T0]` | US-AUTO-008 |
