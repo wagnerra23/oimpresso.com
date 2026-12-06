@@ -182,22 +182,22 @@
     },
     "ragas_real_uptime": {
       "status": "measured",
-      "value": 45.5,
+      "value": 47.8,
       "unit": "%",
       "direction": "up",
       "target": 95,
       "source": "governance/ragas-real-trend.json (transporte CT100→scorecard · órfã governance/ragas-real-trend · ADR 0318 + pattern ADR 0279)",
       "detail": {
-        "weeks_expected": 22,
-        "weeks_valid": 10,
+        "weeks_expected": 23,
+        "weeks_valid": 11,
         "first_scheduled": "2026-07-05",
-        "last_week": "2026-11-29",
+        "last_week": "2026-12-06",
         "latest": {
           "gate_status": "pass",
           "n_evaluated": 51,
-          "faithfulness_avg": 0.9108,
-          "relevancy_avg": 0.951,
-          "context_recall_avg": 0.519
+          "faithfulness_avg": 0.8924,
+          "relevancy_avg": 0.9451,
+          "context_recall_avg": 0.4847
         }
       },
       "stream": "MEM"
