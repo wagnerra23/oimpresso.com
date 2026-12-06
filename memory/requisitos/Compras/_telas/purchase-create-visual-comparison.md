@@ -125,7 +125,7 @@ com a mesma função de leitura, janela de 2560 px; **1280 px não medido** (o C
 | Cabeçalho da tabela de itens | espaçamento 1 px, cores fixas `stone` | igualado: 0,08 em, cores do tema |
 | Rótulos de "Totais" (Subtotal, Desconto, Impostos, Frete) | cinza apagado | igualado: cor do texto, como no protótipo |
 | Rótulos dos campos (Filial, Fornecedor, Data…) | cinza fixo `stone-600` | igualado: `--text-dim` nos dois temas |
-| Moldura dos cartões | cantos 12 px (Card compartilhado do sistema) | **não mudou**: protótipo 6 px, DS 8 px (`--radius-lg`); decisão [W] |
+| Moldura dos cartões | cantos 12 px (Card compartilhado do sistema) | mantido 12 px, igual às outras telas de formulário (protótipo 6 px, DS 8 px): decisão [W] 2026-12-06 |
 | Linhas da tabela de itens | 44 px, 13 px, com campos editáveis | não mudou: no protótipo a linha é texto, sem campo |
 | Cartões "Despesas adicionais e anexo", "Prazo, frete e campos da empresa", "Pagamento (opcional)" e "Importar planilha" | não existem | não mudou: comportamento; os PRs #10061, #10070, #10071, #10073, #10074 e #10077 foram fechados sem merge, e dois mexem no total da compra (regra de valor) |
 | Cartão "Dados gerais", "Descontos / Impostos / Frete", "Notas adicionais" | existem | sem par no protótipo |
