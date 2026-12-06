@@ -384,7 +384,7 @@ test('T5 · cadastro de cliente novo com CPF e endereço por CEP (Cliente)', asy
       // O rascunho do "Novo cliente" nasce com type=customer mas SEM o papel is_customer, e a aba
       // Clientes filtra pelo papel (PessoaEscopo::papel). A Larissa só o acha em "Todos".
       m.achado('T5: o cliente criado em "Novo cliente" NÃO aparece na aba Clientes nem na busca dela — só em "Todos" (rascunho sem papel is_customer).');
-      await m.clicar(page.getByRole('link', { name: /^Todos/ }).or(page.getByRole('button', { name: /^Todos/ })).first());
+      await m.clicar(page.getByText(/^Todos\s*\d*$/).first());
       await page.waitForLoadState('networkidle').catch(() => {});
       const busca = page.getByPlaceholder(/Buscar nome, CNPJ\/CPF/i);
       if (!(await page.getByText(nome).first().isVisible().catch(() => false))) {
@@ -414,6 +414,11 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
     // A lista abre na visão "Hoje"; a venda da T1 é de hoje. Venda de outro dia exigiria trocar a visão.
     // 1ª linha do corpo da tabela (a linha 0 é o cabeçalho). A venda da T1 é a única da empresa 98.
     const linha = page.getByRole('row').nth(1);
+    if (!(await linha.isVisible({ timeout: 8_000 }).catch(() => false))) {
+      m.achado('T6: a lista abre na visão "Hoje" e não mostra a venda (pílula "Todas" conta 1) — é preciso trocar a visão para "Todas".');
+      await m.clicar(page.getByRole('button', { name: /^Hoje\s*▾?$/ }));
+      await m.clicar(page.locator('[data-contract="saved-tree"]').getByText('Todas', { exact: true }));
+    }
     await expect(linha).toBeVisible({ timeout: 20_000 });
   });
 
