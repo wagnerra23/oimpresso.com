@@ -35,7 +35,10 @@ use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
  * REGRA MESTRE de valor (proibicoes.md): NENHUM preço é recalculado. As linhas copiam os valores já
  * gravados no orçamento aceito; o `final_total` da venda É o `total` do orçamento, lido do banco. A
  * soma em centavos (linhas + frete − desconto) tem de bater com esse total, ou a venda não nasce.
- * Cada linha tem quantidade 1 e o preço é o valor da peça: dividir por m² arredondaria centavo.
+ * Uma linha por produto, quantidade 1: o núcleo não aceita dois itens do mesmo produto numa venda
+ * (UNIQUE `uk_tsl_dup_prevent` = transaction_id + product_id + variation_id). Então as peças e os
+ * adicionais somam numa linha de material, e a nota da linha lista cada peça com o seu valor; a
+ * instalação é a linha de serviço. Dividir por m² arredondaria centavo, por isso quantidade 1.
  *
  * Estoque: não mexe. Produto com controle de estoque é recusado (a baixa de material da CV é outra
  * conversa, com dupla prova própria).
@@ -152,10 +155,11 @@ final class OsViraVenda
 
     /**
      * O plano da venda a partir do orçamento aceito, sem banco. Tudo em centavos inteiros.
+     * `pecas` é o detalhe de cada parcela; `linhas` agrupa as parcelas por natureza (uma por produto).
      *
      * @param  list<array{descricao:string,largura_m:mixed,altura_m:mixed,quantidade:int,area_m2:mixed,subtotal:string,valor_acabamentos:string}>  $itens
      * @param  array{extras:string,custo_instalacao:string,custo_entrega:string,desconto:string,total:string}  $cab
-     * @return array{linhas: list<array{natureza:string,valor:float,nota:string}>, soma_linhas: float, frete: float, desconto: float, final_total: float}
+     * @return array{pecas: list<array{natureza:string,valor:float,nota:string}>, linhas: list<array{natureza:string,valor:float,nota:string}>, soma_linhas: float, frete: float, desconto: float, final_total: float}
      *
      * @throws \DomainException a soma não bate com o total aceito
      */
@@ -197,8 +201,22 @@ final class OsViraVenda
             ));
         }
 
+        $agrupadas = [];
+        foreach (['mercadoria', 'servico'] as $natureza) {
+            $doLado = array_values(array_filter($linhas, fn (array $l) => $l['natureza'] === $natureza));
+            if ($doLado === []) {
+                continue;
+            }
+            $agrupadas[] = [
+                'natureza' => $natureza,
+                'valor' => (float) (array_sum(array_column($doLado, 'cent')) / 100),
+                'nota' => implode("\n", array_map(fn (array $l) => $l['nota'].' = '.self::num($l['cent'] / 100, 2), $doLado)),
+            ];
+        }
+
         return [
-            'linhas' => array_map(fn (array $l) => ['natureza' => $l['natureza'], 'valor' => (float) ($l['cent'] / 100), 'nota' => $l['nota']], $linhas),
+            'pecas' => array_map(fn (array $l) => ['natureza' => $l['natureza'], 'valor' => (float) ($l['cent'] / 100), 'nota' => $l['nota']], $linhas),
+            'linhas' => $agrupadas,
             'soma_linhas' => (float) ($soma / 100),
             'frete' => (float) ($frete / 100),
             'desconto' => (float) ($desconto / 100),

@@ -112,7 +112,7 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVOS-10 | O padrão só aceita roteiro ativo da própria empresa | must `[T0]` | US-COMVIS-003 · decisão [W] 2026-10-26 | `OsRoteiroPadraoContratoTest` | 🧪 |
 | UC-CVOS-11 | O hub mostra e troca o roteiro padrão para quem cuida do catálogo | should | US-COMVIS-003 · decisão [W] 2026-10-26 | `tests/js/cv-roteiro-padrao.test.tsx` | 🧪 |
 | UC-CVFAT-01 | OS concluída vira uma venda final com o total aceito do orçamento | must `[V0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
-| UC-CVFAT-02 | Peças e adicionais vão no produto de material, a instalação no de serviço | must `[V0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
+| UC-CVFAT-02 | Peças e adicionais somam na linha de material, a instalação é a linha de serviço | must `[V0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
 | UC-CVFAT-03 | Concluir de novo e faturar de novo não criam segunda venda | must | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
 | UC-CVFAT-04 | Flag desligada: concluir a OS não gera venda | must | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
 | UC-CVFAT-05 | Outra empresa não fatura a OS, e o produto de outra empresa não serve | must `[T0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
@@ -867,12 +867,13 @@ linhas mais o frete menos o desconto dá o mesmo número, centavo a centavo.
 
 Status: 🧪
 
-## UC-CVFAT-02 · Peças e adicionais vão no produto de material, a instalação no de serviço · `must` `[V0]`
+## UC-CVFAT-02 · Peças e adicionais somam na linha de material, a instalação é a linha de serviço · `must` `[V0]`
 
 **Dado** um orçamento com peças, adicionais (`extras`), instalação, entrega e desconto **Quando** a OS
-vira venda **Então** cada peça é uma linha de quantidade 1 com o valor da peça mais os acabamentos
-dela, os adicionais são uma linha, tudo no produto de material (NF-e); a instalação é uma linha no
-produto de serviço (NFS-e); a entrega vira o frete e o desconto vira o desconto da venda. Quem separa
+vira venda **Então** a venda tem uma linha por produto (o núcleo recusa dois itens do mesmo produto,
+`uk_tsl_dup_prevent`): a linha de material (NF-e), quantidade 1, vale a soma das peças (cada uma com
+os seus acabamentos) e dos adicionais, e a nota dela lista cada parcela com o seu valor; a instalação é
+a linha de serviço (NFS-e); a entrega vira o frete e o desconto vira o desconto da venda. Quem separa
 a nota é o NfeBrasil; a natureza fiscal dos dois produtos e o imposto são do contador (TODO US-COMVIS-006).
 
 Status: 🧪

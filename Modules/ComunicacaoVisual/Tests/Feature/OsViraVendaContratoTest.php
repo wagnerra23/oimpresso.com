@@ -117,18 +117,21 @@ it('UC-CVFAT-01 · OS concluída vira uma venda final com o total aceito do orç
         ->and((int) DB::table('business_locations')->where('id', $venda->location_id)->value('business_id'))->toBe($this->biz);
 });
 
-it('UC-CVFAT-02 · peças e adicionais vão no produto de material, a instalação no de serviço', function () {
+it('UC-CVFAT-02 · peças e adicionais somam na linha de material, a instalação é a linha de serviço', function () {
     [$txId, $criada] = app(OsViraVenda::class)->faturar($this->biz, tap($this->os, fn ($os) => $os->forceFill(['status_etapa' => 'concluida'])->saveQuietly())->id);
 
+    // Uma linha por produto: o núcleo recusa dois itens do mesmo produto na venda (uk_tsl_dup_prevent).
     expect($criada)->toBeTrue();
     $linhas = DB::table('transaction_sell_lines')->where('transaction_id', $txId)->orderBy('id')->get();
-    expect($linhas)->toHaveCount(4)
-        ->and($linhas->pluck('product_id')->map(fn ($v) => (int) $v)->all())
-        ->toBe([$this->mat->productId, $this->mat->productId, $this->mat->productId, $this->srv->productId])
-        ->and($linhas->map(fn ($l) => round((float) $l->unit_price_inc_tax, 2))->all())->toBe([270.0, 240.0, 30.0, 200.0])
-        ->and($linhas->map(fn ($l) => (float) $l->quantity)->all())->toBe([1.0, 1.0, 1.0, 1.0])
-        ->and($linhas[0]->sell_line_note)->toContain('Banner lona 440g')
-        ->and($linhas[3]->sell_line_note)->toBe('Instalação');
+    expect($linhas)->toHaveCount(2)
+        ->and($linhas->pluck('product_id')->map(fn ($v) => (int) $v)->all())->toBe([$this->mat->productId, $this->srv->productId])
+        ->and($linhas->map(fn ($l) => round((float) $l->unit_price_inc_tax, 2))->all())->toBe([540.0, 200.0])
+        ->and($linhas->map(fn ($l) => (float) $l->quantity)->all())->toBe([1.0, 1.0])
+        ->and($linhas[1]->sell_line_note)->toBe('Instalação = 200,00');
+    // A nota da linha de material lista cada parcela com o seu valor (270 + 240 + 30 = 540).
+    expect($linhas[0]->sell_line_note)->toContain('Banner lona 440g · 3,000 × 1,500 m × 1 (4,500 m²) = 270,00');
+    expect($linhas[0]->sell_line_note)->toContain('Adesivo vitrine · 2,000 × 1,000 m × 3 (6,000 m²) = 240,00');
+    expect($linhas[0]->sell_line_note)->toContain('Adicionais do orçamento = 30,00');
 });
 
 it('UC-CVFAT-03 · concluir de novo e faturar de novo não criam segunda venda', function () {
@@ -200,8 +203,10 @@ it('UC-CVFAT-07 · soma que não bate com o total aceito recusa, sem recalcular 
     $cab = ['extras' => '30.00', 'custo_instalacao' => '200.00', 'custo_entrega' => '50.00', 'desconto' => '40.00', 'total' => '762.35'];
 
     $plano = OsViraVenda::montar($itens, $cab);
-    expect(array_column($plano['linhas'], 'valor'))->toBe([270.0, 252.35, 30.0, 200.0])
-        ->and(array_column($plano['linhas'], 'natureza'))->toBe(['mercadoria', 'mercadoria', 'mercadoria', 'servico'])
+    expect(array_column($plano['pecas'], 'valor'))->toBe([270.0, 252.35, 30.0, 200.0])
+        ->and(array_column($plano['pecas'], 'natureza'))->toBe(['mercadoria', 'mercadoria', 'mercadoria', 'servico'])
+        ->and(array_column($plano['linhas'], 'valor'))->toBe([552.35, 200.0])
+        ->and(array_column($plano['linhas'], 'natureza'))->toBe(['mercadoria', 'servico'])
         ->and($plano['final_total'])->toBe(762.35);
 
     // Um centavo de diferença no total aceito: recusa, não ajusta.
