@@ -6,27 +6,22 @@ screen: Purchase/Index
 path: resources/js/Pages/Purchase/Index.tsx
 archetype: list
 persona: misto
-nota: 78
+nota: 85
 nivel: "Advanced"
 baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista densa com filtros sticky, pills de status/pagamento e empty state bom; atalho 'Etiquetas' restaurado (#2898) e sweep #2666/#3390 passou por aqui, mas o STATUS_PILL.ordered segue bg-blue-50/text-blue-700 cru e continua sem defer/paginacao — nota mantida."
-dimensoes: { density: 80, discoverability: 80, speed_to_task: 76, error_recovery: 76, cognitive_load: 80, aesthetic_usability: 80, affordance: 80, brand_confidence: 78, mobile_fit: 76, a11y_wcag: 76, i18n_ptbr: 88, performance_perceived: 70, information_hierarchy: 80, microcopy: 80, internal_consistency: 80, preflight_conformance: 70 }
+source: regrade-ux-estoque-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Regrade 2026-12-06 (lote ux-estoque): STATUS_PILL.ordered sai do blue-* cru para neutro (como o kind `documento` do StatusBadge) e pending/partial/due vão para tokens warning/muted; confirm() nativo trocado por AlertDialog com a referência (UC-PURIDX-08); atalho '/' + Esc; 'Limpar filtros' na barra e no vazio filtrado (UC-PURIDX-07); datas/busca rotuladas; aria-label com a referência nos 5 botões da linha (title intacto para o IndexEtiquetaTest); caption/th scope/rolagem horizontal; SafeSelectItem nas opções vindas de dados. Falta p/ 97,5: defer/paginação server, PageHeader ainda é o shared congelado (migração F4 exige aprovação visual), impressão/etiqueta abrem aba sem aviso."
+dimensoes: { density: 86, discoverability: 88, speed_to_task: 87, error_recovery: 84, cognitive_load: 85, aesthetic_usability: 84, affordance: 86, brand_confidence: 84, mobile_fit: 82, a11y_wcag: 89, i18n_ptbr: 91, performance_perceived: 74, information_hierarchy: 86, microcopy: 87, internal_consistency: 86, preflight_conformance: 82 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4 — zero azul cru, status via token roxo/neutro"
-    fix: "STATUS_PILL.ordered usa bg-blue-50/text-blue-700; trocar por token DS (amber/stone/violet) — viola regra anti-blue"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Performance-perceived"
-    best_of_class: "Linear — defer + skeleton da tabela; paginação server"
-    fix: "rows vêm eager sem Inertia::defer nem paginação; envolver tabela em <Deferred> + skeleton e paginar"
+    best_of_class: "Inertia defer"
+    fix: "rows eager sem Inertia::defer nem paginação; busca só client-side sobre as linhas carregadas"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Speed-to-task"
-    best_of_class: "Bling — busca server-side + atalho '/'"
-    fix: "Busca é só client-side sobre rows carregadas; ligar ao filtro server e atalho '/' p/ foco"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-estoque-2026-12-06
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "PageHeader canon v3"
+    fix: "ainda usa @/Components/shared/PageHeader (congelado, ratchet F4); migrar ao canon com aprovação visual"
+    esforco: medio
+    origin: regrade-ux-estoque-2026-12-06

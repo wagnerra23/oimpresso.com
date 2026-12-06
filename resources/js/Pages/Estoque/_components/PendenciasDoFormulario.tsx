@@ -10,6 +10,7 @@
 // UC-AJCRT-06 (StockAdjustment/Create.casos.md) · UC-TRCRT-09 (StockTransfer/Create.casos.md).
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Inline } from '@/Components/layout';
 
 interface Props {
   /** Motivos locais pelos quais o botão de salvar está desativado (já em PT-BR). */
@@ -38,10 +39,10 @@ export default function PendenciasDoFormulario({ motivos, errosDoServidor, id }:
         </Alert>
       )}
       {motivos.length > 0 && (
-        <p role="status" className="flex items-start gap-1.5 text-[12px] text-destructive-fg">
+        <Inline gap={1} align="start" role="status" className="text-[12px] text-destructive-fg">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Para salvar: {motivos.join(' · ')}</span>
-        </p>
+        </Inline>
       )}
     </div>
   );
