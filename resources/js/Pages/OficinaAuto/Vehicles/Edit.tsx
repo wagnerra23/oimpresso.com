@@ -24,7 +24,7 @@ import { Inline } from '@/Components/layout';
 import { useConsultaPlaca } from './_components/useConsultaPlaca';
 import { RetornoConsultaPlaca } from './_components/RetornoConsultaPlaca';
 import { ROTULOS_VEICULO } from './_components/rotulosVeiculo';
-import { ResumoDeErros } from '../_components/ResumoDeErros';
+import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 
 interface Vehicle {
   id: number;

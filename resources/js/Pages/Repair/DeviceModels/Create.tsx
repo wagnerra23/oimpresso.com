@@ -6,7 +6,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, Link } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
-import { Save, X } from 'lucide-react';
+import { Loader2, Save, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -50,7 +50,8 @@ export default function DeviceModelCreate({ brands, devices }: Props) {
               </Link>
             </Button>
             <Button type="submit" size="sm" disabled={processing}>
-              <Save className="mr-1 h-4 w-4" /> Salvar
+              {processing ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
+              {processing ? 'Salvando…' : 'Salvar'}
             </Button>
           </div>
         }

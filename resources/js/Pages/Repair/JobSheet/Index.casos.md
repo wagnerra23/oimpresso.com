@@ -125,6 +125,19 @@ last_run: "2026-11-06"
 - **Teste:** `RepairJobSheetIndexContratoTest` — *"UC-JSIDX-08: com status cadastrado, filters.status_dropdown chega como mapa id => nome"*.
 - **Status: 🧪** _(teste novo; veredito vem da lane `PHP / Pest (Verticais · MySQL)`)_
 
+## UC-JSIDX-09 · Achar a OS pelo número, cliente ou aparelho
+- **Persona:** atendente com o cliente no balcão perguntando da OS.
+- **Aceite:** Dado a lista carregada · Quando digita parte do nº da OS, do nome do cliente ou do aparelho · Então só as linhas que casam ficam, e o rodapé diz "N de M OS". "/" fora de um campo leva o foco à busca. A busca é sobre o que já veio do servidor — o endpoint não muda.
+- **Teste:** `tests/js/repair-jobsheet-lista.test.tsx`
+- **Status: 🧪**
+
+## UC-JSIDX-10 · Falha ao carregar oferece tentar de novo
+- **Persona:** atendente com conexão instável.
+- **Aceite:** Dado que a busca das OS falhou · Então a tela explica que a conexão falhou e oferece "Tentar de novo", que refaz a busca com os mesmos filtros.
+- **Regressão que defende:** o erro sem saída — a única ação era recarregar a página e perder os filtros.
+- **Teste:** `tests/js/repair-jobsheet-lista.test.tsx`
+- **Status: 🧪**
+
 ---
 
 ## Ainda sem teste (prosa, sem id)
@@ -142,3 +155,4 @@ last_run: "2026-11-06"
 | 04, 05 | `RepairJobSheetIndexContratoTest` | endpoint compartilhado — contrato da US-REPA-004 |
 | 06 | `RepairJobSheetIndexContratoTest` | Tier 0 — isolamento (ADR 0093) |
 | 07 | `RepairJobSheetIndexContratoTest` | recorte (abas) — decisão [W] 2026-10-02 |
+| 09, 10 | `tests/js/repair-jobsheet-lista.test.tsx` | busca local e recuperação de erro |

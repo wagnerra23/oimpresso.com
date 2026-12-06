@@ -6,27 +6,20 @@ screen: Repair/JobSheet/Show
 path: resources/js/Pages/Repair/JobSheet/Show.tsx
 archetype: detail
 persona: tecnico
-nota: 84
+nota: 85
 nivel: "Advanced"
-baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 84   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Melhor da leva: painel FSM completo (fetch, confirm, motivo, toast, side-effect, permissão). Sweep DS 06-13 migrou 3 tokens (warning-fg/success-fg) mas STAGE_COLOR_MAP cru e modal hand-roll permanecem."
-dimensoes: { density: 84, discoverability: 84, speed_to_task: 86, error_recovery: 86, cognitive_load: 84, aesthetic_usability: 83, affordance: 85, brand_confidence: 84, mobile_fit: 78, a11y_wcag: 80, i18n_ptbr: 85, performance_perceived: 80, information_hierarchy: 85, microcopy: 85, internal_consistency: 80, preflight_conformance: 78 }
-gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Stripe"
-    fix: "STAGE_COLOR_MAP usa palette tailwind crua (gray/blue/red); mapear pra tokens DS v4"
+source: regrade-ux-oficina-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Peças, anexos e timeline deferidos agora desenhados (antes sempre vazios — UC-JSS-06), confirmação de etapa no Dialog do DS com foco preso/Esc (UC-JSS-07), STAGE_COLOR_MAP em tokens semânticos. Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 84, discoverability: 84, speed_to_task: 86, error_recovery: 86, cognitive_load: 84, aesthetic_usability: 83, affordance: 85, brand_confidence: 84, mobile_fit: 78, a11y_wcag: 86, i18n_ptbr: 85, performance_perceived: 86, information_hierarchy: 85, microcopy: 85, internal_consistency: 88, preflight_conformance: 86 }
+gaps:   # o que falta para 97,5 (regrade 2026-12-06)
+  - dim: "Mobile-fit"
+    fix: "Aside do FSM abaixo do conteúdo longo no mobile"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Internal-consistency"
-    best_of_class: "Linear modal"
-    fix: "Modal de confirmacao FSM hand-roll (fixed inset-0); usar Dialog de @/Components/ui"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Performance-perceived"
-    best_of_class: "Notion"
-    fix: "Deferred parts/anexos/activities sempre caem em EmptyState (defer nao wired pro render real)"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-oficina-2026-12-06
+  - dim: "Density"
+    fix: "Dados do aparelho em lista vertical longa; grid 2 colunas"
+    esforco: baixo
+    origin: regrade-ux-oficina-2026-12-06

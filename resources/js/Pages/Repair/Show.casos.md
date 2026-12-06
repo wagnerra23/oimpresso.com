@@ -91,6 +91,20 @@ last_run: "2026-09-05"
 - **Teste:** `Modules/Repair/Tests/Feature/RepairShowContratoTest.php` (UC-RSHW-06, lane `verticais-pest`).
 - **Status: 🧪** _(nasce sem run.)_
 
+## UC-RSHW-07 · A timeline mostra o histórico que o servidor manda
+- **Persona:** atendente conferindo o que aconteceu com a venda de reparo.
+- **Aceite:** Dado `activities` (deferida, até 50) com itens · Então a timeline lista data, descrição e quem fez. Sem itens, segue "Sem atividades".
+- **Regressão que defende:** a lista existia no payload e a tela desenhava sempre o vazio (`ActivitiesList` não lia a prop).
+- **Teste:** `tests/js/repair-show-timeline.test.tsx`
+- **Status: 🧪**
+
+## UC-RSHW-08 · Com a flag do painel ligada, as etapas da venda são as reais
+- **Persona:** atendente avançando a venda de reparo.
+- **Aceite:** Dado `fsm.enabled` (flag `mwart.repair_show_fsm_panel.enabled`) · Então a lateral mostra o painel de etapas da venda (o mesmo da tela de Vendas, ações pelo `ExecuteStageActionService` no servidor). Com a flag desligada, não há painel.
+- **Regressão que defende:** o bloco mostrava um texto de "iteração futura" no lugar do painel.
+- **Teste:** `tests/js/repair-show-timeline.test.tsx`
+- **Status: 🧪**
+
 ---
 
 ## Contrato ainda sem UC (prosa honesta, sem gate)

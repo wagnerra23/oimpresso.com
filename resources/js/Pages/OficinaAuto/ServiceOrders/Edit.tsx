@@ -35,7 +35,7 @@ import ServiceOrderItemRow, {
 import ServiceOrderItemFormSheet from './_components/ServiceOrderItemFormSheet';
 import EntryCheckinFields from './_components/EntryCheckinFields';
 import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
-import { ResumoDeErros } from '../_components/ResumoDeErros';
+import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 
 /** Rótulo de cada campo, na ordem do formulário — alimenta o resumo de erros do topo. */
 const ROTULOS_CAMPOS: Record<string, string> = {

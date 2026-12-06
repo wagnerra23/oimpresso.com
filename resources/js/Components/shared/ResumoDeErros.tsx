@@ -1,3 +1,4 @@
+// Compartilhado: Oficina (OS, veículos) e Repair (configurações) consomem — ≥2 módulos.
 // Resumo dos erros que o servidor devolveu, no topo do formulário. Cada item é um link que leva
 // ao campo. Os erros por campo continuam ao lado de cada input: o resumo existe para o leitor de
 // tela (role=alert anuncia de uma vez) e para quem salvou com o campo errado fora da vista.
