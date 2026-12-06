@@ -93,13 +93,13 @@ it('Page tem PaymentPill 4 estados (paid/due/partial/overdue) — paridade Blade
     expect($source)->toContain('overdue:');
 });
 
-it('Page respeita permissions (update/delete renderizam condicionalmente)', function () {
+it('UC-PURSHW-04 · Page respeita permissions (update/delete renderizam condicionalmente)', function () {
     $source = readPurchaseShow();
     expect($source)->toContain('permissions.update');
     expect($source)->toContain('permissions.delete');
 });
 
-it('Page NÃO renderiza barcode (bug-fix por omissão — linha 430 Blade DNS1D)', function () {
+it('UC-PURSHW-03 · Page NÃO renderiza barcode (bug-fix por omissão — linha 430 Blade DNS1D)', function () {
     // Mede o CÓDIGO, não o comentário. O assert original varria o fonte cru e, por isso,
     // casava a própria linha que DOCUMENTA o fix (`Show.tsx:9` — "Mata bug 500 em prod
     // (DNS1D::getBarcodePNG linha 430 quebrada)"): o teste ficava vermelho porque alguém
@@ -156,7 +156,7 @@ it('Controller@show tem permission re-adicionada (não comentada)', function () 
     expect($source)->toContain('view_own_purchase');
 });
 
-it('Controller@show abre sempre a Page React (cutover 2026-10-27, sem dual path)', function () {
+it('UC-PURSHW-02 · Controller@show abre sempre a Page React (cutover 2026-10-27, sem dual path)', function () {
     $source = readPurchaseControllerShow();
     expect($source)->toContain('return $this->showInertia($purchase, $taxes, $payment_methods, $purchase_taxes);');
     expect($source)->toContain("Inertia::render('Purchase/Show'");
@@ -195,7 +195,7 @@ it('visual-comparison.md existe', function () {
 
 // ─── Anti-padrões (ADR 0093 + ADR 0094) ─────────────────────────────────────
 
-it('Page NÃO tem business_id hardcoded (vem das props via Controller)', function () {
+it('UC-PURSHW-06 · Page NÃO tem business_id hardcoded (vem das props via Controller)', function () {
     expect(readPurchaseShow())->not->toMatch('/business_id\\s*=\\s*[0-9]+/');
 });
 

@@ -46,7 +46,7 @@ beforeEach(function () {
     ]);
 });
 
-it('rejeita CPF inválido com 422 e erro em cpf_cnpj', function () {
+it('UC-CCRE-01 · rejeita CPF inválido com 422 e erro em cpf_cnpj', function () {
     $payload = [
         'type' => 'customer',
         'first_name' => 'Cliente Slice7 CPF inválido',
@@ -59,7 +59,7 @@ it('rejeita CPF inválido com 422 e erro em cpf_cnpj', function () {
     $response->assertSessionHasErrors(['cpf_cnpj']);
 });
 
-it('rejeita CNPJ inválido com 422 / redirect + erro em cpf_cnpj', function () {
+it('UC-CCRE-01 · rejeita CNPJ inválido com 422 / redirect + erro em cpf_cnpj', function () {
     $payload = [
         'type' => 'supplier',
         'supplier_business_name' => 'Fornecedor Slice7 CNPJ inválido',
@@ -71,7 +71,7 @@ it('rejeita CNPJ inválido com 422 / redirect + erro em cpf_cnpj', function () {
     $response->assertSessionHasErrors(['cpf_cnpj']);
 });
 
-it('rejeita indicador_ie fora de 1/2/9', function () {
+it('UC-CCRE-02 · rejeita indicador_ie fora de 1/2/9', function () {
     $payload = [
         'type' => 'customer',
         'first_name' => 'Cliente Slice7 indicador',
@@ -83,7 +83,7 @@ it('rejeita indicador_ie fora de 1/2/9', function () {
     $response->assertSessionHasErrors(['indicador_ie']);
 });
 
-it('rejeita regime fora do conjunto canônico', function () {
+it('UC-CCRE-02 · rejeita regime fora do conjunto canônico', function () {
     $payload = [
         'type' => 'customer',
         'first_name' => 'Cliente Slice7 regime',
@@ -95,7 +95,7 @@ it('rejeita regime fora do conjunto canônico', function () {
     $response->assertSessionHasErrors(['regime']);
 });
 
-it('aceita CPF válido sem erro no campo cpf_cnpj', function () {
+it('UC-CCRE-03 · aceita CPF válido sem erro no campo cpf_cnpj', function () {
     $payload = [
         'type' => 'customer',
         'first_name' => 'Cliente Slice7 CPF válido',
@@ -117,7 +117,7 @@ it('aceita CPF válido sem erro no campo cpf_cnpj', function () {
     }
 });
 
-it('aceita CNPJ válido sem erro no campo cpf_cnpj', function () {
+it('UC-CCRE-03 · aceita CNPJ válido sem erro no campo cpf_cnpj', function () {
     $payload = [
         'type' => 'supplier',
         'supplier_business_name' => 'Fornecedor Slice7 CNPJ válido',
