@@ -1119,6 +1119,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoViraOsContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsPosCalculoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsRoteiroPadraoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OsViraVendaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PacoteRotasContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/Tier0GuardTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/TipoInstalacaoContratoTest.php \

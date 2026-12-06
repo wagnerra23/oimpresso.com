@@ -111,6 +111,13 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVOS-09 | A OS aprovada nasce com o roteiro padrão e aparece no quadro do PCP | must | US-COMVIS-003 · decisão [W] 2026-10-26 | `OsRoteiroPadraoContratoTest` | 🧪 |
 | UC-CVOS-10 | O padrão só aceita roteiro ativo da própria empresa | must `[T0]` | US-COMVIS-003 · decisão [W] 2026-10-26 | `OsRoteiroPadraoContratoTest` | 🧪 |
 | UC-CVOS-11 | O hub mostra e troca o roteiro padrão para quem cuida do catálogo | should | US-COMVIS-003 · decisão [W] 2026-10-26 | `tests/js/cv-roteiro-padrao.test.tsx` | 🧪 |
+| UC-CVFAT-01 | OS concluída vira uma venda final com o total aceito do orçamento | must `[V0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
+| UC-CVFAT-02 | Peças e adicionais vão no produto de material, a instalação no de serviço | must `[V0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
+| UC-CVFAT-03 | Concluir de novo e faturar de novo não criam segunda venda | must | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
+| UC-CVFAT-04 | Flag desligada: concluir a OS não gera venda | must | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
+| UC-CVFAT-05 | Outra empresa não fatura a OS, e o produto de outra empresa não serve | must `[T0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
+| UC-CVFAT-06 | OS não concluída, produto ausente ou com estoque: nada é criado | must | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
+| UC-CVFAT-07 | Soma que não bate com o total aceito recusa, sem recalcular nada | must `[V0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
 | UC-CVPOS-01 | Custo orçado, custo real e as duas margens da OS saem da conta feita à mão | must `[V0]` | US-COMVIS-005 | `OsPosCalculoContratoTest` | 🧪 run 40495854452 |
 | UC-CVPOS-02 | Trecho aberto não entra; etapa sem m² conta a hora e não o material | must `[V0]` | US-COMVIS-005 | `OsPosCalculoContratoTest` | 🧪 run 40495854452 |
 | UC-CVPOS-03 | Peça sem custo deixa o orçado vazio; nenhuma com custo deixa o real vazio | must | US-COMVIS-005 | `OsPosCalculoContratoTest` | 🧪 run 40495854452 |
@@ -850,6 +857,63 @@ Conta do arranjo (preço da OS 300,00; peças A 6,000 m² e B 1,440 m², ambas a
 | Real | 8,190 m² × 63,24 ÷ 7,440 = 69,615 → 69,62 | 2h30 × 9,00 = 22,50 | 1h × 15,00 = 15,00 | 107,12 | 192,88 (64,3%) |
 
 2º caminho do material: as duas peças custam 8,50/m², 8,190 × 8,50 = 69,615 → 69,62. Arredonda uma vez, meio para cima.
+
+## UC-CVFAT-01 · OS concluída vira uma venda final com o total aceito do orçamento · `must` `[V0]`
+
+**Dado** a faturação ligada, os produtos de material e de serviço cadastrados e uma OS vinda de um
+orçamento aprovado **Quando** a OS chega a `concluida` **Então** nasce uma venda `final` da empresa,
+origem `comunicacao_visual`, a receber, e o `final_total` dela é o `total` do orçamento. A soma das
+linhas mais o frete menos o desconto dá o mesmo número, centavo a centavo.
+
+Status: 🧪
+
+## UC-CVFAT-02 · Peças e adicionais vão no produto de material, a instalação no de serviço · `must` `[V0]`
+
+**Dado** um orçamento com peças, adicionais (`extras`), instalação, entrega e desconto **Quando** a OS
+vira venda **Então** cada peça é uma linha de quantidade 1 com o valor da peça mais os acabamentos
+dela, os adicionais são uma linha, tudo no produto de material (NF-e); a instalação é uma linha no
+produto de serviço (NFS-e); a entrega vira o frete e o desconto vira o desconto da venda. Quem separa
+a nota é o NfeBrasil; a natureza fiscal dos dois produtos e o imposto são do contador (TODO US-COMVIS-006).
+
+Status: 🧪
+
+## UC-CVFAT-03 · Concluir de novo e faturar de novo não criam segunda venda · `must`
+
+**Dado** uma OS já faturada **Quando** ela volta de etapa e é concluída de novo, ou o faturamento é
+chamado outra vez **Então** devolve a mesma venda e não existe segunda venda daquela OS.
+
+Status: 🧪
+
+## UC-CVFAT-04 · Flag desligada: concluir a OS não gera venda · `must`
+
+**Dado** `comunicacao-visual.faturamento.ligado` falso (o padrão) **Quando** a OS é concluída
+**Então** ela fica concluída e sem venda, e chamar o faturamento recusa.
+
+Status: 🧪
+
+## UC-CVFAT-05 · Outra empresa não fatura a OS, e o produto de outra empresa não serve · `must` `[T0]`
+
+**Dado** a OS da empresa A **Quando** a empresa B tenta faturá-la, ou o SKU configurado só existe na
+empresa B **Então** nada é faturado: a OS não é achada fora da sua empresa e o produto de outra empresa
+não entra na venda.
+
+Status: 🧪
+
+## UC-CVFAT-06 · OS não concluída, produto ausente ou com estoque: nada é criado · `must`
+
+**Dado** uma OS que não está concluída, ou um produto da CV que não existe ou controla estoque
+**Quando** o faturamento é chamado **Então** recusa com o motivo e nenhuma venda é criada. A venda da
+CV não baixa estoque.
+
+Status: 🧪
+
+## UC-CVFAT-07 · Soma que não bate com o total aceito recusa, sem recalcular nada · `must` `[V0]`
+
+**Dado** as linhas montadas a partir dos valores gravados no orçamento **Quando** linhas + frete −
+desconto diferem do total aceito em qualquer centavo **Então** a venda não nasce; e faturar não muda
+nenhum valor do orçamento.
+
+Status: 🧪
 
 ## UC-CVPOS-01 · Custo orçado, custo real e as duas margens da OS saem da conta feita à mão · `must` `[V0]`
 - **Persona:** dono da gráfica (quem cuida do catálogo, `comvis.material.manage`) conferindo se a OS deu a margem que o orçamento prometeu.
