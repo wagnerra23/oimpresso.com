@@ -70,7 +70,7 @@ Mostrar tudo de uma compra numa página só: fornecedor, empresa/filial, resumo,
 
 ## Anti-hooks (NÃO faz automaticamente)
 - ❌ Não faz polling nem auto-refresh do detalhe.
-- ❌ Exclusão nunca dispara sozinha — exige `confirm()` com ref da compra antes do `router.delete`.
+- ❌ Exclusão nunca dispara sozinha — exige confirmação explícita com a ref da compra (diálogo `AlertDialog` do DS desde 2026-12-06, antes `confirm()`; UC-PURSHW-13) antes do `router.delete`.
 - ❌ Impressão e download de documento abrem só sob clique, nunca automático.
 
 ---
