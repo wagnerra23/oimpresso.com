@@ -40,6 +40,7 @@ related_cu: [CU-OFI-02, CU-OFI-15]
 | UC-OVI-01 | a lista mostra a frota do meu negócio | must | CU-OFI-02 · US-OFICINA-001 | `VehicleCrudTest` |
 | UC-OVI-02 | veículo de outro negócio não aparece | must | CU-OFI-15 · US-AUTO-001 | `VehicleMultiTenantTest` |
 | UC-OVI-03 | remover um veículo preserva o histórico | must | CU-OFI-02 · US-OFICINA-001 | `VehicleCrudTest` |
+| UC-OVI-04 | "/" leva à busca; sem seletor de visão que não muda nada | should | CU-OFI-02 · US-OFICINA-001 | `tests/js/oficina-veiculo-ux.test.tsx` |
 
 ---
 
@@ -69,6 +70,13 @@ related_cu: [CU-OFI-02, CU-OFI-15]
 - **Regressão que defende:** apagar de verdade e deixar OS órfã — perda de histórico de serviço,
   que é o ativo do módulo.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/VehicleCrudTest.php`
+- **Status: 🧪**
+
+## UC-OVI-04 · Achar um veículo pelo teclado
+- **Persona:** atendente no balcão com o caminhão parado na porta.
+- **Aceite:** Dado a lista de veículos · Quando aperta "/" fora de um campo · Então o foco vai para a busca (o atalho aparece no próprio campo). Quem já está digitando num campo não perde a barra. A barra de ferramentas não oferece "Lista / Grade Avançada": as duas opções mostravam a mesma tabela.
+- **Regressão que defende:** controle que parece mudar a visão e não muda nada (afordância falsa) e busca só pelo mouse.
+- **Teste:** `tests/js/oficina-veiculo-ux.test.tsx`
 - **Status: 🧪**
 
 ---

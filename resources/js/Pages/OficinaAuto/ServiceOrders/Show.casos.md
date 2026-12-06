@@ -239,6 +239,13 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — `UC-OSPECA-04 · o catálogo nasce desligado`.
 - **Regressão que defende:** feature nova ligada sem decisão [W] no piloto ao vivo.
 - **Status: ⬜** — não verificado: CT 100 fora do ar, aguarda a lane `sells-pest` do CI.
+## UC-OSH-24 · Excluir item pede confirmação e o status aparece com rótulo
+- **Persona:** atendente na tela da OS.
+- **Aceite:** Dado um item na OS · Quando clica em excluir · Então abre o diálogo "Excluir item da OS?" com o nome do item e nada é apagado até confirmar. O status da OS aparece com o mesmo badge da lista (rótulo legível, não a chave interna).
+- **Regressão que defende:** `window.confirm()` nativo e o status como texto cru (`em_servico`).
+- **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -267,6 +274,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 | UC-OSH-20 | should | CU-OFI-08 · US-OFICINA-048 |
 | UC-OSH-21 | must `[T0]` | CU-OFI-15 · US-OFICINA-048 |
 | UC-OSH-22 | should | US-OFICINA-048 |
+| UC-OSH-24 | should | CU-OFI-05 · US-OFICINA-001 |
 | UC-OSPECA-01 | must | US-AUTO-008 |
 | UC-OSPECA-02 | should | US-AUTO-008 |
 | UC-OSPECA-03 | must `[T0]` | US-AUTO-008 |

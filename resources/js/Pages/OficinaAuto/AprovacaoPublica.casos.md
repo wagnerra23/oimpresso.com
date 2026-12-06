@@ -43,6 +43,7 @@ related_cu: [CU-OFI-12, CU-OFI-15]
 | UC-OAP-08 | antes do PIN: sem notas internas, itens nem valor | must | CU-OFI-12 · US-OFICINA-014 | `AprovacaoPublicaOrcamentoContratoTest` |
 | UC-OAP-09 | depois do PIN: itens e total iguais aos da tela interna | must | CU-OFI-12 · US-OFICINA-014 | `AprovacaoPublicaOrcamentoContratoTest` |
 | UC-OAP-10 | PIN de uma OS não abre o orçamento de OS de outra empresa | must | CU-OFI-15 · US-AUTO-009 | `AprovacaoPublicaOrcamentoContratoTest` |
+| UC-OAP-13 | PIN esgotado: a tela diz que travou e o que fazer | should | CU-OFI-12 · US-OFICINA-014 | `tests/js/oficina-aprovacao-publica-aviso.test.tsx` |
 
 ---
 
@@ -149,6 +150,16 @@ related_cu: [CU-OFI-12, CU-OFI-15]
   aviso de rejeição e o link segue aberto.
 - **Regressão que defende:** o cliente aprovar e ler que o link expirou.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/AprovacaoPublicaOrcamentoContratoTest.php` · `tests/js/oficina-aprovacao-publica-aviso.test.tsx`
+- **Status: 🧪**
+
+## UC-OAP-13 · PIN esgotado: a tela diz que travou e o que fazer
+- **Persona:** cliente final que errou o PIN 5 vezes (UC-OAP-03 trava no servidor).
+- **Aceite:** Dado `tentativasRestantes = 0` · Então a tela mostra, anunciado ao leitor de tela, que
+  a conferência travou e que é preciso pedir um novo link à oficina; o campo de PIN fica desligado.
+  Com tentativas sobrando, o aviso não aparece e a contagem segue visível.
+- **Regressão que defende:** o campo desligado sem explicação — o cliente não sabe por que não
+  consegue digitar e liga pro balcão.
+- **Teste:** `tests/js/oficina-aprovacao-publica-aviso.test.tsx`
 - **Status: 🧪**
 
 ---

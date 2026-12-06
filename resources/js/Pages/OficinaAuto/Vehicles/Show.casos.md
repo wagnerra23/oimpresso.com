@@ -32,6 +32,8 @@ related_cu: [CU-OFI-02, CU-OFI-15]
 |---|---|---|---|---|
 | UC-OVS-01 | a ficha lista as OS daquele veículo | must | CU-OFI-02 · US-OFICINA-017 | `ServiceOrderCrudTest` |
 | UC-OVS-02 | ficha de veículo de outro negócio não abre | must | CU-OFI-15 · US-AUTO-003 | `VehicleMultiTenantTest` |
+| UC-OVS-03 | "Nova OS" da ficha já abre com o veículo | should | CU-OFI-04 · US-OFICINA-001 | `tests/js/oficina-veiculo-ux.test.tsx` |
+| UC-OVS-04 | histórico longo mostra as recentes e abre o resto | should | CU-OFI-02 · US-OFICINA-017 | `tests/js/oficina-veiculo-ux.test.tsx` |
 
 ---
 
@@ -51,6 +53,19 @@ related_cu: [CU-OFI-02, CU-OFI-15]
   **não é alcançável** (não resolve).
 - **Regressão que defende:** vazar placa, chassi e histórico de serviço de cliente de outra oficina.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/VehicleMultiTenantTest.php`
+- **Status: 🧪**
+
+## UC-OVS-03 · "Nova OS" da ficha já abre com o veículo escolhido
+- **Persona:** atendente que abriu a ficha do caminhão que chegou.
+- **Aceite:** Dado a ficha do veículo · Quando clica "Nova OS" · Então o drawer de abertura da OS vem com este veículo já selecionado.
+- **Regressão que defende:** o link mandava `?vehicle_id=`, que o Create não lê — o atendente procurava a placa de novo na lista.
+- **Teste:** `tests/js/oficina-veiculo-ux.test.tsx`
+- **Status: 🧪**
+
+## UC-OVS-04 · Histórico longo mostra as mais recentes e abre o resto
+- **Persona:** mecânico olhando um caminhão com dezenas de OS.
+- **Aceite:** Dado um veículo com mais de 8 OS · Quando a ficha abre · Então aparecem as 8 mais recentes, o título conta todas, e "Ver todas as N OS" mostra a lista inteira (UC-OVS-01 segue valendo: nenhuma OS some, só fica atrás de um clique).
+- **Teste:** `tests/js/oficina-veiculo-ux.test.tsx`
 - **Status: 🧪**
 
 ---

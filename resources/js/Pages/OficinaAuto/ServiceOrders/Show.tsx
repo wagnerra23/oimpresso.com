@@ -21,6 +21,8 @@ import DviBudgetSection, { type DviItemDto } from './_components/DviBudgetSectio
 import ServiceOrderStagePipeline from './_components/ServiceOrderStagePipeline';
 import ApprovalGateCard from './_components/ApprovalGateCard';
 import FiscalSplitCard from './_components/FiscalSplitCard';
+import ServiceOrderStatusBadge from './_components/ServiceOrderStatusBadge';
+import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
 
 interface ServiceOrder {
   id: number;
@@ -69,6 +71,10 @@ export default function ServiceOrdersShow({ order }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ServiceOrderItemDto | null>(null);
   const [busyItemId, setBusyItemId] = useState<number | null>(null);
+  // Item aguardando confirmação de exclusão (AlertDialog do DS no lugar do window.confirm).
+  const [itemAExcluir, setItemAExcluir] = useState<ServiceOrderItemDto | null>(null);
+  // Mesmo critério do quadro: previsão vencida e OS não terminal = atrasada (o badge ignora terminais).
+  const atrasada = !!order.expected_completion && new Date(order.expected_completion).getTime() < Date.now();
 
   const totalOs = useMemo(
     () => items.reduce((sum, it) => sum + toFloat(it.valor_total), 0),
@@ -99,7 +105,7 @@ export default function ServiceOrdersShow({ order }: Props) {
 
   const handleDelete = useCallback(
     async (item: ServiceOrderItemDto) => {
-      if (!window.confirm(`Excluir item "${item.descricao}"?`)) return;
+      setItemAExcluir(null);
       setBusyItemId(item.id);
       // Optimistic remove — restaura se DELETE falhar
       const previousItems = items;
@@ -187,7 +193,7 @@ export default function ServiceOrdersShow({ order }: Props) {
             <div>
               <dt className="text-muted-foreground">Status</dt>
               <dd className="font-medium">
-                <span className="text-xs px-2 py-0.5 rounded bg-muted">{order.status}</span>
+                <ServiceOrderStatusBadge status={order.status} isOverdue={atrasada} />
               </dd>
             </div>
             <div>
@@ -327,7 +333,7 @@ export default function ServiceOrdersShow({ order }: Props) {
                     key={item.id}
                     item={item}
                     onEdit={handleEdit}
-                    onDelete={handleDelete}
+                    onDelete={setItemAExcluir}
                     busy={busyItemId === item.id}
                   />
                 ))}
@@ -363,6 +369,20 @@ export default function ServiceOrdersShow({ order }: Props) {
           open={sheetOpen}
           onOpenChange={setSheetOpen}
           onSaved={handleSaved}
+        />
+
+        <ConfirmarAcaoDialog
+          aberto={itemAExcluir !== null}
+          titulo="Excluir item da OS?"
+          descricao={
+            itemAExcluir
+              ? `"${itemAExcluir.descricao}" sai da OS e o total é refeito. Esta ação não pode ser desfeita.`
+              : ''
+          }
+          confirmar="Excluir item"
+          destrutivo
+          onConfirmar={() => itemAExcluir && handleDelete(itemAExcluir)}
+          onFechar={() => setItemAExcluir(null)}
         />
       </div>
     </AppShellV2>

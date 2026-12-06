@@ -55,6 +55,20 @@ import {
   SheetTitle,
 } from '@/Components/ui/sheet';
 import EntryCheckinFields from './_components/EntryCheckinFields';
+import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
+import { ResumoDeErros } from '../_components/ResumoDeErros';
+
+/** Rótulo de cada campo, na ordem do formulário — alimenta o resumo de erros do topo. */
+const ROTULOS_CAMPOS: Record<string, string> = {
+  vehicle_id: 'Veículo',
+  order_type: 'Tipo de OS',
+  contact_id: 'Cliente',
+  mileage_at_service: 'KM na entrada',
+  entered_at: 'Data entrada',
+  expected_completion: 'Previsão entrega',
+  notes: 'Defeito / Observações',
+  fuel_level_at_entry: 'Nível de combustível',
+};
 
 interface Vehicle {
   id: number;
@@ -98,7 +112,7 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
     return vehicles.some((v) => String(v.id) === raw) ? raw : '';
   })();
 
-  const { data, setData, post, processing, errors } = useForm({
+  const { data, setData, post, processing, errors, isDirty } = useForm({
     vehicle_id: prefillVehicleId,
     contact_id: '',
     // Tipo de OS — 'mecanica' é o fluxo real de reparo de caminhão (ADR 0194),
@@ -124,6 +138,28 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
     [contacts, data.contact_id],
   );
 
+  // Ctrl+Enter (ou ⌘+Enter) salva de qualquer campo, inclusive do texto livre. Listener nativo
+  // no <form> (o atalho é do formulário inteiro, não de um campo).
+  const salvarRef = useRef<() => void>(() => {});
+  salvarRef.current = () => {
+    if (!processing && vehicles.length > 0) post('/oficina-auto/ordens-servico');
+  };
+  // O <form> nasce dentro do portal do Sheet num render posterior: guarda o nó em estado para o
+  // efeito rodar quando ele existir (ref.current no 1º efeito ainda é null).
+  const [formEl, setFormEl] = useState<HTMLFormElement | null>(null);
+  useEffect(() => {
+    const form = formEl;
+    if (!form) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        salvarRef.current();
+      }
+    }
+    form.addEventListener('keydown', onKey);
+    return () => form.removeEventListener('keydown', onKey);
+  }, [formEl]);
+
   // Foco/scroll no 1º campo inválido quando o backend devolve erros de validação.
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -136,12 +172,26 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
     }
   }, [errors]);
 
+  // Fechar com o check-in já começado pede confirmação: antes o drawer fechava e o
+  // formulário inteiro sumia sem aviso (gap Error-recovery do scorecard).
+  const [confirmarDescarte, setConfirmarDescarte] = useState(false);
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     post('/oficina-auto/ordens-servico');
   }
 
+
+  function pedirFechamento() {
+    if (isDirty && !processing) {
+      setConfirmarDescarte(true);
+      return;
+    }
+    handleClose();
+  }
+
   function handleClose() {
+    setConfirmarDescarte(false);
     setOpen(false);
     // Aguardar animação de fechamento antes de navegar (200ms shadcn default)
     setTimeout(() => {
@@ -158,7 +208,7 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
   return (
     <AppShellV2>
       <Head title="Nova OS · Oficina Auto" />
-      <Sheet open={open} onOpenChange={(o) => !o && handleClose()}>
+      <Sheet open={open} onOpenChange={(o) => !o && pedirFechamento()}>
         <SheetContent
           side="right"
           className="w-full sm:max-w-[720px] overflow-y-auto"
@@ -173,7 +223,17 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
             </SheetDescription>
           </SheetHeader>
 
-          <form ref={formRef} onSubmit={handleSubmit} className="space-y-4 pt-4 px-1">
+          <form
+            ref={(el) => {
+              formRef.current = el;
+              setFormEl(el);
+            }}
+            onSubmit={handleSubmit}
+            aria-keyshortcuts="Control+Enter"
+            className="space-y-4 pt-4 px-1"
+          >
+            <ResumoDeErros erros={errors} rotulos={ROTULOS_CAMPOS} />
+
             {/* Veículo — combobox com busca (placa/tipo); lista até 500 (ADR 0137) */}
             <div data-field="vehicle_id">
               <Label htmlFor="vehicle_id">Veículo *</Label>
@@ -389,17 +449,31 @@ export default function ServiceOrdersCreate({ vehicles, statuses, contacts }: Pr
             />
 
             <div className="flex justify-end gap-2 pt-4 border-t sticky bottom-0 bg-background -mx-1 px-1 pb-2">
-              <Button variant="outline" type="button" onClick={handleClose}>
+              <span className="mr-auto self-center text-xs text-muted-foreground">
+                <kbd className="rounded border px-1 font-mono">Ctrl</kbd>+
+                <kbd className="rounded border px-1 font-mono">Enter</kbd> cria a OS
+              </span>
+              <Button variant="outline" type="button" onClick={pedirFechamento}>
                 Cancelar
               </Button>
               <Button type="submit" disabled={processing || vehicles.length === 0}>
                 <Save className="size-4 mr-1" />
-                Criar OS
+                {processing ? 'Criando…' : 'Criar OS'}
               </Button>
             </div>
           </form>
         </SheetContent>
       </Sheet>
+      <ConfirmarAcaoDialog
+        aberto={confirmarDescarte}
+        titulo="Descartar a OS em preparo?"
+        descricao="O que você já preencheu no check-in não foi salvo e será perdido."
+        confirmar="Descartar"
+        cancelar="Continuar preenchendo"
+        destrutivo
+        onConfirmar={handleClose}
+        onFechar={() => setConfirmarDescarte(false)}
+      />
     </AppShellV2>
   );
 }

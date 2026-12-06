@@ -33,6 +33,7 @@ related_cu: [CU-OFI-02, CU-OFI-15]
 | UC-OVE-02 | editar não apaga a ponte com o sistema antigo | should | CU-OFI-02 · US-OFICINA-002 | `VehicleCrudTest` |
 | UC-OVE-03 | trocar o cliente só aceita cliente da própria empresa | must | CU-OFI-15 · US-OFICINA-001 | `VehicleContactTenantContratoTest` |
 | UC-OVREV-01 | a meta de km avisa o cliente quando o km estimado chega perto | should | US-AUTO-014 · decisão [W] 2026-10-26 | `LembreteRevisaoContratoTest` |
+| UC-OVE-04 | corrigir a placa e re-buscar os dados técnicos, como no cadastro | should | CU-OFI-03 · US-OFICINA-012 | `tests/js/oficina-veiculo-ux.test.tsx` |
 | UC-OVREV-02 | a data da próxima revisão avisa 7 dias antes, só com opt-in, uma vez por meta | should | US-AUTO-014 · decisão [W] 2026-10-26 | `LembreteRevisaoContratoTest` |
 
 ---
@@ -61,6 +62,13 @@ related_cu: [CU-OFI-02, CU-OFI-15]
   cliente para o do business B · Então a edição é recusada no campo do cliente e o dono não muda.
 - **Regressão que defende:** a venda derivada da OS sair em nome de um cliente de outra empresa.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/VehicleContactTenantContratoTest.php`
+- **Status: 🧪**
+
+## UC-OVE-04 · Corrigir a placa e re-buscar os dados técnicos
+- **Persona:** atendente que cadastrou a placa errada.
+- **Aceite:** Dado o veículo em edição · Quando corrige a placa e clica Buscar (ou Enter) · Então a mesma consulta do cadastro preenche os campos técnicos e o retorno é anunciado ao leitor de tela. Proprietário não é consultado (escopo LGPD do Create).
+- **Regressão que defende:** a consulta existir só no cadastro e a correção exigir redigitar chassi, motor e cor.
+- **Teste:** `tests/js/oficina-veiculo-ux.test.tsx`
 - **Status: 🧪**
 
 ## UC-OVREV-01 · A meta de km avisa o cliente quando o km estimado chega perto
