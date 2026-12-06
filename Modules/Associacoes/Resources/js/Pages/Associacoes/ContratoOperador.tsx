@@ -44,7 +44,7 @@ export default function ContratoOperador({ associacao, versao, texto, situacao, 
         <PageHeader title="Termo de operador dos dados" subtitle={associacao ? associacao.nome : 'Cadastre a associação para aceitar o termo.'} />
       </div>
       <Stack gap={4} className="max-w-3xl p-4">
-        <Card className="p-4" data-contract="termo">
+        <Card className="p-4" data-contract="termo" role="region" aria-label={`Texto do termo, versão ${versao}`}>
           <Stack gap={3}>
             <Badge variant="warning" className="self-start">{aviso}</Badge>
             {paragrafos.map((p) => <Text key={p} size="sm">{p}</Text>)}
@@ -52,18 +52,18 @@ export default function ContratoOperador({ associacao, versao, texto, situacao, 
           </Stack>
         </Card>
         {associacao && situacao && (
-          <Card className="p-4" data-contract="aceite">
+          <Card className="p-4" data-contract="aceite" role="region" aria-label="Aceite do termo">
             <Stack gap={3}>
               {situacao.aceito ? (
-                <Text size="sm">Aceito {situacao.aceito_em ? `em ${quandoBR(situacao.aceito_em)}` : ''}{situacao.aceito_por ? ` por ${situacao.aceito_por}` : ''}.</Text>
+                <Text size="sm" role="status">Aceito {situacao.aceito_em ? `em ${quandoBR(situacao.aceito_em)}` : ''}{situacao.aceito_por ? ` por ${situacao.aceito_por}` : ''}.</Text>
               ) : (
                 <Text size="sm">{situacao.versao_aceita ? 'O termo mudou desde o último aceite. Leia a versão nova.' : 'A associação ainda não aceitou o termo.'}</Text>
               )}
               {!situacao.aceito && pode_aceitar && (
                 <form onSubmit={aceitar}>
                   <Stack gap={2}>
-                    <Button type="submit" className="self-start" disabled={form.processing}>Li e aceito em nome da associação</Button>
-                    {form.errors.versao && <Text size="xs" tone="destructive">{form.errors.versao}</Text>}
+                    <Button type="submit" className="self-start" disabled={form.processing}>{form.processing ? 'Registrando o aceite…' : 'Li e aceito em nome da associação'}</Button>
+                    {form.errors.versao && <Text size="xs" tone="destructive" role="alert">{form.errors.versao}</Text>}
                   </Stack>
                 </form>
               )}

@@ -29,6 +29,7 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 | UC-ASSOCM-06 | alcance e permissão [T0] | must | `AssociacoesGestaoTelasContratoTest` |
 | UC-ASSOCM-07 | "Marcar como pago" na conta que recebe | must | `AssociacoesGestaoCompletaContratoTest` |
 | UC-ASSOCM-08 | vazios e sem conta bancária | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-ASSOCM-09 | ação recusada diz o motivo na tela; suspender confirma no diálogo do DS | should | `tests/js/associacoes-confirmar-acao.test.tsx` |
 
 ---
 
@@ -75,4 +76,10 @@ related_us: [US-ASSOC-024, US-ASSOC-032]
 ## UC-ASSOCM-08 · vazios e sem conta bancária · `must`
 - **Aceite:** Sem conta no Financeiro · Então a tela avisa (títulos sem boleto nem PIX, sem onde dar baixa) com Cadastrar conta; sem associada ativa mostra o próximo passo (Associadas); busca ou filtro sem resultado mostra Limpar busca.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCM-08` (US-ASSOC-032).
+- **Status: 🧪**
+
+## UC-ASSOCM-09 · ação recusada diz o motivo na tela; suspender confirma no diálogo do DS · `should`
+- **Âncora:** charter de Mensalidades (a BulkBar faz 2ª via, pagar e suspender) + o gap `error_recovery` do scorecard de 2026-12-06 (`window.confirm` e erro de validação mudo).
+- **Aceite:** Dado uma ação da BulkBar ou "Gerar mensalidades do mês" · Quando o servidor recusa (erro de validação, ex.: `mensalidade` ou `associadas`) · Então a tela mostra "Não deu certo" com a mensagem do servidor, sem sair da lista. Quando pede "Suspender" · Então abre o diálogo do Design System dizendo quantas associadas e o que acontece; "Voltar" não envia nada e "Suspender mensalidade" envia. Nenhum valor é calculado na tela.
+- **Teste:** `tests/js/associacoes-confirmar-acao.test.tsx` — `UC-ASSOCM-09`.
 - **Status: 🧪**

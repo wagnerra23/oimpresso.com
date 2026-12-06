@@ -61,8 +61,8 @@ export default function EntidadeDossie({ dossie, urls }: Props) {
         tranca={cliente ? 'Montado pela plataforma · já é cliente' : 'Montado pela plataforma · ainda não é cliente'}
         acoes={
           <>
-            <Button variant="outline" onClick={levarParaConversa} data-contract="dossie-conversa">Levar para a conversa</Button>
-            <Button asChild data-contract="dossie-pdf"><a href={urls.pdf}>Baixar PDF (A4)</a></Button>
+            <Button variant="outline" onClick={levarParaConversa} data-contract="dossie-conversa" title="Copia um resumo do dossiê para colar no WhatsApp ou no e-mail">Levar para a conversa</Button>
+            <Button asChild data-contract="dossie-pdf"><a href={urls.pdf} aria-label={`Baixar o dossiê de ${e.titulo} em PDF (A4)`}>Baixar PDF (A4)</a></Button>
           </>
         }
       />
@@ -80,7 +80,7 @@ export default function EntidadeDossie({ dossie, urls }: Props) {
         </DossieFaixa>
       )}
 
-      <Grid gap={4} className="lg:grid-cols-2" data-contract="dossie-blocos">
+      <Grid gap={4} className="lg:grid-cols-2" data-contract="dossie-blocos" role="region" aria-label={`Blocos do dossiê de ${e.titulo}`}>
         {dossie.blocos.map((b) => (
           <DossieCartao key={b.chave} id={`entdos-${b.chave}`} titulo={b.titulo} meta={b.meta} origem={b.origem.replace(/^origem:\s*/, '')} linhas={b.linhas} vazio={b.vazio}>
             {b.nota && <p className="mt-2 text-xs text-muted-foreground">{b.nota}</p>}

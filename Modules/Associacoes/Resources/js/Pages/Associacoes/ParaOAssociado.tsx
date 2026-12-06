@@ -22,6 +22,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
+import { ErroDaAcao, primeiroErro } from './_components/ConfirmarAcao';
 
 interface Parceiro {
   id: number; parceiro: string; exame: string; preco_desconto: number | null; como_usar: string | null;
@@ -47,7 +48,7 @@ const quandoBR = (s: string) => {
 };
 
 function Erro({ msg }: { msg?: string }) {
-  return msg ? <Text size="xs" tone="destructive">{msg}</Text> : null;
+  return msg ? <Text size="xs" tone="destructive" role="alert">{msg}</Text> : null;
 }
 
 function FormParceiro({ associacoes, atual, onFim }: { associacoes: Props['associacoes']; atual?: Parceiro; onFim: () => void }) {
@@ -93,6 +94,7 @@ function FormParceiro({ associacoes, atual, onFim }: { associacoes: Props['assoc
             <Label htmlFor="pe-ativo">Aparece no app</Label>
           </Inline>
         )}
+        <Erro msg={form.errors.associacao_id} />
         <Inline gap={2}>
           <Button type="submit" disabled={form.processing}>{atual ? 'Salvar' : 'Cadastrar parceiro'}</Button>
           <Button type="button" variant="ghost" onClick={onFim}>Cancelar</Button>
@@ -142,6 +144,7 @@ function Parceiros({ props }: { props: Props }) {
 function Aulas({ props }: { props: Props }) {
   const form = useForm({ associacao_id: props.associacoes.find((a) => a.premium)?.id ?? 0, titulo: '', inicio: '', profissional: '', vagas: String(props.max_vagas) });
   const aval = useForm({ associada: '', avaliada_em: new Date().toISOString().slice(0, 10) });
+  const [erroAval, setErroAval] = useState<string | null>(null);
   const marcar = (e: FormEvent) => {
     e.preventDefault();
     form.transform((d) => ({ ...d, vagas: Number(d.vagas) }));
@@ -150,7 +153,8 @@ function Aulas({ props }: { props: Props }) {
   const avaliar = (e: FormEvent) => {
     e.preventDefault();
     if (!aval.data.associada) return;
-    router.post(`/associacoes/associadas/${aval.data.associada}/aula-avaliacao`, { avaliada_em: aval.data.avaliada_em }, { preserveScroll: true });
+    setErroAval(null);
+    router.post(`/associacoes/associadas/${aval.data.associada}/aula-avaliacao`, { avaliada_em: aval.data.avaliada_em }, { preserveScroll: true, onError: (er) => setErroAval(primeiroErro(er)) });
   };
   return (
     <Card className="p-4" data-contract="aulas">
@@ -167,6 +171,7 @@ function Aulas({ props }: { props: Props }) {
               <Stack gap={1}><Label htmlFor="au-prof">Fisioterapeuta</Label><Input id="au-prof" value={form.data.profissional} onChange={(e) => form.setData('profissional', e.target.value)} /></Stack>
               <Stack gap={1}><Label htmlFor="au-vagas">Vagas</Label><Input id="au-vagas" type="number" min={1} max={props.max_vagas} value={form.data.vagas} onChange={(e) => form.setData('vagas', e.target.value)} /><Erro msg={form.errors.vagas} /></Stack>
             </Grid>
+            <Erro msg={form.errors.associacao_id} />
             <Button type="submit" className="mt-3" disabled={form.processing}>Marcar aula</Button>
           </form>
         )}
@@ -199,6 +204,7 @@ function Aulas({ props }: { props: Props }) {
                   <Input type="date" aria-label="Data da avaliação" className="w-auto" value={aval.data.avaliada_em} onChange={(e) => aval.setData('avaliada_em', e.target.value)} />
                   <Button type="submit" variant="outline" disabled={!aval.data.associada}>Registrar</Button>
                 </Inline>
+                <ErroDaAcao mensagem={erroAval} onFechar={() => setErroAval(null)} />
               </Stack>
             </form>
           </Deferred>
