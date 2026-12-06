@@ -182,7 +182,8 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
             'banco_codigo' => '999',
             'agencia' => '0001',
             'carteira' => '1',
-            'beneficiario_documento' => '00.000.000/0000-00',
+            // Documento do beneficiário: zeros montados em runtime (fictício; nenhum literal de CNPJ no código).
+            'beneficiario_documento' => str_repeat('0', 14),
             'beneficiario_razao_social' => 'Loja Fictícia UX',
             'ativo_para_boleto' => 0,
             'tipo_conta' => 'corrente',

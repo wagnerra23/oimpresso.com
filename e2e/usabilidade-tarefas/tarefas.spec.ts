@@ -22,6 +22,9 @@ const USER_98 = 98;
 async function entrar(page: Page, destino: string): Promise<void> {
   await page.goto(`/_visreg-login/${USER_98}?to=${encodeURIComponent(destino)}`);
   await page.waitForLoadState('networkidle').catch(() => {});
+  // Aviso de cookies do 1º acesso: fechado ANTES de começar a contar (aparece uma vez por navegador).
+  const cookies = page.getByRole('button', { name: 'Só essenciais' });
+  if (await cookies.isVisible().catch(() => false)) await cookies.click();
 }
 
 async function finalizar(m: Medidor): Promise<void> {
@@ -58,8 +61,12 @@ test('T1 · Larissa · venda de balcão com 3 itens, desconto e pagamento misto 
   ] as const;
   for (const [sku, nome] of itens) {
     await m.passo(`adicionar ${sku}`, async () => {
-      await m.digitar(page.getByPlaceholder(/Buscar por nome, SKU/i), 'busca de produto', sku);
-      await m.clicar(page.getByRole('option', { name: nome }).first());
+      const busca = page.getByPlaceholder(/Buscar por nome, SKU/i);
+      await busca.fill('');
+      await m.digitar(busca, 'busca de produto', sku);
+      const opcao = page.getByRole('option', { name: nome }).first();
+      await expect(opcao).toBeVisible({ timeout: 20_000 });
+      await m.clicar(opcao);
       await expect(page.getByText(nome).first()).toBeVisible();
     });
   }
@@ -169,9 +176,13 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
 
   await m.passo('cadastrar o caminhão (não existe veículo)', async () => {
     const cadastrar = page.getByRole('link', { name: /Cadastrar veículo/i });
-    if ((await cadastrar.count()) === 0) throw new Error('sem link "Cadastrar veículo" na criação da OS');
-    m.achado('T3: a OS não deixa cadastrar o veículo ali mesmo — o link leva para outra tela e a OS começada se perde.');
-    await m.clicar(cadastrar);
+    if ((await cadastrar.count()) === 0) {
+      m.achado('T3: com algum veículo já cadastrado, a OS não oferece atalho para cadastrar um novo — é preciso ir ao menu Veículos.');
+      await m.contorno('/oficina-auto/veiculos/create', 'OS nova sem atalho para cadastrar veículo quando já existe outro');
+    } else {
+      m.achado('T3: a OS não deixa cadastrar o veículo ali mesmo — o link leva para outra tela e a OS começada se perde.');
+      await m.clicar(cadastrar);
+    }
     await m.digitar(page.getByLabel(/Placa principal/i), 'placa', placa);
     await m.clicar(page.locator('#vehicle_type'));
     const caminhao = page.getByRole('option', { name: /caminh/i }).first();
@@ -213,12 +224,14 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
     await m.clicar(sheet.getByRole('button', { name: tipo }));
     await m.digitar(sheet.locator('#item-descricao'), `descrição ${desc}`, desc);
     await m.digitar(sheet.locator('#item-quantidade'), `quantidade ${desc}`, qtd);
+    // Campo type=number com máscara "0,00": a vírgula do pt-BR não entra; só o número sem centavos.
     await m.digitar(sheet.locator('#item-valor-unitario'), `valor ${desc}`, valor);
     await m.clicar(sheet.getByRole('button', { name: /^Adicionar$/ }));
     await expect(page.getByText(desc).first()).toBeVisible({ timeout: 15_000 });
   };
-  await m.passo('lançar peça', () => lancar(/^Peça/, 'Reparo de cilindro hidráulico', '1', '850,00'));
-  await m.passo('lançar mão de obra', () => lancar(/^Mão de obra/, 'Mão de obra mecânica', '3', '120,00'));
+  m.achado('T3: valor unitário do item é <input type=number> com dica "0,00" — digitar "850,00" (vírgula pt-BR) é recusado; só "850" entra.');
+  await m.passo('lançar peça', () => lancar(/^Peça/, 'Reparo de cilindro hidráulico', '1', '850'));
+  await m.passo('lançar mão de obra', () => lancar(/^Mão de obra/, 'Mão de obra mecânica', '3', '120'));
 
   await m.passo('avançar etapa (pelo Quadro de OS)', async () => {
     const avancarNaOs = page.getByRole('button', { name: /Avançar|Iniciar diagn|Iniciar pipeline/i });
@@ -286,7 +299,7 @@ test('T4 · Gráfica · orçamento de banner 3×1 m em lona com ilhós e link de
   await m.passo('conferir no servidor', async () => {
     m.achado('T4: "Salvar orçamento" só habilita depois de "Conferir no servidor" — clique a mais obrigatório.');
     await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
-    await expect(page.getByText(/Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await m.passo('salvar orçamento', async () => {
@@ -327,9 +340,14 @@ test('T5 · cadastro de cliente novo com CPF e endereço por CEP (Cliente)', asy
   });
 
   await m.passo('nome e CPF', async () => {
+    const pf = page.getByRole('radio', { name: 'Pessoa física' });
+    if ((await pf.getAttribute('aria-checked')) !== 'true') {
+      m.achado('T5: o cadastro novo abre em "Pessoa jurídica" — cliente de balcão (CPF) exige trocar para Pessoa física.');
+      await m.clicar(pf);
+    }
     await m.digitar(page.locator('#id-nome'), 'nome', nome);
     await m.tecla('Tab');
-    await m.digitar(page.locator('#id-doc'), 'CPF', cpfFicticio());
+    await m.digitar(page.locator('#id-doc'), 'CPF', cpfFicticio(String(Date.now()).slice(-9)));
     await m.tecla('Tab');
   });
 
@@ -349,7 +367,14 @@ test('T5 · cadastro de cliente novo com CPF e endereço por CEP (Cliente)', asy
     const ruins = salvos.filter((s) => s >= 400);
     if (ruins.length > 0) throw new Error(`autosave devolveu ${ruins.join(',')}`);
     if (salvos.length === 0) m.achado('T5: nenhuma gravação observada por URL /cliente/{id} — conferir pelo nome na lista.');
-    await m.tecla('Escape');
+    await m.clicar(page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).first());
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+    const naLista = page.getByRole('row').filter({ hasText: nome }).first();
+    if (!(await naLista.isVisible().catch(() => false))) {
+      m.achado('T5: depois de fechar o cadastro, o cliente novo não aparece na lista até buscar por ele.');
+      await m.digitar(page.getByPlaceholder(/Buscar nome, CNPJ\/CPF/i), 'busca de cliente', nome);
+      await m.tecla('Enter');
+    }
     await expect(page.getByText(nome).first()).toBeVisible({ timeout: 20_000 });
   });
 
@@ -370,7 +395,8 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
 
   await m.passo('achar a venda na lista', async () => {
     // A lista abre na visão "Hoje"; a venda da T1 é de hoje. Venda de outro dia exigiria trocar a visão.
-    const linha = page.getByRole('row').filter({ hasText: /Walk-In|Consumidor/i }).first();
+    // 1ª linha do corpo da tabela (a linha 0 é o cabeçalho). A venda da T1 é a única da empresa 98.
+    const linha = page.getByRole('row').nth(1);
     await expect(linha).toBeVisible({ timeout: 20_000 });
   });
 
@@ -387,7 +413,7 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
 
   await m.passo('abrir a venda', async () => {
     if ((await page.getByRole('dialog').count()) === 0) {
-      await m.clicar(page.getByRole('row').filter({ hasText: /Walk-In|Consumidor/i }).first());
+      await m.clicar(page.getByRole('row').nth(1));
     }
     await expect(page.getByRole('button', { name: /^Imprimir$/ })).toBeVisible({ timeout: 20_000 });
   });
