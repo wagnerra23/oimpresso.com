@@ -7,6 +7,7 @@ namespace Modules\ComunicacaoVisual\Services;
 use App\Business;
 use App\BusinessLocation;
 use App\Contact;
+use App\InvoiceScheme;
 use App\Product;
 use App\Utils\ContactUtil;
 use App\Utils\TransactionUtil;
@@ -102,11 +103,7 @@ final class OsViraVenda
             $material = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_material'));
             $servico = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_servico'));
 
-            $local = BusinessLocation::query()->where('business_id', $businessId)
-                ->where('is_active', 1)->orderBy('id')->first();
-            if ($local === null) {
-                throw new \DomainException('Empresa sem local de venda ativo.');
-            }
+            $local = $this->localQueNumera($businessId);
             $cliente = $this->cliente($businessId, $orc->contato_id);
             $business = Business::query()->findOrFail($businessId);
             $autor = $userId ?? (int) $business->owner_id;
@@ -246,6 +243,29 @@ final class OsViraVenda
         }
 
         return ['product_id' => (int) $produto->id, 'variation_id' => (int) $variacao];
+    }
+
+    /**
+     * Primeiro local ativo da empresa que consegue numerar a venda.
+     *
+     * O núcleo numera a venda final pela série do local (`invoice_scheme_id`) ou, sem ela, pela série
+     * padrão da empresa (`TransactionUtil::getInvoiceScheme`); sem nenhuma das duas ele lê propriedade
+     * de nulo e a venda quebra no meio. Local sem série válida é pulado; nenhum local que numere = recusa.
+     */
+    private function localQueNumera(int $businessId): BusinessLocation
+    {
+        $temPadrao = InvoiceScheme::query()->where('business_id', $businessId)->where('is_default', 1)->exists();
+        $locais = BusinessLocation::query()->where('business_id', $businessId)
+            ->where('is_active', 1)->orderBy('id')->get(['id', 'invoice_scheme_id']);
+        foreach ($locais as $local) {
+            $serieDoLocal = (int) $local->invoice_scheme_id > 0
+                && InvoiceScheme::query()->where('business_id', $businessId)->whereKey($local->invoice_scheme_id)->exists();
+            if ($serieDoLocal || $temPadrao) {
+                return $local;
+            }
+        }
+
+        throw new \DomainException('Empresa sem local de venda ativo com numeração de venda (série) configurada.');
     }
 
     /** O cliente do orçamento, se for desta empresa; sem cliente, o consumidor final da empresa. */
