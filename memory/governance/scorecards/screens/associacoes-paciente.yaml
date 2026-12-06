@@ -1,0 +1,49 @@
+# Scorecard de tela — primeira medição (2026-12-06), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# ⚠️ AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem browser de prod, sem E2E/axe/smoke. Cada dimensão cita arquivo:linha medido por grep.
+# Dimensões sem evidência de código ficam FORA da nota (lista nao_avaliadas) — não foram chutadas.
+# Persona NÃO resolvida: o charter não declara personas_alvo, personas-por-modulo.yml não tem o
+# módulo Associacoes e memory/clientes/uniafibro/ não tem personas/ → peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Rubrica fixa (mesma regra nas 28 telas).
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Associacoes/Paciente
+path: Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx
+archetype: detail
+persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
+nota: 77
+nivel: "Advanced"
+baseline_anterior: 77   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: leitura-codigo-rubrica-associacoes-2026-12-06
+graded_at: "2026-12-06"
+resumo: "detail da Associação, nota sobre 10 de 16 dimensões. Carrega em partes (<Deferred>). Pior dimensão: error_recovery 63."
+dimensoes: { performance_perceived: 85, error_recovery: 63, a11y_wcag: 75, mobile_fit: 80, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 80, internal_consistency: 71, brand_confidence: 70, preflight_conformance: 78 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
+evidencias:
+  performance_perceived: "Paciente.tsx:333,446 <Deferred>"
+  error_recovery: "nenhuma leitura de errors/onError na tela (não verificado se o AppShellV2 exibe flash global); Paciente.tsx:190 window.confirm para suspender mensalidade"
+  a11y_wcag: "Paciente.tsx:268,468,543"
+  mobile_fit: "Paciente.tsx: 17 alvos min-h-11, 12 text-base; :203,285 grids responsivas"
+  i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
+  microcopy: "Paciente.tsx:83,85 motivo do bloqueio; :175 \"Nenhum título de mensalidade ainda.\""
+  information_hierarchy: "Paciente.tsx:519 PageHeader"
+  internal_consistency: "window.confirm onde o DS oferece AlertDialog; Paciente.tsx:514-517 sobrescreve --color-muted-foreground por contraste (4,35:1 medido no comentário); Paciente.tsx:519"
+  brand_confidence: "Paciente.charter.md: status draft — gate visual [W] não fechado"
+  preflight_conformance: "charter (draft) + casos.md ao lado; 11 âncoras data-contract; Paciente.tsx:514-517 sobrescreve --color-muted-foreground por contraste (4,35:1 medido no comentário)"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Stripe Dashboard: o erro da ação volta inline, no lugar do botão, com o texto do servidor"
+    fix: "Confirmar em runtime se a falha do servidor aparece; se não, mostrar form.errors/onError no lugar da ação"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "Error-recovery"
+    best_of_class: "Gmail/Linear: ação destrutiva com desfazer ou diálogo do DS que explica a consequência"
+    fix: "Trocar window.confirm por AlertDialog do DS (Paciente.tsx:190) — o módulo já usa AlertDialog em Entidade.tsx:22"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
+    fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
