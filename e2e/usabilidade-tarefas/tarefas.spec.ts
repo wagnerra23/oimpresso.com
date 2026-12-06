@@ -62,8 +62,7 @@ test('T1 · Larissa · venda de balcão com 3 itens, desconto e pagamento misto 
   for (const [sku, nome] of itens) {
     await m.passo(`adicionar ${sku}`, async () => {
       const busca = page.getByPlaceholder(/Buscar por nome, SKU/i);
-      await busca.fill('');
-      await m.digitar(busca, 'busca de produto', sku);
+      await m.teclar(busca, 'busca de produto', sku);
       const opcao = page.getByRole('option', { name: nome }).first();
       await expect(opcao).toBeVisible({ timeout: 20_000 });
       await m.clicar(opcao);
@@ -238,15 +237,20 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
     if ((await avancarNaOs.count()) === 0) {
       m.achado('T3: a tela da OS não tem ação de avançar etapa — é preciso voltar ao Quadro e abrir o card.');
     }
-    await m.clicar(page.getByRole('link', { name: /Voltar/i }).first());
-    await page.waitForLoadState('networkidle').catch(() => {});
+    const voltar = page.getByRole('link', { name: /Voltar/i }).first();
+    if ((await voltar.count()) > 0 && (await voltar.isVisible())) {
+      await m.clicar(voltar);
+      await page.waitForLoadState('networkidle').catch(() => {});
+    } else {
+      m.achado('T3: a tela da OS não mostra "Voltar" a 1280 px — o caminho de volta é o menu lateral.');
+    }
     if (!/producao-oficina|board/.test(page.url())) {
       const quadro = page.getByRole('link', { name: /Quadro|Produção/i }).first();
       if ((await quadro.count()) > 0 && (await quadro.isVisible())) await m.clicar(quadro);
       else await m.contorno('/oficina-auto/producao-oficina', '"Voltar" da OS leva à lista, não ao Quadro onde se avança a etapa');
     }
     const busca = page.getByPlaceholder(/Buscar OS, placa ou cliente/i);
-    await m.digitar(busca, 'busca no quadro', placa);
+    await m.teclar(busca, 'busca no quadro', placa);
     const card = page.getByRole('button').filter({ hasText: new RegExp(placa, 'i') }).first();
     await expect(card).toBeVisible({ timeout: 20_000 });
     await m.clicar(card);
@@ -372,8 +376,21 @@ test('T5 · cadastro de cliente novo com CPF e endereço por CEP (Cliente)', asy
     const naLista = page.getByRole('row').filter({ hasText: nome }).first();
     if (!(await naLista.isVisible().catch(() => false))) {
       m.achado('T5: depois de fechar o cadastro, o cliente novo não aparece na lista até buscar por ele.');
-      await m.digitar(page.getByPlaceholder(/Buscar nome, CNPJ\/CPF/i), 'busca de cliente', nome);
+      await m.teclar(page.getByPlaceholder(/Buscar nome, CNPJ\/CPF/i), 'busca de cliente', nome);
       await m.tecla('Enter');
+    }
+    const achou = page.getByText(nome).first();
+    if (!(await achou.isVisible({ timeout: 8_000 }).catch(() => false))) {
+      // O rascunho do "Novo cliente" nasce com type=customer mas SEM o papel is_customer, e a aba
+      // Clientes filtra pelo papel (PessoaEscopo::papel). A Larissa só o acha em "Todos".
+      m.achado('T5: o cliente criado em "Novo cliente" NÃO aparece na aba Clientes nem na busca dela — só em "Todos" (rascunho sem papel is_customer).');
+      await m.clicar(page.getByRole('link', { name: /^Todos/ }).or(page.getByRole('button', { name: /^Todos/ })).first());
+      await page.waitForLoadState('networkidle').catch(() => {});
+      const busca = page.getByPlaceholder(/Buscar nome, CNPJ\/CPF/i);
+      if (!(await page.getByText(nome).first().isVisible().catch(() => false))) {
+        await m.teclar(busca, 'busca de cliente (Todos)', nome);
+        await m.tecla('Enter');
+      }
     }
     await expect(page.getByText(nome).first()).toBeVisible({ timeout: 20_000 });
   });

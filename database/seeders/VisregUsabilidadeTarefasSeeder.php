@@ -75,6 +75,7 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
             'mobile' => '',
             'created_by' => self::USER,
             'is_default' => 1,
+            'is_customer' => 1,
         ]);
     }
 
@@ -130,6 +131,8 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
             'mobile' => '',
             'created_by' => self::USER,
             'is_default' => 0,
+            // Papel "Cliente" (ADR 0188): sem ele a aba Clientes não lista o contato.
+            'is_customer' => 1,
         ]);
     }
 

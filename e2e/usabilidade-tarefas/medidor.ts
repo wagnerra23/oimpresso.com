@@ -74,6 +74,14 @@ export class Medidor {
     this.caracteres += texto.length;
   }
 
+  /** Digita tecla a tecla, como gente (buscas com debounce não reagem a `fill` de uma vez). */
+  async teclar(alvo: Locator, campo: string, texto: string): Promise<void> {
+    await alvo.click();
+    await alvo.pressSequentially(texto, { delay: 40 });
+    this.campos.add(campo);
+    this.caracteres += texto.length;
+  }
+
   async tecla(tecla: string): Promise<void> {
     await this.page.keyboard.press(tecla);
     this.teclas++;
