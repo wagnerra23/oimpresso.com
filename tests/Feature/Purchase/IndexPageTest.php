@@ -128,7 +128,7 @@ it('Controller importa Inertia\\Inertia (STEP 3)', function () {
     expect($source)->toMatch('/use Inertia\\\\Inertia;/');
 });
 
-it('Controller index() tem dual path (React por padrão, Blade só com ?classico=1)', function () {
+it('UC-PURIDX-01 · Controller index() tem dual path (React por padrão, Blade só com ?classico=1)', function () {
     $source = readPurchaseController();
     // Até 2026-10-09 o React ficava atrás de flag (header X-Inertia OU ?v=2). Desde o cutover
     // pelo menu · thread 03 (D1 [W] 2026-10-07) o React é o padrão e o Blade só abre com
@@ -205,7 +205,7 @@ it('visual-comparison.md existe em memory/requisitos/Compras/_telas/', function 
 
 // ─── Anti-padrões (ADR 0093 + ADR 0094) ──────────────────────────────────────
 
-it('Page NÃO tem business_id hardcoded (deve vir das props via Controller — Tier 0)', function () {
+it('UC-PURIDX-06 · Page NÃO tem business_id hardcoded (deve vir das props via Controller — Tier 0)', function () {
     $source = readPurchaseIndex();
     expect($source)->not->toMatch('/business_id\\s*=\\s*[0-9]+/');
 });

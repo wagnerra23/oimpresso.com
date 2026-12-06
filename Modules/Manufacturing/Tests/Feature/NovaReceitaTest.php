@@ -116,7 +116,7 @@ function mfgNovaSalvarComGrupo($test, $user, int $variationId, int $insumo, int 
 }
 
 describe('UC-RECIPE-12 · Nova receita — busca de produto', function () {
-    it('traz Categoria, Subcategoria e a receita existente do produto da empresa', function () {
+    it('UC-RECIPE-12 · traz Categoria, Subcategoria e a receita existente do produto da empresa', function () {
         $user = mfgEmpUsuario('mfg_nova_receita_test');
         [$comReceita, , ] = mfgEmpReceita(MFG_EMP_BIZ, $user->id, 'Insumo da busca');
         $produtoComReceita = (int) MfgRecipe::find($comReceita)->product_id;
@@ -136,7 +136,7 @@ describe('UC-RECIPE-12 · Nova receita — busca de produto', function () {
         expect($achados->get($semReceita)['receita_id'])->toBeNull();
     });
 
-    it('não devolve produto de outra empresa', function () {
+    it('UC-RECIPE-12 · não devolve produto de outra empresa', function () {
         $user = mfgEmpUsuario('mfg_nova_receita_test');
         [, $alheio] = mfgEmpProduto(MFG_EMP_OUTRO, 'Produto exclusivo da outra empresa', $user->id);
         [, $proprio] = mfgEmpProduto(MFG_EMP_BIZ, 'Produto exclusivo da empresa', $user->id);
@@ -171,7 +171,7 @@ describe('UC-RECIPE-12 · Nova receita — busca de produto', function () {
 });
 
 describe('UC-RECIPE-13 · Nova receita — cópia', function () {
-    it('a página do editor vem com desperdício, custo extra e instruções da receita copiada', function () {
+    it('UC-RECIPE-13 · a página do editor vem com desperdício, custo extra e instruções da receita copiada', function () {
         $user = mfgEmpUsuario('mfg_nova_receita_test');
         // Abrir o editor pede `access_recipe` desde o cutover de 2026-10-27 (antes a Blade pedia `add_recipe`).
         $user->givePermissionTo(\Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'manufacturing.access_recipe', 'guard_name' => 'web']));
@@ -217,7 +217,7 @@ describe('UC-RECIPE-13 · Nova receita — cópia', function () {
         expect((int) MfgRecipeIngredient::where('mfg_recipe_id', $original)->value('mfg_ingredient_group_id'))->toBe($grupoOriginal);
     });
 
-    it('salvar a cópia não mexe no preço de venda do produto de destino', function () {
+    it('UC-RECIPE-13 · salvar a cópia não mexe no preço de venda do produto de destino', function () {
         $user = mfgEmpUsuario('mfg_nova_receita_test');
         [, $grupoOriginal, $insumo] = mfgNovaOriginal($user->id);
         [, $destino] = mfgEmpProduto(MFG_EMP_BIZ, 'Produto destino da copia', $user->id);

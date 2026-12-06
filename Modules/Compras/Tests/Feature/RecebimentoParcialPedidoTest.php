@@ -167,7 +167,7 @@ it('lista o pedido aberto com pedido, recebido e a receber por linha', function 
     expect((float) $pedidos[0]['linhas'][0]['a_receber'])->toBe(10.0);
 });
 
-it('recebe 4 e depois 6: estoque 0 → 4 → 10 pelos dois caminhos, pedido parcial e depois concluído', function () {
+it('UC-PURCRE-12 · recebe 4 e depois 6: estoque 0 → 4 → 10 pelos dois caminhos, pedido parcial e depois concluído', function () {
     Event::fake([App\Events\PurchaseCreatedOrModified::class]);
 
     expect(rp013Saldo($this))->toBe(0.0);

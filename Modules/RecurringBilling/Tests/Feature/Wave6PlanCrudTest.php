@@ -202,7 +202,7 @@ it('R-RB-WAVE6-1 — store cria plano biz=1 com slug auto-gerado', function () {
     expect($plan->fiscal_type)->toBe('none');
 });
 
-it('R-RB-WAVE6-2 — update altera valor + ciclo preservando outros campos', function () {
+it('UC-RBPNE-01 · R-RB-WAVE6-2 — update altera valor + ciclo preservando outros campos', function () {
     $plan = Plan::withoutGlobalScopes()->create([
         'business_id'     => 1,
         'name'            => 'Plano Mensal Basic',
@@ -243,7 +243,7 @@ it('R-RB-WAVE6-2 — update altera valor + ciclo preservando outros campos', fun
     expect($plan->descricao_curta)->toBe('Pra testes');
 });
 
-it('R-RB-WAVE6-3 — destroy soft-deleta plano sem assinatura ativa', function () {
+it('UC-RBPLN-01 · R-RB-WAVE6-3 — destroy soft-deleta plano sem assinatura ativa', function () {
     $plan = Plan::withoutGlobalScopes()->create([
         'business_id' => 1,
         'name'        => 'Plano Pra Apagar',
@@ -266,7 +266,7 @@ it('R-RB-WAVE6-3 — destroy soft-deleta plano sem assinatura ativa', function (
     expect($response->getStatusCode())->toBe(302);
 });
 
-it('R-RB-WAVE6-4 — destroy retorna 422 quando plano tem Subscription ativa', function () {
+it('UC-RBPLN-02 · R-RB-WAVE6-4 — destroy retorna 422 quando plano tem Subscription ativa', function () {
     $plan = Plan::withoutGlobalScopes()->create([
         'business_id' => 1,
         'name'        => 'Plano Em Uso',
@@ -324,7 +324,7 @@ it('R-RB-WAVE6-5 — cross-tenant edit() biz=99 acessando plano biz=1 dispara 40
     expect((int) $original->business_id)->toBe(1);
 });
 
-it('R-RB-WAVE6-6 — store rejeita slug duplicado per business (unique scoped)', function () {
+it('UC-RBPNC-02 · R-RB-WAVE6-6 — store rejeita slug duplicado per business (unique scoped)', function () {
     Plan::withoutGlobalScopes()->create([
         'business_id' => 1,
         'name'        => 'Plano Original',
