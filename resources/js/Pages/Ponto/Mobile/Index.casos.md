@@ -47,6 +47,15 @@ last_run: "2026-10-26"
   abro `/ponto/mobile` · Então `colaborador` é nulo (estado vazio) e `POST /ponto/mobile/marcar` → 403.
 - **Status: ⬜** — cita o UC; veredito vem da lane `ponto-pest`.
 
+## UC-REPP-24 · Sem cadastro, a tela explica e mostra o próximo passo (não parece quebrada)
+- **Contrato:** [W] 2026-12-06 — usabilidade ≥ 9,75; o smoke de produção lia o estado vazio do
+  UC-REPP-04 como tela quebrada. A regra do UC-REPP-04 não muda (sem cadastro não bate).
+- **Aceite:** Dado usuário sem cadastro de ponto · Quando abro `/ponto/mobile` · Então vejo o motivo,
+  o que a tela faz quando há cadastro e o próximo passo: com `ponto.access`, atalhos para
+  Colaboradores e para o Painel; sem, pedir ao RH e recarregar. Nenhum botão de bater ponto.
+- **Teste:** `tests/js/ponto-mobile-layout.test.tsx` — *"UC-REPP-24"*.
+- **Status: 🧪** — teste cita o UC e passou local (vitest, 2026-12-06); veredito da lane JS no CI.
+
 ## UC-REPP-08 · Colaborador sem `ponto.access` também bate o ponto
 - **Contrato:** [W] 2026-09-29 — *"colaborador sem ponto.access também acessa /ponto/mobile"*.
 - **Aceite:** Dado colaborador com cadastro de ponto e **sem** `ponto.access` · Quando abro `/ponto/mobile` ·

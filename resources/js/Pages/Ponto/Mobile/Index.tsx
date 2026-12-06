@@ -7,10 +7,10 @@
 // (MobileMarcacaoService): GPS acima do limite RECUSA, relógio fora do limite RECUSA, geofence
 // SINALIZA. A tela nunca gera NSR — ele vem na resposta.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { Info } from 'lucide-react';
+import { CalendarCheck, Clock, FileText, Info, RefreshCw, UserPlus } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -151,7 +151,7 @@ function BaterPonto({ marcacoesIniciais, limites }: { marcacoesIniciais: Marcaca
       </div>
 
       <Inline data-contract="repp-gps" justify="between" gap={3} className="rounded-md border p-3 text-sm">
-        <span>{gps.estado === 'ok' ? `GPS ±${gps.accuracy}m` : gps.estado === 'buscando' ? 'Buscando GPS…' : 'GPS indisponível'}</span>
+        <span aria-live="polite">{gps.estado === 'ok' ? `GPS ±${gps.accuracy}m` : gps.estado === 'buscando' ? 'Buscando GPS…' : 'GPS indisponível'}</span>
         <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={localizar}>Atualizar local</Button>
       </Inline>
 
@@ -170,8 +170,8 @@ function BaterPonto({ marcacoesIniciais, limites }: { marcacoesIniciais: Marcaca
         </FormGrid>
       </FormSection>
 
-      <Button type="submit" className="min-h-11" disabled={!!bloqueio || enviando} title={bloqueio ?? ''}>
-        Bater ponto — {rotulo(form.data.tipo)}
+      <Button type="submit" className="min-h-11" disabled={!!bloqueio || enviando} aria-busy={enviando} title={bloqueio ?? ''}>
+        {enviando ? 'Registrando…' : `Bater ponto — ${rotulo(form.data.tipo)}`}
       </Button>
       {bloqueio && <p role="status" className="text-sm text-warning">{bloqueio}</p>}
 
@@ -196,9 +196,77 @@ function BaterPonto({ marcacoesIniciais, limites }: { marcacoesIniciais: Marcaca
   );
 }
 
+/**
+ * Estado vazio de quem abre o REP-P sem cadastro de ponto (UC-REPP-04). A regra não muda — sem
+ * cadastro não se bate ponto (o servidor devolve 403) —; o que muda é que a tela diz POR QUÊ, o
+ * que ela faz quando há cadastro, e oferece o próximo passo de cada perfil. Antes era um ícone e
+ * duas frases, e o smoke de produção (usuário gestor, sem cadastro) lia isso como tela quebrada.
+ */
+function SemCadastro({ podeVerModulo }: { podeVerModulo: boolean }) {
+  return (
+    <Card data-contract="repp-sem-cadastro">
+      <CardContent className="p-4">
+        <EmptyState
+          icon="UserX"
+          title="Você ainda não está cadastrado no controle de ponto"
+          description={podeVerModulo
+            ? 'Esta é a tela em que o colaborador bate o próprio ponto pelo celular. Seu usuário não tem cadastro de ponto nesta empresa, por isso não há o que bater aqui. Para usá-la, cadastre o usuário em Colaboradores; para acompanhar a equipe, use o Painel do Ponto.'
+            : 'Esta é a tela em que você bate o seu ponto pelo celular. Seu usuário ainda não tem cadastro de ponto nesta empresa. Peça ao RH para cadastrar você e depois recarregue esta página.'}
+          action={
+            <Inline gap={2} justify="center" wrap>
+              {podeVerModulo ? (
+                <>
+                  <Button asChild className="min-h-11">
+                    <Link href="/ponto/colaboradores"><UserPlus aria-hidden /> Cadastrar em Colaboradores</Link>
+                  </Button>
+                  <Button asChild variant="outline" className="min-h-11">
+                    <Link href="/ponto">Ir ao Painel do Ponto</Link>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button type="button" className="min-h-11" onClick={() => router.reload()}>
+                    <RefreshCw aria-hidden /> Já fui cadastrado — recarregar
+                  </Button>
+                  <Button asChild variant="outline" className="min-h-11">
+                    <Link href="/home">Voltar ao início</Link>
+                  </Button>
+                </>
+              )}
+            </Inline>
+          }
+        />
+        <section aria-label="O que esta tela faz" className="mx-auto max-w-md border-t pt-4">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Com o cadastro feito, aqui você:</p>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2"><Clock size={16} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" /> bate entrada, almoço e saída com a localização do celular;</li>
+            <li className="flex items-start gap-2"><CalendarCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" /> confere o seu espelho do mês e dá ciência do mês fechado;</li>
+            <li className="flex items-start gap-2"><FileText size={16} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" /> justifica uma falta ou esquecimento para o gestor aprovar.</li>
+          </ul>
+        </section>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Mobile({ colaborador, marcacoes_hoje, hoje, mes, totais, linhas, ciencia_espelho, tipos, limites, pode_ver_modulo }: Props) {
   const [tela, setTela] = useState<string>('bater');
   const titulo = TELAS.find((t) => t.value === tela)?.titulo ?? 'Ponto';
+  const nota = (
+    <Alert role="note" className="border-info/25 bg-info/5" data-contract="repp-nota-regras">
+      <Info aria-hidden />
+      <AlertTitle>REP-P — o aparelho do colaborador</AlertTitle>
+      {/* Texto dentro de <p>: o AlertDescription é GRID, e texto solto nele faz de cada filho
+          uma linha — em produção cada <b> (GPS, relógio, geofence) quebrava sozinho. */}
+      <AlertDescription>
+        <p>
+          Mesma regra do balcão: a marcação nasce imutável, com NSR e hash. O que muda é o contexto — <b>GPS</b> com
+          precisão máxima de {limites.accuracy_max}m, <b>relógio</b> do aparelho conferido contra o servidor
+          ({limites.drift_max}s) e <b>geofence</b> que sinaliza em vez de recusar.
+        </p>
+      </AlertDescription>
+    </Alert>
+  );
 
   return (
     <AppShellV2 title="REP-P (celular) · Ponto WR2" breadcrumbItems={[{ label: 'Ponto WR2' }, { label: 'REP-P (celular)' }]}>
@@ -207,23 +275,10 @@ export default function Mobile({ colaborador, marcacoes_hoje, hoje, mes, totais,
       <Stack gap={4} className="ponto-root mx-auto w-full max-w-7xl p-6">
         {pode_ver_modulo && <PontoAreaHeader active="mobile" />}
 
-        <Alert role="note" className="border-info/25 bg-info/5" data-contract="repp-nota-regras">
-          <Info aria-hidden />
-          <AlertTitle>REP-P — o aparelho do colaborador</AlertTitle>
-          {/* Texto dentro de <p>: o AlertDescription é GRID, e texto solto nele faz de cada filho
-              uma linha — em produção cada <b> (GPS, relógio, geofence) quebrava sozinho. */}
-          <AlertDescription>
-            <p>
-              Mesma regra do balcão: a marcação nasce imutável, com NSR e hash. O que muda é o contexto — <b>GPS</b> com
-              precisão máxima de {limites.accuracy_max}m, <b>relógio</b> do aparelho conferido contra o servidor
-              ({limites.drift_max}s) e <b>geofence</b> que sinaliza em vez de recusar.
-            </p>
-          </AlertDescription>
-        </Alert>
+        {colaborador !== null && nota}
 
         {colaborador === null ? (
-          <EmptyState icon="user-x" title="Seu usuário não tem cadastro de ponto neste empregador"
-            description="O REP-P é do colaborador que controla ponto. Peça ao RH o cadastro em Colaboradores." />
+          <SemCadastro podeVerModulo={pode_ver_modulo} />
         ) : (
           <Card>
             <CardContent className="p-4">
@@ -247,6 +302,9 @@ export default function Mobile({ colaborador, marcacoes_hoje, hoje, mes, totais,
             </CardContent>
           </Card>
         )}
+        {/* Sem cadastro, a nota técnica vem DEPOIS do estado vazio: quem chega aqui sem cadastro
+            precisa primeiro saber por que não há o que bater. */}
+        {colaborador === null && nota}
       </Stack>
     </AppShellV2>
   );
