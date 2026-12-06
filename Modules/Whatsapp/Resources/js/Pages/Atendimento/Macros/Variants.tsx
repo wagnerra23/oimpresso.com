@@ -15,7 +15,7 @@ import { useState } from 'react';
 import { Plus, Pencil, Trash2, ArrowLeft, Trophy, Beaker, Loader2 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -181,10 +181,10 @@ export default function MacroVariants({ macro, variants }: Props) {
   return (
     <div className="space-y-4">
       <PageHeader
-        icon="beaker"
+        leading={<Beaker className="h-5 w-5 text-primary" aria-hidden="true" />}
         title={`Variantes A/B — ${macro.label}`}
-        description="Cada envio sorteia uma variante ativa conforme o peso. Compare a taxa de resposta e marque a vencedora."
-        action={
+        subtitle="Cada envio sorteia uma variante ativa conforme o peso. Compare a taxa de resposta e marque a vencedora."
+        actions={
           <div className="flex gap-2">
             <Button asChild variant="outline" size="sm" className="gap-1.5">
               <Link href={route('atendimento.macros.index')}>
@@ -192,10 +192,7 @@ export default function MacroVariants({ macro, variants }: Props) {
                 Voltar
               </Link>
             </Button>
-            <Button onClick={openCreate} className="gap-1.5">
-              <Plus size={14} aria-hidden />
-              Nova variante
-            </Button>
+            <PageHeaderPrimary label="Nova variante" onClick={openCreate} />
           </div>
         }
       />

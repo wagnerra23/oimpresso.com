@@ -14,12 +14,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 // QR vem como data URL PNG do daemon (string Baileys excede limite QR v40 23KB).
 import {
-  Plus, Trash2, AlertTriangle, CheckCircle2, Circle, Loader2,
+  Trash2, AlertTriangle, CheckCircle2, Circle, Loader2,
   MessageCircle, Plug, Smartphone, Zap, Inbox, Search,
 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Card } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
@@ -307,15 +307,10 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
   return (
     <div className="p-4 space-y-4">
       <PageHeader
-        icon={Plug}
+        leading={<Plug className="h-5 w-5 text-primary" aria-hidden="true" />}
         title="Canais de Atendimento"
-        description="Cadastre números WhatsApp, e (em breve) Instagram, Email e Mercado Livre. Inbox unificada em /atendimento/inbox."
-        action={
-          <Button onClick={() => setShowAddDialog(true)} size="sm">
-            <Plus size={14} className="mr-1.5" aria-hidden />
-            Adicionar canal
-          </Button>
-        }
+        subtitle="Cadastre números de WhatsApp; Instagram, e-mail e Mercado Livre chegam em breve. As conversas caem na Caixa unificada."
+        actions={<PageHeaderPrimary label="Adicionar canal" onClick={() => setShowAddDialog(true)} />}
       />
 
       {/* D-14 perf — channels deferred (query + map) */}

@@ -14,7 +14,7 @@ import { useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, Zap, X, Beaker, Loader2, Search } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -193,15 +193,10 @@ export default function MacrosIndex({ macros, availableTags, availableStatuses }
   return (
     <div className="space-y-4">
       <PageHeader
-        icon="zap"
+        leading={<Zap className="h-5 w-5 text-primary" aria-hidden="true" />}
         title="Macros"
-        description="Respostas rápidas com ações automáticas (envia msg + aplica tag/status/atribuição em 1 clique)"
-        action={
-          <Button onClick={openCreate} className="gap-1.5">
-            <Plus size={14} aria-hidden />
-            Nova macro
-          </Button>
-        }
+        subtitle="Respostas prontas que também aplicam tag, status ou atendente num clique. No composer, digite / para usar."
+        actions={<PageHeaderPrimary label="Nova macro" onClick={openCreate} />}
       />
 
       {/* D-14 perf — macros deferred (query + groupBy + map). Skeleton ~100ms. */}

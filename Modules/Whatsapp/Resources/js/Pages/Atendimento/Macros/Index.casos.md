@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: macro é texto que sai em nome da empresa para o cliente; se a lista ou a edição cruzar business, um tenant manda a resposta do outro. O atalho único por business é o que faz o `/atalho` do composer achar a macro certa.
 owner: wagner
-last_run: "2026-09-30"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Macros (gestão)

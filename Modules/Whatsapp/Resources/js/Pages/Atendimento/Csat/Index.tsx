@@ -13,7 +13,7 @@ import { router, Deferred } from '@inertiajs/react';
 import { Star, Loader2 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -104,12 +104,12 @@ export default function CsatIndex({ range, kpis, distribution, recent }: Props) 
   return (
     <div className="mx-auto max-w-7xl p-6 space-y-4">
       <PageHeader
-        icon="star"
+        leading={<Star className="h-5 w-5 text-primary" aria-hidden="true" />}
         title="CSAT — Satisfação pós-atendimento"
-        description="Pesquisa de 1 a 5 enviada quando o atendente marca a conversa como resolvida. A nota vem da próxima mensagem do cliente."
-        // `action` (singular) é a prop do PageHeader compartilhado. Com `actions` o seletor de
-        // período não era renderizado — a tela ficava presa nos 30 dias padrão.
-        action={
+        subtitle="Pesquisa de 1 a 5 enviada quando o atendente marca a conversa como resolvida. A nota vem da próxima mensagem do cliente."
+        // Antes (header antigo `shared/PageHeader`) o seletor ia em `actions`, prop que aquele
+        // header não lia — o filtro 7/30/90 dias nunca aparecia. No canon a prop é `actions`.
+        actions={
           <Select value={rangeFilter} onValueChange={onRangeChange}>
             <SelectTrigger className="w-[160px]" aria-label="Período">
               <SelectValue placeholder="Período" />

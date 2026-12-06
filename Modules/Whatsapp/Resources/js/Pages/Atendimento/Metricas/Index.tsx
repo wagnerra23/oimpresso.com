@@ -11,10 +11,10 @@
 // crítica em prod biz=1 (10k+ msgs/dia).
 
 import { router, Deferred } from '@inertiajs/react';
-import { Loader2 } from 'lucide-react';
+import { BarChart3, Loader2 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Card } from '@/Components/ui/card';
@@ -139,10 +139,10 @@ export default function MetricasIndex({
     <AppShellV2 title="Métricas de atendimento">
       <div className="space-y-6">
         <PageHeader
-          icon="bar-chart-3"
+          leading={<BarChart3 className="h-5 w-5 text-primary" aria-hidden="true" />}
           title="Métricas de atendimento"
-          description={`Período: ${formatDate(startDate)} → ${formatDate(endDate)} (${range} dias)`}
-          action={
+          subtitle={`Período: ${formatDate(startDate)} → ${formatDate(endDate)} (${range} dias)`}
+          actions={
             <div className="flex gap-2" role="group" aria-label="Filtro de período">
               {allowedRanges.map((r) => (
                 <Button
