@@ -1,0 +1,49 @@
+# Scorecard de tela — primeira medição (2026-12-06), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# ⚠️ AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem browser de prod, sem E2E/axe/smoke. Cada dimensão cita arquivo:linha medido por grep.
+# Dimensões sem evidência de código ficam FORA da nota (lista nao_avaliadas) — não foram chutadas.
+# Persona NÃO resolvida: o charter não declara personas_alvo, personas-por-modulo.yml não tem o
+# módulo Associacoes e memory/clientes/uniafibro/ não tem personas/ → peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Rubrica fixa (mesma regra nas 28 telas).
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Associacoes/Entidade
+path: Modules/Associacoes/Resources/js/Pages/Associacoes/Entidade.tsx
+archetype: detail
+persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 78   # nota antes do lote de usabilidade de 2026-12-06
+peso_real: 1.0
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
+graded_at: "2026-12-06"
+resumo: "Os dois window.confirm (tirar oportunidade, tirar documento) viraram AlertDialog do DS com a consequência escrita. Nota 78→79 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 62, error_recovery: 82, a11y_wcag: 82, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
+evidencias:
+  performance_perceived: "RedePrivadaController.php:130 ficha eager (sem Inertia::defer no controller); tela sem <Deferred>, 1º paint espera tudo"
+  error_recovery: "Entidade.tsx: tirar oportunidade e tirar documento confirmam no AlertDialog do DS dizendo o que acontece (o arquivo no link não é apagado)"
+  a11y_wcag: "Entidade.tsx:138,145,247,267,464,481"
+  mobile_fit: "Entidade.tsx:256,260,264 grids responsivas"
+  i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
+  microcopy: "Entidade.tsx:236 explica o que anotar; :524 EmptyState com descrição"
+  information_hierarchy: "Entidade.tsx:716 PageHeader + PageHeaderTabs"
+  internal_consistency: "os 2 window.confirm trocados pelo AlertDialog do DS (useConfirmar)"
+  brand_confidence: "Entidade.charter.md: status draft — gate visual [W] não fechado"
+  preflight_conformance: "charter (draft) + casos.md ao lado; 18 âncoras data-contract"
+gaps:
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: a moldura aparece na hora e cada bloco carrega com skeleton próprio"
+    fix: "Inertia::defer nas props de lista/abas (RedePrivadaController.php:130) e <Deferred fallback={<Skeleton/>}> na tela (RUNBOOK-inertia-defer-pattern)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "Error-recovery"
+    best_of_class: "Gmail/Linear: ação destrutiva com desfazer ou diálogo do DS que explica a consequência"
+    fix: "Trocar window.confirm por AlertDialog do DS (Entidade.tsx:22) — o módulo já usa AlertDialog em Entidade.tsx:22"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
+    fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06

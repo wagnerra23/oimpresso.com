@@ -27,7 +27,7 @@
 /* HEAD sticky */
 .compras-root .hd{background:var(--cmp-paper);border-bottom:1px solid var(--cmp-line);padding:11px 20px;display:flex;align-items:center;gap:14px}
 .compras-root .hd .crumbs{font-size:10.5px;color:var(--cmp-ink-3);text-transform:uppercase;letter-spacing:.04em;font-family:var(--cmp-mono)}
-.compras-root .hd h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.compras-root .hd h1{margin:0;font-size:22px;font-weight:600;line-height:1.3;letter-spacing:-.015em}
 .compras-root .hd .count{font-size:11px;font-family:var(--cmp-mono);color:var(--cmp-ink-3);background:var(--cmp-line-2);padding:2px 8px;border-radius:99px}
 .compras-root .hd .sp{flex:1}
 .compras-root .hd .search{display:flex;align-items:center;gap:6px;background:var(--cmp-bg-2);border:1px solid var(--cmp-line);border-radius:5px;padding:5px 10px;min-width:260px}
@@ -59,7 +59,7 @@
 
 /* KPIs */
 .compras-root .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.compras-root .kpi{background:var(--cmp-paper);border:1px solid var(--cmp-line);border-radius:5px;padding:10px 12px}
+.compras-root .kpi{background:var(--cmp-paper);border:1px solid var(--cmp-line);border-radius:var(--radius,8px);padding:10px 12px}
 .compras-root .kpi small{font-size:10px;color:var(--cmp-ink-3);text-transform:uppercase;letter-spacing:.05em;font-weight:600;display:block;margin-bottom:3px}
 .compras-root .kpi b{font-size:18px;font-weight:700;letter-spacing:-.01em;font-family:var(--cmp-mono);font-variant-numeric:tabular-nums;display:block}
 .compras-root .kpi .ln{font-size:10.5px;color:var(--cmp-ink-2);margin-top:3px}
@@ -67,7 +67,7 @@
 .compras-root .kpi.ok b{color:var(--cmp-ok)}     .compras-root .kpi.ok{background:var(--cmp-ok-soft);border-color:var(--cmp-ok-soft)}
 
 /* TABELA */
-.compras-root .tbl{background:var(--cmp-paper);border:1px solid var(--cmp-line);border-radius:5px;overflow:hidden}
+.compras-root .tbl{background:var(--cmp-paper);border:1px solid var(--cmp-line);border-radius:var(--radius,8px);overflow:hidden}
 .compras-root table.purchases{width:100%;border-collapse:collapse;font-size:12.5px}
 .compras-root table.purchases th{text-align:left;padding:8px 10px;background:var(--cmp-bg-2);border-bottom:1px solid var(--cmp-line);font-weight:600;color:var(--cmp-ink-2);font-size:10px;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;z-index:1}
 .compras-root table.purchases td{padding:9px 10px;border-bottom:1px solid var(--cmp-line-2);cursor:pointer;vertical-align:middle}
@@ -91,13 +91,13 @@
 
 /* DRAWER */
 .compras-root .drw-head{padding:18px 20px;border-bottom:1px solid var(--cmp-line);background:var(--cmp-paper);display:flex;align-items:flex-start;gap:12px}
-.compras-root .drw-head h2{margin:0;font-size:18px;font-weight:600}
-.compras-root .drw-head .mono{font-family:var(--cmp-mono);font-size:11px;color:var(--cmp-ink-3);background:var(--cmp-line-2);padding:2px 7px;border-radius:4px;margin-top:3px;display:inline-block}
+.compras-root .drw-head h2{margin:0;font-size:18px;font-weight:600;line-height:1.2}
+.compras-root .drw-head .mono{font-family:var(--cmp-mono);font-size:11px;color:var(--cmp-ink-2);text-transform:uppercase;letter-spacing:.06em;margin-top:3px;display:inline-block}
 .compras-root .drw-head .x{margin-left:auto;border:none;background:transparent;color:var(--cmp-ink-3);width:26px;height:26px;border-radius:4px;font-size:15px;cursor:pointer}
 .compras-root .drw-head .x:hover{background:var(--cmp-line-2);color:var(--cmp-ink)}
 
 /* FSM stepper inline no drawer */
-.compras-root .fsm{padding:12px 18px;border-bottom:1px solid var(--cmp-line-2);background:var(--cmp-bg-2)}
+.compras-root .fsm{padding:12px 18px;border-bottom:1px solid var(--cmp-line-2)}
 .compras-root .fsm-track{display:flex;gap:0;align-items:stretch;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .compras-root .fsm-step{flex:1;padding:6px 4px;text-align:center;background:var(--cmp-paper);border:1px solid var(--cmp-line);border-right:none;color:var(--cmp-ink-3);position:relative}
 .compras-root .fsm-step:first-child{border-radius:4px 0 0 4px}
@@ -114,14 +114,14 @@
 
 .compras-root .drw-body{flex:1;overflow:auto;padding:14px 18px}
 .compras-root .drw-foot{padding:14px 20px;border-top:1px solid var(--cmp-line);background:var(--cmp-paper);display:flex;align-items:center;gap:8px}
-.compras-root .drw-foot .total{flex:1;font-size:11.5px;color:var(--cmp-ink-3)}
+.compras-root .drw-foot .total{flex:1;font-size:11.5px;color:var(--cmp-ink-3)} .compras-root .drw-foot .btn{display:inline-flex;align-items:center;height:26px;padding-top:0;padding-bottom:0}
 .compras-root .drw-foot .total b{display:block;font-size:17px;font-weight:700;font-family:var(--cmp-mono);color:var(--cmp-ink);font-variant-numeric:tabular-nums;margin-top:1px}
 
 /* SECTION dentro do drawer */
 .compras-root .sec{margin-bottom:14px}
 .compras-root .sec h4{margin:0 0 7px;font-size:10.5px;color:var(--cmp-ink-3);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:flex;align-items:center;gap:6px}
 .compras-root .sec h4 .badge{background:var(--cmp-line-2);color:var(--cmp-ink-2);font-size:9.5px;padding:1px 6px;border-radius:99px;font-family:var(--cmp-mono)}
-.compras-root .sec .card{background:var(--cmp-bg-2);border:1px solid var(--cmp-line);border-radius:5px;padding:11px 13px}
+.compras-root .sec .card{background:var(--cmp-bg-2);border:1px solid var(--cmp-line);border-radius:var(--radius,8px);padding:11px 13px}
 .compras-root .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:12px}
 .compras-root .field-grid .f label{font-size:9.5px;color:var(--cmp-ink-3);text-transform:uppercase;letter-spacing:.04em;font-weight:600;display:block;margin-bottom:1px}
 .compras-root .field-grid .f span{color:var(--cmp-ink);font-weight:500}
@@ -172,7 +172,7 @@
 .compras-root .btn.primary:hover{background:var(--cmp-accent-2)}
 .compras-root .btn.ghost{background:transparent;border-color:transparent;color:var(--cmp-ink-2)}
 .compras-root .btn.ghost:hover{background:var(--cmp-line-2)}
-.compras-root .btn.sm{padding:3px 8px;font-size:11px}
+.compras-root .btn.sm{padding:3px 8px;font-size:11px} .compras-root .hd .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;font-size:12.5px;line-height:1;font-weight:500;color:var(--cmp-ink-2)} .compras-root .hd .btn.primary{color:var(--accent-fg);font-weight:600}
 .compras-root .btn.warn{background:var(--cmp-warn);border-color:var(--cmp-warn);color:var(--accent-fg);font-weight:600}
 .compras-root .btn.warn:hover{background:color-mix(in oklab,var(--cmp-warn) 82%,var(--cmp-ink))}
 

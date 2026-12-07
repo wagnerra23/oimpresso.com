@@ -12,6 +12,7 @@ import { createRoot } from 'react-dom/client';
 import AppPaciente from '../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App';
 import Membro from '../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro';
 import PortalFisio from '../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal';
+import Exercicios from '../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Exercicios';
 
 const TOKEN = 'tok-exemplo';
 const QR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><rect x="1" y="1" width="3" height="3"/><rect x="6" y="1" width="3" height="3"/><rect x="1" y="6" width="3" height="3"/><rect x="5" y="5" width="2" height="2"/></svg>');
@@ -20,6 +21,15 @@ const amanha = new Date(Date.now() + 86400000); amanha.setHours(14, 30, 0, 0);
 const semana = new Date(Date.now() + 5 * 86400000); semana.setHours(9, 0, 0, 0);
 
 // ── App do paciente (NucleoPaciente) ──────────────────────────────────────────────
+// Barra de baixo do associado (fluxo único): a mesma no app, nas telas de saúde e na Carteira.
+const BARRA = [
+  { chave: 'hoje', rotulo: 'Hoje', href: '?h=np.associado' },
+  { chave: 'exercicios', rotulo: 'Exercícios', href: '?h=saude.exercicios' },
+  { chave: 'documentos', rotulo: 'Documentos', href: '#' },
+  { chave: 'relatorio', rotulo: 'Relatório', href: '#' },
+  { chave: 'carteira', rotulo: 'Carteira', href: '?h=assoc.dados' },
+];
+
 const np = {
   invalido: { erro: 'link_invalido', etapa: null, token: TOKEN },
   pin: { erro: null, etapa: 'pin', token: TOKEN, tentativas_restantes: 5, lembrar_dias: 30 },
@@ -38,6 +48,12 @@ const np = {
       { purpose: 'camera', version: '2026.1', ativo: false }, { purpose: 'imagem', version: '2026.1', ativo: false },
       { purpose: 'marketing', version: '2026.1', ativo: false }, { purpose: 'treino_ia', version: '2026.1', ativo: false },
     ],
+  },
+  get associado() {
+    return { ...this.inicio, barra: BARRA, cartoes: [...this.inicio.cartoes, { chave: 'associacao', origem: 'AGFESC · associação', titulo: 'AGFESC', descricao: 'Carteirinha, mensalidade e assembleia da sua associação.', href: '?h=assoc.dados', alerta: true, conta: true,
+      itens: [{ rotulo: 'Carteirinha', valor: 'Ativa', tom: 'pos', href: '?h=assoc.dados' }, { rotulo: 'Mensalidade', valor: '1 mês em aberto', tom: 'neg', href: '?h=assoc.dados' }, { rotulo: 'Meu laudo', valor: 'Etapa 3 de 6', tom: null, href: '?h=assoc.dados#secao-laudo' }, { rotulo: 'Meus direitos', valor: null, tom: null, href: '?h=assoc.dados#secao-direitos' }],
+      pendencias: [{ texto: 'Sua mensalidade está em aberto.', href: '?h=assoc.dados#secao-mensalidade' }] }],
+      pendencias: [{ texto: 'Sua mensalidade está em aberto.', href: '?h=assoc.dados#secao-mensalidade' }] };
   },
   vazio: { erro: null, etapa: 'inicio', token: TOKEN, clinica: 'Clínica Viva Bem', primeiro_nome: 'Maria', cartoes: [], consultas: [], consentimentos: [{ purpose: 'teleatendimento', version: '2026.1', ativo: true }] },
 };
@@ -72,9 +88,7 @@ const consentimentosAssoc = [
 const assembleia = { id: 7, tipo: 'ordinaria', data: semana.toISOString(), local: 'Salão da Igreja Matriz, Criciúma', pauta: '1. Prestação de contas\n2. Eleição da diretoria', confirmada: false };
 const assoc = {
   invalido: { erro: 'link_invalido', etapa: null, token: TOKEN },
-  pin: { erro: null, etapa: 'pin', token: TOKEN, tentativas_restantes: 5 },
-  travado: { erro: null, etapa: 'pin', token: TOKEN, tentativas_restantes: 0 },
-  dados: { erro: null, etapa: 'dados', token: TOKEN, dados, consentimentos: consentimentosAssoc, carteirinha, area,
+  dados: { erro: null, etapa: 'dados', token: TOKEN, barra: BARRA, dados, consentimentos: consentimentosAssoc, carteirinha, area,
     mensalidade: { situacao: 'atrasada', meses: 1, proxima: { valor: 15, vencimento: '2026-12-10' }, pagar_url: '#pagar' }, assembleia },
   vazio: { erro: null, etapa: 'dados', token: TOKEN, dados, consentimentos: consentimentosAssoc, carteirinha: null,
     area: { ...area, laudo_equipe: null, direitos: { guia: [], leis: [] }, documentos: [] },
@@ -98,7 +112,21 @@ const fisio = {
   },
 };
 
+const programa = {
+  origem: 'Fisioterapia · Dra. Ana',
+  itens: [
+    { id: 1, nome: 'Alongamento do pescoço', passos: ['Sente-se reto', 'Incline a cabeça devagar para o lado'], cuidados: ['Sem forçar'], series: 2, repeticoes: 5, segurar_s: 20, vezes_ao_dia: 2, observacao: null },
+    { id: 2, nome: 'Caminhada leve', passos: ['Caminhe em ritmo confortável'], cuidados: [], series: null, repeticoes: null, segurar_s: null, vezes_ao_dia: 1, observacao: '10 minutos' },
+  ],
+  leve: ['Só o alongamento do pescoço, 1 vez'], dia_ruim: false, instrucao_pare: 'Pare se a dor passar de 7.',
+};
+const saude = {
+  exercicios: { token: TOKEN, programa, barra: BARRA },
+  exercicios_sem_barra: { token: TOKEN, programa, barra: null },
+};
+
 const PAGINAS: Record<string, { C: (p: never) => JSX.Element; estados: Record<string, unknown> }> = {
+  saude: { C: Exercicios as never, estados: saude },
   np: { C: AppPaciente as never, estados: np },
   assoc: { C: Membro as never, estados: assoc },
   fisio: { C: PortalFisio as never, estados: fisio },

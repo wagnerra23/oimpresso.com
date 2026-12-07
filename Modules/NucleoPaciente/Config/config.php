@@ -48,4 +48,57 @@ return [
     // Agendas que aparecem em "Minhas consultas" do app do paciente (ADR 0485 D4, etapa 2): classes que
     // implementam Modules\NucleoPaciente\Contracts\FonteDeAgendaDoPortal. Cada módulo se registra sozinho.
     'portal_agendas' => [],
+
+    // Autorizações de outros donos na tela de autorizações do app (ADR 0488 D4 · US-NP-018 passo d): classes
+    // que implementam Modules\NucleoPaciente\Contracts\AutorizacoesDoPortal. Cada módulo se registra sozinho.
+    'portal_autorizacoes' => [],
+
+    /*
+     * Diário do dia no app (US-ASSOC-039 · UC-AAMAIS): perguntas opcionais, uma por vez, cada uma pulável.
+     * Lista FECHADA: resposta fora das opções é recusada e nada é gravado. Mudar o texto não muda o dado
+     * já gravado (guarda-se a chave da opção).
+     */
+    'diario' => [
+        'perguntas' => [
+            'sono' => ['titulo' => 'Como você dormiu?', 'opcoes' => ['bem' => 'Bem', 'mais_ou_menos' => 'Mais ou menos', 'mal' => 'Mal']],
+            'cansaco' => ['titulo' => 'E o cansaço hoje?', 'opcoes' => ['pouco' => 'Pouco', 'medio' => 'Médio', 'muito' => 'Muito']],
+            'humor' => ['titulo' => 'Como está o seu humor?', 'opcoes' => ['bem' => 'Bem', 'mais_ou_menos' => 'Mais ou menos', 'pra_baixo' => 'Pra baixo']],
+            'ajudou' => ['titulo' => 'O que ajudou hoje?', 'opcoes' => ['descanso' => 'Descanso', 'calor' => 'Calor', 'remedio' => 'Remédio', 'movimento' => 'Movimento', 'conversa' => 'Conversa', 'nada' => 'Nada']],
+        ],
+        // Dia de crise (UC-AACRISE-02): caminho de urgência, sem diagnóstico. Texto fixo, sem cálculo.
+        'urgencia' => [
+            ['rotulo' => 'SAMU', 'numero' => '192'],
+            ['rotulo' => 'CVV (apoio emocional)', 'numero' => '188'],
+        ],
+    ],
+
+    /*
+     * Lembretes do app (US-ASSOC-047 · UC-AACONTA-02/03): só para quem ligou cada um, pelo WhatsApp da
+     * empresa (contrato do núcleo `AvisaClienteWhatsapp`). Desligado por padrão: ligar manda mensagem a
+     * pessoas reais. O texto não leva nome de remédio nem dose.
+     */
+    'lembretes' => [
+        // LIGADO 2026-12-05 por [W]. Cada pessoa ainda liga o seu no app; ninguém recebe sem ter ligado.
+        'ligado' => true,
+        'horario' => '19:30',
+        'textos' => [
+            'diario' => 'Oi! Como foi o seu dia? Se quiser, marque a dor no app. Para parar estes lembretes, desligue em Lembretes no app.',
+            'remedio' => 'Hora do remédio que você marcou. Para parar estes lembretes, desligue em Lembretes no app.',
+        ],
+    ],
+
+    // Telas de saúde do app (US-ASSOC-040 a 043): classes que implementam
+    // Modules\NucleoPaciente\Contracts\FonteDeSaudeDoApp (programa, diário, histórico). Cada módulo se registra sozinho.
+    'portal_saude' => [],
+
+    'saude' => [
+        // Documento guardado pela pessoa (foto ou PDF), em KB.
+        'documento_max_kb' => 10240,
+        // Receita lida pela foto (ADR 0487 item 3): DESLIGADA até a consultoria regulatória confirmar que a
+        // transcrição fica fora do dispositivo médico. Ligada, cada item volta para a pessoa conferir.
+        'receita_pela_foto' => false,
+        // Classe que implementa Modules\NucleoPaciente\Contracts\LeitorDeReceita. Nenhuma por padrão: sem
+        // leitor, a conferência abre vazia e a pessoa escreve olhando a foto.
+        'leitor_receita' => null,
+    ],
 ];

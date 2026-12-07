@@ -715,9 +715,8 @@ it('U2-06 · UC-CLICON-04 · as mensagens de erro dos três públicos falam a l�
 
     F::sair($this);
     $mensagens[] = u2Mensagens($this->postJson('/cadastro/profissional', ['uf' => 'S1', 'uf_conselho' => 'X', 'usuario' => 'a b'])->assertUnprocessable());
-    // Portal do associado (sessão com o PIN aceito).
-    $linha = app(\Modules\Associacoes\Services\PortalAssociadaService::class)->resolver($this->portal['token']);
-    session([\Modules\Associacoes\Services\PortalAssociadaService::chaveSessao($linha) => true]);
+    // Portal do associado: entra pelo link do app com o PIN do app (ADR 0488), como o associado faz.
+    $this->postJson('/paciente/'.$this->portal['token'].'/pin', ['pin' => $this->portal['pin']])->assertOk();
     $mensagens[] = u2Mensagens($this->postJson("/associacoes/m/{$this->portal['token']}/profissionais/convites", ['canal' => 'pombo'])->assertUnprocessable());
 
     $todas = array_merge(...$mensagens);

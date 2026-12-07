@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Entities\Cnis;
 use Modules\Juridico\Services\Cnis\LeitorCnis;
+use Modules\Juridico\Services\Cnis\LeitorRemuneracoesCnis;
 use Modules\Juridico\Services\ExportacaoParaCalculo;
 use Modules\Juridico\Services\JuridicoAcesso;
 use Modules\Juridico\Services\RegistroDeAcesso;
@@ -43,6 +44,9 @@ class CnisController extends Controller
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['texto' => $e->getMessage()]);
         }
+
+        // US-JURIDICO-009: as remunerações mês a mês do extrato ficam na leitura para o cálculo próprio do caso.
+        $lido['resumo']['remuneracoes'] = (new LeitorRemuneracoesCnis())->ler((string) $dados['texto'])['competencias'];
 
         $arquivo = null;
         if ($request->hasFile('pdf')) {

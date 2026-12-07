@@ -29,6 +29,11 @@ class LinhaCuidadoServiceProvider extends ServiceProvider
     {
         $this->app->register(RouteServiceProvider::class);
 
+        // ADR 0466 item 5: a lista "Pacientes" do NucleoPaciente usa a regra de alcance do Dossiê.
+        if (interface_exists(\Modules\NucleoPaciente\Contracts\AlcanceDosPacientes::class)) {
+            $this->app->bind(\Modules\NucleoPaciente\Contracts\AlcanceDosPacientes::class, \Modules\LinhaCuidado\Services\AlcanceDaLinha::class);
+        }
+
         // ADR 0472: um serviço de consulta do conselho e um assinador, escolhidos por config.
         $this->app->bind(ConsultaDoConselho::class, function ($app) {
             $drivers = (array) config('linhacuidado.conselho.drivers', []);

@@ -15,6 +15,8 @@ import { useState, type ReactNode } from 'react';
 import QRCode from 'react-qr-code';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
+import { primeiroErro } from './_components/ConfirmarAcao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
 
 interface Props {
   associacao: { id: number; nome: string; sigla: string | null; cidade: string };
@@ -31,14 +33,18 @@ const PASSOS = [
 export default function CadastroPeloLink({ associacao, url, pode_receber }: Props) {
   const [copiado, setCopiado] = useState(false);
   const [trocar, setTrocar] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [erroTroca, setErroTroca] = useState<string | null>(null);
   const nome = associacao.sigla ?? associacao.nome;
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(url);
+      setErro(null);
       setCopiado(true);
       window.setTimeout(() => setCopiado(false), 2500);
     } catch {
       setCopiado(false);
+      setErro('O navegador não deixou copiar. Selecione o endereço embaixo do QR e copie à mão.');
     }
   };
 
@@ -52,14 +58,14 @@ export default function CadastroPeloLink({ associacao, url, pode_receber }: Prop
         />
       </div>
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,420px)_1fr]">
-        <section className="flex flex-col items-center gap-4 rounded-lg border border-border bg-card p-6 text-center print:border-0" data-contract="cartaz">
+        <section aria-labelledby="cpl-cartaz" className="flex flex-col items-center gap-4 rounded-lg border border-border bg-card p-6 text-center print:border-0" data-contract="cartaz">
           <span className="text-sm font-medium uppercase tracking-[0.06em] text-muted-foreground">{nome}</span>
-          <h2 className="text-2xl font-semibold leading-tight">Faça parte da associação</h2>
+          <h2 id="cpl-cartaz" className="text-2xl font-semibold leading-tight">Faça parte da associação</h2>
           <p className="text-base text-muted-foreground">Aponte a câmera do celular. Leva menos de um minuto.</p>
           <div className="rounded-lg border border-border p-3" data-testid="qr">
             <QRCode value={url} size={220} level="M" aria-label={`QR do cadastro da ${nome}`} />
           </div>
-          <p className="break-all font-mono text-xs leading-relaxed text-muted-foreground">{url.replace(/^https?:\/\//, '')}</p>
+          <p className="select-all break-all font-mono text-xs leading-relaxed text-muted-foreground">{url.replace(/^https?:\/\//, '')}</p>
         </section>
 
         <div className="flex flex-col gap-4 print:hidden">
@@ -68,18 +74,20 @@ export default function CadastroPeloLink({ associacao, url, pode_receber }: Prop
               O link ainda não recebe cadastro: a associação precisa estar ativa e com o pacote ligado.
             </p>
           )}
-          <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-contract="acoes">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">Divulgar</h2>
+          <section aria-labelledby="cpl-divulgar" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-contract="acoes">
+            <h2 id="cpl-divulgar" className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">Divulgar</h2>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => window.print()}><Printer className="size-4" aria-hidden="true" /> Imprimir cartaz</Button>
               <Button variant="outline" onClick={() => void copiar()}>
                 {copiado ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />} {copiado ? 'Link copiado' : 'Copiar link'}
               </Button>
             </div>
+            <span role="status" aria-live="polite" className="sr-only">{copiado ? 'Link copiado.' : ''}</span>
+            <ErroDaAcao mensagem={erro} onFechar={() => setErro(null)} />
             <p className="text-sm text-muted-foreground">Mande o link no grupo do WhatsApp ou cole o cartaz na sede e nos encontros.</p>
           </section>
-          <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-contract="como-funciona">
-            <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground"><Smartphone className="size-4" aria-hidden="true" /> Como funciona</h2>
+          <section aria-labelledby="cpl-como" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-contract="como-funciona">
+            <h2 id="cpl-como" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground"><Smartphone className="size-4" aria-hidden="true" /> Como funciona</h2>
             <ol className="flex flex-col gap-2">
               {PASSOS.map((p, i) => (
                 <li key={p} className="flex items-start gap-3 text-sm">
@@ -90,13 +98,13 @@ export default function CadastroPeloLink({ associacao, url, pode_receber }: Prop
             </ol>
             <p className="text-sm text-muted-foreground">Quem já está na associação não é cadastrado de novo: o celular é conferido.</p>
           </section>
-          <section className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4" data-contract="trocar">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">Trocar o link</h2>
+          <section aria-labelledby="cpl-trocar" className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4" data-contract="trocar">
+            <h2 id="cpl-trocar" className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">Trocar o link</h2>
             <p className="text-sm text-muted-foreground">Use se o cartaz foi parar onde não devia. O link e o QR antigos deixam de abrir.</p>
             <div className="flex flex-wrap gap-2">
               {trocar ? (
                 <>
-                  <Button variant="destructive" onClick={() => router.post(`/associacoes/${associacao.id}/cadastro-pelo-link/trocar`, {}, { preserveScroll: true, onFinish: () => setTrocar(false) })}>
+                  <Button variant="destructive" onClick={() => { setErroTroca(null); router.post(`/associacoes/${associacao.id}/cadastro-pelo-link/trocar`, {}, { preserveScroll: true, onError: (e) => setErroTroca(primeiroErro(e)), onFinish: () => setTrocar(false) }); }}>
                     <RefreshCw className="size-4" aria-hidden="true" /> Trocar agora
                   </Button>
                   <Button variant="ghost" onClick={() => setTrocar(false)}>Manter o atual</Button>
@@ -105,6 +113,7 @@ export default function CadastroPeloLink({ associacao, url, pode_receber }: Prop
                 <Button variant="outline" onClick={() => setTrocar(true)}><RefreshCw className="size-4" aria-hidden="true" /> Trocar o link</Button>
               )}
             </div>
+            <ErroDaAcao mensagem={erroTroca} onFechar={() => setErroTroca(null)} />
           </section>
         </div>
       </div>

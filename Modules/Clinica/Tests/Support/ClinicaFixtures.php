@@ -12,10 +12,12 @@ use Mockery;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 use Modules\Clinica\Contracts\RegistroProfissional;
 use Modules\Clinica\Entities\Membro;
 use Modules\Clinica\Services\NiveisDaClinica;
+use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
+use Modules\NucleoPaciente\Services\Portal\SessaoDoPortal;
 use Modules\Superadmin\Entities\Package;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -137,9 +139,11 @@ final class ClinicaFixtures
     }
 
     /**
-     * Associado com área (link + PIN) na empresa dada, já com o PIN aceito na sessão.
+     * Associado com área na empresa dada, já com o PIN aceito na sessão. A área abre pelo link do app do
+     * paciente (ADR 0488; o link antigo da área saiu em 2026-12-05): o token é o do app e o PIN aceito é
+     * o do núcleo (`SessaoDoPortal`), o mesmo que o `POST /paciente/{token}/pin` grava.
      *
-     * @return array{associada: Associada, token: string, contato: int}
+     * @return array{associada: Associada, token: string, contato: int, pin: string}
      */
     public static function associadoNoPortal(int $biz, int $userId, string $nome = 'Maria Fixture da Silva'): array
     {
@@ -156,10 +160,13 @@ final class ClinicaFixtures
             'versao' => (string) config('associacoes.consentimento_versoes.associada'), 'concedido_em' => now(), 'canal' => 'cadastro']);
         // SUPERADMIN: idem.
         $a = Associada::withoutGlobalScopes()->findOrFail($a->id);
-        $emitido = app(PortalAssociadaService::class)->emitir($a, $userId);
-        $linha = app(PortalAssociadaService::class)->resolver($emitido['token']);
-        session([PortalAssociadaService::chaveSessao($linha) => true]);
+        $emitido = app(LinkDoAppDaAssociada::class)->emitir($a);
+        $linha = app(AcessoDoPortal::class)->resolver($emitido['token']);
+        if ($linha === null) {
+            throw new \RuntimeException('Fixture: o link do app não abriu (pacote do app desligado na empresa?).');
+        }
+        session([app(SessaoDoPortal::class)->chave($linha) => true]);
 
-        return ['associada' => $a, 'token' => $emitido['token'], 'contato' => $contato];
+        return ['associada' => $a, 'token' => $emitido['token'], 'contato' => $contato, 'pin' => $emitido['pin']];
     }
 }

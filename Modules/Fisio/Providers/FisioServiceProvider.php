@@ -18,11 +18,13 @@ class FisioServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // ADR 0485 D4 (etapa 2): a Fisioterapia entra no app do paciente do núcleo como cartão e como agenda.
+        // ADR 0485 D4 (etapa 2): a Fisioterapia entra no app do paciente do núcleo como cartão, agenda e fonte de saúde.
         $this->app->booted(static function () {
             foreach ([
                 'nucleopaciente.portal_extensoes' => \Modules\Fisio\Services\Portal\CartaoDaFisioterapia::class,
                 'nucleopaciente.portal_agendas' => \Modules\Fisio\Services\Portal\AgendaDaFisioterapia::class,
+                // US-ASSOC-040 e 043: programa, diário e histórico nas telas de saúde do app.
+                'nucleopaciente.portal_saude' => \Modules\Fisio\Services\Portal\SaudeDaFisioterapia::class,
             ] as $chave => $classe) {
                 $lista = (array) config($chave, []);
                 if (! in_array($classe, $lista, true)) {

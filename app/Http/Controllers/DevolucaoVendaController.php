@@ -28,6 +28,7 @@ use Inertia\Response as InertiaResponse;
  * Telas das ocorrências de devolução de VENDA (ADR 0465, onda 1, passo 3).
  *
  *   GET    /vendas/devolucoes                        lista com abas por estado, KPIs e gaveta (?ver=)
+ *          ?estado=anteriores                        devoluções gravadas antes das ocorrências, SÓ LEITURA
  *   GET    /vendas/devolucoes/venda/{venda}          registro: saldo por linha, "já voltou N na DV-x",
  *                                                    motivo e depósito por item (?rascunho= retoma)
  *   POST   /vendas/devolucoes/venda/{venda}/rascunho salva o rascunho no servidor (cria ou atualiza)
@@ -46,6 +47,13 @@ use Inertia\Response as InertiaResponse;
 class DevolucaoVendaController extends Controller
 {
     private const POR_PAGINA = 25;
+
+    /**
+     * Aba das devoluções anteriores às ocorrências: o `sell_return` que nenhuma ocorrência usa como
+     * acumulador (o backfill não rodou para ele). Decisão do [F] em 2026-12-04: dado real de cliente
+     * não ganha linha nem muda; a tela LÊ o legado como está, inclusive total negativo herdado.
+     */
+    public const ANTERIORES = 'anteriores';
 
     /** Rótulos dos estados da venda (protótipo Devolução V3.2, ESTADOS_DEV). */
     public const ESTADOS = [
@@ -72,7 +80,7 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
 
         $estado = (string) $request->query('estado', '');
-        if ($estado !== '' && ! array_key_exists($estado, self::ESTADOS)) {
+        if ($estado !== '' && $estado !== self::ANTERIORES && ! array_key_exists($estado, self::ESTADOS)) {
             $estado = '';
         }
         $q = trim((string) $request->query('q', ''));
@@ -80,8 +88,11 @@ class DevolucaoVendaController extends Controller
 
         return Inertia::render('SellReturn/Ocorrencias/Index', [
             'abas' => fn () => $this->abas($businessId),
+            'anteriores' => fn () => $this->baseAnteriores($businessId)->count(),
             'kpis' => fn () => $this->kpis($businessId),
-            'ocorrencias' => fn () => $this->linhas($businessId, $estado, $q),
+            'ocorrencias' => fn () => $estado === self::ANTERIORES
+                ? $this->linhasAnteriores($businessId, $q)
+                : $this->linhas($businessId, $estado, $q),
             'detalhe' => fn () => $ver > 0 ? $this->detalhe($businessId, $ver) : null,
             'filtros' => ['estado' => $estado, 'q' => $q],
             'permissions' => [
@@ -216,6 +227,86 @@ class DevolucaoVendaController extends Controller
                 // Só a ocorrência que entrou no acumulado tem pagamento ao cliente.
                 'situacao_pagamento' => $r->efetivada_em === null || $r->estado === DevolucaoOcorrencia::ESTADO_CANCELADA
                     ? null : $r->situacao_pagamento,
+            ]);
+    }
+
+    /**
+     * Devoluções de venda gravadas antes das ocorrências (o `sell_return` sem ocorrência que o use como
+     * acumulador). Mesmo escopo da lista: empresa, locais permitidos e "só as minhas" (autor do
+     * `sell_return`). SÓ LEITURA: nenhuma consulta aqui grava, e o total é o `final_total` como está.
+     */
+    private function baseAnteriores(int $businessId): Builder
+    {
+        $query = DB::table('transactions as sr')
+            ->join('transactions as v', function ($j) use ($businessId) {
+                $j->on('v.id', '=', 'sr.return_parent_id')->where('v.business_id', '=', $businessId);
+            })
+            ->where('sr.business_id', $businessId)
+            ->where('sr.type', 'sell_return')
+            ->whereNotExists(function ($s) use ($businessId) {
+                $s->select(DB::raw(1))
+                    ->from('devolucao_ocorrencias as o')
+                    ->whereColumn('o.acumulador_transaction_id', 'sr.id')
+                    ->where('o.business_id', $businessId);
+            });
+
+        $permitidos = auth()->user()->permitted_locations($businessId);
+        if ($permitidos !== 'all') {
+            $query->whereIn('v.location_id', $permitidos);
+        }
+        if ($this->soAsProprias()) {
+            $query->where('sr.created_by', (int) auth()->id());
+        }
+
+        return $query;
+    }
+
+    private function linhasAnteriores(int $businessId, string $q): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        $query = $this->baseAnteriores($businessId)
+            ->leftJoin('contacts as c', 'c.id', '=', 'v.contact_id')
+            ->select(
+                'sr.id',
+                'sr.invoice_no',
+                'sr.transaction_date',
+                'sr.final_total',
+                'sr.payment_status',
+                'v.id as venda_id',
+                'v.invoice_no as venda_numero',
+                'c.name as contato_nome',
+                'c.supplier_business_name as contato_empresa',
+                DB::raw('(SELECT COUNT(*) FROM transaction_sell_lines l WHERE l.transaction_id = v.id AND l.quantity_returned > 0) as n_itens')
+            );
+
+        if ($q !== '') {
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            $query->where(function ($w) use ($like) {
+                $w->where('sr.invoice_no', 'like', $like)
+                    ->orWhere('v.invoice_no', 'like', $like)
+                    ->orWhere('c.name', 'like', $like)
+                    ->orWhere('c.supplier_business_name', 'like', $like);
+            });
+        }
+
+        return $query->orderByDesc('sr.transaction_date')
+            ->orderByDesc('sr.id')
+            ->paginate(self::POR_PAGINA)
+            ->withQueryString()
+            ->through(fn ($r) => [
+                'id' => (int) $r->id,
+                'numero' => (string) $r->invoice_no,
+                'estado' => 'anterior',
+                'canal' => 'legado',
+                'data' => (string) $r->transaction_date,
+                'efetivada_em' => (string) $r->transaction_date,
+                'venda_id' => (int) $r->venda_id,
+                'venda_numero' => (string) $r->venda_numero,
+                'cliente' => $r->contato_empresa ?: $r->contato_nome,
+                'itens' => (int) $r->n_itens,
+                'motivo' => null,
+                // Como está no banco, sem recalcular (pode ser negativo no legado).
+                'total' => round((float) $r->final_total, 2),
+                'situacao_pagamento' => $r->payment_status === null ? null : (string) $r->payment_status,
             ]);
     }
 

@@ -32,7 +32,7 @@ no repositório `oimpresso-app`, pasta `fisio-twa` (ADR 0451). Hoje ele só capt
 do associado abre no navegador. Para abrir no app:
 
 1. No `oimpresso-app/fisio-twa`, no `twa-manifest.json` (Bubblewrap), acrescentar ao intent-filter
-   os caminhos `/associacoes/m/` e `/associacoes/carteirinha/` do domínio em que o link é gerado
+   os caminhos `/paciente/` (o link único do associado desde a ADR 0488), `/associacoes/m/` (link antigo, que leva ao novo) e `/associacoes/carteirinha/` do domínio em que o link é gerado
    (`config('associacoes.portal.url_base')`, hoje `https://vivafibro.com.br`). Se o domínio for outro
    que o do app, ele entra também em `additionalTrustedOrigins`.
 2. No domínio do link, publicar `/.well-known/assetlinks.json` com o `package_name` e a impressão SHA-256

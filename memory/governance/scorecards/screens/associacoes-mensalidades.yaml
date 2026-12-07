@@ -1,0 +1,54 @@
+# Scorecard de tela — primeira medição (2026-12-06), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# ⚠️ AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem browser de prod, sem E2E/axe/smoke. Cada dimensão cita arquivo:linha medido por grep.
+# Dimensões sem evidência de código ficam FORA da nota (lista nao_avaliadas) — não foram chutadas.
+# Persona NÃO resolvida: o charter não declara personas_alvo, personas-por-modulo.yml não tem o
+# módulo Associacoes e memory/clientes/uniafibro/ não tem personas/ → peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Rubrica fixa (mesma regra nas 28 telas).
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Associacoes/Mensalidades
+path: Modules/Associacoes/Resources/js/Pages/Associacoes/Mensalidades.tsx
+archetype: list
+persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 75   # nota antes do lote de usabilidade de 2026-12-06
+peso_real: 1.0
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
+graded_at: "2026-12-06"
+resumo: "window.confirm de suspender virou AlertDialog do DS com quantas associadas e o que acontece; erro de validação das ações (antes mudo) aparece na tela; UC-ASSOCM-09 + tests/js/associacoes-confirmar-acao.test.tsx. Nota 75→78 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 62, error_recovery: 78, a11y_wcag: 75, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 79, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
+evidencias:
+  performance_perceived: "MensalidadesController.php:60-72 render eager (inclui consulta às contas do Financeiro); tela sem <Deferred>, 1º paint espera tudo"
+  error_recovery: 'Mensalidades.tsx: onError das ações em lote e de "Gerar mensalidades do mês" → ErroDaAcao (role=alert) com a mensagem do servidor; suspender confirma no AlertDialog do DS (useConfirmar) dizendo quantas associadas'
+  a11y_wcag: "Mensalidades.tsx:102,137,147,162 aria-label em select e checkboxes"
+  mobile_fit: "Mensalidades.tsx:157 layout responsivo"
+  i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
+  microcopy: "Mensalidades.tsx:117 vazio sensível ao filtro; :125 VazioPrimeiraVez; :110 aviso sem regra"
+  information_hierarchy: "Mensalidades.tsx:71 AssociacaoHeader"
+  internal_consistency: "window.confirm trocado pelo AlertDialog do DS (_components/ConfirmarAcao.tsx); resta o <button> cru de filtro nos KPIs (com aria-pressed)"
+  brand_confidence: "Mensalidades.charter.md: status draft — gate visual [W] não fechado"
+  preflight_conformance: "charter (draft) + casos.md ao lado; 6 âncoras data-contract; hand-roll: Mensalidades.tsx:64 <button> cru de filtro (com aria-pressed)"
+gaps:
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: a moldura aparece na hora e cada bloco carrega com skeleton próprio"
+    fix: "Inertia::defer nas props de lista/abas (MensalidadesController.php:60-72) e <Deferred fallback={<Skeleton/>}> na tela (RUNBOOK-inertia-defer-pattern)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "Error-recovery"
+    best_of_class: "Stripe Dashboard: o erro da ação volta inline, no lugar do botão, com o texto do servidor"
+    fix: "Confirmar em runtime se a falha do servidor aparece; se não, mostrar form.errors/onError no lugar da ação"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "Error-recovery"
+    best_of_class: "Gmail/Linear: ação destrutiva com desfazer ou diálogo do DS que explica a consequência"
+    fix: "Trocar window.confirm por AlertDialog do DS (Mensalidades.tsx:59) — o módulo já usa AlertDialog em Entidade.tsx:22"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
+    fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06

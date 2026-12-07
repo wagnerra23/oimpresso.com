@@ -173,6 +173,7 @@ export default function JuridicoAutorizacoes(props: Props) {
                   <span>
                     {a.advogado} · {a.oab} · {a.escopo.map((e) => ROTULO_ESCOPO_CURTO[e] ?? e).join(', ')} · desde {fmtDataBr(a.concedida_em)}{' '}
                     {a.revogada_em ? <Badge variant="neutral">revogada em {fmtDataBr(a.revogada_em)}</Badge> : <Badge variant="success">ativa</Badge>}
+                    {a.pelo_associado && <Badge variant="neutral">pelo associado no app</Badge>}
                   </span>
                   {!a.revogada_em && <Revogar id={a.id} />}
                 </Inline>

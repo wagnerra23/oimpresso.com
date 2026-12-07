@@ -5,7 +5,7 @@ irmaos: App.charter.md (lei) · App.tsx (tela) · precedente Modules/Fisio/Resou
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a página é pública e reúne dado de saúde de várias profissões. Sem PIN é força bruta; sem consentimento é LGPD; token que abra paciente de outra empresa é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-05"
 last_run_ci: "_pendente_ — AppDoPacienteContratoTest entra na lane Verticais (MySQL) neste PR; o veredito por UC vem do manifesto da lane."
 related_us: [US-NP-015]
 ---
@@ -28,6 +28,9 @@ related_us: [US-NP-015]
 | UC-NPA-06 | consentimento do app vale no Fisio; revogar desliga nos dois | must | `AppDoPacienteContratoTest` |
 | UC-NPA-07 | `/fisio/p/{token}` sem ficha leva ao app do núcleo | must | `AppDoPacienteContratoTest` |
 | UC-NPA-08 | Tier 0: token de uma empresa não abre paciente de outra | must | `AppDoPacienteContratoTest` |
+| UC-NPA-09 | associada vê o cartão da associação (origem e linhas), depois das consultas | must | `CartaoDaAssociacaoNoAppContratoTest` |
+| UC-NPA-10 | app instalável com a marca do endereço (VivaFibro no vivafibro.com.br) | must | `AppInstalavelContratoTest` |
+| UC-NPA-11 | o app da Play abre em `/paciente`: volta ao último link do aparelho ou pede o link | must | `AppInstalavelContratoTest` |
 
 ## Casos
 
@@ -38,4 +41,7 @@ related_us: [US-NP-015]
 - **UC-NPA-05** — Dado um paciente do núcleo sem ficha no Fisio, quando entra, então o app abre sem o cartão da Fisioterapia. Status: 🧪 sem veredito.
 - **UC-NPA-06** — Dado o consentimento dado no app, quando a fisio consulta, então vale também no Fisio; revogado pelo app, deixa de valer nos dois e o app volta a pedir o termo. Status: 🧪 sem veredito.
 - **UC-NPA-07** — Dado um link de paciente sem ficha no Fisio, quando ele abre `/fisio/p/{token}`, então vai para `/paciente/{token}`; com ficha, continua no portal do Fisio. Status: 🧪 sem veredito.
+- **UC-NPA-09** — Dada uma associada ativa que entrou pelo link do núcleo (ADR 0488), quando chega ao início, então vê primeiro as consultas e depois o cartão "<associação> · associação" com carteirinha, mensalidade (em aberto vira alerta) e a próxima assembleia marcada para o portal; nunca dado de saúde. Quem não é associada, a desligada e a empresa sem o pacote não veem o cartão. Protótipo aprovado por [W] em 2026-12-04 (PR #11961). Status: 🧪 sem veredito.
 - **UC-NPA-08** — Dado um token assinado da empresa 99 com o paciente trocado para um da 98, quando abre, então é link inválido; e o PIN aceito no link de uma empresa não destrava o da outra. Status: 🧪 sem veredito.
+- **UC-NPA-10** — Dado o link do app aberto no vivafibro.com.br, quando a pessoa usa "Adicionar à tela de início" (iPhone) ou "Instalar app" (Android), então o app aparece como "VivaFibro" com o símbolo da VivaFibro e abre no próprio link; a Carteira (`/associacoes/m/{token}`) é o mesmo app. Em outro endereço fica o nome neutro "Minha saúde". O manifesto é público e não diz de quem é o link. Pedido [W] 2026-12-05. Status: 🧪 sem veredito.
+- **UC-NPA-11** — Dado o app VivaFibro instalado pela Google Play, quando a pessoa toca no ícone, então abre `/paciente` (sem token, sem banco, sem dado): se este aparelho já abriu um link válido, volta direto a ele; senão, pede para tocar no link recebido pelo WhatsApp. Link inválido apaga o link guardado. Pedido [W] 2026-12-05. Status: 🧪 sem veredito.

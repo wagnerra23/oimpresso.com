@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: é onde se decide quem atende cada canal (ACL canal=fila, US-WA-068/069) — um acesso errado aqui vira atendente lendo a fila de outro departamento.
 owner: wagner
-last_run: "2026-10-26"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Detalhe do canal

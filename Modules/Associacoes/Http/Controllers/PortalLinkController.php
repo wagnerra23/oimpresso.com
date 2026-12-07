@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 use Modules\Associacoes\Services\PortalAssociadaService;
 
 /**
@@ -21,26 +22,31 @@ use Modules\Associacoes\Services\PortalAssociadaService;
  * alcance, ou de outra empresa, é 404 — a associada "não existe" para quem não a enxerga.
  *
  * Gerar devolve link e PIN UMA vez; o banco guarda só os hashes. Gerar de novo revoga o anterior.
+ *
+ * Um link só (ADR 0488 D1 · US-NP-018): o link gerado é sempre o do app do paciente (`/paciente/{token}`),
+ * emitido pelo núcleo. O link antigo da área saiu em 2026-12-05 ([W]: "pode remover o link antigo"). O link
+ * do app é um por pessoa: se ela também é paciente da Fisio na mesma empresa, gerar ou revogar aqui troca
+ * ou derruba o dela também.
  */
 class PortalLinkController extends Controller
 {
     public function __construct(
         private readonly PortalAssociadaService $tokens,
         private readonly AssociacoesAcesso $acesso,
+        private readonly LinkDoAppDaAssociada $linkDoApp,
     ) {}
 
     public function store(Request $request, int $id): JsonResponse
     {
         $associada = $this->associadaAlcancavel($request, $id);
-
         try {
-            $r = $this->tokens->emitir($associada, (int) $request->user()->id);
+            $r = $this->linkDoApp->emitir($associada);
         } catch (DomainException) {
             return response()->json(['erro' => 'associada_desligada'], 422);
         }
 
         return response()->json([
-            'link' => rtrim((string) config('associacoes.portal.url_base', url('/')), '/').'/associacoes/m/'.$r['token'],
+            'link' => $r['link'],
             'pin' => $r['pin'],
             'expira_em' => $r['expires_at']->toDateString(),
         ], 201);
@@ -49,8 +55,11 @@ class PortalLinkController extends Controller
     public function destroy(Request $request, int $id): JsonResponse
     {
         $associada = $this->associadaAlcancavel($request, $id);
+        // Link antigo da área que ainda esteja vivo cai junto (limpeza; ele já não abre nada desde 2026-12-05).
+        $revogados = $this->tokens->revogar($associada);
+        $this->linkDoApp->revogar($associada);
 
-        return response()->json(['revogados' => $this->tokens->revogar($associada)]);
+        return response()->json(['revogados' => $revogados]);
     }
 
     private function associadaAlcancavel(Request $request, int $id): Associada

@@ -5,8 +5,15 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-04"
 ---
+
+> ℹ️ **`last_run` 2026-12-02 → 2026-12-04 (G-6): duas correções de forma pedidas sobre o protótipo.** Na lista, a
+> caixa da tabela ganha 14px de folga abaixo da linha da barra de filtros (`mt-[14px]`, o `padding-top` do
+> `.os-table-wrap` do protótipo; antes ficava colada, decisão de 2026-05-25). Na gaveta, aba Endereço, o cartão
+> "Endereço do cadastro" (o da nota fiscal) ganha o destaque do `.cli-addr-card.is-entrega`: borda com 35% de
+> `--accent` e faixa roxa de 3px à esquerda. Nenhum handler, rota, prop de dado nem gravação mudou. UC-CIDX-29
+> ganhou um assert (a faixa roxa no cartão) no teste que já o cita; os demais UCs não foram reexecutados.
 
 > ℹ️ **2026-12-02 (mesmo `last_run`): topo da gaveta no desenho do protótipo (G-01/G-02).** Linha 1 com o nome, o selo do
 > cadastro (Ativo/Inativo/Bloqueado, de `bloqueado` e `contact_status`) e VIP; linha 2 com PF/PJ, documento mascarado, cidade/UF e
@@ -357,6 +364,38 @@ last_run: "2026-12-02"
 - **Teste:** `tests/js/cliente-operacoes-subabas-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-35 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-37 · Exportar entrega só os clientes que a pessoa pode ver `[T0]` `[must]`
+- **Persona:** vendedor que vê só os próprios clientes.
+- **Como usa:** botão Exportar da lista (`GET /cliente/export`).
+- **Aceite:** Dado um vendedor com "Ver os próprios clientes" · Quando exporta · Então o CSV traz os clientes que ele cadastrou ou que foram compartilhados com ele, e nenhum outro · E quem tem "Ver clientes" continua exportando todos.
+- **Âncora de contrato:** a mesma regra da lista e da ficha (UC-CIDX-19, `PessoaEscopo::viewOwn`). Antes o CSV trazia todos os clientes da empresa, com documento, e-mail e telefone (auditoria de 2026-12-06).
+- **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-37 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-38 · Anexo do cliente só aceita documento e imagem `[T0]` `[must]`
+- **Persona:** quem anexa documentos na aba Documentos.
+- **Como usa:** enviar arquivo (`POST /cliente/{id}/anexos`).
+- **Aceite:** Dado um arquivo `.html`, `.svg` ou terminado em `.html` · Quando é enviado · Então a resposta é 422 "Tipo de arquivo não aceito" e nada é gravado · E PDF, imagem, planilha, texto e documento do Office continuam aceitos.
+- **Âncora de contrato:** o anexo fica em `public/uploads` e é servido sem login pela extensão do nome; HTML ou SVG ali abriria como página do próprio sistema e rodaria script com a sessão de quem clicasse no link. Mesma família da invasão de 2026-11-12 (`Media::nomeDeArquivoSeguro`), que só barrava extensões executadas no servidor.
+- **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-38 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-39 · Permissão de fornecedor não abre a ficha de um cliente `[T0]` `[must]`
+- **Persona:** usuário que só cuida de fornecedores.
+- **Como usa:** abas da gaveta que buscam dados por número (`/cliente/{id}/sales-json`, `payments-json`, `anexos`, `auditoria`, `veiculos` e as rotas antigas que usam a mesma trava).
+- **Aceite:** Dado um usuário só com "Ver fornecedores" · Quando pede os dados de um cliente pelo número · Então recebe 403 · E continua abrindo os fornecedores.
+- **Âncora de contrato:** papel do contato decide a permissão (ADR 0188: fornecedor usa `supplier.*`, os demais papéis `customer.*`), a mesma regra que o cadastro e a IA já seguiam. Regra única em `PessoaEscopo::temPermissaoNoPapel`.
+- **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-39 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-40 · Excluir, restaurar e ativar/desativar respeitam o papel e o "só os próprios" `[T0]` `[must]`
+- **Persona:** vendedor com permissão de remover ou editar, mas que vê só os próprios clientes; usuário de fornecedores.
+- **Como usa:** Excluir, Restaurar (filtro Excluídos) e Ativar/Desativar na lista e na ficha.
+- **Aceite:** Dado um vendedor que vê só os próprios · Quando exclui ou restaura o cliente de outro vendedor pelo número · Então recebe 403 e o cadastro não muda · E o próprio cliente ele exclui e restaura · E "Editar fornecedor" não desativa cliente, enquanto "Editar cliente" desativa.
+- **Âncora de contrato:** UC-CIDX-16 (excluir e restaurar) e UC-CIDX-19 (só os próprios ao abrir pelo número), aplicados às três ações que só conferiam se o usuário tinha a permissão para algum papel.
+- **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-40 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
@@ -478,6 +517,8 @@ last_run: "2026-12-02"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-06 · [W+C] Auditoria de segurança da lista e da ficha: **UC-CIDX-37** (exportar respeita "só os próprios"), **UC-CIDX-38** (anexo só documento e imagem), **UC-CIDX-39** (permissão de fornecedor não abre cliente) e **UC-CIDX-40** (excluir, restaurar e ativar/desativar respeitam papel e "só os próprios"). Backend: `ContactController`, `PessoaEscopo` e as travas de Auditoria e Veículos do Crm; `Index.tsx` não muda.
+- 2026-12-04 · [C] Folga de 14px entre a barra de filtros e a tabela, e destaque roxo do cartão de endereço da nota fiscal (UC-CIDX-29 ganha o assert). Só forma; `last_run` 2026-12-02 → 2026-12-04.
 - 2026-11-21 · [F+C] **UC-CIDX-24**: "Mapa de clientes" no Mais ações e "Ativar/Desativar cadastro" no ⋮ da linha (protótipo); Grupos e Mapa só com `customer.view`, Ativar/Desativar só com `customer.update`/`supplier.update` (flags `permissions.view_all` e `permissions.update`).
 - 2026-11-21 · [F+C] Barra de filtros no desenho do protótipo: busca primeiro com a dica de atalho, filtro Grupo (filtra a página, como os demais) e contador pelo total do servidor (antes "50 registros", o tamanho da página). Só a barra mudou; nenhum UC reexecutado. `last_run` já em 2026-11-21 (onda 1).
 - 2026-11-16 · [F+C] **UC-CIDX-17**: anexos (listar/enviar/apagar) e extrato por e-mail passam a exigir permissão de ver clientes; ativar/desativar recebe o estado confirmado por POST (o GET do Blade segue invertendo) e id de outra empresa dá 404 em vez de 500. Não mexe em `Index.tsx`.

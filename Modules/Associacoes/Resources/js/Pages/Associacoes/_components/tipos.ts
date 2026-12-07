@@ -43,6 +43,9 @@ export interface Ficha {
   fundada_em: string | null;
   situacao: string;
   diretoria_atualizada_em: string | null;
+  /** Contato do núcleo que representa a associação (UC-ASSOC-09). */
+  representante_contact_id?: number | null;
+  representante_contato?: string | null;
   pendencia: Pendencia;
   representantes: number[];
   usuarios: { id: number; nome: string }[];

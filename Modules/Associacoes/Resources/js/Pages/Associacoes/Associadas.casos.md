@@ -5,9 +5,9 @@ irmaos: Associadas.charter.md (lei) · Associadas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite, mostrar celular inteiro ou vazar associada de uma associação para outra é dano real a quem a rede existe para proteger.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-05"
 last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
-related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
+related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032, US-ASSOC-010]
 ---
 
 # Casos de Uso & Aceite — Associações · Associadas (`/associacoes/associadas`)
@@ -40,6 +40,8 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 | UC-ASSOCI-18 | aba Mensalidade na página da associada e contagem dos KPIs | must | `AssociacoesMensalidadeContratoTest` |
 | UC-ASSOCI-19 | gerar para novas associadas | must | `AssociacoesGestaoCompletaContratoTest` |
 | UC-ASSOCI-20 | lista vazia diz o próximo passo: primeira vez × filtro sem resultado; no celular, cartões com toque de 44 px (U1-07) | must | `AssociacoesGestaoCompletaContratoTest` · `EspacoDaAssociacaoU1ContratoTest` · `espaco-associacao.spec.ts` |
+| UC-ASSOCI-22 | busca de contato só da própria associação `[T0]` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
+| UC-ASSOCI-23 | "lançado no Argus" só na emissão, sem integração | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
 | UC-ASSOCI-21 | cadastrar um associado à mão em até 3 telas e 60 s, no celular (U1-05) | must | `espaco-associacao.spec.ts` |
 
 ---
@@ -107,9 +109,9 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 - **Status: 🧪**
 
-## UC-ASSOCI-09 · Gerar e revogar o link + PIN da área da associada `[T0]` · `must`
+## UC-ASSOCI-09 · Gerar e revogar o link + PIN do app da associada `[T0]` · `must`
 - **Persona:** representante entregando à associada o acesso à área dela no site da Uniafibro (US-ASSOC-005, ADR 0451 D6).
-- **Aceite:** Dado uma associada ativa sem link · Quando a lista carrega · Então a linha traz `area_ate` nulo. Quando quem edita aperta "Área" → "Gerar link e PIN" · Então recebe uma vez o link (em `associacoes.portal.url_base`, `/associacoes/m/…`) e um PIN de 4 dígitos, e a lista passa a trazer só a data até quando vale — nem token, nem PIN, nem hash. Gerar de novo deixa um link vivo só. Representante de outra associação ou outra empresa: 404; sem `associacoes.editar`: 403. Revogar volta a lista para "sem link ativo" e a linha do link continua no banco.
+- **Aceite:** Dado uma associada ativa sem link · Quando a lista carrega · Então a linha traz `area_ate` nulo. Quando quem edita aperta "Área" → "Gerar link e PIN" · Então recebe uma vez o link do app do paciente (em `associacoes.portal.url_base`, `/paciente/…`; o link antigo da área saiu em 2026-12-05) e um PIN de 4 dígitos, e a lista passa a trazer só a data até quando vale — nem token, nem PIN, nem hash. Gerar de novo deixa um link vivo só. Representante de outra associação ou outra empresa: 404; sem `associacoes.editar`: 403. Revogar volta a lista para "sem link ativo" e a linha do link continua no banco (`fisio_portal_tokens`).
 - **Regressão que defende:** link da área sem caminho na tela (só por API); PIN ou token vazando na lista; representante gerando acesso para associada de outra associação.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php` — `UC-ASSOCI-09`
 - **Status: 🧪**
@@ -160,7 +162,21 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** A busca de contato mostra contatos da empresa que ainda não são associadas a qualquer representante; restringir a busca por associação depende de decisão [W].
+- _(a busca restrita à própria associação e o "lançado no Argus" saíram do backlog em 2026-12-04: UC-ASSOCI-22 e UC-ASSOCI-23.)_
+
+## UC-ASSOCI-22 · A busca de contato fica na própria associação `[T0]` · `must`
+- **Persona:** representante cadastrando uma associada numa empresa que guarda mais de uma associação.
+- **Aceite:** Decisão de 2026-12-04: restringir. Dado contatos cadastrados por quem representa a associação A e por quem representa a B, na mesma empresa · Quando o representante de A busca · Então só vê os contatos de A; o de B só os de B; quem não representa nenhuma não vê nenhum. Na empresa de UMA associação, a empresa inteira é dela (a busca segue a da empresa). A 99 não acha contato da 98.
+- **Regressão que defende:** uma associação enxergando os contatos de outra pela busca do cadastro.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOCI-22`.
+- **Status: 🧪**
+
+## UC-ASSOCI-23 · "Lançado no Argus" na emissão, sem integração · `must`
+- **Persona:** a pessoa da associação que lança o pedido da carteirinha no Argus, o sistema do Estado.
+- **Aceite:** Dado o pedido na etapa 6 (emissão) · Quando marca "lançado no Argus" · Então fica gravado quando e por quem, e a tela mostra "Lançado no Argus em dd/mm/aaaa"; em outra etapa, a marca é recusada com recado. O sistema não fala com o Argus. Sem `associacoes.editar` → 403; associada de outra empresa → 404.
+- **US:** US-ASSOC-010.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOCI-23`.
+- **Status: 🧪**
 
 ## UC-ASSOCI-10 · Marcar a etapa da carteirinha · `must`
 - **Aceite:** Dado uma associada ativa · Quando a associação marca a etapa 3 · Então a etapa 3 ganha a data de hoje e as anteriores ficam; voltar para a 2 limpa a data da 3. Só etapa, datas e recado; nada clínico.
@@ -174,11 +190,13 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMensalidadeContratoTest.php`
 - **Status: 🧪**
 ## Trilha do tempo
+- 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-02 · [CC] lote T2 (ADR 0469): sem papel de rede — UC-ASSOCI-04 reescrito (a plataforma não vê a linha; `visivel_rede` sem efeito), UC-ASSOCI-07/08 ajustados (leitor representante; autorizações só `associada` e `whatsapp`).
 - 2026-12-02 · [CC] ADR 0470: mensalidade das associadas no financeiro único — UC-ASSOCI-11..17 (cada associação é uma empresa).
 - 2026-12-01 · [CC] UC-ASSOCI-09 (botão "Área": gerar e revogar link + PIN da área da associada) — lote A2, US-ASSOC-005 fechada.
 - 2026-12-01 · [CC] UC-ASSOCI-08 (autorizações por finalidade e retirar pela tela) — lote A1, US-ASSOC-003 fechada.
 - 2026-11-13 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 4 da ADR 0451 (US-ASSOC-003).
+- 2026-12-04 · [CC] onda D: busca de contato restrita à própria associação (UC-ASSOCI-22, decisão padrão: restringir) e "lançado no Argus" na emissão (UC-ASSOCI-23).
 
 ## UC-ASSOCI-18 · Página da associada e KPIs · `must`
 - **Aceite:** A página da associada (dossiê do paciente) traz a aba Mensalidade com situação e histórico; a lista traz a contagem em dia, atrasada e sem mensalidade.
