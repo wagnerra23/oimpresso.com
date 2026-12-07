@@ -61,6 +61,7 @@ module: _Geral
 - [BulkActionBar.tsx](../../../resources/js/Components/shared/BulkActionBar.tsx)
 - [BuscaPessoas.tsx](../../../resources/js/Components/shared/BuscaPessoas.tsx)
 - [Chart.tsx](../../../resources/js/Components/shared/Chart.tsx)
+- [ConfirmarAcao.tsx](../../../resources/js/Components/shared/ConfirmarAcao.tsx)
 - [ConsentBanner.tsx](../../../resources/js/Components/shared/ConsentBanner.tsx)
 - [DataTable.tsx](../../../resources/js/Components/shared/DataTable.tsx)
 - [Dossie.tsx](../../../resources/js/Components/shared/Dossie.tsx)

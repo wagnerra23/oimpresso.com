@@ -11,7 +11,7 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Check, CheckCircle2, Eye, FileSearch, Info, ShieldAlert, XCircle } from 'lucide-react';
+import { CheckCircle2, FileSearch, Info, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 
 import FxShell from './_components/FxShell';
@@ -476,50 +476,52 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
                         <td><small>{d.when ?? '—'}</small></td>
                         <td onClick={(e) => e.stopPropagation()}>
                           {podeManifestar ? (
-                            <div style={{ display: 'flex', gap: 4 }}>
+                            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                              {/* Rótulo em texto, na ordem do protótipo (fiscal-subpages.jsx:169-173):
+                                  antes eram só ícones, e o "não realizada" usava um visto parecido com o de confirmar. */}
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="icon-xs"
+                                size="xs"
                                 className="shrink-0"
                                 disabled={isBusy}
-                                title="Confirmar operação (210200)"
-                                aria-label="Confirmar operação"
-                                onClick={() => dispatchManifest(d.id, 'confirmar')}>
-                                <CheckCircle2 size={11} />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="icon-xs"
-                                className="shrink-0"
-                                disabled={isBusy}
-                                title="Ciência (210210)"
-                                aria-label="Dar ciência"
+                                title="Ciência da operação (evento 210210)"
+                                aria-label={`Dar ciência — ${d.nomeEmitente || 'emitente não identificado'}`}
                                 onClick={() => dispatchManifest(d.id, 'cienciar')}>
-                                <Eye size={11} />
+                                ciência
                               </Button>
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="icon-xs"
+                                size="xs"
+                                className="shrink-0"
+                                disabled={isBusy}
+                                title="Confirmar operação (evento 210200)"
+                                aria-label={`Confirmar operação — ${d.nomeEmitente || 'emitente não identificado'}`}
+                                onClick={() => dispatchManifest(d.id, 'confirmar')}>
+                                confirmar
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
                                 className="shrink-0 text-destructive-fg"
                                 disabled={isBusy}
-                                title="Desconhecer (210220 — exige motivo)"
-                                aria-label="Desconhecer operação"
+                                title="Desconhecer operação (evento 210220 — pede motivo)"
+                                aria-label={`Desconhecer operação — ${d.nomeEmitente || 'emitente não identificado'}`}
                                 onClick={() => openModal(d.id, 'desconhecer')}>
-                                <XCircle size={11} />
+                                desconhecer
                               </Button>
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="icon-xs"
-                                className="shrink-0 text-warning-fg"
+                                size="xs"
+                                className="shrink-0 text-destructive-fg"
                                 disabled={isBusy}
-                                title="Não realizada (210240 — exige motivo)"
-                                aria-label="Marcar não realizada"
+                                title="Operação não realizada (evento 210240 — pede motivo)"
+                                aria-label={`Marcar não realizada — ${d.nomeEmitente || 'emitente não identificado'}`}
                                 onClick={() => openModal(d.id, 'nao_realizada')}>
-                                <Check size={11} />
+                                não realizada
                               </Button>
                             </div>
                           ) : (

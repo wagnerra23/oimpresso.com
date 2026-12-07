@@ -6,14 +6,14 @@ screen: Nfse/Emitir
 path: resources/js/Pages/Nfse/Emitir.tsx
 archetype: form
 persona: eliana
-nota: 77
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 77   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Form emissao NFSe robusto: calculo ISS/liquido ao vivo, painel venda vinculada, alertas cert/config, contador de chars, PageHeader DS. Amber/emerald crus viraram tokens warning/success (#2666/#3406); resta 1 amber cru e CSS-vars legacy (--accent/--text-mute), sem charter."
-dimensoes: { density: 78, discoverability: 76, speed_to_task: 80, error_recovery: 72, cognitive_load: 78, aesthetic_usability: 78, affordance: 78, brand_confidence: 76, mobile_fit: 76, a11y_wcag: 76, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 80, microcopy: 80, internal_consistency: 76, preflight_conformance: 70 }
+source: regrade-ux-fiscal-2026-12-06
+graded_at: "2026-12-06"
+resumo: 'Regrade 2026-12-06 (UX Fiscal): resumo de erros no topo com link para cada campo e foco no primeiro campo com erro; aviso de certificado com botão ''Enviar certificado agora'' (vai para Fiscal › Configuração › Certificado); motivo escrito ao lado do botão Emitir quando ele está bloqueado. Falta para 97,5: var(--accent)/--panel legado, painel lateral fixo w-72 não empilha, cálculo do ISS exibido sem explicação.'
+dimensoes: { density: 78, discoverability: 76, speed_to_task: 82, error_recovery: 82, cognitive_load: 78, aesthetic_usability: 78, affordance: 78, brand_confidence: 76, mobile_fit: 76, a11y_wcag: 78, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 80, microcopy: 80, internal_consistency: 76, preflight_conformance: 70 }
 gaps:
   - dim: "Pre-Flight-conformance"
     best_of_class: "Linear (camada de token unica v4)"
