@@ -11,19 +11,19 @@ screen: Associacoes/CadastroPeloLink
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/CadastroPeloLink.tsx
 archetype: detail
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 77
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 77   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 77   # nota antes do lote de usabilidade de 2026-12-06
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
 graded_at: "2026-12-06"
-resumo: "detail da Associação, nota sobre 10 de 16 dimensões. Sem <Deferred>: o 1º paint espera todas as props. Pior dimensão: a11y_wcag 68."
-dimensoes: { performance_perceived: 75, error_recovery: 70, a11y_wcag: 68, mobile_fit: 75, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+resumo: "Copiar que falha deixa de ser silencioso; trocar o link mostra a recusa; seções rotuladas e \"Link copiado\" anunciado ao leitor de tela. Nota 77→78 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 75, error_recovery: 78, a11y_wcag: 78, mobile_fit: 75, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 80, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "CadastroPeloLinkController (sem defer; payload = 1 link/QR) — payload pequeno, não medido em runtime"
-  error_recovery: "nenhuma leitura de errors/onError na tela (não verificado se o AppShellV2 exibe flash global); CadastroPeloLink.tsx:9 trocar link pede segundo toque no mesmo lugar"
-  a11y_wcag: "CadastroPeloLink.tsx:60,67"
+  error_recovery: "CadastroPeloLink.tsx: copiar que falha diz para copiar à mão (antes silencioso); trocar o link mostra a recusa do servidor"
+  a11y_wcag: 'CadastroPeloLink.tsx: 4 seções com aria-labelledby; "Link copiado" anunciado em role=status aria-live; erros role=alert'
   mobile_fit: "CadastroPeloLink.tsx:54 layout responsivo + print:hidden"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "CadastroPeloLink.tsx:68 explica por que o link ainda não recebe cadastro"

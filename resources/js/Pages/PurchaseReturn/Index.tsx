@@ -102,18 +102,18 @@ function DevolucoesIndex({ filtros, devolucoes, opcoes }: Props) {
       </div>
 
       <Stack gap={4} className="px-6 pt-4">
-        <Stack data-contract="devolucoes-aviso" gap={1} className="rounded-md border p-4 text-sm">
-          <strong>Devolução de compra</strong>
-          <span className="text-muted-foreground">Sai do estoque e vira crédito com o fornecedor.</span>
+        <Stack data-contract="devolucoes-aviso" gap={1} className="rounded-[8px] border border-[color-mix(in_oklab,var(--accent)_22%,transparent)] bg-[color-mix(in_oklab,var(--accent)_6%,transparent)] px-3.5 py-3">
+          <strong className="text-[13px] font-semibold">Devolução de compra</strong>
+          <span className="text-[12.5px] text-[var(--text-dim)]">Sai do estoque e vira crédito com o fornecedor.</span>
         </Stack>
 
         <Deferred data="devolucoes" fallback={null}>
           {devolucoes && devolucoes.por_pagamento.length > 0 ? (
             <Inline data-contract="devolucoes-kpis" gap={4} wrap>
               {devolucoes.por_pagamento.map((p) => (
-                <Stack key={p.rotulo} gap={0} className="min-w-40 rounded-md border p-4">
-                  <span className="text-sm text-muted-foreground">{p.rotulo}</span>
-                  <strong className="text-2xl">{p.quantidade}</strong>
+                <Stack key={p.rotulo} gap={0} className="min-w-40 rounded-[8px] border bg-[var(--surface)] px-3 py-2.5">
+                  <span className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-mute)]">{p.rotulo}</span>
+                  <strong className="text-[19px] font-semibold tracking-[-0.01em]">{p.quantidade}</strong>
                 </Stack>
               ))}
             </Inline>

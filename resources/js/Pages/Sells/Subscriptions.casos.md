@@ -4,7 +4,7 @@ irmaos: Subscriptions.charter.md (lei) · Subscriptions.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a única tela de listagem de Vendas que ESCREVE — pausar uma assinatura é deixar de cobrar um cliente. Quem vê qual assinatura, quem pode pausar e de qual empresa não pode mudar num refactor visual.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-06"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -68,6 +68,18 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **⚠️ Divergência contrato × código (hipótese medida por leitura, sem teste vermelho):** SPEC e charter dizem que o toggle exige **`sell.update`**; `toggleRecurringInvoices` checa **`sell.create`** (a lista DataTable e `permissions.update` usam `sell.update`). Logo, por leitura: quem tem só `sell.update` vê o botão e leva 403; quem tem só `sell.create` alterna sem `sell.update`. O teste deste UC **não** toma partido (o leitor não tem nenhuma das duas). Não consertado — decisão [W] (qual permissão vale) antes de virar teste que separe os dois casos.
 - **Status: 🧪**
 
+## UC-SSUB-06 · Pausar pede confirmação e o resultado é avisado, inclusive a recusa · `should`
+
+**Dado** uma assinatura ativa
+**Quando** clico em "Pausar"
+**Então** abre a confirmação dizendo que o cliente deixa de receber novas faturas até retomar (retomar não pede confirmação)
+**E** ao confirmar, sucesso mostra toast e recarrega lista e KPIs; recusa do servidor (`success: 0`, 403 ou rede) mostra o motivo — antes a falha era silenciosa (`catch` vazio).
+
+- **Âncora:** PT-01 Lista (`memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md`) §Estados obrigatórios e §Atalhos canônicos (estado 6) · UC-SSUB-04 (o efeito no servidor continua o mesmo endpoint).
+- **Teste:** `tests/js/sells-listas-simples-usabilidade.test.tsx` — `UC-SSUB-06 …`.
+
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Divergência de permissão do toggle (`sell.update` no contrato × `sell.create` no código) — ver UC-SSUB-05. Vira caso próprio quando [W] decidir a permissão.
@@ -78,3 +90,4 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 ## Trilha do tempo
 - 2026-10-14 · [CL] trio completado (E1 do regime de evolução, agente `sdd-from-source`). Refs: ADR 0104 · ADR 0264 G-1/G-2 · ADR 0358 · US-SELL-062.
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`) e o cabeçalho passou a ser o `PageHeader` padrão (selo no subtítulo; a seta de voltar saiu, o `Esc` continua). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
+- 2026-12-06 · [CL] usabilidade PT-01 (lote ux-vendas): esqueleto, erro com retry, cabeçalhos ordenáveis, `/` + J/K/Enter. Casos novos neste arquivo; os UCs anteriores não mudam (mesmos endpoints, mesmos dados).

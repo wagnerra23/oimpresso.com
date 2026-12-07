@@ -5,7 +5,7 @@ irmaos: Lembretes.charter.md (lei) · Lembretes.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: lembrete configurado como ligado sem canal enganaria a diretoria; config de outra empresa não pode vazar.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
 related_us: [US-ASSOC-024, US-ASSOC-032]
 ---

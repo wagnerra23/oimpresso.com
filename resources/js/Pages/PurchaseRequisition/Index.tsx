@@ -76,10 +76,10 @@ function FiltroSelect({ rotulo, valor, lista, onChange }: { rotulo: string; valo
 
 function Kpi({ rotulo, valor, nota }: { rotulo: string; valor: number; nota: string }) {
   return (
-    <Stack gap={0} className="min-w-48 rounded-md border p-4">
-      <span className="text-sm text-muted-foreground">{rotulo}</span>
-      <strong className="text-2xl">{valor}</strong>
-      <span className="text-xs text-muted-foreground">{nota}</span>
+    <Stack gap={0} className="min-w-48 rounded-[8px] border bg-[var(--surface)] px-3 py-2.5">
+      <span className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-mute)]">{rotulo}</span>
+      <strong className="text-[19px] font-semibold tracking-[-0.01em]">{valor}</strong>
+      <span className="text-[11.5px] text-[var(--text-mute)]">{nota}</span>
     </Stack>
   );
 }

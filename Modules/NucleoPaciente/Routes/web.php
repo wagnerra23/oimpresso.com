@@ -42,9 +42,9 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
  * não é usuário do sistema; o business viaja ASSINADO no token e cada leitura filtra por ele
  * (AcessoDoPortal). Throttle por IP contra força bruta, além da trava de 5 PINs errados no token.
  */
-// Digital Asset Links do app da Play (TWA): vale em qualquer domínio do app, sem sessão.
-Route::get('.well-known/assetlinks.json', [AppDoPacienteController::class, 'assetlinks'])
-    ->name('nucleopaciente.app.assetlinks');
+// O /.well-known/assetlinks.json do app da Play (com.oimpresso.fisio) é servido pelo Ponto
+// (AppLinksController, `pontowr2.app_links.outros_android`): um arquivo só por domínio, com todos os apps.
+// Uma 2ª rota aqui sobrescrevia a do Ponto e tirava o app de ponto do arquivo (2026-12-06).
 
 // Entrada do app VivaFibro da Play: sem token, sem banco. Volta ao último link do aparelho ou pede o link.
 Route::middleware(['web', 'throttle:60,1'])
