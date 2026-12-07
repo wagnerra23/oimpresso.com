@@ -14,11 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-<<<<<<< 6916320a88c9efe230f8eac885477c7921412a69
-**Total mapeado:** 455 arquivos em 22 papéis.
-=======
-**Total mapeado:** 456 arquivos em 22 papéis.
->>>>>>> dd9b9838ee4740f65945b2fc8999c70de7b123da
+**Total mapeado:** 457 arquivos em 22 papéis.
 
 ## Controllers — 27
 
