@@ -19,10 +19,8 @@ import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import { aplicarEncaixe, colunasDaLista, filtrosParaATabela } from '@/Pages/Produto/_components/lista/colunas';
 import { PISO_DA_COLUNA, encaixarColunas } from '@/Pages/Produto/_components/lista/encaixe';
 import MenuColunas from '@/Pages/Produto/_components/lista/MenuColunas';
-import FiltrosListaProdutos, {
-  ALTURA_PARA_FILTROS_ABERTOS,
-  CHAVE_FILTROS_ABERTOS,
-} from '@/Pages/Produto/_components/lista/FiltrosLista';
+import FiltrosListaProdutos from '@/Pages/Produto/_components/lista/FiltrosLista';
+import { ALTURA_PARA_FILTROS_ABERTOS, CHAVE_FILTROS_ABERTOS } from '@/Pages/Produto/_components/lista/filtros-abertos';
 import { useLargurasGuardadas } from '@/Pages/Produto/_components/lista/useLargurasGuardadas';
 import {
   CHAVE_LARGURAS,
