@@ -5,8 +5,15 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-07"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-07 (G-6: o .tsx mudou — UC-S09, atalho "Restante em <método>").
+     `handleAddPayment` passou a receber o método (padrão 'cash'); a linha do valor não mudou, e o botão
+     "Adicionar pagamento" chama `handleAddPayment()` sem argumento, gravando a mesma linha de antes. O card
+     "Status pgto" e o aviso de saldo trocaram a paleta crua (amber/blue/emerald) pelos tokens de status
+     (warning/info/success), sem mudar a regra falta/troco/exato. Total, desconto, itens e envio idênticos:
+     UC-S01..S08, UC-VST-*, UC-SRP-*, UC-SBON-01, UC-SDUP-*, UC-SCOND-* e UC-SPRE-* mantêm o status. UC-S09 nasce ⬜. -->
 
 <!-- REVALIDAÇÃO 2026-12-01 (G-6: o .tsx mudou — US-SELL-080, venda aberta com cliente e produto do link).
      O form passa a nascer de `props.prefill` (cliente, itens e origem do link). Sem os parâmetros na URL
@@ -185,8 +192,17 @@ last_run: "2026-12-01"
 - **Como usa:** digita o nome, escolhe o produto, e já digita o próximo.
 - **Aceite:** Dado que acabei de adicionar um produto pela busca · Quando digito o mesmo termo em seguida (menos de meio segundo depois) · Então a lista abre com o produto em até 2 s. Antes, o resultado que chegava nessa janela era descartado e, como o termo repetido vem do cache com o mesmo objeto, nunca mais era aplicado: a lista ficava fechada (achado do teste de usabilidade por tarefa, Playwright 1280px, 2026-12-06: "Jaqueta…" não apareceu em 15 s numa das rodadas).
 - **Valor:** não muda. O conserto só decide QUANDO a lista abre; preço e item vêm do mesmo `/products/list` de sempre.
-- **Teste:** `tests/js/sells-busca-produto-segundo-item.test.tsx` (`UC-S08 …`) — falha no código anterior, passa com o conserto.
+- **Teste:** `tests/js/sells-busca-produto-segundo-item.test.tsx` (`UC-S08 …`) — falha no código anterior, passa com o conserto. Até 2026-12-07 o arquivo não rodava em lane nenhuma; passou a rodar no Vitest do `Frontend / Vite build`.
 - **Status: 🧪**
+
+## UC-S09 · Pagar o que falta com 1 clique no método `[must]`
+- **Persona:** Larissa no balcão — cliente paga uma parte em dinheiro e o resto no cartão (ou PIX).
+- **Como usa:** digita o valor do 1º pagamento; no aviso "Falta R$ X pra fechar" clica em **Cartão** (ou Dinheiro / PIX).
+- **Aceite:** Dado uma venda com saldo a pagar · Quando a pessoa clica em "Restante em <método>" · Então entra uma linha de pagamento com o saldo que falta e aquele método — a mesma linha que "Adicionar pagamento" + escolher o método no select produziria · E os atalhos só aparecem enquanto falta pagar · E só oferecem dinheiro, cartão e o que a empresa chamar de PIX, entre os métodos dela · E o botão "Adicionar pagamento" continua lá, com o mesmo nome.
+- **Valor:** não muda. O valor da linha nova sai do `handleAddPayment` da tela, que não mudou (`amount: Math.max(-saldoPagamento, 0)`); o atalho só passa o método. Prova por dois caminhos: (a) o diff do `handleAddPayment` toca só a linha `method`; (b) o teste exige que o clique entregue exatamente a chave do método (`card`), que é o mesmo valor que o select grava.
+- **Âncora de contrato:** JTBD da Larissa "registrar venda + pagamento em ≤5 cliques" (`memory/clientes/rota-livre/personas/larissa.yml`) · teste de usabilidade por tarefa T1 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md` §7: o 2º pagamento custa 3 cliques — adicionar, abrir o select, escolher) · protótipo da tela (`prototipo-ui/cowork/Wagner/vendas-create-page.jsx`, `vc-pay-grid`: método escolhido com 1 clique).
+- **Teste:** `tests/js/sells-create-pagar-restante.test.tsx` — `UC-S09 …` (lane Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; local 2026-12-07: 4/4 verdes com o conserto e vermelho com o código de `origin/main` (o componente não existia). Ganho medido na T1 só quando o roteiro `e2e/usabilidade-tarefas/tarefas.spec.ts` usar o atalho (7 → 5 cliques); o roteiro é de outra sessão.
 
 ---
 
