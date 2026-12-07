@@ -209,6 +209,14 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Teste:** `tests/js/sells-index-excluir-recusa.test.tsx` — `UC-SIDX-08 …` (lane Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane Vitest.
 
+## UC-SIDX-09 · O ícone de imprimir da linha reimprime o recibo `[must]`
+- **Persona:** balcão (Larissa, ROTA LIVRE) — cliente volta pedindo a segunda via do recibo.
+- **Como usa:** acha a venda na lista e clica no ícone de impressora da linha ("Imprimir recibo (R)").
+- **Aceite:** Dado uma venda na lista · Quando a pessoa clica no ícone de imprimir da linha · Então o recibo da venda é pedido a `/sells/{id}/print` e impresso, sem abrir a venda · E quando o servidor não devolve o recibo a tela mostra a mensagem dele.
+- **Âncora de contrato:** teste de usabilidade por tarefa T6 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md`, conserto 2: o botão não tinha ação) · mesma ação do Imprimir do detalhe da venda (`Show.tsx::handlePrint` → `printSaleReceipt`, `SellPosController::printInvoice`).
+- **Teste:** `tests/js/sells-index-imprimir-recibo-linha.test.tsx` — `UC-SIDX-09 …` (lane Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane Vitest (local, 2026-12-06: 2/2 verdes com o conserto e 2/2 vermelhos com o `SellsTabelaUnificada.tsx` de `origin/main`).
+
 ---
 
 ## UC-SIDX-09 · A busca acha a venda que a visão salva esconde, e a tela avisa `[should]`

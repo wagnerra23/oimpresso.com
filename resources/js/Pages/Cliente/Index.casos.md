@@ -364,6 +364,14 @@ last_run: "2026-12-04"
 - **Teste:** `tests/js/cliente-operacoes-subabas-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-35 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-36 · Cliente cadastrado pelo "Novo cliente" aparece na aba Clientes `[must]`
+- **Persona:** balcão (Larissa, ROTA LIVRE) cadastrando cliente novo para a venda.
+- **Como usa:** botão "Novo cliente" → gaveta → preenche → fecha a gaveta e procura o cliente na aba Clientes.
+- **Aceite:** Dado um rascunho criado por `POST /cliente/draft` com `type=customer` · Então o contato nasce com `is_customer=1` (e `is_supplier=0`) · E o contador da aba Clientes sobe 1 · E com `type=supplier` o papel gravado é o de fornecedor, sem mexer no contador de Clientes.
+- **Âncora de contrato:** teste de usabilidade por tarefa T5 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md`, conserto 1) · ADR 0188 (papel por flag `is_X`, lido por `PessoaEscopo::papel`).
+- **Teste:** `tests/Feature/Cliente/ClienteRascunhoNasceComPapelTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-36 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-CIDX-37 · Exportar entrega só os clientes que a pessoa pode ver `[T0]` `[must]`
 - **Persona:** vendedor que vê só os próprios clientes.
 - **Como usa:** botão Exportar da lista (`GET /cliente/export`).
