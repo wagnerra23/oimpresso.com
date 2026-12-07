@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/relatorios
 //   module: Associacoes
-//   stories: US-ASSOC-036 (UC-ASSOCR-00..04)
+//   stories: US-ASSOC-036 (UC-ASSOCR-00..04) · US-ASSOC-014 (UC-ASSOCR-05)
 //   permissao: associacoes.access
 //
 // Relatórios da associação (canvas AssocRelatorios). Um lugar só para achar o relatório que cada tela
@@ -19,27 +19,58 @@ import { Card } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
+import PesquisasEParcerias, { type Parceria, type PesquisaResultado } from './_components/PesquisasEParcerias';
 
 interface Relatorio { chave: string; titulo: string; descricao: string; periodo: string; formato: string; href: string; acao: string; pronto: boolean; situacao: string }
 interface Painel {
   stats: { associadas: number; em_dia: number; atrasadas: number; assembleias: number; atividades: number };
   relatorios: Relatorio[];
   checklist: { titulo: string; detalhe: string; ok: boolean; href: string }[];
+  /** US-ASSOC-014: onde os pedidos travaram, agrupado por órgão e etapa. Só números. */
+  negativas?: { orgao: string; etapa: string; casos: number; cidades: number }[];
 }
-interface Props { ano: number; painel?: Painel }
+
+/** Pedidos negados por órgão e etapa (US-ASSOC-014): só contagem, para levar a ofício. */
+function Negativas({ itens }: { itens: NonNullable<Painel['negativas']> }) {
+  return (
+    <Card className="p-4" data-contract="negativas" role="region" aria-labelledby="rel-negativas">
+      <Stack gap={3}>
+        <Text weight="semibold" id="rel-negativas">Onde os pedidos travaram</Text>
+        {itens.length === 0 ? (
+          <Text size="sm" tone="muted">Nenhuma negativa registrada. A associada registra pela área dela; aqui aparecem só os números.</Text>
+        ) : (
+          <Stack gap={0} divider>
+            {itens.map((n) => (
+              <Inline key={`${n.orgao}-${n.etapa}`} justify="between" gap={3} className="py-2">
+                <Stack gap={0}>
+                  <Text size="sm" weight="medium">{n.orgao}</Text>
+                  <Text size="xs" tone="muted">{n.etapa}{n.cidades > 1 ? ` · ${n.cidades} cidades` : ''}</Text>
+                </Stack>
+                <Badge variant="neutral">{n.casos} {n.casos === 1 ? 'caso' : 'casos'}</Badge>
+              </Inline>
+            ))}
+          </Stack>
+        )}
+        <Text size="xs" tone="muted">Sem nome e sem o que foi dito: só órgão, etapa e quantos casos.</Text>
+      </Stack>
+    </Card>
+  );
+}
+interface Props { ano: number; painel?: Painel; pode_editar?: boolean; pesquisas?: PesquisaResultado[]; parcerias?: Parceria[] }
 
 /** Abre em nova aba o que é arquivo (PDF/planilha); tela é navegação Inertia. */
 const ehArquivo = (r: Relatorio) => r.formato === 'Planilha' || (r.formato === 'PDF' && r.href.includes('/relatorio'));
 
-export default function Relatorios({ ano, painel }: Props) {
+export default function Relatorios({ ano, painel, pode_editar = false, pesquisas, parcerias }: Props) {
   return (
     <div data-screen-label="Associação · Relatórios">
       <div data-contract="cabecalho">
         <AssociacaoHeader active="relatorios" title="Relatórios da associação" subtitle={`Ano de ${ano} · só números, sem nome de associada e sem dado de saúde`} />
       </div>
-      <Deferred data="painel" fallback={<Stack gap={3} className="p-4"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
+      <Deferred data="painel" fallback={<Stack gap={3} className="p-4" aria-busy="true" aria-label="Carregando relatórios"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
         <Corpo ano={ano} painel={painel as Painel} />
       </Deferred>
+      <PesquisasEParcerias pesquisas={pesquisas} parcerias={parcerias} podeEditar={pode_editar} />
     </div>
   );
 }
@@ -48,7 +79,7 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
   const prontos = painel.checklist.filter((c) => c.ok).length;
   return (
     <Stack gap={4} className="p-4">
-      <Grid fit="sm" gap={3} data-contract="kpis">
+      <Grid fit="sm" gap={3} data-contract="kpis" role="region" aria-label="Números do ano">
         <KpiCard label="Associadas" value={String(painel.stats.associadas)} description="ativas" />
         <KpiCard label="Em dia" value={String(painel.stats.em_dia)} description={painel.stats.atrasadas ? `${painel.stats.atrasadas} em atraso` : undefined} tone="success" />
         <KpiCard label="Assembleias" value={String(painel.stats.assembleias)} description={`em ${ano}`} />
@@ -61,7 +92,7 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
             <table className="w-full text-sm">
               <caption className="sr-only">Relatórios da associação</caption>
               <thead className="border-b border-border text-left text-xs text-muted-foreground">
-                <tr><th className="p-3">Relatório</th><th className="p-3">Período</th><th className="p-3">Formato</th><th className="p-3">Situação</th><th className="p-3" /></tr>
+                <tr><th scope="col" className="p-3">Relatório</th><th scope="col" className="p-3">Período</th><th scope="col" className="p-3">Formato</th><th scope="col" className="p-3">Situação</th><th scope="col" className="p-3"><span className="sr-only">Ação</span></th></tr>
               </thead>
               <tbody>
                 {painel.relatorios.map((r) => (
@@ -72,7 +103,9 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
                     <td className="p-3"><Badge variant={r.pronto ? 'success' : 'warning'}>{r.situacao}</Badge></td>
                     <td className="p-3 text-right">
                       <Button variant="ghost" size="sm" asChild>
-                        {ehArquivo(r) ? <a href={r.href} target="_blank" rel="noreferrer">{r.acao}</a> : <Link href={r.href}>{r.acao}</Link>}
+                        {ehArquivo(r)
+                          ? <a href={r.href} target="_blank" rel="noreferrer" aria-label={`${r.acao}: ${r.titulo} (abre em nova aba)`}>{r.acao}</a>
+                          : <Link href={r.href} aria-label={`${r.acao}: ${r.titulo}`}>{r.acao}</Link>}
                       </Button>
                     </td>
                   </tr>
@@ -81,10 +114,10 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
             </table>
           </div>
         </Card>
-        <Card className="p-4" data-contract="antes-de-gerar">
+        <Card className="p-4" data-contract="antes-de-gerar" role="region" aria-labelledby="rel-checklist">
           <Stack gap={3}>
             <Inline justify="between" align="center">
-              <Text weight="semibold">Antes do relatório do ano</Text>
+              <Text weight="semibold" id="rel-checklist">Antes do relatório do ano</Text>
               <Badge variant={prontos === painel.checklist.length ? 'success' : 'warning'}>{prontos} de {painel.checklist.length} prontos</Badge>
             </Inline>
             {painel.checklist.map((c) => (
@@ -100,6 +133,7 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
           </Stack>
         </Card>
       </Grid>
+      <Negativas itens={painel.negativas ?? []} />
     </Stack>
   );
 }

@@ -4,7 +4,7 @@ irmaos: Drafts.charter.md (lei) · Drafts.tsx · tests/Feature/Sells/SellsDrafts
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: rascunho é a venda que a Larissa deixa pela metade quando o telefone toca — quem vê qual rascunho, e de qual empresa, não pode mudar num refactor visual.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-06"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -78,6 +78,19 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Fontes:** os dois `destroy` de venda — `SellController` (`DELETE /sells/{id}`, usado por esta tela) e `SellPosController` (`DELETE /pos/{id}`, usado pela lista Blade) — aceitavam só `sell.delete`/`direct_sell.delete`/`so.delete`, então o Excluir de rascunho dava 403 para quem só tinha `draft.delete`. A regra mora em `TransactionUtil::podeExcluirComoRascunho` e vale nas duas rotas; o recorte segue o que a lista mostra (UC-DRAFT-01/02) · ADR 0093.
 - **Teste:** `SellsDraftsContratoTest` — `UC-DRAFT-07 [T0] draft.delete só apaga rascunho comum da própria empresa…`.
 - **Regressão que defende:** a permissão de rascunho apagando venda final ou cotação; vendedor apagando o rascunho do colega; rascunho de outra empresa.
+- **Status: 🧪**
+
+## UC-DRAFT-08 · Falha ao carregar mostra erro com retry; filtro por local e busca sem resultado oferecem limpar · `should`
+
+**Dado** que o endpoint da lista de rascunhos falha
+**Quando** a tela abre
+**Então** aparece o aviso de erro com "Tentar de novo", não "Nenhum rascunho"
+**E** com mais de um local, a lista filtra por local (a prop `filters.businessLocations` já vinha do servidor); busca ou filtro sem resultado oferece "Limpar filtros"
+**E** os cabeçalhos ordenam a lista carregada e `/`, `J`/`K`, `Enter` (continuar venda) funcionam como nas cotações (UC-QUO-15).
+
+- **Âncora:** PT-01 Lista (`memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md`) §Estados obrigatórios e §Atalhos canônicos. Só apresentação: a ordenação por valor ordena o total gravado que o servidor mandou, sem recalcular.
+- **Teste:** `tests/js/sells-listas-simples-usabilidade.test.tsx` — `UC-DRAFT-08 …`.
+
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -159,3 +172,4 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-10-30 · [W+C] Decisões pendentes D-23, D-24, D-25 do documento "Casos de uso por tela", para casos marcados como decisão do [W] que não tinham pergunta.
 - 2026-10-14 · [CL] trio completado (etapa E1 do regime de evolução: tela saía em `missing_casos`). Refs: ADR 0104 · ADR 0264 G-1/G-2 · ADR 0358 · US-SELL-060.
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`) e o cabeçalho passou a ser o `PageHeader` padrão (selo no subtítulo; a seta de voltar saiu, o `Esc` continua). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
+- 2026-12-06 · [CL] usabilidade PT-01 (lote ux-vendas): esqueleto, erro com retry, cabeçalhos ordenáveis, `/` + J/K/Enter. Casos novos neste arquivo; os UCs anteriores não mudam (mesmos endpoints, mesmos dados).

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa da plataforma (superadmin) e do representante + critério de aceite verificável (Dado/Quando/Então)
 por_que: o representante enxergar ou editar outra associação é vazamento dentro da rede (D4); empresa vizinha na lista é vazamento Tier 0; documento apagado perde a prova da regularidade da associação.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-04"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar AssociacoesTelaContratoTest."
 related_us: [US-ASSOC-002]
 ---
@@ -58,7 +58,7 @@ related_us: [US-ASSOC-002]
 - **Status: 🧪**
 
 ## UC-ASSOC-05 · Tirar da lista sem apagar · `must`
-- **Aceite:** Dado um documento na lista · Quando tiram sem motivo · Então erro de validação. Com motivo · Então grava quando, quem e o motivo, e a linha continua no banco. Sem `associacoes.editar`, anexar responde 403.
+- **Aceite:** Dado um documento na lista · Quando tiram sem motivo · Então erro de validação. Com motivo · Então grava quando, quem e o motivo, e a linha continua no banco. Associação fora do alcance (sem vínculo ou de outra empresa): anexar responde 404, sem revelar que existe; dentro do alcance e sem `associacoes.editar`, 403.
 - **Teste:** `AssociacoesTelaContratoTest` — `UC-ASSOC-05`.
 - **Status: 🧪**
 
@@ -84,7 +84,13 @@ related_us: [US-ASSOC-002]
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Escolher o contato do núcleo como representante (`representante_contact_id`) na ficha — o servidor já valida o contato da empresa; falta a busca na tela.
+- _(escolher o contato do núcleo como representante saiu do backlog em 2026-12-04: UC-ASSOC-09.)_
+
+## UC-ASSOC-09 · Escolher o contato que representa a associação `[T0]` · `must`
+- **Aceite:** Dado a ficha da associação · Quando quem edita busca por nome ou celular (3 letras ou mais) · Então a busca, no servidor, traz só contatos desta empresa, com celular mascarado; escolher grava `representante_contact_id` e a ficha mostra o nome. Contato de outra empresa é recusado na validação; sem `associacoes.editar` a busca responde 403; ficha de outra empresa, 404.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOC-09`.
+- **Status: 🧪**
 
 ## Trilha do tempo
 - 2026-11-13 · [W+C] trio nascido com a onda 3 da ADR 0451 (charter + casos + teste de contrato 98×99). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-04 · [CC] onda D: busca do contato representante na ficha (UC-ASSOC-09).

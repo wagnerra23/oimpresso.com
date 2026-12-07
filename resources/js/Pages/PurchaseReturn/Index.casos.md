@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é dinheiro — devolução de outro negócio na tela, ou devido diferente do da Blade, faz cobrar ou pagar errado o fornecedor.
 owner: wagner
-last_run: "2026-10-13"
+last_run: "2026-12-07"
 ---
+
+> ℹ️ **`last_run` 2026-10-13 → 2026-12-07 (G-6): só `className` no `Index.tsx`.** Cartões de resumo e caixa de aviso com o tamanho, as maiúsculas, as cores e os cantos do protótipo `compras-extras.jsx` (decisão [W] 2026-12-07: só aviso e cartões; a tabela compartilhada fica). Nenhum texto, dado ou comportamento mudou; nenhum UC foi reexecutado.
 
 # Casos de Uso & Aceite — Devoluções de compra
 

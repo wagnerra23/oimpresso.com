@@ -4,7 +4,7 @@ irmaos: Quotations.charter.md (lei) · Quotations.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: cotação é proposta ao cliente que divide a tabela `transactions` com o rascunho e se distingue só por `sub_status = quotation` — quem vê qual cotação, e de qual empresa, não pode mudar num refactor visual.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-06"
 last_run_ci: "UC-QUO-01 3/3 verde no CT 100 (19 assertions, 2026-10-06) — veredito da lane PHP / Pest (Sells · MySQL) pendente deste PR"
 ---
 
@@ -142,6 +142,42 @@ empresa nunca **E** quem tem só `draft.delete` não vê Excluir na cotação e 
 
 Status: ⬜ — nasce neste PR; veredito pendente da lane `PHP / Pest (Sells · MySQL)`.
 
+## UC-QUO-14 · Falha ao carregar a lista mostra o erro com "Tentar de novo", nunca "Nenhuma cotação" · `should`
+
+**Dado** que o endpoint da lista falha (rede ou 5xx)
+**Quando** a tela de cotações abre
+**Então** aparece o aviso de erro com o motivo e o botão "Tentar de novo" (e um toast), e não o estado vazio "Nenhuma cotação"
+**E** enquanto carrega, a área da tabela é um esqueleto marcado como ocupado (`aria-busy`), não texto solto.
+
+- **Âncora:** PT-01 Lista (`memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md`) §Estados obrigatórios e §Atalhos canônicos — estados 4 (esqueleto) e 6 (erro de fetch com retry).
+- **Teste:** `tests/js/sells-listas-simples-usabilidade.test.tsx` — `UC-QUO-14 …` (2 casos).
+
+Status: 🧪
+
+## UC-QUO-15 · Ordenar pelo cabeçalho e navegar a lista pelo teclado · `should`
+
+**Dado** a lista com cotações
+**Quando** clico no cabeçalho "Cliente"
+**Então** a lista ordena por cliente e o cabeçalho anuncia a direção (`aria-sort` crescente → decrescente)
+**E** `/` põe o foco na busca, `J`/`K` andam entre as linhas e `Enter` na linha abre a cotação para editar.
+
+- **Âncora:** PT-01 Lista (`memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md`) §Estados obrigatórios e §Atalhos canônicos — atalhos `/`, `J`/`K`, `Enter`.
+- **Teste:** `tests/js/sells-listas-simples-usabilidade.test.tsx` — `UC-QUO-15 …` (2 casos).
+
+Status: 🧪
+
+## UC-QUO-16 · A ação de PDF diz o que faz · `should`
+
+**Dado** uma cotação na lista
+**Quando** olho as ações da linha
+**Então** a ação que abre `/sells/{id}/print?quotation=1` se chama "Imprimir / PDF" (antes "Enviar", mas não enviava nada)
+**E** o leitor de tela ouve que abre em nova aba.
+
+- **Âncora:** charter Quotations §Actions (PDF da cotação no print blade) · envio real ao cliente é Non-Goal do charter (módulo Whatsapp).
+- **Teste:** `tests/js/sells-listas-simples-usabilidade.test.tsx` — `UC-QUO-16 …`.
+
+Status: 🧪
+
 ## Aprovação do orçamento pelo link (US-SELL-074)
 
 Fatia 1: o vendedor gera o link e o serviço monta o que o cliente vê. A página pública, a decisão
@@ -221,3 +257,4 @@ Status: ⬜ (sem verde ainda — o 1º run da lane Sells caiu por fixture do tes
 - 2026-10-20 · [CL] UC-QUO-05..08 (US-SELL-070 · UC-FLX-04): termômetro de acesso da proposta e retorno de 48 h. Teste `QuoteAccessTermometroContratoTest`, nasce sem run.
 - 2026-10-06 · [CL] trio completado na thread Q1 do playbook `venda-menu`. Refs: ADR 0104 · ADR 0264 G-1/G-2 · ADR 0358 · US-SELL-061.
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`) e o cabeçalho passou a ser o `PageHeader` padrão (selo no subtítulo; a seta de voltar saiu, o `Esc` continua). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
+- 2026-12-06 · [CL] usabilidade PT-01 (lote ux-vendas): esqueleto, erro com retry, cabeçalhos ordenáveis, `/` + J/K/Enter. Casos novos neste arquivo; os UCs anteriores não mudam (mesmos endpoints, mesmos dados).

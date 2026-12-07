@@ -61,7 +61,7 @@ test('controller $types também aceita other (2 camadas alinhadas)', function ()
  * Comportamental — prova que /cliente?type=other renderiza a aba Outros e
  * NÃO cai em customer. Skip gracioso (convention oimpresso) quando sem DB.
  */
-test('GET /cliente?type=other renderiza Inertia com activeType=other (não customer)', function () {
+test('UC-CIDX-01 · GET /cliente?type=other renderiza Inertia com activeType=other (não customer)', function () {
     try {
         $business = test()->seededTenant(); // biz=1 canônico (ADR 0101) — skip acionável se o seed faltar
     } catch (\Throwable $e) {

@@ -17,9 +17,8 @@ use Modules\Associacoes\Entities\Assembleia;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -28,7 +27,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * pelo fluxo HTTP real, sem dublê do próprio código. Completa o que os testes irmãos ainda não
  * provavam (sem repetir o que já provam):
  *
- *  - AssociacoesPortalMembroContratoTest (UC-AMB-01..07): PIN, link adulterado/substituído, trava,
+ *  - AssociacoesPortalMembroContratoTest (UC-AMB-01..07): PIN do app, link adulterado/substituído, trava,
  *    Meus dados, revogar, gerar/revogar link, site da Uniafibro.
  *  - AssociadoPortalC2ContratoTest (UC-AMB-10..15): trava de 30 min, carteirinha + QR, laudo sem nota
  *    privada, revogar saúde some do dossiê, WhatsApp só com aceite, link de um ≠ de outro.
@@ -43,12 +42,15 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * direitos e documentos, sessão do ERP que não muda o que o token resolve, e em "Meus profissionais":
  * cancelar convite e o isolamento do revogar entre associados e empresas.
  *
+ * Entrada pelo link do app do paciente (`/paciente/{token}`) e o PIN dele (ADR 0488): desde 2026-12-05 é o
+ * único link ([W]: "pode remover o link antigo"). Sem o PIN, a área leva ao app.
+ *
  * Tenant 98 × 99 (ADR 0358): o pacote fica ligado só para a 98. Nunca biz=4. Nomes fictícios.
  * ⚠️ SKIP em SQLite: schema UltimatePOS (LC-13). A lane é verticais-pest (MySQL).
  */
 beforeEach(function () {
-    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('assoc_portal_tokens')) {
-        $this->markTestSkipped('Exige MySQL com as migrations do Modules/Associacoes (ADR 0358).');
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('assoc_portal_tokens') || ! Schema::hasTable('np_pacientes') || ! Schema::hasTable('fisio_portal_tokens')) {
+        $this->markTestSkipped('Exige MySQL com as migrations do Associacoes, NucleoPaciente e Fisio (ADR 0358).');
     }
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
@@ -60,7 +62,7 @@ beforeEach(function () {
 
     $this->u98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->seededTenant());
     $this->a98 = ajcAssociada($this->b98, (int) $this->u98->id);
-    $this->servico = app(PortalAssociadaService::class);
+    $this->servico = app(LinkDoAppDaAssociada::class);
 });
 
 /**
@@ -106,7 +108,7 @@ function ajcProps($t, string $token, string $base = ''): array
 
 function ajcEntrar($t, array $g): void
 {
-    $t->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $t->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 }
 
 function ajcComoAssociacao($t, $user, int $biz): void
@@ -134,17 +136,17 @@ function ajcAssembleia(int $biz, int $associacaoId, array $attrs = []): Assemble
 
 it('UC-AMB-02 · US-ASSOC-005 · link vale 30 dias: depois disso é o mesmo estado vazio e o PIN certo responde 404', function () {
     $g = $this->servico->emitir($this->a98);
-    expect((int) round(now()->diffInDays($g['expires_at'])))->toBe((int) config('associacoes.portal.validade_dias', 30));
+    expect((int) round(now()->diffInDays($g['expires_at'])))->toBe((int) config('nucleopaciente.portal.validade_dias', config('fisio.portal.validade_dias', 30)));
 
-    // No 29º dia ainda pede o PIN.
+    // No 29º dia ainda leva ao app, que pede o PIN.
     $this->travel(29)->days();
-    expect(ajcProps($this, $g['token'])['etapa'])->toBe('pin');
+    $this->get('/associacoes/m/'.$g['token'])->assertRedirect('/paciente/'.$g['token']);
 
     // Passou da validade: link inválido, sem dizer por quê, e o PIN certo não entra.
     $this->travel(2)->days();
     $props = ajcProps($this, $g['token']);
     expect($props['erro'])->toBe('link_invalido')->and($props)->not->toHaveKey('dados')->and($props)->not->toHaveKey('area');
-    $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertNotFound()->assertJsonPath('erro', 'link_invalido');
+    $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertNotFound()->assertJsonPath('erro', 'link_invalido');
 });
 
 it('UC-AMB-06 · UC-AMB-02 · a associação revoga o link e a área JÁ ABERTA com o PIN fecha no request seguinte', function () {
@@ -153,8 +155,10 @@ it('UC-AMB-06 · UC-AMB-02 · a associação revoga o link e a área JÁ ABERTA 
     expect(ajcProps($this, $g['token'])['etapa'])->toBe('dados');
 
     ajcComoAssociacao($this, $this->u98, $this->b98);
-    $this->deleteJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertOk()->assertJsonPath('revogados', 1);
+    $this->deleteJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertOk();
     auth()->logout();
+    // SUPERADMIN: leitura — a linha do link do app fica (revogada, não apagada).
+    expect(DB::table('fisio_portal_tokens')->where('business_id', $this->b98)->where('token_hash', hash('sha256', $g['token']))->whereNotNull('revoked_at')->count())->toBe(1);
 
     // A sessão ainda guarda o PIN aceito, mas o link morreu: nada mais sai nem se grava.
     expect(ajcProps($this, $g['token'])['erro'])->toBe('link_invalido');
@@ -175,11 +179,12 @@ it('UC-AMB-02 · UC-AMB-06 · associado desligado perde a área na hora, e a ass
     $this->postJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertStatus(422)->assertJsonPath('erro', 'associada_desligada');
     auth()->logout();
 
+    // Com o PIN do app já aceito na sessão, a área segue fechada: a associada desligada não abre.
     expect(ajcProps($this, $g['token'])['erro'])->toBe('link_invalido');
-    $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertNotFound();
+    $this->deleteJson('/associacoes/m/'.$g['token'].'/consentimentos/whatsapp')->assertNotFound();
     // SUPERADMIN: leitura — o desligamento não apagou o cadastro nem o link (fica a prova).
     expect(Associada::withoutGlobalScopes()->whereKey($this->a98->id)->value('situacao'))->toBe('desligada')
-        ->and(PortalAssociada::withoutGlobalScopes()->where('associada_id', $this->a98->id)->count())->toBe(1);
+        ->and(DB::table('fisio_portal_tokens')->where('business_id', $this->b98)->where('token_hash', hash('sha256', $g['token']))->count())->toBe(1);
 });
 
 // ── Autorizações dadas pela área ───────────────────────────────────────────
@@ -237,7 +242,8 @@ it('UC-AMB-07 · UC-ASSOCG-10 · no site vivafibro.com.br o "Vou participar" gra
     $g = $this->servico->emitir($this->a98);
     $site = 'https://vivafibro.com.br';
 
-    $this->postJson($site.'/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    // O link entregue é o do app no site (`{url_base}/paciente/{token}`): o PIN entra por ele.
+    $this->postJson($site.'/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
     expect(ajcProps($this, $g['token'], $site)['assembleia']['confirmada'])->toBeFalse();
 
     // O botão do Membro.tsx posta no mesmo domínio em que a página abriu.

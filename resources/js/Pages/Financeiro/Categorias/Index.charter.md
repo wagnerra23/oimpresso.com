@@ -31,7 +31,8 @@ Cadastro leve de categorias financeiras (tags livres com cor) que complementam o
 - Cria categoria via `CategoriaSheet` (POST `/financeiro/categorias`).
 - Edita categoria existente no mesmo sheet (PUT `/financeiro/categorias/{id}`).
 - Alterna ativo/inativo (POST `/financeiro/categorias/{id}/toggle`, `preserveScroll`).
-- Exclui via soft delete com `confirm()` nativo (DELETE `/financeiro/categorias/{id}`).
+- Exclui via soft delete, confirmando num `AlertDialog` do DS (DELETE `/financeiro/categorias/{id}`) — UC-CAT-06.
+- Busca pelo nome e filtro Receita/Despesa na própria lista (client-side, sem nova consulta) — UC-CAT-06.
 - Header canon `<PageHeader>` v3.8 + `FinanceiroSubNav` + botão primário "Nova categoria".
 
 ---

@@ -14,12 +14,13 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Http\Controllers\AssociadasController;
 use Modules\Associacoes\Http\Controllers\DataController;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
+use Modules\NucleoPaciente\Entities\Paciente;
+use Modules\NucleoPaciente\Entities\PortalToken;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -327,8 +328,9 @@ it('UC-ASSOCI-08 · a lista mostra as autorizações por finalidade e quem edita
     expect($servico->vigente($naB, Consentimentos::WHATSAPP))->toBeFalse();
 });
 it('UC-ASSOCI-09 · a tela gera e revoga o link + PIN da área da associada; a lista só diz até quando vale', function () {
-    if (! Schema::hasTable('assoc_portal_tokens')) {
-        $this->markTestSkipped('Exige a migration assoc_portal_tokens.');
+    // Desde 2026-12-05 ([W]) o único link é o do app do paciente (`/paciente/{token}`, ADR 0488).
+    if (! Schema::hasTable('np_pacientes') || ! Schema::hasTable('fisio_portal_tokens')) {
+        $this->markTestSkipped('Exige as migrations do NucleoPaciente e do Fisio (link do app).');
     }
     $associada = assocdAssociada($this->b98, (int) $this->a->id, assocdContato($this->b98, $this->diretoria->id));
     $naB = assocdAssociada($this->b98, (int) $this->b->id, assocdContato($this->b98, $this->diretoria->id));
@@ -338,11 +340,15 @@ it('UC-ASSOCI-09 · a tela gera e revoga o link + PIN da área da associada; a l
     $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
     expect($linha)->toHaveKey('area_ate')->and($linha['area_ate'])->toBeNull();
 
-    // Gerar: link no site da Uniafibro e PIN de 4 dígitos, uma vez só.
+    // Gerar: link do app do paciente no site da Uniafibro e PIN de 4 dígitos, uma vez só.
     $r = $this->postJson('/associacoes/associadas/'.$associada->id.'/portal')->assertCreated();
-    expect((string) $r->json('link'))->toStartWith(rtrim((string) config('associacoes.portal.url_base'), '/').'/associacoes/m/')
+    expect((string) $r->json('link'))->toStartWith(rtrim((string) config('associacoes.portal.url_base'), '/').'/paciente/')
+        ->and((string) $r->json('link'))->not->toContain('/associacoes/m/')
         ->and((string) $r->json('pin'))->toMatch('/^\d{4}$/');
-    $token = (string) str((string) $r->json('link'))->afterLast('/associacoes/m/');
+    $token = (string) str((string) $r->json('link'))->afterLast('/paciente/');
+    // SUPERADMIN: leitura de conferência na empresa do teste.
+    $paciente = Paciente::withoutGlobalScopes()->where('business_id', $this->b98)->where('contact_id', (int) $associada->contact_id)->firstOrFail();
+    $tokensDoPaciente = fn () => PortalToken::withoutGlobalScopes()->where('business_id', $this->b98)->where('patient_id', (int) $paciente->id); // SUPERADMIN: idem.
 
     // A lista diz só até quando vale: nem token, nem PIN, nem hash.
     $props = assocdLista($this);
@@ -353,7 +359,7 @@ it('UC-ASSOCI-09 · a tela gera e revoga o link + PIN da área da associada; a l
 
     // Gerar de novo derruba o anterior; fica um link vivo só.
     $this->postJson('/associacoes/associadas/'.$associada->id.'/portal')->assertCreated();
-    expect(PortalAssociada::withoutGlobalScopes()->where('associada_id', $associada->id)->whereNull('revogado_em')->count())->toBe(1);
+    expect($tokensDoPaciente()->whereNull('revoked_at')->count())->toBe(1);
 
     // Alcance D4 e empresa: o representante de A não gera para B; a 99 não alcança a 98; sem editar, 403.
     $this->postJson('/associacoes/associadas/'.$naB->id.'/portal')->assertNotFound();
@@ -370,7 +376,8 @@ it('UC-ASSOCI-09 · a tela gera e revoga o link + PIN da área da associada; a l
     $this->deleteJson('/associacoes/associadas/'.$associada->id.'/portal')->assertOk();
     $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
     expect($linha['area_ate'])->toBeNull()
-        ->and(PortalAssociada::withoutGlobalScopes()->where('associada_id', $associada->id)->count())->toBe(2);
+        ->and($tokensDoPaciente()->whereNull('revoked_at')->count())->toBe(0)
+        ->and($tokensDoPaciente()->count())->toBe(2);
 });
 
 it('dossiê do paciente na empresa da plataforma: o representante e o superadmin abrem (com registro); o aceite antigo de rede não abre nada', function () {

@@ -48,3 +48,28 @@ Inertia novo: /stock-transfers?v=2
 - [ ] Renderiza com transferências reais biz=1
 - [ ] Filtro location funciona
 - [ ] Tier 0 preservado (origem e destino ambas da business)
+
+## Medição protótipo × produção — 2026-12-04
+
+Âncora: `prototipo-ui/cowork/Wagner/estoque-page.jsx`, aba Transferências (rota `est-transferencias`). Contrato D0 casou nos dois lados.
+
+Veredito: **diferente**, 6 diferenças, as mesmas no claro e no escuro. As colunas **não foram medidas**: a WR2 não tem transferência e a tabela da produção aparece vazia.
+
+| O quê | Produção | Protótipo |
+|---|---|---|
+| Cabeçalho das colunas | peso 500, espaçamento 1px | peso 600, espaçamento 0,5px |
+| Largura das colunas (`table-layout`) | auto | fixed |
+| Colunas só no protótipo | — | caixa de seleção, Itens |
+
+Cabeçalho da produção: Data · Ref. Nº · Origem → Destino · Status · Mexeu no saldo? · Frete · Total · Ações.
+Para medir as células falta uma empresa de teste com transferências; não medir na ROTA LIVRE.
+
+Como foi medido: a mesma sonda (`node scripts/design/design-diff.mjs --probe --min`) nos dois lados, janela de 1280 px, temas claro e escuro.
+Protótipo: `node scripts/design/design-diff-lote.mjs --lado design --tema ambos --tela <Tela>`.
+Produção: oimpresso.com, empresa WR2 (biz=1), logado, sonda injetada num quadro de 1280 px.
+Comparação: `design-diff.mjs --compare prod.json design.json --check` (produção primeiro).
+Os retratos ficaram fora do git: o da produção traz nomes e valores da empresa.
+
+Fora desta tabela, nas 4 telas medidas: o protótipo mostra o menu lateral recolhido (55 px) e 48 px de margem lateral no conteúdo; a produção mostra o menu aberto (249 px) e 24 px. É do layout geral, não desta tela, e fica a classificar.
+
+Pela decisão [W] de 2026-12-03 (US-ESTOQUE-005), no protótipo esta aba virou consulta: o lançamento nasce pendente na Movimentação. Igualar só o visual deixaria a tela com cara nova e comportamento antigo.

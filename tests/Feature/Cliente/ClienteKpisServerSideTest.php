@@ -22,7 +22,7 @@ $controller = __DIR__ . '/../../../app/Http/Controllers/ContactController.php';
 $index = __DIR__ . '/../../../resources/js/Pages/Cliente/Index.tsx';
 $strip = __DIR__ . '/../../../resources/js/Pages/Cliente/_components/KpiStripClickable.tsx';
 
-test('P0 — buildClienteIndexKpis devolve os 3 counts reais (vips/sem_compra_90d/novos_mes)', function () use ($controller) {
+test('UC-CIDX-04 · P0 — buildClienteIndexKpis devolve os 3 counts reais (vips/sem_compra_90d/novos_mes)', function () use ($controller) {
     $src = file_get_contents($controller);
     expect($src)
         ->toContain("'vips' => (int) \$vips")
@@ -53,7 +53,7 @@ test('P0 — Sem compra 90d (risco churn) = já comprou (não rascunho nem cance
         ->toContain("->where('transactions.transaction_date', '>=', now()->subDays(90))");
 });
 
-test('P0 — Tier 0: subqueries do sem_compra_90d scoped por business_id (ADR 0093)', function () use ($controller) {
+test('UC-CIDX-04 · P0 — Tier 0: subqueries do sem_compra_90d scoped por business_id (ADR 0093)', function () use ($controller) {
     $src = file_get_contents($controller);
     // A subquery em transactions filtra business_id explícito (não só via join contact).
     expect(substr_count($src, "->where('transactions.business_id', \$business_id)"))

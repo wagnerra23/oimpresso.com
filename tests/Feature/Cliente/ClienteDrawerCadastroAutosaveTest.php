@@ -124,7 +124,7 @@ test('UC-CIDX-30 · PATCH inscricao_municipal acima de 30 caracteres retorna 422
     expect(DB::table('contacts')->where('id', $this->contactId)->value('inscricao_municipal'))->toBeNull();
 });
 
-test('PATCH /cliente/{id}/identificacao -- tax_number mod 11 invalido retorna 422', function () {
+test('UC-CEDI-04 · PATCH /cliente/{id}/identificacao -- tax_number mod 11 invalido retorna 422', function () {
     $response = $this->patchJson("/cliente/{$this->contactId}/identificacao", [
         'tax_number' => '111.111.111-11', // sequencia trivial CPF -- rejeita # pii-allowlist
     ]);
@@ -133,7 +133,7 @@ test('PATCH /cliente/{id}/identificacao -- tax_number mod 11 invalido retorna 42
         ->assertJsonStructure(['errors' => ['tax_number']]);
 });
 
-test('PATCH /cliente/{id}/identificacao -- CPF valido mod 11 aceito', function () {
+test('UC-CEDI-04 · PATCH /cliente/{id}/identificacao -- CPF valido mod 11 aceito', function () {
     $response = $this->patchJson("/cliente/{$this->contactId}/identificacao", [
         'tipo' => 'PF',
         'tax_number' => '111.444.777-35', // CPF valido mod 11 # pii-allowlist

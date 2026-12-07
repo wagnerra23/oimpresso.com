@@ -49,7 +49,7 @@ function stubFetch(pedidos: PedidoAberto[]) {
 }
 
 describe('linhasDoPedido', () => {
-  it('a linha entra com o que falta receber, o preço do pedido e a ligação com a linha do pedido', () => {
+  it('UC-PURCRE-13 · a linha entra com o que falta receber, o preço do pedido e a ligação com a linha do pedido', () => {
     const [l] = linhasDoPedido(pedido);
     expect(l.quantity).toBe(6);
     expect(l.purchase_order_line_id).toBe(31);

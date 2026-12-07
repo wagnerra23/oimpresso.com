@@ -1,0 +1,38 @@
+---
+id: modules-associacoes-pages-associacoes-public-daassociacao-casos
+casos: Associações · O que a associação oferece no app · /associacoes/m/{token}/descontos|pesquisas|aulas
+irmaos: DaAssociacao.charter.md (lei) · DaAssociacao.tsx (tela) · Membro.casos.md (UC-AMB-60..64)
+tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
+por_que: a rota é pública na internet e a pessoa tem fibromialgia (dado sensível, LGPD art. 11); sem PIN e sem token assinado é vazamento entre empresas.
+owner: wagner
+last_run: "2026-12-04"
+last_run_ci: "_pendente_ — o trio nasce com a onda D. O veredito entra quando a lane verticais-pest rodar AssociadoExtrasDoAppContratoTest."
+related_us: [US-ASSOC-044, US-ASSOC-045, US-ASSOC-046]
+---
+
+# Casos de Uso & Aceite — O que a associação oferece no app
+
+> **Âncora:** ADR 0488 (um link só) e as US-ASSOC-044/045/046. O que cada tela mostra está em `Membro.casos.md` (UC-AMB-60..64); aqui ficam a porta e o isolamento. Os UCs não derivam do `.tsx`.
+>
+> **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-AMEXT-01 | sem PIN, as telas voltam ao PIN e as ações dão 403 | must | `AssociadoExtrasDoAppContratoTest` |
+| UC-AMEXT-02 | o associado da 99 não responde a pesquisa nem entra na aula da 98 `[T0]` | must | `AssociadoExtrasDoAppContratoTest` |
+
+---
+
+## UC-AMEXT-01 · Sem PIN, nada · `must`
+- **Aceite:** Dado o link sem o PIN aceito · Quando abre descontos, pesquisas ou aulas · Então volta para a tela do PIN; responder a pesquisa e entrar na aula respondem 403 e nada é gravado.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMEXT-01`.
+- **Status: 🧪**
+
+## UC-AMEXT-02 · Isolamento entre empresas `[T0]` · `must`
+- **Aceite:** Dado uma pesquisa e uma aula da 98 · Quando o associado da 99, com o PIN dele, tenta responder ou entrar · Então 404, nada é gravado e a lista dele não mostra a pesquisa da 98.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMEXT-02`.
+- **Status: 🧪**
+
+## Histórico
+
+- 2026-12-04 · [CC] trio nasce com a onda D.

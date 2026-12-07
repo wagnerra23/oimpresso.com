@@ -60,6 +60,35 @@ it('outro caminho no domínio da associação volta ao início em vez de abrir o
     $this->get('http://vivafibro.com.br/login')->assertRedirect('https://vivafibro.com.br');
 });
 
+it('o link do app do paciente abre no site, não volta ao início (ADR 0488)', function () {
+    // O link que a associação entrega é {url_base}/paciente/{token}, e url_base é o site. O caminho
+    // genérico do site não pode capturar o app nem o portal do Fisio que ele abre (incidente 2026-12-05:
+    // o link levava à página inicial do VivaFibro).
+    foreach (['vivafibro.com.br', 'uniafibro.com.br'] as $site) {
+        expect(uniafibroRotaPara("https://{$site}/paciente/tok-exemplo"))->toBe('nucleopaciente.app.show');
+        // A entrada do app da Play (sem token) também fica no app.
+        expect(uniafibroRotaPara("https://{$site}/paciente"))->toBe('nucleopaciente.app.entrada');
+        expect(uniafibroRotaPara("https://{$site}/.well-known/assetlinks.json"))->toBe('ponto.app_links.android');
+        expect(uniafibroRotaPara("https://{$site}/fisio/p/tok-exemplo"))->toStartWith('fisio.portal.');
+        // O resto do site segue voltando ao início.
+        expect(uniafibroRotaPara("https://{$site}/login"))->toEndWith('.outros');
+        expect(uniafibroRotaPara("https://{$site}/pacientes"))->toEndWith('.outros');
+    }
+});
+
+it('nos sites da rede as URLs (assets e redirect) ficam no próprio site, não em oimpresso.com', function () {
+    // Incidente 2026-12-05: o app do paciente abria em vivafibro.com.br com o JavaScript vindo de
+    // oimpresso.com, e o navegador bloqueava o módulo de outra origem (tela em branco).
+    $raiz = fn (string $host) => \App\Providers\AppServiceProvider::raizDaRequisicao('https://oimpresso.com', $host);
+    expect($raiz('vivafibro.com.br'))->toBe('https://vivafibro.com.br');
+    expect($raiz('uniafibro.com.br'))->toBe('https://uniafibro.com.br');
+    expect($raiz('VivaFibro.com.br'))->toBe('https://vivafibro.com.br');
+    // Fora dos sites, a raiz segue app.url.
+    expect($raiz('oimpresso.com'))->toBe('https://oimpresso.com');
+    expect($raiz('www.vivafibro.com.br'))->toBe('https://oimpresso.com');
+    expect($raiz(''))->toBe('https://oimpresso.com');
+});
+
 it('as rotas da Uniafibro não capturam oimpresso.com', function () {
     expect(uniafibroRotaPara('http://uniafibro.com.br/'))->toBe('uniafibro.home');
     expect(uniafibroRotaPara('http://vivafibro.com.br/'))->toBe('vivafibro.home');

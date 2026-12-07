@@ -2,7 +2,7 @@
   "ledger": [
     {
       "screen": "Captacao",
-      "note": "9 arquivo(s)",
+      "note": "10 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -46,7 +46,7 @@
     },
     {
       "screen": "Associacoes",
-      "note": "28 arquivo(s)",
+      "note": "44 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -90,7 +90,7 @@
     },
     {
       "screen": "Clinica",
-      "note": "8 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -244,7 +244,7 @@
     },
     {
       "screen": "Fisio",
-      "note": "76 arquivo(s)",
+      "note": "80 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -299,7 +299,7 @@
     },
     {
       "screen": "Juridico",
-      "note": "9 arquivo(s)",
+      "note": "22 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -376,7 +376,7 @@
     },
     {
       "screen": "NucleoPaciente",
-      "note": "1 arquivo(s)",
+      "note": "10 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -419,8 +419,19 @@
       }
     },
     {
+      "screen": "Plataforma",
+      "note": "2 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "Producao",
-      "note": "23 arquivo(s)",
+      "note": "24 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -497,7 +508,7 @@
     },
     {
       "screen": "Relatorios",
-      "note": "22 arquivo(s)",
+      "note": "23 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -552,7 +563,7 @@
     },
     {
       "screen": "SellReturn",
-      "note": "6 arquivo(s)",
+      "note": "7 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -574,7 +585,7 @@
     },
     {
       "screen": "ServicoSocial",
-      "note": "5 arquivo(s)",
+      "note": "7 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -585,7 +596,7 @@
     },
     {
       "screen": "Site",
-      "note": "5 arquivo(s)",
+      "note": "6 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "no",
@@ -873,15 +884,15 @@
   "progressPct": 70,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "c2d419bd74",
-  "generatedAt": "2026-12-03T11:57:57.181Z",
+  "measuredAgainstSha": "ae9058ebfc",
+  "generatedAt": "2026-12-06T18:07:24.250Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
-    "screens": 79,
-    "done": 55,
+    "screens": 80,
+    "done": 56,
     "references": 0
   }
 }

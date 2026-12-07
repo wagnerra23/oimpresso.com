@@ -14,7 +14,11 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
+<<<<<<< 6916320a88c9efe230f8eac885477c7921412a69
 **Total mapeado:** 455 arquivos em 22 papéis.
+=======
+**Total mapeado:** 456 arquivos em 22 papéis.
+>>>>>>> dd9b9838ee4740f65945b2fc8999c70de7b123da
 
 ## Controllers — 27
 
@@ -367,7 +371,7 @@ module: Financeiro
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 49
+## Demais arquivos (manifestos, docs, assets e misc) — 51
 
 - [.gitkeep](../../../Modules/Financeiro/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Console/.gitkeep)
@@ -402,8 +406,10 @@ module: Financeiro
 - [composer.json](../../../Modules/Financeiro/composer.json)
 - [module.json](../../../Modules/Financeiro/module.json)
 - [SCOPE.md](../../../memory/requisitos/Financeiro/SCOPE.md)
+- [filtro.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/filtro.ts)
 - [cobranca-shared.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-shared.ts)
 - [total-envio.ts](../../../resources/js/Pages/Financeiro/Despesas/_lib/total-envio.ts)
+- [periodo.ts](../../../resources/js/Pages/Financeiro/Extrato/_lib/periodo.ts)
 - [Index.review.md](../../../resources/js/Pages/Financeiro/Unificado/Index.review.md)
 - [forma-pagamento.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/forma-pagamento.ts)
 - [README.md](../../../resources/js/Pages/Financeiro/_cowork-bundle/README.md)

@@ -6,27 +6,20 @@ screen: OficinaAuto/Vehicles/Index
 path: resources/js/Pages/OficinaAuto/Vehicles/Index.tsx
 archetype: list
 persona: tecnico
-nota: 82
+nota: 83
 nivel: "Advanced"
-baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 82   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista de veiculos rica (KPIs, busca, paginacao, drawer RichSheet, dark-mode) com vocabulario de locacao erradicado do user-facing (ADR 0265) e fix do -m-6 sob a sidebar; cores cruas nos KPIs e toggle Grade sem efeito real permanecem."
-dimensoes: { density: 86, discoverability: 82, speed_to_task: 80, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 82, affordance: 76, brand_confidence: 82, mobile_fit: 76, a11y_wcag: 76, i18n_ptbr: 86, performance_perceived: 82, information_hierarchy: 84, microcopy: 86, internal_consistency: 80, preflight_conformance: 72 }
-gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4 (roxo primary)"
-    fix: "KPIs/status em emerald/blue/amber/rose cru — manter tokens border/muted ja usados e levar realce ao primary roxo 295"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+source: regrade-ux-oficina-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Toggle Lista/Grade que renderizava a mesma tabela removido (afordância falsa), '/' foca a busca (UC-OVI-04), KPIs e badge em tokens success/warning/destructive/primary (sem emerald/blue/amber/rose cru). Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 86, discoverability: 86, speed_to_task: 84, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 82, affordance: 84, brand_confidence: 82, mobile_fit: 76, a11y_wcag: 80, i18n_ptbr: 86, performance_perceived: 82, information_hierarchy: 84, microcopy: 86, internal_consistency: 86, preflight_conformance: 82 }
+gaps:   # o que falta para 97,5 (regrade 2026-12-06)
   - dim: "Information-hierarchy"
-    best_of_class: "Linear"
-    fix: "header h1 + toolbar + table + tfoot + pagination hand-rolled — extrair pra PageHeader/DataTable shared (consistencia c/ Nfse)"
+    fix: "Header/toolbar/tabela/paginação hand-rolled; migrar para PageHeader+DataTable compartilhados"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Speed-to-task"
-    best_of_class: "Linear"
-    fix: "toggle Lista/Grade existe mas 'Grade Avancada' renderiza a mesma tabela; sem atalhos teclado — implementar grade real ou remover toggle"
+    origin: regrade-ux-oficina-2026-12-06
+  - dim: "Mobile-fit"
+    fix: "Tabela larga sem modo cartão no mobile"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-oficina-2026-12-06

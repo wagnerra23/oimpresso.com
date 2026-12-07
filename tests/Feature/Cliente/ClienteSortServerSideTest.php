@@ -18,7 +18,7 @@ declare(strict_types=1);
 $controller = __DIR__ . '/../../../app/Http/Controllers/ContactController.php';
 $index = __DIR__ . '/../../../resources/js/Pages/Cliente/Index.tsx';
 
-test('backend — sort lido com whitelist + default RECENTES (id desc), não mais name asc', function () use ($controller) {
+test('UC-CIDX-03 · backend — sort lido com whitelist + default RECENTES (id desc), não mais name asc', function () use ($controller) {
     $src = file_get_contents($controller);
     expect($src)
         ->toContain("request()->input('sort', 'recent')")
@@ -46,7 +46,7 @@ test('frontend — SortKey ganha "recent" e é o default (dir desc)', function (
         ->toContain("useState<SortDir>('desc')");
 });
 
-test('frontend — handleSort re-busca server-side (cabeçalho deixa de ser morto)', function () use ($index) {
+test('UC-CIDX-03 · frontend — handleSort re-busca server-side (cabeçalho deixa de ser morto)', function () use ($index) {
     $src = file_get_contents($index);
     expect($src)
         ->toContain('sort: key, dir: newDir')

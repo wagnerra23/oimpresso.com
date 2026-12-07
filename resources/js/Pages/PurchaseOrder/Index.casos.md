@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: pedido de outro negócio, de local vetado ou com quantidade restante diferente da Blade leva o comprador a comprar errado.
 owner: wagner
-last_run: "2026-10-13"
+last_run: "2026-12-07"
 ---
+
+> ℹ️ **`last_run` 2026-10-13 → 2026-12-07 (G-6): só `className` no `Index.tsx`.** Cartões de resumo com o tamanho, as maiúsculas, as cores e os cantos do protótipo `compras-extras.jsx` (decisão [W] 2026-12-07: só aviso e cartões; a tabela compartilhada fica). Nenhum texto, dado ou comportamento mudou; nenhum UC foi reexecutado.
 
 # Casos de Uso & Aceite — Pedidos de compra
 

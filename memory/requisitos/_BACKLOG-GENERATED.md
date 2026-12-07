@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1224 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1218 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -31,7 +31,6 @@
 | [`Forja`](#forja) | 19 | 0 | 1 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
-| [`Associacoes`](#associacoes) | 18 | 0 | 6 | 0 | 2 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
@@ -39,13 +38,14 @@
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
+| [`Associacoes`](#associacoes) | 12 | 2 | 6 | 0 | 2 |
 | [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
+| [`NucleoPaciente`](#nucleopaciente) | 11 | 0 | 0 | 0 | 10 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
-| [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
@@ -56,13 +56,13 @@
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
-| [`Juridico`](#juridico) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
 | [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
+| [`Juridico`](#juridico) | 5 | 0 | 0 | 0 | 5 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
@@ -1114,36 +1114,6 @@
 - **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
 - **US-PONTO-013** — Consertar as duas telas que nao persistem
 
-## Associacoes
-
-
-### review
-
-- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-027** — Portal do associado no app e no navegador (C2 · Comercialização) — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
-
-### todo
-
-- **US-ASSOC-001** — Camada de dados da rede — **P0**
-- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
-
-### planned
-
-- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
-- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
-
 ## DiagnosticoFibro
 
 
@@ -1299,6 +1269,33 @@
 - **US-NFSE-023** — Definir o prazo de guarda das notas fiscais (NFS-e e NF-e) de cada empresa cliente _(`p2` · @eliana)_
 - **US-NFSE-011** — Testes Pest end-to-end
 
+## Associacoes
+
+
+### doing
+
+- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-046** — Aulas em grupo pelo Premium e tela do Plano da associação — **P2** _(`p2` · @wagner)_
+
+### review
+
+- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-027** — Portal do associado no app e no navegador (C2 · Comercialização) — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
+
+### todo
+
+- **US-ASSOC-001** — Camada de dados da rede — **P0**
+- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
+
+### planned
+
+- **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
+
 ## LinhaCuidado
 
 
@@ -1394,22 +1391,6 @@
 - **US-MED-013** — Integração RNDS/FHIR — **P2**
 - **US-MED-014** — Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
 
-## Cms
-
-
-### todo
-
-- **US-CMS-001** — Site home pública oimpresso.com renderiza Inertia/React sem auth
-- **US-CMS-002** — Adicionar `business_id` em `cms_pages` (multi-tenant CMS)
-- **US-CMS-003** — Adicionar `business_id` em `cms_site_details`
-- **US-CMS-004** — CRUD CmsPage migrado Blade→Inertia/React (MWART)
-- **US-CMS-005** — Páginas dinâmicas (`/p/{slug}` ou `/c/page/{slug}`)
-- **US-CMS-006** — Site Home dinâmico por tenant
-- **US-CMS-007** — Pricing dinâmico por tenant (planos custom)
-- **US-CMS-008** — Autenticação social no landing
-- **US-CMS-009** — Importer WordPress (XML/REST API)
-- **US-CMS-010** — Editor visual drag-drop (page builder)
-
 ## NucleoPaciente
 
 
@@ -1425,6 +1406,26 @@
 - **US-NP-008** — Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
 - **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
 - **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
+
+### planned
+
+- **US-NP-018** — App do paciente, etapa 4: o associado entra pelo app, com um link só, e a associação vira cartão (ADR 0488) — **P0** _(`p0` · @wagner)_
+
+## Cms
+
+
+### todo
+
+- **US-CMS-001** — Site home pública oimpresso.com renderiza Inertia/React sem auth
+- **US-CMS-002** — Adicionar `business_id` em `cms_pages` (multi-tenant CMS)
+- **US-CMS-003** — Adicionar `business_id` em `cms_site_details`
+- **US-CMS-004** — CRUD CmsPage migrado Blade→Inertia/React (MWART)
+- **US-CMS-005** — Páginas dinâmicas (`/p/{slug}` ou `/c/page/{slug}`)
+- **US-CMS-006** — Site Home dinâmico por tenant
+- **US-CMS-007** — Pricing dinâmico por tenant (planos custom)
+- **US-CMS-008** — Autenticação social no landing
+- **US-CMS-009** — Importer WordPress (XML/REST API)
+- **US-CMS-010** — Editor visual drag-drop (page builder)
 
 ## Vestuario
 
@@ -1576,21 +1577,6 @@
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
 
-## Juridico
-
-
-### todo
-
-- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
-- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
-- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
-
-### backlog
-
-- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
-- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
-- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
-
 ## NotificationTemplate
 
 
@@ -1663,6 +1649,17 @@
 - **US-ESTOQUE-005** — Tela de Movimentação de estoque: pendências, empenhos e reservas, movimentos — o saldo só muda depois da aprovação _(`p1` · @wagner)_
 - **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
 - **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
+
+## Juridico
+
+
+### todo
+
+- **US-JURIDICO-022** — Caminhos: entrevista, doenças associadas e tese — **P1** _(`p1`)_
+- **US-JURIDICO-023** — Pedido ao médico por objetivo — **P1** _(`p1`)_
+- **US-JURIDICO-024** — Leitura do laudo pericial — **P1** _(`p1`)_
+- **US-JURIDICO-025** — Pedido do advogado no app do paciente — **P1** _(`p1`)_
+- **US-JURIDICO-026** — Dossiê da perícia montado pelo paciente — **P2** _(`p2`)_
 
 ## LaravelAI
 

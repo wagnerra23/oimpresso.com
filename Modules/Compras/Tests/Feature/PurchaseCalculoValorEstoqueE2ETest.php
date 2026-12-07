@@ -253,7 +253,7 @@ it('GET /purchases/grade-matrix devolve grade 2D com cada célula → variation_
 
 // ─── G-03: E2E cálculo de VALOR + ESTOQUE (regra-mestre Tier 0) ───────────────
 
-it('POST /purchases (grade+frete+desconto%+imposto) persiste VALOR, LINHAS e ESTOQUE corretos', function () {
+it('UC-CMP-09 · POST /purchases (grade+frete+desconto%+imposto) persiste VALOR, LINHAS e ESTOQUE corretos', function () {
     // Isola o side-effect fora de escopo (Observer Financeiro / notificações). O
     // incremento de estoque + a persistência de valor acontecem ANTES do dispatch,
     // dentro do createOrUpdatePurchaseLines — o evento não é o que está sob teste.

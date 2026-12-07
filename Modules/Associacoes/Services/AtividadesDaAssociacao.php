@@ -44,6 +44,8 @@ class AtividadesDaAssociacao
             'presentes' => ['required', 'integer', 'min:0', 'max:100000'],
             'associadas_presentes' => ['nullable', 'integer', 'min:0', 'max:100000', 'lte:presentes'],
             'captacao_projeto_id' => ['nullable', 'integer'],
+            // US-ASSOC-011: o item do plano de trabalho (a meta) que a atividade cumpre no projeto ligado.
+            'plano_item' => ['nullable', 'integer', 'min:1', 'max:999'],
             'observacao' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -61,6 +63,7 @@ class AtividadesDaAssociacao
             'associadas_presentes.lte' => 'Associadas presentes não pode passar do total de presentes.',
             'associadas_presentes.min' => 'Associadas presentes não pode ser negativo.',
             'duracao_min.min' => 'A duração precisa ser de pelo menos 1 minuto.',
+            'plano_item.min' => 'O item do plano começa no 1.',
         ];
     }
 
@@ -223,6 +226,114 @@ class AtividadesDaAssociacao
     }
 
     /**
+     * Presença marcada pelo celular no encontro (US-ASSOC-012): só o número sobe ou desce, nunca o
+     * nome de quem veio. Atômico (duas pessoas marcando ao mesmo tempo não perdem contagem) e nunca
+     * abaixo de zero nem abaixo das associadas presentes já informadas.
+     */
+    public function marcarPresenca(Atividade $atividade, int $delta): int
+    {
+        $q = Atividade::query()->where('business_id', (int) $atividade->business_id)->whereKey((int) $atividade->id);
+        if ($delta > 0) {
+            $q->increment('presentes', 1);
+        } elseif ($delta < 0) {
+            $q->where('presentes', '>', 0)
+                ->where(fn ($w) => $w->whereNull('associadas_presentes')->orWhereColumn('presentes', '>', 'associadas_presentes'))
+                ->decrement('presentes', 1);
+        }
+
+        return (int) Atividade::query()->where('business_id', (int) $atividade->business_id)->whereKey((int) $atividade->id)->value('presentes');
+    }
+
+    /**
+     * Atividades da associação no mês, em ordem de data.
+     *
+     * @return Collection<int, Atividade>
+     */
+    public function doMes(Associacao $associacao, int $ano, int $mes): Collection
+    {
+        return Atividade::query()->where('business_id', (int) $associacao->business_id)
+            ->where('associacao_id', (int) $associacao->id)
+            ->whereYear('data', $ano)->whereMonth('data', $mes)->orderBy('data')->orderBy('id')->get();
+    }
+
+    /**
+     * Presenças por meta: projeto da Captação + item do plano de trabalho (US-ASSOC-011). Atividade sem
+     * projeto fica em "Recurso próprio"; com projeto e sem item, em "Sem item do plano".
+     *
+     * @param  Collection<int, Atividade>  $lista
+     * @param  array<int, string>  $projetos
+     * @return list<array{projeto: string, item: int|null, atividades: int, presentes: int}>
+     */
+    public static function porMeta(Collection $lista, array $projetos): array
+    {
+        return $lista->groupBy(function (Atividade $a) use ($projetos) {
+            $p = $a->captacao_projeto_id !== null && isset($projetos[(int) $a->captacao_projeto_id]) ? (int) $a->captacao_projeto_id : 0;
+
+            return $p.':'.($p === 0 ? 0 : (int) ($a->getAttribute('plano_item') ?? 0));
+        })->map(function (Collection $g, string $chave) use ($projetos) {
+            [$p, $i] = array_map('intval', explode(':', $chave));
+
+            return [
+                'projeto' => $p === 0 ? 'Recurso próprio' : $projetos[$p],
+                'item' => $i === 0 ? null : $i,
+                'atividades' => $g->count(),
+                'presentes' => (int) $g->sum('presentes'),
+            ];
+        })->sortBy(fn (array $m) => [$m['projeto'] === 'Recurso próprio' ? 1 : 0, $m['projeto'], $m['item'] ?? 9999])->values()->all();
+    }
+
+    /** PDF A4 do relatório do mês, montado só do que foi lançado: ninguém digita nada (US-ASSOC-012). */
+    public function relatorioMesPdf(Associacao $associacao, int $ano, int $mes): string
+    {
+        $lista = $this->doMes($associacao, $ano, $mes);
+        $projetos = $this->projetosDaEmpresa((int) $associacao->business_id);
+        $nomes = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+        return Pdf::loadView('associacoes::pdf.relatorio-atividades-mes', [
+            'associacao' => $associacao,
+            'periodo' => $nomes[$mes - 1].' de '.$ano,
+            'resumo' => self::resumo($lista),
+            'atividades' => $lista->map(fn (Atividade $a) => [
+                'data' => $a->data->format('d/m'),
+                'titulo' => $a->titulo,
+                'presentes' => (int) $a->presentes,
+                'meta' => $a->captacao_projeto_id !== null && isset($projetos[(int) $a->captacao_projeto_id])
+                    ? $projetos[(int) $a->captacao_projeto_id].($a->getAttribute('plano_item') ? ' · item '.(int) $a->getAttribute('plano_item') : '')
+                    : 'Recurso próprio',
+            ])->values()->all(),
+            'porMeta' => self::porMeta($lista, $projetos),
+            'emitido' => Carbon::now()->format('d/m/Y'),
+        ])->setPaper('a4', 'portrait')->output();
+    }
+
+    /**
+     * Números da parceria (projeto da Captação) para o gabinete (US-ASSOC-011): só agregados — atividades,
+     * presenças e metas (itens do plano) com atividade. Nenhum nome de associada, nenhum valor.
+     *
+     * @return array{projeto: string, atividades: int, presentes: int, metas: list<array{item: int, atividades: int, presentes: int}>, ultima: string|null}|null
+     */
+    public function numerosDaParceria(int $businessId, int $projetoId): ?array
+    {
+        $titulo = $this->projetosDaEmpresa($businessId)[$projetoId] ?? null;
+        if ($titulo === null) {
+            return null;
+        }
+        $lista = Atividade::withoutGlobalScopes() // SUPERADMIN: link assinado do gabinete; empresa vem da assinatura.
+            ->where('business_id', $businessId)->where('captacao_projeto_id', $projetoId)
+            ->orderBy('data')->get(['id', 'data', 'presentes', 'plano_item']);
+
+        return [
+            'projeto' => (string) $titulo,
+            'atividades' => $lista->count(),
+            'presentes' => (int) $lista->sum('presentes'),
+            'metas' => $lista->whereNotNull('plano_item')->groupBy('plano_item')
+                ->map(fn (Collection $g, $item) => ['item' => (int) $item, 'atividades' => $g->count(), 'presentes' => (int) $g->sum('presentes')])
+                ->sortBy('item')->values()->all(),
+            'ultima' => $lista->last()?->data?->format('d/m/Y'),
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $dados
      * @return array<string, mixed>
      */
@@ -232,6 +343,10 @@ class AtividadesDaAssociacao
         // Projeto de outra empresa (ou inexistente) não liga: fica recurso próprio.
         if ($projeto !== null && ! array_key_exists($projeto, $this->projetosDaEmpresa((int) $associacao->business_id))) {
             throw \Illuminate\Validation\ValidationException::withMessages(['captacao_projeto_id' => 'Escolha um projeto da Captação desta associação.']);
+        }
+        $item = isset($dados['plano_item']) && $dados['plano_item'] !== '' ? (int) $dados['plano_item'] : null;
+        if ($item !== null && $projeto === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['plano_item' => 'Ligue a atividade a um projeto antes de escolher o item do plano.']);
         }
         $texto = static fn ($v) => isset($v) && trim((string) $v) !== '' ? trim((string) $v) : null;
 
@@ -245,6 +360,7 @@ class AtividadesDaAssociacao
             'presentes' => (int) $dados['presentes'],
             'associadas_presentes' => isset($dados['associadas_presentes']) ? (int) $dados['associadas_presentes'] : null,
             'captacao_projeto_id' => $projeto,
+            'plano_item' => $item,
             'observacao' => $texto($dados['observacao'] ?? null),
         ];
     }

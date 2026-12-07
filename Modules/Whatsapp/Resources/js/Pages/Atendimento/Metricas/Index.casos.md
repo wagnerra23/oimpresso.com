@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do líder de atendimento + critério de aceite verificável (Dado/Quando/Então)
 por_que: custo e volume de um business só podem sair do snapshot daquele business — ler cru ou de outro tenant é o defeito caro.
 owner: wagner
-last_run: "2026-09-30"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Métricas do Atendimento

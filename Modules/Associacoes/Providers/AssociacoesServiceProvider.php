@@ -49,6 +49,24 @@ class AssociacoesServiceProvider extends ServiceProvider
         if (interface_exists(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class)) {
             $this->app->bind(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class, \Modules\Associacoes\Services\FonteDoAssociado::class);
         }
+        // ADR 0488 D1 (US-NP-018 passo a): o pacote da associação também libera o app do paciente do núcleo,
+        // porque a associada entra por ele. Só vale para quem recebeu link emitido pelo núcleo.
+        $this->app->booted(static function () {
+            $pacotes = (array) config('nucleopaciente.portal.pacotes', ['fisio_module']);
+            if (! in_array(\Modules\Associacoes\Services\AssociacoesAcesso::PACOTE, $pacotes, true)) {
+                config(['nucleopaciente.portal.pacotes' => array_merge($pacotes, [\Modules\Associacoes\Services\AssociacoesAcesso::PACOTE])]);
+            }
+            // ADR 0488 D2 (passo b): o cartão da associação no início do app do paciente.
+            $cartoes = (array) config('nucleopaciente.portal_extensoes', []);
+            if (! in_array(\Modules\Associacoes\Services\Portal\CartaoDaAssociacao::class, $cartoes, true)) {
+                config(['nucleopaciente.portal_extensoes' => array_merge($cartoes, [\Modules\Associacoes\Services\Portal\CartaoDaAssociacao::class])]);
+            }
+            // ADR 0488 D4 (passo d): as autorizações da associação na mesma tela de autorizações do app.
+            $autorizacoes = (array) config('nucleopaciente.portal_autorizacoes', []);
+            if (! in_array(\Modules\Associacoes\Services\Portal\AutorizacoesDaAssociacao::class, $autorizacoes, true)) {
+                config(['nucleopaciente.portal_autorizacoes' => array_merge($autorizacoes, [\Modules\Associacoes\Services\Portal\AutorizacoesDaAssociacao::class])]);
+            }
+        });
         // E1-07 (ADR 0478): a etapa do laudo (pedido da carteirinha) anda sozinha, pelo contrato do núcleo.
         $this->app->bind(\App\Contracts\Saude\EtapaDoLaudo::class, \Modules\Associacoes\Services\EtapaDoLaudoDaAssociada::class);
     }
