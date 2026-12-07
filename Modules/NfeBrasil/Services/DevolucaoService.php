@@ -948,7 +948,7 @@ class DevolucaoService
         $emitente = $this->nfeService->resolverEmitente($business, $locationId, '55');
 
         $cnpjAgora = (string) preg_replace('/\D/', '', (string) ($emitente['emit']['cnpj'] ?? $business->cnpj ?? ''));
-        // A coluna business.cnpj nasce com '00.000.000/0000-00': só zeros é "não cadastrado", não um
+        // A coluna business.cnpj nasce preenchida só com zeros (o padrão da migration): isso é "não cadastrado", não um
         // CNPJ diferente (a emissão recusa a empresa sem CNPJ por conta própria).
         if (trim($cnpjAgora, '0') === '') {
             $cnpjAgora = '';
