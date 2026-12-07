@@ -15,7 +15,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 >
 > **O que isto é:** o módulo `Produto` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Produto/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`products`, `variations`, `product_variations`, `variation_location_details`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 158 arquivos em 9 papéis.
+**Total mapeado:** 159 arquivos em 9 papéis.
 
 ## Controllers — 8
 
@@ -171,7 +171,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [Show.casos.md](../../../resources/js/Pages/Produto/Show.casos.md)
 - [StockHistory.casos.md](../../../resources/js/Pages/Produto/StockHistory.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 28
+## Demais arquivos (manifestos, docs, assets e misc) — 29
 
 - [estilo.ts](../../../resources/js/Pages/Produto/Cadastros/_components/estilo.ts)
 - [armazenagem.ts](../../../resources/js/Pages/Produto/_components/formulario/armazenagem.ts)
@@ -193,6 +193,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [cadastro-rapido-dominio.ts](../../../resources/js/Pages/Produto/_components/lista/cadastro-rapido-dominio.ts)
 - [encaixe.ts](../../../resources/js/Pages/Produto/_components/lista/encaixe.ts)
 - [estoque-inicial-dominio.ts](../../../resources/js/Pages/Produto/_components/lista/estoque-inicial-dominio.ts)
+- [filtros-abertos.ts](../../../resources/js/Pages/Produto/_components/lista/filtros-abertos.ts)
 - [formato.ts](../../../resources/js/Pages/Produto/_components/lista/formato.ts)
 - [moldura-janela.ts](../../../resources/js/Pages/Produto/_components/lista/moldura-janela.ts)
 - [navegacao.ts](../../../resources/js/Pages/Produto/_components/lista/navegacao.ts)
