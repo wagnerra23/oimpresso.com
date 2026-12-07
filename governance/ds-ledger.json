@@ -46,7 +46,7 @@
     },
     {
       "screen": "Associacoes",
-      "note": "44 arquivo(s)",
+      "note": "46 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -79,7 +79,7 @@
     },
     {
       "screen": "Cliente",
-      "note": "41 arquivo(s)",
+      "note": "42 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -123,7 +123,7 @@
     },
     {
       "screen": "ComunicacaoVisual",
-      "note": "5 arquivo(s)",
+      "note": "8 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -135,6 +135,17 @@
     {
       "screen": "Configuracoes",
       "note": "11 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "ConsultaOs",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -211,7 +222,7 @@
     },
     {
       "screen": "Estoque",
-      "note": "2 arquivo(s)",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -222,7 +233,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "69 arquivo(s)",
+      "note": "72 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -519,7 +530,7 @@
     },
     {
       "screen": "Repair",
-      "note": "14 arquivo(s)",
+      "note": "15 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -574,7 +585,7 @@
     },
     {
       "screen": "Sells",
-      "note": "95 arquivo(s)",
+      "note": "101 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -694,17 +705,6 @@
       }
     },
     {
-      "screen": "ConsultaOs",
-      "note": "3 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "yes",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
-    },
-    {
       "screen": "Essentials",
       "note": "17 arquivo(s)",
       "cells": {
@@ -761,7 +761,7 @@
     },
     {
       "screen": "OficinaAuto",
-      "note": "32 arquivo(s)",
+      "note": "36 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -783,7 +783,7 @@
     },
     {
       "screen": "Produto",
-      "note": "75 arquivo(s)",
+      "note": "76 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -798,6 +798,28 @@
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "StockAdjustment",
+      "note": "3 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "no",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "StockTransfer",
+      "note": "4 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "no",
         "probe": "na",
         "dark": "na",
         "approved": "no"
@@ -827,7 +849,7 @@
     },
     {
       "screen": "Whatsapp",
-      "note": "48 arquivo(s)",
+      "note": "50 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -857,42 +879,20 @@
         "dark": "na",
         "approved": "no"
       }
-    },
-    {
-      "screen": "StockAdjustment",
-      "note": "3 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "no",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
-    },
-    {
-      "screen": "StockTransfer",
-      "note": "4 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "no",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
     }
   ],
-  "progressPct": 70,
+  "progressPct": 71,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "ae9058ebfc",
-  "generatedAt": "2026-12-06T18:07:24.250Z",
+  "measuredAgainstSha": "8e75db9dd4",
+  "generatedAt": "2026-12-07T23:10:55.053Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
     "screens": 80,
-    "done": 56,
+    "done": 57,
     "references": 0
   }
 }
