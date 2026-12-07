@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Schema;
  * Uso real das tarefas principais — coleta (POST /usabilidade/eventos), escopo por
  * empresa e relatório (usabilidade:relatorio).
  *
- * Sqlite-safe: roda a MIGRATION real (duas vezes — idempotência) sobre uma tabela
- * `business` mínima criada aqui; nada de migrate completo. Tenants fictícios 98 e
+ * Sqlite-only: roda a MIGRATION real (duas vezes — idempotência) sobre uma tabela
+ * `business` mínima criada aqui; nada de migrate completo. No MySQL o teste pula. Tenants fictícios 98 e
  * 99 (ADR 0358) — nunca a empresa do cliente.
  */
 function usabMigrar(): void
@@ -76,12 +76,14 @@ function usabTotal(): int
 }
 
 beforeEach(function () {
+    // Só sqlite :memory: (banco novo a cada teste). No MySQL persistente da lane
+    // noturna a `business` real e a migration já existem — e criar/apagar tabela
+    // lá corromperia o schema dos outros testes. Por isso pula, e não há teardown.
+    if (DB::connection()->getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('sqlite-only: cria `business` mínima e roda a migration em :memory:');
+    }
     config(['usabilidade.telemetria.ligada' => true]);
     usabMigrar();
-});
-
-afterEach(function () {
-    Schema::dropIfExists('usabilidade_eventos');
 });
 
 it('a rota está registrada com o stack autenticado do UltimatePOS', function () {
