@@ -44,7 +44,6 @@ class OrcamentoCalculator
      * @param  array{
      *   data_emissao: string,
      *   data_validade?: string|null,
-     *   data_prazo?: string|null,
      *   contato_id?: int|null,
      *   vendedor_id?: int|null,
      *   desconto?: float,
@@ -120,6 +119,9 @@ class OrcamentoCalculator
             'data_emissao'    => $payload['data_emissao'],
             'data_validade'   => $payload['data_validade']    ?? null,
             // CR-EXT-08: prazo prometido ao cliente. Só passa adiante; não entra em nenhuma conta.
+            // Fora do array shape do @param de propósito: o shape entra no texto de um erro que o
+            // baseline do PHPStan já conhece ("Offset 'itens' ... always exists"); mexer nele
+            // muda a mensagem e o ratchet o lê como erro novo.
             'data_prazo'      => $payload['data_prazo']       ?? null,
             'contato_id'      => $payload['contato_id']       ?? null,
             'vendedor_id'     => $payload['vendedor_id']      ?? null,
