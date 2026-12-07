@@ -320,9 +320,9 @@ class OficinaAutoFsmSeeder extends Seeder
             // 2026-12-07 (gap D1): concluir grava status=concluida → ServiceOrderObserver gera a
             // venda derivada e baixa o estoque, uma vez só. Entregar garante a conclusão (OS que
             // chegou a pronto_retirada antes do deploy) e grava status=entregue.
-            ['em_execucao',          'concluir_servico',    'Concluir serviço',                    'pronto_retirada',      ['mecanico', 'gerente'], true,  'App\\Domain\\Fsm\\SideEffects\\ConcluirOsOficina'],
+            ['em_execucao',          'concluir_servico',    'Concluir serviço',                    'pronto_retirada',      ['mecanico', 'gerente'], true,  'Modules\\OficinaAuto\\SideEffects\\ConcluirOsOficina'],
             // Entrega ao cliente
-            ['pronto_retirada',      'entregar',            'Entregar ao cliente',                 'entregue',             ['mecanico', 'gerente'], false, 'App\\Domain\\Fsm\\SideEffects\\EntregarOsOficina'],
+            ['pronto_retirada',      'entregar',            'Entregar ao cliente',                 'entregue',             ['mecanico', 'gerente'], false, 'Modules\\OficinaAuto\\SideEffects\\EntregarOsOficina'],
             // Garantia (lateral, pré-entrega defeito reaberto) — crítica
             ['pronto_retirada',      'acionar_garantia',    'Acionar garantia',                    'garantia_acionada',    ['gerente'],             true,  null],
             // Cancelamento — gerente, de qualquer stage de board não-terminal

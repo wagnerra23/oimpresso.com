@@ -27,8 +27,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     private const LIGAR = [
-        'concluir_servico' => 'App\\Domain\\Fsm\\SideEffects\\ConcluirOsOficina',
-        'entregar' => 'App\\Domain\\Fsm\\SideEffects\\EntregarOsOficina',
+        'concluir_servico' => 'Modules\\OficinaAuto\\SideEffects\\ConcluirOsOficina',
+        'entregar' => 'Modules\\OficinaAuto\\SideEffects\\EntregarOsOficina',
     ];
 
     public function up(): void

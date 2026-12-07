@@ -338,7 +338,7 @@ it('UC-OED-18 · concluir exige permissão ou papel cadastrado; sem nenhum dos d
     $acao = DB::table('sale_stage_actions')->where('stage_id', $os->current_stage_id)->where('key', 'concluir_servico')->first();
     $papeis = DB::table('sale_stage_action_roles')->where('action_id', $acao->id)->pluck('role_name')->all();
     expect((bool) $acao->is_critical)->toBeTrue()
-        ->and($acao->side_effect_class)->toBe(\App\Domain\Fsm\SideEffects\ConcluirOsOficina::class)
+        ->and($acao->side_effect_class)->toBe(\Modules\OficinaAuto\SideEffects\ConcluirOsOficina::class)
         ->and($papeis)->toContain("mecanico#{$this->biz}");
 
     $semNada = User::factory()->create(['business_id' => $this->biz]);
@@ -380,9 +380,9 @@ it('UC-OED-18 · a migration liga as ações sem tocar em nenhuma OS', function 
         ->and(DB::table('transactions')->where('business_id', $this->biz)->count())->toBe($vendasAntes)
         ->and(cpf_saldo($produto))->toBe(CPF_SALDO)
         ->and(DB::table('sale_stage_actions')->whereIn('stage_id', $etapas)->where('key', 'concluir_servico')->value('side_effect_class'))
-            ->toBe(\App\Domain\Fsm\SideEffects\ConcluirOsOficina::class)
+            ->toBe(\Modules\OficinaAuto\SideEffects\ConcluirOsOficina::class)
         ->and(DB::table('sale_stage_actions')->whereIn('stage_id', $etapas)->where('key', 'entregar')->value('side_effect_class'))
-            ->toBe(\App\Domain\Fsm\SideEffects\EntregarOsOficina::class);
+            ->toBe(\Modules\OficinaAuto\SideEffects\EntregarOsOficina::class);
 
     // Side effect já escolhido pela empresa não é sobrescrito.
     DB::table('sale_stage_actions')->whereIn('stage_id', $etapas)->where('key', 'entregar')

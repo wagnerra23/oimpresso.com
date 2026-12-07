@@ -42,7 +42,8 @@ final class ConcluirServicoCacamba implements SideEffectInterface
     /**
      * 2026-12-07 (gap D1 do BRIEFING da OficinaAuto): além de liberar o veículo, conclui a OS
      * (`status = concluida`) pelo `ConcluirOsOficina` — é isso que gera a venda derivada e baixa o
-     * estoque, uma vez só, no `ServiceOrderObserver`. Antes a ação só mexia no veículo e a OS
+     * estoque, uma vez só, no `ServiceOrderObserver`. Chamado por FQCN (sem `use`): a classe mora no
+     * módulo (direção de dependência app/ ↛ Modules/ para arquivo novo). Antes a ação só mexia no veículo e a OS
      * ficava sem faturar até alguém escolher "Concluída" no select do Edit.
      */
     public function execute(Model $subject, array $payload = []): void
@@ -50,7 +51,7 @@ final class ConcluirServicoCacamba implements SideEffectInterface
         $this->liberarVeiculo($subject);
 
         /** @var ServiceOrder $subject */
-        app(ConcluirOsOficina::class)->execute($subject, $payload);
+        app(\Modules\OficinaAuto\SideEffects\ConcluirOsOficina::class)->execute($subject, $payload);
     }
 
     private function liberarVeiculo(Model $subject): void

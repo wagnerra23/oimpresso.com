@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Fsm\SideEffects;
+namespace Modules\OficinaAuto\SideEffects;
 
 use App\Domain\Fsm\Contracts\SideEffectInterface;
 use App\Domain\Fsm\Exceptions\InvalidActionForCurrentStageException;
