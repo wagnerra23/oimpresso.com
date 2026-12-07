@@ -5,7 +5,7 @@ component: resources/js/Pages/Financeiro/ContasReceber/Index.tsx
 related_prototype: n/a (herda PT-01 Lista; segue o Padrão de Tela)
 owner: wagner
 status: deprecated
-last_validated: "2026-07-03"
+last_validated: "2026-12-07"
 supersedes_note: "Superseção funcional pelo Unificado (/financeiro/unificado) — decisão [W] 2026-07-03."
 parent_module: Financeiro
 parent_capterra: memory/requisitos/Financeiro/CAPTERRA-INVENTARIO.md
@@ -63,6 +63,9 @@ aberto, sem sair da tela.
   o motivo (opt-out, sem e-mail, sem cliente, falha) e se virou tarefa do vendedor — e o estado da
   régua com link para configurar. Prop `Inertia::optional`: só é calculada quando o painel abre.
   Aviso antes do vencimento (US-FIN-033) aparece como `D-N` ("vence"); lembrete depois, como `D+N` ("venceu").
+- **Receber** (pedido [W] 2026-12-07, UC-CRBX-01): título `aberto`/`parcial` tem um link que abre o
+  mesmo título na Visão Unificada (`lente=receber`, busca pelo número, vencimento do dia), onde o "Recebi"
+  já existe. É só navegação: a baixa continua no Unificado (ver Non-Goals).
 - **Novo recebimento**: botão primary redireciona pra `/financeiro/unificado/novo?kind=receivable`
   (o insert manual vive no Unificado — não é reimplementado aqui).
 - **Chrome canon**: `<PageHeader>` v3.8 + `FinanceiroSubNav active="contas-receber"` (ADR 0180).
