@@ -30,8 +30,19 @@ export interface OrdemRow {
   cliente: string | null;
 }
 
+interface Filtros {
+  etapa: string | null;
+  todas: boolean;
+  /** UC-CVPRZ-03: só as em aberto com o prazo prometido já passado. */
+  atrasadas?: boolean;
+  /** UC-CVPRZ-04: `prazo` = o que vence antes em cima; `recentes` = mais nova em cima. */
+  ordem?: 'prazo' | 'recentes';
+}
+
 interface Props {
-  filtros?: { etapa: string | null; todas: boolean };
+  filtros?: Filtros;
+  /** Hoje no servidor (AAAA-MM-DD) — referência do "atrasada". */
+  hoje?: string;
   podeAvancar?: boolean;
   contagem?: Record<string, number>;
   ordens?: OrdemRow[];
@@ -59,15 +70,27 @@ function dataBr(iso: string | null): string {
   return `${d}/${m}/${a}`;
 }
 
-export default function Ordens({ filtros = { etapa: null, todas: false }, podeAvancar = false, contagem, ordens }: Props) {
+/** OS em aberto com prazo prometido antes de hoje (mesma regra do servidor). */
+function estaAtrasada(os: Pick<OrdemRow, 'prazo' | 'etapa'>, hoje: string | undefined): boolean {
+  return !!hoje && !!os.prazo && os.prazo < hoje && os.etapa !== 'concluida' && os.etapa !== 'cancelada';
+}
+
+export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, podeAvancar = false, contagem, ordens }: Props) {
   const [movendo, setMovendo] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const porPrazo = filtros.ordem === 'prazo';
 
-  function filtrar(etapa: string | null, todas = false) {
+  function filtrar(etapa: string | null, todas = false, atrasadas = false, ordem: 'prazo' | 'recentes' = porPrazo ? 'prazo' : 'recentes') {
     const query: Record<string, string> = {};
     if (etapa) query.etapa = etapa;
     if (todas) query.todas = '1';
+    if (atrasadas) query.atrasadas = '1';
+    if (ordem === 'prazo' && !atrasadas) query.ordem = 'prazo';
     router.get('/comunicacao-visual/ordens', query, { preserveState: true, preserveScroll: true });
+  }
+
+  function alternarOrdem() {
+    filtrar(filtros.etapa, filtros.todas, !!filtros.atrasadas, porPrazo ? 'recentes' : 'prazo');
   }
 
   async function avancar(os: OrdemRow, para: string) {
@@ -112,7 +135,19 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, podeAv
       id: 'data',
       header: 'Prazo / entregue',
       meta: { mono: true },
-      cell: ({ row }) => (row.original.concluida_em ? dataBr(row.original.concluida_em) : dataBr(row.original.prazo)),
+      cell: ({ row }) =>
+        row.original.concluida_em ? (
+          dataBr(row.original.concluida_em)
+        ) : (
+          <Inline gap={1}>
+            <span>{dataBr(row.original.prazo)}</span>
+            {estaAtrasada(row.original, hoje) && (
+              <Badge variant="danger" data-testid={`atrasada-${row.original.id}`}>
+                Atrasada
+              </Badge>
+            )}
+          </Inline>
+        ),
     },
     {
       id: 'acoes',
@@ -137,7 +172,7 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, podeAv
     },
   ];
 
-  const ativo = filtros.etapa ?? (filtros.todas ? 'todas' : 'abertas');
+  const ativo = filtros.etapa ?? (filtros.atrasadas ? 'atrasadas' : filtros.todas ? 'todas' : 'abertas');
 
   return (
     <>
@@ -156,6 +191,15 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, podeAv
             <Button type="button" size="sm" variant={ativo === 'abertas' ? 'default' : 'outline'} onClick={() => filtrar(null)}>
               Em aberto
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={ativo === 'atrasadas' ? 'default' : 'outline'}
+              onClick={() => filtrar(null, false, true)}
+            >
+              Atrasadas
+              {contagem?.atrasadas != null && <span className="ml-1.5 tabular-nums opacity-70">{contagem.atrasadas}</span>}
+            </Button>
             {ETAPAS.map(([valor, rotulo]) => (
               <Button
                 key={valor}
@@ -171,6 +215,11 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, podeAv
             <Button type="button" size="sm" variant={ativo === 'todas' ? 'default' : 'outline'} onClick={() => filtrar(null, true)}>
               Todas
             </Button>
+            {!filtros.atrasadas && (
+              <Button type="button" size="sm" variant="ghost" aria-pressed={porPrazo} onClick={alternarOrdem}>
+                {porPrazo ? 'Mais novas primeiro' : 'Prazo mais perto primeiro'}
+              </Button>
+            )}
           </Inline>
         </div>
 
