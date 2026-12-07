@@ -328,9 +328,21 @@ export default function SaleSheet({
         side="right"
         className="w-full sm:max-w-xl flex flex-col p-0 overflow-hidden"
       >
+        {/* UC-SIDX-11 — enquanto carrega (ou se a carga falha) a gaveta também precisa de título:
+            sem ele o Radix acusa "DialogContent requires a DialogTitle" no console e o leitor de
+            tela anuncia uma janela sem nome (T6 do teste de usabilidade por tarefa). */}
+        {(loading || !data) && (
+          <SheetTitle className="sr-only">
+            {error && !loading ? 'Não foi possível carregar a venda' : 'Carregando a venda'}
+          </SheetTitle>
+        )}
+        {(loading || !data) && (
+          <SheetDescription className="sr-only">Detalhes da venda selecionada na lista.</SheetDescription>
+        )}
+
         {loading && (
-          <div className="flex-1 flex items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <div className="flex-1 flex items-center justify-center" aria-busy="true">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
           </div>
         )}
 

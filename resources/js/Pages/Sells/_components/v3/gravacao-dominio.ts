@@ -70,6 +70,11 @@ export type VendaParaGravar = {
    */
   orcamento?: boolean;
   /**
+   * Crédito do cliente (saldo de Adiantamento) para conferir a forma "Adiantamento do cliente"
+   * (UC-V3ADI-01). Ausente = 0: sem crédito, a forma não grava.
+   */
+  creditoCliente?: number;
+  /**
    * Notas da gaveta "Observações e produção" (UC-V403), como o Create: a nota da venda vai em
    * `sale_note` e `additional_notes` (o store grava `sale_note` em `transactions.additional_notes`,
    * que sai no documento) e a nota interna em `staff_note`. Ausente = vazias, como antes.
@@ -99,9 +104,14 @@ export function descontoAcimaDoTeto(v: Pick<VendaParaGravar, 'itens' | 'descTipo
 }
 
 /** Rótulo da tela → chave de `Util::payment_types`. Só o que é à vista sem integração. */
+/** Forma de pagamento que usa o crédito do cliente (rótulo do protótipo `venda-v3.jsx`). */
+export const METODO_CREDITO = 'Adiantamento do cliente';
+
 export const METODO_DO_PAGAMENTO: Record<string, string> = {
   Dinheiro: 'cash',
   'Cartão de crédito': 'card',
+  // UC-V3ADI-01: o crédito do cliente (saldo de Adiantamento, vale-troca) — o rótulo é o do protótipo.
+  [METODO_CREDITO]: 'advance',
 };
 
 /** Total da linha como o Create.tsx: bruto − desconto da linha, nunca negativo. */
@@ -163,6 +173,14 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
   const metodoDesconhecido = pagamentosDaVenda.find((p) => !METODO_DO_PAGAMENTO[p.m]);
   if (metodoDesconhecido) {
     return { ok: false, motivo: `${metodoDesconhecido.m} ainda não é gravado — use Dinheiro ou Cartão.` };
+  }
+
+  // UC-V3ADI-01: a soma das linhas de crédito não passa do crédito do cliente (em centavos).
+  // O servidor confere de novo ao gravar; aqui a venda nem sai, com o motivo na tela.
+  const centavos = (n: number) => Math.round(n * 100);
+  const creditoUsado = pagamentosDaVenda.filter((p) => p.m === METODO_CREDITO).reduce((s, p) => s + centavos(parseBR(p.v)), 0);
+  if (creditoUsado > centavos(Math.max(v.creditoCliente ?? 0, 0))) {
+    return { ok: false, motivo: 'O Adiantamento do cliente passa do crédito que ele tem.' };
   }
 
   const { total, diferenca } = totalEArredondamento(v);

@@ -227,18 +227,29 @@ jobs:
         # 8 min cobre os quase-cortes e ainda cabe no job (1008 - 41 + 480 = 1447s < 1500). Acima
         # disso a troca volta a ser este teto pelo do job (o motivo original do teto, acima).
         #
-        # CACHE DOS .deb FOI MEDIDO E NÃO ENTROU: o cache do repo está no limite (10,6 GB em 26
-        # entradas, 2026-10-01, quase tudo `playwright-all-browsers` de 474 MB duplicado por PR)
+        # CACHE DOS .deb FOI MEDIDO E NÃO ENTROU (2026-10-01): o cache do repo estava no limite
+        # (10,6 GB em 26 entradas, quase tudo `playwright-all-browsers` de 474 MB duplicado por PR)
         # e cache de PR só é legível pelo próprio PR — um .deb de 120 MB por PR seria despejado
-        # antes do re-run que deveria servir. O cache de browsers saiu (ver abaixo); reabrir este
-        # só com o mesmo desenho que reabriria aquele: produtor em main + restore-only no PR.
+        # antes do re-run que deveria servir. Condição registrada para reabrir: produtor em main +
+        # restore-only no PR.
+        #
+        # REABERTO NESSA CONDIÇÃO (2026-12-07). Medido nos 120 runs anteriores: 48 ok (p50 30s ·
+        # p90 54s · máx 329s) e 3 falhas, as 3 no teto de 8 min (47877394924 · 47879328332 ·
+        # 47883598370; neste o apt precisava de 128 MB a ~50 kB/s). Agora o passo usa a action
+        # .github/actions/playwright-system-deps em modo restore: lê uma entrada que SÓ o main
+        # grava (.github/workflows/playwright-deps-cache.yml, 1 entrada por semana por conjunto de
+        # browsers), pré-popula /var/cache/apt/archives e roda o MESMO `npx playwright install-deps`.
+        # O apt confere cada .deb por hash e baixa só o que faltar; sem cache = comportamento de
+        # antes. Este PR não salva nada (nenhuma entrada por PR). Teto e id do passo mantidos.
         #
         # Se este passo falhar, os passos de TESTE não rodam (gate `steps.setup-ok` abaixo) e o
         # comentário do PR diz "falha de preparação do ambiente", não "gate visual reprovou".
         # Re-run da tentativa resolveu 4 dos 5 casos medidos.
         id: playwright-deps
         timeout-minutes: 8
-        run: npx playwright install-deps chromium firefox webkit
+        uses: ./.github/actions/playwright-system-deps
+        with:
+          browsers: chromium firefox webkit
 
       - name: Install Playwright browsers
         if: steps.mode.outputs.ui == 'true'

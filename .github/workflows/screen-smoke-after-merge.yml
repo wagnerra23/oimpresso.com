@@ -381,7 +381,9 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Self-test — seleção e ALERT por cliente
-        run: node scripts/screen-smoke/select-routes.test.mjs
+        run: |
+          node scripts/screen-smoke/select-routes.test.mjs
+          node scripts/screen-smoke/veredito.test.mjs
 
       - name: Smoke das telas dos clientes vivos
         env:

@@ -230,11 +230,30 @@ jobs:
       - name: Regra tributária — trocar o regime e o código do outro regime no envio (vitest, UC-NFRF-12)
         run: npx vitest run tests/js/nfe-tributacao-regra-regime.test.tsx
 
+      - name: Usabilidade — coletor de uso real, fila e contagens sem dado pessoal (vitest)
+        run: npx vitest run tests/js/usabilidade-coletor.test.ts
+
       - name: Comportamento React — lista de vendas, Excluir avisa a recusa do servidor (UC-SIDX-08)
         run: npx vitest run tests/js/sells-index-excluir-recusa.test.tsx
 
       - name: Comportamento React — lista de vendas, ícone de imprimir da linha imprime o recibo (UC-SIDX-09)
         run: npx vitest run tests/js/sells-index-imprimir-recibo-linha.test.tsx
+
+      # Os dois testes abaixo existiam no repo e não rodavam em lane nenhuma (2026-12-07).
+      - name: Comportamento React — lista de vendas, busca acha a venda escondida pela visão (UC-SIDX-10)
+        run: npx vitest run tests/js/sells-index-busca-fora-da-visao.test.tsx
+
+      - name: Comportamento React — venda, busca do 2º item reabre a lista (UC-S08)
+        run: npx vitest run tests/js/sells-busca-produto-segundo-item.test.tsx
+
+      - name: Comportamento React — gaveta da venda tem título enquanto carrega (UC-SIDX-11)
+        run: npx vitest run tests/js/sells-sale-sheet-titulo-carregando.test.tsx
+
+      - name: Comportamento React — tabela de vendas acessível (UC-SIDX-12)
+        run: npx vitest run tests/js/sells-index-tabela-acessivel.test.tsx
+
+      - name: Comportamento React — venda, "Pagar o restante em" com 1 clique (UC-S09)
+        run: npx vitest run tests/js/sells-create-pagar-restante.test.tsx
 
       - name: Devolução de venda — fila de vendas e endereço do registro das ocorrências (vitest, UC-SRCRE-09)
         run: npx vitest run tests/js/sell-return-fila.test.ts
@@ -262,6 +281,7 @@ jobs:
             tests/js/cv-roteiro-padrao.test.tsx \
             tests/js/cv-cliente-orcamento.test.tsx \
             tests/js/cv-ordens-materiais.test.tsx \
+            tests/js/cv-prazo.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cv-telas-junit.xml

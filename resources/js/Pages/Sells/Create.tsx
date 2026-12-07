@@ -37,6 +37,7 @@ import CustomerSearchAutocomplete, {
 } from './_components/CustomerSearchAutocomplete';
 import QuickAddVehicleSheet from './_components/QuickAddVehicleSheet';
 import PaymentRow, { type Payment } from './_components/PaymentRow';
+import PagarRestanteEm from './_components/PagarRestanteEm';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { dropdownEntries } from './_components/dropdownEntries';
 import { camposDeSubtipo } from './_components/subtipoVenda';
@@ -624,12 +625,16 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     setData('payments', next);
   };
 
-  const handleAddPayment = () => {
+  // UC-S09 — `method` opcional: os atalhos "Restante em …" passam o método escolhido; o botão
+  // "Adicionar pagamento" segue em 'cash'. O valor da linha nova é o MESMO de antes (o saldo
+  // que falta), então o envio é idêntico ao de "Adicionar pagamento" + escolher o método.
+  const handleAddPayment = (method: string = 'cash') => {
     setData('payments', [
       ...data.payments,
       {
-        amount: Math.max(-saldoPagamento, 0),
-        method: 'cash',
+        // Regra Mestre valor: 2 casas antes do envio — senão num_uf lê 33.915 como milhar (×1000).
+        amount: Math.round(Math.max(-saldoPagamento, 0) * 100) / 100,
+        method,
         paid_on: '',
         account_id: null,
         note: '',
@@ -1166,6 +1171,10 @@ export default function SellsCreate(props: SellsCreatePageProps) {
           intocadas por convenção (resources/css/cowork-payment-gateway-bundle.css:12)
           e o charter lista "tone semântico" como Goal. Tokenizar (--success/--warning)
           é decisão de fundações DS-v3 (ADR), não cleanup desta tela.
+          2026-12-07 — os tokens de status já existem nas fundações (--color-warning-soft,
+          --color-info-soft, --color-success-soft; usados no SaleSheet e no indicador "exato"
+          desta tela). A semântica falta/troco/exato fica igual; muda só a origem da cor
+          (token em vez de paleta crua). Mudança visual: entra no pacote de aprovação [W].
         */}
         <div
           className={
@@ -1173,10 +1182,10 @@ export default function SellsCreate(props: SellsCreatePageProps) {
             (totalGeral === 0
               ? 'border-border bg-background'
               : pagamentoStatus === 'falta'
-                ? 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/30'
+                ? 'border-warning/20 bg-warning-soft'
                 : pagamentoStatus === 'troco'
-                  ? 'border-blue-500/40 bg-blue-50 dark:bg-blue-950/30'
-                  : 'border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30')
+                  ? 'border-info/20 bg-info-soft'
+                  : 'border-success/20 bg-success-soft')
           }
         >
           <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
@@ -1188,9 +1197,9 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               (totalGeral === 0
                 ? 'text-foreground/70'
                 : pagamentoStatus === 'falta'
-                  ? 'text-amber-700 dark:text-amber-300'
+                  ? 'text-warning-fg'
                   : pagamentoStatus === 'troco'
-                    ? 'text-blue-700 dark:text-blue-300'
+                    ? 'text-info-fg'
                     : 'text-success')
             }
           >
@@ -1700,7 +1709,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               type="button"
               variant="outline"
               size="sm"
-              onClick={handleAddPayment}
+              onClick={() => handleAddPayment()}
             >
               <Plus className="h-4 w-4 mr-1" />
               Adicionar pagamento
@@ -1726,15 +1735,15 @@ export default function SellsCreate(props: SellsCreatePageProps) {
           {totalGeral > 0 && (
             <div
               className={
-                'rounded-md border p-3 text-sm flex items-center justify-between ' +
+                'rounded-md border p-3 text-sm flex flex-wrap items-center justify-between gap-3 ' +
                 (pagamentoStatus === 'falta'
-                  ? 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                  ? 'border-warning/20 bg-warning-soft text-warning-fg'
                   : pagamentoStatus === 'troco'
-                    ? 'border-blue-500/50 bg-blue-500/10 text-blue-700 dark:text-blue-300'
+                    ? 'border-info/20 bg-info-soft text-info-fg'
                     : 'border-success/20 bg-success-soft text-success-fg')
               }
             >
-              <div>
+              <div role="status" aria-live="polite">
                 <div className="font-medium">
                   {pagamentoStatus === 'exato' && 'Total pago confere com a venda'}
                   {pagamentoStatus === 'falta' &&
@@ -1746,6 +1755,14 @@ export default function SellsCreate(props: SellsCreatePageProps) {
                   Pago {formatBRL(totalPago)} · Total venda {formatBRL(totalGeral)}
                 </div>
               </div>
+              {/* UC-S09 — 1 clique paga o que falta no método escolhido (protótipo: vc-pay-grid). */}
+              {pagamentoStatus === 'falta' && (
+                <PagarRestanteEm
+                  paymentTypes={props.paymentTypes}
+                  restanteTexto={formatBRL(Math.abs(saldoPagamento))}
+                  onEscolher={(m) => handleAddPayment(m)}
+                />
+              )}
             </div>
           )}
         </CardContent>

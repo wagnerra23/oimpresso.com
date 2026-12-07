@@ -166,6 +166,8 @@ class OrcamentoController extends Controller
             'custo_instalacao' => (float) $o->custo_instalacao,
             'custo_entrega'    => (float) $o->custo_entrega,
             'total'            => (float) $o->total,
+            // UC-CVPRZ-01: o prazo prometido volta ao reabrir (null = sem prazo).
+            'data_prazo'       => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
             // UC-FLX-01: a OS que o orçamento gerou ao ser aprovado (null antes disso).
             'os'               => $os ? ['id' => $os->id, 'numero' => $os->numero] : null,
             'cliente'          => $cliente ? ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile] : null,
@@ -328,6 +330,8 @@ class OrcamentoController extends Controller
             // Cabeçalho
             'data_emissao'   => ['required', 'date'],
             'data_validade'  => ['nullable', 'date', 'after_or_equal:data_emissao'],
+            // CR-EXT-08: prazo de entrega prometido ao cliente; vira o prazo da OS.
+            'data_prazo'     => ['nullable', 'date', 'after_or_equal:data_emissao'],
             'contato_id'     => $this->regraCliente(),
             'vendedor_id'    => $this->regraVendedor(),
             'desconto'       => ['nullable', 'numeric', 'min:0'],
@@ -358,6 +362,8 @@ class OrcamentoController extends Controller
             'data_emissao.required'    => 'A data de emissão é obrigatória.',
             'data_emissao.date'        => 'A data de emissão deve ser uma data válida.',
             'data_validade.after_or_equal' => 'A data de validade deve ser igual ou posterior à data de emissão.',
+            'data_prazo.date'          => 'O prazo de entrega deve ser uma data válida.',
+            'data_prazo.after_or_equal' => 'O prazo de entrega não pode ser antes da data do orçamento.',
             'contato_id.exists'        => 'O cliente informado não existe nesta empresa.',
             'vendedor_id.exists'       => 'O vendedor informado não existe nesta empresa.',
             'desconto.min'             => 'O desconto não pode ser negativo.',

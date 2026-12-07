@@ -1719,6 +1719,18 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Uso real das tarefas principais (venda balcão, cliente novo, receber título,
+        // OS da oficina): agrega usabilidade_eventos por empresa e guarda o retrato do
+        // dia em storage/app/usabilidade/ (fora do git). PHP puro — sem node, porque o
+        // cron do Hostinger não enxerga o node (§5 2026-08-08). Falhar aqui só deixa o
+        // retrato do dia sem arquivo; nenhum dado se perde (a tabela continua sendo a fonte).
+        $schedule->command('usabilidade:relatorio --todas --salvar')
+            ->dailyAt('00:40')
+            ->timezone('America/Sao_Paulo')
+            ->name('usabilidade-relatorio')
+            ->withoutOverlapping()
+            ->environments(['live']);
+
         // Bug #3 fix MCP inbox (2026-05-13) — auto-cleanup notifications stale.
         // Marca read todas as mcp_inbox_notifications unread com created_at > 7d.
         // Daily 04:00 BRT — antes do horário comercial, depois das janelas Brain B

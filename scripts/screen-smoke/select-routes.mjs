@@ -36,7 +36,8 @@ export function clientesDa(route) {
 export function alertasPorCliente(results, runId = 'local') {
   const porCliente = new Map();
   for (const r of results) {
-    const ruim = r.skipped ? 'NAO-EXERCIDA' : (r.verdict === 'QUEBRADO' ? 'QUEBRADO' : null);
+    const ruim = r.skipped ? 'NAO-EXERCIDA'
+      : (r.verdict === 'QUEBRADO' || r.verdict === 'SEM-SESSAO') ? r.verdict : null;
     if (!ruim) continue;
     for (const c of clientesDa(r)) {
       if (!porCliente.has(c)) porCliente.set(c, []);

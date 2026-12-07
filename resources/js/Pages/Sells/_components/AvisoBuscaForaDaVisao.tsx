@@ -4,7 +4,7 @@
 // uma venda antiga"): a lista abre na visão "Hoje" para quem nunca escolheu outra
 // (`visaoSalva.ts`), e a visão filtra no navegador DEPOIS da busca no servidor. Buscando o
 // número de uma venda de semana passada, o servidor devolvia a venda e a tela mostrava a lista
-// vazia — o teste travou em "achar a venda na lista". UC-SIDX-09.
+// vazia — o teste travou em "achar a venda na lista". UC-SIDX-10.
 //
 // O aviso não muda o filtro sozinho: diz quantas vendas ficaram de fora e oferece mostrar todas.
 
