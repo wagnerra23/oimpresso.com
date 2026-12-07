@@ -45,7 +45,7 @@ jobs:
     name: E2E Playwright · UCs críticos
     # ubuntu-24.04 fixo: em 2026-11-04 o ubuntu-latest passou a cair no 26.04, que o Playwright do lock (1.60) não suporta (só 1.64+). Subir o Playwright troca o Chromium e mexe na rasterização do visual-regression.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     services:
       mysql:
@@ -189,6 +189,10 @@ jobs:
           php artisan migrate --force
           php artisan db:seed --force
           php artisan db:seed --class=Database\\Seeders\\VisregTenantSeeder --force
+          # Teste de usabilidade por tarefa (e2e/usabilidade-tarefas): tenant fictício 98 (ADR 0358) com 3
+          # produtos, 1 título a receber, 1 conta e o catálogo de materiais. Antes do OficinaAutoFsmSeeder
+          # (último), que cria o fluxo da OS para todas as empresas — inclusive a 98.
+          php artisan db:seed --class=Database\\Seeders\\VisregUsabilidadeTarefasSeeder --force
           # Assinatura com ponto_module no biz=1 (só nesta lane): sem ela o shell.menu não traz o
           # Ponto e o PontoSubNav não desenha as abas que e2e/ponto-*.spec.ts afirmam. Fora do
           # VisregTenantSeeder de propósito: lá mudaria a sidebar das baselines de pixel (ADR 0411).
@@ -289,6 +293,17 @@ jobs:
           path: test-results/e1-grade/
           if-no-files-found: ignore
           retention-days: 14
+
+      # Métricas do teste de usabilidade por tarefa (cliques, campos, telas, tempo, erros de console).
+      # Relatório, não gate: o teste só falha se a tarefa não concluir. Também saem no log (USABILIDADE_TAREFA).
+      - name: Upload métricas de usabilidade por tarefa
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: usabilidade-tarefas
+          path: test-results/usabilidade-tarefas/
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Upload trace/report + serve log on failure
         if: failure()

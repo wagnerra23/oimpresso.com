@@ -33,9 +33,9 @@ interface Painel {
 /** Pedidos negados por órgão e etapa (US-ASSOC-014): só contagem, para levar a ofício. */
 function Negativas({ itens }: { itens: NonNullable<Painel['negativas']> }) {
   return (
-    <Card className="p-4" data-contract="negativas">
+    <Card className="p-4" data-contract="negativas" role="region" aria-labelledby="rel-negativas">
       <Stack gap={3}>
-        <Text weight="semibold">Onde os pedidos travaram</Text>
+        <Text weight="semibold" id="rel-negativas">Onde os pedidos travaram</Text>
         {itens.length === 0 ? (
           <Text size="sm" tone="muted">Nenhuma negativa registrada. A associada registra pela área dela; aqui aparecem só os números.</Text>
         ) : (
@@ -67,7 +67,7 @@ export default function Relatorios({ ano, painel, pode_editar = false, pesquisas
       <div data-contract="cabecalho">
         <AssociacaoHeader active="relatorios" title="Relatórios da associação" subtitle={`Ano de ${ano} · só números, sem nome de associada e sem dado de saúde`} />
       </div>
-      <Deferred data="painel" fallback={<Stack gap={3} className="p-4"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
+      <Deferred data="painel" fallback={<Stack gap={3} className="p-4" aria-busy="true" aria-label="Carregando relatórios"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
         <Corpo ano={ano} painel={painel as Painel} />
       </Deferred>
       <PesquisasEParcerias pesquisas={pesquisas} parcerias={parcerias} podeEditar={pode_editar} />
@@ -79,7 +79,7 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
   const prontos = painel.checklist.filter((c) => c.ok).length;
   return (
     <Stack gap={4} className="p-4">
-      <Grid fit="sm" gap={3} data-contract="kpis">
+      <Grid fit="sm" gap={3} data-contract="kpis" role="region" aria-label="Números do ano">
         <KpiCard label="Associadas" value={String(painel.stats.associadas)} description="ativas" />
         <KpiCard label="Em dia" value={String(painel.stats.em_dia)} description={painel.stats.atrasadas ? `${painel.stats.atrasadas} em atraso` : undefined} tone="success" />
         <KpiCard label="Assembleias" value={String(painel.stats.assembleias)} description={`em ${ano}`} />
@@ -92,7 +92,7 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
             <table className="w-full text-sm">
               <caption className="sr-only">Relatórios da associação</caption>
               <thead className="border-b border-border text-left text-xs text-muted-foreground">
-                <tr><th className="p-3">Relatório</th><th className="p-3">Período</th><th className="p-3">Formato</th><th className="p-3">Situação</th><th className="p-3" /></tr>
+                <tr><th scope="col" className="p-3">Relatório</th><th scope="col" className="p-3">Período</th><th scope="col" className="p-3">Formato</th><th scope="col" className="p-3">Situação</th><th scope="col" className="p-3"><span className="sr-only">Ação</span></th></tr>
               </thead>
               <tbody>
                 {painel.relatorios.map((r) => (
@@ -103,7 +103,9 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
                     <td className="p-3"><Badge variant={r.pronto ? 'success' : 'warning'}>{r.situacao}</Badge></td>
                     <td className="p-3 text-right">
                       <Button variant="ghost" size="sm" asChild>
-                        {ehArquivo(r) ? <a href={r.href} target="_blank" rel="noreferrer">{r.acao}</a> : <Link href={r.href}>{r.acao}</Link>}
+                        {ehArquivo(r)
+                          ? <a href={r.href} target="_blank" rel="noreferrer" aria-label={`${r.acao}: ${r.titulo} (abre em nova aba)`}>{r.acao}</a>
+                          : <Link href={r.href} aria-label={`${r.acao}: ${r.titulo}`}>{r.acao}</Link>}
                       </Button>
                     </td>
                   </tr>
@@ -112,10 +114,10 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
             </table>
           </div>
         </Card>
-        <Card className="p-4" data-contract="antes-de-gerar">
+        <Card className="p-4" data-contract="antes-de-gerar" role="region" aria-labelledby="rel-checklist">
           <Stack gap={3}>
             <Inline justify="between" align="center">
-              <Text weight="semibold">Antes do relatório do ano</Text>
+              <Text weight="semibold" id="rel-checklist">Antes do relatório do ano</Text>
               <Badge variant={prontos === painel.checklist.length ? 'success' : 'warning'}>{prontos} de {painel.checklist.length} prontos</Badge>
             </Inline>
             {painel.checklist.map((c) => (

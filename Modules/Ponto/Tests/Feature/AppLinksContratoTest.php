@@ -71,11 +71,25 @@ it('outros apps Android (ex. Fisio) entram no mesmo assetlinks, e app inválido 
         ]]);
 });
 
-it('o Fisio vem configurado por padrão com um fingerprint válido', function () {
+it('o Fisio vem configurado por padrão com as duas digitais válidas (app signing + upload)', function () {
     $fisio = collect((array) require base_path('Modules/Ponto/Config/config.php'))['app_links']['outros_android'][0];
 
     expect($fisio['package'])->toBe('com.oimpresso.fisio');
-    $this->assertMatchesRegularExpression('/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/', $fisio['sha256']);
+    $digitais = array_map('trim', explode(',', $fisio['sha256']));
+    expect($digitais)->toHaveCount(2);
+    foreach ($digitais as $digital) {
+        $this->assertMatchesRegularExpression('/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/', $digital);
+    }
+});
+
+it('o assetlinks.json tem um dono só: a rota do Ponto', function () {
+    // Incidente 2026-12-06: o #12007 registrou uma 2ª rota no NucleoPaciente, que sobrescrevia esta,
+    // tirava o app de ponto do arquivo e ignorava pontowr2.app_links (estes contratos ficaram vermelhos).
+    $rotas = collect(app('router')->getRoutes()->getRoutes())
+        ->filter(fn ($r) => $r->uri() === '.well-known/assetlinks.json');
+
+    expect($rotas)->toHaveCount(1)
+        ->and($rotas->first()->getName())->toBe('ponto.app_links.android');
 });
 
 it('apple-app-site-association associa o app às rotas do ponto mobile, sem redirect', function () {

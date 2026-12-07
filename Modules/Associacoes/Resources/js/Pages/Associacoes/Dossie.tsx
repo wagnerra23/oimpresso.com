@@ -353,7 +353,7 @@ function PlanoECobranca({ p }: { p: Props }) {
             {c.assinatura ? 'Trocar assinatura' : 'Gerar assinatura'}
           </Button>
         </div>
-        {erros.cobranca && <p className="text-sm text-destructive">{erros.cobranca}</p>}
+        {erros.cobranca && <p role="alert" className="text-sm text-destructive">{erros.cobranca}</p>}
       </CardContent>
     </Card>
   );
@@ -449,7 +449,7 @@ function linhasDoRetrato(p: Props, irPara: (aba: string) => void) {
   const amostra: [Lei | undefined, string][] = [[p.leis.federal[0], 'federal'], [p.leis.estadual[0], 'estadual'], [p.leis.municipal[0], 'municipal']];
   const leis: LinhaDossie[] = amostra.flatMap(([l, nivel]) => (l ? [{ titulo: l.numero, sub: l.titulo !== l.numero ? l.titulo : l.resumo, selo: nivel, variante: 'info' as const }] : []));
   const restantes = totalLeis - leis.length;
-  if (restantes > 0) leis.push({ titulo: `+${restantes} lei${restantes === 1 ? '' : 's'}`, sub: 'Ver a lista completa', acao: <Button size="sm" variant="ghost" onClick={() => irPara('leis')}>ver</Button> });
+  if (restantes > 0) leis.push({ titulo: `+${restantes} lei${restantes === 1 ? '' : 's'}`, sub: 'Ver a lista completa', acao: <Button size="sm" variant="ghost" onClick={() => irPara('leis')} aria-label="Ver a lista completa de leis">ver</Button> });
 
   return { pront, docs, proj, fin, ass, leis, totalLeis };
 }
@@ -465,7 +465,7 @@ function Retrato({ p, irPara }: { p: Props; irPara: (aba: string) => void }) {
     <Stack gap={4}>
       <div className="grid items-start gap-4 lg:grid-cols-2" data-contract="retrato">
         <DossieCartao id="dossie-prontidao" titulo="Prontidão" origem="Documentos" meta={`${prontas} de ${p.oportunidades.length} oportunidades prontas`} linhas={l.pront}
-          vazio="O catálogo de oportunidades está vazio." cabecalho={p.oportunidades.length > 4 ? <Button size="sm" variant="ghost" onClick={() => irPara('verbas')}>ver todas</Button> : undefined} />
+          vazio="O catálogo de oportunidades está vazio." cabecalho={p.oportunidades.length > 4 ? <Button size="sm" variant="ghost" onClick={() => irPara('verbas')} aria-label="Ver todas as oportunidades de verba">ver todas</Button> : undefined} />
         <DossieCartao id="dossie-documentos" titulo="Documentos e diretoria" origem="Documentos e diretoria" meta={g.diretoria_atualizada_em ? `diretoria de ${dataBR(g.diretoria_atualizada_em)}` : undefined} linhas={l.docs} />
         <DossieCartao id="dossie-captacao" titulo="Projetos e emendas" origem="Captação" meta={l.proj.length ? `${real(somaProjetos)} em projetos · ${real(somaEmendas)} em emendas` : undefined} linhas={l.proj}
           vazio="Nenhum projeto nem emenda com o CNPJ ou o nome desta associação. Comece pela ideia, na Captação." />
@@ -523,8 +523,8 @@ function CriarEmpresa({ p, onClose }: { p: Props; onClose: () => void }) {
   const campo = (id: 'nome' | 'email' | 'usuario' | 'senha', rotulo: string, tipo = 'text', dica?: string) => (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={`emp-${id}`}>{rotulo}</Label>
-      <Input id={`emp-${id}`} type={tipo} autoComplete="off" value={form.data[id]} onChange={(e) => form.setData(id, e.target.value)} />
-      {form.errors[id] ? <p className="text-xs text-destructive">{form.errors[id]}</p> : dica ? <p className="text-xs text-muted-foreground">{dica}</p> : null}
+      <Input id={`emp-${id}`} type={tipo} autoComplete="off" value={form.data[id]} onChange={(e) => form.setData(id, e.target.value)} aria-invalid={form.errors[id] ? true : undefined} aria-describedby={form.errors[id] || dica ? `emp-${id}-nota` : undefined} />
+      {form.errors[id] ? <p id={`emp-${id}-nota`} role="alert" className="text-xs text-destructive">{form.errors[id]}</p> : dica ? <p id={`emp-${id}-nota`} className="text-xs text-muted-foreground">{dica}</p> : null}
     </div>
   );
   return (
@@ -582,6 +582,7 @@ export default function Dossie(props: Props) {
               <>
                 {props.podeEditar ? (
                   <Segmented
+                    aria-label="Plano da associação"
                     value={a.plano ?? 'sem'}
                     onValueChange={(v) => router.post(`/associacoes/${a.id}/plano`, { plano: v === 'sem' ? null : v }, { preserveScroll: true })}
                     options={[{ value: 'sem', label: 'Sem plano' }, { value: 'associacao', label: 'Associação' }, { value: 'premium', label: 'Premium' }]}

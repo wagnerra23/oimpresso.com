@@ -9,7 +9,7 @@
 // (não existe Components/ui/tabs.tsx) — usamos botões accessibility-friendly.
 
 import { Link, Deferred, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, Plug, Smartphone, MessageCircle, CheckCircle2, AlertTriangle,
   Settings, Users, Clock, Loader2, Zap, Bot,
@@ -25,6 +25,8 @@ import {
 } from '@/Components/ui/dialog';
 import ChannelUsersTab from './_components/ChannelUsersTab';
 import BotMenuTab, { type MenuBotPayload } from './_components/BotMenuTab';
+import { saudeLegivel, statusLegivel, tipoLegivel } from './_components/rotulos';
+import { useConfirmarAcao } from '../_components/useConfirmarAcao';
 
 interface ChannelUi {
   id: number;
@@ -91,7 +93,32 @@ interface Props {
 type TabKey = 'config' | 'users' | 'history' | 'bot';
 
 export default function ChannelShow({ channel, users, availableUsers, audit, menuBot }: Props) {
-  const [activeTab, setActiveTab] = useState<TabKey>('config');
+  // A aba vai na URL (?aba=usuarios) — recarregar ou mandar o link mantém a seção aberta.
+  const [activeTab, setActiveTabState] = useState<TabKey>(() => abaDaUrl());
+  const setActiveTab = (t: TabKey) => {
+    setActiveTabState(t);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (t === 'config') url.searchParams.delete('aba'); else url.searchParams.set('aba', ABA_PARAM[t]);
+      window.history.replaceState(window.history.state, '', url.toString());
+    }
+  };
+  const tabsRef = useRef<HTMLDivElement>(null);
+  // Setas ←/→, Home e End entre as abas (padrão WAI-ARIA de tablist).
+  function onTabsKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    const i = TAB_ORDER.indexOf(activeTab);
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (i + 1) % TAB_ORDER.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + TAB_ORDER.length) % TAB_ORDER.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TAB_ORDER.length - 1;
+    if (next < 0) return;
+    const alvo = TAB_ORDER[next];
+    if (!alvo) return;
+    e.preventDefault();
+    setActiveTab(alvo);
+    tabsRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+  }
 
   const TypeIcon = channel.type.startsWith('whatsapp_') ? MessageCircle : Plug;
 
@@ -102,8 +129,8 @@ export default function ChannelShow({ channel, users, availableUsers, audit, men
         title={channel.label}
         subtitle={
           <span className="flex items-center gap-2 text-xs">
-            <span className="text-muted-foreground">{channel.type}</span>
-            <Badge variant="outline" className="text-[10px]">{channel.status}</Badge>
+            <span className="text-muted-foreground" title={channel.type}>{tipoLegivel(channel.type)}</span>
+            <Badge variant="outline" className="text-[10px]" title={channel.status}>{statusLegivel(channel.status)}</Badge>
             {channel.display_identifier && (
               <span className="text-muted-foreground inline-flex items-center gap-1">
                 <Smartphone size={11} aria-hidden />
@@ -124,37 +151,46 @@ export default function ChannelShow({ channel, users, availableUsers, audit, men
 
       <div className="p-4 space-y-4">
       {/* Tabs nav — D-14 perf: contador `users` deferred, mostra '…' até resolver */}
-      <div className="flex items-center gap-1 border-b" role="tablist" aria-label="Seções do canal">
+      <div ref={tabsRef} className="flex items-center gap-1 border-b overflow-x-auto" role="tablist" aria-label="Seções do canal">
         <TabButton
           icon={Settings}
-          label="Config"
+          label="Configuração"
           active={activeTab === 'config'}
+          id="config"
           onClick={() => setActiveTab('config')}
+          onKeyDown={onTabsKeyDown}
           testid="channel-tab-config"
         />
         <TabButton
           icon={Users}
           label={`Usuários (${users?.length ?? '…'})`}
           active={activeTab === 'users'}
+          id="users"
           onClick={() => setActiveTab('users')}
+          onKeyDown={onTabsKeyDown}
           testid="channel-tab-users"
         />
         <TabButton
           icon={Clock}
           label="Histórico"
           active={activeTab === 'history'}
+          id="history"
           onClick={() => setActiveTab('history')}
+          onKeyDown={onTabsKeyDown}
           testid="channel-tab-history"
         />
         <TabButton
           icon={Bot}
           label="Menu do bot"
           active={activeTab === 'bot'}
+          id="bot"
           onClick={() => setActiveTab('bot')}
+          onKeyDown={onTabsKeyDown}
           testid="channel-tab-bot"
         />
       </div>
 
+      <div role="tabpanel" id={`painel-${activeTab}`} aria-labelledby={`aba-${activeTab}`}>
       {activeTab === 'config' && <ConfigTab channel={channel} />}
       {activeTab === 'bot' && (
         <Deferred data="menuBot" fallback={<Card className="p-4 text-sm text-muted-foreground">Carregando o menu…</Card>}>
@@ -210,24 +246,41 @@ export default function ChannelShow({ channel, users, availableUsers, audit, men
         </Deferred>
       )}
       </div>
+      </div>
     </>
   );
 }
 
+const TAB_ORDER: TabKey[] = ['config', 'users', 'history', 'bot'];
+const ABA_PARAM: Record<TabKey, string> = {
+  config: 'configuracao', users: 'usuarios', history: 'historico', bot: 'menu-bot',
+};
+function abaDaUrl(): TabKey {
+  if (typeof window === 'undefined') return 'config';
+  const v = new URLSearchParams(window.location.search).get('aba');
+  const achada = (Object.keys(ABA_PARAM) as TabKey[]).find((k) => ABA_PARAM[k] === v);
+  return achada ?? 'config';
+}
+
 function TabButton({
-  icon: Icon, label, active, onClick, testid,
+  icon: Icon, label, active, onClick, onKeyDown, testid, id,
 }: {
-  icon: typeof Settings; label: string; active: boolean; onClick: () => void; testid: string;
+  icon: typeof Settings; label: string; active: boolean; onClick: () => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void; testid: string; id: TabKey;
 }) {
   return (
     <button
       type="button"
       role="tab"
+      id={`aba-${id}`}
       aria-selected={active}
+      aria-controls={`painel-${id}`}
+      tabIndex={active ? 0 : -1}
       onClick={onClick}
+      onKeyDown={onKeyDown}
       data-testid={testid}
       className={
-        'inline-flex items-center gap-1.5 px-4 py-2 text-sm border-b-2 transition-colors ' +
+        'inline-flex shrink-0 items-center gap-1.5 px-4 py-2 text-sm border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t ' +
         (active
           ? 'border-primary text-primary font-medium'
           : 'border-transparent text-muted-foreground hover:text-foreground')
@@ -250,6 +303,7 @@ function ConfigTab({ channel }: { channel: ChannelUi }) {
   // reusa endpoint atendimento.channels.connect (auto-purge banned).
   const isBaileys = channel.type === 'whatsapp_baileys';
   const [repairOpen, setRepairOpen] = useState(false);
+  const [confirmar, dialogoConfirmacao] = useConfirmarAcao();
   const [qrImage, setQrImage] = useState<string | null>(null);
   const [pairingCode, setPairingCode] = useState<string | null>(null);
   const [qrState, setQrState] = useState<string | null>(null);
@@ -257,14 +311,17 @@ function ConfigTab({ channel }: { channel: ChannelUi }) {
   const [qrLoading, setQrLoading] = useState(false);
 
   async function startRepair() {
-    if (!confirm(
-      'Re-parear gera novo QR e invalida sessão atual. Continuar?\n\n' +
-      '• Se o canal estava conectado, a sessão Baileys vai cair durante o pareamento.\n' +
-      '• Se já estava desconectado (cliente desvinculou em "Aparelhos conectados"), só vai parear de novo.\n' +
-      '• Mensagens em andamento podem atrasar até reconectar.'
-    )) {
-      return;
-    }
+    const ok = await confirmar({
+      titulo: 'Re-parear este número?',
+      descricao: 'Gera um QR novo e encerra a sessão atual do WhatsApp.',
+      itens: [
+        'Se o canal estava conectado, ele cai durante o pareamento.',
+        'Se já estava desconectado (desvinculado em "Aparelhos conectados"), só pareia de novo.',
+        'Mensagens em andamento podem atrasar até reconectar.',
+      ],
+      acao: 'Gerar QR novo',
+    });
+    if (!ok) return;
     setRepairOpen(true);
     setQrImage(null);
     setPairingCode(null);
@@ -326,9 +383,9 @@ function ConfigTab({ channel }: { channel: ChannelUi }) {
       <h3 className="font-semibold text-sm">Detalhes do canal</h3>
       <dl className="grid gap-2 sm:grid-cols-2 text-sm">
         <DetailRow label="Apelido" value={channel.label} />
-        <DetailRow label="Tipo" value={channel.type} />
-        <DetailRow label="Status" value={channel.status} />
-        <DetailRow label="Health" value={channel.channel_health} />
+        <DetailRow label="Tipo" value={tipoLegivel(channel.type)} />
+        <DetailRow label="Situação" value={statusLegivel(channel.status)} />
+        <DetailRow label="Conexão" value={saudeLegivel(channel.channel_health)} />
         <DetailRow label="Identificador" value={channel.display_identifier || '—'} />
         <DetailRow label="UUID" value={channel.channel_uuid} />
         <DetailRow
@@ -448,6 +505,7 @@ function ConfigTab({ channel }: { channel: ChannelUi }) {
           </DialogContent>
         </Dialog>
       )}
+      {dialogoConfirmacao}
     </Card>
   );
 }

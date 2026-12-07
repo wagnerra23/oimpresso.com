@@ -18,6 +18,7 @@
 
 import { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
+import { useConfirmarAcao } from '../../_components/useConfirmarAcao';
 import { Ban, Check, Link as LinkIcon, Plus, Sparkles, UserMinus, UserPlus } from 'lucide-react';
 import {
   Popover,
@@ -65,6 +66,7 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
   const isPreview = thread.preview_only;
   const activeTagIds = new Set(thread.tags.map(t => t.id));
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [confirmar, dialogoConfirmacao] = useConfirmarAcao();
 
   // US-WA-305 — mover conversa entre filas (PATCH /atendimento/inbox/{id}/queue)
   const [queuePopOpen, setQueuePopOpen] = useState(false);
@@ -113,12 +115,12 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
   }
 
   // Wave 3 F1 — bloquear contato (PATCH /atendimento/inbox/{id}/block)
-  function toggleBlock() {
-    if (!confirm(thread.is_blocked
-      ? `Desbloquear ${thread.contact_name || thread.customer_external_id}?`
-      : `Bloquear ${thread.contact_name || thread.customer_external_id}? Mensagens deste contato serão descartadas.`)) {
-      return;
-    }
+  async function toggleBlock() {
+    const nome = thread.contact_name || thread.customer_external_id;
+    const ok = await confirmar(thread.is_blocked
+      ? { titulo: `Desbloquear ${nome}?`, descricao: 'As mensagens deste contato voltam a entrar na caixa.', acao: 'Desbloquear' }
+      : { titulo: `Bloquear ${nome}?`, descricao: 'As mensagens deste contato passam a ser descartadas. Dá para desbloquear depois.', acao: 'Bloquear', perigo: true });
+    if (!ok) return;
     router.patch(
       route('atendimento.inbox.block', thread.id),
       { is_blocked: !thread.is_blocked },
@@ -659,6 +661,7 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
           conversationId={thread.id}
         />
       )}
+      {dialogoConfirmacao}
     </aside>
   );
 }

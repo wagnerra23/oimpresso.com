@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "generated_at": "2026-12-06T20:12:22.198Z",
-    "count": 31,
+    "generated_at": "2026-12-07T01:02:25.283Z",
+    "count": 26,
     "adr": "0409 — divida transitoria, nao tolerancia",
     "note": "DIVIDA TRANSITORIA do PageHeader antigo (shared/PageHeader), nao selo de conformidade. Estar nesta lista ADIA a cura; nao perdoa: tocar a tela reprova o gate (ADR 0409). A lista so DESCE — o --write recusa crescimento. Meta: zero, e entao este arquivo e apagado."
   },
@@ -17,11 +17,6 @@
     "Modules/Superadmin/Resources/js/Pages/superadmin/Dashboard/Index.tsx",
     "Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Index.tsx",
     "Modules/Superadmin/Resources/js/Pages/superadmin/Usuario360/Show.tsx",
-    "Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/Index.tsx",
-    "Modules/Whatsapp/Resources/js/Pages/Atendimento/Csat/Index.tsx",
-    "Modules/Whatsapp/Resources/js/Pages/Atendimento/Macros/Index.tsx",
-    "Modules/Whatsapp/Resources/js/Pages/Atendimento/Macros/Variants.tsx",
-    "Modules/Whatsapp/Resources/js/Pages/Atendimento/Metricas/Index.tsx",
     "resources/js/Pages/_Showcase/Components.tsx",
     "resources/js/Pages/kb/Graph.tsx",
     "resources/js/Pages/kb/Index.v2.tsx",

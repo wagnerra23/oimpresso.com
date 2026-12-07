@@ -101,22 +101,4 @@ return [
         // leitor, a conferência abre vazia e a pessoa escreve olhando a foto.
         'leitor_receita' => null,
     ],
-
-    /*
-     * Apps Android que abrem o app do paciente sem a barra de endereço (TWA da Google Play). Vai para
-     * `/.well-known/assetlinks.json` de todos os domínios do app (oimpresso.com e os sites da rede).
-     * `com.oimpresso.fisio` é o app VivaFibro (ex-"oimpresso Fisio"/"Uniafibro") do repo oimpresso-app,
-     * pasta fisio-twa. As digitais são as do Play Console → Integridade do app → Assinatura de apps:
-     * a chave de assinatura gerenciada pelo Google e a chave de upload (GUIA-PLAY-CONSOLE.md, 2026-10-19).
-     * São públicas por natureza (vão em todo AAB); não são segredo.
-     */
-    'apps_android' => [
-        [
-            'pacote' => 'com.oimpresso.fisio',
-            'digitais' => [
-                '37:7E:0C:D1:AB:F7:B2:F8:C8:00:E9:B9:EB:91:C0:5A:E3:F7:99:DB:D3:CF:3A:74:D3:00:82:80:FB:07:73:16',
-                '4E:DB:F0:2C:68:5B:CA:0B:89:E9:A9:03:A7:6A:FB:D2:F8:85:BF:BA:6B:11:90:DD:0C:B5:40:05:E2:31:C3:50',
-            ],
-        ],
-    ],
 ];
