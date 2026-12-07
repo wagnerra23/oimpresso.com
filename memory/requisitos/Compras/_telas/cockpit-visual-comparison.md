@@ -265,3 +265,45 @@ gaveta), logo discrimina. O #11828 está no ar: título 22 px e gaveta 560 px co
 
 Verificação antes do PR: as regras novas foram injetadas na página de produção e medidas de novo nos
 dois temas; todos os itens marcados "igual" bateram com o protótipo.
+
+## Medição de 2026-12-07 — sonda `design-diff` em 1280 px, lista e gaveta, temas claro e escuro
+
+Primeira medição desta tela com a sonda canônica (`design-diff.mjs --probe`, a mesma nos dois lados)
+e na largura de 1280 × 800, que as rodadas de 02/12 e 04/12 não conseguiram. Os dois lados rodaram no
+mesmo navegador: produção na empresa WR2 (só leitura), protótipo `compras-page.jsx` do `main` na aba
+Pedidos. Papéis do `governance/design/targets/roles/Compras--Index.json`, com um ajuste no lado do
+protótipo: o botão principal agora é `.jc-btn.dark` ("Nova compra"), porque o seletor antigo não acha
+nada no protótipo atual. Gaveta medida na aba Resumo da primeira compra da lista.
+
+**Igual nos dois temas:** as 9 colunas (mesmos nomes e ordem — a falta de "Itens" e "NF-e" registrada
+antes não existe mais), título (22 px, peso 600, mesma cor), os 4 indicadores, cor do botão principal,
+alinhamento e número de linhas da barra de abas.
+
+| Item | Produção | Protótipo | Situação |
+|---|---|---|---|
+| Fonte da página e da gaveta | fonte do sistema (`ui-sans-serif`) | IBM Plex Sans / Mono (`--font-sans`, `--font-mono`) | **corrigido neste PR** |
+| Coluna "Ação": tamanho do texto | 12,5 px | 11 px | aberto |
+| Coluna "Compra": cor | herda a da linha | cor própria | aberto |
+| Coluna "Ação": cor | cor própria | herda a da linha | aberto (comparador marca como fonte, não defeito) |
+| Margem lateral da página | 20 px | 24 px | a classificar |
+| Espaço acima do título | 12 px | 36 px | a classificar |
+| Abas Painel · Pedidos · Fornecedores | não existem | existem | falta construir |
+| Gaveta: forma | 480 px ao lado da lista, sem sombra | 560 px por cima da lista, com sombra | aberto (comportamento) |
+| Gaveta: abas | 5, sem "Qualidade" | 6 | falta construir |
+| Gaveta: seções do Resumo | 3, sem "Observações" | 4 | falta construir |
+| Gaveta: botão fechar | 22 × 26 px, sem borda, ícone 15 px | 28 × 28 px, borda 1 px, cantos 6 px, ícone 13 px | aberto |
+| Gaveta: título | quebra em 2 linhas (43 px) | 1 linha (22 px) | aberto |
+| Gaveta: botão do rodapé | 26 px | 24 px | mantido: decisão [W] de 04/12 (botão pequeno do DS) |
+
+**Causa da fonte:** `resources/css/cowork-compras-bundle.css` fixava
+`font: 13px/1.45 ui-sans-serif, system-ui, …` e `--cmp-mono` com a fonte mono do sistema; o
+protótipo usa os tokens do DS. Este PR troca as duas declarações pelos tokens.
+
+**Verificação antes do PR:** a regra nova foi injetada na página de produção e medida de novo. O
+título, a tabela e as abas da gaveta passaram a resolver IBM Plex Sans; o número da compra e o total,
+IBM Plex Mono. O comparador caiu de 8 para 1 diferença de fonte por tema na gaveta, e a que sobrou é do
+seletor (mede a caixa do total; o número dentro dela já é mono).
+
+**Não coberto:** o menu lateral (papéis do shell não declarados), as abas Itens, Qualidade,
+Documentos, Pagamentos e Histórico da gaveta, a largura 1366 e as diferenças de tamanho que acompanham
+o dado (número de linhas, textos diferentes).
