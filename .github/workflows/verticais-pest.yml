@@ -1139,6 +1139,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoSalvarReabrirContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoViraOsContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrdensCvContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OsConcluidaPelaTelaViraVendaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsPosCalculoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsRoteiroPadraoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsViraVendaContratoTest.php \

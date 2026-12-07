@@ -63,6 +63,7 @@ interface ServiceOrder {
   completed_at: string | null;
   delivered_at: string | null;
   notes: string | null;
+  current_stage_id?: number | null;
   items?: ServiceOrderItemDto[];
 }
 
@@ -100,6 +101,8 @@ function formatBRL(value: number | string | null | undefined): string {
 }
 
 export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) {
+  // OS no fluxo de etapas e ainda não concluída: concluir só pela ação do fluxo (UC-OED-16).
+  const concluirSoPeloFluxo = order.current_stage_id != null && order.status !== 'concluida';
   // Sheet abre por default (rota /edit dedicada); fechar volta pra Show ou Producao
   const [open, setOpen] = useState(true);
 
@@ -294,11 +297,11 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="status">Status *</Label>
-                {/* ⚠️ Mantido editável DE PROPÓSITO (2026-12-06): hoje este select é o ÚNICO
-                    escritor de `status`, e é `status === 'concluida'` que dispara a venda
-                    derivada e a baixa de estoque (ServiceOrderObserver.php:72-75). O pipeline FSM
-                    termina em `entregue` sem escrever `status` — gap D1 do BRIEFING, decisão [W]
-                    aberta. Tirar o select sem resolver o D1 desligaria o faturamento da OS. */}
+                {/* Gap D1 (2026-12-07): numa OS que está no fluxo de etapas, "Concluída" sai
+                    pela ação "Concluir serviço" (ConcluirOsOficina), que é o que gera a venda e
+                    baixa o estoque. O select esconde a opção — e o servidor recusa
+                    (UpdateServiceOrderRequest) — salvo se a OS já está concluída ou está fora
+                    do pipeline (sem etapa por onde passar). UC-OED-16. */}
                 <Select value={data.status} onValueChange={(v) => setData('status', v)}>
                   <SelectTrigger id="status" aria-invalid={!!errors.status}>
                     <SelectValue placeholder="Selecione o status…" />
@@ -306,6 +309,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
                   <SelectContent>
                     {Object.entries(statuses)
                       .filter(([k]) => Boolean(k))
+                      .filter(([k]) => k !== 'concluida' || !concluirSoPeloFluxo)
                       .map(([k, label]) => (
                         <SelectItem key={k} value={k}>
                           {label}
