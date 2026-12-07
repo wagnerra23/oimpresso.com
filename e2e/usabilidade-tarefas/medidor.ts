@@ -1,5 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
+// Régua da nota: fonte ÚNICA no script da série histórica (a catraca e o resumo usam a mesma função).
+import { calcularNota } from '../../scripts/governance/usabilidade-historico.mjs';
 
 /**
  * Medidor de usabilidade por TAREFA (relatório, não gate).
@@ -14,7 +16,12 @@ import type { Locator, Page } from '@playwright/test';
  * cada caractere = K 0,28 s (digitador médio); cada tela nova = M 1,35 s (reorientação).
  * O tempo de máquina (do 1º passo ao fim) é medido de verdade e entra separado.
  *
- * Saída: test-results/usabilidade-tarefas/<id>.json + linha `USABILIDADE_TAREFA {json}` no log.
+ * Achado × defeito: `achado()` é informação (não desconta); `defeito()` é atrito que a régua desconta
+ * (0,5 cada — campo que recusa entrada pt-BR, fluxo que perde contexto, botão sem ação…). Ambos só
+ * com o que foi LIDO da tela nesta execução, nunca frase fixa.
+ *
+ * Saída: test-results/usabilidade-tarefas/<id>.json + linha `USABILIDADE_TAREFA {json}` no log, já com
+ * `nota` (calcularNota de scripts/governance/usabilidade-historico.mjs).
  */
 export type Passo = { nome: string; ok: boolean; ms: number };
 
@@ -29,6 +36,7 @@ export class Medidor {
   telas: string[] = [];
   contornos: string[] = [];
   achados: string[] = [];
+  defeitos: string[] = [];
   errosConsole: string[] = [];
   passos: Passo[] = [];
   travouEm: string | null = null;
@@ -99,6 +107,11 @@ export class Medidor {
     this.achados.push(texto);
   }
 
+  /** Atrito que a régua desconta (0,5). Use só para o que a tela mostrou nesta execução. */
+  defeito(texto: string): void {
+    this.defeitos.push(texto);
+  }
+
   async passo(nome: string, fn: () => Promise<void>): Promise<void> {
     if (this.travouEm) return;
     const ini = Date.now();
@@ -122,7 +135,7 @@ export class Medidor {
     const klm =
       this.cliques * 1.2 + this.campos.size * 1.35 + this.caracteres * 0.28 + this.teclas * 0.28 +
       Math.max(0, this.telas.length - 1) * 1.35;
-    return {
+    const base = {
       id: this.id,
       tarefa: this.titulo,
       concluiu: this.concluiu,
@@ -140,11 +153,14 @@ export class Medidor {
       erros_console_amostra: this.errosConsole.slice(0, 5),
       contornos: this.contornos,
       achados: this.achados,
+      defeitos: this.defeitos,
       passos: this.passos,
       diagnostico: this.diagnostico,
       viewport: this.page.viewportSize(),
       medido_em: new Date().toISOString(),
     };
+    const { nota, meta_cliques, descontos } = calcularNota(base);
+    return { ...base, nota, meta_cliques, descontos };
   }
 
   gravar(): Record<string, unknown> {

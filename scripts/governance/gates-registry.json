@@ -268,7 +268,7 @@
       "classe": "gate"
     },
     "e2e-gate.yml": {
-      "nome": "E2E Playwright (UCs críticos) — G-3",
+      "nome": "E2E Playwright (UCs críticos) — G-3 · + job advisory `Usabilidade por tarefa · catraca (advisory)`: compara a nota das 6 tarefas (e2e/usabilidade-tarefas) com o último valor de governance/usabilidade-historico.json e acusa queda > 0,25 com o motivo; push no main roda só as tarefas de usabilidade",
       "classe": "gate"
     },
     "eslint-gate.yml": {
@@ -711,6 +711,12 @@
       "classe": "automacao",
       "terminal": "cron",
       "anchor": "ADR 0264 (G-7: Status do UC vem do veredito REAL do teste) · custo medido 2026-07-16: manifesto alimentado À MÃO fazia exec_backed_pct medir CADÊNCIA DE BOOKKEEPING, não qualidade — UC-F04/UC-F05 com Pest verde na lane required financeiro-pest valiam 0, e UC-S02 (vetor da venda inflada ×100k, fix #2279) idem; colheita real dos 7 JUnits: 15 → 25 UCs (10% → 17%)"
+    },
+    "usabilidade-historico-publish.yml": {
+      "nome": "Usabilidade por tarefa — série histórica: colhe o artifact usabilidade-tarefas de TODOS os runs do e2e-gate no main (push + agendamento) ainda fora da série, aterrissa em governance/usabilidade-historico.json e regera a seção gerada do USABILIDADE-POR-TAREFA.md; auto-PR diário + auto-merge só sem queda > 0,25",
+      "classe": "automacao",
+      "terminal": "cron",
+      "anchor": "PR #12024 (teste de usabilidade por tarefa, 6 tarefas, nota 0–10) — [W] 2026-12-07 pediu a nota medida e acompanhada sem ninguém pedir. Custo medido: a nota só existia como tabela escrita à mão no doc a partir de UM run de PR; consertos de usabilidade entraram no main no mesmo dia (#12043, #12023, ícone de imprimir da T6) e nenhum número registrou o efeito. Script dono da régua: scripts/governance/usabilidade-historico.mjs (--selftest com fixture boa/ruim na lane governance-script-tests)."
     },
     "negocio-vs-governanca-ratio.yml": {
       "nome": "Ratio negócio × governança (sentinela anti-atrofia) — mede o FLUXO de merges (first-parent, janela 4 semanas) classificado em NEGÓCIO (A+B) × GOVERNANÇA-META (C) × INFRA, e emite ::warning + summary quando governança domina. Cron semanal (seg 09h50 UTC). NÃO bloqueia: a ADR 0334 §5 rejeitou o teto rígido ≤35% (criminalizaria CAPEX legítimo) — é trend-alarm, aponta onde olhar.",

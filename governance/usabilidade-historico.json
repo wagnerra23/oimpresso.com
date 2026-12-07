@@ -1,0 +1,101 @@
+{
+  "_meta": {
+    "descricao": "Série histórica da nota de usabilidade por tarefa (T1–T6). DERIVADO: escrito por scripts/governance/usabilidade-historico.mjs --append a partir do artefato usabilidade-tarefas das execuções do e2e-gate no main (push e agendamento), via usabilidade-historico-publish.yml. Não edite à mão.",
+    "regua": "memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md §3 (calcularNota em usabilidade-historico.mjs)",
+    "semente": "A 1ª execução é a do PR #12024 (run 47699864526, pull_request), transcrita da tabela §3 do doc: o artefato não pôde ser baixado nesta sessão. Defeitos ali foram classificados à mão; a partir da 2ª execução o medidor separa defeitos de achados."
+  },
+  "execucoes": [
+    {
+      "data": "2026-12-06T20:48:01Z",
+      "sha": "f87cf0a9cbc7d4afc797e5d508cc1a20d8249dd9",
+      "run_id": 47699864526,
+      "evento": "pull_request (semente, PR #12024)",
+      "tarefas": {
+        "T1": {
+          "nota": 9.5,
+          "concluiu": true,
+          "cliques": 7,
+          "meta_cliques": 5,
+          "campos": 3,
+          "telas": 2,
+          "tempo_maquina_s": 5.3,
+          "tempo_humano_klm_s": 21.9,
+          "erros_console": 0,
+          "contornos": 0,
+          "defeitos": 0,
+          "travou_em": null
+        },
+        "T2": {
+          "nota": 8.75,
+          "concluiu": true,
+          "cliques": 3,
+          "meta_cliques": 2,
+          "campos": 1,
+          "telas": 2,
+          "tempo_maquina_s": 2,
+          "tempo_humano_klm_s": 8.3,
+          "erros_console": 0,
+          "contornos": 1,
+          "defeitos": 0,
+          "travou_em": null
+        },
+        "T3": {
+          "nota": 6,
+          "concluiu": true,
+          "cliques": 22,
+          "meta_cliques": 16,
+          "campos": 11,
+          "telas": 7,
+          "tempo_maquina_s": 12.6,
+          "tempo_humano_klm_s": 81.3,
+          "erros_console": 0,
+          "contornos": 1,
+          "defeitos": 3,
+          "travou_em": null
+        },
+        "T4": {
+          "nota": 9,
+          "concluiu": true,
+          "cliques": 6,
+          "meta_cliques": 4,
+          "campos": 5,
+          "telas": 1,
+          "tempo_maquina_s": 1.5,
+          "tempo_humano_klm_s": 19,
+          "erros_console": 0,
+          "contornos": 0,
+          "defeitos": 1,
+          "travou_em": null
+        },
+        "T5": {
+          "nota": 8.25,
+          "concluiu": true,
+          "cliques": 6,
+          "meta_cliques": 3,
+          "campos": 6,
+          "telas": 1,
+          "tempo_maquina_s": 4.6,
+          "tempo_humano_klm_s": 36.3,
+          "erros_console": 0,
+          "contornos": 0,
+          "defeitos": 2,
+          "travou_em": null
+        },
+        "T6": {
+          "nota": 6.75,
+          "concluiu": true,
+          "cliques": 6,
+          "meta_cliques": 1,
+          "campos": 0,
+          "telas": 1,
+          "tempo_maquina_s": 4.3,
+          "tempo_humano_klm_s": 7.2,
+          "erros_console": 2,
+          "contornos": 0,
+          "defeitos": 2,
+          "travou_em": null
+        }
+      }
+    }
+  ]
+}
