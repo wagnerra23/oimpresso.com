@@ -24,8 +24,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
-use Modules\NfeBrasil\Models\NfeEmissao;
-use Modules\NfeBrasil\Services\DevolucaoService as NfeDevolucaoService;
 use Inertia\Response as InertiaResponse;
 
 /**
@@ -445,7 +443,7 @@ class DevolucaoVendaController extends Controller
             // Onda 2: a venda pode ter NF-e de devolução ao concluir? Null = flag desligada ou sem
             // permissão fiscal (a opção nem aparece).
             'nfe' => $this->nfeLigadaParaUsuario($businessId)
-                ? app(NfeDevolucaoService::class)->situacaoDaVenda($businessId, (int) $origem->id)
+                ? app(\Modules\NfeBrasil\Services\DevolucaoService::class)->situacaoDaVenda($businessId, (int) $origem->id)
                 : null,
         ]);
     }
@@ -870,8 +868,8 @@ class DevolucaoVendaController extends Controller
         if (! $this->nfeLigadaParaUsuario($businessId)) {
             return null;
         }
-        $servico = app(NfeDevolucaoService::class);
-        $nota = fn (?NfeEmissao $e) => $e === null ? null : [
+        $servico = app(\Modules\NfeBrasil\Services\DevolucaoService::class);
+        $nota = fn (?\Modules\NfeBrasil\Models\NfeEmissao $e) => $e === null ? null : [
             'id' => (int) $e->id,
             'numero' => (string) $e->numero,
             'serie' => (string) $e->serie,
@@ -915,7 +913,7 @@ class DevolucaoVendaController extends Controller
         $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
 
         try {
-            return response()->json(app(NfeDevolucaoService::class)->previaDaOcorrencia($businessId, $ocorrencia));
+            return response()->json(app(\Modules\NfeBrasil\Services\DevolucaoService::class)->previaDaOcorrencia($businessId, $ocorrencia));
         } catch (\RuntimeException $e) {
             return response()->json(['mensagem' => $e->getMessage()], 422);
         }
@@ -948,7 +946,7 @@ class DevolucaoVendaController extends Controller
         }
 
         try {
-            $nota = app(NfeDevolucaoService::class)->emitirDaOcorrencia($businessId, $ocorrenciaId);
+            $nota = app(\Modules\NfeBrasil\Services\DevolucaoService::class)->emitirDaOcorrencia($businessId, $ocorrenciaId);
         } catch (\RuntimeException $e) {
             return ['ok' => false, 'mensagem' => $e->getMessage(), 'numero' => null, 'status' => null];
         } catch (\Throwable $e) {
@@ -964,7 +962,7 @@ class DevolucaoVendaController extends Controller
             $trava->release();
         }
 
-        if (in_array($nota->status, NfeDevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true)) {
+        if (in_array($nota->status, \Modules\NfeBrasil\Services\DevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true)) {
             DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
                 ->where('business_id', $businessId)
                 ->where('id', $ocorrenciaId)
@@ -980,7 +978,7 @@ class DevolucaoVendaController extends Controller
         $autorizada = $nota->status === 'autorizada';
 
         return [
-            'ok' => in_array($nota->status, NfeDevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true),
+            'ok' => in_array($nota->status, \Modules\NfeBrasil\Services\DevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true),
             'mensagem' => $autorizada
                 ? "NF-e de devolução nº {$nota->numero} autorizada."
                 : "NF-e de devolução nº {$nota->numero}: {$nota->status}" . ($nota->motivo ? " · {$nota->motivo}" : '') . '.',
@@ -992,7 +990,7 @@ class DevolucaoVendaController extends Controller
     /** Flag da emissão ligada para a empresa e usuário com a permissão fiscal. */
     private function nfeLigadaParaUsuario(int $businessId): bool
     {
-        if (! class_exists(NfeDevolucaoService::class) || ! NfeDevolucaoService::ligadaPara($businessId)) {
+        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoService::class) || ! \Modules\NfeBrasil\Services\DevolucaoService::ligadaPara($businessId)) {
             return false;
         }
         $user = auth()->user();
@@ -1002,7 +1000,7 @@ class DevolucaoVendaController extends Controller
 
     private function exigirNfe(int $businessId): void
     {
-        if (! class_exists(NfeDevolucaoService::class) || ! NfeDevolucaoService::ligadaPara($businessId)) {
+        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoService::class) || ! \Modules\NfeBrasil\Services\DevolucaoService::ligadaPara($businessId)) {
             abort(404);
         }
         $user = auth()->user();

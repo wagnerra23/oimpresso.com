@@ -545,7 +545,8 @@ it('UC-NFE-DEV2-11 · XML: DFeReferenciado por item, sem NFref, impostoDevol, vS
     $xml = dev2Build($biz, [
         'nat_op' => 'DEVOLUCAO DE VENDA', 'fin_nfe' => 4, 'tp_nf' => 0, 'id_dest' => 1,
         'dest' => $dest, 'dets' => $dev['dets'],
-        'total' => $dev['total'] + ['v_nf' => 50.0 + 2.5 + 3.0],
+        // array_merge, não `+`: o v_nf da montagem (50,00) tem de ser trocado pelo da conta à mão.
+        'total' => array_merge($dev['total'], ['v_nf' => 50.0 + 2.5 + 3.0]),
         'pag' => [['tpag' => '90', 'vpag' => 0]],
     ]);
 

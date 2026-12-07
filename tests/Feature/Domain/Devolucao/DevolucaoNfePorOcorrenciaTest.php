@@ -82,6 +82,9 @@ function dnfComo(object $test, User $user): void
         ],
         'currency' => ['thousand_separator' => '.', 'decimal_separator' => ',', 'symbol' => 'R$', 'code' => 'BRL'],
     ]);
+    // O serviço chamado fora de uma requisição HTTP (registrar/receber no beforeEach) lê a sessão
+    // pela request (Util::generateReferenceNumber): liga a mesma sessão a ela.
+    request()->setLaravelSession(app('session')->driver());
 }
 
 function dnfJson(): array
@@ -184,7 +187,7 @@ beforeEach(function () {
     Storage::fake();
     Storage::fake('nfe_fiscal');
     config(['nfebrasil.devolucao_pela_venda' => true, 'nfebrasil.devolucao_pela_venda_business_ids' => [],
-        'nfebrasil.devolucao_nfce' => false, 'nfebrasil.devolucao_referencia' => 'item', 'nfebrasil.devolucao_pis_cofins' => 'credito']);
+        'fiscal.devolucao_nfce' => false, 'fiscal.devolucao_referencia' => 'item', 'fiscal.devolucao_pis_cofins' => 'credito']);
 
     $this->bizId = (int) $this->seededTenant()->id;
     $this->outroBizId = (int) $this->seededSupportClientTenant()->id;
@@ -275,7 +278,7 @@ it('UC-DVOC-21 · recusas: sem recebimento, sem nota, nota cancelada, NFC-e desl
     $nfce = dnfOrigem($this, '65');
     expect(dnfErro(fn () => $svc->planoDaOcorrencia($this->bizId, $id)))->toContain('NFC-e');
     // NFC-e em contingência (mesmo com a devolução de NFC-e ligada): espera a autorização.
-    config(['nfebrasil.devolucao_nfce' => true]);
+    config(['fiscal.devolucao_nfce' => true]);
     $nfce->update(['status' => 'contingencia']);
     expect(dnfErro(fn () => $svc->planoDaOcorrencia($this->bizId, $id)))->toContain('contingência');
     // Nota cancelada.
@@ -355,7 +358,7 @@ it('UC-DVOC-25 · a prévia mostra itens, totais, texto complementar e avisos, s
 });
 
 it('UC-DVOC-26 · NFC-e ligada: o destinatário é o cliente da venda, com CPF e endereço, e o texto traz a assinatura', function () {
-    config(['nfebrasil.devolucao_nfce' => true]);
+    config(['fiscal.devolucao_nfce' => true]);
     dnfOrigem($this, '65');
     $contato = (int) DB::table('contacts')->insertGetId([
         'business_id' => $this->bizId, 'type' => 'customer', 'name' => 'DNF Consumidor', 'contact_id' => 'DNF-' . uniqid(),

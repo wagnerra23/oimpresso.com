@@ -41,7 +41,7 @@ use RuntimeException;
  *  - referência por item (det/DFeReferenciado), exigida pela SEFAZ desde 16/11/2026;
  *  - emitente = o mesmo estabelecimento que vendeu (filial com CNPJ próprio emite pela filial);
  *  - NF-e por ocorrência (`metadata.devolucao.ocorrencia_id`), com prévia antes de emitir;
- *  - devolução de NFC-e (modelo 65), atrás de `nfebrasil.devolucao_nfce`.
+ *  - devolução de NFC-e (modelo 65), atrás de `fiscal.devolucao_nfce`.
  */
 class DevolucaoService
 {
@@ -113,7 +113,7 @@ class DevolucaoService
     /** A devolução de venda feita com NFC-e (modelo 65) está ligada? Exige a de cima. */
     public static function nfceLigadaPara(int $businessId): bool
     {
-        return self::ligadaPara($businessId) && (bool) config('nfebrasil.devolucao_nfce');
+        return self::ligadaPara($businessId) && (bool) config('fiscal.devolucao_nfce');
     }
 
     // ── Emissão a partir de uma nota autorizada (tela do Fiscal e o caminho antigo) ────────────
@@ -147,7 +147,7 @@ class DevolucaoService
             xmlOrigem: $xml,
             quantidades: $quantidades,
             jaDevolvido: $this->saldoDevolvido($businessId, (int) $origem->id),
-            opcoes: ['referencia' => self::modoReferencia(), 'pis_cofins' => (string) config('nfebrasil.devolucao_pis_cofins', 'credito')],
+            opcoes: ['referencia' => self::modoReferencia(), 'pis_cofins' => (string) config('fiscal.devolucao_pis_cofins', 'credito')],
         );
 
         // Destinatário informado com documento (cliente da venda de NFC-e) substitui o da origem por
@@ -317,7 +317,7 @@ class DevolucaoService
      *  - a ocorrência não é desta empresa, não é de venda, está cancelada ou ainda não recebeu a
      *    mercadoria (a nota de entrada sai com a mercadoria dentro);
      *  - a ocorrência já tem NF-e de devolução valendo (autorizada ou a caminho);
-     *  - a venda não tem nota autorizada (NFC-e só com `nfebrasil.devolucao_nfce`), tem mais de uma,
+     *  - a venda não tem nota autorizada (NFC-e só com `fiscal.devolucao_nfce`), tem mais de uma,
      *    saiu separada, está cancelada ou a NFC-e ainda está em contingência;
      *  - o vínculo linha → item do XML não é provado (produto ou quantidade mudou);
      *  - declarar a ocorrência faria a linha passar do que já voltou (`quantity_returned`) somado
@@ -808,7 +808,7 @@ class DevolucaoService
 
     private static function modoReferencia(): string
     {
-        return config('nfebrasil.devolucao_referencia') === self::REFERENCIA_CABECALHO
+        return config('fiscal.devolucao_referencia') === self::REFERENCIA_CABECALHO
             ? self::REFERENCIA_CABECALHO
             : self::REFERENCIA_ITEM;
     }
@@ -943,11 +943,17 @@ class DevolucaoService
         if ($business === null) {
             throw new RuntimeException("Empresa {$businessId} não encontrada.");
         }
-        $locationId = $origem->location_id !== null ? (int) $origem->location_id : null;
+        $local = $origem->getAttribute('location_id');
+        $locationId = $local !== null ? (int) $local : null;
         $emitente = $this->nfeService->resolverEmitente($business, $locationId, '55');
 
         $cnpjAgora = (string) preg_replace('/\D/', '', (string) ($emitente['emit']['cnpj'] ?? $business->cnpj ?? ''));
-        if ($cnpjAgora !== '' && $cnpjDaOrigem !== '' && $cnpjAgora !== $cnpjDaOrigem) {
+        // A coluna business.cnpj nasce com '00.000.000/0000-00': só zeros é "não cadastrado", não um
+        // CNPJ diferente (a emissão recusa a empresa sem CNPJ por conta própria).
+        if (trim($cnpjAgora, '0') === '') {
+            $cnpjAgora = '';
+        }
+        if ($cnpjAgora !== '' &&$cnpjDaOrigem !== '' && $cnpjAgora !== $cnpjDaOrigem) {
             throw new RuntimeException("A nota de origem foi emitida pelo CNPJ {$cnpjDaOrigem} e a devolução sairia pelo {$cnpjAgora}: só o mesmo estabelecimento que vendeu recebe a devolução.");
         }
 
