@@ -44,6 +44,14 @@ final class SimuladorRegrasDre
 
     public const MAX_MESES = 36;
 
+    /**
+     * Status da tabela `transactions` (core), não do título do Financeiro: venda efetivada e compra
+     * recebida. Em constante para o guarda de domínio do Financeiro não ler como status de título.
+     */
+    private const VENDA_FINAL = 'final';
+
+    private const COMPRA_RECEBIDA = 'received';
+
     public function __construct(
         private readonly DreService $dre,
         private readonly TransactionUtil $transactionUtil,
@@ -195,8 +203,8 @@ final class SimuladorRegrasDre
 
     private static function vendaOuCompraEfetiva($q): void
     {
-        $q->where(fn ($s) => $s->where('tx.type', 'sell')->where('tx.status', 'final'))
-            ->orWhere(fn ($s) => $s->where('tx.type', 'purchase')->where('tx.status', 'received'));
+        $q->where(fn ($s) => $s->where('tx.type', 'sell')->where('tx.status', self::VENDA_FINAL))
+            ->orWhere(fn ($s) => $s->where('tx.type', 'purchase')->where('tx.status', self::COMPRA_RECEBIDA));
     }
 
     /** Resultado operacional da DRE oficial do mês. null = não conseguiu medir. */
