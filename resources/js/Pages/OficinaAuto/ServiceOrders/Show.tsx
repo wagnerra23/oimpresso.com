@@ -6,11 +6,11 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Wrench, ArrowLeft, Edit, Package, Printer, Fuel } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import { PageHeaderPrimary } from '@/Components/PageHeader/PageHeaderPrimary';
 import { printServiceOrder } from '@/Lib/printServiceOrder';
 import ServiceOrderItemRow, {
@@ -19,8 +19,11 @@ import ServiceOrderItemRow, {
 import ServiceOrderItemFormSheet from './_components/ServiceOrderItemFormSheet';
 import DviBudgetSection, { type DviItemDto } from './_components/DviBudgetSection';
 import ServiceOrderStagePipeline from './_components/ServiceOrderStagePipeline';
+import ServiceOrderFsmActionPanel from './_components/ServiceOrderFsmActionPanel';
 import ApprovalGateCard from './_components/ApprovalGateCard';
 import FiscalSplitCard from './_components/FiscalSplitCard';
+import ServiceOrderStatusBadge from './_components/ServiceOrderStatusBadge';
+import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
 
 interface ServiceOrder {
   id: number;
@@ -69,6 +72,10 @@ export default function ServiceOrdersShow({ order }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ServiceOrderItemDto | null>(null);
   const [busyItemId, setBusyItemId] = useState<number | null>(null);
+  // Item aguardando confirmação de exclusão (AlertDialog do DS no lugar do window.confirm).
+  const [itemAExcluir, setItemAExcluir] = useState<ServiceOrderItemDto | null>(null);
+  // Mesmo critério do quadro: previsão vencida e OS não terminal = atrasada (o badge ignora terminais).
+  const atrasada = !!order.expected_completion && new Date(order.expected_completion).getTime() < Date.now();
 
   const totalOs = useMemo(
     () => items.reduce((sum, it) => sum + toFloat(it.valor_total), 0),
@@ -99,7 +106,7 @@ export default function ServiceOrdersShow({ order }: Props) {
 
   const handleDelete = useCallback(
     async (item: ServiceOrderItemDto) => {
-      if (!window.confirm(`Excluir item "${item.descricao}"?`)) return;
+      setItemAExcluir(null);
       setBusyItemId(item.id);
       // Optimistic remove — restaura se DELETE falhar
       const previousItems = items;
@@ -141,7 +148,7 @@ export default function ServiceOrdersShow({ order }: Props) {
         <PageHeader
           title={`OS #${order.id}`}
           subtitle={order.vehicle ? `${order.vehicle.plate} (${order.vehicle.vehicle_type})` : 'Sem veículo vinculado'}
-          icon={<Wrench className="size-5" />}
+          leading={<Wrench className="mr-2 inline-block size-[18px] align-[-2px] text-primary" />}
           actions={
             <div className="flex gap-2">
               <Link href="/oficina-auto/ordens-servico">
@@ -187,7 +194,7 @@ export default function ServiceOrdersShow({ order }: Props) {
             <div>
               <dt className="text-muted-foreground">Status</dt>
               <dd className="font-medium">
-                <span className="text-xs px-2 py-0.5 rounded bg-muted">{order.status}</span>
+                <ServiceOrderStatusBadge status={order.status} isOverdue={atrasada} />
               </dd>
             </div>
             <div>
@@ -284,6 +291,21 @@ export default function ServiceOrdersShow({ order }: Props) {
             Autossuficiente: busca /service-orders/{id}/fsm/actions (Routes/web.php:140). */}
         <ServiceOrderStagePipeline serviceOrderId={order.id} enabled />
 
+        {/* Ações de etapa na própria tela da OS (achado do teste por tarefa 2026-12-06: avançar
+            exigia voltar ao Quadro e abrir o card). É o MESMO painel do drawer do quadro —
+            transição pelo ExecuteStageActionService no servidor, RBAC por etapa e confirmação
+            nas ações críticas (UX Anti-patterns do charter). */}
+        <section className="mt-4 rounded-md border bg-card p-4" aria-labelledby="os-etapa-titulo">
+          <h2 id="os-etapa-titulo" className="mb-2 text-sm font-semibold text-foreground">
+            Avançar etapa
+          </h2>
+          <ServiceOrderFsmActionPanel
+            serviceOrderId={order.id}
+            enabled
+            onTransition={() => router.reload()}
+          />
+        </section>
+
         {/* Gate de aprovação do cliente (US-OFICINA-041) — execução travada até aprovar */}
         <ApprovalGateCard serviceOrderId={order.id} status={order.status} />
 
@@ -327,7 +349,7 @@ export default function ServiceOrdersShow({ order }: Props) {
                     key={item.id}
                     item={item}
                     onEdit={handleEdit}
-                    onDelete={handleDelete}
+                    onDelete={setItemAExcluir}
                     busy={busyItemId === item.id}
                   />
                 ))}
@@ -363,6 +385,20 @@ export default function ServiceOrdersShow({ order }: Props) {
           open={sheetOpen}
           onOpenChange={setSheetOpen}
           onSaved={handleSaved}
+        />
+
+        <ConfirmarAcaoDialog
+          aberto={itemAExcluir !== null}
+          titulo="Excluir item da OS?"
+          descricao={
+            itemAExcluir
+              ? `"${itemAExcluir.descricao}" sai da OS e o total é refeito. Esta ação não pode ser desfeita.`
+              : ''
+          }
+          confirmar="Excluir item"
+          destrutivo
+          onConfirmar={() => itemAExcluir && handleDelete(itemAExcluir)}
+          onFechar={() => setItemAExcluir(null)}
         />
       </div>
     </AppShellV2>
