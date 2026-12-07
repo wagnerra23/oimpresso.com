@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o escopo por tenant e a ausência do barcode são duráveis — não mudam quando o detalhe ganhar card novo.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-06"
 last_run_ci: "2026-10-27: cutover F5, Blade purchase.show apagada; UC-PURSHW-02 reescrito e UC-PURSHW-01 ganhou o caso C, ainda sem veredito. Antes: ✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 6 UC desta tela tem lane; 2 com defesa de COMPORTAMENTO (PurchaseShowTenantContratoTest) e os demais ESTRUTURAL (presence-gate, LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. HISTORICO (fato datado, preservado): 🟡 A lane purchase-pest.yml nasceu e os UC 01 [T0] e 05 [V0] têm contrato de COMPORTAMENTO em PurchaseShowTenantContratoTest — 4 passed, 8 assertions, run no CT 100, mordida verificada por mutação. Os UC 02/03/04/06 seguem 🔴 sem lane, e o 03 tem o critério ERRADO (casa o comentário do bug-fix) — ver §Divergências. Ver §Dívida de prova."
 ---
 
@@ -340,6 +340,12 @@ comprovadamente verde e crescer daí — o caminho é converter, um UC por vez.
 - **Status: 🧪 sem veredito**
 
 ---
+
+## UC-PURSHW-13 · Excluir compra pelo detalhe pede confirmação no diálogo do DS · `must`
+- **Aceite:** Dado o detalhe de uma compra e permissão de excluir · Quando clico em "Excluir" · Então abre o diálogo "Excluir compra?" com a referência; só o "Excluir" do diálogo chama `DELETE /purchases/{id}`; o `confirm()` nativo não é usado.
+- **Fonte:** mesmo contrato da lista (`Index.casos.md` UC-PURIDX-08).
+- **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-PURSHW-13 · …')`.
+- **Status: 🧪**
 
 ## `[BACKLOG]` — achados sem contrato em 2 fontes, ou sem teste que os defenda
 

@@ -69,9 +69,10 @@ it('Page importa AppShellV2 (Persistent Layout — ADR 0094)', function () {
     expect($source)->toContain('<AppShellV2');
 });
 
-it('Page importa PageHeader shared (canon V2 — ADR 0110)', function () {
+it('Page importa o PageHeader canon (ADR 0189/0409 — migrado do shared ao tocar a tela, 2026-12-06)', function () {
     $source = readPurchaseIndex();
-    expect($source)->toContain('@/Components/shared/PageHeader');
+    expect($source)->toContain("from '@/Components/PageHeader'");
+    expect($source)->not->toContain('@/Components/shared/PageHeader');
     expect($source)->toContain('<PageHeader');
 });
 

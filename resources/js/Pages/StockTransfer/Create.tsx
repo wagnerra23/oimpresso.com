@@ -14,6 +14,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { paraNumUf } from '@/Lib/numberPtBR';
 import LinhasDeEstoque from '@/Pages/Estoque/_components/LinhasDeEstoque';
+import PendenciasDoFormulario from '@/Pages/Estoque/_components/PendenciasDoFormulario';
 import {
   type LinhaEstoque,
   erroDaLinha,
@@ -124,6 +125,13 @@ function StockTransferCreate({
 
   const localOptions = Object.entries(business_locations);
 
+  // UC-TRCRT-09: o porquê do "Salvar" desativado, escrito (antes o botão só ficava cinza).
+  // Só lê os mesmos booleanos que já desativam o botão — nenhuma regra nova.
+  const motivosParaSalvar = [
+    ...(origemDestinoIguais ? ['a filial de destino precisa ser diferente da de origem'] : []),
+    ...(linhasComErro ? ['corrija as linhas marcadas em vermelho'] : []),
+  ];
+
   return (
     <form onSubmit={enviar}>
       <PageHeader
@@ -135,22 +143,25 @@ function StockTransferCreate({
             <Button type="button" variant="outline" size="sm" onClick={() => router.visit('/stock-transfers')}>
               <ArrowLeft className="h-4 w-4 mr-1" /> Cancelar
             </Button>
-            <Button type="submit" size="sm" disabled={form.processing || origemDestinoIguais || linhasComErro}>
+            <Button type="submit" size="sm" disabled={form.processing || origemDestinoIguais || linhasComErro} aria-describedby="tr-pendencias">
               <Save className="h-4 w-4 mr-1" /> {form.processing ? 'Salvando…' : 'Salvar transferência'}
             </Button>
           </div>
         }
       />
 
+      <PendenciasDoFormulario id="tr-pendencias" motivos={motivosParaSalvar} errosDoServidor={form.errors} />
+
       <Card className="mt-4">
         <CardHeader className="pb-2 pt-3 px-4">
-          <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Dados gerais</h3>
+          <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Dados gerais</h3>
         </CardHeader>
         <CardContent className="px-4 pb-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <Label className="text-[12px] text-stone-600">Data *</Label>
+              <Label htmlFor="tr-data" className="text-[12px] text-[var(--text-dim)]">Data *</Label>
               <Input
+                id="tr-data"
                 type="datetime-local"
                 className="mt-1 h-9 text-[13px]"
                 value={form.data.transaction_date.replace(' ', 'T').slice(0, 16)}
@@ -159,8 +170,9 @@ function StockTransferCreate({
               />
             </div>
             <div>
-              <Label className="text-[12px] text-stone-600">Ref. Nº</Label>
+              <Label htmlFor="tr-ref" className="text-[12px] text-[var(--text-dim)]">Ref. Nº</Label>
               <Input
+                id="tr-ref"
                 className="mt-1 h-9 text-[13px]"
                 placeholder="(auto-gerado)"
                 value={form.data.ref_no}
@@ -168,9 +180,10 @@ function StockTransferCreate({
               />
             </div>
             <div>
-              <Label className="text-[12px] text-stone-600">Status *</Label>
+              <Label htmlFor="tr-status" className="text-[12px] text-[var(--text-dim)]">Status *</Label>
               <select
-                className="mt-1 w-full h-9 px-2 rounded-md border border-stone-200 text-[13px]"
+                id="tr-status"
+                className="mt-1 w-full h-9 px-2 rounded-md border border-border bg-background text-foreground text-[13px]"
                 value={form.data.status}
                 onChange={(e) => form.setData('status', e.target.value)}
                 required
@@ -183,15 +196,16 @@ function StockTransferCreate({
           </div>
 
           {/* Origem → Destino — destaque visual */}
-          <div className="mt-4 p-3 rounded-md border border-stone-200 bg-stone-50/40">
+          <div className="mt-4 p-3 rounded-md border border-border bg-muted/40">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
               <div>
-                <Label className="text-[12px] text-stone-600 flex items-center gap-1">
+                <Label htmlFor="tr-origem" className="text-[12px] text-[var(--text-dim)] flex items-center gap-1">
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-border text-foreground text-[10px] font-semibold">DE</span>
                   Filial origem *
                 </Label>
                 <select
-                  className="mt-1 w-full h-9 px-2 rounded-md border border-stone-200 text-[13px]"
+                  id="tr-origem"
+                  className="mt-1 w-full h-9 px-2 rounded-md border border-border bg-background text-foreground text-[13px]"
                   value={form.data.location_id}
                   onChange={(e) => trocarOrigem(e.target.value)}
                   required
@@ -203,13 +217,14 @@ function StockTransferCreate({
                 </select>
               </div>
               <div>
-                <Label className="text-[12px] text-stone-600 flex items-center gap-1">
-                  <ArrowRight className="h-3 w-3 text-stone-400" />
+                <Label htmlFor="tr-destino" className="text-[12px] text-[var(--text-dim)] flex items-center gap-1">
+                  <ArrowRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-success-soft text-success-fg text-[10px] font-semibold">PARA</span>
                   Filial destino *
                 </Label>
                 <select
-                  className="mt-1 w-full h-9 px-2 rounded-md border border-stone-200 text-[13px]"
+                  id="tr-destino"
+                  className="mt-1 w-full h-9 px-2 rounded-md border border-border bg-background text-foreground text-[13px]"
                   value={form.data.transfer_location_id}
                   onChange={(e) => form.setData('transfer_location_id', e.target.value)}
                   required
@@ -235,8 +250,8 @@ function StockTransferCreate({
 
       <Card className="mt-3">
         <CardHeader className="pb-2 pt-3 px-4 flex flex-row items-center gap-2">
-          <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium flex-1">Itens da transferência</h3>
-          <span className="text-[11px] text-stone-500">{linhas.length} {linhas.length === 1 ? 'item' : 'itens'}</span>
+          <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium flex-1">Itens da transferência</h3>
+          <span className="text-[11px] text-muted-foreground">{linhas.length} {linhas.length === 1 ? 'item' : 'itens'}</span>
         </CardHeader>
         <CardContent className="px-4 pb-4">
           <LinhasDeEstoque
@@ -264,11 +279,11 @@ function StockTransferCreate({
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card>
           <CardHeader className="pb-2 pt-3 px-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Frete + Total</h3>
+            <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Frete + Total</h3>
           </CardHeader>
           <CardContent className="px-4 pb-4 space-y-3">
             <div>
-              <Label className="text-[12px] text-stone-600">Frete (R$)</Label>
+              <Label className="text-[12px] text-[var(--text-dim)]">Frete (R$)</Label>
               <NumericInputPtBR
                 aria-label="Frete (R$)"
                 className="mt-1 h-9 text-[13px] tabular-nums"
@@ -283,10 +298,10 @@ function StockTransferCreate({
               </p>
             </div>
             {permissions.view_purchase_price && (
-              <div className="space-y-1 text-[13px] pt-2 border-t border-stone-200">
-                <div className="flex justify-between"><span className="text-stone-500">Subtotal itens</span><span className="tabular-nums">{brl(subtotal)}</span></div>
-                <div className="flex justify-between"><span className="text-stone-500">Frete</span><span className="tabular-nums">+ {brl(form.data.shipping_charges)}</span></div>
-                <div className="flex justify-between pt-2 mt-1 border-t border-stone-100">
+              <div className="space-y-1 text-[13px] pt-2 border-t border-border">
+                <div className="flex justify-between"><span className="text-muted-foreground">Subtotal itens</span><span className="tabular-nums">{brl(subtotal)}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Frete</span><span className="tabular-nums">+ {brl(form.data.shipping_charges)}</span></div>
+                <div className="flex justify-between pt-2 mt-1 border-t border-border">
                   <span className="font-semibold">Total</span>
                   <span className="tabular-nums font-semibold text-[15px]">{brl(totalFinal)}</span>
                 </div>
@@ -297,10 +312,11 @@ function StockTransferCreate({
 
         <Card>
           <CardHeader className="pb-2 pt-3 px-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Notas</h3>
+            <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Notas</h3>
           </CardHeader>
           <CardContent className="px-4 pb-4">
             <Textarea
+              aria-label="Observações da transferência"
               placeholder="Observações da transferência…"
               value={form.data.additional_notes}
               onChange={(e) => form.setData('additional_notes', e.target.value)}
