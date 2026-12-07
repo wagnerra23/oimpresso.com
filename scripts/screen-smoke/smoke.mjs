@@ -17,7 +17,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { selectSmokeRoutes, clientesDa, alertasPorCliente } from './select-routes.mjs';
-import { vereditoDaRota } from './veredito.mjs';
+import { vereditoDaRota, segundosDeEspera } from './veredito.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const cfg = JSON.parse(fs.readFileSync(path.join(HERE, 'routes.json'), 'utf8'));
@@ -34,6 +34,34 @@ const TS = new Date().toISOString();
 // Modo clientes vivos (job smoke-clientes): roda em todo deploy, então NÃO escreve review.md
 // (cada deploy abriria um PR de round) e, se falhar, imprime ALERT com cliente e tela.
 const MODO_CLIENTES = SCREENS === '__CLIENTES__';
+// Ritmo contra rate limit (run 47897395977: login OK e depois TODA tela http=429). Uma única
+// sessão de login para todas as telas (um só context); espaço fixo entre telas; ao receber 429
+// no documento, espera `Retry-After` (ou backoff 20/40/80 s, teto 120 s) e tenta de novo.
+const INTERVALO_MS = Number(process.env.SMOKE_INTERVALO_MS || 5000);
+const TENTATIVAS_429 = Math.max(1, Number(process.env.SMOKE_TENTATIVAS_429 || 3));
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * page.goto com retry só para 429. Loga quem respondeu (header `server`) e o `Retry-After`,
+ * para a próxima leitura dizer se o limite é do LiteSpeed/Hostinger ou do Laravel.
+ */
+async function abrirComRetry(page, url, opts, antesDeTentar = () => {}) {
+  let resp = null;
+  for (let t = 1; t <= TENTATIVAS_429; t++) {
+    antesDeTentar(t);
+    resp = await page.goto(url, opts);
+    if (!resp || resp.status() !== 429) return { resp, tentativas: t };
+    const h = resp.headers();
+    const ra = h['retry-after'];
+    const origem = `server=${h['server'] || '?'} retry-after=${ra ?? '–'}${h['x-ratelimit-limit'] ? ` x-ratelimit-limit=${h['x-ratelimit-limit']}` : ''}`;
+    if (t === TENTATIVAS_429) { log(`  · 429 em ${url} (${origem}) — esgotou ${t} tentativa(s)`); return { resp, tentativas: t }; }
+    const s = segundosDeEspera(ra, t);
+    log(`  · 429 em ${url} (${origem}) — tentativa ${t}/${TENTATIVAS_429}, espera ${s} s`);
+    await dormir(s * 1000);
+  }
+  return { resp, tentativas: TENTATIVAS_429 };
+}
+
 const VIEWPORTS = cfg.viewports || [{ tag: '1440', width: 1440, height: 900 }, { tag: '1280', width: 1280, height: 720 }];
 
 const log = (...a) => console.log('[smoke]', ...a);
@@ -47,7 +75,8 @@ async function login(context) {
   if (!USER || !PASS) return false;
   const page = await context.newPage();
   try {
-    await page.goto(`${BASE}/login`, { waitUntil: 'networkidle', timeout: 45000 });
+    const { resp: respLogin } = await abrirComRetry(page, `${BASE}/login`, { waitUntil: 'networkidle', timeout: 45000 });
+    if (respLogin && respLogin.status() === 429) log('login: /login segue 429 depois das tentativas — limite de taxa, não credencial');
     const userField = page.getByLabel(/usu[aá]rio|username|e-?mail/i)
       .or(page.locator('input[name="username"], input[name="email"]')).first();
     const passField = page.getByLabel(/senha|password/i)
@@ -197,11 +226,24 @@ async function run() {
   }
 
   const results = [];
+  let primeira = true;
+  let limitadasSeguidas = 0;
   for (const route of routes) {
     if (route.auth && !loggedIn) {
       results.push({ ...route, skipped: true });
       continue;
     }
+    // Disjuntor: 2 telas seguidas LIMITADO = o limite está ativo para este robô. As restantes
+    // saem LIMITADO sem nova requisição (insistir só prolonga o bloqueio e estoura o teto do job).
+    if (limitadasSeguidas >= 2) {
+      const motivos = ['não tentada: limite de taxa ativo (2 telas seguidas com 429)', 'tela não medida — não é tela quebrada'];
+      results.push({ ...route, pathUrl: route.path, det: null, consoleErrors: [], vision: { ok: null, severidade: 'nao-medido', problemas: [], resumo: 'não tentada (limite ativo)' }, verdict: 'LIMITADO', loadErr: null, motivos, finalUrl: null, httpStatus: null });
+      log(`${route.label}: LIMITADO · não tentada (limite ativo)`);
+      continue;
+    }
+    // Espaço entre telas (a sessão de login é a mesma: o context é único).
+    if (!primeira && INTERVALO_MS > 0) await dormir(INTERVALO_MS);
+    primeira = false;
     const consoleErros = [];
     escritasDaRota = [];
     const page = await context.newPage();
@@ -215,9 +257,11 @@ async function run() {
     page.on('requestfailed', (r) => log(`  · request falhou: ${r.method()} ${r.url().slice(0, 200)} — ${r.failure()?.errorText || '?'}`));
 
     let det = null; const shots = {};
-    let loadErr = null; let httpStatus = null; let finalUrl = null; let renderizou = false;
+    let loadErr = null; let httpStatus = null; let finalUrl = null; let renderizou = false; let tentativas = 1;
     try {
-      const resp = await page.goto(`${BASE}${route.path}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      // Erros de console de uma tentativa recusada não são da tela medida: zera a cada tentativa.
+      const aberta = await abrirComRetry(page, `${BASE}${route.path}`, { waitUntil: 'domcontentloaded', timeout: 60000 }, () => { consoleErros.length = 0; });
+      const resp = aberta.resp; tentativas = aberta.tentativas;
       httpStatus = resp ? resp.status() : null;
       // Rede ociosa com teto: deferred props e chunks lazy chegam aqui. WebSocket não conta.
       await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => log('  · networkidle não veio em 20 s — segue para a espera de render'));
@@ -246,16 +290,19 @@ async function run() {
       await page.close();
     }
 
-    const vision = shots['1440'] ? await visionJudge(shots['1440'], route.label) : { ok: null, severidade: 'quebrado', problemas: [loadErr || 'sem screenshot'], resumo: 'falha ao carregar' };
+    // 429 no documento: não gasta o juiz visual fotografando a página de recusa.
+    const vision = httpStatus === 429 ? { ok: null, severidade: 'nao-medido', problemas: [], resumo: 'HTTP 429 — limite de taxa, tela não medida' }
+      : shots['1440'] ? await visionJudge(shots['1440'], route.label) : { ok: null, severidade: 'quebrado', problemas: [loadErr || 'sem screenshot'], resumo: 'falha ao carregar' };
 
     if (escritasDaRota.length) consoleErros.push({ texto: `escrita barrada no smoke só-leitura: ${escritasDaRota.join(' · ')}`.slice(0, 400), origem: 'smoke' });
-    const v = vereditoDaRota({ rotaPath: route.path, auth: !!route.auth, finalUrl, httpStatus, loadErr, renderizou, det, consoleErros, vision });
+    const v = vereditoDaRota({ rotaPath: route.path, auth: !!route.auth, finalUrl, httpStatus, loadErr, renderizou, det, consoleErros, vision, tentativas });
     const verdict = v.verdict;
     const consoleErrors = v.reais.map((e) => `${e.texto}${e.origem ? ` [${e.origem}]` : ''}`);
 
     const res = { ...route, pathUrl: route.path, det, consoleErrors, vision, verdict, loadErr, motivos: v.motivos, finalUrl, httpStatus };
     if (route.source && !MODO_CLIENTES) res.reviewPath = appendReview(route.source, route.label, res);
     results.push(res);
+    limitadasSeguidas = verdict === 'LIMITADO' ? limitadasSeguidas + 1 : 0;
     log(`${route.label}: ${verdict}${loadErr ? ' (' + loadErr + ')' : ''} · console=${consoleErrors.length}${v.ignorados ? ` (+${v.ignorados} ruído conhecido)` : ''} · openai=${vision.severidade} · http=${httpStatus ?? '?'} · render=${renderizou ? 'sim' : 'não'} · url=${finalUrl ?? '?'}`);
     for (const motivo of v.motivos) log(`  · motivo: ${motivo}`);
     for (const e of consoleErros) log(`  · console${v.reais.includes(e) ? '' : ' (ruído conhecido)'}: ${e.texto}${e.origem ? ` [origem ${e.origem}]` : ''}`);
@@ -267,7 +314,9 @@ async function run() {
   // smoke-log consolidado
   const worst = results.some((r) => r.verdict === 'QUEBRADO') ? 'QUEBRADO'
     : results.some((r) => r.verdict === 'SEM-SESSAO') ? 'SEM-SESSAO'
+    : results.some((r) => r.verdict === 'LIMITADO') ? 'LIMITADO'
     : results.some((r) => r.verdict === 'AVISO') ? 'AVISO' : 'OK';
+  const limitadas = results.filter((r) => r.verdict === 'LIMITADO');
 
   // CANARIO ANTI-"VERDE VAZIO": rota SELECIONADA que nao foi exercida nao pode sair verde.
   // Rota pulada e {...route, skipped:true} — sem `verdict` — entao nao entrava em nenhum
@@ -281,13 +330,14 @@ async function run() {
     ``,
     `- **quando:** ${TS}`,
     `- **base:** ${BASE} · **login:** ${loggedIn ? 'ok' : 'não'} · **modelo:** ${MODEL}`,
-    `- **veredito geral:** ${worst}${skipped.length ? ` · ⚠️ ${skipped.length} rota(s) NAO exercida(s) — canario` : ''}`,
+    `- **veredito geral:** ${worst === 'LIMITADO' ? '🟡 LIMITADO' : worst}${skipped.length ? ` · ⚠️ ${skipped.length} rota(s) NAO exercida(s) — canario` : ''}`,
+    ...(limitadas.length ? [`- **🟡 LIMITADO (HTTP 429, não medidas — não são telas quebradas):** ${limitadas.length} de ${results.length}: ${limitadas.map((r) => r.label).join(', ')}`] : []),
     ``,
     `| rota | cliente | veredito | console | openai | resumo |`,
     `|---|---|---|---:|---|---|`,
     ...results.map((r) => r.skipped
       ? `| ${r.label} | ${clientesDa(r).join(', ') || '–'} | PULADA (sem login) | – | – | rota auth sem credencial |`
-      : `| ${r.label} | ${clientesDa(r).join(', ') || '–'} | ${r.verdict} | ${r.consoleErrors.length} | ${r.vision.severidade} | ${r.vision.resumo} |`),
+      : `| ${r.label} | ${clientesDa(r).join(', ') || '–'} | ${r.verdict === 'LIMITADO' ? '🟡 LIMITADO' : r.verdict} | ${r.consoleErrors.length} | ${r.vision.severidade} | ${r.vision.resumo} |`),
     ``,
     `_Screenshots 1440+1280 no artifact \`screen-smoke-${RUN_ID}\`. review.md por tela (append round) ao lado do .tsx._`,
     ``,
@@ -318,12 +368,19 @@ async function run() {
   }
 
   // Fail-closed: cobertura prometida e nao entregue = falha, nao verde.
+  // (Vem ANTES do LIMITADO: rota pulada por falta de login segue vermelha.)
   if (skipped.length) {
     const motivo = credsConfigured
       ? 'login FALHOU com SMOKE_PROD_USER/PASS configurados (segredo ou conta invalidos)'
       : 'SMOKE_PROD_USER/PASS ausentes';
     console.error(`[smoke] ::error::CANARIO: ${skipped.length} rota(s) auth NAO foram exercidas (${motivo}). O verde seria vazio. Rotas: ${skipped.map((r) => r.label).join(', ')}`);
     process.exit(1);
+  }
+
+  // LIMITADO: amarelo. Nenhuma tela quebrada medida, mas parte (ou todas) não foi medida por 429.
+  // Fica no annotation e no resumo; não acusa tela quebrada e não some.
+  if (limitadas.length) {
+    console.log(`::warning title=Smoke LIMITADO (HTTP 429)::${limitadas.length} de ${results.length} tela(s) não medidas: produção respondeu 429 depois de ${TENTATIVAS_429} tentativa(s). Não é tela quebrada. Telas: ${limitadas.map((r) => r.label).join(', ')}`);
   }
 }
 

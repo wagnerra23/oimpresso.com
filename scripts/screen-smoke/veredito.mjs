@@ -6,6 +6,8 @@
 //                  Não é a tela quebrada, é a medição que não aconteceu (continua falhando o job).
 //   • QUEBRADO   — a tela não renderizou: HTTP ≥ 500, navegação falhou, tela branca, erro de
 //                  console que NÃO está na lista de ruído, ou o juiz visual disse "quebrado".
+//   • LIMITADO   — o servidor respondeu 429 (limite de taxa) mesmo depois das tentativas. A tela
+//                  não foi medida; não é tela quebrada. Sai em amarelo (warning), visível no resumo.
 //   • AVISO / OK — renderizou.
 //
 // Ruído de console: SÓ entra aqui o que foi medido e explicado, com o motivo ao lado. Padrão
@@ -19,6 +21,27 @@
 export const RUIDO_CONSOLE = [
   // (vazio até a medição do log dizer o que é — ver PR que criou este arquivo)
 ];
+
+/** true se o erro de console é um recurso recusado com HTTP 429 (limite de taxa). */
+export function ehErro429(erro) {
+  return /status of 429\b/.test(String(erro?.texto ?? ''));
+}
+
+/**
+ * Segundos a esperar antes de tentar de novo depois de um 429. Usa `Retry-After` (segundos ou
+ * data HTTP) quando vem; senão backoff 20 s, 40 s, 80 s… Teto `max` para não estourar o job.
+ */
+export function segundosDeEspera(retryAfter, tentativa, { base = 20, max = 120, agora = Date.now() } = {}) {
+  const bruto = String(retryAfter ?? '').trim();
+  let s = null;
+  if (/^\d+$/.test(bruto)) s = Number(bruto);
+  else if (bruto) {
+    const t = Date.parse(bruto);
+    if (!Number.isNaN(t)) s = Math.ceil((t - agora) / 1000);
+  }
+  if (s == null || s < 1) s = base * 2 ** Math.max(0, tentativa - 1);
+  return Math.min(s, max);
+}
 
 /** true se o erro de console está na lista explícita de ruído. */
 export function ehRuido(erro, lista = RUIDO_CONSOLE) {
@@ -38,6 +61,7 @@ export function ehRuido(erro, lista = RUIDO_CONSOLE) {
  * @param {{titulo:boolean,conteudo:boolean}|null} m.det
  * @param {{texto:string,origem:string}[]} m.consoleErros
  * @param {{severidade:string}} m.vision
+ * @param {number} [m.tentativas] quantas vezes a navegação foi tentada (429 → retry)
  */
 export function vereditoDaRota(m) {
   const motivos = [];
@@ -49,6 +73,27 @@ export function vereditoDaRota(m) {
   try { finalPath = m.finalUrl ? new URL(m.finalUrl).pathname : ''; } catch { finalPath = ''; }
   if (m.auth && !String(m.rotaPath).startsWith('/login') && finalPath.startsWith('/login')) {
     return { verdict: 'SEM-SESSAO', motivos: [`redirecionou para ${finalPath} — o robô não estava logado nesta rota`], reais, ignorados };
+  }
+
+  // 429 = o servidor recusou por limite de taxa (LIMITADO). A tela NÃO foi medida: render,
+  // sinais e juiz visual são consequência da recusa, não defeito da tela. Mas qualquer outro
+  // problema real (5xx, 4xx que não seja 429, navegação, erro de console que não é 429) continua
+  // derrubando para QUEBRADO: o limite não esconde falha.
+  const errosLimite = reais.filter(ehErro429);
+  const reaisSemLimite = reais.filter((e) => !ehErro429(e));
+  const limitado = m.httpStatus === 429 || errosLimite.length > 0;
+  if (limitado) {
+    const outros = [];
+    if (m.loadErr) outros.push(`navegação falhou: ${m.loadErr}`);
+    if (m.httpStatus != null && m.httpStatus !== 429 && m.httpStatus >= 400) outros.push(`HTTP ${m.httpStatus}`);
+    if (reaisSemLimite.length) outros.push(`${reaisSemLimite.length} erro(s) de console`);
+    const limite = m.httpStatus === 429
+      ? `HTTP 429 (limite de taxa${m.tentativas ? ` após ${m.tentativas} tentativa(s)` : ''})`
+      : `${errosLimite.length} recurso(s) recusado(s) com 429`;
+    if (outros.length) return { verdict: 'QUEBRADO', motivos: [...outros, limite], reais: reaisSemLimite, ignorados, limitados: errosLimite.length };
+    const telaOk = m.httpStatus !== 429 && m.renderizou && m.det?.conteudo && m.det?.titulo && m.vision?.severidade !== 'quebrado';
+    if (telaOk) return { verdict: 'AVISO', motivos: [limite], reais: reaisSemLimite, ignorados, limitados: errosLimite.length };
+    return { verdict: 'LIMITADO', motivos: [limite, 'tela não medida — não é tela quebrada'], reais: reaisSemLimite, ignorados, limitados: errosLimite.length };
   }
 
   if (m.loadErr) motivos.push(`navegação falhou: ${m.loadErr}`);
