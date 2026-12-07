@@ -6,14 +6,14 @@ screen: NfeBrasil/Tributacao/RegraForm
 path: resources/js/Pages/NfeBrasil/Tributacao/RegraForm.tsx
 archetype: form
 persona: eliana
-nota: 78
+nota: 80
 nivel: "Advanced"
 baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Form criar/editar regra NCM limpo: subcomponente FieldDecimal reusado, toggle CSOSN/CST, selects UF, mascaras; consistente com ConfigDefault. Sem mudanca material desde o baseline — segue sem charter e com microcopy fiscal cru."
-dimensoes: { density: 78, discoverability: 76, speed_to_task: 80, error_recovery: 74, cognitive_load: 78, aesthetic_usability: 80, affordance: 80, brand_confidence: 78, mobile_fit: 76, a11y_wcag: 76, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 80, microcopy: 72, internal_consistency: 84, preflight_conformance: 70 }
+source: regrade-ux-fiscal-2026-12-06
+graded_at: "2026-12-06"
+resumo: 'Regrade 2026-12-06 (UX Fiscal): resumo de erros no topo (role=alert) com link para cada campo e foco no primeiro campo com erro ao salvar; todos os inputs ligados ao erro por aria-invalid/aria-describedby; label do Regime ligada ao seletor; MVA e FCP com dica em linguagem de negócio. Falta para 97,5: CFOP/CST sem explicação para quem não é fiscal, form não tem rascunho e o layout é de uma coluna longa.'
+dimensoes: { density: 78, discoverability: 76, speed_to_task: 80, error_recovery: 86, cognitive_load: 80, aesthetic_usability: 80, affordance: 80, brand_confidence: 78, mobile_fit: 76, a11y_wcag: 84, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 80, microcopy: 78, internal_consistency: 84, preflight_conformance: 70 }
 gaps:
   - dim: "Pre-Flight-conformance"
     best_of_class: "Linear (charter por tela)"

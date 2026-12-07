@@ -6,14 +6,14 @@ screen: NfeBrasil/Manifestacao/Index
 path: resources/js/Pages/NfeBrasil/Manifestacao/Index.tsx
 archetype: list
 persona: eliana
-nota: 83
+nota: 86
 nivel: "Advanced"
-baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Cockpit fiscal forte: master/detail, atalhos J/K/C/D/R, bulk toolbar sticky, KPIs, PrazoBadge, localStorage; #3406 trocou red-50/parte do emerald por tokens destructive/success. Ainda perde por confirm()/prompt() e amber/emerald raw restantes."
-dimensoes: { density: 88, discoverability: 84, speed_to_task: 88, error_recovery: 72, cognitive_load: 82, aesthetic_usability: 82, affordance: 84, brand_confidence: 84, mobile_fit: 72, a11y_wcag: 78, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 86, microcopy: 84, internal_consistency: 84, preflight_conformance: 76 }
+source: regrade-ux-fiscal-2026-12-06
+graded_at: "2026-12-06"
+resumo: 'Regrade 2026-12-06 (UX Fiscal): justificativa dos eventos 210220/210240 saiu do prompt() para diálogo do DS com contador e bloqueio até o mínimo (UC-NFMA-07); ciência/confirmação/lote saíram do confirm() para o mesmo diálogo, explicando o efeito; botões Desconhecer/Não realizada ganharam texto e aria-label (eram só ícone); amber/emerald cru trocados por tokens warning/success; atalhos J/K/C/D/R não disparam com o diálogo aberto. Falta para 97,5: botão de Ciência não existe na linha (a função existe e está sem uso), tabela 6 colunas não empilha abaixo de md, PrazoBadge ainda em cor por nível sem legenda.'
+dimensoes: { density: 88, discoverability: 84, speed_to_task: 88, error_recovery: 84, cognitive_load: 82, aesthetic_usability: 82, affordance: 90, brand_confidence: 84, mobile_fit: 72, a11y_wcag: 84, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 86, microcopy: 88, internal_consistency: 88, preflight_conformance: 84 }
 gaps:
   - dim: "Error-recovery"
     best_of_class: "Stripe (dialog com textarea de justificativa validada inline)"

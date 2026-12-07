@@ -21,8 +21,19 @@ import {
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { Label } from '@/Components/ui/label';
-import PageHeader from '@/Components/shared/PageHeader';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/Components/ui/dialog';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 import EmptyState from '@/Components/shared/EmptyState';
+import { TimelineAtividades } from '../_components/TimelineAtividades';
+import { Inline } from '@/Components/layout';
 
 interface FsmStage {
   key: string;
@@ -100,21 +111,23 @@ interface Props {
   };
 }
 
+// Nome de cor que a etapa traz do seed FSM → token semântico do DS (sem paleta crua). Cores sem
+// equivalente semântico (cyan/violet/indigo/purple…) caem no neutro ou no primary.
 const STAGE_COLOR_MAP: Record<string, string> = {
-  gray: 'bg-gray-100 text-gray-700',
-  slate: 'bg-slate-100 text-slate-700',
-  blue: 'bg-blue-100 text-blue-700',
-  cyan: 'bg-cyan-100 text-cyan-700',
-  amber: 'bg-amber-100 text-amber-700',
-  violet: 'bg-violet-100 text-violet-700',
-  indigo: 'bg-indigo-100 text-indigo-700',
-  emerald: 'bg-emerald-100 text-emerald-700',
-  green: 'bg-green-100 text-green-700',
-  red: 'bg-red-100 text-red-700',
-  orange: 'bg-orange-100 text-orange-700',
-  purple: 'bg-purple-100 text-purple-700',
-  rose: 'bg-rose-100 text-rose-700',
-  zinc: 'bg-zinc-100 text-zinc-700',
+  gray: 'bg-muted text-muted-foreground',
+  slate: 'bg-muted text-foreground',
+  zinc: 'bg-muted text-foreground',
+  blue: 'bg-primary/10 text-primary',
+  cyan: 'bg-primary/10 text-primary',
+  violet: 'bg-primary/10 text-primary',
+  indigo: 'bg-primary/10 text-primary',
+  purple: 'bg-primary/10 text-primary',
+  amber: 'bg-warning-soft text-warning-fg',
+  orange: 'bg-warning-soft text-warning-fg',
+  emerald: 'bg-success-soft text-success-fg',
+  green: 'bg-success-soft text-success-fg',
+  red: 'bg-destructive-soft text-destructive-fg',
+  rose: 'bg-destructive-soft text-destructive-fg',
 };
 
 function stageBadge(stage: FsmStage | null) {
@@ -344,10 +357,25 @@ function JobSheetFsmPanel({ jobSheetId, endpoints, inPipelineInitial }: {
         </p>
       )}
 
-      {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-background border rounded-lg shadow-lg max-w-md w-full p-4 space-y-3">
-            <h3 className="font-semibold text-sm">Confirmar: {confirmAction.label}</h3>
+      {/* Dialog do DS (antes era um overlay fixo feito à mão: sem foco preso, sem Esc, sem
+          role=dialog). Fechar por Esc/fora = Cancelar, e não fecha no meio da execução. */}
+      <Dialog
+        open={confirmAction !== null}
+        onOpenChange={(aberto) => {
+          if (!aberto && !executing) {
+            setConfirmAction(null);
+            setMotivo('');
+          }
+        }}
+      >
+        {confirmAction && (
+          <DialogContent className="max-w-md space-y-3">
+            <DialogHeader>
+              <DialogTitle className="text-sm">Confirmar: {confirmAction.label}</DialogTitle>
+              <DialogDescription className="sr-only">
+                Confirme a mudança de etapa da OS. O motivo fica na trilha.
+              </DialogDescription>
+            </DialogHeader>
             <div className="text-xs text-muted-foreground space-y-1">
               {confirmAction.is_critical && (
                 <p className="text-warning-fg flex items-center gap-1">
@@ -379,7 +407,7 @@ function JobSheetFsmPanel({ jobSheetId, endpoints, inPipelineInitial }: {
                 className="text-xs"
               />
             </div>
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <DialogFooter className="pt-1">
               <Button
                 variant="outline"
                 size="sm"
@@ -409,15 +437,15 @@ function JobSheetFsmPanel({ jobSheetId, endpoints, inPipelineInitial }: {
                   </>
                 )}
               </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }
 
-export default function JobSheetShow({ job_sheet, fsm, permissions }: Props) {
+export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexos, activities }: Props) {
   const statusBadge =
     job_sheet.status && job_sheet.status.name
       ? stageBadge({
@@ -431,10 +459,10 @@ export default function JobSheetShow({ job_sheet, fsm, permissions }: Props) {
     <AppShellV2>
       <div className="container mx-auto p-4 space-y-4">
         <PageHeader
-          icon="clipboard-list"
+          leading={<Icon name="clipboard-list" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
           title={`OS #${job_sheet.job_sheet_no ?? job_sheet.id}`}
-          description={job_sheet.contact_name ?? 'Sem cliente'}
-          action={
+          subtitle={job_sheet.contact_name ?? 'Sem cliente'}
+          actions={
             <div className="flex gap-2">
               {permissions.edit && (
                 <Button variant="outline" size="sm" asChild>
@@ -528,7 +556,7 @@ export default function JobSheetShow({ job_sheet, fsm, permissions }: Props) {
               <Deferred data="parts" fallback={
                 <p className="text-xs text-muted-foreground italic">Carregando peças…</p>
               }>
-                <PartsTable />
+                <PartsTable pecas={parts} />
               </Deferred>
             </section>
 
@@ -539,7 +567,7 @@ export default function JobSheetShow({ job_sheet, fsm, permissions }: Props) {
               <Deferred data="anexos" fallback={
                 <p className="text-xs text-muted-foreground italic">Carregando anexos…</p>
               }>
-                <AnexosList />
+                <AnexosList anexos={anexos} />
               </Deferred>
             </section>
 
@@ -548,7 +576,7 @@ export default function JobSheetShow({ job_sheet, fsm, permissions }: Props) {
               <Deferred data="activities" fallback={
                 <p className="text-xs text-muted-foreground italic">Carregando timeline…</p>
               }>
-                <ActivitiesList />
+                <TimelineAtividades atividades={activities} vazio="Histórico aparece após ações na OS." testId="jobsheet-timeline" />
               </Deferred>
             </section>
           </div>
@@ -571,22 +599,40 @@ export default function JobSheetShow({ job_sheet, fsm, permissions }: Props) {
   );
 }
 
-function PartsTable() {
-  // Renderizado quando defer resolve via context Inertia — props são lidas em useDeferred (Inertia v3+).
-  // Pra simplificar, esta lista vem como prop top-level após defer; aqui mostra fallback se vazia.
+// As três listas abaixo recebiam as props deferidas do controller e desenhavam sempre o vazio.
+function PartsTable({ pecas }: { pecas?: Props['parts'] }) {
+  if (!pecas || pecas.length === 0) {
+    return <EmptyState icon="package" title="Sem peças" description="Adicione peças pelo botão de peças da OS." />;
+  }
   return (
-    <EmptyState icon="package" title="Sem peças" description="Adicione peças via 'Add Peças'." />
+    <ul className="divide-y text-sm" data-testid="jobsheet-pecas">
+      {pecas.map((p) => (
+        <Inline asChild key={p.id} gap={3} justify="between" className="py-1.5">
+        <li>
+          <span className="min-w-0 break-words">{p.variation_name || 'Peça'}</span>
+          <span className="shrink-0 tabular-nums text-muted-foreground">
+            {p.quantity.toLocaleString('pt-BR')} {p.unit ?? ''}
+          </span>
+        </li>
+        </Inline>
+      ))}
+    </ul>
   );
 }
 
-function AnexosList() {
+function AnexosList({ anexos }: { anexos?: Props['anexos'] }) {
+  if (!anexos || anexos.length === 0) {
+    return <EmptyState icon="paperclip" title="Sem anexos" description="Anexe fotos ou documentos da OS." />;
+  }
   return (
-    <EmptyState icon="paperclip" title="Sem anexos" description="Anexe fotos ou documentos da OS." />
-  );
-}
-
-function ActivitiesList() {
-  return (
-    <EmptyState icon="clock" title="Sem atividades" description="Histórico aparece após ações na OS." />
+    <ul className="space-y-1 text-sm" data-testid="jobsheet-anexos">
+      {anexos.map((a) => (
+        <li key={a.id}>
+          <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-2 hover:underline">
+            {a.name}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

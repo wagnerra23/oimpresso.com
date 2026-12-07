@@ -8,6 +8,7 @@ use App\Contact;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -147,13 +148,24 @@ class ClienteAutosaveController extends Controller
 
         // Cria placeholder vazio — `name` vazio sinaliza modo 'novo' pro frontend.
         // contact_status='active' pra aparecer na listagem default + index.
-        $contact = Contact::create([
+        $dados = [
             'business_id' => $businessId,
             'created_by' => $userId,
             'type' => $type,
             'name' => '',
             'contact_status' => 'active',
-        ]);
+        ];
+
+        // UC-CIDX-36 — o rascunho nasce com o papel do tipo (ADR 0188 Onda 4). Sem isso a aba
+        // Clientes, que filtra por `is_customer` (PessoaEscopo::papel), não mostrava o cadastro
+        // novo — só "Todos". Mesma regra do cadastro pelo app (Api/App/PessoasController):
+        // customer|both → is_customer, supplier|both → is_supplier.
+        if (Schema::hasColumn('contacts', 'is_customer')) {
+            $dados['is_customer'] = in_array($type, ['customer', 'both'], true) ? 1 : 0;
+            $dados['is_supplier'] = in_array($type, ['supplier', 'both'], true) ? 1 : 0;
+        }
+
+        $contact = Contact::create($dados);
 
         return response()->json([
             'success' => true,
