@@ -4,15 +4,12 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\ComunicacaoVisual\Http\Controllers\OrdemController;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
 use Modules\ComunicacaoVisual\Services\OsViraVenda;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\EstoqueFixture;
 use Tests\Support\WithSeededTenant;
 
@@ -73,19 +70,29 @@ beforeEach(function () {
     [$os] = app(OrcamentoViraOs::class)->aprovar($this->biz, $orc->id);
     $this->osId = (int) $os->id;
     $this->orcId = (int) $orc->id;
+    // O gate de pacote é outra regra (PacoteRotasContratoTest): aqui a empresa tem o pacote.
+    $fake = \Mockery::mock(\App\Utils\ModuleUtil::class)->makePartial();
+    $fake->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(fn ($biz, $perm) => $perm === 'comunicacao_visual_module');
+    app()->instance(\App\Utils\ModuleUtil::class, $fake);
+
     $this->operador = $this->usuarioComPermissoes(['comvis.os.update_status'], $this->seededTenant());
 });
 
+/**
+ * Requisição HTTP de verdade pela rota da tela, e a sessão montada pelo SetSessionData como em
+ * produção (`business` = o model Business). O 1º run deste teste (head 5e1fe0fe, lane Verticais)
+ * chamava o controller por `app()->call` com `session(['business.id' => …])`: `session('business')`
+ * virava o array `['id' => 98]` e o `TransactionUtil::calculateRewardPoints` lê `$business->enable_rp`
+ * dele — exceção, que o `Os::updated` engole e loga, e a venda não nascia. Era o arranjo, não o código.
+ */
 function cvtAvancar($t, \App\User $user, int $os, string $etapa): int
 {
-    $t->actingAs($user);
-    session(['user.business_id' => $user->business_id, 'business.id' => $user->business_id, 'user.id' => $user->id]);
-    app()->instance('request', Request::create("/comunicacao-visual/api/os/{$os}/etapa", 'POST', ['etapa' => $etapa]));
-    try {
-        return app()->call([app(OrdemController::class), 'avancar'], ['os' => $os])->getStatusCode();
-    } catch (HttpException $e) {
-        return $e->getStatusCode();
-    }
+    session()->forget(['user', 'business']);
+
+    return $t->actingAs($user)
+        ->postJson("/comunicacao-visual/api/os/{$os}/etapa", ['etapa' => $etapa])
+        ->status();
 }
 
 function cvtVendas(int $biz): int
