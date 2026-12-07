@@ -217,7 +217,37 @@ class HandleInertiaRequests extends Middleware
             // ou sem consent analytics). Frontend não lê — snippet vem do Blade
             // partial pra carregar cedo (evita race com hydration React).
             'clarity' => $this->clarityShare($request),
+            // Uso real das tarefas principais (config/usabilidade.php). `ligada` false
+            // = o coletor nem é baixado no navegador. Só o mapa tarefa→telas desce.
+            'usabilidade' => fn () => $this->usabilidadeShare($request),
         ]);
+    }
+
+    /**
+     * Coleta de uso real (config/usabilidade.php): ligada só com a chave ligada,
+     * usuário autenticado com empresa na sessão e que não seja interno
+     * (superadmin/user_oimpresso — mesma regra da ADR 0191 §5).
+     *
+     * @return array{ligada: bool, tarefas: array<string, list<string>>}
+     */
+    protected function usabilidadeShare(Request $request): array
+    {
+        $desligada = ['ligada' => false, 'tarefas' => []];
+        if (! config('usabilidade.telemetria.ligada')) {
+            return $desligada;
+        }
+        $user = $request->user();
+        if (! $user || ! $request->hasSession() || ! $request->session()->get('user.business_id')) {
+            return $desligada;
+        }
+        if (in_array($user->user_type ?? null, ['superadmin', 'user_oimpresso'], true)) {
+            return $desligada;
+        }
+
+        return [
+            'ligada'  => true,
+            'tarefas' => array_map('array_values', (array) config('usabilidade.tarefas', [])),
+        ];
     }
 
     /**
