@@ -393,12 +393,12 @@ function PurchaseCreate({
       {/* Card 1: dados gerais */}
       <Card className="mt-4" data-contract="purchase-dados-gerais">
         <CardHeader className="pb-2 pt-3 px-4">
-          <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Dados gerais</h3>
+          <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Dados gerais</h3>
         </CardHeader>
         <CardContent className="px-4 pb-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <Label htmlFor="location_id" className="text-[12px] text-stone-600">Filial *</Label>
+              <Label htmlFor="location_id" className="text-[12px] text-[var(--text-dim)]">Filial *</Label>
               <Select
                 value={form.data.location_id || '__none__'}
                 onValueChange={(v) => form.setData('location_id', v === '__none__' ? '' : v)}
@@ -418,7 +418,7 @@ function PurchaseCreate({
             </div>
 
             <div>
-              <Label htmlFor="contact_id" className="text-[12px] text-stone-600">Fornecedor *</Label>
+              <Label htmlFor="contact_id" className="text-[12px] text-[var(--text-dim)]">Fornecedor *</Label>
               <SupplierCombobox
                 value={form.data.contact_id ? { id: Number(form.data.contact_id), label: form.data.contact_name } : null}
                 onChange={(s) => form.setData({ ...form.data, contact_id: s ? String(s.id) : '', contact_name: s?.label ?? '' })}
@@ -429,7 +429,7 @@ function PurchaseCreate({
             </div>
 
             <div>
-              <Label htmlFor="ref_no" className="text-[12px] text-stone-600">Ref. Nº</Label>
+              <Label htmlFor="ref_no" className="text-[12px] text-[var(--text-dim)]">Ref. Nº</Label>
               <Input
                 id="ref_no"
                 placeholder="(auto-gerado se vazio)"
@@ -440,7 +440,7 @@ function PurchaseCreate({
             </div>
 
             <div>
-              <Label htmlFor="transaction_date" className="text-[12px] text-stone-600">Data *</Label>
+              <Label htmlFor="transaction_date" className="text-[12px] text-[var(--text-dim)]">Data *</Label>
               <Input
                 id="transaction_date"
                 type="datetime-local"
@@ -453,7 +453,7 @@ function PurchaseCreate({
             </div>
 
             <div>
-              <Label htmlFor="status" className="text-[12px] text-stone-600">Status *</Label>
+              <Label htmlFor="status" className="text-[12px] text-[var(--text-dim)]">Status *</Label>
               <Select
                 value={form.data.status}
                 onValueChange={(v) => form.setData('status', v as PurchaseStatus)}
@@ -477,8 +477,8 @@ function PurchaseCreate({
       {/* Card 2: itens */}
       <Card className="mt-3" data-contract="purchase-itens">
         <CardHeader className="pb-2 pt-3 px-4 flex flex-row items-center gap-2">
-          <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium flex-1">Itens da compra</h3>
-          <span className="text-[11px] text-stone-500">{linhas.length} {linhas.length === 1 ? 'item' : 'itens'}</span>
+          <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium flex-1">Itens da compra</h3>
+          <span className="text-[11px] text-muted-foreground">{linhas.length} {linhas.length === 1 ? 'item' : 'itens'}</span>
         </CardHeader>
         <CardContent className="px-4 pb-4">
           {usaPedidoDeCompra && (
@@ -494,7 +494,7 @@ function PurchaseCreate({
           <div className="mb-3 rounded-lg border border-border bg-muted/40 p-3">
             <div className="flex items-center gap-2 mb-2">
               <LayoutGrid className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium flex-1">
+              <span className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium flex-1">
                 Adicionar por grade (tam × cor)
               </span>
             </div>
@@ -555,7 +555,7 @@ function PurchaseCreate({
 
           <div className="flex gap-2 items-center mb-3">
             <div className="relative flex-1">
-              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400" />
+              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 placeholder="Buscar produto pra adicionar…"
                 className="pl-7 h-9 text-[13px]"
@@ -577,14 +577,14 @@ function PurchaseCreate({
           <FieldError className="mb-2">{erroItens ?? form.errors.purchases}</FieldError>
           {linhas.length === 0 ? (
             <div className="py-10 text-center">
-              <ShoppingCart className="h-10 w-10 mx-auto text-stone-300 mb-2" />
-              <p className="text-stone-500 text-sm">Nenhum item adicionado.</p>
-              <p className="text-stone-400 text-[12px] mt-1">Busque um produto acima ou clique em "Adicionar item".</p>
+              <ShoppingCart className="h-10 w-10 mx-auto text-muted-foreground/50 mb-2" />
+              <p className="text-muted-foreground text-sm">Nenhum item adicionado.</p>
+              <p className="text-muted-foreground text-[12px] mt-1">Busque um produto acima ou clique em "Adicionar item".</p>
             </div>
           ) : (
             <table className="w-full border-collapse">
               <thead>
-                <tr className="text-[10px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/40">
+                <tr className="text-[10px] uppercase tracking-[0.08em] text-[var(--text-mute)] border-b border-border bg-muted/40">
                   <th className="px-2 py-2 text-left font-medium">Produto</th>
                   <th className="px-2 py-2 text-right font-medium w-20">Qtd</th>
                   <th className="px-2 py-2 text-right font-medium w-24">Custo unit.</th>
@@ -595,7 +595,7 @@ function PurchaseCreate({
               </thead>
               <tbody>
                 {linhas.map((linha, idx) => (
-                  <tr key={idx} className="h-11 text-[13px] border-b border-stone-100">
+                  <tr key={idx} className="h-11 text-[13px] border-b border-border">
                     <td className="px-2">
                       <Input
                         className="h-8 text-[12.5px]"
@@ -668,12 +668,12 @@ function PurchaseCreate({
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card data-contract="purchase-descontos">
           <CardHeader className="pb-2 pt-3 px-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Descontos / Impostos / Frete</h3>
+            <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Descontos / Impostos / Frete</h3>
           </CardHeader>
           <CardContent className="px-4 pb-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-[12px] text-stone-600">Tipo desconto</Label>
+                <Label className="text-[12px] text-[var(--text-dim)]">Tipo desconto</Label>
                 <Select
                   value={form.data.discount_type}
                   onValueChange={(v) => form.setData('discount_type', v as DiscountType)}
@@ -688,7 +688,7 @@ function PurchaseCreate({
                 </Select>
               </div>
               <div>
-                <Label htmlFor="discount_amount" className="text-[12px] text-stone-600">Valor desconto</Label>
+                <Label htmlFor="discount_amount" className="text-[12px] text-[var(--text-dim)]">Valor desconto</Label>
                 <Input
                   id="discount_amount"
                   type="number"
@@ -701,7 +701,7 @@ function PurchaseCreate({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-[12px] text-stone-600">Imposto global</Label>
+                <Label className="text-[12px] text-[var(--text-dim)]">Imposto global</Label>
                 <Select
                   value={form.data.tax_id || '__none__'}
                   onValueChange={(v) => form.setData('tax_id', v === '__none__' ? '' : v)}
@@ -718,7 +718,7 @@ function PurchaseCreate({
                 </Select>
               </div>
               <div>
-                <Label htmlFor="shipping_charges" className="text-[12px] text-stone-600">Frete ({currency.symbol})</Label>
+                <Label htmlFor="shipping_charges" className="text-[12px] text-[var(--text-dim)]">Frete ({currency.symbol})</Label>
                 <Input
                   id="shipping_charges"
                   type="number"
@@ -734,22 +734,22 @@ function PurchaseCreate({
 
         <Card data-contract="purchase-totais">
           <CardHeader className="pb-2 pt-3 px-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Totais</h3>
+            <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Totais</h3>
           </CardHeader>
           <CardContent className="px-4 pb-4 text-[13px] space-y-1.5">
-            <div className="flex justify-between"><span className="text-stone-500">Subtotal itens</span><span className="tabular-nums">{brl(totais.subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-stone-500">Desconto</span><span className="tabular-nums text-destructive">- {brl(totais.descontoValor)}</span></div>
-            <div className="flex justify-between"><span className="text-stone-500">Impostos</span><span className="tabular-nums">+ {brl(totais.totalImpostos)}</span></div>
+            <div className="flex justify-between"><span>Subtotal itens</span><span className="tabular-nums">{brl(totais.subtotal)}</span></div>
+            <div className="flex justify-between"><span>Desconto</span><span className="tabular-nums text-destructive">- {brl(totais.descontoValor)}</span></div>
+            <div className="flex justify-between"><span>Impostos</span><span className="tabular-nums">+ {brl(totais.totalImpostos)}</span></div>
             {totais.frete > 0 && (
-              <div className="flex justify-between"><span className="text-stone-500">Frete</span><span className="tabular-nums">+ {brl(totais.frete)}</span></div>
+              <div className="flex justify-between"><span>Frete</span><span className="tabular-nums">+ {brl(totais.frete)}</span></div>
             )}
-            <div className="flex justify-between border-t border-stone-200 pt-2 mt-2">
+            <div className="flex justify-between border-t border-border pt-2 mt-2">
               <span className="font-semibold">Total final</span>
               <span className="tabular-nums font-semibold text-[15px]">{brl(totais.final)}</span>
             </div>
             {form.errors.final_total && <p className="text-destructive text-[11px] mt-1">{form.errors.final_total}</p>}
             {permissions.view_purchase_price === false && (
-              <p className="text-stone-400 text-[11px] mt-2">Você não tem permissão pra ver preços de compra.</p>
+              <p className="text-muted-foreground text-[11px] mt-2">Você não tem permissão pra ver preços de compra.</p>
             )}
           </CardContent>
         </Card>
@@ -758,7 +758,7 @@ function PurchaseCreate({
       {/* Card 4: notas */}
       <Card className="mt-3" data-contract="purchase-notas">
         <CardHeader className="pb-2 pt-3 px-4">
-          <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Notas adicionais</h3>
+          <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Notas adicionais</h3>
         </CardHeader>
         <CardContent className="px-4 pb-4">
           <Textarea
