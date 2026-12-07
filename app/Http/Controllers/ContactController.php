@@ -29,6 +29,9 @@ use Inertia\Inertia;
 
 class ContactController extends Controller
 {
+    /** Anexos do cliente: documentos e imagens. Fora de propósito: html, svg, xml, js (abrem como página). */
+    private const ANEXO_EXTENSOES = 'pdf,jpg,jpeg,png,gif,webp,heic,doc,docx,xls,xlsx,odt,ods,rtf,txt,csv,zip';
+
     /**
      * W1-B3 — Helper MWART pra checar feature flag `cliente_*` por business.
      * Vazia em business_ids = todos os businesses; lista = só os listados.
@@ -1322,6 +1325,7 @@ class ContactController extends Controller
         if (! auth()->user()->can('customer.view') && ! auth()->user()->can('customer.view_own')) {
             abort(403, 'Sem permissão pra exportar clientes.');
         }
+        $user = auth()->user();
 
         $businessId = (int) $request->session()->get('user.business_id');
         if (! $businessId) {
@@ -1334,7 +1338,7 @@ class ContactController extends Controller
         // colunas ficam vazias no CSV em vez de erro SQL).
         $hasWaveBCols = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'tipo');
 
-        return response()->stream(function () use ($businessId, $hasWaveBCols) {
+        return response()->stream(function () use ($businessId, $hasWaveBCols, $user) {
             $out = fopen('php://output', 'w');
             // BOM UTF-8 — Excel-BR abre acentuação OK (Larissa biz=4 usa Excel local).
             fwrite($out, "\xEF\xBB\xBF");
@@ -1353,8 +1357,13 @@ class ContactController extends Controller
                 'VIP',
             ], ';');
 
-            Contact::where('business_id', $businessId)
-                ->whereIn('type', ['customer', 'both'])
+            // "Só os próprios" igual à lista: antes quem via só os próprios exportava todos.
+            \App\Services\Pessoas\PessoaEscopo::viewOwn(
+                Contact::where('contacts.business_id', $businessId)
+                    ->whereIn('contacts.type', ['customer', 'both']),
+                'customer',
+                $user
+            )
                 ->orderBy('name', 'asc')
                 ->chunk(500, function ($contacts) use ($out, $hasWaveBCols) {
                     foreach ($contacts as $c) {
@@ -1987,7 +1996,13 @@ class ContactController extends Controller
         $this->exigirPermissaoDeVerContato();
 
         $request->validate([
-            'file' => 'required|file|max:25600', // 25 MB
+            // Só documento e imagem. O arquivo vai para public/uploads e é servido sem login:
+            // .html/.svg/.js abririam como página do próprio sistema e rodariam script com a
+            // sessão de quem clicasse no link. Vale a extensão do nome, porque é por ela que o
+            // servidor escolhe o Content-Type ao servir o arquivo.
+            'file' => 'required|file|max:25600|extensions:'.self::ANEXO_EXTENSOES, // 25 MB
+        ], [
+            'file.extensions' => 'Tipo de arquivo não aceito. Envie PDF, imagem, planilha, texto ou documento do Office.',
         ]);
 
         $business_id = request()->session()->get('user.business_id');
@@ -2699,6 +2714,7 @@ class ContactController extends Controller
             $business_id = request()->user()->business_id;
             // Tier 0 (ADR 0093): fora do try, para outra empresa responder 404 e não "algo deu errado".
             $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+            $this->exigirAcaoNoContato($contact, 'delete');
 
             if ($contact->is_default) {
                 return ['success' => false, 'msg' => 'O cliente padrão não pode ser excluído.'];
@@ -2758,6 +2774,7 @@ class ContactController extends Controller
 
         $business_id = request()->user()->business_id;
         $contact = Contact::onlyTrashed()->where('business_id', $business_id)->findOrFail($id);
+        $this->exigirAcaoNoContato($contact, 'delete');
 
         $contact->restore();
         $this->contactUtil->activityLog($contact, 'contact_restored', [
@@ -2789,7 +2806,24 @@ class ContactController extends Controller
      */
     private function exigirAcessoAoContato(Contact $contact): void
     {
-        if (! \App\Services\Pessoas\PessoaEscopo::podeVerContato($contact, auth()->user())) {
+        $user = auth()->user();
+        // A permissão tem de ser do papel do contato: quem só vê fornecedores não abre cliente.
+        if (! \App\Services\Pessoas\PessoaEscopo::temPermissaoNoPapel($contact, $user, 'view')
+            || ! \App\Services\Pessoas\PessoaEscopo::podeVerContato($contact, $user)) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+
+    /**
+     * Excluir, restaurar e ativar/desativar: a permissão tem de ser do papel do contato
+     * (`customer.update` não mexe em fornecedor) e quem vê só os próprios não age no
+     * cadastro de outro vendedor pelo número.
+     */
+    private function exigirAcaoNoContato(Contact $contact, string $acao): void
+    {
+        $user = auth()->user();
+        if (! \App\Services\Pessoas\PessoaEscopo::temPermissaoNoPapel($contact, $user, $acao)
+            || ! \App\Services\Pessoas\PessoaEscopo::podeVerContato($contact, $user)) {
             abort(403, 'Unauthorized action.');
         }
     }
@@ -3669,6 +3703,7 @@ class ContactController extends Controller
             $business_id = request()->session()->get('user.business_id');
             // Outra empresa (ou id inexistente) é 404; antes o null virava erro 500.
             $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+            $this->exigirAcaoNoContato($contact, 'update');
 
             // A ficha React manda o estado que o usuário confirmou ("Desativar" → inactive).
             // Sem ele, inverter o estado atual reativava um cadastro que outra pessoa já
