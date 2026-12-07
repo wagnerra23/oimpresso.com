@@ -27,6 +27,9 @@ const TIPOS = {
   custom_pay_2: 'Boleto',
 };
 
+// Texto opaco: o componente só repete o que a tela formatou; não é valor de verdade.
+const FALTA = 'falta-x';
+
 afterEach(() => cleanup());
 
 describe('UC-S09 · Pagar o restante com 1 clique', () => {
@@ -49,7 +52,7 @@ describe('UC-S09 · Pagar o restante com 1 clique', () => {
 
   it('UC-S09 1 clique em "Restante em Cartão" escolhe o cartão', () => {
     const escolher = vi.fn();
-    render(<PagarRestanteEm paymentTypes={TIPOS} restanteTexto="R$ 150,00" onEscolher={escolher} />);
+    render(<PagarRestanteEm paymentTypes={TIPOS} restanteTexto={FALTA} onEscolher={escolher} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Restante em Cartão' }));
 
@@ -58,9 +61,9 @@ describe('UC-S09 · Pagar o restante com 1 clique', () => {
   });
 
   it('UC-S09 o grupo diz quanto falta e nenhum botão se chama "Adicionar pagamento"', () => {
-    render(<PagarRestanteEm paymentTypes={TIPOS} restanteTexto="R$ 150,00" onEscolher={() => {}} />);
+    render(<PagarRestanteEm paymentTypes={TIPOS} restanteTexto={FALTA} onEscolher={() => {}} />);
 
-    expect(screen.getByRole('group', { name: 'Pagar o restante (R$ 150,00)' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: `Pagar o restante (${FALTA})` })).toBeTruthy();
     // O botão "Adicionar pagamento" da tela continua único: o roteiro T1 e quem usa o teclado
     // procuram por esse nome.
     expect(screen.queryAllByRole('button', { name: /Adicionar pagamento/i })).toHaveLength(0);

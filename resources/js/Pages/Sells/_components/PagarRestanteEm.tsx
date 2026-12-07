@@ -18,7 +18,7 @@ import { metodosRapidos } from './metodosRapidos';
 
 interface Props {
   paymentTypes: Record<string, string>;
-  /** Texto do saldo que falta, já formatado pela tela (ex.: "R$ 150,00"). */
+  /** Texto do saldo que falta, valor já formatado pela tela (`formatBRL`). */
   restanteTexto: string;
   onEscolher: (method: string) => void;
 }
