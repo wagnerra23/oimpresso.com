@@ -2,6 +2,7 @@
 
 namespace Modules\ComunicacaoVisual\Database\Seeders;
 
+use App\Contracts\Producao\CadastroDeMaquina;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -107,14 +108,13 @@ class GraficaExtremeFicticiaSeeder extends Seeder
             $ids['tipos_instalacao'][$chave] = $this->achaOuCria('cv_instalacoes_catalogo', $businessId, self::PREFIXO.$nome, $linha, $agora);
         }
 
-        // Máquinas: o dono do cadastro é o Modules/Producao. Sem a tabela, a gráfica segue sem custo de máquina.
-        if (Schema::hasTable('pcp_postos')) {
-            foreach (self::MAQUINAS as $chave => [$codigo, $nome, $hora]) {
-                $id = DB::table('pcp_postos')->where('business_id', $businessId)->where('codigo', $codigo)->value('id');
-                $ids['maquinas'][$chave] = (int) ($id ?? DB::table('pcp_postos')->insertGetId([
-                    'business_id' => $businessId, 'codigo' => $codigo, 'nome' => self::PREFIXO.$nome,
-                    'tipo_custo' => 'maquina', 'custo_hora' => $hora, 'created_at' => $agora, 'updated_at' => $agora,
-                ]));
+        // Máquinas: o dono do cadastro é o Modules/Producao, então o pedido vai pelo contrato dele
+        // (sem tocar `pcp_postos` daqui). Sem o módulo ou sem a tabela, a gráfica segue sem custo de máquina.
+        $cadastro = app()->bound(CadastroDeMaquina::class) ? app(CadastroDeMaquina::class) : null;
+        foreach ($cadastro ? self::MAQUINAS : [] as $chave => [$codigo, $nome, $hora]) {
+            $id = $cadastro->garantirMaquina($businessId, $codigo, self::PREFIXO.$nome, number_format((float) $hora, 2, '.', ''));
+            if ($id !== null) {
+                $ids['maquinas'][$chave] = $id;
             }
         }
 
