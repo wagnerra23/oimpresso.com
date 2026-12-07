@@ -880,3 +880,7 @@ tests/Unit/Associacoes/DossieDoPacienteTest.php
 # UC-MAPA-01 (Dossiê da rede) e UC-ASSOCI-10, UC-AMB-08 (carteirinha) nunca tinham veredito. Sem banco.
 tests/Unit/Associacoes/DossieDaRedeTest.php
 tests/Unit/Associacoes/PedidoDeCarteirinhaTest.php
+# ENTRA 2026-12-07 — uso real das tarefas (coleta POST /usabilidade/eventos, escopo por empresa
+# 98×99, recusa de PII, chave desligada, agregado do relatório conferido à mão). Roda a migration
+# real sobre uma `business` mínima criada no próprio teste. Sqlite-safe.
+tests/Feature/Usabilidade/UsabilidadeUsoRealTest.php

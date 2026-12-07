@@ -658,6 +658,13 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     Route::get('/sign-in-as-user/{id}', [ManageUserController::class, 'signInAsUser'])->name('sign-in-as-user');
 
+    // Uso real das tarefas principais (coletor resources/js/Lib/usabilidade/coletor.ts,
+    // enviado por sendBeacon). Só contagens e tempos; business_id vem da sessão.
+    // Chave: config('usabilidade.telemetria.ligada'). throttle:30,1 por usuário.
+    Route::post('/usabilidade/eventos', [\App\Http\Controllers\UsabilidadeEventoController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('usabilidade.eventos.store');
+
     // Design System — showcase dos componentes shared (dev/design review)
     Route::get('/showcase/components', fn () => inertia('_Showcase/Components'))
         ->middleware('superadmin')

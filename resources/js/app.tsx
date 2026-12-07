@@ -170,6 +170,26 @@ createInertiaApp({
       </StrictMode>
     );
 
+    // Uso real das tarefas principais (config/usabilidade.php). Desligado = o
+    // chunk do coletor nem é baixado. Falha de carga nunca afeta a tela.
+    if (typeof window !== 'undefined') {
+      const usab = (props.initialPage.props as {
+        usabilidade?: { ligada?: boolean; tarefas?: Record<string, string[]> };
+      }).usabilidade;
+      if (usab?.ligada && usab.tarefas) {
+        const tarefas = usab.tarefas;
+        import('./Lib/usabilidade/coletor')
+          .then((m) => {
+            m.iniciarColetaUsabilidade({
+              router: router as unknown as import('./Lib/usabilidade/coletor').RouterLike,
+              tarefas,
+              telaInicial: props.initialPage.component,
+            });
+          })
+          .catch(() => {});
+      }
+    }
+
     if (import.meta.env.SSR) {
       hydrateRoot(el, tree);
       return;
