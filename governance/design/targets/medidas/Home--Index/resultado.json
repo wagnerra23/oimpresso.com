@@ -1,0 +1,32 @@
+{
+  "id": "Home/Index",
+  "module": "Home",
+  "source": "dash-legacy-page.jsx",
+  "target": "resources/js/Pages/Home/Index.tsx",
+  "token": "dash-legacy",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/dashboard-visao-geral.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: assimetria estrutural: 1 x 14 copies — um lado so casou copy de shell Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência d",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "bd10f447d3b9144933cc4975d3959b6be363787c2e9f47e5cd6699f7fee5a428",
+  "prodSha": "af55474390ec1d62b7081e96c8cf149bf9345e220a77a80f700c8bea11daf594",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/home",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-07T08:01:05.130Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

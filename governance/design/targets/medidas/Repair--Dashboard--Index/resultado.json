@@ -1,0 +1,245 @@
+{
+  "id": "Repair/Dashboard/Index",
+  "module": "Repair",
+  "source": "repair-page.jsx",
+  "target": "resources/js/Pages/Repair/Dashboard/Index.tsx",
+  "token": "repair",
+  "lado": "ambos",
+  "contrato": null,
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — tema pela metade em: tema.lados (auto); tema.prod (marcas divergentes: data-theme do html=auto · data-theme do .cockpit=light).",
+    "bugs": 2,
+    "shell": 0,
+    "drawer": 0,
+    "sameTheme": false,
+    "porDim": {
+      "D2": {
+        "diverge": 1,
+        "bug": 1,
+        "semDado": 0,
+        "igual": 0
+      },
+      "D4": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 2,
+        "igual": 0
+      },
+      "D6": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D8": {
+        "diverge": 1,
+        "bug": 1,
+        "semDado": 0,
+        "igual": 0
+      },
+      "D9": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 5,
+        "igual": 0
+      },
+      "SHELL": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 4,
+        "igual": 0
+      },
+      "D7": {
+        "diverge": 5,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
+      },
+      "SAÚDE": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
+      }
+    },
+    "rows": [
+      {
+        "dim": "D2",
+        "campo": "kpi.count",
+        "prod": 1,
+        "design": 0,
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D4",
+        "campo": "kpi valor font-size",
+        "prod": "22px",
+        "design": "não medido",
+        "veredito": "SEM-DADO"
+      },
+      {
+        "dim": "D6",
+        "campo": "cor",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D8",
+        "campo": "kpi.tag",
+        "prod": "DIV",
+        "design": null,
+        "veredito": "DIVERGE (bug)"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-alcas",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-corpo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-modos",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-rodape",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D9",
+        "campo": "sb-topo",
+        "prod": "presente",
+        "design": "ausente",
+        "veredito": "SEM-DADO",
+        "detalhe": "região só existe de um lado"
+      },
+      {
+        "dim": "D4",
+        "campo": "linha da tabela",
+        "prod": "não medido",
+        "design": "não medido",
+        "veredito": "SEM-DADO",
+        "detalhe": "passe `tableRow` em __DD_ROLES nos DOIS lados"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.atalhoTopo.presenca",
+        "prod": "0 el (.sb-shortcuts .sb-shortcut)",
+        "design": "0 el (.sb-menu > .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.containerMenu.presenca",
+        "prod": "0 el (.sb-menu-grouped)",
+        "design": "1 el (.sb-menu)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.grupoHeader.presenca",
+        "prod": "0 el (.sb-group-h)",
+        "design": "0 el (.sb-group-h)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.itemGrupo.presenca",
+        "prod": "0 el (.sb-item)",
+        "design": "0 el (.sb-group .sb-item, .sb-group-body .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingEsq",
+        "prod": "40px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 16px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingDir",
+        "prod": "40px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 16px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.maxWidth",
+        "prod": "1280px",
+        "design": "none",
+        "veredito": "DIVERGE (a classificar)"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiroEsq",
+        "prod": "40px",
+        "design": "24px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 16px · área main.main-body × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiroTopo",
+        "prod": "40px",
+        "design": "36px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 4px · área main.main-body × main.main"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "tema.lados",
+        "prod": "auto",
+        "design": "dark",
+        "veredito": "NÃO MEDI",
+        "detalhe": "lados em temas diferentes: cor e contraste não se comparam. Ponha os dois no mesmo tema e meça de novo"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "tema.prod",
+        "prod": "marcas divergentes: data-theme do html=auto · data-theme do .cockpit=light",
+        "design": "—",
+        "veredito": "NÃO MEDI",
+        "detalhe": "tema aplicado pela metade (o 'theme' deste lado diz \"auto\"): cor e contraste deste lado NÃO são confiáveis. Aplique as três marcas (useTheme.ts) e meça de novo"
+      }
+    ]
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "dc83f8efbf7753b259e8ab0852a3985e0adc126f28df42d841f967d7fd9a8ee7",
+  "prodSha": "5fe871fd7ab924c817586ea92df38fc8350ff30f73717e8e6dc2d57608f4962f",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/repair/dashboard",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-07T08:01:05.132Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

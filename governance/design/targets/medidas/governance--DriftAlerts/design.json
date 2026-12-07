@@ -1,0 +1,258 @@
+{
+  "url": "http://127.0.0.1:32869/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 87,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 591,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "OI WR Governança — drift de escopo A raiz /governance redireciona para /ia · o painel vive em /governance/dashboard Estado da base Base completa Sem dados Falha ao carregar Sem permissão superadmin · cross-tenant Painel Políticas Auditoria Drift Drift carregado: 6 controllers fora do escopo declarado. Controllers em drift 6 fora do contains[] declarado Módulos com drift 4 entre os que têm escopo Sem SCOPE.md 5 não é drift — é ausência de contrato Módulos no total 34 varridos a cada abertura da tela Divergência detectada em runtime Controller que existe no disco mas não está declarado no escopo do módulo. Divergência é sintoma de mudança não registrada — a regra primária é mexeu, registra. Financeiro 2 não declarados 19 controllers no módulo ConciliacaoLoteController BoletoRemessaController Três saídas, e nenhuma é automática: declare em SCOPE.md contains[] , mova o arquivo para o módulo dono, ou registre em drift_alerts[] enquanto a migração não fecha. Oficina 1 não declarado 12 controllers no módulo VistoriaDigitalController Três saídas, e nenhuma é automática: declare em SCOPE.md contains[] , mova o arquivo para o módulo dono, ou registre em drift_alerts[] enquanto a migração não fecha. Jana 2 não declarados 14 controllers no módulo AlertasConfigController FontesController Três saídas, e nenhuma é automática: declare em SCOPE.md contains[] , mova o arquivo para o módulo dono, ou registre em drift_alerts[] enquanto a migração não fecha. Compras 1 não declarado 11 controllers no módulo GradeMatrixController Três saídas, e nenhuma é automática: declare em SCOPE.md contains[] , mova o arquivo para o módulo dono, ou registre em drift_alerts[] enquanto a migração não fecha. Escopo ilegível Essentials — linha 12: indentação inconsistente em contains[] . O módulo fica fora da comparação; o erro vai para o log estruturado e o resto da lista continua de pé. Módulos sem SCOPE.md Sem arquivo de escopo não há o que comparar. É achado próprio, e não drift zero — confundir os dois faz o painel parecer mais saudável do que é. Spreadsheet Woocommerce TeamMcp AssetManagement Cms Histórico (últimos 30 dias) Ainda não há histórico para mostrar O cron de detecção não roda, e a tabela de alertas não aceita a categoria de drift de módulo — o enum não tem o valor. Aceitar exige migração e ADR próprios, então a lista nasce vazia com o motivo escrito, não como nenhum resultado.",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 12
+  },
+  "roles": {
+    "kpi": {
+      "count": 4,
+      "tag": "DIV",
+      "overflowX": false,
+      "items": [
+        {
+          "label": "Controllers em",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Módulos com dr",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Sem SCOPE.md5n",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        },
+        {
+          "label": "Módulos no tot",
+          "textAlign": "start",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": null,
+          "valueFontPx": 22
+        }
+      ]
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [
+      {
+        "nome": "page-header",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "aviso-rota",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "tabs",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "drift-kpis",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "drift-lista",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 4
+        },
+        "exemplos": {
+          "snakeCru": [
+            "drift_alerts"
+          ]
+        }
+      },
+      {
+        "nome": "drift-sem-scope",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      },
+      {
+        "nome": "drift-historico",
+        "classes": {
+          "dataIso": 0,
+          "dataBr": 0,
+          "snakeCru": 0
+        },
+        "exemplos": {}
+      }
+    ],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-menu > .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu",
+          "n": 1,
+          "ocultos": 0,
+          "css": {
+            "height": "525px",
+            "minHeight": "0px",
+            "padding": "4px 0px",
+            "margin": "0px",
+            "gap": "2px",
+            "display": "flex",
+            "alignItems": "center",
+            "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+            "fontSize": "13.5px",
+            "fontWeight": "400",
+            "lineHeight": "19.575px",
+            "letterSpacing": "normal",
+            "textTransform": "none",
+            "color": "oklch(0.8 0.008 295)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "0px",
+            "borderWidth": "0px",
+            "borderColor": "oklch(0.8 0.008 295)",
+            "opacity": "1",
+            "width": "55px",
+            "boxShadow": "none",
+            "textDecorationLine": "none"
+          },
+          "caixa": {
+            "w": 55,
+            "h": 525
+          },
+          "icone": {
+            "w": 18,
+            "h": 18,
+            "strokeWidth": "1.6px"
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

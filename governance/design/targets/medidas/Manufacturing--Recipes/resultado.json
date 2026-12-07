@@ -1,0 +1,32 @@
+{
+  "id": "Manufacturing/Recipes",
+  "module": "Manufacturing",
+  "source": "manufacturing-page.jsx",
+  "target": "resources/js/Pages/Manufacturing/Recipes.tsx",
+  "token": "manufacturing",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/manufacturing-recipes.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "c3f035f29a125ea0107de09b1d8a8e3221d7d89d8d33c1c26076154b008e9edf",
+  "prodSha": "5da7dcfb51c95a996691b0e898ee3f9dcb0c5cb0e2faa5c12962763b69a5bea9",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/manufacturing/recipe",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-07T08:01:05.131Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

@@ -1,0 +1,158 @@
+{
+  "url": "http://127.0.0.1:32869/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 85,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 641,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "OI WR Configurações · cobrança recorrente Gateways de pagamento, régua de dunning, NFe automática e webhooks por gateway. Financeiro Cobrança Assinaturas Fluxo de caixa Conciliação DRE / Relatórios Plano de contas Impostos e obrigações ⋯ Gateways de boleto/pix Credenciais ativas e sandbox cadastradas nesta empresa. I Banco Inter Inter · Produção · PJ conectado A Asaas sandbox Asaas · Sandbox conectado C C6 Bank C6 · Produção certificado vencido O certificado de acesso venceu. Novas cobranças por ele ficam paradas até renovar. Renovar certificado Adicionar gateway Régua de dunning (cobrança) Cronograma de retentativas quando uma fatura falha no pagamento. Cada forma de pagamento tem sua régua. No boleto, cada retentativa gera boleto novo e avisa o cliente por e-mail e WhatsApp; no cartão, a cobrança é refeita no cartão salvo. Ao fim da régua, a assinatura passa a \"falhou\" e pede ação manual. Boleto · 3 retentativas depois da 1ª cobrança 1ª retentativa + 3 d Falha leve — provavelmente saldo insuficiente ou instabilidade do banco. 2ª retentativa + 7 d Cobrança insistente — reenvia boleto novo por e-mail e WhatsApp. 3ª retentativa (final) + 15 d Falha definitiva — a assinatura passa para “falhou” e pede ação manual no detalhe da assinatura. Cartão recorrente · 3 retentativas depois da 1ª cobrança 2ª tentativa + 1 d Recusa leve (saldo, limite) — cobra de novo no mesmo cartão. 3ª tentativa + 3 d Nova cobrança no cartão salvo. 4ª tentativa (final) + 7 d Última tentativa. Recusa definitiva em qualquer etapa para a régua e avisa o cliente pelo WhatsApp. Nota fiscal automática na fatura paga Emissão fiscal disparada automaticamente ao receber pagamento. Desativada Em breve Quando uma fatura é paga (aviso do Asaas ou do Banco Inter), o sistema emite a nota fiscal automaticamente. Vale para planos com emissão NFe ou NFS-e. Webhooks Endereços pra colar no painel do banco ou gateway. POST Asaas recebendo Webhook unificado (pagamento, assinatura, transferência) · último evento há 12 min Copiar Autenticação: Header X-Webhook-Token configurado no Asaas (Conta → Integrações → Webhooks). POST Banco Inter 6 falhas em 24h Webhook PIX recebido · último evento há 3 dias Pagamentos podem não estar baixando: 401 — segredo diferente do cadastrado . Confira o segredo no painel do banco. Copiar Autenticação: Header X-Inter-Webhook-Secret, conferido com o segredo da credencial Inter ativa.",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 12
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "700",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [],
+    "celulas": null,
+    "tabela": null,
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-menu > .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu",
+          "n": 1,
+          "ocultos": 0,
+          "css": {
+            "height": "525px",
+            "minHeight": "0px",
+            "padding": "4px 0px",
+            "margin": "0px",
+            "gap": "2px",
+            "display": "flex",
+            "alignItems": "center",
+            "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+            "fontSize": "13.5px",
+            "fontWeight": "400",
+            "lineHeight": "19.575px",
+            "letterSpacing": "normal",
+            "textTransform": "none",
+            "color": "oklch(0.8 0.008 295)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "0px",
+            "borderWidth": "0px",
+            "borderColor": "oklch(0.8 0.008 295)",
+            "opacity": "1",
+            "width": "55px",
+            "boxShadow": "none",
+            "textDecorationLine": "none"
+          },
+          "caixa": {
+            "w": 55,
+            "h": 525
+          },
+          "icone": {
+            "w": 18,
+            "h": 18,
+            "strokeWidth": "1.6px"
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

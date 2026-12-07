@@ -1,0 +1,213 @@
+{
+  "id": "StockAdjustment/Create",
+  "module": "StockAdjustment",
+  "source": "estoque-page.jsx",
+  "target": "resources/js/Pages/StockAdjustment/Create.tsx",
+  "token": "est-ajuste-novo",
+  "lado": "ambos",
+  "contrato": null,
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — tema pela metade em: tema.lados (light).",
+    "bugs": 2,
+    "shell": 0,
+    "drawer": 0,
+    "sameTheme": false,
+    "porDim": {
+      "D2": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D4": {
+        "diverge": 2,
+        "bug": 2,
+        "semDado": 1,
+        "igual": 0
+      },
+      "D6": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D8": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 1
+      },
+      "D9": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 1
+      },
+      "SHELL": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 4,
+        "igual": 0
+      },
+      "D7": {
+        "diverge": 3,
+        "bug": 0,
+        "semDado": 1,
+        "igual": 0
+      },
+      "SAÚDE": {
+        "diverge": 0,
+        "bug": 0,
+        "semDado": 0,
+        "igual": 0
+      }
+    },
+    "rows": [
+      {
+        "dim": "D2",
+        "campo": "layout",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D4",
+        "campo": "título font-size",
+        "prod": "18px",
+        "design": "22px",
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 4px · banda tituloPx ±1px"
+      },
+      {
+        "dim": "D4",
+        "campo": "título font-weight",
+        "prod": 700,
+        "design": 600,
+        "veredito": "DIVERGE (bug)",
+        "detalhe": "Δ 100 · sem banda (peso declarado)"
+      },
+      {
+        "dim": "D6",
+        "campo": "cor",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D8",
+        "campo": "kpi align",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D9",
+        "campo": "texto",
+        "prod": "ok",
+        "design": "ok",
+        "veredito": "IGUAL"
+      },
+      {
+        "dim": "D4",
+        "campo": "linha da tabela",
+        "prod": "não medido",
+        "design": "não medido",
+        "veredito": "SEM-DADO",
+        "detalhe": "passe `tableRow` em __DD_ROLES nos DOIS lados"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.atalhoTopo.presenca",
+        "prod": "0 el (.sb-shortcuts .sb-shortcut)",
+        "design": "0 el (.sb-menu > .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.containerMenu.presenca",
+        "prod": "0 el (.sb-menu-grouped)",
+        "design": "1 el (.sb-menu)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.grupoHeader.presenca",
+        "prod": "0 el (.sb-group-h)",
+        "design": "0 el (.sb-group-h)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "SHELL",
+        "campo": "shell.itemGrupo.presenca",
+        "prod": "0 el (.sb-item)",
+        "design": "0 el (.sb-group .sb-item, .sb-group-body .sb-item)",
+        "veredito": "SEM-DADO",
+        "detalhe": "o seletor não casou elemento VISÍVEL deste lado — conserte o mapa de papéis antes de ler o resto"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingEsq",
+        "prod": "32px",
+        "design": "48px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 16px · área div.relative × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.paddingDir",
+        "prod": "32px",
+        "design": "48px",
+        "veredito": "DIVERGE (a classificar)",
+        "detalhe": "Δ 16px · área div.relative × main.main"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.maxWidth",
+        "prod": "576px",
+        "design": "none",
+        "veredito": "DIVERGE (a classificar)"
+      },
+      {
+        "dim": "D7",
+        "campo": "pagina.respiro",
+        "prod": "1280px de área",
+        "design": "1224px de área",
+        "veredito": "SEM-DADO",
+        "detalhe": "áreas de largura diferente: o respiro geométrico não se compara. Meça os dois lados na mesma largura de janela"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "tokens.prod",
+        "prod": "--accent --pos --neg --warn --text-dim --bg-2 --border",
+        "design": "—",
+        "veredito": "NÃO MEDI",
+        "detalhe": "token de cor não resolve no escopo da página (título) — a cascata está incompleta e toda cor cai em fallback"
+      },
+      {
+        "dim": "SAÚDE",
+        "campo": "tema.lados",
+        "prod": "light",
+        "design": "dark",
+        "veredito": "NÃO MEDI",
+        "detalhe": "lados em temas diferentes: cor e contraste não se comparam. Ponha os dois no mesmo tema e meça de novo"
+      }
+    ]
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "cfd519bb2afd438a5c322c1a20f2848765792782de8b3dbcbde6b11636a66b19",
+  "prodSha": "4a423d1a34795bdf6545963f445e2fa0918fc144da9f196ba3a49559473be0cd",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/stock-adjustments/create",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-07T08:01:05.134Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

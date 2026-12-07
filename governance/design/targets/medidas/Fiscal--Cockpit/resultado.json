@@ -1,0 +1,32 @@
+{
+  "id": "Fiscal/Cockpit",
+  "module": "Fiscal",
+  "source": "fiscal-page.jsx",
+  "target": "resources/js/Pages/Fiscal/Cockpit.tsx",
+  "token": "fiscal",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/fiscal-cockpit.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "6e21155d57fe71929f1c5aee5d1cce98168073d504d578dd14bf3e636c533c17",
+  "prodSha": "f7da123a644627e2ced8edb1b29199e5e608033c1a7ec7903119f2889daa8dfd",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/fiscal",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-07T08:01:05.129Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

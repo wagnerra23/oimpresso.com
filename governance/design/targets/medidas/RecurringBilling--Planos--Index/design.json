@@ -1,0 +1,346 @@
+{
+  "url": "http://127.0.0.1:32869/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 85,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    },
+    "transicoes": {
+      "n": 0,
+      "props": []
+    },
+    "instavel": false,
+    "dom": {
+      "n": 675,
+      "anterior": null,
+      "intervaloMs": null,
+      "leituras": 1,
+      "estavel": null
+    },
+    "janela": {
+      "largura": 1280,
+      "dpr": 1
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "OI WR Planos · cobrança recorrente 5 PLANOS · 4 ATIVOS · MRR dos planos R$ 2.960,00 Novo plano Financeiro Cobrança Assinaturas Fluxo de caixa Conciliação DRE / Relatórios Plano de contas Impostos e obrigações ⋯ MRR dos planos R$ 2.960,00 ticket médio R$ 493,33 · 6 cobrando Total planos 5 1 inativo Total ativos 4 disponíveis pra novas assinaturas Plano top vendido Sinalização Mensal 2 assin. · R$ 450,00 Distribuição por ciclo Mensal 2 Trimestral 1 Semestral 1 Anual 1 Customizado 0 Buscar Plano Ciclo Valor Assinaturas Fiscal Status Ações Sinalização Mensal sinalizacao-mensal Placas e banners trocados todo mês mensal R$ 450,00 2 NFS-e ativo Editar Excluir Adesivos Frota Mensal adesivos-frota-mensal Reposição de adesivos de frota mensal R$ 680,00 2 NFe ativo Editar Excluir Impressão Trimestral impressao-trimestral Lote de impressos a cada 3 meses trimestral R$ 1.200,00 1 NFe ativo Editar Excluir Manutenção Fachada Anual manutencao-fachada-anual Revisão anual de fachada e letreiro anual R$ 3.600,00 1 NFS-e ativo Editar Excluir Banner Promocional Semestral banner-promocional-semestral Campanha de vitrine a cada 6 meses semestral R$ 900,00 0 Não emite inativo Editar Excluir 5 planos no total Página 1 de 1",
+  "pagina": {
+    "cartoes": null,
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 24,
+    "paddingDir": 24,
+    "maxWidth": null,
+    "respiroEsq": 24,
+    "respiroTopo": 12
+  },
+  "roles": {
+    "kpi": {
+      "count": 4,
+      "tag": "DIV",
+      "overflowX": false,
+      "items": [
+        {
+          "label": "MRR dos planos",
+          "textAlign": "left",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "left",
+          "valueFontPx": 22
+        },
+        {
+          "label": "Total planos51",
+          "textAlign": "left",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "left",
+          "valueFontPx": 22
+        },
+        {
+          "label": "Total ativos4d",
+          "textAlign": "left",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "left",
+          "valueFontPx": 22
+        },
+        {
+          "label": "Plano top vend",
+          "textAlign": "left",
+          "alignItems": "normal",
+          "textColor": "oklch(0.94 0.005 90)",
+          "smallAlign": "left",
+          "valueFontPx": 22
+        }
+      ]
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "700",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": {
+      "bg": "oklch(0.7 0.15 295)",
+      "color": "rgb(255, 255, 255)",
+      "border": "rgb(255, 255, 255)"
+    },
+    "filterRows": 1,
+    "contratos": [],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "Plano",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 25.4,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 13,
+        "weight": "600",
+        "blocos": 3,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "Ciclo",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "left",
+        "larguraPct": 10.2,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 13,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "Valor",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "right",
+        "larguraPct": 11.1,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Assinaturas",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "center",
+        "larguraPct": 13,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "400",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Fiscal",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "center",
+        "larguraPct": 10.8,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 10,
+        "weight": "600",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 5,
+        "cabecalho": "Status",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": null,
+        "align": "center",
+        "larguraPct": 9.5,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 11,
+        "weight": "500",
+        "blocos": 1,
+        "selecao": false,
+        "pill": {
+          "radius": "999px",
+          "borda": true,
+          "bg": "oklch(0.33 0.09 295)",
+          "dot": false
+        }
+      },
+      {
+        "col": 6,
+        "cabecalho": "Ações",
+        "cabecalhoTipo": {
+          "fontPx": 10.5,
+          "weight": "500",
+          "transform": "uppercase",
+          "letterSpacing": 0.63
+        },
+        "tag": "BUTTON",
+        "align": "right",
+        "larguraPct": 20.1,
+        "mono": false,
+        "corPropria": true,
+        "fontPx": 12,
+        "weight": "500",
+        "blocos": 2,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 5,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-menu > .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu",
+          "n": 1,
+          "ocultos": 0,
+          "css": {
+            "height": "525px",
+            "minHeight": "0px",
+            "padding": "4px 0px",
+            "margin": "0px",
+            "gap": "2px",
+            "display": "flex",
+            "alignItems": "center",
+            "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+            "fontSize": "13.5px",
+            "fontWeight": "400",
+            "lineHeight": "19.575px",
+            "letterSpacing": "normal",
+            "textTransform": "none",
+            "color": "oklch(0.8 0.008 295)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "0px",
+            "borderWidth": "0px",
+            "borderColor": "oklch(0.8 0.008 295)",
+            "opacity": "1",
+            "width": "55px",
+            "boxShadow": "none",
+            "textDecorationLine": "none"
+          },
+          "caixa": {
+            "w": 55,
+            "h": 525
+          },
+          "icone": {
+            "w": 18,
+            "h": 18,
+            "strokeWidth": "1.6px"
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
+        }
+      },
+      "atalhos": []
+    },
+    "componentes": null,
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

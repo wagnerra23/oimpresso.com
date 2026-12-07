@@ -1,0 +1,32 @@
+{
+  "id": "Repair/JobSheet/Index",
+  "module": "Repair",
+  "source": "repair-page.jsx",
+  "target": "resources/js/Pages/Repair/JobSheet/Index.tsx",
+  "token": "rep-folhas",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/repair-jobsheet-index.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "623b0c7e1f1edf2a64421fa961a458e26de7b3556a355e4da648685339674f0b",
+  "prodSha": "a1558d55e15831adaadd78120edf1621e5c167e2de5b34b941f211c5a571eb1c",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/repair/job-sheet",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-07T08:01:05.133Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

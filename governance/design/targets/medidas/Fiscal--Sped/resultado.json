@@ -1,0 +1,32 @@
+{
+  "id": "Fiscal/Sped",
+  "module": "Fiscal",
+  "source": "fiscal-page.jsx",
+  "target": "resources/js/Pages/Fiscal/Sped.tsx",
+  "token": "fiscal-sped",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/fiscal-sped.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "2392dd684ab831887168fa161f5ce107e38366092b71a15767eae3aa75a4a009",
+  "prodSha": "faeb68a1d2211b00c094a8388178d39430fb9a7443c9f0253c0486c00c1a2437",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/fiscal/sped",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-07T08:01:05.130Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

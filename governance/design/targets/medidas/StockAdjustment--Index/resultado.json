@@ -1,0 +1,32 @@
+{
+  "id": "StockAdjustment/Index",
+  "module": "StockAdjustment",
+  "source": "estoque-page.jsx",
+  "target": "resources/js/Pages/StockAdjustment/Index.tsx",
+  "token": "est-ajustes",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/estoque-ajustes.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "69d4827fb95c39458c51de49586e3e241fe7c25b7a299c7ccf848e7fc2c05cdc",
+  "prodSha": "b5928df71d45cb9587583ffa1af8d55b02e24d3db0e7a67a25efe303b67f459d",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/stock-adjustments",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-07T08:01:05.134Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

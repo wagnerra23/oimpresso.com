@@ -1,0 +1,32 @@
+{
+  "id": "RecurringBilling/Planos/Index",
+  "module": "RecurringBilling",
+  "source": "cobranca-recorrente-page.jsx",
+  "target": "resources/js/Pages/RecurringBilling/Planos/Index.tsx",
+  "token": "rb-planos",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/recorrente-planos.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: assimetria estrutural: 1 x 15 copies — um lado so casou copy de shell Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência d",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "95a8a7a54ab34f3ce7b3132455d853f73644d391e446be5419317a1771ed832f",
+  "prodSha": "f578547e9eaeb76e26de659084298a489e041a38281fcbce187f0d63d5a81457",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/recurring-billing/planos",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-07T08:01:05.132Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}
