@@ -423,8 +423,10 @@ class ClienteAuditoriaController extends Controller
             return response()->json(['message' => 'Sem permissao'], 403);
         }
 
-        // Quem só vê os próprios contatos não abre o de outro pelo número (PessoaEscopo).
-        if (! \App\Services\Pessoas\PessoaEscopo::podeVerContato($contact, $user)) {
+        // A permissão tem de ser do papel do contato (quem só vê fornecedores não abre
+        // cliente) e quem só vê os próprios não abre o de outro pelo número (PessoaEscopo).
+        if (! \App\Services\Pessoas\PessoaEscopo::temPermissaoNoPapel($contact, $user, 'view')
+            || ! \App\Services\Pessoas\PessoaEscopo::podeVerContato($contact, $user)) {
             return response()->json(['message' => 'Sem permissao'], 403);
         }
 
