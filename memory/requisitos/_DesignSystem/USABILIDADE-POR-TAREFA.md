@@ -142,6 +142,8 @@ Fora do top 10, mas medido: `DialogContent` sem `DialogTitle` no drawer da venda
 
 ## 9. Uso real em produção (medido no navegador do cliente)
 
+> Seção criada em 2026-12-07. A seção gerada daqui tem marcadores próprios (`usabilidade-uso-real:inicio/fim`), distintos dos da série do CI em §3 (`usabilidade-historico:inicio/fim`): cada gerador só reescreve o trecho entre os seus.
+
 As seções 1–8 medem um **robô** no CI. Esta mede **gente usando o sistema**, para as dimensões de uso real da nota de tela (`speed_to_task`, `error_recovery`… — hoje na lista `nao_avaliadas` dos scorecards por falta de medição).
 
 | Item | Como |
@@ -165,4 +167,4 @@ _Ainda sem medição: a coleta entra no ar com este PR._
 <!-- usabilidade-uso-real:fim -->
 
 ---
-Evolução: 2026-12-06 — criado (PR #12024), 6 tarefas, números do CI. 2026-12-07 — §9 uso real em produção (coleta no navegador + `usabilidade:relatorio`).
+Evolução: 2026-12-06 — criado (PR #12024), 6 tarefas, números do CI.

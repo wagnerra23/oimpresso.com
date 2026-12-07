@@ -25,7 +25,7 @@ function noDialogoDeReceber(alvo: Element): boolean {
   return titulo.trim().startsWith('Receber');
 }
 
-export const REGRAS: Record<string, RegraTarefa> = {
+export const REGRAS_DAS_TAREFAS: Record<string, RegraTarefa> = {
   // Sells/Create grava em POST /pos (e /sells no legado); Create V3 em POST /pos.
   venda_balcao: { inicio: 'tela', conclui: /^\/(pos|sells)\/?$/ },
   // Cliente/Create grava em POST /contacts (ou no destino informado pela tela).

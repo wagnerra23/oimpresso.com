@@ -16,7 +16,7 @@
 // Só é carregado (import dinâmico em app.tsx) quando o servidor diz
 // `usabilidade.ligada` (config usabilidade.telemetria.ligada).
 
-import { REGRAS, type RegraTarefa } from './tarefas';
+import { REGRAS_DAS_TAREFAS, type RegraTarefa } from './tarefas';
 
 export const VERSAO_COLETOR = 1;
 export const ENDPOINT = '/usabilidade/eventos';
@@ -121,7 +121,7 @@ export function iniciarColetaUsabilidade(dep: Dependencias): Desligar {
 
   const tarefaDaTela = (t: string, inicio: RegraTarefa['inicio']): string | null => {
     for (const [id, telas] of Object.entries(dep.tarefas)) {
-      const regra = REGRAS[id];
+      const regra = REGRAS_DAS_TAREFAS[id];
       if (regra && regra.inicio === inicio && telas.includes(t)) return id;
     }
     return null;
@@ -181,7 +181,7 @@ export function iniciarColetaUsabilidade(dep: Dependencias): Desligar {
     }
     if (!tentativa) {
       const id = tarefaDaTela(tela, 'tela');
-      const regra = id ? REGRAS[id] : undefined;
+      const regra = id ? REGRAS_DAS_TAREFAS[id] : undefined;
       if (id && regra) tentativa = nova(id, regra);
     }
   };
@@ -193,7 +193,7 @@ export function iniciarColetaUsabilidade(dep: Dependencias): Desligar {
     }
     if (!tentativa && alvo instanceof Element) {
       const id = tarefaDaTela(tela, 'dialogo');
-      const regra = id ? REGRAS[id] : null;
+      const regra = id ? REGRAS_DAS_TAREFAS[id] : null;
       if (id && regra?.noDialogo?.(alvo)) {
         tentativa = nova(id, regra, alvo.closest('[role="dialog"], [data-contract]'));
       }
