@@ -24,6 +24,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *   V1 venda paga 300,00, título CANCELADO ........ +D2 entra (a venda não foi desfeita)
  *   V2 venda paga 120,00 sem título ............... +D2 entra
  *   V3 venda a prazo 777,00, título cancelado ..... fica fora: não está paga
+ *   V4 venda paga 400,00 DESFEITA, título cancelado  fica fora: a operação foi desfeita (cancelled_at)
  *   99: título receber 5.000,00 com plano ......... nunca entra (outra empresa)
  *
  *   hoje = 1.000,00
@@ -62,6 +63,9 @@ beforeEach(function () {
     ($this->titulo)($this->biz, 'receber', 300, null, 'cancelado', 'venda', ($this->venda)(300, 'paid'));
     ($this->venda)(120, 'paid');
     ($this->titulo)($this->biz, 'receber', 777, null, 'cancelado', 'venda', ($this->venda)(777, 'due'));
+    $desfeita = ($this->venda)(400, 'paid');
+    DB::table('transactions')->where('id', $desfeita)->update(['cancelled_at' => SRD_MES.'-11 09:00:00']);
+    ($this->titulo)($this->biz, 'receber', 400, null, 'cancelado', 'venda', $desfeita);
     ($this->titulo)($this->outra, 'receber', 5000, ($this->plano)($this->outra));
 });
 

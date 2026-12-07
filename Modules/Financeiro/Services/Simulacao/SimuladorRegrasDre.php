@@ -156,7 +156,8 @@ final class SimuladorRegrasDre
 
     /**
      * Título de venda/compra cancelado pelo "quitado no caixa" (TituloAutoService), não por desfazer a
-     * operação: a transação existe, não foi apagada, está final (venda) ou recebida (compra) e paga.
+     * operação: a transação existe, não foi desfeita (`cancelled_at` vazio — `transactions` não tem soft delete),
+     * está final (venda) ou recebida (compra) e paga.
      */
     private function pagosCancelados(int $businessId, string $mes): Collection
     {
@@ -170,7 +171,7 @@ final class SimuladorRegrasDre
             ->where('t.status', 'cancelado')
             ->whereIn('t.origem', ['venda', 'compra'])
             ->whereNull('t.deleted_at')
-            ->whereNull('tx.deleted_at')
+            ->whereNull('tx.cancelled_at')
             ->where('tx.payment_status', 'paid')
             ->where(fn ($q) => self::vendaOuCompraEfetiva($q))
             ->where(fn ($q) => Transaction::filtrarSemBonificacao($q, 'tx.sub_type'))
@@ -185,7 +186,7 @@ final class SimuladorRegrasDre
 
         return DB::table('transactions as tx')
             ->where('tx.business_id', $businessId)
-            ->whereNull('tx.deleted_at')
+            ->whereNull('tx.cancelled_at')
             ->where('tx.payment_status', 'paid')
             ->where('tx.transaction_date', '>=', $inicio->toDateTimeString())
             ->where('tx.transaction_date', '<', $inicio->copy()->addMonthNoOverflow()->toDateTimeString())
