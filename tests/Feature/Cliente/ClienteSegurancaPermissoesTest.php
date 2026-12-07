@@ -72,10 +72,10 @@ test('UC-CIDX-37 quem vê só os próprios exporta só os próprios clientes', f
     csgContato($this, (int) $outro->id, 'customer', 'DoOutro');
 
     $r = $this->get('/cliente/export');
+    $r->assertOk();
     $csv = $r->streamedContent();
 
-    expect($r->status())->toBe(200)
-        ->and($csv)->toContain("{$this->marca} Meu")
+    expect($csv)->toContain("{$this->marca} Meu")
         ->and($csv)->not->toContain("{$this->marca} DoOutro");
 });
 
