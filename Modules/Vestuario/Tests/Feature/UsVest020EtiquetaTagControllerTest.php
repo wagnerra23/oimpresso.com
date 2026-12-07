@@ -188,7 +188,7 @@ it('settings biz=1 não vazam pra biz=99 (cross-tenant adversário)', function (
 // HTTP endpoints (validação shape, sem session web)
 // ============================================================
 
-it('endpoint /vestuario/etiquetas/lote/zpl exige autenticação', function () {
+it('UC-VET-09 · endpoint /vestuario/etiquetas/lote/zpl exige autenticação', function () {
     $response = $this->post('/vestuario/etiquetas/lote/zpl', [
         'items' => [
             ['product_id' => 1, 'nome' => 'X'],
@@ -199,7 +199,7 @@ it('endpoint /vestuario/etiquetas/lote/zpl exige autenticação', function () {
     expect($response->getStatusCode())->toBeIn([302, 401]);
 });
 
-it('endpoint /vestuario/etiquetas/lote/pdf exige autenticação', function () {
+it('UC-VET-09 · endpoint /vestuario/etiquetas/lote/pdf exige autenticação', function () {
     $response = $this->post('/vestuario/etiquetas/lote/pdf', [
         'items' => [
             ['product_id' => 1, 'nome' => 'X'],
@@ -248,7 +248,7 @@ it('blade vestuario::etiquetas.pdf compila e renderiza HTML válido', function (
     expect($html)->toContain('biz #1');
 });
 
-it('blade pdf renderiza 10 etiquetas em grid (acceptance criteria)', function () {
+it('UC-VET-08 · blade pdf renderiza 10 etiquetas em grid (acceptance criteria)', function () {
     // EAN13 = 12 dígitos base + 1 check digit (mod-10 GS1).
     // Antes: '789100000001' + ($i % 10) — só o sufixo i=4 acertava o check digit
     // por coincidência; outras 9 iterações disparavam Milon\Barcode\WrongCheckDigitException

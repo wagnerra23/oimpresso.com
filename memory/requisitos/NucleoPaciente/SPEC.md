@@ -361,6 +361,10 @@ ao novo.
 - Passo d: as autorizações da associação na mesma tela de autorizações do app, cada uma separada.
 - Tier 0: token de uma empresa não abre associada nem paciente de outra.
 
+**Implementado em (passos c e d):** `Modules/Associacoes/Services/Portal/PortaDaAssociada.php` · `Modules/Associacoes/Http/Controllers/PortalLinkController.php` · `Modules/Associacoes/Services/LinkDoAppDaAssociada.php` · `Modules/NucleoPaciente/Contracts/AutorizacoesDoPortal.php` · `Modules/Associacoes/Services/Portal/AutorizacoesDaAssociacao.php` · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-32). O passo c nasceu em 2026-12-05 como redirecionamento do link antigo ao app (`LinkAntigoParaOApp`, ligado em produção pelo #11998) e, no mesmo dia, virou remoção por decisão [W] ("pode remover o link antigo, ninguém vai usar mais"): o link antigo da área, com PIN próprio, deixou de abrir (cai em "link inválido"), "Gerar link" e o cadastro pelo QR entregam só o link do app, e o redirecionamento saiu. As telas `/associacoes/m/{token}` continuam, abertas pelo link do app (o cartão da associação as usa). Nenhum dado foi apagado.
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-32) · `Modules/Associacoes/Tests/Feature/TelasDaAssociadaPeloAppContratoTest.php` (UC-AMB-22)
+
 ## 2. Fora desta especificação
 
 RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo, casamento automático de pacientes entre empresas e qualquer interpretação de dado (ADR 0459 "Fora desta decisão").

@@ -14,6 +14,8 @@
 
 import { useMemo, useState } from 'react';
 import { router } from '@inertiajs/react';
+import { toast } from 'sonner';
+import { useConfirmarAcao } from '../../_components/useConfirmarAcao';
 import { Check, CheckCheck, ChevronDown, Clock, Filter, Paperclip, Search, Star, UserPlus, X } from 'lucide-react';
 import {
   Popover,
@@ -106,6 +108,7 @@ export default function ConversationListV4({
   canManageChannels = false,
 }: Props) {
   const [searchInput, setSearchInput] = useState(q);
+  const [confirmar, dialogoConfirmacao] = useConfirmarAcao();
   const tab = status as CaixaUnifTab;
 
   // Polish V2 §6 — favoritos localStorage ordenam no topo (ordem original preservada dentro dos grupos)
@@ -169,15 +172,23 @@ export default function ConversationListV4({
   async function marcarTodasLidas() {
     const total = stats?.unread ?? 0;
     if (total <= 0 || marcandoTodas) return;
-    if (!window.confirm(`Marcar as ${total} mensagens não lidas como lidas?`)) return;
+    const ok = await confirmar({
+      titulo: `Marcar as ${total} mensagens não lidas como lidas?`,
+      descricao: 'Só zera o contador aqui na caixa — o cliente não recebe confirmação de leitura.',
+      acao: 'Marcar como lidas',
+    });
+    if (!ok) return;
     setMarcandoTodas(true);
     try {
       const csrf = (document.querySelector('meta[name=csrf-token]') as HTMLMetaElement | null)?.content || '';
-      await fetch(route('atendimento.caixa-unificada.marcar-todas-lidas'), {
+      const r = await fetch(route('atendimento.caixa-unificada.marcar-todas-lidas'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf },
         credentials: 'same-origin',
       });
+      if (!r.ok) toast.error('Não consegui marcar como lidas.', { description: 'Tente de novo em instantes.' });
+    } catch {
+      toast.error('Sem conexão com o servidor.', { description: 'Confira a internet e tente de novo.' });
     } finally {
       setMarcandoTodas(false);
       router.reload({ only: ['conversations', 'stats', 'shell.sidebar_counts'] });
@@ -511,7 +522,30 @@ export default function ConversationListV4({
       {conversations.data.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-1 p-6 text-center text-muted-foreground">
           <b className="text-[12.5px] font-semibold text-foreground">Nenhuma conversa</b>
-          <small className="text-[11px]">Tente outro filtro ou limpe a busca.</small>
+          {q || activeFilterCount > 0 ? (
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2 text-[11px]">
+              {q && (
+                <button
+                  type="button"
+                  onClick={() => { setSearchInput(''); applySearch(''); }}
+                  className="rounded-md border px-2 py-1 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Limpar busca
+                </button>
+              )}
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="rounded-md border px-2 py-1 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Limpar filtros ({activeFilterCount})
+                </button>
+              )}
+            </div>
+          ) : (
+            <small className="text-[11px]">Nada nesta aba agora. Troque o status no topo da lista.</small>
+          )}
         </div>
       ) : (
         <ul
@@ -645,6 +679,11 @@ export default function ConversationListV4({
           })}
         </ul>
       )}
+      {/* Leitor de tela: anuncia quando o total de não lidas muda (conversa nova entrando). */}
+      <span className="sr-only" role="status" aria-live="polite">
+        {(stats?.unread ?? 0) > 0 ? `${stats?.unread} mensagens não lidas` : ''}
+      </span>
+      {dialogoConfirmacao}
     </aside>
   );
 }

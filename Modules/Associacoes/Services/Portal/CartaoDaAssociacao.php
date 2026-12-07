@@ -8,6 +8,7 @@ use Modules\Associacoes\Entities\Assembleia;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\MensalidadesDaAssociada;
+use Modules\Associacoes\Services\PedidoDeCarteirinha;
 use Modules\NucleoPaciente\Contracts\CartaoDoPortal;
 use Modules\NucleoPaciente\Entities\Paciente;
 
@@ -17,7 +18,9 @@ use Modules\NucleoPaciente\Entities\Paciente;
  * `nucleopaciente.portal_extensoes` pelo ServiceProvider do Associacoes.
  *
  * Mostra só dado da associação (camada 1, ADR 0457): carteirinha, mensalidade e a próxima assembleia
- * marcada para o portal. Nada de saúde. Some quando a pessoa não é associada ativa nesta empresa ou o
+ * marcada para o portal. Nada de saúde. Para o Hoje do app (US-ASSOC-039/047) entrega também as
+ * pendências (mensalidade em aberto, documento faltando), que o app mostra ABAIXO do diário, a barra de
+ * 5 destinos do associado e o endereço da "Minha conta" (mensalidade, assembleia e direitos). Some quando a pessoa não é associada ativa nesta empresa ou o
  * pacote da associação está desligado. A empresa vem do paciente, que veio do token assinado.
  */
 class CartaoDaAssociacao implements CartaoDoPortal
@@ -63,8 +66,22 @@ class CartaoDaAssociacao implements CartaoDoPortal
         if ($assembleia !== null) {
             $itens[] = ['rotulo' => 'Assembleia · '.$assembleia->data->format('d/m, H\h'), 'valor' => null, 'tom' => null, 'href' => $tela.'#assoc-assembleia'];
         }
+        // O laudo a 1 toque do Hoje (fluxo único, 2026-12-05): a etapa do pedido, quando ele existe.
+        $etapa = app(PedidoDeCarteirinha::class)->etapas($biz, [(int) $associada->id])[(int) $associada->id] ?? null;
+        if ($etapa !== null) {
+            $itens[] = ['rotulo' => 'Meu laudo', 'valor' => $etapa >= 6 ? 'Concluído' : "Etapa {$etapa} de 6", 'tom' => null, 'href' => $tela.'#secao-laudo'];
+        }
         $itens[] = ['rotulo' => 'Meus direitos', 'valor' => null, 'tom' => null, 'href' => $tela.'#secao-direitos'];
         $itens[] = ['rotulo' => 'Minha aposentadoria', 'valor' => null, 'tom' => null, 'href' => $tela.'/aposentadoria'];
+
+        $pendencias = [];
+        if ($mensal['situacao'] === 'atrasada') {
+            $pendencias[] = ['texto' => 'Sua mensalidade está em aberto.', 'href' => $tela.'#secao-mensalidade'];
+        }
+        $faltam = $etapa === null ? 0 : count(array_filter(PedidoDeCarteirinha::documentos($etapa), static fn (array $d) => ! $d['entregue']));
+        if ($faltam > 0) {
+            $pendencias[] = ['texto' => $faltam === 1 ? 'Falta entregar 1 documento.' : "Faltam entregar {$faltam} documentos.", 'href' => $tela.'#secao-documentos'];
+        }
 
         return [
             'chave' => 'associacao',
@@ -74,6 +91,31 @@ class CartaoDaAssociacao implements CartaoDoPortal
             'href' => $tela,
             'alerta' => $mensal['situacao'] === 'atrasada',
             'itens' => $itens,
+            'pendencias' => $pendencias,
+            // US-ASSOC-047 · UC-AABARRA-01: Hoje · Exercícios · Documentos · Relatório · Carteira.
+            'barra' => self::barra($token),
+            // US-ASSOC-047 · UC-AACONTA-01: este cartão (mensalidade, assembleia, direitos) mora na "Minha conta" do app.
+            'conta' => true,
+        ];
+    }
+
+    /**
+     * A barra de baixo do associado (US-ASSOC-047 · UC-AABARRA-01), a MESMA no app e na tela da associação
+     * (fluxo único, 2026-12-05: antes a tela da associação tinha outra barra e outro "Hoje"). Exercícios,
+     * Documentos e Relatório são as telas de saúde do app (US-ASSOC-040 a 043); Carteira é a tela da associação.
+     *
+     * @return list<array{chave: string, rotulo: string, href: string}>
+     */
+    public static function barra(string $token): array
+    {
+        $app = '/paciente/'.rawurlencode($token);
+
+        return [
+            ['chave' => 'hoje', 'rotulo' => 'Hoje', 'href' => $app],
+            ['chave' => 'exercicios', 'rotulo' => 'Exercícios', 'href' => $app.'/saude/exercicios'],
+            ['chave' => 'documentos', 'rotulo' => 'Documentos', 'href' => $app.'/saude/documentos'],
+            ['chave' => 'relatorio', 'rotulo' => 'Relatório', 'href' => $app.'/saude/relatorio'],
+            ['chave' => 'carteira', 'rotulo' => 'Carteira', 'href' => '/associacoes/m/'.rawurlencode($token)],
         ];
     }
 }

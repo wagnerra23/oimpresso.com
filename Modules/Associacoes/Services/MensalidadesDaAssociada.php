@@ -81,7 +81,14 @@ final class MensalidadesDaAssociada
 
             $vence = Carbon::parse($assinatura->next_due_date)->startOfDay();
             $dias = (int) Carbon::today()->diffInDays($vence, false);
-            if ($dias <= self::ANTECEDENCIA_DIAS) {
+            // Já existe fatura em aberto vencendo de hoje em diante: gerar de novo não antecipa
+            // a competência seguinte (entre os dias 6 e 10 a janela de 35 dias alcança o mês seguinte).
+            $jaFaturadoAFrente = Invoice::query()->where('business_id', $biz)
+                ->where('subscription_id', (int) $assinatura->id)
+                ->where('status', '!=', 'canceled')
+                ->whereDate('vencimento', '>=', Carbon::today()->toDateString())
+                ->exists();
+            if ($dias <= self::ANTECEDENCIA_DIAS && ! $jaFaturadoAFrente) {
                 $this->faturas->run($biz, Carbon::today()->toDateString(), false, max(0, $dias), [(int) $assinatura->id]);
             }
 

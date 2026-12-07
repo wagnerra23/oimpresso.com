@@ -26,6 +26,8 @@ interface FichaEmpresa {
   empresa_id: number | null;
   empresa: string | null;
   vinculada_em: string | null;
+  /** Termo de operador LGPD (US-ASSOC-006): aceito na versão atual? Só data e versão, sem texto. */
+  contrato_operador?: { aceito: boolean; aceito_em: string | null; versao_aceita: string | null };
 }
 
 interface Props {
@@ -57,6 +59,15 @@ function LinhaFicha({ f }: { f: FichaEmpresa }) {
           <Badge variant="neutral">Sem empresa própria</Badge>
         )}
       </Inline>
+      {f.empresa_id !== null && (
+        <span className="mt-1 block text-xs text-muted-foreground" data-contract="contrato-operador">
+          {f.contrato_operador?.aceito
+            ? `Termo de operador aceito${f.contrato_operador.aceito_em ? ` em ${dataBR(f.contrato_operador.aceito_em)}` : ''}`
+            : f.contrato_operador?.versao_aceita
+              ? 'Termo de operador: versão nova esperando o aceite da associação'
+              : 'Termo de operador: a associação ainda não aceitou'}
+        </span>
+      )}
 
       {f.empresa_id !== null && (
         <Inline gap={2} className="mt-2">

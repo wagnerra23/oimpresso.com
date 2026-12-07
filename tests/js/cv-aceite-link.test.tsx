@@ -18,6 +18,11 @@ vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
+// O campo de cliente (UC-CVCLI-02) busca no servidor com react-query; aqui não interessa a busca.
+vi.mock('@/Pages/Sells/_components/CustomerSearchAutocomplete', () => ({
+  default: () => <input aria-label="Cliente do orçamento" />,
+}));
+
 import Index from '@/Pages/ComunicacaoVisual/Index';
 
 const URL_LINK = 'https://oimpresso.com/orcamento-cv/' + 'a'.repeat(48);

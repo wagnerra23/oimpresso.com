@@ -249,3 +249,51 @@ it('UC-CV-05 · Multi-tenant Tier 0: GET /orcamentos/{id} retorna 404 para sessi
         ->getJson("/comunicacao-visual/api/orcamentos/{$orc->id}")
         ->assertStatus(404);
 });
+
+// ------------------------------------------------------------------
+// UC-CV-01 / UC-CV-02 pela rota — o que a tela de fato chama (CU-CV-02)
+// ------------------------------------------------------------------
+
+it('UC-CV-01 · POST /calcular descarta área, subtotal e total enviados pelo cliente e devolve os do servidor', function () {
+    $user = bootstrapComvisUser($this);
+
+    $payload = payloadCalculo();
+    // Valores "da tela" adulterados: o servidor não pode aceitar nenhum deles.
+    $payload['subtotal'] = 1.00;
+    $payload['total'] = 1.00;
+    $payload['itens'][0]['area_m2'] = 999.0;
+    $payload['itens'][0]['subtotal'] = 1.00;
+
+    $json = $this->actingAs($user)
+        ->postJson('/comunicacao-visual/api/calcular', $payload)
+        ->assertStatus(200)
+        ->json();
+
+    // 3 × 1,5 × 1 = 4,5 m² · × 60 = 270 · 270 + 50 + 200 + 80 = 600
+    expect((float) $json['itens'][0]['area_m2'])->toBe(4.5);
+    expect((float) $json['itens'][0]['subtotal'])->toBe(270.0);
+    expect((float) $json['subtotal'])->toBe(270.0);
+    expect((float) $json['total'])->toBe(600.0);
+});
+
+it('UC-CV-02 · POST /calcular com medida inválida responde 422 com a mensagem em PT-BR, nunca 200 com total', function () {
+    $user = bootstrapComvisUser($this);
+
+    $casos = [
+        'largura zero'     => [fn (array $p) => array_replace_recursive($p, ['itens' => [['largura_m' => 0]]]), 'itens.0.largura_m', 'A largura do item deve ser maior que zero.'],
+        'altura negativa'  => [fn (array $p) => array_replace_recursive($p, ['itens' => [['altura_m' => -1]]]), 'itens.0.altura_m', 'A altura do item deve ser maior que zero.'],
+        'quantidade zero'  => [fn (array $p) => array_replace_recursive($p, ['itens' => [['quantidade' => 0]]]), 'itens.0.quantidade', 'A quantidade do item deve ser pelo menos 1.'],
+        'sem nenhum item'  => [fn (array $p) => array_merge($p, ['itens' => []]), 'itens', 'O orçamento deve ter pelo menos 1 item.'],
+    ];
+
+    foreach ($casos as $nome => [$muta, $campo, $mensagem]) {
+        $resposta = $this->actingAs($user)->postJson('/comunicacao-visual/api/calcular', $muta(payloadCalculo()));
+
+        $resposta->assertStatus(422);
+        $resposta->assertJsonValidationErrors([$campo => $mensagem]);
+        expect($resposta->json('total'))->toBeNull("{$nome}: 422 não pode trazer total");
+    }
+
+    // Controle: o mesmo payload sem mutação é 200 — o 422 vem da medida, não de outra camada.
+    $this->actingAs($user)->postJson('/comunicacao-visual/api/calcular', payloadCalculo())->assertStatus(200);
+});

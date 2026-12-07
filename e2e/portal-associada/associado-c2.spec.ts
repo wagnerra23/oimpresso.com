@@ -38,9 +38,12 @@ function revogadas(associadaId: number): string[] {
 test('C2-07 · UC-AMB-16 · associado entra pelo celular, vê carteirinha e etapa do laudo, revoga uma autorização', async ({ page }) => {
   const { token, pin, associada_id } = fixture!.celular!;
 
-  await page.goto(`/associacoes/m/${token}`);
+  // Desde 2026-12-05 a área abre com o link do APP do paciente (ADR 0488): PIN no app, depois a área.
+  await page.goto(`/paciente/${token}`);
   await expect(page.getByRole('heading', { name: 'Digite seu PIN' })).toBeVisible();
   await digitarPin(page, pin);
+  await expect(page.getByRole('heading', { name: 'Antes de começar' }).or(page.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
+  await page.goto(`/associacoes/m/${token}`);
 
   // Carteirinha digital com o QR que a associação confere.
   await expect(page.getByRole('heading', { name: 'Carteirinha digital' })).toBeVisible();

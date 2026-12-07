@@ -109,3 +109,28 @@ Run [42621542024](https://github.com/wagnerra23/oimpresso.com/actions/runs/42621
 Divergências de forma não foram registradas porque, sem D0, elas não dizem nada.
 
 **O que falta decidir:** se a âncora do formulário é mesmo o protótipo de grade, ou se a tela deve declarar `n/a (herda PT-02)` como o `_nota_fonte` do contrato ainda afirma. Enquanto charter e contrato discordarem, a tela não tem comparação válida contra protótipo. Decisão de âncora é de [W], par a par (§5 2026-08-28).
+
+## Medição de 2026-12-04 — protótipo da Nova compra, temas claro e escuro
+
+O protótipo não desenha o formulário inteiro (`compras-page.jsx` diz que a Nova compra "abre o
+formulário em modo foco — fora deste protótipo"). O que existe são duas vistas: `cmp-cards-novos`
+(`compras-cards-novos.jsx`, cartões da Nova compra) e `cmp-grade` (bloco de grade). Comparei o que
+existe nos dois lados: moldura e título dos cartões, cabeçalho da tabela de itens, cartão Totais e
+rótulos dos campos. Produção `/purchases/create` (empresa de teste do time, só leitura) e protótipo
+com a mesma função de leitura, janela de 2560 px; **1280 px não medido** (o Chrome não encolhe).
+
+| Vista do protótipo | Produção | Veredito |
+|---|---|---|
+| Cartão "Itens da compra" e "Totais": título | 11 px, linha 16,5, espaçamento 1,1 px, cinza fixo (`stone-500`) que não muda no tema escuro | igualado neste PR: linha 13,2, espaçamento 0,88 px, cor `--text-mute` nos dois temas |
+| Cabeçalho da tabela de itens | espaçamento 1 px, cores fixas `stone` | igualado: 0,08 em, cores do tema |
+| Rótulos de "Totais" (Subtotal, Desconto, Impostos, Frete) | cinza apagado | igualado: cor do texto, como no protótipo |
+| Rótulos dos campos (Filial, Fornecedor, Data…) | cinza fixo `stone-600` | cor: igual ao protótipo nos dois temas. Tamanho: **11 px** (padrão do sistema, ADR UI-0015; protótipo 12 px, DS 10,5 px em maiúsculas) — o `text-[12px]` da tela nunca teve efeito porque o `.cw-label` vence; mantido 11 px, decisão [W] 2026-12-07 |
+| Moldura dos cartões | cantos 12 px (Card compartilhado do sistema) | mantido 12 px, igual às outras telas de formulário (protótipo 6 px, DS 8 px): decisão [W] 2026-12-06 |
+| Linhas da tabela de itens | 44 px, 13 px, com campos editáveis | não mudou: no protótipo a linha é texto, sem campo |
+| Cartões "Despesas adicionais e anexo", "Prazo, frete e campos da empresa", "Pagamento (opcional)" e "Importar planilha" | não existem | não mudou: comportamento; os PRs #10061, #10070, #10071, #10073, #10074 e #10077 foram fechados sem merge, e dois mexem no total da compra (regra de valor) |
+| Cartão "Dados gerais", "Descontos / Impostos / Frete", "Notas adicionais" | existem | sem par no protótipo |
+| Bloco "Adicionar por grade" (`cmp-grade`) | — | não medida: a matriz só aparece com um produto com variações escolhido |
+
+Verificação antes do PR: as classes novas foram aplicadas na página de produção e medidas nos dois
+temas; título dos cartões 11 px · linha 13,2 · 0,88 px · cor 0.555 (claro) e 0.67 (escuro), igual ao
+protótipo. Todas as classes já existiam no CSS de produção.

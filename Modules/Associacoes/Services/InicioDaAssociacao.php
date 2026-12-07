@@ -13,7 +13,6 @@ use Modules\Associacoes\Entities\Assembleia;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\DocumentoAssociacao;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Direitos\Entities\Pedido;
 use Modules\Direitos\Services\DireitosAcesso;
 use Modules\NucleoPaciente\Entities\Paciente;
@@ -85,7 +84,8 @@ final class InicioDaAssociacao
         $dono = (int) DB::table('business')->where('id', $biz)->value('owner_id');
         $temEquipe = DB::table('users')->where('business_id', $biz)->whereNotIn('id', [$dono, (int) $user->getAuthIdentifier()])
             ->whereNull('deleted_at')->where('user_type', 'user')->exists();
-        $temPortal = PortalAssociada::query()->where('business_id', $biz)->exists();
+        // Link do app entregue a alguma associada (o link antigo da área saiu em 2026-12-05).
+        $temPortal = app(LinkDoAppDaAssociada::class)->algumEmitido($biz);
 
         return [
             [

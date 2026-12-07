@@ -12,6 +12,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\DocumentoAssociacao;
+use Modules\Associacoes\Entities\Processo;
+use Modules\Associacoes\Entities\ProcessoModelo;
+use Modules\Associacoes\Services\CatalogoDeDocumentos;
+use Modules\Associacoes\Services\MotorDeProcessos;
+use Modules\Associacoes\Services\ProntidaoDasCertidoes;
 use Modules\Associacoes\Entities\Lembrete;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\DocumentosDaAssociacao;
@@ -61,9 +66,49 @@ class GestaoDaAssociacaoController extends Controller
                 'pendencia' => $this->pendencia->situacao($a),
             ],
             'documentos' => $a === null ? [] : $this->documentos->daFicha($a),
-            'tipos' => DocumentoAssociacao::TIPOS,
+            'tipos' => array_values(array_filter(DocumentoAssociacao::TIPOS, static fn (string $t) => ! in_array($t, CatalogoDeDocumentos::daAssociada(), true))),
             'cargos' => self::CARGOS,
+            // US-ASSOC-007/009: catálogo, aviso de vencimento, fila de conferência, prontidão por esfera e
+            // cadastros oficiais como processo. Consultas extras: deferidas (Inertia::defer).
+            'catalogo' => CatalogoDeDocumentos::paraTela(),
+            'avisos' => $a === null ? [] : $this->documentos->avisosDeVencimento($a),
+            'a_conferir' => Inertia::defer(fn () => $a === null ? [] : $this->documentos->aConferir($a)),
+            'prontidao' => Inertia::defer(fn () => $a === null ? null : app(ProntidaoDasCertidoes::class)->calcular($a)),
+            'cadastros_oficiais' => Inertia::defer(fn () => $a === null ? [] : $this->cadastrosOficiais($a)),
         ]);
+    }
+
+    /**
+     * Cadastros oficiais (SIGEF, Transferegov, conselhos, utilidade pública) como processo (US-ASSOC-009):
+     * por modelo da categoria, o processo mais recente da associação, a etapa e o que falta.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function cadastrosOficiais(Associacao $a): array
+    {
+        $biz = (int) $a->business_id;
+        $motor = app(MotorDeProcessos::class);
+        $saida = [];
+        $modelos = ProcessoModelo::query()->where('business_id', $biz)->where('categoria', 'cadastro_oficial')->where('ativo', true)->orderBy('nome')->get();
+        foreach ($modelos as $m) {
+            /** @var ?Processo $p */
+            $p = Processo::query()->where('business_id', $biz)->where('associacao_id', (int) $a->id)->where('modelo_id', (int) $m->id)
+                ->with('modelo')->orderByDesc('id')->first();
+            $tela = $p !== null ? $motor->paraTela($p) : null;
+            $saida[] = [
+                'modelo_id' => (int) $m->id,
+                'nome' => (string) $m->nome,
+                'processo' => $tela === null ? null : [
+                    'id' => $tela['id'],
+                    'situacao' => $tela['situacao'],
+                    'etapa' => $tela['etapas'][$tela['etapa']]['nome'] ?? '',
+                    'atraso' => $tela['atraso'],
+                    'faltam' => array_values(array_map(static fn ($c) => $c['nome'], array_filter($tela['checklist'], static fn ($c) => $c['estado'] === 'falta'))),
+                ],
+            ];
+        }
+
+        return $saida;
     }
 
     /** "Trocar diretoria pela ata": os nomes lidos da ata, confirmados pela pessoa. */

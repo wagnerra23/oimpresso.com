@@ -20,7 +20,7 @@ declare(strict_types=1);
 $index = __DIR__ . '/../../../resources/js/Pages/Cliente/Index.tsx';
 $controller = __DIR__ . '/../../../app/Http/Controllers/ContactController.php';
 
-test('paginação — onPageChange manda page + per_page pro servidor (seta deixa de ser morta)', function () use ($index) {
+test('UC-CIDX-02 · paginação — onPageChange manda page + per_page pro servidor (seta deixa de ser morta)', function () use ($index) {
     $src = file_get_contents($index);
     expect($src)
         ->toContain('onPageChange={(p) => {')
@@ -50,7 +50,7 @@ test('paginação — busca preserva o tamanho de página (per_page via ref, sem
         ->toContain('data: { q: search || undefined, page: 1, per_page: perPageRef.current, sort: sortRef.current.key');
 });
 
-test('backend — buildClienteIndexCustomers já pagina via per_page (paginate lê page da query)', function () use ($controller) {
+test('UC-CIDX-02 · backend — buildClienteIndexCustomers já pagina via per_page (paginate lê page da query)', function () use ($controller) {
     $src = file_get_contents($controller);
     expect($src)
         ->toContain("request()->input('per_page', 50)")

@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/inicio
 //   module: Associacoes
-//   stories: PR U1 (U1-02 Início da associação · U1-03 primeiro uso guiado)
+//   stories: PR U1 (U1-02 Início da associação · U1-03 primeiro uso guiado) · US-ASSOC-008 (UC-INICIO-10/11)
 //   permissao: associacoes.access
 //
 // Início da associação — a primeira tela da diretoria, no lugar da visão geral de vendas (ADR 0475).
@@ -18,6 +18,8 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
+import { Stack, Text } from '@/Components/layout';
+import PlanoDaAssociacao, { type PlanoEstado } from './_components/PlanoDaAssociacao';
 
 interface Passo { chave: string; titulo: string; detalhe: string; feito: boolean; href: string; acao: string }
 interface Etapa { n: number; titulo: string; total: number; href: string }
@@ -37,6 +39,33 @@ interface Props {
   pode_editar: boolean;
   passos?: Passo[];
   blocos?: Blocos;
+  /** US-ASSOC-046: Plano da associação (só a associação vê; nunca oferta ao associado). */
+  plano?: PlanoEstado | null;
+  /** US-ASSOC-008: etapas atrasadas dos processos abertos. Aviso; nada trava. */
+  processos_atrasados?: ProcessoAtrasado[];
+}
+interface ProcessoAtrasado { id: number; titulo: string; etapa: string; dias: number; href: string }
+
+/** Etapas atrasadas (US-ASSOC-008): aparece no Início e não bloqueia o resto do trabalho. */
+function ProcessosAtrasados({ itens }: { itens: ProcessoAtrasado[] }) {
+  if (itens.length === 0) return null;
+  return (
+    <Card data-contract="processos-atrasados" role="status">
+      <CardHeader><CardTitle className="text-base">Etapas atrasadas</CardTitle></CardHeader>
+      <CardContent>
+        <Stack gap={0} divider>
+          {itens.map((p) => (
+            <Link key={p.id} href={p.href} className="min-h-11 py-2 outline-offset-2" aria-label={`${p.titulo}: ${p.etapa}, ${p.dias} dias de atraso`}>
+              <Stack gap={0}>
+                <Text size="base" weight="medium">{p.titulo}</Text>
+                <Text size="sm" tone="muted">{p.etapa} · {p.dias} {p.dias === 1 ? 'dia' : 'dias'} de atraso</Text>
+              </Stack>
+            </Link>
+          ))}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
 }
 
 const dia = (iso: string) => {
@@ -234,7 +263,7 @@ function BlocosDoInicio({ b, podeEditar }: { b: Blocos; podeEditar: boolean }) {
   );
 }
 
-export default function Inicio({ associacao, usuario, pode_editar, passos, blocos }: Props) {
+export default function Inicio({ associacao, usuario, pode_editar, passos, blocos, processos_atrasados, plano }: Props) {
   const titulo = usuario ? `${saudacao()}, ${usuario}` : saudacao();
   return (
     <div data-screen-label="Associação · Início">
@@ -255,6 +284,12 @@ export default function Inicio({ associacao, usuario, pode_editar, passos, bloco
         </Deferred>
         <Deferred data="blocos" fallback={<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48 rounded-lg" />)}</div>}>
           {blocos ? <BlocosDoInicio b={blocos} podeEditar={pode_editar} /> : <span />}
+        </Deferred>
+        <Deferred data="processos_atrasados" fallback={<span />}>
+          <ProcessosAtrasados itens={processos_atrasados ?? []} />
+        </Deferred>
+        <Deferred data="plano" fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
+          {plano ? <PlanoDaAssociacao plano={plano} /> : <span />}
         </Deferred>
       </div>
     </div>

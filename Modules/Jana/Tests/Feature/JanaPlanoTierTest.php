@@ -79,7 +79,7 @@ it('o selo NAO usa hasThePermissionInSubscription — aquele metodo tem bypass d
     expect($middleware)->toContain("'jana_module'");
 })->group('jana');
 
-it('o fail-safe do tier e false — na duvida o header diz Gratis, nunca Pro', function () {
+it('UC-JPAIN-17 · UC-JCHAT-13 · UC-MEM-06 · o fail-safe do tier e false — na duvida o header diz Gratis, nunca Pro', function () {
     $middleware = file_get_contents(base_path('app/Http/Middleware/HandleInertiaRequests.php'));
 
     // Isola o corpo de janaPlanoPro() pra não medir o catch dos vizinhos, cujo
@@ -98,7 +98,7 @@ it('o fail-safe do tier e false — na duvida o header diz Gratis, nunca Pro', f
     expect($corpo[1])->not->toContain('return true;');
 })->group('jana');
 
-it('superadmin SEM a chave no pacote NAO ve Pro — o plano e do business, nao de quem olha', function () {
+it('UC-JPAIN-17 · UC-JCHAT-13 · UC-MEM-06 · superadmin SEM a chave no pacote NAO ve Pro — o plano e do business, nao de quem olha', function () {
     $business = \App\Business::query()->first();
     if (! $business) {
         test()->markTestSkipped('Sem business no banco — rode o seeder antes.');

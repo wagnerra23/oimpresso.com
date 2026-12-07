@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ComunicacaoVisual\Http\Controllers;
+
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\ComunicacaoVisual\Entities\Os;
+
+/**
+ * OS da gráfica: lista por etapa e avanço da etapa até "entregue" (auditoria de uso 2026-12-06, lacuna B4).
+ *
+ *   GET  /comunicacao-visual/ordens?etapa=…      → tela ComunicacaoVisual/Ordens
+ *   POST /comunicacao-visual/api/os/{os}/etapa   { etapa } → { os }
+ *
+ * A OS da CV (`comvis_os.status_etapa`) NÃO é FSM: não tem `current_stage_id` nem a trait
+ * GuardsFsmTransitions (ADR 0143 vale para venda/OS de Reparo/Oficina). A etapa nascia `arte` e nada
+ * a avançava; a OS ficava aberta para sempre. A regra de transição mora aqui, num lugar só:
+ *
+ *   arte → producao → finalizando → entrega → instalacao → concluida
+ *   e entrega → concluida (trabalho sem instalação: o cliente retira ou é entregue)
+ *
+ * Só para a frente, uma etapa por vez (ou o atalho acima); `concluida` é "entregue" na tela e grava
+ * `data_conclusao`. Cancelar não é desta tela. O valor da OS não muda.
+ *
+ * Ver: `comvis.os.view` ou `comvis.os.update_status`. Avançar: `comvis.os.update_status`. Superadmin passa.
+ * Tier 0 (ADR 0093): `business_id` da sessão, explícito em toda consulta; OS de outra empresa é 404.
+ */
+class OrdemController extends Controller
+{
+    /** Ordem das etapas; a última é o fim. */
+    public const FLUXO = ['arte', 'producao', 'finalizando', 'entrega', 'instalacao', 'concluida'];
+
+    /** Atalhos além do "próxima etapa". */
+    public const ATALHOS = ['entrega' => ['concluida']];
+
+    public function index(Request $request): Response
+    {
+        $podeAvancar = $this->exigirVer();
+        $biz = $this->biz();
+        $etapa = $request->query('etapa');
+        $etapa = is_string($etapa) && in_array($etapa, Os::ETAPAS, true) ? $etapa : null;
+        $abertas = $etapa === null && $request->query('todas') !== '1';
+
+        return Inertia::render('ComunicacaoVisual/Ordens', [
+            'bizName' => session('business.name', 'oimpresso'),
+            'filtros' => ['etapa' => $etapa, 'todas' => ! $abertas && $etapa === null],
+            'podeAvancar' => $podeAvancar,
+            'contagem' => Inertia::defer(fn () => DB::table('comvis_os')
+                ->where('business_id', $biz)->whereNull('deleted_at')
+                ->selectRaw('status_etapa, count(*) as n')->groupBy('status_etapa')->pluck('n', 'status_etapa')
+                ->map(fn ($n) => (int) $n)),
+            'ordens' => Inertia::defer(fn () => $this->lista($biz, $etapa, $abertas)),
+        ]);
+    }
+
+    public function avancar(Request $request, int $os): JsonResponse
+    {
+        $user = auth()->user();
+        if (! $user->can('superadmin') && ! $user->can('comvis.os.update_status')) {
+            abort(403, 'Sem permissão para mudar a etapa da OS (comvis.os.update_status).');
+        }
+        $biz = $this->biz();
+        $dados = $request->validate(['etapa' => ['required', Rule::in(self::FLUXO)]], [
+            'etapa.required' => 'Diga para qual etapa a OS vai.',
+            'etapa.in' => 'Etapa desconhecida.',
+        ]);
+
+        return DB::transaction(function () use ($biz, $os, $dados) {
+            $ordem = Os::query()->where('comvis_os.business_id', $biz)->whereKey($os)->lockForUpdate()->first()
+                ?? abort(404, 'OS não encontrada.');
+            $permitidas = self::proximas((string) $ordem->status_etapa);
+            if (! in_array($dados['etapa'], $permitidas, true)) {
+                $msg = $permitidas === []
+                    ? "A OS {$ordem->numero} está {$this->rotulo($ordem->status_etapa)} e não muda mais de etapa."
+                    : "A OS {$ordem->numero} está em {$this->rotulo($ordem->status_etapa)}: o próximo passo é "
+                        .implode(' ou ', array_map(fn ($e) => $this->rotulo($e), $permitidas)).'.';
+
+                return response()->json(['message' => $msg], 422);
+            }
+
+            $ordem->status_etapa = $dados['etapa'];
+            if ($dados['etapa'] === 'concluida') {
+                $ordem->data_conclusao = Carbon::today()->toDateString();
+            }
+            $ordem->save();
+
+            return response()->json(['os' => $this->formato($ordem->refresh())]);
+        });
+    }
+
+    /** Etapas para onde a OS pode ir a partir de `$atual` (vazio = fim do caminho). @return list<string> */
+    public static function proximas(string $atual): array
+    {
+        $i = array_search($atual, self::FLUXO, true);
+        if ($i === false || $i === count(self::FLUXO) - 1) {
+            return [];
+        }
+
+        return array_values(array_unique(array_merge([self::FLUXO[$i + 1]], self::ATALHOS[$atual] ?? [])));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function lista(int $biz, ?string $etapa, bool $abertas): array
+    {
+        return DB::table('comvis_os as os')
+            ->leftJoin('comvis_orcamentos as orc', fn ($j) => $j->on('orc.id', '=', 'os.orcamento_id')
+                ->where('orc.business_id', $biz))
+            ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'orc.contato_id')
+                ->where('c.business_id', $biz))
+            ->where('os.business_id', $biz)
+            ->whereNull('os.deleted_at')
+            ->when($etapa !== null, fn ($q) => $q->where('os.status_etapa', $etapa))
+            ->when($abertas, fn ($q) => $q->whereNotIn('os.status_etapa', ['concluida', 'cancelada']))
+            ->orderByDesc('os.id')
+            ->limit(300)
+            ->get(['os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao',
+                'orc.numero as orcamento', 'c.name as cliente'])
+            ->map(fn ($o) => [
+                'id' => (int) $o->id,
+                'numero' => (string) $o->numero,
+                'etapa' => (string) $o->status_etapa,
+                'proximas' => self::proximas((string) $o->status_etapa),
+                'prazo' => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
+                'concluida_em' => $o->data_conclusao ? Carbon::parse($o->data_conclusao)->toDateString() : null,
+                'orcamento' => $o->orcamento,
+                'cliente' => $o->cliente,
+            ])->values()->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function formato(Os $o): array
+    {
+        return [
+            'id' => (int) $o->id,
+            'numero' => (string) $o->numero,
+            'etapa' => (string) $o->status_etapa,
+            'proximas' => self::proximas((string) $o->status_etapa),
+            'concluida_em' => $o->data_conclusao ? Carbon::parse($o->data_conclusao)->toDateString() : null,
+        ];
+    }
+
+    private function rotulo(string $etapa): string
+    {
+        return [
+            'arte' => 'Arte', 'producao' => 'Produção', 'finalizando' => 'Acabamento',
+            'entrega' => 'Pronta para entrega', 'instalacao' => 'Instalação',
+            'concluida' => 'Entregue', 'cancelada' => 'Cancelada',
+        ][$etapa] ?? $etapa;
+    }
+
+    /** @return bool se pode avançar */
+    private function exigirVer(): bool
+    {
+        $user = auth()->user();
+        $super = $user->can('superadmin');
+        $avanca = $super || $user->can('comvis.os.update_status');
+        if (! $avanca && ! $user->can('comvis.os.view')) {
+            abort(403, 'Sem permissão nas OS da Comunicação Visual (comvis.os.view).');
+        }
+
+        return $avanca;
+    }
+
+    private function biz(): int
+    {
+        return (int) (session('user.business_id') ?? session('business.id'));
+    }
+}

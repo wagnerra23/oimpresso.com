@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: o contrato de gravação é durável — "são duas colunas disjuntas" e "submit parcial apaga" valem em qualquer refactor da tela
 owner: wagner
 autor: "[C] 2026-09-04"
-last_run: "2026-11-06"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Configurações do Repair
@@ -162,6 +162,14 @@ last_run: "2026-11-06"
   fechado para todos. A geração do código é do ConsultaOs (`EmpresaPublica::linkDe`, UC-COS-63/64).
 - **Escrita em GET:** é a única exceção ao Non-Goal "Não grava nada em GET" do charter, aprovada
   por [W] em 2026-11-18 — e grava só na tabela do ConsultaOs, nunca nas configurações do Repair.
+- **Status:** 🧪
+
+## UC-RSET-10 · Recusa do servidor aparece na tela, e salvar confirma
+
+- **Persona:** admin da loja ajustando a folha de OS.
+- **Aceite:** Dado um campo recusado pela validação · Quando a tela volta · Então o topo do formulário mostra, anunciado ao leitor de tela, o nome do campo e o motivo, com link até ele. Dado um salvamento aceito · Então aparece "Configurações salvas." / "Impressão salva.". O índice no topo leva a cada bloco da página.
+- **Regressão que defende:** os dois `useForm` expunham `errors` e nenhum os desenhava — recusa e sucesso eram indistinguíveis.
+- **Teste:** `tests/js/repair-settings-erros.test.tsx`
 - **Status:** 🧪
 
 ---

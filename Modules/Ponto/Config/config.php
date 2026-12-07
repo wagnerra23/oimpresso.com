@@ -161,12 +161,15 @@ return [
         // Outros apps Android do mesmo domínio, publicados no MESMO assetlinks.json.
         // Fingerprint é público (vai no arquivo servido), por isso fica no git, sem env
         // (env() fora de config/ é barrado pelo Larastan). Vários fingerprints: separar por vírgula.
-        // Fisio (TWA do portal do paciente, oimpresso-app/fisio-twa): upload key
-        // do oimpresso-app; falta a app signing key do Play Console (Integridade do app).
+        // Fisio = app VivaFibro da Play (TWA do app do paciente, oimpresso-app/fisio-twa), aberto em
+        // qualquer domínio do app (oimpresso.com e os sites da rede). Digitais do Play Console →
+        // Integridade do app → Assinatura de apps (GUIA-PLAY-CONSOLE.md): a chave de assinatura gerenciada
+        // pelo Google (37:7E…, vinda do #12007) e a chave de upload do oimpresso-app (4E:DB…).
         'outros_android'    => [
             [
                 'package' => 'com.oimpresso.fisio',
-                'sha256'  => '4E:DB:F0:2C:68:5B:CA:0B:89:E9:A9:03:A7:6A:FB:D2:F8:85:BF:BA:6B:11:90:DD:0C:B5:40:05:E2:31:C3:50',
+                'sha256'  => '37:7E:0C:D1:AB:F7:B2:F8:C8:00:E9:B9:EB:91:C0:5A:E3:F7:99:DB:D3:CF:3A:74:D3:00:82:80:FB:07:73:16,'
+                    . '4E:DB:F0:2C:68:5B:CA:0B:89:E9:A9:03:A7:6A:FB:D2:F8:85:BF:BA:6B:11:90:DD:0C:B5:40:05:E2:31:C3:50',
             ],
         ],
     ],

@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\PortalAssociadaService;
 use Modules\NucleoPaciente\Entities\Paciente;
@@ -20,13 +19,13 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * US-NP-018 passo (a) · ADR 0488 D1: a associada vira paciente do núcleo e "Gerar link" entrega o link do app
- * do paciente (`/paciente/{token}`), com a chave `associacoes.portal.link_do_nucleo` ligada.
+ * do paciente (`/paciente/{token}`). Desde 2026-12-05 é o único link ([W]: "pode remover o link antigo").
  *
  * Contrato: (1) o link é do núcleo e o PIN dele abre o app; (2) a associada vira UMA ficha do núcleo, sem
- * duplicar; (3) quem já tinha link e PIN da área continua entrando (ninguém perde o acesso); (4) com a
- * chave desligada nada muda; (5) o pacote da associação libera o app, e empresa sem pacote não abre;
- * (6) associada desligada não recebe link; (7) revogar derruba os dois links; (8) Tier 0: associada da 99
- * não existe para a 98, e o token da 98 nunca abre paciente da 99. Tenants 98 × 99 (ADR 0358).
+ * duplicar; (3) o link antigo da área, se alguém ainda tiver, não abre nada; (4) o pacote da associação libera
+ * o app, e empresa sem pacote não abre; (5) associada desligada não recebe link; (6) revogar derruba o link do
+ * app e o antigo da área que ainda estiver vivo; (7) Tier 0: associada da 99 não existe para a 98, e o token da
+ * 98 nunca abre paciente da 99. Tenants 98 × 99 (ADR 0358).
  *
  * ⚠️ SKIP em SQLite (LC-13). A lane é verticais-pest (MySQL).
  */
@@ -44,7 +43,7 @@ beforeEach(function () {
         ->andReturnUsing(fn ($biz, $perm) => $perm === AssociacoesAcesso::PACOTE && (int) $biz === $this->b98);
     app()->instance(ModuleUtil::class, $fake);
 
-    config(['associacoes.portal.link_do_nucleo' => true, 'associacoes.portal.url_base' => 'https://vivafibro.com.br']);
+    config(['associacoes.portal.url_base' => 'https://vivafibro.com.br']);
     $this->u98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->seededTenant());
     $this->a98 = assocNucleoAssociada($this->b98, (int) $this->u98->id);
     $this->actingAs($this->u98);
@@ -108,24 +107,18 @@ it('a associada vira uma ficha só do núcleo, mesmo gerando o link duas vezes',
         ->and(app(AcessoDoPortal::class)->resolver($g2['token']))->not->toBeNull();
 });
 
-it('quem já tinha link e PIN da área continua entrando depois do link novo', function () {
+it('o link antigo da área não abre mais nada, nem depois do link novo', function () {
     $antigo = app(PortalAssociadaService::class)->emitir($this->a98);
     ($this->gerar)((int) $this->a98->id);
     auth()->logout();
 
-    $this->get('/associacoes/m/'.$antigo['token'])->assertOk();
-    $this->postJson('/associacoes/m/'.$antigo['token'].'/pin', ['pin' => $antigo['pin']])->assertOk();
-    // SUPERADMIN: leitura da linha da fixture.
-    expect(PortalAssociada::withoutGlobalScopes()->where('associada_id', $this->a98->id)->whereNull('revogado_em')->count())->toBe(1);
-});
-
-it('com a chave desligada nada muda: o link segue o da área', function () {
-    config(['associacoes.portal.link_do_nucleo' => false]);
-
-    $r = $this->postJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertCreated();
-    expect($r->json('link'))->toStartWith('https://vivafibro.com.br/associacoes/m/');
-    // SUPERADMIN: âncora negativa, nenhuma ficha do núcleo criada.
-    expect(Paciente::withoutGlobalScopes()->where('business_id', $this->b98)->where('contact_id', $this->a98->contact_id)->exists())->toBeFalse();
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $r = $this->get('/associacoes/m/'.$antigo['token'], ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao]);
+    $r->assertOk();
+    expect($r->json('props.erro'))->toBe('link_invalido')
+        ->and($r->json('props'))->not->toHaveKey('dados');
+    // O PIN próprio da área não existe mais.
+    $this->postJson('/associacoes/m/'.$antigo['token'].'/pin', ['pin' => $antigo['pin']])->assertNotFound();
 });
 
 it('o pacote da associação libera o app; empresa sem pacote não abre', function () {

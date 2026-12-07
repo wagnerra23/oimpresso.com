@@ -58,10 +58,9 @@ return [
         // Literal, sem env(): o Larastan recusa env() fora de config/ da raiz
         // (noEnvCallsOutsideOfConfig), e o endereço é decisão fixa da D6, não de ambiente.
         'url_base' => 'https://vivafibro.com.br',
-        // Um link só (ADR 0488 D1 · US-NP-018 passo a): ligado, "Gerar link" entrega o link do app do
-        // paciente (`/paciente/{token}`), emitido pelo núcleo. Fica desligado até o cartão da associação
-        // entrar no app (passo b); sem ele a associada abriria um app sem as telas da associação.
-        'link_do_nucleo' => false,
+        // Um link só (ADR 0488 · US-NP-018): "Gerar link" e o cadastro pelo QR entregam sempre o link do app
+        // do paciente. O link antigo da área (e as chaves link_do_nucleo / link_antigo_leva_ao_app) saiu em
+        // 2026-12-05 por decisão [W] ("pode remover o link antigo, ninguém vai usar mais").
     ],
 
     // C2 (US-ASSOC-027): avisos ao associado pelo WhatsApp (prazos do Direitos, consultas e etapas

@@ -60,7 +60,7 @@ function gmVar(int $id, string $name): array
 
 // ─── GradeLayoutBuilder — auto-detect (lógica pura) ──────────────────────────
 
-it('2D: nomes compostos "P/Preto" viram grade tam×cor', function () {
+it('UC-PURCRE-04 · 2D: nomes compostos "P/Preto" viram grade tam×cor', function () {
     $layout = (new GradeLayoutBuilder())->build('variable', [
         gmVar(11, 'P/Preto'), gmVar(12, 'M/Preto'), gmVar(13, 'P/Branco'),
     ]);
@@ -83,7 +83,7 @@ it('2D: hífen também monta a grade ("P-Preto")', function () {
     expect(array_column($layout['rows'], 'label'))->toBe(['P', 'G']);
 });
 
-it('1 eixo: nomes simples "P","M","G" caem pra matrix-1d (1 coluna Qtd)', function () {
+it('UC-PURCRE-04 · 1 eixo: nomes simples "P","M","G" caem pra matrix-1d (1 coluna Qtd)', function () {
     $layout = (new GradeLayoutBuilder())->build('variable', [
         gmVar(1, 'P'), gmVar(2, 'M'), gmVar(3, 'G'),
     ]);
@@ -93,14 +93,14 @@ it('1 eixo: nomes simples "P","M","G" caem pra matrix-1d (1 coluna Qtd)', functi
     expect($layout['cellVariationMap']['2__qtd'])->toBe(2);
 });
 
-it('single: produto não-variável vira input único', function () {
+it('UC-PURCRE-04 · single: produto não-variável vira input único', function () {
     $layout = (new GradeLayoutBuilder())->build('single', [gmVar(7, 'DUMMY')]);
 
     expect($layout['mode'])->toBe('single');
     expect($layout['cellVariationMap']['single__qtd'])->toBe(7);
 });
 
-it('ambíguo (combinação duplicada) cai pra 1 eixo — nunca grade quebrada', function () {
+it('UC-PURCRE-04 · ambíguo (combinação duplicada) cai pra 1 eixo — nunca grade quebrada', function () {
     $layout = (new GradeLayoutBuilder())->build('variable', [
         gmVar(1, 'P/Preto'), gmVar(2, 'P/Preto'),
     ]);
@@ -108,7 +108,7 @@ it('ambíguo (combinação duplicada) cai pra 1 eixo — nunca grade quebrada', 
     expect($layout['mode'])->toBe('matrix-1d');
 });
 
-it('misto (uma variação sem delimitador) cai pra 1 eixo', function () {
+it('UC-PURCRE-04 · misto (uma variação sem delimitador) cai pra 1 eixo', function () {
     $layout = (new GradeLayoutBuilder())->build('variable', [
         gmVar(1, 'P/Preto'), gmVar(2, 'M'),
     ]);

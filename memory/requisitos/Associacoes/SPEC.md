@@ -103,6 +103,8 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 **Ajustada pela ADR 0469 (US-ASSOC-026):** a adesão por código, o `associacoes.rede`, a visão da "rede" e o aceite `visivel_rede` saíram; o que segue valendo desta US é o vínculo, o caminho único de criação e o isolamento. Texto original abaixo, como foi entregue no T1.
 
+**Onda D (2026-12-04):** os dois "fica para depois" desta US. (1) Termo de operador LGPD: mecanismo de termo versionado com aceite por associação (quem, quando, versão e hash do texto) em `/associacoes/contrato-operador`, e a situação por associação na tela de empresas — o texto é **MINUTA, revisão jurídica pendente**, e só repete as ADRs 0463 D1 e 0469. **Implementado em:** `Modules/Associacoes/Services/ContratoDeOperador.php` · `Modules/Associacoes/Http/Controllers/ContratoOperadorController.php` · `Modules/Associacoes/Entities/AceiteContratoOperador.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ContratoOperador.tsx` · `Modules/Associacoes/Http/Controllers/EmpresasDaRedeController.php`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-CONTOP-01..03) · `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-08). (2) O seletor de empresa do profissional já existe no LinhaCuidado (US-LC-016 · ADR 0472). Falta: o texto definitivo depois da revisão jurídica.
+
 **DoD:** a ficha da associação na federação aponta a empresa da associação (`empresa_id`, a coluna do #11766, agora única; gravada só pelo `VinculoDaAssociacao`); a associação adere com o código que a rede gera (vale 7 dias, só o hash no banco) e ganha a ficha dela na própria empresa; o superadmin vincula direto, e a empresa nasce por um caminho só, `EmpresaDaAssociacao::criar` (botão no dossiê, #11766), que termina no mesmo vínculo; o dossiê da rede não leva dado de associada nem dado clínico; o painel da rede lê associadas e planos ativos pelo `AgregadoDaRede` (só contagem, nome só com `visivel_rede` vigente, celular mascarado, nenhuma tabela clínica); `associacoes.rede` não vale na empresa de uma associação, e na federação a diretoria (e o Admin) não vê associada sem aceite; nenhum Model dos 11 módulos da linha deixa a empresa A ver a B (98 × 99); `associacoes:demo-rede` cria federação + 2 associações fictícias e recusa produção. **Fica para depois:** contrato de operador LGPD aceito na adesão; seletor de empresa para quem atende duas associações. Produção conferida em 2026-12-02: nada a migrar. ADR 0463 D1/D2 e ADR 0464.
 
 ### US-ASSOC-026 · Sem papel de rede: só a plataforma vê o agregado — **P0**
@@ -117,31 +119,55 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 ### US-ASSOC-007 · Motor de documentos — **P0**
 
-> owner: wagner · priority: p0 · status: planned · type: story
+> owner: wagner · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_04_300001_create_assoc_motor_documentos_processos.php` · `Modules/Associacoes/Services/CatalogoDeDocumentos.php` · `Modules/Associacoes/Services/DocumentosDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/DocumentosAssociacaoController.php` · `Modules/Associacoes/Http/Controllers/PortalDocumentosController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Documentos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/MotorDeDocumentos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusDocumentos.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-ASSOCD-07..10 · UC-AMDOC-01..03)
+
+**Entregue (onda C, 2026-12-04):** catálogo em código (quem envia, validade, formatos, sensível, esfera); situação enviado → em_conferencia → aceito | recusado com motivo visível; envio pela tela e pelo link + PIN; hash do arquivo; versão nova substitui sem apagar; trilha de quem abriu; aviso dos 30 dias na tela; sensível recusado e apontado para o app de saúde. **Fica para depois:** aviso ativo (WhatsApp/e-mail) dos 30 dias — hoje é aviso na tela; catálogo editável por empresa.
 
 **DoD:** catálogo de tipos com quem envia, validade, formatos e marca de sensível; envio por foto ou PDF pela tela e pelo link + PIN; situação enviado → em conferência → aceito ou recusado, recusa com motivo visível a quem enviou; aviso 30 dias antes do vencimento; versão nova substitui sem apagar, com hash e trilha de quem viu; tipo sensível é recusado no módulo e vai para o NucleoPaciente. ADR 0463 D3.
 
 ### US-ASSOC-008 · Motor de processos — **P0**
 
-> owner: wagner · priority: p0 · status: planned · type: story
+> owner: wagner · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/MotorDeProcessos.php` · `Modules/Associacoes/Entities/ProcessoModelo.php` · `Modules/Associacoes/Entities/Processo.php` · `Modules/Associacoes/Entities/ProcessoEvento.php` · `Modules/Associacoes/Http/Controllers/ProcessosController.php` · `Modules/Associacoes/Http/Controllers/InicioController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Processos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Inicio.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-INICIO-10/11 · UC-ASSOCP-01/02)
 
 **DoD:** modelo de processo com etapas, checklist de documentos (ligado à US-ASSOC-007), responsável e prazo; instância com linha do tempo; processo novo por cadastro, sem código; atraso aparece no painel e não bloqueia. ADR 0463 D4.
 
 ### US-ASSOC-009 · Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/ProntidaoDasCertidoes.php` · `Modules/Associacoes/Services/MotorDeProcessos.php` (modelos prontos) · `Modules/Associacoes/Http/Controllers/GestaoDaAssociacaoController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-ASSOCD-11/12)
+
+**Entregue (onda C):** as 5 certidões com prontidão por esfera pelo tempo de CNPJ; SIGEF, Transferegov, conselho municipal e utilidade pública (municipal e estadual) como modelos prontos de processo. **Falta:** modelos de entrada na plataforma e de diretoria/mandato como processo (a diretoria segue pela pendência da ADR 0451 D7).
 
 **DoD:** modelos prontos para entrada na plataforma, diretoria e mandato (estende a US-ASSOC-002), as 5 certidões com prontidão por esfera pelo tempo de CNPJ, SIGEF, Transferegov, conselhos e utilidade pública. Meta da onda: 5 associações com prontidão verde. ADR 0463 D5.
 
 ### US-ASSOC-010 · Carteirinha e laudo da associada, sem Argus — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: doing · type: story
+
+**Parte entregue (onda D, 2026-12-04):** "lançado no Argus" marcado pela pessoa da associação na etapa da emissão, sem integração (quando e por quem). **Implementado em:** `Modules/Associacoes/Services/PedidoDeCarteirinha.php` (`marcarArgus`, `argus`) · `Modules/Associacoes/Http/Controllers/CarteirinhaController.php` (`argus`) · `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-ASSOCI-23). Falta o resto do DoD (dossiê pelo link + PIN, agendamento, laudo conjunto).
 
 **DoD:** dossiê com checklist pelo link + PIN; agendamento registrado; laudo conjunto em seções no ServicoSocial com saída no modelo da Deliberação 500/CIB/2026; a associação vê só a situação e abre o laudo só com autorização do titular; lançamento no Argus marcado como feito pela pessoa da associação, sem integração. Meta: 1 carteirinha do pedido à emissão. ADR 0463 D6 e ADR 0457 D5.
 
 ### US-ASSOC-011 · Do recurso à prestação de contas — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-04 · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_04_400001_add_gestao_parcerias_e_extras_to_assoc.php` (`assoc_atividades.plano_item`) · `Modules/Associacoes/Services/AtividadesDaAssociacao.php` (`porMeta`, `relatorioMesPdf`, `numerosDaParceria`) · `Modules/Associacoes/Http/Controllers/RelatoriosController.php` (`linkDaParceria`) · `Modules/Associacoes/Http/Controllers/PainelDaParceriaController.php` · `Modules/Associacoes/Resources/views/painel-parceria.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PesquisasEParcerias.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-ASSOCA-09, UC-ASSOCR-20)
+
+**Entregue na onda D:** a presença fica ligada à meta (o item do plano de trabalho no projeto da Captação já ligado à atividade) e o gabinete abre, por link assinado de 90 dias, um painel só com números somados (atividades, presenças, metas). A Captação segue dona do plano: aqui fica só o número do item, e o projeto é lido pelo contrato `ProjetosDaCaptacao` (ADR 0485 D5) — conferir que o item existe no plano exigiria um método novo no contrato, que ficou fora. A ligação emenda → projeto não sai do contrato atual: o painel é por projeto (a parceria).
 
 **DoD:** emenda → plano de trabalho → parceria → execução (despesa com nota, comprovante e item do plano; presença ligada à meta) → prestação de contas em PDF, integrado ao `Modules/Captacao`; painel do gabinete só com agregados. Piloto: emenda de Capivari. ADR 0463 D5.
 
@@ -149,13 +175,27 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 ### US-ASSOC-012 · Pedidos de direitos e atividades com presença — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story
+> owner: wagner · priority: p2 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/MotorDeProcessos.php` (modelos `direito_*`) · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PedidosEConferencia.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-PACPR-01)
+
+**Entregue (onda C):** pedidos de direito (IPVA/ICMS, CNH, INSS, passe livre, cota) pelo motor de processos, com checklist e o documento de apoio do site, na aba Direitos da ficha. **Falta:** encontros com presença pelo celular e relatório do mês. ⚠️ Convive com os pedidos do `Modules/Direitos` (US-DIREITOS-006, situação/perícia/recurso): aqui é o acompanhamento da associação; a unificação dos dois é decisão [W].
+
+**Parte entregue (onda D, 2026-12-04):** presença marcada pelo celular no encontro (só o número, sem nome) e relatório do mês em PDF sem digitação. **Implementado em:** `Modules/Associacoes/Services/AtividadesDaAssociacao.php` (`marcarPresenca`, `relatorioMesPdf`) · `Modules/Associacoes/Http/Controllers/AtividadesController.php` (`presenca`, `relatorioMes`) · `Modules/Associacoes/Resources/views/pdf/relatorio-atividades-mes.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PresencaPeloCelular.tsx`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-ASSOCA-08/09). Falta: os modelos de pedido de direito (IPVA/ICMS, CNH, INSS, passe e cota).
 
 **DoD:** modelos de processo para IPVA/ICMS, CNH, INSS, passe e cota, cada um com checklist e o modelo de documento do site; encontros com presença pelo celular e relatório do mês gerado sem digitação. ADR 0463 D5 e D6.
 
 ### US-ASSOC-013 · Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/ConferenciaDoLaudoDaAssociada.php` · `Modules/Associacoes/Http/Controllers/ConferenciaDoLaudoController.php` · `Modules/Associacoes/Http/Controllers/PortalDocumentosController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-PACLD-01)
+
+**Entregue (onda C):** conferência dos 7 itens na ficha; a associação e a associada veem só "N de 7" e o que falta. **Falta:** folha-resumo (11 campos + PDF de 1 página) e diário de sintomas — dado de saúde da pessoa, precisa de casa no NucleoPaciente (ADR 0459) antes de existir; o diário depende da US-ASSOC-039.
 
 Vem do Manual nº 1, "Como conseguir um laudo médico que funcione", publicado no site em `/uniafibro/manuais/manual-1-laudo-que-funciona.pdf` (PR #11734). O que no manual é papel, no sistema vira a parte de cada associada, sempre pelo link + PIN (ADR 0463 D7).
 
@@ -167,7 +207,13 @@ Vem do Manual nº 1, "Como conseguir um laudo médico que funcione", publicado n
 
 ### US-ASSOC-014 · Registrar onde o pedido travou — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story
+> owner: wagner · priority: p2 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/NegativasDosPedidos.php` · `Modules/Associacoes/Entities/NegativaDoPedido.php` · `Modules/Associacoes/Http/Controllers/PortalDocumentosController.php` · `Modules/Associacoes/Http/Controllers/RelatoriosController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-AMB-50 · UC-ASSOCR-05 · UC-AMDOC-03)
+
+**Entregue (onda C):** registro pela associada (link + PIN) com foto pelo motor de documentos; a associação vê só os números por órgão e etapa. **Falta:** agregado publicado para a rede por adesão e consentimento por finalidade antes de usar o caso num ofício.
 
 Substitui o "conte pelo Instagram" do site: comentário público expõe dado de saúde.
 
@@ -444,57 +490,103 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-039 · Hoje com o diário do dia, perguntas opcionais e dia de crise — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas hoje, mais e crise)
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-05 · type: story · protótipo AppAssociado (telas hoje, mais e crise)
 
 **DoD:** o Hoje registra a dor em até 30 segundos, com perguntas opcionais uma por vez e "Estou em crise" em um toque, reaproveitando o check-in do portal da Fisio; as pendências da associação ficam num aviso abaixo. Casos UC-AAHOJE, UC-AAMAIS e UC-AACRISE em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md). Fora: "Avisar alguém de confiança" (ADR 0487 item 7).
 
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_12_05_100001_create_np_diario.php` · `Modules/NucleoPaciente/Entities/DiarioDoDia.php` · `Modules/NucleoPaciente/Services/Portal/DiarioDoApp.php` · `Modules/NucleoPaciente/Http/Controllers/App/HojeDoAppController.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` · `Modules/Associacoes/Services/Portal/CartaoDaAssociacao.php` (pendências) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-24..27) — onda A. O diário mora no núcleo (`np_diario`), não em `fisio_checkins`: o check-in da Fisio exige ficha, programa e grava no prontuário; o daqui vale para quem não tem clínica. A tela reaproveita o desenho do check-in (escala 0–10 com âncoras, botões de 48 px), não o componente. UC-AACRISE-03 (a equipe vê a crise) sai pela permissão "Diário e remédios" (US-ASSOC-047).
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-24..27)
+
 ### US-ASSOC-040 · Meus exercícios do fisioterapeuta — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (tela exercicios · ADR 0447 e 0487)
+> owner: claude · priority: p1 · status: done · type: story · protótipo AppAssociado (tela exercicios · ADR 0447 e 0487)
+
+**Implementado em:** `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` (`exercicios`) · `Modules/NucleoPaciente/Contracts/FonteDeSaudeDoApp.php` · `Modules/Fisio/Services/Portal/SaudeDaFisioterapia.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Exercicios.tsx` (rota `/paciente/{token}/saude/exercicios`)
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-40, UC-AMB-48)
+
+**Falta:** a câmera que conta repetições no aparelho — não existe contador no Fisio nem no app (só o consentimento `camera`); fica no backlog do `Membro.casos.md`. A entrada pela barra do app é da onda A.
 
 **DoD:** o associado vê o programa prescrito, com versão leve em dia ruim e câmera que só conta repetições; sem IA que monte ou corrija treino até a notificação à Anvisa. Casos UC-AAEXE em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
+**Fica em backlog (casos `[BACKLOG]` em Membro.casos.md, não nesta US entregue):** a câmera que conta repetições (não existe contador no Fisio nem no app — peça nova, ADR 0447).
+
 ### US-ASSOC-041 · Documentos pela foto e Meus remédios — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (tela documentos · ADR 0487)
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela documentos · ADR 0487)
+
+**Implementado em:** `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` · `Modules/NucleoPaciente/Services/Saude/DocumentosDeSaude.php` · `Modules/NucleoPaciente/Services/Saude/RemediosDoApp.php` · `Modules/NucleoPaciente/Entities/DocumentoDeSaude.php` (np_saude_documentos) · `Modules/NucleoPaciente/Entities/Remedio.php` (np_remedios) · `Modules/NucleoPaciente/Contracts/LeitorDeReceita.php` (sem implementação; `nucleopaciente.saude.receita_pela_foto = false`) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Documentos.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-41, 42, 43, 48)
+
+**Nota:** Meus remédios fica no núcleo (`np_remedios`), separado de `fisio_patient_medications` (lista da clínica, com `created_by` de usuário e mostrada na ficha a quem tem `fisio.access` na empresa — que pode ser a própria associação). Sem leitor de receita configurado, a conferência abre vazia e a pessoa escreve olhando a foto; ligar a leitura é decisão após a consultoria (ADR 0487 item 3).
 
 **DoD:** foto em um toque com o tipo, nada se apaga, e a lista de remédios da própria pessoa, com a receita lida pela foto e conferida item a item (desligada até a consultoria confirmar). Casos UC-AADOC e UC-AAREM em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-042 · Resultado do exame digitado pela pessoa — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela exame)
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela exame)
+
+**Implementado em:** `Modules/NucleoPaciente/Services/Saude/DocumentosDeSaude.php` (`digitarExame`) · `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` (`digitarExame`) · `Documentos.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-44)
+
+**Falta:** corrigir sem perder (UC-AAEXA-03) — hoje digitar de novo é recusado.
 
 **DoD:** o valor digitado fica ao lado da foto, marcado "digitado por você", sem faixa nem interpretação. Casos UC-AAEXA em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-043 · Relatório para a consulta, linha do tempo e meu histórico — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas relatorio e linha · ADR 0457 D3)
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (telas relatorio e linha · ADR 0457 D3)
+
+**Implementado em:** `Modules/NucleoPaciente/Services/Saude/RelatorioDoApp.php` · `Modules/NucleoPaciente/Services/Saude/FontesDeSaude.php` · `Modules/NucleoPaciente/Resources/views/pdf/relatorio-saude.blade.php` · `Modules/Fisio/Services/Portal/SaudeDaFisioterapia.php` (diário e links do histórico) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Relatorio.tsx` · `Linha.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-45, 46, 47, 48)
+
+**Nota:** o histórico em PDF, FHIR e o envio por código são os do portal da Fisio (mesmo token e PIN), só para quem tem ficha. "Dias com ajuda" sai "não perguntado no diário": o check-in do Fisio não pergunta (o contrato já tem o campo `ajuda`). A linha do tempo traz as próximas consultas (o contrato de agenda só entrega as futuras).
 
 **DoD:** PDF de 30 ou 90 dias só com contagens, histórico em PDF e FHIR, envio a uma clínica por código e a linha do tempo do que a pessoa registrou. Reaproveita UC-FPP-63/64 e UC-FEH. Casos UC-AAREL e UC-AALIN em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-044 · Exames com desconto — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela descontos)
+> owner: wagner · priority: p2 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela descontos)
+
+**Implementado em:** `Modules/Associacoes/Entities/ParceiroExame.php` · `Modules/Associacoes/Services/DescontosDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/PortalExtrasController.php` · `Modules/Associacoes/Http/Controllers/ParaOAssociadoController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` (UC-AMB-60/61) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-PARAAS-01)
+
+**Nota:** o casos.md decidiu que a expressão "plano de saúde" não aparece em lugar nenhum, nem para negar — diverge do UC-AADES-02 do CASOS-APP-ASSOCIADO ("a tela diz 'não é plano de saúde'"); vale o casos.md. Falta: confirmar presença na coleta em grupo.
 
 **DoD:** parceiros, preço com desconto, coleta em grupo e caminho pelo SUS, sem nunca chamar de plano de saúde (cartilha ANS 2025). Casos UC-AADES em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-045 · Pesquisa da associação, só somada — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela pesquisa)
+> owner: wagner · priority: p2 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela pesquisa)
+
+**Implementado em:** `Modules/Associacoes/Entities/Pesquisa.php` · `Modules/Associacoes/Entities/PesquisaResposta.php` · `Modules/Associacoes/Services/PesquisasDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/PortalExtrasController.php` · `Modules/Associacoes/Http/Controllers/RelatoriosController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PesquisasEParcerias.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` (UC-AMB-62, UC-AMEXT-01/02) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-ASSOCR-21)
 
 **DoD:** resposta opcional, a associação vê só totais com 5 ou mais respostas, e a pessoa pode retirar a dela. Casos UC-AAPESQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-046 · Aulas em grupo pelo Premium e tela do Plano da associação — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (telas grupos e AssocPlano · ADR 0483 e 0486)
+> owner: wagner · priority: p2 · status: doing · type: story · protótipo AppAssociado (telas grupos e AssocPlano · ADR 0483 e 0486)
+
+**Parte entregue (onda D, 2026-12-04):** regra de acesso, turma e inscrição (só Premium, até 6, avaliação antes da 1ª aula guardando só a data, mensalidade em aberto não tira a vaga, nenhum inscrito vê o outro, nunca oferta de compra) e o Plano da associação no Início. **Implementado em:** `Modules/Associacoes/Entities/Aula.php` · `Modules/Associacoes/Entities/AulaInscricao.php` · `Modules/Associacoes/Entities/AulaAvaliacao.php` · `Modules/Associacoes/Services/AulasEmGrupo.php` · `Modules/Associacoes/Services/PlanoDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/PortalExtrasController.php` · `Modules/Associacoes/Http/Controllers/ParaOAssociadoController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PlanoDaAssociacao.tsx`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` (UC-AMB-63/64) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-PARAAS-02, UC-INICIO-30). Falta: o vídeo ao vivo (câmera só para a fisioterapeuta pelo token do vídeo) e o registro de cada presente no prontuário — a regra da câmera está exposta em `AulasEmGrupo::REGRA_CAMERA` para esse lote.
 
 **DoD:** aula ao vivo até 6 pessoas, avaliação antes da primeira, câmera só para a fisioterapeuta e mensalidade em aberto sem perder a vaga; o associado nunca vê oferta. Casos UC-AAGRP e UC-AAPLANO em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md). Fora: "Entender a dor" (ADR 0487 item 7).
 
 ### US-ASSOC-047 · Barra nova, Minha conta com lembretes e 5ª permissão da equipe — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas conta e equipe · ADR 0487)
+> owner: wagner · priority: p1 · status: done · type: story · protótipo AppAssociado (telas conta e equipe · ADR 0487)
 
 **DoD:** barra Hoje · Exercícios · Documentos · Relatório · Carteira, mensalidade, assembleia e direitos na Minha conta, lembrete do diário e lembrete de remédio só para quem ligar, e a permissão "Diário e remédios" desligada por padrão. Casos UC-AABARRA, UC-AACONTA e UC-AAEQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+**Implementado em:** `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` (barra, lembretes) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx` (Minha conta) · `Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php` · `Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php` · `Modules/NucleoPaciente/Console/LembretesDoAppCommand.php` · `Modules/NucleoPaciente/Entities/Compartilhamento.php` (`ver_diario`) · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` (seção `diario`) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07) — onda A, parcial. **Falta:** escolher o horário do lembrete do remédio (hoje um envio por dia no horário da config) e o "PARAR" pela resposta do WhatsApp; a barra nova vale no app do paciente — a área `/associacoes/m` mantém a barra antiga (UC-AMB-18) até virar só cartão; Exercícios e Relatório ficam "em breve" até US-ASSOC-040/043. Envio desligado por `nucleopaciente.lembretes.ligado` (decisão [W] ligar).
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07)
 
 ## Histórico
 
@@ -523,6 +615,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 - 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
+- 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
 
 ## Referências
 
@@ -535,3 +628,5 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)
+**Fica em backlog (não nesta US entregue):** horário próprio do lembrete do remédio, "PARAR" pela resposta do WhatsApp e a barra nova também na área `/associacoes/m` (hoje vale no app `/paciente`).
+

@@ -15,7 +15,7 @@ use Throwable;
  */
 class ExtensoesDoPortal
 {
-    /** @return list<array{chave: string, titulo: string, descricao: string, href: string|null, alerta: bool, origem?: string, itens?: list<array{rotulo: string, valor: string|null, tom: string|null, href?: string|null}>}> */
+    /** @return list<array{chave: string, titulo: string, descricao: string, href: string|null, alerta: bool, origem?: string, itens?: list<array{rotulo: string, valor: string|null, tom: string|null, href?: string|null}>, pendencias?: list<array{texto: string, href: string|null}>, barra?: list<array{chave: string, rotulo: string, href: string|null}>, conta?: bool}> */
     public function cartoes(Paciente $paciente, string $token): array
     {
         $cartoes = [];

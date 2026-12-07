@@ -876,3 +876,7 @@ Modules/Governance/Tests/Feature/Wave28InitiativeServiceTest.php
 tests/Unit/Associacoes/CobrancaVivaFibroTest.php
 # ADR 0485 D2: camada da associação do Dossiê do paciente (UC-PAC-01..04, UC-AMB-09, UC-DOS-09), sem banco.
 tests/Unit/Associacoes/DossieDoPacienteTest.php
+# ENTRA 2026-12-04 — os dois estavam fora de toda lane (test-lane-coverage): UC-LEIS-01/02, UC-DOSSIE-01,
+# UC-MAPA-01 (Dossiê da rede) e UC-ASSOCI-10, UC-AMB-08 (carteirinha) nunca tinham veredito. Sem banco.
+tests/Unit/Associacoes/DossieDaRedeTest.php
+tests/Unit/Associacoes/PedidoDeCarteirinhaTest.php

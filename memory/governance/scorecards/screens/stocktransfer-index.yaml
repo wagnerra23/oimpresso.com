@@ -6,27 +6,22 @@ screen: StockTransfer/Index
 path: resources/js/Pages/StockTransfer/Index.tsx
 archetype: list
 persona: eliana
-nota: 83
+nota: 86
 nivel: "Advanced"
-baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista transfer solida com PageHeader canon: filtro status+filial+data, origem→destino inline, pills status, print/ver/excluir; #2666 tokenizou rose/amber mas restam stone/emerald crus, 2 <select> nativos, confirm() nativo e rows eager."
-dimensoes: { density: 86, discoverability: 82, speed_to_task: 84, error_recovery: 74, cognitive_load: 84, aesthetic_usability: 82, affordance: 80, brand_confidence: 82, mobile_fit: 78, a11y_wcag: 78, i18n_ptbr: 90, performance_perceived: 76, information_hierarchy: 86, microcopy: 84, internal_consistency: 84, preflight_conformance: 74 }
+source: regrade-ux-estoque-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Regrade 2026-12-06 (lote ux-estoque): os 2 <select> nativos (filial, status) viraram Select do DS com sentinela e SafeSelectItem, com nome acessível; datas e busca rotuladas; atalho '/' + Esc; 'Limpar filtros' (UC-TRIDX-05); aria-label nos botões Ver/Excluir; caption/th scope/rolagem horizontal; stone/emerald crus trocados por tokens. AlertDialog, Imprimir com toast de erro e 'Editar' já estavam no main desde out/2026. Falta p/ 97,5: lista eager sem defer/paginação (corta em 200), trilho vermelho do pendente pode ler como erro, sem desfazer."
+dimensoes: { density: 86, discoverability: 89, speed_to_task: 88, error_recovery: 84, cognitive_load: 86, aesthetic_usability: 85, affordance: 87, brand_confidence: 85, mobile_fit: 83, a11y_wcag: 90, i18n_ptbr: 91, performance_perceived: 76, information_hierarchy: 87, microcopy: 88, internal_consistency: 89, preflight_conformance: 88 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4 tokens"
-    fix: "stone-*/emerald-* hardcoded (rose/amber ja tokenizados no #2666); 2 <select> nativos; confirm() nativo no delete"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Performance-perceived"
     best_of_class: "Inertia defer"
-    fix: "rows eager sem defer/Skeleton; busca client-only sem paginacao server (vs TxPayment/Index que faz)"
+    fix: "rows eager sem defer/Skeleton; busca client-only; corte em 200 sem paginação nem aviso"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Discoverability"
+    origin: regrade-ux-estoque-2026-12-06
+  - dim: "Cognitive-load"
     best_of_class: "Linear"
-    fix: "Print abre window.open novo tab sem aria/feedback; status pill pending=rose pode confundir com erro"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    fix: "trilho/pill vermelho no status pendente pode ser lido como erro; avaliar com o protótipo de Estoque"
+    esforco: baixo
+    origin: regrade-ux-estoque-2026-12-06

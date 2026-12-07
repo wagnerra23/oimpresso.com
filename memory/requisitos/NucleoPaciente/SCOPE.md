@@ -5,6 +5,13 @@ migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
   - "Lista Pacientes da SAÚDE — PacientesController (/pacientes) + contrato AlcanceDosPacientes (quem vê quem; o LinhaCuidado implementa) — US-NP-017 · ADR 0466 item 5"
   - "PacientesController"
+  - "Hoje do app (US-ASSOC-039/047 · US-NP-018 d) — HojeDoAppController (/paciente/{token}/diario, /lembretes, /autorizacoes), DiarioDoDia (np_diario, o diário da pessoa, sem clínica), LembreteDoApp (np_lembretes) + LembretesDoApp + EnviarLembretesDoAppJob + nucleopaciente:lembretes, contrato AutorizacoesDoPortal + AutorizacoesDasOrigens"
+  - "HojeDoAppController"
+  - "SaudeDoAppController"
+  - "Telas de saúde do app — SaudeDoAppController (/paciente/{token}/saude/*: Meus exercícios, Documentos e Meus remédios, exame digitado, Relatório e Linha do tempo) + contrato FonteDeSaudeDoApp (o Fisio implementa: programa, diário, histórico) + LeitorDeReceita (sem implementação; leitura desligada) — US-ASSOC-040 a 043 · ADR 0488 D2 · ADR 0487"
+  - "DocumentoDeSaude (np_saude_documentos) + DocumentosDeSaude — documento da própria pessoa, foto nova aponta a anterior, nada se apaga; exame digitado sem faixa — US-ASSOC-041/042"
+  - "Remedio (np_remedios) + RemediosDoApp — Meus remédios só da pessoa; receita pela foto conferida item a item, desligada por padrão — US-ASSOC-041 · ADR 0487"
+  - "RelatorioDoApp + FontesDeSaude — contagens de 30/90 dias em PDF e linha do tempo da pessoa — US-ASSOC-043"
   - "App do paciente, etapa 2 — AppDoPacienteController (/paciente/{token}: PIN, consentimentos, início), ConsentimentosDoApp (tabela fisio_consents mantida), AgendaDoApp + contrato FonteDeAgendaDoPortal — US-NP-015 · ADR 0485 D4"
   - "App do paciente, etapa 1 (Services/Portal/*: link + PIN, aparelhos, sessão, cartões; Contracts/CartaoDoPortal) — US-NP-014 · ADR 0485 D4. Tabelas fisio_portal_tokens/devices mantidas para os links já enviados"
   - "Paciente (np_pacientes) — o paciente comum da empresa, um por contato; a ficha de cada profissão fica no módulo dela com o mesmo id (US-NP-013 · ADR 0466 lote N2)"
@@ -32,11 +39,13 @@ not_contains:
   - "Adaptadores reais (Fisio → Patient, Observation; Encounter na US-NP-003) e a rota do portal → no módulo dono do dado, Modules/Fisio (ADR 0459 D4)"
   - "Leitura de tabela de outro módulo ou de outra empresa → proibida (ADR 0093; ADR 0459 D1/D3), exceto a leitura autorizada pelo paciente por LeituraCompartilhada + FonteDoPaciente (ADR 0474 D4)"
   - "Interpretação de dado (escore, alerta, sugestão) → dispositivo, ADR 0450/0458"
+  - "Arquivo do documento e do exame da pessoa (foto/PDF, cofre cifrado) → Modules/Arquivos (chamado, não duplicado)"
 owner: wagner
 status: em construção
 url_prefixes:
   - /pacientes (lista do cadastro único, US-NP-017)
   - /paciente/{token} (app do paciente, público — US-NP-015)
+  - /paciente/{token}/saude/* (telas de saúde do app, públicas com o PIN do app — US-ASSOC-040 a 043)
   - /nucleo-paciente (instalação 1-clique; /nucleo-paciente/convites — gerar e revogar convite, US-NP-004; /nucleo-paciente/recebimentos — caixa de entrada, US-NP-008)
 ---
 

@@ -14,7 +14,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Check, Copy, Plus, Upload } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import { Grid } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
@@ -49,6 +49,8 @@ interface Associada {
   area_ate: string | null;
   /** Etapa do pedido da carteirinha (1 a 6); null = sem pedido (US-ASSOC-019). */
   carteirinha: number | null;
+  /** US-ASSOC-010: data em que a associação marcou "lançado no Argus" (só na emissão); null = ainda não. */
+  argus_em?: string | null;
   /** ADR 0470: situação da mensalidade, lida do Financeiro. */
   mensalidade: Mensalidade;
 }
@@ -520,8 +522,36 @@ function Carteirinha({ associada, onClose }: { associada: Associada; onClose: ()
             <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
           </SheetFooter>
         </form>
+        {associada.carteirinha === 6 && <LancadoNoArgus associada={associada} />}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * "Lançado no Argus" (US-ASSOC-010): na etapa da emissão, a pessoa da associação marca que lançou o pedido
+ * no sistema do Estado. Sem integração: o sistema só guarda que foi feito, quando e por quem.
+ */
+function LancadoNoArgus({ associada }: { associada: Associada }) {
+  const [enviando, setEnviando] = useState(false);
+  const marcar = () => {
+    setEnviando(true);
+    router.post(`/associacoes/associadas/${associada.id}/carteirinha/argus`, {}, { preserveScroll: true, onFinish: () => setEnviando(false) });
+  };
+  return (
+    <section className="mx-4 mb-6 rounded-lg border border-border p-3 text-sm" data-contract="argus">
+      {associada.argus_em ? (
+        <Inline gap={2}>
+          <Check className="size-4 text-success" aria-hidden />
+          <span>Lançado no Argus em {associada.argus_em.split('-').reverse().join('/')}</span>
+        </Inline>
+      ) : (
+        <Stack gap={2}>
+          <span>Depois de lançar o pedido no Argus, marque aqui. O sistema não envia nada ao Argus.</span>
+          <Button type="button" variant="outline" className="min-h-11 self-start" disabled={enviando} onClick={marcar}>Marcar como lançado no Argus</Button>
+        </Stack>
+      )}
+    </section>
   );
 }
 

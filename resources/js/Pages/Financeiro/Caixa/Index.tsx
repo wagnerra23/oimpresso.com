@@ -4,11 +4,20 @@
 // continua na header POS — esta tela é descoberta + histórico no Financeiro.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router, usePage } from '@inertiajs/react';
-import { ReactNode, useMemo } from 'react';
-import { Lightbulb } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { ReactNode, useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Info, Lightbulb, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
 import { PageHeader } from '@/Components/PageHeader';
+import { Badge } from '@/Components/ui/badge';
+import { Inline } from '@/Components/layout';
+import { Button } from '@/Components/ui/button';
+import { Segmented } from '@/Components/ui/segmented';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
 
 interface CaixaRow {
   id: number;
@@ -59,17 +68,12 @@ function fmtDateTime(s: string | null): string {
   }
 }
 
-function statusBadge(status: 'open' | 'close'): { label: string; className: string } {
-  if (status === 'open') {
-    return {
-      label: 'Aberto',
-      className: 'bg-emerald-100 text-emerald-900 border border-emerald-300',
-    };
-  }
-  return {
-    label: 'Fechado',
-    className: 'bg-muted text-foreground border border-border',
-  };
+// UX 2026-12: status do turno com a variante semântica do DS (success/neutral) — sai o
+// emerald cru que o scorecard apontava (gap Pre-Flight-conformance).
+function StatusTurno({ status }: { status: 'open' | 'close' }) {
+  return status === 'open'
+    ? <Badge variant="success">Aberto</Badge>
+    : <Badge variant="neutral">Fechado</Badge>;
 }
 
 function Caixa({ caixas, stats, filters, links }: Props) {
@@ -77,6 +81,23 @@ function Caixa({ caixas, stats, filters, links }: Props) {
     () => caixas.reduce((acc, c) => acc + (c.total_credit - c.total_debit), 0),
     [caixas]
   );
+
+  // Turno a lançar no Financeiro (AlertDialog no lugar do confirm() nativo) e o turno cujo
+  // lançamento está em andamento — o "carregando" é só daquela linha, não da tabela toda.
+  const [aLancar, setALancar] = useState<CaixaRow | null>(null);
+  const [lancandoId, setLancandoId] = useState<number | null>(null);
+  // Enquanto o filtro recarrega a lista, a tabela fica esmaecida e marcada como ocupada.
+  const [filtrando, setFiltrando] = useState(false);
+
+  const lancar = (c: CaixaRow) => {
+    setLancandoId(c.id);
+    router.post(`/financeiro/caixa/${c.id}/lancar`, {}, {
+      preserveScroll: true,
+      onSuccess: () => router.reload({ only: ['caixas'] }),
+      onError: () => toast.error(`Não foi possível lançar o caixa #${c.id}. Tente de novo; se repetir, confira se o turno está fechado.`),
+      onFinish: () => setLancandoId(null),
+    });
+  };
 
   const setStatusFilter = (s: 'open' | 'close' | null) => {
     // D-14: partial reload — só re-busca o que muda com filtro
@@ -86,6 +107,8 @@ function Caixa({ caixas, stats, filters, links }: Props) {
       preserveScroll: true,
       replace: true,
       only: ['caixas', 'filters'],
+      onStart: () => setFiltrando(true),
+      onFinish: () => setFiltrando(false),
     });
   };
 
@@ -112,8 +135,10 @@ function Caixa({ caixas, stats, filters, links }: Props) {
       </PageHeader>
 
       {/* Banner explicativo — esta tela é WRAPPER, não substitui POS */}
-      <div className="rounded-md border border-info/20 bg-info-soft px-4 py-3 text-sm text-info-fg">
-        <strong>ℹ️ Por que essa tela existe?</strong>
+      <Inline role="note" align="start" gap={2} className="rounded-md border border-info/20 bg-info-soft px-4 py-3 text-sm text-info-fg">
+        <Info className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+        <div>
+        <strong>Por que essa tela existe?</strong>
         <span className="ml-1">
           Fluxo de Caixa (mensal) ≠ Caixa do turno (POS). Esta é uma vista do Financeiro pros
           fechamentos de turno feitos no balcão. O ciclo abre/vende/fecha continua na{' '}
@@ -126,101 +151,102 @@ function Caixa({ caixas, stats, filters, links }: Props) {
           </a>
           .
         </span>
-      </div>
+        </div>
+      </Inline>
 
       {/* KPI cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="rounded-md border bg-white p-4">
+        <div className="rounded-md border bg-card p-4">
           <div className="text-xs text-muted-foreground uppercase tracking-wide">Caixas registrados</div>
           <div className="text-2xl font-semibold mt-1">{stats.total_caixas}</div>
         </div>
-        <div className="rounded-md border bg-white p-4">
+        <div className="rounded-md border bg-card p-4">
           <div className="text-xs text-muted-foreground uppercase tracking-wide">Caixas abertos agora</div>
           <div className="text-2xl font-semibold mt-1 text-success">
             {stats.caixas_abertos}
           </div>
         </div>
-        <div className="rounded-md border bg-white p-4">
+        <div className="rounded-md border bg-card p-4">
           <div className="text-xs text-muted-foreground uppercase tracking-wide">
             Soma de fechamentos
           </div>
-          <div className="text-2xl font-semibold mt-1">{fmtMoney(stats.soma_fechamentos)}</div>
+          <div className="text-2xl font-semibold mt-1 tabular-nums">{fmtMoney(stats.soma_fechamentos)}</div>
         </div>
-        <div className="rounded-md border bg-white p-4">
+        <div className="rounded-md border bg-card p-4">
           <div className="text-xs text-muted-foreground uppercase tracking-wide">
             Saldo nos últimos {caixas.length} mostrados
           </div>
-          <div className="text-2xl font-semibold mt-1">{fmtMoney(saldoAtual)}</div>
+          <div className="text-2xl font-semibold mt-1 tabular-nums">{fmtMoney(saldoAtual)}</div>
         </div>
       </div>
 
-      {/* Filtros — pill segmented control */}
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">Filtrar:</span>
-        <div className="inline-flex rounded-md border bg-white p-1 text-sm">
-          <button
-            type="button"
-            onClick={() => setStatusFilter(null)}
-            className={`px-3 py-1 rounded ${!filters.status ? 'bg-foreground text-background' : 'text-foreground hover:bg-muted'}`}
-          >
-            Todos
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('open')}
-            className={`px-3 py-1 rounded ${filters.status === 'open' ? 'bg-foreground text-background' : 'text-foreground hover:bg-muted'}`}
-          >
-            Abertos
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('close')}
-            className={`px-3 py-1 rounded ${filters.status === 'close' ? 'bg-foreground text-background' : 'text-foreground hover:bg-muted'}`}
-          >
-            Fechados
-          </button>
-        </div>
+      {/* Filtros — Segmented do DS (setas do teclado trocam a opção, foco visível). */}
+      <Inline wrap gap={2}>
+        <span className="text-sm text-muted-foreground" id="caixa-filtro-rotulo">Filtrar:</span>
+        <Segmented
+          aria-labelledby="caixa-filtro-rotulo"
+          value={filters.status ?? 'todos'}
+          onValueChange={(v) => setStatusFilter(v === 'todos' ? null : (v as 'open' | 'close'))}
+          options={[
+            { value: 'todos', label: 'Todos' },
+            { value: 'open', label: 'Abertos' },
+            { value: 'close', label: 'Fechados' },
+          ]}
+        />
         <span className="ml-auto text-xs text-muted-foreground">
           Mostrando últimos {caixas.length} (limite {filters.limit})
         </span>
-      </div>
+      </Inline>
 
       {/* Tabela */}
-      <section className="rounded-md border bg-white overflow-hidden">
+      <section
+        className={`rounded-md border bg-card overflow-x-auto transition-opacity ${filtrando ? 'opacity-60' : ''}`}
+        aria-busy={filtrando}
+      >
         {caixas.length === 0 ? (
-          <div className="px-5 py-12 text-center text-sm text-muted-foreground">
-            Nenhum caixa encontrado{filters.status ? ' com este filtro' : ''}.{' '}
-            <a href={links.pos_create} className="text-success underline">
-              Abra um caixa via POS
-            </a>{' '}
-            pra começar.
+          <div className="px-5 py-12 text-center text-sm text-muted-foreground space-y-3">
+            <p className="m-0">
+              {filters.status
+                ? `Nenhum caixa ${filters.status === 'open' ? 'aberto' : 'fechado'} nos últimos turnos.`
+                : 'Nenhum turno de caixa registrado ainda.'}
+            </p>
+            <Inline wrap justify="center" gap={2}>
+              {filters.status && (
+                <Button size="sm" variant="outline" onClick={() => setStatusFilter(null)}>
+                  Ver todos os turnos
+                </Button>
+              )}
+              <a href={links.pos_create} className="inline-flex items-center text-sm text-primary underline underline-offset-2">
+                Ir para a tela de venda (POS)
+              </a>
+            </Inline>
           </div>
         ) : (
           <table className="w-full text-sm">
+            <caption className="sr-only">
+              Turnos de caixa{filters.status ? (filters.status === 'open' ? ' abertos' : ' fechados') : ''}, do mais recente ao mais antigo
+            </caption>
             <thead className="bg-muted/50 text-xs text-muted-foreground">
               <tr className="text-left">
-                <th className="px-4 py-2 font-medium">#</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-                <th className="px-4 py-2 font-medium">Operador</th>
-                <th className="px-4 py-2 font-medium">Loja</th>
-                <th className="px-4 py-2 font-medium">Abertura</th>
-                <th className="px-4 py-2 font-medium">Fechamento</th>
-                <th className="px-4 py-2 font-medium text-right">Entradas</th>
-                <th className="px-4 py-2 font-medium text-right">Saídas</th>
-                <th className="px-4 py-2 font-medium text-right">Fechou em</th>
-                <th className="px-4 py-2 font-medium">Financeiro</th>
+                <th scope="col" className="px-4 py-2 font-medium">#</th>
+                <th scope="col" className="px-4 py-2 font-medium">Status</th>
+                <th scope="col" className="px-4 py-2 font-medium">Operador</th>
+                <th scope="col" className="px-4 py-2 font-medium">Loja</th>
+                <th scope="col" className="px-4 py-2 font-medium">Abertura</th>
+                <th scope="col" className="px-4 py-2 font-medium">Fechamento</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right">Entradas</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right">Saídas</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right">Fechou em</th>
+                <th scope="col" className="px-4 py-2 font-medium">Financeiro</th>
               </tr>
             </thead>
             <tbody>
               {caixas.map((c) => {
-                const badge = statusBadge(c.status);
                 return (
                   <tr key={c.id} className="border-t hover:bg-muted/50">
                     <td className="px-4 py-3 font-mono text-xs text-muted-foreground">#{c.id}</td>
                     <td className="px-4 py-3">
-                      <span className={`inline-block rounded px-2 py-0.5 text-xs ${badge.className}`}>
-                        {badge.label}
-                      </span>
+                      <StatusTurno status={c.status} />
                     </td>
                     <td className="px-4 py-3">{c.user_name}</td>
                     <td className="px-4 py-3 text-foreground">{c.location_name}</td>
@@ -228,13 +254,13 @@ function Caixa({ caixas, stats, filters, links }: Props) {
                     <td className="px-4 py-3 text-foreground">
                       {c.status === 'open' ? '—' : fmtDateTime(c.close_time)}
                     </td>
-                    <td className="px-4 py-3 text-right text-success">
+                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-success">
                       {fmtMoney(c.total_credit)}
                     </td>
-                    <td className="px-4 py-3 text-right text-destructive">
+                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-destructive">
                       {fmtMoney(c.total_debit)}
                     </td>
-                    <td className="px-4 py-3 text-right font-medium">
+                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap font-medium">
                       {c.status === 'open' ? '—' : fmtMoney(c.closing_amount)}
                     </td>
                     {/* ADR 0183 PR C — status integração ponte fin_titulos */}
@@ -243,26 +269,28 @@ function Caixa({ caixas, stats, filters, links }: Props) {
                         <a
                           href={`/financeiro/unificado?titulo=${c.fin_titulo_id}`}
                           className="inline-flex items-center gap-1 text-success hover:underline text-xs"
-                          title={`fin_titulo #${c.fin_titulo_id} · ${c.fin_titulo_status} · ${c.fin_titulo_valor ? fmtMoney(c.fin_titulo_valor) : '—'}`}
+                          title={`Título #${c.fin_titulo_id} · ${c.fin_titulo_status ?? '—'} · ${c.fin_titulo_valor ? fmtMoney(c.fin_titulo_valor) : '—'}`}
+                          aria-label={`Lançado no Financeiro: abrir título #${c.fin_titulo_id}`}
                         >
-                          ✅ #{c.fin_titulo_id}
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Título #{c.fin_titulo_id}
                         </a>
                       )}
                       {c.integracao_status === 'pendente' && (
-                        <button
+                        <Button
                           type="button"
-                          onClick={() => {
-                            if (!confirm(`Lançar fin_titulo retroativo pra caixa #${c.id}? (idempotente — re-clicar não duplica)`)) return;
-                            router.post(`/financeiro/caixa/${c.id}/lancar`, {}, {
-                              preserveScroll: true,
-                              onSuccess: () => router.reload({ only: ['caixas'] }),
-                            });
-                          }}
-                          className="inline-flex items-center gap-1 text-amber-700 hover:bg-amber-50 px-2 py-1 rounded border border-amber-300 text-xs"
-                          title="Caixa fechado sem fin_titulo — clique pra lançar retroativo"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setALancar(c)}
+                          disabled={lancandoId === c.id}
+                          aria-busy={lancandoId === c.id}
+                          className="h-7 gap-1 border-warning/40 text-warning-fg hover:bg-warning-soft text-xs"
+                          title="Caixa fechado ainda sem título no Financeiro — clique para lançar"
                         >
-                          ⚠️ Lançar agora
-                        </button>
+                          {lancandoId === c.id
+                            ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            : <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
+                          {lancandoId === c.id ? 'Lançando…' : 'Lançar agora'}
+                        </Button>
                       )}
                       {c.integracao_status === 'nao_aplicavel' && (
                         <span className="text-muted-foreground text-xs">—</span>
@@ -283,6 +311,24 @@ function Caixa({ caixas, stats, filters, links }: Props) {
         </a>
         .
       </div>
+
+      <AlertDialog open={aLancar !== null} onOpenChange={(o) => { if (!o) setALancar(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Lançar o caixa #{aLancar?.id} no Financeiro?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cria o título deste turno fechado ({aLancar?.user_name} · {aLancar?.location_name}) com os valores
+              já registrados no fechamento. Pode clicar de novo sem medo: se o título já existir, nada é duplicado.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (aLancar) lancar(aLancar); setALancar(null); }}>
+              Lançar no Financeiro
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

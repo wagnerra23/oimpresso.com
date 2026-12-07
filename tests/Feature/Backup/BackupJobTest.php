@@ -58,7 +58,7 @@ beforeEach(function () {
 });
 
 // UC-BKP-03 — gerar backup sem travar a tela
-test('gerar backup despacha o job em vez de rodar na requisicao', function () {
+test('UC-BKP-03 · gerar backup despacha o job em vez de rodar na requisicao', function () {
     Queue::fake();
 
     $this->from('/backup')->get('/backup/create')->assertRedirect('/backup');
@@ -66,7 +66,7 @@ test('gerar backup despacha o job em vez de rodar na requisicao', function () {
     Queue::assertPushed(RunBackupJob::class);
 });
 
-test('POST /backup tambem despacha o job', function () {
+test('UC-BKP-03 · POST /backup tambem despacha o job', function () {
     Queue::fake();
 
     $this->from('/backup')->post('/backup')->assertRedirect('/backup');
@@ -74,7 +74,7 @@ test('POST /backup tambem despacha o job', function () {
     Queue::assertPushed(RunBackupJob::class);
 });
 
-test('o job vai para a fila backups, nunca para a default', function () {
+test('UC-BKP-04 · o job vai para a fila backups, nunca para a default', function () {
     Queue::fake();
 
     $this->from('/backup')->get('/backup/create');
@@ -85,7 +85,7 @@ test('o job vai para a fila backups, nunca para a default', function () {
 });
 
 // UC-BKP-04 — o backup despachado tem quem o execute
-test('existe worker agendado drenando a fila backups', function () {
+test('UC-BKP-04 · existe worker agendado drenando a fila backups', function () {
     $comandos = collect(app(Schedule::class)->events())
         ->map(fn ($evento) => (string) $evento->command);
 
@@ -107,7 +107,7 @@ test('o job nao repete: um backup pela metade e pior que nenhum', function () {
 });
 
 // UC-BKP-10 — em demo, nada dispara
-test('em demo nao despacha job nenhum', function () {
+test('UC-BKP-10 · em demo nao despacha job nenhum', function () {
     config(['app.env' => 'demo']);
     Queue::fake();
 

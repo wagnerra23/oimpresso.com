@@ -1,0 +1,49 @@
+# Scorecard de tela — primeira medição (2026-12-06), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# ⚠️ AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem browser de prod, sem E2E/axe/smoke. Cada dimensão cita arquivo:linha medido por grep.
+# Dimensões sem evidência de código ficam FORA da nota (lista nao_avaliadas) — não foram chutadas.
+# Persona NÃO resolvida: o charter não declara personas_alvo, personas-por-modulo.yml não tem o
+# módulo Associacoes e memory/clientes/uniafibro/ não tem personas/ → peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Rubrica fixa (mesma regra nas 28 telas).
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Associacoes/EntidadeDossie
+path: Modules/Associacoes/Resources/js/Pages/Associacoes/EntidadeDossie.tsx
+archetype: detail
+persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 75   # nota antes do lote de usabilidade de 2026-12-06
+peso_real: 1.0
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
+graded_at: "2026-12-06"
+resumo: "Blocos rotulados e link do PDF com nome completo; registrado que os cartões compartilhados já tinham aria-labelledby. Nota 75→76 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 62, error_recovery: 75, a11y_wcag: 70, mobile_fit: 75, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 82, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
+evidencias:
+  performance_perceived: "EntidadeDossieController (sem defer); tela sem <Deferred>, 1º paint espera tudo"
+  error_recovery: "EntidadeDossie.tsx:50 toast.error com alternativa (baixar o PDF)"
+  a11y_wcag: "EntidadeDossie.tsx: blocos como region rotulada, link do PDF com nome completo; os cartões já vinham com aria-labelledby do Components/shared/Dossie (a rubrica de 12-06 só olhou o arquivo da página)"
+  mobile_fit: "EntidadeDossie.tsx:83 grid responsiva"
+  i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
+  microcopy: "EntidadeDossie.tsx:61 tranca explica a origem do dossiê"
+  information_hierarchy: "EntidadeDossie.tsx:56 DossieCabecalho"
+  internal_consistency: "usa primitivos do DS (@/Components/ui, layout) e o header do módulo; EntidadeDossie.tsx:56"
+  brand_confidence: "EntidadeDossie.charter.md: status draft — gate visual [W] não fechado"
+  preflight_conformance: "charter (draft) + casos.md ao lado; 3 âncoras data-contract"
+gaps:
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: a moldura aparece na hora e cada bloco carrega com skeleton próprio"
+    fix: "Inertia::defer nas props de lista/abas (EntidadeDossieController) e <Deferred fallback={<Skeleton/>}> na tela (RUNBOOK-inertia-defer-pattern)"
+    esforco: medio
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "A11y-WCAG"
+    best_of_class: "GOV.UK Design System: tabela com caption/scope e região viva para mudança de estado"
+    fix: "Rotular regiões e controles (aria-label, caption/scope em tabela, aria-live no retorno de ação) e passar axe nesta tela"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
+    fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06

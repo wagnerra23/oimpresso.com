@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-27"
+last_run: "2026-12-06"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -42,6 +42,7 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 | UC-FCX-04 | Turno de outro negócio nunca aparece | must `[T0]` | `CU-FIN-21` + ADR 0093 | `CaixaControllerTest` | 🧪 |
 | UC-FCX-05 | Sem `view_cash_register` a tela é 403 | must | `CU-FIN-22` | `CaixaControllerTest` | 🧪 |
 | UC-FCX-06 | Lançar título do caixa fechado: permissão, empresa e sem duplicar | must `[T0]` `[V0]` | ADR 0183 PR C | `CaixaLancarRetroativoContratoTest` | 🧪 |
+| UC-FCX-07 | "Lançar agora" pede confirmação no diálogo do DS e só posta ao confirmar | should | ADR 0183 PR C | `tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` | 🧪 |
 
 ---
 
@@ -89,6 +90,13 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 - **Regressão que defende:** a ponte voltar a quebrar em silêncio, ou um caixa alheio gerar título.
 - **Status: 🧪**
 
+## UC-FCX-07 · Lançar pede confirmação antes de gravar `[should]`
+- **Âncora:** ADR 0183 PR C (a mesma rota do UC-FCX-06) + gap Error-recovery do scorecard (`confirm()` nativo).
+- **Aceite:** Dado um turno fechado ainda sem título · Quando clica em "Lançar agora" · Então abre o diálogo "Lançar o caixa #N no Financeiro?" e nada é gravado; Cancelar fecha sem gravar; "Lançar no Financeiro" posta uma vez em `/financeiro/caixa/{id}/lancar`, e só aquela linha mostra "Lançando…".
+- **Teste:** `tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` (3 casos `UC-FCX-07 · …`, eixo cliente — vitest não alimenta o manifesto G-7, por isso 🧪).
+- **Regressão que defende:** voltar o `confirm()` nativo, ou o clique gravar sem confirmação.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
@@ -111,5 +119,7 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
   antes disso era cobertura que nunca produzia veredito ("verde impossível"). Nenhum corpo de teste
   foi alterado; nenhum status nasceu ✅ (o veredito é da lane — G-7). Achado de paridade registrado
   no backlog: **abrir/fechar turno não existe no React**, vive na Blade do core.
+
+- 2026-12-06 · [CC] lote de usabilidade do Financeiro: status do turno com o `Badge` do DS, filtro com `Segmented`, banner e coluna Financeiro sem emoji, diálogo de confirmação no lugar do `confirm()` (UC-FCX-07), carregando por linha, estado vazio com ação e tabela com legenda e cabeçalhos para leitor de tela. Nenhum valor foi recalculado.
 
 [ADR 0093]: ../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
