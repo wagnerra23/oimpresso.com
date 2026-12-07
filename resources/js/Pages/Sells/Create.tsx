@@ -632,7 +632,8 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     setData('payments', [
       ...data.payments,
       {
-        amount: Math.max(-saldoPagamento, 0),
+        // Regra Mestre valor: 2 casas antes do envio — senão num_uf lê 33.915 como milhar (×1000).
+        amount: Math.round(Math.max(-saldoPagamento, 0) * 100) / 100,
         method,
         paid_on: '',
         account_id: null,
