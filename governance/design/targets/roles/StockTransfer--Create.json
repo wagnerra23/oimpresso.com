@@ -1,0 +1,35 @@
+{
+  "_medido_em": "2026-12-06",
+  "_por_que": "Papeis medidos no DOM dos dois lados em 2026-12-06: o protótipo desenha o formulário em .est-form > section.est-card com o campo dentro de <label>; a produção usa Card do DS (rounded-xl border bg-card) e Label/Input/select. Mesmos nomes de papel dos dois lados; primeiro elemento visível de cada papel.",
+  "token": "est-transferencia-nova",
+  "roles": {
+    "prod": {
+      "title": "h1",
+      "primary": "main button[type=submit]",
+      "cartao": "main .rounded-xl.border.bg-card",
+      "componentes": {
+        "cartaoSecao": "main .rounded-xl.border.bg-card",
+        "tituloSecao": "main .rounded-xl.border.bg-card h3",
+        "rotuloCampo": "main .rounded-xl.border.bg-card label",
+        "campoTexto": "main .rounded-xl.border.bg-card input:not([type=hidden]):not([type=checkbox]):not([type=date])",
+        "campoSelect": "main .rounded-xl.border.bg-card select",
+        "botaoPrincipal": "main button[type=submit]",
+        "botaoSecundario": "main button[type=button]:has(.lucide-arrow-left)"
+      }
+    },
+    "design": {
+      "title": "h1",
+      "primary": ".est-form-acoes button:last-child",
+      "cartao": ".est-form section.est-card",
+      "componentes": {
+        "cartaoSecao": ".est-form section.est-card",
+        "tituloSecao": ".est-form section.est-card h3",
+        "rotuloCampo": ".est-form section.est-card label > span:first-child",
+        "campoTexto": ".est-form section.est-card input:not([type=hidden]):not([type=checkbox]):not([type=date])",
+        "campoSelect": ".est-form section.est-card select",
+        "botaoPrincipal": ".est-form-acoes button:last-child",
+        "botaoSecundario": ".est-form-acoes button:first-child"
+      }
+    }
+  }
+}
