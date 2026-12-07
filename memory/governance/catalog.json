@@ -26,28 +26,28 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1333,
-    "edges": 1814,
+    "nodes": 1356,
+    "edges": 1845,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 172,
-      "component": 818,
-      "api": 124
+      "adr": 174,
+      "component": 837,
+      "api": 126
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 128,
+      "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 820,
-      "dependsOn": 231,
-      "delegatesTo": 185,
+      "hasComponent": 846,
+      "dependsOn": 232,
+      "delegatesTo": 186,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 88,
+      "supersedesPartially": 89,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1238,6 +1238,13 @@
       "exists": true
     },
     {
+      "id": "adr:0485",
+      "type": "adr",
+      "num": "0485",
+      "slug": "0485-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457",
+      "exists": true
+    },
+    {
       "id": "adr:0486",
       "type": "adr",
       "num": "0486",
@@ -1249,6 +1256,13 @@
       "type": "adr",
       "num": "0487",
       "slug": "0487-app-associado-remedios-receita-pela-foto-e-anvisa-exercicios",
+      "exists": true
+    },
+    {
+      "id": "adr:0488",
+      "type": "adr",
+      "num": "0488",
+      "slug": "0488-associado-entra-pelo-app-do-paciente-um-link-so",
       "exists": true
     },
     {
@@ -1981,6 +1995,22 @@
       ]
     },
     {
+      "id": "api:/paciente/{token}/saude/*",
+      "type": "api",
+      "prefix": "/paciente/{token}/saude/*",
+      "providers": [
+        "NucleoPaciente"
+      ]
+    },
+    {
+      "id": "api:/pacientes",
+      "type": "api",
+      "prefix": "/pacientes",
+      "providers": [
+        "NucleoPaciente"
+      ]
+    },
+    {
       "id": "api:/page/{slug}",
       "type": "api",
       "prefix": "/page/{slug}",
@@ -2486,11 +2516,25 @@
       "desc": "fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\\\Services\\\\VivaFibro\\\\Planos — ADR 0476"
     },
     {
+      "id": "component:Associacoes/ConferenciaDoLaudoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ConferenciaDoLaudoController",
+      "desc": "conferência dos 7 itens do laudo (US-ASSOC-013)"
+    },
+    {
       "id": "component:Associacoes/Consentimentos",
       "type": "component",
       "module": "Associacoes",
       "name": "Consentimentos",
       "desc": "conceder, revogar e vigente por finalidade e versão da config; usado pelo cadastro e pelo app da onda 6 — US-ASSOC-003"
+    },
+    {
+      "id": "component:Associacoes/ContratoOperadorController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ContratoOperadorController",
+      "desc": "termo de operador LGPD versionado e aceite (US-ASSOC-006)"
     },
     {
       "id": "component:Associacoes/DataController",
@@ -2612,6 +2656,20 @@
       "desc": "painel da associação em /associacoes e painel da plataforma em /associacoes/plataforma (só superadmin): números por situação, cidades, associadas ativas, planos, plano associacao/premium, módulos ligados e pendências de documentação — US-ASSOC-004 · US-ASSOC-026"
     },
     {
+      "id": "component:Associacoes/PainelDaParceriaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PainelDaParceriaController",
+      "desc": "painel do gabinete por link assinado, só agregados (US-ASSOC-011)"
+    },
+    {
+      "id": "component:Associacoes/ParaOAssociadoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ParaOAssociadoController",
+      "desc": "parceiros de exame e aulas do Premium (US-ASSOC-044/046)"
+    },
+    {
       "id": "component:Associacoes/PendenciaDiretoria",
       "type": "component",
       "module": "Associacoes",
@@ -2640,6 +2698,20 @@
       "desc": "na área do associado: carteirinha digital com QR conferível em /associacoes/carteirinha/{codigo}, laudo da equipe (só situação e profissões que assinaram), guia de direitos e documentos — C2, US-ASSOC-027"
     },
     {
+      "id": "component:Associacoes/PortalDocumentosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalDocumentosController",
+      "desc": "documentos e negativas da associada pelo link + PIN (US-ASSOC-007/014)"
+    },
+    {
+      "id": "component:Associacoes/PortalExtrasController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalExtrasController",
+      "desc": "descontos, pesquisas e aulas da associada pelo link + PIN (US-ASSOC-044/045/046)"
+    },
+    {
       "id": "component:Associacoes/PortalLinkController + PortalAssociadaService",
       "type": "component",
       "module": "Associacoes",
@@ -2652,6 +2724,13 @@
       "module": "Associacoes",
       "name": "PortalProfissionaisController",
       "desc": "\\\"Meus profissionais\\\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
+    },
+    {
+      "id": "component:Associacoes/ProcessosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ProcessosController",
+      "desc": "motor de processos (US-ASSOC-008/009/012)"
     },
     {
       "id": "component:Associacoes/ProfissionaisDoAssociadoController",
@@ -3179,6 +3258,13 @@
       "desc": "PR 16 propostas-app)"
     },
     {
+      "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "CatalogoController + Services/CatalogoInicial",
+      "desc": "/comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-padrao, US-COMVIS-002 · UC-CVMAT-01..05, UC-CVCAT-01..03)"
+    },
+    {
       "id": "component:ComunicacaoVisual/DataController",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3289,6 +3375,13 @@
       "module": "ComunicacaoVisual",
       "name": "OrcamentoController",
       "desc": ""
+    },
+    {
+      "id": "component:ComunicacaoVisual/OrdemController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OrdemController",
+      "desc": "/comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
     },
     {
       "id": "component:ComunicacaoVisual/OsPosCalculoController + Services/PosCalculoDaOs",
@@ -5643,6 +5736,13 @@
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
     },
     {
+      "id": "component:LinhaCuidado/AlcanceDaLinha",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "AlcanceDaLinha",
+      "desc": "implementa o contrato AlcanceDosPacientes do NucleoPaciente com a regra do Dossiê (carteira ou equipe) para a lista /pacientes (US-NP-017)"
+    },
+    {
       "id": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
       "type": "component",
       "module": "LinhaCuidado",
@@ -6287,6 +6387,13 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/DocumentoDeSaude",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "DocumentoDeSaude",
+      "desc": "documento da própria pessoa, foto nova aponta a anterior, nada se apaga; exame digitado sem faixa — US-ASSOC-041/042"
+    },
+    {
       "id": "component:NucleoPaciente/FonteDeAutoria",
       "type": "component",
       "module": "NucleoPaciente",
@@ -6299,6 +6406,20 @@
       "module": "NucleoPaciente",
       "name": "HistoricoLegivel",
       "desc": "linhas legíveis do mesmo Bundle, uma por recurso, para a cópia em PDF (D7) — US-NP-010"
+    },
+    {
+      "id": "component:NucleoPaciente/Hoje do app",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Hoje do app",
+      "desc": "HojeDoAppController (/paciente/{token}/diario, /lembretes, /autorizacoes), DiarioDoDia (np_diario, o diário da pessoa, sem clínica), LembreteDoApp (np_lembretes) + LembretesDoApp + EnviarLembretesDoAppJob + nucleopaciente:lembretes, contrato AutorizacoesDoPortal + AutorizacoesDasOrigens"
+    },
+    {
+      "id": "component:NucleoPaciente/HojeDoAppController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "HojeDoAppController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/Importacao",
@@ -6322,6 +6443,13 @@
       "desc": "único ponto em que a clínica lê dado da empresa do paciente, na hora, em FHIR, só a seção liberada — US-NP-011 · ADR 0474 D4"
     },
     {
+      "id": "component:NucleoPaciente/Lista Pacientes da SAÚDE",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Lista Pacientes da SAÚDE",
+      "desc": "PacientesController (/pacientes) + contrato AlcanceDosPacientes (quem vê quem; o LinhaCuidado implementa) — US-NP-017 · ADR 0466 item 5"
+    },
+    {
       "id": "component:NucleoPaciente/MontadorBundle",
       "type": "component",
       "module": "NucleoPaciente",
@@ -6334,6 +6462,13 @@
       "module": "NucleoPaciente",
       "name": "Paciente",
       "desc": "o paciente comum da empresa, um por contato; a ficha de cada profissão fica no módulo dela com o mesmo id (US-NP-013 · ADR 0466 lote N2)"
+    },
+    {
+      "id": "component:NucleoPaciente/PacientesController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "PacientesController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/ProntuarioPortatil",
@@ -6350,11 +6485,39 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/RelatorioDoApp + FontesDeSaude",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "RelatorioDoApp + FontesDeSaude",
+      "desc": "contagens de 30/90 dias em PDF e linha do tempo da pessoa — US-ASSOC-043"
+    },
+    {
+      "id": "component:NucleoPaciente/Remedio",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Remedio",
+      "desc": "Meus remédios só da pessoa; receita pela foto conferida item a item, desligada por padrão — US-ASSOC-041 · ADR 0487"
+    },
+    {
       "id": "component:NucleoPaciente/RevogacaoConsentimento",
       "type": "component",
       "module": "NucleoPaciente",
       "name": "RevogacaoConsentimento",
       "desc": "quem recebeu os dados do paciente e revogação (D6): preenche revoked_at e cancela no destino só os pacotes pendentes daquele consentimento; lê do destino só a situação dos próprios pacotes — US-NP-009"
+    },
+    {
+      "id": "component:NucleoPaciente/SaudeDoAppController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "SaudeDoAppController",
+      "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/Telas de saúde do app",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Telas de saúde do app",
+      "desc": "SaudeDoAppController (/paciente/{token}/saude/*: Meus exercícios, Documentos e Meus remédios, exame digitado, Relatório e Linha do tempo) + contrato FonteDeSaudeDoApp (o Fisio implementa: programa, diário, histórico) + LeitorDeReceita (sem implementação; leitura desligada) — US-ASSOC-040 a 043 · ADR 0488 D2 · ADR 0487"
     },
     {
       "id": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
@@ -8140,7 +8303,7 @@
       "id": "module:ComunicacaoVisual",
       "type": "module",
       "module": "ComunicacaoVisual",
-      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS, cadastro de materiais e FSM própria não existem.",
+      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS e FSM própria não existem; o catálogo de materiais e acabamentos existe (CatalogoController).",
       "trust": "L2",
       "owner": "wagner",
       "permission_prefix": "comvis.*",
@@ -11414,6 +11577,12 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0488",
+      "to": "adr:0485",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "adr:0489",
       "to": "adr:0461",
       "type": "supersedesPartially",
@@ -11933,7 +12102,31 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/ConferenciaDoLaudoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ConferenciaDoLaudoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/Consentimentos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ContratoOperadorController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ContratoOperadorController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -12041,6 +12234,30 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/PainelDaParceriaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PainelDaParceriaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ParaOAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ParaOAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/PendenciaDiretoria",
       "type": "hasComponent",
       "source": "contains"
@@ -12065,6 +12282,30 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalDocumentosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalDocumentosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalExtrasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalExtrasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/PortalLinkController + PortalAssociadaService",
       "type": "hasComponent",
       "source": "contains"
@@ -12072,6 +12313,18 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/PortalProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ProcessosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ProcessosController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13153,6 +13406,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -13244,6 +13503,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OrcamentoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OrdemController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17620,6 +17885,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/AlcanceDaLinha",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
       "type": "hasComponent",
       "source": "contains"
@@ -18775,10 +19046,24 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "module:Arquivos",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Arquivo do documento e do exame da pessoa (foto/PDF, cofre cifrado)"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Adaptadores reais (Fisio"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "module:Arquivos",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Arquivo do documento e do exame da pessoa (foto/PDF, cofre cifrado)"
     },
     {
       "from": "module:NucleoPaciente",
@@ -18861,6 +19146,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/DocumentoDeSaude",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/FonteDeAutoria",
       "type": "hasComponent",
       "source": "contains"
@@ -18868,6 +19159,18 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/HistoricoLegivel",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Hoje do app",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/HojeDoAppController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18891,6 +19194,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Lista Pacientes da SAÚDE",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
       "type": "hasComponent",
       "source": "contains"
@@ -18898,6 +19207,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/PacientesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18915,7 +19230,31 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/RelatorioDoApp + FontesDeSaude",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Remedio",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/RevogacaoConsentimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/SaudeDoAppController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Telas de saúde do app",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18933,7 +19272,19 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "api:/paciente/{token}/saude/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "api:/paciente/{token}",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "api:/pacientes",
       "type": "providesApi",
       "source": "url_prefixes"
     },

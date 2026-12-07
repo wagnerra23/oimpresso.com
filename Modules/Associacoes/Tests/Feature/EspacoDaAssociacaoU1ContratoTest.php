@@ -21,7 +21,7 @@ use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\ImportarAssociados;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -235,8 +235,8 @@ it('U1-03 · UC-INICIO-02 · primeiro uso: os 4 passos marcam sozinhos ao serem 
     $this->usuarioComPermissoes([], $this->t98);
     expect($passos()['profissionais'])->toBeTrue();
 
-    // 4 · link do portal enviado
-    app(PortalAssociadaService::class)->emitir($a, (int) $this->diretoria->id);
+    // 4 · link do portal enviado (o link do app do paciente, o único desde 2026-12-05 · ADR 0488)
+    app(LinkDoAppDaAssociada::class)->emitir($a);
     expect($passos())->toBe(['diretoria' => true, 'associados' => true, 'profissionais' => true, 'portal' => true]);
 });
 

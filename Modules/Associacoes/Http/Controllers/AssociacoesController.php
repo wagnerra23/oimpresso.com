@@ -104,6 +104,31 @@ class AssociacoesController extends Controller
         return $this->voltarParaFicha((int) $associacao->id, 'Mudança de diretoria registrada. A ata nova fecha a pendência.');
     }
 
+    /**
+     * Busca de contato do núcleo para escolher o representante da ficha (`representante_contact_id`).
+     * Só contatos da empresa da sessão (o mesmo `exists` que o `update` valida), ficha no alcance D4,
+     * celular mascarado, limite de busca do núcleo. Exige `associacoes.editar` (UC-ASSOC-09).
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function contatosRepresentante(Request $request, int $id)
+    {
+        $this->alcancada($request, $id);
+        $this->exigirEdicao($request);
+        $q = trim((string) $request->query('q', ''));
+        \App\Support\Busca\LimiteDeBusca::exigir($request->user(), $q);
+
+        $contatos = Contact::query()->where('contacts.business_id', $this->empresa($request))
+            ->whereNull('contacts.deleted_at')
+            ->when($q !== '', fn ($w) => \App\Support\Busca\FiltroDePessoa::aplicar($w, $q))
+            ->orderBy('contacts.name')->limit(20)
+            ->get(['contacts.id', 'contacts.name', 'contacts.mobile'])
+            ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name, 'telefone' => \Modules\Associacoes\Services\MascaraCelular::aplicar((string) $c->mobile)])
+            ->all();
+
+        return response()->json(['contatos' => $contatos]);
+    }
+
     /** @return list<array<string, mixed>> */
     private function listar(Request $request, string $q): array
     {
@@ -148,6 +173,9 @@ class AssociacoesController extends Controller
             'fundada_em' => $a->fundada_em?->toDateString(),
             'situacao' => $a->situacao,
             'diretoria_atualizada_em' => $a->diretoria_atualizada_em?->toDateString(),
+            // Contato do núcleo que representa a associação (escolhido pela busca da ficha).
+            'representante_contact_id' => $a->representante_contact_id !== null ? (int) $a->representante_contact_id : null,
+            'representante_contato' => $a->representante_contact_id !== null ? ($this->nomesContatos([(int) $a->representante_contact_id])[(int) $a->representante_contact_id] ?? null) : null,
             'pendencia' => $this->pendencia->situacao($a),
             'representantes' => Representante::query()->where('associacao_id', $a->id)->pluck('user_id')->map('intval')->values()->all(),
             'usuarios' => $gerir ? $this->usuariosDaEmpresa($this->empresa($request)) : [],

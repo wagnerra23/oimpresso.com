@@ -15,28 +15,28 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 92.8,
+      "value": 93.2,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 92.8,
+        "coverage_pct": 93.2,
         "specs_total": 71,
-        "us_total": 1488,
-        "anchor_coverage_pct": 92.8,
+        "us_total": 1504,
+        "anchor_coverage_pct": 93.2,
         "by_state": {
-          "sem_campo": 97,
+          "sem_campo": 92,
           "placeholder": 6,
-          "pendente": 597,
+          "pendente": 601,
           "parcial": 161,
-          "anchored_ok": 623,
+          "anchored_ok": 640,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1398,
+        "fields_total": 1419,
         "fields_placeholder": 6,
-        "fields_grammar_ok": 1049,
+        "fields_grammar_ok": 1053,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -62,7 +62,7 @@
           "covers": 0
         },
         "v1_files": 10,
-        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
+        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
       },
       "stream": "SA"
     },
@@ -182,29 +182,29 @@
     },
     "ragas_real_uptime": {
       "status": "measured",
-      "value": 45.5,
+      "value": 47.8,
       "unit": "%",
       "direction": "up",
       "target": 95,
       "source": "governance/ragas-real-trend.json (transporte CT100→scorecard · órfã governance/ragas-real-trend · ADR 0318 + pattern ADR 0279)",
       "detail": {
-        "weeks_expected": 22,
-        "weeks_valid": 10,
+        "weeks_expected": 23,
+        "weeks_valid": 11,
         "first_scheduled": "2026-07-05",
-        "last_week": "2026-11-29",
+        "last_week": "2026-12-06",
         "latest": {
           "gate_status": "pass",
           "n_evaluated": 51,
-          "faithfulness_avg": 0.9108,
-          "relevancy_avg": 0.951,
-          "context_recall_avg": 0.519
+          "faithfulness_avg": 0.8924,
+          "relevancy_avg": 0.9451,
+          "context_recall_avg": 0.4847
         }
       },
       "stream": "MEM"
     },
     "distiller_freshness": {
       "status": "measured",
-      "value": 13,
+      "value": 12,
       "unit": "portas atrás dos eventos (>7d vs doc OU código mais novo · ADR 0291 D-D)",
       "direction": "down",
       "target": 0,
@@ -213,7 +213,7 @@
         "portas": 101,
         "carimbadas": 15,
         "sem_carimbo": 86,
-        "stale": 13,
+        "stale": 12,
         "oldest_distilled_at": "2026-09-06",
         "datadas_por_codigo": 14
       },

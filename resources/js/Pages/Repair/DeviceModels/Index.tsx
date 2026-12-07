@@ -5,6 +5,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, Deferred } from '@inertiajs/react';
+import KpiCard from '@/Components/shared/KpiCard';
 import { useEffect, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
@@ -54,15 +55,6 @@ interface PageProps {
 
 const LS_PREFIX = 'oimpresso.repair.device_models.index';
 
-function KpiCard({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div className="rounded-lg border border-border bg-card p-4">
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold text-foreground">{value}</div>
-    </div>
-  );
-}
-
 function KpiSkeleton() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
@@ -105,10 +97,11 @@ export default function DeviceModelsIndex({ filters, models, kpis, brands, devic
     }
   }, [filters?.brand_id, filters?.device_id]);
 
-  const applyFilters = () => {
+  // O filtro aplica ao escolher (antes exigia clicar em "Filtrar" depois de cada escolha).
+  const applyFilters = (marca: string, categoria: string) => {
     try {
-      localStorage.setItem(`${LS_PREFIX}.brand_id`, brandFilter);
-      localStorage.setItem(`${LS_PREFIX}.device_id`, deviceFilter);
+      localStorage.setItem(`${LS_PREFIX}.brand_id`, marca);
+      localStorage.setItem(`${LS_PREFIX}.device_id`, categoria);
     } catch {
       /* ignore */
     }
@@ -117,8 +110,8 @@ export default function DeviceModelsIndex({ filters, models, kpis, brands, devic
     router.get(
       '/repair/device-models',
       {
-        brand_id: brandFilter || undefined,
-        device_id: deviceFilter || undefined,
+        brand_id: marca || undefined,
+        device_id: categoria || undefined,
       },
       { preserveScroll: true, preserveState: true, replace: true, only: ['models', 'filters'] },
     );
@@ -174,14 +167,20 @@ export default function DeviceModelsIndex({ filters, models, kpis, brands, devic
             </label>
             <Select
               value={brandFilter || '__none__'}
-              onValueChange={(v) => setBrandFilter(v === '__none__' ? '' : v)}
+              onValueChange={(v) => {
+                const marca = v === '__none__' ? '' : v;
+                setBrandFilter(marca);
+                applyFilters(marca, deviceFilter);
+              }}
             >
               <SelectTrigger id="filter-brand" variant="shadcn" size="sm" aria-label="Marca" className="min-w-40 text-sm">
                 <SelectValue placeholder="Todas as marcas" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">Todas as marcas</SelectItem>
-                {Object.entries(brands ?? {}).map(([id, name]) => (
+                {Object.entries(brands ?? {})
+                  .filter(([id]) => Boolean(id))
+                  .map(([id, name]) => (
                   <SelectItem key={id} value={id}>
                     {name}
                   </SelectItem>
@@ -195,14 +194,20 @@ export default function DeviceModelsIndex({ filters, models, kpis, brands, devic
             </label>
             <Select
               value={deviceFilter || '__none__'}
-              onValueChange={(v) => setDeviceFilter(v === '__none__' ? '' : v)}
+              onValueChange={(v) => {
+                const categoria = v === '__none__' ? '' : v;
+                setDeviceFilter(categoria);
+                applyFilters(brandFilter, categoria);
+              }}
             >
               <SelectTrigger id="filter-device" variant="shadcn" size="sm" aria-label="Categoria" className="min-w-40 text-sm">
                 <SelectValue placeholder="Todas as categorias" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">Todas as categorias</SelectItem>
-                {Object.entries(devices ?? {}).map(([id, name]) => (
+                {Object.entries(devices ?? {})
+                  .filter(([id]) => Boolean(id))
+                  .map(([id, name]) => (
                   <SelectItem key={id} value={id}>
                     {name}
                   </SelectItem>
@@ -210,10 +215,6 @@ export default function DeviceModelsIndex({ filters, models, kpis, brands, devic
               </SelectContent>
             </Select>
           </div>
-          <Button type="button" size="sm" onClick={applyFilters}>
-            <Icon name="filter" className="mr-1 h-3 w-3" />
-            Filtrar
-          </Button>
           {hasActiveFilters && (
             <Button type="button" size="sm" variant="outline" onClick={clearFilters}>
               Limpar

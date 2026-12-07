@@ -1,0 +1,43 @@
+# Scorecard de tela — primeira medição (2026-12-06), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# ⚠️ AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem browser de prod, sem E2E/axe/smoke. Cada dimensão cita arquivo:linha medido por grep.
+# Dimensões sem evidência de código ficam FORA da nota (lista nao_avaliadas) — não foram chutadas.
+# Persona NÃO resolvida: o charter não declara personas_alvo, personas-por-modulo.yml não tem o
+# módulo Associacoes e memory/clientes/uniafibro/ não tem personas/ → peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Rubrica fixa (mesma regra nas 28 telas).
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Associacoes/Public/MinhaAposentadoria
+path: Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MinhaAposentadoria.tsx
+archetype: form
+persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 78   # nota antes do lote de usabilidade de 2026-12-06
+peso_real: 1.0
+source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
+graded_at: "2026-12-06"
+resumo: "Apagar o extrato confirma no AlertDialog do DS e a falha do DELETE (antes silenciosa) vira mensagem com \"tente de novo\". Nota 78→79 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
+dimensoes: { performance_perceived: 75, error_recovery: 82, a11y_wcag: 75, mobile_fit: 85, i18n_ptbr: 90, information_hierarchy: 78, internal_consistency: 79, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance, microcopy]   # exigem render/uso real — não deriváveis do código
+evidencias:
+  performance_perceived: "portal público: props eager de um associado só — payload pequeno, não medido em runtime"
+  error_recovery: "Public/MinhaAposentadoria.tsx: apagar confirma no AlertDialog do DS e, se o servidor recusar, mostra a mensagem (antes a falha do DELETE era silenciosa)"
+  a11y_wcag: "Public/MinhaAposentadoria.tsx:100,147,159,282"
+  mobile_fit: "Public/MinhaAposentadoria.tsx: 33 text-base, 5 alvos min-h-11"
+  i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
+  information_hierarchy: "Public/MinhaAposentadoria.tsx:73 h1"
+  internal_consistency: "window.confirm trocado pelo AlertDialog do DS; resta o <button> cru do alvo min-h-12"
+  brand_confidence: "Public/MinhaAposentadoria.charter.md: status draft — gate visual [W] não fechado"
+  preflight_conformance: "charter (draft) + casos.md ao lado; 6 âncoras data-contract; hand-roll: Public/MinhaAposentadoria.tsx:186 <button> cru (alvo min-h-12)"
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Gmail/Linear: ação destrutiva com desfazer ou diálogo do DS que explica a consequência"
+    fix: "Trocar window.confirm por AlertDialog do DS (Public/MinhaAposentadoria.tsx:255) — o módulo já usa AlertDialog em Entidade.tsx:22"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
+    fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06

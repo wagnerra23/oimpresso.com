@@ -1,0 +1,39 @@
+# Scorecard de tela — primeira medição (2026-12-06), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# ⚠️ AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem browser de prod, sem E2E/axe/smoke. Cada dimensão cita arquivo:linha medido por grep.
+# Dimensões sem evidência de código ficam FORA da nota (lista nao_avaliadas) — não foram chutadas.
+# Persona NÃO resolvida: o charter não declara personas_alvo, personas-por-modulo.yml não tem o
+# módulo Associacoes e memory/clientes/uniafibro/ não tem personas/ → peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Rubrica fixa (mesma regra nas 28 telas).
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Associacoes/Associadas
+path: Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx
+archetype: list
+persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
+nota: 81
+nivel: "Advanced"
+baseline_anterior: 81   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: leitura-codigo-rubrica-associacoes-2026-12-06
+graded_at: "2026-12-06"
+resumo: "list da Associação, nota sobre 10 de 16 dimensões. Carrega em partes (<Deferred>). Pior dimensão: brand_confidence 70."
+dimensoes: { performance_perceived: 85, error_recovery: 75, a11y_wcag: 82, mobile_fit: 80, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 79, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
+evidencias:
+  performance_perceived: "Associadas.tsx:664,688 <Deferred> com Skeleton"
+  error_recovery: "Associadas.tsx:352 onError → setErro; :333 erro mostrado"
+  a11y_wcag: "Associadas.tsx:187,243,296,308,364,442"
+  mobile_fit: "Associadas.tsx: 14 alvos min-h-11; :239,264,275 grids responsivas"
+  i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
+  microcopy: "Associadas.tsx:623 VazioPrimeiraVez \"Nenhum associado ainda\"; :189 CommandEmpty explica o que fazer"
+  information_hierarchy: "Associadas.tsx:637 AssociacaoHeader"
+  internal_consistency: "Associadas.tsx:612 <button> cru de filtro (com aria-pressed); Associadas.tsx:637"
+  brand_confidence: "Associadas.charter.md: status draft — gate visual [W] não fechado"
+  preflight_conformance: "charter (draft) + casos.md ao lado; 7 âncoras data-contract; hand-roll: Associadas.tsx:612 <button> cru de filtro (com aria-pressed)"
+gaps:
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
+    fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06

@@ -155,15 +155,15 @@ function PedidosIndex({ filtros, permissoes, pedidos, opcoes }: Props) {
         <Deferred data="pedidos" fallback={null}>
           {pedidos ? (
             <Inline data-contract="pedidos-kpis" gap={4} wrap>
-              <Stack gap={0} className="min-w-48 rounded-md border p-4">
-                <span className="text-sm text-muted-foreground">Pedidos em aberto</span>
-                <strong className="text-2xl">{pedidos.kpis.em_aberto}</strong>
-                <span className="text-xs text-muted-foreground">ordenados ou parciais — concluído sai da fila</span>
+              <Stack gap={0} className="min-w-48 rounded-[8px] border bg-[var(--surface)] px-3 py-2.5">
+                <span className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-mute)]">Pedidos em aberto</span>
+                <strong className="text-[19px] font-semibold tracking-[-0.01em]">{pedidos.kpis.em_aberto}</strong>
+                <span className="text-[11.5px] text-[var(--text-mute)]">ordenados ou parciais — concluído sai da fila</span>
               </Stack>
-              <Stack gap={0} className="min-w-48 rounded-md border p-4">
-                <span className="text-sm text-muted-foreground">Quantidade restante</span>
-                <strong className="text-2xl font-mono">{pedidos.kpis.restante_total_texto}</strong>
-                <span className="text-xs text-muted-foreground">quantidade pedida que ainda não foi comprada</span>
+              <Stack gap={0} className="min-w-48 rounded-[8px] border bg-[var(--surface)] px-3 py-2.5">
+                <span className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-mute)]">Quantidade restante</span>
+                <strong className="text-[19px] font-semibold tracking-[-0.01em] font-mono">{pedidos.kpis.restante_total_texto}</strong>
+                <span className="text-[11.5px] text-[var(--text-mute)]">quantidade pedida que ainda não foi comprada</span>
               </Stack>
             </Inline>
           ) : null}

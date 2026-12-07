@@ -32,6 +32,9 @@ on:
     paths:
       - 'tests/Feature/Sells/**'
       - 'tests/fixtures/sells-v3/**'  # fixture da prova dupla da V3 (UC-V380)
+      # 2026-12-06 — dente de cálculo de Sells (UC-S02): totalizador + num_uf/num_f (Util.php).
+      - 'tests/Feature/Calculo/CalculoValorSellsTest.php'
+      - 'app/Utils/Util.php'
       - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
       - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
       - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'  # cutover-menu thread 02
@@ -235,6 +238,8 @@ jobs:
             sells:
               - 'tests/Feature/Sells/**'
               - 'tests/fixtures/sells-v3/**'  # fixture da prova dupla da V3 (UC-V380)
+              - 'tests/Feature/Calculo/CalculoValorSellsTest.php'  # UC-S02 dente de cálculo
+              - 'app/Utils/Util.php'  # num_uf/num_f sob teste no CalculoValorSellsTest
               - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
               - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
               - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'
@@ -561,6 +566,10 @@ jobs:
         # 2026-10-20 — + SellsTravaAposNotaContratoTest (US-SELL-072, UC-SEDIT-13..18): nota autorizada
         # recusa itens/valores/cliente no PUT /pos/{id} e deixa a observação; nota cancelada não trava;
         # pagamento trava só valores; nota do 2º business não trava; sem nota nem pagamento, como antes.
+        # 2026-12-06 — + tests/Feature/Calculo/CalculoValorSellsTest.php (UC-S02, dente de cálculo:
+        # calculateInvoiceTotal + round-trip num_uf/num_f + getTotalPaid×getTotalAmountPaid). Não rodava
+        # em lane de PR (test-lane-coverage). Agora é Pest com UC-S02 no título do it() — o manifesto G-7
+        # só carimba UC no título. app/Utils/Util.php entrou no gatilho (num_uf/num_f sob teste).
         # 2026-11-11 — + Modules/ProductCatalogue/Tests/Feature (diretório). Os 7 arquivos do módulo não
         # rodavam em lane nenhuma (test-lane-coverage --modulo ProductCatalogue: 7 órfãos). Aqui e não na
         # lista sqlite: lá a vitrine pública pula inteira. Nem na matrix de modules-pest.yml, que roda
@@ -681,7 +690,8 @@ jobs:
             tests/Feature/Sells/CatalogoPublicoDescontoContratoTest.php \
             tests/Feature/Sells/CatalogoPublicoDescontoCriterioContratoTest.php \
             tests/Feature/Sells/CatalogoPublicoFormatoContratoTest.php \
-            tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php
+            tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php \
+            tests/Feature/Calculo/CalculoValorSellsTest.php
 
 
       # Passo 1 do plano da LC-13 (Gate:): a lane JA emitia JUnit e NINGUEM lia.

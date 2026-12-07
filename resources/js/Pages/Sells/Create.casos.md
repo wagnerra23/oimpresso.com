@@ -188,6 +188,14 @@ last_run: "2026-12-04"
 - **Status: 🧪** _(nasce sem run.)_
 - **Diferenças conscientes do Blade:** o técnico da OS (`service_staff` → `res_waiter_id`) não é trazido — o PDV React não tem esse campo; a venda da OS não usa rascunho no `localStorage` (recuperar outra venda por cima misturaria origens).
 
+## UC-S08 · Buscar o 2º item logo depois de adicionar o 1º mostra os resultados
+- **Persona:** Larissa no balcão, adicionando vários itens seguidos pelo nome ("Jaqueta…", item, "Jaqueta…" de novo).
+- **Como usa:** digita o nome, escolhe o produto, e já digita o próximo.
+- **Aceite:** Dado que acabei de adicionar um produto pela busca · Quando digito o mesmo termo em seguida (menos de meio segundo depois) · Então a lista abre com o produto em até 2 s. Antes, o resultado que chegava nessa janela era descartado e, como o termo repetido vem do cache com o mesmo objeto, nunca mais era aplicado: a lista ficava fechada (achado do teste de usabilidade por tarefa, Playwright 1280px, 2026-12-06: "Jaqueta…" não apareceu em 15 s numa das rodadas).
+- **Valor:** não muda. O conserto só decide QUANDO a lista abre; preço e item vêm do mesmo `/products/list` de sempre.
+- **Teste:** `tests/js/sells-busca-produto-segundo-item.test.tsx` (`UC-S08 …`) — falha no código anterior, passa com o conserto.
+- **Status: 🧪**
+
 ---
 
 ## ICMS-ST no total da venda (US-SELL-078 · [W] 2026-10-26)

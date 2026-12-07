@@ -6,26 +6,23 @@ screen: OficinaAuto/ServiceOrders/Show
 path: resources/js/Pages/OficinaAuto/ServiceOrders/Show.tsx
 archetype: detail
 persona: tecnico
-nota: 79
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 79   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Detalhe de OS virou hub: Itens optimistic com rollback+toast, vistoria DVI -> orcamento, gate de aprovacao WhatsApp, painel fiscal NF-e/NFS-e e imprimir A4; cores slate cruas tokenizadas. Restam status plano (sem badge canon) e window.confirm."
-dimensoes: { density: 78, discoverability: 80, speed_to_task: 80, error_recovery: 76, cognitive_load: 78, aesthetic_usability: 78, affordance: 80, brand_confidence: 78, mobile_fit: 74, a11y_wcag: 70, i18n_ptbr: 84, performance_perceived: 80, information_hierarchy: 76, microcopy: 80, internal_consistency: 78, preflight_conformance: 80 }
-gaps:
-  - dim: "Information-hierarchy"
-    best_of_class: "Stripe"
-    fix: "status renderizado como bg-muted plano (nao ServiceOrderStatusBadge usado no Index) — reusar o badge canon"
+source: regrade-ux-oficina-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Status com o ServiceOrderStatusBadge canônico (rótulo legível + 'Atrasada' por previsão vencida), exclusão de item por AlertDialog do DS (UC-OSH-24). Badge agora em tokens success/warning (sem emerald/amber cru). + Cabeçalho no @/Components/PageHeader canônico: placa, Voltar, Imprimir OS e Editar voltaram a aparecer (o shared/PageHeader ignorava subtitle/actions — UC-OSH-25). Mesmo drawer de item com valor pt-BR corrigido. Ações de etapa (mesmo painel do quadro) na própria tela da OS (UC-OSH-26). Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 78, discoverability: 88, speed_to_task: 90, error_recovery: 86, cognitive_load: 78, aesthetic_usability: 78, affordance: 80, brand_confidence: 78, mobile_fit: 74, a11y_wcag: 76, i18n_ptbr: 84, performance_perceived: 80, information_hierarchy: 86, microcopy: 80, internal_consistency: 84, preflight_conformance: 86 }
+gaps:   # o que falta para 97,5 (regrade 2026-12-06)
+  - dim: "Mobile-fit"
+    fix: "Ações do header (Voltar/Imprimir/Editar) estouram em 360px; menu de overflow"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Error-recovery"
-    best_of_class: "Notion"
-    fix: "delete item via window.confirm nativo; alinhar com AlertDialog DS"
+    origin: regrade-ux-oficina-2026-12-06
+  - dim: "A11y-WCAG"
+    fix: "Seções sem landmarks/heading hierárquico consistente"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-
+    origin: regrade-ux-oficina-2026-12-06
 # ───────── Onda 0b (ADR 0320): comportamento/valor AO LADO da UX — PLUGAR não fundir ─────────
 # NÃO entra na nota 76 (UX). É a OUTRA leitura da foto. CONTRATO estabelecido 2026-07-03: a tela
 # ganhou Show.casos.md com 4 UCs 🧪 (cada um cita um Pest real — G-2 rastreabilidade). Status 🧪

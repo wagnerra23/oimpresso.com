@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-09-09"
+last_run: "2026-12-06"
 last_run_ci: "2026-09-09 CT100 (oimpresso-staging, main 755f6de79, MySQL oimpresso_staging): 49 passed / 10 failed (146 assertions) nos 12 arquivos citados pelos UCs. As 10 falhas sao PRE-EXISTENTES e nao vem desta tela — o container roda o main SEM a mudanca do PR. Causa medida: 3 do ServiceOrderStagePipelineTest esperam os stages disponivel/locada/recolhida, dominio LOCACAO erradicado (proibicoes.md 2026-06-09 + RUNBOOK-erradicacao-locacao.md, que nomeia este teste entre os 7 pendentes); as demais sao comparacao estrita int x float (145 vs 145.0). Status dos UC segue 🧪 — nenhum sobe a ✅ com este run."
 related_us: [US-OFICINA-001, US-OFICINA-003, US-OFICINA-035, US-OFICINA-038, US-OFICINA-039, US-OFICINA-040, US-OFICINA-041, US-OFICINA-047]
 related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, CU-OFI-11, CU-OFI-13, CU-OFI-15, CU-OFI-16]
@@ -239,6 +239,27 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/PecasCompativeisContratoTest.php` — `UC-OSPECA-04 · o catálogo nasce desligado`.
 - **Regressão que defende:** feature nova ligada sem decisão [W] no piloto ao vivo.
 - **Status: ⬜** — não verificado: CT 100 fora do ar, aguarda a lane `sells-pest` do CI.
+## UC-OSH-24 · Excluir item pede confirmação e o status aparece com rótulo
+- **Persona:** atendente na tela da OS.
+- **Aceite:** Dado um item na OS · Quando clica em excluir · Então abre o diálogo "Excluir item da OS?" com o nome do item e nada é apagado até confirmar. O status da OS aparece com o mesmo badge da lista (rótulo legível, não a chave interna).
+- **Regressão que defende:** `window.confirm()` nativo e o status como texto cru (`em_servico`).
+- **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-25 · O cabeçalho da OS mostra placa e as ações Voltar, Imprimir e Editar
+- **Persona:** atendente na tela da OS.
+- **Aceite:** Dado uma OS com veículo · Então o cabeçalho mostra a placa e o tipo, e os botões Voltar (lista), Imprimir OS e Editar.
+- **Regressão que defende:** a tela passava `subtitle`/`actions` ao `shared/PageHeader`, que só lê `description`/`action` — placa, Imprimir e Editar não apareciam. Resolvido com o `@/Components/PageHeader` canônico (ADR 0189).
+- **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
+- **Status: 🧪**
+
+## UC-OSH-26 · Avançar etapa na própria tela da OS
+- **Persona:** mecânico/atendente que abriu a OS pelo link (achado do teste de usabilidade por tarefa, 2026-12-06).
+- **Aceite:** Dado a tela da OS · Então há a seção "Avançar etapa" com o mesmo painel de ações do drawer do quadro (transição pelo `ExecuteStageActionService`, RBAC por etapa, confirmação nas críticas); depois de transitar, a página recarrega.
+- **Regressão que defende:** avançar a OS exigia voltar ao Quadro e abrir o card.
+- **Teste:** `tests/js/oficina-os-excluir-item.test.tsx`
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -267,6 +288,9 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 | UC-OSH-20 | should | CU-OFI-08 · US-OFICINA-048 |
 | UC-OSH-21 | must `[T0]` | CU-OFI-15 · US-OFICINA-048 |
 | UC-OSH-22 | should | US-OFICINA-048 |
+| UC-OSH-24 | should | CU-OFI-05 · US-OFICINA-001 |
+| UC-OSH-25 | must | CU-OFI-04 · US-OFICINA-001 |
+| UC-OSH-26 | should | CU-OFI-07 · US-OFICINA-003 · ADR 0143 |
 | UC-OSPECA-01 | must | US-AUTO-008 |
 | UC-OSPECA-02 | should | US-AUTO-008 |
 | UC-OSPECA-03 | must `[T0]` | US-AUTO-008 |

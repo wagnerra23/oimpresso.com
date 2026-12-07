@@ -293,7 +293,7 @@ function comprasCriarPurchase(int $businessId, int $locationId, int $userId, str
 
 // ─── CENÁRIO 1 — List isolation (R-COM-002 + ADR 0093) ───────────────────────
 
-it('cenario 1: GET /compras user biz=1 NAO vê compras criadas em biz=99', function () {
+it('UC-CMP-01 · cenario 1: GET /compras user biz=1 NAO vê compras criadas em biz=99', function () {
     $refLeak = 'COM-006-LEAK-LIST-' . uniqid();
 
     // Compra em biz=99 que NÃO deve aparecer ao user biz=1
@@ -342,7 +342,7 @@ it('cenario 1: GET /compras user biz=1 NAO vê compras criadas em biz=99', funct
 
 // ─── CENÁRIO 2 — Show 404 (R-COM-002 + ADR 0093 defense-in-depth) ────────────
 
-it('cenario 2: GET /compras/{id-biz-99}/detalhe retorna 404 (nao 403) pra user biz=1', function () {
+it('UC-CMP-02 · cenario 2: GET /compras/{id-biz-99}/detalhe retorna 404 (nao 403) pra user biz=1', function () {
     $compraOther = comprasCriarPurchase(
         $this->bizOther->id,
         $this->locationOther->id,
@@ -364,7 +364,7 @@ it('cenario 2: GET /compras/{id-biz-99}/detalhe retorna 404 (nao 403) pra user b
     );
 });
 
-it('cenario 2b: GET /compras/{id-PROPRIO}/detalhe retorna 200 (sanity — controle positivo)', function () {
+it('UC-CMP-02 · cenario 2b: GET /compras/{id-PROPRIO}/detalhe retorna 200 (sanity — controle positivo)', function () {
     $compraOwn = comprasCriarPurchase(
         $this->bizPrimary->id,
         $this->locationPrimary->id,
@@ -397,7 +397,7 @@ it('cenario 2b: GET /compras/{id-PROPRIO}/detalhe retorna 200 (sanity — contro
 // equivalente em força: KPIs agregados defer (props.kpis) NÃO podem somar/
 // contar registros de biz=99.
 
-it('cenario 3: props.kpis defer do user biz=1 NAO conta compras de biz=99', function () {
+it('UC-CMP-03 · cenario 3: props.kpis defer do user biz=1 NAO conta compras de biz=99', function () {
     // Cria 3 compras em biz=99 (todas com payment_status=due → conta em "aberto")
     for ($i = 0; $i < 3; $i++) {
         comprasCriarPurchase(
@@ -477,7 +477,7 @@ it('cenario 3: props.kpis defer do user biz=1 NAO conta compras de biz=99', func
 // Este teste DOCUMENTA o gap (espera-se que reprova ATÉ US-COM-009 entregar
 // hotfix; após hotfix fica verde como invariante de regressão).
 
-it('cenario 4: filtro ?q= por supplier_business_name NAO vaza contact de biz=99 (R1 risk)', function () {
+it('UC-CMP-04 · cenario 4: filtro ?q= por supplier_business_name NAO vaza contact de biz=99 (R1 risk)', function () {
     // Cria um contact (fornecedor) em biz=99 com supplier_business_name único
     $supplierNameLeak = 'LEAK_SUPPLIER_BIZ99_' . uniqid();
     $contactOtherId = DB::table('contacts')->insertGetId([

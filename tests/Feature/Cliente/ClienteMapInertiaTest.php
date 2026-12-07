@@ -42,7 +42,7 @@ beforeEach(function () {
     session(['user.business_id' => $this->business->id, 'business.id' => $this->business->id]);
 });
 
-test('GET /contacts/map renderiza Inertia Cliente/Map com contacts/all_contacts', function () {
+test('UC-CMAP-01 · GET /contacts/map renderiza Inertia Cliente/Map com contacts/all_contacts', function () {
     $response = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])
         ->get('/contacts/map');
 
@@ -58,7 +58,7 @@ test('GET /contacts/map renderiza Inertia Cliente/Map com contacts/all_contacts'
     expect($page['props'] ?? [])->toHaveKey('all_contacts');
 });
 
-test('Tier 0 — o mapa não lista cliente de outro business', function () {
+test('UC-CMAP-02 · Tier 0 — o mapa não lista cliente de outro business', function () {
     $otherBusiness = $this->seededSupportClientTenant(); // adversário fictício 99 (ADR 0358), nunca biz=4
 
     $meuName = 'Cliente Proprio Map '.uniqid();

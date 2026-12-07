@@ -2,15 +2,16 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useState } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
-import { Receipt, AlertTriangle, CheckCircle2, Circle, Hourglass, BellRing } from 'lucide-react';
+import { Receipt, AlertTriangle, CheckCircle2, Circle, Hourglass, BellRing, HandCoins } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Inline } from '@/Components/layout';
 import { toast } from 'sonner';
 import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
+import { linkReceberNoUnificado } from './_lib/link-receber';
 
 interface BoletoInfo {
   id: number;
@@ -300,6 +301,15 @@ function Index({ titulos, filtros, lembretes }: Props) {
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                    {(t.status === 'aberto' || t.status === 'parcial') && (
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={linkReceberNoUnificado(t)} data-contract="receber-no-unificado">
+                          <HandCoins className="h-4 w-4 mr-1" />
+                          Receber
+                        </Link>
+                      </Button>
+                    )}
                     {t.status === 'aberto' && !t.boleto && (
                       <Button
                         size="sm"
@@ -311,6 +321,7 @@ function Index({ titulos, filtros, lembretes }: Props) {
                         Emitir boleto
                       </Button>
                     )}
+                    </div>
                   </td>
                 </tr>
               ))}

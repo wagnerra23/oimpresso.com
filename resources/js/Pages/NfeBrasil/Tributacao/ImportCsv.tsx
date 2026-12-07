@@ -4,12 +4,14 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent } from 'react';
-import { AlertCircle, ArrowLeft, CheckCircle2, FileSpreadsheet, Upload } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { toast } from 'sonner';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import { Inline } from '@/Components/layout';
 
 interface PreviewLinha {
   ncm: string;
@@ -50,11 +52,30 @@ function pct(v: number): string {
   return `${(v * 100).toFixed(2).replace('.', ',')}%`;
 }
 
+/** Linha de exemplo exibida na tela; só vai para o modelo baixado se tiver as mesmas colunas do cabeçalho. */
+const LINHA_EXEMPLO = '49019900,SP,,5102,102,,0,0.0065,0.03,0';
+
+/** Gera o modelo no navegador — não chama o servidor nem muda o contrato do import. */
+function baixarModelo(colunas: string[]) {
+  const linhas = [colunas.join(',')];
+  if (LINHA_EXEMPLO.split(',').length === colunas.length) linhas.push(LINHA_EXEMPLO);
+  const blob = new Blob([linhas.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'modelo-regras-tributarias.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 function ImportCsv({ colunas_obrigatorias, preview }: Props) {
   const { props } = usePage<FlashProps>();
   const success = props.flash?.success;
 
   const form = useForm<{ arquivo: File | null }>({ arquivo: null });
+  const { pedir, dialogo } = useConfirmarAcao();
 
   const submitPreview = (e: FormEvent) => {
     e.preventDefault();
@@ -66,12 +87,17 @@ function ImportCsv({ colunas_obrigatorias, preview }: Props) {
 
   const aplicar = () => {
     if (!preview || preview.total_validas === 0) return;
-    if (!confirm(`Aplicar ${preview.total_validas} regra(s)? Idempotente — atualiza existentes pela chave (NCM + UF origem + UF destino).`)) {
-      return;
-    }
-    router.post('/nfe-brasil/tributacao/import/aplicar', {}, {
-      onSuccess: () => toast.success('Import aplicado.'),
-      onError: () => toast.error('Falha ao aplicar — sem mudanças.'),
+    pedir({
+      titulo: `Aplicar ${preview.total_validas} regra${preview.total_validas === 1 ? '' : 's'}?`,
+      descricao:
+        'Regras novas são criadas e as que já existem com a mesma chave (NCM + UF origem + UF destino) são atualizadas.' +
+        (preview.total_erros > 0 ? ` As ${preview.total_erros} linhas com erro ficam de fora.` : ''),
+      rotuloConfirmar: 'Aplicar regras',
+      onConfirmar: () =>
+        router.post('/nfe-brasil/tributacao/import/aplicar', {}, {
+          onSuccess: () => toast.success('Regras aplicadas.'),
+          onError: () => toast.error('Não consegui aplicar o arquivo — nenhuma regra foi alterada. Gere a conferência de novo e tente outra vez.'),
+        }),
     });
   };
 
@@ -121,6 +147,8 @@ function ImportCsv({ colunas_obrigatorias, preview }: Props) {
                   id="arquivo"
                   type="file"
                   accept=".csv,.txt"
+                  aria-describedby="arquivo-ajuda"
+                  aria-invalid={form.errors.arquivo ? true : undefined}
                   onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)}
                   className="file:mr-3 file:rounded-sm file:border-0 file:bg-muted file:px-2 file:py-1"
                 />
@@ -129,15 +157,20 @@ function ImportCsv({ colunas_obrigatorias, preview }: Props) {
                 )}
               </div>
 
-              <div className="bg-muted/50 rounded-md p-3 space-y-2">
-                <p className="text-xs font-medium">Cabeçalho esperado (1ª linha):</p>
+              <div id="arquivo-ajuda" className="bg-muted/50 rounded-md p-3 space-y-2">
+                <Inline gap={2} align="center" justify="between" wrap>
+                  <p className="text-xs font-medium">Cabeçalho esperado (1ª linha):</p>
+                  <Button type="button" variant="outline" size="sm" onClick={() => baixarModelo(colunas_obrigatorias)}>
+                    <Download className="h-4 w-4 mr-1.5" /> Baixar modelo CSV
+                  </Button>
+                </Inline>
                 <code className="text-xs block font-mono break-all">
                   {colunas_obrigatorias.join(',')}
                 </code>
                 <p className="text-xs text-muted-foreground mt-2">
                   Exemplo:{' '}
                   <code className="text-xs">
-                    49019900,SP,,5102,102,,0,0.0065,0.03,0
+                    {LINHA_EXEMPLO}
                   </code>
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -249,6 +282,7 @@ function ImportCsv({ colunas_obrigatorias, preview }: Props) {
           </Card>
         )}
       </div>
+      {dialogo}
     </>
   );
 }

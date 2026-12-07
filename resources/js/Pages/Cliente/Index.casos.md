@@ -364,6 +364,54 @@ last_run: "2026-12-04"
 - **Teste:** `tests/js/cliente-operacoes-subabas-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-35 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-36 · Cliente cadastrado pelo "Novo cliente" aparece na aba Clientes `[must]`
+- **Persona:** balcão (Larissa, ROTA LIVRE) cadastrando cliente novo para a venda.
+- **Como usa:** botão "Novo cliente" → gaveta → preenche → fecha a gaveta e procura o cliente na aba Clientes.
+- **Aceite:** Dado um rascunho criado por `POST /cliente/draft` com `type=customer` · Então o contato nasce com `is_customer=1` (e `is_supplier=0`) · E o contador da aba Clientes sobe 1 · E com `type=supplier` o papel gravado é o de fornecedor, sem mexer no contador de Clientes.
+- **Âncora de contrato:** teste de usabilidade por tarefa T5 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md`, conserto 1) · ADR 0188 (papel por flag `is_X`, lido por `PessoaEscopo::papel`).
+- **Teste:** `tests/Feature/Cliente/ClienteRascunhoNasceComPapelTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-36 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-37 · Exportar entrega só os clientes que a pessoa pode ver `[T0]` `[must]`
+- **Persona:** vendedor que vê só os próprios clientes.
+- **Como usa:** botão Exportar da lista (`GET /cliente/export`).
+- **Aceite:** Dado um vendedor com "Ver os próprios clientes" · Quando exporta · Então o CSV traz os clientes que ele cadastrou ou que foram compartilhados com ele, e nenhum outro · E quem tem "Ver clientes" continua exportando todos.
+- **Âncora de contrato:** a mesma regra da lista e da ficha (UC-CIDX-19, `PessoaEscopo::viewOwn`). Antes o CSV trazia todos os clientes da empresa, com documento, e-mail e telefone (auditoria de 2026-12-06).
+- **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-37 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-38 · Anexo do cliente só aceita documento e imagem `[T0]` `[must]`
+- **Persona:** quem anexa documentos na aba Documentos.
+- **Como usa:** enviar arquivo (`POST /cliente/{id}/anexos`).
+- **Aceite:** Dado um arquivo `.html`, `.svg` ou terminado em `.html` · Quando é enviado · Então a resposta é 422 "Tipo de arquivo não aceito" e nada é gravado · E PDF, imagem, planilha, texto e documento do Office continuam aceitos.
+- **Âncora de contrato:** o anexo fica em `public/uploads` e é servido sem login pela extensão do nome; HTML ou SVG ali abriria como página do próprio sistema e rodaria script com a sessão de quem clicasse no link. Mesma família da invasão de 2026-11-12 (`Media::nomeDeArquivoSeguro`), que só barrava extensões executadas no servidor.
+- **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-38 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-39 · Permissão de fornecedor não abre a ficha de um cliente `[T0]` `[must]`
+- **Persona:** usuário que só cuida de fornecedores.
+- **Como usa:** abas da gaveta que buscam dados por número (`/cliente/{id}/sales-json`, `payments-json`, `anexos`, `auditoria`, `veiculos` e as rotas antigas que usam a mesma trava).
+- **Aceite:** Dado um usuário só com "Ver fornecedores" · Quando pede os dados de um cliente pelo número · Então recebe 403 · E continua abrindo os fornecedores.
+- **Âncora de contrato:** papel do contato decide a permissão (ADR 0188: fornecedor usa `supplier.*`, os demais papéis `customer.*`), a mesma regra que o cadastro e a IA já seguiam. Regra única em `PessoaEscopo::temPermissaoNoPapel`.
+- **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-39 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-40 · Excluir, restaurar e ativar/desativar respeitam o papel e o "só os próprios" `[T0]` `[must]`
+- **Persona:** vendedor com permissão de remover ou editar, mas que vê só os próprios clientes; usuário de fornecedores.
+- **Como usa:** Excluir, Restaurar (filtro Excluídos) e Ativar/Desativar na lista e na ficha.
+- **Aceite:** Dado um vendedor que vê só os próprios · Quando exclui ou restaura o cliente de outro vendedor pelo número · Então recebe 403 e o cadastro não muda · E o próprio cliente ele exclui e restaura · E "Editar fornecedor" não desativa cliente, enquanto "Editar cliente" desativa.
+- **Âncora de contrato:** UC-CIDX-16 (excluir e restaurar) e UC-CIDX-19 (só os próprios ao abrir pelo número), aplicados às três ações que só conferiam se o usuário tinha a permissão para algum papel.
+- **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-40 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-41 · "Novo cliente" abre no último tipo de pessoa escolhido `[should]`
+- **Persona:** Larissa (ROTA LIVRE, loja de roupas) — quase todo cliente dela é pessoa física.
+- **Como usa:** "Novo cliente" na lista, que abre a gaveta na aba Identificação.
+- **Aceite:** Dado que a pessoa escolheu "Pessoa física" num cadastro · Quando clica em "Novo cliente" de novo, no mesmo navegador · Então a gaveta abre em "Pessoa física" e o tipo PF é gravado no cadastro novo (como se ela tivesse clicado) · E sem escolha anterior a gaveta abre em "Pessoa jurídica" e nada é gravado · E um cadastro existente sem tipo não muda pela lembrança (segue PJ) · E se o navegador bloquear o armazenamento local a gaveta abre em PJ, sem erro.
+- **Âncora de contrato:** pedido [W] 2026-12-07 para a ROTA LIVRE; desvio consciente do protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx`, que abre sempre em PJ (o padrão sem histórico continua o do protótipo). Cadastro novo = o que `POST /cliente/draft` cria (`ClienteAutosaveController::draft`: nome vazio, sem tipo). A lembrança é por navegador (`localStorage`, chave `oimpresso.cliente.ultimoTipo`), não por usuário no servidor.
+- **Teste:** `tests/js/cliente-novo-ultimo-tipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-41 …`. Falha no código anterior (o cadastro novo abria em PJ mesmo com PF escolhido).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
@@ -485,6 +533,8 @@ last_run: "2026-12-04"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-07 · [W+C] **UC-CIDX-41**: "Novo cliente" abre no último tipo (PF/PJ) escolhido neste navegador; sem histórico segue PJ. Muda só `_drawer/IdentificacaoTab.tsx` (+ `_drawer/tipo-lembrado.ts`); `Index.tsx` não muda.
+- 2026-12-06 · [W+C] Auditoria de segurança da lista e da ficha: **UC-CIDX-37** (exportar respeita "só os próprios"), **UC-CIDX-38** (anexo só documento e imagem), **UC-CIDX-39** (permissão de fornecedor não abre cliente) e **UC-CIDX-40** (excluir, restaurar e ativar/desativar respeitam papel e "só os próprios"). Backend: `ContactController`, `PessoaEscopo` e as travas de Auditoria e Veículos do Crm; `Index.tsx` não muda.
 - 2026-12-04 · [C] Folga de 14px entre a barra de filtros e a tabela, e destaque roxo do cartão de endereço da nota fiscal (UC-CIDX-29 ganha o assert). Só forma; `last_run` 2026-12-02 → 2026-12-04.
 - 2026-11-21 · [F+C] **UC-CIDX-24**: "Mapa de clientes" no Mais ações e "Ativar/Desativar cadastro" no ⋮ da linha (protótipo); Grupos e Mapa só com `customer.view`, Ativar/Desativar só com `customer.update`/`supplier.update` (flags `permissions.view_all` e `permissions.update`).
 - 2026-11-21 · [F+C] Barra de filtros no desenho do protótipo: busca primeiro com a dica de atalho, filtro Grupo (filtra a página, como os demais) e contador pelo total do servidor (antes "50 registros", o tamanho da página). Só a barra mudou; nenhum UC reexecutado. `last_run` já em 2026-11-21 (onda 1).

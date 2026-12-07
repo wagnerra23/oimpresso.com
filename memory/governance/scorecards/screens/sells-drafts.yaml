@@ -6,27 +6,27 @@ screen: Sells/Drafts
 path: resources/js/Pages/Sells/Drafts.tsx
 archetype: list
 persona: larissa
-nota: 74
+nota: 79
 nivel: "Advanced"
 baseline_anterior: 74   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista de rascunhos limpa com badge idade/CTA continuar e atalhos N/Esc; sem mudanca material desde o baseline (so churn do restore #2413) — segue rasa em a11y de tabela, sem skeleton nem paginacao server."
-dimensoes: { density: 76, discoverability: 70, speed_to_task: 78, error_recovery: 72, cognitive_load: 80, aesthetic_usability: 75, affordance: 74, brand_confidence: 74, mobile_fit: 72, a11y_wcag: 65, i18n_ptbr: 88, performance_perceived: 66, information_hierarchy: 76, microcopy: 78, internal_consistency: 76, preflight_conformance: 72 }
+source: regrade-ux-vendas-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Lote ux-vendas 2026-12-06: mesmo apoio PT-01 das Cotações (esqueleto, erro com retry, ordenação anunciada, J/K/Enter, '/', contagem) + filtro por local exposto (a prop já vinha do servidor) + 'Limpar filtros' no vazio filtrado. Falta: paginação/busca no servidor e filtro por cliente/período."
+dimensoes: { density: 77, discoverability: 80, speed_to_task: 84, error_recovery: 84, cognitive_load: 81, aesthetic_usability: 75, affordance: 80, brand_confidence: 74, mobile_fit: 72, a11y_wcag: 80, i18n_ptbr: 88, performance_perceived: 74, information_hierarchy: 77, microcopy: 82, internal_consistency: 78, preflight_conformance: 74 }
 gaps:
   - dim: "Performance-perceived"
-    best_of_class: "Linear: skeleton rows"
-    fix: "Trocar 'Carregando…' por skeleton de tabela; busca/filtro so client-side (sem paginacao server)"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "A11y-WCAG"
-    best_of_class: "Notion: header sortable com aria-sort"
-    fix: "Tabela sem sort nem aria-sort/scope nos th; adicionar role + foco de teclado nas linhas"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    best_of_class: "Linear: lista paginada no servidor"
+    fix: "Busca/filtro client-side sobre o datatable legado, sem paginacao server — muda contrato do endpoint"
+    esforco: alto
+    origin: regrade-ux-vendas-2026-12-06
   - dim: "Discoverability"
-    best_of_class: "Bling: filtro local/vendedor"
-    fix: "filters.businessLocations/customers carregados mas nao expostos como filtro UI"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    best_of_class: "filtros do legado"
+    fix: "Filtro por cliente e por periodo (props customers/salesRepresentative ja chegam) ainda nao expostos"
+    esforco: medio
+    origin: regrade-ux-vendas-2026-12-06
+  - dim: "Mobile-fit"
+    best_of_class: "tabela vira cartao <sm"
+    fix: "Tabela de 8 colunas so rola na horizontal abaixo de sm"
+    esforco: medio
+    origin: regrade-ux-vendas-2026-12-06

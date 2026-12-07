@@ -14,8 +14,12 @@ use Modules\NucleoPaciente\Entities\PortalToken;
 use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
 use Modules\NucleoPaciente\Services\Portal\AgendaDoApp;
 use Modules\NucleoPaciente\Services\Portal\AparelhosDoPortal;
+use Modules\NucleoPaciente\Services\Portal\AutorizacoesDasOrigens;
 use Modules\NucleoPaciente\Services\Portal\ConsentimentosDoApp;
+use Modules\NucleoPaciente\Services\Portal\DiarioDoApp;
 use Modules\NucleoPaciente\Services\Portal\ExtensoesDoPortal;
+use Modules\NucleoPaciente\Services\Portal\LembretesDoApp;
+use Modules\NucleoPaciente\Services\Portal\MarcaDoApp;
 use Modules\NucleoPaciente\Services\Portal\SessaoDoPortal;
 
 /**
@@ -70,19 +74,70 @@ class AppDoPacienteController extends Controller
             ]);
         }
 
+        $cartoes = app(ExtensoesDoPortal::class)->cartoes($paciente, $token);
+        $diario = app(DiarioDoApp::class);
+
         return Inertia::render('NucleoPaciente/Public/App', $base + [
             'etapa' => 'inicio',
             'primeiro_nome' => $this->primeiroNome($paciente),
+            // Hoje (US-ASSOC-039): o diário vem primeiro; as pendências dos cartões, abaixo dele.
+            'diario' => [
+                'hoje' => $diario->resumo($diario->deHoje($paciente)),
+                'perguntas' => $diario->perguntas(),
+                'urgencia' => array_values((array) config('nucleopaciente.diario.urgencia', [])),
+            ],
+            'pendencias' => $this->pendencias($cartoes),
+            // US-ASSOC-047: a barra vem do dono que a oferece (a associação); sem ele, não há barra. O cartão
+            // marcado `conta` aparece na "Minha conta" (mensalidade, assembleia, direitos), não no Hoje.
+            'barra' => $this->primeiro($cartoes, 'barra'),
+            'lembretes' => app(LembretesDoApp::class)->situacao($paciente),
             'consultas' => app(AgendaDoApp::class)->proximas($paciente, $token),
-            'cartoes' => app(ExtensoesDoPortal::class)->cartoes($paciente, $token),
+            'cartoes' => $cartoes,
             'consentimentos' => array_map(
                 fn (string $f) => $this->termo($f) + ['ativo' => $this->consentimentos->vigente($paciente, $f)],
                 $this->consentimentos->finalidades(),
             ),
+            // ADR 0488 D4 (US-NP-018 passo d): as autorizações da associação na mesma tela, cada uma separada.
+            'autorizacoes_extras' => app(AutorizacoesDasOrigens::class)->lista($paciente),
         ]);
     }
 
     /** 200 aceito · 422 `pin_invalido` + restantes · 423 `bloqueado` · 404 `link_invalido`. */
+    /**
+     * Entrada sem token: é onde o app VivaFibro da Play abre ao tocar no ícone. Não lê banco nem mostra
+     * dado; a tela volta ao último link deste aparelho (guardado no navegador) ou pede para abrir o link.
+     */
+    public function entrada(): Response
+    {
+        return Inertia::render('NucleoPaciente/Public/App', ['erro' => 'sem_link', 'etapa' => null, 'token' => '']);
+    }
+
+    /**
+     * Manifesto do app instalável ([W] 2026-12-05). Público e antes do PIN, como o do Fisio
+     * (UC-FPP-26): não abre o token nem diz de quem é — só nome, cor e ícones da marca do endereço.
+     * O escopo `/` cobre o app e a Carteira (`/associacoes/m/`), que são o mesmo app para quem usa.
+     */
+    public function manifest(string $token): JsonResponse
+    {
+        $marca = MarcaDoApp::atual();
+        $inicio = '/paciente/'.rawurlencode($token);
+
+        return response()->json([
+            'id' => $inicio,
+            'name' => $marca['nome'],
+            'short_name' => $marca['curto'],
+            'description' => $marca['descricao'],
+            'start_url' => $inicio,
+            'scope' => '/',
+            'display' => 'standalone',
+            'orientation' => 'portrait',
+            'lang' => 'pt-BR',
+            'theme_color' => $marca['tema'],
+            'background_color' => $marca['fundo'],
+            'icons' => $marca['icones'],
+        ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
     public function pin(Request $request, string $token): JsonResponse
     {
         $linha = $this->acesso->resolver($token);
@@ -160,6 +215,36 @@ class AppDoPacienteController extends Controller
         }
 
         return response()->json(['revogados' => $this->consentimentos->revogar($this->pacienteDe($linha), $purpose)]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $cartoes
+     * @return list<array{texto: string, href: string|null}>
+     */
+    private function pendencias(array $cartoes): array
+    {
+        $saida = [];
+        foreach ($cartoes as $c) {
+            foreach ((array) ($c['pendencias'] ?? []) as $p) {
+                if (is_array($p) && is_string($p['texto'] ?? null)) {
+                    $saida[] = ['texto' => $p['texto'], 'href' => is_string($p['href'] ?? null) ? $p['href'] : null];
+                }
+            }
+        }
+
+        return $saida;
+    }
+
+    /** @param  list<array<string, mixed>>  $cartoes */
+    private function primeiro(array $cartoes, string $chave): mixed
+    {
+        foreach ($cartoes as $c) {
+            if (isset($c[$chave]) && $c[$chave] !== []) {
+                return $c[$chave];
+            }
+        }
+
+        return null;
     }
 
     private function pacienteDe(PortalToken $linha): Paciente

@@ -16,7 +16,7 @@ use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\MensalidadesDaAssociada;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 use Modules\Financeiro\Contracts\CriaTituloAReceber;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
@@ -294,8 +294,8 @@ it('UC-ASSOCG-10 · no portal, a associada diz "Vou participar" da próxima asse
         'business_id' => $this->b98, 'associacao_id' => $this->a98->id, 'tipo' => 'ordinaria', 'data' => now()->addDays(5),
         'local' => 'Sede Fixture', 'pauta' => 'Contas', 'situacao' => 'convocada',
     ]);
-    $g = app(PortalAssociadaService::class)->emitir($a);
-    $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $g = app(LinkDoAppDaAssociada::class)->emitir($a);
+    $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 
     $props = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
         ->get('/associacoes/m/'.$g['token'])->assertOk()->json('props');

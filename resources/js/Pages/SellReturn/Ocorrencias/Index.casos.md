@@ -4,8 +4,8 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-03"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
+last_run: "2026-12-04"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
 ---
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
@@ -100,4 +100,9 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe U
 ## UC-DVOC-17 · Cancelar a devolução tira o vale-troca do saldo do cliente `[V0]` `[must]`
 - **Aceite:** Dado uma ocorrência recebida de 20,00 com vale-troca dado (saldo do cliente 20,00) · Quando cancela a ocorrência · Então a devolução da venda some, o pagamento do vale some e o saldo do cliente volta a 0,00 (não sobe para 40,00). (US-VEST-021; ROTA LIVRE 2026-12-04: cancelar depois do vale somava o vale de novo.)
 - **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVOC-17`.
+- **Status: 🧪**
+
+## UC-DVOC-18 · Aba "Anteriores": a devolução antiga aparece como está, só para consulta `[V0]` `[T0]` `[must]`
+- **Aceite:** Dado uma devolução de venda gravada antes das ocorrências (sem ocorrência que a use), com o desconto fixo da venda inteira herdado (20,00 − 90,00 = −70,00, "Pago") · Quando abre a aba "Anteriores" · Então ela aparece com −70,00 e "Pago", exatamente como está gravada, com o botão "Imprimir" · E nada é gravado (a devolução fica igual e nenhuma ocorrência nasce) · "Todas" não conta a anterior · Quando a venda ganha uma ocorrência · Então a devolução sai de "Anteriores" · A devolução antiga de outra empresa não aparece · Quem só tem `access_own_sell_return` vê só as que gravou. (Decisão do [F] em 2026-12-04: dado real de cliente não ganha linha nem muda; o backfill não roda na empresa com histórico real.)
+- **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVOC-18`.
 - **Status: 🧪**

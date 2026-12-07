@@ -67,7 +67,7 @@ Dar ao comprador (Wagner/Maiara) uma visão densa e rápida de todas as compras 
 
 ## Anti-hooks (NÃO faz automaticamente)
 - ❌ Não faz polling nem auto-refresh — recarrega só por ação do usuário (filtro/busca/navegação).
-- ❌ Não muta dados em GET — exclusão exige `confirm()` explícito e vai por `router.delete`.
+- ❌ Não muta dados em GET — exclusão exige confirmação explícita (diálogo `AlertDialog` do DS desde 2026-12-06, antes `confirm()` do navegador; UC-PURIDX-08) e vai por `router.delete`.
 - ❌ Não dispara impressão/etiqueta sem clique (abrem em nova aba sob demanda).
 
 ---

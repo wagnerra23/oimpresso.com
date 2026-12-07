@@ -69,7 +69,7 @@ it('Page declara interface PurchaseEditPageProps + PurchaseEditPayload', functio
     expect($source)->toContain('interface PurchaseEditPayload');
 });
 
-it('Page pré-popula useForm com purchase prop', function () {
+it('UC-PUREDT-06 · Page pré-popula useForm com purchase prop', function () {
     $source = readEditInertia();
     expect($source)->toContain('purchase.ref_no');
     expect($source)->toContain('purchase.purchase_lines');
@@ -81,7 +81,7 @@ it('Page submete POST /purchases/{id} (method spoofing PUT)', function () {
     expect($source)->toContain('form.post(`/purchases/${purchase.id}`');
 });
 
-it('Controller edit() tem dual path (Inertia atrás de ?v=2 OU header)', function () {
+it('UC-PUREDT-01 · Controller edit() tem dual path (Inertia atrás de ?v=2 OU header)', function () {
     $source = readEditControllerInertia();
     expect($source)->toContain('private function editInertia');
     expect($source)->toContain("Inertia::render('Purchase/Edit'");
@@ -92,12 +92,12 @@ it('Controller editInertia PRESERVA business_id Tier 0 + tipa int', function () 
     expect($source)->toMatch('/editInertia\\(\\s*int \\$business_id/');
 });
 
-it('Controller editInertia serializa purchase_lines com tipos seguros (sem any leak)', function () {
+it('UC-PUREDT-06 · Controller editInertia serializa purchase_lines com tipos seguros (sem any leak)', function () {
     $source = readEditControllerInertia();
     expect($source)->toContain("'purchase_lines' => \$purchaseLines");
 });
 
-it('Page NÃO tem business_id hardcoded', function () {
+it('UC-PUREDT-07 · Page NÃO tem business_id hardcoded', function () {
     $source = readEditInertia();
     expect($source)->not->toMatch('/business_id\\s*=\\s*[0-9]+/');
 });

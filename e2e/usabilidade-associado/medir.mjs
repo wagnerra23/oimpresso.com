@@ -126,9 +126,9 @@ async function rotas(page, estado) {
     if (u.endsWith('/pin')) return r.fulfill({ status: estado.pin ?? 200, contentType: 'application/json', body: JSON.stringify({ tentativas_restantes: 3 }) });
     return r.fulfill({ status: estado.consent ?? 201, contentType: 'application/json', body: '{}' });
   });
+  // A área da associada não tem mais PIN próprio (desde 2026-12-05 abre com o PIN do app do paciente, ADR 0488).
   await page.route('**/associacoes/m/**', (r) => {
-    const u = r.request().url(); const m = r.request().method();
-    if (u.endsWith('/pin')) return r.fulfill({ status: estado.pin ?? 200, contentType: 'application/json', body: JSON.stringify({ tentativas_restantes: 3 }) });
+    const m = r.request().method();
     if (m === 'DELETE') return r.fulfill({ status: estado.revogar ?? 200, contentType: 'application/json', body: JSON.stringify({ consentimentos: [
       { finalidade: 'associada', vigente: true, concedido_em: '2025-03-10', revogavel: false },
       { finalidade: 'whatsapp', vigente: false, concedido_em: null, revogavel: true },
@@ -179,13 +179,8 @@ async function tarefas(browser, vp) {
     await p.waitForURL(/np\.inicio/);
     out['np · entrar com PIN (1ª vez)'] = { toques: c.log.length, passos: c.log, chegou: 'início' }; await ctx.close(); }
 
-  // 2. Entrar com PIN — área da associada
-  { const { ctx, p } = await nova('assoc.pin'); const c = contador(p);
-    await p.evaluate(() => { window.__aposReload = '?h=assoc.dados'; });
-    for (const d of '2580') await c.toque(p.getByRole('button', { name: `Número ${d}` }), `tecla ${d}`);
-    await c.toque(p.getByRole('button', { name: 'Entrar' }), 'Entrar');
-    await p.waitForURL(/assoc\.dados/);
-    out['assoc · entrar com PIN'] = { toques: c.log.length, passos: c.log, chegou: 'Hoje' }; await ctx.close(); }
+  // 2. (removida em 2026-12-05) "Entrar com PIN — área da associada": a área não tem mais PIN próprio; a
+  //    associada entra pelo PIN do app do paciente (tarefa 1) e abre a área pelo link (ADR 0488).
 
   // 3. Check-in do dia — do início do app do paciente até "enviado" (caminho mínimo, sem dor/sinais)
   { const { ctx, p } = await nova('np.inicio'); const c = contador(p); const t0 = Date.now(); let palavras = 0;
@@ -262,9 +257,7 @@ const ESTADOS = [
   ['np.inicio', 'np-07-autorizacao-erro', async (p) => { await p.locator('#np-aut-camera').click(); await p.waitForTimeout(500); }, { consent: 500 }],
   ['np.vazio', 'np-08-inicio-vazio'],
   ['assoc.invalido', 'assoc-01-link-invalido'],
-  ['assoc.pin', 'assoc-02-pin'],
-  ['assoc.pin', 'assoc-03-pin-errado', async (p) => { for (const d of '1111') await p.getByRole('button', { name: `Número ${d}` }).click(); await p.getByRole('button', { name: 'Entrar' }).click(); await p.waitForTimeout(400); }, { pin: 422 }],
-  ['assoc.travado', 'assoc-04-pin-travado'],
+  // assoc-02..04 (PIN, PIN errado e PIN travado da área) saíram em 2026-12-05: o PIN é o do app (np-02..04).
   ['assoc.dados', 'assoc-05-hoje'],
   ['assoc.dados', 'assoc-06-revogado', async (p) => { await p.locator('[data-contract="assoc-membro-avatar"]').click(); await p.waitForTimeout(500); await p.locator('[data-finalidade="whatsapp"]').getByRole('button', { name: 'Retirar autorização' }).click(); await p.waitForTimeout(400); }],
   ['assoc.dados', 'assoc-07-revogar-erro', async (p) => { await p.locator('[data-contract="assoc-membro-avatar"]').click(); await p.waitForTimeout(500); await p.locator('[data-finalidade="whatsapp"]').getByRole('button', { name: 'Retirar autorização' }).click(); await p.waitForTimeout(400); }, { revogar: 500 }],

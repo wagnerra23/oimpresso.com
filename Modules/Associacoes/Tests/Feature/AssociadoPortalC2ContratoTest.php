@@ -12,12 +12,12 @@ use Illuminate\Support\Str;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\AvisosDoAssociado;
 use Modules\Associacoes\Services\CarteirinhaConferivel;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
+use Modules\NucleoPaciente\Entities\Paciente;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -27,13 +27,16 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * `e2e/portal-associada/associado-c2.spec.ts`). Contrato da tela:
  * `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-10..16).
  *
+ * Entrada pelo link do app do paciente (`/paciente/{token}`) e o PIN dele (ADR 0488): desde 2026-12-05 é o
+ * único link ([W]: "pode remover o link antigo"); a trava de PINs errados é a do app.
+ *
  * Tenant 98 × 99 (ADR 0358): o pacote fica ligado só para a 98. Nenhum dado de paciente real: nomes
  * fictícios. Nenhum WhatsApp sai: o contrato `AvisaClienteWhatsapp` é sempre um dublê que grava.
  *
  * ⚠️ SKIP em SQLite: schema UltimatePOS (LC-13). A lane é verticais-pest (MySQL).
  */
 beforeEach(function () {
-    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('assoc_portal_tokens') || ! Schema::hasTable('assoc_avisos')) {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('assoc_avisos') || ! Schema::hasTable('np_pacientes') || ! Schema::hasTable('fisio_portal_tokens')) {
         $this->markTestSkipped('Exige MySQL com as migrations do Modules/Associacoes (ADR 0358).');
     }
     $this->b98 = (int) $this->seededTenant()->id;
@@ -49,7 +52,7 @@ beforeEach(function () {
     // O usuário representa a associação do associado (alcance D4): marca etapa e abre o dossiê dele.
     // SUPERADMIN: fixture.
     Representante::withoutGlobalScopes()->create(['business_id' => $this->b98, 'associacao_id' => $this->a98->associacao_id, 'user_id' => $this->u98->id]);
-    $this->servico = app(PortalAssociadaService::class);
+    $this->servico = app(LinkDoAppDaAssociada::class);
 
     // Dublê do Modules/Whatsapp: grava as chamadas, nunca envia.
     $this->enviados = new ArrayObject();
@@ -118,27 +121,28 @@ function c2Nome(Associada $a): string
 
 function c2Entrar($t, array $g): void
 {
-    $t->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $t->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 }
 
 it('C2-01 · UC-AMB-10 · acesso por link + PIN; 5 erros travam por 30 minutos', function () {
     $g = $this->servico->emitir($this->a98);
     $errado = $g['pin'] === '0000' ? '1111' : '0000';
 
-    // Sem PIN, só a tela do PIN.
-    expect(c2Inertia($this, '/associacoes/m/'.$g['token'])['props'])->not->toHaveKey('area');
+    // Sem PIN, a área leva ao app (que pede o PIN), sem dado nenhum.
+    $this->get('/associacoes/m/'.$g['token'])->assertRedirect('/paciente/'.$g['token']);
 
     for ($i = 4; $i >= 1; $i--) {
-        $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $errado])->assertStatus(422)->assertJsonPath('tentativas_restantes', $i);
+        $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $errado])->assertStatus(422)->assertJsonPath('tentativas_restantes', $i);
     }
-    $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $errado])->assertStatus(423)->assertJsonPath('erro', 'bloqueado');
-    // Travado, nem o PIN certo entra.
-    $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertStatus(423);
+    $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $errado])->assertStatus(423)->assertJsonPath('erro', 'bloqueado');
+    // Travado, nem o PIN certo entra, e a área segue sem abrir.
+    $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertStatus(423);
+    $this->get('/associacoes/m/'.$g['token'])->assertRedirect('/paciente/'.$g['token']);
 
-    // A trava é de 30 minutos, gravada na linha do link.
-    // SUPERADMIN: leitura da linha da fixture.
-    $linha = PortalAssociada::withoutGlobalScopes()->where('associada_id', $this->a98->id)->whereNull('revogado_em')->firstOrFail();
-    expect(now()->diffInMinutes($linha->travado_ate, false))->toBeGreaterThanOrEqual(29)->toBeLessThanOrEqual(30);
+    // A trava é de 30 minutos, gravada na linha do link do app.
+    // SUPERADMIN: leitura da linha da fixture (só hash do token no banco).
+    $travadoAte = DB::table('fisio_portal_tokens')->where('business_id', $this->b98)->where('token_hash', hash('sha256', $g['token']))->value('locked_until');
+    expect(now()->diffInMinutes(\Illuminate\Support\Carbon::parse($travadoAte), false))->toBeGreaterThanOrEqual(29)->toBeLessThanOrEqual(30);
 
     // Passados os 30 minutos, o PIN certo entra e a área abre.
     $this->travel(31)->minutes();
@@ -309,21 +313,22 @@ it('C2-06 · UC-AMB-15 · link de um associado não abre o de outro nem de outra
     $gA = $this->servico->emitir($this->a98);
     $gB = $this->servico->emitir($b);
 
-    // Entrou com o PIN de A: o link de B continua pedindo o PIN de B.
+    // Entrou com o PIN de A: o link de B continua levando ao app, que pede o PIN de B.
     c2Entrar($this, $gA);
     $vA = c2Inertia($this, '/associacoes/m/'.$gA['token']);
     expect($vA['props']['etapa'])->toBe('dados');
     $this->assertStringNotContainsString(c2Nome($b), $vA['bruto']);
-    $vB = c2Inertia($this, '/associacoes/m/'.$gB['token']);
-    expect($vB['props']['etapa'])->toBe('pin')->and($vB['props'])->not->toHaveKey('area');
+    $this->get('/associacoes/m/'.$gB['token'])->assertRedirect('/paciente/'.$gB['token']);
     $this->deleteJson('/associacoes/m/'.$gB['token'].'/consentimentos/whatsapp')->assertForbidden();
 
     // O PIN de A não abre o link de B.
-    $this->postJson('/associacoes/m/'.$gB['token'].'/pin', ['pin' => $gA['pin']])->assertStatus($gA['pin'] === $gB['pin'] ? 200 : 422);
+    $this->postJson('/paciente/'.$gB['token'].'/pin', ['pin' => $gA['pin']])->assertStatus($gA['pin'] === $gB['pin'] ? 200 : 422);
 
-    // Token forjado apontando B com a assinatura de A: link inválido.
+    // Token forjado apontando a ficha de B com a assinatura de A: link inválido.
+    // SUPERADMIN: leitura da ficha da fixture, na empresa do teste.
+    $pacienteB = (int) Paciente::withoutGlobalScopes()->where('business_id', $this->b98)->where('contact_id', $b->contact_id)->value('id');
     [, $assinatura] = explode('.', $gA['token']);
-    $forjado = rtrim(strtr(base64_encode(json_encode(['b' => $this->b98, 'a' => (int) $b->id, 'n' => 'x'])), '+/', '-_'), '=').'.'.$assinatura;
+    $forjado = rtrim(strtr(base64_encode(json_encode(['b' => $this->b98, 'p' => $pacienteB, 'n' => 'x'])), '+/', '-_'), '=').'.'.$assinatura;
     expect(c2Inertia($this, '/associacoes/m/'.$forjado)['props']['erro'])->toBe('link_invalido');
 
     // Outra empresa (99, sem o pacote): o link não abre, nem a carteirinha confere.

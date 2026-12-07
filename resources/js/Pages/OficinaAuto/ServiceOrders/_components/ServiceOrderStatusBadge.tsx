@@ -1,6 +1,6 @@
 // ServiceOrderStatusBadge — pílula visual do estado da OS
 // Combina status (FSM ou string-livre V0) + orderType + flag overdue numa label semântica.
-// Cores seguem Cockpit V2 (ADR 0110): emerald=ok, blue=em-andamento, amber=atenção, rose=erro.
+// Cores = tokens semânticos do DS (success/warning/destructive-soft + -fg) — sem paleta crua.
 
 import { cn } from '@/Lib/utils';
 
@@ -30,7 +30,7 @@ function resolveBadge({ status, isOverdue }: ServiceOrderStatusBadgeProps): Badg
   if (status === 'concluida') {
     return {
       label: 'Concluída',
-      classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      classes: 'bg-success-soft text-success-fg border-success/20',
     };
   }
   if (status === 'cancelada') {
@@ -42,7 +42,7 @@ function resolveBadge({ status, isOverdue }: ServiceOrderStatusBadgeProps): Badg
   if (status === 'entregue') {
     return {
       label: 'Entregue',
-      classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      classes: 'bg-success-soft text-success-fg border-success/20',
     };
   }
 
@@ -56,22 +56,22 @@ function resolveBadge({ status, isOverdue }: ServiceOrderStatusBadgeProps): Badg
     case 'orcamento':
       return {
         label: 'Aguardando aprovação',
-        classes: 'bg-amber-50 text-amber-700 border-amber-200',
+        classes: 'bg-warning-soft text-warning-fg border-warning/40',
       };
     case 'aprovada':
       return {
         label: 'Aprovada',
-        classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        classes: 'bg-success-soft text-success-fg border-success/20',
       };
     case 'em_servico':
       return {
         label: 'Em serviço',
-        classes: 'bg-amber-50 text-amber-700 border-amber-200',
+        classes: 'bg-warning-soft text-warning-fg border-warning/40',
       };
     case 'em_producao':
       return {
         label: 'Em produção',
-        classes: 'bg-amber-50 text-amber-700 border-amber-200',
+        classes: 'bg-warning-soft text-warning-fg border-warning/40',
       };
     default:
       return {

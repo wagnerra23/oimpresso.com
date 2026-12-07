@@ -30,6 +30,9 @@ use Tests\Support\EstoqueFixture;
  *   gaveta: devolução da venda com situação do pagamento e impressão (UC-DVOC-13, UC-DVOC-15);
  *   menu sem recarregar (UC-DVOC-16). A NF-e da gaveta é o DevolucaoVendaGavetaNfeTest.
  *
+ * Aba "Anteriores" (2026-12-04, decisão do [F]: dado real de cliente não ganha linha nem muda):
+ *   GET    /vendas/devolucoes?estado=anteriores        → o sell_return sem ocorrência, SÓ LEITURA (UC-DVOC-18)
+ *
  * Tenants: 98 (dono) × 99 (vítima). Nunca biz=4.
  *
  * REGRA MESTRE — CONTA À MÃO (independente do código):
@@ -58,6 +61,11 @@ use Tests\Support\EstoqueFixture;
  *     prévia de mais 1 un depois disso: ocorrência 10,00 · antes 20,00 · depois 30,00
  *     vale-troca (cliente cadastrado, saldo 0): pagamento 20,00 "advance" · saldo do cliente 0 → 20,00 ·
  *       situação "paid" · a pagar 0 · segundo vale recusado (422) e o saldo fica 20,00 (UC-DVOC-14, UC-DVREG-10)
+ *
+ *   ANTERIORES (UC-DVOC-18) — devolução gravada antes das ocorrências, como no legado da produção:
+ *     sell_return de 2 un com o desconto fixo da venda inteira herdado: 20,00 − 90,00 = −70,00, "paid"
+ *     a aba mostra −70,00 e "paid" COMO ESTÁ; depois do GET: mesmo final_total, mesmo updated_at,
+ *     nenhuma ocorrência criada; "Todas" não conta a anterior; a do tenant 99 não aparece
  *
  * Depois de cada gravação, R2 e R3 conferem sem divergência (BackfillOcorrenciasLegado::verificar).
  *
@@ -762,4 +770,95 @@ it('UC-DVREG-10 o Cliente padrão não ganha vale, mas a devolução fica gravad
     expect($r['vale']['ok'])->toBeFalse()->and($r['vale']['erro'])->toBe('cliente_padrao');
     expect(dvtRetrato($this))->toBe(['estoque' => 7.0, 'devolvido' => 2.0, 'sell_return_total' => 20.0]);
     expect(DB::table('transactions')->where('id', dvtSellReturnId($this))->value('payment_status'))->toBe('due');
+});
+
+// ── Anteriores (só leitura) ─────────────────────────────────────────────────────────────────
+
+/**
+ * Um sell_return gravado antes das ocorrências (sem ocorrência que o use como acumulador), clonado
+ * da venda para ter todas as colunas obrigatórias. Valores como no legado da produção.
+ */
+function dvtDevolucaoAnterior(int $vendaId, array $campos = []): int
+{
+    $venda = (array) DB::table('transactions')->where('id', $vendaId)->first();
+    unset($venda['id']);
+
+    return (int) DB::table('transactions')->insertGetId(array_merge($venda, [
+        'type' => 'sell_return',
+        'status' => 'final',
+        'return_parent_id' => $vendaId,
+        'invoice_no' => 'ANT-' . uniqid(),
+        'total_before_tax' => 20.00,
+        'discount_type' => 'fixed',
+        'discount_amount' => 90.00,
+        'final_total' => -70.00,
+        'payment_status' => 'paid',
+        'transaction_date' => '2026-06-10 10:00:00',
+        'updated_at' => '2026-06-10 10:00:00',
+    ], $campos));
+}
+
+function dvtAnteriores(object $t): array
+{
+    return dvtPagina($t, '/vendas/devolucoes?estado=anteriores')['props'];
+}
+
+it('UC-DVOC-18 [V0] a aba Anteriores mostra a devolução antiga como está gravada e não grava nada', function () {
+    $sr = dvtDevolucaoAnterior($this->venda['transaction_id'], ['created_by' => $this->usuario->id]);
+    $antes = (array) DB::table('transactions')->where('id', $sr)->first();
+    $ocorrencias = DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->count();
+
+    $props = dvtAnteriores($this);
+
+    expect($props['anteriores'])->toBe(1);
+    expect($props['filtros']['estado'])->toBe('anteriores');
+    $linhas = $props['ocorrencias']['data'];
+    expect($linhas)->toHaveCount(1);
+    expect($linhas[0]['id'])->toBe($sr)
+        ->and($linhas[0]['estado'])->toBe('anterior')
+        ->and($linhas[0]['venda_id'])->toBe($this->venda['transaction_id'])
+        ->and((float) $linhas[0]['total'])->toBe(-70.0)
+        ->and($linhas[0]['situacao_pagamento'])->toBe('paid');
+
+    // "Todas" (as abas por estado) não conta a anterior.
+    expect(array_sum(array_column($props['abas'], 'n')))->toBe(0);
+
+    // Nada gravado: a devolução antiga fica igual e nenhuma ocorrência nasce.
+    expect((array) DB::table('transactions')->where('id', $sr)->first())->toBe($antes);
+    expect(DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->count())->toBe($ocorrencias);
+    expect(dvtRetrato($this)['estoque'])->toBe(5.0);
+
+    // A busca acha pelo número da venda.
+    $achou = dvtPagina($this, '/vendas/devolucoes?estado=anteriores&q=' . urlencode((string) DB::table('transactions')->where('id', $this->venda['transaction_id'])->value('invoice_no')));
+    expect($achou['props']['ocorrencias']['data'])->toHaveCount(1);
+});
+
+it('UC-DVOC-18 a devolução que já tem ocorrência sai de Anteriores', function () {
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 2))->assertOk();
+    expect(dvtSellReturnId($this))->toBeGreaterThan(0);
+
+    $props = dvtAnteriores($this);
+    expect($props['anteriores'])->toBe(0)
+        ->and($props['ocorrencias']['data'])->toBe([]);
+});
+
+it('UC-DVOC-18 [T0] a devolução antiga de outra empresa não aparece', function () {
+    $srOutro = dvtDevolucaoAnterior($this->vendaOutro['transaction_id']);
+    $antes = (array) DB::table('transactions')->where('id', $srOutro)->first();
+
+    $props = dvtAnteriores($this);
+    expect($props['anteriores'])->toBe(0)
+        ->and(array_column($props['ocorrencias']['data'], 'id'))->not->toContain($srOutro);
+    expect((array) DB::table('transactions')->where('id', $srOutro)->first())->toBe($antes);
+    expect(dvtRetratoVitima($this))->toBe($this->vitima);
+});
+
+it('UC-DVOC-18 quem só tem access_own_sell_return vê só as devoluções antigas que gravou', function () {
+    $proprio = dvtUsuario($this->bizId, ['access_own_sell_return', 'access_all_locations']);
+    $minha = dvtDevolucaoAnterior($this->venda['transaction_id'], ['created_by' => $proprio->id]);
+    $alheia = dvtDevolucaoAnterior($this->venda['transaction_id'], ['created_by' => $this->usuario->id]);
+
+    dvtComo($this, $proprio);
+    $ids = array_column(dvtAnteriores($this)['ocorrencias']['data'], 'id');
+    expect($ids)->toContain($minha)->not->toContain($alheia);
 });

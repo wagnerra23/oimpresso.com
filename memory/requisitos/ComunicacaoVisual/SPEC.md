@@ -276,6 +276,13 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 
 **Concorrência:** Calcme ✅, Mubisys ✅, Zênite 🟡. **oimpresso ❌ Modules/NFSe não existe**.
 
+**Passo 1 (2026-12-06, B1 da auditoria de uso · desenho aprovado pelo [W]):** a OS concluída vira UMA venda do core,
+atrás da flag `comunicacao-visual.faturamento.ligado` (desligada): peças e adicionais no produto de material (NF-e),
+instalação no produto de serviço (NFS-e), entrega como frete, desconto da venda; valor = `total` do orçamento aceito,
+sem recálculo. A separação em NF-e + NFS-e é a do NfeBrasil (`SeparacaoNotasDaVenda`) e o título vem do Financeiro.
+Código: `Modules/ComunicacaoVisual/Services/OsViraVenda.php`; contrato UC-CVFAT-01..07. Falta: a emissão automática
+(o trigger deste DoD), o item da LC 116 e a natureza fiscal dos produtos (contador, US-COMVIS-006).
+
 ---
 
 ### US-COMVIS-009 · NFe automática a partir de boleto pago — **P0** (já entregue no núcleo)

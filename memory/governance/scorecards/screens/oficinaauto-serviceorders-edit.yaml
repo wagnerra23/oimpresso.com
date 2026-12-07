@@ -6,31 +6,23 @@ screen: OficinaAuto/ServiceOrders/Edit
 path: resources/js/Pages/OficinaAuto/ServiceOrders/Edit.tsx
 archetype: form
 persona: tecnico
-nota: 74
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 73   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 74   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Edit com Itens inline (optimistic+toast) ganhou check-in de entrada (combustivel/avarias) e casos.md, mas ficou pra tras do Create refeito: selects/textarea nativos, window.confirm e 4 datetime sem agrupamento permanecem."
-dimensoes: { density: 74, discoverability: 74, speed_to_task: 74, error_recovery: 70, cognitive_load: 70, aesthetic_usability: 74, affordance: 74, brand_confidence: 73, mobile_fit: 72, a11y_wcag: 68, i18n_ptbr: 80, performance_perceived: 76, information_hierarchy: 74, microcopy: 76, internal_consistency: 68, preflight_conformance: 72 }
-gaps:
-  - dim: "Internal-consistency"
-    best_of_class: "@/Components/ui"
-    fix: "select/textarea nativos (vs Input/Label do DS); padronizar com Select/Textarea shadcn"
+source: regrade-ux-oficina-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Selects/textarea nativos trocados pelo Select/Textarea do DS, window.confirm → AlertDialog com nome do item (UC-OED-11), confirmação ao sair sem salvar (UC-OED-12), 4 datas agrupadas em fieldset, resumo de erros + erros em todos os campos, Ctrl+Enter. + Item: valor e quantidade com NumericInputPtBR — aceita '850,00' e '1.234,56', e editar item vindo do servidor não infla mais o valor ×100 (UC-OED-13, [V0]). Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 74, discoverability: 74, speed_to_task: 80, error_recovery: 88, cognitive_load: 80, aesthetic_usability: 74, affordance: 84, brand_confidence: 73, mobile_fit: 72, a11y_wcag: 80, i18n_ptbr: 80, performance_perceived: 76, information_hierarchy: 74, microcopy: 80, internal_consistency: 84, preflight_conformance: 78 }
+gaps:   # o que falta para 97,5 (regrade 2026-12-06)
+  - dim: "Pre-Flight-conformance"
+    fix: "Select de Status escreve `status` por fora do FSM (ADR 0143). Hoje é o único caminho que gera a venda derivada e baixa estoque (status=concluida) — tirar exige resolver o D1 do BRIEFING antes: decisão [W]"
+    esforco: alto
+    origin: regrade-ux-oficina-2026-12-06
+  - dim: "Speed-to-task"
+    fix: "Veículo em Select simples (sem busca) para frotas grandes; reusar o combobox do Create"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Error-recovery"
-    best_of_class: "Notion"
-    fix: "delete de item usa window.confirm() nativo — trocar por AlertDialog do DS (consistente com optimistic toast)"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Cognitive-load"
-    best_of_class: "Linear"
-    fix: "4 campos datetime-local lado a lado (entrada/previsao/concluida/entregue) sem agrupamento visual — agrupar em fieldset 'Datas'"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-
+    origin: regrade-ux-oficina-2026-12-06
 # ───────── Onda 0b (ADR 0320): comportamento/valor AO LADO da UX — PLUGAR não fundir ─────────
 # NÃO entra na nota 73 (UX). CONTRATO estabelecido 2026-07-03: Edit.casos.md com 4 UCs 🧪 (cada um
 # cita um Pest real — G-2). Status 🧪 (não ✅) porque os Pest não estão no manifesto de vereditos —

@@ -12,8 +12,9 @@
 // avatarPaletteFor) importados de `Index.tsx` (re-exportados neste mesmo PR
 // adicionando `export`). Evita duplicação de ~70 LOC.
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
+import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { Archive, Copy, CreditCard, DollarSign, Edit, Eye, FileText, MoreVertical, Printer, Trash2, Undo2 } from 'lucide-react';
 import {
   PipelineDots,
@@ -458,7 +459,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
             {v.fiscal_status === 'autorizada' && (
               <button className="vd-row-act" title="Baixar XML" type="button"><FileText size={11} /></button>
             )}
-            <button className="vd-row-act" title="Imprimir recibo (R)" type="button"><Printer size={11} /></button>
+            <BotaoImprimirRecibo row={v} />
           </div>
         </td>
       );
@@ -488,6 +489,40 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
 // enforcadas no backend (403/permissão); Devolução → /vendas/devolucoes/venda/{id}
 // por visita Inertia (SellReturn/Add — carga completa cairia no Blade legado). onView abre o drawer; onChange faz refetch.
 // ──────────────────────────────────────────────────────────────
+/**
+ * UC-SIDX-09 — ícone "Imprimir recibo (R)" da linha. Era um botão sem `onClick` (T6 do teste de
+ * usabilidade por tarefa): o clique se perdia e a reimpressão exigia abrir a venda. Usa a mesma
+ * ação do detalhe da venda (`Show.tsx::handlePrint` → `printSaleReceipt` em `/sells/{id}/print`),
+ * com o mesmo aviso quando o servidor não devolve o recibo.
+ */
+export function BotaoImprimirRecibo({ row }: { row: SaleRow }) {
+  const [imprimindo, setImprimindo] = useState(false);
+  const imprimir = async () => {
+    if (imprimindo) return;
+    setImprimindo(true);
+    try {
+      await printSaleReceipt({ printUrl: `/sells/${row.id}/print`, invoiceNo: row.invoice_no });
+    } catch (err) {
+      console.error('Falha ao imprimir venda', err);
+      window.alert(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+    } finally {
+      setImprimindo(false);
+    }
+  };
+  return (
+    <button
+      className="vd-row-act"
+      title="Imprimir recibo (R)"
+      aria-label="Imprimir recibo"
+      type="button"
+      disabled={imprimindo}
+      onClick={imprimir}
+    >
+      <Printer size={11} />
+    </button>
+  );
+}
+
 export function AcoesDaVenda({
   row,
   onView,

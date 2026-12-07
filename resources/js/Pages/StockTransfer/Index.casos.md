@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista mostra o que saiu de uma filial e entrou em outra; empresa misturada ou filtro quebrado escondem mercadoria em trânsito.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-06"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -46,6 +46,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Aceite:** Dado uma transferência do business 98 · Quando a lista pede `GET /stock-transfers/print/{id}` · Então recebe `success = 1` e o recibo em HTML com a referência dela (o mesmo `stock_transfer.print` da Blade); pedida por outro business, recebe `success = 0` e nenhum HTML.
 - **Teste:** [`tests/Feature/Estoque/EstoqueTransferenciaImpressaoTest.php`](../../../../tests/Feature/Estoque/EstoqueTransferenciaImpressaoTest.php) — os casos `UC-TRIDX-04`.
 - **Regressão que defende:** até 2026-10-27 o botão abria `/stock-transfers/{id}/print` numa aba, rota que não existe (404). A impressão continua sendo o HTML da Blade, por decisão [W] de 2026-10-27.
+- **Status: 🧪**
+
+## UC-TRIDX-05 · Filtro ligado tem saída visível; "/" leva à busca `[should]`
+- **Persona:** quem acompanha transferências pendentes e alterna entre filtros de status e filial.
+- **Aceite:** Dado um filtro ligado (filial, status, datas ou busca) · Quando a lista aparece · Então há "Limpar filtros", que zera os quatro filtros do servidor num só pedido e limpa a busca; os dois filtros de lista têm nome acessível ("Filtrar por local", "Filtrar por status"); "/" fora de um campo foca a busca.
+- **Fonte:** padrão PT-01 Lista + rótulos do protótipo de Estoque (`estoque-page.jsx`, `aria-label="Filtrar por local"`).
+- **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-TRIDX-05 · …')`.
 - **Status: 🧪**
 
 ## Backlog

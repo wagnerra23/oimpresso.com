@@ -489,6 +489,9 @@ class ServiceOrderController extends Controller
             'vehicles' => $vehicles,
             'statuses' => self::statuses(),
             'contacts' => $contacts,
+            // Cadastro rápido de veículo dentro do drawer da OS (QuickAddVehicleSheet, mesmo
+            // endpoint JSON do quick-add da venda — ADR 0251). Lista estática, sem consulta.
+            'vehicleTypes' => VehicleController::vehicleTypes(),
         ]);
     }
 

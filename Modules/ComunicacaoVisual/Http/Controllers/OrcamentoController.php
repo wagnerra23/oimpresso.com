@@ -153,6 +153,9 @@ class OrcamentoController extends Controller
         $itens = OrcamentoItem::query()->where('business_id', $businessId)->where('orcamento_id', $o->id)
             ->orderBy('ordem')->orderBy('id')->get();
         $os = Os::query()->where('business_id', $businessId)->where('orcamento_id', $o->id)->first(['id', 'numero']);
+        // UC-CVCLI-01: cliente do orçamento, para reabrir e mandar o link no WhatsApp dele (Tier 0: mesma empresa).
+        $cliente = $o->contato_id ? DB::table('contacts')->where('business_id', $businessId)
+            ->where('id', $o->contato_id)->whereNull('deleted_at')->first(['id', 'name', 'mobile']) : null;
 
         return [
             'id'               => $o->id,
@@ -165,6 +168,7 @@ class OrcamentoController extends Controller
             'total'            => (float) $o->total,
             // UC-FLX-01: a OS que o orçamento gerou ao ser aprovado (null antes disso).
             'os'               => $os ? ['id' => $os->id, 'numero' => $os->numero] : null,
+            'cliente'          => $cliente ? ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile] : null,
             'arquivos'         => OrcamentoArquivoController::doOrcamento($businessId, $o->id),
             'itens'            => $itens->map(fn (OrcamentoItem $i) => [
                 'material_id'       => $i->material_id,

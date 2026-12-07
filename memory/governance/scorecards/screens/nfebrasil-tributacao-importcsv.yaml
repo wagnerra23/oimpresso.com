@@ -6,14 +6,14 @@ screen: NfeBrasil/Tributacao/ImportCsv
 path: resources/js/Pages/NfeBrasil/Tributacao/ImportCsv.tsx
 archetype: form
 persona: eliana
-nota: 78
+nota: 80
 nivel: "Advanced"
-baseline_anterior: 77   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Fluxo import 2-step (upload->preview->aplicar) exemplar: amostra em tabela sticky, erros em <details>, idempotencia explicita; emerald cru virou token success (#2666/#3406). Ainda sem charter e com confirm() nativo."
-dimensoes: { density: 78, discoverability: 76, speed_to_task: 80, error_recovery: 74, cognitive_load: 80, aesthetic_usability: 78, affordance: 74, brand_confidence: 78, mobile_fit: 74, a11y_wcag: 76, i18n_ptbr: 88, performance_perceived: 78, information_hierarchy: 80, microcopy: 82, internal_consistency: 80, preflight_conformance: 72 }
+source: regrade-ux-fiscal-2026-12-06
+graded_at: "2026-12-06"
+resumo: 'Regrade 2026-12-06 (UX Fiscal): botão ''Baixar modelo CSV'' gerado no navegador a partir das colunas obrigatórias (UC-NFIM-16, sem rota nova); aplicar saiu do confirm() para o diálogo do DS dizendo quantas linhas com erro ficam de fora; campo de arquivo ligado à ajuda e ao erro por aria-describedby/aria-invalid; mensagem de falha diz o que fazer. Falta para 97,5: o resumo não separa regras novas de atualizadas (precisa de dado do servidor — fora do escopo sem mudar contrato).'
+dimensoes: { density: 78, discoverability: 80, speed_to_task: 84, error_recovery: 82, cognitive_load: 80, aesthetic_usability: 78, affordance: 84, brand_confidence: 78, mobile_fit: 74, a11y_wcag: 82, i18n_ptbr: 88, performance_perceived: 78, information_hierarchy: 80, microcopy: 84, internal_consistency: 80, preflight_conformance: 72 }
 gaps:
   - dim: "Error-recovery"
     best_of_class: "Stripe (confirm de aplicar via Dialog DS)"

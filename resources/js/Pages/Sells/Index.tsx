@@ -34,6 +34,8 @@ import {
 } from 'lucide-react';
 import SaleSheet from './_components/SaleSheet';
 import AbasVendas from './_components/AbasVendas';
+import { AvisoBuscaForaDaVisao } from './_components/AvisoBuscaForaDaVisao';
+import { contarForaDaVisao } from './_components/buscaForaDaVisao';
 import ColunasListaModal from './_components/ColunasListaModal';
 import { chaveColunas, colunasGravadas } from './_components/colunasLista';
 import { CHAVE_VISAO, hojeLocal, visaoInicial } from './_components/visaoSalva';
@@ -815,6 +817,20 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
     if (visaoOrigem) out = out.filter((r) => (r.source ?? 'balcao') === visaoOrigem);
     return out;
   }, [rows, draftRows, currentSavedView, pillFilter, visaoOrigem]);
+
+  // UC-SIDX-09 — a busca vai ao servidor, mas a visão salva filtra no navegador depois: venda
+  // antiga buscada pelo número sumia na visão "Hoje". Conta o que ficou de fora para avisar.
+  const foraDaVisao = useMemo(
+    () =>
+      pillFilter === 'rascunho'
+        ? 0
+        : contarForaDaVisao(rows, currentSavedView.filter, {
+            buscando: searchDebounced !== '',
+            visaoId: currentSavedView.id,
+            origem: visaoOrigem,
+          }),
+    [rows, currentSavedView, pillFilter, visaoOrigem, searchDebounced],
+  );
 
   // Onda 4 (ADR 0192) — contadores por source dos rows server-loaded.
   // Alimenta os filhos do branch "Por origem" no dropdown saved tree e o
@@ -1620,6 +1636,12 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
             2026-05-21 (cleanup pós-Onda Unificação — Wagner aprovou delete).
             Onda 3+4 (ADR 0192): coluna Origem entra no preset Operacional/Produção
             + onPickOs navega pra Repair quando user clica ↗ #OS-NNNN. */}
+        <AvisoBuscaForaDaVisao
+          quantidade={foraDaVisao}
+          rotuloVisao={currentSavedView.label}
+          onMostrarTodas={() => setSavedViewId('todas')}
+        />
+
         <SellsTabelaUnificada
           rows={filtered as UnifiedSaleRow[]}
           loading={loading}

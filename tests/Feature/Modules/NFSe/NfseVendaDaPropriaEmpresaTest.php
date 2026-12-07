@@ -75,7 +75,7 @@ beforeEach(function () {
     $this->vendaAlheia = nfsvendaCriarVenda(NFSVENDA_ADVERSARIO, $this->user->id);
 });
 
-it('[T0] emitir NFS-e recusa venda de outra empresa e aceita a da propria (controle positivo)', function () {
+it('UC-NFSEM-06 · [T0] emitir NFS-e recusa venda de outra empresa e aceita a da propria (controle positivo)', function () {
     $regras = (new StoreNfseRequest())->rules();
 
     $alheia = Validator::make(['transaction_id' => $this->vendaAlheia], ['transaction_id' => $regras['transaction_id']]);
@@ -86,7 +86,7 @@ it('[T0] emitir NFS-e recusa venda de outra empresa e aceita a da propria (contr
     expect($propria->errors()->has('transaction_id'))->toBeFalse('Controle positivo caiu: a venda da propria empresa foi recusada.');
 });
 
-it('[T0] detalhe da nota nao mostra venda de outra empresa e mostra a da propria (controle positivo)', function () {
+it('UC-NFSEM-06 · [T0] detalhe da nota nao mostra venda de outra empresa e mostra a da propria (controle positivo)', function () {
     $notaComAlheia = nfsvendaCriarNota(NFSVENDA_TENANT, $this->vendaAlheia);
     $notaComPropria = nfsvendaCriarNota(NFSVENDA_TENANT, $this->vendaPropria);
 

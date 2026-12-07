@@ -47,20 +47,20 @@ const base = {
 
 describe('Backup/Index', () => {
   // UC-BKP-08 — a tela declara que o zip e do banco inteiro
-  it('declara que o arquivo contem os dados de TODOS os negocios', () => {
+  it('UC-BKP-08 · declara que o arquivo contem os dados de TODOS os negocios', () => {
     render(<BackupIndex {...base} destino={{ disk: 'local', remoto: false, pasta: 'public/uploads/UltimatePOS' }} />)
 
     expect(screen.getByText(/todos os neg[óo]cios/i)).not.toBeNull()
   })
 
   // UC-BKP-02 — destino local avisa; destino remoto NAO avisa (controle negativo)
-  it('avisa quando o destino e o disco local', () => {
+  it('UC-BKP-02 · avisa quando o destino e o disco local', () => {
     render(<BackupIndex {...base} destino={{ disk: 'local', remoto: false, pasta: 'public/uploads/UltimatePOS' }} />)
 
     expect(screen.getByText(/Backup no mesmo servidor n[ãa]o [ée] backup/i)).not.toBeNull()
   })
 
-  it('NAO avisa quando o destino e remoto — controle negativo', () => {
+  it('UC-BKP-02 · NAO avisa quando o destino e remoto — controle negativo', () => {
     render(<BackupIndex {...base} destino={{ disk: 's3', remoto: true, pasta: 'UltimatePOS' }} />)
 
     expect(screen.queryByText(/Backup no mesmo servidor/i)).toBeNull()

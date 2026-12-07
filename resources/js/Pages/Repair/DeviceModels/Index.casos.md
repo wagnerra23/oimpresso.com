@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: comportamento e duravel — "o filtro corta no servidor" e "o KPI conta so o meu tenant" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-11-06"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Catálogo de modelos de aparelho
@@ -125,11 +125,21 @@ last_run: "2026-11-06"
 
 ---
 
+## UC-DMIDX-09 · Escolher a marca ou a categoria já filtra
+- **Persona:** técnico procurando um modelo no catálogo.
+- **Aceite:** Dado o catálogo · Quando escolhe uma marca ou uma categoria · Então a lista recarrega filtrada na hora (recarga parcial `models`/`filters`), sem botão "Filtrar".
+- **Regressão que defende:** dois passos para uma escolha — selecionar e depois lembrar de clicar.
+- **Teste:** `tests/js/repair-device-models-filtro.test.tsx`
+- **Status: 🧪**
+
+---
+
 ## Rastreabilidade
 
 | UC | Defendido por |
 |---|---|
 | 01, 02, 03, 04, 05, 06, 07, 08 | `Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php` |
+| 09 | `tests/js/repair-device-models-filtro.test.tsx` |
 
 Os testes rodam no CT 100, nunca local ([ADR 0062](../../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)),
 no tenant fictício 98 ([ADR 0358](../../../../../memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)).

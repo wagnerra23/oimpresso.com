@@ -44,10 +44,15 @@ async function entrar(page: Page, userId: number, destino: string): Promise<void
   }
 }
 
+/** Área do associado: PIN no app do paciente (ADR 0488; desde 2026-12-05 não há PIN próprio da área) e depois a área. */
 async function portal(page: Page): Promise<void> {
-  await page.goto(`/associacoes/m/${fixture!.portal.token}`);
-  for (const n of fixture!.portal.pin) await page.getByRole('button', { name: `Número ${n}` }).click();
+  const { token, pin } = fixture!.portal;
+  await page.goto(`/paciente/${token}`);
+  await expect(page.getByRole('heading', { name: 'Digite seu PIN' })).toBeVisible();
+  for (const n of pin) await page.getByRole('button', { name: `Número ${n}` }).click();
   await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { name: 'Antes de começar' }).or(page.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
+  await page.goto(`/associacoes/m/${token}`);
   await expect(page.getByRole('navigation', { name: 'Seções do app' })).toBeVisible();
 }
 
@@ -172,8 +177,11 @@ test('U2-01 · UC-CLIHOJ-05 · cada nível da clínica vê o seu menu (até 6 it
 test('U2-01 · UC-AMB-18 · o associado vê só a barra do app: 5 destinos, nada de menu de sistema', async ({ page }) => {
   await page.setViewportSize(CELULAR);
   await portal(page);
+  // Fluxo único (2026-12-05): a tela da associação é a aba "Carteira" do app, com a MESMA barra do app.
   const barra = page.getByRole('navigation', { name: 'Seções do app' });
-  await expect(barra.getByRole('link')).toHaveText(['Hoje', 'Meu laudo', 'Meus direitos', 'Documentos', 'Carteirinha']);
+  await expect(barra.getByRole('link')).toHaveText(['Hoje', 'Exercícios', 'Documentos', 'Relatório', 'Carteira']);
+  await expect(barra.getByRole('link', { name: 'Carteira' })).toHaveAttribute('aria-current', 'page');
+  await expect(barra.getByRole('link', { name: 'Hoje' })).toHaveAttribute('href', new RegExp(`/paciente/${fixture!.portal.token}$`));
   await expect(page.getByRole('complementary')).toHaveCount(0);
 });
 
@@ -229,20 +237,16 @@ test('U2-02 · UC-BUSCA-02 · na recepção a mesma busca leva à agenda com o p
 test('U2-03 · UC-AMB-19 · associado acha a carteirinha em 1 toque e a etapa do laudo em até 2 (celular)', async ({ page }) => {
   await page.setViewportSize(CELULAR);
   await portal(page);
-  const barra = page.getByRole('navigation', { name: 'Seções do app' });
-
-  let toques = 0;
-  await barra.getByRole('link', { name: 'Carteirinha' }).tap(); toques++;
+  // Fluxo único: "Carteira" na barra (1 toque, de qualquer aba) abre com a carteirinha no topo.
+  let toques = 1;
   await expect(page.getByRole('heading', { name: 'Carteirinha digital' })).toBeInViewport();
   await expect(page.getByRole('img', { name: 'QR para a associação conferir a carteirinha' })).toBeInViewport({ ratio: 0.5 });
   expect(toques).toBe(1);
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  toques = 0;
-  await barra.getByRole('link', { name: 'Meu laudo' }).tap(); toques++;
+  // O laudo: o atalho "Meu laudo" da Carteira (2º toque).
+  await page.getByRole('navigation', { name: 'Nesta página' }).getByRole('link', { name: 'Meu laudo' }).tap(); toques++;
   await expect(page.getByText('Etapa 3 de 6')).toBeInViewport();
   expect(toques).toBeLessThanOrEqual(2);
-  await expect(barra.getByRole('link', { name: 'Meu laudo' })).toHaveAttribute('aria-current', 'location');
   await semRolagemLateral(page);
 });
 

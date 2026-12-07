@@ -285,3 +285,31 @@ it('UC-JURP-07 · revogada a autorização ou cumprido o prazo, o aviso não sai
     // O link da 98 não lista nem autoriza advogado da 99.
     jrAppAutorizar($this, $token, ['advogado_id' => $this->perfil99->id])->assertNotFound();
 });
+
+it('UC-JURP-08 · o aviso sai também na véspera, dizendo "amanhã", uma vez por antecedência', function () {
+    expect(AvisosDePrazo::antecedencias())->toBe([2, 1]);
+    $token = jrAppToken($this, $this->pac);
+    jrAppAutorizar($this, $token)->assertCreated();
+    $caso = jrAppCaso($this);
+
+    J::como($this, $this->advA);
+    $this->from("/juridico/casos/{$caso->id}")->post("/juridico/casos/{$caso->id}/prazos", [
+        'tipo' => 'administrativo', 'descricao' => 'Perícia marcada', 'inicio' => '2026-12-01', 'dias' => 10,
+        'aviso_associado' => 'pericia', 'levar' => 'laudos recentes',
+    ])->assertSessionHasNoErrors();
+    auth()->logout();
+    $this->postJson("/juridico/p/{$token}/autorizacoes/{$caso->autorizacao_id}/aviso", ['quero' => true])->assertOk();
+    // SUPERADMIN: leitura do teste.
+    $prazo = Prazo::withoutGlobalScopes()->where('caso_id', $caso->id)->firstOrFail();
+
+    $this->artisan('juridico:avisar-prazos', ['--data' => '2026-12-09'])->assertSuccessful(); // 2 dias antes
+    $this->artisan('juridico:avisar-prazos', ['--data' => '2026-12-10'])->assertSuccessful(); // véspera
+    $this->artisan('juridico:avisar-prazos', ['--data' => '2026-12-10'])->assertSuccessful(); // repetido: nada
+    $this->artisan('juridico:avisar-prazos', ['--data' => '2026-12-11'])->assertSuccessful(); // no dia: nada
+
+    expect($GLOBALS['jr_avisos_enviados'])->toHaveCount(2);
+    [$doisDias, $vespera] = $GLOBALS['jr_avisos_enviados'];
+    expect($doisDias['texto'])->toContain('Perícia em 11/12/2026')->not->toContain('amanhã')
+        ->and($vespera['texto'])->toContain('Perícia amanhã, 11/12/2026')->toContain('laudos recentes')
+        ->and(DB::table('jr_avisos_prazo')->where('prazo_id', $prazo->id)->orderByDesc('dias_antes')->pluck('dias_antes')->map('intval')->all())->toBe([2, 1]);
+});
