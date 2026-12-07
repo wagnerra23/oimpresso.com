@@ -15,7 +15,7 @@ mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/relatorios-page.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Producao/LucroPorOs]
-  divergence_from_blueprint: "coluna Hora de pessoa a mais (D7); sem os KPIs do período e sem a coluna m² — ver RUNBOOK §4"
+  divergence_from_blueprint: "coluna Hora de pessoa a mais (D7); sem a coluna m² — ver RUNBOOK §4"
 related_runbook: memory/requisitos/Producao/RUNBOOK-lucro-por-os.md
 ---
 
@@ -33,6 +33,8 @@ orçamento errou o preço.
 - Uma linha por OS do Produção, 25 por página, venda mais recente primeiro.
 - Os números são os da Ficha da OS (`PrevistoRealizadoDaOrdem`) e do custo real (`CustoRealService`).
 - Rodapé "Total desta página" de cada coluna de valor.
+- Cartões do período no topo: Receita das OS, Custo total, Lucro e Margem média, somando todas as OS do filtro
+  (chegam depois da tabela, porque somar o período calcula todas as OS).
 - Filtros: local, cliente, etapa e período da venda.
 
 ## Non-Goals
