@@ -1,8 +1,8 @@
 {
   "_nota": "Contrato de tela GERADO por criar-tela.mjs junto com o PT-01 Lista de ComunicacaoVisual/Ordens (2026-12-06). Roda em `node scripts/contrato-de-tela.mjs --contract <este-arquivo>`, no mesmo job que já varre todos os *.contract.json. As seções são as do ARQUÉTIPO e as âncoras data-contract correspondentes já nascem no .tsx — âncora e ordem são wiring do agente. A COPY não: veja _pendente_w.",
   "tela": "ComunicacaoVisual/Ordens",
-  "fonte": "resources/js/Pages/ComunicacaoVisual/Ordens.tsx",
-  "_nota_fonte": "`fonte` aponta pra própria tela porque esta não tem protótipo Cowork: a estrutura vem do arquétipo PT-01 materializado no .tsx. Mesma situação (e mesma redação) do jana-painel.contract.json. Quando a tela ganhar protótipo versionado, aponte aqui.",
+  "fonte": "memory/requisitos/_DesignSystem/padroes-tela/PT-01-Lista.md",
+  "_nota_fonte": "`fonte` é o arquétipo PT-01 Lista, não a própria tela: a tela não tem protótipo Cowork (o charter declara related_prototype n/a e segue o PT-01), e apontar pra o .tsx deixava o contrato tautológico, reprovado pelo anti-tautologia do contrato-de-tela. Mesmo arranjo do marketplaces-pedidos. Quando a tela ganhar protótipo versionado, aponte aqui.",
   "alvo": [
     "resources/js/Pages/ComunicacaoVisual/Ordens.tsx"
   ],

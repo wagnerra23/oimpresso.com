@@ -1,6 +1,6 @@
 ---
 module: ComunicacaoVisual
-purpose: "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS, cadastro de materiais e FSM própria não existem."
+purpose: "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS e FSM própria não existem; o catálogo de materiais e acabamentos existe (CatalogoController)."
 migracao_ui: "concluido — 0 Blade servido"
 contains:
   - "AppOrcamentoRapidoController (orçamento rápido do app das lojas, /api/app/orcamentos — PR 16 propostas-app)"
@@ -24,6 +24,7 @@ contains:
   - "InstalacaoController (agenda da instalação por OS — /comunicacao-visual/api/instalacoes, US-COMVIS-007 · UC-FLX-21)"
   - "InstalacaoComprovanteController + ComprovanteInstalacao (comprovante da instalação: foto antes/depois e assinatura com aceite LGPD no módulo Arquivos, concluir só com os três — /comunicacao-visual/api/instalacoes/{id}/comprovante|fotos|assinatura|concluir, US-COMVIS-007 · UC-PCV-25)"
   - "OrdemController (lista das OS da gráfica por etapa e avanço até Entregue — /comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
+  - "CatalogoController + Services/CatalogoInicial (catálogo de materiais e acabamentos da empresa, com o botão que carrega o catálogo padrão — /comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-padrao, US-COMVIS-002 · UC-CVMAT-01..05, UC-CVCAT-01..03)"
   - "AgendaController (tela da agenda de instalação em semana × equipe — /comunicacao-visual/agenda, US-COMVIS-007 · UC-FLX-21)"
   - "InstalacaoCampoController + ProtocoloInstalacao (tela do instalador no celular: fotos, assinatura e concluir pela API do comprovante, e o protocolo em PDF da instalação concluída — /comunicacao-visual/instalacoes/{id} e /{id}/protocolo, US-COMVIS-007 · UC-PCV-25)"
   - "Services/AgendaInstalacao (agenda equipe e veículo na OS; recusa sem janela — US-COMVIS-007 · UC-FLX-21)"

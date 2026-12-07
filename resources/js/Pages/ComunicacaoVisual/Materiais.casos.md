@@ -5,8 +5,8 @@ irmaos: Materiais.charter.md (lei) · Materiais.tsx (código)
 tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: sem catálogo a calculadora abre vazia e o balcão digita preço à mão em toda peça; e o catálogo padrão ia para a empresa de quem instalava o módulo, não para a do cliente.
 owner: wagner
-last_run: "2026-12-06"
-last_run_ci: "2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVMAT-01, UC-CVCAT-02). Os casos de API rodam na lane verticais-pest deste PR (CatalogoMateriaisContratoTest)."
+last_run: "2026-12-07"
+last_run_ci: "2026-12-07 — revalidado depois de trocar o flex cru do formulário por <Stack asChild> (mesmo DOM); vitest tests/js/cv-ordens-materiais.test.tsx + cv-cliente-orcamento.test.tsx 9 passed. Os casos de API rodam na lane verticais-pest (CatalogoMateriaisContratoTest)."
 ---
 
 # Casos de Uso & Aceite — Materiais e acabamentos (`/comunicacao-visual/materiais`)

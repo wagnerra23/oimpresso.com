@@ -73,7 +73,9 @@ function cvOrdensPagina($t, \App\User $user, array $query = []): array
     $request = Request::create('/comunicacao-visual/ordens', 'GET', $query);
     $request->headers->set('X-Inertia', 'true');
     $request->headers->set('X-Inertia-Partial-Component', 'ComunicacaoVisual/Ordens');
-    $request->headers->set('X-Inertia-Partial-Data', 'ordens,contagem');
+    // podeAvancar entra na lista: numa visita parcial o Inertia só devolve as props pedidas,
+    // e o UC-CVOSL-05 lê justamente ela.
+    $request->headers->set('X-Inertia-Partial-Data', 'ordens,contagem,podeAvancar');
     app()->instance('request', $request);
     try {
         $resposta = app()->call([app(OrdemController::class), 'index']);

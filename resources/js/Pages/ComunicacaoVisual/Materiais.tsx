@@ -320,37 +320,39 @@ function FormMaterial({ item, aoSalvar }: { item: MaterialRow | null; aoSalvar: 
   }
 
   return (
-    <form onSubmit={salvar} className="flex h-full flex-col gap-4">
-      <SheetHeader>
-        <SheetTitle>{item ? `Editar ${item.nome}` : 'Novo material'}</SheetTitle>
-        <SheetDescription>O preço de venda é o que a calculadora sugere por m² ao escolher o material.</SheetDescription>
-      </SheetHeader>
-      <Stack gap={3} className="flex-1 overflow-y-auto px-1">
-        <Campo id="mat-nome" rotulo="Nome"><Input id="mat-nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></Campo>
-        <Grid cols={2} gap={3}>
-          <Campo id="mat-cat" rotulo="Categoria"><Input id="mat-cat" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="lona, vinil, ACM…" required /></Campo>
-          <Campo id="mat-un" rotulo="Unidade">
-            <Select value={unidade} onValueChange={setUnidade}>
-              <SelectTrigger id="mat-un"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {Object.entries(UNIDADES).map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Campo>
-          <Campo id="mat-venda" rotulo="Preço de venda (R$)"><Input id="mat-venda" inputMode="decimal" value={venda} onChange={(e) => setVenda(e.target.value)} required /></Campo>
-          <Campo id="mat-custo" rotulo="Custo (R$)"><Input id="mat-custo" inputMode="decimal" value={custo} onChange={(e) => setCusto(e.target.value)} /></Campo>
-          <Campo id="mat-min" rotulo="Mínimo cobrado (m²)"><Input id="mat-min" inputMode="decimal" value={minimo} onChange={(e) => setMinimo(e.target.value)} /></Campo>
-          <Campo id="mat-perda" rotulo="Perda (%)"><Input id="mat-perda" inputMode="decimal" value={perda} onChange={(e) => setPerda(e.target.value)} /></Campo>
-          <Campo id="mat-bobina" rotulo="Largura da bobina (m)"><Input id="mat-bobina" inputMode="decimal" value={bobina} onChange={(e) => setBobina(e.target.value)} /></Campo>
-          <Campo id="mat-solda" rotulo="Emenda por metro (R$)"><Input id="mat-solda" inputMode="decimal" value={solda} onChange={(e) => setSolda(e.target.value)} /></Campo>
-        </Grid>
-        {item && <Ativo ativo={ativo} setAtivo={setAtivo} />}
-        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
-      </Stack>
-      <SheetFooter>
-        <Button type="submit" disabled={salvando}>{salvando ? 'Gravando…' : 'Gravar material'}</Button>
-      </SheetFooter>
-    </form>
+    <Stack asChild gap={4} className="h-full">
+      <form onSubmit={salvar}>
+        <SheetHeader>
+          <SheetTitle>{item ? `Editar ${item.nome}` : 'Novo material'}</SheetTitle>
+          <SheetDescription>O preço de venda é o que a calculadora sugere por m² ao escolher o material.</SheetDescription>
+        </SheetHeader>
+        <Stack gap={3} className="flex-1 overflow-y-auto px-1">
+          <Campo id="mat-nome" rotulo="Nome"><Input id="mat-nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></Campo>
+          <Grid cols={2} gap={3}>
+            <Campo id="mat-cat" rotulo="Categoria"><Input id="mat-cat" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="lona, vinil, ACM…" required /></Campo>
+            <Campo id="mat-un" rotulo="Unidade">
+              <Select value={unidade} onValueChange={setUnidade}>
+                <SelectTrigger id="mat-un"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(UNIDADES).map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Campo>
+            <Campo id="mat-venda" rotulo="Preço de venda (R$)"><Input id="mat-venda" inputMode="decimal" value={venda} onChange={(e) => setVenda(e.target.value)} required /></Campo>
+            <Campo id="mat-custo" rotulo="Custo (R$)"><Input id="mat-custo" inputMode="decimal" value={custo} onChange={(e) => setCusto(e.target.value)} /></Campo>
+            <Campo id="mat-min" rotulo="Mínimo cobrado (m²)"><Input id="mat-min" inputMode="decimal" value={minimo} onChange={(e) => setMinimo(e.target.value)} /></Campo>
+            <Campo id="mat-perda" rotulo="Perda (%)"><Input id="mat-perda" inputMode="decimal" value={perda} onChange={(e) => setPerda(e.target.value)} /></Campo>
+            <Campo id="mat-bobina" rotulo="Largura da bobina (m)"><Input id="mat-bobina" inputMode="decimal" value={bobina} onChange={(e) => setBobina(e.target.value)} /></Campo>
+            <Campo id="mat-solda" rotulo="Emenda por metro (R$)"><Input id="mat-solda" inputMode="decimal" value={solda} onChange={(e) => setSolda(e.target.value)} /></Campo>
+          </Grid>
+          {item && <Ativo ativo={ativo} setAtivo={setAtivo} />}
+          {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+        </Stack>
+        <SheetFooter>
+          <Button type="submit" disabled={salvando}>{salvando ? 'Gravando…' : 'Gravar material'}</Button>
+        </SheetFooter>
+      </form>
+    </Stack>
   );
 }
 
@@ -379,29 +381,31 @@ function FormAcabamento({ item, aoSalvar }: { item: AcabamentoRow | null; aoSalv
   }
 
   return (
-    <form onSubmit={salvar} className="flex h-full flex-col gap-4">
-      <SheetHeader>
-        <SheetTitle>{item ? `Editar ${item.nome}` : 'Novo acabamento'}</SheetTitle>
-        <SheetDescription>Ilhós, bainha, laminação, corte: o preço e como ele é cobrado na peça.</SheetDescription>
-      </SheetHeader>
-      <Stack gap={3} className="flex-1 overflow-y-auto px-1">
-        <Campo id="acb-nome" rotulo="Nome"><Input id="acb-nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></Campo>
-        <Campo id="acb-tipo" rotulo="Cobrança">
-          <Select value={tipo} onValueChange={setTipo}>
-            <SelectTrigger id="acb-tipo"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Object.entries(TIPOS).map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </Campo>
-        <Campo id="acb-preco" rotulo="Preço (R$)"><Input id="acb-preco" inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} required /></Campo>
-        {item && <Ativo ativo={ativo} setAtivo={setAtivo} />}
-        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
-      </Stack>
-      <SheetFooter>
-        <Button type="submit" disabled={salvando}>{salvando ? 'Gravando…' : 'Gravar acabamento'}</Button>
-      </SheetFooter>
-    </form>
+    <Stack asChild gap={4} className="h-full">
+      <form onSubmit={salvar}>
+        <SheetHeader>
+          <SheetTitle>{item ? `Editar ${item.nome}` : 'Novo acabamento'}</SheetTitle>
+          <SheetDescription>Ilhós, bainha, laminação, corte: o preço e como ele é cobrado na peça.</SheetDescription>
+        </SheetHeader>
+        <Stack gap={3} className="flex-1 overflow-y-auto px-1">
+          <Campo id="acb-nome" rotulo="Nome"><Input id="acb-nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></Campo>
+          <Campo id="acb-tipo" rotulo="Cobrança">
+            <Select value={tipo} onValueChange={setTipo}>
+              <SelectTrigger id="acb-tipo"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(TIPOS).map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Campo>
+          <Campo id="acb-preco" rotulo="Preço (R$)"><Input id="acb-preco" inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} required /></Campo>
+          {item && <Ativo ativo={ativo} setAtivo={setAtivo} />}
+          {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+        </Stack>
+        <SheetFooter>
+          <Button type="submit" disabled={salvando}>{salvando ? 'Gravando…' : 'Gravar acabamento'}</Button>
+        </SheetFooter>
+      </form>
+    </Stack>
   );
 }
 

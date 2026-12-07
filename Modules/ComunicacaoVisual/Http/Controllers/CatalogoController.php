@@ -67,7 +67,7 @@ class CatalogoController extends Controller
         $dados = $this->validarMaterial($request, $biz, null);
         $material = Material::create($dados + ['business_id' => $biz, 'ativo' => true]);
 
-        return response()->json(['material' => $this->formatoMaterial($material)], 201);
+        return response()->json(['material' => $this->formatoMaterial($material->refresh())], 201);
     }
 
     public function materialUpdate(Request $request, int $id): JsonResponse
@@ -86,7 +86,7 @@ class CatalogoController extends Controller
         $dados = $this->validarAcabamento($request, $biz, null);
         $acabamento = Acabamento::create($dados + ['business_id' => $biz, 'ativo' => true]);
 
-        return response()->json(['acabamento' => $this->formatoAcabamento($acabamento)], 201);
+        return response()->json(['acabamento' => $this->formatoAcabamento($acabamento->refresh())], 201);
     }
 
     public function acabamentoUpdate(Request $request, int $id): JsonResponse
