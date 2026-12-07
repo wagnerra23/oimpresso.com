@@ -310,6 +310,10 @@ function crExtPrepararFaturamento($t): void
     $t->artisan('comunicacao-visual:preparar-faturamento', ['business' => $t->biz->id])->assertExitCode(0);
     \Tests\Support\EstoqueFixture::locationId($t->biz->id, '-CREXT');
     config(['comunicacao-visual.faturamento.ligado' => true]);
+    // O beforeEach grava `business.id` com chave pontuada, e isso deixa `session('business')` como ARRAY.
+    // Em produção o SetSessionData guarda ali o model Business, e o núcleo da venda lê propriedade dele
+    // (TransactionUtil::calculateRewardPoints → `$business->enable_rp`). O fixture fica igual à produção.
+    session(['business' => \App\Business::query()->findOrFail($t->biz->id)]);
 }
 
 function crExtCliente($t): int
