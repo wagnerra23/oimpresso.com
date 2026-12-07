@@ -207,10 +207,18 @@ jobs:
       - name: Caixinha (Checkbox) igual à do DS
         run: npx vitest run tests/js/checkbox-igual-ds.test.tsx
 
+      - name: Contas a Receber — "Receber" abre o título na Visão Unificada (UC-CRBX-01)
+        run: npx vitest run tests/js/contas-receber-link-unificado.test.tsx
+
+      - name: Cliente — "Novo cliente" abre no último tipo de pessoa (UC-CIDX-41)
+        run: npx vitest run tests/js/cliente-novo-ultimo-tipo.test.tsx
+
       - name: Status fiscal da venda (vitest, UC-NFST-06/07)
         run: npx vitest run tests/js/nfe-status-tela.test.tsx
-      - name: Importar regras por CSV — resumo na tela e confirmação ao aplicar (vitest, UC-NFIM-12/13)
+      - name: Importar regras por CSV — resumo na tela e confirmação ao aplicar (vitest, UC-NFIM-12/13/16)
         run: npx vitest run tests/js/nfe-import-csv-confirmacao.test.tsx
+      - name: Manifestação — justificativa no diálogo (vitest, UC-NFMA-07)
+        run: npx vitest run tests/js/nfe-manifestacao-justificativa.test.tsx
       - name: Natureza da operação ao emitir a NF-e (vitest, UC-NFTR-63/64)
         run: npx vitest run tests/js/nfe-natureza-lancamento.test.tsx
       - name: Importar nota de referência na natureza nova (vitest, UC-NFTR-73..77)
@@ -224,6 +232,9 @@ jobs:
 
       - name: Comportamento React — lista de vendas, Excluir avisa a recusa do servidor (UC-SIDX-08)
         run: npx vitest run tests/js/sells-index-excluir-recusa.test.tsx
+
+      - name: Comportamento React — lista de vendas, ícone de imprimir da linha imprime o recibo (UC-SIDX-09)
+        run: npx vitest run tests/js/sells-index-imprimir-recibo-linha.test.tsx
 
       - name: Devolução de venda — fila de vendas e endereço do registro das ocorrências (vitest, UC-SRCRE-09)
         run: npx vitest run tests/js/sell-return-fila.test.ts

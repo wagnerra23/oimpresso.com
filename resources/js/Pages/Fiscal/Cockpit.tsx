@@ -36,6 +36,7 @@ import { brl, truncKey } from './_lib/fiscal-helpers';
 import { useDensidadeFiscal } from './_lib/densidade-fiscal';
 import { type MapaProcedencia } from './_lib/procedencia';
 import { Inline } from '@/Components/layout';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
@@ -239,6 +240,7 @@ export default function Cockpit({
   naturezasUrl = null,
 }: CockpitProps) {
   const goto = (path: string) => router.visit(path);
+  const { pedir, dialogo } = useConfirmarAcao();
 
   // Filtros locais (PR seguinte: sync via URL + server-side filter).
   const [search, setSearch] = useState('');
@@ -742,11 +744,16 @@ export default function Cockpit({
                                     type="button"
                                     className="fx-row-act danger"
                                     aria-label={`Retransmitir ${n.tipo} ${n.num}`}
+                                    title="Retransmitir à SEFAZ"
                                     onClick={() => {
                                       const url = n.acoes?.retransmitirUrl;
-                                      if (url && window.confirm(`Retransmitir a ${n.tipo} ${n.num} à SEFAZ? Se a rejeição foi por cadastro, corrija antes.`)) {
-                                        router.post(url, {}, { preserveScroll: true });
-                                      }
+                                      if (!url) return;
+                                      pedir({
+                                        titulo: `Retransmitir a ${n.tipo} ${n.num} à SEFAZ?`,
+                                        descricao: 'A nota é enviada de novo. Se a rejeição foi por cadastro (cliente, produto ou tributação), corrija antes — senão ela volta rejeitada.',
+                                        rotuloConfirmar: 'Retransmitir',
+                                        onConfirmar: () => router.post(url, {}, { preserveScroll: true }),
+                                      });
                                     }}
                                   >↻</button>
                                 )}
@@ -837,6 +844,7 @@ export default function Cockpit({
         data={contabilData}
         onClose={() => setContabilOpen(false)}
       />
+      {dialogo}
     </AppShellV2>
   );
 }
