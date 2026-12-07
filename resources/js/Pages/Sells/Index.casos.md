@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-07"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-07 (G-6): `Index.tsx` mudou só num comentário (renumeração UC-SIDX-09 → UC-SIDX-10,
+id repetido). `SellsTabelaUnificada.tsx` ganhou caption, scope e aria-busy (UC-SIDX-12) e `SaleSheet.tsx` o título
+da gaveta durante a carga (UC-SIDX-11): nenhum dado, filtro, ação ou valor muda, então os demais UCs mantêm o status. -->
 
 <!-- REVALIDAÇÃO 2026-12-03 (G-6, ADR 0465 onda 1 passo 4): `SellsTabelaUnificada.tsx` só trocou o link
 do item "Devolução" das ações da venda de `/sell-return/add/{id}` para `/vendas/devolucoes/venda/{id}` (UC-S11,
@@ -209,7 +213,39 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Teste:** `tests/js/sells-index-excluir-recusa.test.tsx` — `UC-SIDX-08 …` (lane Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane Vitest.
 
+## UC-SIDX-09 · O ícone de imprimir da linha reimprime o recibo `[must]`
+- **Persona:** balcão (Larissa, ROTA LIVRE) — cliente volta pedindo a segunda via do recibo.
+- **Como usa:** acha a venda na lista e clica no ícone de impressora da linha ("Imprimir recibo (R)").
+- **Aceite:** Dado uma venda na lista · Quando a pessoa clica no ícone de imprimir da linha · Então o recibo da venda é pedido a `/sells/{id}/print` e impresso, sem abrir a venda · E quando o servidor não devolve o recibo a tela mostra a mensagem dele.
+- **Âncora de contrato:** teste de usabilidade por tarefa T6 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md`, conserto 2: o botão não tinha ação) · mesma ação do Imprimir do detalhe da venda (`Show.tsx::handlePrint` → `printSaleReceipt`, `SellPosController::printInvoice`).
+- **Teste:** `tests/js/sells-index-imprimir-recibo-linha.test.tsx` — `UC-SIDX-09 …` (lane Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane Vitest (local, 2026-12-06: 2/2 verdes com o conserto e 2/2 vermelhos com o `SellsTabelaUnificada.tsx` de `origin/main`).
+
 ---
+
+## UC-SIDX-10 · A busca acha a venda que a visão salva esconde, e a tela avisa `[should]`
+- **Id:** nasceu como `UC-SIDX-09`, número já usado pelo ícone de imprimir da linha (os dois PRs saíram no mesmo dia). Renumerado em 2026-12-07 para que um teste não credite o outro.
+- **Persona:** quem precisa reimprimir ou consultar uma venda de dias atrás.
+- **Como usa:** digita o número ou o cliente na busca da lista.
+- **Aceite:** Dado a lista na visão "Hoje" (a inicial de quem nunca escolheu outra) · Quando busco o número de uma venda de semana passada e o servidor a devolve · Então aparece acima da tabela "1 venda encontrada está fora da visão Hoje" com o botão "Mostrar em Todas" · E clicar troca a visão para "Todas" e a venda aparece · E sem busca, ou já em "Todas", o aviso não aparece · E o filtro de origem escolhido continua valendo na contagem.
+- **Origem:** teste de usabilidade por tarefa (Playwright, tenant 98, 1280px, 2026-12-06): a tarefa "reimprimir uma venda antiga" travou em "achar a venda na lista" — a visão filtra no navegador depois da busca do servidor.
+- **Teste:** `tests/js/sells-index-busca-fora-da-visao.test.tsx` — `UC-SIDX-10 …` (contagem, aviso e ligação na tela; a ligação é conferida no fonte, não renderizando a tela inteira). Até 2026-12-07 o arquivo não rodava em lane nenhuma; passou a rodar no Vitest do `Frontend / Vite build`.
+- **Status: 🧪**
+
+## UC-SIDX-11 · A gaveta da venda tem título enquanto carrega `[must]`
+- **Persona:** balcão (Larissa) e quem usa leitor de tela — abre uma venda da lista.
+- **Como usa:** clica na linha; a gaveta abre e carrega a venda.
+- **Aceite:** Dado a gaveta aberta enquanto a venda ainda carrega · Então ela tem o nome "Carregando a venda" · E se a carga falha o nome passa a "Não foi possível carregar a venda" · E nos dois casos o console não acusa "DialogContent requires a DialogTitle" · E com a venda carregada o nome segue "Venda <número>", como antes.
+- **Âncora de contrato:** teste de usabilidade por tarefa T6 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md` §5: 2 erros de console na tela, um deles `DialogContent` sem `DialogTitle`) · WCAG 2.1 4.1.2 (nome, função, valor) · UX target do charter "0 erros JS console".
+- **Teste:** `tests/js/sells-sale-sheet-titulo-carregando.test.tsx` — `UC-SIDX-11 …` (lane Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; local 2026-12-07: 2/2 verdes com o conserto e 2/2 vermelhos com o `SaleSheet.tsx` de `origin/main`. O 2º erro de console da T6 (um 404 de recurso não identificado) não foi tocado.
+
+## UC-SIDX-12 · A tabela de vendas se anuncia para o leitor de tela `[should]`
+- **Persona:** quem usa leitor de tela ou navegação por teclado na lista.
+- **Aceite:** Dado a lista de vendas · Então a tabela tem o nome "Vendas — N vendas na visão atual" · E todo cabeçalho declara que é de coluna · E enquanto carrega a tabela diz que está ocupada (`aria-busy`), e deixa de dizer quando termina.
+- **Âncora de contrato:** scorecard da tela (`memory/governance/scorecards/screens/sells-index.yaml`, gap A11y-WCAG) · WCAG 2.1 1.3.1 (informação e relações).
+- **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — `UC-SIDX-12 …` (lane Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; local 2026-12-07: 2/2 verdes com o conserto e 2/2 vermelhos com o `SellsTabelaUnificada.tsx` de `origin/main`.
 
 ## UC-SDUP-04 · A venda duplicada mostra na linha de qual venda veio `[must]`
 - **Persona:** vendedor que repete o pedido de um cliente (recompra) — Sabor Brasil, Zoom, Techpress.
@@ -648,3 +684,4 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-07-01 · [CC] UC-S11 "Da lista, iniciar devolução" + spec no `sells-index.spec.ts` — fecha o gap por onde o menu de Ações sumiu no #1032 (adversário ancorado em ADR 0264/0256 + L-24: o que pega a regressão é UC+teste de comportamento, não gate de presença de charter). Refs #3488/#3494/#3499.
 - 2026-06-11 · [CL] criado na Onda Q2 (mandato ONDAS-QUALIDADE) com UC-S10 + spec `sells-index.spec.ts`.
 - 2026-06-22 · [CL] link "Caixa do dia" (`/vendas/caixa`) adicionado ao dropdown Visões de `Index.tsx` (tela viva órfã de navegação — `SellController@inertiaCaixa` → `Sells/Caixa/Index`, ADR 0192 Onda 6). `last_run` bumpado e UC-S10 rebaixado ✅→🧪 (G-7: prova e2e stale, não re-rodável fora do harness CI). Refs ADR 0264, ADR 0192.
+- 2026-12-06 · [CL] UC-SIDX-09 (lote ux-vendas): aviso de busca fora da visão salva. Os UCs anteriores não mudam.

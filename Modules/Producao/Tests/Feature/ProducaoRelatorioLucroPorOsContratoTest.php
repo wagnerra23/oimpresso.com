@@ -2,7 +2,7 @@
 // @covers-us US-REL-003
 
 declare(strict_types=1);
-// Cobre UC-LOS-01..04 (Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.casos.md) — CU-REL-GRAF-05, 06 e 09
+// Cobre UC-LOS-01..05 (Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.casos.md) — CU-REL-GRAF-05, 06 e 09
 // do SDD-relatorios-grafica-v1.0.
 
 use App\Domain\Fsm\Models\SaleProcessStage;
@@ -214,4 +214,52 @@ it('UC-LOS-04 · a tela é do gestor: sem custo 403; a empresa 99 não aparece; 
 
     $soma = array_sum(array_map(fn (array $l) => LucroPorOs::dm($l['receita']), $props['linhas']));
     expect($props['total_pagina']['receita'])->toBe(LucroPorOs::texto($soma));
+});
+
+/**
+ * UC-LOS-05 — total do período. Isolado por um cliente só desta venda (a empresa 98 pode ter outras OS).
+ * Conta à mão, com as OS do arranjo: receita 100,00 + 60,00 + 80,00 = 240,00 (O3 cancelada fica fora);
+ * custo 62,00 + 7,50 + 30,00 = 99,50; lucro 140,50; margem média 140,50 ÷ 240,00 = 58,54%.
+ */
+it('UC-LOS-05 · o total do período soma todas as OS do filtro, não só a página', function () {
+    $cliente = DB::table('contacts')->insertGetId(['business_id' => $this->b98, 'type' => 'customer', 'name' => 'LOS '.uniqid(),
+        'mobile' => '0', 'created_by' => $this->op->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('transactions')->where('id', $this->v)->update(['contact_id' => $cliente]);
+    $filtro = ['contact_id' => (string) $cliente];
+
+    $total = app(LucroPorOs::class)->totalDoPeriodo($this->b98, $filtro, 'all');
+    expect($total)->toBe(['os' => 3, 'receita' => '240.0000', 'custo' => '99.5000', 'lucro' => '140.5000', 'margem_pct' => '58.54']);
+
+    // Caminho 2: a soma das linhas que a tela mostra para o mesmo filtro.
+    $linhas = collect(app(LucroPorOs::class)->pagina($this->b98, $filtro, 'all')->items());
+    $soma = fn (string $k) => LucroPorOs::texto($linhas->sum(fn (array $l) => LucroPorOs::dm($l[$k])));
+    expect([$total['receita'], $total['custo'], $total['lucro']])->toBe([$soma('receita'), $soma('custo'), $soma('lucro')]);
+
+    // Caminho 3: receita direto das linhas cruas, sem os serviços (centavos).
+    $receita = array_sum(array_map(fn ($o) => losRecalcular($o->id)['receita'], [$this->o1, $this->o2, $this->o4]));
+    expect(losCentavos($total['receita']))->toBe($receita);
+
+    // Período sem OS: zeros e margem sem valor.
+    expect(app(LucroPorOs::class)->totalDoPeriodo($this->b98, $filtro + ['start_date' => '2001-01-01', 'end_date' => '2001-01-31'], 'all'))
+        ->toBe(['os' => 0, 'receita' => '0.0000', 'custo' => '0.0000', 'lucro' => '0.0000', 'margem_pct' => null]);
+});
+
+it('UC-LOS-05 · na tela, o total do período chega depois, numa recarga parcial', function () {
+    $this->partialMock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(fn ($b, $perm) => $perm === 'producao_module'));
+    $cliente = DB::table('contacts')->insertGetId(['business_id' => $this->b98, 'type' => 'customer', 'name' => 'LOS '.uniqid(),
+        'mobile' => '0', 'created_by' => $this->op->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('transactions')->where('id', $this->v)->update(['contact_id' => $cliente]);
+    $url = '/producao/relatorios/lucro-por-os?contact_id='.$cliente;
+
+    // Primeira carga: o total do período não vem junto.
+    $r = $this->actingAs($this->gestor)->get($url)->assertOk();
+    expect($r->viewData('page')['props'])->not->toHaveKey('total_periodo');
+
+    // Recarga parcial pedindo o total, como o <Deferred> faz.
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $p = $this->actingAs($this->gestor)->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao,
+        'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Partial-Component' => 'Producao/LucroPorOs/Index',
+        'X-Inertia-Partial-Data' => 'total_periodo'])->get($url)->assertOk();
+    expect($p->json('props.total_periodo'))->toBe(['os' => 3, 'receita' => '240.0000', 'custo' => '99.5000', 'lucro' => '140.5000', 'margem_pct' => '58.54']);
 });

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o dual-path Blade×React e o escopo por tenant são duráveis — não mudam quando a lista ganhar coluna ou filtro novo.
 owner: wagner
-last_run: "2026-09-11"
+last_run: "2026-12-06"
 last_run_ci: "✅ 2026-09-05, três frentes do mesmo dia. (a) A lane purchase-pest.yml nasceu e os 2 UC [T0] (02/03) têm contrato de COMPORTAMENTO em PurchaseIndexTenantContratoTest — 4 passed, 11 assertions, verde no CI, mordida verificada por mutação. (b) Os UC 04/05 têm E2E de COMPORTAMENTO em IndexEtiquetaTest (Pest 4 Browser) na lane visual-regression, ENFORCING desde 2026-09-05 (flip [W]) apos 3 verdes que EXECUTARAM, 3 passed / 7 assertions cada. (c) Os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841) — medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. ⚠️ A frase anterior \"restam 🔴 sem lane os UC 01 e 06\" ficou FALSA com (c): o IndexPageTest que eles citam esta na allowlist. Eles passam a 🧪 estrutural · na lane — presence-gate segue sendo presence-gate; ganhar lane muda \"ninguem o acorda\" para \"alguem o acorda\", nao a natureza da prova. Nenhum ✅ nos 04/05: o visual-regression não emite JUnit, então nada dele chega ao manifesto do G-7. Não restatear estes numeros a mao: rode node scripts/qa/uc-lane-coverage.mjs. Ver §Dívida de prova."
 ---
 
@@ -138,6 +138,8 @@ daí — o caminho é converter, um UC por vez, não ligar tudo de uma vez.
 | UC-PURIDX-04 | Ação "Etiquetas" existe no React (paridade Blade) | must `[reg]` | RUNBOOK §2 (regressão datada) | `IndexEtiquetaTest` | 🧪 comportamento · na lane (enforcing, fora do manifesto) |
 | UC-PURIDX-05 | Rota Blade abre por `window.open`, nunca `router.visit` | must | RUNBOOK §3 · §5 | `IndexEtiquetaTest` | 🧪 comportamento · na lane (enforcing, fora do manifesto) |
 | UC-PURIDX-06 | A Page não decide tenant — `business_id` vem das props | must `[T0]` | RUNBOOK §5 · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) | `IndexPageTest` | 🧪 estrutural · na lane |
+| UC-PURIDX-07 | Filtro ligado tem saída visível; "/" leva à busca | should | PT-01 Lista | `estoque-compras-usabilidade.test.tsx` | 🧪 comportamento · vitest |
+| UC-PURIDX-08 | Excluir compra pede confirmação no diálogo do DS | must | charter Anti-hooks | `estoque-compras-usabilidade.test.tsx` | 🧪 comportamento · vitest |
 
 ---
 
@@ -306,6 +308,18 @@ daí — o caminho é converter, um UC por vez, não ligar tudo de uma vez.
   eixo do presence-gate, e some no eixo da lane.
 
 ---
+
+## UC-PURIDX-07 · Filtro ligado tem saída visível; "/" leva à busca · `should`
+- **Aceite:** Dado um filtro ligado (filial, fornecedor, status, pagamento, datas ou busca) · Quando a lista aparece · Então há "Limpar filtros", que zera os seis filtros do servidor num só pedido; no estado vazio filtrado o botão também aparece no lugar de "Registrar primeira compra"; "/" fora de um campo foca a busca.
+- **Fonte:** padrão PT-01 Lista (filtros encontráveis, estado vazio com saída).
+- **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-PURIDX-07 · …')`.
+- **Status: 🧪**
+
+## UC-PURIDX-08 · Excluir compra pede confirmação no diálogo do DS · `must`
+- **Aceite:** Dado uma compra na lista e permissão de excluir · Quando clico em "Excluir" · Então abre o diálogo "Excluir compra?" com a referência; só o "Excluir" do diálogo chama `DELETE /purchases/{id}`; "Cancelar" ou Esc fecham sem apagar; o `confirm()` nativo não é usado.
+- **Fonte:** charter Anti-hooks ("exclusão exige confirmação explícita e vai por `router.delete`") — a confirmação continua explícita, só sai do `confirm()` do navegador para o `AlertDialog` do DS, como já fazem as listas de Estoque.
+- **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-PURIDX-08 · …')`.
+- **Status: 🧪**
 
 ## `[BACKLOG]` — achados sem teste que os defenda (não viram UC agora)
 

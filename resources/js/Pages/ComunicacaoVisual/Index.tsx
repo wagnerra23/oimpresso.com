@@ -43,6 +43,12 @@ import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { Inline } from '@/Components/layout';
 import { RoteiroPadraoCard } from './_components/RoteiroPadraoCard';
+import { linkWhatsApp, numeroWhatsApp } from './_components/whatsapp';
+// Reuso do combobox de cliente da venda (Sells): só o `onSelect` com id/nome/celular é usado aqui;
+// o grupo de preço que ele expõe é ignorado (a CV não reprecifica por cliente).
+import CustomerSearchAutocomplete, {
+  type CustomerSearchResult,
+} from '@/Pages/Sells/_components/CustomerSearchAutocomplete';
 
 interface Material {
   id: number;
@@ -62,8 +68,12 @@ interface OrcamentoTela {
   custo_instalacao: number;
   custo_entrega: number;
   total: number;
+  /** Prazo de entrega prometido ao cliente, AAAA-MM-DD (UC-CVPRZ-01). Null = sem prazo. */
+  data_prazo?: string | null;
   /** OS que o orçamento gerou ao ser aprovado (UC-FLX-01). */
   os: { id: number; numero: string } | null;
+  /** Cliente do orçamento (UC-CVCLI-01). Null = orçamento sem cliente. */
+  cliente?: ClienteTela | null;
   /** Arquivos anexados (media do core) — passam para a OS ao aprovar. */
   arquivos: ArquivoTela[];
   itens: Array<{
@@ -74,6 +84,12 @@ interface OrcamentoTela {
     quantidade: number;
     preco_unitario_m2: number;
   }>;
+}
+
+interface ClienteTela {
+  id: number;
+  nome: string;
+  celular: string | null;
 }
 
 interface ArquivoTela {
@@ -265,6 +281,15 @@ export default function Index({
   const [linkCliente, setLinkCliente] = useState<string | null>(null);
   const [gerandoLink, setGerandoLink] = useState(false);
   const [linkCopiado, setLinkCopiado] = useState(false);
+  // UC-CVCLI-02: cliente do orçamento — vai como contato_id e dá o número ao "Abrir no WhatsApp".
+  const [cliente, setCliente] = useState<ClienteTela | null>(orcamento?.cliente ?? null);
+  // UC-CVPRZ-01: prazo de entrega prometido ao cliente; vai como data_prazo e vira o prazo da OS.
+  const [prazo, setPrazo] = useState<string>(orcamento?.data_prazo ?? '');
+
+  function escolherCliente(c: CustomerSearchResult | null) {
+    setCliente(c ? { id: c.id, nome: c.text, celular: c.mobile ?? null } : null);
+    setAlterado(true);
+  }
 
   function mexeu() {
     setConferido(null);
@@ -322,6 +347,8 @@ export default function Index({
   function montarPayload() {
     return {
       data_emissao: new Date().toISOString().slice(0, 10),
+      contato_id: cliente?.id ?? null,
+      data_prazo: prazo || null,
       desconto: Math.max(0, desconto),
       extras: Math.max(0, extras),
       custo_instalacao: instalacao,
@@ -510,6 +537,45 @@ export default function Index({
                 Não achei esse orçamento nesta empresa. A calculadora abriu vazia.
               </div>
             )}
+
+            <div className="max-w-md space-y-1">
+              <Label className="text-xs">Cliente</Label>
+              {editavel ? (
+                <CustomerSearchAutocomplete
+                  defaultName={cliente?.nome ?? ''}
+                  placeholder="Buscar cliente por nome, CPF/CNPJ ou telefone…"
+                  onSelect={(c) => escolherCliente(c)}
+                  onClear={() => escolherCliente(null)}
+                />
+              ) : (
+                <p className="text-sm">{cliente?.nome ?? 'Sem cliente'}</p>
+              )}
+              {cliente && !numeroWhatsApp(cliente.celular) && (
+                <p className="text-xs text-muted-foreground">
+                  {cliente.nome} não tem celular no cadastro: o WhatsApp abre sem número e você escolhe o contato.
+                </p>
+              )}
+            </div>
+
+            <div className="max-w-xs space-y-1">
+              <Label htmlFor="cv-prazo" className="text-xs">
+                Prazo de entrega prometido
+              </Label>
+              {editavel ? (
+                <Input
+                  id="cv-prazo"
+                  type="date"
+                  value={prazo}
+                  onChange={(e) => {
+                    setPrazo(e.target.value);
+                    setAlterado(true);
+                  }}
+                />
+              ) : (
+                <p className="text-sm">{prazo ? prazo.split('-').reverse().join('/') : 'Sem prazo'}</p>
+              )}
+              <p className="text-xs text-muted-foreground">Vai para a OS quando o cliente aceitar. Não muda o valor.</p>
+            </div>
 
             {salvo && !editavel && (
               <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
@@ -933,7 +999,10 @@ export default function Index({
                   </Button>
                   <Button type="button" size="sm" asChild>
                     <a
-                      href={`https://wa.me/?text=${encodeURIComponent(`Olá! Segue o orçamento ${salvo.numero} de ${bizName}. Para aceitar ou pedir ajuste: ${linkCliente}`)}`}
+                      href={linkWhatsApp(
+                        cliente?.celular,
+                        `Olá! Segue o orçamento ${salvo.numero} de ${bizName}. Para aceitar ou pedir ajuste: ${linkCliente}`,
+                      )}
                       target="_blank"
                       rel="noopener noreferrer"
                     >

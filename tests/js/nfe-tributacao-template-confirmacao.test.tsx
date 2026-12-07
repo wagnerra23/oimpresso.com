@@ -3,14 +3,15 @@
  *
  * @covers-us UC-NFTR-78
  *
- * Por que RENDER: o Pest prova o que o servidor faz ao aplicar (UC-NFTR-03). O `confirm()` é do
- * navegador, e só o render prova que o clique não chega ao servidor sem o "OK" de quem está na tela,
- * e que o aviso diz o que vai ser substituído.
+ * Por que RENDER: o Pest prova o que o servidor faz ao aplicar (UC-NFTR-03). Só o render prova que o
+ * clique não chega ao servidor sem o "OK" de quem está na tela, e que o aviso diz o que vai ser
+ * substituído. Desde 2026-12-06 a confirmação é o diálogo do DS (`ConfirmarAcao`), não o
+ * `window.confirm` — o contrato (nada sai sem o OK) é o mesmo.
  *
  * Contrato: Index.charter.md §Goals (confirmação explícita ao aplicar template sobre config existente).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 const post = vi.fn();
 vi.mock('@inertiajs/react', () => ({
@@ -44,45 +45,38 @@ const regra = {
 function abrir(props: Record<string, unknown>) {
   render(<Index regras={[]} templates={[template]} config={null} {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Aplicar template' }));
+  return screen.getByRole('alertdialog');
 }
 
 beforeEach(() => post.mockClear());
-afterEach(() => vi.unstubAllGlobals());
 
 describe('Aplicar modelo de tributação', () => {
   it('UC-NFTR-78 · cancelar a confirmação não envia nada ao servidor', () => {
-    const confirmar = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirmar);
+    const dialogo = abrir({ config, regras: [regra] });
 
-    abrir({ config, regras: [regra] });
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
 
-    expect(confirmar).toHaveBeenCalledTimes(1);
     expect(post).not.toHaveBeenCalled();
   });
 
   it('UC-NFTR-78 · com configuração existente, o aviso diz que ela será substituída e que as regras ficam', () => {
-    const confirmar = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirmar);
+    const dialogo = abrir({ config, regras: [regra] });
 
-    abrir({ config, regras: [regra] });
-
-    const aviso = String(confirmar.mock.calls[0][0]);
-    expect(aviso).toContain('SUBSTITUIR a configuração atual');
-    expect(aviso).toContain('Regras NCM existentes (1) permanecem inalteradas');
+    expect(dialogo.textContent).toContain('Substitui a configuração atual');
+    expect(dialogo.textContent).toContain('A regra por NCM cadastrada continua como está');
+    expect(post).not.toHaveBeenCalled();
     // CONTROLE POSITIVO — com o OK, o pedido sai para a rota do modelo escolhido.
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Aplicar template' }));
     expect(post).toHaveBeenCalledTimes(1);
     expect(post.mock.calls[0][0]).toBe('/nfe-brasil/tributacao/templates/comercio-varejo-simples-sp/aplicar');
   });
 
   it('UC-NFTR-78 · sem configuração, o aviso fala em criar a configuração inicial', () => {
-    const confirmar = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirmar);
+    const dialogo = abrir({ config: null });
 
-    abrir({ config: null });
-
-    const aviso = String(confirmar.mock.calls[0][0]);
-    expect(aviso).toContain('criar a configuração tributária inicial');
-    expect(aviso).not.toContain('SUBSTITUIR');
+    expect(dialogo.textContent).toContain('Cria a configuração tributária inicial');
+    expect(dialogo.textContent).not.toContain('Substitui');
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Aplicar template' }));
     expect(post).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,10 +1,13 @@
 // Relatório Lucro por OS (grupo Gráfica · US-REL-003) · charter/casos ao lado.
-// Não calcula valor: linhas e total da página vêm do RelatorioLucroPorOsController (serviço LucroPorOs,
-// que reusa o PrevistoRealizadoDaOrdem e o CustoRealService), 25 por página no servidor.
+// Não calcula valor: linhas, total da página e total do período vêm do RelatorioLucroPorOsController (serviço
+// LucroPorOs, que reusa o PrevistoRealizadoDaOrdem e o CustoRealService), 25 por página no servidor.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router } from '@inertiajs/react';
+import { Deferred, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import KpiCard from '@/Components/shared/KpiCard';
+import KpiGrid from '@/Components/shared/KpiGrid';
+import { Skeleton } from '@/Components/ui/skeleton';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
@@ -20,9 +23,12 @@ type Linha = Record<Valor, string> & {
   id: number; venda: string | null; cliente: string; vendido_em: string; pronta_em: string | null;
   etapa: string; status: string; margem_pct: string | null; confere: boolean;
 };
+type TotalPeriodo = { os: number; receita: string; custo: string; lucro: string; margem_pct: string | null };
 type Props = {
   linhas: Linha[];
   total_pagina: Record<Valor, string>;
+  /** Deferido: soma todas as OS do filtro. */
+  total_periodo?: TotalPeriodo;
   paginacao: PaginacaoInfo;
   filtros: Filtros;
   clientes: Opcao[];
@@ -51,13 +57,15 @@ function data(v: string | null) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '—';
 }
 
-function LucroPorOsIndex({ linhas, total_pagina, paginacao, filtros, clientes, locais, etapas, moeda }: Props) {
+function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtros, clientes, locais, etapas, moeda }: Props) {
   const dinheiro = (v: string) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const pct = (v: string | null) => (v === null ? '—' : `${formatDecimalPtBR(Number(v), 2)}%`);
 
+  // Trocar de página não muda o total do período: só filtro novo recalcula os cartões.
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
     router.get('/producao/relatorios/lucro-por-os', { ...filtros, page: 1, ...mudanca }, {
-      preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'total_pagina', 'paginacao', 'filtros'],
+      preserveState: true, preserveScroll: true, replace: true,
+      only: ['linhas', 'total_pagina', 'paginacao', 'filtros', ...(mudanca.page === undefined ? ['total_periodo'] : [])],
     });
 
   /** '' = todos; o sentinela só existe porque o Radix não aceita value vazio. */
@@ -87,6 +95,18 @@ function LucroPorOsIndex({ linhas, total_pagina, paginacao, filtros, clientes, l
           <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => navegar({ start_date: e.target.value })} /></div>
           <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
         </Inline>
+
+        <Deferred data="total_periodo" fallback={<Skeleton className="h-24 w-full" />}>
+          {total_periodo ? (
+            <KpiGrid cols={4} data-contract="total-periodo">
+              <KpiCard label="Receita das OS" value={dinheiro(total_periodo.receita)} tone="info"
+                description={`${total_periodo.os} OS no período`} />
+              <KpiCard label="Custo total" value={dinheiro(total_periodo.custo)} tone="warning" />
+              <KpiCard label="Lucro" value={dinheiro(total_periodo.lucro)} tone="success" />
+              <KpiCard label="Margem média" value={pct(total_periodo.margem_pct)} tone="info" />
+            </KpiGrid>
+          ) : <span />}
+        </Deferred>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-[12.5px]">

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1354,
-    "edges": 1843,
+    "nodes": 1357,
+    "edges": 1846,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 835,
+      "component": 838,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 844,
+      "hasComponent": 847,
       "dependsOn": 232,
       "delegatesTo": 186,
       "migratesTo": 1,
@@ -3258,6 +3258,20 @@
       "desc": "PR 16 propostas-app)"
     },
     {
+      "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "CatalogoController + Services/CatalogoInicial",
+      "desc": "/comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-padrao, US-COMVIS-002 · UC-CVMAT-01..05, UC-CVCAT-01..03)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento",
+      "desc": "US-COMVIS-008 · UC-CVFATP-01..03)"
+    },
+    {
       "id": "component:ComunicacaoVisual/DataController",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3368,6 +3382,13 @@
       "module": "ComunicacaoVisual",
       "name": "OrcamentoController",
       "desc": ""
+    },
+    {
+      "id": "component:ComunicacaoVisual/OrdemController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OrdemController",
+      "desc": "/comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
     },
     {
       "id": "component:ComunicacaoVisual/OsPosCalculoController + Services/PosCalculoDaOs",
@@ -8289,7 +8310,7 @@
       "id": "module:ComunicacaoVisual",
       "type": "module",
       "module": "ComunicacaoVisual",
-      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS, cadastro de materiais e FSM própria não existem.",
+      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS e FSM própria não existem; o catálogo de materiais e acabamentos existe (CatalogoController).",
       "trust": "L2",
       "owner": "wagner",
       "permission_prefix": "comvis.*",
@@ -13392,6 +13413,18 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -13483,6 +13516,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OrcamentoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OrdemController",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -6,13 +6,14 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, Link } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
-import { Save, X } from 'lucide-react';
+import { Loader2, Save, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 
 interface DeviceModelPayload {
   id: number;
@@ -48,10 +49,10 @@ export default function DeviceModelEdit({ model, brands, devices }: Props) {
   return (
     <form onSubmit={onSubmit} className="container mx-auto p-4 space-y-4 max-w-3xl">
       <PageHeader
-        icon="edit"
+        leading={<Icon name="edit" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
         title={`Editar modelo: ${model.name}`}
-        description="Atualize marca, categoria ou checklist padrão"
-        action={
+        subtitle="Atualize marca, categoria ou checklist padrão"
+        actions={
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" asChild>
               <Link href="/repair/device-models">
@@ -59,7 +60,8 @@ export default function DeviceModelEdit({ model, brands, devices }: Props) {
               </Link>
             </Button>
             <Button type="submit" size="sm" disabled={processing}>
-              <Save className="mr-1 h-4 w-4" /> Atualizar
+              {processing ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
+              {processing ? 'Salvando…' : 'Atualizar'}
             </Button>
           </div>
         }

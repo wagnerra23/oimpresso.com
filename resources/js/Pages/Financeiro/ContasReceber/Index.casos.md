@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-10-26"
+last_run: "2026-12-07"
 ---
 
 # Casos de Uso & Aceite — Contas a Receber
@@ -274,6 +274,27 @@ segundo não traz meio de pagar nenhum, e o terceiro traz a linha digitável da 
 
 Status: 🧪
 
+## "Receber" leva o título à Visão Unificada (pedido [W] 2026-12-07)
+
+> **Âncora:** pedido [W] 2026-12-07 para a ROTA LIVRE: a tela não tinha como dar baixa, e o "Recebi" mora
+> na Visão Unificada. O charter (Non-Goals) proíbe dar baixa **aqui**; um **link** até o Unificado não dá
+> baixa, só leva até onde ela existe — nenhum fluxo de baixa novo, nenhum valor muda.
+
+## UC-CRBX-01 · Título aberto ou parcial tem "Receber", que abre o mesmo título no Unificado · `should`
+
+**Dado** os títulos A (aberto, vence 10/04), B (parcial, vence 15/05), C (quitado) e D (cancelado) **Quando**
+abro Contas a Receber **Então** A e B mostram "Receber" e C e D não **E** o link de A é
+`/financeiro/unificado?lente=receber&busca=<número de A>&data_inicio=<vencimento de A>&data_fim=<vencimento de A>`
+**E quando** o Unificado recebe esses filtros (empresa 98) **Então** a lista traz só A — nem outro título
+do mesmo dia, nem a parcela seguinte com o mesmo número, nem o título de mesmo número da empresa 99 (Tier 0).
+Título sem vencimento leva só lente e número. **Resíduo declarado:** a busca do Unificado é por trecho do
+número; dois títulos do mesmo dia cujo número contenha o do outro aparecem juntos (o certo continua na lista).
+Prova: `tests/js/contas-receber-link-unificado.test.tsx` (Vitest, job Frontend — falha no código anterior,
+que não tinha o link) e `Modules/Financeiro/Tests/Feature/ContasReceberLinkUnificadoContratoTest.php`
+(Pest, lane financeiro-pest).
+
+Status: ⬜
+
 ## Casos pedidos em 2026-10-23 — mudaram para o Financeiro unificado
 
 Esta tela foi aposentada pelo [W] (charter: `deprecated`, superada pelo Financeiro/Unificado, decisão
@@ -284,6 +305,9 @@ de cada parte faturada, pedidos em 2026-10-23, estão em `../Unificado/Index.cas
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-07 · [W+C] UC-CRBX-01: link "Receber" em cada título aberto ou parcial, que abre o mesmo título na
+  Visão Unificada (onde o "Recebi" já existe). Comportamento novo em `Index.tsx`; `last_run` 2026-10-26 → 2026-12-07 (G-6).
+  Os UCs antigos não foram reexecutados (nenhum mudou: colunas, filtros, boleto e lembretes intactos).
 - 2026-10-23 · [M+C] Backlog de ISS retido (total, retido e recebido) e de título de venda agrupada, sem id.
 - 2026-10-23 · [M+C] Backlog: título de cada parte faturada, da comparação com concorrentes (Omie), sem id.
 - 2026-10-23 · [M+C] Os três casos de 2026-10-23 mudaram para `Financeiro/Unificado/Index.casos.md`: esta tela está aposentada.

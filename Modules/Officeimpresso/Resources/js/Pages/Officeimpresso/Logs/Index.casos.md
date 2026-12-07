@@ -222,6 +222,19 @@ sem o segundo caso, um AND quebrado que ignorasse a empresa passaria despercebid
 o pedido parcial caía no ramo DataTables e a tela ficava no skeleton para sempre — medido no
 staging em 2026-09-23, com o controller antes do conserto. Mesma classe da lápide §5 2026-09-08.
 
+## UC-LOGS-17 · "Estado no último login" mostra Bloqueada quando o acesso foi recusado · `must [bug]`
+
+**Status:** 🧪 — teste escrito; roda na lane do módulo.
+
+**Dado** uma máquina cujo último acesso foi recusado, outra cujo último acesso passou e uma sem acesso nenhum
+**Quando** o suporte abre a lista de máquinas
+**Então** a primeira aparece **Bloqueada**, a segunda **Liberada** e a terceira com travessão.
+
+**Por quê:** a lista só lia o registro do acesso quando ele vinha como texto, mas o `LicencaLog`
+o entrega já convertido. A coluna mostrava "Liberada" sempre. Medido em produção em 2026-12-07:
+quatro máquinas de uma mesma empresa, com todos os acessos recusados desde outubro, apareciam
+como liberadas, e duas delas foram desbloqueadas por engano.
+
 ## `[BACKLOG]` — comportamento real, ainda sem teste que o cite
 
 Sem id de propósito: UC sem teste que o cite é órfão e reprova o G-2

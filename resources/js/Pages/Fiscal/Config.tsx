@@ -645,10 +645,12 @@ export default function Config({
                   disabled={!podeTrocarAmbiente}
                   title={podeTrocarAmbiente ? undefined : motivoGate}
                   onChange={(e) => escolherCertificado(e.target.files?.[0] ?? null)}
+                  aria-invalid={uploadForm.errors.certificado ? true : undefined}
+                  aria-describedby={uploadForm.errors.certificado ? 'certificado-file-ajuda certificado-file-erro' : 'certificado-file-ajuda'}
                 />
-                <small style={{ color: 'var(--fx-text-mute)', fontSize: 11 }}>Máximo 100 KB. A3 (token) não é suportado.</small>
+                <small id="certificado-file-ajuda" style={{ color: 'var(--fx-text-mute)', fontSize: 11 }}>Máximo 100 KB. A3 (token) não é suportado.</small>
                 {uploadForm.errors.certificado && (
-                  <small style={{ color: 'var(--bad)', display: 'block', fontSize: 11 }}>{uploadForm.errors.certificado}</small>
+                  <small id="certificado-file-erro" role="alert" style={{ color: 'var(--bad)', display: 'block', fontSize: 11 }}>{uploadForm.errors.certificado}</small>
                 )}
               </div>
               <div>
@@ -665,10 +667,12 @@ export default function Config({
                   onChange={(e) => uploadForm.setData('senha', e.target.value)}
                   autoComplete="off"
                   maxLength={80}
+                  aria-invalid={uploadForm.errors.senha ? true : undefined}
+                  aria-describedby={uploadForm.errors.senha ? 'certificado-senha-ajuda certificado-senha-erro' : 'certificado-senha-ajuda'}
                 />
-                <small style={{ color: 'var(--fx-text-mute)', fontSize: 11 }}>Encrypted-at-rest (Laravel encrypt) · nunca em log.</small>
+                <small id="certificado-senha-ajuda" style={{ color: 'var(--fx-text-mute)', fontSize: 11 }}>Guardada criptografada · nunca aparece em log.</small>
                 {uploadForm.errors.senha && (
-                  <small style={{ color: 'var(--bad)', display: 'block', fontSize: 11 }}>{uploadForm.errors.senha}</small>
+                  <small id="certificado-senha-erro" role="alert" style={{ color: 'var(--bad)', display: 'block', fontSize: 11 }}>{uploadForm.errors.senha}</small>
                 )}
               </div>
             </div>

@@ -32,6 +32,7 @@ Classifique cada item num destes tipos — o tipo decide o custo e quem resolve:
 | **COPY/DECISÃO** | nome confuso, "não sei se deve existir" | decisão do dono — pergunta curta, não código |
 | **VAGO** | "vários componentes diferem" | medir primeiro para virar lista; só então estimar |
 | **VALOR/ESTOQUE** | total, preço, saldo, quantidade (dado, não fonte tipográfica) | Tier 0: dupla prova + antes→depois |
+| **AUDITORIA DE TELA** | "existe algo pendente na tela X?", "função não testada", "compromete usabilidade ou segurança" | inventário da tela inteira (seção própria abaixo) antes de qualquer conclusão |
 
 Regras da triagem:
 1. **Agrupe por causa provável, não por tela.** O mesmo defeito em 4 telas costuma ser um
@@ -49,6 +50,38 @@ Regras da triagem:
 1. Causas comuns (maior alavanca). 2. ROTA (vitórias rápidas). 3. AUSENTE — uma checagem de
 flags/pacote responde vários de uma vez. 4. VISUAL por tela. 5. VAGO, depois de medido.
 COPY/DECISÃO vai junto, como pergunta, sem bloquear o resto.
+
+## Auditoria de tela — o inventário vem primeiro
+
+Para o tipo **AUDITORIA DE TELA**. "A tela X" nunca quer dizer só a vista que abre primeiro.
+Medido em 2026-12-07 na lista de produtos: a 1ª rodada olhou só a lista, e os problemas sérios
+estavam fora dela. Eram o F5 que levava à tela antiga, a "Edição em massa" em inglês e o botão
+fixo cobrindo o rodapé do painel. A pessoa precisou perguntar se as telas irmãs tinham sido
+cobertas.
+
+1. **Inventário antes de medir.** Listar, com a rota de cada um:
+   - a tela pedida e **tudo que ela abre**: abas, painel ou gaveta (e as abas dele), cada janela
+     que um botão abre, e cada tela a que o menu de ações da linha leva;
+   - as **outras telas do módulo** (`memory/requisitos/<Mod>/SUPERFICIE.md`, seção Telas). Quando
+     o pedido fala de uma tela só, elas entram na resposta como "não cobertas", com nome. Nunca
+     somem em silêncio.
+2. **Duas portas de entrada por tela.** Abrir **pelo menu**, como o usuário faz, **e pelo
+   endereço direto** (F5, nova aba, link salvo). Tela "dual" só vira React com o cabeçalho
+   `X-Inertia`. Pelo endereço direto ela cai na Blade, ou num pedaço solto de HTML. Uma porta só
+   esconde isso.
+3. **Duas janelas:** 1280×800 e 1366×657 (a altura útil de um monitor 1366×768). Se o navegador
+   estiver maximizado e não aceitar redimensionar, carregue a tela num `iframe` do tamanho certo
+   na mesma sessão. É só leitura, e as regras de largura passam a valer para o quadro.
+4. **O que medir em cada vista:** componente que abriu (React × Blade), rolagem para o lado,
+   texto cortado sem "…", o que o botão fixo do canto cobre, onde começa o primeiro conteúdo e o
+   tempo de carga. Antes de reportar um corte, confira se não é `sr-only` (legenda para leitor de
+   tela): ela mede 1px de propósito.
+5. **Casos e testes por tela:** cada `.casos.md` contra `scripts/casos-test-results.json`. Para
+   o caso que não está no manifesto, diga se o teste citado roda em alguma etapa do CI (workflows
+   e `.github/*.list`) ou se não existe.
+6. **Só leitura.** Abrir janela é permitido; salvar não. Ação que grava fica em "não coberto".
+7. A resposta fecha com uma tabela por vista e uma lista **"não coberto"**: telas, temas,
+   empresas, ações que gravam. Sem essa lista, não diga "tudo verificado".
 
 ## Modo econômico na execução
 

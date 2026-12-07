@@ -2,12 +2,12 @@
 id: requisitos-comunicacao-visual-briefing
 module: ComunicacaoVisual
 status: parcial
-updated_at: "2026-12-06"
+updated_at: "2026-12-07"
 ---
 
 # BRIEFING — ComunicacaoVisual
 
-ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lona, banner, adesivo, fachada, plotter). **O que roda hoje:** o orçamento por m² com o servidor como fonte de verdade, do cálculo até a OS. A operadora calcula, salva, anexa a arte e manda o link ao cliente; o cliente aceita pelo celular, sem login; a OS nasce com as peças e o total do orçamento e entra no quadro do PCP do `Modules/Producao`; a instalação é agendada com aviso ao cliente por WhatsApp; o pós-cálculo compara orçado com realizado. **Faturamento não existe:** nenhum código liga a OS a venda, NF-e ou NFS-e. O fluxo passo a passo está no [SDD §5.5](SDD-tela-orcamento-m2-v1.0.md).
+ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lona, banner, adesivo, fachada, plotter). **O que roda hoje:** o orçamento por m² com o servidor como fonte de verdade, do cálculo até a OS. A operadora calcula, salva, anexa a arte e manda o link ao cliente; o cliente aceita pelo celular, sem login; a OS nasce com as peças e o total do orçamento e entra no quadro do PCP do `Modules/Producao`; a instalação é agendada com aviso ao cliente por WhatsApp; o pós-cálculo compara orçado com realizado. **Faturamento existe e está desligado:** desde 2026-12-07 (#12020) a OS concluída vira uma venda do core (material em NF-e, instalação em NFS-e) atrás da flag `comunicacao-visual.faturamento.ligado`, que nasce `false`; ligar segue o checklist "Antes de ligar o faturamento para uma gráfica", mais abaixo. O fluxo passo a passo está no [SDD §5.5](SDD-tela-orcamento-m2-v1.0.md).
 
 **Estado:** **parcial** — 3 telas próprias (`Index`, `Agenda`, `AceitePublico`), mais a produção no `Modules/Producao`. Nenhum piloto registrado: a previsão de Q3/2026 passou, e a nova data é decisão [W] (ADR 0105).
 
@@ -29,7 +29,8 @@ ERP vertical para gráfica rápida / comunicação visual BR (CNAE 1813-0/01: lo
 - **Multi-tenant Tier 0**: toda Entity com escopo de `business_id`; os serviços que rodam fora de sessão (link público, app, fila) passam a empresa explícita. Em que lane cada teste roda: `node scripts/governance/test-lane-coverage.mjs`.
 
 **Costuras abertas (decisões do [W], descritas como estão):**
-- **Faturamento:** nada liga `comvis_os` a venda, NF-e ou NFS-e (US-COMVIS-008/009 pendentes).
+- **Faturamento:** `Services/OsViraVenda` liga a OS concluída a uma venda do core (US-COMVIS-008, #12020), atrás de flag desligada. A natureza fiscal dos dois produtos (NCM, CFOP, item da LC 116) é do contador e ainda não foi respondida (US-COMVIS-006).
+- **Prazo prometido:** o orçamento grava o prazo de entrega prometido ao cliente e a OS herda; a lista de OS filtra as atrasadas e ordena pelo prazo, e a agenda mostra o prazo (UC-CVPRZ-01..05, 2026-12-07).
 - **Etapa da OS:** `status_etapa` nasce `arte` e nenhum código a avança; qual OS é a canônica (`comvis_os` ou `cv_ordens_producao`, nunca gravada) está aberto.
 - **Aviso de instalação:** opt-out por contato (`null` permite); o charter do módulo promete opt-in por OS.
 
@@ -98,6 +99,36 @@ Esforço com o fator IA-pair (ADR 0106), em dias de trabalho. Dono: **A** = agen
 | I7 | Ligar o pacote `producao_module` e definir o roteiro padrão na empresa piloto | configuração | B / C |
 
 **DEPOIS:** pós-cálculo com tela e flag ligada, comissão por OS, aprovação de arte na OS da CV, tela de apontamento de plotter, arrastar na agenda, Jana vertical, loja/whitelabel, CT-e/MDF-e.
+
+### Antes de ligar o faturamento para uma gráfica
+
+A flag `comunicacao-visual.faturamento.ligado` vale para o sistema inteiro (fica em `Modules/ComunicacaoVisual/Config/config.php`, sem `env()`), então ligar é decisão do [W] e vale para toda empresa que concluir OS. Faça na ordem; não pule o 1.
+
+**1. O contador responde (por gráfica, com a fonte de cada resposta):**
+- O trabalho de comunicação visual dessa gráfica sai como **mercadoria (ICMS, NF-e)**, como **serviço (ISS, NFS-e)** ou dividido? As fontes divergem (SEFAZ-SP Consulta 10406/2016 × Súmula 156 do STJ, ver `NaturezaFiscalService`).
+- **NCM** e **CFOP** (interno e interestadual) do produto de material.
+- **Item da LC 116** do serviço de instalação e, se o município pedir, o código de tributação nacional.
+- Regime da gráfica (Simples, Presumido, Real) e CST/CSOSN que valem para ela.
+- A prefeitura já tem o cadastro da gráfica para NFS-e, e o certificado A1 está válido?
+
+**2. Rode o comando** na empresa (idempotente, não liga nada e não grava valor):
+`php artisan comunicacao-visual:preparar-faturamento {business_id}`
+Ele cria os produtos `CV-MATERIAL` e `CV-SERVICO` sem controle de estoque, com NCM e CFOP vazios, e põe os dois na fila do contador com natureza `pendente` (UC-CVFATP-01..03). Se algum produto já existir controlando estoque, o comando sai com erro e não mexe: desligue o controle no cadastro.
+
+**3. Preencha as respostas do contador** no cadastro dos dois produtos (NCM, CFOP) e na tela de naturezas do NfeBrasil (natureza e item da LC 116). Quem decide é o usuário com `nfe.tributacao.manage`.
+
+**4. Confira o que a venda precisa:** um local de venda ativo com série de numeração (o faturamento recusa sem), o consumidor final da empresa (para OS sem cliente) e a série/certificado da NF-e e da NFS-e no NfeBrasil.
+
+**5. Ligue a flag:** `'ligado' => true` em `comunicacao-visual.faturamento` (PR com o antes→depois, regra mestre de valor). Até aqui nenhuma venda nasceu.
+
+**6. Smoke em biz=1** (nunca na gráfica real nem na empresa 4): faça um orçamento com uma peça e instalação, aceite pelo link, leve a OS até "Entregue" e confira, na venda criada:
+- o `final_total` igual ao total aceito do orçamento, conferido à mão;
+- uma linha do produto de material e uma do produto de serviço, com os valores das parcelas;
+- a venda "a receber" e o título no Financeiro;
+- concluir de novo não cria segunda venda;
+- a separação em NF-e + NFS-e na emissão, sem transmitir, se o certificado for de produção.
+
+Os casos reais CR-EXT-11/12 (`CasosReaisExtremeTest`) fazem a mesma conta no tenant de teste.
 
 ### O que o cliente precisa configurar no dia 1
 

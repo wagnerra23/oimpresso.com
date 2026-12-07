@@ -268,7 +268,7 @@
       "classe": "gate"
     },
     "e2e-gate.yml": {
-      "nome": "E2E Playwright (UCs críticos) — G-3",
+      "nome": "E2E Playwright (UCs críticos) — G-3 · + job advisory `Usabilidade por tarefa · catraca (advisory)`: compara a nota das 6 tarefas (e2e/usabilidade-tarefas) com o último valor de governance/usabilidade-historico.json e acusa queda > 0,25 com o motivo; push no main roda só as tarefas de usabilidade",
       "classe": "gate"
     },
     "eslint-gate.yml": {
@@ -712,6 +712,12 @@
       "terminal": "cron",
       "anchor": "ADR 0264 (G-7: Status do UC vem do veredito REAL do teste) · custo medido 2026-07-16: manifesto alimentado À MÃO fazia exec_backed_pct medir CADÊNCIA DE BOOKKEEPING, não qualidade — UC-F04/UC-F05 com Pest verde na lane required financeiro-pest valiam 0, e UC-S02 (vetor da venda inflada ×100k, fix #2279) idem; colheita real dos 7 JUnits: 15 → 25 UCs (10% → 17%)"
     },
+    "usabilidade-historico-publish.yml": {
+      "nome": "Usabilidade por tarefa — série histórica: colhe o artifact usabilidade-tarefas de TODOS os runs do e2e-gate no main (push + agendamento) ainda fora da série, aterrissa em governance/usabilidade-historico.json e regera a seção gerada do USABILIDADE-POR-TAREFA.md; auto-PR diário + auto-merge só sem queda > 0,25",
+      "classe": "automacao",
+      "terminal": "cron",
+      "anchor": "PR #12024 (teste de usabilidade por tarefa, 6 tarefas, nota 0–10) — [W] 2026-12-07 pediu a nota medida e acompanhada sem ninguém pedir. Custo medido: a nota só existia como tabela escrita à mão no doc a partir de UM run de PR; consertos de usabilidade entraram no main no mesmo dia (#12043, #12023, ícone de imprimir da T6) e nenhum número registrou o efeito. Script dono da régua: scripts/governance/usabilidade-historico.mjs (--selftest com fixture boa/ruim na lane governance-script-tests)."
+    },
     "negocio-vs-governanca-ratio.yml": {
       "nome": "Ratio negócio × governança (sentinela anti-atrofia) — mede o FLUXO de merges (first-parent, janela 4 semanas) classificado em NEGÓCIO (A+B) × GOVERNANÇA-META (C) × INFRA, e emite ::warning + summary quando governança domina. Cron semanal (seg 09h50 UTC). NÃO bloqueia: a ADR 0334 §5 rejeitou o teto rígido ≤35% (criminalizaria CAPEX legítimo) — é trend-alarm, aponta onde olhar.",
       "classe": "automacao",
@@ -925,6 +931,12 @@
       "promote_by": "2027-02-28",
       "anchor": "ADR 0458 D5 (envelope de mudancas do dispositivo DiagnosticoFibro) + US-DFIB-002: PR que toca Modules/DiagnosticoFibro/Core/**, Resources/js/Regulado/** ou as dependencias visuais congeladas exige registro de mudanca novo qms/mudancas/CR-DFIB-NNNN.md (tipo T1-T4, justificativa, resultado da suite, revisao de risco). Script scripts/governance/dfib-classifica-pr.mjs, --selftest com 6 casos (inclui base invalida = exit 2).",
       "promote_by_razao": "required por decisão de [W] após morder (ADR 0458 D5). Nasce advisory (ADR 0275): o nucleo ainda nao existe, entao o gate nao teve chance de morder. Na promocao: tirar o paths: do workflow (required-always-run.mjs) e re-postar branch protection so via gh api --input com arquivo UTF-8 sem BOM (o nome tem U+00B7)."
+    },
+    "playwright-deps-cache.yml": {
+      "nome": "Playwright deps cache — produtor no main (push em package-lock/action + semanal) do cache de .deb que visual-regression e e2e-gate só restauram via .github/actions/playwright-system-deps",
+      "classe": "automacao",
+      "terminal": "cron",
+      "anchor": "2026-12-07: o passo `Install Playwright system dependencies` caiu no teto de 8 min em 3 de 51 execuções dos últimos 120 runs do visual-regression (47877394924 · 47879328332 · 47883598370 — 128 MB a ~50 kB/s do espelho apt) e o e2e-gate levou 1min49s no mesmo apt (47879327054). Reabre o cache de .deb na condição que o comentário de 2026-10-01 do visual-regression.yml registrou: produtor em main + restore-only no PR."
     }
   }
 }

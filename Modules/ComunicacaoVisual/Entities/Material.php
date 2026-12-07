@@ -30,6 +30,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property float       $preco_custo_m2
  * @property float       $preco_venda_m2
  * @property float|null  $estoque_minimo_m2
+ * @property float|null  $minimo_m2         área mínima cobrada por peça
+ * @property float|null  $perda_pct         perda de material em % (0-100)
+ * @property float|null  $largura_bobina_m
+ * @property float|null  $preco_solda_m     emenda/solda por metro linear
  * @property bool        $ativo
  * @property string|null $observacoes
  *
