@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-CIDX-36, UC-CIDX-37, UC-CIDX-38 e UC-CIDX-39 (Index.casos.md).
+// Cobre UC-CIDX-37, UC-CIDX-38, UC-CIDX-39 e UC-CIDX-40 (Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\Storage;
  * Auditoria de segurança da Lista e da Ficha de clientes (2026-12-06). Nenhum furo entre
  * empresas; os quatro abaixo eram dentro da mesma empresa:
  *
- *  - UC-CIDX-36 Exportar: quem via só os próprios baixava o CSV com todos os clientes.
- *  - UC-CIDX-37 Anexos: .html/.svg subiam para public/uploads e abriam como página do sistema.
- *  - UC-CIDX-38 Quem só vê fornecedores abria vendas, pagamentos e histórico de cliente.
- *  - UC-CIDX-39 Excluir, restaurar e ativar/desativar ignoravam o papel do contato e o
+ *  - UC-CIDX-37 Exportar: quem via só os próprios baixava o CSV com todos os clientes.
+ *  - UC-CIDX-38 Anexos: .html/.svg subiam para public/uploads e abriam como página do sistema.
+ *  - UC-CIDX-39 Quem só vê fornecedores abria vendas, pagamentos e histórico de cliente.
+ *  - UC-CIDX-40 Excluir, restaurar e ativar/desativar ignoravam o papel do contato e o
  *    "só os próprios".
  *
  * Cada recusa tem o controle do lado aceito, para um 403 em tudo não passar.
@@ -63,9 +63,9 @@ function csgXhr($teste)
     return $teste->withHeaders(['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest']);
 }
 
-// ── UC-CIDX-36 · Exportar respeita "só os próprios" ─────────────────────────────
+// ── UC-CIDX-37 · Exportar respeita "só os próprios" ─────────────────────────────
 
-test('UC-CIDX-36 quem vê só os próprios exporta só os próprios clientes', function () {
+test('UC-CIDX-37 quem vê só os próprios exporta só os próprios clientes', function () {
     $outro = $this->usuarioComPermissoes(['customer.view'], $this->business);
     $vendedor = csgEntrar($this, ['customer.view_own']);
     csgContato($this, (int) $vendedor->id, 'customer', 'Meu');
@@ -79,7 +79,7 @@ test('UC-CIDX-36 quem vê só os próprios exporta só os próprios clientes', f
         ->and($csv)->not->toContain("{$this->marca} DoOutro");
 });
 
-test('UC-CIDX-36 controle: quem vê todos exporta os dois', function () {
+test('UC-CIDX-37 controle: quem vê todos exporta os dois', function () {
     $outro = $this->usuarioComPermissoes(['customer.view'], $this->business);
     $quem = csgEntrar($this, ['customer.view']);
     csgContato($this, (int) $quem->id, 'customer', 'Meu');
@@ -91,9 +91,9 @@ test('UC-CIDX-36 controle: quem vê todos exporta os dois', function () {
         ->and($csv)->toContain("{$this->marca} DoOutro");
 });
 
-// ── UC-CIDX-37 · Anexo só aceita documento e imagem ─────────────────────────────
+// ── UC-CIDX-38 · Anexo só aceita documento e imagem ─────────────────────────────
 
-test('UC-CIDX-37 anexo .html e .svg é recusado e nada é gravado', function () {
+test('UC-CIDX-38 anexo .html e .svg é recusado e nada é gravado', function () {
     Storage::fake(config('filesystems.default'));
     $user = csgEntrar($this, ['customer.view']);
     $id = csgContato($this, (int) $user->id, 'customer', 'Anexo');
@@ -108,7 +108,7 @@ test('UC-CIDX-37 anexo .html e .svg é recusado e nada é gravado', function () 
     expect(DB::table('document_and_notes')->where('notable_type', \App\Contact::class)->where('notable_id', $id)->count())->toBe(0);
 });
 
-test('UC-CIDX-37 controle: anexo .pdf é aceito', function () {
+test('UC-CIDX-38 controle: anexo .pdf é aceito', function () {
     Storage::fake(config('filesystems.default'));
     $user = csgEntrar($this, ['customer.view']);
     $id = csgContato($this, (int) $user->id, 'customer', 'Anexo');
@@ -119,9 +119,9 @@ test('UC-CIDX-37 controle: anexo .pdf é aceito', function () {
         ->and(DB::table('document_and_notes')->where('notable_type', \App\Contact::class)->where('notable_id', $id)->count())->toBe(1);
 });
 
-// ── UC-CIDX-38 · Permissão de fornecedor não abre cliente ───────────────────────
+// ── UC-CIDX-39 · Permissão de fornecedor não abre cliente ───────────────────────
 
-test('UC-CIDX-38 quem só vê fornecedores não abre a ficha de um cliente', function () {
+test('UC-CIDX-39 quem só vê fornecedores não abre a ficha de um cliente', function () {
     $user = csgEntrar($this, ['supplier.view']);
     $cliente = csgContato($this, (int) $user->id, 'customer', 'Cliente');
 
@@ -130,7 +130,7 @@ test('UC-CIDX-38 quem só vê fornecedores não abre a ficha de um cliente', fun
     }
 });
 
-test('UC-CIDX-38 controle: quem só vê fornecedores abre o fornecedor', function () {
+test('UC-CIDX-39 controle: quem só vê fornecedores abre o fornecedor', function () {
     $user = csgEntrar($this, ['supplier.view']);
     $fornecedor = csgContato($this, (int) $user->id, 'supplier', 'Fornecedor');
 
@@ -138,9 +138,9 @@ test('UC-CIDX-38 controle: quem só vê fornecedores abre o fornecedor', functio
         ->and(csgXhr($this)->get("/cliente/{$fornecedor}/auditoria")->status())->toBe(200);
 });
 
-// ── UC-CIDX-39 · Excluir, restaurar e ativar/desativar ──────────────────────────
+// ── UC-CIDX-40 · Excluir, restaurar e ativar/desativar ──────────────────────────
 
-test('UC-CIDX-39 quem vê só os próprios não exclui nem restaura o cliente de outro vendedor', function () {
+test('UC-CIDX-40 quem vê só os próprios não exclui nem restaura o cliente de outro vendedor', function () {
     $outro = $this->usuarioComPermissoes(['customer.view'], $this->business);
     csgEntrar($this, ['customer.view_own', 'customer.delete']);
     $ativo = csgContato($this, (int) $outro->id, 'customer', 'Ativo');
@@ -152,7 +152,7 @@ test('UC-CIDX-39 quem vê só os próprios não exclui nem restaura o cliente de
         ->and(DB::table('contacts')->where('id', $excluido)->value('deleted_at'))->not->toBeNull();
 });
 
-test('UC-CIDX-39 controle: o vendedor exclui e restaura o próprio cliente', function () {
+test('UC-CIDX-40 controle: o vendedor exclui e restaura o próprio cliente', function () {
     $vendedor = csgEntrar($this, ['customer.view_own', 'customer.delete']);
     $ativo = csgContato($this, (int) $vendedor->id, 'customer', 'Ativo');
     $excluido = csgContato($this, (int) $vendedor->id, 'customer', 'Excluido', true);
@@ -163,7 +163,7 @@ test('UC-CIDX-39 controle: o vendedor exclui e restaura o próprio cliente', fun
         ->and(DB::table('contacts')->where('id', $excluido)->value('deleted_at'))->toBeNull();
 });
 
-test('UC-CIDX-39 permissão de editar fornecedor não desativa cliente', function () {
+test('UC-CIDX-40 permissão de editar fornecedor não desativa cliente', function () {
     $user = csgEntrar($this, ['supplier.view', 'supplier.update']);
     $cliente = csgContato($this, (int) $user->id, 'customer', 'Cliente');
 
@@ -171,7 +171,7 @@ test('UC-CIDX-39 permissão de editar fornecedor não desativa cliente', functio
         ->and(DB::table('contacts')->where('id', $cliente)->value('contact_status'))->toBe('active');
 });
 
-test('UC-CIDX-39 controle: permissão de editar cliente desativa o cliente', function () {
+test('UC-CIDX-40 controle: permissão de editar cliente desativa o cliente', function () {
     $user = csgEntrar($this, ['customer.view', 'customer.update']);
     $cliente = csgContato($this, (int) $user->id, 'customer', 'Cliente');
 

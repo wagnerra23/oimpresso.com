@@ -113,10 +113,10 @@ authority: generated
 | UC-CIDX-33 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-34 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-35 | Index | 🧪 aguarda veredito da lane |
-| UC-CIDX-36 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-37 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-38 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-39 | Index | 🧪 aguarda veredito da lane |
+| UC-CIDX-40 | Index | 🧪 aguarda veredito da lane |
 | UC-CIMP-01 | Import | 🧪 aguarda veredito da lane |
 | UC-CLED-01 | Ledger | 🧪 aguarda veredito da lane |
 | UC-CLED-02 | Ledger | 🧪 aguarda veredito da lane |
