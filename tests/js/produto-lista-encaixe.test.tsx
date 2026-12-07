@@ -19,7 +19,10 @@ import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import { aplicarEncaixe, colunasDaLista, filtrosParaATabela } from '@/Pages/Produto/_components/lista/colunas';
 import { PISO_DA_COLUNA, encaixarColunas } from '@/Pages/Produto/_components/lista/encaixe';
 import MenuColunas from '@/Pages/Produto/_components/lista/MenuColunas';
-import FiltrosListaProdutos from '@/Pages/Produto/_components/lista/FiltrosLista';
+import FiltrosListaProdutos, {
+  ALTURA_PARA_FILTROS_ABERTOS,
+  CHAVE_FILTROS_ABERTOS,
+} from '@/Pages/Produto/_components/lista/FiltrosLista';
 import { useLargurasGuardadas } from '@/Pages/Produto/_components/lista/useLargurasGuardadas';
 import {
   CHAVE_LARGURAS,
@@ -326,5 +329,67 @@ describe('UC-PIDX-34 · coluna e filtro Imposto só com alíquota cadastrada', (
     expect(screen.getByRole('combobox', { name: 'Marca' })).toBeTruthy(); // anti-vácuo: os filtros estão lá
     expect(screen.queryByRole('combobox', { name: 'Alíquota de imposto' })).toBeNull();
     expect(screen.getByText(/Mesmos filtros do índice de produtos/).textContent).not.toContain('imposto');
+  });
+});
+
+describe('UC-PIDX-55 · em janela baixa o painel de filtros nasce recolhido, e a escolha fica guardada', () => {
+  // Medido em produção em 2026-12-04 (1280×800, empresa 1): com o painel aberto a lista começava em
+  // 740px e nenhum produto aparecia sem rolar.
+  const FILTROS: FiltrosLista = {
+    type: null, category_id: null, brand_id: null, unit_id: null, tax_id: null, location_id: null, active_state: null,
+    not_for_selling: false, woocommerce_enabled: false, repair_model_id: null, q: '', sort: 'name', dir: 'asc',
+    per_page: 25, page: 1, aba: 'lista', estoque_pagina: 1, estoque_por_pagina: 25,
+  };
+  const OPCOES: OpcoesLista = {
+    categorias: [], marcas: [], unidades: [], impostos: [], locais: [{ id: '1', nome: 'Matriz' }], modelos_dispositivo: null,
+  };
+  const alturaOriginal = window.innerHeight;
+  const comAltura = (h: number) => Object.defineProperty(window, 'innerHeight', { value: h, configurable: true });
+  afterEach(() => comAltura(alturaOriginal));
+  const painel = (adaptarAltura = true) =>
+    render(<FiltrosListaProdutos filtros={FILTROS} opcoes={OPCOES} woocommerce={false} aplicar={() => undefined} adaptarAltura={adaptarAltura} />);
+  const aberto = () => screen.queryByRole('combobox', { name: 'Marca' }) !== null;
+
+  it('janela baixa, sem escolha guardada: nasce recolhido', () => {
+    comAltura(800);
+    painel();
+    expect(aberto()).toBe(false);
+    expect(screen.getByText('recolhidos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Expandir' })).toBeTruthy();
+  });
+
+  it('janela alta, sem escolha guardada: nasce aberto, como no protótipo', () => {
+    comAltura(ALTURA_PARA_FILTROS_ABERTOS);
+    painel();
+    expect(aberto()).toBe(true);
+  });
+
+  it('"Expandir" fica guardado: na próxima visita abre mesmo em janela baixa', () => {
+    comAltura(800);
+    const { unmount } = painel();
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir' }));
+    expect(aberto()).toBe(true);
+    expect(localStorage.getItem(CHAVE_FILTROS_ABERTOS)).toBe('1');
+    unmount();
+    painel();
+    expect(aberto()).toBe(true);
+  });
+
+  it('"Recolher" fica guardado: na próxima visita nasce recolhido mesmo em janela alta', () => {
+    comAltura(1400);
+    const { unmount } = painel();
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher' }));
+    expect(localStorage.getItem(CHAVE_FILTROS_ABERTOS)).toBe('0');
+    unmount();
+    painel();
+    expect(aberto()).toBe(false);
+  });
+
+  it('sem a opção, o painel abre sempre e não grava nada (outras telas que usem o componente)', () => {
+    comAltura(600);
+    painel(false);
+    expect(aberto()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher' }));
+    expect(localStorage.getItem(CHAVE_FILTROS_ABERTOS)).toBeNull();
   });
 });

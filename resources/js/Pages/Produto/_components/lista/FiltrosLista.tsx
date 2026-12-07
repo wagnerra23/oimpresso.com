@@ -31,6 +31,11 @@ interface Props {
   aplicar: (patch: Partial<FiltrosLista>) => void;
   /** Onde os seletores abrem: o `.cockpit`, que entrega a fonte e os tokens (lápide §5 2026-10-19). */
   container?: HTMLElement | null;
+  /**
+   * UC-PIDX-55: em janela baixa o painel nasce recolhido, para a lista aparecer sem rolar, e a
+   * escolha "Recolher"/"Expandir" fica guardada no navegador. Sem a opção, abre sempre (protótipo).
+   */
+  adaptarAltura?: boolean;
 }
 
 function Campo({
@@ -72,8 +77,41 @@ function Campo({
   );
 }
 
-export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, naturezaFiscal = false, emiteNota = false, usos = [], aplicar, container = null }: Props) {
-  const [aberto, setAberto] = useState(true);
+/** Onde fica a escolha "Recolher"/"Expandir" da pessoa (UC-PIDX-55). */
+export const CHAVE_FILTROS_ABERTOS = 'oimpresso.produto.lista.filtros.aberto';
+
+/**
+ * Altura de janela a partir da qual o painel nasce aberto (UC-PIDX-55). Medido em produção em
+ * 2026-12-04 (1280×800, empresa 1): com o painel aberto, a lista começava em 740px e nenhum produto
+ * aparecia sem rolar. Com 1100px de altura cabem umas 6 linhas da lista abaixo do painel aberto.
+ */
+export const ALTURA_PARA_FILTROS_ABERTOS = 1100;
+
+/** Estado inicial do painel: a escolha guardada vale; sem ela, abre só em janela alta. */
+export function filtrosAbertosAoEntrar(adaptarAltura: boolean): boolean {
+  if (!adaptarAltura) return true;
+  try {
+    const guardado = window.localStorage.getItem(CHAVE_FILTROS_ABERTOS);
+    if (guardado === '1') return true;
+    if (guardado === '0') return false;
+  } catch {
+    // Navegador sem localStorage (modo privado, bloqueado): segue pela altura.
+  }
+  return window.innerHeight >= ALTURA_PARA_FILTROS_ABERTOS;
+}
+
+export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, naturezaFiscal = false, emiteNota = false, usos = [], aplicar, container = null, adaptarAltura = false }: Props) {
+  const [aberto, setAberto] = useState(() => filtrosAbertosAoEntrar(adaptarAltura));
+  const alternar = () => {
+    const proximo = !aberto;
+    setAberto(proximo);
+    if (!adaptarAltura) return;
+    try {
+      window.localStorage.setItem(CHAVE_FILTROS_ABERTOS, proximo ? '1' : '0');
+    } catch {
+      // Sem localStorage a escolha vale só nesta visita.
+    }
+  };
   const campo = (k: ChaveSelect) => (v: string | null) => aplicar({ [k]: v } as Partial<FiltrosLista>);
 
   return (
@@ -86,7 +124,7 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
           <span className="pb-help">
             Mesmos filtros do índice de produtos: tipo, categoria, unidade, {opcoes.impostos.length > 0 && 'imposto, '}marca, local e situação.
           </span>
-          <Button variant="ghost" size="sm" onClick={() => setAberto((a) => !a)}>
+          <Button variant="ghost" size="sm" onClick={alternar}>
             {aberto ? 'Recolher' : 'Expandir'}
           </Button>
         </div>
