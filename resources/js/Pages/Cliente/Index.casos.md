@@ -129,48 +129,48 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um cliente com vendas · Quando a lista carrega · Então a coluna "Última OS" mostra o nº (`invoice_no`) da venda `type=sell` de **maior `transaction_date`** (desempate por id), com link para `/sells/{id}`; sem venda mostra "—". Venda do mesmo `contact_id` em **outra empresa** nunca entra (Tier 0).
 - **Teste:** `tests/Feature/Cliente/ClienteUltimaOsTest.php` — maior data ≠ maior id · venda mais nova em outra empresa ignorada · sem venda = `null`.
 - **Fonte:** protótipo `clientes-page.jsx` (coluna "Última OS", `.cli-lastos-link`) + decisão [W] 2026-10-14 (thread cliente/02). Não há CU no SDD para esta coluna.
-- **Status: 🧪** — teste cita o UC; ✅ com o manifesto regravado.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-06 · A tabela própria do cliente vale no lugar da do grupo na venda `[V0]` `[must]`
 - **Persona:** vendedor do Sabor Brasil — cada rede de supermercado tem o seu preço.
 - **Aceite:** Dado a tabela "Atacado" no grupo do cliente e a tabela "Rede X" no próprio cliente · Quando escolho o cliente na venda · Então a busca de cliente devolve a "Rede X" e a venda reprecifica por ela; cliente só com grupo recebe "Atacado"; sem grupo e sem tabela, nenhuma (preço padrão).
 - **Âncora de contrato:** pedido P-087 (`Sells/Create.casos.md`). Medido no Delphi do Sabor Brasil em 2026-10-29: 192 clientes ligados a 61 tabelas, 48 tabelas com 1 cliente só, e 87 dos 192 também com grupo (`PESSOAS.CODPESSOAS_GRUPO`) — o grupo sozinho não carrega os dois vínculos. **REGRA MESTRE valor**: muda qual preço a venda usa.
 - **Teste:** `tests/Feature/Cliente/ClienteTabelaPropriaContratoTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-06 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-07 · O drawer grava a tabela própria; "Usar a tabela do grupo" a apaga
 - **Persona:** quem cadastra o cliente.
 - **Aceite:** Dado um cliente · Quando escolho "Rede X" em "Tabela própria do cliente" na aba Comercial · Então ela é gravada e devolvida no autosave; voltando para "Usar a tabela do grupo", o campo fica vazio.
 - **Âncora de contrato:** pedido P-087 · `ClienteAutosaveController::comercial`.
 - **Teste:** `tests/Feature/Cliente/ClienteTabelaPropriaContratoTest.php` — `UC-CIDX-07 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-08 · Tabela de outra empresa não entra `[must]`
 - **Persona:** dono da empresa — preço de outro tenant nunca vale aqui.
 - **Aceite:** Dado uma tabela de outra empresa · Quando tento gravá-la no cliente · Então 422 e nada gravado; e se o id chegar ao banco por fora (import, SQL), a busca da venda não devolve tabela.
 - **Âncora de contrato:** [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Cliente/ClienteTabelaPropriaContratoTest.php` — `UC-CIDX-08 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-09 · O sinal do cliente vale no lugar do da empresa para liberar a produção `[V0]` `[must]`
 - **Persona:** dono da gráfica com cliente fixo de sinal diferente (NewPrint, ArtLaser); PCP que libera a OS.
 - **Aceite:** Dado a empresa com sinal mínimo de 30% · Quando o cliente tem 50% na aba Comercial · Então a OS da venda dele (1.000,00) exige 500,00 para liberar; cliente sem condição própria exige o da empresa (300,00); cliente com 0 não exige sinal; com a regra da empresa desligada, o cliente com sinal ainda exige o dele.
 - **Âncora de contrato:** pedido P-025 · `UC-FLX-28` · `SinalDaOrdem::minimo` (lido pelo Liberar e pela liberação automática da US-PCP-025). **REGRA MESTRE valor**: muda quanto precisa estar pago — dupla prova no teste (500,00 à mão e pelo MySQL).
 - **Teste:** `tests/Feature/Cliente/ClienteSinalPrazoContratoTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-09 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-10 · O drawer grava o sinal e o prazo do cliente; a venda recebe o prazo
 - **Persona:** quem cadastra o cliente.
 - **Aceite:** Dado um cliente · Quando gravo sinal 50% e prazo 28 dias na aba Comercial · Então os dois ficam gravados, a busca de cliente da venda devolve o prazo 28, sinal acima de 100% é recusado (422) e o sinal vazio volta a seguir a empresa.
 - **Âncora de contrato:** pedido P-025 · `ClienteAutosaveController::comercial` · `ContactController::getCustomers`.
 - **Teste:** `tests/Feature/Cliente/ClienteSinalPrazoContratoTest.php` — `UC-CIDX-10 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-11 · A condição do cliente não atravessa empresa `[must]`
 - **Aceite:** Dado uma venda de outra empresa cujo cliente tem 90% · Quando a empresa da sessão pede o sinal dessa venda · Então não lê a condição dele (vale a regra da própria empresa).
 - **Âncora de contrato:** [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Cliente/ClienteSinalPrazoContratoTest.php` — `UC-CIDX-11 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ---
 
@@ -180,21 +180,21 @@ last_run: "2026-12-04"
 - **Aceite:** Dado o modelo "Enviar razão" da empresa com assunto e texto · Quando envio só com o e-mail e o formato · Então sai um e-mail para o endereço digitado com o assunto do modelo · E sem e-mail nada sai e a resposta diz por quê · E quando o servidor recusa (200 com `success: 0`) a tela mostra "Falha: …", nunca "Extrato enviado".
 - **Âncora de contrato:** `ContactController::sendLedger` lê `to_email`, `ledger_format`, `subject`, `email_body` (os nomes do modal Blade `notification/show_template`); modelo via `NotificationTemplate::getTemplate(…, 'send_ledger')`, o mesmo que o modal Blade abre. Antes de 2026-11-12 a aba mandava `email`/`format`, o método caía no erro e a tela dizia "Extrato enviado".
 - **Teste:** `tests/Feature/Cliente/ClienteExtratoEmailTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) e `tests/js/cliente-extrato-email.test.tsx` (Vitest, `Frontend / Vite build`) — `UC-CIDX-12 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-13 · Desconto no extrato: recusa do servidor aparece, o modal não fecha `[must]`
 - **Persona:** quem lança desconto no extrato do cliente (permissão `discount.manage`).
 - **Aceite:** Dado o servidor respondendo 200 com `{success: 0, msg}` · Quando aplico o desconto · Então a mensagem aparece no modal e ele não fecha · Controle: com `{success: true}` o modal fecha.
 - **Âncora de contrato:** `LedgerDiscountController::store` (responde `success: 0` em vez de erro HTTP). Só a tela: não muda o que o servidor grava.
 - **Teste:** `tests/js/cliente-ficha-recusa-servidor.test.tsx` — `UC-CIDX-13 …` (Vitest, `Frontend / Vite build`).
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane Vitest.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-14 · A anotação da aba Documentos é uma só, e a recusa aparece `[must]`
 - **Persona:** quem escreve anotações internas sobre o cliente na aba Documentos.
 - **Aceite:** Dado uma anotação nova · Quando o primeiro salvamento automático cria a nota · Então a resposta traz o id dela e o salvamento seguinte atualiza a mesma nota (uma nota só no banco, da empresa da sessão) · E quando o servidor recusa (200 com `success: false`) a tela mostra "Erro ao salvar", nunca "Salvo".
 - **Âncora de contrato:** `DocumentAndNoteController::store` passa a devolver `note.id`; a tela (`DocumentsTab`) já usava esse id para o PUT seguinte. Antes de 2026-11-12, sem o id, cada pausa na digitação criava uma nota nova. O teste deste caso achou mais dois, consertados junto: o `update` lia `heading` sem conferir se veio (a tela só mandava o título preenchido), e dava 500 ao editar anotação sem título; e o controller não importava `Exception`, então nenhum dos 4 `catch` pegava erro.
 - **Teste:** `tests/Feature/Cliente/ClienteAnotacaoTest.php` (Pest) e `tests/js/cliente-ficha-recusa-servidor.test.tsx` (Vitest) — `UC-CIDX-14 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-15 · Excluir só cadastro sem vínculo, só com "Remover cliente", e a recusa aparece `[T0]` `[must]`
 - **Persona:** gerente da loja que limpa cadastros duplicados ou feitos por engano; vendedor que não deveria excluir.
@@ -202,7 +202,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um cadastro sem nenhum registro ligado · Quando quem tem "Remover cliente" exclui · Então ele é marcado como excluído (`deleted_at`) e a linha continua no banco · E quem só tem "Ver os próprios clientes" recebe 403, mesmo no cadastro que criou · E cadastro com veículo (sem venda nenhuma) é recusado com mensagem que diz "veículos" · E o cliente padrão é recusado com mensagem · E cadastro de outra empresa responde 404 · E na ficha completa a recusa aparece e a ficha não sai como se tivesse excluído.
 - **Âncora de contrato:** pedido do Felipe em 2026-11-16 (excluir marca o registro como excluído para consulta; o vendedor não exclui) · charter v9 (soft delete, cliente padrão protegido, permissão `customer.delete`/`supplier.delete`) e v10 · padrão de mercado: Omie só exclui cadastro sem pedido, OS, contas a receber/pagar ou nota e orienta inativar · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Cliente/ClienteExcluirRegrasTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) e `tests/js/cliente-ficha-recusa-servidor.test.tsx` (Vitest) — `UC-CIDX-15 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-16 · Consultar os excluídos e restaurar `[T0]` `[must]`
 - **Persona:** gerente da loja que precisa achar um cadastro excluído por engano ou consultar um antigo.
@@ -210,7 +210,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um cadastro ativo e um excluído da mesma empresa · Quando abro a lista sem filtro · Então só o ativo aparece · E com o filtro Excluídos só o excluído aparece, com a data da exclusão · E Restaurar (com "Remover cliente") devolve o cadastro à lista normal · E sem "Remover cliente" Restaurar responde 403 e o cadastro segue excluído · E o excluído de outra empresa não aparece no filtro e Restaurar responde 404.
 - **Âncora de contrato:** pedido do Felipe em 2026-11-16 (*"Excluir aplica o status de excluído no registro para eventuais consultas"*; "faz os quatro, com restaurar") · charter v9 (soft delete; o Restaurar era Non-Goal "se a demanda aparecer") e v11 · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Cliente/ClienteExcluidosTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-16 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-17 · Anexos, extrato por e-mail e ativar/desativar conferem permissão e estado no servidor `[T0]` `[must]`
 - **Persona:** dono que limita o que cada funcionário mexe no cadastro; atendente que desativa um cliente que outra pessoa pode ter mexido.
@@ -218,7 +218,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um usuário sem permissão de ver clientes · Quando ele lista, envia ou apaga anexo de um cadastro, ou manda o extrato por e-mail · Então recebe 403 e nada é enviado · E com "Ver clientes" a lista de anexos abre · E Dado um cadastro já inativo · Quando alguém confirma "Desativar" · Então ele segue inativo (não reativa) · E "Reativar" aplica ativo · E o botão da lista Blade, que não manda estado, segue invertendo · E cadastro de outra empresa responde 404 sem mudar nada.
 - **Âncora de contrato:** pedido do Felipe em 2026-11-16 ("corrige o 1, o 3 e o 4") · regra de permissão do `getLedger` e das abas JSON da ficha (ver cliente ou fornecedor, todos ou os próprios) · legado `DocumentAndNoteController::__getPermission` (anexos de `App\Contact` seguem quem vê o contato, decisão Wagner 2026-06-01 no `Index.tsx`) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Cliente/ClienteAcoesPermissaoTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) e `tests/js/cliente-ficha-recusa-servidor.test.tsx` (Vitest) — `UC-CIDX-17 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-18 · O desconto no extrato grava de verdade, e só com "Gerenciar descontos" `[T0]` `[must]`
 - **Persona:** quem lança desconto no extrato do cliente (permissão `discount.manage`); funcionário que não deveria mexer no saldo.
@@ -226,7 +226,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado quem tem `discount.manage` · Quando aplica 25,00 com data 17/11/2026 · Então a tela manda `2026-11-17 HH:MM` e `25.00` · E o servidor grava 25,00 nessa data, para a empresa da sessão · E a soma de descontos que o extrato usa lê 25,00 · E "25.000" digitado vai como 25,00, nunca como vinte e cinco mil · E valor zero não grava · E a tela antiga (data no formato da empresa, valor `10,50`) segue gravando · E sem `discount.manage` lançar ou editar desconto responde 403 e nada muda · E cliente de outra empresa não recebe desconto.
 - **Âncora de contrato:** pedido do Felipe em 2026-11-17 ("corrige o 2 também") · `permissions.add_discount` da ficha (`ContactController`) já era `discount.manage` (D1 [W] 2026-10-02) · regra mestre de valor ([proibicoes.md](../../../../memory/proibicoes.md) §CÁLCULO DE VALOR): frontend nunca manda número com ponto ambíguo · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md). Até 2026-11-17 a ficha mandava só a data, o `uf_date` lançava exceção e o desconto nunca gravava.
 - **Teste:** `tests/Feature/Cliente/ClienteDescontoExtratoTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) e `tests/js/cliente-ficha-recusa-servidor.test.tsx` (Vitest) — `UC-CIDX-18 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-19 · "Só os próprios clientes" vale também ao abrir o cliente pelo número `[T0]` `[must]`
 - **Persona:** vendedor com permissão de ver só os próprios clientes (`customer.view_own` sem `customer.view`).
@@ -234,7 +234,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um vendedor só-próprios · Quando pede qualquer desses endereços com o número de um cliente que outro vendedor cadastrou · Então recebe 403 e nada é alterado · E o próprio cliente abre normalmente · E o cliente compartilhado com ele (`user_contact_access`) abre · E quem tem `customer.view` abre o cliente de qualquer vendedor · E as 8 rotas `GET /cliente/{id}/{ledger,sales,payments,documents,activities,persons,subscriptions,rewards}`, que não conferiam permissão e nenhuma tela usava, respondem 404.
 - **Âncora de contrato:** pedido do Felipe em 2026-11-17 ("corrige o 1, o 2 e o 3") · a regra da lista (`PessoaEscopo::viewOwn`, `tests/Feature/Roles/ContatosViewOwnTest.php`) · `ContactController::show()` antigo já recusava o cliente de outro vendedor com 403 · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Cliente/ClienteSoPropriosPorNumeroTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-19 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-20 · Endereços de entrega mostram quando o servidor recusa `[T1]` `[must]`
 - **Persona:** quem cuida do cadastro do cliente na gaveta (aba Endereço → endereços de entrega).
@@ -242,7 +242,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado que o servidor recusa (403 sem permissão de editar, 404, 422 com motivo) · Quando clica · Então aparece o aviso com o motivo e o endereço continua na lista como estava · E quando o servidor aceita, a lista se atualiza sem aviso.
 - **Âncora de contrato:** pedido do Felipe em 2026-11-17 ("corrige o 1, o 2 e o 3") · mesmo defeito corrigido no desconto do extrato e na anotação de documentos (UC-CIDX-13/14): até 2026-11-17 os dois botões não faziam nada quando o servidor recusava.
 - **Teste:** `tests/js/cliente-ficha-recusa-servidor.test.tsx` (Vitest) — `UC-CIDX-20 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-21 · Estoque comprado de um fornecedor só da própria empresa e com permissão `[T0]` `[must]`
 - **Persona:** quem abre a aba de estoque na ficha antiga do fornecedor.
@@ -250,7 +250,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um fornecedor de outra empresa · Quando o pedido chega com o número dele · Então responde 404 · E sem permissão de ver contatos responde 403 · E quem só vê os próprios contatos não abre o fornecedor de outro · E o fornecedor da própria empresa, com permissão, responde 200.
 - **Âncora de contrato:** pedido do Felipe em 2026-11-18 ("corrige o 1, o 2, o 3 e o 4") · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md). Até 2026-11-18 a consulta não filtrava empresa nem conferia permissão.
 - **Teste:** `tests/Feature/Cliente/ClienteRotasAntigasPermissaoTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-21 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-22 · Pagamentos na ficha antiga: com permissão e conta mascarada `[T0]` `[must]`
 - **Persona:** quem abre a aba Pagamentos da ficha antiga do contato.
@@ -258,7 +258,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um usuário sem permissão de ver contatos · Quando pede os pagamentos · Então responde 403 · E contato de outra empresa responde 404 · E com permissão o número de conta aparece como `****` + 4 últimos dígitos, nunca inteiro, como na aba nova (`/cliente/{id}/payments-json`, UC-CSHW-03).
 - **Âncora de contrato:** pedido do Felipe em 2026-11-18 · LGPD: número de conta nunca em claro (`ContactController::paymentsJson`).
 - **Teste:** `tests/Feature/Cliente/ClienteRotasAntigasPermissaoTest.php` — `UC-CIDX-22 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-23 · Anotações e documentos conferem permissão e respeitam anotação privada `[T0]` `[must]`
 - **Persona:** quem anota no cliente (aba Documentos da ficha, ficha antiga, lead do Crm) ou no cadastro de um usuário.
@@ -266,7 +266,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado quem não pode ver o registro dono · Quando pede qualquer dessas ações · Então responde 403 e nada é gravado · E cliente/fornecedor exige permissão de ver contatos, com "só os próprios" respeitado · E lead do Crm segue a regra da tela do lead (todos os leads, ou os que ele criou ou atende) · E usuário exige `user.view` · E tipo de registro fora de App\\Contact e App\\User responde 404 · E anotação privada de outro usuário não abre, não salva e não apaga pelo número (404), enquanto o autor segue editando a sua.
 - **Âncora de contrato:** pedido do Felipe em 2026-11-18 ("corrige o 1, o 2, o 3 e o 4") · `LeadController::show` + `CrmContact::scopeOnlyOwnLeads` (regra do lead) · `PessoaEscopo` (regra do contato) · a lista de anotações já escondia a privada de outro usuário. Até 2026-11-18 nenhuma ação de `DocumentAndNoteController` conferia permissão.
 - **Teste:** `tests/Feature/Cliente/ClienteAnotacaoPermissaoTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-23 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-24 · Menus da lista só oferecem o que o usuário pode abrir `[must]`
 - **Persona:** atendente que só vê os próprios clientes; quem administra o cadastro (ativa e desativa clientes).
@@ -274,7 +274,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado quem só tem "ver os próprios clientes" · Quando abre a lista · Então não recebe Grupos de clientes, Mapa de clientes nem Ativar/Desativar (antes via Grupos e recebia 403 ao clicar) · E com "ver todos os clientes" e "alterar cliente" os três aparecem · E "alterar fornecedor" também libera Ativar/Desativar, como no `updateStatus`.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/clientes-page.jsx` (menus "Mais ações" e ⋮ da linha) · `CustomerGroupController::index` e `ContactController::contactMap` exigem `customer.view` · `ContactController::updateStatus` exige `customer.update` ou `supplier.update` · verificação de 2026-11-21 (403 em Grupos com `customer.view_own`).
 - **Teste:** `tests/Feature/Cliente/ClienteMenusListaPermissaoTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-24 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-25 · Operações › Pessoas da gaveta carrega as pessoas de contato `[T0]` `[must]`
 - **Persona:** quem abre a gaveta do cliente e vai em Operações › Pessoas.
@@ -282,7 +282,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um cliente com pessoas de contato (usuários CRM com `crm_contact_id`) · Quando a sub-aba abre · Então lista só as pessoas daquele cliente e daquela empresa · E cliente sem pessoa cai no estado vazio "Nenhuma pessoa de contato registrada." · E cliente de outra empresa responde 404 · E quem só vê os próprios clientes recebe 403 no cliente de outro vendedor.
 - **Âncora de contrato:** medição de 2026-11-25 (`memory/requisitos/Crm/cliente-index-visual-comparison.md`, A-02): a sub-aba ficava em "Carregando pessoas de contato…" para sempre, sem requisição · protótipo `cliente-drawer760.jsx` (tabela Nome · Usuário · E-mail · Departamento · Cargo) · o defer `contact_persons` do `ContactController::show()` · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Cliente/ClientePessoasJsonTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) e `tests/js/cliente-gaveta-pendencias.test.tsx` (Vitest) — `UC-CIDX-25 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-26 · E-mail legado com dois endereços não acusa erro ao abrir a aba Contato `[must]`
 - **Persona:** quem abre a gaveta de um cliente migrado do sistema antigo.
@@ -290,7 +290,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um cadastro cujo e-mail veio da migração como "a@x.com.br; b@x.com.br" · Quando a aba abre · Então nenhum campo mostra "Formato de e-mail inválido" · E quando a pessoa digita num desses campos, a validação volta a valer e o aviso aparece para valor inválido · E valor inválido continua sem ser gravado.
 - **Âncora de contrato:** medição de 2026-11-25 (`memory/requisitos/Crm/cliente-index-visual-comparison.md`, A-14): a aba abria com o aviso sem ninguém digitar · o dado em si é de migração (F-04) e não é alterado aqui.
 - **Teste:** `tests/js/cliente-gaveta-pendencias.test.tsx` (Vitest) — `UC-CIDX-26 …`. O lado da tela do UC-CIDX-25 está no mesmo arquivo.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-27 · A lista de clientes não mostra nem conta cadastro de outra empresa `[T0]` `[must]`
 - **Persona:** qualquer pessoa que abre Contatos (`/cliente`), em qualquer aba.
@@ -298,7 +298,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um cadastro na empresa do usuário e outro numa segunda empresa · Quando a lista abre (aba Clientes e aba Todos) · Então só o cadastro da própria empresa aparece · E os KPIs (total, novos no mês, VIPs) e os contadores das abas não mudam quando a outra empresa ganha cadastro · E mudam em 1 quando a própria empresa ganha · E no sentido inverso a segunda empresa também não vê nem conta o cadastro da primeira.
 - **Âncora de contrato:** US-CRM-080 (`memory/requisitos/Crm/SPEC.md`) · `App\Contact` não tem global scope (SDD §5.4.2), então o isolamento é o `where('contacts.business_id')` manual de `ContactController::buildClienteIndexKpis`, `buildClienteIndexTabCounts` e `buildClienteIndexCustomers` · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Cliente/ClienteIndexIsolamentoEmpresaTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-27 …`. Tenant de teste 98 × 99.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-28 · "Com saldo" conta quem tem saldo a receber, vencido ou não `[T0]` `[must]`
 - **Persona:** Larissa — o subtítulo "N com saldo" e o card "Com saldo" dizem quantos clientes devem algo a ela.
@@ -306,7 +306,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um cliente com venda a receber ainda não vencida e outro com venda vencida · Quando os KPIs são computados · Então `com_saldo` conta os dois e `com_atraso` conta só o vencido · E cliente com venda paga ou só com bonificação não entra · E venda gravada em outra empresa não põe o cliente em "Com saldo" (Tier 0) · E nenhum valor muda: é contagem de contatos.
 - **Âncora de contrato:** medição de 2026-11-25 (`memory/requisitos/Crm/cliente-index-visual-comparison.md`, A-15): o subtítulo dizia "com saldo" mas lia `kpis.com_atraso` (só vencidos) · protótipo `prototipo-ui/cowork/Wagner/clientes-page.jsx` (`comSaldo` = clientes com `saldo > 0`, card "Com saldo · inadimplência") · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Cliente/ClienteKpiComSaldoTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-28 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ## UC-CIDX-29 · Endereço da nota fiscal é o cartão "Principal" da aba Endereço `[should]`
 - **Persona:** quem cadastra ou confere o endereço do cliente na gaveta (balcão, financeiro).
@@ -314,7 +314,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um cliente com endereço no cadastro · Quando a aba abre · Então o primeiro cartão da lista é "Endereço do cadastro", com os selos "Principal" e "Nota fiscal", mostrando rua, número, bairro, cidade/UF e CEP · E o lápis abre os mesmos campos de antes (CEP com Buscar CEP, número, endereço, complemento, bairro, cidade, UF), que gravam do mesmo jeito · E "Concluir" fecha o cartão · E cliente sem endereço vê o cartão já aberto · E um endereço da lista marcado `is_default` não leva mais o selo "Principal": só o cartão do cadastro o tem.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/clientes-page.jsx` (`CliEnderecoSection`, cartão "Principal") · decisão do dono em 2026-11-30: o "Principal" é o endereço que vai na nota (`contacts`), não o `is_default` de `contact_addresses` · o `is_default` editado pela lista ainda é copiado pro cadastro (`ContactAddressController::syncInlineMirror`); juntar as duas fontes fica para trabalho à parte.
 - **Teste:** `tests/js/cliente-endereco-principal-cartao.test.tsx` (Vitest, job Frontend) — `UC-CIDX-29 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-30 · Aba Identificação no desenho do protótipo, com Inscrição municipal `[should]`
 - **Persona:** quem cadastra ou confere a identificação do cliente na gaveta (balcão, financeiro).
@@ -322,7 +322,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado a aba aberta · Então o seletor mostra "Pessoa jurídica" e depois "Pessoa física", ocupando a largura toda · E na pessoa física aparecem "Como é conhecido", "Contato principal" e "Cargo do contato" (antes só na jurídica) · E na pessoa jurídica aparece "Inscrição municipal", com o valor do cadastro, que grava ao sair do campo · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdIdentificacao`) · itens G-06 a G-09 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` · coluna `contacts.inscricao_municipal` (migration 2026_05_21_140000) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/js/cliente-identificacao-prototipo.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteDrawerCadastroAutosaveTest.php` — `UC-CIDX-30 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-31 · Aba Contato no desenho do protótipo `[should]`
 - **Persona:** quem cadastra ou confere telefones e e-mails do cliente na gaveta (balcão, financeiro).
@@ -330,7 +330,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Telefone principal, Telefone alternativo, Telefone 3, Canal preferido, E-mail, E-mail comercial, E-mail NF-e, Site · E "Canal preferido" é uma lista (WhatsApp, E-mail, Telefone, Presencial), não mais botões, e mostra o canal gravado · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo. Nada muda no que é gravado nem em como.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdContato`) · itens G-07 e G-11 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md`. O campo WhatsApp do protótipo (G-10) fica de fora: não há coluna própria, decisão do [W].
 - **Teste:** `tests/js/cliente-contato-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-31 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-34 · Formulários da aba Endereço no desenho do protótipo `[should]`
 - **Persona:** quem cadastra ou corrige endereços do cliente na gaveta (balcão, financeiro).
@@ -338,7 +338,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado o formulário do endereço do cadastro aberto · Então os campos vêm aos pares: CEP · Logradouro e Número · Complemento e Bairro · Cidade e UF · E no "Adicionar" da lista o Rótulo fica ao lado do CEP, seguido da mesma ordem · E os rótulos vêm em caixa alta, pequenos (9.5px/600). Mesmos campos e mesmo jeito de gravar de antes.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/clientes-page.jsx` (`CliEnderecoSection`, `.cli-addr-form`) · itens G-07 e G-12 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` (o cartão Principal já veio no #11644).
 - **Teste:** `tests/js/cliente-endereco-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-34 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-32 · Aba Classificação: Segmento em lista e rótulos como o protótipo `[should]`
 - **Persona:** quem classifica o cliente na gaveta (balcão, gestor).
@@ -346,7 +346,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado a aba aberta · Então a ordem é Papéis, Segmento, Status, Tags, VIP e Bloqueio comercial · E "Segmento" é uma lista de largura toda (não mais 6 botões), que mostra o segmento gravado e grava igual · E os rótulos vêm em caixa alta, com "clique pra alternar" sem parênteses.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdClassificacao`) · itens G-07, G-14 e G-15 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` (a ordem, G-14, e o Status em lista já vieram no #11644).
 - **Teste:** `tests/js/cliente-classificacao-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-32 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-33 · Aba Comercial na ordem e na forma do protótipo `[should]`
 - **Persona:** quem define condições comerciais do cliente na gaveta (balcão, financeiro).
@@ -354,7 +354,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Limite de crédito, Prazo padrão (dias), Tabela de preço, Forma de pagamento preferida, depois Tabela própria do cliente, Desconto no boleto e Sinal mínimo, e no fim Mensagem para a venda e Observações comerciais · E os rótulos vêm em caixa alta, com a dica embaixo do campo ("Em reais · vazio = sem limite", "Grupo de cliente do ERP", "Aparece como alerta ao vendedor no PDV…") · E sem tabela cadastrada a dica avisa "Nenhuma tabela de preço cadastrada neste negócio." Nada muda no que é gravado nem em como.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdComercial`) · item G-07 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` (G-13, Tabela de preço em lista, já estava feito). Os três campos só da produção vêm de D-02 (produção à frente).
 - **Teste:** `tests/js/cliente-comercial-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-33 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-35 · Operações com sub-abas na horizontal, como o protótipo `[should]`
 - **Persona:** quem consulta extrato, vendas, pagamentos e documentos do cliente na gaveta.
@@ -362,7 +362,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado a aba Operações aberta · Então as 8 sub-abas (Extrato, Vendas, Pagamentos, Documentos, Pessoas, Assinaturas, Pontos, Auditoria) ficam numa barra horizontal abaixo das abas do cadastro, sem ícone, e o conteúdo usa a largura toda da gaveta · E clicar numa sub-aba a marca como ativa e avisa o topo da gaveta (o atalho "anexos" continua caindo em Documentos).
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdOperacoes`, `CliTabs size="sm" wrap`) · item G-16 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md`. O conteúdo de cada sub-aba (G-17 a G-20) fica para decisão do [W].
 - **Teste:** `tests/js/cliente-operacoes-subabas-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-35 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
 
 ## UC-CIDX-37 · Exportar entrega só os clientes que a pessoa pode ver `[T0]` `[must]`
 - **Persona:** vendedor que vê só os próprios clientes.
@@ -370,7 +370,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um vendedor com "Ver os próprios clientes" · Quando exporta · Então o CSV traz os clientes que ele cadastrou ou que foram compartilhados com ele, e nenhum outro · E quem tem "Ver clientes" continua exportando todos.
 - **Âncora de contrato:** a mesma regra da lista e da ficha (UC-CIDX-19, `PessoaEscopo::viewOwn`). Antes o CSV trazia todos os clientes da empresa, com documento, e-mail e telefone (auditoria de 2026-12-06).
 - **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-37 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — passou na lane `PHP / Pest (Cliente · MySQL)` (run 47727230281, 10 de 10); ✅ quando o manifesto for regravado.
 
 ## UC-CIDX-38 · Anexo do cliente só aceita documento e imagem `[T0]` `[must]`
 - **Persona:** quem anexa documentos na aba Documentos.
@@ -378,7 +378,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um arquivo `.html`, `.svg` ou terminado em `.html` · Quando é enviado · Então a resposta é 422 "Tipo de arquivo não aceito" e nada é gravado · E PDF, imagem, planilha, texto e documento do Office continuam aceitos.
 - **Âncora de contrato:** o anexo fica em `public/uploads` e é servido sem login pela extensão do nome; HTML ou SVG ali abriria como página do próprio sistema e rodaria script com a sessão de quem clicasse no link. Mesma família da invasão de 2026-11-12 (`Media::nomeDeArquivoSeguro`), que só barrava extensões executadas no servidor.
 - **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-38 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — passou na lane `PHP / Pest (Cliente · MySQL)` (run 47727230281, 10 de 10); ✅ quando o manifesto for regravado.
 
 ## UC-CIDX-39 · Permissão de fornecedor não abre a ficha de um cliente `[T0]` `[must]`
 - **Persona:** usuário que só cuida de fornecedores.
@@ -386,7 +386,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um usuário só com "Ver fornecedores" · Quando pede os dados de um cliente pelo número · Então recebe 403 · E continua abrindo os fornecedores.
 - **Âncora de contrato:** papel do contato decide a permissão (ADR 0188: fornecedor usa `supplier.*`, os demais papéis `customer.*`), a mesma regra que o cadastro e a IA já seguiam. Regra única em `PessoaEscopo::temPermissaoNoPapel`.
 - **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-39 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — passou na lane `PHP / Pest (Cliente · MySQL)` (run 47727230281, 10 de 10); ✅ quando o manifesto for regravado.
 
 ## UC-CIDX-40 · Excluir, restaurar e ativar/desativar respeitam o papel e o "só os próprios" `[T0]` `[must]`
 - **Persona:** vendedor com permissão de remover ou editar, mas que vê só os próprios clientes; usuário de fornecedores.
@@ -394,7 +394,7 @@ last_run: "2026-12-04"
 - **Aceite:** Dado um vendedor que vê só os próprios · Quando exclui ou restaura o cliente de outro vendedor pelo número · Então recebe 403 e o cadastro não muda · E o próprio cliente ele exclui e restaura · E "Editar fornecedor" não desativa cliente, enquanto "Editar cliente" desativa.
 - **Âncora de contrato:** UC-CIDX-16 (excluir e restaurar) e UC-CIDX-19 (só os próprios ao abrir pelo número), aplicados às três ações que só conferiam se o usuário tinha a permissão para algum papel.
 - **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-40 …`.
-- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+- **Status: 🧪** — passou na lane `PHP / Pest (Cliente · MySQL)` (run 47727230281, 10 de 10); ✅ quando o manifesto for regravado.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
@@ -517,6 +517,7 @@ last_run: "2026-12-04"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-07 · [W+C] Status reconciliado com o manifesto de 2026-12-06: 21 casos viram ✅ (estavam ⬜ "veredito pendente"); os 10 cobertos só por Vitest ficam 🧪, e os 8 arquivos de teste da gaveta que não rodavam em lane nenhuma passam a rodar no job Frontend do `ci.yml`.
 - 2026-12-06 · [W+C] Auditoria de segurança da lista e da ficha: **UC-CIDX-37** (exportar respeita "só os próprios"), **UC-CIDX-38** (anexo só documento e imagem), **UC-CIDX-39** (permissão de fornecedor não abre cliente) e **UC-CIDX-40** (excluir, restaurar e ativar/desativar respeitam papel e "só os próprios"). Backend: `ContactController`, `PessoaEscopo` e as travas de Auditoria e Veículos do Crm; `Index.tsx` não muda.
 - 2026-12-04 · [C] Folga de 14px entre a barra de filtros e a tabela, e destaque roxo do cartão de endereço da nota fiscal (UC-CIDX-29 ganha o assert). Só forma; `last_run` 2026-12-02 → 2026-12-04.
 - 2026-11-21 · [F+C] **UC-CIDX-24**: "Mapa de clientes" no Mais ações e "Ativar/Desativar cadastro" no ⋮ da linha (protótipo); Grupos e Mapa só com `customer.view`, Ativar/Desativar só com `customer.update`/`supplier.update` (flags `permissions.view_all` e `permissions.update`).
