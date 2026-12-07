@@ -6,7 +6,7 @@ type: relatorio
 module: _DesignSystem
 status: ativo
 owner: wagner
-last_reviewed: "2026-12-06"
+last_reviewed: "2026-12-07"
 ---
 
 # Usabilidade por tarefa real — 6 tarefas de cliente medidas no navegador
@@ -19,6 +19,14 @@ last_reviewed: "2026-12-06"
 > + [`medidor.ts`](../../../e2e/usabilidade-tarefas/medidor.ts). Dados: [`VisregUsabilidadeTarefasSeeder`](../../../database/seeders/VisregUsabilidadeTarefasSeeder.php).
 > A cada run o JSON sai no artefato **`usabilidade-tarefas`** e no log (linha `USABILIDADE_TAREFA {…}`).
 > Para re-medir, rode o workflow `e2e-gate.yml` — não edite os números à mão (eles apodrecem).
+>
+> **Medição automática (desde 2026-12-07):** o `e2e-gate` roda as 6 tarefas a cada push no `main` que
+> mexe em app/E2E e no agendamento diário; o `usabilidade-historico-publish.yml` junta as execuções em
+> [`governance/usabilidade-historico.json`](../../../governance/usabilidade-historico.json) e regera a
+> seção **Série histórica** abaixo. Em PR, o job **`Usabilidade por tarefa · catraca (advisory)`** compara
+> cada tarefa com o último valor da série e acusa queda acima de 0,25 dizendo qual tarefa e por quê. A
+> régua da nota mora em [`scripts/governance/usabilidade-historico.mjs`](../../../scripts/governance/usabilidade-historico.mjs)
+> (`calcularNota`), a mesma função que o medidor chama.
 
 ## 1. Método
 
@@ -33,7 +41,9 @@ last_reviewed: "2026-12-06"
 | Telas | mudanças de caminho da URL, incluindo visita Inertia (o 1º é a entrada) |
 | Tempo de máquina | do 1º passo até a confirmação final, medido |
 | Tempo humano (estimado) | KLM — Card, Moran & Newell (1980): clique = 1,2 s (P 1,1 + B 0,1); por campo M = 1,35 s; por caractere K = 0,28 s; por tela nova M = 1,35 s. **É estimativa, não medição** |
-| Gate | métrica é relatório; o teste **só falha se a tarefa não conclui**, e o JSON diz em que passo travou e o que havia na tela |
+| Gate | métrica é relatório; o teste **só falha se a tarefa não conclui**, e o JSON diz em que passo travou e o que havia na tela. A queda de nota é acusada pela catraca **advisory** em PR (não bloqueia; promover é decisão [W]) |
+| Achado × defeito | o medidor separa `achado()` (informação, não desconta) de `defeito()` (atrito descontado na nota). Os dois só com o que foi **lido da tela** naquela execução — nada de frase fixa no spec |
+| Espera | decisão que depende de algo que carrega depois (lista por `fetch`, tela Inertia) espera de verdade (`expect(...).toBeVisible`, resposta da rede). `locator.isVisible({timeout})` não espera — o Playwright ignora o timeout |
 
 O aviso de cookies do 1º acesso é fechado **antes** de contar (aparece uma vez por navegador).
 
@@ -67,7 +77,29 @@ O aviso de cookies do 1º acesso é fechado **antes** de contar (aparece uma vez
 | T5 | sim | 6 (meta 3) | 6 | 1 | 4,6 s | 36,3 s | 0 | 0 | 2 | −0,75 −0 −0 −1 | **8,25** |
 | T6 | sim | 6 (meta 1) | 0 | 1 | 4,3 s | 7,2 s | 2 | 0 | 2 | −1,25 −0 −1 −1 | **6,75** |
 
+Tabela acima = **semente** da série (1ª execução, PR #12024; defeitos classificados à mão). Os números
+seguintes saem da série histórica, calculados pela mesma régua.
+
 Recibo: run [`47699864526`](https://github.com/wagnerra23/oimpresso.com/actions/runs/47699864526) do `e2e-gate` no PR #12024 (commit `f87cf0a9cb`). Os runs anteriores do mesmo PR serviram para ajustar o roteiro e estão no histórico do workflow.
+
+### Série histórica (gerada)
+
+<!-- usabilidade-historico:inicio (seção GERADA por scripts/governance/usabilidade-historico.mjs --write-doc; não edite à mão) -->
+
+| Tarefa | Nota atual | Meta | Falta | Cliques (meta) | Tempo máquina | Tendência (últimas 5) |
+|---|---|---|---|---|---|---|
+| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 5,3 s | primeira medição |
+| T2 | **8,75** | 9,75 | 1 | 3 (2) | 2 s | primeira medição |
+| T3 | **6** | 9,75 | 3,75 | 22 (16) | 12,6 s | primeira medição |
+| T4 | **9** | 9,75 | 0,75 | 6 (4) | 1,5 s | primeira medição |
+| T5 | **8,25** | 9,75 | 1,5 | 6 (3) | 4,6 s | primeira medição |
+| T6 | **6,75** | 9,75 | 3 | 6 (1) | 4,3 s | primeira medição |
+
+Última execução registrada: 2026-12-06T20:48:01Z · `f87cf0a9cb` · run 47699864526 (pull_request (semente, PR #12024)) · 1 execução(ões) na série. Distância somada até 9,75: 10,25.
+
+Série completa: [`governance/usabilidade-historico.json`](../../../governance/usabilidade-historico.json). Atualizada todo dia pelo workflow `usabilidade-historico-publish.yml` com as execuções do `e2e-gate` no `main` (push e agendamento).
+
+<!-- usabilidade-historico:fim -->
 
 ## 4. Comparação com outros sistemas
 
@@ -142,3 +174,4 @@ Fora do top 10, mas medido: `DialogContent` sem `DialogTitle` no drawer da venda
 
 ---
 Evolução: 2026-12-06 — criado (PR #12024), 6 tarefas, números do CI.
+2026-12-07 — medição automática: nota calculada pelo script, série histórica no main (push + agendamento), catraca advisory em PR; T6 passou a esperar a lista carregar (a leitura anterior era antes do `fetch`).

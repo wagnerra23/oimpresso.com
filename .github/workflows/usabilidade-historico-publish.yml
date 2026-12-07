@@ -1,0 +1,140 @@
+name: Usabilidade por tarefa — série histórica (publish diário)
+
+# Aterrissa a nota de usabilidade por tarefa (T1–T6) medida pelo e2e-gate no MAIN em
+# governance/usabilidade-historico.json e regera a seção derivada de
+# memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md.
+#
+# De onde vêm as medições: o e2e-gate roda no main em push (só e2e/usabilidade-tarefas) e no
+# agendamento diário (suíte inteira); cada run sobe o artifact `usabilidade-tarefas` (um JSON por
+# tarefa, já com a nota). Este workflow colhe TODOS os runs do main ainda fora da série (por run_id,
+# idempotente) — não só o último —, então nenhuma execução se perde.
+#
+# Transporte: auto-PR + auto-merge num branch fixo, padrão do casos-results-publish.yml e do
+# sdd-scorecard-publish.yml (main protegido: push direto = GH013; PAT para o CI disparar).
+# 1 PR por dia com todas as execuções do período — nunca 1 PR por execução.
+#
+# Auto-merge só quando nenhuma tarefa caiu mais de 0,25 em relação ao valor anterior da série:
+# queda é notícia e fica no PR aberto para alguém olhar. Não medi (rc 2) também não mergeia.
+
+on:
+  schedule:
+    - cron: '50 10 * * *' # 07:50 BRT — depois do e2e-gate agendado (08:47 UTC) terminar
+  workflow_dispatch:
+
+concurrency:
+  group: usabilidade-historico-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  publish:
+    name: Colhe as medições do main e aterrissa a série histórica
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Colher runs do e2e-gate no main ainda fora da série
+        id: colher
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          H=governance/usabilidade-historico.json
+          # Runs concluídos (success OU failure: tarefa que não conclui é medição real, nota ≤ 4).
+          gh run list --workflow=e2e-gate.yml --branch main --limit 60 \
+            --json databaseId,conclusion,headSha,createdAt,event \
+            --jq '.[] | select(.conclusion=="success" or .conclusion=="failure") | [.databaseId,.headSha,.createdAt,.event] | @tsv' \
+            > /tmp/runs.tsv
+          echo "runs concluídos no main: $(wc -l < /tmp/runs.tsv)"
+          novos=0; semartefato=0
+          # Do mais antigo para o mais novo (a série fica em ordem e a catraca compara com o último).
+          tac /tmp/runs.tsv > /tmp/runs-asc.tsv
+          while IFS=$'\t' read -r rid sha data evento; do
+            [ -z "$rid" ] && continue
+            if node -e "const h=require('./$H');process.exit(h.execucoes.some(e=>String(e.run_id)==='$rid')?0:1)"; then continue; fi
+            rm -rf "/tmp/u-$rid"
+            if ! gh run download "$rid" -n usabilidade-tarefas -D "/tmp/u-$rid" 2>/dev/null; then
+              echo "  run $rid: sem artifact usabilidade-tarefas (expirado ou E2E pulado) — fora da série"
+              semartefato=$((semartefato+1)); continue
+            fi
+            set +e
+            node scripts/governance/usabilidade-historico.mjs --append --dir "/tmp/u-$rid" --historico "$H" \
+              --sha "$sha" --data "$data" --run "$rid" --evento "$evento"
+            rc=$?
+            set -e
+            if [ "$rc" -eq 0 ]; then novos=$((novos+1)); else echo "::warning::run $rid: medição ilegível (rc=$rc) — fora da série"; fi
+          done < /tmp/runs-asc.tsv
+          echo "novos=$novos" >> "$GITHUB_OUTPUT"
+          echo "execuções novas na série: $novos · runs sem artifact: $semartefato"
+
+      - name: Regerar a seção derivada do doc
+        run: |
+          node scripts/governance/usabilidade-historico.mjs --write-doc --historico governance/usabilidade-historico.json
+          { echo '## Usabilidade por tarefa — série histórica'; echo
+            node scripts/governance/usabilidade-historico.mjs --resumo --historico governance/usabilidade-historico.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Detecta mudança e queda
+        id: diff
+        run: |
+          if git diff --quiet -- governance/usabilidade-historico.json memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"; echo "série já em dia."; exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          # Queda: a última execução nova contra o valor que main tinha antes (HEAD).
+          git show HEAD:governance/usabilidade-historico.json > /tmp/historico-main.json
+          ult=$(node -e "const h=require('./governance/usabilidade-historico.json');console.log(h.execucoes.at(-1).run_id)")
+          mkdir -p "/tmp/u-$ult"
+          set +e
+          node scripts/governance/usabilidade-historico.mjs --check --dir "/tmp/u-$ult" --historico /tmp/historico-main.json | tee /tmp/queda.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "queda_rc=$rc" >> "$GITHUB_OUTPUT"
+          { echo '## Queda vs main'; echo '```'; cat /tmp/queda.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Auto-PR da série histórica
+        if: steps.diff.outputs.changed == 'true'
+        id: cpr
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.COWORK_BOT_PAT }}
+          base: main
+          branch: chore/usabilidade-historico
+          add-paths: |
+            governance/usabilidade-historico.json
+            memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md
+          commit-message: |
+            chore(governance): aterrissa a série da nota de usabilidade por tarefa [CC]
+
+            Execuções do e2e-gate no main (push e agendamento) → governance/usabilidade-historico.json
+            e seção gerada do USABILIDADE-POR-TAREFA.md.
+
+            Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+          title: 'chore(governance): série da nota de usabilidade por tarefa'
+          body: |
+            **Aterrissagem automática da nota de usabilidade por tarefa** (T1–T6), medida pelo `e2e-gate`
+            no `main`. A tabela está no resumo do run deste workflow e na seção gerada do
+            `USABILIDADE-POR-TAREFA.md`.
+
+            Auto-merge só quando nenhuma tarefa caiu mais de 0,25 (rc da catraca = 0). Queda ou
+            "não medi" deixam este PR aberto para alguém olhar.
+
+            🤖 Generated by usabilidade-historico-publish
+          labels: |
+            governance
+            automated
+          delete-branch: true
+
+      - name: Auto-merge (só sem queda)
+        if: steps.cpr.outputs.pull-request-number && steps.diff.outputs.queda_rc == '0'
+        env:
+          GH_TOKEN: ${{ secrets.COWORK_BOT_PAT }}
+        run: gh pr merge ${{ steps.cpr.outputs.pull-request-number }} --squash --auto --delete-branch

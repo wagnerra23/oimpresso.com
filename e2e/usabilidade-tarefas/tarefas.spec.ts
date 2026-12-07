@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { Medidor } from './medidor';
 
 // TESTE DE USABILIDADE POR TAREFA REAL — 6 tarefas de cliente, executadas como o usuário faria
@@ -45,6 +45,19 @@ function cpfFicticio(base = '123456789'): string {
   return `${base}${d1}${d2}`;
 }
 
+/**
+ * Espera REAL por um elemento e devolve se ele apareceu. `locator.isVisible({ timeout })` NÃO espera:
+ * o Playwright ignora esse timeout e lê a tela na hora (foi assim que a T6 leu a lista antes do
+ * `fetch('/sells-list-json')` voltar). Use isto sempre que a decisão do teste depender de algo que
+ * carrega depois do clique.
+ */
+async function apareceu(alvo: Locator, timeout = 8_000): Promise<boolean> {
+  return expect(alvo).toBeVisible({ timeout }).then(
+    () => true,
+    () => false,
+  );
+}
+
 const brl = (s: string | null) => Number((s ?? '').replace(/[^\d,]/g, '').replace(',', '.'));
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -87,7 +100,7 @@ test('T1 · Larissa · venda de balcão com 3 itens, desconto e pagamento misto 
     // O 2º pagamento nasce com o saldo que falta (handleAddPayment). Se vier zerado, a Larissa digita.
     const atual = brl(await valor2.inputValue());
     if (!(atual > 0)) {
-      m.achado('T1: o 2º pagamento não veio com o saldo restante; foi preciso calcular e digitar.');
+      m.defeito(`T1: o 2º pagamento abriu com "${await valor2.inputValue()}", não com o saldo restante; foi preciso calcular e digitar.`);
     }
     await m.clicar(page.getByLabel('Método').nth(1));
     await m.clicar(page.getByRole('option', { name: /cart[aã]o|card/i }).first());
@@ -116,7 +129,8 @@ test('T2 · Larissa · achar quem deve e dar baixa num recebimento (Financeiro)'
 
   await m.passo('procurar a ação de receber na linha', async () => {
     const linha = page.getByRole('row').filter({ hasText: 'Marina Fictícia Devedora' }).first();
-    const receber = linha.getByRole('button', { name: /receb|baixa|quitar/i });
+    // "Receber" é link (leva o título à Visão Unificada) ou botão — os dois servem ao usuário.
+    const receber = linha.getByRole('link', { name: /receb|baixa|quitar/i }).or(linha.getByRole('button', { name: /receb|baixa|quitar/i }));
     if ((await receber.count()) === 0) {
       m.achado('T2: Contas a Receber lista o devedor mas não tem ação de receber/baixar na linha — a baixa mora na Visão Unificada.');
       const link = page.getByRole('link', { name: /Vis[aã]o unificada|Lan[çc]amentos|Unificad/i }).first();
@@ -131,8 +145,11 @@ test('T2 · Larissa · achar quem deve e dar baixa num recebimento (Financeiro)'
   });
 
   await m.passo('localizar o título na Visão Unificada', async () => {
+    const titulo = page.getByRole('row').filter({ hasText: 'Marina Fictícia Devedora' }).first();
     const filtro = page.getByPlaceholder(/Filtrar nesta lista/i);
-    if ((await filtro.count()) > 0) {
+    // Só filtra se o título não veio na tela (o link "Receber" já abre a Unificada filtrada).
+    if (!(await apareceu(titulo)) && (await filtro.count()) > 0) {
+      m.achado('T2: a Visão Unificada abriu sem o título na tela — foi preciso filtrar pelo nome.');
       await m.digitar(filtro, 'filtro da lista', 'Marina');
       await m.tecla('Enter');
     }
@@ -171,6 +188,8 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
   await m.passo('Nova OS', async () => {
     await m.clicar(page.getByRole('link', { name: /Nova OS/i }).first());
     await expect(page).toHaveURL(/ordens-servico\/create/);
+    // O formulário precisa estar desenhado antes de contar links (a URL muda antes do render).
+    await expect(page.locator('#order_type')).toBeVisible({ timeout: 20_000 });
   });
 
   await m.passo('cadastrar o caminhão (não existe veículo)', async () => {
@@ -179,7 +198,7 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
       m.achado('T3: com algum veículo já cadastrado, a OS não oferece atalho para cadastrar um novo — é preciso ir ao menu Veículos.');
       await m.contorno('/oficina-auto/veiculos/create', 'OS nova sem atalho para cadastrar veículo quando já existe outro');
     } else {
-      m.achado('T3: a OS não deixa cadastrar o veículo ali mesmo — o link leva para outra tela e a OS começada se perde.');
+      m.defeito(`T3: a OS não deixa cadastrar o veículo ali mesmo — "${(await cadastrar.first().innerText()).trim()}" leva para outra tela e a OS começada se perde.`);
       await m.clicar(cadastrar);
     }
     await m.digitar(page.getByLabel(/Placa principal/i), 'placa', placa);
@@ -221,6 +240,12 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
     await m.clicar(page.getByTestId('add-item-button'));
     const sheet = page.getByRole('dialog');
     await m.clicar(sheet.getByRole('button', { name: tipo }));
+    const valorUnit = sheet.locator('#item-valor-unitario');
+    await expect(valorUnit).toBeVisible();
+    if ((await valorUnit.getAttribute('type')) === 'number' && !m.defeitos.some((d) => d.includes('#item-valor-unitario'))) {
+      // type=number recusa a vírgula do pt-BR: o valor entra sem centavos.
+      m.defeito(`T3: valor unitário (#item-valor-unitario) é <input type=number> com dica "${(await valorUnit.getAttribute('placeholder')) ?? ''}" — vírgula pt-BR é recusada.`);
+    }
     await m.digitar(sheet.locator('#item-descricao'), `descrição ${desc}`, desc);
     await m.digitar(sheet.locator('#item-quantidade'), `quantidade ${desc}`, qtd);
     // Campo type=number com máscara "0,00": a vírgula do pt-BR não entra; só o número sem centavos.
@@ -228,14 +253,13 @@ test('T3 · Oficina · abrir OS de caminhão, lançar peça e serviço, avançar
     await m.clicar(sheet.getByRole('button', { name: /^Adicionar$/ }));
     await expect(page.getByText(desc).first()).toBeVisible({ timeout: 15_000 });
   };
-  m.achado('T3: valor unitário do item é <input type=number> com dica "0,00" — digitar "850,00" (vírgula pt-BR) é recusado; só "850" entra.');
   await m.passo('lançar peça', () => lancar(/^Peça/, 'Reparo de cilindro hidráulico', '1', '850'));
   await m.passo('lançar mão de obra', () => lancar(/^Mão de obra/, 'Mão de obra mecânica', '3', '120'));
 
   await m.passo('avançar etapa (pelo Quadro de OS)', async () => {
     const avancarNaOs = page.getByRole('button', { name: /Avançar|Iniciar diagn|Iniciar pipeline/i });
     if ((await avancarNaOs.count()) === 0) {
-      m.achado('T3: a tela da OS não tem ação de avançar etapa — é preciso voltar ao Quadro e abrir o card.');
+      m.defeito('T3: a tela da OS não tem ação de avançar etapa — é preciso voltar ao Quadro e abrir o card.');
     }
     const voltar = page.getByRole('link', { name: /Voltar/i }).first();
     if ((await voltar.count()) > 0 && (await voltar.isVisible())) {
@@ -295,13 +319,20 @@ test('T4 · Gráfica · orçamento de banner 3×1 m em lona com ilhós e link de
   });
 
   await m.passo('ilhós (acabamento)', async () => {
-    // Não há acabamento no catálogo da calculadora: o ilhós entra como valor em reais digitado.
-    m.achado('T4: ilhós não é item escolhível — o vendedor calcula à parte e digita em "Acabamento / instalação / entrega (R$)".');
+    // Ilhós como item escolhível? Lido da tela: opção/linha com "ilhós". Sem isso, entra como R$ digitado.
+    const ilhos = await page.getByText(/ilh[oó]s/i).count();
+    const rotulo = ((await page.locator('label[for="extras"]').first().innerText().catch(() => '')) || '#extras').trim();
+    if (ilhos === 0) {
+      m.defeito(`T4: ilhós não é item escolhível — o vendedor calcula à parte e digita em "${rotulo}".`);
+    }
     await m.digitar(page.locator('#extras'), 'acabamento R$', '24');
   });
 
   await m.passo('conferir no servidor', async () => {
-    m.achado('T4: "Salvar orçamento" só habilita depois de "Conferir no servidor" — clique a mais obrigatório.');
+    const salvar = page.getByRole('button', { name: /Salvar orçamento/i });
+    if ((await salvar.count()) > 0 && (await salvar.isDisabled())) {
+      m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir no servidor" — clique a mais obrigatório.');
+    }
     await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
     await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
@@ -346,7 +377,7 @@ test('T5 · cadastro de cliente novo com CPF e endereço por CEP (Cliente)', asy
   await m.passo('nome e CPF', async () => {
     const pf = page.getByRole('radio', { name: 'Pessoa física' });
     if ((await pf.getAttribute('aria-checked')) !== 'true') {
-      m.achado('T5: o cadastro novo abre em "Pessoa jurídica" — cliente de balcão (CPF) exige trocar para Pessoa física.');
+      m.defeito('T5: o cadastro novo abre em "Pessoa jurídica" — cliente de balcão (CPF) exige trocar para Pessoa física.');
       await m.clicar(pf);
     }
     await m.digitar(page.locator('#id-nome'), 'nome', nome);
@@ -374,20 +405,20 @@ test('T5 · cadastro de cliente novo com CPF e endereço por CEP (Cliente)', asy
     await m.clicar(page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).first());
     await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
     const naLista = page.getByRole('row').filter({ hasText: nome }).first();
-    if (!(await naLista.isVisible().catch(() => false))) {
+    if (!(await apareceu(naLista, 5_000))) {
       m.achado('T5: depois de fechar o cadastro, o cliente novo não aparece na lista até buscar por ele.');
       await m.teclar(page.getByPlaceholder(/Buscar nome, CNPJ\/CPF/i), 'busca de cliente', nome);
       await m.tecla('Enter');
     }
     const achou = page.getByText(nome).first();
-    if (!(await achou.isVisible({ timeout: 8_000 }).catch(() => false))) {
+    if (!(await apareceu(achou))) {
       // O rascunho do "Novo cliente" nasce com type=customer mas SEM o papel is_customer, e a aba
       // Clientes filtra pelo papel (PessoaEscopo::papel). A Larissa só o acha em "Todos".
-      m.achado('T5: o cliente criado em "Novo cliente" NÃO aparece na aba Clientes nem na busca dela — só em "Todos" (rascunho sem papel is_customer).');
+      m.defeito('T5: o cliente criado em "Novo cliente" NÃO aparece na aba Clientes nem na busca dela — só em "Todos".');
       await m.clicar(page.getByText(/^Todos\s*\d*$/).first());
       await page.waitForLoadState('networkidle').catch(() => {});
       const busca = page.getByPlaceholder(/Buscar nome, CNPJ\/CPF/i);
-      if (!(await page.getByText(nome).first().isVisible().catch(() => false))) {
+      if (!(await apareceu(page.getByText(nome).first(), 5_000))) {
         await m.teclar(busca, 'busca de cliente (Todos)', nome);
         await m.tecla('Enter');
       }
@@ -406,45 +437,64 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
       (window as unknown as { __imprimiu?: boolean }).__imprimiu = true;
     };
   });
+  // A lista vem de fetch('/sells-list-json') DEPOIS do render: o teste espera essa resposta antes
+  // de ler a tela (antes lia a lista vazia e atribuía à visão "Hoje" um defeito que era do teste).
+  const respostaLista = page
+    .waitForResponse((r) => r.url().includes('/sells-list-json'), { timeout: 45_000 })
+    .catch(() => null);
   await entrar(page, '/sells');
   await expect(page.getByRole('heading', { name: 'Vendas' })).toBeVisible({ timeout: 20_000 });
   m.iniciar();
 
+  // Linha de venda = linha com o ícone de imprimir (cabeçalho e "lista vazia" não têm).
+  const linhaVenda = page.getByRole('row').filter({ has: page.getByTitle('Imprimir recibo (R)') }).first();
+  let imprimiuPeloIcone = false;
+
   await m.passo('achar a venda na lista', async () => {
-    // A lista abre na visão "Hoje"; a venda da T1 é de hoje. Venda de outro dia exigiria trocar a visão.
-    // 1ª linha do corpo da tabela (a linha 0 é o cabeçalho). A venda da T1 é a única da empresa 98.
-    const linha = page.getByRole('row').nth(1);
-    if (!(await linha.isVisible({ timeout: 8_000 }).catch(() => false))) {
-      m.achado('T6: a lista abre na visão "Hoje" e não mostra a venda (pílula "Todas" conta 1) — é preciso trocar a visão para "Todas".');
-      await m.clicar(page.getByRole('button', { name: /^Hoje\s*▾?$/ }));
+    const resp = await respostaLista;
+    const json = resp ? await resp.json().catch(() => null) : null;
+    const linhasResposta = Array.isArray(json?.data) ? json.data.length : null;
+    if (!(await apareceu(linhaVenda, 10_000))) {
+      // A venda da T1 é de hoje. Se a visão inicial não a mostra, o que a tela diz é registrado.
+      const visao = page.getByRole('button', { name: /^Hoje\s*▾?$/ });
+      const todas = await page.getByText(/^Todas\s*\d*$/).first().innerText().catch(() => '?');
+      m.defeito(
+        `T6: a lista abriu sem a venda (resposta de /sells-list-json com ${linhasResposta ?? '?'} linha(s); pílula "${todas.replace(/\s+/g, ' ')}") — foi preciso trocar a visão.`,
+      );
+      await m.clicar(visao);
       await m.clicar(page.locator('[data-contract="saved-tree"]').getByText('Todas', { exact: true }));
     }
-    await expect(linha).toBeVisible({ timeout: 20_000 });
+    await expect(linhaVenda).toBeVisible({ timeout: 20_000 });
   });
 
-  await m.passo('tentar o ícone de imprimir da linha', async () => {
-    const icone = page.getByTitle('Imprimir recibo (R)').first();
-    if ((await icone.count()) > 0 && (await icone.isVisible())) {
-      await m.clicar(icone);
-      await page.waitForTimeout(2500);
-      if ((await page.locator('#sale-receipt-print-iframe').count()) === 0) {
-        m.achado('T6: o ícone "Imprimir recibo (R)" da linha não faz nada (botão sem ação) — clique perdido.');
+  await m.passo('imprimir pelo ícone da linha', async () => {
+    const icone = linhaVenda.getByTitle('Imprimir recibo (R)');
+    await m.clicar(icone);
+    imprimiuPeloIcone = await expect(page.locator('#sale-receipt-print-iframe'))
+      .toBeAttached({ timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!imprimiuPeloIcone) {
+      m.defeito('T6: o ícone "Imprimir recibo (R)" da linha não gerou o recibo em 10 s — clique perdido.');
+    }
+  });
+
+  if (!imprimiuPeloIcone) {
+    await m.passo('abrir a venda', async () => {
+      if ((await page.getByRole('dialog').count()) === 0) {
+        await m.clicar(linhaVenda);
       }
-    }
-  });
+      await expect(page.getByRole('button', { name: /^Imprimir$/ })).toBeVisible({ timeout: 20_000 });
+    });
 
-  await m.passo('abrir a venda', async () => {
-    if ((await page.getByRole('dialog').count()) === 0) {
-      await m.clicar(page.getByRole('row').nth(1));
-    }
-    await expect(page.getByRole('button', { name: /^Imprimir$/ })).toBeVisible({ timeout: 20_000 });
-  });
-
-  await m.passo('reimprimir recibo', async () => {
-    await m.clicar(page.getByRole('button', { name: /^Imprimir$/ }));
-    await m.clicar(page.getByRole('menuitem', { name: /Recibo \/ fatura/i }));
-    await expect(page.locator('#sale-receipt-print-iframe')).toBeAttached({ timeout: 20_000 });
-  });
+    await m.passo('reimprimir recibo', async () => {
+      await m.clicar(page.getByRole('button', { name: /^Imprimir$/ }));
+      await m.clicar(page.getByRole('menuitem', { name: /Recibo \/ fatura/i }));
+      await expect(page.locator('#sale-receipt-print-iframe')).toBeAttached({ timeout: 20_000 });
+    });
+  }
 
   await finalizar(m);
 });
