@@ -5,7 +5,7 @@ irmaos: Ordens.charter.md (lei) · Ordens.tsx (código)
 tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a OS da CV nascia em "arte" e nada a avançava; ficava aberta para sempre e não havia onde vê-las fora do quadro do PCP.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-07"
 last_run_ci: "2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVOSL-03..05). Os casos de API rodam na lane verticais-pest deste PR (OrdensCvContratoTest)."
 ---
 
@@ -15,7 +15,9 @@ last_run_ci: "2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-m
 > lacuna B4 e I1): *"A etapa da OS (`status_etapa`) nasce `arte` e nada a avança"*, *"Não há estado entregue nem
 > concluída que alguém grave"*, *"Não existe lista das OS da CV"*, *"A Agenda não tem link no menu"*.
 
-> **Valor:** avançar a etapa não muda o valor da OS. Faturamento é decisão [W] pendente (lacuna B1).
+> **Valor:** avançar a etapa não muda o valor da OS. Marcar **entregue** é o que fatura (B1, #12020): com a flag
+> `comunicacao-visual.faturamento.ligado` ligada, a OS vira UMA venda do core com o total do orçamento (UC-CVOSL-06);
+> desligada (padrão), só conclui (UC-CVOSL-07).
 
 | UC | Caso | Prioridade | Teste | Status |
 |---|---|---|---|---|
@@ -24,6 +26,8 @@ last_run_ci: "2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-m
 | UC-CVOSL-03 | Pronta para entrega pode ir direto a entregue, sem instalação | must | `OrdensCvContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
 | UC-CVOSL-04 | Pular, voltar, mexer em entregue e OS da 99 são recusados sem gravar | must `[T0]` | `OrdensCvContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
 | UC-CVOSL-05 | Quem só vê abre a lista sem botão; sem permissão 403 | must | `OrdensCvContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
+| UC-CVOSL-06 | Marcar entregue pela tela com faturamento ligado gera UMA venda com o total do orçamento | must `[V0]` | `OsConcluidaPelaTelaViraVendaTest` | 🧪 |
+| UC-CVOSL-07 | Com o faturamento desligado, marcar entregue só conclui a OS | must `[V0]` | `OsConcluidaPelaTelaViraVendaTest` | 🧪 |
 | UC-CVMENU-01 | As abas do módulo seguem a permissão (Orçamento, Ordens, Agenda, Materiais) | should | `OrdensCvContratoTest` | 🧪 |
 
 ## UC-CVOSL-01 · A lista abre as OS em aberto desta empresa; filtrar por etapa traz as entregues · `must` `[T0]`
@@ -64,6 +68,22 @@ nenhuma da CV, a lista dá 403.
 
 Status: 🧪
 
+## UC-CVOSL-06 · Marcar entregue pela tela com faturamento ligado gera UMA venda com o total do orçamento · `must` `[V0]`
+
+**Dado** uma OS aprovada de um orçamento de 750,00 e o faturamento ligado **Quando** o operador a leva pela tela de
+produção a pronta para entrega e marca entregue **Então** nasce uma venda do core com `final_total` 750,00 (o
+`total` gravado no orçamento e a conta à mão) e a OS guarda o vínculo; antes de entregue não há venda, e uma 2ª
+tentativa em entregue é recusada (422) sem criar outra venda.
+
+Status: 🧪
+
+## UC-CVOSL-07 · Com o faturamento desligado, marcar entregue só conclui a OS · `must` `[V0]`
+
+**Dado** a flag de faturamento desligada (padrão) **Quando** a OS é levada até entregue pela tela **Então** fica
+concluída com a data da entrega e nenhuma venda nasce.
+
+Status: 🧪
+
 ## UC-CVMENU-01 · As abas do módulo seguem a permissão · `should`
 
 **Quando** o menu monta o item Comunicação Visual **Então** as abas são Orçamento, Ordens de serviço, Agenda de
@@ -75,7 +95,7 @@ Status: 🧪
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` **Concluir a instalação avançar a OS sozinha** (hoje é o botão) — lacuna B4, segunda metade.
-- `[BACKLOG]` **Faturar a OS entregue** — decisão [W] (lacuna B1).
 
 ## Trilha do tempo
 - 2026-12-06 · [CC] carimbado por criar-tela.mjs e preenchido com os casos da auditoria de uso (B4, I1).
+- 2026-12-07 · UC-CVOSL-06/07: a conclusão pela tela chega ao faturamento (B1+B4), uma vez; lane verticais-pest.

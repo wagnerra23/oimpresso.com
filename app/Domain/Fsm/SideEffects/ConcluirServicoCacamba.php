@@ -39,7 +39,21 @@ use App\Scopes\ScopeByBusiness;
  */
 final class ConcluirServicoCacamba implements SideEffectInterface
 {
+    /**
+     * 2026-12-07 (gap D1 do BRIEFING da OficinaAuto): além de liberar o veículo, conclui a OS
+     * (`status = concluida`) pelo `ConcluirOsOficina` — é isso que gera a venda derivada e baixa o
+     * estoque, uma vez só, no `ServiceOrderObserver`. Antes a ação só mexia no veículo e a OS
+     * ficava sem faturar até alguém escolher "Concluída" no select do Edit.
+     */
     public function execute(Model $subject, array $payload = []): void
+    {
+        $this->liberarVeiculo($subject);
+
+        /** @var ServiceOrder $subject */
+        app(ConcluirOsOficina::class)->execute($subject, $payload);
+    }
+
+    private function liberarVeiculo(Model $subject): void
     {
         if (! $subject instanceof ServiceOrder) {
             throw new InvalidArgumentException(

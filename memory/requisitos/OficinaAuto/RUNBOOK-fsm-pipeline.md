@@ -24,6 +24,20 @@ steps:
 > (2026-05-20) documentava só os processos de locação de caçamba, erradicados pela ADR 0265; o
 > processo vivo `oficina_mecanica_os` não aparecia. Histórico no `git log` deste arquivo.
 
+## D1 fechado em 2026-12-07 — a conclusão passa pelo fluxo
+
+A seção abaixo é o retrato de 2026-11-05 a 2026-12-06 e fica como fato datado. Desde 2026-12-07:
+
+| Ação | Side effect | O que grava |
+|---|---|---|
+| `oficina_mecanica_os.concluir_servico` | `ConcluirOsOficina` | `status = concluida` (+ `completed_at`) → Observer cria a venda e baixa o estoque, uma vez |
+| `oficina_mecanica_os.entregar` | `EntregarOsOficina` | conclui se ainda não concluída (fatura OS pronta antes do deploy) e grava `status = entregue` |
+| `cacamba_manutencao.concluir` | `ConcluirServicoCacamba` | libera o veículo e conclui pelo `ConcluirOsOficina` |
+
+O select do Edit não conclui OS que está no fluxo (`UpdateServiceOrderRequest`, UC-OED-16); OS sem etapa
+segue concluindo por ele. A migration `2026_12_07_120000_conclusao_da_os_pelo_fluxo` liga os side effects nas
+empresas que já têm o processo (só onde estava nulo) e não lê nem grava `service_orders`.
+
 ## Dois donos do estado da OS — decisão D1 do [W], aberta
 
 Hoje uma OS tem **dois campos de estado que não se conversam**. Este RUNBOOK descreve o fato e

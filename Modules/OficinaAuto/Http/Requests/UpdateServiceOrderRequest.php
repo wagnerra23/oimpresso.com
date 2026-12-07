@@ -50,7 +50,25 @@ class UpdateServiceOrderRequest extends FormRequest
             'fuel_level_at_entry' => ['nullable', 'integer', 'min:0', 'max:100'],
             'entry_damages'       => ['nullable', 'array'],
             'entry_damages.*'     => ['string', 'max:80'],
-            'status'              => ['required', 'string', 'max:30'],
+            // Gap D1 (2026-12-07): "Concluída" sai do fluxo de etapas, não do select. Concluir
+            // gera a venda derivada e baixa o estoque (ServiceOrderObserver); numa OS que está no
+            // pipeline FSM isso só acontece pela ação "Concluir serviço" (ConcluirOsOficina). O
+            // select aceita manter "concluida" numa OS já concluída (salvar o resto do form) e
+            // segue aceitando-a em OS FORA do pipeline (current_stage_id nulo), que não têm etapa
+            // por onde passar.
+            'status'              => ['required', 'string', 'max:30', function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value !== 'concluida') {
+                    return;
+                }
+                $order = $this->route('order');
+                if (! $order instanceof \Modules\OficinaAuto\Entities\ServiceOrder) {
+                    return;
+                }
+                if ($order->status === 'concluida' || $order->getAttribute('current_stage_id') === null) {
+                    return;
+                }
+                $fail('Conclua a OS pelo fluxo: botão "Concluir serviço" na etapa Em execução. É ele que gera a venda e baixa o estoque.');
+            }],
             'entered_at'          => ['nullable', 'date'],
             'expected_completion' => ['nullable', 'date'],
             'completed_at'        => ['nullable', 'date'],
