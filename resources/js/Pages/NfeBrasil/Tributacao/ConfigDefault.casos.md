@@ -5,7 +5,8 @@ irmaos: ConfigDefault.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que esta tela grava vira imposto na nota — o comportamento é durável mesmo se o form mudar de layout.
 owner: wagner
-last_run: "2026-11-04"
+last_run: "2026-12-06"
+last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): selo Nível 4, dicas e erros ligados por aria-describedby, labels nos seletores; sem modal no salvar (anti-pattern respeitado); nenhum UC muda."
 ---
 
 # Casos de Uso & Aceite — Defaults tributários (cascade Nível 4)

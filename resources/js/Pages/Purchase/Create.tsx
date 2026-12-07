@@ -398,7 +398,7 @@ function PurchaseCreate({
         <CardContent className="px-4 pb-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <Label htmlFor="location_id" className="text-[12px] text-[var(--text-dim)]">Filial *</Label>
+              <Label htmlFor="location_id">Filial *</Label>
               <Select
                 value={form.data.location_id || '__none__'}
                 onValueChange={(v) => form.setData('location_id', v === '__none__' ? '' : v)}
@@ -418,7 +418,7 @@ function PurchaseCreate({
             </div>
 
             <div>
-              <Label htmlFor="contact_id" className="text-[12px] text-[var(--text-dim)]">Fornecedor *</Label>
+              <Label htmlFor="contact_id">Fornecedor *</Label>
               <SupplierCombobox
                 value={form.data.contact_id ? { id: Number(form.data.contact_id), label: form.data.contact_name } : null}
                 onChange={(s) => form.setData({ ...form.data, contact_id: s ? String(s.id) : '', contact_name: s?.label ?? '' })}
@@ -429,7 +429,7 @@ function PurchaseCreate({
             </div>
 
             <div>
-              <Label htmlFor="ref_no" className="text-[12px] text-[var(--text-dim)]">Ref. Nº</Label>
+              <Label htmlFor="ref_no">Ref. Nº</Label>
               <Input
                 id="ref_no"
                 placeholder="(auto-gerado se vazio)"
@@ -440,7 +440,7 @@ function PurchaseCreate({
             </div>
 
             <div>
-              <Label htmlFor="transaction_date" className="text-[12px] text-[var(--text-dim)]">Data *</Label>
+              <Label htmlFor="transaction_date">Data *</Label>
               <Input
                 id="transaction_date"
                 type="datetime-local"
@@ -453,7 +453,7 @@ function PurchaseCreate({
             </div>
 
             <div>
-              <Label htmlFor="status" className="text-[12px] text-[var(--text-dim)]">Status *</Label>
+              <Label htmlFor="status">Status *</Label>
               <Select
                 value={form.data.status}
                 onValueChange={(v) => form.setData('status', v as PurchaseStatus)}
@@ -509,7 +509,7 @@ function PurchaseCreate({
                 <div className="flex items-center gap-3 flex-wrap">
                   <div className="text-[13px] font-medium text-foreground">{grade.product_name}</div>
                   <div className="flex items-center gap-1.5">
-                    <Label className="text-[11px] text-muted-foreground">Custo unit. (R$)</Label>
+                    <Label>Custo unit. (R$)</Label>
                     <Input
                       type="number"
                       step="0.01"
@@ -673,7 +673,7 @@ function PurchaseCreate({
           <CardContent className="px-4 pb-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-[12px] text-[var(--text-dim)]">Tipo desconto</Label>
+                <Label>Tipo desconto</Label>
                 <Select
                   value={form.data.discount_type}
                   onValueChange={(v) => form.setData('discount_type', v as DiscountType)}
@@ -688,7 +688,7 @@ function PurchaseCreate({
                 </Select>
               </div>
               <div>
-                <Label htmlFor="discount_amount" className="text-[12px] text-[var(--text-dim)]">Valor desconto</Label>
+                <Label htmlFor="discount_amount">Valor desconto</Label>
                 <Input
                   id="discount_amount"
                   type="number"
@@ -701,7 +701,7 @@ function PurchaseCreate({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-[12px] text-[var(--text-dim)]">Imposto global</Label>
+                <Label>Imposto global</Label>
                 <Select
                   value={form.data.tax_id || '__none__'}
                   onValueChange={(v) => form.setData('tax_id', v === '__none__' ? '' : v)}
@@ -718,7 +718,7 @@ function PurchaseCreate({
                 </Select>
               </div>
               <div>
-                <Label htmlFor="shipping_charges" className="text-[12px] text-[var(--text-dim)]">Frete ({currency.symbol})</Label>
+                <Label htmlFor="shipping_charges">Frete ({currency.symbol})</Label>
                 <Input
                   id="shipping_charges"
                   type="number"

@@ -80,26 +80,8 @@ final class PessoaEscopo
             return false;
         }
 
-        $temFornecedor = Schema::hasColumn('contacts', 'is_supplier')
-            ? (bool) $contact->is_supplier
-            : in_array($contact->type, ['supplier', 'both'], true);
-        $temOutroPapel = Schema::hasColumn('contacts', 'is_customer')
-            ? ($contact->is_customer || $contact->is_employee || $contact->is_representative || $contact->is_other)
-            : in_array($contact->type, ['customer', 'both'], true);
-        if (! $temFornecedor && ! $temOutroPapel) {
-            $temOutroPapel = true;
-        }
-
-        $grupos = [];
-        if ($temOutroPapel) {
-            $grupos[] = 'customer';
-        }
-        if ($temFornecedor) {
-            $grupos[] = 'supplier';
-        }
-
         $soProprios = false;
-        foreach ($grupos as $g) {
+        foreach (self::grupos($contact) as $g) {
             if ($u->can("{$g}.view")) {
                 return true;
             }
@@ -122,6 +104,62 @@ final class PessoaEscopo
             ->where('contact_id', $contact->id)
             ->where('user_id', $uid)
             ->exists();
+    }
+
+    /**
+     * O usuário tem `{grupo}.{acao}` para algum papel DESTE contato (fornecedor usa supplier.*,
+     * os demais papéis customer.*, como em viewOwn()). Para `view` também vale `view_own`.
+     *
+     * As travas de entrada da ficha aceitavam qualquer uma das quatro permissões de ver
+     * (cliente ou fornecedor) e podeVerContato() devolve true quando o usuário não tem ver nem
+     * ver-os-próprios para os papéis do contato. Juntas, deixavam quem só vê fornecedores abrir
+     * vendas, pagamentos, anexos e o histórico de qualquer cliente pelo número.
+     */
+    public static function temPermissaoNoPapel(Contact $contact, ?User $u, string $acao): bool
+    {
+        if (! $u) {
+            return false;
+        }
+        foreach (self::grupos($contact) as $g) {
+            if ($u->can("{$g}.{$acao}")) {
+                return true;
+            }
+            if ($acao === 'view' && $u->can("{$g}.view_own")) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Grupos de permissão que valem para o contato: 'supplier' se ele é fornecedor e
+     * 'customer' se tem qualquer outro papel (ou nenhum papel marcado).
+     *
+     * @return list<'customer'|'supplier'>
+     */
+    public static function grupos(Contact $contact): array
+    {
+        // Flags `is_X` (ADR 0188) OU o `type` legado: linha gravada só com `type` (código antigo,
+        // insert direto) não perde o papel por falta da flag.
+        $temFornecedor = in_array($contact->type, ['supplier', 'both'], true)
+            || (Schema::hasColumn('contacts', 'is_supplier') && (bool) $contact->is_supplier);
+        $temOutroPapel = in_array($contact->type, ['customer', 'both'], true)
+            || (Schema::hasColumn('contacts', 'is_customer')
+                && ($contact->is_customer || $contact->is_employee || $contact->is_representative || $contact->is_other));
+        if (! $temFornecedor && ! $temOutroPapel) {
+            $temOutroPapel = true;
+        }
+
+        $grupos = [];
+        if ($temOutroPapel) {
+            $grupos[] = 'customer';
+        }
+        if ($temFornecedor) {
+            $grupos[] = 'supplier';
+        }
+
+        return $grupos;
     }
 
     /**

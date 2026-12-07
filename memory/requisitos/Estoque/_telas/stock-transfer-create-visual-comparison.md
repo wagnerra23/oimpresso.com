@@ -52,7 +52,24 @@ Inertia novo: /stock-transfers/create?v=2
 
 Âncora: `prototipo-ui/cowork/Wagner/estoque-forms.jsx`, FormTransferencia (rota `est-transferencia-nova`).
 
-Veredito: **não medida** além do título. O título é igual (22px, peso 600, mesma cor) nos dois temas. Campos e botões não foram comparados porque a sonda não tem os papéis desta tela declarados (`governance/design/targets/roles/StockTransfer--Create.json` não existe); o "0 diferenças" do comparador vale só para o título.
+Veredito: **diferente** no tema claro, medido em 2026-12-07. Tema escuro **não medido**: o protótipo não estabilizou em nenhuma das tentativas.
+
+| Componente | Produção | Protótipo |
+|---|---|---|
+| Botões Salvar e Cancelar | 32px de altura, fonte 14px, raio 6px, com ícone | 30px, 12,5px, raio 8px, sem ícone |
+| Botão Salvar, peso | 500 | 600 |
+| Botão Cancelar, cor do texto | escura (a do texto) | apagada (texto secundário) |
+| Campo de texto | 30px de altura, fonte 12,5px, raio 5px | 34px, 13px, raio 8px |
+| Lista de seleção | 36px, fundo transparente, raio 6px | 34px, fundo preenchido, raio 8px |
+| Cartão de seção | respiro 24px em cima e embaixo, sem respiro lateral, 24px entre partes, com sombra | 16px em volta, 12px entre partes, sem sombra |
+| Título da seção | peso 500, espaçamento 1,1px | peso 600, espaçamento 0,66px |
+| Quantidade | 4 cartões, 3 listas de seleção | 3 cartões, 2 listas de seleção |
+
+Na produção, no tema escuro, dois pontos da produção ficam com a cor do tema claro: a borda da lista de seleção (`oklch(0.923 0.003 48.717)` nos dois temas) e o título da seção (`oklch(0.553 0.013 58.071)` nos dois temas). É defeito do tema escuro na produção, independente de igualar ao protótipo.
+
+Papéis da sonda (mesmo nome nos dois lados): cartão = `.rounded-xl.border.bg-card` × `.est-form section.est-card`; campos, listas e títulos dentro deles; Salvar = `button[type=submit]` × `.est-form-acoes button:last-child`; Cancelar = botão com seta × `.est-form-acoes button:first-child`. Cada papel mede o primeiro elemento visível.
+
+Rótulo do campo: **não medido**. No protótipo o `<label>` envolve o campo inteiro e o texto é o `span` de dentro; a primeira medição pegou a caixa toda e a nova medição com o seletor certo não estabilizou (DOM em movimento) em nenhuma tentativa.
 
 A edição (`StockTransfer/Edit`) não foi medida: não existe tela correspondente no protótipo.
 

@@ -6,22 +6,20 @@ screen: OficinaAuto/Vehicles/Create
 path: resources/js/Pages/OficinaAuto/Vehicles/Create.tsx
 archetype: form
 persona: tecnico
-nota: 75
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 64   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 75   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Cadastro de veiculo saiu do scaffold: charter criado, Select/Textarea DS, erros em todos os 13 campos com foco/scroll no 1o invalido, paridade com Edit e consulta de placa que auto-preenche dados tecnicos (LGPD-aware)."
-dimensoes: { density: 74, discoverability: 76, speed_to_task: 80, error_recovery: 78, cognitive_load: 74, aesthetic_usability: 74, affordance: 76, brand_confidence: 74, mobile_fit: 72, a11y_wcag: 72, i18n_ptbr: 82, performance_perceived: 76, information_hierarchy: 74, microcopy: 78, internal_consistency: 78, preflight_conformance: 76 }
-gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Sells/Create (casos.md)"
-    fix: "sem Create.casos.md — contrato de nao-regressao da tela nao existe (irmaos ServiceOrders ja tem)"
+source: regrade-ux-oficina-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Retorno da consulta de placa numa região aria-live sempre presente (antes nascia junto com a mensagem e não era anunciada), resumo de erros no topo, autoFocus na placa, subtítulo sem jargão de sprint ('Cadastro V0…'), 'Salvando…'. Lógica da consulta extraída para useConsultaPlaca (mesmo comportamento). Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 74, discoverability: 76, speed_to_task: 84, error_recovery: 84, cognitive_load: 74, aesthetic_usability: 74, affordance: 76, brand_confidence: 74, mobile_fit: 72, a11y_wcag: 82, i18n_ptbr: 82, performance_perceived: 76, information_hierarchy: 74, microcopy: 84, internal_consistency: 78, preflight_conformance: 82 }
+gaps:   # o que falta para 97,5 (regrade 2026-12-06)
+  - dim: "Density"
+    fix: "Form de 15 campos em página longa; agrupar técnicos × revisão"
+    esforco: medio
+    origin: regrade-ux-oficina-2026-12-06
+  - dim: "Mobile-fit"
+    fix: "Grid 2 colunas fixo"
     esforco: baixo
-    origin: regrade-onda1-2026-07-05
-  - dim: "A11y-WCAG"
-    best_of_class: "Stripe"
-    fix: "feedback da consulta de placa (success/info/error) renderiza sem aria-live — leitor de tela nao anuncia o resultado do lookup"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
+    origin: regrade-ux-oficina-2026-12-06
