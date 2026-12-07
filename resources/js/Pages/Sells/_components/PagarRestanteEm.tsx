@@ -14,6 +14,7 @@
  * "Restante em <método>", para não colidir com o botão existente.
  */
 import { Button } from '@/Components/ui/button';
+import { Inline } from '@/Components/layout';
 import { metodosRapidos } from './metodosRapidos';
 
 interface Props {
@@ -27,7 +28,7 @@ export default function PagarRestanteEm({ paymentTypes, restanteTexto, onEscolhe
   const metodos = metodosRapidos(paymentTypes);
   if (metodos.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Pagar o restante (${restanteTexto})`}>
+    <Inline gap={2} align="center" wrap role="group" aria-label={`Pagar o restante (${restanteTexto})`}>
       <span className="text-xs text-muted-foreground">Pagar o restante em:</span>
       {metodos.map(([key, label]) => (
         <Button
@@ -41,6 +42,6 @@ export default function PagarRestanteEm({ paymentTypes, restanteTexto, onEscolhe
           {label}
         </Button>
       ))}
-    </div>
+    </Inline>
   );
 }
