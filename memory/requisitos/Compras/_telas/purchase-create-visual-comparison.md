@@ -124,7 +124,7 @@ com a mesma função de leitura, janela de 2560 px; **1280 px não medido** (o C
 | Cartão "Itens da compra" e "Totais": título | 11 px, linha 16,5, espaçamento 1,1 px, cinza fixo (`stone-500`) que não muda no tema escuro | igualado neste PR: linha 13,2, espaçamento 0,88 px, cor `--text-mute` nos dois temas |
 | Cabeçalho da tabela de itens | espaçamento 1 px, cores fixas `stone` | igualado: 0,08 em, cores do tema |
 | Rótulos de "Totais" (Subtotal, Desconto, Impostos, Frete) | cinza apagado | igualado: cor do texto, como no protótipo |
-| Rótulos dos campos (Filial, Fornecedor, Data…) | cinza fixo `stone-600` | igualado: `--text-dim` nos dois temas |
+| Rótulos dos campos (Filial, Fornecedor, Data…) | cinza fixo `stone-600` | cor: igual ao protótipo nos dois temas. Tamanho: **11 px** (padrão do sistema, ADR UI-0015; protótipo 12 px, DS 10,5 px em maiúsculas) — o `text-[12px]` da tela nunca teve efeito porque o `.cw-label` vence; mantido 11 px, decisão [W] 2026-12-07 |
 | Moldura dos cartões | cantos 12 px (Card compartilhado do sistema) | mantido 12 px, igual às outras telas de formulário (protótipo 6 px, DS 8 px): decisão [W] 2026-12-06 |
 | Linhas da tabela de itens | 44 px, 13 px, com campos editáveis | não mudou: no protótipo a linha é texto, sem campo |
 | Cartões "Despesas adicionais e anexo", "Prazo, frete e campos da empresa", "Pagamento (opcional)" e "Importar planilha" | não existem | não mudou: comportamento; os PRs #10061, #10070, #10071, #10073, #10074 e #10077 foram fechados sem merge, e dois mexem no total da compra (regra de valor) |
