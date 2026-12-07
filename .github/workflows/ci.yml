@@ -260,6 +260,8 @@ jobs:
             tests/js/cv-instalacao.test.tsx \
             tests/js/cv-aceite-link.test.tsx \
             tests/js/cv-roteiro-padrao.test.tsx \
+            tests/js/cv-cliente-orcamento.test.tsx \
+            tests/js/cv-ordens-materiais.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cv-telas-junit.xml

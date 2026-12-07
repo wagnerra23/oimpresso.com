@@ -938,6 +938,10 @@ jobs:
         # ENTRA 2026-11-19 — ComunicacaoVisual/InstalacaoProtocoloAvisoContratoTest (US-COMVIS-007 · UC-PCV-25,
         # UC-CVINST-17..19): concluir manda o link do protocolo ao cliente por WhatsApp; LGPD, sem celular e contato da 99 não recebem.
         #
+        # ENTRA 2026-12-06 — auditoria de uso da CV (bloqueadores B2/B3/B4): ComunicacaoVisual/CatalogoMateriaisContratoTest
+        # (US-COMVIS-002 · UC-CVMAT-01..05, UC-CVCAT-01..03: catálogo de materiais e acabamentos, semente por empresa que
+        # não cai no superadmin, 99 → 404, sem permissão 403) e ComunicacaoVisual/OrdensCvContratoTest (UC-CVOSL-01..05,
+        # UC-CVCLI-01, UC-CVMENU-01: lista das OS por etapa, avanço até entregue, cliente do orçamento, abas do menu; 98 × 99).
         # ENTRA 2026-12-06 — ComunicacaoVisual/CasosReaisExtremeTest (CR-EXT-00..12, piloto Extreme): gráfica
         # fictícia semeada (GraficaExtremeFicticiaSeeder) + orçamento por m² → aceite pelo link → OS → agenda.
         # Os passos que dependem dos PRs cv-bloqueadores-uso / cv-faturamento-os nascem ->skip() citando o branch.
@@ -1107,6 +1111,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/ApontamentoTrackerTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AuditTrailIntegrityTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/CasosReaisExtremeTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/CatalogoMateriaisContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/ComvisHigieneContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/ContratoTelaOrcamentoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/InstalacaoAgendaContratoTest.php \
@@ -1133,6 +1138,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPerdaEmendaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoSalvarReabrirContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoViraOsContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrdensCvContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsPosCalculoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsRoteiroPadraoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsViraVendaContratoTest.php \
