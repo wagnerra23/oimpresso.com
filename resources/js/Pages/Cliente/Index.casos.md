@@ -396,6 +396,14 @@ last_run: "2026-12-04"
 - **Teste:** `tests/Feature/Cliente/ClienteSegurancaPermissoesTest.php` — `UC-CIDX-40 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-41 · "Novo cliente" abre no último tipo de pessoa escolhido `[should]`
+- **Persona:** Larissa (ROTA LIVRE, loja de roupas) — quase todo cliente dela é pessoa física.
+- **Como usa:** "Novo cliente" na lista, que abre a gaveta na aba Identificação.
+- **Aceite:** Dado que a pessoa escolheu "Pessoa física" num cadastro · Quando clica em "Novo cliente" de novo, no mesmo navegador · Então a gaveta abre em "Pessoa física" e o tipo PF é gravado no cadastro novo (como se ela tivesse clicado) · E sem escolha anterior a gaveta abre em "Pessoa jurídica" e nada é gravado · E um cadastro existente sem tipo não muda pela lembrança (segue PJ) · E se o navegador bloquear o armazenamento local a gaveta abre em PJ, sem erro.
+- **Âncora de contrato:** pedido [W] 2026-12-07 para a ROTA LIVRE; desvio consciente do protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx`, que abre sempre em PJ (o padrão sem histórico continua o do protótipo). Cadastro novo = o que `POST /cliente/draft` cria (`ClienteAutosaveController::draft`: nome vazio, sem tipo). A lembrança é por navegador (`localStorage`, chave `oimpresso.cliente.ultimoTipo`), não por usuário no servidor.
+- **Teste:** `tests/js/cliente-novo-ultimo-tipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-41 …`. Falha no código anterior (o cadastro novo abria em PJ mesmo com PF escolhido).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
@@ -517,6 +525,7 @@ last_run: "2026-12-04"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-07 · [W+C] **UC-CIDX-41**: "Novo cliente" abre no último tipo (PF/PJ) escolhido neste navegador; sem histórico segue PJ. Muda só `_drawer/IdentificacaoTab.tsx` (+ `_drawer/tipo-lembrado.ts`); `Index.tsx` não muda.
 - 2026-12-06 · [W+C] Auditoria de segurança da lista e da ficha: **UC-CIDX-37** (exportar respeita "só os próprios"), **UC-CIDX-38** (anexo só documento e imagem), **UC-CIDX-39** (permissão de fornecedor não abre cliente) e **UC-CIDX-40** (excluir, restaurar e ativar/desativar respeitam papel e "só os próprios"). Backend: `ContactController`, `PessoaEscopo` e as travas de Auditoria e Veículos do Crm; `Index.tsx` não muda.
 - 2026-12-04 · [C] Folga de 14px entre a barra de filtros e a tabela, e destaque roxo do cartão de endereço da nota fiscal (UC-CIDX-29 ganha o assert). Só forma; `last_run` 2026-12-02 → 2026-12-04.
 - 2026-11-21 · [F+C] **UC-CIDX-24**: "Mapa de clientes" no Mais ações e "Ativar/Desativar cadastro" no ⋮ da linha (protótipo); Grupos e Mapa só com `customer.view`, Ativar/Desativar só com `customer.update`/`supplier.update` (flags `permissions.view_all` e `permissions.update`).
