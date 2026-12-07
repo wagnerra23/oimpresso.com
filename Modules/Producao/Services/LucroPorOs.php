@@ -18,6 +18,8 @@ use Modules\Producao\Entities\Ordem;
  *                                      "Instalação"), tirada de máquina e de pessoa
  *   lucro ........................... receita − custo total, em décimos de milésimo inteiros
  *
+ * Total do período (cartões do topo): a soma das mesmas linhas para todas as OS do filtro, não só da página.
+ *
  * OS concluída: o custo total é o CONGELADO (`pcp_ordens.custo_real`); as colunas são recalculadas
  * hoje. Se a soma delas não bater com o congelado, a linha sai com `confere = false`, em vez de
  * esconder a diferença. OS cancelada não entra. Sem float. Tier 0: `$businessId` em toda consulta.
@@ -36,6 +38,61 @@ final class LucroPorOs
      * @param  array<int>|'all'  $locaisPermitidos
      */
     public function pagina(int $businessId, array $filtros, array|string $locaisPermitidos, int $pagina = 1): LengthAwarePaginator
+    {
+        $paginador = $this->consulta($businessId, $filtros, $locaisPermitidos)
+            ->orderByDesc('t.transaction_date')->orderByDesc('o.id')
+            ->select(self::COLUNAS)
+            ->paginate(self::POR_PAGINA, ['*'], 'page', $pagina);
+
+        return $paginador->through(fn (\stdClass $r): array => $this->linha($businessId, $r));
+    }
+
+    /**
+     * Totais do período (os cartões do topo): soma das MESMAS linhas da página, para todas as OS do filtro.
+     * Margem média = lucro ÷ receita (ponderada pela receita, não a média das margens). Sem receita, null.
+     *
+     * @param  array{location_id?: string, contact_id?: string, stage_id?: string, start_date?: string, end_date?: string}  $filtros
+     * @param  array<int>|'all'  $locaisPermitidos
+     * @return array{os: int, receita: string, custo: string, lucro: string, margem_pct: string|null}
+     */
+    public function totalDoPeriodo(int $businessId, array $filtros, array|string $locaisPermitidos): array
+    {
+        $os = 0;
+        $receita = 0;
+        $custo = 0;
+        foreach ($this->consulta($businessId, $filtros, $locaisPermitidos)->orderBy('o.id')->select(self::COLUNAS)->cursor() as $r) {
+            $l = $this->linha($businessId, $r);
+            $os++;
+            $receita += self::dm($l['receita']);
+            $custo += self::dm($l['custo']);
+        }
+        $lucro = $receita - $custo;
+
+        return [
+            'os' => $os,
+            'receita' => self::texto($receita),
+            'custo' => self::texto($custo),
+            'lucro' => self::texto($lucro),
+            'margem_pct' => $receita === 0 ? null : self::percentual($lucro, $receita),
+        ];
+    }
+
+    /** $parte ÷ $todo × 100 com 2 casas, arredondado meio para longe do zero, em inteiros. */
+    private static function percentual(int $parte, int $todo): string
+    {
+        $centesimos = intdiv(abs($parte) * 20000 + abs($todo), 2 * abs($todo));
+        $neg = ($parte < 0) !== ($todo < 0) && $centesimos > 0;
+
+        return ($neg ? '-' : '').sprintf('%d.%02d', intdiv($centesimos, 100), $centesimos % 100);
+    }
+
+    private const COLUNAS = ['o.id', 't.invoice_no', 't.transaction_date', 'o.pronta_em', 's.name as etapa', 'c.name as cliente'];
+
+    /**
+     * @param  array{location_id?: string, contact_id?: string, stage_id?: string, start_date?: string, end_date?: string}  $filtros
+     * @param  array<int>|'all'  $locaisPermitidos
+     */
+    private function consulta(int $businessId, array $filtros, array|string $locaisPermitidos): \Illuminate\Database\Query\Builder
     {
         $q = DB::table('pcp_ordens as o')
             ->join('transactions as t', function ($j) use ($businessId) {
@@ -64,11 +121,7 @@ final class LucroPorOs
             $q->whereBetween(DB::raw('DATE(t.transaction_date)'), [$filtros['start_date'], $filtros['end_date']]);
         }
 
-        $paginador = $q->orderByDesc('t.transaction_date')->orderByDesc('o.id')
-            ->select(['o.id', 't.invoice_no', 't.transaction_date', 'o.pronta_em', 's.name as etapa', 'c.name as cliente'])
-            ->paginate(self::POR_PAGINA, ['*'], 'page', $pagina);
-
-        return $paginador->through(fn (\stdClass $r): array => $this->linha($businessId, $r));
+        return $q;
     }
 
     /** @return array<string, mixed> */
