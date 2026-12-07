@@ -818,7 +818,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
     return out;
   }, [rows, draftRows, currentSavedView, pillFilter, visaoOrigem]);
 
-  // UC-SIDX-09 — a busca vai ao servidor, mas a visão salva filtra no navegador depois: venda
+  // UC-SIDX-10 (era UC-SIDX-09, id repetido) — a busca vai ao servidor, mas a visão salva filtra no navegador depois: venda
   // antiga buscada pelo número sumia na visão "Hoje". Conta o que ficou de fora para avisar.
   const foraDaVisao = useMemo(
     () =>

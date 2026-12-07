@@ -1,4 +1,4 @@
-// UC-SIDX-09 (resources/js/Pages/Sells/Index.casos.md) — a busca acha a venda que a visão salva
+// UC-SIDX-10 (resources/js/Pages/Sells/Index.casos.md) — a busca acha a venda que a visão salva
 // esconde e a tela avisa, com a saída "Mostrar em Todas".
 //
 // Achado do teste de usabilidade por tarefa (Playwright, 1280px, 2026-12-06): a lista abre na
@@ -21,18 +21,18 @@ const linhas = [
 const visaoHoje = (l: { transaction_date: string }) => l.transaction_date.slice(0, 10) === hoje;
 
 describe('Sells/Index · busca × visão salva', () => {
-  it('UC-SIDX-09 · com busca ativa, conta as vendas que a visão "Hoje" esconde', () => {
+  it('UC-SIDX-10 · com busca ativa, conta as vendas que a visão "Hoje" esconde', () => {
     expect(contarForaDaVisao(linhas, visaoHoje, { buscando: true, visaoId: 'hoje', origem: '' })).toBe(2);
     // respeita o filtro de origem escolhido
     expect(contarForaDaVisao(linhas, visaoHoje, { buscando: true, visaoId: 'hoje', origem: 'oficina' })).toBe(1);
   });
 
-  it('UC-SIDX-09 · sem busca, ou já em "Todas", não avisa', () => {
+  it('UC-SIDX-10 · sem busca, ou já em "Todas", não avisa', () => {
     expect(contarForaDaVisao(linhas, visaoHoje, { buscando: false, visaoId: 'hoje', origem: '' })).toBe(0);
     expect(contarForaDaVisao(linhas, () => true, { buscando: true, visaoId: 'todas', origem: '' })).toBe(0);
   });
 
-  it('UC-SIDX-09 · o aviso diz quantas ficaram de fora e "Mostrar em Todas" troca a visão', () => {
+  it('UC-SIDX-10 · o aviso diz quantas ficaram de fora e "Mostrar em Todas" troca a visão', () => {
     const mostrar = vi.fn();
     render(<AvisoBuscaForaDaVisao quantidade={2} rotuloVisao="Hoje" onMostrarTodas={mostrar} />);
     const aviso = screen.getByTestId('aviso-busca-fora-da-visao');
@@ -41,7 +41,7 @@ describe('Sells/Index · busca × visão salva', () => {
     expect(mostrar).toHaveBeenCalledTimes(1);
   });
 
-  it('UC-SIDX-09 · a tela de vendas liga o aviso antes da tabela', async () => {
+  it('UC-SIDX-10 · a tela de vendas liga o aviso antes da tabela', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync('resources/js/Pages/Sells/Index.tsx', 'utf8');
     const aviso = src.indexOf('<AvisoBuscaForaDaVisao');
