@@ -285,8 +285,8 @@ it('UC-DVOC-21 · recusas: sem recebimento, sem nota, nota cancelada, NFC-e desl
     $nfce->update(['status' => 'cancelada']);
     expect(dnfErro(fn () => $svc->planoDaOcorrencia($this->bizId, $id)))->toContain('cancelada');
 
-    // Ocorrência ainda aguardando o recebimento.
-    dnfOrigem($this);
+    // Ocorrência ainda aguardando o recebimento: recusa antes de procurar a nota da venda (e a
+    // venda só tem uma linha em nfe_emissoes — índice único business_id + transaction_id).
     $aguardando = app(OcorrenciaDevolucaoVenda::class)->criarRascunho(
         $this->bizId, $this->venda['transaction_id'],
         [['sell_line_id' => $this->venda['sell_line_id'], 'quantidade' => 1]],
