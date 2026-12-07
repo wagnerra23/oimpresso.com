@@ -5,8 +5,8 @@ irmaos: Ordens.charter.md (lei) · Ordens.tsx (código)
 tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a OS da CV nascia em "arte" e nada a avançava; ficava aberta para sempre e não havia onde vê-las fora do quadro do PCP.
 owner: wagner
-last_run: "2026-12-06"
-last_run_ci: "2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVOSL-03..05). Os casos de API rodam na lane verticais-pest deste PR (OrdensCvContratoTest)."
+last_run: "2026-12-07"
+last_run_ci: "2026-12-07 — a tela ganhou o filtro Atrasadas, a ordem pelo prazo e o selo Atrasada (UC-CVPRZ-03/04); rodam na lane verticais-pest (PrazoPrometidoContratoTest) e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVOSL-03..05). Os casos de API rodam na lane verticais-pest deste PR (OrdensCvContratoTest)."
 ---
 
 # Casos de Uso & Aceite — Ordens de serviço (`/comunicacao-visual/ordens`)
@@ -25,6 +25,8 @@ last_run_ci: "2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-m
 | UC-CVOSL-04 | Pular, voltar, mexer em entregue e OS da 99 são recusados sem gravar | must `[T0]` | `OrdensCvContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
 | UC-CVOSL-05 | Quem só vê abre a lista sem botão; sem permissão 403 | must | `OrdensCvContratoTest` · `cv-ordens-materiais.test.tsx` | 🧪 |
 | UC-CVMENU-01 | As abas do módulo seguem a permissão (Orçamento, Ordens, Agenda, Materiais) | should | `OrdensCvContratoTest` | 🧪 |
+| UC-CVPRZ-03 | "Atrasadas" traz só as OS em aberto com o prazo passado, desta empresa, as mais atrasadas primeiro | must `[T0]` | `PrazoPrometidoContratoTest` · `cv-prazo.test.tsx` | 🧪 |
+| UC-CVPRZ-04 | Ordenar pelo prazo põe o que vence antes em cima e quem não tem prazo no fim | should | `PrazoPrometidoContratoTest` · `cv-prazo.test.tsx` | 🧪 |
 
 ## UC-CVOSL-01 · A lista abre as OS em aberto desta empresa; filtrar por etapa traz as entregues · `must` `[T0]`
 
@@ -72,6 +74,25 @@ Agenda; quem cuida do catálogo tem Materiais.
 
 Status: 🧪
 
+## UC-CVPRZ-03 · "Atrasadas" traz só as OS em aberto com o prazo passado, desta empresa, as mais atrasadas primeiro · `must` `[T0]`
+
+> **Âncora:** CR-EXT-08 ([CASOS-REAIS-EXTREME](../../../../memory/requisitos/ComunicacaoVisual/CASOS-REAIS-EXTREME.md))
+> e SPEC US-COMVIS-003 ("saber onde cada OS está + prazo"). O prazo nasce no orçamento (Index.casos.md UC-CVPRZ-01/02).
+
+**Dado** hoje 07/12/2026 e OS desta empresa com prazo 01/12 (produção), 05/12 (arte), 07/12, sem prazo e uma
+entregue com prazo 01/12, e uma OS da 99 com prazo 01/12 **Quando** o gerente clica "Atrasadas" **Então** vêm
+só a de 01/12 e a de 05/12, nessa ordem; a contagem do botão conta as atrasadas. Na lista, a OS em aberto com
+prazo passado mostra o selo "Atrasada".
+
+Status: 🧪
+
+## UC-CVPRZ-04 · Ordenar pelo prazo põe o que vence antes em cima e quem não tem prazo no fim · `should`
+
+**Quando** o gerente clica "Prazo mais perto primeiro" **Então** as OS vêm pelo prazo, da que vence antes para
+a de depois, e as sem prazo no fim. Sem pedir, a lista continua com a mais nova em cima.
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` **Concluir a instalação avançar a OS sozinha** (hoje é o botão) — lacuna B4, segunda metade.
@@ -79,3 +100,4 @@ Status: 🧪
 
 ## Trilha do tempo
 - 2026-12-06 · [CC] carimbado por criar-tela.mjs e preenchido com os casos da auditoria de uso (B4, I1).
+- 2026-12-07 · [CC] prazo prometido: filtro Atrasadas e ordem pelo prazo (UC-CVPRZ-03/04, CR-EXT-08).

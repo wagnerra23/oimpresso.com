@@ -44,6 +44,7 @@ class OrcamentoCalculator
      * @param  array{
      *   data_emissao: string,
      *   data_validade?: string|null,
+     *   data_prazo?: string|null,
      *   contato_id?: int|null,
      *   vendedor_id?: int|null,
      *   desconto?: float,
@@ -118,6 +119,8 @@ class OrcamentoCalculator
         return [
             'data_emissao'    => $payload['data_emissao'],
             'data_validade'   => $payload['data_validade']    ?? null,
+            // CR-EXT-08: prazo prometido ao cliente. Só passa adiante; não entra em nenhuma conta.
+            'data_prazo'      => $payload['data_prazo']       ?? null,
             'contato_id'      => $payload['contato_id']       ?? null,
             'vendedor_id'     => $payload['vendedor_id']      ?? null,
             'observacoes'     => $payload['observacoes']      ?? null,

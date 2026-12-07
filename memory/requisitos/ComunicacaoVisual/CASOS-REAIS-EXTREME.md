@@ -3,7 +3,7 @@ id: requisitos-comunicacao-visual-casos-reais-extreme
 module: ComunicacaoVisual
 doc_type: casos_piloto
 status: draft
-last_review: 2026-12-06
+last_review: 2026-12-07
 owner: [W]
 related_adrs: [0093, 0105, 0358]
 related_docs:
@@ -54,7 +54,8 @@ Idempotente por empresa; recusa a empresa 4; em produção só com `autorizadoEm
 
 Caminho completo de cada pedido: **orçamento → aceite pelo link → OS → etapas → agenda/instalação → entrega → faturamento NF-e/NFS-e → cobrança.**
 PR 1 = `claude/cv-bloqueadores-uso` (catálogo pela tela, cliente na calculadora, fechar OS) ·
-PR 2 = `claude/cv-faturamento-os` (OS → venda com NF-e e NFS-e, atrás de flag) · PR 3 = este.
+PR 2 = `claude/cv-faturamento-os` (OS → venda com NF-e e NFS-e, atrás de flag) · PR 3 = `claude/extreme-pronta`
+(prazo prometido, produtos do faturamento, checklist de ligar; o seed e os casos entraram no #12022).
 
 | Id | Pedido no balcão | Medidas / material / acabamento | Resultado esperado (conta à mão) | Depende de |
 |---|---|---|---|---|
@@ -66,14 +67,14 @@ PR 2 = `claude/cv-faturamento-os` (OS → venda com NF-e e NFS-e, atrás de flag
 | CR-EXT-05 | "Placa de fachada em ACM, instalada no alto" | ACM 4,00×1,00, estrutura, instalação 600 | **1.700,00**; aceite pelo link cria a OS em `arte`; equipe de 2 + veículo agendada; mesma equipe na mesma manhã é recusada; 99 não agenda a OS da 98 | roda agora |
 | CR-EXT-06 | Pedido do cliente recorrente com 3 itens | banner 3×1, vitrine 2×0,80, placa ACM 1,00×0,50, entrega 50 | 190 + 152 + 100 + 50 = **492,00**; OS com os 3 itens na ordem | roda agora |
 | CR-EXT-07 | "Troca para lona backlight" pelo link | ajuste → refazer → aceitar | volta a rascunho, sem OS; refeito com backlight = **240,00**; link antigo não decide mais | roda agora |
-| CR-EXT-08 | "Preciso para dia 14" | prazo prometido no orçamento → OS | OS com `data_prazo` | **lacuna sem PR** (US-COMVIS-003) |
+| CR-EXT-08 | "Preciso para dia 14" | prazo prometido no orçamento → OS | OS com `data_prazo`; o orçamento de 400,00 continua 400,00 | roda agora (PR 3, UC-CVPRZ-01/02) |
 | CR-EXT-09 | Orçamento com o cliente cadastrado | cliente da 98; cliente da 99 | cliente da 99 → 422; da 98 grava e o aceite cria a OS | roda agora pela API; campo na calculadora = PR 1 |
-| CR-EXT-10 | "Instalou, fecha a OS" | conclusão da instalação | OS sai das abertas (`concluida`) | **PR 1** |
-| CR-EXT-11 | "Fatura a placa instalada" | placa = NF-e (mercadoria) · instalação = NFS-e (LC 116 item 24.01) | venda do core com o total da OS | **PR 2** |
-| CR-EXT-12 | "Cobra o cliente recorrente" | venda faturada | título a receber no Financeiro | **PR 2** |
+| CR-EXT-10 | "Instalou, fecha a OS" | conclusão da instalação | OS sai das abertas (`concluida`) | **skip**: conclusão pelo fluxo de etapas, de outra sessão (o PR 1 fecha por botão, não ao concluir a instalação) |
+| CR-EXT-11 | "Fatura a placa instalada" | placa = NF-e (mercadoria) · instalação = NFS-e (LC 116 item 24.01) | venda do core de 1.400,00: linha do produto de material 800,00 + linha do produto de serviço 600,00, natureza fiscal dos dois **pendente** do contador | roda agora (PR 3), com a OS concluída por fixture |
+| CR-EXT-12 | "Cobra o cliente recorrente" | venda faturada | venda de 150,00 a receber do cliente e título a receber no Financeiro | roda agora (PR 3), com a OS concluída por fixture |
 
 ## Como usar no piloto real
 
-1. Rodar os testes: lane MySQL `verticais-pest` (os passos de PR 1/2 ficam `skip` citando o branch; ligar removendo o `->skip()` quando o PR entrar).
+1. Rodar os testes: lane MySQL `verticais-pest`. Desde o PR 3 (2026-12-07) só o CR-EXT-10 fica `skip`, à espera da conclusão da OS pelo fluxo de etapas. CR-EXT-11/12 põem a OS em `concluida` por fixture e provam só o faturamento.
 2. Ambiente de demonstração (staging): `GraficaExtremeFicticiaSeeder::run(<biz de staging>)`.
 3. Empresa real do piloto: só por ordem do [W], com `autorizadoEmProducao: true`, e depois a gráfica ajusta os preços pela tela de materiais (PR 1).

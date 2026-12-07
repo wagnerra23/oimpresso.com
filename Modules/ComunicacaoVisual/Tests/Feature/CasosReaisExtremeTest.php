@@ -1,5 +1,5 @@
 <?php
-// @covers-us US-COMVIS-001 US-COMVIS-007 US-COMVIS-020 US-COMVIS-023
+// @covers-us US-COMVIS-001 US-COMVIS-003 US-COMVIS-007 US-COMVIS-008 US-COMVIS-020 US-COMVIS-023
 
 declare(strict_types=1);
 
@@ -14,6 +14,7 @@ use Modules\ComunicacaoVisual\Services\AceiteDoOrcamento;
 use Modules\ComunicacaoVisual\Services\AgendaInstalacao;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OsViraVenda;
 use Tests\Support\WithSeededTenant;
 
 /**
@@ -26,8 +27,9 @@ use Tests\Support\WithSeededTenant;
  * no caso) e o servidor refaz a mesma conta: dois caminhos (regra de cálculo de valor).
  *
  * Tenant 98 contra 99 (ADR 0358). Nunca biz=4.
- * Passos que dependem dos PRs da sequência estão escritos e marcados ->skip() com o branch:
- *   PR 1 claude/cv-bloqueadores-uso · PR 2 claude/cv-faturamento-os.
+ * PR 1 (#12023) e PR 2 (#12020) entraram; o PR 3 (claude/extreme-pronta) destravou CR-EXT-08/11/12.
+ * CR-EXT-10 segue ->skip(): depende da conclusão da OS pelo fluxo de etapas, de outra sessão. CR-EXT-11/12
+ * põem a OS em "concluida" por fixture e provam só o faturamento (ver crExtPrepararFaturamento).
  * ⚠️ SKIP em SQLite (lane sem as tabelas comvis_*): leia assertions, não "0 failed" (LC-13).
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
@@ -242,12 +244,17 @@ it('CR-EXT-07 · cliente pede troca de material pelo link, a gráfica refaz e el
 });
 
 it('CR-EXT-08 · a OS herda o prazo prometido ao cliente', function () {
-    // Extreme preenche "Dt. Prometido" em 91% das vendas (perfil 03-extreme-grafica). Hoje o orçamento
-    // não tem campo de prazo e a OS nasce com data_prazo nula. Lacuna da US-COMVIS-003, sem PR na sequência.
-    [, $orc] = crExtOrcar($this, crExtPayload([crExtItem($this, 'acm_3mm', 'Placa', 2.0, 1.0)], ['data_prazo' => '2026-12-14']));
+    // Extreme preenche "Dt. Prometido" em 91% das vendas (perfil 03-extreme-grafica). O orçamento grava
+    // o prazo (comvis_orcamentos.data_prazo) e o aceite pelo link passa para a OS (UC-CVPRZ-01/02).
+    // À mão: ACM 2,00 m² × 200 = 400,00 — o prazo não mexe no valor.
+    [$calc, $orc] = crExtOrcar($this, crExtPayload([crExtItem($this, 'acm_3mm', 'Placa', 2.0, 1.0)], ['data_prazo' => '2026-12-14']));
+    expect(crExtBrl($calc['total']))->toBe('400.00')
+        ->and((string) DB::table('comvis_orcamentos')->where('id', $orc->id)->value('data_prazo'))->toStartWith('2026-12-14');
+
     $os = crExtAceitar($this, (int) $orc->id);
-    expect((string) $os->data_prazo)->toStartWith('2026-12-14');
-})->skip('lacuna: prazo prometido no orçamento → OS (US-COMVIS-003) não está em nenhum PR da sequência');
+    expect((string) $os->data_prazo)->toStartWith('2026-12-14')
+        ->and(crExtBrl($os->valor_total))->toBe('400.00');
+});
 
 it('CR-EXT-09 · orçamento salvo com o cliente da gráfica; cliente de outra empresa é recusado', function () {
     $operador = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->biz);
@@ -283,24 +290,94 @@ it('CR-EXT-10 · instalação concluída fecha a OS e ela sai da lista de aberta
     app(\Modules\ComunicacaoVisual\Services\ComprovanteInstalacao::class)->concluir($this->biz->id, (int) $inst->id);
 
     expect(DB::table('comvis_os')->where('id', $os->id)->value('status_etapa'))->toBe('concluida');
-})->skip('depende do PR claude/cv-bloqueadores-uso (fechar OS) — ligar quando entrar');
+})->skip('depende da conclusão da OS pelo fluxo de etapas (FSM), trabalho de outra sessão: o #12023 fecha a OS por botão (POST api/os/{os}/etapa), não ao concluir a instalação — ligar quando a conclusão entrar');
+
+/**
+ * Prepara a 98 para faturar como no checklist do BRIEFING ("Antes de ligar o faturamento"): os dois produtos
+ * pelo comando (SKU único por run, nunca colide com dado da base), local que numera a venda, cliente, flag ligada.
+ * A OS chega a "concluida" por FIXTURE (update direto, sem o observer): o caminho de conclusão é o CR-EXT-10,
+ * de outra sessão; estes casos provam só o faturamento de uma OS já concluída.
+ */
+function crExtPrepararFaturamento($t): void
+{
+    if (! Schema::hasColumn('comvis_os', 'transaction_id') || ! \Tests\Support\EstoqueFixture::schemaReady()) {
+        $t->markTestSkipped('Requer o núcleo de venda migrado (transactions, variations, invoice_schemes).');
+    }
+    config([
+        'comunicacao-visual.faturamento.sku_material' => 'CRMAT-'.strtoupper(bin2hex(random_bytes(3))),
+        'comunicacao-visual.faturamento.sku_servico' => 'CRSRV-'.strtoupper(bin2hex(random_bytes(3))),
+    ]);
+    $t->artisan('comunicacao-visual:preparar-faturamento', ['business' => $t->biz->id])->assertExitCode(0);
+    \Tests\Support\EstoqueFixture::locationId($t->biz->id, '-CREXT');
+    config(['comunicacao-visual.faturamento.ligado' => true]);
+}
+
+function crExtCliente($t): int
+{
+    return (int) DB::table('contacts')->insertGetId([
+        'business_id' => $t->biz->id, 'type' => 'customer', 'name' => 'Cliente fictício CR-EXT', 'contact_status' => 'active',
+        'mobile' => '', 'created_by' => \Tests\Support\EstoqueFixture::userId($t->biz->id), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+/** Fixture da conclusão (ver crExtPrepararFaturamento) e o faturamento da OS. Devolve a venda. */
+function crExtFaturar($t, object $os): object
+{
+    DB::table('comvis_os')->where('id', $os->id)->update(['status_etapa' => 'concluida']);
+    [$txId, $criada] = app(OsViraVenda::class)->faturar($t->biz->id, (int) $os->id);
+    expect($criada)->toBeTrue();
+
+    return DB::table('transactions')->where('id', $txId)->first();
+}
 
 it('CR-EXT-11 · OS da placa com instalação fatura NF-e do produto e NFS-e do serviço', function () {
-    // Contrato esperado do PR 2 (atrás de flag): placa = mercadoria (NF-e) · instalação = serviço (NFS-e, LC 116 item 24.01).
-    // Ao ligar: trocar pela chamada de faturamento que o PR 2 entregar.
-    [, $orc] = crExtOrcar($this, crExtPayload([crExtItem($this, 'acm_3mm', 'Placa', 4.0, 1.0)], ['custo_instalacao' => 600]));
+    // Placa = mercadoria (linha do produto CV-MATERIAL, NF-e) · instalação = serviço (linha do CV-SERVICO, NFS-e).
+    // A separação em duas notas é do NfeBrasil na emissão; a natureza dos dois produtos fica PENDENTE do contador.
+    // À mão: ACM 4,00 m² × 200 = 800,00 (material) · instalação 600,00 (serviço) · total 1.400,00
+    crExtPrepararFaturamento($this);
+    [$calc, $orc] = crExtOrcar($this, crExtPayload([crExtItem($this, 'acm_3mm', 'Placa', 4.0, 1.0)], ['custo_instalacao' => 600, 'contato_id' => crExtCliente($this)]));
+    expect(crExtBrl($calc['total']))->toBe('1400.00');
     $os = crExtAceitar($this, (int) $orc->id);
 
-    $venda = DB::table('transactions')->where('business_id', $this->biz->id)->where('type', 'sell')->latest('id')->first();
-    expect($venda)->not->toBeNull()
-        ->and(crExtBrl($venda->final_total))->toBe(crExtBrl($os->valor_total));
-})->skip('depende do PR claude/cv-faturamento-os (faturamento NF-e + NFS-e atrás de flag) — ligar quando entrar');
+    $venda = crExtFaturar($this, $os);
+    $linhas = DB::table('transaction_sell_lines as l')->join('products as p', 'p.id', '=', 'l.product_id')
+        ->where('l.transaction_id', $venda->id)->orderBy('l.id')->get(['p.sku', 'l.unit_price_inc_tax', 'l.quantity']);
+
+    // Caminho 1: conta à mão. Caminho 2: Σ linhas lidas da venda gravada.
+    expect($linhas->pluck('sku')->all())->toBe([config('comunicacao-visual.faturamento.sku_material'), config('comunicacao-visual.faturamento.sku_servico')])
+        ->and($linhas->map(fn ($l) => crExtBrl($l->unit_price_inc_tax))->all())->toBe(['800.00', '600.00'])
+        ->and(crExtBrl($linhas->sum(fn ($l) => (float) $l->unit_price_inc_tax * (float) $l->quantity)))->toBe('1400.00')
+        ->and(crExtBrl($venda->final_total))->toBe(crExtBrl($os->valor_total))
+        ->and(crExtBrl($venda->final_total))->toBe('1400.00')
+        ->and((int) $venda->business_id)->toBe($this->biz->id)
+        ->and($venda->source)->toBe(OsViraVenda::SOURCE)
+        ->and((int) DB::table('comvis_os')->where('id', $os->id)->value('transaction_id'))->toBe((int) $venda->id);
+
+    if (Schema::hasTable('nfe_naturezas_produto')) {
+        $naturezas = DB::table('nfe_naturezas_produto as n')->join('products as p', 'p.id', '=', 'n.product_id')
+            ->where('n.business_id', $this->biz->id)
+            ->whereIn('p.sku', [config('comunicacao-visual.faturamento.sku_material'), config('comunicacao-visual.faturamento.sku_servico')])
+            ->pluck('n.natureza')->all();
+        expect($naturezas)->toBe(['pendente', 'pendente']);
+    }
+});
 
 it('CR-EXT-12 · a venda faturada gera o título a receber do cliente recorrente', function () {
-    // Contrato esperado do PR 2: a venda do core gera a conta a receber (Financeiro).
-    [, $orc] = crExtOrcar($this, crExtPayload([crExtItem($this, 'lona_440', 'Banner', 3.0, 1.0)]));
-    crExtAceitar($this, (int) $orc->id);
+    // À mão: banner lona 3,00 × 1,00 = 3,00 m² × 50 = 150,00. Sem pagamento lançado: a venda fica a receber.
+    crExtPrepararFaturamento($this);
+    $cliente = crExtCliente($this);
+    [, $orc] = crExtOrcar($this, crExtPayload([crExtItem($this, 'lona_440', 'Banner', 3.0, 1.0)], ['contato_id' => $cliente]));
+    $os = crExtAceitar($this, (int) $orc->id);
 
-    $venda = DB::table('transactions')->where('business_id', $this->biz->id)->where('type', 'sell')->latest('id')->first();
-    expect($venda)->not->toBeNull()->and($venda->payment_status)->toBe('due');
-})->skip('depende do PR claude/cv-faturamento-os (venda → título no Financeiro) — ligar quando entrar');
+    $venda = crExtFaturar($this, $os);
+    expect($venda->payment_status)->toBe('due')
+        ->and((int) $venda->contact_id)->toBe($cliente)
+        ->and(crExtBrl($venda->final_total))->toBe('150.00');
+
+    if (Schema::hasTable('fin_titulos')) {
+        $titulo = DB::table('fin_titulos')->where('business_id', $this->biz->id)
+            ->where('origem', 'venda')->where('origem_id', $venda->id)->first();
+        expect($titulo)->not->toBeNull()
+            ->and(crExtBrl($titulo->valor_total))->toBe('150.00');
+    }
+});
