@@ -5,7 +5,7 @@ irmaos: Dossie.charter.md (lei) · Dossie.tsx (tela)
 tecnica: Caso de uso = narrativa da equipe da associação que acompanha os pedidos do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: pedido que pula etapa perde o protocolo; aviso de perícia sem data ou de negativa sem prazo e sem orientação jurídica faz a pessoa perder o direito; aviso mandado sem o paciente pedir é invasão.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-08"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DireitosDossieTelaContratoTest e DireitosPedidosContratoTest."
 related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007, US-DIREITOS-008, US-DIREITOS-009]
 ---
