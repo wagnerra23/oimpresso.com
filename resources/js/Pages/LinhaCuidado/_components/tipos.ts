@@ -125,3 +125,6 @@ export const dataBR = (d: string | null | undefined) => (d ? `${d.slice(8, 10)}/
 /** ISO com hora → DD/MM HH:MM no horário de Brasília. */
 export const quandoBR = (iso: string) =>
   new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+
+/** Rótulo dos marcos da agenda de instrumentos (basal, 4, 8 e 12 semanas). */
+export const ROTULO_MARCO: Record<string, string> = { basal: 'Basal', s4: '4 semanas', s8: '8 semanas', s12: '12 semanas' };

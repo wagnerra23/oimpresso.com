@@ -3,7 +3,7 @@
 // legenda e no título de cada ponto. Só reescala o número: a leitura é do profissional.
 // SVG puro, cores de token (sem lib de gráfico — mesma escolha do shared/Chart).
 import { Inline, Stack } from '@/Components/layout';
-import { ROTULO_MARCO } from './Instrumentos';
+import { ROTULO_MARCO } from './tipos';
 
 export interface PontoSerie {
   marco: string;

@@ -132,8 +132,8 @@ function NovoPedidoExames({ planoId, kit, onClose }: { planoId: number; kit: Opc
             <legend className={ROTULO}>Kit de exames</legend>
             {kit.map((k) => (
               <Inline key={k.codigo} gap={2} className="min-h-11 text-sm" asChild>
-              <label>
-                <Checkbox checked={form.data.exames.includes(k.codigo)} onCheckedChange={() => alternar(k.codigo)} />
+              <label htmlFor={`med-exame-${k.codigo}`}>
+                <Checkbox id={`med-exame-${k.codigo}`} checked={form.data.exames.includes(k.codigo)} onCheckedChange={() => alternar(k.codigo)} />
                 {k.nome}
               </label>
               </Inline>
@@ -214,8 +214,8 @@ function NovoAtestado({ planoId, onClose }: { planoId: number; onClose: () => vo
           {erros.cid_principal && <p className="text-xs text-destructive">{erros.cid_principal}</p>}
           {form.data.cid_principal !== '' && (
             <Inline gap={2} className="min-h-11 text-sm" asChild>
-              <label>
-                <Checkbox checked={form.data.cid_autorizado} onCheckedChange={(v) => form.setData('cid_autorizado', v === true)} />
+              <label htmlFor="med-at-cid-autorizado">
+                <Checkbox id="med-at-cid-autorizado" checked={form.data.cid_autorizado} onCheckedChange={(v) => form.setData('cid_autorizado', v === true)} />
                 O paciente autorizou o CID no atestado
               </label>
             </Inline>

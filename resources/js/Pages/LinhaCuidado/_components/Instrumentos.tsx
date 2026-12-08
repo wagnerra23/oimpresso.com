@@ -10,7 +10,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import { dataBR } from './tipos';
+import { dataBR, ROTULO_MARCO } from './tipos';
 import type { SerieInstrumento } from './GraficoEvolucao';
 
 export interface InstrumentoComum {
@@ -44,7 +44,6 @@ export interface InstrumentosPlano {
   respostas: RespostaMarco[];
 }
 
-export const ROTULO_MARCO: Record<string, string> = { basal: 'Basal', s4: '4 semanas', s8: '8 semanas', s12: '12 semanas' };
 
 const CARTAO = 'rounded-lg border border-border bg-card p-4';
 const ROTULO = 'text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground';
