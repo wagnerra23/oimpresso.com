@@ -81,7 +81,8 @@ it('UC-LCP-07 · a equipe registra EVA e PGIC no marco; o escore fica gravado co
     $this->post("{$this->url}/respostas", ['instrumento' => 'eva', 'marco' => 's8', 'respostas' => ['valor' => 2]])->assertNotFound();
     lcInstrComo($this, $this->u99);
     $this->post("{$this->url}/respostas", ['instrumento' => 'eva', 'marco' => 's8', 'respostas' => ['valor' => 2]])->assertNotFound();
-    expect(Resposta::query()->where('plano_id', $this->plano->id)->count())->toBe(2);
+    // SUPERADMIN: a sessão agora é da 99; conta na 98 sem o escopo para provar que nada foi gravado.
+    expect(Resposta::withoutGlobalScopes()->where('business_id', $this->b98)->where('plano_id', $this->plano->id)->count())->toBe(2);
 });
 
 it('UC-LCP-08 · sem licença o FIQR não aparece e é recusado; com licença, 21 itens viram o total de 0 a 100', function () {
