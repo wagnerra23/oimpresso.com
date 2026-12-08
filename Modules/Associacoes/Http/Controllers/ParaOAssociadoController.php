@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -17,6 +18,7 @@ use Modules\Associacoes\Entities\ParceiroExame;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\AulasEmGrupo;
 use Modules\Associacoes\Services\DescontosDaAssociacao;
+use Modules\Associacoes\Services\TabelaDoParceiro;
 use Modules\Associacoes\Entities\Voucher;
 use Modules\Associacoes\Services\VouchersDosParceiros;
 
@@ -36,6 +38,7 @@ class ParaOAssociadoController extends Controller
         private readonly DescontosDaAssociacao $descontos,
         private readonly AulasEmGrupo $aulas,
         private readonly VouchersDosParceiros $vouchers,
+        private readonly TabelaDoParceiro $tabela,
     ) {}
 
     public function index(Request $request): Response
@@ -71,6 +74,51 @@ class ParaOAssociadoController extends Controller
         $this->descontos->salvar($associacao, $dados, (int) $request->user()->id, $atual);
 
         return back()->with('success', $atual ? 'Parceiro atualizado.' : 'Parceiro cadastrado. Ele aparece em "Descontos com parceiros" no app.');
+    }
+
+    /** Prévia da tabela colada (US-ASSOC-050): o que cria, o que atualiza (preço antes → depois) e os erros. Não grava. */
+    public function previaTabela(Request $request): JsonResponse
+    {
+        $this->exigirEdicao($request);
+        $associacao = $this->associacaoDoPedido($request);
+        $d = $request->validate(self::regrasTabela(), self::mensagensTabela());
+
+        return response()->json($this->tabela->previa($associacao, (string) $d['parceiro'], (string) $d['tabela']));
+    }
+
+    /** Grava a tabela colada. Relê o texto no servidor; com qualquer linha errada, não grava nada. */
+    public function gravarTabela(Request $request): RedirectResponse
+    {
+        $this->exigirEdicao($request);
+        $associacao = $this->associacaoDoPedido($request);
+        $d = $request->validate(self::regrasTabela(), self::mensagensTabela());
+        $r = $this->tabela->gravar($associacao, trim((string) $d['parceiro']), (string) ($d['tipo'] ?? 'consulta'), (bool) ($d['exige_aprovacao'] ?? false), (string) $d['tabela'], (int) $request->user()->id);
+        if ($r['erros'] !== []) {
+            throw ValidationException::withMessages(['tabela' => $r['erros'][0]]);
+        }
+
+        return back()->with('success', "Tabela gravada: {$r['criados']} novos, {$r['atualizados']} atualizados.");
+    }
+
+    /** @return array<string, mixed> */
+    private static function regrasTabela(): array
+    {
+        return [
+            'parceiro' => ['required', 'string', 'max:191'],
+            'tipo' => ['sometimes', 'in:exame,consulta'],
+            'exige_aprovacao' => ['sometimes', 'boolean'],
+            'tabela' => ['required', 'string', 'max:60000'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    private static function mensagensTabela(): array
+    {
+        return [
+            'parceiro.required' => 'Informe o parceiro (laboratório, clínica).',
+            'tipo.in' => 'Escolha exame ou consulta.',
+            'tabela.required' => 'Cole a tabela: procedimento, preço da associação e, se quiser, preço particular.',
+        ];
     }
 
     /** Aprova o voucher pendente: ele fica liberado e vale por {@see VouchersDosParceiros::VALIDADE_DIAS} dias. */
