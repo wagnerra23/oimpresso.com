@@ -5,7 +5,7 @@ page: /sell-return
 charter: _pendente_ (tela 100% Blade — sem twin React)
 module: Sells
 status: ativo
-updated: "2026-08-18"
+updated: "2026-12-08"
 ---
 
 # Casos de uso — Devolução de venda (`sell_return`)
@@ -21,6 +21,100 @@ updated: "2026-08-18"
 > contada depois (`git grep -l -E "addSellReturn|sell_return|SellReturn" -- tests/ e2e/` → 10 arquivos)
 > achou dois testes vivos. **Três CU meus eram duplicata** e foram rebaixados a ponteiro. Mesma família
 > do falso-negativo dos recibos no inventário: *busca por nome não é inventário*.
+
+## Estado em 2026-12-08 — dinheiro e estoque da devolução, regra por regra
+
+> O parágrafo acima é de agosto e envelheceu: entre 02 e 08/12 a devolução virou **ocorrências**
+> em React (ondas 1–3 do [F], PRs #11789, #11799, #11873, #11879, #11899, #11974, #11991, #12067).
+> Esta seção junta, num lugar só, **como deve funcionar** (o que o histórico decidiu) e **qual teste
+> defende cada regra**. Os casos de tela continuam nos donos deles:
+> [Registrar](../../../resources/js/Pages/SellReturn/Ocorrencias/Registrar.casos.md) (UC-DVREG),
+> [Ocorrências](../../../resources/js/Pages/SellReturn/Ocorrencias/Index.casos.md) (UC-DVOC),
+> [Destinos](../../../resources/js/Pages/SellReturn/Ocorrencias/Destinos.casos.md) (UC-DVDES),
+> [Nova devolução](../../../resources/js/Pages/SellReturn/Create.casos.md) (UC-SRCRE).
+
+### Como deve funcionar (fonte: ADR 0465 + PR #12067)
+
+1. **Cada devolução é uma ocorrência** (`DV-0001`…), com itens, motivo e destino por item. Uma venda
+   aceita várias, sem repetir material: o **saldo** do item é o vendido menos o que já voltou (R1).
+2. **O acumulado não mudou de lugar:** `quantity_returned` da linha e o `sell_return` da venda são a
+   **soma** das ocorrências efetivadas e não canceladas (R2, R3). Por isso relatórios, API, NF-e e
+   Financeiro seguem lendo uma devolução por venda.
+3. **Estoque e dinheiro só se movem ao efetivar**, que é **receber a mercadoria**. Rascunho não mexe
+   em nada; "aguardando recebimento" só reserva o saldo.
+4. **Destino do item:** a mercadoria entra no local da venda; se o motivo manda para outro local, há
+   transferência automática; se manda para **perdas**, entra e sai num ajuste anormal (o vendável não
+   muda).
+5. **Ocorrência efetivada não se apaga — se cancela**, e o cancelamento desfaz exatamente o que ela
+   fez (estoque, acumulado, Financeiro, saldo do cliente). É recusado quando o dinheiro já saiu ou a
+   NF-e de devolução existe.
+6. **Caminhos antigos que mandam o total** (API do Connector, `addSellReturn`): aumentar vira uma
+   ocorrência com a diferença; **diminuir é recusado**.
+7. **O que fazer com o valor** (onda 3): abater das parcelas em aberto (da última para a primeira;
+   o que passar vira crédito), crédito do cliente com validade, vale-troca sem validade, parcela de
+   devolução a pagar, estorno na adquirente do cartão (só registra a autorização), ou cobrar
+   normalmente (só venda sem nota). Ocorrência **sem escolha** (API, legado) abate o devido, como
+   sempre. Caixa fechado = venda fora do prazo de edição: não deixa abater.
+8. **Tier 0:** venda, linha, local, ocorrência, título e boleto de outra empresa não são achados
+   (404) e nada é gravado.
+
+### Regra → teste → lane
+
+| Regra (linha da tabela antes→depois da ADR 0465) | Eixo | Teste | Lane | Lane obrigatória? |
+|---|---|---|---|---|
+| L1 primeira devolução: estoque +3, `sell_return`, título abatido | estoque + valor | `tests/Feature/Domain/Devolucao/OcorrenciaDevolucaoVendaTest.php` | Domain | **não** |
+| L2 segunda devolução soma | estoque + valor | idem · `CU-DEV-03` em `tests/Feature/Estoque/DevolucaoContratoTest.php` | Domain · Estoque | não · **sim** |
+| L3 passar do saldo é recusado | estoque | idem · `CU-DEV-08` em `DevolucaoGuardaContratoTest` · `UC-DVREG-06` | Domain · Estoque | não · **sim** |
+| L4 rascunho não mexe; recebido efetiva | estoque + valor | idem · `UC-DVREG-03/04/05` em `DevolucaoVendaTelasContratoTest` | Domain | **não** |
+| L5 cancelar desfaz exatamente | estoque + valor | idem · `UC-DVOC-07` | Domain | **não** |
+| L6 motivo "perdas": ajuste anormal | estoque | `DestinoDaDevolucaoTest` | Domain | **não** |
+| L7 destino em outro local: transferência | estoque | `DestinoDaDevolucaoTest` | Domain | **não** |
+| L8 devolução antiga ganha ocorrência `legado` sem mudar valor | estoque + valor | `OcorrenciaDevolucaoVendaTest` · `BackfillOcorrenciasLegadoTest` | Domain | **não** |
+| L9/L10 API: aumentar soma, diminuir recusa | estoque + valor | `OcorrenciaDevolucaoVendaTest` | Domain | **não** |
+| Excluir devolução antiga devolve o estoque | estoque | `CU-DEV-05` em `DevolucaoContratoTest` | Estoque | **sim** |
+| Desconto % não infla o valor | valor | `CU-DEV-04` em `DevolucaoContratoTest` | Estoque | **sim** |
+| Abater título da venda (`UC-FDEV-01..07`) | valor | `Modules/Financeiro/Tests/Feature/DevolucaoAbateTituloContratoTest.php` | Financeiro | **sim** |
+| As seis escolhas do valor (`UC-FDEV-08..19`) | valor | `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` | Domain | **não** |
+| Vale-troca uma vez só; cancelar tira do saldo (`UC-DVOC-14/17`) | valor | `DevolucaoVendaTelasContratoTest` · `tests/Feature/Sells/ValeTrocaContratoTest.php` | Domain · Sells | não · **sim** |
+| NF-e não declara o mesmo item duas vezes (`UC-DVOC-22`) | estoque fiscal | `DevolucaoNfePorOcorrenciaTest` | Domain | **não** |
+
+Todos esses testes **rodam e passam** no `main` (lane Domain, run 48121643491, 2026-12-08:
+os 8 arquivos de `tests/Feature/Domain/Devolucao` com `PASS`).
+
+### Os casos do Financeiro da devolução (`UC-FDEV`)
+
+Os ids eram citados pelos testes sem estar escritos em nenhum documento. Ficam declarados aqui,
+na voz da decisão (PR #12067, decisões do [L] de 08/12):
+
+- **UC-FDEV-01** devolução total de venda em aberto quita o título, sem entrada no caixa.
+- **UC-FDEV-02** devolução parcial abate só o devolvido.
+- **UC-FDEV-03** devolução maior que o aberto abate só até o aberto; a sobra fica como crédito.
+- **UC-FDEV-04** devolução já paga ao cliente não abate: o título volta ao valor da venda.
+- **UC-FDEV-05** excluir a devolução estorna o abatimento (append-only).
+- **UC-FDEV-06** `[T0]` devolução de outra empresa não toca o título da venda.
+- **UC-FDEV-07** o comando `financeiro:devolucoes-abater` mostra sem gravar, grava com `--apply` e não repete.
+- **UC-FDEV-08** abater tira da **última** parcela para a primeira.
+- **UC-FDEV-09** a sobra além do aberto vira crédito do cliente com validade (padrão 6 meses).
+- **UC-FDEV-10** caixa fechado (venda fora do prazo de edição) não deixa abater, e nada muda.
+- **UC-FDEV-11** crédito com validade: o uso consome o crédito; vencido, o resto sai do saldo.
+- **UC-FDEV-12** vale-troca vai para o saldo e não vence; o Cliente padrão não tem crédito nem vale.
+- **UC-FDEV-13** parcela a pagar vira título **pagar** no Financeiro; cancelar a ocorrência cancela o título.
+- **UC-FDEV-14** estorno na adquirente só em venda no cartão, até o valor do cartão; cancelar é recusado.
+- **UC-FDEV-15** "cobrar normalmente" só em venda sem nota; com NF-e autorizada some e é recusado.
+- **UC-FDEV-16** cancelar desfaz: o abatimento devolve as parcelas; crédito sem uso sai do saldo; crédito usado recusa.
+- **UC-FDEV-17** reembolso pela gaveta até o que falta pagar; sem `sell.payments` é 403; o modal antigo leva à gaveta.
+- **UC-FDEV-18** parcela abatida com boleto fica marcada; "Reemitir boleto" cancela o antigo (nunca automático).
+- **UC-FDEV-19** `[T0]` reembolso e boleto de outra empresa são 404; a escolha da 98 não toca a 99.
+
+### O que esta conferência achou
+
+1. **A lane Domain não é obrigatória e disparava só com `app/Domain/**`.** É nela que moram 11 das
+   15 linhas da tabela acima. Mexer em `DevolucaoVendaTituloService`, `TituloAutoService`,
+   `TransactionUtil::addSellReturn`, `SellReturnController`, `DevolucaoVendaController` ou
+   `ValeTrocaService` **não rodava** esses testes, e se rodassem vermelhos o merge seguia.
+   O gatilho foi ampliado no mesmo PR desta seção; **tornar a lane obrigatória é decisão do [W]**.
+2. **A ADR 0465 segue `proposto`** com três ondas já em produção em cima dela — ratificar é do [W].
+3. Continuam abertos: o caminho do `Modules/Vestuario` sem lastro (seção abaixo) e o `CU-DEV-07`.
 
 ## O que JÁ tem dono (não reescrever aqui)
 
@@ -229,8 +323,7 @@ verde. Sem ele, este documento teria registrado "guarda existe" — o oposto da 
   ([Sells/Index.casos.md](../../../resources/js/Pages/Sells/Index.casos.md)); aqui seria o inverso.
 - **[BACKLOG] Reward points recalculados na devolução** — `addSellReturn` mexe em `rp_earned` quando
   `enable_rp=1`; ROTA LIVRE não usa, então fica sem teste até haver tenant que use.
-- **[BACKLOG] Efeito no Financeiro** — se a devolução gera/abate título. Não medido; o dono do tema é
-  `Modules/Financeiro`, então o UC nasce lá, não aqui.
+- ~~**[BACKLOG] Efeito no Financeiro**~~ — resolvido pela onda 3 (#12067): ver `UC-FDEV-01..19` acima.
 
 ## Fontes usadas (ordem canônica de how-trabalhar.md)
 
