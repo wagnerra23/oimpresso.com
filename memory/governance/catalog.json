@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1366,
-    "edges": 1861,
+    "nodes": 1368,
+    "edges": 1862,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 174,
+      "adr": 176,
       "component": 847,
       "api": 126
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 188,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 89,
+      "supersedesPartially": 90,
       "supersededBy": 31
     },
     "dangling": 0
@@ -895,6 +895,13 @@
       "exists": true
     },
     {
+      "id": "adr:0376",
+      "type": "adr",
+      "num": "0376",
+      "slug": "0376-sec5-derivado-limite-no-contexto-arqueologia-na-fonte",
+      "exists": true
+    },
+    {
       "id": "adr:0384",
       "type": "adr",
       "num": "0384",
@@ -1270,6 +1277,13 @@
       "type": "adr",
       "num": "0489",
       "slug": "0489-calculo-previdenciario-proprio-do-juridico-emenda-0461",
+      "exists": true
+    },
+    {
+      "id": "adr:0492",
+      "type": "adr",
+      "num": "0492",
+      "slug": "0492-proibicoes-boot-sem-limites-das-lapides",
       "exists": true
     },
     {
@@ -11655,6 +11669,12 @@
     {
       "from": "adr:0489",
       "to": "adr:0461",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0492",
+      "to": "adr:0376",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },

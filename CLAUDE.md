@@ -73,7 +73,9 @@ Hierarquia: **Fundações** (tokens cor/tipo/espaço · imutável via ADR) → *
 Regra-mestre: pedido vago = agente **pergunta** antes de implementar (skill `wagner-request-refiner` + agente `wagner-understand` operacionalizam). Sidebar **PRETA (dark-fixo)** nos dois modos — **DEFINITIVO** ([UI-0023](memory/requisitos/_DesignSystem/adr/ui/0023-sidebar-dark-fixo-preto-definitivo-supersede-0019.md) — Wagner 2026-07-16 "sidebar é como esta black então"; supersede UI-0019 + UI-0009 + UI-0014, que afirmavam "light" e estavam **erradas**; fonte da verdade = `resources/css/cockpit.css` bloco `Sidebar — DARK FIXO` (Wagner 2026-05-05); dark-sidebar de protótipo está **DE ACORDO**, não gera gap).
 
 ## Proibições (Tier 0 — sem ADR mãe nova é proibido)
-@memory/proibicoes.md
+@memory/proibicoes-essencial.md
+
+> Versão de boot, gerada ([ADR 0492](memory/decisions/0492-proibicoes-boot-sem-limites-das-lapides.md)): tudo do [`proibicoes.md`](memory/proibicoes.md) menos o corpo das lápides §5, que entram só como índice de títulos. Antes de propor gate, hook, script ou mecanismo novo, leia o limite da lápide que bater no §5 do `proibicoes.md`. Edite sempre o `proibicoes.md` (ou `licoes-rejeitadas.md`) e rode `node scripts/governance/sec5-derive.mjs --write`.
 
 ## Time e responsabilidades
 @memory/regras-time.md
