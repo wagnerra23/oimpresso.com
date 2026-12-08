@@ -28,7 +28,8 @@ A associação cadastra o que oferece no app do associado: exames com desconto d
 
 ## Goals — Features (faz)
 
-- Cadastra e edita parceiros: exame, preço com desconto, como usar, coleta em grupo e o caminho pelo SUS
+- Cadastra e edita parceiros: exame ou consulta por especialidade, preço particular e com desconto, como usar, coleta em grupo e o caminho pelo SUS
+- Marca o parceiro que exige aprovação (gratuidade ou vagas) e aprova ou recusa, com motivo, os pedidos de voucher; mostra quantos vouchers cada parceiro liberou (US-ASSOC-048)
 - No Premium, marca aulas em grupo de até 6 vagas e mostra quantos se inscreveram
 - Registra a data da avaliação que libera a primeira aula do associado
 

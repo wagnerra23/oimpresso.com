@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1357,
-    "edges": 1846,
+    "nodes": 1358,
+    "edges": 1851,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 838,
+      "component": 839,
       "api": 126
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 847,
-      "dependsOn": 232,
-      "delegatesTo": 186,
+      "hasComponent": 848,
+      "dependsOn": 235,
+      "delegatesTo": 187,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 89,
@@ -2523,6 +2523,13 @@
       "desc": "conferência dos 7 itens do laudo (US-ASSOC-013)"
     },
     {
+      "id": "component:Associacoes/ConferirVoucherController + VouchersDosParceiros",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ConferirVoucherController + VouchersDosParceiros",
+      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) — US-ASSOC-048"
+    },
+    {
       "id": "component:Associacoes/Consentimentos",
       "type": "component",
       "module": "Associacoes",
@@ -4012,6 +4019,13 @@
       "module": "Direitos",
       "name": "Dossiê do paciente",
       "desc": "DossieController, LaudosDoDossie"
+    },
+    {
+      "id": "component:Direitos/Exportar o dossiê de direitos em PDF com a autorização do paciente no app",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Exportar o dossiê de direitos em PDF com a autorização do paciente no app",
+      "desc": "DossieController::exportar, ExportacaoDoDossie, Portal/AutorizacaoDoDossie (contrato AutorizacoesDoPortal do NucleoPaciente; consentimento no ConsentimentoDoApp do dono, saída na auditoria do núcleo) — US-DIREITOS-009"
     },
     {
       "id": "component:Direitos/Gerador de documentos com instrução campo a campo",
@@ -7556,18 +7570,11 @@
       "desc": "caso do assistente social: compartimento sigiloso, estudo social e parecer social"
     },
     {
-      "id": "component:ServicoSocial/Checklist de direitos",
+      "id": "component:ServicoSocial/Checklist de direitos com encaminhamentos à rede",
       "type": "component",
       "module": "ServicoSocial",
-      "name": "Checklist de direitos",
-      "desc": ""
-    },
-    {
-      "id": "component:ServicoSocial/Encaminhamentos à rede com status",
-      "type": "component",
-      "module": "ServicoSocial",
-      "name": "Encaminhamentos à rede com status",
-      "desc": ""
+      "name": "Checklist de direitos com encaminhamentos à rede",
+      "desc": "Encaminhamentos (serviço), Encaminhamento (ss_encaminhamentos), CasoController::encaminhar/atualizarEncaminhamento; regras lidas do Modules/Direitos (ChecklistDireitos), sem catálogo próprio — US-SS-004"
     },
     {
       "id": "component:ServicoSocial/Estudo social e parecer social no modelo CFESS, assinados com ICP-Brasil",
@@ -7577,11 +7584,11 @@
       "desc": ""
     },
     {
-      "id": "component:ServicoSocial/Ficha socioeconômica",
+      "id": "component:ServicoSocial/Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo",
       "type": "component",
       "module": "ServicoSocial",
-      "name": "Ficha socioeconômica",
-      "desc": ""
+      "name": "Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo",
+      "desc": "FichasSocioeconomicas, FichaSocioeconomica (ss_fichas_socioeconomicas, só inclusão), CasoController::registrarFicha — US-SS-005"
     },
     {
       "id": "component:ServicoSocial/Laudo conjunto em seções",
@@ -12121,6 +12128,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/ConferirVoucherController + VouchersDosParceiros",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/Consentimentos",
       "type": "hasComponent",
       "source": "contains"
@@ -14352,6 +14365,13 @@
     },
     {
       "from": "module:Direitos",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Consentimento do paciente e auditoria de quem levou os dados"
+    },
+    {
+      "from": "module:Direitos",
       "to": "module:Whatsapp",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14369,6 +14389,19 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Plano de cuidado, equipe, paciente e o Dossiê do paciente"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Consentimento do paciente e auditoria de quem levou os dados"
     },
     {
       "from": "module:Direitos",
@@ -14404,6 +14437,12 @@
     {
       "from": "module:Direitos",
       "to": "component:Direitos/Dossiê do paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Exportar o dossiê de direitos em PDF com a autorização do paciente no app",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20990,6 +21029,12 @@
     },
     {
       "from": "module:ServicoSocial",
+      "to": "module:Direitos",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:ServicoSocial",
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -21029,13 +21074,7 @@
     },
     {
       "from": "module:ServicoSocial",
-      "to": "component:ServicoSocial/Checklist de direitos",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:ServicoSocial",
-      "to": "component:ServicoSocial/Encaminhamentos à rede com status",
+      "to": "component:ServicoSocial/Checklist de direitos com encaminhamentos à rede",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -21047,7 +21086,7 @@
     },
     {
       "from": "module:ServicoSocial",
-      "to": "component:ServicoSocial/Ficha socioeconômica",
+      "to": "component:ServicoSocial/Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo",
       "type": "hasComponent",
       "source": "contains"
     },

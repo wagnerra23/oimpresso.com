@@ -66,6 +66,8 @@ interface Props {
   pendencias?: Pendencia[];
   barra?: DestinoDaBarra[] | null;
   lembretes?: Record<string, boolean>;
+  lembretes_horarios?: Record<string, string>;
+  lembretes_opcoes?: string[];
   autorizacoes_extras?: AutorizacaoExtra[];
 }
 
@@ -368,7 +370,7 @@ function Inicio(props: Props) {
           <section id="conta" aria-labelledby="np-app-conta" className="scroll-mt-4" data-contract="np-app-conta">
             <h2 id="np-app-conta" className="text-lg font-semibold">Minha conta</h2>
             <OutrosCuidados cartoes={daConta} />
-            <Lembretes token={token} situacao={props.lembretes ?? {}} />
+            <Lembretes token={token} situacao={props.lembretes ?? {}} horarios={props.lembretes_horarios ?? {}} opcoes={props.lembretes_opcoes ?? []} />
             <Autorizacoes token={token} itens={props.consentimentos ?? []} extras={props.autorizacoes_extras ?? []} />
           </section>
         </Stack>

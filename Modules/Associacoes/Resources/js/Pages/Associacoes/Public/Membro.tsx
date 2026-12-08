@@ -304,6 +304,20 @@ function BlocoVazio({ id, titulo, texto, contrato }: { id: string; titulo: strin
 }
 
 function MinhaMensalidade({ m }: { m: NonNullable<Props['mensalidade']> }) {
+  const [abrindo, setAbrindo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  // UC-AMB-75: gera o link de pagamento do Financeiro e abre a página de Pix ou boleto.
+  const pagar = async (url: string) => {
+    setAbrindo(true);
+    setErro(null);
+    const r = await enviar('POST', url);
+    if (r.status === 200 && typeof r.json.url === 'string') {
+      window.location.assign(r.json.url);
+      return;
+    }
+    setAbrindo(false);
+    setErro(typeof r.json.mensagem === 'string' ? r.json.mensagem : 'Não deu para abrir o pagamento agora. Tente de novo ou fale com a associação.');
+  };
   if (m.situacao === 'sem_mensalidade') {
     return <BlocoVazio id="assoc-mensalidade" titulo="Minha mensalidade" contrato="assoc-membro-mensalidade-vazia" texto="A associação ainda não lançou a sua mensalidade. Quando lançar, o valor e o vencimento aparecem aqui." />;
   }
@@ -317,8 +331,11 @@ function MinhaMensalidade({ m }: { m: NonNullable<Props['mensalidade']> }) {
         </p>
         {m.proxima && <p className="mt-1 text-base text-muted-foreground">Próxima: {moedaBr(m.proxima.valor)} · vence em {dataBr(m.proxima.vencimento)}</p>}
         {m.pagar_url
-          ? <Button asChild className="mt-3 h-11 w-full text-base"><a href={m.pagar_url}>Pagar ou ver o boleto</a></Button>
+          ? <Button type="button" className="mt-3 h-11 w-full text-base" disabled={abrindo} onClick={() => void pagar(m.pagar_url as string)} data-contract="assoc-membro-mensalidade-pagar">
+              {abrindo ? 'Abrindo o pagamento…' : 'Pagar a mensalidade (Pix ou boleto)'}
+            </Button>
           : <p className="mt-3 text-base text-muted-foreground">Para pegar o boleto, fale com a associação.</p>}
+        {erro && <p role="alert" className="mt-2 text-base text-destructive">{erro}</p>}
       </div>
     </section>
   );

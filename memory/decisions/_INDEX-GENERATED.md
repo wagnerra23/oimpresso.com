@@ -7,7 +7,7 @@
 ## Resumo
 - **495** arquivos · **480** números únicos · máx **0490**
 - **ADRs ATIVOS (lifecycle ativo): 447** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 415 · proposto 38 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 416 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 447 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -493,7 +493,7 @@ _(nenhuma)_
 | 0447 | aceito | ativo | decision | Fisio: a câmera conta repetições, ritmo e tempo parado no celular do paciente, s |
 | 0448 | aceito | ativo | decision | Fabricação é cadastro, Produção é execução e product_bom é a fonte única da comp |
 | 0449 | proposto | ativo | decision | NfeBrasil: o certificado A1 vem só de nfe_certificados — sai o fallback para bus |
-| 0450 | proposto | ativo | decision | Fisio: notificar à Anvisa um componente clínico separado como SaMD classe II, e  |
+| 0450 | aceito | ativo | decision | Fisio: notificar à Anvisa um componente clínico separado como SaMD classe II, e  |
 | 0451 | aceito | ativo | decision | Associações: área de membros da rede Uniafibro — uma empresa só, associações e a |
 | 0452 | proposto | ativo | decision | Captação: módulo próprio para projetos de captação de recursos (edital, lei de i |
 | 0453 | aceito | ativo | decision | Escopo de empresa fecha quando não há contexto: consulta sem empresa definida la |

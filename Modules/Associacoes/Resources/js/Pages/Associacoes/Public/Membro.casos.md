@@ -7,7 +7,7 @@ por_que: a rota é pública na internet e a associada é pessoa com fibromialgia
 owner: wagner
 last_run: "2026-12-05"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-047, US-NP-018]
+related_us: [US-ASSOC-005, US-ASSOC-024, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-047, US-NP-018]
 ---
 
 # Casos de Uso & Aceite — Associacoes · Área da associada (`/associacoes/m/{token}`)
@@ -160,6 +160,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 | UC-AMB-28 | barra de 5 destinos só para associado | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-29 | Minha conta com mensalidade, assembleia e direitos | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-30 | lembretes só para quem ligou; desligar vale na hora | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-77 | cada lembrete no horário que a pessoa escolheu; horário fora da lista recusado | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-31 | link antigo leva ao app da mesma pessoa, com o mesmo PIN | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-32 | autorizações da associação na tela de autorizações do app | must | `HojeDoAssociadoNoAppContratoTest` |
 
@@ -204,6 +205,12 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 - **Dado** os lembretes do diário e do remédio · **Então** quem nunca ligou não recebe nada; quem ligou recebe um por dia pelo WhatsApp da empresa ("Hora do remédio que você marcou", sem nome nem dose); quem já marcou o dia não recebe o do diário; desligar vale no envio seguinte. Tipo fora da lista é recusado. Com `nucleopaciente.lembretes.ligado` falso (padrão) nada sai.
 - **Prioridade:** P1 · **US:** US-ASSOC-047
 - **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-30`.
+- **Status: 🧪**
+
+## UC-AMB-77 · O lembrete chega no horário que eu escolhi · `must`
+- **Dado** um lembrete ligado (diário ou remédio) · **Quando** a pessoa escolhe o horário na lista (de meia em meia hora, de 07:00 a 21:30) · **Então** o lembrete sai a partir desse horário, uma vez por dia; antes dele nada sai. Sem escolha, vale o horário da config (`nucleopaciente.lembretes.horario`). Horário fora da lista é recusado (422) e nada muda; desligar e ligar de novo mantém o horário escolhido. A varredura `nucleopaciente:lembretes` roda de meia em meia hora. Fecha a falta da US-ASSOC-047 ("escolher o horário do lembrete") e o UC-AACONTA-04.
+- **Prioridade:** P1 · **US:** US-ASSOC-047
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-77`.
 - **Status: 🧪**
 
 ## UC-AMB-31 · O link antigo da área não abre mais nada `[T0]` · `must`
@@ -382,4 +389,60 @@ Telas em `/associacoes/m/{token}/descontos`, `/pesquisas` e `/aulas` (trio próp
 - **Aceite:** Dado o associado avaliado numa associação Premium · Quando se inscreve · Então entra, sem a inscrição consultar mensalidade (ADR 0483 D4.3); a tela diz que a aula já está incluída na mensalidade da associação e não traz preço, "comprar" nem "assine".
 - **US:** US-ASSOC-046.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMB-64`.
+- **Status: 🧪**
+
+## Voucher dos parceiros (US-ASSOC-048)
+
+Na tela de descontos (`/associacoes/m/{token}/descontos`, trio em `DaAssociacao.casos.md`), com o mesmo link + PIN. Âncora: o pedido do [W] de 2026-12-08 ("o associado solicita e o sistema libera"), com a regra combinada: desconto sai na hora, gratuidade passa pela associação.
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-AMB-65 | desconto: voucher liberado na hora, 30 dias, abre para imprimir com QR, não duplica | must | `AssociadoVoucherContratoTest` |
+| UC-AMB-66 | parceiro com aprovação: pedido espera a associação; recusa mostra o motivo | must | `AssociadoVoucherContratoTest` |
+| UC-AMB-67 | mensalidade atrasada: o voucher não sai | must | `AssociadoVoucherContratoTest` |
+| UC-AMB-68 | o parceiro confere pelo QR vendo só as iniciais | must | `AssociadoVoucherContratoTest` |
+
+## UC-AMB-65 · Peço o voucher e imprimo · `must`
+- **Aceite:** Dado um parceiro de desconto ativo · Quando o associado toca em "Pedir voucher" · Então o voucher sai liberado na hora, vale 30 dias e aparece em "Meus vouchers"; pedir de novo devolve o mesmo voucher, sem criar outro. "Abrir para imprimir" mostra o serviço, o preço com desconto, o código e o QR da conferência, sem "plano de saúde" nem "cobertura".
+- **US:** US-ASSOC-048.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-65`.
+- **Status: 🧪**
+
+## UC-AMB-66 · Gratuidade passa pela associação · `must`
+- **Aceite:** Dado um parceiro marcado para aprovação · Quando o associado pede · Então o pedido fica "Esperando a associação aprovar", sem validade e sem página de impressão (volta para a lista). Recusar exige motivo; recusado, o associado vê o motivo no app e o pedido não pode mais ser aprovado.
+- **US:** US-ASSOC-048.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-66`.
+- **Status: 🧪**
+
+## UC-AMB-67 · Mensalidade atrasada não pede voucher · `must`
+- **Aceite:** Dado a mensalidade do associado vencida e não paga · Quando pede o voucher · Então 422 com "A sua mensalidade está atrasada. Fale com a associação…" e nada é gravado. Associação que não cobra mensalidade não bloqueia.
+- **US:** US-ASSOC-048.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-67`.
+- **Status: 🧪**
+
+## UC-AMB-68 · O parceiro confere pelo QR · `must`
+- **Aceite:** Dado um voucher liberado · Quando o parceiro abre o endereço do QR, sem login · Então vê "Voucher válido.", a associação, o serviço, o valor, a validade, as iniciais e o número da carteirinha, nunca o nome completo nem dado de saúde (`noindex`, `no-store`). Código inexistente ou associado desligado → 404 "não confere".
+- **US:** US-ASSOC-048.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-68`.
+- **Status: 🧪**
+
+## Pagar a mensalidade (falta da US-ASSOC-024)
+
+No bloco "Minha mensalidade" da área (`/associacoes/m/{token}`), com o mesmo link + PIN. Âncora: a falta registrada na US-ASSOC-024 ("o link PIX do portal") e o link de pagamento do Financeiro (US-FIN-081), que passou a existir. A área não calcula valor: a página do Financeiro cobra o saldo do título como está gravado.
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-AMB-75 | com mensalidade em aberto, "Pagar a mensalidade" gera o link do Financeiro para o título dele e leva à página de Pix ou boleto | must | `AssociadoPagarMensalidadeContratoTest` |
+| UC-AMB-76 | sem PIN, com o pagamento on-line desligado, sem nada em aberto ou de outra empresa: nenhum link | must | `AssociadoPagarMensalidadeContratoTest` |
+
+## UC-AMB-75 · Pago a mensalidade pelo app · `must`
+- **Aceite:** Dado uma mensalidade em aberto e o pagamento on-line ligado no Financeiro (`financeiro.link_pagamento.enabled`) · Quando o associado toca em "Pagar a mensalidade (Pix ou boleto)" · Então sai um link de pagamento do título em aberto mais antigo dele, na empresa do token, e o app abre a página pública do Financeiro (`/pagar/{token}`) com o saldo do título como está gravado. Tocar de novo fecha o link anterior: só um vale por título.
+- **US:** US-ASSOC-024.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPagarMensalidadeContratoTest.php` — `UC-AMB-75`.
+- **Status: 🧪**
+
+## UC-AMB-76 · Sem condição, nenhum link · `must`
+- **Aceite:** Dado o associado sem o PIN → 403. Dado o pagamento on-line desligado → o botão não aparece (fica "Para pegar o boleto, fale com a associação.") e a rota responde 404. Dado nada em aberto → sem botão e 404. Dado o link de uma empresa sem o pacote (99) → 404. Em nenhum caso um link de pagamento é gravado.
+- **US:** US-ASSOC-024.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPagarMensalidadeContratoTest.php` — `UC-AMB-76`.
 - **Status: 🧪**

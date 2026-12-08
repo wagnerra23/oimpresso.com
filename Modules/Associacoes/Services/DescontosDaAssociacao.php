@@ -19,7 +19,7 @@ use Modules\Associacoes\Entities\ParceiroExame;
 final class DescontosDaAssociacao
 {
     /** O aviso fixo da tela do associado: como funciona, sem "plano de saúde" e sem "cobertura". */
-    public const AVISO = 'Desconto com parceiros da associação: você paga o parceiro direto, com desconto, mostrando a sua Carteira.';
+    public const AVISO = 'Desconto com parceiros da associação: você paga o parceiro direto, com desconto, mostrando a sua Carteira ou o voucher.';
 
     /** Caminho padrão pelo SUS quando a associação não escreveu um próprio. */
     public const CAMINHO_SUS = 'Peça o exame na sua Unidade Básica de Saúde (UBS): leve o pedido do médico e o cartão do SUS.';
@@ -29,7 +29,10 @@ final class DescontosDaAssociacao
     {
         return [
             'parceiro' => ['required', 'string', 'max:191'],
+            'tipo' => ['sometimes', 'in:exame,consulta'],
             'exame' => ['required', 'string', 'max:191'],
+            'preco_particular' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'exige_aprovacao' => ['sometimes', 'boolean'],
             'preco_desconto' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'como_usar' => ['nullable', 'string', 'max:255'],
             'sus_cobre' => ['sometimes', 'boolean'],
@@ -45,7 +48,9 @@ final class DescontosDaAssociacao
     {
         return [
             'parceiro.required' => 'Informe o parceiro (laboratório, clínica).',
-            'exame.required' => 'Informe o exame.',
+            'exame.required' => 'Informe o exame ou a especialidade.',
+            'tipo.in' => 'Escolha exame ou consulta.',
+            'preco_particular.min' => 'O preço não pode ser negativo.',
             'preco_desconto.min' => 'O preço não pode ser negativo.',
             'coleta_local.required_with' => 'Informe o local da coleta em grupo.',
         ];
@@ -56,8 +61,11 @@ final class DescontosDaAssociacao
     {
         $campos = [
             'parceiro' => trim((string) $dados['parceiro']),
+            'tipo' => (string) ($dados['tipo'] ?? 'exame'),
             'exame' => trim((string) $dados['exame']),
+            'preco_particular' => $dados['preco_particular'] ?? null,
             'preco_desconto' => $dados['preco_desconto'] ?? null,
+            'exige_aprovacao' => (bool) ($dados['exige_aprovacao'] ?? false),
             'como_usar' => $dados['como_usar'] ?? null,
             'sus_cobre' => (bool) ($dados['sus_cobre'] ?? false),
             'caminho_sus' => $dados['caminho_sus'] ?? null,
@@ -86,13 +94,16 @@ final class DescontosDaAssociacao
             ->where('business_id', (int) $a->business_id)
             ->where('associacao_id', (int) $a->associacao_id)
             ->where('ativo', true)
-            ->orderBy('exame')->orderBy('parceiro')->limit(100)->get()
+            ->orderBy('tipo')->orderBy('exame')->orderBy('parceiro')->limit(300)->get()
             ->map(fn (ParceiroExame $p) => [
                 'id' => (int) $p->id,
                 'parceiro' => (string) $p->parceiro,
+                'tipo' => (string) ($p->tipo ?: 'exame'),
                 'exame' => (string) $p->exame,
+                'preco_particular' => $p->preco_particular !== null ? (float) $p->preco_particular : null,
                 'preco_desconto' => $p->preco_desconto !== null ? (float) $p->preco_desconto : null,
-                'como_usar' => $p->como_usar ?: 'Mostre a sua Carteira da associação no atendimento.',
+                'exige_aprovacao' => (bool) $p->exige_aprovacao,
+                'como_usar' => $p->como_usar ?: 'Peça o voucher aqui ou mostre a sua Carteira da associação no atendimento.',
                 'pelo_sus' => $p->sus_cobre ? ($p->caminho_sus ?: self::CAMINHO_SUS) : null,
                 'coleta' => $p->coleta_em !== null && $p->coleta_em->isFuture()
                     ? ['quando' => $p->coleta_em->format('Y-m-d H:i'), 'local' => (string) $p->coleta_local]
@@ -109,8 +120,11 @@ final class DescontosDaAssociacao
             ->map(fn (ParceiroExame $p) => [
                 'id' => (int) $p->id,
                 'parceiro' => (string) $p->parceiro,
+                'tipo' => (string) ($p->tipo ?: 'exame'),
                 'exame' => (string) $p->exame,
+                'preco_particular' => $p->preco_particular !== null ? (float) $p->preco_particular : null,
                 'preco_desconto' => $p->preco_desconto !== null ? (float) $p->preco_desconto : null,
+                'exige_aprovacao' => (bool) $p->exige_aprovacao,
                 'como_usar' => $p->como_usar,
                 'sus_cobre' => (bool) $p->sus_cobre,
                 'caminho_sus' => $p->caminho_sus,

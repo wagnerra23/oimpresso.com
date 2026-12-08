@@ -7,7 +7,7 @@ por_que: o que a associação cadastra aqui aparece no celular de pessoas com fi
 owner: wagner
 last_run: "2026-12-06"
 last_run_ci: "_pendente_ — o trio nasce com a onda D. O veredito entra quando a lane verticais-pest rodar AssociacoesGestaoParceriasExtrasContratoTest."
-related_us: [US-ASSOC-044, US-ASSOC-046]
+related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 ---
 
 # Casos de Uso & Aceite — Associações · Para o associado (`/associacoes/para-o-associado`)
@@ -41,6 +41,16 @@ related_us: [US-ASSOC-044, US-ASSOC-046]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-PARAAS-03`.
 - **Status: 🧪**
 
+## UC-PARAAS-04 · Pedidos de voucher para aprovar `[T0]` · `must`
+- **Aceite:** Dado um pedido de voucher pendente da 98 · Quando a 99 tenta aprovar · Então 404 e a lista de pendentes da 99 vem vazia. Quando a 98 aprova · Então o voucher fica liberado por 30 dias, com quem decidiu, e conta em "vouchers liberados" do parceiro.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-PARAAS-04`.
+- **Status: 🧪**
+
+## UC-PARAAS-05 · Consulta, preço particular e permissão para decidir · `must`
+- **Aceite:** Dado quem só tem `associacoes.access` · Então aprovar e recusar respondem 403 e o pedido segue pendente. Quem edita cadastra parceiro de consulta com especialidade, preço particular e preço com desconto; tipo fora de exame/consulta → 422.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-PARAAS-05`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Coleta em grupo com confirmação de presença pelo associado e lista para o laboratório (UC-AADES-03 do CASOS-APP-ASSOCIADO).
@@ -49,3 +59,4 @@ related_us: [US-ASSOC-044, US-ASSOC-046]
 ## Histórico
 
 - 2026-12-04 · [CC] trio nasce com a onda D (US-ASSOC-044 e US-ASSOC-046).
+- 2026-12-08 · [CC] voucher dos parceiros (US-ASSOC-048): UC-PARAAS-04/05.
