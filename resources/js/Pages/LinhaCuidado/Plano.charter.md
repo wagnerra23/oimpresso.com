@@ -13,7 +13,7 @@ alcance:
   pacote: linhacuidado_module              # superadmin_package
 tier: B
 charter_version: 1
-related_us: [US-LC-004]
+related_us: [US-LC-003, US-LC-004, US-LC-005, US-LC-006, US-LC-007, US-LC-009]
 ---
 
 # Page Charter — LinhaCuidado/Plano (DRAFT · carimbado do PT-03)
@@ -34,6 +34,11 @@ do caso e as metas com dono e prazo, vistos pela equipe inteira (ADR 0461 D3 · 
 - Metas (FHIR Goal) com responsável, prazo e situação; o profissional cria e atualiza as dele
 - Sair da equipe não apaga; quem tem meta aberta não sai antes de passá-la adiante
 - Histórico de acesso ao caso (quem, o quê, quando) — sem conteúdo clínico
+- Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas (US-LC-003): só os com licença liberada, "escore calculado" e lembrete do marco vencido
+- Gráfico único da evolução por marco (US-LC-005): FIQR, PGIC e EVA reescalados para 0–100% da própria escala, valor real na legenda; sem leitura de tendência
+- Mural do caso (US-LC-007): mensagem da equipe no plano, com aviso fixo para não copiar registro sigiloso; não se altera nem se apaga
+- Trilha de educação em dor (US-LC-009): lições curtas do config, progresso visível à equipe; o profissional marca a lição vista
+- Linha do tempo da equipe (US-LC-006): só o resumo que o profissional publicou, depois do consentimento do paciente; registrar e revogar o consentimento é de quem gere a equipe
 - Cartões no padrão premium do Fisio (rótulo caixa-alta 12px/600, borda e raio do DS, números mono tabulares)
 - Peças do dossiê (US-ASSOC-023, perfil `paciente` do protótipo): faixa "O que é este dossiê", etapas do plano derivadas só de equipe, metas e situação, e o cartão "Cada profissão" com quem cuida e as metas abertas de cada uma
 - PT-BR em todo label/placeholder/mensagem

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1361,
-    "edges": 1853,
+    "nodes": 1369,
+    "edges": 1863,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 177,
-      "component": 839,
+      "component": 847,
       "api": 126
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 848,
-      "dependsOn": 235,
-      "delegatesTo": 187,
+      "hasComponent": 856,
+      "dependsOn": 236,
+      "delegatesTo": 188,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 91,
@@ -5834,6 +5834,13 @@
       "desc": "o resumo que cada profissional libera no seu módulo"
     },
     {
+      "id": "component:LinhaCuidado/EvolucoesController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "EvolucoesController",
+      "desc": "evolução publicada no plano e consentimento LGPD da equipe (registrar e revogar), pela porta PublicacaoNaLinha (US-LC-006)"
+    },
+    {
       "id": "component:LinhaCuidado/Instrumento comum",
       "type": "component",
       "module": "LinhaCuidado",
@@ -5869,6 +5876,13 @@
       "desc": ""
     },
     {
+      "id": "component:LinhaCuidado/MuralController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "MuralController",
+      "desc": "mural de discussão de caso, só profissional da equipe escreve, só inclusão (US-LC-007)"
+    },
+    {
       "id": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
       "type": "component",
       "module": "LinhaCuidado",
@@ -5902,6 +5916,20 @@
       "module": "LinhaCuidado",
       "name": "Registro do conselho conferido",
       "desc": "serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/RespostasController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "RespostasController",
+      "desc": "respostas dos instrumentos comuns nos marcos basal, 4, 8 e 12 semanas, com escore e agenda (US-LC-003)"
+    },
+    {
+      "id": "component:LinhaCuidado/TrilhaController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "TrilhaController",
+      "desc": "trilha educativa de neurociência da dor: lições concluídas pelo paciente (US-LC-009)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -6079,6 +6107,13 @@
       "desc": "pacote medicina_module, permissões e menu no grupo SAÚDE"
     },
     {
+      "id": "component:Medicina/DocumentosController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "DocumentosController",
+      "desc": "documentos médicos (laudo Lei 15.176, exames, encaminhamento, atestado) assinados com ICP-Brasil (US-MED-004/006/007)"
+    },
+    {
       "id": "component:Medicina/EscoresController",
       "type": "component",
       "module": "Medicina",
@@ -6114,6 +6149,20 @@
       "desc": "prontuário SOAP com CID-10 (M79.7 favorito), adendo, sigilo da nota de psiquiatria e log de acesso"
     },
     {
+      "id": "component:Medicina/PublicacaoController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "PublicacaoController",
+      "desc": "publica no plano da equipe o resumo e os escores que o médico liberar (US-MED-014)"
+    },
+    {
+      "id": "component:Medicina/ReceitaController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "ReceitaController",
+      "desc": "receita pela Memed atrás de medicina.memed.habilitado: iniciar e trazer os itens como medicamentos em uso, sem dose (US-MED-002)"
+    },
+    {
       "id": "component:Medicina/Services/AvaliacaoAcrAssinada",
       "type": "component",
       "module": "Medicina",
@@ -6126,6 +6175,13 @@
       "module": "Medicina",
       "name": "Services/MedicinaAcesso",
       "desc": "regra única de acesso: só o médico da equipe com CRM escreve; psiquiatria só para médico"
+    },
+    {
+      "id": "component:Medicina/VerificacaoController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "VerificacaoController",
+      "desc": "verificação pública do documento médico pelo código do QR, só metadados (US-MED-007)"
     },
     {
       "id": "component:NfeBrasil/CertificadoController",
@@ -18024,6 +18080,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/EvolucoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Instrumento comum",
       "type": "hasComponent",
       "source": "contains"
@@ -18054,6 +18116,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/MuralController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
       "type": "hasComponent",
       "source": "contains"
@@ -18079,6 +18147,18 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Registro do conselho conferido",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/RespostasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/TrilhaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18471,6 +18551,13 @@
     },
     {
       "from": "module:Medicina",
+      "to": "module:ServicoSocial",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Laudo biopsicossocial conjunto"
+    },
+    {
+      "from": "module:Medicina",
       "to": "module:Fisio (Documentos e assinatura, lote G)",
       "type": "dependsOn",
       "source": "depends_on"
@@ -18496,6 +18583,13 @@
     },
     {
       "from": "module:Medicina",
+      "to": "module:ServicoSocial",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Laudo biopsicossocial conjunto"
+    },
+    {
+      "from": "module:Medicina",
       "to": "adr:0461",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -18515,6 +18609,12 @@
     {
       "from": "module:Medicina",
       "to": "component:Medicina/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/DocumentosController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18550,6 +18650,18 @@
     },
     {
       "from": "module:Medicina",
+      "to": "component:Medicina/PublicacaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/ReceitaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
       "to": "component:Medicina/Services/AvaliacaoAcrAssinada",
       "type": "hasComponent",
       "source": "contains"
@@ -18557,6 +18669,12 @@
     {
       "from": "module:Medicina",
       "to": "component:Medicina/Services/MedicinaAcesso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/VerificacaoController",
       "type": "hasComponent",
       "source": "contains"
     },

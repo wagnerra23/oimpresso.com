@@ -21,6 +21,10 @@ contains:
   - "ProfissionaisController — tela /linha-cuidado/profissionais: convite de profissional e registro de conselho conferido (ADR 0472)"
   - "EmpresasDoProfissionalController — seletor de empresa do profissional: lista e entrada na associação (ADR 0472)"
   - "AssinaturasController — documento a assinar, assinatura e situação por alvo (ADR 0472)"
+  - "RespostasController — respostas dos instrumentos comuns nos marcos basal, 4, 8 e 12 semanas, com escore e agenda (US-LC-003)"
+  - "EvolucoesController — evolução publicada no plano e consentimento LGPD da equipe (registrar e revogar), pela porta PublicacaoNaLinha (US-LC-006)"
+  - "MuralController — mural de discussão de caso, só profissional da equipe escreve, só inclusão (US-LC-007)"
+  - "TrilhaController — trilha educativa de neurociência da dor: lições concluídas pelo paciente (US-LC-009)"
   - "DossieController — Dossiê do paciente: tudo o que a equipe sabe, com a origem de cada dado, lido pela porta PacientesDaLinha (ADR 0466 D5 · ADR 0467 D1)"
 not_contains:
   - "Prontuário de qualquer profissão → Medicina, Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial"
