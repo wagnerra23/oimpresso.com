@@ -226,6 +226,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · status: review · type: story · PR #11766
 
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/DossieController.php` · `config/vivafibro.php` · `app/Http/Controllers/UniafibroConteudoController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php` · `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** conferir em produção as contagens do DoD (221 entidades, 18 leis, 58 tarefas) e o dossiê da AGFESC — é leitura do banco de produção, não teste.
+
 - Dossiê por associação (leis Brasil/UF/cidade, verbas pelo MROSC, documentos, projetos e emendas pelo CNPJ, Interno), Biblioteca de leis (publica no /direitos/leis) e Mapeamento + tarefas importados do Gerente.
 - Preços no vivafibro.com.br: ver config/vivafibro.php (Associação e Premium, por faixa de associados ativos); teste grátis e desconto do anual também na config.
 
@@ -234,6 +238,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 ### US-ASSOC-016 · Associação como empresa própria: dossiê só dela — **P1**
 
 > owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-015
+
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `Modules/Associacoes/Http/Controllers/DossieController.php` · `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/AssociacoesController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-03: na empresa da associação nada da plataforma nem de outra associação; UC-ASSOCE-07: dossiê sem dado de associada) · `Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** a nota visual acima de 9,75 do DoD, medida por [W].
 
 - A AGFESC entra na empresa dela e vê só o dossiê dela; não vê outras associações nem a aba Interno.
 - Leis vêm da biblioteca central (config `uniafibro.business_leis`).
@@ -245,13 +253,21 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · estimate: 8h · status: review · type: story · blocked_by: US-ASSOC-016
 
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `app/Support/Uniafibro/Marca.php` · `app/Support/Uniafibro/Layout.php`
+
+**Testado em:** `tests/Feature/Site/VivaFibroEntradaTest.php` (UC-VFLOG-01/02). Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** a nota visual acima de 9,75 no computador e no celular, medida por [W].
+
 - O "Entrar" do vivafibro.com.br abre o login VivaFibro; a associação nunca vê a marca oimpresso. Mesma autenticação; só pele e domínio mudam (`Marca::aplicar`).
 
 **DoD:** nota visual acima de 9,75 no computador e no celular.
 
 ### US-ASSOC-018 · Cobrança dos planos VivaFibro — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-016
+> owner: wagner · priority: p1 · estimate: 16h · status: done · done_at: 2026-12-08 · type: story · blocked_by: US-ASSOC-016
+
+**Implementado em:** `Modules/Associacoes/Services/CobrancaVivaFibro.php` · `config/vivafibro.php` · `Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php` (C1-01..C1-11: faixa por associados ativos, teste grátis e anual pela config, Pix/boleto pelo webhook sem dado de cartão, fim do teste e atraso caem para só leitura sem apagar dado) · `Modules/Associacoes/Tests/Feature/RegistrosDaCobrancaRecorrenteEquivalenciaTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado.
 
 - Cobrança mensal por associação pela faixa de associados ativos (Pix/boleto), teste grátis e anual com desconto (prazo e multiplicador em config/vivafibro.php), sem fidelidade. Quem vende é a WR Sistemas.
 - Inadimplente cai de Premium para sem plano (o dossiê fecha), sem apagar dados.
@@ -261,6 +277,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 ### US-ASSOC-019 · Portal do associado: carteirinha e laudo em 6 etapas — **P2**
 
 > owner: wagner · priority: p2 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-013
+
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `Modules/Associacoes/Services/PedidoDeCarteirinha.php` · `Modules/Associacoes/Http/Controllers/CarteirinhaController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (C2-03 · UC-AMB-12: laudo nas 6 etapas). Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** o laudo no modelo da Del. 500/CIB/2026 sai do ServicoSocial (dono, US-ASSOC-010) e a nota visual acima de 9,75 é medida por [W].
 
 - O associado acompanha pedido → documentos → UBS → avaliação → laudo → carteirinha. Piloto AGFESC.
 
@@ -318,7 +338,9 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 **DoD:** valor e dia da mensalidade na ficha da associação; "Gerar mensalidade" cria ou reaproveita o plano "Mensalidade <associação>" e a assinatura da associada na Cobrança Recorrente e lança o título no Financeiro pela porta CriaTituloAReceber (origem `recurring:<fatura>`, a mesma da Cobrança Recorrente). Cada associação é uma empresa ([W] 2026-12-02, ADR 0470 D0): o título cai no Financeiro da própria empresa, sem centro de custo por associação. Só a mensalidade lança título com `recurringbilling.titulo_no_financeiro` desligada (opção (a)). Situação em dia / atrasada (meses) / sem mensalidade e filtro de inadimplentes; nenhuma tabela financeira nova.
 
-Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, AssocMensalidades, AssocLembretes, AssocDocumentos, AssocAssociada, CelularMensalidades) feitas: Painel em `/associacoes`, Mensalidades com KPIs e lote (marcar como pago = baixa no Financeiro; suspender = pausa na Cobrança Recorrente), Lembretes (config gravada), página da associada com abas. Falta: envio da 2ª via e dos lembretes (sem canal — o envio fica desligado e a tela avisa) e o link PIX do portal (o Financeiro não expõe link de pagamento).
+Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, AssocMensalidades, AssocLembretes, AssocDocumentos, AssocAssociada, CelularMensalidades) feitas: Painel em `/associacoes`, Mensalidades com KPIs e lote (marcar como pago = baixa no Financeiro; suspender = pausa na Cobrança Recorrente), Lembretes (config gravada), página da associada com abas. Falta: envio da 2ª via e dos lembretes (sem canal — o envio fica desligado e a tela avisa).
+
+**Pagar pela área (2026-12-08):** o link PIX do portal que faltava saiu pelo link de pagamento do Financeiro (US-FIN-081): "Pagar a mensalidade" gera o link da mensalidade em aberto mais antiga e abre a página de Pix ou boleto, só com `financeiro.link_pagamento.enabled` ligado. **Implementado em:** `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php` (`pagarMensalidade`) · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoPagarMensalidadeContratoTest.php` (UC-AMB-75/76).
 
 ### US-ASSOC-025 · Assembleias da associação — **P1**
 
@@ -333,8 +355,12 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, Ass
 Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
 ### US-ASSOC-027 · Portal do associado no app e no navegador (C2 · Comercialização) — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: review · type: story
+> owner: wagner · priority: p1 · estimate: 16h · status: done · done_at: 2026-12-08 · type: story
 > blocked_by: US-ASSOC-005, US-ASSOC-019, US-ASSOC-020
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php` · `Modules/Associacoes/Services/PortalDoAssociado.php` · `Modules/Associacoes/Services/CarteirinhaConferivel.php` · `Modules/Associacoes/Http/Controllers/ConferirCarteirinhaController.php` · `Modules/Associacoes/Services/AvisosDoAssociado.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (C2-01..C2-06 · UC-AMB-10..15) · `e2e/portal-associada/associado-c2.spec.ts` (C2-07) · `Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. Fica fora deste repositório só o `/associacoes/m/` no intent-filter do app da Play ([RUNBOOK](RUNBOOK-portal-associado.md)).
 
 **Meta:** o associado (gratuito, entra pela associação) abre a área dele no app ou no navegador e acha num lugar só a carteirinha, o andamento do laudo, os direitos e os documentos, e decide o que autoriza. É o PR C2 da aba "Comercialização" do plano (lista fechada C2-01..C2-07).
 
@@ -584,7 +610,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **DoD:** barra Hoje · Exercícios · Documentos · Relatório · Carteira, mensalidade, assembleia e direitos na Minha conta, lembrete do diário e lembrete de remédio só para quem ligar, e a permissão "Diário e remédios" desligada por padrão. Casos UC-AABARRA, UC-AACONTA e UC-AAEQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
-**Implementado em:** `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` (barra, lembretes) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx` (Minha conta) · `Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php` · `Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php` · `Modules/NucleoPaciente/Console/LembretesDoAppCommand.php` · `Modules/NucleoPaciente/Entities/Compartilhamento.php` (`ver_diario`) · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` (seção `diario`) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07) — onda A, parcial. **Falta:** escolher o horário do lembrete do remédio (hoje um envio por dia no horário da config) e o "PARAR" pela resposta do WhatsApp; a barra nova vale no app do paciente — a área `/associacoes/m` mantém a barra antiga (UC-AMB-18) até virar só cartão; Exercícios e Relatório ficam "em breve" até US-ASSOC-040/043. Envio desligado por `nucleopaciente.lembretes.ligado` (decisão [W] ligar).
+**Implementado em:** `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` (barra, lembretes) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx` (Minha conta) · `Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php` · `Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php` · `Modules/NucleoPaciente/Console/LembretesDoAppCommand.php` · `Modules/NucleoPaciente/Entities/Compartilhamento.php` (`ver_diario`) · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` (seção `diario`) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07) — onda A, parcial. **Horário escolhido (2026-12-08):** cada lembrete sai no horário que a pessoa escolhe (de meia em meia hora, de 07:00 a 21:30; sem escolha, o da config), com a varredura de meia em meia hora. **Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_12_08_200001_add_horario_to_np_lembretes.php` · `Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php` (`horarios`, `quemRecebe`) · `Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` (`Lembretes`). **Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-77, UC-AACONTA-04). **Falta:** o "PARAR" pela resposta do WhatsApp; a barra nova vale no app do paciente — a área `/associacoes/m` mantém a barra antiga (UC-AMB-18) até virar só cartão; Exercícios e Relatório ficam "em breve" até US-ASSOC-040/043. Envio desligado por `nucleopaciente.lembretes.ligado` (decisão [W] ligar).
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07)
 

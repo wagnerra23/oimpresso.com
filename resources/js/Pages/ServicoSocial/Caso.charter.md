@@ -12,7 +12,7 @@ alcance:
   menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: servicosocial_module              # superadmin_package
 tier: B
-related_us: [US-SS-001, US-SS-002]
+related_us: [US-SS-001, US-SS-002, US-SS-004, US-SS-005]
 charter_version: 1
 ---
 
@@ -35,13 +35,17 @@ assinados com ICP-Brasil (ADR 0461 · US-SS-001/002).
 - Lacrados no desligamento não aparecem para ninguém
 - Estudo social e parecer social: campos do modelo CFESS, rascunho, assinatura ICP-Brasil e trava
 - Toda abertura e toda tentativa negada na auditoria
+- Checklist de direitos com as regras do Modules/Direitos (versionadas) e encaminhamento à rede com situação e retorno (US-SS-004)
+- Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo, só inclusão e com aviso de CadÚnico vencido (US-SS-005)
 - Cartões no padrão premium do Fisio (tokens do DS)
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Mostrar o sigiloso ao gestor, ao superadmin ou a outro conselho
 - ❌ Publicar para a equipe — o que sai para a equipe é a seção do laudo conjunto
-- ❌ Ficha socioeconômica do CadÚnico — US-SS-005, próximo PR
+- ❌ Catálogo de direitos próprio — as regras são do Modules/Direitos; aqui só se encaminha
+- ❌ Dizer que a pessoa "tem direito" — o resultado é "pode se aplicar"
+- ❌ Integração automática com o CadÚnico — não há API; a ficha é digitada da folha resumo
 
 ## UX Targets
 
@@ -50,4 +54,4 @@ assinados com ICP-Brasil (ADR 0461 · US-SS-001/002).
 ## Refs
 
 - Casos: [Caso.casos.md](Caso.casos.md) · Lista: [Index.charter.md](Index.charter.md)
-- ADR 0461 · SPEC US-SS-001, US-SS-002 · Res. CFESS 556/2009
+- ADR 0461 · SPEC US-SS-001, US-SS-002, US-SS-004, US-SS-005 · Res. CFESS 556/2009 · RUNBOOK: [RUNBOOK-caso.md](../../../../memory/requisitos/ServicoSocial/RUNBOOK-caso.md)
