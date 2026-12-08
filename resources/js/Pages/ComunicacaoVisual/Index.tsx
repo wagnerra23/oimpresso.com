@@ -68,6 +68,8 @@ interface OrcamentoTela {
   custo_instalacao: number;
   custo_entrega: number;
   total: number;
+  /** Prazo de entrega prometido ao cliente, AAAA-MM-DD (UC-CVPRZ-01). Null = sem prazo. */
+  data_prazo?: string | null;
   /** OS que o orçamento gerou ao ser aprovado (UC-FLX-01). */
   os: { id: number; numero: string } | null;
   /** Cliente do orçamento (UC-CVCLI-01). Null = orçamento sem cliente. */
@@ -281,6 +283,8 @@ export default function Index({
   const [linkCopiado, setLinkCopiado] = useState(false);
   // UC-CVCLI-02: cliente do orçamento — vai como contato_id e dá o número ao "Abrir no WhatsApp".
   const [cliente, setCliente] = useState<ClienteTela | null>(orcamento?.cliente ?? null);
+  // UC-CVPRZ-01: prazo de entrega prometido ao cliente; vai como data_prazo e vira o prazo da OS.
+  const [prazo, setPrazo] = useState<string>(orcamento?.data_prazo ?? '');
 
   function escolherCliente(c: CustomerSearchResult | null) {
     setCliente(c ? { id: c.id, nome: c.text, celular: c.mobile ?? null } : null);
@@ -344,6 +348,7 @@ export default function Index({
     return {
       data_emissao: new Date().toISOString().slice(0, 10),
       contato_id: cliente?.id ?? null,
+      data_prazo: prazo || null,
       desconto: Math.max(0, desconto),
       extras: Math.max(0, extras),
       custo_instalacao: instalacao,
@@ -550,6 +555,26 @@ export default function Index({
                   {cliente.nome} não tem celular no cadastro: o WhatsApp abre sem número e você escolhe o contato.
                 </p>
               )}
+            </div>
+
+            <div className="max-w-xs space-y-1">
+              <Label htmlFor="cv-prazo" className="text-xs">
+                Prazo de entrega prometido
+              </Label>
+              {editavel ? (
+                <Input
+                  id="cv-prazo"
+                  type="date"
+                  value={prazo}
+                  onChange={(e) => {
+                    setPrazo(e.target.value);
+                    setAlterado(true);
+                  }}
+                />
+              ) : (
+                <p className="text-sm">{prazo ? prazo.split('-').reverse().join('/') : 'Sem prazo'}</p>
+              )}
+              <p className="text-xs text-muted-foreground">Vai para a OS quando o cliente aceitar. Não muda o valor.</p>
             </div>
 
             {salvo && !editavel && (

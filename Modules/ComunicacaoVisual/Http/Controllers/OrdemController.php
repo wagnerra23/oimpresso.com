@@ -47,18 +47,40 @@ class OrdemController extends Controller
         $biz = $this->biz();
         $etapa = $request->query('etapa');
         $etapa = is_string($etapa) && in_array($etapa, Os::ETAPAS, true) ? $etapa : null;
-        $abertas = $etapa === null && $request->query('todas') !== '1';
+        // UC-CVPRZ-03: "Atrasadas" = em aberto com o prazo prometido já passado (as mais atrasadas primeiro).
+        $atrasadas = $etapa === null && $request->query('atrasadas') === '1';
+        $abertas = $etapa === null && ! $atrasadas && $request->query('todas') !== '1';
+        // UC-CVPRZ-04: ordenar pelo prazo (o que vence antes em cima; sem prazo no fim). Padrão: mais nova em cima.
+        $porPrazo = $atrasadas || $request->query('ordem') === 'prazo';
 
         return Inertia::render('ComunicacaoVisual/Ordens', [
             'bizName' => session('business.name', 'oimpresso'),
-            'filtros' => ['etapa' => $etapa, 'todas' => ! $abertas && $etapa === null],
+            'filtros' => [
+                'etapa' => $etapa,
+                'todas' => ! $abertas && ! $atrasadas && $etapa === null,
+                'atrasadas' => $atrasadas,
+                'ordem' => $porPrazo ? 'prazo' : 'recentes',
+            ],
+            'hoje' => Carbon::today()->toDateString(),
             'podeAvancar' => $podeAvancar,
             'contagem' => Inertia::defer(fn () => DB::table('comvis_os')
                 ->where('business_id', $biz)->whereNull('deleted_at')
                 ->selectRaw('status_etapa, count(*) as n')->groupBy('status_etapa')->pluck('n', 'status_etapa')
-                ->map(fn ($n) => (int) $n)),
-            'ordens' => Inertia::defer(fn () => $this->lista($biz, $etapa, $abertas)),
+                ->map(fn ($n) => (int) $n)
+                ->put('atrasadas', $this->atrasadas(DB::table('comvis_os')->where('business_id', $biz)->whereNull('deleted_at'))->count())),
+            'ordens' => Inertia::defer(fn () => $this->lista($biz, $etapa, $abertas, $atrasadas, $porPrazo)),
         ]);
+    }
+
+    /**
+     * OS em aberto com o prazo prometido antes de hoje (mesma regra do `Os::scopeAtrasadas`).
+     * Recebe a query já filtrada pela empresa; o alias da tabela vem em `$t`.
+     */
+    private function atrasadas(\Illuminate\Database\Query\Builder $q, string $t = 'comvis_os'): \Illuminate\Database\Query\Builder
+    {
+        return $q->whereNotNull("{$t}.data_prazo")
+            ->where("{$t}.data_prazo", '<', Carbon::today()->toDateString())
+            ->whereNotIn("{$t}.status_etapa", ['concluida', 'cancelada']);
     }
 
     public function avancar(Request $request, int $os): JsonResponse
@@ -108,9 +130,9 @@ class OrdemController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    private function lista(int $biz, ?string $etapa, bool $abertas): array
+    private function lista(int $biz, ?string $etapa, bool $abertas, bool $atrasadas = false, bool $porPrazo = false): array
     {
-        return DB::table('comvis_os as os')
+        $q = DB::table('comvis_os as os')
             ->leftJoin('comvis_orcamentos as orc', fn ($j) => $j->on('orc.id', '=', 'os.orcamento_id')
                 ->where('orc.business_id', $biz))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'orc.contato_id')
@@ -118,8 +140,16 @@ class OrdemController extends Controller
             ->where('os.business_id', $biz)
             ->whereNull('os.deleted_at')
             ->when($etapa !== null, fn ($q) => $q->where('os.status_etapa', $etapa))
-            ->when($abertas, fn ($q) => $q->whereNotIn('os.status_etapa', ['concluida', 'cancelada']))
-            ->orderByDesc('os.id')
+            ->when($abertas, fn ($q) => $q->whereNotIn('os.status_etapa', ['concluida', 'cancelada']));
+        if ($atrasadas) {
+            $this->atrasadas($q, 'os');
+        }
+        if ($porPrazo) {
+            // Sem prazo vai para o fim; entre as com prazo, a que vence antes vem primeiro.
+            $q->orderByRaw('os.data_prazo IS NULL')->orderBy('os.data_prazo');
+        }
+
+        return $q->orderByDesc('os.id')
             ->limit(300)
             ->get(['os.id', 'os.numero', 'os.status_etapa', 'os.data_prazo', 'os.data_conclusao',
                 'orc.numero as orcamento', 'c.name as cliente'])

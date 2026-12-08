@@ -9,11 +9,11 @@
   --cmp-warn:var(--warn);--cmp-warn-soft:var(--warn-soft);
   --cmp-err:var(--neg);--cmp-err-soft:var(--neg-soft);
   --cmp-info:var(--accent);--cmp-info-soft:var(--accent-soft);
-  --cmp-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --cmp-mono:var(--font-mono);
 
   display:flex;flex-direction:column;height:100%;
   background:var(--cmp-bg);color:var(--cmp-ink);
-  font:13px/1.45 ui-sans-serif,system-ui,-apple-system,sans-serif;
+  font:13px/1.45 var(--font-sans);
   overflow:hidden;
 }
 .compras-root button,

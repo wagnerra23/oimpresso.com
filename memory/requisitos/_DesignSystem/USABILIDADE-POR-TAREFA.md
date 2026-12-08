@@ -172,6 +172,32 @@ Fora do top 10, mas medido: `DialogContent` sem `DialogTitle` no drawer da venda
 - **T4:** o ilhós não tem item no catálogo; o teste digita um valor em reais no campo de acabamento, como o vendedor faria hoje.
 - **Concorrentes:** nenhum número (seção 4).
 
+## 9. Uso real em produção (medido no navegador do cliente)
+
+> Seção criada em 2026-12-07. A seção gerada daqui tem marcadores próprios (`usabilidade-uso-real:inicio/fim`), distintos dos da série do CI em §3 (`usabilidade-historico:inicio/fim`): cada gerador só reescreve o trecho entre os seus.
+
+As seções 1–8 medem um **robô** no CI. Esta mede **gente usando o sistema**, para as dimensões de uso real da nota de tela (`speed_to_task`, `error_recovery`… — hoje na lista `nao_avaliadas` dos scorecards por falta de medição).
+
+| Item | Como |
+|---|---|
+| Tarefas | `venda_balcao` (Sells/Create, Sells/CreateV3) · `cliente_novo` (Cliente/Create) · `receber_titulo` (diálogo "Receber lançamento" da Visão Unificada) · `os_oficina` (OficinaAuto/ServiceOrders/Create). Lista em [`config/usabilidade.php`](../../../config/usabilidade.php); regras de início/fim em [`resources/js/Lib/usabilidade/tarefas.ts`](../../../resources/js/Lib/usabilidade/tarefas.ts) |
+| Início | entrar na tela (ou, no receber título, o 1º toque dentro do diálogo de Receber) |
+| Fim | `concluiu` = envio Inertia para a URL da tarefa respondido sem erro de validação · `abandonou` = sair da tela/fechar o diálogo/fechar a aba depois de ter interagido (entrar e sair sem tocar em nada não conta) |
+| O que é gravado (por tentativa) | tarefa, tela, resultado, tempo (ms), cliques, campos distintos digitados, erros de validação mostrados (quantidade de chaves), erros de console (quantidade), versão do coletor — e, pelo **servidor**, empresa (da sessão), papel (nome do papel sem o sufixo da empresa) e um hash de sessão de 12 caracteres que troca todo dia |
+| O que NUNCA é gravado | texto digitado, conteúdo de campo, nome, documento, valor em R$, mensagem de erro, user_id. O endpoint recusa o lote inteiro (422) se aparecer qualquer chave fora da lista ou tarefa/tela fora do config |
+| Quem fica de fora | superadmin e `user_oimpresso` (mesma regra da ADR 0191 §5) |
+| Envio | fila em memória → `navigator.sendBeacon` para `POST /usabilidade/eventos` (lote ≤50 eventos / 16 KB, `throttle:30,1`), ao concluir, ao trocar de página, ao sair da aba e a cada 30 s |
+| Desligar | `USABILIDADE_TELEMETRIA_LIGADA=false` no `.env` + `php artisan config:cache`. Com a chave desligada o coletor nem é baixado e o endpoint descarta o que chegar |
+| Retenção | sem expurgo automático (§5 2026-07-27). Prazo de retenção, se houver, é decisão [W] |
+| Agregado | `php artisan usabilidade:relatorio <empresa> --dias=7` (mediana e p90 de tempo das concluídas, % de conclusão, cliques médios, erros por tentativa). Agendado todo dia 00:40 com `--todas --salvar` → `storage/app/usabilidade/<empresa>-<data>.json` (fora do git) |
+| Limites | o clique que **abre** o diálogo de receber fica fora (a contagem começa dentro dele); Cliente/Create usado como "novo lead" conta como cliente novo abandonado; telas Blade não são medidas |
+
+A tabela abaixo é **gerada** — não editar à mão. Para atualizar, rode `php artisan usabilidade:relatorio <empresa> --dias=7` em produção e grave a saída com `--write` numa cópia do repo (nunca no checkout do servidor).
+
+<!-- usabilidade-uso-real:inicio -->
+_Ainda sem medição: a coleta entra no ar com este PR._
+<!-- usabilidade-uso-real:fim -->
+
 ---
 Evolução: 2026-12-06 — criado (PR #12024), 6 tarefas, números do CI.
 2026-12-07 — medição automática: nota calculada pelo script, série histórica no main (push + agendamento), catraca advisory em PR; T6 passou a esperar a lista carregar (a leitura anterior era antes do `fetch`).

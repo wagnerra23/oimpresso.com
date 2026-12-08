@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services;
 
+use Carbon\Carbon;
 use DOMDocument;
 use DOMElement;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,8 @@ use Modules\NfeBrasil\Support\ArquivoFiscal;
 use RuntimeException;
 
 /**
- * Playbook Fiscal thread 20 · devolução de venda (R-NFE-026 · R-NFE-027 · US-NFE-064).
+ * Playbook Fiscal thread 20 · devolução de venda (R-NFE-026 · R-NFE-027 · US-NFE-064) e onda 2 do
+ * roteiro Devolução V3.2 (ADR 0465 decisão 8: uma NF-e de devolução por ocorrência).
  *
  * A regra da devolução é uma só: **a base e as alíquotas vêm da nota de origem, nunca da regra
  * vigente**. Por isso este serviço não recebe o `MotorTributarioService` — ele lê o XML que a
@@ -26,28 +28,65 @@ use RuntimeException;
  *     parte = round(c × (já + agora) / q) − round(c × já / q)        c = centavos da origem
  *
  * Assim a soma de todas as devoluções de uma linha bate exatamente com a origem: 4/10 + 6/10 = 10/10,
- * sem centavo sobrando nem faltando. A alíquota é copiada como texto da origem.
+ * sem centavo sobrando nem faltando. Alíquota, CST, modalidade e o resto que não é valor são
+ * copiados como texto da origem.
+ *
+ * O que a onda 2 acrescentou à nota (roteiro, "Onda 2 · Vendas com NF-e: fiscal completo"):
+ *  - grupo ICMS inteiro da origem: ST nos três modos (CST 10/30/70/90 e CSOSN 201/202/900), ST
+ *    retido (CST 60, CSOSN 500), FCP e FCP-ST, redução de base;
+ *  - IPI devolvido no grupo `impostoDevol` (pDevol + vIPIDevol), e não no grupo O;
+ *  - DIFAL (ICMSUFDest) e seguro, pela mesma fração;
+ *  - PIS/COFINS com CST de ENTRADA (50 com crédito ou 98), e não o CST da saída;
+ *  - CFOP espelho completo (101..110, 116/117, 401..405, 551);
+ *  - referência por item (det/DFeReferenciado), exigida pela SEFAZ desde 16/11/2026;
+ *  - emitente = o mesmo estabelecimento que vendeu (filial com CNPJ próprio emite pela filial);
+ *  - NF-e por ocorrência (`metadata.devolucao.ocorrencia_id`), com prévia antes de emitir;
+ *  - devolução de NFC-e (modelo 65), atrás de `fiscal.devolucao_nfce`.
  */
 class DevolucaoService
 {
     /** Status de devolução que já consomem saldo (número declarado ou a caminho). */
     public const STATUS_QUE_CONSOMEM_SALDO = ['autorizada', 'pendente', 'enviando', 'contingencia'];
 
+    public const REFERENCIA_ITEM = 'item';
+
+    public const REFERENCIA_CABECALHO = 'cabecalho';
+
+    /** Prazo do cancelamento, em horas, por modelo: dentro dele, cancelar a nota é o caminho. */
+    private const HORAS_PARA_CANCELAR = ['55' => 24, '65' => 0.5];
+
+    /** Prazo de desistência do consumidor (RICMS/SC Anexo 6, art. 75): só aviso. */
+    private const DIAS_DESISTENCIA = 30;
+
     /**
-     * CFOP de venda → CFOP da devolução. Só o que é certo entra; CFOP fora da tabela recusa
-     * em vez de inventar (o contador decide o caso raro).
+     * CFOP de venda → CFOP da devolução (os três últimos dígitos; o primeiro vira 1, 2 ou 3).
+     * Só o que é certo entra; CFOP fora da tabela recusa em vez de inventar (o contador decide o
+     * caso raro).
      */
     private const CFOP_ESPELHO = [
-        '101' => '201', // venda de produção → devolução de venda de produção
-        '102' => '202', // venda de mercadoria de terceiros → devolução idem
-        '401' => '410', // venda de produção com ST → devolução com ST
-        '403' => '411', // venda de terceiros com ST (substituto) → devolução com ST
-        '405' => '411', // venda de terceiros com ST (substituído) → devolução com ST
+        '101' => '201', // venda de produção do estabelecimento
+        '102' => '202', // venda de mercadoria adquirida de terceiros
+        '103' => '201', // venda de produção, efetuada fora do estabelecimento
+        '104' => '202', // venda de mercadoria adquirida, efetuada fora do estabelecimento
+        '105' => '201', // venda de produção que não deva por ele transitar
+        '106' => '202', // venda de mercadoria adquirida que não deva por ele transitar
+        '107' => '201', // venda de produção a não contribuinte (interestadual)
+        '108' => '202', // venda de mercadoria adquirida a não contribuinte (interestadual)
+        '109' => '203', // venda de produção para a Zona Franca de Manaus ou ALC
+        '110' => '204', // venda de mercadoria adquirida para a Zona Franca de Manaus ou ALC
+        '116' => '201', // venda de produção originada de encomenda para entrega futura
+        '117' => '202', // venda de mercadoria adquirida originada de encomenda para entrega futura
+        '401' => '410', // venda de produção com ST (substituto)
+        '402' => '410', // venda de produção com ST (substituído)
+        '403' => '411', // venda de mercadoria adquirida com ST (substituto)
+        '404' => '411', // venda de mercadoria com ST já retido (interestadual)
+        '405' => '411', // venda de mercadoria adquirida com ST (substituído)
+        '551' => '553', // venda de bem do ativo imobilizado
     ];
 
     public function __construct(private readonly NfeService $nfeService) {}
 
-    /** 5102 → 1202 · 6102 → 2202 · 5405 → 1411. */
+    /** 5102 → 1202 · 6102 → 2202 · 5405 → 1411 · 6108 → 2202. */
     public static function cfopEspelho(string $cfop): string
     {
         $cfop = preg_replace('/\D/', '', $cfop);
@@ -60,90 +99,6 @@ class DevolucaoService
         return $prefixo . $sufixo;
     }
 
-    /**
-     * Emite a NF-e (modelo 55) de devolução de uma nota autorizada.
-     *
-     * @param array<int,float> $quantidades nItem da origem => quantidade a devolver
-     * @param array<string,mixed> $destOverride destinatário quando a origem não tem (NFC-e anônima)
-     */
-    public function emitirDevolucao(int $businessId, int $origemEmissaoId, array $quantidades, array $destOverride = []): NfeEmissao
-    {
-        // Tier 0: a origem só é achada dentro da empresa.
-        $origem = NfeEmissao::where('business_id', $businessId)->where('id', $origemEmissaoId)->first();
-        if (! $origem) {
-            throw new RuntimeException("Nota {$origemEmissaoId} não encontrada nesta empresa.");
-        }
-        if ($origem->status !== 'autorizada' || strlen((string) $origem->chave_44) !== 44 || empty($origem->xml_path)) {
-            throw new RuntimeException("Só se devolve nota autorizada com XML guardado (nota {$origem->numero}: {$origem->status}).");
-        }
-        $xml = ArquivoFiscal::ler($origem->xml_path);
-        if ($xml === null || $xml === '') {
-            throw new RuntimeException("XML da nota {$origem->numero} não foi encontrado em {$origem->xml_path}.");
-        }
-
-        $montado = $this->montarDevolucao(
-            xmlOrigem: $xml,
-            quantidades: $quantidades,
-            jaDevolvido: $this->saldoDevolvido($businessId, (int) $origem->id),
-        );
-
-        $dest = $destOverride + $montado['dest'];
-        if (empty($dest['cnpj']) && empty($dest['cpf'])) {
-            throw new RuntimeException('A nota de origem não identifica o destinatário — informe CPF ou CNPJ para devolver.');
-        }
-
-        return $this->nfeService->emitir($businessId, [
-            'modelo'      => '55',
-            'nat_op'      => 'DEVOLUCAO DE VENDA',
-            'fin_nfe'     => 4,
-            'tp_nf'       => 0,
-            'ref_nfe'     => (string) $origem->chave_44,
-            'dest'        => $dest,
-            'dets'        => $montado['dets'],
-            'total'       => $montado['total'],
-            // Devolução não tem pagamento: tPag 90 = sem pagamento.
-            'pag'         => [['tpag' => '90', 'vpag' => 0]],
-            'valor_total' => $montado['total']['v_nf'],
-            'metadata'    => ['devolucao' => [
-                'origem_id'    => (int) $origem->id,
-                'chave_origem' => (string) $origem->chave_44,
-                'itens'        => $montado['itens'],
-            ]],
-            'inf_cpl'     => "Devolucao referente a NF-e {$origem->numero} serie {$origem->serie}, chave {$origem->chave_44}.",
-        ]);
-    }
-
-    /**
-     * Quanto de cada item da origem já foi devolvido (R-NFE-027). Devolução rejeitada ou
-     * inutilizada não conta — o número não foi declarado.
-     *
-     * @return array<int,float> nItem => quantidade
-     */
-    public function saldoDevolvido(int $businessId, int $origemEmissaoId): array
-    {
-        $ja = [];
-        $devolucoes = NfeEmissao::where('business_id', $businessId)
-            ->where('metadata->devolucao->origem_id', $origemEmissaoId)
-            ->whereIn('status', self::STATUS_QUE_CONSOMEM_SALDO)
-            ->get(['id', 'metadata']);
-        foreach ($devolucoes as $d) {
-            foreach ((array) ($d->metadata['devolucao']['itens'] ?? []) as $nItem => $qtd) {
-                $ja[(int) $nItem] = ($ja[(int) $nItem] ?? 0.0) + (float) $qtd;
-            }
-        }
-
-        return $ja;
-    }
-
-    /**
-     * Onda 1 do protótipo Devolução V3.2 · emite a NF-e de devolução a partir de uma devolução de
-     * venda já registrada (`transactions.type = sell_return`), declarando só o SALDO: o que a venda
-     * tem em `quantity_returned` menos o que outras NF-e de devolução da mesma origem já declararam.
-     *
-     * Não emite ao salvar a devolução: no núcleo a segunda devolução SUBSTITUI a primeira
-     * (CU-DEV-03), e uma NF-e autorizada não volta atrás. Por isso a nota é uma ação própria, e
-     * devolução reduzida depois da nota é recusada aqui, nunca "compensada".
-     */
     /** A emissão pela devolução de venda está ligada para esta empresa? Lista vazia = todas. */
     public static function ligadaPara(int $businessId): bool
     {
@@ -155,6 +110,124 @@ class DevolucaoService
         return $empresas === [] || in_array($businessId, $empresas, true);
     }
 
+    /** A devolução de venda feita com NFC-e (modelo 65) está ligada? Exige a de cima. */
+    public static function nfceLigadaPara(int $businessId): bool
+    {
+        return self::ligadaPara($businessId) && (bool) config('fiscal.devolucao_nfce');
+    }
+
+    // ── Emissão a partir de uma nota autorizada (tela do Fiscal e o caminho antigo) ────────────
+
+    /**
+     * Emite a NF-e (modelo 55) de devolução de uma nota autorizada.
+     *
+     * @param array<int,float> $quantidades nItem da origem => quantidade a devolver
+     * @param array<string,mixed> $destOverride destinatário quando a origem não tem (NFC-e anônima)
+     * @param array{ocorrencia_id?:int, ocorrencia_numero?:string, inf_cpl_extra?:string} $contexto
+     */
+    public function emitirDevolucao(int $businessId, int $origemEmissaoId, array $quantidades, array $destOverride = [], array $contexto = []): NfeEmissao
+    {
+        return $this->nfeService->emitir($businessId, $this->dadosDaDevolucao($businessId, $origemEmissaoId, $quantidades, $destOverride, $contexto));
+    }
+
+    /**
+     * O `dadosNfe` que `emitirDevolucao` manda ao NfeService. Sem gravar nada (a prévia usa o mesmo).
+     *
+     * @param array<int,float> $quantidades
+     * @param array<string,mixed> $destOverride
+     * @param array{ocorrencia_id?:int, ocorrencia_numero?:string, inf_cpl_extra?:string} $contexto
+     * @return array<string,mixed>
+     */
+    public function dadosDaDevolucao(int $businessId, int $origemEmissaoId, array $quantidades, array $destOverride = [], array $contexto = []): array
+    {
+        $origem = $this->origemAutorizada($businessId, $origemEmissaoId);
+        $xml = $this->xmlDa($origem);
+
+        $montado = $this->montarDevolucao(
+            xmlOrigem: $xml,
+            quantidades: $quantidades,
+            jaDevolvido: $this->saldoDevolvido($businessId, (int) $origem->id),
+            opcoes: ['referencia' => self::modoReferencia(), 'pis_cofins' => (string) config('fiscal.devolucao_pis_cofins', 'credito')],
+        );
+
+        // Destinatário informado com documento (cliente da venda de NFC-e) substitui o da origem por
+        // inteiro: somar os dois deixaria o CPF de quem devolve junto do CNPJ/IE da nota de origem.
+        $dest = (! empty($destOverride['cnpj']) || ! empty($destOverride['cpf']))
+            ? $destOverride
+            : $destOverride + $montado['dest'];
+        if (empty($dest['cnpj']) && empty($dest['cpf'])) {
+            throw new RuntimeException('A nota de origem não identifica o destinatário — informe CPF ou CNPJ para devolver.');
+        }
+
+        $emitente = $this->emitenteDaOrigem($businessId, $origem, $montado['origem']['cnpj_emit']);
+
+        $metadata = [
+            'origem_id'    => (int) $origem->id,
+            'chave_origem' => (string) $origem->chave_44,
+            'itens'        => $montado['itens'],
+        ];
+        if (isset($contexto['ocorrencia_id'])) {
+            $metadata['ocorrencia_id'] = (int) $contexto['ocorrencia_id'];
+        }
+
+        $dados = [
+            'modelo'      => '55',
+            'nat_op'      => 'DEVOLUCAO DE VENDA',
+            'fin_nfe'     => 4,
+            'tp_nf'       => 0,
+            // A devolução espelha a operação da origem (5xxx → interna): ver NfeService::buildXml.
+            'id_dest'     => $montado['origem']['id_dest'],
+            'dest'        => $dest,
+            'dets'        => $montado['dets'],
+            'total'       => $montado['total'],
+            // Devolução não tem pagamento: tPag 90 = sem pagamento.
+            'pag'         => [['tpag' => '90', 'vpag' => 0]],
+            'valor_total' => $montado['total']['v_nf'],
+            'metadata'    => ['devolucao' => $metadata],
+            'inf_cpl'     => $this->textoComplementar($montado['origem'], $dest, $contexto),
+        ] + $emitente;
+
+        // Referência no cabeçalho só no modo antigo; no modo por item ela vai em cada det (nunca as
+        // duas: rejeição 1010).
+        if (self::modoReferencia() === self::REFERENCIA_CABECALHO) {
+            $dados['ref_nfe'] = (string) $origem->chave_44;
+        }
+
+        return $dados;
+    }
+
+    /**
+     * Quanto de cada item da origem já foi devolvido (R-NFE-027). Devolução rejeitada ou
+     * inutilizada não conta — o número não foi declarado.
+     *
+     * Atenção: até a onda 2 a autorização da SEFAZ apagava o `metadata.devolucao` da nota
+     * (NfeService::processarRetorno trocava o metadata inteiro). Nota de devolução autorizada antes
+     * disso não aparece aqui; a trava por saldo da ocorrência (`planoDaOcorrencia`) usa também o
+     * `quantity_returned` da venda, que não depende do metadata.
+     *
+     * @return array<int,float> nItem => quantidade
+     */
+    public function saldoDevolvido(int $businessId, int $origemEmissaoId): array
+    {
+        $ja = [];
+        foreach ($this->devolucoesDaOrigem($businessId, $origemEmissaoId) as $d) {
+            foreach ((array) ($d->metadata['devolucao']['itens'] ?? []) as $nItem => $qtd) {
+                $ja[(int) $nItem] = ($ja[(int) $nItem] ?? 0.0) + (float) $qtd;
+            }
+        }
+
+        return $ja;
+    }
+
+    // ── Caminho antigo: a devolução da venda inteira (sell_return) ─────────────────────────────
+
+    /**
+     * Onda 1 do protótipo Devolução V3.2 · emite a NF-e de devolução a partir de uma devolução de
+     * venda já registrada (`transactions.type = sell_return`), declarando só o SALDO: o que a venda
+     * tem em `quantity_returned` menos o que outras NF-e de devolução da mesma origem já declararam.
+     * Desde a onda 2 a tela emite por ocorrência (`emitirDaOcorrencia`); a rota do Fiscal que chama
+     * este caminho continua para a devolução antiga.
+     */
     public function emitirDaDevolucaoDeVenda(int $businessId, int $sellReturnId): NfeEmissao
     {
         $plano = $this->planoDaDevolucaoDeVenda($businessId, $sellReturnId);
@@ -183,29 +256,8 @@ class DevolucaoService
         }
         $vendaId = (int) $retorno->return_parent_id;
 
-        $origens = NfeEmissao::where('business_id', $businessId)
-            ->where('transaction_id', $vendaId)
-            ->where('modelo', '55')
-            ->where('status', 'autorizada')
-            ->get()
-            ->filter(fn (NfeEmissao $e) => ! isset(((array) ($e->metadata ?? []))['devolucao']))
-            ->values();
-        if ($origens->isEmpty()) {
-            throw new RuntimeException('A venda não tem NF-e (modelo 55) autorizada — não há nota a devolver.');
-        }
-        if ($origens->count() > 1) {
-            throw new RuntimeException('A venda tem mais de uma NF-e autorizada — emita a devolução pela tela do Fiscal, nota a nota.');
-        }
-        /** @var NfeEmissao $origem */
-        $origem = $origens->first();
-        if (isset(((array) ($origem->metadata ?? []))['separacao'])) {
-            throw new RuntimeException('A NF-e desta venda saiu separada (mercadoria e serviço) — emita a devolução pela tela do Fiscal.');
-        }
-
-        $xml = ArquivoFiscal::ler((string) $origem->xml_path);
-        if ($xml === null || $xml === '') {
-            throw new RuntimeException("XML da nota {$origem->numero} não foi encontrado em {$origem->xml_path}.");
-        }
+        $origem = $this->origemDaVenda($businessId, $vendaId, ['55']);
+        $xml = $this->xmlDa($origem);
 
         $retornado = DB::table('transaction_sell_lines')
             ->where('transaction_id', $vendaId)
@@ -235,34 +287,10 @@ class DevolucaoService
      */
     public function quantidadesPorItem(string $xmlOrigem, array $linhas, array $retornado, array $jaDevolvido): array
     {
-        $dom = new DOMDocument();
-        if (! @$dom->loadXML($xmlOrigem)) {
-            throw new RuntimeException('XML da nota de origem ilegível.');
-        }
-
-        $dets = [];
-        foreach ($dom->getElementsByTagName('det') as $det) {
-            /** @var DOMElement $det */
-            $prod = $this->filho($det, 'prod');
-            $dets[(int) $det->getAttribute('nItem')] = [
-                'cprod' => $this->texto($prod, 'cProd'),
-                'qcom'  => self::q4((float) $this->texto($prod, 'qCom')),
-            ];
-        }
-        ksort($dets);
-
-        if (count($dets) !== count($linhas) || array_keys($dets) !== range(1, count($linhas))) {
-            throw new RuntimeException('Os itens da NF-e não batem com as linhas da venda — emita a devolução pela tela do Fiscal.');
-        }
+        $porLinha = $this->itemDeCadaLinha($xmlOrigem, $linhas);
 
         $itens = [];
-        foreach ($linhas as $i => $linha) {
-            $nItem = $i + 1;
-            $cprod = substr((string) ($linha['cprod'] ?? ''), 0, 60);
-            if ($dets[$nItem]['cprod'] !== $cprod || $dets[$nItem]['qcom'] !== self::q4((float) ($linha['quantidade'] ?? 0))) {
-                throw new RuntimeException("O item {$nItem} da NF-e não é a linha {$nItem} da venda (produto ou quantidade mudou depois da nota) — emita a devolução pela tela do Fiscal.");
-            }
-            $id = (int) ($linha['sell_line_id'] ?? 0);
+        foreach ($porLinha as $id => $nItem) {
             $saldo = self::q4((float) ($retornado[$id] ?? 0)) - self::q4((float) ($jaDevolvido[$nItem] ?? 0));
             if ($saldo < 0) {
                 throw new RuntimeException("Item {$nItem}: a devolução registrada é menor do que a NF-e de devolução já declarada — corrija pela tela do Fiscal.");
@@ -279,14 +307,236 @@ class DevolucaoService
         return $itens;
     }
 
+    // ── Onda 2: uma NF-e por ocorrência ─────────────────────────────────────────────────────────
+
+    /**
+     * Plano da NF-e de devolução de UMA ocorrência (ADR 0465 decisão 8): a nota de origem da venda
+     * e, para cada item da ocorrência (resolução `devolver`), o nItem da origem e a quantidade.
+     *
+     * Recusa (RuntimeException, com a frase que a tela mostra) quando:
+     *  - a ocorrência não é desta empresa, não é de venda, está cancelada ou ainda não recebeu a
+     *    mercadoria (a nota de entrada sai com a mercadoria dentro);
+     *  - a ocorrência já tem NF-e de devolução valendo (autorizada ou a caminho);
+     *  - a venda não tem nota autorizada (NFC-e só com `fiscal.devolucao_nfce`), tem mais de uma,
+     *    saiu separada, está cancelada ou a NFC-e ainda está em contingência;
+     *  - o vínculo linha → item do XML não é provado (produto ou quantidade mudou);
+     *  - declarar a ocorrência faria a linha passar do que já voltou (`quantity_returned`) somado
+     *    ao que outras NF-e de devolução já declararam.
+     *
+     * @return array{origem:NfeEmissao, itens:array<int,float>, ocorrencia:object, venda_id:int}
+     */
+    public function planoDaOcorrencia(int $businessId, int $ocorrenciaId): array
+    {
+        // Tier 0: a ocorrência e a venda só são achadas dentro da empresa.
+        $ocorrencia = DB::table('devolucao_ocorrencias')
+            ->where('business_id', $businessId)
+            ->where('id', $ocorrenciaId)
+            ->where('area', 'venda')
+            ->first();
+        if ($ocorrencia === null) {
+            throw new RuntimeException("Devolução {$ocorrenciaId} não encontrada nesta empresa.");
+        }
+        if ($ocorrencia->estado === 'cancelada') {
+            throw new RuntimeException("A devolução {$ocorrencia->numero} está cancelada: não cabe NF-e de devolução.");
+        }
+        if ($ocorrencia->efetivada_em === null) {
+            throw new RuntimeException("A devolução {$ocorrencia->numero} ainda não recebeu a mercadoria: a NF-e de devolução sai no recebimento.");
+        }
+        $existente = $this->nfeDaOcorrencia($businessId, $ocorrenciaId);
+        if ($existente !== null) {
+            throw new RuntimeException("A devolução {$ocorrencia->numero} já tem a NF-e de devolução {$existente->numero} ({$existente->status}).");
+        }
+
+        $vendaId = (int) $ocorrencia->origem_transaction_id;
+        $modelos = self::nfceLigadaPara($businessId) ? ['55', '65'] : ['55'];
+        $origem = $this->origemDaVenda($businessId, $vendaId, $modelos);
+        $xml = $this->xmlDa($origem);
+
+        $porLinha = $this->itemDeCadaLinha($xml, $this->nfeService->linhasDaVenda($businessId, $vendaId));
+
+        $itensOcorrencia = DB::table('devolucao_ocorrencia_itens')
+            ->where('business_id', $businessId)
+            ->where('ocorrencia_id', $ocorrenciaId)
+            ->where(fn ($q) => $q->whereNull('resolucao')->orWhere('resolucao', 'devolver'))
+            ->get(['transaction_sell_line_id', 'quantidade']);
+
+        $retornado = DB::table('transaction_sell_lines')
+            ->where('transaction_id', $vendaId)
+            ->pluck('quantity_returned', 'id')
+            ->map(fn ($q) => (float) $q)
+            ->all();
+        $jaDevolvido = $this->saldoDevolvido($businessId, (int) $origem->id);
+
+        $itens = [];
+        foreach ($itensOcorrencia as $i) {
+            $linha = (int) $i->transaction_sell_line_id;
+            if (! isset($porLinha[$linha])) {
+                throw new RuntimeException("Um item da devolução {$ocorrencia->numero} não está na nota da venda — emita pela tela do Fiscal.");
+            }
+            $nItem = $porLinha[$linha];
+            $itens[$nItem] = ($itens[$nItem] ?? 0.0) + (float) $i->quantidade;
+        }
+        if ($itens === []) {
+            throw new RuntimeException("A devolução {$ocorrencia->numero} não tem item a devolver.");
+        }
+
+        // Trava contra declarar duas vezes: o que esta nota declara, somado ao que outras NF-e de
+        // devolução já declararam, não passa do que efetivamente voltou na linha.
+        $linhaDoItem = array_flip($porLinha);
+        foreach ($itens as $nItem => $qtd) {
+            $voltou = self::q4((float) ($retornado[$linhaDoItem[$nItem]] ?? 0));
+            if (self::q4((float) ($jaDevolvido[$nItem] ?? 0)) + self::q4($qtd) > $voltou) {
+                throw new RuntimeException("Item {$nItem}: com esta nota a NF-e de devolução declararia mais do que voltou na venda — outra nota já declarou parte dele. Confira no Fiscal.");
+            }
+        }
+
+        return ['origem' => $origem, 'itens' => $itens, 'ocorrencia' => $ocorrencia, 'venda_id' => $vendaId];
+    }
+
+    /** Emite a NF-e de devolução de uma ocorrência (ver `planoDaOcorrencia`). */
+    public function emitirDaOcorrencia(int $businessId, int $ocorrenciaId): NfeEmissao
+    {
+        return $this->nfeService->emitir($businessId, $this->dadosDaOcorrencia($businessId, $ocorrenciaId));
+    }
+
+    /**
+     * Prévia da NF-e de devolução de uma ocorrência: o que a nota vai declarar, o texto
+     * complementar, o destinatário, os avisos e o XML (sem número reservado, sem assinatura, sem
+     * SEFAZ). Só leitura.
+     *
+     * @return array<string,mixed>
+     */
+    public function previaDaOcorrencia(int $businessId, int $ocorrenciaId): array
+    {
+        $plano = $this->planoDaOcorrencia($businessId, $ocorrenciaId);
+        $dados = $this->dadosDaOcorrencia($businessId, $ocorrenciaId, $plano);
+        $origem = $plano['origem'];
+
+        try {
+            $xml = $this->nfeService->previaXml($businessId, $dados);
+            $erroXml = null;
+        } catch (\Throwable $e) {
+            $xml = null;
+            $erroXml = $e->getMessage();
+        }
+
+        return [
+            'origem' => [
+                'modelo' => (string) $origem->modelo,
+                'numero' => (string) $origem->numero,
+                'serie'  => (string) $origem->serie,
+                'chave'  => (string) $origem->chave_44,
+            ],
+            'referencia'   => self::modoReferencia(),
+            'destinatario' => [
+                'nome'      => (string) ($dados['dest']['nome'] ?? ''),
+                'documento' => (string) ($dados['dest']['cnpj'] ?? $dados['dest']['cpf'] ?? ''),
+            ],
+            'itens' => array_map(fn (array $d) => [
+                'descricao'  => (string) $d['xprod'],
+                'cfop'       => (string) $d['cfop'],
+                'cst'        => (string) ($d['icms']['cst_csosn'] ?? ''),
+                'quantidade' => (float) $d['qcom'],
+                'valor'      => (float) $d['vprod'],
+                'icms'       => (float) ($d['icms']['vicms'] ?? 0),
+                'st'         => (float) ($d['icms']['st_total'] ?? 0),
+                'ipi'        => (float) ($d['ipi_devol']['v_ipi_devol'] ?? 0),
+            ], $dados['dets']),
+            'totais' => [
+                'produtos' => (float) $dados['total']['v_prod'],
+                'desconto' => (float) $dados['total']['v_desc'],
+                'icms'     => (float) $dados['total']['v_icms'],
+                'st'       => (float) $dados['total']['v_st'],
+                'ipi'      => (float) $dados['total']['v_ipi_devol'],
+                'nota'     => (float) $dados['total']['v_nf'],
+            ],
+            'inf_cpl' => (string) $dados['inf_cpl'],
+            'avisos'  => $this->avisosDaOrigem($origem),
+            'xml'     => $xml,
+            'erro_xml' => $erroXml,
+        ];
+    }
+
+    /**
+     * O `dadosNfe` da NF-e da ocorrência. Para NFC-e, o destinatário é o cliente da venda, com CPF ou
+     * CNPJ e endereço (a NF-e 55 não aceita consumidor sem identificação).
+     *
+     * @param  array{origem:NfeEmissao, itens:array<int,float>, ocorrencia:object, venda_id:int}|null  $plano
+     * @return array<string,mixed>
+     */
+    public function dadosDaOcorrencia(int $businessId, int $ocorrenciaId, ?array $plano = null): array
+    {
+        $plano ??= $this->planoDaOcorrencia($businessId, $ocorrenciaId);
+        $origem = $plano['origem'];
+
+        $dest = [];
+        if ((string) $origem->modelo === '65') {
+            $dest = $this->destinatarioDaVenda($businessId, $plano['venda_id'], $this->ufDoEmitente($this->xmlDa($origem)));
+        }
+
+        return $this->dadosDaDevolucao($businessId, (int) $origem->id, $plano['itens'], $dest, [
+            'ocorrencia_id'     => (int) $plano['ocorrencia']->id,
+            'ocorrencia_numero' => (string) $plano['ocorrencia']->numero,
+        ]);
+    }
+
+    /** A NF-e de devolução que vale para a ocorrência (autorizada ou a caminho), se houver. */
+    public function nfeDaOcorrencia(int $businessId, int $ocorrenciaId): ?NfeEmissao
+    {
+        return NfeEmissao::where('business_id', $businessId)
+            ->where('metadata->devolucao->ocorrencia_id', $ocorrenciaId)
+            ->whereIn('status', self::STATUS_QUE_CONSOMEM_SALDO)
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
+     * A última tentativa de NF-e da ocorrência que NÃO vale (rejeitada, erro de envio): a tela
+     * mostra o motivo para a pessoa corrigir e tentar de novo.
+     */
+    public function ultimaRecusaDaOcorrencia(int $businessId, int $ocorrenciaId): ?NfeEmissao
+    {
+        return NfeEmissao::where('business_id', $businessId)
+            ->where('metadata->devolucao->ocorrencia_id', $ocorrenciaId)
+            ->whereNotIn('status', self::STATUS_QUE_CONSOMEM_SALDO)
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
+     * A venda pode ter NF-e de devolução? Para a tela de registro avisar antes de concluir.
+     *
+     * @return array{disponivel:bool, motivo:?string, modelo:?string, numero:?string, avisos:list<string>}
+     */
+    public function situacaoDaVenda(int $businessId, int $vendaId): array
+    {
+        $modelos = self::nfceLigadaPara($businessId) ? ['55', '65'] : ['55'];
+        try {
+            $origem = $this->origemDaVenda($businessId, $vendaId, $modelos);
+        } catch (RuntimeException $e) {
+            return ['disponivel' => false, 'motivo' => $e->getMessage(), 'modelo' => null, 'numero' => null, 'avisos' => []];
+        }
+
+        return [
+            'disponivel' => true,
+            'motivo'     => null,
+            'modelo'     => (string) $origem->modelo,
+            'numero'     => "{$origem->numero} série {$origem->serie}",
+            'avisos'     => $this->avisosDaOrigem($origem),
+        ];
+    }
+
+    // ── Montagem (sem banco) ────────────────────────────────────────────────────────────────────
+
     /**
      * Monta `dets` + `total` + `dest` da devolução a partir do XML da origem. Sem banco.
      *
      * @param array<int,float> $quantidades nItem => quantidade a devolver agora
      * @param array<int,float> $jaDevolvido nItem => quantidade já devolvida antes
-     * @return array{dets:list<array<string,mixed>>,total:array<string,float>,dest:array<string,string>,itens:array<int,float>,chave:string}
+     * @param array{referencia?:string, pis_cofins?:string} $opcoes
+     * @return array{dets:list<array<string,mixed>>,total:array<string,float>,dest:array<string,string>,itens:array<int,float>,chave:string,origem:array<string,mixed>}
      */
-    public function montarDevolucao(string $xmlOrigem, array $quantidades, array $jaDevolvido = []): array
+    public function montarDevolucao(string $xmlOrigem, array $quantidades, array $jaDevolvido = [], array $opcoes = []): array
     {
         $dom = new DOMDocument();
         if (! @$dom->loadXML($xmlOrigem)) {
@@ -296,12 +546,22 @@ class DevolucaoService
         if ($quantidades === []) {
             throw new RuntimeException('Informe ao menos um item com quantidade a devolver.');
         }
+        $referencia = (string) ($opcoes['referencia'] ?? self::REFERENCIA_ITEM);
+        $comCredito = ($opcoes['pis_cofins'] ?? 'credito') !== 'sem_credito';
+
+        $chave = '';
+        $inf = $dom->getElementsByTagName('infNFe')->item(0);
+        if ($inf instanceof DOMElement) {
+            $chave = (string) preg_replace('/\D/', '', $inf->getAttribute('Id'));
+        }
 
         $dets = [];
         $itens = [];
-        $tot = ['v_prod' => 0, 'v_desc' => 0, 'v_frete' => 0, 'v_outro' => 0, 'v_bc_icms' => 0,
-            'v_icms' => 0, 'v_pis' => 0, 'v_cofins' => 0, 'v_ibs' => 0, 'v_cbs' => 0];
+        $tot = array_fill_keys(['v_prod', 'v_desc', 'v_frete', 'v_seg', 'v_outro', 'v_bc_icms', 'v_icms',
+            'v_bc_st', 'v_st', 'v_fcp_st', 'v_ipi_devol', 'v_pis', 'v_cofins', 'v_ibs', 'v_cbs',
+            'v_fcp_uf_dest', 'v_icms_uf_dest'], 0);
         $achados = [];
+        $primeiroCfop = null;
 
         foreach ($dom->getElementsByTagName('det') as $det) {
             /** @var DOMElement $det */
@@ -325,30 +585,92 @@ class DevolucaoService
             }
             $parte = fn (string $valor): int => self::parte(self::c($valor), $ja, $depois, $q);
 
+            $cfopOrigem = (string) preg_replace('/\D/', '', $this->texto($prod, 'CFOP'));
+            $primeiroCfop ??= $cfopOrigem;
+
             $vProd = $parte($this->texto($prod, 'vProd'));
             $vDesc = $parte($this->texto($prod, 'vDesc'));
             $vFrete = $parte($this->texto($prod, 'vFrete'));
+            $vSeg = $parte($this->texto($prod, 'vSeg'));
             $vOutro = $parte($this->texto($prod, 'vOutro'));
 
             $imposto = $this->filho($det, 'imposto');
             $icms = $this->grupo($imposto, 'ICMS');
-            $pis = $this->grupo($imposto, 'PIS');
-            $cofins = $this->grupo($imposto, 'COFINS');
             $ibscbs = $this->filho($imposto, 'IBSCBS');
 
-            $vBcIcms = $parte($this->texto($icms, 'vBC'));
-            $vIcms = $parte($this->texto($icms, 'vICMS'));
-            $vPis = $parte($this->texto($pis, 'vPIS'));
-            $vCofins = $parte($this->texto($cofins, 'vCOFINS'));
+            if (self::c($this->texto($icms, 'vICMSDeson')) > 0) {
+                throw new RuntimeException("Item {$nItem}: a nota de origem tem ICMS desonerado — emita esta devolução com o contador.");
+            }
+
+            // Grupo ICMS inteiro, tag a tag: valor (v*) pela fração; quantidade (q*) pela fração em
+            // 4 casas; o resto (CST, orig, mod*, p*, motivos) como texto.
+            $camposIcms = [];
+            $somaIcms = [];
+            foreach ($icms?->childNodes ?? [] as $n) {
+                if (! $n instanceof DOMElement) {
+                    continue;
+                }
+                $tag = $n->localName;
+                $texto = trim($n->textContent);
+                if ($tag[0] === 'v') {
+                    $c = $parte($texto);
+                    $somaIcms[$tag] = $c;
+                    $camposIcms[$tag] = number_format($c / 100, 2, '.', '');
+                } elseif ($tag[0] === 'q') {
+                    $camposIcms[$tag] = number_format(self::parte(self::q4((float) $texto), $ja, $depois, $q) / 10000, 4, '.', '');
+                } else {
+                    $camposIcms[$tag] = $texto;
+                }
+            }
+            $vBcIcms = $somaIcms['vBC'] ?? 0;
+            $vIcms = $somaIcms['vICMS'] ?? 0;
+            $vBcSt = $somaIcms['vBCST'] ?? 0;
+            $vSt = $somaIcms['vICMSST'] ?? 0;
+            $vFcpSt = $somaIcms['vFCPST'] ?? 0;
+
+            // IPI: na devolução vai no impostoDevol (pDevol = % devolvido da quantidade da origem).
+            $ipiDevol = null;
+            $vIpi = $parte($this->texto($this->grupoIpiTrib($imposto), 'vIPI'));
+            if ($vIpi > 0) {
+                $ipiDevol = [
+                    'p_devol'     => round(($depois - $ja) * 100 / $q, 2),
+                    'v_ipi_devol' => $vIpi / 100.0,
+                ];
+            }
+
+            // PIS/COFINS: CST de ENTRADA. 50 = com crédito (a fração do que a venda pagou); 98 = outras
+            // entradas, zerado.
+            [$pisDet, $vPis] = $this->pisCofinsDeEntrada($this->grupo($imposto, 'PIS'), 'PIS', $parte, $comCredito);
+            [$cofinsDet, $vCofins] = $this->pisCofinsDeEntrada($this->grupo($imposto, 'COFINS'), 'COFINS', $parte, $comCredito);
+
             $vIbs = $parte($this->texto($ibscbs, 'vIBSUF'));
             $vCbs = $parte($this->texto($ibscbs, 'vCBS'));
 
+            // DIFAL da origem, pela mesma fração (alíquotas do XML em percentual; o `det` usa fração).
+            $difal = null;
+            $ufDest = $this->filho($imposto, 'ICMSUFDest');
+            if ($ufDest !== null) {
+                $difal = [
+                    'vbc'       => $parte($this->texto($ufDest, 'vBCUFDest')) / 100.0,
+                    'p_fcp'     => (float) $this->texto($ufDest, 'pFCPUFDest') / 100.0,
+                    'v_fcp'     => $parte($this->texto($ufDest, 'vFCPUFDest')) / 100.0,
+                    'p_interna' => (float) $this->texto($ufDest, 'pICMSUFDest') / 100.0,
+                    'p_inter'   => (float) $this->texto($ufDest, 'pICMSInter') / 100.0,
+                    'v_difal'   => $parte($this->texto($ufDest, 'vICMSUFDest')) / 100.0,
+                ];
+                $tot['v_fcp_uf_dest'] += (int) round($difal['v_fcp'] * 100);
+                $tot['v_icms_uf_dest'] += (int) round($difal['v_difal'] * 100);
+            }
+
             $vUn = (float) $this->texto($prod, 'vUnCom');
-            $dets[] = [
+            $item = [
                 'cprod'   => $this->texto($prod, 'cProd'),
+                'gtin'    => $this->gtin($this->texto($prod, 'cEAN')),
                 'xprod'   => $this->texto($prod, 'xProd'),
                 'ncm'     => $this->texto($prod, 'NCM'),
-                'cfop'    => self::cfopEspelho($this->texto($prod, 'CFOP')),
+                'cest'    => $this->texto($prod, 'CEST'),
+                'cbenef'  => $this->texto($prod, 'cBenef'),
+                'cfop'    => self::cfopEspelho($cfopOrigem),
                 'ucm'     => $this->texto($prod, 'uCom') ?: 'UN',
                 'qcom'    => $qAgora,
                 'vuncom'  => $vUn,
@@ -359,6 +681,7 @@ class DevolucaoService
                 'dec_vun' => 10,
                 'vdesc'   => $vDesc / 100.0,
                 'vfrete'  => $vFrete / 100.0,
+                'vseg'    => $vSeg / 100.0,
                 'voutro'  => $vOutro / 100.0,
                 'ind_tot' => 1,
                 'icms'    => [
@@ -368,19 +691,11 @@ class DevolucaoService
                     'vbc'       => $vBcIcms / 100.0,
                     'picms'     => (float) $this->texto($icms, 'pICMS'),
                     'vicms'     => $vIcms / 100.0,
+                    'st_total'  => $vSt / 100.0,
+                    'xml'       => $camposIcms,
                 ],
-                'pis'     => [
-                    'cst'  => $this->texto($pis, 'CST') ?: '07',
-                    'vbc'  => $parte($this->texto($pis, 'vBC')) / 100.0,
-                    'ppis' => (float) $this->texto($pis, 'pPIS'),
-                    'vpis' => $vPis / 100.0,
-                ],
-                'cofins'  => [
-                    'cst'     => $this->texto($cofins, 'CST') ?: '07',
-                    'vbc'     => $parte($this->texto($cofins, 'vBC')) / 100.0,
-                    'pcofins' => (float) $this->texto($cofins, 'pCOFINS'),
-                    'vcofins' => $vCofins / 100.0,
-                ],
+                'pis'     => $pisDet,
+                'cofins'  => $cofinsDet,
                 'ibscbs'  => [
                     'cst'          => $this->texto($ibscbs, 'CST') ?: null,
                     'c_class_trib' => $this->texto($ibscbs, 'cClassTrib') ?: null,
@@ -392,11 +707,22 @@ class DevolucaoService
                     'valor_cbs'    => $vCbs / 100.0,
                 ],
             ];
+            if ($ipiDevol !== null) {
+                $item['ipi_devol'] = $ipiDevol;
+            }
+            if ($difal !== null) {
+                $item['difal'] = $difal;
+            }
+            if ($referencia === self::REFERENCIA_ITEM) {
+                $item['dfe_referenciado'] = ['chave' => $chave, 'n_item' => $nItem];
+            }
+            $dets[] = array_filter($item, fn ($v) => $v !== '');
             $itens[$nItem] = $qAgora;
 
-            foreach (['v_prod' => $vProd, 'v_desc' => $vDesc, 'v_frete' => $vFrete, 'v_outro' => $vOutro,
-                'v_bc_icms' => $vBcIcms, 'v_icms' => $vIcms, 'v_pis' => $vPis, 'v_cofins' => $vCofins,
-                'v_ibs' => $vIbs, 'v_cbs' => $vCbs] as $k => $v) {
+            foreach (['v_prod' => $vProd, 'v_desc' => $vDesc, 'v_frete' => $vFrete, 'v_seg' => $vSeg,
+                'v_outro' => $vOutro, 'v_bc_icms' => $vBcIcms, 'v_icms' => $vIcms, 'v_bc_st' => $vBcSt,
+                'v_st' => $vSt, 'v_fcp_st' => $vFcpSt, 'v_ipi_devol' => $vIpi, 'v_pis' => $vPis,
+                'v_cofins' => $vCofins, 'v_ibs' => $vIbs, 'v_cbs' => $vCbs] as $k => $v) {
                 $tot[$k] += $v;
             }
         }
@@ -407,15 +733,346 @@ class DevolucaoService
         }
 
         $total = array_map(fn (int $c) => $c / 100.0, $tot);
-        $total['v_nf'] = ($tot['v_prod'] - $tot['v_desc'] + $tot['v_frete'] + $tot['v_outro']) / 100.0;
+        // vNF do leiaute: produtos − desconto + ST + FCP-ST + frete + seguro + outras + IPI devolvido.
+        $total['v_nf'] = ($tot['v_prod'] - $tot['v_desc'] + $tot['v_st'] + $tot['v_fcp_st'] + $tot['v_frete']
+            + $tot['v_seg'] + $tot['v_outro'] + $tot['v_ipi_devol']) / 100.0;
 
-        $chave = '';
-        $inf = $dom->getElementsByTagName('infNFe')->item(0);
-        if ($inf instanceof DOMElement) {
-            $chave = preg_replace('/\D/', '', $inf->getAttribute('Id'));
+        return [
+            'dets'   => $dets,
+            'total'  => $total,
+            'dest'   => $this->dest($dom),
+            'itens'  => $itens,
+            'chave'  => $chave,
+            'origem' => $this->dadosDaOrigem($dom, $chave, (string) $primeiroCfop),
+        ];
+    }
+
+    /**
+     * PIS ou COFINS da devolução, com CST de entrada. Devolve [det, centavos do valor].
+     *
+     * @param  callable(string):int  $parte
+     * @return array{0:array<string,mixed>, 1:int}
+     */
+    private function pisCofinsDeEntrada(?DOMElement $grupo, string $tributo, callable $parte, bool $comCredito): array
+    {
+        $chaveP = $tributo === 'PIS' ? 'ppis' : 'pcofins';
+        $chaveV = $tributo === 'PIS' ? 'vpis' : 'vcofins';
+        $valor = $parte($this->texto($grupo, 'v' . $tributo));
+        if ($comCredito && $valor > 0) {
+            return [[
+                'cst'   => '50',
+                'vbc'   => $parte($this->texto($grupo, 'vBC')) / 100.0,
+                $chaveP => (float) $this->texto($grupo, 'p' . $tributo),
+                $chaveV => $valor / 100.0,
+            ], $valor];
         }
 
-        return ['dets' => $dets, 'total' => $total, 'dest' => $this->dest($dom), 'itens' => $itens, 'chave' => $chave];
+        return [['cst' => '98', 'vbc' => 0.0, $chaveP => 0.0, $chaveV => 0.0], 0];
+    }
+
+    /**
+     * Texto complementar da NF-e de devolução. Cita a nota de origem com número, série, data e valor
+     * (RICMS/SC Anexo 6, art. 74: condição do crédito) e a ocorrência. Na devolução de NFC-e, traz quem
+     * devolve e o espaço para a assinatura com RG e CPF (COPAT 91/2018): a pessoa assina o DANFE.
+     *
+     * @param array<string,mixed> $origem
+     * @param array<string,mixed> $dest
+     * @param array{ocorrencia_numero?:string, inf_cpl_extra?:string} $contexto
+     */
+    public function textoComplementar(array $origem, array $dest, array $contexto = []): string
+    {
+        $doc = $origem['modelo'] === '65' ? 'NFC-e' : 'NF-e';
+        $partes = [];
+        $partes[] = 'Devolucao de venda'
+            . (isset($contexto['ocorrencia_numero']) ? " (ocorrencia {$contexto['ocorrencia_numero']})" : '')
+            . " referente a {$doc} {$origem['numero']} serie {$origem['serie']}"
+            . ($origem['data'] !== '' ? " de {$origem['data']}" : '')
+            . ', valor ' . number_format((float) $origem['valor'], 2, ',', '.')
+            . ", chave {$origem['chave']}.";
+        if ($origem['modelo'] === '65') {
+            $documento = (string) ($dest['cpf'] ?? $dest['cnpj'] ?? '');
+            $endereco = trim(implode(', ', array_filter([
+                $dest['logradouro'] ?? '', $dest['numero'] ?? '', $dest['bairro'] ?? '', $dest['municipio'] ?? '', $dest['uf'] ?? '',
+            ])));
+            $partes[] = "Mercadoria devolvida por {$dest['nome']}, CPF/CNPJ {$documento}, {$endereco}.";
+            $partes[] = 'Assinatura de quem devolve: ______________________ RG/orgao: ______________ CPF: ______________';
+        }
+        if (! empty($contexto['inf_cpl_extra'])) {
+            $partes[] = (string) $contexto['inf_cpl_extra'];
+        }
+
+        return self::semAcento(implode(' ', $partes));
+    }
+
+    // ── Peças internas ──────────────────────────────────────────────────────────────────────────
+
+    private static function modoReferencia(): string
+    {
+        return config('fiscal.devolucao_referencia') === self::REFERENCIA_CABECALHO
+            ? self::REFERENCIA_CABECALHO
+            : self::REFERENCIA_ITEM;
+    }
+
+    private function origemAutorizada(int $businessId, int $origemEmissaoId): NfeEmissao
+    {
+        // Tier 0: a origem só é achada dentro da empresa.
+        $origem = NfeEmissao::where('business_id', $businessId)->where('id', $origemEmissaoId)->first();
+        if (! $origem) {
+            throw new RuntimeException("Nota {$origemEmissaoId} não encontrada nesta empresa.");
+        }
+        if ($origem->status !== 'autorizada' || strlen((string) $origem->chave_44) !== 44 || empty($origem->xml_path)) {
+            throw new RuntimeException("Só se devolve nota autorizada com XML guardado (nota {$origem->numero}: {$origem->status}).");
+        }
+
+        return $origem;
+    }
+
+    private function xmlDa(NfeEmissao $origem): string
+    {
+        $xml = ArquivoFiscal::ler((string) $origem->xml_path);
+        if ($xml === null || $xml === '') {
+            throw new RuntimeException("XML da nota {$origem->numero} não foi encontrado em {$origem->xml_path}.");
+        }
+
+        return $xml;
+    }
+
+    /**
+     * A nota de venda (não de devolução) da venda, num dos modelos aceitos. Uma só, autorizada,
+     * sem separação mercadoria/serviço.
+     *
+     * @param list<string> $modelos
+     */
+    private function origemDaVenda(int $businessId, int $vendaId, array $modelos): NfeEmissao
+    {
+        $notas = NfeEmissao::where('business_id', $businessId)
+            ->where('transaction_id', $vendaId)
+            ->whereIn('modelo', ['55', '65'])
+            ->get()
+            ->filter(fn (NfeEmissao $e) => ! isset(((array) ($e->metadata ?? []))['devolucao']))
+            ->values();
+
+        $autorizadas = $notas->filter(fn (NfeEmissao $e) => $e->status === 'autorizada' && in_array((string) $e->modelo, $modelos, true))->values();
+        if ($autorizadas->isEmpty()) {
+            if ($notas->contains(fn (NfeEmissao $e) => $e->status === 'cancelada')) {
+                throw new RuntimeException('A nota da venda está cancelada: não cabe NF-e de devolução.');
+            }
+            if ($notas->contains(fn (NfeEmissao $e) => $e->status === 'contingencia')) {
+                throw new RuntimeException('A nota da venda ainda está em contingência: emita a devolução depois que ela for autorizada.');
+            }
+            if ($notas->contains(fn (NfeEmissao $e) => $e->status === 'autorizada' && (string) $e->modelo === '65')) {
+                throw new RuntimeException('A venda saiu com NFC-e: a devolução de NFC-e ainda não está ligada para esta empresa.');
+            }
+
+            throw new RuntimeException('A venda não tem NF-e (modelo 55) autorizada — não há nota a devolver.');
+        }
+        if ($autorizadas->count() > 1) {
+            throw new RuntimeException('A venda tem mais de uma nota autorizada — emita a devolução pela tela do Fiscal, nota a nota.');
+        }
+        /** @var NfeEmissao $origem */
+        $origem = $autorizadas->first();
+        if (isset(((array) ($origem->metadata ?? []))['separacao'])) {
+            throw new RuntimeException('A NF-e desta venda saiu separada (mercadoria e serviço) — emita a devolução pela tela do Fiscal.');
+        }
+
+        return $origem;
+    }
+
+    /** @return \Illuminate\Support\Collection<int, NfeEmissao> */
+    private function devolucoesDaOrigem(int $businessId, int $origemEmissaoId)
+    {
+        return NfeEmissao::where('business_id', $businessId)
+            ->where('metadata->devolucao->origem_id', $origemEmissaoId)
+            ->whereIn('status', self::STATUS_QUE_CONSOMEM_SALDO)
+            ->get(['id', 'metadata']);
+    }
+
+    /**
+     * O nItem da nota de cada linha da venda (sell_line_id => nItem), provado pelo XML: a nota não
+     * guarda `sell_line_id`, então a ordem é refeita como o emissor faz e conferida contra cProd e
+     * qCom.
+     *
+     * @param  list<array<string,mixed>> $linhas
+     * @return array<int,int>
+     */
+    private function itemDeCadaLinha(string $xmlOrigem, array $linhas): array
+    {
+        $dom = new DOMDocument();
+        if (! @$dom->loadXML($xmlOrigem)) {
+            throw new RuntimeException('XML da nota de origem ilegível.');
+        }
+
+        $dets = [];
+        foreach ($dom->getElementsByTagName('det') as $det) {
+            /** @var DOMElement $det */
+            $prod = $this->filho($det, 'prod');
+            $dets[(int) $det->getAttribute('nItem')] = [
+                'cprod' => $this->texto($prod, 'cProd'),
+                'qcom'  => self::q4((float) $this->texto($prod, 'qCom')),
+            ];
+        }
+        ksort($dets);
+
+        if (count($dets) !== count($linhas) || array_keys($dets) !== range(1, count($linhas))) {
+            throw new RuntimeException('Os itens da nota não batem com as linhas da venda — emita a devolução pela tela do Fiscal.');
+        }
+
+        $porLinha = [];
+        foreach ($linhas as $i => $linha) {
+            $nItem = $i + 1;
+            $cprod = substr((string) ($linha['cprod'] ?? ''), 0, 60);
+            if ($dets[$nItem]['cprod'] !== $cprod || $dets[$nItem]['qcom'] !== self::q4((float) ($linha['quantidade'] ?? 0))) {
+                throw new RuntimeException("O item {$nItem} da nota não é a linha {$nItem} da venda (produto ou quantidade mudou depois da nota) — emita a devolução pela tela do Fiscal.");
+            }
+            $porLinha[(int) ($linha['sell_line_id'] ?? 0)] = $nItem;
+        }
+
+        return $porLinha;
+    }
+
+    /**
+     * Quem emite a devolução: o MESMO estabelecimento que vendeu (COPAT 83/2025). Nota de filial com
+     * emissor próprio sai pela filial (CNPJ, IE, endereço e série dela); sem isso, pela empresa.
+     * Recusa quando o CNPJ que emitiria não é o CNPJ que emitiu a nota de origem.
+     *
+     * @return array<string,mixed> chaves `emit`, `serie` e `location_id` do dadosNfe (vazio = a empresa)
+     */
+    private function emitenteDaOrigem(int $businessId, NfeEmissao $origem, string $cnpjDaOrigem): array
+    {
+        $business = DB::table('business')->where('id', $businessId)->first();
+        if ($business === null) {
+            throw new RuntimeException("Empresa {$businessId} não encontrada.");
+        }
+        $local = $origem->getAttribute('location_id');
+        $locationId = $local !== null ? (int) $local : null;
+        $emitente = $this->nfeService->resolverEmitente($business, $locationId, '55');
+
+        $cnpjAgora = (string) preg_replace('/\D/', '', (string) ($emitente['emit']['cnpj'] ?? $business->cnpj ?? ''));
+        // A coluna business.cnpj nasce preenchida só com zeros (o padrão da migration): isso é "não cadastrado", não um
+        // CNPJ diferente (a emissão recusa a empresa sem CNPJ por conta própria).
+        if (trim($cnpjAgora, '0') === '') {
+            $cnpjAgora = '';
+        }
+        if ($cnpjAgora !== '' &&$cnpjDaOrigem !== '' && $cnpjAgora !== $cnpjDaOrigem) {
+            throw new RuntimeException("A nota de origem foi emitida pelo CNPJ {$cnpjDaOrigem} e a devolução sairia pelo {$cnpjAgora}: só o mesmo estabelecimento que vendeu recebe a devolução.");
+        }
+
+        $dados = [];
+        if ($emitente['emit'] !== []) {
+            $dados['emit'] = $emitente['emit'];
+        }
+        if ($emitente['serie'] !== null) {
+            $dados['serie'] = $emitente['serie'];
+        }
+        if ($emitente['location_id'] !== null) {
+            $dados['location_id'] = $emitente['location_id'];
+        }
+
+        return $dados;
+    }
+
+    /**
+     * Cliente da venda como destinatário da NF-e de devolução de NFC-e. Exige CPF/CNPJ e endereço:
+     * a NF-e 55 não aceita consumidor não identificado.
+     *
+     * @return array<string,mixed>
+     */
+    private function destinatarioDaVenda(int $businessId, int $vendaId, string $ufEmitente): array
+    {
+        $contato = DB::table('transactions as t')
+            ->join('contacts as c', function ($j) use ($businessId) {
+                $j->on('c.id', '=', 't.contact_id')->where('c.business_id', $businessId);
+            })
+            ->where('t.business_id', $businessId)
+            ->where('t.id', $vendaId)
+            ->first(['c.*']);
+        if ($contato === null) {
+            throw new RuntimeException('A venda não tem cliente: a NF-e de devolução de NFC-e precisa de CPF, nome e endereço de quem devolve.');
+        }
+        if (trim((string) ($contato->address_line_1 ?? '')) === '' || trim((string) ($contato->city ?? '')) === '') {
+            throw new RuntimeException('Cadastre o endereço do cliente (rua e cidade): a NF-e de devolução de NFC-e exige o endereço de quem devolve.');
+        }
+        $dest = $this->nfeService->destinatarioDoContato($contato, $ufEmitente);
+        if ($dest === null) {
+            throw new RuntimeException('Cadastre o CPF ou CNPJ do cliente: a NF-e de devolução de NFC-e precisa do documento de quem devolve.');
+        }
+        // Consumidor de NFC-e: não contribuinte (RICMS/SC: indIEDest 9).
+        $dest['ind_ie_dest'] = $dest['ind_ie_dest'] === '1' ? '1' : '9';
+
+        return $dest;
+    }
+
+    /**
+     * Avisos que não bloqueiam: nota da venda ainda dentro do prazo de cancelamento (o certo é
+     * cancelar, se a mercadoria não saiu) e devolução depois do prazo de desistência.
+     *
+     * @return list<string>
+     */
+    private function avisosDaOrigem(NfeEmissao $origem): array
+    {
+        $avisos = [];
+        $emitida = $origem->emitido_em ?? $origem->created_at;
+        if ($emitida === null) {
+            return $avisos;
+        }
+        $emitida = Carbon::parse($emitida);
+        $horas = self::HORAS_PARA_CANCELAR[(string) $origem->modelo] ?? 24;
+        if ($emitida->diffInMinutes(now(), true) < $horas * 60) {
+            $prazo = $horas >= 1 ? "{$horas} h" : (int) ($horas * 60) . ' min';
+            $avisos[] = "A nota da venda foi autorizada há menos de {$prazo}. Se a mercadoria não saiu, cancele a nota da venda no Fiscal em vez de emitir a devolução.";
+        }
+        if ($emitida->diffInDays(now(), true) > self::DIAS_DESISTENCIA) {
+            $avisos[] = 'A venda tem mais de ' . self::DIAS_DESISTENCIA . ' dias: fora do prazo de desistência. Confira se é troca em garantia.';
+        }
+
+        return $avisos;
+    }
+
+    /**
+     * Dados da nota de origem para o texto complementar e as travas.
+     *
+     * @return array{modelo:string, numero:string, serie:string, data:string, valor:float, chave:string, cnpj_emit:string, id_dest:int}
+     */
+    private function dadosDaOrigem(DOMDocument $dom, string $chave, string $cfop): array
+    {
+        $ide = $dom->getElementsByTagName('ide')->item(0);
+        $ide = $ide instanceof DOMElement ? $ide : null;
+        $emit = $dom->getElementsByTagName('emit')->item(0);
+        $emit = $emit instanceof DOMElement ? $emit : null;
+        $icmsTot = $dom->getElementsByTagName('ICMSTot')->item(0);
+        $icmsTot = $icmsTot instanceof DOMElement ? $icmsTot : null;
+
+        $dhEmi = $this->texto($ide, 'dhEmi');
+        $data = '';
+        if ($dhEmi !== '') {
+            try {
+                $data = Carbon::parse($dhEmi)->format('d/m/Y');
+            } catch (\Throwable) {
+                $data = '';
+            }
+        }
+
+        return [
+            'modelo'    => $this->texto($ide, 'mod') ?: '55',
+            'numero'    => $this->texto($ide, 'nNF'),
+            'serie'     => $this->texto($ide, 'serie'),
+            'data'      => $data,
+            'valor'     => (float) $this->texto($icmsTot, 'vNF'),
+            'chave'     => $chave,
+            'cnpj_emit' => (string) preg_replace('/\D/', '', $this->texto($emit, 'CNPJ')),
+            'id_dest'   => ['5' => 1, '6' => 2, '7' => 3][$cfop[0] ?? '5'] ?? 1,
+        ];
+    }
+
+    private function ufDoEmitente(string $xml): string
+    {
+        $dom = new DOMDocument();
+        if (! @$dom->loadXML($xml)) {
+            return '';
+        }
+        $emit = $dom->getElementsByTagName('enderEmit')->item(0);
+
+        return $emit instanceof DOMElement ? $this->texto($emit, 'UF') : '';
     }
 
     /** Destinatário da origem no formato do `dadosNfe['dest']`. */
@@ -445,6 +1102,17 @@ class DevolucaoService
         return array_filter($out, fn ($v) => $v !== '');
     }
 
+    private function gtin(string $cean): string
+    {
+        return in_array($cean, ['', 'SEM GTIN'], true) ? '' : $cean;
+    }
+
+    /** O infCpl vai em ASCII (o iconv com TRANSLIT depende do locale do servidor; o Str::ascii, não). */
+    private static function semAcento(string $texto): string
+    {
+        return (string) preg_replace('/[^\x20-\x7E]/', '', \Illuminate\Support\Str::ascii($texto));
+    }
+
     private static function q4(float $q): int
     {
         return (int) round($q * 10000);
@@ -455,7 +1123,7 @@ class DevolucaoService
         return (int) round((float) $valor * 100);
     }
 
-    /** Fatia em centavos pela quantidade acumulada (ver docblock da classe). */
+    /** Fatia pela quantidade acumulada (ver docblock da classe). */
     private static function parte(int $centavos, int $ja, int $depois, int $q): int
     {
         return (int) round($centavos * $depois / $q) - (int) round($centavos * $ja / $q);
@@ -489,6 +1157,12 @@ class DevolucaoService
         }
 
         return null;
+    }
+
+    /** O IPITrib do grupo IPI (o IPINT não tem valor). */
+    private function grupoIpiTrib(?DOMElement $imposto): ?DOMElement
+    {
+        return $this->filho($this->filho($imposto, 'IPI'), 'IPITrib');
     }
 
     /** Texto do primeiro descendente com esse nome ('' se não houver). */

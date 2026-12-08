@@ -260,9 +260,20 @@ jobs:
         if: steps.decide.outputs.run == 'true'
         run: npm run build:inertia
 
+      # Era `npm run e2e:install` (= `playwright install --with-deps chromium`). O apt do
+      # --with-deps baixava ~21 MB do espelho do runner, às vezes a ~200 kB/s (1min49s no run
+      # 47879327054). Agora as deps vêm da action compartilhada, com cache de .deb produzido no
+      # main (playwright-deps-cache.yml) e restore-only aqui; o comando do apt é o mesmo e falha
+      # do mesmo jeito. Browser continua o mesmo (chromium).
+      - name: Install Playwright system dependencies
+        if: steps.decide.outputs.run == 'true'
+        uses: ./.github/actions/playwright-system-deps
+        with:
+          browsers: chromium
+
       - name: Playwright install (chromium)
         if: steps.decide.outputs.run == 'true'
-        run: npm run e2e:install
+        run: npx playwright install chromium
 
       - name: Serve app + run E2E
         if: steps.decide.outputs.run == 'true'

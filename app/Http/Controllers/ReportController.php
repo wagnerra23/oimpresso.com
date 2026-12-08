@@ -459,7 +459,7 @@ class ReportController extends Controller
         $end_date = ($filtros['end_date'] ?? null);
         if (! empty($start_date) && ! empty($end_date)) {
             $contacts->where('t.transaction_date', '>=', $start_date)
-                ->where('t.transaction_date', '<=', $end_date);
+                ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
         }
 
         return $contacts;
@@ -2836,7 +2836,7 @@ class ReportController extends Controller
         $end_date = ($filtros['end_date'] ?? null);
         if (! empty($start_date) && ! empty($end_date)) {
             $query->where('t.transaction_date', '>=', $start_date)
-                ->where('t.transaction_date', '<=', $end_date);
+                ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
         }
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -3095,7 +3095,7 @@ class ReportController extends Controller
         $end_date = ($filtros['end_date'] ?? null);
         if (! empty($start_date) && ! empty($end_date)) {
             $query->where('t.transaction_date', '>=', $start_date)
-                ->where('t.transaction_date', '<=', $end_date);
+                ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
         }
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -3779,6 +3779,25 @@ class ReportController extends Controller
     }
 
     /**
+     * Fim do período, inclusivo, para comparar com `transaction_date` (DATETIME). Dia sem hora vira o fim do dia e
+     * hora sem segundos vira o fim do minuto; data com segundos passa igual. Antes, `<= 'AAAA-MM-DD'` parava na
+     * meia-noite e deixava o último dia inteiro de fora (Clientes e fornecedores, GST de venda e de compra, que
+     * recebem só a data), e `<= 'AAAA-MM-DD 23:59'` deixava o último minuto (as abas de Vendas por produto).
+     * ADR 0482, "corte do último dia do período".
+     */
+    private function fimDoPeriodo(string $fim): string
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fim)) {
+            return $fim.' 23:59:59';
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $fim)) {
+            return $fim.':59';
+        }
+
+        return $fim;
+    }
+
+    /**
      * Shows tables report
      *
      * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\JsonResponse
@@ -4021,7 +4040,7 @@ class ReportController extends Controller
         $end_date = ($filtros['end_date'] ?? null);
         if (! empty($start_date) && ! empty($end_date)) {
             $query->where('t.transaction_date', '>=', $start_date)
-                ->where('t.transaction_date', '<=', $end_date);
+                ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
         }
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -4175,7 +4194,7 @@ class ReportController extends Controller
             $end_date = $request->get('end_date');
             if (! empty($start_date) && ! empty($end_date)) {
                 $query->where('t.transaction_date', '>=', $start_date)
-                    ->where('t.transaction_date', '<=', $end_date);
+                    ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
             }
 
             $permitted_locations = auth()->user()->permitted_locations();
@@ -5393,7 +5412,7 @@ class ReportController extends Controller
             $end_date = $request->get('end_date');
             if (! empty($start_date) && ! empty($end_date)) {
                 $query->where('t.transaction_date', '>=', $start_date)
-                    ->where('t.transaction_date', '<=', $end_date);
+                    ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
             }
 
             $permitted_locations = auth()->user()->permitted_locations();
@@ -5540,7 +5559,7 @@ class ReportController extends Controller
             $end_date = $request->get('end_date');
             if (! empty($start_date) && ! empty($end_date)) {
                 $query->where('t.transaction_date', '>=', $start_date)
-                    ->where('t.transaction_date', '<=', $end_date);
+                    ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
             }
 
             $permitted_locations = auth()->user()->permitted_locations();

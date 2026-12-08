@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 6 |
 | Telas com `casos.md` | 6 |
-| UC declarados | 143 |
-| UC com teste que os cita | 143 |
+| UC declarados | 151 |
+| UC com teste que os cita | 151 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -119,6 +119,9 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVFAT-05 | Index | 🧪 aguarda veredito da lane |
 | UC-CVFAT-06 | Index | 🧪 aguarda veredito da lane |
 | UC-CVFAT-07 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFATP-01 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFATP-02 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFATP-03 | Index | 🧪 aguarda veredito da lane |
 | UC-CVHIG-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVHIG-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVHIG-03 | Index | 🧪 aguarda veredito da lane |
@@ -181,6 +184,11 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVPRC-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPRC-03 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPRC-04 | Index | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-01 | Index | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-02 | Index | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-03 | Ordens | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-04 | Ordens | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-05 | Agenda | 🧪 aguarda veredito da lane |
 | UC-CVSAL-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-03 | Index | 🧪 aguarda veredito da lane |
