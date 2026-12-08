@@ -12,6 +12,9 @@
 // Onda 2 (2026-12-04): a gaveta da ocorrência mostra a NF-e de devolução DELA (prévia com itens,
 // totais, texto complementar e XML; emitir; nota emitida ou recusada). Antes era uma NF-e só para a
 // devolução da venda inteira.
+// Onda 3 (2026-12-08): a gaveta mostra o Financeiro da ocorrência — a escolha gravada (crédito com
+// validade, parcela a pagar, estorno, abatimento), as parcelas da venda com "Reemitir boleto" e o
+// reembolso ao cliente (antes era o modal "Pagar devolução" da tela de contatos, aposentado).
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
 
 import { useEffect, useState } from 'react';
@@ -34,6 +37,7 @@ import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { ESTADOS, SITUACAO_PAGAMENTO, buscar, enviar, fmtBRL } from './_components/ocorrencia';
+import { FinanceiroDaGaveta, type FinanceiroGaveta } from './_components/FinanceiroDaGaveta';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@index
@@ -92,6 +96,7 @@ interface Detalhe {
   itens: ItemDetalhe[];
   devolucao_venda: DevolucaoVenda | null;
   nfe: NfeOcorrencia | null;
+  financeiro: FinanceiroGaveta;
   acoes: {
     continuar: boolean;
     excluir: boolean;
@@ -99,6 +104,7 @@ interface Detalhe {
     cancelar: boolean;
     vale_troca: boolean;
     imprimir: boolean;
+    reembolsar: boolean;
   };
 }
 
@@ -575,6 +581,13 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
               </section>
 
               {detalhe.devolucao_venda && <SecaoDevolucaoDaVenda dv={detalhe.devolucao_venda} />}
+
+              <FinanceiroDaGaveta
+                ocorrenciaId={detalhe.id}
+                fin={detalhe.financeiro}
+                podeReembolsar={detalhe.acoes.reembolsar}
+                onMudou={() => router.reload({ only: ['abas', 'kpis', 'ocorrencias', 'detalhe'] })}
+              />
 
               {detalhe.nfe && (
                 <SecaoNfe ocorrenciaId={detalhe.id} nfe={detalhe.nfe} onEmitida={() => router.reload({ only: ['abas', 'ocorrencias', 'detalhe'] })} />

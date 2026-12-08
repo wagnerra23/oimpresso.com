@@ -6,7 +6,9 @@
 //     cada parte já voltou ("já voltou 3 na DV-0001");
 //   - motivo e depósito por item; o motivo sugere o depósito ("motivo → depósito" da empresa);
 //   - salva o rascunho NO SERVIDOR (mesmo DV-xxxx a cada salvamento; ?rascunho= retoma);
-//   - conclui: confirma e, com a mercadoria na mão, recebe (efetiva) num passo só.
+//   - conclui: confirma e, com a mercadoria na mão, recebe (efetiva) num passo só;
+//   - onda 3: escolhe o que fazer com o valor (abater as parcelas, crédito com validade, vale-troca,
+//     parcela a pagar, estorno na adquirente, cobrar normalmente) — EscolhaFinanceira.
 //
 // REGRA MESTRE: esta tela não decide valor nem estoque. O total ao lado é PRÉVIA (a mesma conta
 // do ProductUtil::calculateInvoiceTotal); o que vale é o total que o servidor devolve ao salvar,
@@ -24,7 +26,6 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
-import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { AvisoConferencia, SecaoDevolucao } from '../_components/secao';
@@ -33,6 +34,8 @@ import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { parseDecimalPtBR as numBR } from '@/Lib/numberPtBR';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { ESTADOS, enviar, fmtBRL } from './_components/ocorrencia';
+import { EscolhaFinanceira, type Escolha, type ParcelaNaPrevia, type SituacaoFinanceira } from './_components/EscolhaFinanceira';
+import { escolhaCompleta, escolhaInicial } from './_components/regrasDaEscolha';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@registrar
@@ -85,6 +88,7 @@ interface PreviaFinanceira {
     ja_abatido: number;
     abate: number;
     credito: number;
+    parcelas: ParcelaNaPrevia[];
   } | null;
 }
 
@@ -122,6 +126,7 @@ interface Props {
   locais: { id: number; nome: string }[];
   rascunho: Rascunho | null;
   nfe: NfeDaVenda | null;
+  financeiro: SituacaoFinanceira;
 }
 
 interface OcorrenciaSalva {
@@ -161,7 +166,7 @@ function jaVoltou(l: Linha): string | null {
 
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
 
-export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe }: Props) {
+export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro }: Props) {
   const localDaVenda = `loc:${venda.location_id}`;
   const destinoDoMotivo = (codigo: string): string => {
     const m = motivos.find((x) => x.codigo === codigo);
@@ -185,8 +190,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   const [descontoValor, setDescontoValor] = useState<string>(txt(rascunho ? rascunho.desconto_valor : venda.desconto_sugerido.valor));
   const [motivoGeral, setMotivoGeral] = useState(rascunho?.motivo_geral ?? '');
   const [receberAgora, setReceberAgora] = useState(true);
-  // US-VEST-021 — pagar ao cliente depois (fica "A pagar" na lista) ou já como vale-troca.
-  const [pagamento, setPagamento] = useState<'depois' | 'vale'>('depois');
+  // Onda 3 — o que fazer com o valor desta ocorrência (as opções e os bloqueios vêm do servidor).
+  const [escolha, setEscolha] = useState<Escolha>(() => escolhaInicial(financeiro));
   // Onda 2: a NF-e de devolução sai no recebimento, dentro do fluxo. Ligada por padrão quando a venda
   // tem nota; a devolução fica salva mesmo se a nota for recusada (dá para emitir pela gaveta).
   const [emitirNfe, setEmitirNfe] = useState(nfe?.disponivel ?? false);
@@ -273,7 +278,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   }, [pedidoDaPrevia, venda.id]);
   // Dupla prova à vista: o total da tela e o do servidor têm de bater.
   const totalDivergente = previaFin !== null && Math.abs(previaFin.ocorrencia_total - previa.total) > 0.005;
-  const abateAgora = previaFin?.financeiro ? Math.max(0, previaFin.financeiro.abate - previaFin.financeiro.ja_abatido) : 0;
+  const podeConcluir = valido && escolhaCompleta(escolha);
 
   const totalSaldo = venda.linhas.reduce((s, l) => s + l.saldo, 0);
   const devolverTudo = () =>
@@ -297,17 +302,21 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   };
 
   const concluir = async () => {
-    if (!valido) return;
+    if (!podeConcluir) return;
     setEnviando(true);
     const r = await enviar<{
       ocorrencia: OcorrenciaSalva;
       mensagem: string;
-      vale?: { ok: boolean; mensagem: string; valor: string | null };
       nfe?: { ok: boolean; mensagem: string };
     }>(`/vendas/devolucoes/venda/${venda.id}/concluir`, 'POST', {
       ...pedido(),
       receber_agora: receberAgora,
-      vale_troca: receberAgora && pagamento === 'vale',
+      financeiro: {
+        opcao: escolha.opcao,
+        forma: escolha.opcao === 'parcela' ? escolha.forma : null,
+        vencimento: escolha.opcao === 'parcela' ? escolha.vencimento : null,
+        autorizacao: escolha.opcao === 'estorno' ? escolha.autorizacao.trim() : null,
+      },
       emitir_nfe: receberAgora && emitirNfe && (nfe?.disponivel ?? false),
     });
     setEnviando(false);
@@ -317,10 +326,6 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     }
     const oc = r.dados.ocorrencia;
     toast.success(`${oc.numero}: ${r.mensagem} Total ${fmtBRL(oc.total)}.`);
-    const vale = r.dados.vale;
-    if (vale?.ok) toast.success(`Vale-troca de ${fmtBRL(Number(vale.valor))} no saldo do cliente.`);
-    // A devolução já foi salva: o vale pode ser dado depois pela gaveta; o aviso diz o porquê.
-    if (vale && !vale.ok) toast.error(`A devolução foi salva, mas o vale-troca não: ${vale.mensagem}`);
     const nota = r.dados.nfe;
     if (nota?.ok) toast.success(nota.mensagem);
     if (nota && !nota.ok) toast.error(`A devolução foi salva, mas a NF-e de devolução não: ${nota.mensagem} Dá para emitir pela gaveta.`);
@@ -566,11 +571,9 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             </Stack>
           </SecaoDevolucao>
 
-          <SecaoDevolucao data-contract="previa-financeira" icone={<Landmark />} tom="info" titulo="Financeiro" sub="Conta a receber da venda e pagamento ao cliente">
+          <SecaoDevolucao data-contract="previa-financeira" icone={<Landmark />} tom="info" titulo="Financeiro" sub="Conta a receber da venda e o que fazer com o valor">
             <Stack gap={2} className="text-sm">
-              {!valido && <span className="text-muted-foreground">Informe o que volta para ver o efeito no Financeiro.</span>}
               {valido && previaErro && <span className="text-destructive">{previaErro}</span>}
-              {valido && !previaErro && !previaFin && <span className="text-muted-foreground">Calculando…</span>}
               {valido && previaFin && (
                 <>
                   {totalDivergente && (
@@ -578,66 +581,23 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                       O servidor calculou {fmtBRL(previaFin.ocorrencia_total)} para esta ocorrência, diferente do total acima. Confira antes de concluir.
                     </p>
                   )}
-                  {!receberAgora && (
-                    <span className="text-muted-foreground">Sem a mercadoria, nada muda no Financeiro agora: o abatimento acontece quando ela for recebida.</span>
-                  )}
                   {previaFin.acumulado_antes > 0 && (
                     <span>
                       A devolução da venda passa de {fmtBRL(previaFin.acumulado_antes)} para <strong>{fmtBRL(previaFin.total)}</strong>.
                     </span>
                   )}
                   {previaFin.ja_pago_ao_cliente > 0 && <span>Já pago ao cliente: {fmtBRL(previaFin.ja_pago_ao_cliente)}</span>}
-                  {pagamento === 'depois' || !receberAgora ? (
-                    previaFin.financeiro?.tem_titulo ? (
-                      <>
-                        <span>
-                          Abate do título da venda: <strong>{fmtBRL(abateAgora)}</strong> (em aberto hoje:{' '}
-                          {fmtBRL(Math.max(0, previaFin.financeiro.em_aberto_na_venda - previaFin.financeiro.ja_abatido))})
-                        </span>
-                        <span>
-                          Crédito do cliente depois de concluir: <strong>{fmtBRL(previaFin.financeiro.credito)}</strong>
-                          {previaFin.financeiro.credito > 0 && ' — fica "A pagar" na lista de devoluções'}
-                        </span>
-                      </>
-                    ) : (
-                      <span>
-                        A venda não tem conta a receber em aberto no Financeiro: os <strong>{fmtBRL(previaFin.devido_ao_cliente)}</strong> ficam de crédito
-                        para o cliente.
-                      </span>
-                    )
-                  ) : (
-                    <>
-                      <span>
-                        Vale-troca no saldo do cliente: <strong>{fmtBRL(previaFin.devido_ao_cliente)}</strong>
-                      </span>
-                      {previaFin.financeiro?.tem_titulo && (
-                        <span className="text-xs text-muted-foreground">
-                          O vale não abate o que o cliente deve: a venda continua com {fmtBRL(previaFin.financeiro.em_aberto_na_venda)} em aberto no Financeiro.
-                        </span>
-                      )}
-                    </>
-                  )}
                 </>
               )}
-              {receberAgora && (
-                <RadioGroup value={pagamento} onValueChange={(v) => setPagamento(v as 'depois' | 'vale')} className="gap-2" data-contract="pagamento">
-                  <Inline gap={2} className="items-start">
-                    <RadioGroupItem id="pagar-depois" value="depois" />
-                    <Label htmlFor="pagar-depois" className="font-normal">
-                      Pagar depois — a devolução fica &quot;A pagar&quot; na lista
-                    </Label>
-                  </Inline>
-                  <Inline gap={2} className="items-start">
-                    <RadioGroupItem id="pagar-vale" value="vale" disabled={!venda.cliente_aceita_vale} />
-                    <Label htmlFor="pagar-vale" className="font-normal">
-                      Vale-troca — o que falta pagar vira saldo do cliente, para usar no caixa como Adiantamento
-                      {!venda.cliente_aceita_vale && (
-                        <span className="block text-xs text-muted-foreground">Indisponível: a venda é do Cliente padrão.</span>
-                      )}
-                    </Label>
-                  </Inline>
-                </RadioGroup>
-              )}
+              {!valido && <span className="text-muted-foreground">Informe o que volta para ver o efeito no Financeiro.</span>}
+              <EscolhaFinanceira
+                situacao={financeiro}
+                escolha={escolha}
+                onChange={setEscolha}
+                valor={previaFin?.ocorrencia_total ?? previa.total}
+                previa={previaFin?.financeiro ? { parcelas: previaFin.financeiro.parcelas, credito: previaFin.financeiro.credito } : null}
+                receberAgora={receberAgora}
+              />
             </Stack>
           </SecaoDevolucao>
 
@@ -647,7 +607,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
               <Stack gap={0}>
                 <Label htmlFor="receber-agora">A mercadoria já está aqui</Label>
                 <span className="text-xs text-muted-foreground">
-                  {receberAgora ? 'Concluir já devolve ao estoque e abate da venda.' : 'Fica aguardando o recebimento: reserva o saldo, sem mexer no estoque.'}
+                  {receberAgora ? 'Concluir já devolve ao estoque e grava a escolha no Financeiro.' : 'Fica aguardando o recebimento: reserva o saldo, sem mexer no estoque nem no Financeiro.'}
                 </span>
               </Stack>
             </Inline>
@@ -677,13 +637,18 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                 </Stack>
               </Inline>
             )}
-            <Button onClick={concluir} disabled={!valido || enviando} data-contract="concluir">
+            <Button onClick={concluir} disabled={!podeConcluir || enviando} data-contract="concluir">
               {receberAgora ? 'Concluir ocorrência' : 'Confirmar e aguardar recebimento'}
             </Button>
             <Button variant="outline" onClick={salvarRascunho} disabled={!valido || enviando} data-contract="salvar-rascunho">
               Salvar rascunho
             </Button>
             {!valido && escolhidos.length > 0 && <span className="text-xs text-destructive">Corrija os pontos marcados nos itens.</span>}
+            {valido && !escolhaCompleta(escolha) && (
+              <span className="text-xs text-destructive" data-contract="escolha-incompleta">
+                {escolha.opcao === 'estorno' ? 'Informe a autorização do estorno.' : escolha.opcao === 'parcela' ? 'Informe o vencimento e a forma da parcela.' : 'Escolha o que fazer com o valor.'}
+              </span>
+            )}
           </Stack>
         </Stack>
       </Grid>

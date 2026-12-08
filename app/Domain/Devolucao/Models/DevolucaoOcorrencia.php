@@ -35,6 +35,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $total
  * @property \Illuminate\Support\Carbon|null $efetivada_em
  * @property \Illuminate\Support\Carbon|null $cancelada_em
+ * @property string|null $financeiro_opcao
+ * @property array<string, mixed>|null $financeiro_dados
+ * @property \Illuminate\Support\Carbon|null $financeiro_aplicado_em
+ * @property int|null $financeiro_pagamento_id
+ * @property int|null $financeiro_titulo_id
  */
 class DevolucaoOcorrencia extends Model
 {
@@ -73,6 +78,38 @@ class DevolucaoOcorrencia extends Model
 
     public const CANAL_LEGADO = 'legado';
 
+    // ── Onda 3 · o que fazer com o valor (financeiro_opcao) ──────────────────────────────────
+    // Null = ocorrência de antes da onda 3, da API ou do caminho antigo: o Financeiro abate o que
+    // ficar devido, como sempre fez.
+
+    /** Abater das parcelas em aberto da venda, da última para a primeira; a sobra vira crédito. */
+    public const FIN_ABATER = 'abater';
+
+    /** Crédito do cliente com validade (meses da empresa, padrão 6). */
+    public const FIN_CREDITO = 'credito';
+
+    /** Vale-troca: saldo do cliente que não vence (US-VEST-021). */
+    public const FIN_VALE = 'vale';
+
+    /** Parcela a pagar ao cliente no Financeiro, com forma e vencimento. */
+    public const FIN_PARCELA = 'parcela';
+
+    /** Estorno feito na adquirente do cartão, registrado com o código da autorização. */
+    public const FIN_ESTORNO = 'estorno';
+
+    /** Cobrar normalmente (só venda sem nota): o retorno não mexe no financeiro. */
+    public const FIN_COBRAR = 'cobrar';
+
+    /** Rótulos da tela, na ordem do protótipo. */
+    public const FIN_OPCOES = [
+        self::FIN_COBRAR => 'Cobrar normalmente',
+        self::FIN_ABATER => 'Abater das parcelas em aberto',
+        self::FIN_CREDITO => 'Crédito do cliente com validade',
+        self::FIN_VALE => 'Vale-troca (não vence)',
+        self::FIN_PARCELA => 'Parcela de devolução a pagar',
+        self::FIN_ESTORNO => 'Estorno na adquirente do cartão',
+    ];
+
     /** Prefixo do número por área: DV-0001 (venda), DC-0001 (compra). */
     public const PREFIXO = [
         self::AREA_VENDA => 'DV',
@@ -91,6 +128,8 @@ class DevolucaoOcorrencia extends Model
         'total' => 'decimal:4',
         'efetivada_em' => 'datetime',
         'cancelada_em' => 'datetime',
+        'financeiro_dados' => 'array',
+        'financeiro_aplicado_em' => 'datetime',
     ];
 
     /**

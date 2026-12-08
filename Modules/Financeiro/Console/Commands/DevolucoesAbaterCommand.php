@@ -59,15 +59,16 @@ class DevolucoesAbaterCommand extends Command
         $totais = ['abate' => 0.0, 'antes' => 0.0, 'depois' => 0.0, 'n' => 0, 'quita' => 0, 'diverge' => 0];
 
         foreach ($lista as $devolucao) {
-            $titulo = $devolucoes->tituloDaVenda($devolucao);
-            if (! $titulo || $titulo->status === 'cancelado') {
+            // Onda 3: a devolução abate todas as parcelas da venda; a conta é pela soma delas.
+            $parcelas = $devolucoes->titulosDaVenda($devolucao, false);
+            if ($parcelas->isEmpty()) {
                 continue;
             }
+            $titulo = $parcelas->last();
 
-            $ativa = $devolucoes->baixaAtiva($devolucao);
-            $antes = (float) $titulo->valor_aberto;
-            $valor = $devolucoes->valorAAbater($devolucao, $titulo, $ativa);
-            $jaAbatido = (float) ($ativa?->valor_baixa ?? 0);
+            $jaAbatido = round((float) $devolucoes->baixasAtivas($devolucao)->sum(fn ($b) => (float) $b->valor_baixa), 2);
+            $antes = round((float) $parcelas->sum(fn ($t) => (float) $t->valor_aberto), 2);
+            $valor = $devolucoes->alvo($devolucao, $parcelas, $jaAbatido);
 
             if (abs($valor - $jaAbatido) < 0.005) {
                 continue;
@@ -77,11 +78,10 @@ class DevolucoesAbaterCommand extends Command
 
             if ($apply) {
                 $devolucoes->sincronizar($devolucao);
-                $titulo->refresh();
-                $depois = (float) $titulo->valor_aberto;
+                $depois = round((float) $devolucoes->titulosDaVenda($devolucao, false)->sum(fn ($t) => (float) $t->valor_aberto), 2);
             } else {
-                $depois = $titulos->abertoPorBaixas((int) $titulo->id, (float) $titulo->valor_total) + $jaAbatido - $valor;
-                $depois = round(max(0.0, $depois), 2);
+                $abertoSemEsta = (float) $parcelas->sum(fn ($t) => $titulos->abertoPorBaixas((int) $t->id, (float) $t->valor_total));
+                $depois = round(max(0.0, $abertoSemEsta + $jaAbatido - $valor), 2);
             }
 
             $confere = abs($depois - $esperado) < 0.005;

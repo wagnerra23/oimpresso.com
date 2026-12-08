@@ -1226,6 +1226,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         // Passo 4: prévia financeira do registro e vale-troca pela gaveta (vinham das telas antigas).
         Route::post('/venda/{venda}/previa', [\App\Http\Controllers\DevolucaoVendaController::class, 'previa'])->whereNumber('venda')->name('previa');
         Route::post('/{ocorrencia}/vale-troca', [\App\Http\Controllers\DevolucaoVendaController::class, 'valeTroca'])->whereNumber('ocorrencia')->name('vale_troca');
+        // Onda 3 · financeiro da devolução: reembolso ao cliente (aposenta o modal antigo) e boleto da parcela abatida.
+        Route::post('/{ocorrencia}/reembolso', [\App\Http\Controllers\DevolucaoVendaController::class, 'reembolso'])->whereNumber('ocorrencia')->name('reembolso');
+        Route::post('/{ocorrencia}/boleto/{titulo}', [\App\Http\Controllers\DevolucaoVendaController::class, 'reemitirBoleto'])->whereNumber('ocorrencia')->whereNumber('titulo')->middleware('throttle:10,1')->name('boleto.reemitir');
         Route::post('/{ocorrencia}/confirmar', [\App\Http\Controllers\DevolucaoVendaController::class, 'confirmar'])->whereNumber('ocorrencia')->name('confirmar');
         Route::post('/{ocorrencia}/receber', [\App\Http\Controllers\DevolucaoVendaController::class, 'receber'])->whereNumber('ocorrencia')->name('receber');
         Route::post('/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoVendaController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');

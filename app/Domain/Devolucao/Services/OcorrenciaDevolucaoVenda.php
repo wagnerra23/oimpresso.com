@@ -62,6 +62,7 @@ final class OcorrenciaDevolucaoVenda
         private readonly ProductUtil $productUtil,
         private readonly BackfillOcorrenciasLegado $legado,
         private readonly DestinoDaDevolucao $destinos,
+        private readonly FinanceiroDaDevolucao $financeiro,
     ) {
     }
 
@@ -278,7 +279,8 @@ final class OcorrenciaDevolucaoVenda
      */
     public function receber(int $businessId, int $ocorrenciaId, ?string $data = null): DevolucaoOcorrencia
     {
-        return DB::transaction(function () use ($businessId, $ocorrenciaId, $data) {
+        // Onda 3: o abatimento do Financeiro roda uma vez, no fim, com a escolha já gravada.
+        return DB::transaction(fn () => FinanceiroDaDevolucao::emLote(function () use ($businessId, $ocorrenciaId, $data) {
             $this->travarEmpresa($businessId);
             $ocorrencia = $this->ocorrencia($businessId, $ocorrenciaId);
             if ($ocorrencia->estado !== DevolucaoOcorrencia::ESTADO_AGUARDANDO_RECEBIMENTO) {
@@ -302,8 +304,13 @@ final class OcorrenciaDevolucaoVenda
             $ocorrencia->acumulador_transaction_id = $acumulador?->id;
             $ocorrencia->save();
 
+            // Onda 3: o que fazer com o valor (crédito, parcela a pagar, estorno...).
+            if ($acumulador !== null) {
+                $this->financeiro->aplicar($businessId, $ocorrencia, $acumulador, (int) (auth()->id() ?? $ocorrencia->created_by ?? 0));
+            }
+
             return $this->comItens($businessId, $ocorrencia);
-        });
+        }));
     }
 
     /**
@@ -329,12 +336,12 @@ final class OcorrenciaDevolucaoVenda
      */
     public function cancelar(int $businessId, int $ocorrenciaId, string $motivo): DevolucaoOcorrencia
     {
-        return DB::transaction(function () use ($businessId, $ocorrenciaId, $motivo) {
+        return DB::transaction(fn () => FinanceiroDaDevolucao::emLote(function () use ($businessId, $ocorrenciaId, $motivo) {
             $this->travarEmpresa($businessId);
             $ocorrencia = $this->ocorrencia($businessId, $ocorrenciaId);
 
             return $this->cancelarTravada($businessId, $ocorrencia, $motivo);
-        });
+        }));
     }
 
     /** Só rascunho pode ser excluído (R4). */
@@ -512,7 +519,7 @@ final class OcorrenciaDevolucaoVenda
      */
     public function excluirDevolucao(int $businessId, int $sellReturnId, string $motivo): void
     {
-        DB::transaction(function () use ($businessId, $sellReturnId, $motivo) {
+        DB::transaction(fn () => FinanceiroDaDevolucao::emLote(function () use ($businessId, $sellReturnId, $motivo) {
             $this->travarEmpresa($businessId);
             $vendaId = DB::table('transactions')
                 ->where('business_id', $businessId)
@@ -539,7 +546,7 @@ final class OcorrenciaDevolucaoVenda
             if ($efetivadas->isNotEmpty()) {
                 $this->sincronizarAcumulador($businessId, $this->venda($businessId, (int) $vendaId), null, [], 0);
             }
-        });
+        }));
     }
 
     // ── Peças internas ───────────────────────────────────────────────────────────────────────
@@ -564,6 +571,9 @@ final class OcorrenciaDevolucaoVenda
                     . 'Cancele a NF-e de devolução no Fiscal antes.'
                 );
             }
+            // Onda 3: desfaz o que a escolha financeira gravou (ou recusa: estorno feito, parcela
+            // paga, crédito usado) antes de mexer em estoque e acumulado.
+            $this->financeiro->desfazer($businessId, $ocorrencia);
             $linhas = $this->linhasDaVenda($businessId, (int) $venda->id);
             // Primeiro traz de volta o que foi para outro local ou para perdas; depois tira do
             // local da venda, como a efetivação fez na ordem inversa.

@@ -3,7 +3,7 @@ page: /vendas/devolucoes/venda/{venda}
 component: resources/js/Pages/SellReturn/Ocorrencias/Registrar.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-03"
+last_validated: "2026-12-08"
 parent_module: Sells
 related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 alcance:
@@ -39,7 +39,7 @@ Registrar o que volta de uma venda sem passar do saldo de cada item, com motivo 
 - G6 Prévia do total (itens − desconto + imposto da venda); o total que vale é o do servidor.
 - G7 `?fila=` segue para a próxima venda escolhida na origem.
 - G8 Prévia financeira pelo servidor (passo 4; vinha do registro antigo): quanto abate do título da venda e quanto vira crédito do cliente, com aviso se o total do servidor divergir do da tela.
-- G9 Pagamento ao cliente ao concluir com a mercadoria: "Pagar depois" (fica A pagar) ou "Vale-troca" (US-VEST-021; não para o Cliente padrão).
+- G9 O que fazer com o valor (onda 3, `EscolhaFinanceira`; opções e bloqueios do servidor `FinanceiroDaDevolucao::situacao`): abater as parcelas em aberto da última para a primeira (a sobra vira crédito; bloqueado com o caixa fechado = venda fora do prazo de edição), crédito do cliente com validade (meses da empresa), vale-troca (não vence), parcela de devolução a pagar (forma e vencimento), estorno na adquirente (só venda no cartão, com a autorização) e cobrar normalmente (só venda sem nota). Crédito e vale não para o Cliente padrão. Substitui o "Pagar depois / Vale-troca" do passo 4.
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
