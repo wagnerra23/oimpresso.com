@@ -32,6 +32,8 @@ class Acesso extends Model
         'publicado_na_linha',
         // Documentos médicos (US-MED-004/006/007).
         'documento_emitido',
+        // Receita pela Memed (US-MED-002).
+        'receita_memed_registrada',
     ];
 
     public const UPDATED_AT = null;

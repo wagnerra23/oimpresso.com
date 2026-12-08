@@ -9,6 +9,7 @@ use Modules\Medicina\Http\Controllers\MedicinaController;
 use Modules\Medicina\Http\Controllers\MedicosController;
 use Modules\Medicina\Http\Controllers\ProntuarioController;
 use Modules\Medicina\Http\Controllers\PublicacaoController;
+use Modules\Medicina\Http\Controllers\ReceitaController;
 use Modules\Medicina\Http\Controllers\VerificacaoController;
 use Modules\Medicina\Http\Middleware\MedicinaLiberado;
 
@@ -56,7 +57,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // ── US-MED-014 · publicar no plano da equipe o que o médico liberar ──
         Route::post('planos/{id}/publicacoes', [PublicacaoController::class, 'store'])->whereNumber('id')->name('publicacoes.store');
 
-        // ── US-MED-002 · receita pela Memed (planejada — ponto de integração em Contracts/PrescricaoEletronica) ──
+        // ── US-MED-002 · receita pela Memed (404 enquanto medicina.memed.habilitado for falso ou sem adaptador) ──
+        Route::post('planos/{id}/receitas/iniciar', [ReceitaController::class, 'iniciar'])->whereNumber('id')->name('receitas.iniciar');
+        Route::post('planos/{id}/receitas', [ReceitaController::class, 'concluir'])->whereNumber('id')->name('receitas.store');
 
         // ── US-MED-004/006/007 · laudo, exames, encaminhamento e atestado (assinados pelo serviço único da linha) ──
         Route::post('planos/{id}/documentos/laudo', [DocumentosController::class, 'laudo'])->whereNumber('id')->name('documentos.laudo');

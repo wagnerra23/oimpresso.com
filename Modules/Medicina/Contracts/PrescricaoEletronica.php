@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Modules\Medicina\Contracts;
 
 /**
- * Ponto de integração da receita eletrônica (US-MED-002 · ADR 0461 D6). PLANEJADO, sem
- * implementação: o Medicina não tem prescritor próprio, a receita sai pela Memed embutida.
+ * Ponto de integração da receita eletrônica (US-MED-002 · ADR 0461 D6). O Medicina não tem
+ * prescritor próprio: a receita sai pela Memed embutida, e o `ReceitaController` usa esta interface.
  *
- * Quem implementar a US-MED-002 liga um adaptador da Memed a esta interface no provider do
- * módulo (`app()->bind(PrescricaoEletronica::class, ...)`), atrás de `medicina.memed.habilitado`.
- * Enquanto `app()->bound()` for falso, o prontuário mostra "Receita pela Memed — em breve" e o
- * médico registra o que está em uso na lista de medicamentos, à mão.
+ * O adaptador real da Memed liga-se aqui no provider do módulo (`app()->bind(PrescricaoEletronica::class, ...)`),
+ * atrás de `medicina.memed.habilitado`. Em 2026-12-08 ele ainda não existia (aguarda o contrato e a
+ * confirmação do SNCR); sem ele, as rotas de receita respondem 404 e o prontuário mostra "em breve".
  *
  * Regras que a implementação herda:
  *  - nenhum cálculo de dose no oimpresso (a Memed é a prescritora);

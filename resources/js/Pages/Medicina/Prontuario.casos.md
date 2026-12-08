@@ -7,7 +7,7 @@ por_que: prontuário médico lido por quem não pode é quebra do sigilo do CFM;
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar MedicinaProntuarioContratoTest, MedicinaEsquemaContratoTest e MedicinaQuestionariosTest."
-related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-006, US-MED-007]
+related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-006, US-MED-007, US-MED-002]
 ---
 
 # Casos de Uso & Aceite — Prontuário médico (`/medicina/planos/{id}`)
@@ -37,6 +37,8 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-
 | UC-MEDP-15 | o destino é profissional ativo da equipe deste plano; nada de outra empresa | must | `MedicinaExamesEncaminhamentoContratoTest` |
 | UC-MEDP-16 | CID só com autorização do paciente; comparecimento sem dias; fisio 403, 99 404 | must | `MedicinaAtestadoVerificacaoContratoTest` |
 | UC-MEDP-17 | a verificação pública mostra só metadados; código desconhecido 404 | must | `MedicinaAtestadoVerificacaoContratoTest` |
+| UC-MEDP-18 | sem a flag ou sem adaptador, as rotas não existem e nada é gravado | must | `MedicinaReceitaMemedContratoTest` |
+| UC-MEDP-19 | itens entram como memed, sem dose e sem duplicar; fisio 403, 99 404 | must | `MedicinaReceitaMemedContratoTest` |
 
 ---
 
@@ -126,11 +128,20 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-
 - **Teste:** `MedicinaAtestadoVerificacaoContratoTest` — `UC-MEDP-17`.
 - **Status: 🧪**
 
+## UC-MEDP-18 · Receita pela Memed desligada · `must`
+- **Aceite:** Dado a flag desligada, mesmo com adaptador · Então iniciar e concluir a receita devolvem 404 e o prontuário mostra a Memed indisponível. Dado a flag ligada sem adaptador · Então iniciar devolve 404. Nenhum medicamento é gravado.
+- **Teste:** `MedicinaReceitaMemedContratoTest` — `UC-MEDP-18`.
+- **Status: 🧪**
+
+## UC-MEDP-19 · Trazer a receita concluída · `must`
+- **Aceite:** Dado a flag ligada e um adaptador · Quando o médico da equipe inicia a receita · Então recebe o token e o script do parceiro. Quando conclui a receita rx-1 duas vezes · Então há um medicamento em uso com origem memed, id rx-1, nome e posologia do parceiro e nenhum campo de dose; item sem nome é ignorado; o adaptador recebe sempre a empresa 98; o log registra as duas conclusões. A fisioterapeuta recebe 403 e a empresa 99 recebe 404, sem medicamento novo na 98.
+- **Teste:** `MedicinaReceitaMemedContratoTest` — `UC-MEDP-19`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Receita pela Memed embutida — US-MED-002.
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] trio criado com a US-MED-001/003/005 (lote 2 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
@@ -138,3 +149,4 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-
 - 2026-12-08 · [CC] UC-MEDP-11, UC-MEDP-12, UC-MEDP-13 da US-MED-004. Refs: ADR 0461.
 - 2026-12-08 · [CC] UC-MEDP-14, UC-MEDP-15 da US-MED-006. Refs: ADR 0461.
 - 2026-12-08 · [CC] UC-MEDP-16, UC-MEDP-17 da US-MED-007. Refs: ADR 0461.
+- 2026-12-08 · [CC] UC-MEDP-18, UC-MEDP-19 da US-MED-002. Refs: ADR 0461.

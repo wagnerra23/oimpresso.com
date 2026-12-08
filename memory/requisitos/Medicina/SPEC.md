@@ -66,9 +66,9 @@ related_adrs:
 
 ### US-MED-002 · Receita pela Memed embutida — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Medicina/Http/Controllers/ReceitaController.php` · `Modules/Medicina/Contracts/PrescricaoEletronica.php` · `Modules/Medicina/Config/config.php` (`memed.habilitado`) · `Modules/Medicina/Routes/web.php` (`receitas.*`)
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 2 · ADR 0461
+> owner: — · priority: p0 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 2 · ADR 0461
 
 **Objetivo:** receitar pela Memed dentro do prontuário, sem prescritor próprio.
 
@@ -81,6 +81,12 @@ related_adrs:
 2. Implementar um adaptador que cumpra `Modules/Medicina/Contracts/PrescricaoEletronica.php` (`iniciar` e `itensDaPrescricao`), com `business_id` explícito, e ligá-lo no provider atrás de `medicina.memed.habilitado`.
 3. Botão "Receitar pela Memed" no prontuário embute o prescritor; ao concluir, os itens entram em `med_medicamentos` com `origem = memed` e `prescricao_externa_id` (as colunas já existem).
 4. Teste de contrato com o adaptador falso: nenhum campo de dose é gravado ou calculado no oimpresso.
+
+**Testado em:** `Modules/Medicina/Tests/Feature/MedicinaReceitaMemedContratoTest.php`
+
+**Casos:** `resources/js/Pages/Medicina/Prontuario.casos.md` (UC-MEDP-18, UC-MEDP-19).
+
+**Nota de entrega (2026-12-08):** entregue só o lado que não depende da Memed. As rotas `receitas.iniciar` e `receitas.store` respondem 404 enquanto `MEDICINA_MEMED_HABILITADO` for falso ou não houver adaptador ligado a `PrescricaoEletronica`. Com os dois, a receita concluída entra nos medicamentos em uso com `origem = memed` e o id externo, sem duplicar, só com nome e posologia como a Memed devolveu: nenhum campo de dose é lido ou calculado no oimpresso. O teste usa um adaptador falso. **Bloqueio registrado:** (1) confirmar com a Memed a cobertura da receita de controle especial pelo SNCR (RDC Anvisa 1.000/2025) e (2) o contrato comercial, que dá o token de parceiro. Sem isso não há adaptador real nem o botão que embute o prescritor no prontuário, que segue mostrando "em breve".
 
 ### US-MED-003 · Escores calculados com gráfico — **P0**
 

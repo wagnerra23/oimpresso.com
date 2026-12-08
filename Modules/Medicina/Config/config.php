@@ -105,7 +105,8 @@ return [
      * a US registra uma classe que cumpre `Modules\Medicina\Contracts\PrescricaoEletronica`.
      */
     'memed' => [
-        'habilitado' => false,
+        // Ligar só com o contrato da Memed assinado e um adaptador registrado no provider.
+        'habilitado' => (bool) env('MEDICINA_MEMED_HABILITADO', false),
     ],
 
     /*
