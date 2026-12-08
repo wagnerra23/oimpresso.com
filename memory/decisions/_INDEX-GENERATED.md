@@ -7,7 +7,7 @@
 ## Resumo
 - **497** arquivos · **482** números únicos · máx **0492**
 - **ADRs ATIVOS (lifecycle ativo): 449** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 418 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 419 · proposto 36 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 449 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -525,7 +525,7 @@ _(nenhuma)_
 | 0479 | proposto | ativo | decision | Usabilidade dos três públicos: espaço da clínica por nível, busca de pessoas, ap |
 | 0480 | aceito | ativo | decision | Revoga a trava de >10 arquivos em memory/requisitos (ledger GT-G5): refutar lote |
 | 0481 | proposto | ativo | decision | /check-mobile fora dos espaços, só número completo e nomes só para quem vê conta |
-| 0482 | proposto | ativo | decision | Regras contábeis dos relatórios: cada valor lançado cai num lugar definido, e má |
+| 0482 | aceito | ativo | decision | Regras contábeis dos relatórios: cada valor lançado cai num lugar definido, e má |
 | 0483 | aceito | ativo | decision | Aula ao vivo em grupo para o associado, pela teleconsulta do Fisio e paga pela m |
 | 0484 | aceito | ativo | decision | App do associado: programa \"Entender a dor\" em grupo com psicóloga e \"Avisar  |
 | 0485 | aceito | ativo | decision | Mapa dos módulos da plataforma de fibromialgia e dor crônica, um dono por concei |
