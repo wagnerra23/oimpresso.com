@@ -17,10 +17,13 @@ use Modules\Associacoes\Entities\ParceiroExame;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\AulasEmGrupo;
 use Modules\Associacoes\Services\DescontosDaAssociacao;
+use Modules\Associacoes\Entities\Voucher;
+use Modules\Associacoes\Services\VouchersDosParceiros;
 
 /**
  * "Para o associado" — o que a associação oferece no app: exames com desconto dos parceiros
- * (US-ASSOC-044) e aulas em grupo do Premium (US-ASSOC-046), com a avaliação que libera a primeira aula.
+ * (US-ASSOC-044) e aulas em grupo do Premium (US-ASSOC-046), com a avaliação que libera a primeira aula,
+ * e os pedidos de voucher dos parceiros que exigem aprovação (US-ASSOC-048).
  *
  * Empresa da sessão (ADR 0093) e alcance D4 (`AssociacoesAcesso::restringir`) em toda consulta;
  * registro fora do alcance → 404 antes de validar; gravar exige `associacoes.editar`. A associação vê
@@ -32,6 +35,7 @@ class ParaOAssociadoController extends Controller
         private readonly AssociacoesAcesso $acesso,
         private readonly DescontosDaAssociacao $descontos,
         private readonly AulasEmGrupo $aulas,
+        private readonly VouchersDosParceiros $vouchers,
     ) {}
 
     public function index(Request $request): Response
@@ -48,7 +52,8 @@ class ParaOAssociadoController extends Controller
             'max_vagas' => AulasEmGrupo::MAX_VAGAS,
             'aviso_descontos' => DescontosDaAssociacao::AVISO,
             // Duas consultas com lista: deferidas (Inertia::defer padrão).
-            'parceiros' => Inertia::defer(fn () => $this->descontos->daAssociacao($biz, $ids)),
+            'parceiros' => Inertia::defer(fn () => $this->comVouchers($biz, $this->descontos->daAssociacao($biz, $ids))),
+            'vouchers_pendentes' => Inertia::defer(fn () => $this->vouchers->pendentes($biz, $ids)),
             'aulas' => Inertia::defer(fn () => $premium ? $this->aulas->daAssociacao($biz, $ids) : []),
             // Para registrar a avaliação que libera a 1ª aula: os associados ativos da própria associação.
             'para_avaliar' => Inertia::defer(fn () => $premium ? $this->paraAvaliar($request, $biz) : []),
@@ -65,7 +70,36 @@ class ParaOAssociadoController extends Controller
         $dados = $request->validate(DescontosDaAssociacao::regras(), DescontosDaAssociacao::mensagens());
         $this->descontos->salvar($associacao, $dados, (int) $request->user()->id, $atual);
 
-        return back()->with('success', $atual ? 'Parceiro atualizado.' : 'Parceiro cadastrado. Ele aparece em "Exames com desconto" no app.');
+        return back()->with('success', $atual ? 'Parceiro atualizado.' : 'Parceiro cadastrado. Ele aparece em "Descontos com parceiros" no app.');
+    }
+
+    /** Aprova o voucher pendente: ele fica liberado e vale por {@see VouchersDosParceiros::VALIDADE_DIAS} dias. */
+    public function aprovarVoucher(Request $request, int $voucher): RedirectResponse
+    {
+        $v = $this->voucher($request, $voucher);
+        $this->exigirEdicao($request);
+        try {
+            $this->vouchers->aprovar($v, (int) $request->user()->id);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['voucher' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Voucher aprovado. O associado já pode imprimir.');
+    }
+
+    /** Recusa o voucher pendente, com o motivo que o associado vê no app. */
+    public function recusarVoucher(Request $request, int $voucher): RedirectResponse
+    {
+        $v = $this->voucher($request, $voucher);
+        $this->exigirEdicao($request);
+        $d = $request->validate(['motivo' => ['required', 'string', 'max:255']], ['motivo.required' => 'Escreva o motivo: o associado vê no app.']);
+        try {
+            $this->vouchers->recusar($v, (string) $d['motivo'], (int) $request->user()->id);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['voucher' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Pedido recusado.');
     }
 
     public function criarAula(Request $request): RedirectResponse
@@ -117,6 +151,27 @@ class ParaOAssociadoController extends Controller
             'nome' => (string) $a->contato?->getAttribute('name'),
             'avaliada' => in_array((int) $a->id, $avaliadas, true),
         ])->sortBy('nome')->values()->all();
+    }
+
+    /**
+     * @param list<array<string, mixed>> $parceiros
+     * @return list<array<string, mixed>>
+     */
+    private function comVouchers(int $biz, array $parceiros): array
+    {
+        $n = $this->vouchers->liberadosPorParceiro($biz, array_map(fn ($p) => (int) $p['id'], $parceiros));
+
+        return array_map(fn ($p) => $p + ['vouchers_liberados' => $n[(int) $p['id']] ?? 0], $parceiros);
+    }
+
+    /** Voucher da empresa da sessão e no alcance do usuário; fora disso, 404 antes de validar. */
+    private function voucher(Request $request, int $id): Voucher
+    {
+        /** @var Voucher $v */
+        $v = $this->acesso->restringir(Voucher::query(), $request->user())
+            ->where('business_id', $this->empresa($request))->findOrFail($id);
+
+        return $v;
     }
 
     private function parceiro(Request $request, int $id): ParceiroExame

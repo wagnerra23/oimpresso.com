@@ -588,6 +588,22 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07)
 
+### US-ASSOC-048 · Voucher dos parceiros, pedido pelo associado — **P1**
+
+> owner: wagner · priority: p1 · status: review · type: story · pedido [W] 2026-12-08 (vouchers da Santa Cannabis e da Provida)
+
+**Problema:** o associado vê os descontos dos parceiros, mas não tem o que levar ao parceiro além da carteirinha, e a associação não sabe quantos usaram. A tabela da Provida é de consultas por especialidade, que a lista de exames não comportava.
+
+**Regra:** o associado pede o voucher pelo app. Desconto sai liberado na hora, por 30 dias; parceiro marcado para aprovação (gratuidade ou vagas, como a Santa Cannabis) espera a associação aprovar ou recusar com motivo. Mensalidade atrasada não pede; associação sem mensalidade não bloqueia. O voucher abre numa página para imprimir ou salvar em PDF, com QR que leva à conferência pública (só iniciais e número da carteirinha). Nunca "plano de saúde" nem "cobertura".
+
+**DoD:** parceiro com tipo (exame ou consulta), preço particular e "exige aprovação"; pedir, ver a situação e imprimir pelo app; fila de aprovação e contagem de liberados na tela Para o associado; conferência pelo QR; isolamento 98 × 99.
+
+**Implementado em:** `Modules/Associacoes/Services/VouchersDosParceiros.php` · `Modules/Associacoes/Entities/Voucher.php` · `Modules/Associacoes/Database/Migrations/2026_12_08_100001_add_vouchers_dos_parceiros_to_assoc.php` · `Modules/Associacoes/Http/Controllers/PortalExtrasController.php` · `Modules/Associacoes/Http/Controllers/ConferirVoucherController.php` · `Modules/Associacoes/Http/Controllers/ParaOAssociadoController.php` · `Modules/Associacoes/Resources/views/voucher.blade.php` · `Modules/Associacoes/Resources/views/conferir-voucher.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` (UC-AMB-65..68, UC-AMEXT-03, UC-PARAAS-04/05)
+
+**Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -616,6 +632,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 - 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
+- 2026-12-08 · v3.2 — US-ASSOC-048 (voucher dos parceiros) em review: pedido pelo app, liberação automática no desconto e aprovação da associação na gratuidade, impressão com QR e conferência pública.
 
 ## Referências
 
@@ -629,4 +646,3 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)
 **Fica em backlog (não nesta US entregue):** horário próprio do lembrete do remédio, "PARAR" pela resposta do WhatsApp e a barra nova também na área `/associacoes/m` (hoje vale no app `/paciente`).
-
