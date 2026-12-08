@@ -24,8 +24,8 @@ uses(Tests\TestCase::class, Illuminate\Foundation\Testing\DatabaseTransactions::
  * Multi-tenant Tier 0: business_id=1 (ADR 0101).
  */
 
-if (! function_exists('pgEnsureSchema')) {
-    function pgEnsureSchema(): void
+if (! function_exists('pgReconciliarEnsureSchema')) {
+    function pgReconciliarEnsureSchema(): void
     {
         if (! Schema::hasTable('activity_log')) {
             Schema::create('activity_log', function ($t) {
@@ -163,7 +163,7 @@ beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'sqlite') {
         test()->markTestSkipped('era-sqlite: schema sintético manual incompatível com MySQL persistente — quarentena Onda 2 SDD floor; burn-down converte depois.');
     }
-    pgEnsureSchema();
+    pgReconciliarEnsureSchema();
 
     // Este arquivo testa o SERVICE, não o listener do Financeiro. Sem o fake, o
     // listener OnCobrancaPagaCreateFinanceiroTitulo só roda no teste que for o
