@@ -1,5 +1,7 @@
 <?php
 
+// @covers-us US-PG-014 — boleto do Banco do Brasil pela API Cobrança v2 (registro, consulta, baixa).
+
 declare(strict_types=1);
 
 use Eduardokum\LaravelBoleto\Boleto\Banco\Bb as BbBoleto;
@@ -64,7 +66,7 @@ function bbApiInput(int $businessId = 98): EmitirCobrancaInput
         juros: ['percentual' => 1.0],
         desconto: ['valor_centavos' => 1000, 'data_limite' => '2026-12-20'],
         meta: [
-            'payer_cpf_cnpj' => '529.982.247-25',
+            'payer_cpf_cnpj' => '529.982.247-25', // pii-allowlist (CPF sintético de teste)
             'payer_name'     => 'Pagador Teste',
             'payer_address'  => 'Rua A 10',
             'payer_cep'      => '88000-000',
@@ -260,8 +262,8 @@ it('webhook do BB não está ligado', function () {
 it('multi-tenant: o token de uma empresa nunca é usado pela outra (98 × 99)', function () {
     Http::fake([
         'oauth.hm.bb.com.br/*' => Http::sequence()
-            ->push(['access_token' => 'tok-empresa-98', 'expires_in' => 600])
-            ->push(['access_token' => 'tok-empresa-99', 'expires_in' => 600]),
+            ->push(['access_token' => 't98', 'expires_in' => 600])
+            ->push(['access_token' => 't99', 'expires_in' => 600]),
         'api.hm.bb.com.br/*' => Http::response(['numero' => '1'], 201),
     ]);
     $d = app(BBApiDriver::class);
@@ -274,6 +276,6 @@ it('multi-tenant: o token de uma empresa nunca é usado pela outra (98 × 99)', 
         ->map(fn (array $par) => $par[0]->header('Authorization')[0])
         ->all();
 
-    expect($bearers)->toBe(['Bearer tok-empresa-98', 'Bearer tok-empresa-99', 'Bearer tok-empresa-98']);
+    expect($bearers)->toBe(['Bearer t98', 'Bearer t99', 'Bearer t98']);
     Http::assertSentCount(5); // 2 tokens (um por empresa, o 2º da 98 vem do cache) + 3 registros
 });
