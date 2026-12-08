@@ -2,11 +2,12 @@
 id: requisitos-juridico-briefing
 module: Juridico
 status: ativo
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia). Lote J1 em construção: US-JURIDICO-001 a 006 no código."
-updated_at: "2026-12-02"
+status_nota: "Lote J1 (advogado da associação, ADR 0461) e lote J2 (AdvPerícia para escritórios, ADR 0468) no código; ver SPEC."
+updated_at: "2026-12-08"
 owner: W
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
+  - 0468-advpericia-juridico-para-escritorios-emenda-0461
 ---
 
 # BRIEFING — Jurídico (advogado da associação)
@@ -26,6 +27,20 @@ A regra que manda no desenho é da OAB: a plataforma não aproxima advogado e cl
   `juridico.access` (advogado) e `juridico.autorizar` (equipe que registra a escolha do associado). Telas `/juridico` (caixa de
   casos), `/juridico/casos/{id}` (o caso) e `/juridico/autorizacoes`, menu "Jurídico" no grupo REDE (ADR 0180 · ADR 0462).
 - **Roadmap:** lote J1. Depende de: LinhaCuidado, Direitos (dossiê), ServicoSocial (laudo conjunto e ICP-Brasil).
+
+## Lote J2 — AdvPerícia (escritórios)
+
+- **Decisão:** [ADR 0468](../../decisions/0468-advpericia-juridico-para-escritorios-emenda-0461.md) (`status: proposto`, ratificação
+  pendente com [W]). **Especificação:** [SPEC](SPEC.md) US-JURIDICO-013 a 021. **Plano:** [LOTE-J2](LOTE-J2.md).
+- **O que é:** o Jurídico vendido a escritório de advocacia como empresa própria (pacote `juridico_escritorio`), fora da associação.
+- **Código:** rotas em `/juridico/escritorio` (`Modules/Juridico/Routes/escritorio/`), telas `Pages/Juridico/Escritorio*.tsx`:
+  casos e o caso (abas Visão geral, Provas, Matriz, Lacunas, Linha do tempo, Dossiê), prova com leitura por OCR e conferência do
+  advogado, matriz prova × quesito com sugestão da IA em rascunho, pedido de documento para as lacunas, dossiê em PDF
+  versionado, receber histórico do cliente por consentimento, plano, equipe e registro de acesso.
+- **Ligados por decisão [W] em 2026-12-03:** OCR das provas e sugestão da IA na matriz, só com provedor que não treina com o
+  conteúdo (`juridico.ocr.provedores_sem_treino`). A leitura roda na fila própria `juridico-ocr`.
+- **Fim do teste ou da assinatura:** o escritório fica só leitura (US-JURIDICO-020). O caso pode ser encerrado com um resultado e
+  exportado num .zip; encerrar não apaga nada (US-JURIDICO-021).
 
 ## Critério de pronto do MVP
 

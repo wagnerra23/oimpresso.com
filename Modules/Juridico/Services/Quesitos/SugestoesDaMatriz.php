@@ -19,8 +19,8 @@ use Throwable;
  * Sugestão da IA na matriz prova × quesito (US-JURIDICO-017 · ADR 0468 D5 — zona Amarela).
  *
  * Regras duras:
- *  1. Desligada por padrão: `juridico.ia_sugestao_matriz` nasce false. Ligar é decisão [W] (dado de saúde do cliente
- *     vai a provedor de IA). Desligada, nada é chamado.
+ *  1. Liga e desliga por `juridico.ia_sugestao_matriz`; ligar é decisão [W] (dado de saúde do cliente vai a provedor de
+ *     IA), tomada em 2026-12-03. Desligada, nada é chamado.
  *  2. Por padrão a IA vê só metadados que o advogado digitou (título, tipo, data). O texto lido da prova (OCR, dado de
  *     saúde) só vai com `juridico.ia_sugestao_envia_texto` = true, e só de prova que o advogado já conferiu.
  *  3. A saída é dado não confiável: só vira sugestão se a prova é do caso, o quesito é do benefício e a força existe.
