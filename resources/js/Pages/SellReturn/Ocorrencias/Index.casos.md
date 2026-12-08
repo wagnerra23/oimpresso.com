@@ -5,7 +5,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
 last_run: "2026-12-04"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
 ---
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
@@ -63,17 +63,17 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe U
 - **Status: 🧪**
 
 ## UC-DVOC-10 · NF-e de devolução só aparece com a flag da empresa e permissão fiscal `[must]`
-- **Aceite:** Dado a devolução da venda na gaveta · Quando `NFEBRASIL_DEVOLUCAO_PELA_VENDA` está desligada, a empresa não está na lista `_BIZ` ou o usuário não tem `fiscal.nfe.acoes` · Então a seção "NF-e de devolução" não aparece · Com as duas · Então aparece. (Era o UC-SRADD-10 do registro antigo.)
+- **Aceite:** Dado uma ocorrência na gaveta · Quando `NFEBRASIL_DEVOLUCAO_PELA_VENDA` está desligada, a empresa não está na lista `_BIZ` ou o usuário não tem `fiscal.nfe.acoes` · Então a seção "NF-e de devolução" não aparece · Com as duas · Então aparece. (Era o UC-SRADD-10 do registro antigo; onda 2: a seção é da ocorrência, não da devolução da venda inteira.)
 - **Teste:** `DevolucaoVendaGavetaNfeTest` — `UC-DVOC-10`.
 - **Status: 🧪**
 
 ## UC-DVOC-11 · Quando a emissão seria recusada, a gaveta diz o motivo e não oferece o botão `[must]`
-- **Aceite:** Dado que a rota de emissão recusaria (ex.: tudo já está em NF-e de devolução) · Quando abre a gaveta · Então a seção mostra o motivo e não tem o botão "Emitir NF-e de devolução". (Era o UC-SRADD-11.)
+- **Aceite:** Dado uma ocorrência ainda não recebida · Então a seção diz que a nota sai depois do recebimento · Dado uma ocorrência recebida que a rota de emissão recusaria (ex.: a venda não tem NF-e autorizada) · Quando abre a gaveta · Então a seção mostra o motivo e não tem o botão "Emitir NF-e de devolução" · Se a última tentativa foi rejeitada pela SEFAZ · Então mostra o número e o motivo da rejeição. (Era o UC-SRADD-11.)
 - **Teste:** `DevolucaoVendaGavetaNfeTest` — `UC-DVOC-11`.
 - **Status: 🧪**
 
-## UC-DVOC-12 · Quando dá para emitir, a gaveta diz quantos itens a nota declara `[must]`
-- **Aceite:** Dado um plano de NF-e com 2 itens · Quando abre a gaveta · Então a seção diz "Declara 2 itens" e oferece o botão, que chama `POST /fiscal/acoes/venda-devolucao/{id}/nfe`. (Era o UC-SRADD-12.)
+## UC-DVOC-12 · Quando dá para emitir, a gaveta oferece a prévia e o botão; com a nota emitida, mostra a nota `[must]`
+- **Aceite:** Dado uma ocorrência recebida cuja venda tem NF-e autorizada · Quando abre a gaveta · Então a seção oferece "Ver prévia" e "Emitir NF-e de devolução" (`POST /vendas/devolucoes/{id}/nfe`) e mostra os avisos (nota da venda com menos de 24 h: cancele em vez de devolver; mais de 30 dias: fora do prazo de desistência) · Dado a nota já emitida · Então mostra número, série, situação e chave, sem o botão. (Era o UC-SRADD-12; onda 2.)
 - **Teste:** `DevolucaoVendaGavetaNfeTest` — `UC-DVOC-12`.
 - **Status: 🧪**
 
@@ -105,4 +105,44 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe U
 ## UC-DVOC-18 · Aba "Anteriores": a devolução antiga aparece como está, só para consulta `[V0]` `[T0]` `[must]`
 - **Aceite:** Dado uma devolução de venda gravada antes das ocorrências (sem ocorrência que a use), com o desconto fixo da venda inteira herdado (20,00 − 90,00 = −70,00, "Pago") · Quando abre a aba "Anteriores" · Então ela aparece com −70,00 e "Pago", exatamente como está gravada, com o botão "Imprimir" · E nada é gravado (a devolução fica igual e nenhuma ocorrência nasce) · "Todas" não conta a anterior · Quando a venda ganha uma ocorrência · Então a devolução sai de "Anteriores" · A devolução antiga de outra empresa não aparece · Quem só tem `access_own_sell_return` vê só as que gravou. (Decisão do [F] em 2026-12-04: dado real de cliente não ganha linha nem muda; o backfill não roda na empresa com histórico real.)
 - **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVOC-18`.
+- **Status: 🧪**
+
+## UC-DVOC-19 · A NF-e da ocorrência declara os itens dela, pela fração da origem `[V0]` `[must]`
+- **Aceite:** Dado a venda de 5 × 10,00 com NF-e autorizada (vProd 50,00, ICMS 18% = 9,00) e a ocorrência recebida de 2 un · Quando monta a NF-e · Então declara o item 1 com 2 un, vProd 20,00, vBC 20,00, vICMS 3,60, vNF 20,00, CFOP 5102 → 1202, finalidade 4, entrada, referência à origem no item (nItem 1) e não no cabeçalho, e o texto complementar cita a ocorrência e a nota (número, série, data, valor) · E montar não grava nada (estoque 7, devolvido 2, nenhuma linha em `nfe_emissoes`).
+- **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVOC-19`.
+- **Status: 🧪**
+
+## UC-DVOC-20 · Emitir pela gaveta, uma vez só `[must]`
+- **Aceite:** Dado a ocorrência recebida com a origem autorizada · Quando emite · Então o emissor recebe a nota uma vez, com a ocorrência no metadata, e a ocorrência passa a "com NF-e" · Quando já há nota valendo (autorizada ou a caminho) · Então a segunda tentativa recusa com o número da nota existente (422) e o emissor não é chamado de novo.
+- **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVOC-20`.
+- **Status: 🧪**
+
+## UC-DVOC-21 · Recusas: sem nota, NFC-e desligada, contingência, cancelada, sem recebimento `[must]`
+- **Aceite:** Dado a venda sem NF-e · Então "não tem NF-e (modelo 55) autorizada" · Dado a venda com NFC-e e a devolução de NFC-e desligada · Então diz que a de NFC-e ainda não está ligada · Dado a NFC-e em contingência · Então espera a autorização · Dado a nota cancelada · Então não cabe devolução · Dado a ocorrência aguardando o recebimento · Então a nota sai no recebimento.
+- **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVOC-21`.
+- **Status: 🧪**
+
+## UC-DVOC-22 · Não declara duas vezes o mesmo item `[E0]` `[must]`
+- **Aceite:** Dado que outra NF-e de devolução da mesma origem já declarou as 2 un que voltaram · Quando a ocorrência pede a nota das suas 2 un · Então recusa: declararia 4 de 2.
+- **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVOC-22`.
+- **Status: 🧪**
+
+## UC-DVOC-23 · Ocorrência e nota de outra empresa não são achadas `[T0]` `[must]`
+- **Aceite:** Dado uma ocorrência recebida do tenant 99 · Quando o 98 pede o plano, a prévia ou a emissão · Então "não encontrada nesta empresa" / 404 e nenhuma nota nova no 99.
+- **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVOC-23`.
+- **Status: 🧪**
+
+## UC-DVOC-24 · Rotas fechadas sem a flag ou sem permissão fiscal `[must]`
+- **Aceite:** Dado `NFEBRASIL_DEVOLUCAO_PELA_VENDA` desligada · Então prévia e emissão respondem 404 · Dado o usuário sem `fiscal.nfe.acoes` · Então 403.
+- **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVOC-24`.
+- **Status: 🧪**
+
+## UC-DVOC-25 · Prévia da nota antes de emitir, sem gravar `[V0]` `[must]`
+- **Aceite:** Dado a ocorrência recebida · Quando pede a prévia · Então vê itens (CFOP 1202), totais (nota 20,00), tipo de referência, texto complementar e o XML (ou o motivo de não montar) · E nada é gravado.
+- **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVOC-25`.
+- **Status: 🧪**
+
+## UC-DVOC-26 · Devolução de NFC-e: destinatário é o cliente da venda, com assinatura no texto `[must]`
+- **Aceite:** Dado a devolução de NFC-e ligada e a venda com NFC-e autorizada · Quando o cliente não tem endereço · Então recusa pedindo o endereço · Com CPF e endereço · Então a NF-e 55 sai para o cliente (CPF dele, não o documento da nota de origem), não contribuinte (indIEDest 9), operação interna, e o texto complementar cita a NFC-e e traz o campo de assinatura com RG e CPF.
+- **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVOC-26`.
 - **Status: 🧪**

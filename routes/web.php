@@ -1225,6 +1225,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/{ocorrencia}/receber', [\App\Http\Controllers\DevolucaoVendaController::class, 'receber'])->whereNumber('ocorrencia')->name('receber');
         Route::post('/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoVendaController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
         Route::delete('/{ocorrencia}', [\App\Http\Controllers\DevolucaoVendaController::class, 'excluir'])->whereNumber('ocorrencia')->name('excluir');
+        // Onda 2: NF-e de devolução por ocorrência (prévia e emissão). Atrás de
+        // nfebrasil.devolucao_pela_venda (desligada: 404) e da permissão fiscal.nfe.acoes.
+        Route::get('/{ocorrencia}/nfe/previa', [\App\Http\Controllers\DevolucaoVendaController::class, 'previaNfe'])->whereNumber('ocorrencia')->middleware('throttle:30,1')->name('nfe.previa');
+        Route::post('/{ocorrencia}/nfe', [\App\Http\Controllers\DevolucaoVendaController::class, 'emitirNfe'])->whereNumber('ocorrencia')->middleware('throttle:30,1')->name('nfe.emitir');
     });
 
     //Backup
