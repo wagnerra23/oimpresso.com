@@ -140,9 +140,9 @@ related_adrs:
 
 ### US-MED-006 · Kit de exames de diagnóstico diferencial e encaminhamento interno — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Medicina/Config/config.php` · `Modules/Medicina/Http/Controllers/DocumentosController.php` · `Modules/Medicina/Entities/Documento.php` · `resources/js/Pages/Medicina/_components/DocumentosMedicos.tsx`
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 2 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 2 · ADR 0461
 
 **Objetivo:** pedir o kit de exames (hemograma, VHS/PCR, TSH, CPK, FAN, vitamina D, B12, ferritina) e encaminhar para a equipe.
 
@@ -150,6 +150,12 @@ related_adrs:
 - pedido de exames e encaminhamento assinados com ICP-Brasil.
 
 **Dependência:** reaproveita os documentos e a assinatura do Fisio (lote G, PR #11696 — aberto em 2026-12-01, fora do `main`).
+
+**Testado em:** `Modules/Medicina/Tests/Feature/MedicinaExamesEncaminhamentoContratoTest.php`
+
+**Casos:** `resources/js/Pages/Medicina/Prontuario.casos.md` (UC-MEDP-14, UC-MEDP-15).
+
+**Nota de entrega (2026-12-08):** o pedido de exames aceita só itens do kit do config (`medicina.kit_exames`) e o encaminhamento só vai a profissional ativo da equipe deste plano. Os dois viram documentos em `med_documentos` (tipos `exames` e `encaminhamento`) e se assinam pelo mesmo alvo do laudo (`medicina-documento`, ADR 0472). O sistema não interpreta resultado de exame nem sugere hipótese (ADR 0461 D8). A dependência antiga do lote G do Fisio caiu: a assinatura é a da US-LC-018, já em `main`.
 
 ### US-MED-007 · Atestado e documentos com QR do ITI — **P1**
 

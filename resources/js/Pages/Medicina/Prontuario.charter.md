@@ -11,7 +11,7 @@ alcance:
   permission: medicina.access      # declarada em DataController::user_permissions
   menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: medicina_module              # superadmin_package (exige também linhacuidado_module)
-related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004]
+related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-006]
 tier: A
 charter_version: 1
 ---
@@ -42,6 +42,7 @@ alergias, medicamentos em uso e escores calculados, com o sigilo do CFM dentro d
 - Histórico de acesso ao prontuário; todo acesso fica no log
 - Publicar para a equipe (US-MED-014): o médico escreve o resumo e marca os escores que vão ao plano; sem consentimento do paciente o cartão só avisa; registro do prontuário nunca é copiado
 - Documentos médicos (US-MED-004): laudo da Lei 15.176 (CID, critérios, foto dos escores, limitações) emitido pelo médico da equipe, sem alteração depois, assinado com ICP-Brasil só por quem emitiu
+- Pedido de exames (só o kit do config) e encaminhamento interno (só a profissional ativo da equipe do plano), US-MED-006, assinados pelo mesmo serviço do laudo
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)

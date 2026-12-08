@@ -7,7 +7,7 @@ por_que: prontuário médico lido por quem não pode é quebra do sigilo do CFM;
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar MedicinaProntuarioContratoTest, MedicinaEsquemaContratoTest e MedicinaQuestionariosTest."
-related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004]
+related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-006]
 ---
 
 # Casos de Uso & Aceite — Prontuário médico (`/medicina/planos/{id}`)
@@ -33,6 +33,8 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004]
 | UC-MEDP-11 | laudo com CID, critérios, foto dos escores e limitações; não se altera nem se apaga; fisio 403, 99 404 | must | `MedicinaLaudoContratoTest` |
 | UC-MEDP-12 | só o médico que emitiu assina; o prontuário mostra o laudo assinado | must | `MedicinaLaudoContratoTest` |
 | UC-MEDP-13 | o ServicoSocial lê o laudo médico pelo contrato; nada de outra empresa | must | `MedicinaLaudoContratoTest` |
+| UC-MEDP-14 | só itens do kit; o pedido se assina e não se altera; fisio 403, 99 404 | must | `MedicinaExamesEncaminhamentoContratoTest` |
+| UC-MEDP-15 | o destino é profissional ativo da equipe deste plano; nada de outra empresa | must | `MedicinaExamesEncaminhamentoContratoTest` |
 
 ---
 
@@ -102,6 +104,16 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004]
 - **Teste:** `MedicinaLaudoContratoTest` — `UC-MEDP-13`.
 - **Status: 🧪**
 
+## UC-MEDP-14 · Pedir exames do kit · `must`
+- **Aceite:** Dado o médico da equipe · Quando pede TSH e vitamina D com uma indicação · Então o documento grava o tipo exames, os dois itens com o nome do kit e a indicação; lista vazia e item fora do kit são recusados; alterar é recusado; o médico assina e o prontuário lista o pedido como assinado. A fisioterapeuta recebe 403 e a empresa 99 recebe 404, sem documento novo na 98.
+- **Teste:** `MedicinaExamesEncaminhamentoContratoTest` — `UC-MEDP-14`.
+- **Status: 🧪**
+
+## UC-MEDP-15 · Encaminhar dentro da equipe · `must`
+- **Aceite:** Dado a equipe com três profissionais e um profissional de outra empresa · Então o prontuário oferece os três. Encaminhar para o profissional da outra empresa ou sem motivo é recusado e nada é gravado; encaminhar para a fisioterapeuta grava o tipo encaminhamento com papel, conselho e motivo, e o log tem "documento_emitido". A empresa 99 recebe 404.
+- **Teste:** `MedicinaExamesEncaminhamentoContratoTest` — `UC-MEDP-15`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -112,3 +124,4 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004]
 - 2026-12-01 · [CC] trio criado com a US-MED-001/003/005 (lote 2 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-08 · [CC] UC-MEDP-09, UC-MEDP-10 da US-MED-014. Refs: ADR 0461.
 - 2026-12-08 · [CC] UC-MEDP-11, UC-MEDP-12, UC-MEDP-13 da US-MED-004. Refs: ADR 0461.
+- 2026-12-08 · [CC] UC-MEDP-14, UC-MEDP-15 da US-MED-006. Refs: ADR 0461.

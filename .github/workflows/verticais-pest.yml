@@ -1360,6 +1360,7 @@ jobs:
             Modules/Marketplaces/Tests/Feature/MarketplacesPipelineFsmContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesRenovacaoTokenContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaEsquemaContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaExamesEncaminhamentoContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaIndexTelaContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaLaudoContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php \
