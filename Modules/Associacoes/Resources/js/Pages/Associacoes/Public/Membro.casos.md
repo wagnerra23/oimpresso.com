@@ -7,7 +7,7 @@ por_que: a rota é pública na internet e a associada é pessoa com fibromialgia
 owner: wagner
 last_run: "2026-12-05"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-047, US-NP-018]
+related_us: [US-ASSOC-005, US-ASSOC-024, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-047, US-NP-018]
 ---
 
 # Casos de Uso & Aceite — Associacoes · Área da associada (`/associacoes/m/{token}`)
@@ -417,4 +417,25 @@ Na tela de descontos (`/associacoes/m/{token}/descontos`, trio em `DaAssociacao.
 - **Aceite:** Dado um voucher liberado · Quando o parceiro abre o endereço do QR, sem login · Então vê "Voucher válido.", a associação, o serviço, o valor, a validade, as iniciais e o número da carteirinha, nunca o nome completo nem dado de saúde (`noindex`, `no-store`). Código inexistente ou associado desligado → 404 "não confere".
 - **US:** US-ASSOC-048.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-68`.
+- **Status: 🧪**
+
+## Pagar a mensalidade (falta da US-ASSOC-024)
+
+No bloco "Minha mensalidade" da área (`/associacoes/m/{token}`), com o mesmo link + PIN. Âncora: a falta registrada na US-ASSOC-024 ("o link PIX do portal") e o link de pagamento do Financeiro (US-FIN-081), que passou a existir. A área não calcula valor: a página do Financeiro cobra o saldo do título como está gravado.
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-AMB-75 | com mensalidade em aberto, "Pagar a mensalidade" gera o link do Financeiro para o título dele e leva à página de Pix ou boleto | must | `AssociadoPagarMensalidadeContratoTest` |
+| UC-AMB-76 | sem PIN, com o pagamento on-line desligado, sem nada em aberto ou de outra empresa: nenhum link | must | `AssociadoPagarMensalidadeContratoTest` |
+
+## UC-AMB-75 · Pago a mensalidade pelo app · `must`
+- **Aceite:** Dado uma mensalidade em aberto e o pagamento on-line ligado no Financeiro (`financeiro.link_pagamento.enabled`) · Quando o associado toca em "Pagar a mensalidade (Pix ou boleto)" · Então sai um link de pagamento do título em aberto mais antigo dele, na empresa do token, e o app abre a página pública do Financeiro (`/pagar/{token}`) com o saldo do título como está gravado. Tocar de novo fecha o link anterior: só um vale por título.
+- **US:** US-ASSOC-024.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPagarMensalidadeContratoTest.php` — `UC-AMB-75`.
+- **Status: 🧪**
+
+## UC-AMB-76 · Sem condição, nenhum link · `must`
+- **Aceite:** Dado o associado sem o PIN → 403. Dado o pagamento on-line desligado → o botão não aparece (fica "Para pegar o boleto, fale com a associação.") e a rota responde 404. Dado nada em aberto → sem botão e 404. Dado o link de uma empresa sem o pacote (99) → 404. Em nenhum caso um link de pagamento é gravado.
+- **US:** US-ASSOC-024.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPagarMensalidadeContratoTest.php` — `UC-AMB-76`.
 - **Status: 🧪**

@@ -20,6 +20,7 @@ use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
 use Modules\Associacoes\Services\PortalDoAssociado;
 use Modules\Associacoes\Services\Portal\PortaDaAssociada;
+use Modules\Financeiro\Services\LinkDePagamentoDoTitulo;
 
 /**
  * Área PÚBLICA da associada no app — `/associacoes/m/{token}` (ADR 0451 D6 · US-ASSOC-005).
@@ -92,7 +93,7 @@ class PortalAssociadaController extends Controller
             // Pedido da carteirinha (US-ASSOC-019): só etapa, datas e recado.
             'carteirinha' => app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->daAssociada($biz, (int) $associada->id),
             // ADR 0470 (canvas PortalAssociada): mensalidade e próxima assembleia.
-            'mensalidade' => $this->mensalidade($biz, $associada),
+            'mensalidade' => $this->mensalidade($biz, $associada, $token),
             'assembleia' => $this->proximaAssembleia($biz, $associada),
         ]);
     }
@@ -128,19 +129,65 @@ class PortalAssociadaController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    /** @return array<string, mixed> Situação da mensalidade e a próxima em aberto (sem link de PIX: o Financeiro não expõe um). */
-    private function mensalidade(int $biz, Associada $associada): array
+    /**
+     * Situação da mensalidade e a próxima em aberto. "Pagar" só aparece com o link de pagamento do
+     * Financeiro ligado (`financeiro.link_pagamento.enabled`, US-FIN-081) e um título em aberto.
+     *
+     * @return array<string, mixed>
+     */
+    private function mensalidade(int $biz, Associada $associada, string $token): array
     {
-        $servico = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class);
-        $situacao = $servico->situacoes($biz, [(int) $associada->contact_id])[(int) $associada->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0];
-        $aberto = $servico->titulosDeMensalidade($biz, [(int) $associada->contact_id])
-            ->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true))->sortBy('vencimento')->first();
+        $situacao = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class)
+            ->situacoes($biz, [(int) $associada->contact_id])[(int) $associada->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0];
+        $aberto = $this->mensalidadeEmAberto($biz, $associada);
 
         return $situacao + [
             'proxima' => $aberto === null ? null : ['valor' => (float) $aberto->valor_aberto, 'vencimento' => substr((string) $aberto->vencimento, 0, 10)],
-            // TODO(2ª via/PIX): o Financeiro não expõe link de pagamento do título; quando expuser, entra aqui.
-            'pagar_url' => null,
+            'pagar_url' => $aberto !== null && LinkDePagamentoDoTitulo::ligado() ? '/associacoes/m/'.$token.'/mensalidade/pagar' : null,
         ];
+    }
+
+    /** A mensalidade em aberto mais antiga do associado, na empresa do token. */
+    private function mensalidadeEmAberto(int $biz, Associada $associada): ?object
+    {
+        return app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class)
+            ->titulosDeMensalidade($biz, [(int) $associada->contact_id])
+            ->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true))->sortBy('vencimento')->first();
+    }
+
+    /**
+     * "Pagar a mensalidade" (fecha a falta da US-ASSOC-024 · UC-AMB-75/76): gera o link de pagamento
+     * do Financeiro (US-FIN-081) para a mensalidade em aberto mais antiga e devolve o endereço da página
+     * pública de pagamento, onde o associado escolhe Pix ou boleto. Nenhum valor é calculado aqui: a
+     * página cobra o saldo em aberto do título como está gravado. Gerar de novo fecha o link anterior.
+     * 200 {url} · 403 sem PIN · 404 desligado, desligado do quadro ou nada em aberto · 422 título fora.
+     */
+    public function pagarMensalidade(Request $request, string $token): JsonResponse
+    {
+        $linha = $this->porta->abrir($request, $token);
+        if ($linha === null) {
+            return $this->linkInvalido();
+        }
+        if (! $linha->liberado) {
+            return response()->json(['erro' => 'pin'], 403);
+        }
+        /** @var Associada $associada */
+        $associada = $linha->associada;
+        $biz = $linha->businessId;
+        if (! LinkDePagamentoDoTitulo::ligado() || $associada->situacao !== 'ativa') {
+            return response()->json(['erro' => 'nao_encontrada'], 404);
+        }
+        $aberto = $this->mensalidadeEmAberto($biz, $associada);
+        if ($aberto === null) {
+            return response()->json(['erro' => 'nada_em_aberto'], 404);
+        }
+        try {
+            $link = app(LinkDePagamentoDoTitulo::class)->gerar($biz, (int) $aberto->id);
+        } catch (\DomainException $e) {
+            return response()->json(['erro' => 'indisponivel', 'mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['ok' => true, 'url' => '/pagar/'.$link['token']]);
     }
 
     /** @return array<string, mixed>|null A próxima assembleia convocada da associação da associada, das marcadas para o portal. */
