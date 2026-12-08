@@ -8,7 +8,6 @@ use App\Business;
 use App\Contact;
 use App\Exceptions\SellReturnExceedsSold;
 use App\TransactionPayment;
-use App\Utils\TransactionUtil;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -39,10 +38,6 @@ final class CreditoDoCliente
     public const MESES_MAXIMO = 60;
 
     private const EPS = 0.005;
-
-    public function __construct(private readonly TransactionUtil $transactionUtil)
-    {
-    }
 
     public static function ligado(): bool
     {
