@@ -66,11 +66,14 @@
             <dt>Carteirinha</dt><dd>{{ $numero }}</dd>
             <dt>Válido até</dt><dd>{{ $valido_ate }}</dd>
             <dt>Código</dt><dd class="codigo">{{ $codigo }}</dd>
+            @if($codigo_uso !== '')
+                <dt>Código de uso</dt><dd class="codigo">{{ $codigo_uso }}</dd>
+            @endif
         </dl>
         @if($como_usar)
             <p class="nota">{{ $como_usar }}</p>
         @endif
-        <p class="nota">Desconto com parceiro da associação: o pagamento é feito direto ao parceiro. Para conferir, o parceiro lê o QR ou abre {{ $url }}.</p>
+        <p class="nota">Desconto com parceiro da associação: o pagamento é feito direto ao parceiro. Para conferir, o parceiro lê o QR ou abre {{ $url }}. No atendimento, informe o código de uso: o parceiro marca o voucher como usado e ele não vale de novo.</p>
     </section>
 </main>
 </body>

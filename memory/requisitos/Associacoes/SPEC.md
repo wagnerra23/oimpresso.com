@@ -628,7 +628,49 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` (UC-AMB-65..68, UC-AMEXT-03, UC-PARAAS-04/05)
 
-**Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade).
+**Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade). O uso virou a US-ASSOC-049.
+
+### US-ASSOC-049 · O parceiro marca o voucher como usado — **P1**
+
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-08 · type: story · follow-up da US-ASSOC-048 (pedido [W] 2026-12-08)
+
+**Problema:** o voucher liberado vale 30 dias e pode ser mostrado várias vezes; o parceiro não tem como registrar o atendimento e a associação só conta liberados.
+
+**Regra:** cada voucher ganha um código de uso de 6 números que só o associado vê (no app e no voucher impresso). O parceiro, sem login, abre a página do QR e digita esse código: o voucher passa a "usado" e não vale mais. Escolha do código em vez de PIN do parceiro: o parceiro não tem cadastro de acesso (um "parceiro" é só um nome nas linhas de serviço), então um PIN por parceiro exigiria cadastro novo e repassar o PIN a cada atendente; o código do associado prova que o associado está no atendimento, e quem só viu o QR não marca. Código errado conta tentativa; com 10 erradas o voucher não aceita mais pela página (rota com throttle de 10 por minuto). A troca de status é condicional (`WHERE status = liberado`), então dois cliques não usam duas vezes. Usado deixa pedir outro voucher.
+
+**DoD:** código de uso no app e no impresso; marcar o uso na página do QR; "Usado em" para o associado; usados por parceiro na tela Para o associado; isolamento 98 × 99.
+
+**Implementado em:** `Modules/Associacoes/Services/VouchersDosParceiros.php` (`marcarUsado`, `usadosPorParceiro`) · `Modules/Associacoes/Http/Controllers/ConferirVoucherController.php` (`usar`) · `Modules/Associacoes/Database/Migrations/2026_12_08_150001_add_uso_to_assoc_vouchers.php` · `Modules/Associacoes/Resources/views/conferir-voucher.blade.php` · `Modules/Associacoes/Resources/views/voucher.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php` (UC-AMB-69/70, UC-AMEXT-04, UC-PARAAS-06)
+
+### US-ASSOC-050 · Colar a tabela de preços do parceiro de uma vez — **P1**
+
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-08 · type: story · follow-up da US-ASSOC-048 (pedido [W] 2026-12-08)
+
+**Problema:** a tabela de um parceiro como a Provida tem dezenas de especialidades; cadastrar uma por uma na tela Para o associado não serve.
+
+**Regra:** a associação cola as linhas da planilha (procedimento, preço da associação, preço particular opcional; tab, ponto e vírgula ou barra) e escolhe parceiro, tipo e se exige aprovação. O preço é lido em pt-BR sem ambiguidade (vírgula é decimal; ponto só é milhar seguido de grupos de 3 dígitos; formato com vírgula de milhar é erro). Antes de gravar, a tela mostra a prévia que o servidor leu: o que é novo e o que atualiza, com o preço de antes → o de depois. Qualquer linha errada impede gravar tudo. Procedimento que já existe no mesmo parceiro e associação tem o preço atualizado, não é duplicado. No máximo 300 linhas por vez.
+
+**DoD:** botão "Colar tabela do parceiro"; prévia com antes → depois; gravar tudo ou nada; isolamento 98 × 99; `associacoes.editar` para prévia e gravar.
+
+**Implementado em:** `Modules/Associacoes/Services/TabelaDoParceiro.php` · `Modules/Associacoes/Http/Controllers/ParaOAssociadoController.php` (`previaTabela`, `gravarTabela`) · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ColarTabelaDoParceiro.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php` (UC-PARAAS-07..09)
+
+### US-ASSOC-051 · Descontos agrupados por parceiro — **P2**
+
+> owner: wagner · priority: p2 · status: done · done_at: 2026-12-08 · type: story · pedido [W] 2026-12-08
+
+**Problema:** com a tabela de um parceiro como a Provida, a lista de descontos ficava ordenada por serviço e o mesmo parceiro aparecia espalhado; nem o associado nem a associação viam "o que a Provida oferece" junto.
+
+**Regra:** o servidor entrega a lista ordenada por parceiro (no app: consultas antes dos exames; na associação: ativos antes dos fora do app). As duas telas mostram um título por parceiro e os serviços dele embaixo; maiúsculas e espaços diferentes no nome caem no mesmo grupo.
+
+**DoD:** agrupado no app do associado e na tela Para o associado; isolamento 98 × 99.
+
+**Implementado em:** `Modules/Associacoes/Services/DescontosDaAssociacao.php` (ordem) · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/porParceiro.ts` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` (UC-AMB-71, UC-PARAAS-10)
 
 ## Histórico
 
@@ -659,6 +701,9 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 - 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
 - 2026-12-08 · v3.2 — US-ASSOC-048 (voucher dos parceiros) entregue: pedido pelo app, liberação automática no desconto e aprovação da associação na gratuidade, impressão com QR e conferência pública.
+- 2026-12-08 · v3.3 — US-ASSOC-049: o parceiro marca o voucher como usado na página do QR, com o código de uso de 6 números do associado.
+- 2026-12-08 · v3.4 — US-ASSOC-050: a tabela de preços do parceiro colada de uma vez, com prévia de antes → depois.
+- 2026-12-08 · v3.5 — US-ASSOC-051: a lista de descontos agrupada por parceiro, para o associado e para a associação.
 
 ## Referências
 

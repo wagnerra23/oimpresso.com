@@ -2548,7 +2548,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "ConferirVoucherController + VouchersDosParceiros",
-      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) — US-ASSOC-048"
+      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) e marca o uso com o código de 6 números do associado — US-ASSOC-048/049"
     },
     {
       "id": "component:Associacoes/Consentimentos",
@@ -2695,7 +2695,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "ParaOAssociadoController",
-      "desc": "parceiros de exame e aulas do Premium (US-ASSOC-044/046)"
+      "desc": "parceiros de exame (um a um ou a tabela colada de uma vez) e aulas do Premium (US-ASSOC-044/046/050)"
     },
     {
       "id": "component:Associacoes/PendenciaDiretoria",

@@ -30,6 +30,9 @@ final class VouchersDosParceiros
 {
     public const VALIDADE_DIAS = 30;
 
+    /** Códigos de uso errados que o voucher aceita pela página pública antes de travar (US-ASSOC-049). */
+    public const MAX_TENTATIVAS = 10;
+
     /** Sem 0/O e 1/I/L, para quem digita o código não errar. */
     private const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -73,6 +76,7 @@ final class VouchersDosParceiros
             'associada_id' => (int) $a->id,
             'parceiro_exame_id' => (int) $parceiro->id,
             'codigo' => $this->novoCodigo(),
+            'codigo_uso' => self::novoCodigoDeUso(),
             'status' => $libera ? Voucher::LIBERADO : Voucher::PENDENTE,
             'valido_ate' => $libera ? now()->addDays(self::VALIDADE_DIAS)->toDateString() : null,
         ]);
@@ -110,8 +114,48 @@ final class VouchersDosParceiros
             'situacao' => $this->situacao($v),
             'valido_ate' => $v->valido_ate?->format('Y-m-d'),
             'motivo_recusa' => $v->status === Voucher::RECUSADO ? $v->motivo_recusa : null,
+            // Só o associado vê; ele informa ao parceiro no atendimento (US-ASSOC-049).
+            'codigo_uso' => $this->situacao($v) === Voucher::LIBERADO ? $v->codigo_uso : null,
+            'usado_em' => $v->usado_em?->format('Y-m-d'),
             'pedido_em' => $v->created_at?->format('Y-m-d'),
         ];
+    }
+
+    /**
+     * O parceiro, sem login, marca o voucher como usado na página do QR (US-ASSOC-049). A proteção é o
+     * código de uso de 6 números que só o associado tem (app e voucher impresso): quem só viu o QR não
+     * marca. Código errado conta tentativa; com {@see self::MAX_TENTATIVAS} erradas o voucher não aceita
+     * mais pela página. A troca de status é um UPDATE condicional, então dois cliques não usam duas vezes.
+     *
+     * @throws InvalidArgumentException com a frase que a página mostra ao parceiro
+     */
+    public function marcarUsado(string $codigo, string $confirmacao): void
+    {
+        $v = $this->porCodigo($codigo);
+        if ($v === null || $this->conferir($codigo) === null) {
+            throw new InvalidArgumentException('Este voucher não confere.');
+        }
+        if ($v->status === Voucher::USADO) {
+            throw new InvalidArgumentException('Este voucher já foi usado em '.$v->usado_em?->format('d/m/Y').'.');
+        }
+        if ($this->situacao($v) !== Voucher::LIBERADO) {
+            throw new InvalidArgumentException('Este voucher não está válido para uso.');
+        }
+        if ($v->tentativas_uso >= self::MAX_TENTATIVAS) {
+            throw new InvalidArgumentException('Muitas tentativas com o código errado. Peça ao associado para falar com a associação.');
+        }
+        $confirmacao = preg_replace('/\D/', '', $confirmacao) ?? '';
+        if ($v->codigo_uso === null || ! hash_equals((string) $v->codigo_uso, $confirmacao)) {
+            Voucher::withoutGlobalScopes()->whereKey($v->id)->increment('tentativas_uso'); // SUPERADMIN: a linha já foi achada pelo código único.
+            throw new InvalidArgumentException('Código de uso não confere. Peça ao associado o código de 6 números do voucher.');
+        }
+        $mudou = Voucher::withoutGlobalScopes() // SUPERADMIN: idem; o WHERE no status impede o uso duplo.
+            ->whereKey($v->id)->where('business_id', (int) $v->business_id)
+            ->where('status', Voucher::LIBERADO)->whereNull('usado_em')
+            ->update(['status' => Voucher::USADO, 'usado_em' => now(), 'updated_at' => now()]);
+        if ($mudou !== 1) {
+            throw new InvalidArgumentException('Este voucher já foi usado.');
+        }
     }
 
     /**
@@ -154,7 +198,23 @@ final class VouchersDosParceiros
     {
         return Voucher::query()->where('business_id', $businessId)
             ->whereIn('parceiro_exame_id', $parceiros ?: [0])
-            ->where('status', Voucher::LIBERADO)
+            ->whereIn('status', [Voucher::LIBERADO, Voucher::USADO]) // usado também foi liberado (US-ASSOC-049)
+            ->groupBy('parceiro_exame_id')
+            ->pluck(DB::raw('COUNT(*) as n'), 'parceiro_exame_id')
+            ->map(fn ($n) => (int) $n)->all();
+    }
+
+    /**
+     * Quantos vouchers de cada parceiro o parceiro já marcou como usados (US-ASSOC-049): atendimentos, não pedidos.
+     *
+     * @param list<int> $parceiros
+     * @return array<int, int>
+     */
+    public function usadosPorParceiro(int $businessId, array $parceiros): array
+    {
+        return Voucher::query()->where('business_id', $businessId)
+            ->whereIn('parceiro_exame_id', $parceiros ?: [0])
+            ->where('status', Voucher::USADO)
             ->groupBy('parceiro_exame_id')
             ->pluck(DB::raw('COUNT(*) as n'), 'parceiro_exame_id')
             ->map(fn ($n) => (int) $n)->all();
@@ -190,13 +250,7 @@ final class VouchersDosParceiros
      */
     public function conferir(string $codigo): ?array
     {
-        $codigo = strtoupper(str_replace(['-', ' '], '', $codigo));
-        if (! preg_match('/^['.self::ALFABETO.']{10}$/', $codigo)) {
-            return null;
-        }
-        /** @var Voucher|null $v */
-        $v = Voucher::withoutGlobalScopes() // SUPERADMIN: rota pública; o código é único e a empresa vem da linha.
-            ->where('codigo', $codigo)->with('parceiro')->first();
+        $v = $this->porCodigo($codigo);
         if ($v === null || ! $this->acesso->pacoteAtivo((int) $v->business_id)) {
             return null;
         }
@@ -219,10 +273,23 @@ final class VouchersDosParceiros
             'iniciais' => CarteirinhaConferivel::iniciais($nome),
             'numero' => CarteirinhaConferivel::numero($a),
             'codigo' => self::formatar($v->codigo),
+            'usado_em' => $v->usado_em?->format('d/m/Y'),
+            'tentativas_esgotadas' => $v->tentativas_uso >= self::MAX_TENTATIVAS,
         ];
     }
 
-    /** liberado | vencido | pendente | recusado */
+    private function porCodigo(string $codigo): ?Voucher
+    {
+        $codigo = strtoupper(str_replace(['-', ' '], '', $codigo));
+        if (! preg_match('/^['.self::ALFABETO.']{10}$/', $codigo)) {
+            return null;
+        }
+
+        return Voucher::withoutGlobalScopes() // SUPERADMIN: rota pública; o código é único e a empresa vem da linha.
+            ->where('codigo', $codigo)->with('parceiro')->first();
+    }
+
+    /** liberado | vencido | pendente | recusado | usado */
     public function situacao(Voucher $v): string
     {
         if ($v->status === Voucher::LIBERADO && $v->vencido()) {
@@ -250,6 +317,11 @@ final class VouchersDosParceiros
         if ($v->status !== Voucher::PENDENTE) {
             throw new InvalidArgumentException('Este pedido já foi decidido.');
         }
+    }
+
+    public static function novoCodigoDeUso(): string
+    {
+        return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
     }
 
     private function novoCodigo(): string

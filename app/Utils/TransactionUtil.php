@@ -803,6 +803,9 @@ class TransactionUtil extends Util
             $prefix_type = 'purchase_payment';
         }
         $contact_balance = Contact::where('id', $transaction->contact_id)->value('balance');
+        // Soma das linhas "Adiantamento" novas desta gravação. Cada linha passava sozinha contra o
+        // saldo, então duas linhas que juntas passavam do saldo eram aceitas (UC-SADI-03).
+        $advance_somado = 0.0;
         $denominations = [];
         foreach ($payments as $payment) {
             //Check if transaction_sell_lines_id is set.
@@ -811,8 +814,12 @@ class TransactionUtil extends Util
                 $this->editPaymentLine($payment, $transaction, $uf_data);
             } else {
                 $payment_amount = $uf_data ? $this->num_uf($payment['amount']) : $payment['amount'];
-                if ($payment['method'] == 'advance' && $payment_amount > $contact_balance) {
-                    throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+                if ($payment['method'] == 'advance') {
+                    $advance_somado += (float) $payment_amount;
+                    // Em centavos, para 0,1 + 0,2 não passar de 0,30 por arredondamento de float.
+                    if (round($advance_somado * 100) > round((float) $contact_balance * 100)) {
+                        throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+                    }
                 }
                 //If amount is 0 then skip.
                 if ($payment_amount != 0) {
