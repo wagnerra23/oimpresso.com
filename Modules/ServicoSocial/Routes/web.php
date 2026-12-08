@@ -59,5 +59,6 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('casos/{plano}/encaminhamentos', [CasoController::class, 'encaminhar'])->whereNumber('plano')->name('encaminhamentos.store');
         Route::post('encaminhamentos/{id}/situacao', [CasoController::class, 'atualizarEncaminhamento'])->whereNumber('id')->name('encaminhamentos.situacao');
 
-        // ── US-SS-005 · ficha socioeconômica CadÚnico (próximo PR) ──
+        // ── US-SS-005 · ficha socioeconômica compatível com o CadÚnico (digitada da folha resumo) ──
+        Route::post('casos/{plano}/ficha', [CasoController::class, 'registrarFicha'])->whereNumber('plano')->name('ficha.store');
     });

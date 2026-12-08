@@ -1,5 +1,5 @@
 ---
-title: "RUNBOOK — ServicoSocial · caso do assistente social (US-SS-001/002/004)"
+title: "RUNBOOK — ServicoSocial · caso do assistente social (US-SS-001/002/004/005)"
 module: ServicoSocial
 tela: ServicoSocial/Caso
 owner: W
@@ -15,6 +15,7 @@ steps:
   - "criar, salvar e assinar estudo ou parecer social (POST servico-social.documentos.store, PUT servico-social.documentos.update, POST servico-social.documentos.assinar)"
   - "marcar o checklist de direitos e encaminhar à rede (POST servico-social.encaminhamentos.store)"
   - "atualizar a situação e o retorno do encaminhamento (POST servico-social.encaminhamentos.situacao)"
+  - "registrar a ficha socioeconômica da folha resumo do CadÚnico (POST servico-social.ficha.store)"
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
@@ -36,6 +37,7 @@ o ServicoSocial só encaminha.
 | `/servico-social/documentos/{id}` | PUT | `servico-social.documentos.update` | volta |
 | `/servico-social/documentos/{id}/assinatura` | POST | `servico-social.documentos.assinar` | volta |
 | `/servico-social/casos/{plano}/encaminhamentos` | POST | `servico-social.encaminhamentos.store` | volta; regra que não se aplica = erro `direito` |
+| `/servico-social/casos/{plano}/ficha` | POST | `servico-social.ficha.store` | volta; valor fora das listas ou data futura = erro no campo |
 | `/servico-social/encaminhamentos/{id}/situacao` | POST | `servico-social.encaminhamentos.situacao` | volta; caminho fora da ordem = erro `situacao`; encerrar sem retorno = erro `retorno` |
 
 Sem login: 302 /login. Pacote desligado: 404. Plano fora do alcance ou de outra empresa: 404. Sem perfil CRESS

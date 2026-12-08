@@ -7,7 +7,7 @@ por_que: material sigiloso lido por outro papel viola a Res. CFESS 556/2009; des
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "2026-12-01 · verticais-pest run 46702928150 (MySQL): ServicoSocialSigilosoContratoTest verde — todos os UCs passaram."
-related_us: [US-SS-001, US-SS-002, US-SS-004]
+related_us: [US-SS-001, US-SS-002, US-SS-004, US-SS-005]
 ---
 
 # Casos de Uso & Aceite — Caso do serviço social (`/servico-social/casos/{plano}`)
@@ -27,6 +27,7 @@ related_us: [US-SS-001, US-SS-002, US-SS-004]
 | UC-SSC-05 | estudo e parecer social só do assistente social, assinados com ICP-Brasil e travados | must | `ServicoSocialSigilosoContratoTest` |
 | UC-SSC-06 | encaminha só o que a regra do Direitos aplica às respostas, com a versão da regra, as respostas e o destino na rede | must | `ServicoSocialEncaminhamentosContratoTest` |
 | UC-SSC-07 | a situação anda pela ordem; encerrar pede o retorno (cifrado); só o assistente social do caso escreve; 99 → 404 | must | `ServicoSocialEncaminhamentosContratoTest` |
+| UC-SSC-08 | a ficha socioeconômica da folha resumo do CadÚnico: listas fechadas, só inclusão, cifrada, aviso de CadÚnico vencido; outros papéis 403, outra empresa 404 | must | `ServicoSocialFichaCadunicoContratoTest` |
 
 ---
 
@@ -65,6 +66,11 @@ related_us: [US-SS-001, US-SS-002, US-SS-004]
 - **Teste:** `ServicoSocialEncaminhamentosContratoTest` — `UC-SSC-07`.
 - **Status: 🧪**
 
+## UC-SSC-08 · Ficha socioeconômica do CadÚnico · `must`
+- **Aceite:** Dado o assistente social do caso · Quando copia a folha resumo do CadÚnico (data da última atualização, pessoas, renda per capita, faixa, benefícios, moradia) · Então a ficha é registrada sem integração automática; faixa, benefício e moradia fora das listas, data futura ou família sem pessoas são recusados; código familiar e observação ficam cifrados; vai para a auditoria. Registrar de novo cria outra linha e a vigente é a mais recente; passado o prazo de validade, a tela avisa para atualizar no CRAS. Nada muda nem se apaga (model e banco). Médico e gestor 403; outra empresa 404.
+- **Teste:** `ServicoSocialFichaCadunicoContratoTest` — `UC-SSC-08`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -74,3 +80,4 @@ related_us: [US-SS-001, US-SS-002, US-SS-004]
 ## Trilha do tempo
 - 2026-12-01 · [CC] criado com a US-SS-001/002 (lote 5 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-08 · [CC] UC-SSC-06/07 — checklist de direitos com encaminhamentos (US-SS-004).
+- 2026-12-08 · [CC] UC-SSC-08 — ficha socioeconômica compatível com o CadÚnico (US-SS-005).

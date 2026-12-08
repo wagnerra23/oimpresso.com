@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /servico-social/casos/{plano}
 //   module: ServicoSocial
-//   stories: US-SS-001, US-SS-002, US-SS-004 (UC-SSC-01..07)
+//   stories: US-SS-001, US-SS-002, US-SS-004, US-SS-005 (UC-SSC-01..08)
 //   permissao: servicosocial.access + perfil CRESS ativo (assistente social do caso ou custodiante) — nem o gestor abre
 //
 // Caso do assistente social (PT-03 · Res. CFESS 556/2009 · ADR 0461): o compartimento sigiloso,
@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/Components/ui/textarea';
 import AssinarIcp from './_components/AssinarIcp';
 import Encaminhamentos, { type ChecklistDireitos, type EncaminhamentoTela } from './_components/Encaminhamentos';
+import FichaSocioeconomica, { type FichaTela, type OpcoesCadunico } from './_components/FichaSocioeconomica';
 
 interface Modelo { tipo: string; rotulo: string; campos: { campo: string; rotulo: string }[] }
 interface DocumentoTela { id: number; tipo: string; rotulo: string; campos: Record<string, string>; assinado_em: string | null; hash: string | null; documento: string | null }
@@ -40,6 +41,9 @@ interface Props {
   documentos: DocumentoTela[];
   /** US-SS-004: regras do checklist (do Direitos) e encaminhamentos; só para o assistente social do caso. */
   checklist: ChecklistDireitos | null;
+  /** US-SS-005: ficha vigente compatível com o CadÚnico e as listas fechadas; só para o assistente social do caso. */
+  ficha: FichaTela | null;
+  cadunico: OpcoesCadunico | null;
   encaminhamentos: EncaminhamentoTela[];
 }
 
@@ -107,7 +111,7 @@ function FormDocumento({ planoId, modelo, doc, onAssinar }: { planoId: number; m
   );
 }
 
-export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, modelos, documentos, checklist, encaminhamentos }: Props) {
+export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, modelos, documentos, checklist, encaminhamentos, ficha, cadunico }: Props) {
   const [novoTipo, setNovoTipo] = useState<string | null>(null);
   const [assinando, setAssinando] = useState<DocumentoTela | null>(null);
   const modelo = (tipo: string) => modelos.find((m) => m.tipo === tipo);
@@ -219,6 +223,14 @@ export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, m
               <section>
                 <h2 id="ss-enc-titulo" className={ROTULO}>Direitos e encaminhamentos</h2>
                 <Encaminhamentos planoId={plano.id} checklist={checklist} encaminhamentos={encaminhamentos} podeEscrever={pode_escrever} />
+              </section>
+            </Stack>
+          )}
+          {cadunico && (
+            <Stack gap={3} className={CARTAO} data-contract="ss-ficha" aria-labelledby="ss-ficha-titulo" asChild>
+              <section>
+                <h2 id="ss-ficha-titulo" className={ROTULO}>Ficha socioeconômica (CadÚnico)</h2>
+                <FichaSocioeconomica planoId={plano.id} ficha={ficha} opcoes={cadunico} podeEscrever={pode_escrever} />
               </section>
             </Stack>
           )}

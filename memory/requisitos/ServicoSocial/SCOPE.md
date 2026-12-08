@@ -10,7 +10,7 @@ contains:
   - "Perfil CRESS do assistente social e compartimento sigiloso (Res. CFESS 556/2009), com auditoria e transferência formal no desligamento"
   - "Estudo social e parecer social no modelo CFESS, assinados com ICP-Brasil"
   - "Laudo conjunto em seções (Res. CFESS 557/2009): uma seção por profissão, assinada com ICP-Brasil só pelo seu profissional, e conclusão conjunta com todas as assinaturas"
-  - "Ficha socioeconômica (compatível com o CadÚnico, importação manual da folha resumo)"
+  - "Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo — FichasSocioeconomicas, FichaSocioeconomica (ss_fichas_socioeconomicas, só inclusão), CasoController::registrarFicha — US-SS-005"
   - "Checklist de direitos com encaminhamentos à rede — Encaminhamentos (serviço), Encaminhamento (ss_encaminhamentos), CasoController::encaminhar/atualizarEncaminhamento; regras lidas do Modules/Direitos (ChecklistDireitos), sem catálogo próprio — US-SS-004"
 not_contains:
   - "LaudosController — laudo conjunto em seções: lista, iniciar, seções, conclusão e assinaturas"
