@@ -48,7 +48,7 @@ Denominadores: **392 vendas** (352 ativas, 40 canceladas ou excluídas) e **4.03
 | Duplicar venda | 25 registros de duplicação no log em 12 meses, o último em 2026-03-06 (108 desde sempre) | em uso; o log de telas só vai até 2026-05-15 |
 | Boleto emitido | **Banco do Brasil 118** linhas de boleto em 117 títulos, todas com juros e multa, 55 com desconto, último em 2026-10-26 · **Inter 46** (46 títulos), último em 2026-08-11 (conta hoje inativa) | hoje só BB |
 | Baixa | 45 pelo arquivo de retorno CNAB (2026-09-15 a 2026-10-14) · 18 à mão (até 2026-02-09) | de fevereiro a setembro ninguém baixou |
-| A receber em aberto | 591 parcelas abertas · **561 vencidas até 26/10** · **553 vencidas há mais de 30 dias**, de **112 clientes**; **514 há mais de 90 dias**, de 110 clientes (o corte decidido) (por ano de vencimento: 2019 46 · 2020 47 · 2021 10 · 2022 39 · 2023 74 · 2024 65 · 2025 110 · 2026 162); 369 das 553 têm nosso número (`BOLETO_NOSSO_NR`) e 337 têm linha em `BOLETOS` | provavelmente boa parte é pagamento que ele esqueceu de baixar (§4) |
+| A receber em aberto | 591 parcelas abertas · **561 vencidas até 26/10** · **553 vencidas há mais de 30 dias**, de **112 clientes** (por ano de vencimento: 2019 46 · 2020 47 · 2021 10 · 2022 39 · 2023 74 · 2024 65 · 2025 110 · 2026 162); 369 das 553 têm nosso número (`BOLETO_NOSSO_NR`) e 337 têm linha em `BOLETOS` | provavelmente boa parte é pagamento que ele esqueceu de baixar (§4) |
 | Estoque | das 352 vendas ativas, **286 movimentaram estoque** (3.449 movimentos de saída) e 66 não (47 com status "ATIVO CRIADO", 19 com status "ATIVO") · 392 de entrada por cancelamento (itens de 34 vendas) · **12 balanços, um por mês** (24 registros, 2025-10-31 a 2026-09-30) | a venda baixa o estoque; ele confere todo mês |
 | Cadastro | 25 clientes e 106 produtos alterados | mantém o cadastro |
 | Fora de uso | manifesto e entrada de NF-e (2023) · contas a pagar (1 título em 12 meses) · caixa (última abertura em 2018-08-21) · produção · NFC-e · carta de correção | não precisa para a virada |
@@ -194,7 +194,7 @@ cliente e para a WR.
 **O que o [W] disse (2026-12-08):** o financeiro deve ter parcelas que ele esqueceu de baixar. Essas têm
 de ficar para a revisão do Camargo.
 
-**O que o banco mostra:** 553 parcelas a receber em aberto vencidas há mais de 30 dias, de 112 clientes (514 há mais de 90 dias, de 110 clientes, no corte decidido pelo [W] em 08/12),
+**O que o banco mostra:** 553 parcelas a receber em aberto vencidas há mais de 30 dias, de 112 clientes,
 de 2019 a 2026. O Delphi não tem outra prova de pagamento além da baixa: retorno bancário só de setembro
 a outubro de 2026, conciliação vazia, caixa sem abertura desde 2018-08-21. Pela data de pagamento gravada, nenhuma
 parcela tem pagamento depois de 2026-02-09 e antes de 2026-09-15 (as 45 de setembro e outubro entraram por um retorno
@@ -213,7 +213,7 @@ número, sem juros e sem desconto) ela pega **43 das 553** (o mesmo número com 
 
 **Pedido novo P-259** (tela `Financeiro/Unificado/Index`, marca valor, cliente Sabor Brasil):
 
-> **Dado** uma parcela a receber migrada do Delphi, em aberto e vencida há mais de 90 dias **na data do
+> **Dado** uma parcela a receber migrada do Delphi, em aberto e vencida há mais de 30 dias **na data do
 > corte da migração** · **Quando** a migração grava o título · **Então** ele entra em aberto, marcado
 > "a revisar (migrado)", fora da régua de cobrança e do aviso de atraso ao cliente, e aparece num filtro
 > próprio do Financeiro, agrupado por cliente · **Quando** o dono baixa, cancela ou confirma que segue
@@ -224,7 +224,7 @@ A marca nova **substitui** a `is_write_off_candidate`: o importador passa a grav
 critério do corte e deixa de gravar a antiga, que hoje ninguém lê. Duas marcas com sentido parecido seriam a
 máquina paralela que o §3 evita.
 
-Testes que nascem com ele (corte de 90 dias, decisão [W] 2026-12-08): 91 dias vencida no corte é marcada, 90 e 89 não (o corte é a data da migração);
+Testes que nascem com ele (corte de 30 dias, decisão [W] 2026-12-08): 31 dias vencida no corte é marcada, 30 e 29 não (o corte é a data da migração);
 o filtro mostra só as marcadas; um título marcado com vencimento numa data de etapa da régua não é cobrado, e o controle sem a marca na mesma data é (a régua só olha vencimento em data de etapa, então título antigo sem esse controle passaria por vácuo); baixar tira a marca e grava o autor; o
 tenant 98 não vê as de outra empresa. Depende de os títulos migrados terem cliente.
 
@@ -233,7 +233,7 @@ tenant 98 não vê as de outra empresa. Depende de os títulos migrados terem cl
 | # | Pergunta | Bloqueia |
 |---|---|---|
 | 1 | A tributação não aprovada é (A) o tempero como substituído, (B) o tipo 16, (B) o tipo 18, ou mais de um? E a 199 deve ser marcada como substituta (toda nota de tempero sai com aviso)? | CU-19, CU-04 |
-| 2 | ~~O corte da revisão é "vencida há mais de 30 dias na data da migração"?~~ Respondida pelo [W] em 2026-12-08: **90 dias**. | CU-25 |
+| 2 | ~~O corte da revisão é "vencida há mais de 30 dias na data da migração"?~~ Respondida pelo [W] em 2026-12-08: **30 dias** (chegou a ir para 90 no #12116 e voltou no mesmo dia). | CU-25 |
 | 3 | Qual configuração da D-11 a 199 usa (libera a comissão quando o cliente paga cada parcela, como no Delphi)? | CU-06 |
 | 4 | Empresa 4 em Regime Normal: o tempero sai 5405 + CST 10 sem ST (como hoje, e como o UC-NFIM-05 trava) ou com ST (como o UC-VST-06)? Pergunta para o contador | CU-26 |
 
