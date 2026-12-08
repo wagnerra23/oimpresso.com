@@ -274,6 +274,7 @@ it('multi-tenant: o token de uma empresa nunca é usado pela outra (98 × 99)', 
 
     $bearers = Http::recorded(fn (Request $r) => str_contains($r->url(), '/boletos'))
         ->map(fn (array $par) => $par[0]->header('Authorization')[0])
+        ->values()
         ->all();
 
     expect($bearers)->toBe(['Bearer t98', 'Bearer t99', 'Bearer t98']);
