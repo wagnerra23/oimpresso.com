@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1364,
-    "edges": 1855,
+    "nodes": 1365,
+    "edges": 1856,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 845,
+      "component": 846,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 854,
+      "hasComponent": 855,
       "dependsOn": 233,
       "delegatesTo": 187,
       "migratesTo": 1,
@@ -6140,6 +6140,13 @@
       "module": "Medicina",
       "name": "Services/MedicinaAcesso",
       "desc": "regra única de acesso: só o médico da equipe com CRM escreve; psiquiatria só para médico"
+    },
+    {
+      "id": "component:Medicina/VerificacaoController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "VerificacaoController",
+      "desc": "verificação pública do documento médico pelo código do QR, só metadados (US-MED-007)"
     },
     {
       "id": "component:NfeBrasil/CertificadoController",
@@ -18590,6 +18597,12 @@
     {
       "from": "module:Medicina",
       "to": "component:Medicina/Services/MedicinaAcesso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/VerificacaoController",
       "type": "hasComponent",
       "source": "contains"
     },
