@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Nutricao\Http\Controllers\InstallController;
 use Modules\Nutricao\Http\Controllers\PlanoAlimentarController;
 use Modules\Nutricao\Http\Controllers\ProntuarioController;
+use Modules\Nutricao\Http\Controllers\TelenutricaoController;
 use Modules\Nutricao\Http\Middleware\NutricaoLiberado;
 
 /*
@@ -39,5 +40,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
         // ── US-NUT-004 · diário no app do paciente cruzado com a dor (próximo PR) ──
 
-        // ── US-NUT-006 · termo de telenutrição e suplementos com ICP-Brasil (próximo PR) ──
+        // ── US-NUT-006 · termo de telenutrição e suplementos (assinatura pela rota única /assinaturas) ──
+        Route::post('planos/{id}/telenutricao/termo', [TelenutricaoController::class, 'termo'])->whereNumber('id')->name('telenutricao.termo');
+        Route::post('planos/{id}/suplementos', [TelenutricaoController::class, 'prescrever'])->whereNumber('id')->name('suplementos.store');
     });

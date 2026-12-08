@@ -6555,13 +6555,6 @@
       "desc": ""
     },
     {
-      "id": "component:Nutricao/Prescrição de suplementos",
-      "type": "component",
-      "module": "Nutricao",
-      "name": "Prescrição de suplementos",
-      "desc": ""
-    },
-    {
       "id": "component:Nutricao/Prontuário",
       "type": "component",
       "module": "Nutricao",
@@ -6573,6 +6566,13 @@
       "type": "component",
       "module": "Nutricao",
       "name": "Recordatório 24h e plano alimentar por porções",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Termo de telenutrição e prescrição de suplementos com ICP-Brasil",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Termo de telenutrição e prescrição de suplementos com ICP-Brasil",
       "desc": ""
     },
     {
@@ -19360,12 +19360,6 @@
     },
     {
       "from": "module:Nutricao",
-      "to": "component:Nutricao/Prescrição de suplementos",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Nutricao",
       "to": "component:Nutricao/Prontuário",
       "type": "hasComponent",
       "source": "contains"
@@ -19373,6 +19367,12 @@
     {
       "from": "module:Nutricao",
       "to": "component:Nutricao/Recordatório 24h e plano alimentar por porções",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Termo de telenutrição e prescrição de suplementos com ICP-Brasil",
       "type": "hasComponent",
       "source": "contains"
     },

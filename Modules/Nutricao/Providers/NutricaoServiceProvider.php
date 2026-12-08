@@ -14,6 +14,8 @@ class NutricaoServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         // ADR 0472 (US-LC-018): documento deste módulo assinado pelo serviço único da linha de cuidado.
         $this->callAfterResolving(\Modules\LinhaCuidado\Services\Assinatura\AlvosAssinaveis::class, static fn (\Modules\LinhaCuidado\Services\Assinatura\AlvosAssinaveis $alvos) => $alvos->registrar('nutricao-registro', \Modules\Nutricao\Services\RegistroAssinavel::class));
+        // US-NUT-006: prescrição de suplementos (Res. CFN 656/2020) pelo mesmo serviço.
+        $this->callAfterResolving(\Modules\LinhaCuidado\Services\Assinatura\AlvosAssinaveis::class, static fn (\Modules\LinhaCuidado\Services\Assinatura\AlvosAssinaveis $alvos) => $alvos->registrar(\Modules\Nutricao\Services\PrescricaoAssinavel::ALVO, \Modules\Nutricao\Services\PrescricaoAssinavel::class));
     }
 
     public function register(): void
