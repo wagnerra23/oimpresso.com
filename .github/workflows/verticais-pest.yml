@@ -1207,6 +1207,7 @@ jobs:
             Modules/Direitos/Tests/Feature/DireitosDossieTelaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosEsquemaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosGuiaChecklistContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosLembretesContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosPedidosContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosSecaoDoDossieContratoTest.php \

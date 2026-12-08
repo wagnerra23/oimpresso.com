@@ -47,4 +47,14 @@ return [
     'prazo_recurso_dias' => [
         'INSS' => 30,
     ],
+
+    /*
+     * Lembretes agendados (US-DIREITOS-008, comando `direitos:lembretes`): quantos dias antes da perícia e do
+     * fim do prazo de recurso, e a hora do dia em que o comando roda. Só para quem pediu os avisos.
+     */
+    'lembretes' => [
+        'pericia_dias_antes' => 2,
+        'recurso_dias_antes' => 5,
+        'horario' => '09:00',
+    ],
 ];

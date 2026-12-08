@@ -157,8 +157,22 @@ class AcompanhamentoDePedido
         return null;
     }
 
-    /** @return array{enviado: bool, motivo: ?string}|null */
-    private function avisar(Pedido $pedido, string $texto, Authenticatable $user): ?array
+    /**
+     * Lembrete agendado (US-DIREITOS-008): mesmo canal, mesmo opt-in e mesmo registro do aviso da mudança de
+     * situação. O evento guarda a chave do lembrete, para o comando não repetir o mesmo lembrete.
+     *
+     * @return array{enviado: bool, motivo: ?string}|null  null quando o paciente não pediu aviso
+     */
+    public function avisarLembrete(Pedido $pedido, string $chave, string $texto): ?array
+    {
+        return $this->avisar($pedido, $texto, null, ['lembrete' => $chave]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     * @return array{enviado: bool, motivo: ?string}|null
+     */
+    private function avisar(Pedido $pedido, string $texto, ?Authenticatable $user, array $extra = []): ?array
     {
         if (! $pedido->avisar_whatsapp) {
             return null;
@@ -171,13 +185,13 @@ class AcompanhamentoDePedido
             $r = app(AvisaClienteWhatsapp::class)->avisar((int) $pedido->business_id, $contato, $texto);
             $r = ['enviado' => $r['enviado'], 'motivo' => $r['motivo']];
         }
-        $this->evento($pedido, 'aviso', $pedido->situacao, ['texto' => $texto] + $r, $user);
+        $this->evento($pedido, 'aviso', $pedido->situacao, $extra + ['texto' => $texto] + $r, $user);
 
         return $r;
     }
 
     /** @param array<string, mixed> $detalhe */
-    private function evento(Pedido $pedido, string $tipo, ?string $situacao, array $detalhe, Authenticatable $user): void
+    private function evento(Pedido $pedido, string $tipo, ?string $situacao, array $detalhe, ?Authenticatable $user): void
     {
         Evento::query()->create([
             'business_id' => $pedido->business_id,
@@ -185,7 +199,7 @@ class AcompanhamentoDePedido
             'tipo' => $tipo,
             'situacao' => $situacao,
             'detalhe' => $detalhe,
-            'autor_id' => (int) $user->getAuthIdentifier(),
+            'autor_id' => $user === null ? null : (int) $user->getAuthIdentifier(),
         ]);
     }
 

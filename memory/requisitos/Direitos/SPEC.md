@@ -2,10 +2,10 @@
 id: requisitos-direitos-spec
 module: Direitos
 version: "0.1.0"
-last_updated: "2026-12-02"
+last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote D1: US-DIREITOS-001 a 007 entregues; 008 e 009 planejadas (MVP todo); Premium backlog"
+status_nota: "Lote D1: US-DIREITOS-001 a 007 entregues; 008 entregue; 009 planejada (MVP todo); Premium backlog"
 type: spec
 scope: "Direitos da pessoa com fibromialgia (guia, checklist, dossiê, gerador, simulador LC 142, prazos)"
 pii: false
@@ -181,15 +181,21 @@ related_adrs:
 
 ### US-DIREITOS-008 · Lembretes agendados de perícia e prazo — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Direitos/Services/LembretesDePedido.php` · `Modules/Direitos/Console/LembretesCommand.php` · `Modules/Direitos/Services/AcompanhamentoDePedido.php` (`avisarLembrete`) · `Modules/Direitos/Providers/DireitosServiceProvider.php` (agenda) · `Modules/Direitos/Config/config.php` (`lembretes`)
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: D1 · ADR 0461
+**Testado em:** `Modules/Direitos/Tests/Feature/DireitosLembretesContratoTest.php`
+
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: D1 · ADR 0461
 
 **Objetivo:** lembrar 2 dias antes da perícia e 5 dias antes do fim do prazo de recurso.
 
 **DoD:**
 - comando agendado com `--simular`;
 - mesmo contrato do WhatsApp e mesmo opt-in do pedido.
+
+**Entregue:** comando `direitos:lembretes` (diário às 09:00, só em `live`), uma empresa por vez e só com o pacote do Direitos e o do LinhaCuidado. Os dias antes ficam em `direitos.lembretes`. O evento de aviso guarda a chave do lembrete (`pericia:<data>` ou `recurso:<data>`), então o mesmo lembrete não sai duas vezes e a perícia remarcada ganha lembrete novo. `--simular` lista sem mandar nem registrar; `--data` troca o dia de referência.
+
+**Casos:** `resources/js/Pages/Direitos/Dossie.casos.md` (UC-DRD-07..08).
 
 ### US-DIREITOS-009 · Exportar o dossiê com consentimento — **P1**
 

@@ -2,7 +2,9 @@
 
 namespace Modules\Direitos\Providers;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
+use Modules\Direitos\Console\LembretesCommand;
 use Modules\Direitos\Services\SecaoDireitosDoDossie;
 
 class DireitosServiceProvider extends ServiceProvider
@@ -14,6 +16,11 @@ class DireitosServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__ . '/../Resources/views', 'direitos');
         // ADR 0461 lote D1: tabelas dr_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+        // US-DIREITOS-008: lembretes de perícia e de prazo de recurso, uma vez por dia.
+        $this->commands([LembretesCommand::class]);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            $schedule->command('direitos:lembretes')->dailyAt((string) config('direitos.lembretes.horario', '09:00'))->environments(['live'])->withoutOverlapping();
+        });
         // ADR 0485 D2: os pedidos e prazos entram como seção do Dossiê do paciente (contrato do LinhaCuidado).
         $this->app->booted(static function () {
             $lista = (array) config('linhacuidado.dossie_secoes', []);
