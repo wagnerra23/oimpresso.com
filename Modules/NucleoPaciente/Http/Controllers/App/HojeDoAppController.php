@@ -95,11 +95,14 @@ class HojeDoAppController extends Controller
         if (! in_array($tipo, LembreteDoApp::TIPOS, true)) {
             return response()->json(['erro' => 'tipo_invalido'], 422);
         }
-        $request->validate(['ligado' => ['required', 'boolean']]);
+        $request->validate([
+            'ligado' => ['required', 'boolean'],
+            'horario' => ['nullable', 'string', \Illuminate\Validation\Rule::in(LembretesDoApp::horariosPossiveis())],
+        ]);
         $lembretes = app(LembretesDoApp::class);
-        $lembretes->mudar($p, $tipo, $request->boolean('ligado'));
+        $lembretes->mudar($p, $tipo, $request->boolean('ligado'), $request->filled('horario') ? (string) $request->input('horario') : null);
 
-        return response()->json(['lembretes' => $lembretes->situacao($p)]);
+        return response()->json(['lembretes' => $lembretes->situacao($p), 'horarios' => $lembretes->horarios($p)]);
     }
 
     /** Autorização de outro dono (a associação), na mesma tela das do app. 200 · 404 desconhecida · 422 não mudável. */

@@ -969,6 +969,12 @@ jobs:
       - name: SPEC encerrado sai do gate morde/solta (contrato morto ≠ dívida)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/spec-encerrado.test.mjs
+      # Fisio F1 (US-FISIO-001 + 012): roda o feature-lint REAL sobre features/f1-constancia e
+      # confere que as 12 US da F1 têm âncora fechada no SPEC. Controles negativos no próprio
+      # arquivo (trio sem tasks.md reprova; âncora _pendente_ é lida como aberta).
+      - name: Fisio F1 fecha o loop (trio + âncoras US-FISIO-001..012)
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/fisio-f1-loop.test.mjs
       - name: Selftest-registry CATRACA morde/solta (P15 · fixtures herméticas)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/selftest-registry-check.mjs --selftest

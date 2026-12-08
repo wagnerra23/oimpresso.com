@@ -576,6 +576,11 @@ Route::middleware(['web', 'throttle:60,1'])->group(function () {
 
 Route::middleware(['setData'])->group(function () {
     Route::get('/', function () {
+        // app.vivafibro.com.br não tem vitrine (a vitrine é o vivafibro.com.br): abre direto o sistema.
+        if (\App\Support\Uniafibro\MarcaDoApp::doHost(request()->getHost()) !== null) {
+            return redirect(auth()->check() ? '/home' : '/login');
+        }
+
         return view('welcome');
     });
 
