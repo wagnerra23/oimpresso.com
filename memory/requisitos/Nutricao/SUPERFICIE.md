@@ -14,30 +14,34 @@ module: Nutricao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Nutricao/**` + `resources/js/Pages/Nutricao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 33 arquivos em 14 papéis.
+**Total mapeado:** 40 arquivos em 14 papéis.
 
-## Controllers — 4
+## Controllers — 5
 
 - [DataController.php](../../../Modules/Nutricao/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/Nutricao/Http/Controllers/InstallController.php)
 - [PlanoAlimentarController.php](../../../Modules/Nutricao/Http/Controllers/PlanoAlimentarController.php)
 - [ProntuarioController.php](../../../Modules/Nutricao/Http/Controllers/ProntuarioController.php)
+- [TelenutricaoController.php](../../../Modules/Nutricao/Http/Controllers/TelenutricaoController.php)
 
 ## Middleware — 1
 
 - [NutricaoLiberado.php](../../../Modules/Nutricao/Http/Middleware/NutricaoLiberado.php)
 
-## Services — 2
+## Services — 3
 
 - [NutricaoAcesso.php](../../../Modules/Nutricao/Services/NutricaoAcesso.php)
+- [PrescricaoAssinavel.php](../../../Modules/Nutricao/Services/PrescricaoAssinavel.php)
 - [RegistroAssinavel.php](../../../Modules/Nutricao/Services/RegistroAssinavel.php)
 
-## Models / Entities — 4
+## Models / Entities — 6
 
 - [Antropometria.php](../../../Modules/Nutricao/Entities/Antropometria.php)
 - [PlanoAlimentar.php](../../../Modules/Nutricao/Entities/PlanoAlimentar.php)
+- [PrescricaoSuplemento.php](../../../Modules/Nutricao/Entities/PrescricaoSuplemento.php)
 - [Recordatorio.php](../../../Modules/Nutricao/Entities/Recordatorio.php)
 - [Registro.php](../../../Modules/Nutricao/Entities/Registro.php)
+- [TermoTelenutricao.php](../../../Modules/Nutricao/Entities/TermoTelenutricao.php)
 
 ## Providers — 2
 
@@ -48,10 +52,11 @@ module: Nutricao
 
 - [web.php](../../../Modules/Nutricao/Routes/web.php)
 
-## Migrations (schema) — 2
+## Migrations (schema) — 3
 
 - [2026_12_01_000001_create_nutricao_tables.php](../../../Modules/Nutricao/Database/Migrations/2026_12_01_000001_create_nutricao_tables.php)
 - [2026_12_08_000001_create_nut_planos_recordatorios.php](../../../Modules/Nutricao/Database/Migrations/2026_12_08_000001_create_nut_planos_recordatorios.php)
+- [2026_12_08_000002_create_nut_telenutricao_suplementos.php](../../../Modules/Nutricao/Database/Migrations/2026_12_08_000002_create_nut_telenutricao_suplementos.php)
 
 ## Config — 1
 
@@ -62,9 +67,10 @@ module: Nutricao
 - [Index.tsx](../../../resources/js/Pages/Nutricao/Index.tsx)
 - [Prontuario.tsx](../../../resources/js/Pages/Nutricao/Prontuario.tsx)
 
-## Componentes / apoio de tela — 1
+## Componentes / apoio de tela — 2
 
 - [PlanoAlimentar.tsx](../../../resources/js/Pages/Nutricao/_components/PlanoAlimentar.tsx)
+- [Telenutricao.tsx](../../../resources/js/Pages/Nutricao/_components/Telenutricao.tsx)
 
 ## Charters (lei da tela) — 2
 
@@ -76,9 +82,9 @@ module: Nutricao
 - [Index.casos.md](../../../resources/js/Pages/Nutricao/Index.casos.md)
 - [Prontuario.casos.md](../../../resources/js/Pages/Nutricao/Prontuario.casos.md)
 
-## Testes (Pest) — 4
+## Testes (Pest) — 5
 
-- 3 em [Modules/Nutricao/Tests/Feature/](../../../Modules/Nutricao/Tests/Feature)
+- 4 em [Modules/Nutricao/Tests/Feature/](../../../Modules/Nutricao/Tests/Feature)
 - 1 em [Modules/Nutricao/Tests/Support/](../../../Modules/Nutricao/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
