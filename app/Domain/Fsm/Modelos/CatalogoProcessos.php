@@ -36,6 +36,9 @@ final class CatalogoProcessos
         ConsumirEstoque::class => 'Baixa o estoque reservado',
         LiberarReserva::class => 'Libera a reserva de estoque',
         CancelarVendaCascade::class => 'Cancela em cascata: nota, cobrança e aviso ao cliente',
+        // Side effects da Oficina (#12049). Chave em texto: o núcleo não importa de Modules/.
+        'Modules\OficinaAuto\SideEffects\ConcluirOsOficina' => 'Conclui a OS: gera a venda e baixa o estoque',
+        'Modules\OficinaAuto\SideEffects\EntregarOsOficina' => 'Entrega a OS e fatura a que ainda não gerou venda',
     ];
 
     /** Rota que executa as ações do motor para o documento de cada processo semeado. */

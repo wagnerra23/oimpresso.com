@@ -140,8 +140,9 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Regressão que defende:** sem sessão, o escopo global do anexo não filtra — a foto de outro cliente liberaria a entrega.
 - **Status: 🧪**
 
-## UC-OSH-16 · No app a regra é a mesma
-- **Aceite:** Dado a OS sem foto do serviço · Quando o app lista as ações · Então "entregar" vem com o bloqueio dizendo o que falta · Quando o app executa · Então volta `bloqueado` (o app não libera) · Com foto, `ok` e a OS fica Entregue · Outra empresa → `nao_encontrado`.
+## UC-OSH-16 · No app a entrega não acontece: só na web
+- **Aceite:** Dado a OS em Pronto p/ retirar, com o fluxo semeado (a ação "entregar" fatura a OS — `EntregarOsOficina`, #12049) · Quando o app lista as ações · Então "entregar" **não aparece** · Quando o app tenta executar · Então volta `nao_suportada` ("só pode ser feita na web") e a OS continua em Pronto p/ retirar · Com foto do serviço, a resposta é a mesma · Outra empresa → `nao_encontrado`.
+- **Por quê:** o app não move valor nem estoque (`AcoesOsDoApp`). Desde o #12049 entregar pode gerar a venda e baixar o estoque, então a entrega é só pela web, onde a regra da foto vale (UC-OSH-12 a 15). Decisão [W] 2026-12-08. Medido em produção na mesma data: nenhuma ação de OS feita pelo app nas 17.591 passagens de etapa gravadas.
 - **Status: 🧪**
 
 ---
