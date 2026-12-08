@@ -14,7 +14,7 @@ module: NucleoPaciente
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NucleoPaciente/**` + `resources/js/Pages/NucleoPaciente/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 128 arquivos em 16 papéis.
+**Total mapeado:** 129 arquivos em 16 papéis.
 
 ## Controllers — 8
 
@@ -83,7 +83,7 @@ module: NucleoPaciente
 
 - [web.php](../../../Modules/NucleoPaciente/Routes/web.php)
 
-## Migrations (schema) — 14
+## Migrations (schema) — 15
 
 - [2026_11_28_000001_create_np_auditoria.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_28_000001_create_np_auditoria.php)
 - [2026_11_29_000001_create_np_convites.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_29_000001_create_np_convites.php)
@@ -99,6 +99,7 @@ module: NucleoPaciente
 - [2026_12_05_100001_create_np_diario.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_05_100001_create_np_diario.php)
 - [2026_12_05_100002_create_np_lembretes.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_05_100002_create_np_lembretes.php)
 - [2026_12_05_100003_add_ver_diario_to_np_compartilhamentos.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_05_100003_add_ver_diario_to_np_compartilhamentos.php)
+- [2026_12_08_200001_add_horario_to_np_lembretes.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_08_200001_add_horario_to_np_lembretes.php)
 
 ## Config — 1
 
