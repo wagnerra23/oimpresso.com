@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /educacao-fisica/planos/{id}
 //   module: EducacaoFisica
-//   stories: US-EF-001, US-EF-002, US-EF-003 (UC-EFA-01..06)
+//   stories: US-EF-001, US-EF-002, US-EF-003, US-EF-005 (UC-EFA-01..06, UC-EFA-08)
 //   permissao: educacaofisica.access + profissional ativo na equipe do plano · gravar exige CREF (ou CREFITO no pilates)
 //
 // Acompanhamento do educador físico (PT-03 · ADR 0461 · Res. CONFEF 542/2024): passagem da fisio com o
@@ -44,6 +44,7 @@ import {
   type PlanoIndividual,
   type Sugestao,
 } from './_components/tipos';
+import { TurmasPaciente, type MatriculaPaciente, type TurmaGrade } from './_components/Turmas';
 
 interface Props {
   plano: PlanoCuidado;
@@ -58,6 +59,8 @@ interface Props {
   dose: Dose | null;
   ajustes: AjusteDose[];
   sugestao: Sugestao | null;
+  turmas: TurmaGrade[];
+  matriculas: MatriculaPaciente[];
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -408,6 +411,13 @@ export default function Acompanhamento(props: Props) {
                   </ol>
                 </Stack>
               )}
+            </section>
+          </Stack>
+
+          <Stack gap={3} className={CARTAO} data-contract="ef-turmas" aria-labelledby="ef-turmas-titulo" asChild>
+            <section>
+              <Cabecalho titulo="Turma e check-in por QR Code" id="ef-turmas-titulo" />
+              <TurmasPaciente planoId={plano.id} turmas={props.turmas} matriculas={props.matriculas} modalidades={modalidades} podeGravar={perfil.pode_prescrever} />
             </section>
           </Stack>
 

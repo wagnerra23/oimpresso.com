@@ -14,29 +14,34 @@ module: EducacaoFisica
 >
 > **O que isto é:** o inventário completo das raízes `Modules/EducacaoFisica/**` + `resources/js/Pages/EducacaoFisica/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 28 arquivos em 13 papéis.
+**Total mapeado:** 37 arquivos em 14 papéis.
 
-## Controllers — 3
+## Controllers — 4
 
 - [AcompanhamentoController.php](../../../Modules/EducacaoFisica/Http/Controllers/AcompanhamentoController.php)
 - [DataController.php](../../../Modules/EducacaoFisica/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/EducacaoFisica/Http/Controllers/InstallController.php)
+- [TurmasController.php](../../../Modules/EducacaoFisica/Http/Controllers/TurmasController.php)
 
 ## Middleware — 1
 
 - [EducacaoFisicaLiberado.php](../../../Modules/EducacaoFisica/Http/Middleware/EducacaoFisicaLiberado.php)
 
-## Services — 3
+## Services — 4
 
 - [DadosDaFisio.php](../../../Modules/EducacaoFisica/Services/DadosDaFisio.php)
 - [EducacaoFisicaAcesso.php](../../../Modules/EducacaoFisica/Services/EducacaoFisicaAcesso.php)
 - [MotorDose.php](../../../Modules/EducacaoFisica/Services/MotorDose.php)
+- [Turmas.php](../../../Modules/EducacaoFisica/Services/Turmas.php)
 
-## Models / Entities — 3
+## Models / Entities — 6
 
 - [AjusteDose.php](../../../Modules/EducacaoFisica/Entities/AjusteDose.php)
+- [Matricula.php](../../../Modules/EducacaoFisica/Entities/Matricula.php)
 - [Passagem.php](../../../Modules/EducacaoFisica/Entities/Passagem.php)
 - [PlanoIndividual.php](../../../Modules/EducacaoFisica/Entities/PlanoIndividual.php)
+- [Presenca.php](../../../Modules/EducacaoFisica/Entities/Presenca.php)
+- [Turma.php](../../../Modules/EducacaoFisica/Entities/Turma.php)
 
 ## Providers — 2
 
@@ -47,9 +52,10 @@ module: EducacaoFisica
 
 - [web.php](../../../Modules/EducacaoFisica/Routes/web.php)
 
-## Migrations (schema) — 1
+## Migrations (schema) — 2
 
 - [2026_12_01_000001_create_educacaofisica_tables.php](../../../Modules/EducacaoFisica/Database/Migrations/2026_12_01_000001_create_educacaofisica_tables.php)
+- [2026_12_08_000002_create_ef_turmas_tables.php](../../../Modules/EducacaoFisica/Database/Migrations/2026_12_08_000002_create_ef_turmas_tables.php)
 
 ## Config — 1
 
@@ -59,6 +65,10 @@ module: EducacaoFisica
 
 - [Acompanhamento.tsx](../../../resources/js/Pages/EducacaoFisica/Acompanhamento.tsx)
 - [Index.tsx](../../../resources/js/Pages/EducacaoFisica/Index.tsx)
+
+## Componentes / apoio de tela — 1
+
+- [Turmas.tsx](../../../resources/js/Pages/EducacaoFisica/_components/Turmas.tsx)
 
 ## Charters (lei da tela) — 2
 
@@ -70,9 +80,10 @@ module: EducacaoFisica
 - [Acompanhamento.casos.md](../../../resources/js/Pages/EducacaoFisica/Acompanhamento.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/EducacaoFisica/Index.casos.md)
 
-## Testes (Pest) — 2
+## Testes (Pest) — 4
 
-- 2 em [Modules/EducacaoFisica/Tests/Feature/](../../../Modules/EducacaoFisica/Tests/Feature)
+- 3 em [Modules/EducacaoFisica/Tests/Feature/](../../../Modules/EducacaoFisica/Tests/Feature)
+- 1 em [Modules/EducacaoFisica/Tests/Support/](../../../Modules/EducacaoFisica/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 5

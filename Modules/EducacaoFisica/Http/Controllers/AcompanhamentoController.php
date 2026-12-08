@@ -12,11 +12,14 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\EducacaoFisica\Entities\AjusteDose;
+use Modules\EducacaoFisica\Entities\Matricula;
 use Modules\EducacaoFisica\Entities\Passagem;
 use Modules\EducacaoFisica\Entities\PlanoIndividual;
+use Modules\EducacaoFisica\Entities\Turma;
 use Modules\EducacaoFisica\Services\DadosDaFisio;
 use Modules\EducacaoFisica\Services\EducacaoFisicaAcesso;
 use Modules\EducacaoFisica\Services\MotorDose;
+use Modules\EducacaoFisica\Services\Turmas;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\PacientesDaLinha;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -42,6 +45,7 @@ class AcompanhamentoController extends Controller
         private readonly PacientesDaLinha $pacientes,
         private readonly DadosDaFisio $fisio,
         private readonly MotorDose $motor,
+        private readonly Turmas $turmas,
     ) {}
 
     public function index(Request $request): Response
@@ -154,6 +158,19 @@ class AcompanhamentoController extends Controller
                 'assinatura_confere' => $pi->assinaturaConfere(),
             ])->values()->all(),
             'dose' => $dose,
+            // US-EF-005: turmas da grade e matrículas do paciente (espera, faltas seguidas, retomar).
+            'turmas' => Turma::query()->where('business_id', $plano->business_id)->where('ativa', true)->orderBy('dia_semana')->orderBy('horario')->get()
+                ->map(fn (Turma $t) => ['id' => $t->id, 'nome' => $t->nome, 'modalidade' => $t->modalidade, 'dia_semana' => $t->dia_semana,
+                    'horario' => substr((string) $t->horario, 0, 5), 'vagas' => $t->vagas, 'ocupadas' => $t->ocupadas()])->values()->all(),
+            'matriculas' => Matricula::query()->with('turma')->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
+                ->where('situacao', '!=', Matricula::SAIU)->orderBy('id')->get()
+                ->map(function (Matricula $m) {
+                    $faltas = $this->turmas->faltasSeguidas($m, $m->turma);
+
+                    return ['id' => $m->id, 'turma' => $m->turma->nome, 'turma_id' => $m->turma_id, 'situacao' => $m->situacao,
+                        'posicao' => $this->turmas->posicao($m), 'faltas_seguidas' => $faltas,
+                        'retomar' => $faltas >= (int) config('educacaofisica.retomada_faltas', 2)];
+                })->values()->all(),
             'ajustes' => $ajustes->map(fn (AjusteDose $a) => [
                 'id' => $a->id,
                 'dor_base' => $a->dor_base,

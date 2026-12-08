@@ -7,7 +7,7 @@ por_que: prescrição sem encaminhamento ou sem o conselho do autor fere a Res. 
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar EducacaoFisicaAcompanhamentoContratoTest."
-related_us: [US-EF-001, US-EF-002, US-EF-003]
+related_us: [US-EF-001, US-EF-002, US-EF-003, US-EF-005]
 ---
 
 # Casos de Uso & Aceite — Acompanhamento de educação física (`/educacao-fisica/planos/{id}`)
@@ -26,6 +26,7 @@ related_us: [US-EF-001, US-EF-002, US-EF-003]
 | UC-EFA-04 | CREFITO só prescreve pilates; sem número no conselho lê, mas recebe 403 ao gravar | must | `EducacaoFisicaAcompanhamentoContratoTest` |
 | UC-EFA-05 | motor de dose: prévia sem gravar; aprovar sobe 10%; piorou volta um nível; recusa registrada e dose mantida | must | `EducacaoFisicaAcompanhamentoContratoTest` |
 | UC-EFA-06 | a dor do app do Fisio (hoje ou ontem) é sugerida como dor de 24 h; check-in velho não | should | `EducacaoFisicaAcompanhamentoContratoTest` |
+| UC-EFA-08 | turma com vagas e espera por chegada; quem sai libera a vaga ao primeiro da espera; QR assinado só na janela; check-in pelo token e PIN do portal só para quem está ativo; duas faltas seguidas marcam retomar | must | `EducacaoFisicaTurmasContratoTest` |
 
 ---
 
@@ -60,12 +61,18 @@ related_us: [US-EF-001, US-EF-002, US-EF-003]
 - **Teste:** `EducacaoFisicaAcompanhamentoContratoTest` — `UC-EFA-06`.
 - **Status: 🧪**
 
+## UC-EFA-08 · Turma, lista de espera e check-in por QR Code · `must`
+- **Aceite:** Dado uma turma de terça às 9h com 1 vaga · Quando A e B se matriculam · Então A entra e B fica na espera na posição 1; quando A sai, B entra. Dado 8h50 de terça (janela de 15 min antes até o fim) · Então o educador gera o QR (URL assinada que vence no fim da aula); a 99 recebe 404. O check-in sem assinatura ou com token de portal inválido é recusado (403); com o token e o PIN do portal de B grava a presença (201) uma vez só (repetir = 200); o portal de A, que saiu, recebe 404. Fora da janela não há QR (422). Duas aulas seguintes sem presença · Então a matrícula mostra 2 faltas seguidas e retomar. A presença não se apaga.
+- **Teste:** `EducacaoFisicaTurmasContratoTest` — `UC-EFA-08`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Bateria de testes TC6, sentar-levantar 30 s e TUG com gráfico e aviso de reavaliação de 6 a 12 semanas; FIQR do LinhaCuidado (US-EF-004).
-- **[BACKLOG]** Turmas com grade, vagas, check-in por QR Code, lista de espera e retomada pelo WhatsApp depois de faltas; treino e check-in no app do Fisio (US-EF-005).
+- **[BACKLOG]** Leitura do QR pela câmera no app do Fisio e envio da retomada pelo WhatsApp depois de faltas — a tela já marca quem retomar (US-EF-005, depende do portal do Fisio e do módulo Whatsapp).
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] criado com a US-EF-001/002/003 (lote 7 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-08 · [CC] UC-EFA-08 com a US-EF-005 (turmas, espera e check-in por QR). Refs: ADR 0461 · ADR 0358.
