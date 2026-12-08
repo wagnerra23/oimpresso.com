@@ -92,7 +92,7 @@ it('UC-MEDP-16 · o atestado só leva CID com a autorização do paciente; compa
     $this->from($this->url)->post("{$this->url}/documentos/atestado", ['finalidade' => 'comparecimento', 'inicio' => now()->toDateString(), 'dias' => 9])->assertSessionHasNoErrors();
     [$af, $comp] = Documento::query()->where('paciente_id', $this->pac->id)->orderBy('id')->get()->all();
     expect($af->tipo)->toBe('atestado')
-        ->and($af->conteudo)->toBe(['finalidade' => 'afastamento', 'inicio' => now()->toDateString(), 'dias' => 3, 'cid_principal' => 'M79.7'])
+        ->and(medAtChaves($af->conteudo))->toBe(medAtChaves(['finalidade' => 'afastamento', 'inicio' => now()->toDateString(), 'dias' => 3, 'cid_principal' => 'M79.7']))
         ->and($comp->conteudo['dias'])->toBeNull()
         ->and($comp->conteudo['cid_principal'])->toBeNull();
 
@@ -128,3 +128,20 @@ it('UC-MEDP-17 · o QR leva à verificação pública: tipo, data, CRM e assinat
     $this->getJson('/medicina/verificar/'.str_repeat('0', 32))->assertNotFound()->assertExactJson(['encontrado' => false]);
     $this->get('/medicina/verificar/curto')->assertNotFound();
 });
+
+/**
+ * A coluna `conteudo` é JSON no MySQL, que regrava as chaves em ordem própria (tamanho, depois
+ * binário). A ordem das chaves não é contrato; o conteúdo e o tipo de cada valor são: ordena as
+ * chaves dos dois lados (recursivo) e segue comparando com toBe.
+ */
+function medAtChaves(mixed $v): mixed
+{
+    if (! is_array($v)) {
+        return $v;
+    }
+    if (! array_is_list($v)) {
+        ksort($v);
+    }
+
+    return array_map('medAtChaves', $v);
+}

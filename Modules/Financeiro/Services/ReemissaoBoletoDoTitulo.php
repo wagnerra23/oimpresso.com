@@ -120,16 +120,13 @@ class ReemissaoBoletoDoTitulo
             }
 
             $vencimento = $titulo->vencimento->greaterThan(now()) ? $titulo->vencimento : now();
-            // Model do dono (PaymentGateway), não `DB::table` cru. Conta TODAS as cobranças do
-            // título (inclusive canceladas) só para numerar a idempotency_key da nova emissão.
-            // SUPERADMIN: business_id explícito do parâmetro — o scope de sessão sai para a contagem
-            // não depender de quem está logado (mesma semântica do `DB::table` anterior).
-            $emissoes = Cobranca::query()
-                ->withoutGlobalScope(ScopeByBusiness::class)
-                ->where('business_id', $businessId)
-                ->where('origem_type', 'fin_titulo')
-                ->where('origem_id', (int) $titulo->id)
-                ->count();
+            // Pelo Model do dono (PaymentGateway), não DB::table cru (catraca de acoplamento por
+            // tabela). Cobranca não tem SoftDeletes: conta as mesmas linhas, e a chave de
+            // idempotência "-rN" não muda.
+            // SUPERADMIN: só o escopo de empresa da sessão sai; o business_id do título filtra
+            // explicitamente (cobrança de outra empresa com o mesmo origem_id não conta — UC-FDEV-18).
+            $emissoes = (int) Cobranca::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)
+                ->where('origem_type', 'fin_titulo')->where('origem_id', $titulo->id)->count();
             $numero = (string) $titulo->getAttribute('numero');
 
             $resultado = $gateway->for($contaCore)->emitirBoleto(new EmitirCobrancaInput(
@@ -184,7 +181,7 @@ class ReemissaoBoletoDoTitulo
             && $titulo->parcela_numero === null;
 
         // SUPERADMIN: observer sem sessão — cobrança pelo business_id do título
-        return Cobranca::withoutGlobalScopes()
+        return Cobranca::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $titulo->business_id)
             ->where('tipo', 'boleto')
             ->whereIn('status', self::PAGAVEL)

@@ -57,6 +57,25 @@ class Titulo extends Model
 
     protected $table = 'fin_titulos';
 
+    /**
+     * ADR 0482 D4 — nenhum título nasce sem plano de contas. Quem cria sem plano (Observer da
+     * venda/compra/despesa, título manual, outros módulos) ganha a conta "a classificar" do tipo,
+     * que aparece na DRE. Quem grava por DB::table() não passa aqui: o backfill semanal cobre.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $titulo): void {
+            if (! empty($titulo->plano_conta_id) || empty($titulo->business_id)) {
+                return;
+            }
+
+            $titulo->plano_conta_id = \Modules\Financeiro\Services\ContaAClassificar::idParaTitulo(
+                (int) $titulo->business_id,
+                (string) $titulo->tipo,
+            );
+        });
+    }
+
     protected $fillable = [
         'business_id', 'numero', 'tipo', 'status',
         'cliente_id', 'cliente_descricao',
