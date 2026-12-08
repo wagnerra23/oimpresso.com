@@ -115,7 +115,7 @@ it('FiscalRuleCreated event cria TaxRate auto + insere link bridge', function ()
     $tax = TaxRate::where('business_id', 1)->first();
     expect($tax)->not()->toBeNull()
         ->and($tax->name)->toBe('[NfeBrasil] NCM 22021000 SP->all')
-        ->and(round($tax->amount, 4))->toBe(round(0.18 + 0.0065 + 0.03, 4))
+        ->and(round($tax->amount, 4))->toBe(round((0.18 + 0.0065 + 0.03) * 100, 4))
         ->and((bool) $tax->is_tax_group)->toBeFalse();
 
     $link = DB::table('nfe_fiscal_rule_tax_rate_links')
@@ -136,7 +136,7 @@ it('FiscalRuleUpdated atualiza TaxRate vinculada (amount + name)', function () {
 
     $tax = TaxRate::where('business_id', 1)->first();
     expect($tax->name)->toBe('[NfeBrasil] NCM 22021000 SP->RJ')
-        ->and(round($tax->amount, 4))->toBe(round(0.22 + 0.0065 + 0.03, 4));
+        ->and(round($tax->amount, 4))->toBe(round((0.22 + 0.0065 + 0.03) * 100, 4));
 
     // Apenas 1 TaxRate (não duplicou)
     expect(TaxRate::where('business_id', 1)->count())->toBe(1);
@@ -203,7 +203,7 @@ it('listener segura defensivo: deleted sem link prévio é no-op (não explode)'
     expect(TaxRate::count())->toBe(0);
 });
 
-it('cargaEfetiva soma ICMS + PIS + COFINS + IPI corretamente em decimal', function () {
+it('cargaEfetiva soma ICMS + PIS + COFINS + IPI e grava em percentual (18 = 18%)', function () {
     $rule = ruleFresh([
         'aliquota_icms'   => 0.18,
         'aliquota_pis'    => 0.0165,   // Lucro Real
@@ -214,7 +214,7 @@ it('cargaEfetiva soma ICMS + PIS + COFINS + IPI corretamente em decimal', functi
     (new SyncFiscalRuleToTaxRate())->handleCreated(new FiscalRuleCreated($rule));
 
     $tax = TaxRate::where('business_id', 1)->first();
-    expect(round($tax->amount, 4))->toBe(round(0.18 + 0.0165 + 0.076 + 0.05, 4));
+    expect(round($tax->amount, 4))->toBe(round((0.18 + 0.0165 + 0.076 + 0.05) * 100, 4));
 });
 
 it('integração via Eloquent observer: criar NfeFiscalRule dispara event + listener cria TaxRate', function () {

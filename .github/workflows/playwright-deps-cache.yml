@@ -1,0 +1,59 @@
+# Produtor do cache de .deb das dependências de sistema do Playwright.
+#
+# Só o main produz; PRs restauram (restore-only) pela action .github/actions/playwright-system-deps.
+# Cache criado no branch padrão é legível por qualquer PR — é a condição que o comentário de
+# 2026-10-01 do visual-regression.yml pôs para reabrir o cache de .deb ("produtor em main +
+# restore-only no PR"). Ver o cabeçalho da action para a medição que motivou.
+#
+# Falha deste workflow NÃO bloqueia nada: os PRs só ficam sem cache e voltam a baixar do espelho
+# como antes. Mas ele falha visível (nenhum .deb coletado = exit 1), nunca salva entrada vazia.
+name: Playwright deps cache (produtor no main)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - package-lock.json
+      - .github/actions/playwright-system-deps/**
+      - .github/workflows/playwright-deps-cache.yml
+  # Semanal: o Ubuntu troca versões de pacote e o .deb guardado envelhece; a semana ISO está na chave.
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-deps-cache
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    name: Produz cache de .deb · ${{ matrix.browsers }}
+    # Mesma imagem dos consumidores (visual-regression e e2e-gate rodam em ubuntu-24.04).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browsers:
+          - chromium firefox webkit   # visual-regression
+          - chromium                  # e2e-gate
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.17.0
+
+      - name: Install NPM dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Install Playwright system dependencies
+        # Sem teto curto de propósito: aqui não há job de PR esperando, e o espelho lento só atrasa
+        # a produção do cache (o teto do job, 30 min, ainda corta um espelho parado).
+        uses: ./.github/actions/playwright-system-deps
+        with:
+          browsers: ${{ matrix.browsers }}
+          mode: produce

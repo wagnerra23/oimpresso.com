@@ -231,14 +231,19 @@ export default function SellsTabelaUnificada({
 
   return (
     <div className="os-table-wrap">
-      <table className="os-table vendas-table vd-aplus-table">
+      {/* UC-SIDX-12 — a tabela se anuncia (caption), diz quando está carregando (aria-busy) e cada
+          cabeçalho declara que é de coluna (scope). Sem isso o leitor de tela lê só células soltas. */}
+      <table className="os-table vendas-table vd-aplus-table" aria-busy={loading || undefined}>
+        <caption className="sr-only">
+          Vendas — {filteredCount} {filteredCount === 1 ? 'venda' : 'vendas'} na visão atual
+        </caption>
         <thead>
           <tr>
             {visibleColumns.map((id) => {
               const h = COL_HEADERS[id];
               if (id === 'check') {
                 return (
-                  <th key={id} style={h.style ?? { width: h.width }}>
+                  <th key={id} scope="col" style={h.style ?? { width: h.width }}>
                     <Checkbox
                       checked={filteredCount > 0 && selectedIds.size === filteredCount}
                       onCheckedChange={onToggleAll}
@@ -250,6 +255,7 @@ export default function SellsTabelaUnificada({
               return (
                 <th
                   key={id}
+                  scope="col"
                   className={h.className}
                   style={h.width ? { width: h.width } : undefined}
                 >
@@ -259,7 +265,7 @@ export default function SellsTabelaUnificada({
             })}
             {/* Coluna própria do menu ⋮, como no protótipo (vendas-page.jsx). Até 2026-11-21 o menu
                 ficava dentro da célula de Status. */}
-            <th style={{ width: 40 }}><span className="sr-only">Ações</span></th>
+            <th scope="col" style={{ width: 40 }}><span className="sr-only">Ações</span></th>
           </tr>
         </thead>
         <tbody>

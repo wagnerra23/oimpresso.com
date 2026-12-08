@@ -305,6 +305,9 @@ jobs:
   # Mesma conta biz=99 FAKE do `smoke` (R6: biz=4 nunca em smoke). Não escreve review.md.
   # Falha = linha `ALERT smoke-clientes cliente=<x>` no log + job vermelho (decisão [W]
   # 2026-11-15). Advisory: vira required só após 2 semanas sem falso positivo (ADR 0336).
+  # HTTP 429 (limite de taxa) não é tela quebrada: o smoke espaça as telas, reusa a sessão,
+  # tenta de novo lendo Retry-After e, se o 429 persistir, marca LIMITADO — ::warning:: e linha
+  # própria no resumo, sem derrubar o job (run 47897395977: login OK e toda tela http=429).
   # Dispatch manual: rodar com rota=__CLIENTES__.
   smoke-clientes:
     name: Smoke clientes vivos (ROTA LIVRE + WR2)
@@ -381,7 +384,9 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Self-test — seleção e ALERT por cliente
-        run: node scripts/screen-smoke/select-routes.test.mjs
+        run: |
+          node scripts/screen-smoke/select-routes.test.mjs
+          node scripts/screen-smoke/veredito.test.mjs
 
       - name: Smoke das telas dos clientes vivos
         env:

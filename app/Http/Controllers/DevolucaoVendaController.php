@@ -20,7 +20,9 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -407,6 +409,7 @@ class DevolucaoVendaController extends Controller
             ],
             'itens' => $itens,
             'devolucao_venda' => $devolucaoVenda,
+            'nfe' => $this->nfeDaOcorrencia($businessId, (int) $o->id, $efetivada),
             'acoes' => [
                 'vale_troca' => $efetivada && $devolucaoVenda !== null && $devolucaoVenda['a_pagar'] > 0 && $devolucaoVenda['cliente_aceita_vale'],
                 'imprimir' => $devolucaoVenda !== null,
@@ -437,6 +440,11 @@ class DevolucaoVendaController extends Controller
             'motivos' => $this->motivosDaEmpresa($businessId),
             'locais' => $this->locaisPermitidos($businessId),
             'rascunho' => $rascunho,
+            // Onda 2: a venda pode ter NF-e de devolução ao concluir? Null = flag desligada ou sem
+            // permissão fiscal (a opção nem aparece).
+            'nfe' => $this->nfeLigadaParaUsuario($businessId)
+                ? app(\Modules\NfeBrasil\Services\DevolucaoService::class)->situacaoDaVenda($businessId, (int) $origem->id)
+                : null,
         ]);
     }
 
@@ -694,6 +702,8 @@ class DevolucaoVendaController extends Controller
         $receberAgora = $request->boolean('receber_agora', true);
         // O vale só existe para o que entrou no acumulado: sem a mercadoria, nada a creditar.
         $valeTroca = $receberAgora && $request->boolean('vale_troca');
+        // Onda 2: a NF-e de devolução sai no recebimento, dentro do fluxo (não num passo separado).
+        $emitirNfe = $receberAgora && $request->boolean('emitir_nfe') && $this->nfeLigadaParaUsuario($businessId);
 
         $resposta = $this->responder(function () use ($businessId, $origem, $dados, $receberAgora) {
             return DB::transaction(function () use ($businessId, $origem, $dados, $receberAgora) {
@@ -712,13 +722,18 @@ class DevolucaoVendaController extends Controller
             });
         }, $receberAgora ? 'Devolução registrada.' : 'Devolução confirmada; aguardando o recebimento.');
 
-        if (! $valeTroca || $resposta->getStatusCode() !== 200) {
+        if ((! $valeTroca && ! $emitirNfe) || $resposta->getStatusCode() !== 200) {
             return $resposta;
         }
-        // Depois do commit, como na tela antiga: a devolução fica salva mesmo se o vale for recusado,
-        // e a resposta diz por quê. O vale pode ser dado depois pela gaveta.
+        // Depois do commit, como na tela antiga: a devolução fica salva mesmo se o vale ou a NF-e
+        // forem recusados, e a resposta diz por quê. Os dois podem ser feitos depois pela gaveta.
         $dadosResposta = (array) $resposta->getData(true);
-        $dadosResposta['vale'] = $this->creditarVale($businessId, (int) $origem->id);
+        if ($valeTroca) {
+            $dadosResposta['vale'] = $this->creditarVale($businessId, (int) $origem->id);
+        }
+        if ($emitirNfe) {
+            $dadosResposta['nfe'] = $this->emitirNfeDaOcorrencia($businessId, (int) $dadosResposta['ocorrencia']['id']);
+        }
 
         return response()->json($dadosResposta);
     }
@@ -796,7 +811,7 @@ class DevolucaoVendaController extends Controller
         return $contato !== null && ! (bool) $contato->is_default;
     }
 
-    /** @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool, nfe:?array<string, mixed>}|null */
+    /** @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null */
     private function devolucaoDaVendaPorOrigem(int $businessId, int $vendaId): ?array
     {
         $id = (int) Transaction::where('business_id', $businessId)->where('type', 'sell_return')
@@ -807,10 +822,10 @@ class DevolucaoVendaController extends Controller
 
     /**
      * A devolução da venda (o sell_return que acumula as ocorrências efetivadas): total, quanto já
-     * foi pago ao cliente, situação do pagamento e se pode virar NF-e de devolução. Era a linha da
-     * lista antiga /sell-return; uma venda tem uma só.
+     * foi pago ao cliente e situação do pagamento. Era a linha da lista antiga /sell-return; uma
+     * venda tem uma só. A NF-e de devolução é por ocorrência desde a onda 2 (`nfeDaOcorrencia`).
      *
-     * @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool, nfe:?array<string, mixed>}|null
+     * @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null
      */
     private function devolucaoDaVenda(int $businessId, int $sellReturnId, int $vendaId): ?array
     {
@@ -837,47 +852,161 @@ class DevolucaoVendaController extends Controller
             'a_pagar' => round(max(0.0, $total - $pago), 2),
             'situacao' => (string) $sr->payment_status,
             'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $sr->contact_id),
-            'nfe' => $this->nfeDaDevolucao($businessId, (int) $sr->id),
         ];
     }
 
     /**
-     * Se a devolução da venda pode virar NF-e de devolução (veio da tela antiga /sell-return/add,
-     * RUNBOOK-sell-return-add §6.2). Null esconde a seção: flag NFEBRASIL_DEVOLUCAO_PELA_VENDA
-     * desligada para a empresa ou sem permissão fiscal. A resposta usa a MESMA checagem da rota de
-     * emissão (DevolucaoService::planoDaDevolucaoDeVenda): a tela não promete o que a rota recusa.
+     * Onda 2 · NF-e de devolução da ocorrência, para a gaveta (ADR 0465 decisão 8). Null esconde a
+     * seção: flag NFEBRASIL_DEVOLUCAO_PELA_VENDA desligada para a empresa ou sem permissão fiscal.
+     * `disponivel` usa a MESMA checagem da rota de emissão (`planoDaOcorrencia`): a tela não promete
+     * o que a rota recusa.
      *
-     * @return array{disponivel:bool, motivo:?string, itens:int, nota_origem:?string, devolucao_id:int}|null
+     * @return array{emitida:?array<string, mixed>, recusa:?array<string, mixed>, disponivel:bool, motivo:?string, avisos:list<string>}|null
      */
-    private function nfeDaDevolucao(int $businessId, int $sellReturnId): ?array
+    private function nfeDaOcorrencia(int $businessId, int $ocorrenciaId, bool $efetivada): ?array
     {
-        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoService::class)
-            || ! \Modules\NfeBrasil\Services\DevolucaoService::ligadaPara($businessId)) {
+        if (! $this->nfeLigadaParaUsuario($businessId)) {
             return null;
         }
-        if (! auth()->user()->can('superadmin') && ! auth()->user()->can('fiscal.nfe.acoes')) {
-            return null;
+        $servico = app(\Modules\NfeBrasil\Services\DevolucaoService::class);
+        $nota = fn (?\Modules\NfeBrasil\Models\NfeEmissao $e) => $e === null ? null : [
+            'id' => (int) $e->id,
+            'numero' => (string) $e->numero,
+            'serie' => (string) $e->serie,
+            'status' => (string) $e->status,
+            'chave' => $e->chave_44 === null ? null : (string) $e->chave_44,
+            'motivo' => $e->motivo === null ? null : (string) $e->motivo,
+        ];
+
+        $emitida = $servico->nfeDaOcorrencia($businessId, $ocorrenciaId);
+        $base = [
+            'emitida' => $nota($emitida),
+            'recusa' => $emitida === null ? $nota($servico->ultimaRecusaDaOcorrencia($businessId, $ocorrenciaId)) : null,
+            'avisos' => [],
+        ];
+        if ($emitida !== null) {
+            return $base + ['disponivel' => false, 'motivo' => null];
+        }
+        if (! $efetivada) {
+            return $base + ['disponivel' => false, 'motivo' => 'A NF-e de devolução sai depois do recebimento da mercadoria.'];
         }
 
-        $base = ['devolucao_id' => $sellReturnId, 'itens' => 0, 'nota_origem' => null];
         try {
-            $plano = app(\Modules\NfeBrasil\Services\DevolucaoService::class)
-                ->planoDaDevolucaoDeVenda($businessId, $sellReturnId);
+            $plano = $servico->planoDaOcorrencia($businessId, $ocorrenciaId);
         } catch (\RuntimeException $e) {
             return $base + ['disponivel' => false, 'motivo' => $e->getMessage()];
         }
 
-        $origem = \Modules\NfeBrasil\Models\NfeEmissao::where('business_id', $businessId)
-            ->where('id', $plano['origem_id'])
-            ->first(['numero', 'serie']);
-
-        return [
-            'devolucao_id' => $sellReturnId,
-            'itens' => count($plano['itens']),
-            'nota_origem' => $origem === null ? null : "{$origem->numero} série {$origem->serie}",
+        return array_merge($base, [
             'disponivel' => true,
             'motivo' => null,
+            'avisos' => $servico->situacaoDaVenda($businessId, (int) $plano['venda_id'])['avisos'],
+        ]);
+    }
+
+    /** Prévia da NF-e de devolução da ocorrência (itens, totais, texto complementar e XML). Só leitura. */
+    public function previaNfe(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->exigirNfe($businessId);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        try {
+            return response()->json(app(\Modules\NfeBrasil\Services\DevolucaoService::class)->previaDaOcorrencia($businessId, $ocorrencia));
+        } catch (\RuntimeException $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+    }
+
+    /** Emite a NF-e de devolução da ocorrência pela gaveta. */
+    public function emitirNfe(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->exigirNfe($businessId);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        $resultado = $this->emitirNfeDaOcorrencia($businessId, $ocorrencia);
+
+        return response()->json(['mensagem' => $resultado['mensagem'], 'nfe' => $resultado], $resultado['ok'] ? 200 : 422);
+    }
+
+    /**
+     * Emite e traduz o resultado para a tela. A devolução já está salva: falha aqui não desfaz nada.
+     * Uma emissão por ocorrência de cada vez (duplo clique não gera duas notas).
+     *
+     * @return array{ok:bool, mensagem:string, numero:?string, status:?string}
+     */
+    private function emitirNfeDaOcorrencia(int $businessId, int $ocorrenciaId): array
+    {
+        $trava = Cache::lock("devolucao:nfe:{$businessId}:{$ocorrenciaId}", 120);
+        if (! $trava->get()) {
+            return ['ok' => false, 'mensagem' => 'A NF-e de devolução desta ocorrência já está sendo emitida.', 'numero' => null, 'status' => null];
+        }
+
+        try {
+            $nota = app(\Modules\NfeBrasil\Services\DevolucaoService::class)->emitirDaOcorrencia($businessId, $ocorrenciaId);
+        } catch (\RuntimeException $e) {
+            return ['ok' => false, 'mensagem' => $e->getMessage(), 'numero' => null, 'status' => null];
+        } catch (\Throwable $e) {
+            Log::error('Devolucao.nfe_da_ocorrencia falhou', [
+                'business_id' => $businessId,
+                'ocorrencia_id' => $ocorrenciaId,
+                'error' => $e->getMessage(),
+            ]);
+            report($e);
+
+            return ['ok' => false, 'mensagem' => 'Não foi possível emitir a NF-e de devolução agora. A devolução está salva; tente de novo pela gaveta.', 'numero' => null, 'status' => null];
+        } finally {
+            $trava->release();
+        }
+
+        if (in_array($nota->status, \Modules\NfeBrasil\Services\DevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true)) {
+            DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+                ->where('business_id', $businessId)
+                ->where('id', $ocorrenciaId)
+                ->update(['modo' => DevolucaoOcorrencia::MODO_COM_NFE]);
+        }
+        Log::info('Devolucao.nfe_da_ocorrencia', [
+            'business_id' => $businessId,
+            'ocorrencia_id' => $ocorrenciaId,
+            'nfe_id' => $nota->id,
+            'status' => $nota->status,
+        ]);
+
+        $autorizada = $nota->status === 'autorizada';
+
+        return [
+            'ok' => in_array($nota->status, \Modules\NfeBrasil\Services\DevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true),
+            'mensagem' => $autorizada
+                ? "NF-e de devolução nº {$nota->numero} autorizada."
+                : "NF-e de devolução nº {$nota->numero}: {$nota->status}" . ($nota->motivo ? " · {$nota->motivo}" : '') . '.',
+            'numero' => $nota->numero === null ? null : (string) $nota->numero,
+            'status' => (string) $nota->status,
         ];
+    }
+
+    /** Flag da emissão ligada para a empresa e usuário com a permissão fiscal. */
+    private function nfeLigadaParaUsuario(int $businessId): bool
+    {
+        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoService::class) || ! \Modules\NfeBrasil\Services\DevolucaoService::ligadaPara($businessId)) {
+            return false;
+        }
+        $user = auth()->user();
+
+        return $user->can('superadmin') || $user->can('fiscal.nfe.acoes');
+    }
+
+    private function exigirNfe(int $businessId): void
+    {
+        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoService::class) || ! \Modules\NfeBrasil\Services\DevolucaoService::ligadaPara($businessId)) {
+            abort(404);
+        }
+        $user = auth()->user();
+        if (! $user->can('superadmin') && ! $user->can('fiscal.nfe.acoes')) {
+            abort(403, 'Sem permissão fiscal.nfe.acoes');
+        }
     }
 
     public function confirmar(Request $request, int $ocorrencia): JsonResponse

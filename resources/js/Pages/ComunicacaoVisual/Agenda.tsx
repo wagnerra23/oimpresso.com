@@ -34,7 +34,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Grid, Inline, Stack } from '@/Components/layout';
 
 interface Pessoa { id: number; nome: string }
-interface OsOpcao { id: number; numero: string | null; etapa: string }
+/** `prazo` = prazo de entrega prometido ao cliente (AAAA-MM-DD), ou null (UC-CVPRZ-05). */
+interface OsOpcao { id: number; numero: string | null; etapa: string; prazo?: string | null }
 export interface InstalacaoAgenda {
   id: number;
   os_id: number | null;
@@ -314,6 +315,7 @@ export function FormAgendar({ equipe, os, diaPadrao, osInicial = '' }: {
                 {os.map((o) => (
                   <SelectItem key={o.id} value={String(o.id)}>
                     {o.numero ? `OS ${o.numero}` : `OS #${o.id}`} · {o.etapa}
+                    {o.prazo ? ` · prazo ${ddmm(o.prazo)}` : ''}
                   </SelectItem>
                 ))}
               </SelectContent>

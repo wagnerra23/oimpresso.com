@@ -432,8 +432,8 @@ test('UC-CONS-IMP-07 D9 — o título a receber de 1.132,00 só leva 1.000,00 à
 // ════════════════════════════════════ defeito independente · escala da alíquota ════════════════════════════════════
 
 test('UC-CONS-IMP-08 (fora de regra, ADR 0482 §Fora do escopo) — a alíquota criada pela regra fiscal de 18% produz 18% de imposto', function () {
-    // HOJE FALHA: SyncFiscalRuleToTaxRate::cargaEfetiva grava 0.18 (decimal) em tax_rates.amount e Util::calc_percentage
-    // (app/Utils/Util.php:153-156) divide por 100 → 1.000,00 × 0,18 / 100 = 1,80 em vez de 180,00.
+    // Perda provada no run 47383108298 (dava 1,80): cargaEfetiva gravava 0.18 e Util::calc_percentage divide por 100.
+    // Corrigido: cargaEfetiva grava em percentual (18). Este teste é a proteção da regra.
     cimpSkipSem('nfe_fiscal_rules');
     cimpSkipSem('nfe_fiscal_rule_tax_rate_links');
     $biz = (int) $this->business->id;
@@ -452,7 +452,7 @@ test('UC-CONS-IMP-08 (fora de regra, ADR 0482 §Fora do escopo) — a alíquota 
     $imposto = round((float) app(\App\Utils\Util::class)->calc_percentage(1000, $aliquota->amount), 2);
     // Caminho 2: à mão — 18% de 1.000,00.
     $this->assertSame(180.0, $imposto, 'A alíquota de 18% vinda da regra fiscal deveria dar 180,00 de imposto sobre 1.000,00 (hoje dá 1,80).');
-})->skip('PROVA DE PERDA ADR 0482 — alíquota da regra fiscal 100x menor — sai no PR próprio da alíquota (run 47383108298 do main)');
+});
 
 // ════════════════════════════════════ Tier 0 · 98 × 99 ════════════════════════════════════
 

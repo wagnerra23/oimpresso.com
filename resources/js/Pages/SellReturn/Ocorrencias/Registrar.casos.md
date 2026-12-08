@@ -4,8 +4,8 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-03"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca)"
+last_run: "2026-12-04"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir)"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
@@ -65,4 +65,9 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs
 ## UC-DVREG-10 · Concluir com vale-troca `[V0]` `[E0]` `[must]`
 - **Aceite:** Dado uma venda com cliente cadastrado (saldo 0) · Quando conclui 2 un com a mercadoria e "Vale-troca" · Então estoque 5 → 7, a devolução da venda é 20,00 e já fica paga, e o saldo do cliente vai a 20,00 · Sem a mercadoria · Então o vale é ignorado · Com o Cliente padrão · Então a opção vem desligada, e se pedida a devolução fica gravada e o vale é recusado com o motivo. (US-VEST-021.)
 - **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVREG-10`.
+- **Status: 🧪**
+
+## UC-DVREG-11 · Emitir a NF-e de devolução ao concluir `[V0]` `[E0]` `[must]`
+- **Aceite:** Dado a flag ligada, a permissão fiscal e a venda com NF-e autorizada · Então o registro mostra "Emitir a NF-e de devolução ao concluir" já marcado, com os avisos da nota da venda · Quando conclui 1 un com a mercadoria · Então a NF-e da ocorrência nova sai com 1 un e o devolvido vai a 3 · Dado a nota da venda cancelada · Quando conclui · Então a devolução fica gravada (devolvido 4) e a resposta diz por que a nota não saiu. Sem a mercadoria, a nota não sai (sai no recebimento).
+- **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVREG-11`.
 - **Status: 🧪**

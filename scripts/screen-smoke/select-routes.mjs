@@ -32,16 +32,26 @@ export function clientesDa(route) {
   return Array.isArray(route?.clientes) ? route.clientes.filter((c) => typeof c === 'string' && c) : [];
 }
 
-/** Linhas `ALERT smoke-clientes cliente=<x> ...` para as rotas quebradas ou não exercidas. */
+/**
+ * Linhas `ALERT smoke-clientes cliente=<x> ...`. Rota quebrada ou não exercida sai como
+ * `::error::`; rota LIMITADO (429 depois das tentativas) sai como `::warning::` numa linha
+ * própria — continua visível e grep-ável, mas não acusa a tela de quebrada.
+ */
 export function alertasPorCliente(results, runId = 'local') {
-  const porCliente = new Map();
+  const erros = new Map();
+  const avisos = new Map();
+  const juntar = (mapa, c, item) => { if (!mapa.has(c)) mapa.set(c, []); mapa.get(c).push(item); };
   for (const r of results) {
-    const ruim = r.skipped ? 'NAO-EXERCIDA' : (r.verdict === 'QUEBRADO' ? 'QUEBRADO' : null);
-    if (!ruim) continue;
+    const ruim = r.skipped ? 'NAO-EXERCIDA'
+      : (r.verdict === 'QUEBRADO' || r.verdict === 'SEM-SESSAO') ? r.verdict : null;
+    const limitado = !r.skipped && r.verdict === 'LIMITADO';
     for (const c of clientesDa(r)) {
-      if (!porCliente.has(c)) porCliente.set(c, []);
-      porCliente.get(c).push(`${r.label}=${ruim}`);
+      if (ruim) juntar(erros, c, `${r.label}=${ruim}`);
+      else if (limitado) juntar(avisos, c, `${r.label}=LIMITADO`);
     }
   }
-  return [...porCliente].map(([c, itens]) => `[smoke] ::error::ALERT smoke-clientes cliente=${c} run=${runId} ${itens.join(' ')}`);
+  return [
+    ...[...erros].map(([c, itens]) => `[smoke] ::error::ALERT smoke-clientes cliente=${c} run=${runId} ${itens.join(' ')}`),
+    ...[...avisos].map(([c, itens]) => `[smoke] ::warning::ALERT smoke-clientes cliente=${c} run=${runId} ${itens.join(' ')}`),
+  ];
 }
