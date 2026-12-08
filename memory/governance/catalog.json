@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1358,
-    "edges": 1847,
+    "nodes": 1359,
+    "edges": 1848,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 839,
+      "component": 840,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 848,
+      "hasComponent": 849,
       "dependsOn": 232,
       "delegatesTo": 186,
       "migratesTo": 1,
@@ -5874,6 +5874,13 @@
       "module": "LinhaCuidado",
       "name": "Registro do conselho conferido",
       "desc": "serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/RespostasController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "RespostasController",
+      "desc": "respostas dos instrumentos comuns nos marcos basal, 4, 8 e 12 semanas, com escore e agenda (US-LC-003)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -18020,6 +18027,12 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Registro do conselho conferido",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/RespostasController",
       "type": "hasComponent",
       "source": "contains"
     },
