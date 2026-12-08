@@ -383,3 +383,38 @@ Telas em `/associacoes/m/{token}/descontos`, `/pesquisas` e `/aulas` (trio próp
 - **US:** US-ASSOC-046.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMB-64`.
 - **Status: 🧪**
+
+## Voucher dos parceiros (US-ASSOC-048)
+
+Na tela de descontos (`/associacoes/m/{token}/descontos`, trio em `DaAssociacao.casos.md`), com o mesmo link + PIN. Âncora: o pedido do [W] de 2026-12-08 ("o associado solicita e o sistema libera"), com a regra combinada: desconto sai na hora, gratuidade passa pela associação.
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-AMB-65 | desconto: voucher liberado na hora, 30 dias, abre para imprimir com QR, não duplica | must | `AssociadoVoucherContratoTest` |
+| UC-AMB-66 | parceiro com aprovação: pedido espera a associação; recusa mostra o motivo | must | `AssociadoVoucherContratoTest` |
+| UC-AMB-67 | mensalidade atrasada: o voucher não sai | must | `AssociadoVoucherContratoTest` |
+| UC-AMB-68 | o parceiro confere pelo QR vendo só as iniciais | must | `AssociadoVoucherContratoTest` |
+
+## UC-AMB-65 · Peço o voucher e imprimo · `must`
+- **Aceite:** Dado um parceiro de desconto ativo · Quando o associado toca em "Pedir voucher" · Então o voucher sai liberado na hora, vale 30 dias e aparece em "Meus vouchers"; pedir de novo devolve o mesmo voucher, sem criar outro. "Abrir para imprimir" mostra o serviço, o preço com desconto, o código e o QR da conferência, sem "plano de saúde" nem "cobertura".
+- **US:** US-ASSOC-048.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-65`.
+- **Status: 🧪**
+
+## UC-AMB-66 · Gratuidade passa pela associação · `must`
+- **Aceite:** Dado um parceiro marcado para aprovação · Quando o associado pede · Então o pedido fica "Esperando a associação aprovar", sem validade e sem página de impressão (volta para a lista). Recusar exige motivo; recusado, o associado vê o motivo no app e o pedido não pode mais ser aprovado.
+- **US:** US-ASSOC-048.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-66`.
+- **Status: 🧪**
+
+## UC-AMB-67 · Mensalidade atrasada não pede voucher · `must`
+- **Aceite:** Dado a mensalidade do associado vencida e não paga · Quando pede o voucher · Então 422 com "A sua mensalidade está atrasada. Fale com a associação…" e nada é gravado. Associação que não cobra mensalidade não bloqueia.
+- **US:** US-ASSOC-048.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-67`.
+- **Status: 🧪**
+
+## UC-AMB-68 · O parceiro confere pelo QR · `must`
+- **Aceite:** Dado um voucher liberado · Quando o parceiro abre o endereço do QR, sem login · Então vê "Voucher válido.", a associação, o serviço, o valor, a validade, as iniciais e o número da carteirinha, nunca o nome completo nem dado de saúde (`noindex`, `no-store`). Código inexistente ou associado desligado → 404 "não confere".
+- **US:** US-ASSOC-048.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-68`.
+- **Status: 🧪**

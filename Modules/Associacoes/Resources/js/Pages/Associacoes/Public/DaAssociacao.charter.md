@@ -22,7 +22,8 @@ O associado vê, pelo celular, os exames com desconto, a pesquisa da associaçã
 
 ## Goals — Features (faz)
 
-- Exames com desconto: exame, parceiro, preço com desconto, como usar, coleta em grupo e o caminho pelo SUS
+- Descontos com parceiros: exame ou consulta por especialidade, parceiro, preço particular e com desconto, como usar, coleta em grupo e o caminho pelo SUS
+- Voucher (US-ASSOC-048): pedir, ver a situação (liberado, esperando a associação, não aprovado, vencido) e abrir o liberado para imprimir ou salvar em PDF
 - Pesquisa: responde se quiser, vê a resposta dele e retira
 - Aulas em grupo: vê as aulas com vagas, entra depois da avaliação e sai quando quiser
 
@@ -33,6 +34,7 @@ O associado vê, pelo celular, os exames com desconto, a pesquisa da associaçã
 - Não mostra quem mais se inscreveu na aula (ADR 0483 D2.3)
 - Não oferece compra nem mostra cadeado: sem Premium, as aulas não existem para o associado (ADR 0483 D4)
 - O vídeo ao vivo da aula é outro lote
+- Não libera voucher de parceiro marcado para aprovação sem a associação aprovar, nem com a mensalidade atrasada (US-ASSOC-048)
 
 ## UX Targets
 
