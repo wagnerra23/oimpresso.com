@@ -2523,6 +2523,13 @@
       "desc": "conferência dos 7 itens do laudo (US-ASSOC-013)"
     },
     {
+      "id": "component:Associacoes/ConferirVoucherController + VouchersDosParceiros",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ConferirVoucherController + VouchersDosParceiros",
+      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) — US-ASSOC-048"
+    },
+    {
       "id": "component:Associacoes/Consentimentos",
       "type": "component",
       "module": "Associacoes",
@@ -2759,13 +2766,6 @@
       "module": "Associacoes",
       "name": "VinculoDaAssociacao + EmpresasDaRedeController",
       "desc": "ficha da plataforma aponta a empresa da associação (empresa_id, único; só este serviço grava); só o superadmin vincula (a adesão por código saiu na ADR 0469); tela /associacoes/empresas — ADR 0464, US-ASSOC-006 · US-ASSOC-026"
-    },
-    {
-      "id": "component:Associacoes/VouchersDosParceiros + ConferirVoucherController",
-      "type": "component",
-      "module": "Associacoes",
-      "name": "VouchersDosParceiros + ConferirVoucherController",
-      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) — US-ASSOC-048"
     },
     {
       "id": "component:Auditoria/AuditEntryService",
@@ -12128,6 +12128,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/ConferirVoucherController + VouchersDosParceiros",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/Consentimentos",
       "type": "hasComponent",
       "source": "contains"
@@ -12363,12 +12369,6 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Associacoes",
-      "to": "component:Associacoes/VouchersDosParceiros + ConferirVoucherController",
       "type": "hasComponent",
       "source": "contains"
     },
