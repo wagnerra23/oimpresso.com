@@ -76,6 +76,18 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Devolução V3.2, onda 3 — crédito do cliente com validade: o que sobrou do crédito vencido
+        // sai do saldo do cliente. Só créditos com validade (vale-troca não vence).
+        $schedule->command('devolucao:vencer-creditos')
+            ->dailyAt('02:10')
+            ->withoutOverlapping(30)
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule devolucao:vencer-creditos FALHOU — créditos vencidos podem seguir no saldo do cliente'
+                );
+            });
+
         // PaymentGateway — polling de reconciliação PIX Inter (fallback do webhook).
         // O Inter não empurra confirmação sozinho; este cron PERGUNTA ao Inter
         // quais cobranças PIX emitidas já foram pagas e reconcilia (marca paga +

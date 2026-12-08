@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/para-o-associado
 //   module: Associacoes
-//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-046 (aulas em grupo do Premium) · US-ASSOC-048 (voucher)
+//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-046 (aulas em grupo do Premium) · US-ASSOC-048 (voucher) · US-ASSOC-050 (tabela colada) · US-ASSOC-051 (agrupado por parceiro)
 //   permissao: associacoes.access · cadastrar exige associacoes.editar
 //
 // O que a associação oferece no app do associado: parceiros com exames com desconto (não é plano de
@@ -25,11 +25,13 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { primeiroErro } from './_components/ConfirmarAcao';
 import { ErroDaAcao } from './_components/ErroDaAcao';
+import { ColarTabelaDoParceiro } from './_components/ColarTabelaDoParceiro';
+import { porParceiro } from './_components/porParceiro';
 
 interface Parceiro {
   id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null;
   exige_aprovacao: boolean; como_usar: string | null; sus_cobre: boolean; caminho_sus: string | null; coleta_em: string | null;
-  coleta_local: string | null; ativo: boolean; vouchers_liberados: number;
+  coleta_local: string | null; ativo: boolean; vouchers_liberados: number; vouchers_usados: number;
 }
 interface Pendente { id: number; associado: string; parceiro: string; servico: string; pedido_em: string | null }
 interface Aula { id: number; titulo: string; quando: string; profissional: string | null; vagas: number; inscritos: number }
@@ -129,7 +131,7 @@ function FormParceiro({ associacoes, atual, onFim }: { associacoes: Props['assoc
 }
 
 function Parceiros({ props }: { props: Props }) {
-  const [editando, setEditando] = useState<Parceiro | 'novo' | null>(null);
+  const [editando, setEditando] = useState<Parceiro | 'novo' | 'tabela' | null>(null);
   const lista = props.parceiros ?? [];
   return (
     <Card className="p-4" data-contract="parceiros">
@@ -139,26 +141,39 @@ function Parceiros({ props }: { props: Props }) {
             <Text weight="semibold">Descontos com parceiros</Text>
             <Text size="xs" tone="muted">{props.aviso_descontos} Sem parceiro ativo, o cartão não aparece no app.</Text>
           </Stack>
-          {props.pode_editar && editando === null && <Button variant="outline" onClick={() => setEditando('novo')}>Novo parceiro</Button>}
+          {props.pode_editar && editando === null && (
+            <Inline gap={2}>
+              <Button variant="outline" onClick={() => setEditando('tabela')}>Colar tabela do parceiro</Button>
+              <Button variant="outline" onClick={() => setEditando('novo')}>Novo parceiro</Button>
+            </Inline>
+          )}
         </Inline>
-        {editando !== null && <FormParceiro associacoes={props.associacoes} atual={editando === 'novo' ? undefined : editando} onFim={() => setEditando(null)} />}
+        {editando === 'tabela' && <ColarTabelaDoParceiro associacoes={props.associacoes} parceiros={[...new Set(lista.map((p) => p.parceiro))]} onFim={() => setEditando(null)} />}
+        {editando !== null && editando !== 'tabela' && <FormParceiro associacoes={props.associacoes} atual={editando === 'novo' ? undefined : editando} onFim={() => setEditando(null)} />}
         {lista.length === 0 ? <Text size="sm" tone="muted">Nenhum parceiro cadastrado.</Text> : (
-          <ul>
-            {lista.map((p) => (
-              <li key={p.id} className="border-t border-border py-3" data-parceiro={p.id}>
-                <Inline justify="between" gap={2} wrap>
-                  <Stack gap={0}>
-                    <Text weight="medium">{p.tipo === 'consulta' ? 'Consulta · ' : ''}{p.exame} · {p.parceiro}</Text>
-                    <Text size="xs" tone="muted">{p.preco_particular !== null ? `${brl(p.preco_particular)} → ` : ''}{brl(p.preco_desconto)} · {p.vouchers_liberados} {p.vouchers_liberados === 1 ? 'voucher liberado' : 'vouchers liberados'}{p.exige_aprovacao ? ' · aprovação da associação' : ''}{p.sus_cobre ? ' · também pelo SUS' : ''}{p.coleta_em ? ` · coleta em grupo ${quandoBR(p.coleta_em.replace('T', ' '))}` : ''}</Text>
-                  </Stack>
-                  <Inline gap={2}>
-                    {!p.ativo && <Badge variant="neutral">Fora do app</Badge>}
-                    {props.pode_editar && <Button variant="ghost" size="sm" onClick={() => setEditando(p)}>Editar</Button>}
-                  </Inline>
-                </Inline>
-              </li>
+          <Stack gap={3}>
+            {porParceiro(lista).map((g) => (
+              <section key={g.parceiro} data-contract="grupo-parceiro">
+                <Text weight="semibold">{g.parceiro} <Text as="span" size="xs" tone="muted">· {g.itens.length} {g.itens.length === 1 ? 'serviço' : 'serviços'}</Text></Text>
+                <ul>
+                  {g.itens.map((p) => (
+                    <li key={p.id} className="border-t border-border py-3" data-parceiro={p.id}>
+                      <Inline justify="between" gap={2} wrap>
+                        <Stack gap={0}>
+                          <Text weight="medium">{p.tipo === 'consulta' ? 'Consulta · ' : ''}{p.exame}</Text>
+                          <Text size="xs" tone="muted">{p.preco_particular !== null ? `${brl(p.preco_particular)} → ` : ''}{brl(p.preco_desconto)} · {p.vouchers_liberados} {p.vouchers_liberados === 1 ? 'voucher liberado' : 'vouchers liberados'}{` · ${p.vouchers_usados} ${p.vouchers_usados === 1 ? 'usado' : 'usados'}`}{p.exige_aprovacao ? ' · aprovação da associação' : ''}{p.sus_cobre ? ' · também pelo SUS' : ''}{p.coleta_em ? ` · coleta em grupo ${quandoBR(p.coleta_em.replace('T', ' '))}` : ''}</Text>
+                        </Stack>
+                        <Inline gap={2}>
+                          {!p.ativo && <Badge variant="neutral">Fora do app</Badge>}
+                          {props.pode_editar && <Button variant="ghost" size="sm" onClick={() => setEditando(p)}>Editar</Button>}
+                        </Inline>
+                      </Inline>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </Stack>
         )}
       </Stack>
     </Card>

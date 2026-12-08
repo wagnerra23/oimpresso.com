@@ -5,7 +5,7 @@ irmaos: Membro.charter.md (lei) · Membro.tsx (tela) · precedente Modules/Fisio
 tecnica: Caso de uso = narrativa da associada + critério de aceite verificável (Dado/Quando/Então)
 por_que: a rota é pública na internet e a associada é pessoa com fibromialgia (dado sensível, LGPD art. 11). Sem PIN e trava é força bruta; sem token assinado é vazamento entre empresas.
 owner: wagner
-last_run: "2026-12-05"
+last_run: "2026-12-08"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
 related_us: [US-ASSOC-005, US-ASSOC-024, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-047, US-NP-018]
 ---
@@ -401,6 +401,8 @@ Na tela de descontos (`/associacoes/m/{token}/descontos`, trio em `DaAssociacao.
 | UC-AMB-66 | parceiro com aprovação: pedido espera a associação; recusa mostra o motivo | must | `AssociadoVoucherContratoTest` |
 | UC-AMB-67 | mensalidade atrasada: o voucher não sai | must | `AssociadoVoucherContratoTest` |
 | UC-AMB-68 | o parceiro confere pelo QR vendo só as iniciais | must | `AssociadoVoucherContratoTest` |
+| UC-AMB-69 | o associado vê o código de uso; depois do atendimento vê "Usado" (US-ASSOC-049) | must | `AssociadoVoucherUsoContratoTest` |
+| UC-AMB-70 | o parceiro marca o uso pelo QR com o código do associado; uma vez só; 10 erros travam (US-ASSOC-049) | must | `AssociadoVoucherUsoContratoTest` |
 
 ## UC-AMB-65 · Peço o voucher e imprimo · `must`
 - **Aceite:** Dado um parceiro de desconto ativo · Quando o associado toca em "Pedir voucher" · Então o voucher sai liberado na hora, vale 30 dias e aparece em "Meus vouchers"; pedir de novo devolve o mesmo voucher, sem criar outro. "Abrir para imprimir" mostra o serviço, o preço com desconto, o código e o QR da conferência, sem "plano de saúde" nem "cobertura".
@@ -424,6 +426,24 @@ Na tela de descontos (`/associacoes/m/{token}/descontos`, trio em `DaAssociacao.
 - **Aceite:** Dado um voucher liberado · Quando o parceiro abre o endereço do QR, sem login · Então vê "Voucher válido.", a associação, o serviço, o valor, a validade, as iniciais e o número da carteirinha, nunca o nome completo nem dado de saúde (`noindex`, `no-store`). Código inexistente ou associado desligado → 404 "não confere".
 - **US:** US-ASSOC-048.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-68`.
+- **Status: 🧪**
+
+## UC-AMB-69 · Vejo o código de uso e depois "Usado" · `must`
+- **Aceite:** Dado um voucher liberado · Quando o associado abre "Meus vouchers" ou o voucher impresso · Então vê o código de uso de 6 números, para informar ao parceiro no atendimento. Depois que o parceiro marca o uso, o voucher aparece como "Usado em dd/mm/aaaa", sem o código e sem "Abrir para imprimir"; pedir de novo gera outro voucher.
+- **US:** US-ASSOC-049.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php` — `UC-AMB-69`.
+- **Status: 🧪**
+
+## UC-AMB-70 · O parceiro marca o uso pelo QR · `must`
+- **Aceite:** Dado um voucher liberado · Quando o parceiro, sem login, digita na página do QR o código de uso que o associado informou · Então vê "Uso registrado" e o voucher passa a "Voucher já usado em dd/mm/aaaa". Código errado: 422 "Código de uso não confere", nada muda e conta uma tentativa; com 10 erradas a página não aceita mais e manda falar com a associação. O mesmo voucher não é marcado duas vezes. A página nunca mostra o código de uso.
+- **US:** US-ASSOC-049.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php` — `UC-AMB-70`.
+- **Status: 🧪**
+
+## UC-AMB-71 · Descontos agrupados por parceiro · `must`
+- **Aceite:** Dado vários parceiros, cada um com consultas e exames · Quando o associado abre "Descontos com parceiros" · Então vê um título por parceiro e, embaixo, os serviços dele (consultas antes dos exames, em ordem alfabética), nunca o mesmo parceiro espalhado pela lista. Serviço inativo não aparece.
+- **US:** US-ASSOC-051.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` — `UC-AMB-71`.
 - **Status: 🧪**
 
 ## Pagar a mensalidade (falta da US-ASSOC-024)

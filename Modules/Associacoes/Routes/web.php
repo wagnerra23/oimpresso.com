@@ -250,6 +250,12 @@ Route::middleware(['web', 'throttle:30,1'])
     ->get('associacoes/voucher/{codigo}', [\Modules\Associacoes\Http\Controllers\ConferirVoucherController::class, 'show'])
     ->where('codigo', '[A-Za-z0-9\-]{10,11}')
     ->name('associacoes.voucher.conferir');
+// US-ASSOC-049: o parceiro marca o uso com o código de 6 números do associado. Throttle mais curto
+// que a conferência, e o voucher trava depois de 10 códigos errados (VouchersDosParceiros::MAX_TENTATIVAS).
+Route::middleware(['web', 'throttle:10,1'])
+    ->post('associacoes/voucher/{codigo}/usar', [\Modules\Associacoes\Http\Controllers\ConferirVoucherController::class, 'usar'])
+    ->where('codigo', '[A-Za-z0-9\-]{10,11}')
+    ->name('associacoes.voucher.usar');
 
 /*
  * ── E1-01 · cadastro em 30 segundos pelo link e QR da associação (ADR 0478) ──
@@ -349,6 +355,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // US-ASSOC-044 · US-ASSOC-046: o que a associação oferece no app (parceiros e aulas do Premium).
         Route::get('para-o-associado', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'index'])->name('para-o-associado');
         Route::post('para-o-associado/parceiros', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'salvarParceiro'])->name('para-o-associado.parceiros.store');
+        // US-ASSOC-050: a tabela do parceiro colada de uma vez (prévia em JSON, depois grava).
+        Route::post('para-o-associado/parceiros/tabela/previa', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'previaTabela'])->name('para-o-associado.parceiros.tabela.previa');
+        Route::post('para-o-associado/parceiros/tabela', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'gravarTabela'])->name('para-o-associado.parceiros.tabela');
         Route::put('para-o-associado/parceiros/{parceiro}', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'salvarParceiro'])->whereNumber('parceiro')->name('para-o-associado.parceiros.update');
         Route::post('para-o-associado/vouchers/{voucher}/aprovar', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'aprovarVoucher'])->whereNumber('voucher')->name('para-o-associado.vouchers.aprovar');
         Route::post('para-o-associado/vouchers/{voucher}/recusar', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'recusarVoucher'])->whereNumber('voucher')->name('para-o-associado.vouchers.recusar');

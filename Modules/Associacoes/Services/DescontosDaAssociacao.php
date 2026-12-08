@@ -94,7 +94,8 @@ final class DescontosDaAssociacao
             ->where('business_id', (int) $a->business_id)
             ->where('associacao_id', (int) $a->associacao_id)
             ->where('ativo', true)
-            ->orderBy('tipo')->orderBy('exame')->orderBy('parceiro')->limit(300)->get()
+            // Por parceiro primeiro: o app mostra a lista agrupada por parceiro (US-ASSOC-051).
+            ->orderBy('parceiro')->orderBy('tipo')->orderBy('exame')->limit(300)->get()
             ->map(fn (ParceiroExame $p) => [
                 'id' => (int) $p->id,
                 'parceiro' => (string) $p->parceiro,
@@ -116,7 +117,8 @@ final class DescontosDaAssociacao
     {
         return ParceiroExame::query()->where('business_id', $businessId)
             ->whereIn('associacao_id', $associacoes ?: [0])
-            ->orderByDesc('ativo')->orderBy('exame')->limit(300)->get()
+            // Por parceiro, e dentro dele os ativos antes (US-ASSOC-051).
+            ->orderBy('parceiro')->orderByDesc('ativo')->orderBy('tipo')->orderBy('exame')->limit(300)->get()
             ->map(fn (ParceiroExame $p) => [
                 'id' => (int) $p->id,
                 'parceiro' => (string) $p->parceiro,

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Services\Espaco\EspacoDaEmpresa;
+use App\Support\Uniafibro\RecorteDaMarca;
 use Illuminate\Http\Request;
 
 /**
@@ -46,8 +47,12 @@ class ShellMenuBuilder
 
         // ADR 0475 (U1-01): empresa num espaço (ex.: associação) vê só o menu do espaço.
         $espaco = app(EspacoDaEmpresa::class)->doUsuario($request->user());
+        $menu = $espaco === null ? $menu : $this->menuDoEspaco($espaco, $menu, $request->user());
 
-        return $espaco === null ? $menu : $this->menuDoEspaco($espaco, $menu, $request->user());
+        // Pedido [W] 2026-12-08: pelo endereço com a marca (app.vivafibro.com.br) só os módulos dela.
+        $recorte = RecorteDaMarca::doHost($request->getHost());
+
+        return $recorte === null ? $menu : RecorteDaMarca::filtrarMenu($recorte, $menu);
     }
 
     /**

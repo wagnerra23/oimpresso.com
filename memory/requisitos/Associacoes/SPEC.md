@@ -226,6 +226,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · status: review · type: story · PR #11766
 
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/DossieController.php` · `config/vivafibro.php` · `app/Http/Controllers/UniafibroConteudoController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php` · `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** conferir em produção as contagens do DoD (221 entidades, 18 leis, 58 tarefas) e o dossiê da AGFESC — é leitura do banco de produção, não teste.
+
 - Dossiê por associação (leis Brasil/UF/cidade, verbas pelo MROSC, documentos, projetos e emendas pelo CNPJ, Interno), Biblioteca de leis (publica no /direitos/leis) e Mapeamento + tarefas importados do Gerente.
 - Preços no vivafibro.com.br: ver config/vivafibro.php (Associação e Premium, por faixa de associados ativos); teste grátis e desconto do anual também na config.
 
@@ -234,6 +238,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 ### US-ASSOC-016 · Associação como empresa própria: dossiê só dela — **P1**
 
 > owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-015
+
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `Modules/Associacoes/Http/Controllers/DossieController.php` · `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/AssociacoesController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-03: na empresa da associação nada da plataforma nem de outra associação; UC-ASSOCE-07: dossiê sem dado de associada) · `Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** a nota visual acima de 9,75 do DoD, medida por [W].
 
 - A AGFESC entra na empresa dela e vê só o dossiê dela; não vê outras associações nem a aba Interno.
 - Leis vêm da biblioteca central (config `uniafibro.business_leis`).
@@ -245,13 +253,21 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · estimate: 8h · status: review · type: story · blocked_by: US-ASSOC-016
 
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `app/Support/Uniafibro/Marca.php` · `app/Support/Uniafibro/Layout.php`
+
+**Testado em:** `tests/Feature/Site/VivaFibroEntradaTest.php` (UC-VFLOG-01/02). Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** a nota visual acima de 9,75 no computador e no celular, medida por [W].
+
 - O "Entrar" do vivafibro.com.br abre o login VivaFibro; a associação nunca vê a marca oimpresso. Mesma autenticação; só pele e domínio mudam (`Marca::aplicar`).
 
 **DoD:** nota visual acima de 9,75 no computador e no celular.
 
 ### US-ASSOC-018 · Cobrança dos planos VivaFibro — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-016
+> owner: wagner · priority: p1 · estimate: 16h · status: done · done_at: 2026-12-08 · type: story · blocked_by: US-ASSOC-016
+
+**Implementado em:** `Modules/Associacoes/Services/CobrancaVivaFibro.php` · `config/vivafibro.php` · `Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php` (C1-01..C1-11: faixa por associados ativos, teste grátis e anual pela config, Pix/boleto pelo webhook sem dado de cartão, fim do teste e atraso caem para só leitura sem apagar dado) · `Modules/Associacoes/Tests/Feature/RegistrosDaCobrancaRecorrenteEquivalenciaTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado.
 
 - Cobrança mensal por associação pela faixa de associados ativos (Pix/boleto), teste grátis e anual com desconto (prazo e multiplicador em config/vivafibro.php), sem fidelidade. Quem vende é a WR Sistemas.
 - Inadimplente cai de Premium para sem plano (o dossiê fecha), sem apagar dados.
@@ -261,6 +277,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 ### US-ASSOC-019 · Portal do associado: carteirinha e laudo em 6 etapas — **P2**
 
 > owner: wagner · priority: p2 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-013
+
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `Modules/Associacoes/Services/PedidoDeCarteirinha.php` · `Modules/Associacoes/Http/Controllers/CarteirinhaController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (C2-03 · UC-AMB-12: laudo nas 6 etapas). Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** o laudo no modelo da Del. 500/CIB/2026 sai do ServicoSocial (dono, US-ASSOC-010) e a nota visual acima de 9,75 é medida por [W].
 
 - O associado acompanha pedido → documentos → UBS → avaliação → laudo → carteirinha. Piloto AGFESC.
 
@@ -335,8 +355,12 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, Ass
 Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
 ### US-ASSOC-027 · Portal do associado no app e no navegador (C2 · Comercialização) — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: review · type: story
+> owner: wagner · priority: p1 · estimate: 16h · status: done · done_at: 2026-12-08 · type: story
 > blocked_by: US-ASSOC-005, US-ASSOC-019, US-ASSOC-020
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php` · `Modules/Associacoes/Services/PortalDoAssociado.php` · `Modules/Associacoes/Services/CarteirinhaConferivel.php` · `Modules/Associacoes/Http/Controllers/ConferirCarteirinhaController.php` · `Modules/Associacoes/Services/AvisosDoAssociado.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (C2-01..C2-06 · UC-AMB-10..15) · `e2e/portal-associada/associado-c2.spec.ts` (C2-07) · `Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. Fica fora deste repositório só o `/associacoes/m/` no intent-filter do app da Play ([RUNBOOK](RUNBOOK-portal-associado.md)).
 
 **Meta:** o associado (gratuito, entra pela associação) abre a área dele no app ou no navegador e acha num lugar só a carteirinha, o andamento do laudo, os direitos e os documentos, e decide o que autoriza. É o PR C2 da aba "Comercialização" do plano (lista fechada C2-01..C2-07).
 
@@ -604,7 +628,49 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` (UC-AMB-65..68, UC-AMEXT-03, UC-PARAAS-04/05)
 
-**Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade).
+**Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade). O uso virou a US-ASSOC-049.
+
+### US-ASSOC-049 · O parceiro marca o voucher como usado — **P1**
+
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-08 · type: story · follow-up da US-ASSOC-048 (pedido [W] 2026-12-08)
+
+**Problema:** o voucher liberado vale 30 dias e pode ser mostrado várias vezes; o parceiro não tem como registrar o atendimento e a associação só conta liberados.
+
+**Regra:** cada voucher ganha um código de uso de 6 números que só o associado vê (no app e no voucher impresso). O parceiro, sem login, abre a página do QR e digita esse código: o voucher passa a "usado" e não vale mais. Escolha do código em vez de PIN do parceiro: o parceiro não tem cadastro de acesso (um "parceiro" é só um nome nas linhas de serviço), então um PIN por parceiro exigiria cadastro novo e repassar o PIN a cada atendente; o código do associado prova que o associado está no atendimento, e quem só viu o QR não marca. Código errado conta tentativa; com 10 erradas o voucher não aceita mais pela página (rota com throttle de 10 por minuto). A troca de status é condicional (`WHERE status = liberado`), então dois cliques não usam duas vezes. Usado deixa pedir outro voucher.
+
+**DoD:** código de uso no app e no impresso; marcar o uso na página do QR; "Usado em" para o associado; usados por parceiro na tela Para o associado; isolamento 98 × 99.
+
+**Implementado em:** `Modules/Associacoes/Services/VouchersDosParceiros.php` (`marcarUsado`, `usadosPorParceiro`) · `Modules/Associacoes/Http/Controllers/ConferirVoucherController.php` (`usar`) · `Modules/Associacoes/Database/Migrations/2026_12_08_150001_add_uso_to_assoc_vouchers.php` · `Modules/Associacoes/Resources/views/conferir-voucher.blade.php` · `Modules/Associacoes/Resources/views/voucher.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php` (UC-AMB-69/70, UC-AMEXT-04, UC-PARAAS-06)
+
+### US-ASSOC-050 · Colar a tabela de preços do parceiro de uma vez — **P1**
+
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-08 · type: story · follow-up da US-ASSOC-048 (pedido [W] 2026-12-08)
+
+**Problema:** a tabela de um parceiro como a Provida tem dezenas de especialidades; cadastrar uma por uma na tela Para o associado não serve.
+
+**Regra:** a associação cola as linhas da planilha (procedimento, preço da associação, preço particular opcional; tab, ponto e vírgula ou barra) e escolhe parceiro, tipo e se exige aprovação. O preço é lido em pt-BR sem ambiguidade (vírgula é decimal; ponto só é milhar seguido de grupos de 3 dígitos; formato com vírgula de milhar é erro). Antes de gravar, a tela mostra a prévia que o servidor leu: o que é novo e o que atualiza, com o preço de antes → o de depois. Qualquer linha errada impede gravar tudo. Procedimento que já existe no mesmo parceiro e associação tem o preço atualizado, não é duplicado. No máximo 300 linhas por vez.
+
+**DoD:** botão "Colar tabela do parceiro"; prévia com antes → depois; gravar tudo ou nada; isolamento 98 × 99; `associacoes.editar` para prévia e gravar.
+
+**Implementado em:** `Modules/Associacoes/Services/TabelaDoParceiro.php` · `Modules/Associacoes/Http/Controllers/ParaOAssociadoController.php` (`previaTabela`, `gravarTabela`) · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ColarTabelaDoParceiro.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php` (UC-PARAAS-07..09)
+
+### US-ASSOC-051 · Descontos agrupados por parceiro — **P2**
+
+> owner: wagner · priority: p2 · status: done · done_at: 2026-12-08 · type: story · pedido [W] 2026-12-08
+
+**Problema:** com a tabela de um parceiro como a Provida, a lista de descontos ficava ordenada por serviço e o mesmo parceiro aparecia espalhado; nem o associado nem a associação viam "o que a Provida oferece" junto.
+
+**Regra:** o servidor entrega a lista ordenada por parceiro (no app: consultas antes dos exames; na associação: ativos antes dos fora do app). As duas telas mostram um título por parceiro e os serviços dele embaixo; maiúsculas e espaços diferentes no nome caem no mesmo grupo.
+
+**DoD:** agrupado no app do associado e na tela Para o associado; isolamento 98 × 99.
+
+**Implementado em:** `Modules/Associacoes/Services/DescontosDaAssociacao.php` (ordem) · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/porParceiro.ts` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` (UC-AMB-71, UC-PARAAS-10)
 
 ## Histórico
 
@@ -635,6 +701,9 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 - 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
 - 2026-12-08 · v3.2 — US-ASSOC-048 (voucher dos parceiros) entregue: pedido pelo app, liberação automática no desconto e aprovação da associação na gratuidade, impressão com QR e conferência pública.
+- 2026-12-08 · v3.3 — US-ASSOC-049: o parceiro marca o voucher como usado na página do QR, com o código de uso de 6 números do associado.
+- 2026-12-08 · v3.4 — US-ASSOC-050: a tabela de preços do parceiro colada de uma vez, com prévia de antes → depois.
+- 2026-12-08 · v3.5 — US-ASSOC-051: a lista de descontos agrupada por parceiro, para o associado e para a associação.
 
 ## Referências
 

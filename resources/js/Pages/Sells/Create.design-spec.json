@@ -32,8 +32,12 @@
       "QuickAddVehicleSheet (./_components/QuickAddVehicleSheet)",
       "ReparoSection (./_components/ReparoSection)",
       "ResgatePontos (./_components/ResgatePontos)",
+      "adiantamentoSugerido (./_components/adiantamentoSugerido)",
       "camposDeSubtipo (./_components/subtipoVenda)",
+      "creditoAbatido (./_components/adiantamentoSugerido)",
+      "creditoDoCliente (./_components/adiantamentoSugerido)",
       "dropdownEntries (./_components/dropdownEntries)",
+      "linhaDoCredito (./_components/adiantamentoSugerido)",
       "precoDaBusca (./_components/precoDaBusca)",
       "type Payment (./_components/PaymentRow)",
       "type PontosFidelidadeConfig (./_components/ResgatePontos)",
@@ -54,7 +58,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 11,
+    "local_components": 15,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }

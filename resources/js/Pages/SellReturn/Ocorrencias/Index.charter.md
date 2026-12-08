@@ -3,7 +3,7 @@ page: /vendas/devolucoes
 component: resources/js/Pages/SellReturn/Ocorrencias/Index.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-03"
+last_validated: "2026-12-08"
 parent_module: Sells
 related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 alcance:
@@ -41,13 +41,14 @@ Ver as devoluções de venda por estado e agir em cada uma sem sair da lista.
 - G8 Vale-troca pela gaveta (US-VEST-021): o que falta pagar vira saldo do cliente; não para o Cliente padrão (passo 4).
 - G9 Imprimir a devolução da venda (`/sell-return/print/{id}`) e, quando a empresa tem `NFEBRASIL_DEVOLUCAO_PELA_VENDA` e o usuário `fiscal.nfe.acoes`, a NF-e de devolução DA OCORRÊNCIA: prévia (itens, totais, texto complementar, XML), emitir (`POST /vendas/devolucoes/{id}/nfe`), avisos (menos de 24 h: cancele; mais de 30 dias) e a nota emitida ou a última recusa (onda 2).
 - G10 Aba "Anteriores": as devoluções gravadas antes das ocorrências (o `sell_return` sem ocorrência), lidas como estão no banco, sem recalcular, só para consulta e impressão. Não grava nada (decisão do [F], 2026-12-04).
+- G11 Bloco "Financeiro" (onda 3, `FinanceiroDaGaveta`): o que a escolha da ocorrência gravou (crédito com validade e uso, parcela a pagar, estorno com a autorização, abatimento e sobra), as parcelas da venda com "Reemitir boleto" quando a devolução mudou o valor de uma parcela com boleto, e o reembolso ao cliente (valor até o que falta pagar, forma, data e conta; exige `sell.payments`). Substitui o modal antigo "Pagar devolução" do contato.
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não calcula valor nem mexe em estoque: o servidor faz tudo.
 - ❌ Não emite NF-e para ocorrência sem recebimento, nem uma segunda nota para a mesma ocorrência; não decide imposto: a nota é montada no servidor a partir do XML da origem.
-- ❌ Não lança pagamento em dinheiro ao cliente: só mostra a situação e dá o vale-troca.
+- ❌ Não decide quanto pagar ao cliente: o "a pagar" (devido menos o abatido nas parcelas) e o reembolso são conferidos no servidor; não emite boleto sozinho (só pelo clique em "Reemitir boleto").
 
 ## UX Targets
 
