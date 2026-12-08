@@ -3,7 +3,7 @@ id: modules-fisio-pages-fisio-public-envio-historico-charter
 page: /fisio/p/{token}/envio
 component: Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx
 related_prototype: "n/a (herda o layout do portal do paciente do Fisio; tela sem protótipo próprio)"
-related_us: [US-NP-005, US-NP-009]
+related_us: [US-NP-005, US-NP-006, US-NP-009]
 owner: wagner
 status: draft
 last_validated: "2026-11-29"
@@ -38,6 +38,7 @@ O paciente leva o código que a clínica de destino lhe deu e autoriza, no porta
 - Mostrar quem recebeu os dados do próprio paciente (destino, tipos, período, data, situação no destino) — UC-FEH-06.
 - Revogar uma autorização: cancela só os pacotes ainda não aceitos; o aceito fica com o destino — UC-FEH-07.
 - Só o paciente do link revoga, com os mesmos portões — UC-FEH-08, UC-FEH-09.
+- Antes de autorizar, o texto diz o limite da revogação e a guarda do destino, sem prazo fixo (ADR 0459 D6) — UC-FEH-10.
 
 ## Non-Goals — Features (NÃO faz)
 

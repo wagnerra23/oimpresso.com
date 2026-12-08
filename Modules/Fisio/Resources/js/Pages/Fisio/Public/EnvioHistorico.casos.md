@@ -7,7 +7,7 @@ por_que: o histórico só sai de uma empresa por ordem do titular, para o destin
 owner: wagner
 last_run: "2026-11-29"
 last_run_ci: "_pendente_ — NpConsentimentosTest e NpRevogacaoTest rodam na lane Verticais (MySQL)."
-related_us: [US-NP-005, US-NP-009]
+related_us: [US-NP-005, US-NP-006, US-NP-009]
 ---
 
 # Casos de Uso & Aceite — Fisio · Enviar meu histórico (`/fisio/p/{token}/envio`)
@@ -29,6 +29,7 @@ related_us: [US-NP-005, US-NP-009]
 | UC-FEH-07 | revogar cancela o pendente; aceito e outro paciente intactos | must | `NpRevogacaoTest` |
 | UC-FEH-08 | link de outro paciente não revoga | must | `NpRevogacaoTest` |
 | UC-FEH-09 | revogar: sem PIN 403; link adulterado ou núcleo desligado 404 | must | `NpRevogacaoTest` |
+| UC-FEH-10 | antes de autorizar, o texto diz que revogar vale para os próximos envios e que o aceito fica na guarda do destino; a versão desse texto vai com a autorização | must | `NpTextoRevogacaoTest` |
 
 ## UC-FEH-01 · Autorizar com código válido `[T0]` · `must`
 
@@ -93,7 +94,14 @@ related_us: [US-NP-005, US-NP-009]
 - **Então** sem PIN = 403, os outros = 404, nada muda; com o pacote ligado, revoga.
 - **Status:** 🧪
 
+## UC-FEH-10 · Antes de autorizar, o paciente lê o limite da revogação `[T0]` · `must`
+
+- **Dado** o paciente P da 98 com um código da 99, e uma terceira empresa 100,
+- **Quando** P abre "Enviar meu histórico" e autoriza,
+- **Então** o texto que a tela mostra antes de "Li e autorizo" diz que revogar vale para os próximos envios e cancela o que ainda não foi aceito, que o já aceito passa a ser registro do destino e segue a guarda dele, e que revogar não apaga a cópia de todo lugar; não cita prazo fixo (ADR 0459 D6); a autorização na 98 grava a versão `np-envio-v2` e o sha256 desse mesmo texto; a 99 e a 100 não ganham consentimento nem auditoria dessa autorização.
+- **Status:** 🧪
+
 ## Fora do contrato por enquanto
 
-- Texto de revogação e de guarda antes de confirmar (US-NP-006).
+- Prazo de guarda por tipo de destino no texto (ADR 0459 D6 "[a conferir]" com a consultoria LGPD). Até lá o texto fala da guarda do destino, sem número.
 - Tipos `Condition` e `DocumentReference` (entram com os adaptadores da US-NP-010).
