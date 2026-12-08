@@ -125,7 +125,7 @@ final class RecorteDaMarca
     private static function primeiroTrecho(string $endereco): ?string
     {
         $caminho = (string) (parse_url($endereco, PHP_URL_PATH) ?? '');
-        $trecho = strtolower(explode('/', trim($caminho, '/'))[0] ?? '');
+        $trecho = strtolower(explode('/', trim($caminho, '/'))[0]);
 
         return $trecho === '' ? null : $trecho;
     }
@@ -144,7 +144,7 @@ final class RecorteDaMarca
         $donos = [];
         foreach (Rotas::getRoutes()->getRoutes() as $rota) {
             $modulo = self::moduloDaAcao($rota->getActionName());
-            $trecho = strtolower(explode('/', trim($rota->uri(), '/'))[0] ?? '');
+            $trecho = strtolower(explode('/', trim($rota->uri(), '/'))[0]);
             if ($modulo === null || $trecho === '' || str_starts_with($trecho, '{')) {
                 continue;
             }
