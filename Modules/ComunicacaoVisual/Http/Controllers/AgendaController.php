@@ -24,7 +24,8 @@ use Modules\ComunicacaoVisual\Services\AgendaInstalacao;
  *   - semana        segunda-feira da semana exibida (AAAA-MM-DD) · eager, é parâmetro de UI
  *   - equipe        users da empresa (user_type=user) · eager: lista curta, o formulário precisa dela
  *                   no 1º paint, e deferida a grade nasceria sem linhas
- *   - os            OS da empresa ainda abertas (sem concluída/cancelada) · eager pelo mesmo motivo
+ *   - os            OS da empresa ainda abertas (sem concluída/cancelada), pelo prazo prometido
+ *                   (o que vence antes em cima, UC-CVPRZ-05) · eager pelo mesmo motivo
  *   - instalacoes   AgendaInstalacao::listar da semana · Inertia::defer (é a query da janela)
  *   - podeAgendar   comvis.os.update_status (ou superadmin) — o POST confere de novo
  *
@@ -59,10 +60,15 @@ class AgendaController extends Controller
             ->where('business_id', $businessId)
             ->whereNull('deleted_at')
             ->whereNotIn('status_etapa', ['concluida', 'cancelada'])
+            // UC-CVPRZ-05: a OS com o prazo prometido mais perto vem primeiro; sem prazo no fim.
+            ->orderByRaw('data_prazo IS NULL')->orderBy('data_prazo')
             ->orderByDesc('id')
             ->limit(200)
-            ->get(['id', 'numero', 'status_etapa'])
-            ->map(fn ($o) => ['id' => (int) $o->id, 'numero' => $o->numero, 'etapa' => $o->status_etapa])
+            ->get(['id', 'numero', 'status_etapa', 'data_prazo'])
+            ->map(fn ($o) => [
+                'id' => (int) $o->id, 'numero' => $o->numero, 'etapa' => $o->status_etapa,
+                'prazo' => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
+            ])
             ->values();
 
         return Inertia::render('ComunicacaoVisual/Agenda', [

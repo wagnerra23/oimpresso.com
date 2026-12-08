@@ -46,6 +46,32 @@ return [
     // ligar é decisão do dono (manda e-mail para fora). O comando à mão roda sempre.
     'envio_xml_contador_enabled' => env('NFEBRASIL_ENVIO_XML_CONTADOR', false),
 
+    // Onda 2 Devolução V3.2 (ADR 0465) · NF-e de devolução de venda. Ficam aqui, e não em
+    // Modules/NfeBrasil/Config, porque env() só vale em config/ com o cache de config (Larastan).
+    /**
+     * Onda 2 Devolução V3.2 · devolução de venda feita com NFC-e (modelo 65): a NF-e 55 de entrada
+     * referencia a NFC-e. Desligada por padrão, mesmo com `nfebrasil.devolucao_pela_venda` ligada: em SC, quem é credenciado
+     * na NFC-e emite essa nota pelo PAF-NFC-e (RICMS/SC Anexo 11, art. 94, §8º). O [W] liga depois
+     * de confirmar que o oimpresso é o PAF credenciado do cliente e de testar em homologação.
+     */
+    'devolucao_nfce' => env('NFEBRASIL_DEVOLUCAO_NFCE', false),
+
+    /**
+     * Onda 2 · onde a NF-e de devolução referencia a nota de origem. `item` (padrão): grupo
+     * det/DFeReferenciado em cada item (NT 2025.002-RTC VC02-14; em produção desde 16/11/2026, a SEFAZ
+     * rejeita com 321 "[nItem:N]" a devolução só com a referência no cabeçalho). `cabecalho`: o
+     * NFref/refNFe de antes. Nunca os dois (rejeição 1010).
+     */
+    'devolucao_referencia' => env('NFEBRASIL_DEVOLUCAO_REFERENCIA', 'item'),
+
+    /**
+     * Onda 2 · PIS/COFINS da NF-e de devolução (CST de ENTRADA). `credito` (padrão): item que pagou
+     * PIS/COFINS na venda volta com CST 50 e a fração da base, da alíquota e do valor; o resto, CST
+     * 98 zerado. `sem_credito`: tudo CST 98 zerado (empresa no regime cumulativo, que só exclui a
+     * devolução da receita). [VAR] validar com o contador antes de ligar a emissão.
+     */
+    'devolucao_pis_cofins' => env('NFEBRASIL_DEVOLUCAO_PIS_COFINS', 'credito'),
+
     /*
     |---------------------------------------------------------------------------
     | Matriz UFs suportadas pelo SEFAZ ConsultaCadastro (ADR 0186 §Decisão)

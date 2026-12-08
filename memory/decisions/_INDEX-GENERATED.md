@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **494** arquivos · **479** números únicos · máx **0489**
-- **ADRs ATIVOS (lifecycle ativo): 446** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 415 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 446 · substituido 28 · arquivado 20
+- **495** arquivos · **480** números únicos · máx **0490**
+- **ADRs ATIVOS (lifecycle ativo): 447** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 415 · proposto 38 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 447 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (494)
+## Todas as ADRs (495)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -533,3 +533,4 @@ _(nenhuma)_
 | 0487 | aceito | ativo | decision | App do associado: Meus remédios só como lista, receita lida pela foto também pel |
 | 0488 | aceito | ativo | decision | O associado entra pelo app do paciente do núcleo, com um link só; a área da asso |
 | 0489 | aceito | ativo | decision | Cálculo previdenciário próprio no Jurídico: tempo, regras da EC 103 e RMI estima |
+| 0490 | proposto | ativo | decision | Regras por ramo dos relatórios: roupas e OS (emenda 0482) |

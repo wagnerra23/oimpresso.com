@@ -341,7 +341,8 @@ test('UC-CONS-VC-05 D15 — venda gerada por OS sem itens não some do lucro bru
  * Clientes e fornecedores (vendas 100,00 do cliente). Controle: a mesma venda em 15/06/2099 10:00
  * aparece nos dois (prova que o filtro do cliente está certo e só o corte do último dia falha).
  *
- * FALHA HOJE: telaVendasPorProduto (app/Http/Controllers/ReportController.php:2889) fecha o período em
+ * Consertado por ReportController::fimDoPeriodo (perda provada no run 47383108298 do main). Antes:
+ * telaVendasPorProduto (app/Http/Controllers/ReportController.php:2889) fecha o período em
  * "YYYY-MM-DD 23:59" (corta 23:59:01–23:59:59); consultaContatos (:412, filtro em ~:461) compara
  * `transaction_date <= 'YYYY-MM-DD'`, que exclui o último dia inteiro depois de 00:00:00 (o fim vem
  * de telaContatos, ~:498).
@@ -397,4 +398,4 @@ test('UC-CONS-VC-06 D-G4 — venda às 23:59:30 do último dia aparece em Vendas
     $this->assertEqualsWithDelta(100.0, (float) ($linhas[0]['subtotal'] ?? 0), 0.001, 'D-G4: subtotal da venda das 23:59:30 em Vendas por produto.');
     $this->assertEqualsWithDelta(100.0, (float) (collect($clientes($clienteNoite))->first()['vendas'] ?? 0), 0.001,
         'D-G4: a venda das 23:59:30 do último dia sumiu de Clientes e fornecedores (fim do período sem horário).');
-})->skip('PROVA DE PERDA ADR 0482 — último dia do período cortado em Vendas por produto — sai nos consertos de relatório (run 47383108298 do main)');
+});

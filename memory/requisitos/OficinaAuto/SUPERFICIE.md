@@ -14,7 +14,7 @@ module: OficinaAuto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/OficinaAuto/**` + `resources/js/Pages/OficinaAuto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 214 arquivos em 19 papéis.
+**Total mapeado:** 218 arquivos em 19 papéis.
 
 ## Controllers — 11
 
@@ -107,7 +107,7 @@ module: OficinaAuto
 
 - [web.php](../../../Modules/OficinaAuto/Routes/web.php)
 
-## Migrations (schema) — 26
+## Migrations (schema) — 27
 
 - [2026_05_11_000010_create_vehicles_table.php](../../../Modules/OficinaAuto/Database/Migrations/2026_05_11_000010_create_vehicles_table.php)
 - [2026_05_11_000020_create_service_orders_table.php](../../../Modules/OficinaAuto/Database/Migrations/2026_05_11_000020_create_service_orders_table.php)
@@ -135,6 +135,7 @@ module: OficinaAuto
 - [2026_10_26_300000_create_oficina_lembretes_revisao.php](../../../Modules/OficinaAuto/Database/Migrations/2026_10_26_300000_create_oficina_lembretes_revisao.php)
 - [2026_10_27_100000_create_oficina_pecas_compativeis.php](../../../Modules/OficinaAuto/Database/Migrations/2026_10_27_100000_create_oficina_pecas_compativeis.php)
 - [2026_11_05_120000_add_approval_pin_attempts_to_service_orders.php](../../../Modules/OficinaAuto/Database/Migrations/2026_11_05_120000_add_approval_pin_attempts_to_service_orders.php)
+- [2026_12_07_120000_conclusao_da_os_pelo_fluxo.php](../../../Modules/OficinaAuto/Database/Migrations/2026_12_07_120000_conclusao_da_os_pelo_fluxo.php)
 
 ## Seeders — 4
 
@@ -211,18 +212,20 @@ module: OficinaAuto
 - [Index.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.casos.md)
 
-## Testes (Pest) — 59
+## Testes (Pest) — 60
 
-- 59 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
+- 60 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 11
+## Demais arquivos (manifestos, docs, assets e misc) — 13
 
 - [AssinaturaImutavelException.php](../../../Modules/OficinaAuto/Exceptions/AssinaturaImutavelException.php)
 - [ServiceOrderPolicy.php](../../../Modules/OficinaAuto/Policies/ServiceOrderPolicy.php)
 - [VehiclePolicy.php](../../../Modules/OficinaAuto/Policies/VehiclePolicy.php)
 - [oficina-auto.php](../../../Modules/OficinaAuto/Resources/lang/pt-BR/oficina-auto.php)
 - [topnav.php](../../../Modules/OficinaAuto/Resources/menus/topnav.php)
+- [ConcluirOsOficina.php](../../../Modules/OficinaAuto/SideEffects/ConcluirOsOficina.php)
+- [EntregarOsOficina.php](../../../Modules/OficinaAuto/SideEffects/EntregarOsOficina.php)
 - [composer.json](../../../Modules/OficinaAuto/composer.json)
 - [module.json](../../../Modules/OficinaAuto/module.json)
 - [SCOPE.md](../../../memory/requisitos/OficinaAuto/SCOPE.md)

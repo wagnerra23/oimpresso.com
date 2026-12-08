@@ -1,5 +1,10 @@
 {
   "prontas": [
+    "Associacoes/Atividades",
+    "Associacoes/ParaOAssociado",
+    "Associacoes/Public/DaAssociacao",
+    "Associacoes/Public/MinhaAposentadoria",
+    "Associacoes/Relatorios",
     "Arquivos/Index",
     "Backup/Index",
     "Cliente/Create",
@@ -71,6 +76,7 @@
     "Ponto/Intercorrencias/Edit",
     "Ponto/Intercorrencias/Index",
     "Ponto/Intercorrencias/Show",
+    "Ponto/Mobile/Index",
     "Ponto/Relatorios/Index",
     "ProductCatalogue/CatalogueQr",
     "Produto/Create",
@@ -101,56 +107,6 @@
     "superadmin/Pacotes/Index"
   ],
   "ciclo": [
-    {
-      "tela": "Associacoes/Atividades",
-      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/Atividades.tsx",
-      "modulo": "Associacoes",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AssocAtividades.dc.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Associacoes/ParaOAssociado",
-      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx",
-      "modulo": "Associacoes",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AssocPlano.dc.html (agenda das aulas) e AppAssociado.dc.html (telas descontos e grupos)",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Associacoes/Public/DaAssociacao",
-      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx",
-      "modulo": "Associacoes",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AppAssociado.dc.html (telas descontos, pesquisa e grupos)",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Associacoes/Public/MinhaAposentadoria",
-      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MinhaAposentadoria.tsx",
-      "modulo": "Associacoes",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AppAssociado.dc.html (telas aposentadoria e aposSemCnis)",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Associacoes/Relatorios",
-      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.tsx",
-      "modulo": "Associacoes",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AssocRelatorios.dc.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
     {
       "tela": "Api/Index",
       "arquivo": "Modules/Connector/Resources/js/Pages/Api/Index.tsx",
@@ -607,16 +563,6 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/ponto-fechamento.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Ponto/Mobile/Index",
-      "arquivo": "resources/js/Pages/Ponto/Mobile/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/ponto-mobile.jsx",
       "falta": [
         "scorecard"
       ]

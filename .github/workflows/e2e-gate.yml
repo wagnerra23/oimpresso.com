@@ -35,10 +35,28 @@ on:
   # fora de pull_request o skip-as-pass não se aplica e a suíte roda inteira.
   schedule:
     - cron: '47 8 * * *'
+  # Push no main (ENTRA 2026-12-07): mede a nota de usabilidade por tarefa a cada merge que mexe em
+  # app/E2E. No push roda SÓ e2e/usabilidade-tarefas (o boot é o mesmo; a suíte inteira fica no
+  # agendamento) e NÃO sobe o manifesto casos-test-results — ele sairia parcial e o
+  # casos-results-publish colhe o run mais recente que tenha o artifact. A série histórica é
+  # aterrissada pelo usabilidade-historico-publish.yml (1 PR por dia, não 1 por execução).
+  push:
+    branches: [main]
+    paths:
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'Modules/**'
+      - 'app/**'
+      - 'routes/**'
+      - 'database/seeders/VisregUsabilidadeTarefasSeeder.php'
+      - 'e2e/usabilidade-tarefas/**'
+      - 'scripts/governance/usabilidade-historico.mjs'
 
 concurrency:
   group: e2e-gate-${{ github.ref }}
-  cancel-in-progress: true
+  # Só PR cancela o anterior. No main, push e agendamento enfileiram (no máximo 1 rodando + 1
+  # pendente): um push não pode cancelar o run diário que alimenta o casos-results-publish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   e2e:
@@ -46,6 +64,8 @@ jobs:
     # ubuntu-24.04 fixo: em 2026-11-04 o ubuntu-latest passou a cair no 26.04, que o Playwright do lock (1.60) não suporta (só 1.64+). Subir o Playwright troca o Chromium e mexe na rasterização do visual-regression.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      rodou: ${{ steps.decide.outputs.run }}
 
     services:
       mysql:
@@ -240,27 +260,42 @@ jobs:
         if: steps.decide.outputs.run == 'true'
         run: npm run build:inertia
 
+      # Era `npm run e2e:install` (= `playwright install --with-deps chromium`). O apt do
+      # --with-deps baixava ~21 MB do espelho do runner, às vezes a ~200 kB/s (1min49s no run
+      # 47879327054). Agora as deps vêm da action compartilhada, com cache de .deb produzido no
+      # main (playwright-deps-cache.yml) e restore-only aqui; o comando do apt é o mesmo e falha
+      # do mesmo jeito. Browser continua o mesmo (chromium).
+      - name: Install Playwright system dependencies
+        if: steps.decide.outputs.run == 'true'
+        uses: ./.github/actions/playwright-system-deps
+        with:
+          browsers: chromium
+
       - name: Playwright install (chromium)
         if: steps.decide.outputs.run == 'true'
-        run: npm run e2e:install
+        run: npx playwright install chromium
 
       - name: Serve app + run E2E
         if: steps.decide.outputs.run == 'true'
         run: |
           php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
           npx wait-on http://127.0.0.1:8000 --timeout 90000
-          npm run e2e:check
+          if [ "${{ github.event_name }}" = "push" ]; then
+            npx playwright test e2e/usabilidade-tarefas
+          else
+            npm run e2e:check
+          fi
 
       # Salto #2 / G-7: coleta o JUnit do Playwright (test-results/) → manifesto por-UC.
       # Roda SEMPRE que o E2E rodou (mesmo se falhou: a falha É o veredito que o G-7 quer
       # registrar). Sobe como ARTIFACT — NÃO commita (o manifesto commitado é atualizado
       # conscientemente pelo dev via `npm run casos:results`, idioma baseline/ratchet; G-7).
       - name: Coletar veredito por-UC (casos:results)
-        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' && github.event_name != 'push' }}
         run: npm run casos:results || true
 
       - name: Upload manifesto de veredito (casos-test-results)
-        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' && github.event_name != 'push' }}
         uses: actions/upload-artifact@v4
         with:
           name: casos-test-results
@@ -294,8 +329,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # Métricas do teste de usabilidade por tarefa (cliques, campos, telas, tempo, erros de console).
+      # Métricas do teste de usabilidade por tarefa (cliques, campos, telas, tempo, erros de console, nota).
       # Relatório, não gate: o teste só falha se a tarefa não concluir. Também saem no log (USABILIDADE_TAREFA).
+      - name: Resumo da nota de usabilidade por tarefa
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        run: |
+          { echo '## Usabilidade por tarefa'; echo
+            node scripts/governance/usabilidade-historico.mjs --resumo --dir test-results/usabilidade-tarefas \
+              || echo '> Resumo não gerado (sem medições nesta execução).'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload métricas de usabilidade por tarefa
         if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
         uses: actions/upload-artifact@v4
@@ -315,3 +358,49 @@ jobs:
             test-results/
             storage/logs/serve.log
           retention-days: 7
+
+  # Catraca da nota de usabilidade por tarefa (ADVISORY — não bloqueia o merge; promover é decisão [W]).
+  # Compara a nota de cada tarefa medida neste PR com o último valor de governance/usabilidade-historico.json
+  # e acusa queda > 0,25 dizendo o porquê (cliques, contorno, erro de console, defeito). Exit 2 = não medi.
+  usabilidade-catraca:
+    name: Usabilidade por tarefa · catraca (advisory)
+    needs: e2e
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Nada a comparar (PR sem mudança de app/E2E — o E2E pulou)
+        if: needs.e2e.outputs.rodou != 'true'
+        run: echo "O e2e-gate pulou (skip-as-pass); nenhuma tarefa medida neste PR, nada a comparar." | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        if: needs.e2e.outputs.rodou == 'true'
+      - uses: actions/setup-node@v4
+        if: needs.e2e.outputs.rodou == 'true'
+        with:
+          node-version: '24'
+      - name: Baixar medições deste PR
+        if: needs.e2e.outputs.rodou == 'true'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: usabilidade-tarefas
+          path: test-results/usabilidade-tarefas
+      - name: Comparar com o último valor do histórico
+        if: needs.e2e.outputs.rodou == 'true'
+        run: |
+          set -o pipefail
+          set +e
+          node scripts/governance/usabilidade-historico.mjs --check --dir test-results/usabilidade-tarefas \
+            --historico governance/usabilidade-historico.json | tee /tmp/catraca.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          { echo '## Usabilidade por tarefa · catraca'; echo '```'; cat /tmp/catraca.txt; echo '```'
+            node scripts/governance/usabilidade-historico.mjs --resumo --dir test-results/usabilidade-tarefas \
+              --historico governance/usabilidade-historico.json || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$rc" in
+            0) echo "nenhuma tarefa caiu mais de 0,25" ;;
+            1) echo "::error::nota de usabilidade caiu mais de 0,25 (ver tarefa e motivo acima)"; exit 1 ;;
+            *) echo "::error::catraca NÃO MEDIU (rc=$rc) — ausência de medição, não aprovação"; exit 2 ;;
+          esac

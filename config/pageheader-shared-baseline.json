@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "generated_at": "2026-12-06T21:25:32.654Z",
-    "count": 22,
+    "generated_at": "2026-12-07T15:43:22.773Z",
+    "count": 21,
     "adr": "0409 — divida transitoria, nao tolerancia",
     "note": "DIVIDA TRANSITORIA do PageHeader antigo (shared/PageHeader), nao selo de conformidade. Estar nesta lista ADIA a cura; nao perdoa: tocar a tela reprova o gate (ADR 0409). A lista so DESCE — o --write recusa crescimento. Meta: zero, e entao este arquivo e apagado."
   },
@@ -22,7 +22,6 @@
     "resources/js/Pages/kb/Index.v2.tsx",
     "resources/js/Pages/Ponto/Welcome.tsx",
     "resources/js/Pages/Produto/StockHistory.tsx",
-    "resources/js/Pages/Purchase/Index.tsx",
     "resources/js/Pages/Repair/JobSheet/AddParts.tsx",
     "resources/js/Pages/Repair/JobSheet/Create.tsx",
     "resources/js/Pages/Repair/JobSheet/Edit.tsx",

@@ -6,27 +6,22 @@ screen: StockAdjustment/Index
 path: resources/js/Pages/StockAdjustment/Index.tsx
 archetype: list
 persona: eliana
-nota: 83
+nota: 86
 nivel: "Advanced"
-baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista densa exemplar com PageHeader canon: filtro sticky filial/data, pills tipo, perm-gate preco, empty dual, tabular-nums; #2666 tokenizou rose/emerald mas restam stone-* crus, 1 <select> nativo, confirm() nativo e rows eager."
-dimensoes: { density: 86, discoverability: 84, speed_to_task: 84, error_recovery: 74, cognitive_load: 84, aesthetic_usability: 82, affordance: 82, brand_confidence: 82, mobile_fit: 78, a11y_wcag: 78, i18n_ptbr: 90, performance_perceived: 76, information_hierarchy: 86, microcopy: 86, internal_consistency: 84, preflight_conformance: 74 }
+source: regrade-ux-estoque-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Regrade 2026-12-06 (lote ux-estoque) sobre o código entregue: Select do DS com sentinela no filtro de filial (sai o <select> nativo), datas e busca com nome acessível, atalho '/' + Esc na busca, 'Limpar filtros' na barra e no vazio filtrado (UC-AJIDX-04), botões só-ícone com aria-label da referência, caption/th scope/rolagem horizontal, stone-* trocado por tokens (modo escuro). O AlertDialog e o 'Ver' em diálogo já estavam no main desde out/2026 (o gap do scorecard de julho estava velho). Falta p/ 97,5: lista eager sem defer/paginação (corta em 200), sem estado de carregamento/erro da lista, sem desfazer."
+dimensoes: { density: 86, discoverability: 90, speed_to_task: 89, error_recovery: 84, cognitive_load: 86, aesthetic_usability: 85, affordance: 87, brand_confidence: 85, mobile_fit: 83, a11y_wcag: 90, i18n_ptbr: 91, performance_perceived: 76, information_hierarchy: 87, microcopy: 88, internal_consistency: 89, preflight_conformance: 88 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4 tokens"
-    fix: "Tabela hand-roll com stone-* cru (rose/emerald ja tokenizados no #2666); <select> nativo no filtro; confirm() em vez de alert-dialog DS"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Error-recovery"
-    best_of_class: "Linear"
-    fix: "Delete via window.confirm nativo (sem undo/AlertDialog acessivel); sem estado error/loading da lista"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Performance-perceived"
     best_of_class: "Inertia defer"
-    fix: "rows eager (sem Inertia::defer/Skeleton) e busca client-only — escala mal sem paginacao server"
+    fix: "rows eager (sem Inertia::defer/Skeleton) e busca client-only; lista corta em 200 sem paginação server nem aviso"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-estoque-2026-12-06
+  - dim: "Error-recovery"
+    best_of_class: "Linear"
+    fix: "exclusão confirmada no AlertDialog, mas sem desfazer e sem estado de erro/carregamento da lista"
+    esforco: medio
+    origin: regrade-ux-estoque-2026-12-06

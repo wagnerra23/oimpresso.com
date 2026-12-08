@@ -278,7 +278,8 @@ class OficinaAutoFsmSeeder extends Seeder
      *   Recepção → Diagnóstico → Aguardando aprovação → Aguardando peças →
      *   Em execução → Pronto p/ retirar → Entregue. Laterais: Cancelado, Garantia.
      *
-     * Transições puras (side_effect null) — sem módulo de estoque na OficinaAuto.
+     * Transições puras (side_effect null), exceto concluir_servico e entregar (2026-12-07):
+     * elas gravam service_orders.status, que é o gatilho da venda derivada e da baixa de estoque.
      * RBAC: actions críticas (aprovação/conclusão/cancelamento) exigem role
      * (fail-secure US-SELL-031), por isso TODAS recebem mecanico e/ou gerente.
      *
@@ -316,9 +317,12 @@ class OficinaAutoFsmSeeder extends Seeder
             // Peças → execução
             ['aguardando_pecas',     'pecas_chegaram',      'Peças chegaram — iniciar execução',   'em_execucao',          ['mecanico', 'gerente'], false, null],
             // Conclusão técnica — crítica
-            ['em_execucao',          'concluir_servico',    'Concluir serviço',                    'pronto_retirada',      ['mecanico', 'gerente'], true,  null],
+            // 2026-12-07 (gap D1): concluir grava status=concluida → ServiceOrderObserver gera a
+            // venda derivada e baixa o estoque, uma vez só. Entregar garante a conclusão (OS que
+            // chegou a pronto_retirada antes do deploy) e grava status=entregue.
+            ['em_execucao',          'concluir_servico',    'Concluir serviço',                    'pronto_retirada',      ['mecanico', 'gerente'], true,  'Modules\\OficinaAuto\\SideEffects\\ConcluirOsOficina'],
             // Entrega ao cliente
-            ['pronto_retirada',      'entregar',            'Entregar ao cliente',                 'entregue',             ['mecanico', 'gerente'], false, null],
+            ['pronto_retirada',      'entregar',            'Entregar ao cliente',                 'entregue',             ['mecanico', 'gerente'], false, 'Modules\\OficinaAuto\\SideEffects\\EntregarOsOficina'],
             // Garantia (lateral, pré-entrega defeito reaberto) — crítica
             ['pronto_retirada',      'acionar_garantia',    'Acionar garantia',                    'garantia_acionada',    ['gerente'],             true,  null],
             // Cancelamento — gerente, de qualquer stage de board não-terminal
@@ -379,6 +383,13 @@ class OficinaAutoFsmSeeder extends Seeder
                     'is_critical'           => $isCritical,
                 ],
             );
+
+            // Ação já existente sem side effect recebe o do seeder (2026-12-07: concluir_servico e
+            // entregar existiam com null). Nunca sobrescreve um side effect diferente já gravado.
+            if ($sideEffect !== null && $action->side_effect_class === null) {
+                $action->side_effect_class = $sideEffect;
+                $action->save();
+            }
 
             // Sync roles idempotente — usa nome resolvido com sufixo #{biz} (UltimatePOS)
             $existingRoles = $action->roles->pluck('role_name')->all();

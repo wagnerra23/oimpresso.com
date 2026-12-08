@@ -4,7 +4,7 @@ irmaos: Create.charter.md (lei) · Create.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a transferência tira de uma filial e põe em outra; as duas pontas têm de ser da mesma empresa.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-06"
 last_run_ci: "2026-11-25, UC-TRCRT-08 (?origem= do painel do produto): os Pest rodam na lane PHP / Pest (Estoque · MySQL) deste PR; os UCs anteriores não mudam. Antes: 2026-11-24, UC-TRCRT-07 (produto vindo da lista de produtos): os casos Vitest passaram local; os Pest rodam na lane PHP / Pest (Estoque · MySQL) deste PR. Antes: 0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -74,6 +74,12 @@ last_run_ci: "2026-11-25, UC-TRCRT-08 (?origem= do painel do produto): os Pest r
 - **Contrato:** US-ESTOQUE-001 ("o Transferir do produto (painel e menu da linha) abre esta tela com produto e local de origem preenchidos"). Só preenche o campo: situação, saldo, lote e gravação seguem os do formulário; nada é gravado ao abrir.
 - **Gates:** `purchase.create` (a do formulário). Tier 0: o id só vale se está nas filiais que a tela já oferece (`BusinessLocation::forDropdown`, da empresa da sessão e dos locais permitidos).
 - **Status: ⬜** — nasce neste PR.
+
+## UC-TRCRT-09 · O porquê de não poder salvar aparece escrito `[should]`
+- **Aceite:** Dado origem igual ao destino, ou uma linha com erro · Quando olho o formulário · Então leio "Para salvar: …" com o motivo, ligado ao botão por `aria-describedby`; Dado que o servidor recusou o envio · Então as mensagens dele aparecem num alerta "Não foi possível salvar".
+- **Fonte:** checklist de formulário do agente `screen-qa-specialist`; R-XFER-004 (origem ≠ destino) segue validada pelo mesmo booleano de antes.
+- **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-AJCRT-06 · UC-TRCRT-09 · …')`.
+- **Status: 🧪**
 
 ## Backlog
 - [BACKLOG] R-XFER-004 (origem ≠ destino) só é conferida no cliente (botão desabilitado). `store()` não compara `location_id` com `transfer_location_id`, nem confere se as duas filiais são do business da sessão. Grava quantidade: decisão [W].

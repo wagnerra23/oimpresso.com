@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a fórmula do m² e o isolamento por business são o que não pode mudar — a tela vai ganhar OS, materiais e apontamento por cima disso, e nenhum deles pode afrouxar o cálculo nem o escopo.
 owner: wagner
-last_run: "2026-11-21"
-last_run_ci: "2026-11-21 — UC-CVINST-15..16 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json). UC-CVINST-17..19 passaram no GH run 44573304458 (verticais-pest, PR #11256) mas ainda não estão no manifesto, então seguem 🧪; nenhum outro UC tocado. ---- 2026-11-11 — revalidação depois do merge do main no PR #10737: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVHIG-01..03) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main no PR #10717: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVEMP-01..04) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main: a tela tem a mudança deste PR (limpa o link ao salvar, UC-CVACE-04) e a do #10685 (formatos aceitos no anexo, UC-CVARQ-07). GH run 42825757558 (verticais-pest, PR #10706, antes do merge) passou UC-CVACE-04 e UC-CVACEP-05/06; o #10685 traz o run 42825793065 da lane inteira; vitest local tests/js/cv-aceite-link.test.tsx 3 passed. Os outros UCs não foram rodados nesta data. ---- 2026-11-10 — a tela só passou a limpar o link ao salvar (UC-CVACE-04); vitest local tests/js/cv-aceite-link.test.tsx 3 passed; nenhum outro UC tocado nem rodado nesta data. ---- 2026-11-10 — GH run 42825793065 (verticais-pest, MySQL, PR #10685, commit 936431ad): a lane inteira 1287 passed / 12 skipped (9584 assertions), incluindo OrcamentoArquivosContratoTest UC-CVARQ-01..07; a mudança do Index.tsx foi só tirar .svg do seletor de arquivo (UC-CVARQ-07). ---- 2026-10-27 — GH run 40495854452 (verticais-pest, MySQL, PR #9994): OsPosCalculoContratoTest 5 passed (UC-CVPOS-01..05); os outros UCs da tela não foram rodados nesta data; a mudança do Index.tsx pelo #9860 (link de aceite, 2026-10-27) não foi revalidada aqui. ---- 2026-10-26 — a tela ganhou o cartão Roteiro da produção (UC-CVOS-11, #9900), depois composto com Stack; vitest local tests/js/cv-roteiro-padrao.test.tsx 2 passed; nenhum outro UC tocado. ---- 2026-10-21 — CT 100 MySQL, cópia isolada do branch a8ada7ef4: OrcamentoSalvarReabrirContratoTest 6 passed (39 assertions) + ViraOs/CustoPrevisto/CustoMaquina 16 passed; sem run id de CI. ---- 2026-10-13 (PR contratos de tela, modulos-faltantes thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora, nenhum calculo tocado. ---- REGISTRO ANTERIOR: last_run 2026-09-25. 2026-09-25 — GH run 36124963011 (verticais-pest, workflow_dispatch, MySQL, main 2e3f8adb4): MigrationsTest, Tier0GuardTest e MultiTenantTest PASS (lane vermelha só por Cms). CT 100 MySQL (worktree isolado em origin/main 1743f005a, sem run id): 10 arquivos, 58 passed / 10 failed (200 assertions) — ver §Revalidação 2026-09-25. Nenhum UC no manifesto G-7, logo nenhum ✅."
+last_run: "2026-12-07"
+last_run_ci: "2026-12-07 — a tela ganhou o campo de prazo prometido (UC-CVPRZ-01); os casos novos (UC-CVPRZ-01/02, UC-CVFATP-01..03) rodam na lane verticais-pest e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — a tela ganhou o campo de cliente (UC-CVCLI-02/03); vitest local tests/js/cv-cliente-orcamento.test.tsx 4 passed e tests/js/cv-aceite-link.test.tsx 3 passed (o combobox de cliente entra como dublê); UC-CVCLI-01 roda na lane verticais-pest deste PR. Nenhum outro UC tocado. ---- 2026-11-21 — UC-CVINST-15..16 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json). UC-CVINST-17..19 passaram no GH run 44573304458 (verticais-pest, PR #11256) mas ainda não estão no manifesto, então seguem 🧪; nenhum outro UC tocado. ---- 2026-11-11 — revalidação depois do merge do main no PR #10737: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVHIG-01..03) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main no PR #10717: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVEMP-01..04) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main: a tela tem a mudança deste PR (limpa o link ao salvar, UC-CVACE-04) e a do #10685 (formatos aceitos no anexo, UC-CVARQ-07). GH run 42825757558 (verticais-pest, PR #10706, antes do merge) passou UC-CVACE-04 e UC-CVACEP-05/06; o #10685 traz o run 42825793065 da lane inteira; vitest local tests/js/cv-aceite-link.test.tsx 3 passed. Os outros UCs não foram rodados nesta data. ---- 2026-11-10 — a tela só passou a limpar o link ao salvar (UC-CVACE-04); vitest local tests/js/cv-aceite-link.test.tsx 3 passed; nenhum outro UC tocado nem rodado nesta data. ---- 2026-11-10 — GH run 42825793065 (verticais-pest, MySQL, PR #10685, commit 936431ad): a lane inteira 1287 passed / 12 skipped (9584 assertions), incluindo OrcamentoArquivosContratoTest UC-CVARQ-01..07; a mudança do Index.tsx foi só tirar .svg do seletor de arquivo (UC-CVARQ-07). ---- 2026-10-27 — GH run 40495854452 (verticais-pest, MySQL, PR #9994): OsPosCalculoContratoTest 5 passed (UC-CVPOS-01..05); os outros UCs da tela não foram rodados nesta data; a mudança do Index.tsx pelo #9860 (link de aceite, 2026-10-27) não foi revalidada aqui. ---- 2026-10-26 — a tela ganhou o cartão Roteiro da produção (UC-CVOS-11, #9900), depois composto com Stack; vitest local tests/js/cv-roteiro-padrao.test.tsx 2 passed; nenhum outro UC tocado. ---- 2026-10-21 — CT 100 MySQL, cópia isolada do branch a8ada7ef4: OrcamentoSalvarReabrirContratoTest 6 passed (39 assertions) + ViraOs/CustoPrevisto/CustoMaquina 16 passed; sem run id de CI. ---- 2026-10-13 (PR contratos de tela, modulos-faltantes thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora, nenhum calculo tocado. ---- REGISTRO ANTERIOR: last_run 2026-09-25. 2026-09-25 — GH run 36124963011 (verticais-pest, workflow_dispatch, MySQL, main 2e3f8adb4): MigrationsTest, Tier0GuardTest e MultiTenantTest PASS (lane vermelha só por Cms). CT 100 MySQL (worktree isolado em origin/main 1743f005a, sem run id): 10 arquivos, 58 passed / 10 failed (200 assertions) — ver §Revalidação 2026-09-25. Nenhum UC no manifesto G-7, logo nenhum ✅."
 ---
 
 # Casos de Uso & Aceite — Hub + Calculadora de m² (`/comunicacao-visual`)
@@ -118,6 +118,11 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVFAT-05 | Outra empresa não fatura a OS, e o produto de outra empresa não serve | must `[T0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
 | UC-CVFAT-06 | OS não concluída, produto ausente ou com estoque: nada é criado | must | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
 | UC-CVFAT-07 | Soma que não bate com o total aceito recusa, sem recalcular nada | must `[V0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
+| UC-CVFATP-01 | Preparar o faturamento cria os dois produtos sem estoque, sem preço, NCM/CFOP vazios e natureza pendente | must | US-COMVIS-008 · D-NATUREZA [W] 2026-10-06 · BRIEFING "Antes de ligar o faturamento" | `PrepararFaturamentoContratoTest` | 🧪 |
+| UC-CVFATP-02 | Rodar de novo não duplica nem altera; a outra empresa não recebe nada | must `[T0]` | US-COMVIS-008 · ADR 0093 | `PrepararFaturamentoContratoTest` | 🧪 |
+| UC-CVFATP-03 | Produto existente que controla estoque é apontado e não é mexido; empresa inválida falha | must | US-COMVIS-008 · OsViraVenda (recusa produto com estoque) | `PrepararFaturamentoContratoTest` | 🧪 |
+| UC-CVPRZ-01 | O orçamento grava o prazo prometido, reabre com ele, e o total não muda | must `[V0]` | CR-EXT-08 · US-COMVIS-003 | `PrazoPrometidoContratoTest` · `tests/js/cv-prazo.test.tsx` | 🧪 |
+| UC-CVPRZ-02 | Aprovar o orçamento passa o prazo prometido para a OS | must | CR-EXT-08 · US-COMVIS-003 · US-COMVIS-020 | `PrazoPrometidoContratoTest` · `CasosReaisExtremeTest` | 🧪 |
 | UC-CVPOS-01 | Custo orçado, custo real e as duas margens da OS saem da conta feita à mão | must `[V0]` | US-COMVIS-005 | `OsPosCalculoContratoTest` | 🧪 run 40495854452 |
 | UC-CVPOS-02 | Trecho aberto não entra; etapa sem m² conta a hora e não o material | must `[V0]` | US-COMVIS-005 | `OsPosCalculoContratoTest` | 🧪 run 40495854452 |
 | UC-CVPOS-03 | Peça sem custo deixa o orçado vazio; nenhuma com custo deixa o real vazio | must | US-COMVIS-005 | `OsPosCalculoContratoTest` | 🧪 run 40495854452 |
@@ -916,6 +921,59 @@ nenhum valor do orçamento.
 
 Status: 🧪
 
+## Preparar a empresa para o faturamento (US-COMVIS-008 · `comunicacao-visual:preparar-faturamento`)
+
+> **Âncora:** o `OsViraVenda` procura dois produtos do core pelo SKU da config e recusa produto que controla
+> estoque; o desenho aprovado pelo [W] em 2026-12-06 põe material em NF-e e instalação em NFS-e; e a
+> D-NATUREZA ([W] 2026-10-06) diz que a natureza fiscal é do contador, por produto. O comando só cadastra:
+> não liga a flag, não emite nota e não grava valor.
+
+## UC-CVFATP-01 · Preparar o faturamento cria os dois produtos sem estoque, sem preço, NCM/CFOP vazios e natureza pendente · `must`
+
+**Dado** uma gráfica sem os produtos de SKU `CV-MATERIAL` e `CV-SERVICO` **Quando** roda
+`php artisan comunicacao-visual:preparar-faturamento {empresa}` **Então** os dois existem na empresa, sem
+controle de estoque, com os cinco preços da variação em zero, com NCM, CFOP interno e CFOP externo vazios, e
+os dois ficam na fila do contador com natureza `pendente` e sem item da LC 116.
+
+Status: 🧪
+
+## UC-CVFATP-02 · Rodar de novo não duplica nem altera; a outra empresa não recebe nada · `must` `[T0]`
+
+**Quando** o comando roda de novo depois de a gráfica mexer no cadastro **Então** continua havendo um produto
+de cada SKU, o que a gráfica mudou fica como está, e a empresa 99 não ganha produto nenhum.
+
+Status: 🧪
+
+## UC-CVFATP-03 · Produto existente que controla estoque é apontado e não é mexido; empresa inválida falha · `must`
+
+**Dado** que o produto de serviço já existe e controla estoque **Quando** o comando roda **Então** sai com
+erro dizendo para desligar o controle no cadastro, e o produto continua controlando. Empresa 0 ou inexistente
+sai com erro e não cria nada.
+
+Status: 🧪
+
+## Prazo de entrega prometido (CR-EXT-08 · US-COMVIS-003)
+
+> **Âncora:** [CASOS-REAIS-EXTREME](../../../../memory/requisitos/ComunicacaoVisual/CASOS-REAIS-EXTREME.md)
+> CR-EXT-08 ("Preciso para dia 14") e o perfil da Extreme, que promete prazo em 91% das vendas. A lista e a
+> agenda que usam o prazo estão em [`Ordens.casos.md`](Ordens.casos.md) UC-CVPRZ-03/04 e
+> [`Agenda.casos.md`](Agenda.casos.md) UC-CVPRZ-05.
+
+## UC-CVPRZ-01 · O orçamento grava o prazo prometido, reabre com ele, e o total não muda · `must` `[V0]`
+
+**Quando** a operadora escolhe "Prazo de entrega prometido" e salva **Então** o orçamento grava a data e
+reabre com ela; o total é o mesmo de um orçamento igual sem prazo (2,00 m² × 100,00 = 200,00 nos dois).
+Prazo antes da data do orçamento é recusado em PT-BR e nada é gravado.
+
+Status: 🧪
+
+## UC-CVPRZ-02 · Aprovar o orçamento passa o prazo prometido para a OS · `must`
+
+**Quando** o orçamento com prazo é aprovado (botão ou aceite do cliente pelo link) **Então** a OS nasce com
+esse prazo e com o mesmo valor; orçamento sem prazo gera OS sem prazo.
+
+Status: 🧪
+
 ## UC-CVPOS-01 · Custo orçado, custo real e as duas margens da OS saem da conta feita à mão · `must` `[V0]`
 - **Persona:** dono da gráfica (quem cuida do catálogo, `comvis.material.manage`) conferindo se a OS deu a margem que o orçamento prometeu.
 - **Aceite:** Dado o arranjo acima (preço 300,00; peças A e B a 8,50/m²; 8,190 m² impressos; 2h30 de máquina a 9,00 e 1h de pessoa a 15,00) · Quando pede o pós-cálculo · Então vêm orçado 63,24 + 18,00 = 81,24 e real 69,62 + 22,50 + 15,00 = 107,12, margem orçada 218,76 (72,9%) e real 192,88 (64,3%). O material real é o m² impresso nas etapas × o custo médio do m² das peças no dia do orçamento.
@@ -1273,6 +1331,41 @@ Status: 🧪
 
 ---
 
+## UC-CVCLI-01 · O orçamento reaberto traz o cliente da empresa, com o celular · `must` `[T0]`
+
+> Âncora: auditoria de uso 2026-12-06 ([BRIEFING](../../../../memory/requisitos/ComunicacaoVisual/BRIEFING.md),
+> lacuna B3): *"a API aceita `contato_id` … e `Index.tsx` nunca o envia. Todo orçamento feito na web fica sem cliente."*
+
+**Dado** um orçamento com cliente **Quando** a calculadora o reabre (`?orcamento={id}`) **Então** vem
+`cliente: {id, nome, celular}`. Se a linha aponta um contato de outra empresa (dado corrompido), vem `null`:
+nem nome nem número alheio.
+
+Teste: `OrdensCvContratoTest`
+
+Status: 🧪
+
+## UC-CVCLI-02 · Escolher o cliente na calculadora grava o `contato_id` · `must`
+
+**Dado** a calculadora **Quando** o vendedor busca e escolhe o cliente (o mesmo combobox da venda) e confere
+e salva **Então** `contato_id` vai em `/calcular` e em `/orcamentos`. A API recusa cliente de outra empresa
+(UC-CVEMP-01). A escolha do cliente não muda preço nem total.
+
+Teste: `tests/js/cv-cliente-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVCLI-03 · "Abrir no WhatsApp" abre a conversa do cliente · `should`
+
+**Dado** um orçamento com cliente de celular válido **Quando** o vendedor gera o link e clica "Abrir no
+WhatsApp" **Então** abre `wa.me/55<DDD><número>` com a mensagem. Sem cliente, ou sem celular, abre sem número
+(como antes) e a tela avisa que o cliente não tem celular.
+
+Teste: `tests/js/cv-cliente-orcamento.test.tsx`
+
+Status: 🧪
+
+---
+
 ## Backlog — prosa honesta, sem id (ainda não é UC)
 
 > Cada item aqui tem contrato em **uma fonte só**, ou não tem código. Vira UC quando ganhar
@@ -1283,13 +1376,12 @@ Status: 🧪
 - `[BACKLOG]` **Numeração de orçamento com reserva atômica.** `gerarNumero()` lê `MAX(numero)` fora
   da transação; a corrida é barrada pelo `UNIQUE (business_id, numero)` (erro visível, não corrupção),
   mas não há teste do caso concorrente. SDD §5.4.3 / D-2.
-- `[BACKLOG]` **CRUD de materiais.** Sem ele o catálogo do UC-CV-07 nasce vazio na prática — só
-  existe seeder. SDD §6 CU-CV-07 item 4.
 - `[BACKLOG]` **Seed da tributária CNAE 1813 + wizard de onboarding.** Os NCM/CFOP do ramo (4911.10,
   4911.99, 3919, 7610, 9405 · 5101/5102/5933/5949) não são populados por nada. SDD §6 CU-CV-10 itens 2-3.
 - `[BACKLOG]` **Escolher o acabamento na calculadora; instalação e entrega como linhas.** O cálculo
   já soma acabamentos do catálogo (UC-CVPRC-02, 2026-10-26), mas a tela ainda só tem o campo
-  "extras" manual, e não há cadastro de acabamentos nem de mínimo do material.
+  "extras" manual. O cadastro de acabamentos e do mínimo do material existe desde 2026-12-06
+  ([`Materiais.casos.md`](Materiais.casos.md)); falta a calculadora escolher o acabamento.
 - `[BACKLOG]` **Migrar o `<select>` nativo da linha de item pro `<Select>` do DS.** Resíduo declarado
   no próprio `.tsx` com `eslint-disable` justificado. ⚠️ ao fazer, usar
   [`<SafeSelectItem>`](../../../../memory/requisitos/_DesignSystem/SAFE-SELECT-ITEM.md) — `value=""`

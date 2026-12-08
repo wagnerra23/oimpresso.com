@@ -107,11 +107,21 @@ interface Rascunho {
   itens: { sell_line_id: number; quantidade: number; motivo: string | null; destino_tipo: string; destino_location_id: number | null }[];
 }
 
+/** Onda 2 · a venda pode ter NF-e de devolução? Null = flag desligada ou sem permissão fiscal. */
+interface NfeDaVenda {
+  disponivel: boolean;
+  motivo: string | null;
+  modelo: string | null;
+  numero: string | null;
+  avisos: string[];
+}
+
 interface Props {
   venda: Venda;
   motivos: Motivo[];
   locais: { id: number; nome: string }[];
   rascunho: Rascunho | null;
+  nfe: NfeDaVenda | null;
 }
 
 interface OcorrenciaSalva {
@@ -151,7 +161,7 @@ function jaVoltou(l: Linha): string | null {
 
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
 
-export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }: Props) {
+export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe }: Props) {
   const localDaVenda = `loc:${venda.location_id}`;
   const destinoDoMotivo = (codigo: string): string => {
     const m = motivos.find((x) => x.codigo === codigo);
@@ -177,6 +187,9 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
   const [receberAgora, setReceberAgora] = useState(true);
   // US-VEST-021 — pagar ao cliente depois (fica "A pagar" na lista) ou já como vale-troca.
   const [pagamento, setPagamento] = useState<'depois' | 'vale'>('depois');
+  // Onda 2: a NF-e de devolução sai no recebimento, dentro do fluxo. Ligada por padrão quando a venda
+  // tem nota; a devolução fica salva mesmo se a nota for recusada (dá para emitir pela gaveta).
+  const [emitirNfe, setEmitirNfe] = useState(nfe?.disponivel ?? false);
   const [salva, setSalva] = useState<OcorrenciaSalva | null>(
     rascunho
       ? { id: rascunho.id, numero: rascunho.numero, estado: 'rascunho', antes_imposto: rascunho.antes_imposto, imposto: 0, desconto: rascunho.desconto_valor, total: rascunho.total }
@@ -286,10 +299,16 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
   const concluir = async () => {
     if (!valido) return;
     setEnviando(true);
-    const r = await enviar<{ ocorrencia: OcorrenciaSalva; mensagem: string; vale?: { ok: boolean; mensagem: string; valor: string | null } }>(`/vendas/devolucoes/venda/${venda.id}/concluir`, 'POST', {
+    const r = await enviar<{
+      ocorrencia: OcorrenciaSalva;
+      mensagem: string;
+      vale?: { ok: boolean; mensagem: string; valor: string | null };
+      nfe?: { ok: boolean; mensagem: string };
+    }>(`/vendas/devolucoes/venda/${venda.id}/concluir`, 'POST', {
       ...pedido(),
       receber_agora: receberAgora,
       vale_troca: receberAgora && pagamento === 'vale',
+      emitir_nfe: receberAgora && emitirNfe && (nfe?.disponivel ?? false),
     });
     setEnviando(false);
     if (!r.ok || !r.dados) {
@@ -302,6 +321,9 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
     if (vale?.ok) toast.success(`Vale-troca de ${fmtBRL(Number(vale.valor))} no saldo do cliente.`);
     // A devolução já foi salva: o vale pode ser dado depois pela gaveta; o aviso diz o porquê.
     if (vale && !vale.ok) toast.error(`A devolução foi salva, mas o vale-troca não: ${vale.mensagem}`);
+    const nota = r.dados.nfe;
+    if (nota?.ok) toast.success(nota.mensagem);
+    if (nota && !nota.ok) toast.error(`A devolução foi salva, mas a NF-e de devolução não: ${nota.mensagem} Dá para emitir pela gaveta.`);
     const fila = lerFila(window.location.search);
     if (fila.length) {
       toast.info(`Agora a venda seguinte — faltam ${fila.length}.`);
@@ -629,6 +651,32 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
                 </span>
               </Stack>
             </Inline>
+            {nfe && (
+              <Inline gap={2} className="items-start text-sm" data-contract="emitir-nfe">
+                <Checkbox
+                  id="emitir-nfe"
+                  checked={receberAgora && emitirNfe && nfe.disponivel}
+                  disabled={!receberAgora || !nfe.disponivel}
+                  onCheckedChange={(v) => setEmitirNfe(v === true)}
+                />
+                <Stack gap={0}>
+                  <Label htmlFor="emitir-nfe">Emitir a NF-e de devolução ao concluir</Label>
+                  <span className="text-xs text-muted-foreground">
+                    {!nfe.disponivel
+                      ? nfe.motivo
+                      : receberAgora
+                        ? `Referencia a ${nfe.modelo === '65' ? 'NFC-e' : 'NF-e'} ${nfe.numero} da venda. A prévia fica na gaveta.`
+                        : 'A nota sai quando a mercadoria for recebida.'}
+                  </span>
+                  {nfe.disponivel &&
+                    nfe.avisos.map((a) => (
+                      <span key={a} className="text-xs text-warning-fg" data-contract="emitir-nfe-aviso">
+                        {a}
+                      </span>
+                    ))}
+                </Stack>
+              </Inline>
+            )}
             <Button onClick={concluir} disabled={!valido || enviando} data-contract="concluir">
               {receberAgora ? 'Concluir ocorrência' : 'Confirmar e aguardar recebimento'}
             </Button>

@@ -6,21 +6,20 @@ declare(strict_types=1);
 
 use App\Http\Controllers\DevolucaoVendaController;
 use Illuminate\Support\Facades\Auth;
+use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\DevolucaoService;
 
 /**
- * NF-e de devolução na gaveta das ocorrências (ADR 0465, onda 1 passo 4; antes ficava no registro
- * antigo SellReturn/Add, RUNBOOK-sell-return-add §6.2): a seção diz o que a rota
- * POST /fiscal/acoes/venda-devolucao/{id}/nfe vai fazer com a devolução da venda.
+ * NF-e de devolução na gaveta das ocorrências (ADR 0465; onda 2: uma nota por ocorrência, pela
+ * rota POST /vendas/devolucoes/{id}/nfe). O que se prova aqui é o bloco `detalhe.nfe` da gaveta:
+ * quando aparece e o que diz (nota emitida, última recusa, motivo, avisos).
  *
- * UCs: resources/js/Pages/SellReturn/Ocorrencias/Index.casos.md (UC-DVOC-10..12, eram os
- * UC-SRADD-10..12). O que se prova aqui é o bloco `devolucao_venda.nfe` da gaveta (quando aparece
- * e o que diz); a tradução de quantidades e o valor da nota
- * estão provados em Modules/Fiscal/Tests/Feature/AcoesDevolucaoDaVendaTest.php (UC-FNFE-73..80).
- * O serviço é substituído por um falso. Só o UC-DVOC-12 lê o banco (procura em `nfe_emissoes` a
- * nota de origem do plano, id 0 no tenant 98, que não existe): roda na lane domain-pest (MySQL).
+ * UCs: resources/js/Pages/SellReturn/Ocorrencias/Index.casos.md (UC-DVOC-10..12). A nota em si
+ * (itens, valores, recusas reais) está provada em DevolucaoNfePorOcorrenciaTest.php (UC-DVOC-19..26)
+ * e em Modules/NfeBrasil/Tests/Feature/NfeDevolucaoTest.php (UC-NFE-DEV2-*). Aqui o serviço é
+ * falso e nada lê o banco.
  */
-function sraddNfeUsuario(bool $fiscal): void
+function dgnUsuario(bool $fiscal): void
 {
     Auth::setUser(new class($fiscal) extends \App\User
     {
@@ -33,80 +32,127 @@ function sraddNfeUsuario(bool $fiscal): void
     });
 }
 
-/** Chama o método privado que monta o bloco, para a devolução da venda de id 501. */
-function sraddNfeProp(): ?array
+/** Chama o método privado que monta o bloco, para a ocorrência 501 do tenant 98. */
+function dgnProp(bool $efetivada = true): ?array
 {
-    $m = new ReflectionMethod(DevolucaoVendaController::class, 'nfeDaDevolucao');
+    $m = new ReflectionMethod(DevolucaoVendaController::class, 'nfeDaOcorrencia');
     $m->setAccessible(true);
 
-    return $m->invoke(app(DevolucaoVendaController::class), 98, 501);
+    return $m->invoke(app(DevolucaoVendaController::class), 98, 501, $efetivada);
 }
 
-function sraddNfeServico(?array $plano, ?string $recusa = null): void
+function dgnNota(string $status, ?string $motivo = null): NfeEmissao
 {
-    app()->instance(DevolucaoService::class, new class($plano, $recusa) extends DevolucaoService
-    {
-        public function __construct(private ?array $plano, private ?string $recusa) {}
+    return (new NfeEmissao())->forceFill([
+        'id' => 77, 'numero' => 345, 'serie' => '1', 'status' => $status, 'motivo' => $motivo,
+        'chave_44' => $status === 'autorizada' ? str_repeat('4', 44) : null,
+    ]);
+}
 
-        public function planoDaDevolucaoDeVenda(int $businessId, int $sellReturnId): array
+/**
+ * @param array{emitida?:?NfeEmissao, recusa?:?NfeEmissao, plano_erro?:?string, avisos?:list<string>} $c
+ */
+function dgnServico(array $c = []): void
+{
+    app()->instance(DevolucaoService::class, new class($c) extends DevolucaoService
+    {
+        public function __construct(private array $c) {}
+
+        public function nfeDaOcorrencia(int $businessId, int $ocorrenciaId): ?NfeEmissao
         {
-            if ($this->recusa !== null) {
-                throw new RuntimeException($this->recusa);
+            return $this->c['emitida'] ?? null;
+        }
+
+        public function ultimaRecusaDaOcorrencia(int $businessId, int $ocorrenciaId): ?NfeEmissao
+        {
+            return $this->c['recusa'] ?? null;
+        }
+
+        public function planoDaOcorrencia(int $businessId, int $ocorrenciaId): array
+        {
+            if (isset($this->c['plano_erro'])) {
+                throw new RuntimeException($this->c['plano_erro']);
             }
 
-            return $this->plano;
+            return ['origem' => new NfeEmissao(), 'itens' => [1 => 2.0], 'ocorrencia' => (object) ['id' => $ocorrenciaId], 'venda_id' => 900];
+        }
+
+        public function situacaoDaVenda(int $businessId, int $vendaId): array
+        {
+            return ['disponivel' => true, 'motivo' => null, 'modelo' => '55', 'numero' => '987', 'avisos' => $this->c['avisos'] ?? []];
         }
     });
+}
+
+function dgnLigada(): void
+{
+    config(['nfebrasil.devolucao_pela_venda' => true, 'nfebrasil.devolucao_pela_venda_business_ids' => []]);
 }
 
 afterEach(function () {
     app()->forgetInstance(DevolucaoService::class);
 });
 
-it('UC-DVOC-10 · sem a flag ou sem permissão fiscal, a seção não aparece na gaveta', function () {
-    sraddNfeServico(['origem_id' => 0, 'itens' => [1 => 1.0]]);
+it('UC-DVOC-10 · sem a flag, fora da lista de empresas ou sem permissão fiscal, a seção não aparece', function () {
+    dgnServico();
 
     config(['nfebrasil.devolucao_pela_venda' => false]);
-    sraddNfeUsuario(true);
-    expect(sraddNfeProp())->toBeNull();
+    dgnUsuario(true);
+    expect(dgnProp())->toBeNull();
 
-    config(['nfebrasil.devolucao_pela_venda' => true, 'nfebrasil.devolucao_pela_venda_business_ids' => []]);
-    sraddNfeUsuario(false);
-    expect(sraddNfeProp())->toBeNull();
+    dgnLigada();
+    dgnUsuario(false);
+    expect(dgnProp())->toBeNull();
 
-    sraddNfeUsuario(true);
-
+    dgnUsuario(true);
     // Lista de empresas sem a 98 (NFEBRASIL_DEVOLUCAO_PELA_VENDA_BIZ): a seção não aparece.
     config(['nfebrasil.devolucao_pela_venda_business_ids' => [97]]);
-    expect(sraddNfeProp())->toBeNull();
-    config(['nfebrasil.devolucao_pela_venda_business_ids' => []]);
+    expect(dgnProp())->toBeNull();
 
     // Controle positivo: flag ligada e permissão → a seção aparece.
-    expect(sraddNfeProp())->not->toBeNull();
+    config(['nfebrasil.devolucao_pela_venda_business_ids' => []]);
+    expect(dgnProp())->not->toBeNull();
 });
 
-it('UC-DVOC-11 · quando a rota recusaria, a seção mostra o motivo e não oferece o botão', function () {
-    config(['nfebrasil.devolucao_pela_venda' => true, 'nfebrasil.devolucao_pela_venda_business_ids' => []]);
-    sraddNfeUsuario(true);
-    sraddNfeServico(null, 'Nada a declarar: tudo o que foi devolvido já está em NF-e de devolução.');
+it('UC-DVOC-11 · quando a rota recusaria, a seção mostra o motivo (e a última recusa da SEFAZ) sem oferecer o botão', function () {
+    dgnLigada();
+    dgnUsuario(true);
 
-    $prop = sraddNfeProp();
+    // Ainda não recebida: a nota sai no recebimento.
+    dgnServico();
+    $aguardando = dgnProp(efetivada: false);
+    expect($aguardando['disponivel'])->toBeFalse()
+        ->and($aguardando['motivo'])->toContain('depois do recebimento');
 
-    expect($prop['disponivel'])->toBeFalse();
-    expect($prop['motivo'])->toBe('Nada a declarar: tudo o que foi devolvido já está em NF-e de devolução.');
-    expect($prop['devolucao_id'])->toBe(501);
+    // Recebida, mas o plano recusa; a última tentativa rejeitada aparece com o motivo da SEFAZ.
+    dgnServico([
+        'plano_erro' => 'A venda não tem NF-e (modelo 55) autorizada — não há nota a devolver.',
+        'recusa' => dgnNota('rejeitada', 'Rejeicao 321: NF-e de devolucao sem documento referenciado'),
+    ]);
+    $prop = dgnProp();
+    expect($prop['disponivel'])->toBeFalse()
+        ->and($prop['motivo'])->toBe('A venda não tem NF-e (modelo 55) autorizada — não há nota a devolver.')
+        ->and($prop['emitida'])->toBeNull()
+        ->and($prop['recusa']['status'])->toBe('rejeitada')
+        ->and($prop['recusa']['motivo'])->toContain('321');
 });
 
-it('UC-DVOC-12 · quando dá para emitir, a seção diz quantos itens a nota vai declarar', function () {
-    config(['nfebrasil.devolucao_pela_venda' => true, 'nfebrasil.devolucao_pela_venda_business_ids' => []]);
-    sraddNfeUsuario(true);
-    // origem_id 0 não existe: a nota de origem sai sem número, o resto vem do plano.
-    sraddNfeServico(['origem_id' => 0, 'itens' => [1 => 4.0, 3 => 1.0]]);
+it('UC-DVOC-12 · quando dá para emitir, a seção oferece o botão com os avisos; com a nota emitida, mostra a nota', function () {
+    dgnLigada();
+    dgnUsuario(true);
 
-    $prop = sraddNfeProp();
+    dgnServico(['avisos' => ['A nota da venda tem menos de 24 h: se a mercadoria não saiu, cancele a nota em vez de devolver.']]);
+    $prop = dgnProp();
+    expect($prop['disponivel'])->toBeTrue()
+        ->and($prop['motivo'])->toBeNull()
+        ->and($prop['avisos'])->toBe(['A nota da venda tem menos de 24 h: se a mercadoria não saiu, cancele a nota em vez de devolver.']);
 
-    expect($prop['disponivel'])->toBeTrue();
-    expect($prop['itens'])->toBe(2);
-    expect($prop['motivo'])->toBeNull();
-    expect($prop['devolucao_id'])->toBe(501);
+    dgnServico(['emitida' => dgnNota('autorizada')]);
+    $emitida = dgnProp();
+    expect($emitida['disponivel'])->toBeFalse()
+        ->and($emitida['emitida'])->toBe([
+            'id' => 77, 'numero' => '345', 'serie' => '1', 'status' => 'autorizada',
+            'chave' => str_repeat('4', 44), 'motivo' => null,
+        ])
+        ->and($emitida['recusa'])->toBeNull();
 });

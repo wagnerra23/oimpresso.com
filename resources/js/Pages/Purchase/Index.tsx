@@ -12,14 +12,27 @@
 // Tokens: stone (neutro), emerald (paid/received), rose (overdue/cancel), amber (partial/pending), accent (status badges).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 import { router } from '@inertiajs/react';
-import { useState, useMemo, type ReactNode } from 'react';
+import { useState, useMemo, useRef, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { Plus, Eye, Edit, Trash2, Printer, FileText, Barcode } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Printer, FileText, Barcode, X } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
+import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
 
 // ---------- Tipos ----------
 
@@ -89,8 +102,9 @@ const formatDateTime = (v: string) => {
 
 const STATUS_PILL: Record<PurchaseStatus, string> = {
   received: 'bg-success-soft text-success-fg border-success/20',
-  pending: 'bg-amber-50 text-amber-800 border-amber-200',
-  ordered: 'bg-blue-50 text-blue-700 border-blue-200',
+  pending: 'bg-warning-soft text-warning-fg border-warning/20',
+  // neutro, como o kind `documento` do StatusBadge pinta `ordered` (sai o blue-* cru)
+  ordered: 'bg-muted text-muted-foreground border-border',
 };
 
 const STATUS_LABEL: Record<PurchaseStatus, string> = {
@@ -101,8 +115,8 @@ const STATUS_LABEL: Record<PurchaseStatus, string> = {
 
 const PAYMENT_PILL: Record<PaymentStatus, string> = {
   paid: 'bg-success-soft text-success-fg border-success/20',
-  due: 'bg-stone-50 text-stone-700 border-stone-200',
-  partial: 'bg-amber-50 text-amber-800 border-amber-200',
+  due: 'bg-muted text-foreground border-border',
+  partial: 'bg-warning-soft text-warning-fg border-warning/20',
   overdue: 'bg-destructive-soft text-destructive-fg border-destructive/20',
 };
 
@@ -135,6 +149,8 @@ function PaymentPill({ s }: { s: PaymentStatus }) {
 
 function PurchaseIndex({ rows, filters, business_locations, suppliers, order_statuses, permissions }: Props) {
   const [busca, setBusca] = useState('');
+  const buscaRef = useRef<HTMLInputElement>(null);
+  useAtalhoBusca(buscaRef);
 
   const aplicar = (patch: Partial<Filters>) => {
     // D-14: partial reload — só re-busca o que muda com filtro.
@@ -158,18 +174,40 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
 
   const onView = (id: number) => router.visit(`/purchases/${id}`);
   const onEdit = (id: number) => router.visit(`/purchases/${id}/edit`);
-  const onDelete = (id: number) => {
-    if (!confirm('Confirma exclusão desta compra?')) return;
-    router.delete(`/purchases/${id}`, { preserveScroll: true });
+  // Confirmação destrutiva pelo AlertDialog do DS (foco preso, Esc cancela, texto do impacto),
+  // mesmo padrão de StockAdjustment/Index e StockTransfer/Index. A exclusão continua exigindo
+  // confirmação explícita e saindo por `router.delete` (charter, Anti-hooks).
+  const [alvoExclusao, setAlvoExclusao] = useState<PurchaseRow | null>(null);
+  const onDelete = (r: PurchaseRow) => setAlvoExclusao(r);
+  const confirmarExclusao = () => {
+    if (!alvoExclusao) return;
+    router.delete(`/purchases/${alvoExclusao.id}`, { preserveScroll: true });
+    setAlvoExclusao(null);
+  };
+
+  // UC-PURIDX-07: qualquer filtro ligado (servidor ou busca local) liga o "Limpar filtros".
+  const filtroServidor = Boolean(
+    filters.location_id || filters.supplier_id || filters.status
+      || filters.payment_status || filters.start_date || filters.end_date,
+  );
+  const temFiltro = Boolean(busca) || filtroServidor;
+  const limparFiltros = () => {
+    setBusca('');
+    if (filtroServidor) {
+      aplicar({ location_id: '', supplier_id: '', status: '', payment_status: '', start_date: '', end_date: '' });
+    }
   };
 
   return (
     <>
+      {/* Header canon (@/Components/PageHeader, ADR 0189/0190 · ADR 0409): migrado ao tocar a tela,
+          mesmo mapeamento de Purchase/Show e das listas de Estoque (icon→leading, description→subtitle,
+          action→actions). */}
       <PageHeader
-        icon="shopping-cart"
+        leading={<Icon name="shopping-cart" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
         title="Compras"
-        description={`${rowsFiltradas.length} ${rowsFiltradas.length === 1 ? 'compra' : 'compras'}`}
-        action={permissions.create && (
+        subtitle={`${rowsFiltradas.length} ${rowsFiltradas.length === 1 ? 'compra' : 'compras'}`}
+        actions={permissions.create && (
           <Button size="sm" onClick={() => router.visit('/purchases/create')}>
             <Plus className="h-4 w-4 mr-1" /> Nova compra
           </Button>
@@ -186,7 +224,7 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__none__">Todas as filiais</SelectItem>
-              {business_locations.map(l => <SelectItem key={l.id} value={String(l.id)}>{l.label}</SelectItem>)}
+              {business_locations.map(l => <SafeSelectItem key={l.id} value={String(l.id ?? '')}>{l.label}</SafeSelectItem>)}
             </SelectContent>
           </Select>
 
@@ -197,7 +235,7 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__none__">Todos os fornecedores</SelectItem>
-              {suppliers.map(s => <SelectItem key={s.id} value={String(s.id)}>{s.label}</SelectItem>)}
+              {suppliers.map(s => <SafeSelectItem key={s.id} value={String(s.id ?? '')}>{s.label}</SafeSelectItem>)}
             </SelectContent>
           </Select>
 
@@ -208,7 +246,7 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__none__">Todos os status</SelectItem>
-              {order_statuses.map(s => <SelectItem key={s.id} value={String(s.id)}>{s.label}</SelectItem>)}
+              {order_statuses.map(s => <SafeSelectItem key={s.id} value={String(s.id ?? '')}>{s.label}</SafeSelectItem>)}
             </SelectContent>
           </Select>
 
@@ -231,86 +269,105 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
             value={filters.start_date}
             onChange={(e) => aplicar({ start_date: e.target.value })}
             className="h-8 w-[140px] text-[12.5px]"
-            placeholder="De"
+            aria-label="Data inicial"
+            title="Data inicial"
           />
           <Input
             type="date"
             value={filters.end_date}
             onChange={(e) => aplicar({ end_date: e.target.value })}
             className="h-8 w-[140px] text-[12.5px]"
-            placeholder="Até"
+            aria-label="Data final"
+            title="Data final"
           />
 
-          <Input
-            placeholder="Buscar ref / fornecedor…"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="h-8 w-[220px] text-[12.5px] ml-auto"
-          />
+          {temFiltro && (
+            <Button size="sm" variant="ghost" className="h-8 text-[12.5px]" onClick={limparFiltros}>
+              <X className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Limpar filtros
+            </Button>
+          )}
+
+          <div className="relative ml-auto">
+            <Input
+              ref={buscaRef}
+              placeholder="Buscar ref / fornecedor…"
+              aria-label="Buscar na lista"
+              aria-keyshortcuts="/"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setBusca(''); }}
+              className="h-8 w-[220px] text-[12.5px]"
+              // padding em style: `.cw-input` declara padding fora de @layer e venceria `pr-7`
+              // (§5 2026-10-14, mesmo mecanismo do bundle × utilitário).
+              style={{ paddingRight: 28 }}
+            />
+            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1 text-[10px] text-muted-foreground" aria-hidden="true">/</kbd>
+          </div>
         </CardContent>
       </Card>
 
       {/* Tabela */}
       <Card className="mt-3">
-        <CardContent className="p-0">
-          <table className="w-full border-collapse">
+        <CardContent className="p-0 overflow-x-auto">
+          <table className="w-full min-w-[1000px] border-collapse">
+            <caption className="sr-only">Compras</caption>
             <thead>
-              <tr className="text-[10px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/40">
-                <th className="pl-4 pr-2 py-2 text-left font-medium">Data</th>
-                <th className="px-2 py-2 text-left font-medium">Ref. Nº</th>
-                <th className="px-2 py-2 text-left font-medium">Filial</th>
-                <th className="px-2 py-2 text-left font-medium">Fornecedor</th>
-                <th className="px-2 py-2 text-left font-medium">Status</th>
-                <th className="px-2 py-2 text-left font-medium">Pagamento</th>
-                <th className="px-2 py-2 text-right font-medium">Total</th>
-                <th className="px-2 py-2 text-right font-medium">A pagar</th>
-                <th className="pl-2 pr-4 py-2 w-[140px] text-right font-medium">Ações</th>
+              <tr className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border bg-muted/40">
+                <th scope="col" className="pl-4 pr-2 py-2 text-left font-medium">Data</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Ref. Nº</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Filial</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Fornecedor</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Status</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Pagamento</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Total</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">A pagar</th>
+                <th scope="col" className="pl-2 pr-4 py-2 w-[140px] text-right font-medium">Ações</th>
               </tr>
             </thead>
             <tbody>
               {rowsFiltradas.map(r => (
-                <tr key={r.id} className="h-11 text-[13px] border-b border-stone-100 hover:bg-stone-50/60">
+                <tr key={r.id} className="h-11 text-[13px] border-b border-border hover:bg-muted/60">
                   <td className="pl-4 pr-2 tabular-nums">{formatDateTime(r.transaction_date)}</td>
-                  <td className="px-2 font-medium text-stone-900">
+                  <td className="px-2 font-medium text-foreground">
                     {r.ref_no}
                     {r.return_exists && <span className="ml-1 text-[10px] text-destructive">↶ devolução</span>}
                   </td>
-                  <td className="px-2 text-stone-700">{r.location_name}</td>
-                  <td className="px-2 text-stone-700">
-                    {r.supplier_business_name && <span className="block text-[11px] text-stone-500">{r.supplier_business_name}</span>}
+                  <td className="px-2 text-foreground">{r.location_name}</td>
+                  <td className="px-2 text-foreground">
+                    {r.supplier_business_name && <span className="block text-[11px] text-muted-foreground">{r.supplier_business_name}</span>}
                     {r.supplier_name}
                   </td>
                   <td className="px-2"><StatusPill s={r.status} /></td>
                   <td className="px-2"><PaymentPill s={r.payment_status} /></td>
                   <td className="px-2 text-right tabular-nums font-medium">{brl(r.final_total)}</td>
                   <td className="px-2 text-right tabular-nums">
-                    <span className={r.payment_due > 0 ? 'text-destructive-fg font-medium' : 'text-stone-400'}>
+                    <span className={r.payment_due > 0 ? 'text-destructive-fg font-medium' : 'text-muted-foreground'}>
                       {brl(r.payment_due)}
                     </span>
                   </td>
                   <td className="pl-2 pr-4 text-right">
                     <div className="inline-flex gap-1">
                       {permissions.view && (
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => onView(r.id)} title="Ver">
-                          <Eye className="h-3.5 w-3.5" />
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => onView(r.id)} title="Ver" aria-label={`Ver compra ${r.ref_no}`}>
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       )}
                       {permissions.view && (
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => window.open(`/purchases/print/${r.id}`, '_blank')} title="Imprimir">
-                          <Printer className="h-3.5 w-3.5" />
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => window.open(`/purchases/print/${r.id}`, '_blank')} title="Imprimir" aria-label={`Imprimir compra ${r.ref_no}`}>
+                          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       )}
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => window.open(`/labels/show?purchase_id=${r.id}`, '_blank')} title="Imprimir etiquetas">
-                        <Barcode className="h-3.5 w-3.5" />
+                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => window.open(`/labels/show?purchase_id=${r.id}`, '_blank')} title="Imprimir etiquetas" aria-label={`Imprimir etiquetas da compra ${r.ref_no}`}>
+                        <Barcode className="h-3.5 w-3.5" aria-hidden="true" />
                       </Button>
                       {permissions.update && (
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => onEdit(r.id)} title="Editar">
-                          <Edit className="h-3.5 w-3.5" />
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => onEdit(r.id)} title="Editar" aria-label={`Editar compra ${r.ref_no}`}>
+                          <Edit className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       )}
                       {permissions.delete && (
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => onDelete(r.id)} title="Excluir">
-                          <Trash2 className="h-3.5 w-3.5" />
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => onDelete(r)} title="Excluir" aria-label={`Excluir compra ${r.ref_no}`}>
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       )}
                     </div>
@@ -321,13 +378,16 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
                 <tr>
                   <td colSpan={9} className="py-16">
                     <div className="flex flex-col items-center gap-3 text-center">
-                      <FileText className="h-10 w-10 text-stone-300" />
-                      <div className="text-sm text-stone-600">
-                        {busca || filters.location_id || filters.supplier_id || filters.status || filters.payment_status
+                      <FileText className="h-10 w-10 text-muted-foreground/50" aria-hidden="true" />
+                      <div className="text-sm text-muted-foreground">
+                        {temFiltro
                           ? 'Nenhuma compra com os filtros atuais.'
                           : 'Ainda não há compras registradas.'}
                       </div>
-                      {permissions.create && !busca && !filters.location_id && (
+                      {temFiltro && (
+                        <Button size="sm" variant="outline" onClick={limparFiltros}>Limpar filtros</Button>
+                      )}
+                      {permissions.create && !temFiltro && (
                         <Button size="sm" onClick={() => router.visit('/purchases/create')}>
                           + Registrar primeira compra
                         </Button>
@@ -340,6 +400,26 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
           </table>
         </CardContent>
       </Card>
+
+      <AlertDialog open={alvoExclusao !== null} onOpenChange={(aberto) => !aberto && setAlvoExclusao(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir compra?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A compra {alvoExclusao?.ref_no} será excluída. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmarExclusao}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

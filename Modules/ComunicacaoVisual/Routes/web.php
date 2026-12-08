@@ -3,6 +3,7 @@
 use Inertia\Inertia;
 use Modules\ComunicacaoVisual\Http\Controllers\AgendaController;
 use Modules\ComunicacaoVisual\Http\Controllers\ApontamentoController;
+use Modules\ComunicacaoVisual\Http\Controllers\CatalogoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoCampoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoComprovanteController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoController;
@@ -10,6 +11,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\InstallController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoAceiteController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoArquivoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController;
+use Modules\ComunicacaoVisual\Http\Controllers\OrdemController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsPosCalculoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\OrcamentoAceitePublicoController;
 use Modules\ComunicacaoVisual\Http\Controllers\Public\ProtocoloInstalacaoPublicoController;
@@ -46,6 +48,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             // nada quando a sessão não tem business (`if ($businessId !== null)`), e aqui a
             // falha segura é catálogo vazio, nunca o de todos (ADR 0093).
             $businessId = session('user.business_id') ?? session('business.id');
+            // UC-CVCAT-01: a empresa que abre o módulo pela 1ª vez recebe os materiais padrão
+            // (antes iam para a empresa do superadmin que instalava). Nunca para o superadmin navegando.
+            if ($businessId !== null) {
+                app(\Modules\ComunicacaoVisual\Services\CatalogoInicial::class)->garantirAoAbrir((int) $businessId);
+            }
             $materiais = $businessId === null
                 ? collect()
                 : \Modules\ComunicacaoVisual\Entities\Material::ativos()
@@ -88,6 +95,12 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                     : OrcamentoController::recentes((int) $businessId)),
             ]);
         })->name('comunicacao-visual.index');
+
+        // US-COMVIS-002 · UC-CVMAT: catálogo de materiais e acabamentos da empresa.
+        Route::get('materiais', [CatalogoController::class, 'index'])->name('comunicacao-visual.materiais');
+
+        // UC-CVOSL: lista das OS da gráfica por etapa; avançar a etapa é o POST da API.
+        Route::get('ordens', [OrdemController::class, 'index'])->name('comunicacao-visual.ordens');
 
         // US-COMVIS-007 · UC-FLX-21: agenda de instalação em semana × equipe. Só lê; agendar é o POST da API.
         Route::get('agenda', [AgendaController::class, 'index'])->name('comunicacao-visual.agenda');
@@ -152,6 +165,17 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // US-COMVIS-003 (decisão [W] 2026-10-26): roteiro padrão com que a OS nasce no quadro do PCP
         Route::get('roteiro-padrao', [RoteiroPadraoController::class, 'show'])->name('comvis.api.roteiro-padrao.show');
         Route::put('roteiro-padrao', [RoteiroPadraoController::class, 'update'])->name('comvis.api.roteiro-padrao.update');
+        // US-COMVIS-002 · UC-CVMAT / UC-CVCAT: catálogo da empresa (nada se apaga, desativa-se).
+        Route::post('materiais/catalogo-padrao', [CatalogoController::class, 'catalogoPadrao'])->name('comvis.api.materiais.padrao');
+        Route::post('materiais', [CatalogoController::class, 'materialStore'])->name('comvis.api.materiais.store');
+        Route::put('materiais/{id}', [CatalogoController::class, 'materialUpdate'])
+            ->whereNumber('id')->name('comvis.api.materiais.update');
+        Route::post('acabamentos', [CatalogoController::class, 'acabamentoStore'])->name('comvis.api.acabamentos.store');
+        Route::put('acabamentos/{id}', [CatalogoController::class, 'acabamentoUpdate'])
+            ->whereNumber('id')->name('comvis.api.acabamentos.update');
+        // UC-CVOSL: avança a etapa da OS até "entregue" (concluida).
+        Route::post('os/{os}/etapa', [OrdemController::class, 'avancar'])
+            ->whereNumber('os')->name('comvis.api.os.etapa');
         // US-COMVIS-007 · UC-PCV-25: tipos de instalação e os itens que o instalador marca no celular
         Route::get('tipos-instalacao', [TipoInstalacaoController::class, 'index'])->name('comvis.api.tipos-instalacao.index');
         Route::post('tipos-instalacao', [TipoInstalacaoController::class, 'store'])->name('comvis.api.tipos-instalacao.store');

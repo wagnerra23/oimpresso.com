@@ -376,6 +376,19 @@ class DreService
     }
 
     /**
+     * Resultado operacional de um conjunto de títulos agrupados, pela MESMA regra da tela (DRE_TEMPLATE +
+     * rowPertenceALinha). Existe para a simulação da ADR 0482 (D-G6), que monta os títulos de cada cenário
+     * e precisa da conta da DRE sem copiá-la. Cada item: plano_codigo, plano_nome, plano_tipo,
+     * plano_dre_linha, titulo_tipo e total. Só calcula; não lê nem grava nada.
+     */
+    public function resultadoOperacionalDe(\Illuminate\Support\Collection $rows): float
+    {
+        [, $totais] = $this->materializarLinhas($rows, collect());
+
+        return round((float) ($totais['resultado_operacional']['atual'] ?? 0.0), 2);
+    }
+
+    /**
      * Materializa o array `linhas[]` percorrendo DRE_TEMPLATE + agregando rows.
      *
      * Retorna [linhas, headerTotais] onde headerTotais é mapa key=>['atual'=>x,'prev'=>y]

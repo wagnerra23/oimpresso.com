@@ -5,8 +5,8 @@ irmaos: Agenda.charter.md (lei) · Agenda.tsx (código)
 tecnica: Caso de uso = narrativa do coordenador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a agenda só serve se mostrar a semana da empresa certa e se a recusa por falta de janela aparecer para quem agenda; dado de outra empresa na grade ou no formulário é vazamento.
 owner: wagner
-last_run: "2026-11-18"
-last_run_ci: "2026-10-21 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
+last_run: "2026-12-07"
+last_run_ci: "2026-12-07 — a lista de OS do formulário passou a vir pelo prazo prometido, com o prazo no rótulo (UC-CVPRZ-05); roda na lane verticais-pest deste PR (PrazoPrometidoContratoTest); os outros UCs não foram rodados nesta data. ---- 2026-10-21 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
 # Casos de Uso & Aceite — Agenda de instalação (`/comunicacao-visual/agenda`)
@@ -25,6 +25,7 @@ last_run_ci: "2026-10-21 — nasce com a tela; veredito vem do CI do PR (Pest Co
 | UC-CVAG-03 | Sem permissão não abre; quem só vê abre sem poder agendar | must | US-COMVIS-007 | `AgendaTelaContratoTest` | 🧪 |
 | UC-CVAG-04 | A recusa sem janela aparece como alerta com quem e quando | must | US-COMVIS-007 · UC-FLX-21 | `cv-agenda.test.tsx` | 🧪 |
 | UC-CVAG-05 | Cada instalação da grade abre a tela da instalação | should | US-COMVIS-007 · UC-PCV-25 | `cv-agenda.test.tsx` | 🧪 |
+| UC-CVPRZ-05 | A OS a agendar vem com o prazo prometido e a que vence antes aparece primeiro | should `[T0]` | CR-EXT-08 · US-COMVIS-003 | `PrazoPrometidoContratoTest` | 🧪 |
 
 ## UC-CVAG-01 · A semana lista só as instalações desta empresa que caem nela, sem as canceladas · `must` `[T0]`
 
@@ -61,5 +62,13 @@ Status: 🧪
 
 **Quando** o coordenador ou o instalador toca uma instalação na grade **Então** abre
 `/comunicacao-visual/instalacoes/{id}`, onde ficam as fotos, a assinatura e o concluir.
+
+Status: 🧪
+
+## UC-CVPRZ-05 · A OS a agendar vem com o prazo prometido e a que vence antes aparece primeiro · `should` `[T0]`
+
+**Dado** OS abertas desta empresa com prazo 20/12, sem prazo e 09/12, e uma da 99 com prazo 08/12 **Quando** o
+coordenador abre a agenda **Então** a lista de OS do formulário vem 09/12, 20/12 e a sem prazo, cada uma com o
+prazo no rótulo ("prazo 09/12"), e sem a da 99. O prazo nasce no orçamento (Index.casos.md UC-CVPRZ-01/02).
 
 Status: 🧪

@@ -5,9 +5,9 @@ irmaos: Edit.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-07"
 last_run_ci: "0 UC executado — UC-OED-06/07/08 nascem neste PR; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
-related_us: [US-OFICINA-001]
+related_us: [US-OFICINA-001, US-OFICINA-003]
 related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 ---
 
@@ -107,6 +107,39 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 - **Teste:** `tests/js/oficina-item-valor-ptbr.test.tsx` (dois caminhos: payload do formulário e `parseDecimalPtBR` + conta no teste)
 - **Status: 🧪**
 
+## UC-OED-14 · "Concluir serviço" pelo fluxo gera a venda e baixa o estoque, uma vez `[V0]`
+- **Persona:** mecânico/gerente terminando o serviço no quadro.
+- **Aceite:** Dado uma OS no fluxo em "Em execução" com peça (2 × 150,00, produto com estoque) e mão de obra (1,5 × 120,00) · Quando executa "Concluir serviço" · Então a OS vai a "Pronto p/ retirar" com status Concluída, nasce **uma** venda de 480,00 (a mesma que o caminho antigo, status gravado direto, gera para a mesma OS) e o estoque da peça cai 2. Regravar o status concluído não cria 2ª venda nem baixa de novo.
+- **Regressão que defende:** a OS chegar ao fim do fluxo sem faturar (gap D1), ou faturar duas vezes.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/ConclusaoPeloFluxoContratoTest.php` (dupla prova: conta à mão × caminho antigo)
+- **Status: 🧪**
+
+## UC-OED-15 · "Entregar" uma OS pronta e ainda não faturada fatura na entrega, uma vez `[V0]`
+- **Persona:** atendente entregando o veículo.
+- **Aceite:** Dado uma OS que chegou a "Pronto p/ retirar" antes de a conclusão passar pelo fluxo (sem venda) · Quando executa "Entregar" · Então nasce uma venda de 480,00, a peça baixa 2 e a OS fica Entregue (status e etapa). Dado uma OS já concluída pelo fluxo · Quando entrega · Então continua com uma venda só e o estoque não baixa de novo.
+- **Regressão que defende:** OS em andamento no dia do deploy ficarem sem caminho para faturar.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/ConclusaoPeloFluxoContratoTest.php`
+- **Status: 🧪**
+
+## UC-OED-16 · O select não conclui a OS que está no fluxo `[V0]`
+- **Persona:** atendente no formulário de edição.
+- **Aceite:** Dado uma OS no fluxo ainda não concluída · Quando salva o Edit com status "Concluída" · Então o servidor recusa no campo status, nada é gravado, não nasce venda e o estoque não muda; a tela nem oferece a opção. Dado uma OS já concluída · Quando salva o resto do formulário · Então grava sem 2ª venda. Dado uma OS **fora** do fluxo (sem etapa) · Então o select segue concluindo e faturando.
+- **Regressão que defende:** o select escrever `status = concluida` por fora do fluxo (ADR 0143).
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/ConclusaoPeloFluxoContratoTest.php`
+- **Status: 🧪**
+
+## UC-OED-17 · "Concluir serviço" no fluxo legado de manutenção também fatura, uma vez `[V0]`
+- **Persona:** mecânico com OS antiga do tipo manutenção.
+- **Aceite:** Dado uma OS `manutencao` em "Em serviço" · Quando executa "Concluir serviço" · Então a OS fica Concluída com uma venda de 480,00 e a peça baixa 2.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/ConclusaoPeloFluxoContratoTest.php`
+- **Status: 🧪**
+
+## UC-OED-18 · Concluir exige permissão ou papel; o deploy não muda nenhuma OS `[V0]`
+- **Persona:** invariante de RBAC do fluxo + piloto em produção.
+- **Aceite:** Dado a ação "Concluir serviço" (crítica, com papel `mecanico#{empresa}` cadastrado) · Quando alguém sem a permissão do módulo e sem o papel executa · Então é recusado e nada é faturado; só com o papel, passa. Quando a migration de dados roda (duas vezes) · Então as ações ganham o side effect e **nenhuma** linha de OS, venda ou estoque muda; side effect já escolhido pela empresa não é sobrescrito.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/ConclusaoPeloFluxoContratoTest.php`
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -125,6 +158,11 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 | UC-OED-11 | should | CU-OFI-05 · US-OFICINA-001 |
 | UC-OED-12 | should | CU-OFI-04 · US-OFICINA-001 |
 | UC-OED-13 | must `[V0]` | CU-OFI-05 · US-OFICINA-001 |
+| UC-OED-14 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
+| UC-OED-15 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
+| UC-OED-16 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
+| UC-OED-17 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
+| UC-OED-18 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
 
 > O **quarto id desta série** (entre `UC-OED-03` e `UC-OED-05`) está **reservado**: foi proposto
 > e nunca ratificado, e id proposto não se reusa. Ele **não é escrito por extenso aqui de
@@ -147,3 +185,4 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 
 ## Trilha do tempo
 - 2026-07-03 · [CC] contrato inicial (4 UCs 🧪) a partir do charter + Pest existente (régua por tela Onda 0b). UC sobe pra ✅ quando um run CT100 alimentar o manifesto.
+- 2026-12-07 · UC-OED-14..18: a conclusão da OS passa pelo fluxo (gap D1). Lane oficinaauto-pest.
