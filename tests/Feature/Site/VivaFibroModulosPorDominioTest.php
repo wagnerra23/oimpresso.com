@@ -163,7 +163,7 @@ it('UC-VFMOD-08 por app.vivafibro.com.br o aceite de cookies (núcleo, em /api) 
     vfEntrar($this);
     // Premissa: o trecho `api` também tem rotas de módulos fora da VivaFibro — era isso que dava 404.
     $donosDeApi = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($r) => str_starts_with($r->uri(), 'api/') && str_starts_with($r->getActionName(), 'Modules\'))
+        ->filter(fn ($r) => str_starts_with($r->uri(), 'api/') && preg_match('/^Modules./', $r->getActionName()) === 1)
         ->count();
     expect($donosDeApi)->toBeGreaterThan(0);
 
