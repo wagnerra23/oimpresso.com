@@ -1237,6 +1237,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         // nfebrasil.devolucao_pela_venda (desligada: 404) e da permissão fiscal.nfe.acoes.
         Route::get('/{ocorrencia}/nfe/previa', [\App\Http\Controllers\DevolucaoVendaController::class, 'previaNfe'])->whereNumber('ocorrencia')->middleware('throttle:30,1')->name('nfe.previa');
         Route::post('/{ocorrencia}/nfe', [\App\Http\Controllers\DevolucaoVendaController::class, 'emitirNfe'])->whereNumber('ocorrencia')->middleware('throttle:30,1')->name('nfe.emitir');
+        // Onda 4: documentos que ficaram pendentes depois da conclusão (Nota de Crédito do "Abater",
+        // OS de retrabalho e venda em rascunho do "Refazer"). Idempotente: só cria o que falta.
+        Route::post('/{ocorrencia}/documentos', [\App\Http\Controllers\DevolucaoVendaController::class, 'documentos'])->whereNumber('ocorrencia')->middleware('throttle:30,1')->name('documentos');
     });
 
     //Backup

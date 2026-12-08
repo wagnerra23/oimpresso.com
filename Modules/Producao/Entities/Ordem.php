@@ -29,6 +29,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?\Illuminate\Support\Carbon $custo_congelado_em
  * @property ?\Illuminate\Support\Carbon $created_at
  * @property ?\Illuminate\Support\Carbon $updated_at
+ * @property string $origem
+ * @property ?string $retrabalho_tipo
+ * @property ?string $retrabalho_motivo
+ * @property ?int $retrabalho_de_linha_id
+ * @property ?int $devolucao_item_id
  */
 class Ordem extends Model
 {
@@ -37,6 +42,19 @@ class Ordem extends Model
 
     /** Chave das programações do PCP que pertencem a uma OS por item. */
     public const OS_TIPO = 'pcp_ordem';
+
+    /** `origem`: OS do item da venda (o padrão), para estoque (ADR 0448) ou de retrabalho (Devolução V3.2, onda 4). */
+    public const ORIGEM_VENDA = 'venda';
+
+    public const ORIGEM_ESTOQUE = 'estoque';
+
+    public const ORIGEM_RETRABALHO = 'retrabalho';
+
+    /** Retrabalho em garantia: sem cobrança, o custo da OS é perda de qualidade. */
+    public const RETRABALHO_GARANTIA = 'garantia';
+
+    /** Retrabalho cobrável: a refação vira uma venda nova. */
+    public const RETRABALHO_COBRAVEL = 'cobravel';
 
     protected $table = 'pcp_ordens';
 

@@ -5,10 +5,18 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
 last_run: "2026-12-08"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 4): a tabela ganha a coluna "Resolução" (Não entra, Devolver,
+Refazer, Abater) e "Qtd. ou %"; o botão "Devolver todo o saldo" vira "Marcar todos" (Devolver · Refazer ·
+Abater · Limpar) e o "Devolver" mantém o data-contract `devolver-tudo`. Item sem resolução não vai ao
+servidor; item sem `resolucao` no POST continua sendo "devolver" (API e testes antigos). A Conferência
+mostra os três documentos e a ordem; o painel vira "Resultado da ocorrência" (Valor que sai da venda =
+devolução + abatimento). UC-DVREG-01..12 intactos no POST (mesmo payload, campos a mais opcionais);
+na tela, o item passa a precisar da resolução antes da quantidade. Novos: UC-DVREG-13..18. -->
 
 <!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 3): o bloco "Financeiro" troca o rádio "Pagar depois / Vale-troca"
 pela escolha da onda 3 (EscolhaFinanceira): abater as parcelas, crédito com validade, vale-troca, parcela a
@@ -82,4 +90,34 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 ## UC-DVREG-12 · O que fazer com o valor da devolução (onda 3) `[V0]` `[E0]` `[must]`
 - **Aceite:** Dado a venda a prazo em 3 parcelas abertas (20,00 · 15,00 · 15,00) e o caixa aberto · Quando abre o registro · Então o bloco Financeiro lista as parcelas, oferece "Abater das parcelas em aberto" já marcado, crédito com validade, vale-troca, parcela a pagar, "Cobrar normalmente" (só venda sem nota) e o estorno (só venda no cartão) · Quando conclui 2 un abatendo · Então as parcelas ficam 20,00 · 10,00 · 0,00 (da última para a primeira) e o estoque 5 → 7 · Dado o caixa fechado (venda fora do prazo de edição) · Então abater vem bloqueado e o POST é recusado sem mexer em nada.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVREG-12` (com UC-FDEV-08..16).
+- **Status: 🧪**
+
+## UC-DVREG-13 · Resolução por item e "Marcar todos" `[must]`
+- **Aceite:** Dado uma venda com 3 itens · Quando abre o registro · Então cada linha tem "Resolução" (Não entra, Devolver, Refazer, Abater) começando em "Não entra" · Quando marca todos como Devolver · Então cada linha vem com o saldo · Refazer vem com 1 · Abater vem com 10% · Limpar volta tudo para "Não entra" · Refazer some quando a Produção não está disponível e Abater quando a venda está bloqueada · O mesmo item não entra duas vezes (422).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-13`.
+- **Status: 🧪**
+
+## UC-DVREG-14 · Abater: percentual sobre o que o item ainda vale `[V0]` `[must]`
+- **Aceite:** Dado 10 placas a 100,00 (venda sem NF-e) · Quando abate 20% · Então o abatimento é 200,00, o estoque não muda e o título da venda cai 200,00 · Quando depois devolve 3 · Então a devolução vale 240,00 (3 × 80,00) · Dado um banner de 500,00 · Quando abate 40% (200,00) e depois mais 10% · Então o segundo vale 30,00 (10% de 300,00) · Percentual 0 ou acima de 100 é recusado · Item com devolução aguardando o recebimento não abate.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-14`.
+- **Status: 🧪**
+
+## UC-DVREG-15 · Refazer abre a OS de retrabalho; cobrável cria a venda em rascunho `[E0]` `[must]`
+- **Aceite:** Dado 2 un a refazer em garantia · Quando conclui · Então nasce uma OS de retrabalho (origem retrabalho, tipo garantia, motivo, ligada à linha da venda) e nada muda no estoque nem no valor da venda · Cobrável · Então nasce também uma venda nova em RASCUNHO para o mesmo cliente, ao preço da venda original, sem título no financeiro e sem baixa de estoque · Sem tipo ou motivo da refação: 422.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-15`.
+- **Status: 🧪**
+
+## UC-DVREG-16 · As três resoluções geram os três documentos, nesta ordem `[V0]` `[E0]` `[must]`
+- **Aceite:** Dado uma venda com NF-e autorizada e a Nota de Crédito ligada · Quando uma ocorrência devolve um item, refaz outro e abate o terceiro · Então sai a NF-e de devolução (finNFe 4), depois a Nota de Crédito (finNFe 5, tpNFCredito 04, sem ICMS/PIS/COFINS, referenciando a NF-e da venda) e depois a OS de retrabalho · Se a NF-e é recusada · Então a Nota de Crédito espera e a gaveta oferece "Gerar documentos pendentes".
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-16`.
+- **Status: 🧪**
+
+## UC-DVREG-17 · Abater com NF-e espera a liberação; sem nota abate só no financeiro `[must]`
+- **Aceite:** Dado uma venda com NF-e 55 autorizada e a chave `fiscal.nota_credito` desligada · Então "Abater" vem bloqueado com o motivo ("espera a validação do contador") e o POST é recusado · Dado uma venda sem NF-e (ou só com NFC-e) · Então abater é permitido, só no financeiro, com o aviso.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-17`.
+- **Status: 🧪**
+
+## UC-DVREG-18 · Refazer e abater em venda de outra empresa: 404 `[T0]` `[must]`
+- **Aceite:** Dado uma venda do tenant 99 · Quando o tenant 98 posta abater ou refazer nela · Então 404 e nada muda nos dois (nenhuma OS, nenhuma venda nova, título intacto).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-18`.
 - **Status: 🧪**

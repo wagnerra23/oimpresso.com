@@ -32,6 +32,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $movimento_transaction_id
  * @property string $resolucao
  * @property string|null $percentual_abatimento
+ * @property string|null $base_abatimento
+ * @property int|null $ordem_id
+ *
+ * Onda 4 — o que cada resolução grava:
+ *  - devolver: `quantidade` volta (estoque, acumulado, NF-e de devolução); `total` = valor devolvido.
+ *  - refazer:  `quantidade` a refazer; nada volta e nada sai da venda (`total` 0). Gera a OS de
+ *              retrabalho (`ordem_id`) na Produção.
+ *  - abater:   `quantidade` = o saldo do item que fica com o cliente; `base_abatimento` = quanto ele
+ *              ainda valia; `total` = base × percentual. Sai da venda (Nota de Crédito ou só
+ *              financeiro, na venda sem NF-e).
  */
 class DevolucaoOcorrenciaItem extends Model
 {
@@ -64,8 +74,11 @@ class DevolucaoOcorrenciaItem extends Model
     /** Onda 4. */
     public const RESOLUCAO_ABATER = 'abater';
 
-    /** Onda 4. */
+    /** Onda 4. Não é gravado: o item fora da ocorrência simplesmente não entra. */
     public const RESOLUCAO_NAO_ENTRA = 'nao_entra';
+
+    /** As resoluções que a tela grava (onda 4). */
+    public const RESOLUCOES = [self::RESOLUCAO_DEVOLVER, self::RESOLUCAO_REFAZER, self::RESOLUCAO_ABATER];
 
     protected $table = 'devolucao_ocorrencia_itens';
 
@@ -76,6 +89,7 @@ class DevolucaoOcorrenciaItem extends Model
         'preco_unitario' => 'decimal:4',
         'total' => 'decimal:4',
         'percentual_abatimento' => 'decimal:2',
+        'base_abatimento' => 'decimal:4',
     ];
 
     /**
@@ -84,6 +98,12 @@ class DevolucaoOcorrenciaItem extends Model
     public function ocorrencia(): BelongsTo
     {
         return $this->belongsTo(DevolucaoOcorrencia::class, 'ocorrencia_id');
+    }
+
+    /** O item muda o que a venda vale (entra no "Valor que sai da venda")? */
+    public function tiraValorDaVenda(): bool
+    {
+        return in_array($this->resolucao, [self::RESOLUCAO_DEVOLVER, self::RESOLUCAO_ABATER], true);
     }
 
     /** Exatamente uma linha de origem (venda OU compra) e quantidade maior que zero. */

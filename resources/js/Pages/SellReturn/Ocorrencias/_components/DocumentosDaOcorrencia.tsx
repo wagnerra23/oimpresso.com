@@ -1,0 +1,109 @@
+// Onda 4 · o que a combinação de resoluções gera (protótipo Devolução V3.2, `composicao`/`docCard`):
+// três cartões — NF-e de devolução, OS de retrabalho e Nota de Crédito — e a frase da ordem de
+// emissão. Só mostra; quem decide e emite é o servidor (DevolucaoVendaController@concluir).
+
+import type { ReactNode } from 'react';
+import { Grid, Stack } from '@/Components/layout';
+import { Selo } from '../../_components/secao';
+
+export interface LinhaDoDocumento {
+  rotulo: string;
+  valor: string;
+}
+
+function CartaoDocumento({ titulo, sub, linhas, rodape, vazio, selo }: { titulo: string; sub: string; linhas: LinhaDoDocumento[]; rodape: ReactNode; vazio: string; selo: string }) {
+  const gera = linhas.length > 0;
+  return (
+    <div className="min-w-0 rounded-md border border-[var(--border)] p-3" data-contract="documento" data-gera={gera ? 'sim' : 'nao'}>
+      <div className="flex items-center justify-between gap-2">
+        <strong className="text-[13px]">{titulo}</strong>
+        <Selo tom={gera ? 'info' : 'primary'}>{gera ? selo : 'não gera'}</Selo>
+      </div>
+      <span className="block text-xs text-muted-foreground">{sub}</span>
+      {gera ? (
+        <>
+          <ul className="mt-2 space-y-0.5 text-xs">
+            {linhas.map((l, i) => (
+              <li key={`${l.rotulo}-${i}`} className="flex justify-between gap-2">
+                <span className="min-w-0 break-words">{l.rotulo}</span>
+                <b className="whitespace-nowrap font-mono">{l.valor}</b>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 flex flex-col gap-0.5 border-t border-[var(--border-2)] pt-2 text-xs text-muted-foreground">{rodape}</div>
+        </>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">{vazio}</p>
+      )}
+    </div>
+  );
+}
+
+export function DocumentosDaOcorrencia({
+  devolver,
+  refazer,
+  abater,
+  totalDevolucao,
+  totalAbatimento,
+  refacao,
+  notaDaVenda,
+  abatimentoSoFinanceiro,
+  sequencia,
+}: {
+  devolver: LinhaDoDocumento[];
+  refazer: LinhaDoDocumento[];
+  abater: LinhaDoDocumento[];
+  totalDevolucao: string;
+  totalAbatimento: string;
+  refacao: { tipo: string; motivo: string; vendaNova: string | null };
+  notaDaVenda: string | null;
+  abatimentoSoFinanceiro: boolean;
+  sequencia: string | null;
+}) {
+  const ref = notaDaVenda ? ` · referencia a NF-e ${notaDaVenda}` : '';
+  return (
+    <Stack gap={2} data-contract="documentos">
+      <Grid gap={2} className="md:grid-cols-3">
+        <CartaoDocumento
+          titulo="NF-e de devolução"
+          sub={`finNFe 4 · CFOP espelho${ref}`}
+          selo={`${devolver.length} ${devolver.length === 1 ? 'item' : 'itens'}`}
+          linhas={devolver}
+          rodape={<span>Total {totalDevolucao} · volta ao estoque</span>}
+          vazio="Nenhum item volta."
+        />
+        <CartaoDocumento
+          titulo="OS de retrabalho"
+          sub={`${refacao.tipo === 'cobravel' ? 'Cobrável, gera venda nova' : refacao.tipo === 'garantia' ? 'Garantia, sem cobrança' : 'Escolha garantia ou cobrável'}${refacao.motivo ? ` · ${refacao.motivo}` : ''}`}
+          selo={`${refazer.length} ${refazer.length === 1 ? 'item' : 'itens'}`}
+          linhas={refazer}
+          rodape={
+            <>
+              <span>Sem nota e sem estoque agora</span>
+              <span>{refacao.tipo === 'cobravel' ? `Venda nova em rascunho${refacao.vendaNova ? ` de ${refacao.vendaNova}` : ''}` : 'Custo vai para perda de qualidade'}</span>
+            </>
+          }
+          vazio="Nenhum item é refeito."
+        />
+        <CartaoDocumento
+          titulo={abatimentoSoFinanceiro ? 'Abatimento' : 'Nota de Crédito'}
+          sub={abatimentoSoFinanceiro ? 'Venda sem NF-e: só no financeiro, sem documento fiscal' : `finNFe 5 · tpNFCredito 04${ref}`}
+          selo={`${abater.length} ${abater.length === 1 ? 'item' : 'itens'}`}
+          linhas={abater}
+          rodape={
+            <>
+              <span>Total {totalAbatimento}</span>
+              <span>Estoque não muda</span>
+            </>
+          }
+          vazio="Nenhum item tem abatimento."
+        />
+      </Grid>
+      {sequencia && (
+        <p className="text-xs text-muted-foreground" data-contract="documentos-ordem">
+          {sequencia}
+        </p>
+      )}
+    </Stack>
+  );
+}

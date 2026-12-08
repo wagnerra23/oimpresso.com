@@ -46,6 +46,17 @@ use Illuminate\Support\Facades\DB;
  * são lidos sem o ScopeByBusiness (o serviço roda também na API e em jobs, sem sessão), sempre com
  * o `where('business_id')` à mão. A venda é conferida contra a empresa antes de qualquer escrita.
  *
+ * Resolução por item (onda 4, protótipo V3.2): cada item escolhe devolver, refazer ou abater
+ * ("Não entra" = o item fica de fora). Só `devolver` mexe no acumulado e no estoque. `abater` tira
+ * valor da venda sem a mercadoria voltar: entra no total da ocorrência (o "Valor que sai da venda" é
+ * devolução + abatimento) e, por R3, no sell_return, que o Financeiro já abate. `refazer` não tira
+ * valor nem estoque: a OS de retrabalho nasce depois da efetivação (RefacaoDaDevolucao).
+ *
+ *   A1  abatimento = percentual × o que o item ainda vale = saldo × (preço − abatido por unidade).
+ *       O segundo abatimento incide sobre o que sobrou (banner 500, 40% → 300; +10% = 30).
+ *   A2  devolver depois de abater: pelo preço que sobrou (10 placas a 100, 20% → devolver 3 = 240).
+ *   A3  um item entra uma vez só em cada ocorrência, com uma resolução.
+ *
  * Concorrência: toda escrita trava a linha da empresa (número DV-xxxx) e, em seguida, as linhas da
  * venda. A ordem é sempre essa, para duas devoluções ao mesmo tempo não se cruzarem.
  */
@@ -63,6 +74,8 @@ final class OcorrenciaDevolucaoVenda
         private readonly BackfillOcorrenciasLegado $legado,
         private readonly DestinoDaDevolucao $destinos,
         private readonly FinanceiroDaDevolucao $financeiro,
+        private readonly RefacaoDaDevolucao $refacao,
+        private readonly NotaDeCreditoDaOcorrencia $notaDeCredito,
     ) {
     }
 
@@ -72,9 +85,9 @@ final class OcorrenciaDevolucaoVenda
      * Cria uma ocorrência em rascunho. Não mexe em estoque, valor nem Financeiro, e não reserva
      * saldo (o saldo é conferido ao confirmar).
      *
-     * @param  list<array{sell_line_id:int, quantidade:float|int|string, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
+     * @param  list<array{sell_line_id:int, quantidade?:float|int|string|null, resolucao?:string|null, percentual?:float|int|string|null, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
      *         `quantidade` na unidade da LINHA (a sub-unidade, quando a venda usou uma), como a tela mostra
-     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, motivo_geral?:string|null, canal?:string|null, created_by?:int|null}  $opcoes
+     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, motivo_geral?:string|null, canal?:string|null, created_by?:int|null, refacao_tipo?:string|null, refacao_motivo?:string|null}  $opcoes
      */
     public function criarRascunho(int $businessId, int $vendaId, array $itens, array $opcoes = []): DevolucaoOcorrencia
     {
@@ -90,7 +103,7 @@ final class OcorrenciaDevolucaoVenda
                 'canal' => (string) ($opcoes['canal'] ?? DevolucaoOcorrencia::CANAL_TELA),
                 'motivo_geral' => $opcoes['motivo_geral'] ?? null,
                 'created_by' => $opcoes['created_by'] ?? null,
-            ] + $montagem['totais']);
+            ] + $montagem['totais'] + $montagem['refacao']);
 
             $this->gravarItensDoRascunho($businessId, $ocorrencia, $montagem['itens']);
 
@@ -103,8 +116,8 @@ final class OcorrenciaDevolucaoVenda
      * mexe em estoque, valor nem Financeiro e não reserva saldo (onda 1, passo 3: rascunho salvo
      * no servidor). Só rascunho pode ser atualizado.
      *
-     * @param  list<array{sell_line_id:int, quantidade:float|int|string, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
-     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, motivo_geral?:string|null}  $opcoes
+     * @param  list<array{sell_line_id:int, quantidade?:float|int|string|null, resolucao?:string|null, percentual?:float|int|string|null, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
+     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, motivo_geral?:string|null, refacao_tipo?:string|null, refacao_motivo?:string|null}  $opcoes
      */
     public function atualizarRascunho(int $businessId, int $ocorrenciaId, array $itens, array $opcoes = []): DevolucaoOcorrencia
     {
@@ -123,7 +136,7 @@ final class OcorrenciaDevolucaoVenda
                 ->where('ocorrencia_id', $ocorrencia->id)
                 ->delete();
 
-            $ocorrencia->fill($montagem['totais']);
+            $ocorrencia->fill($montagem['totais'] + $montagem['refacao']);
             if (array_key_exists('motivo_geral', $opcoes)) {
                 $ocorrencia->setAttribute('motivo_geral', $opcoes['motivo_geral']);
             }
@@ -140,9 +153,9 @@ final class OcorrenciaDevolucaoVenda
      * Não grava nada e não trava linha (onda 1, passo 4: prévia financeira do registro). As mesmas
      * recusas do rascunho valem aqui (linha de outra venda, quantidade zero, desconto inválido).
      *
-     * @param  list<array{sell_line_id:int, quantidade:float|int|string, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
-     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null}  $opcoes
-     * @return array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}
+     * @param  list<array{sell_line_id:int, quantidade?:float|int|string|null, resolucao?:string|null, percentual?:float|int|string|null, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
+     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, refacao_tipo?:string|null, refacao_motivo?:string|null}  $opcoes
+     * @return array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float, abatimento_total:float}
      */
     public function simular(int $businessId, int $vendaId, array $itens, array $opcoes = []): array
     {
@@ -153,13 +166,20 @@ final class OcorrenciaDevolucaoVenda
     }
 
     /**
-     * Confere e monta os itens do rascunho e calcula os totais pelo servidor (preço da linha da
-     * venda, imposto da venda e desconto pedido). Não grava nada.
+     * Confere e monta os itens do rascunho e calcula os totais pelo servidor. Não grava nada.
+     *
+     *  - devolver: preço da linha da venda menos o já abatido por unidade (A2), imposto da venda e o
+     *    desconto pedido — a conta de sempre (onda 0);
+     *  - refazer: quantidade até o saldo do item; não tira valor da venda;
+     *  - abater: percentual (maior que 0, até 100) sobre o que o item ainda vale (A1), na precisão da
+     *    moeda. Entra no total da ocorrência sem imposto nem desconto à parte (o preço da linha já
+     *    tem o imposto).
+     * Sem item a devolver, o desconto pedido não se aplica (ele é dos itens que voltam).
      *
      * @param  Collection<int, TransactionSellLine>  $linhas
-     * @param  list<array{sell_line_id:int, quantidade:float|int|string, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
-     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null}  $opcoes
-     * @return array{itens: list<array{linha:TransactionSellLine, base:float, total:float, motivo:?string, destino_tipo:string, destino_location_id:int}>, totais: array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}}
+     * @param  list<array{sell_line_id:int, quantidade?:float|int|string|null, resolucao?:string|null, percentual?:float|int|string|null, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
+     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, refacao_tipo?:string|null, refacao_motivo?:string|null}  $opcoes
+     * @return array{itens: list<array{linha:TransactionSellLine, resolucao:string, base:float, total:float, motivo:?string, destino_tipo:string, destino_location_id:int, percentual:?float, base_abatimento:?float}>, totais: array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float, abatimento_total:float}, refacao: array{refacao_tipo:?string, refacao_motivo:?string}}
      */
     private function montarRascunho(int $businessId, Transaction $venda, Collection $linhas, array $itens, array $opcoes): array
     {
@@ -171,18 +191,88 @@ final class OcorrenciaDevolucaoVenda
             throw new SellReturnExceedsSold('O desconto da devolução não pode ser negativo nem passar de 100%.');
         }
 
+        $precisao = $this->precisao($businessId);
+        $abatido = $this->abatidoPorUnidadeBase($businessId, (int) $venda->id);
+        $reservado = $this->reservadoPorLinha($businessId, (int) $venda->id, null);
+        $vistas = [];
         $montados = [];
+        $abatimento = 0.0;
+        $temRefazer = false;
         foreach ($itens as $item) {
             $linha = $linhas->get((int) $item['sell_line_id']);
             if ($linha === null) {
                 throw new SellReturnExceedsSold('Uma das linhas devolvidas não pertence a esta venda.');
             }
-            $multiplicador = $this->multiplicador($businessId, $linha);
-            $digitada = (float) $item['quantidade'];
-            if ($digitada <= 0) {
-                throw new SellReturnExceedsSold('A quantidade de cada item devolvido tem de ser maior que zero.');
+            $resolucao = (string) ($item['resolucao'] ?? DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER);
+            if ($resolucao === '' || $resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_NAO_ENTRA) {
+                continue;
             }
-            $motivo = isset($item['motivo']) ? (string) $item['motivo'] : null;
+            if (! in_array($resolucao, DevolucaoOcorrenciaItem::RESOLUCOES, true)) {
+                throw new SellReturnExceedsSold('Resolução do item inválida: devolver, refazer ou abater.');
+            }
+            $id = (int) $linha->id;
+            if (isset($vistas[$id])) {
+                throw new SellReturnExceedsSold('Cada item da venda entra uma vez só na ocorrência, com uma resolução.');
+            }
+            $vistas[$id] = true;
+
+            $multiplicador = $this->multiplicador($businessId, $linha);
+            $motivo = isset($item['motivo']) && $item['motivo'] !== '' ? (string) $item['motivo'] : null;
+            $saldoBase = (float) $linha->quantity - (float) $linha->quantity_returned - ($reservado[$id] ?? 0.0);
+            // O que cada unidade DA LINHA já perdeu em abatimentos (A1/A2).
+            $precoQueSobrou = round(max(0.0, $this->precoNaUnidadeDaLinha($businessId, $linha, $precisao) - ($abatido[$id] ?? 0.0) * $multiplicador), $precisao);
+            $localDaVenda = (int) $venda->location_id;
+
+            if ($resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_ABATER) {
+                $percentual = round((float) ($item['percentual'] ?? 0), 2);
+                if ($percentual <= 0 || $percentual > 100) {
+                    throw new SellReturnExceedsSold('O percentual de abatimento vai de 0 a 100 e tem de ser maior que zero.');
+                }
+                if (($reservado[$id] ?? 0.0) > self::EPS_QTD) {
+                    throw new SellReturnExceedsSold('Este item tem devolução aguardando o recebimento: receba ou cancele essa devolução antes de abater.');
+                }
+                if ($saldoBase <= self::EPS_QTD) {
+                    throw new SellReturnExceedsSold('Este item não tem saldo com o cliente para abater.');
+                }
+                $this->notaDeCredito->exigirAbatimento($businessId, (int) $venda->id);
+                $base = round($saldoBase / $multiplicador * $precoQueSobrou, $precisao);
+                if ($base <= 0) {
+                    throw new SellReturnExceedsSold('Este item já não tem valor para abater.');
+                }
+                $valor = round($base * $percentual / 100, $precisao);
+                $abatimento += $valor;
+                $montados[] = [
+                    'linha' => $linha, 'resolucao' => $resolucao, 'digitada' => 0.0, 'preco' => 0.0,
+                    'base' => round($saldoBase, 4), 'total' => $valor, 'motivo' => $motivo,
+                    'destino_tipo' => DevolucaoOcorrenciaItem::DESTINO_ESTOQUE, 'destino_location_id' => $localDaVenda,
+                    'percentual' => $percentual, 'base_abatimento' => $base,
+                ];
+
+                continue;
+            }
+
+            $digitada = (float) ($item['quantidade'] ?? 0);
+            if ($digitada <= 0) {
+                throw new SellReturnExceedsSold($resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_REFAZER
+                    ? 'A quantidade a refazer de cada item tem de ser maior que zero.'
+                    : 'A quantidade de cada item devolvido tem de ser maior que zero.');
+            }
+
+            if ($resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_REFAZER) {
+                if ($digitada * $multiplicador > $saldoBase + self::EPS_QTD) {
+                    throw new SellReturnExceedsSold('A refação passa do saldo do item: cabem ' . $this->legivel(max(0.0, $saldoBase / $multiplicador)) . '.');
+                }
+                $temRefazer = true;
+                $montados[] = [
+                    'linha' => $linha, 'resolucao' => $resolucao, 'digitada' => $digitada, 'preco' => 0.0,
+                    'base' => round($digitada * $multiplicador, 4), 'total' => 0.0, 'motivo' => $motivo,
+                    'destino_tipo' => DevolucaoOcorrenciaItem::DESTINO_ESTOQUE, 'destino_location_id' => $localDaVenda,
+                    'percentual' => null, 'base_abatimento' => null,
+                ];
+
+                continue;
+            }
+
             $destino = $this->destinos->resolver(
                 $businessId,
                 $venda,
@@ -191,63 +281,94 @@ final class OcorrenciaDevolucaoVenda
                 isset($item['destino_location_id']) ? (int) $item['destino_location_id'] : null,
             );
             $montados[] = [
-                'linha' => $linha,
-                'digitada' => $digitada,
-                'base' => round($digitada * $multiplicador, 4),
-                'motivo' => $motivo,
-                'destino_tipo' => $destino['destino_tipo'],
-                'destino_location_id' => $destino['destino_location_id'],
+                'linha' => $linha, 'resolucao' => $resolucao, 'digitada' => $digitada, 'preco' => $precoQueSobrou,
+                'base' => round($digitada * $multiplicador, 4), 'total' => 0.0, 'motivo' => $motivo,
+                'destino_tipo' => $destino['destino_tipo'], 'destino_location_id' => $destino['destino_location_id'],
+                'percentual' => null, 'base_abatimento' => null,
             ];
         }
         if ($montados === []) {
-            throw new SellReturnExceedsSold('Informe ao menos um item para devolver.');
+            throw new SellReturnExceedsSold('Informe ao menos um item: devolver, refazer ou abater.');
         }
 
-        $precisao = $this->precisao($businessId);
-        $produtos = [];
-        foreach ($montados as $m) {
-            $produtos[] = [
-                'quantity' => $m['digitada'],
-                'unit_price_inc_tax' => $this->precoNaUnidadeDaLinha($businessId, $m['linha'], $precisao),
-            ];
+        $refacao = ['refacao_tipo' => null, 'refacao_motivo' => null];
+        if ($temRefazer) {
+            $tipoRefacao = (string) ($opcoes['refacao_tipo'] ?? '');
+            if (! in_array($tipoRefacao, [DevolucaoOcorrencia::REFACAO_GARANTIA, DevolucaoOcorrencia::REFACAO_COBRAVEL], true)) {
+                throw new SellReturnExceedsSold('Escolha o tipo da refação: garantia ou cobrável.');
+            }
+            $motivoRefacao = trim((string) ($opcoes['refacao_motivo'] ?? ''));
+            if ($motivoRefacao === '' || mb_strlen($motivoRefacao) > 120) {
+                throw new SellReturnExceedsSold('Informe o motivo da refação.');
+            }
+            if (! $this->refacao->disponivel()) {
+                throw new SellReturnExceedsSold('A refação abre uma OS na Produção, e o módulo Produção não está disponível.');
+            }
+            $refacao = ['refacao_tipo' => $tipoRefacao, 'refacao_motivo' => $motivoRefacao];
         }
-        $totais = $this->productUtil->calculateInvoiceTotal(
-            $produtos,
-            $venda->tax_id,
-            ['discount_type' => $tipo, 'discount_amount' => $valorDesconto],
-            false
-        );
+
+        // Os itens que voltam: a conta de sempre (calculateInvoiceTotal), pelo preço que sobrou.
+        $produtos = [];
+        foreach ($montados as $i => $m) {
+            if ($m['resolucao'] === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER) {
+                $produtos[$i] = ['quantity' => $m['digitada'], 'unit_price_inc_tax' => $m['preco']];
+            }
+        }
+        $devolucao = ['total_before_tax' => 0.0, 'tax' => 0.0, 'discount' => 0.0, 'final_total' => 0.0];
+        if ($produtos !== []) {
+            $devolucao = $this->productUtil->calculateInvoiceTotal(
+                array_values($produtos),
+                $venda->tax_id,
+                ['discount_type' => $tipo, 'discount_amount' => $valorDesconto],
+                false
+            );
+        }
 
         $saida = [];
         foreach ($montados as $i => $m) {
             $saida[] = [
                 'linha' => $m['linha'],
+                'resolucao' => $m['resolucao'],
                 'base' => $m['base'],
-                'total' => (float) $produtos[$i]['unit_price_inc_tax'] * $m['digitada'],
+                'total' => $m['resolucao'] === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER
+                    ? (float) $produtos[$i]['unit_price_inc_tax'] * $m['digitada']
+                    : $m['total'],
                 'motivo' => $m['motivo'],
                 'destino_tipo' => $m['destino_tipo'],
                 'destino_location_id' => $m['destino_location_id'],
+                'percentual' => $m['percentual'],
+                'base_abatimento' => $m['base_abatimento'],
             ];
         }
+        $abatimento = round($abatimento, 4);
 
         return [
             'itens' => $saida,
             'totais' => [
-                'total_antes_imposto' => round((float) $totais['total_before_tax'], 4),
-                'imposto' => round((float) $totais['tax'], 4),
-                'desconto_valor' => round((float) $totais['discount'], 4),
-                'total' => round((float) $totais['final_total'], 4),
+                // O abatimento entra no total da ocorrência (o "Valor que sai da venda").
+                'total_antes_imposto' => round((float) $devolucao['total_before_tax'] + $abatimento, 4),
+                'imposto' => round((float) $devolucao['tax'], 4),
+                'desconto_valor' => round((float) $devolucao['discount'], 4),
+                'total' => round((float) $devolucao['final_total'] + $abatimento, 4),
+                'abatimento_total' => $abatimento,
             ],
+            'refacao' => $refacao,
         ];
     }
 
     /**
-     * @param  list<array{linha:TransactionSellLine, base:float, total:float, motivo:?string, destino_tipo:string, destino_location_id:int}>  $itens
+     * @param  list<array{linha:TransactionSellLine, resolucao:string, base:float, total:float, motivo:?string, destino_tipo:string, destino_location_id:int, percentual:?float, base_abatimento:?float}>  $itens
      */
     private function gravarItensDoRascunho(int $businessId, DevolucaoOcorrencia $ocorrencia, array $itens): void
     {
         foreach ($itens as $m) {
-            $this->novoItem($businessId, $ocorrencia, $m['linha'], $m['base'], $m['total'], $m['motivo'], $m['destino_tipo'], $m['destino_location_id']);
+            $item = $this->novoItem($businessId, $ocorrencia, $m['linha'], $m['base'], $m['total'], $m['motivo'], $m['destino_tipo'], $m['destino_location_id']);
+            if ($m['resolucao'] !== DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER) {
+                $item->resolucao = $m['resolucao'];
+                $item->percentual_abatimento = $m['percentual'] === null ? null : (string) $m['percentual'];
+                $item->base_abatimento = $m['base_abatimento'] === null ? null : (string) $m['base_abatimento'];
+                $item->save();
+            }
         }
     }
 
@@ -300,7 +421,11 @@ final class OcorrenciaDevolucaoVenda
             $ocorrencia->efetivada_em = $efetivadaEm;
             $ocorrencia->save();
 
-            $acumulador = $this->sincronizarAcumulador($businessId, $venda, null, [], (int) ($ocorrencia->created_by ?? 0));
+            // Onda 4: ocorrência só de refação não tira valor da venda: o sell_return não muda.
+            $tiraValor = $this->itensDa($businessId, $ocorrencia)->contains(fn (DevolucaoOcorrenciaItem $i) => $i->tiraValorDaVenda());
+            $acumulador = $tiraValor
+                ? $this->sincronizarAcumulador($businessId, $venda, null, [], (int) ($ocorrencia->created_by ?? 0))
+                : null;
             $ocorrencia->acumulador_transaction_id = $acumulador?->id;
             $ocorrencia->save();
 
@@ -316,8 +441,8 @@ final class OcorrenciaDevolucaoVenda
     /**
      * Balcão: cria, confirma e recebe num passo só (a mercadoria está na mão).
      *
-     * @param  list<array{sell_line_id:int, quantidade:float|int|string, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
-     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, motivo_geral?:string|null, canal?:string|null, created_by?:int|null}  $opcoes
+     * @param  list<array{sell_line_id:int, quantidade?:float|int|string|null, resolucao?:string|null, percentual?:float|int|string|null, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
+     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, motivo_geral?:string|null, canal?:string|null, created_by?:int|null, refacao_tipo?:string|null, refacao_motivo?:string|null}  $opcoes
      */
     public function registrar(int $businessId, int $vendaId, array $itens, array $opcoes = [], ?string $data = null): DevolucaoOcorrencia
     {
@@ -416,6 +541,10 @@ final class OcorrenciaDevolucaoVenda
             $linhas = $this->linhasDaVenda($businessId, $vendaId);
             $reservado = $this->reservadoPorLinha($businessId, $vendaId, null);
             $temNfe = $this->transactionUtil->vendaTemNfeDeDevolucao($businessId, $vendaId);
+            // Onda 4: o caminho antigo devolve pelo preço cheio e não conhece o abatimento (A2).
+            if ($this->abatidoPorUnidadeBase($businessId, $vendaId) !== []) {
+                throw new SellReturnExceedsSold('Esta venda teve abatimento: registre a devolução em Vendas › Devoluções, que desconta o que já foi abatido.');
+            }
 
             $diferencas = [];
             foreach ($pedidoBase as $linhaId => $pedido) {
@@ -564,8 +693,15 @@ final class OcorrenciaDevolucaoVenda
         }
 
         $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
+        $itens = $this->itensDa($businessId, $ocorrencia);
+        $temDevolver = $itens->contains(fn (DevolucaoOcorrenciaItem $i) => $i->resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER);
+        // Onda 4: a Nota de Crédito valendo (autorizada ou a caminho) trava o cancelamento, como a
+        // NF-e de devolução; e a refação é desfeita (OS ainda não liberada, venda ainda em rascunho)
+        // ou o cancelamento é recusado.
+        $this->notaDeCredito->travarCancelamento($businessId, $ocorrencia);
+        $this->refacao->desfazer($businessId, $ocorrencia);
         if ($ocorrencia->contaNoAcumulado()) {
-            if ($this->transactionUtil->vendaTemNfeDeDevolucao($businessId, (int) $venda->id)) {
+            if ($temDevolver && $this->transactionUtil->vendaTemNfeDeDevolucao($businessId, (int) $venda->id)) {
                 throw new SellReturnExceedsSold(
                     "A ocorrência {$ocorrencia->numero} não pode ser cancelada: a venda tem NF-e de devolução valendo. "
                     . 'Cancele a NF-e de devolução no Fiscal antes.'
@@ -738,15 +874,51 @@ final class OcorrenciaDevolucaoVenda
         return $acumulador;
     }
 
-    /** R1 ao confirmar: cada item cabe no saldo da linha, descontadas as reservas das outras. */
+    /**
+     * R1 ao confirmar: cada item cabe no saldo da linha, descontadas as reservas das outras.
+     * Onda 4: a refação também cabe no saldo; o abatimento é refeito com o estado de agora e tem de
+     * bater com o rascunho (saldo e valor), senão a pessoa reabre o rascunho (A1).
+     */
     private function conferirSaldo(int $businessId, DevolucaoOcorrencia $ocorrencia, Collection $linhas): void
     {
-        $reservado = $this->reservadoPorLinha($businessId, (int) $ocorrencia->origem_transaction_id, (int) $ocorrencia->id);
+        $vendaId = (int) $ocorrencia->origem_transaction_id;
+        $reservado = $this->reservadoPorLinha($businessId, $vendaId, (int) $ocorrencia->id);
+        $abatido = null;
         $pedido = [];
         foreach ($this->itensDa($businessId, $ocorrencia) as $item) {
-            if ($item->resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER && $item->transaction_sell_line_id !== null) {
-                $id = (int) $item->transaction_sell_line_id;
+            if ($item->transaction_sell_line_id === null) {
+                continue;
+            }
+            $id = (int) $item->transaction_sell_line_id;
+            $linha = $linhas->get($id);
+            if ($linha === null) {
+                throw new SellReturnExceedsSold('Uma das linhas devolvidas não pertence a esta venda.');
+            }
+            $saldo = (float) $linha->quantity - (float) $linha->quantity_returned - ($reservado[$id] ?? 0.0);
+
+            if ($item->resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER) {
                 $pedido[$id] = ($pedido[$id] ?? 0.0) + (float) $item->quantidade;
+            } elseif ($item->resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_REFAZER) {
+                if ((float) $item->quantidade > $saldo + self::EPS_QTD) {
+                    throw new SellReturnExceedsSold(
+                        'A refação passa do saldo desta linha da venda: cabem mais '
+                        . $this->legivel(max(0.0, $saldo)) . ' e foram pedidas ' . $this->legivel((float) $item->quantidade) . '.'
+                    );
+                }
+            } elseif ($item->resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_ABATER) {
+                $this->notaDeCredito->exigirAbatimento($businessId, $vendaId);
+                $abatido ??= $this->abatidoPorUnidadeBase($businessId, $vendaId);
+                $precisao = $this->precisao($businessId);
+                $multiplicador = $this->multiplicador($businessId, $linha);
+                $preco = round(max(0.0, $this->precoNaUnidadeDaLinha($businessId, $linha, $precisao) - ($abatido[$id] ?? 0.0) * $multiplicador), $precisao);
+                $base = round($saldo / $multiplicador * $preco, $precisao);
+                if (($reservado[$id] ?? 0.0) > self::EPS_QTD
+                    || abs($saldo - (float) $item->quantidade) > self::EPS_QTD
+                    || abs($base - (float) $item->base_abatimento) > self::EPS_VALOR) {
+                    throw new SellReturnExceedsSold(
+                        "O saldo ou o valor de um item a abater mudou desde o rascunho {$ocorrencia->numero}: abra o rascunho e salve de novo."
+                    );
+                }
             }
         }
         foreach ($pedido as $id => $qtd) {
@@ -808,6 +980,11 @@ final class OcorrenciaDevolucaoVenda
             ->whereNotNull('efetivada_em')
             ->whereNull('cancelada_em')
             ->where('estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
+            // Onda 4: a ocorrência só de refação não tira valor da venda e não cria sell_return.
+            ->whereExists(fn ($q) => $q->from('devolucao_ocorrencia_itens as i')
+                ->whereColumn('i.ocorrencia_id', 'devolucao_ocorrencias.id')
+                ->where('i.business_id', $businessId)
+                ->whereIn('i.resolucao', [DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER, DevolucaoOcorrenciaItem::RESOLUCAO_ABATER]))
             ->selectRaw('COUNT(*) as n, COALESCE(SUM(total_antes_imposto),0) as antes, COALESCE(SUM(imposto),0) as imposto, COALESCE(SUM(desconto_valor),0) as desconto, COALESCE(SUM(total),0) as total')
             ->first();
 
@@ -821,7 +998,7 @@ final class OcorrenciaDevolucaoVenda
     }
 
     /**
-     * @param  array{estado:string, canal:string, motivo_geral?:string|null, created_by?:int|null, total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}  $dados
+     * @param  array{estado:string, canal:string, motivo_geral?:string|null, created_by?:int|null, total_antes_imposto:float, imposto:float, desconto_valor:float, total:float, abatimento_total?:float, refacao_tipo?:string|null, refacao_motivo?:string|null}  $dados
      */
     private function novaOcorrencia(int $businessId, Transaction $venda, array $dados): DevolucaoOcorrencia
     {
@@ -857,6 +1034,36 @@ final class OcorrenciaDevolucaoVenda
             'destino_tipo' => $destinoTipo,
             'resolucao' => DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER,
         ]);
+    }
+
+    /**
+     * A1/A2: quanto cada UNIDADE BASE de cada linha da venda já perdeu em abatimentos efetivados
+     * (Σ valor abatido ÷ unidades que estavam com o cliente naquele abatimento). Só lê.
+     *
+     * @return array<int, float> sell_line_id => valor por unidade base
+     */
+    public function abatidoPorUnidadeBase(int $businessId, int $vendaId): array
+    {
+        $saida = [];
+        DB::table('devolucao_ocorrencia_itens as i')
+            ->join('devolucao_ocorrencias as o', 'o.id', '=', 'i.ocorrencia_id')
+            ->where('i.business_id', $businessId)
+            ->where('o.business_id', $businessId)
+            ->where('o.area', DevolucaoOcorrencia::AREA_VENDA)
+            ->where('o.origem_transaction_id', $vendaId)
+            ->whereNotNull('o.efetivada_em')
+            ->whereNull('o.cancelada_em')
+            ->where('o.estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
+            ->where('i.resolucao', DevolucaoOcorrenciaItem::RESOLUCAO_ABATER)
+            ->whereNotNull('i.transaction_sell_line_id')
+            ->where('i.quantidade', '>', 0)
+            ->get(['i.transaction_sell_line_id', 'i.total', 'i.quantidade'])
+            ->each(function ($r) use (&$saida) {
+                $id = (int) $r->transaction_sell_line_id;
+                $saida[$id] = ($saida[$id] ?? 0.0) + (float) $r->total / (float) $r->quantidade;
+            });
+
+        return $saida;
     }
 
     /** Trava a linha da empresa: serializa as devoluções dela e o próximo número DV-xxxx. */
