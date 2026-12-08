@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /nutricao/planos/{id}
 //   module: Nutricao
-//   stories: US-NUT-001, US-NUT-002, US-NUT-005 (UC-NUTP-01..05)
+//   stories: US-NUT-001, US-NUT-002, US-NUT-003, US-NUT-005 (UC-NUTP-01..05, UC-NUTP-08)
 //   permissao: nutricao.access + nutricionista ativo na equipe do plano · escrever exige perfil CRN completo
 //
 // Prontuário nutricional (PT-03 · Res. CFN 594/2017 · ADR 0461 D4): anamnese, diagnóstico
@@ -38,6 +38,7 @@ import {
   type RegistroProntuario,
   type TipoRegistro,
 } from './_components/tipos';
+import { PlanoAlimentarNutricao, type PlanoAlimentarVigente, type Recordatorio } from './_components/PlanoAlimentar';
 
 interface Props {
   plano: PlanoNutricao;
@@ -45,6 +46,9 @@ interface Props {
   tipos: TipoRegistro[];
   registros: RegistroProntuario[];
   medidas: Medida[];
+  recordatorios: Recordatorio[];
+  plano_alimentar: PlanoAlimentarVigente | null;
+  taco_liberada: boolean;
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -217,7 +221,7 @@ function Cabecalho({ titulo, id, children }: { titulo: string; id: string; child
     </Inline>
   );
 }
-export default function Prontuario({ plano, perfil, tipos, registros, medidas }: Props) {
+export default function Prontuario({ plano, perfil, tipos, registros, medidas, recordatorios, plano_alimentar, taco_liberada }: Props) {
   const [aberto, setAberto] = useState<'registro' | 'medida' | null>(null);
   const [retifica, setRetifica] = useState<RegistroProntuario | null>(null);
   const [assinando, setAssinando] = useState<RegistroProntuario | null>(null);
@@ -327,6 +331,13 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
                   </div>
                 </>
               )}
+            </section>
+          </Stack>
+
+          <Stack gap={3} className={CARTAO} data-contract="nut-plano-alimentar" aria-labelledby="nut-plano-alim-titulo" asChild>
+            <section>
+              <Cabecalho titulo="Plano alimentar e recordatório 24h" id="nut-plano-alim-titulo" />
+              <PlanoAlimentarNutricao planoId={plano.id} plano={plano_alimentar} recordatorios={recordatorios} podeEscrever={perfil.pode_escrever} tacoLiberada={taco_liberada} />
             </section>
           </Stack>
 

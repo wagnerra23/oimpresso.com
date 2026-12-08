@@ -6569,10 +6569,10 @@
       "desc": "ProntuarioController"
     },
     {
-      "id": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "id": "component:Nutricao/Recordatório 24h e plano alimentar por porções",
       "type": "component",
       "module": "Nutricao",
-      "name": "Recordatório 24h e plano alimentar calculado",
+      "name": "Recordatório 24h e plano alimentar por porções",
       "desc": ""
     },
     {
@@ -19372,7 +19372,7 @@
     },
     {
       "from": "module:Nutricao",
-      "to": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "to": "component:Nutricao/Recordatório 24h e plano alimentar por porções",
       "type": "hasComponent",
       "source": "contains"
     },
