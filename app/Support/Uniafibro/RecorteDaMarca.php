@@ -45,8 +45,15 @@ final class RecorteDaMarca
         return $request === null ? null : self::doHost($request->getHost());
     }
 
-    /** O endereço (path ou URL) fica fora do recorte? */
-    public static function foraDoEndereco(array $recorte, string $endereco): bool
+    /**
+     * O endereço (path ou URL) fica fora do recorte?
+     *
+     * Área do sistema base (sem módulo dono): as do ERP (`fora_como`) ficam sempre de fora; as outras
+     * só entram como TELA se estiverem em `sistema` (lista de permitidas). Chamada JSON de uma tela
+     * permitida (`$tela = false`) não passa pela lista: componente das telas da VivaFibro pode
+     * buscar dado em endereço do sistema base sem que esse endereço vire tela no menu.
+     */
+    public static function foraDoEndereco(array $recorte, string $endereco, bool $tela = true): bool
     {
         $trecho = self::primeiroTrecho($endereco);
         if ($trecho === null) {
@@ -57,7 +64,12 @@ final class RecorteDaMarca
             return array_intersect($donos, self::permitidos($recorte)) === [];
         }
 
-        return self::foraDoErp($recorte, $trecho);
+        if (self::foraDoErp($recorte, $trecho)) {
+            return true;
+        }
+        $sistema = $recorte['sistema'] ?? null;
+
+        return $tela && is_array($sistema) && ! in_array($trecho, array_map('strval', $sistema), true);
     }
 
     /** A rota pedida fica fora do recorte? O módulo dono vem do controller da rota. */
@@ -69,7 +81,10 @@ final class RecorteDaMarca
             return ! in_array($modulo, self::permitidos($recorte), true);
         }
 
-        return self::foraDoEndereco($recorte, '/'.ltrim($request->path(), '/'));
+        // Tela = navegação (GET de página ou visita Inertia); JSON e escrita são chamadas de componente.
+        $tela = $request->isMethod('GET') && ! ($request->expectsJson() && ! $request->header('X-Inertia'));
+
+        return self::foraDoEndereco($recorte, '/'.ltrim($request->path(), '/'), $tela);
     }
 
     /**

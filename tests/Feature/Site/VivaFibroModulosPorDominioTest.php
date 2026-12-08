@@ -32,6 +32,8 @@ beforeEach(function () {
 
     vfRotaDeModulo('recorte-teste-fisio', 'Fisio');
     vfRotaDeModulo('recorte-teste-vestuario', 'Vestuario');
+    // Endereço do sistema base, sem módulo dono e fora da lista `sistema`.
+    Route::middleware('web')->get('recorte-teste-sistema', fn () => 'ok:sistema');
     RecorteDaMarca::esquecer();
 });
 
@@ -60,6 +62,10 @@ function vfMenu($t, string $host): array
         $m->url('/products', 'Produtos');
         $m->url('/nfe', 'Notas fiscais');
         $m->url('/users', 'Usuários');
+        // Áreas do sistema base que vazavam no menu da WR2 em produção (medido 2026-12-08).
+        $m->url('/shipments', 'Remessas');
+        $m->url('/bookings', 'Reservas');
+        $m->url('/modules/kitchen', 'Cozinha');
         $m->url('/recorte-teste-vestuario', 'Vestuário');
         $m->url('/recorte-teste-fisio', 'Fisioterapia', ['ghosts' => [
             ['key' => 'fisio', 'label' => 'Fisio', 'href' => '/recorte-teste-fisio'],
@@ -85,7 +91,8 @@ it('UC-VFMOD-01 por app.vivafibro.com.br o menu mostra só os módulos da VivaFi
 
     expect($rotulos)->toContain('Fisioterapia')->toContain('Usuários')
         ->not->toContain('Vestuário')->not->toContain('Vendas')->not->toContain('Produtos')
-        ->not->toContain('Notas fiscais')->not->toContain('Visão geral');
+        ->not->toContain('Notas fiscais')->not->toContain('Visão geral')
+        ->not->toContain('Remessas')->not->toContain('Reservas')->not->toContain('Cozinha');
 
     // As abas seguem a mesma regra: a do módulo de fora some.
     $fisio = collect($menu)->firstWhere('label', 'Fisioterapia');
@@ -96,7 +103,7 @@ it('UC-VFMOD-02 por oimpresso.com o mesmo usuário vê o menu inteiro', function
     vfEntrar($this);
     $rotulos = array_column(vfMenu($this, 'oimpresso.com'), 'label');
 
-    expect($rotulos)->toContain('Fisioterapia')->toContain('Vestuário')->toContain('Vendas')
+    expect($rotulos)->toContain('Fisioterapia')->toContain('Vestuário')->toContain('Vendas')->toContain('Remessas')
         ->toContain('Produtos')->toContain('Notas fiscais')->toContain('Visão geral');
 });
 
@@ -132,4 +139,22 @@ it('UC-VFMOD-06 o recorte só existe no endereço com a marca', function () {
         ->and(RecorteDaMarca::doHost('oimpresso.com'))->toBeNull()
         ->and(RecorteDaMarca::doHost('vivafibro.com.br'))->toBeNull()
         ->and(RecorteDaMarca::doHost(null))->toBeNull();
+});
+
+it('UC-VFMOD-07 por app.vivafibro.com.br tela do sistema base fora da lista volta ao início; JSON dela segue', function () {
+    vfEntrar($this);
+
+    $this->get('https://app.vivafibro.com.br/recorte-teste-sistema')
+        ->assertRedirect('/linha-cuidado')
+        ->assertSessionHas('info');
+    // Chamada de componente (JSON) não vira tela: passa, para não quebrar as telas da VivaFibro.
+    $this->getJson('https://app.vivafibro.com.br/recorte-teste-sistema')->assertOk()->assertSee('ok:sistema');
+    // Por oimpresso.com a tela abre.
+    $this->get('https://oimpresso.com/recorte-teste-sistema')->assertOk()->assertSee('ok:sistema');
+
+    $recorte = RecorteDaMarca::doHost('app.vivafibro.com.br');
+    expect(RecorteDaMarca::foraDoEndereco($recorte, '/users'))->toBeFalse()
+        ->and(RecorteDaMarca::foraDoEndereco($recorte, '/business/settings'))->toBeFalse()
+        ->and(RecorteDaMarca::foraDoEndereco($recorte, '/shipments'))->toBeTrue()
+        ->and(RecorteDaMarca::foraDoEndereco($recorte, '/update-product-price'))->toBeTrue();
 });
