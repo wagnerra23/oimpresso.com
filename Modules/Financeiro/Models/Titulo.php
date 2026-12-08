@@ -24,6 +24,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Illuminate\Support\Carbon|null $emissao
  * @property string|null $competencia_mes
  * @property string|null $origem_chave tipo:id[:pN] do módulo de origem (US-FIN-085)
+ * @property \Illuminate\Support\Carbon|null $revisar_migrado_at marcado para revisão do dono (P-259)
+ * @property int|null $revisar_decidido_by quem confirmou que segue em aberto (P-259)
+ * @property \Illuminate\Support\Carbon|null $revisar_decidido_at quando confirmou (P-259)
  */
 class Titulo extends Model
 {
