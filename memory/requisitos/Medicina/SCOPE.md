@@ -18,7 +18,7 @@ not_contains:
   - "Teleconsulta → fase 3 (Premium)"
   - "Prontuário de outras profissões → Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial"
   - "Plano, equipe e instrumentos comuns → LinhaCuidado"
-  - "Laudo biopsicossocial conjunto → ServicoSocial (o laudo médico entra como seção)"
+  - "Laudo biopsicossocial conjunto → Modules/ServicoSocial (o laudo médico entra como seção pelo contrato FonteDaSecao, US-MED-004)"
 depends_on:
   - "LinhaCuidado"
   - "NucleoPaciente"

@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1358,
-    "edges": 1847,
+    "edges": 1849,
     "by_node_type": {
       "module": 63,
       "table": 156,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 848,
-      "dependsOn": 232,
-      "delegatesTo": 186,
+      "dependsOn": 233,
+      "delegatesTo": 187,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 89,
@@ -18412,6 +18412,13 @@
     },
     {
       "from": "module:Medicina",
+      "to": "module:ServicoSocial",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Laudo biopsicossocial conjunto"
+    },
+    {
+      "from": "module:Medicina",
       "to": "module:Fisio (Documentos e assinatura, lote G)",
       "type": "dependsOn",
       "source": "depends_on"
@@ -18434,6 +18441,13 @@
       "to": "module:NucleoPaciente",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "module:ServicoSocial",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Laudo biopsicossocial conjunto"
     },
     {
       "from": "module:Medicina",
