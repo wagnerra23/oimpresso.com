@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Devolucao\Services;
 
 use App\Business;
+use App\Contact;
 use App\Exceptions\SellReturnExceedsSold;
 use App\TransactionPayment;
 use App\Utils\TransactionUtil;
@@ -212,7 +213,10 @@ final class CreditoDoCliente
                     return;
                 }
                 if ($sai > 0) {
-                    $this->transactionUtil->updateContactBalance((int) $c->contact_id, $sai, 'deduct');
+                    $contato = Contact::query()->where('business_id', $biz)->find($c->contact_id);
+                    if ($contato !== null) {
+                        $this->transactionUtil->updateContactBalance($contato, $sai, 'deduct');
+                    }
                 }
                 DB::table('cliente_creditos')->where('business_id', $biz)->where('id', $id)
                     ->update(['vencido' => $sai, 'vencido_em' => now(), 'updated_at' => now()]);

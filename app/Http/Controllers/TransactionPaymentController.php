@@ -461,16 +461,16 @@ class TransactionPaymentController extends Controller
      * reembolso (dinheiro, PIX, transferência...) é feito na gaveta de Vendas › Devoluções, que
      * desconta o que já está abatido na venda e grava a escolha da ocorrência.
      */
-    private function devolucaoDeVendaMudouDeLugar(): string
+    private function devolucaoDeVendaMudouDeLugar(): \Illuminate\Http\Response
     {
         $url = e(url('/vendas/devolucoes'));
 
-        return '<div class="modal-dialog" role="document"><div class="modal-content">'
+        return response('<div class="modal-dialog" role="document"><div class="modal-content">'
             .'<div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>'
             .'<h4 class="modal-title">Pagar devolução</h4></div>'
             .'<div class="modal-body"><p>O reembolso da devolução de venda agora é feito em <a href="'.$url.'">Vendas › Devoluções</a>, na gaveta da devolução.</p></div>'
             .'<div class="modal-footer"><a class="btn btn-primary" href="'.$url.'">Abrir Devoluções</a></div>'
-            .'</div></div>';
+            .'</div></div>');
     }
 
     /**
@@ -592,49 +592,49 @@ class TransactionPaymentController extends Controller
 
         if ($request->input('due_payment_type') == 'sell_return') {
             // Devolução V3.2, onda 3: o reembolso da devolução de venda é feito na gaveta nova.
-            return redirect()->back()->with(['status' => ['success' => false,
+            $output = ['success' => false,
                 'msg' => 'O reembolso da devolução de venda agora é feito em Vendas › Devoluções, na gaveta da devolução.',
-            ]]);
-        }
+            ];
+        } else {
+            try {
+                DB::beginTransaction();
 
-        try {
-            DB::beginTransaction();
+                $business_id = request()->session()->get('business.id');
+                $tp = $this->transactionUtil->payContact($request);
 
-            $business_id = request()->session()->get('business.id');
-            $tp = $this->transactionUtil->payContact($request);
+                $pos_settings = ! empty(session()->get('business.pos_settings')) ? json_decode(session()->get('business.pos_settings'), true) : [];
+                $enable_cash_denomination_for_payment_methods = ! empty($pos_settings['enable_cash_denomination_for_payment_methods']) ? $pos_settings['enable_cash_denomination_for_payment_methods'] : [];
+                //add cash denomination
+                if (in_array($tp->method, $enable_cash_denomination_for_payment_methods) && ! empty($request->input('denominations')) && ! empty($pos_settings['enable_cash_denomination_on']) && $pos_settings['enable_cash_denomination_on'] == 'all_screens') {
+                    $denominations = [];
 
-            $pos_settings = ! empty(session()->get('business.pos_settings')) ? json_decode(session()->get('business.pos_settings'), true) : [];
-            $enable_cash_denomination_for_payment_methods = ! empty($pos_settings['enable_cash_denomination_for_payment_methods']) ? $pos_settings['enable_cash_denomination_for_payment_methods'] : [];
-            //add cash denomination
-            if (in_array($tp->method, $enable_cash_denomination_for_payment_methods) && ! empty($request->input('denominations')) && ! empty($pos_settings['enable_cash_denomination_on']) && $pos_settings['enable_cash_denomination_on'] == 'all_screens') {
-                $denominations = [];
+                    foreach ($request->input('denominations') as $key => $value) {
+                        if (! empty($value)) {
+                            $denominations[] = [
+                                'business_id' => $business_id,
+                                'amount' => $key,
+                                'total_count' => $value,
+                            ];
+                        }
+                    }
 
-                foreach ($request->input('denominations') as $key => $value) {
-                    if (! empty($value)) {
-                        $denominations[] = [
-                            'business_id' => $business_id,
-                            'amount' => $key,
-                            'total_count' => $value,
-                        ];
+                    if (! empty($denominations)) {
+                        $tp->denominations()->createMany($denominations);
                     }
                 }
 
-                if (! empty($denominations)) {
-                    $tp->denominations()->createMany($denominations);
-                }
+                DB::commit();
+                $output = ['success' => true,
+                    'msg' => __('purchase.payment_added_success'),
+                ];
+            } catch (\Exception $e) {
+                DB::rollBack();
+                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+                $output = ['success' => false,
+                    'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
+                ];
             }
-
-            DB::commit();
-            $output = ['success' => true,
-                'msg' => __('purchase.payment_added_success'),
-            ];
-        } catch (\Exception $e) {
-            DB::rollBack();
-            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            $output = ['success' => false,
-                'msg' => 'File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage(),
-            ];
         }
 
         return redirect()->back()->with(['status' => $output]);
