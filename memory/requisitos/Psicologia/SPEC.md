@@ -5,7 +5,7 @@ version: "0.2.0"
 last_updated: "2026-12-01"
 owners: [W]
 status: ativo
-status_nota: "Lote 3 em construção: US-PSI-001 a 004 entregues (HADS bloqueado até a licença); 005 planejada (MVP todo); Premium backlog"
+status_nota: "Lote 3 em construção: US-PSI-001 a 004 entregues (HADS atrás da chave; licença obtida em 2026-12-08); 005 planejada (MVP todo); Premium backlog"
 type: spec
 scope: "Psicologia (prontuário psicológico com sigilo em dois níveis)"
 pii: false
@@ -98,13 +98,13 @@ related_adrs:
 
 **Casos:** `resources/js/Pages/Psicologia/Paciente.casos.md` (UC-PSIP-07).
 
-**Bloqueio registrado:** o HADS entra no código atrás de `psicologia.escalas.hads.ativa` (desligado). A licença não foi confirmada; ligar é decisão [W]. A escala de sono fica fora pelo mesmo motivo. Nenhum texto de item é embutido: o psicólogo aplica o instrumento oficial e o sistema guarda só os pontos.
+**Bloqueio registrado:** o HADS entra no código atrás de `psicologia.escalas.hads.ativa` (desligado). A licença foi obtida (decisão [W] 2026-12-08); ligar é PR na chave. A escala de sono fica fora pelo mesmo motivo. Nenhum texto de item é embutido: o psicólogo aplica o instrumento oficial e o sistema guarda só os pontos.
 
 **Objetivo:** aplicar PHQ-9, GAD-7, catastrofização da dor e HADS no app, com gráfico.
 
 **DoD:**
 - item 9 do PHQ-9 positivo avisa só o psicólogo;
-- licença do HADS e da escala de sono confirmada antes do PR [a conferir];
+- licença do HADS e da escala de sono confirmada antes do PR [feito: licenças obtidas, decisão [W] 2026-12-08];
 - nenhum teste restrito do SATEPSI.
 
 **Plano de entrega (próximo PR):** `psi_escalas`/`psi_respostas` com PHQ-9, GAD-7 e PCS (catastrofização da dor), escritas no Psicologia e cifradas como o registro; gráfico por escala no prontuário; item 9 do PHQ-9 > 0 cria alerta visível só ao autor (nem equipe nem administrador), com log; HADS só entra com licença livre confirmada.
