@@ -82,5 +82,6 @@ it('UC-LCP-13 · o profissional da equipe escreve no mural ligado ao plano; a te
 
     lcMuralComo($this, $this->u99);
     $this->post("{$this->url}/mural", ['texto' => 'X'])->assertNotFound();
-    expect(MensagemDoMural::query()->where('plano_id', $this->plano->id)->count())->toBe(1);
+    // SUPERADMIN: a sessão agora é da 99; conta na 98 sem o escopo para provar que nada foi gravado.
+    expect(MensagemDoMural::withoutGlobalScopes()->where('business_id', $this->b98)->where('plano_id', $this->plano->id)->count())->toBe(1);
 });
