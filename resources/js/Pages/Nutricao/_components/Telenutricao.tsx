@@ -71,7 +71,7 @@ export function TelenutricaoNutricao({ planoId, termo, prescricoes, podeEscrever
                 <SelectTrigger aria-label="Forma do aceite" className="w-40"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="papel">Assinado em papel</SelectItem><SelectItem value="eletronica">Aceite eletrônico</SelectItem></SelectContent>
               </Select>
-              <Inline asChild gap={2} align="center" className="text-xs"><label><Checkbox checked={ft.data.confirmo} onCheckedChange={(v) => ft.setData('confirmo', v === true)} /> O paciente leu e aceitou este texto</label></Inline>
+              <Inline asChild gap={2} align="center" className="text-xs"><label htmlFor="nut-termo-confirmo"><Checkbox id="nut-termo-confirmo" checked={ft.data.confirmo} onCheckedChange={(v) => ft.setData('confirmo', v === true)} /> O paciente leu e aceitou este texto</label></Inline>
               <Button type="submit" size="sm" variant="outline" disabled={ft.processing}>Registrar aceite</Button>
             </form>
           </Inline>
