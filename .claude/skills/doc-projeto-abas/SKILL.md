@@ -30,6 +30,13 @@ o assunto vira aba (ou sub-aba) do documento do projeto.
 
 Nomes de aba em português com acento ("Nutrição", não "Nutricao").
 
+### A aba "Módulos" (quando o projeto vira código no oimpresso)
+
+- Entram só os módulos do oimpresso que são **deste** projeto. Os demais módulos do sistema ficam fora: o manual do sistema inteiro mora no git (`memory/GUIA-DO-SISTEMA.md`, rota `/documentacao`).
+- No topo, uma tabela de mapa: **Parte do produto · Módulo do oimpresso (`Modules/<X>`) · Para quem · Estado · Aba**. Na coluna Estado vai o link do `memory/requisitos/<X>/BRIEFING.md` no GitHub, nunca número digitado à mão. Abaixo, uma linha com os módulos do núcleo que o projeto usa sem ser dono (ex.: cobrança, WhatsApp, CRM).
+- Uma sub-aba por módulo, só com a visão de produto: o que faz para quem usa, regras de negócio e critérios de aceite em linguagem simples. Lista de US, rotas e tabelas ficam no SPEC; a sub-aba aponta com uma linha "Estado técnico:" e o link do BRIEFING.
+- Decisão que muda código vai primeiro para o git (ADR ou SPEC). O documento só aponta para ela: ele fica fora do git e o time não o enxerga pelo MCP (ADR 0061).
+
 ### A aba "O que ainda falta"
 
 - Um resumo no topo: tabela "quem age × quantos itens × onde começar" e uma frase sobre o que trava mais coisas.
