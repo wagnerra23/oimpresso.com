@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
+use App\Domain\Devolucao\Services\CreditoDoCliente;
 use App\Domain\Devolucao\Services\DestinoDaDevolucao;
 use App\Exceptions\SellReturnExceedsSold;
 use Illuminate\Http\JsonResponse;
@@ -25,14 +26,19 @@ use Inertia\Response as InertiaResponse;
  * Só configuração: não mexe em estoque nem em valor. Vale para as devoluções registradas daqui em
  * diante; as já gravadas guardam o destino de cada item.
  *
+ * Onda 3: a mesma tela guarda a validade do crédito do cliente, em meses (padrão 6). Vale para os
+ * créditos que nascerem daqui em diante; os já dados guardam a data deles.
+ *
  * Permissão: access_sell_return E business_settings.access (muda o destino da mercadoria de
  * todos). Tier 0: business_id da sessão, explícito ao serviço; local de outra empresa é recusado
  * pelo serviço (conferirLocal).
  */
 class DevolucaoDestinoController extends Controller
 {
-    public function __construct(private readonly DestinoDaDevolucao $destinos)
-    {
+    public function __construct(
+        private readonly DestinoDaDevolucao $destinos,
+        private readonly CreditoDoCliente $creditos,
+    ) {
     }
 
     public function edit(Request $request): InertiaResponse
@@ -49,6 +55,7 @@ class DevolucaoDestinoController extends Controller
                 ->get(['id', 'name'])
                 ->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])
                 ->all(),
+            'credito_meses' => $this->creditos->meses($businessId),
         ]);
     }
 
@@ -62,6 +69,7 @@ class DevolucaoDestinoController extends Controller
             'regras.*.motivo' => ['required', 'string', 'in:' . implode(',', array_keys(DevolucaoOcorrenciaItem::MOTIVOS))],
             'regras.*.destino_tipo' => ['required', 'string', 'in:' . DevolucaoOcorrenciaItem::DESTINO_ESTOQUE . ',' . DevolucaoOcorrenciaItem::DESTINO_PERDA],
             'regras.*.destino_location_id' => ['nullable', 'integer', 'min:1'],
+            'credito_meses' => ['nullable', 'integer', 'min:1', 'max:' . CreditoDoCliente::MESES_MAXIMO],
         ]);
 
         try {
@@ -74,6 +82,9 @@ class DevolucaoDestinoController extends Controller
                         empty($regra['destino_location_id']) ? null : (int) $regra['destino_location_id'],
                     );
                 }
+                if (isset($v['credito_meses'])) {
+                    $this->creditos->salvarMeses($businessId, (int) $v['credito_meses']);
+                }
             });
         } catch (SellReturnExceedsSold $e) {
             return response()->json(['mensagem' => $e->getMessage()], 422);
@@ -82,6 +93,7 @@ class DevolucaoDestinoController extends Controller
         return response()->json([
             'mensagem' => 'Destinos salvos.',
             'motivos' => DevolucaoVendaController::motivosDaEmpresa($businessId),
+            'credito_meses' => $this->creditos->meses($businessId),
         ]);
     }
 

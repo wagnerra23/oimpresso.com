@@ -1,0 +1,686 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Devolucao\Services;
+
+use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Events\TransactionPaymentAdded;
+use App\Events\TransactionPaymentDeleted;
+use App\Exceptions\SellReturnExceedsSold;
+use App\Services\Sells\ValeTrocaException;
+use App\Services\Sells\ValeTrocaService;
+use App\Transaction;
+use App\TransactionPayment;
+use App\Utils\TransactionUtil;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * O que fazer com o valor de cada ocorrência de devolução de venda (Devolução V3.2, onda 3).
+ *
+ * A pessoa escolhe na tela, por ocorrência:
+ *
+ *  | Opção    | Quando aparece / vale                         | O que grava                                              |
+ *  |----------|-----------------------------------------------|----------------------------------------------------------|
+ *  | abater   | há parcela em aberto e o "caixa" está aberto  | nada na devolução: o Financeiro abate as parcelas, da    |
+ *  |          | (venda dentro do prazo de edição da empresa)  | última para a primeira; a sobra vira crédito com validade |
+ *  | credito  | cliente cadastrado                            | adiantamento CR-DV-x na devolução + crédito que vence    |
+ *  | vale     | cliente cadastrado                            | adiantamento VT-DV-x (vale-troca, não vence)             |
+ *  | parcela  | sempre                                        | título a pagar no Financeiro + PD-DV-x na devolução      |
+ *  | estorno  | venda paga no cartão, até o valor do cartão   | pagamento "cartão" ES-DV-x com o código da autorização   |
+ *  | cobrar   | venda sem nota fiscal                         | CN-DV-x na devolução: o retorno não mexe no financeiro   |
+ *
+ * Por que um pagamento na devolução em quase todas: o Financeiro abate o que a devolução ainda
+ * DEVE ao cliente (total − pagamentos). Registrando o valor da ocorrência como pago (pelo crédito,
+ * pela parcela a pagar, pelo estorno ou pelo "cobrar normalmente"), ele deixa de ser abatido e o
+ * extrato do cliente não mostra o mesmo valor duas vezes. Só "abater" deixa o valor devido.
+ *
+ * Tudo roda dentro de `emLote()` (DevolucaoVendaTituloService): o abatimento é calculado uma vez,
+ * no fim, com o acumulado e o pagamento já gravados — sem baixa e estorno no mesmo segundo.
+ *
+ * Ocorrência sem escolha (antes da onda 3, API do Connector, caminho antigo): nada aqui roda e o
+ * Financeiro abate o devido, como sempre. Dado antigo não muda.
+ *
+ * Tier 0 (ADR 0093): `business_id` explícito em toda leitura e escrita.
+ */
+final class FinanceiroDaDevolucao
+{
+    /** Prefixo do `transaction_no` do pagamento que cada opção grava na devolução da venda. */
+    public const PREFIXOS = [
+        DevolucaoOcorrencia::FIN_ABATER => 'CR-',
+        DevolucaoOcorrencia::FIN_CREDITO => 'CR-',
+        DevolucaoOcorrencia::FIN_VALE => 'VT-',
+        DevolucaoOcorrencia::FIN_PARCELA => 'PD-',
+        DevolucaoOcorrencia::FIN_ESTORNO => 'ES-',
+        DevolucaoOcorrencia::FIN_COBRAR => 'CN-',
+    ];
+
+    /** Formas da parcela a pagar, na ordem da tela. */
+    public const FORMAS_PARCELA = [
+        'dinheiro' => 'Dinheiro no caixa',
+        'pix' => 'PIX',
+        'transferencia' => 'Transferência',
+        'acerto' => 'Compensar no próximo acerto',
+    ];
+
+    private const EPS = 0.005;
+
+    public function __construct(
+        private readonly TransactionUtil $transactionUtil,
+        private readonly CreditoDoCliente $creditos,
+        private readonly ValeTrocaService $vales,
+    ) {
+    }
+
+    /**
+     * Roda `$trabalho` com o abatimento do Financeiro adiado para o fim (um cálculo só). Sem o
+     * módulo Financeiro, só roda.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $trabalho
+     * @return T
+     */
+    public static function emLote(callable $trabalho): mixed
+    {
+        if (class_exists(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class)) {
+            return \Modules\Financeiro\Services\DevolucaoVendaTituloService::emLote($trabalho);
+        }
+
+        return $trabalho();
+    }
+
+    // ── Situação da venda (tela) ─────────────────────────────────────────────────────────────
+
+    /**
+     * O que a tela de registro precisa para oferecer as opções: parcelas da venda, prazo ("caixa"),
+     * cartão, nota, cliente e validade do crédito. Só leitura.
+     *
+     * @return array<string, mixed>
+     */
+    public function situacao(int $businessId, Transaction $venda): array
+    {
+        $prazo = $this->prazo($businessId, $venda);
+        $parcelas = $this->parcelas($businessId, $venda);
+        $aberto = round(array_sum(array_column($parcelas, 'aberto')), 2);
+        $cartao = $this->cartaoEstornavel($businessId, (int) $venda->id);
+        $semNota = $this->semNota($businessId, (int) $venda->id);
+        $clienteAceita = $this->clienteAceitaCredito($businessId, (int) $venda->contact_id);
+        $meses = $this->creditos->meses($businessId);
+
+        $opcoes = [];
+        if ($semNota) {
+            $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_COBRAR, 'As parcelas da venda seguem como estão; o retorno não mexe no financeiro.', null);
+        }
+        $semParcela = $aberto <= self::EPS ? 'Não há parcela em aberto.' : null;
+        $caixaFechado = $prazo['aberto'] ? null : 'Caixa fechado: a venda passou do prazo de edição (' . $prazo['dias'] . ' dias) em ' . Carbon::parse($prazo['ate'])->format('d/m/Y') . '. A parcela não pode mais ser alterada.';
+        $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_ABATER, 'Reduz as parcelas que ainda não foram pagas, da última para a primeira. A sobra vira crédito do cliente.', $semParcela ?? $caixaFechado);
+        $semCliente = $clienteAceita ? null : 'Cadastre o cliente: o crédito fica no saldo dele, e o Cliente padrão é de todos.';
+        $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_CREDITO, "Validade de {$meses} meses, usado na próxima venda.", $semCliente);
+        $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_VALE, 'Saldo do cliente que não vence, usado na próxima venda.', $semCliente);
+        $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_PARCELA, 'Conta a pagar nova ao cliente, com vencimento e forma de pagamento.', null);
+        if ($cartao > self::EPS) {
+            $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_ESTORNO, 'Faça o estorno na maquininha ou no portal da adquirente e informe a autorização. A taxa da adquirente pode não voltar.', null);
+        }
+
+        // Padrão: a primeira liberada na ordem do protótipo; "cobrar normalmente" (sem efeito no
+        // Financeiro) e o estorno nunca vêm marcados sozinhos — a pessoa escolhe.
+        $padrao = null;
+        $livres = array_column(array_filter($opcoes, fn ($o) => $o['bloqueio'] === null), 'valor');
+        foreach ([DevolucaoOcorrencia::FIN_ABATER, DevolucaoOcorrencia::FIN_CREDITO, DevolucaoOcorrencia::FIN_VALE, DevolucaoOcorrencia::FIN_PARCELA] as $preferida) {
+            if (in_array($preferida, $livres, true)) {
+                $padrao = $preferida;
+                break;
+            }
+        }
+
+        return [
+            'opcoes' => $opcoes,
+            'padrao' => $padrao,
+            'parcelas' => $parcelas,
+            'em_aberto' => $aberto,
+            'prazo' => $prazo,
+            'cartao_estornavel' => $cartao,
+            'sem_nota' => $semNota,
+            'credito' => ['meses' => $meses, 'vence_em' => $this->creditos->venceEm($businessId)->toDateString()],
+            'formas_parcela' => array_map(fn ($v, $r) => ['valor' => $v, 'rotulo' => $r], array_keys(self::FORMAS_PARCELA), self::FORMAS_PARCELA),
+        ];
+    }
+
+    // ── Escolha ──────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Confere a escolha contra a venda e o valor da ocorrência e a guarda nela. Aplicada no
+     * recebimento (`aplicar`). `$escolha` null: ocorrência sem escolha (Financeiro como sempre).
+     *
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null}|null  $escolha
+     */
+    public function guardarEscolha(int $businessId, DevolucaoOcorrencia $ocorrencia, ?array $escolha): void
+    {
+        if ($escolha === null || empty($escolha['opcao'])) {
+            return;
+        }
+        $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
+        $dados = $this->conferir($businessId, $venda, $ocorrencia, $escolha);
+
+        $ocorrencia->financeiro_opcao = (string) $escolha['opcao'];
+        $ocorrencia->financeiro_dados = $dados;
+        $ocorrencia->save();
+    }
+
+    /**
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null}  $escolha
+     * @return array<string, mixed>
+     */
+    private function conferir(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, array $escolha): array
+    {
+        $opcao = (string) ($escolha['opcao'] ?? '');
+        $valor = round((float) $ocorrencia->total, 2);
+        $situacao = $this->situacao($businessId, $venda);
+        $disponivel = null;
+        foreach ($situacao['opcoes'] as $o) {
+            if ($o['valor'] === $opcao) {
+                $disponivel = $o;
+            }
+        }
+        if ($disponivel === null) {
+            throw new SellReturnExceedsSold(match ($opcao) {
+                DevolucaoOcorrencia::FIN_COBRAR => '"Cobrar normalmente" só vale para venda sem nota fiscal.',
+                DevolucaoOcorrencia::FIN_ESTORNO => 'O estorno na adquirente só vale para venda paga no cartão.',
+                default => 'Escolha o que fazer com o valor da devolução.',
+            });
+        }
+        if ($disponivel['bloqueio'] !== null) {
+            throw new SellReturnExceedsSold($disponivel['bloqueio']);
+        }
+
+        $dados = ['valor' => $valor];
+        if ($opcao === DevolucaoOcorrencia::FIN_PARCELA) {
+            $forma = (string) ($escolha['forma'] ?? '');
+            if (! array_key_exists($forma, self::FORMAS_PARCELA)) {
+                throw new SellReturnExceedsSold('Escolha a forma de pagamento da parcela.');
+            }
+            $vencimento = (string) ($escolha['vencimento'] ?? '');
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $vencimento) || $vencimento < Carbon::today()->toDateString()) {
+                throw new SellReturnExceedsSold('O vencimento da parcela tem de ser hoje ou depois.');
+            }
+            $dados += ['forma' => $forma, 'vencimento' => $vencimento];
+        }
+        if ($opcao === DevolucaoOcorrencia::FIN_ESTORNO) {
+            $autorizacao = trim((string) ($escolha['autorizacao'] ?? ''));
+            if ($autorizacao === '' || mb_strlen($autorizacao) > 60) {
+                throw new SellReturnExceedsSold('Informe o código da autorização do estorno na adquirente.');
+            }
+            if ($valor > (float) $situacao['cartao_estornavel'] + self::EPS) {
+                throw new SellReturnExceedsSold('O estorno passa do que foi pago no cartão nesta venda.');
+            }
+            $dados += ['autorizacao' => $autorizacao];
+        }
+        if ($opcao === DevolucaoOcorrencia::FIN_CREDITO) {
+            $dados += ['meses' => $situacao['credito']['meses']];
+        }
+
+        return $dados;
+    }
+
+    // ── Efetivação e cancelamento ────────────────────────────────────────────────────────────
+
+    /**
+     * A ocorrência acabou de ser efetivada (o acumulado já tem o valor dela): grava o que a escolha
+     * pede. Chamado DENTRO do lote. Sem escolha, não faz nada.
+     */
+    public function aplicar(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $acumulador, int $userId): void
+    {
+        $opcao = $ocorrencia->financeiro_opcao;
+        if ($opcao === null || $ocorrencia->financeiro_aplicado_em !== null) {
+            return;
+        }
+        $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
+        // Confere de novo: entre confirmar e receber o prazo pode ter passado.
+        $dados = $this->conferir($businessId, $venda, $ocorrencia, ['opcao' => $opcao] + (array) $ocorrencia->financeiro_dados);
+        $acumulador->refresh();
+        $devido = $this->devidoDaDevolucao($businessId, $acumulador);
+        $valor = round(min((float) $dados['valor'], $devido), 2);
+        $numero = (string) $ocorrencia->numero;
+        $pagamentoId = null;
+        $tituloId = null;
+
+        if ($valor > self::EPS) {
+            switch ($opcao) {
+                case DevolucaoOcorrencia::FIN_ABATER:
+                    // O Financeiro abate no fim do lote; aqui só a sobra além do aberto vira crédito.
+                    $abate = $this->abateDaDevolucao($acumulador);
+                    $sobra = round(min($valor, max(0.0, $devido - $abate)), 2);
+                    $dados['abatido'] = round($valor - $sobra, 2);
+                    $dados['sobra'] = $sobra;
+                    if ($sobra > self::EPS && $this->clienteAceitaCredito($businessId, (int) $acumulador->contact_id)) {
+                        $pagamentoId = $this->creditar($businessId, $ocorrencia, $acumulador, $sobra, $userId, true);
+                        $dados['sobra_virou'] = 'credito';
+                    } elseif ($sobra > self::EPS) {
+                        // Cliente padrão: não há saldo para guardar; a sobra fica a pagar na devolução.
+                        $dados['sobra_virou'] = 'a_pagar';
+                    }
+                    break;
+
+                case DevolucaoOcorrencia::FIN_CREDITO:
+                    $pagamentoId = $this->creditar($businessId, $ocorrencia, $acumulador, $valor, $userId, true);
+                    break;
+
+                case DevolucaoOcorrencia::FIN_VALE:
+                    $pagamentoId = $this->creditar($businessId, $ocorrencia, $acumulador, $valor, $userId, false);
+                    break;
+
+                case DevolucaoOcorrencia::FIN_PARCELA:
+                    $titulo = $this->lancarParcela($businessId, $ocorrencia, $venda, $valor, $dados, $userId);
+                    $tituloId = $titulo['id'];
+                    $dados['titulo_numero'] = $titulo['numero'];
+                    $pagamentoId = $this->pagar($businessId, $acumulador, $valor, 'other', self::PREFIXOS[$opcao] . $numero,
+                        "Devolução {$numero}: parcela a pagar {$titulo['numero']} no Financeiro", $userId);
+                    break;
+
+                case DevolucaoOcorrencia::FIN_ESTORNO:
+                    $pagamentoId = $this->pagar($businessId, $acumulador, $valor, 'card', self::PREFIXOS[$opcao] . $numero,
+                        "Devolução {$numero}: estorno na adquirente do cartão", $userId, ['card_transaction_number' => (string) $dados['autorizacao']]);
+                    break;
+
+                case DevolucaoOcorrencia::FIN_COBRAR:
+                    $pagamentoId = $this->pagar($businessId, $acumulador, $valor, 'other', self::PREFIXOS[$opcao] . $numero,
+                        "Devolução {$numero}: cobrar normalmente, o retorno não mexe no financeiro", $userId);
+                    break;
+            }
+        }
+
+        $dados['valor_aplicado'] = $valor;
+        $ocorrencia->financeiro_dados = $dados;
+        $ocorrencia->financeiro_pagamento_id = $pagamentoId;
+        $ocorrencia->financeiro_titulo_id = $tituloId;
+        $ocorrencia->financeiro_aplicado_em = now();
+        $ocorrencia->save();
+    }
+
+    /**
+     * A ocorrência vai ser cancelada: desfaz o que a escolha gravou, ou recusa quando o dinheiro já
+     * saiu (estorno feito, parcela paga, crédito usado). Chamado DENTRO do lote, antes de mexer no
+     * acumulado.
+     */
+    public function desfazer(int $businessId, DevolucaoOcorrencia $ocorrencia): void
+    {
+        if ($ocorrencia->financeiro_aplicado_em === null || $ocorrencia->financeiro_opcao === null) {
+            return;
+        }
+        $numero = (string) $ocorrencia->numero;
+        $opcao = $ocorrencia->financeiro_opcao;
+
+        if ($opcao === DevolucaoOcorrencia::FIN_ESTORNO) {
+            throw new SellReturnExceedsSold(
+                "A ocorrência {$numero} não pode ser cancelada: o valor já voltou ao cliente pelo estorno no cartão."
+            );
+        }
+        if ($opcao === DevolucaoOcorrencia::FIN_PARCELA && class_exists(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)) {
+            try {
+                app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)
+                    ->cancelar($businessId, (int) $ocorrencia->id, "Devolução {$numero} cancelada");
+            } catch (\DomainException $e) {
+                throw new SellReturnExceedsSold("A ocorrência {$numero} não pode ser cancelada: " . lcfirst($e->getMessage()));
+            }
+        }
+        if (in_array($opcao, [DevolucaoOcorrencia::FIN_CREDITO, DevolucaoOcorrencia::FIN_ABATER], true)) {
+            $this->creditos->cancelarDaOcorrencia($businessId, (int) $ocorrencia->id, $numero);
+        }
+
+        $pagamento = $ocorrencia->financeiro_pagamento_id === null ? null : TransactionPayment::query()
+            ->where('business_id', $businessId)
+            ->find($ocorrencia->financeiro_pagamento_id);
+        if ($pagamento !== null) {
+            if ($pagamento->getAttributes()['method'] === 'advance') {
+                // O crédito ou o vale saem do saldo do cliente: ele precisa ainda ter o saldo.
+                $saldo = (float) DB::table('contacts')->where('business_id', $businessId)->where('id', $pagamento->payment_for)->value('balance');
+                if ($saldo + self::EPS < (float) $pagamento->amount) {
+                    throw new SellReturnExceedsSold("A ocorrência {$numero} não pode ser cancelada: o cliente já usou o saldo que ela gerou.");
+                }
+            }
+            $devolucaoId = (int) $pagamento->transaction_id;
+            event(new TransactionPaymentDeleted($pagamento));
+            $pagamento->delete();
+            $sr = Transaction::where('business_id', $businessId)->where('type', 'sell_return')->find($devolucaoId);
+            if ($sr !== null) {
+                $this->transactionUtil->updatePaymentStatus($sr->id, $sr->final_total);
+            }
+        }
+
+        $dados = (array) $ocorrencia->financeiro_dados;
+        $dados['desfeito_em'] = now()->toIso8601String();
+        $ocorrencia->financeiro_dados = $dados;
+        $ocorrencia->financeiro_pagamento_id = null;
+        $ocorrencia->financeiro_titulo_id = null;
+        $ocorrencia->save();
+    }
+
+    // ── Reembolso pela gaveta (aposenta o modal antigo) ──────────────────────────────────────
+
+    /**
+     * Paga ao cliente o que a devolução da venda ainda deve (dinheiro, PIX, transferência...), como
+     * o modal antigo "Pagar devolução" fazia: um pagamento na devolução, com conta opcional.
+     *
+     * @param  array{valor:float, metodo:string, data:string, conta_id:?int, observacao:?string}  $dados
+     */
+    public function reembolsar(int $businessId, Transaction $devolucao, array $dados, int $userId): TransactionPayment
+    {
+        return self::emLote(function () use ($businessId, $devolucao, $dados, $userId) {
+            $devolucao = Transaction::where('business_id', $businessId)->where('type', 'sell_return')
+                ->lockForUpdate()->findOrFail($devolucao->id);
+            $aPagar = $this->aPagarAoCliente($businessId, $devolucao);
+            $valor = round((float) $dados['valor'], 2);
+            if ($valor <= 0 || $valor > $aPagar + self::EPS) {
+                throw new SellReturnExceedsSold('O reembolso tem de ser maior que zero e até o que falta pagar ao cliente.');
+            }
+            $metodos = array_keys($this->transactionUtil->payment_types($devolucao->location_id, false, $businessId));
+            if ($dados['metodo'] === 'advance' || ! in_array($dados['metodo'], $metodos, true)) {
+                throw new SellReturnExceedsSold('Forma de pagamento não aceita nesta loja.');
+            }
+            $extra = ['paid_on' => Carbon::parse($dados['data'])->format('Y-m-d H:i:s')];
+            if (! empty($dados['conta_id'])) {
+                if (! DB::table('accounts')->where('business_id', $businessId)->where('id', $dados['conta_id'])->exists()) {
+                    throw new SellReturnExceedsSold('Conta não encontrada.');
+                }
+                $extra['account_id'] = (int) $dados['conta_id'];
+            }
+            $nota = trim((string) ($dados['observacao'] ?? '')) ?: 'Reembolso ao cliente pela devolução';
+            $id = $this->pagar($businessId, $devolucao, $valor, $dados['metodo'], null, $nota, $userId, $extra);
+
+            return TransactionPayment::where('business_id', $businessId)->findOrFail($id);
+        });
+    }
+
+    /**
+     * O que a loja ainda deve ao cliente nesta devolução: devido (total − pagamentos) menos o que
+     * já está abatido nas parcelas da venda.
+     */
+    public function aPagarAoCliente(int $businessId, Transaction $devolucao): float
+    {
+        return round(max(0.0, $this->devidoDaDevolucao($businessId, $devolucao) - $this->abatidoAgora($devolucao)), 2);
+    }
+
+    // ── Gaveta ───────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * O que a escolha da ocorrência gravou, para a gaveta.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function resumo(int $businessId, DevolucaoOcorrencia $ocorrencia): ?array
+    {
+        $opcao = $ocorrencia->financeiro_opcao;
+        if ($opcao === null) {
+            return null;
+        }
+        $dados = (array) $ocorrencia->financeiro_dados;
+        $titulo = null;
+        if ($opcao === DevolucaoOcorrencia::FIN_PARCELA && class_exists(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)) {
+            $t = app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)->daOcorrencia($businessId, (int) $ocorrencia->id);
+            if ($t !== null) {
+                $titulo = [
+                    'id' => (int) $t->id,
+                    'numero' => (string) $t->numero,
+                    'vencimento' => $t->vencimento->toDateString(),
+                    'valor' => round((float) $t->valor_total, 2),
+                    'aberto' => round((float) $t->valor_aberto, 2),
+                    'status' => (string) $t->status,
+                ];
+            }
+        }
+
+        return [
+            'opcao' => $opcao,
+            'rotulo' => DevolucaoOcorrencia::FIN_OPCOES[$opcao] ?? $opcao,
+            'aplicada' => $ocorrencia->financeiro_aplicado_em !== null,
+            'desfeita' => isset($dados['desfeito_em']),
+            'valor' => round((float) ($dados['valor_aplicado'] ?? $dados['valor'] ?? $ocorrencia->total), 2),
+            'abatido' => isset($dados['abatido']) ? (float) $dados['abatido'] : null,
+            'sobra' => isset($dados['sobra']) ? (float) $dados['sobra'] : null,
+            'sobra_virou' => $dados['sobra_virou'] ?? null,
+            'forma' => isset($dados['forma']) ? (self::FORMAS_PARCELA[$dados['forma']] ?? $dados['forma']) : null,
+            'vencimento' => $dados['vencimento'] ?? null,
+            'autorizacao' => $dados['autorizacao'] ?? null,
+            'credito' => $this->creditos->daOcorrencia($businessId, (int) $ocorrencia->id),
+            'titulo' => $titulo,
+        ];
+    }
+
+    /**
+     * Parcelas da venda (títulos a receber), da primeira para a última, com o aberto e a marca
+     * "boleto a reemitir". Lista vazia sem o Financeiro.
+     *
+     * @return list<array{titulo_id:int, numero:string, vencimento:string, valor:float, aberto:float, status:string, boleto:bool, boleto_a_reemitir:?array<string, mixed>}>
+     */
+    public function parcelas(int $businessId, Transaction $venda): array
+    {
+        if (! class_exists(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class) || ! Schema::hasTable('fin_titulos')) {
+            return [];
+        }
+        $servico = app(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class);
+        $boletos = app(\Modules\Financeiro\Services\ReemissaoBoletoDoTitulo::class);
+        $lista = [];
+        foreach ($servico->titulosDaVenda($this->devolucaoEmMemoria($businessId, (int) $venda->id), false) as $t) {
+            $meta = (array) ($t->metadata ?? []);
+            $lista[] = [
+                'titulo_id' => (int) $t->id,
+                'numero' => (string) $t->numero,
+                'vencimento' => $t->vencimento->toDateString(),
+                'valor' => round((float) $t->valor_total, 2),
+                'aberto' => round((float) $t->valor_aberto, 2),
+                'status' => (string) $t->status,
+                'boleto' => $boletos->temBoletoPagavel($t),
+                'boleto_a_reemitir' => isset($meta['boleto_a_reemitir']) ? (array) $meta['boleto_a_reemitir'] : null,
+            ];
+        }
+
+        return array_reverse($lista);
+    }
+
+    // ── Peças ────────────────────────────────────────────────────────────────────────────────
+
+    /** @return array{valor:string, rotulo:string, descricao:string, bloqueio:?string} */
+    private function opcao(string $valor, string $descricao, ?string $bloqueio): array
+    {
+        return ['valor' => $valor, 'rotulo' => DevolucaoOcorrencia::FIN_OPCOES[$valor], 'descricao' => $descricao, 'bloqueio' => $bloqueio];
+    }
+
+    /**
+     * "Caixa aberto" (decisão do Luiz, 2026-12-08): a venda ainda está dentro do prazo de edição de
+     * vendas da empresa (`business.transaction_edit_days`). Fora dele, as parcelas não mudam.
+     *
+     * @return array{aberto:bool, dias:?int, ate:?string}
+     */
+    private function prazo(int $businessId, Transaction $venda): array
+    {
+        $dias = DB::table('business')->where('id', $businessId)->value('transaction_edit_days');
+        if ($dias === null) {
+            return ['aberto' => true, 'dias' => null, 'ate' => null];
+        }
+        $ate = Carbon::parse($venda->getAttribute('transaction_date'))->addDays((int) $dias)->toDateString();
+
+        return ['aberto' => $ate >= Carbon::today()->toDateString(), 'dias' => (int) $dias, 'ate' => $ate];
+    }
+
+    /** Pago no cartão na venda, menos o que já foi estornado na adquirente pelas devoluções dela. */
+    private function cartaoEstornavel(int $businessId, int $vendaId): float
+    {
+        $cartao = (float) DB::table('transaction_payments')
+            ->where('business_id', $businessId)
+            ->where('transaction_id', $vendaId)
+            ->where('method', 'card')
+            ->where('is_return', 0)
+            ->sum('amount');
+        if ($cartao <= self::EPS) {
+            return 0.0;
+        }
+        $estornado = (float) DB::table('transaction_payments as tp')
+            ->join('transactions as sr', 'sr.id', '=', 'tp.transaction_id')
+            ->where('tp.business_id', $businessId)
+            ->where('sr.business_id', $businessId)
+            ->where('sr.type', 'sell_return')
+            ->where('sr.return_parent_id', $vendaId)
+            ->where('tp.method', 'card')
+            ->sum('tp.amount');
+
+        return round(max(0.0, $cartao - $estornado), 2);
+    }
+
+    /** Venda sem nota fiscal: nenhuma NF-e/NFC-e autorizada ou a caminho ligada a ela. */
+    private function semNota(int $businessId, int $vendaId): bool
+    {
+        if (! Schema::hasTable('nfe_emissoes')) {
+            return true;
+        }
+
+        return ! DB::table('nfe_emissoes')
+            ->where('business_id', $businessId)
+            ->where('transaction_id', $vendaId)
+            ->whereIn('status', ['autorizada', 'pendente'])
+            ->whereNull('deleted_at')
+            ->exists();
+    }
+
+    private function clienteAceitaCredito(int $businessId, int $contatoId): bool
+    {
+        $contato = DB::table('contacts')->where('business_id', $businessId)->where('id', $contatoId)->first(['is_default']);
+
+        return $contato !== null && ! (bool) $contato->is_default;
+    }
+
+    private function venda(int $businessId, int $vendaId): Transaction
+    {
+        $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->find($vendaId);
+        if ($venda === null) {
+            throw new SellReturnExceedsSold('Venda da devolução não encontrada.');
+        }
+
+        return $venda;
+    }
+
+    /** Total − pagamentos (estorno de pagamento, `is_return`, desconta), como o vale-troca conta. */
+    private function devidoDaDevolucao(int $businessId, Transaction $devolucao): float
+    {
+        $pago = (float) DB::table('transaction_payments')
+            ->where('business_id', $businessId)
+            ->where('transaction_id', $devolucao->id)
+            ->sum(DB::raw('IF(is_return = 0, amount, -amount)'));
+
+        return round(max(0.0, (float) $devolucao->final_total - $pago), 2);
+    }
+
+    /** Quanto o Financeiro vai abater desta devolução (prévia, sem gravar). */
+    private function abateDaDevolucao(Transaction $devolucao): float
+    {
+        if (! class_exists(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class) || ! Schema::hasTable('fin_titulos')) {
+            return 0.0;
+        }
+
+        return (float) app(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class)->previa($devolucao)['abate'];
+    }
+
+    /** Quanto desta devolução está abatido agora nas parcelas da venda (baixas que valem). */
+    private function abatidoAgora(Transaction $devolucao): float
+    {
+        if (! class_exists(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class) || ! Schema::hasTable('fin_titulos')) {
+            return 0.0;
+        }
+
+        return round((float) app(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class)
+            ->baixasAtivas($devolucao)->sum(fn ($b) => (float) $b->valor_baixa), 2);
+    }
+
+    private function devolucaoEmMemoria(int $businessId, int $vendaId): Transaction
+    {
+        $t = new Transaction();
+        $t->forceFill(['id' => 0, 'business_id' => $businessId, 'type' => 'sell_return', 'return_parent_id' => $vendaId, 'final_total' => 0]);
+
+        return $t;
+    }
+
+    /** Crédito (com validade) ou vale-troca (sem) de `$valor` no saldo do cliente. Devolve o pagamento. */
+    private function creditar(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $acumulador, float $valor, int $userId, bool $comValidade): int
+    {
+        $numero = (string) $ocorrencia->numero;
+        $venceEm = $this->creditos->venceEm($businessId);
+        try {
+            $r = $this->vales->creditarValor(
+                $businessId,
+                (int) $acumulador->id,
+                $userId,
+                number_format($valor, 2, '.', ''),
+                ($comValidade ? 'CR-' : 'VT-') . $numero,
+                $comValidade
+                    ? "Crédito da devolução {$numero}, válido até " . $venceEm->format('d/m/Y')
+                    : "Vale-troca da devolução {$numero}",
+            );
+        } catch (ValeTrocaException $e) {
+            throw new SellReturnExceedsSold($e->getMessage());
+        }
+        if ($comValidade) {
+            $this->creditos->registrar($businessId, (int) $acumulador->contact_id, (int) $acumulador->id, (int) $ocorrencia->id, $r['pagamento_id'], $r['valor'], $userId);
+        }
+
+        return $r['pagamento_id'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $dados
+     * @return array{id:int, numero:string}
+     */
+    private function lancarParcela(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $venda, float $valor, array $dados, int $userId): array
+    {
+        if (! class_exists(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class) || ! Schema::hasTable('fin_titulos')) {
+            throw new SellReturnExceedsSold('A parcela a pagar precisa do módulo Financeiro.');
+        }
+        $contato = DB::table('contacts')->where('business_id', $businessId)->where('id', $venda->contact_id)->first(['id', 'name', 'supplier_business_name']);
+        $titulo = app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)->lancar($businessId, [
+            'ocorrencia_id' => (int) $ocorrencia->id,
+            'numero' => (string) $ocorrencia->numero,
+            'contato_id' => $contato === null ? null : (int) $contato->id,
+            'cliente' => $contato === null ? 'Cliente' : (string) ($contato->supplier_business_name ?: $contato->name),
+            'valor' => number_format($valor, 2, '.', ''),
+            'vencimento' => (string) $dados['vencimento'],
+            'forma' => (string) $dados['forma'],
+            'criado_por' => $userId,
+        ]);
+
+        return ['id' => (int) $titulo->id, 'numero' => (string) $titulo->numero];
+    }
+
+    /**
+     * Um pagamento na devolução da venda, do jeito do TransactionPaymentController::store (número de
+     * referência, evento para a conta e situação do pagamento). Devolve o id.
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    private function pagar(int $businessId, Transaction $devolucao, float $valor, string $metodo, ?string $numero, string $nota, int $userId, array $extra = []): int
+    {
+        $ref = $this->transactionUtil->setAndGetReferenceCount('sell_payment', $businessId);
+        $pagamento = TransactionPayment::create([
+            'business_id' => $businessId,
+            'transaction_id' => $devolucao->id,
+            'amount' => number_format($valor, 2, '.', ''),
+            'is_return' => 0,
+            'method' => $metodo,
+            'transaction_no' => $numero,
+            'paid_on' => now()->format('Y-m-d H:i:s'),
+            'created_by' => $userId,
+            'payment_for' => $devolucao->contact_id,
+            'note' => $nota,
+            'payment_ref_no' => $this->transactionUtil->generateReferenceNumber('sell_payment', $ref, $businessId),
+        ] + $extra);
+        event(new TransactionPaymentAdded($pagamento, [
+            'transaction_type' => 'sell_return',
+            'amount' => $pagamento->amount,
+            'method' => $metodo,
+            'account_id' => $extra['account_id'] ?? null,
+        ]));
+        $this->transactionUtil->updatePaymentStatus($devolucao->id, $devolucao->final_total);
+
+        return (int) $pagamento->id;
+    }
+}

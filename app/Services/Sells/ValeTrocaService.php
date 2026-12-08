@@ -53,7 +53,19 @@ final class ValeTrocaService
      */
     public function creditar(int $businessId, int $devolucaoId, int $userId): array
     {
-        return DB::transaction(function () use ($businessId, $devolucaoId, $userId) {
+        return $this->creditarValor($businessId, $devolucaoId, $userId, null, self::PREFIXO . $devolucaoId, 'Vale-troca: valor da devolução virou saldo do cliente');
+    }
+
+    /**
+     * O mesmo crédito no saldo do cliente, com valor e identificação dados pelo chamador (Devolução
+     * V3.2, onda 3: vale-troca e crédito com validade de UMA ocorrência). Sem valor, credita tudo o
+     * que falta pagar da devolução. Valor maior que o que falta pagar é recusado.
+     *
+     * @return array{pagamento_id:int, valor:string, saldo_cliente:string}
+     */
+    public function creditarValor(int $businessId, int $devolucaoId, int $userId, ?string $valorPedido, string $numero, string $nota): array
+    {
+        return DB::transaction(function () use ($businessId, $devolucaoId, $userId, $valorPedido, $numero, $nota) {
             $dev = DB::table('transactions')
                 ->where('business_id', $businessId)->where('id', $devolucaoId)->where('type', 'sell_return')
                 ->lockForUpdate()->first(['id', 'contact_id', 'final_total']);
@@ -78,6 +90,12 @@ final class ValeTrocaService
             if ((float) $valor <= 0) {
                 throw new ValeTrocaException('sem_saldo', 'Esta devolução já foi paga ao cliente.');
             }
+            if ($valorPedido !== null) {
+                if ((float) $valorPedido <= 0 || (float) $valorPedido > (float) $valor + 0.005) {
+                    throw new ValeTrocaException('sem_saldo', 'O crédito é maior do que falta pagar desta devolução.');
+                }
+                $valor = $valorPedido;
+            }
 
             $ref = $this->transactionUtil->setAndGetReferenceCount('sell_payment', $businessId);
             $pagamento = TransactionPayment::create([
@@ -86,11 +104,11 @@ final class ValeTrocaService
                 'amount' => $valor,
                 'is_return' => 0,
                 'method' => 'advance',
-                'transaction_no' => self::PREFIXO . $dev->id,
+                'transaction_no' => $numero,
                 'paid_on' => now()->format('Y-m-d H:i:s'),
                 'created_by' => $userId,
                 'payment_for' => $dev->contact_id,
-                'note' => 'Vale-troca: valor da devolução virou saldo do cliente',
+                'note' => $nota,
                 'payment_ref_no' => $this->transactionUtil->generateReferenceNumber('sell_payment', $ref, $businessId),
             ]);
             event(new TransactionPaymentAdded($pagamento, ['transaction_type' => 'sell_return', 'amount' => $valor, 'method' => 'advance']));

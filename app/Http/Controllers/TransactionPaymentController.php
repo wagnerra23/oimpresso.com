@@ -418,6 +418,9 @@ class TransactionPaymentController extends Controller
             $transaction = Transaction::where('business_id', $business_id)
                                         ->with(['contact', 'location'])
                                         ->findOrFail($transaction_id);
+            if ((string) $transaction->getAttribute('type') === 'sell_return') {
+                return $this->devolucaoDeVendaMudouDeLugar();
+            }
             if ($transaction->payment_status != 'paid') {
                 $show_advance = in_array($transaction->type, ['sell', 'purchase']) ? true : false;
                 $payment_types = $this->transactionUtil->payment_types($transaction->location, $show_advance);
@@ -454,6 +457,23 @@ class TransactionPaymentController extends Controller
     }
 
     /**
+     * Devolução V3.2, onda 3: o modal antigo de pagar devolução de venda foi aposentado. O
+     * reembolso (dinheiro, PIX, transferência...) é feito na gaveta de Vendas › Devoluções, que
+     * desconta o que já está abatido na venda e grava a escolha da ocorrência.
+     */
+    private function devolucaoDeVendaMudouDeLugar(): string
+    {
+        $url = e(url('/vendas/devolucoes'));
+
+        return '<div class="modal-dialog" role="document"><div class="modal-content">'
+            .'<div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>'
+            .'<h4 class="modal-title">Pagar devolução</h4></div>'
+            .'<div class="modal-body"><p>O reembolso da devolução de venda agora é feito em <a href="'.$url.'">Vendas › Devoluções</a>, na gaveta da devolução.</p></div>'
+            .'<div class="modal-footer"><a class="btn btn-primary" href="'.$url.'">Abrir Devoluções</a></div>'
+            .'</div></div>';
+    }
+
+    /**
      * Shows contact's payment due modal
      *
      * @param  int  $contact_id
@@ -469,6 +489,9 @@ class TransactionPaymentController extends Controller
             $business_id = request()->session()->get('user.business_id');
 
             $due_payment_type = request()->input('type');
+            if ($due_payment_type == 'sell_return') {
+                return $this->devolucaoDeVendaMudouDeLugar();
+            }
             $query = Contact::where('contacts.id', $contact_id)
                             ->leftjoin('transactions AS t', 'contacts.id', '=', 't.contact_id');
             if ($due_payment_type == 'purchase') {
@@ -565,6 +588,13 @@ class TransactionPaymentController extends Controller
     {
         if (! (auth()->user()->can('sell.payments') || auth()->user()->can('purchase.payments'))) {
             abort(403, 'Unauthorized action.');
+        }
+
+        if ($request->input('due_payment_type') == 'sell_return') {
+            // Devolução V3.2, onda 3: o reembolso da devolução de venda é feito na gaveta nova.
+            return redirect()->back()->with(['status' => ['success' => false,
+                'msg' => 'O reembolso da devolução de venda agora é feito em Vendas › Devoluções, na gaveta da devolução.',
+            ]]);
         }
 
         try {
