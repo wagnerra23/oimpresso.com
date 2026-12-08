@@ -46,6 +46,8 @@ class EnviarLembretesDoAppJob implements ShouldQueue
             return;
         }
         $hoje = DiarioDoApp::hoje();
+        // Cada lembrete sai no horário que a pessoa escolheu (UC-AACONTA-04): a varredura roda de meia em meia hora.
+        $agora = now()->setTimezone(DiarioDoApp::FUSO)->format('H:i');
         $whatsapp = app(AvisaClienteWhatsapp::class);
         $enviados = 0;
         foreach (LembreteDoApp::TIPOS as $tipo) {
@@ -53,7 +55,7 @@ class EnviarLembretesDoAppJob implements ShouldQueue
             if ($texto === '') {
                 continue;
             }
-            foreach ($lembretes->quemRecebe($this->businessId, $tipo, $hoje) as $lembrete) {
+            foreach ($lembretes->quemRecebe($this->businessId, $tipo, $hoje, $agora) as $lembrete) {
                 $contato = Paciente::withoutGlobalScopes() // SUPERADMIN: job sem sessão — empresa explícita (ADR 0093).
                     ->where('business_id', $this->businessId)->whereKey((int) $lembrete->paciente_id)->value('contact_id');
                 if ($contato === null) {

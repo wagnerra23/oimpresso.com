@@ -64,8 +64,10 @@ class HandleInertiaRequests extends Middleware
 
         return array_merge(parent::share($request), [
             // Marca da pele (US-ASSOC-017): 'vivafibro' depois da entrada VivaFibro; senão a do sistema.
-            // Preguiçosa: a entrada VivaFibro grava a marca na sessão no próprio controller.
-            'marca' => fn () => $request->hasSession() && $request->session()->get('marca') === 'vivafibro' ? 'vivafibro' : 'oimpresso',
+            // Preguiçosa: a entrada VivaFibro grava a marca na sessão no próprio controller. Em
+            // app.vivafibro.com.br a marca vem do endereço (config uniafibro.apps), então sobrevive ao logout.
+            'marca' => fn () => \App\Support\Uniafibro\MarcaDoApp::doHost($request->getHost()) === 'vivafibro'
+                || ($request->hasSession() && $request->session()->get('marca') === 'vivafibro') ? 'vivafibro' : 'oimpresso',
             'auth' => [
                 'user' => $user ? [
                     'id'                    => $user->id,

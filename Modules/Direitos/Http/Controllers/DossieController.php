@@ -2,7 +2,11 @@
 
 namespace Modules\Direitos\Http\Controllers;
 
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -11,6 +15,7 @@ use Modules\Direitos\Entities\Evento;
 use Modules\Direitos\Entities\Pedido;
 use Modules\Direitos\Services\AcompanhamentoDePedido;
 use Modules\Direitos\Services\DireitosAcesso;
+use Modules\Direitos\Services\ExportacaoDoDossie;
 use Modules\Direitos\Services\LaudosDoDossie;
 use Modules\Direitos\Services\ModelosDeDocumento;
 use Modules\LinhaCuidado\Entities\Plano;
@@ -29,8 +34,8 @@ use Modules\LinhaCuidado\Services\PacientesDaLinha;
  *  - show:  o dossiê de um plano: laudo conjunto do ServicoSocial (lido pelo Model do dono), pedidos com a
  *           linha do tempo, documentos gerados e os atalhos para o gerador e o simulador — PT-03.
  *
- * O dossiê é do paciente: não sai do sistema por aqui (exportar exige o consentimento registrado no
- * NucleoPaciente, US-DIREITOS-009).
+ * O dossiê é do paciente: só sai do sistema pelo `exportar`, com a autorização dele no app (consentimento do
+ * NucleoPaciente) e com registro de cada saída (US-DIREITOS-009).
  */
 class DossieController extends Controller
 {
@@ -40,6 +45,7 @@ class DossieController extends Controller
         private readonly AcompanhamentoDePedido $acompanhamento,
         private readonly LaudosDoDossie $laudos,
         private readonly DossieDoPaciente $dossie,
+        private readonly ExportacaoDoDossie $exportacao,
     ) {}
 
     public function index(Request $request): Response
@@ -129,6 +135,25 @@ class DossieController extends Controller
             'modelos' => array_map(static fn (string $k) => ['chave' => $k, 'titulo' => ModelosDeDocumento::modelo($k)['titulo']], ModelosDeDocumento::chaves()),
             'tipos' => collect((array) config('direitos.tipos_pedido'))->map(fn ($t, $k) => ['tipo' => $k, 'rotulo' => $t['rotulo'], 'orgao' => $t['orgao']])->values()->all(),
             'aviso' => (string) config('direitos.aviso_educativo'),
+            'exportacao' => ['autorizado' => $this->exportacao->autorizado((int) $plano->business_id, (int) $plano->paciente_id)],
         ]);
+    }
+
+    /** PDF do dossiê de direitos, só com a autorização vigente do paciente no app; cada saída fica registrada. */
+    public function exportar(Request $request, int $id): HttpResponse|RedirectResponse
+    {
+        $plano = $this->acesso->planoOuFalha($id, $request->user());
+        if (! $this->exportacao->autorizado((int) $plano->business_id, (int) $plano->paciente_id)) {
+            return back()->withErrors(['exportar' => 'O paciente ainda não autorizou no app levar o dossiê para fora do sistema. Peça a ele para ligar "Levar o meu dossiê de direitos para fora do sistema" nas autorizações do app.']);
+        }
+        $this->exportacao->registrar($plano, $request->user());
+        $resumo = $this->dossie->resumoDoPlano($plano);
+
+        return Pdf::loadView('direitos::pdf.dossie', [
+            'plano' => $resumo,
+            'conteudo' => $this->exportacao->conteudo($plano),
+            'aviso' => (string) config('direitos.aviso_educativo'),
+            'emitido' => now()->format('d/m/Y H:i'),
+        ])->setPaper('a4', 'portrait')->download(Str::slug('dossie de direitos '.$resumo['paciente']).'.pdf');
     }
 }

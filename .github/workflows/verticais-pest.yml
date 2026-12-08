@@ -200,6 +200,10 @@ on:
       - 'app/Support/Clinico/**'
       - 'app/Http/Middleware/SomenteLeituraSemAssinatura.php'
       - 'config/vivafibro.php'
+      # app.vivafibro.com.br — a marca vem do endereço (2026-12-08).
+      - 'app/Support/Uniafibro/MarcaDoApp.php'
+      - 'config/uniafibro.php'
+      - 'resources/vivafibro/home.html'
       # US-ASSOC-004 — painel da associação/plataforma (a tela mora no núcleo).
       - 'resources/js/Pages/Associacoes/**'
       # US-ASSOC-026 — marca de acesso da plataforma nos registros clínicos (ADR 0469).
@@ -437,6 +441,10 @@ jobs:
               - 'app/Support/Clinico/**'
               - 'app/Http/Middleware/SomenteLeituraSemAssinatura.php'
               - 'config/vivafibro.php'
+              # app.vivafibro.com.br — a marca vem do endereço.
+              - 'app/Support/Uniafibro/MarcaDoApp.php'
+              - 'config/uniafibro.php'
+              - 'resources/vivafibro/home.html'
               # US-ASSOC-004 — painel da associação/plataforma.
               - 'resources/js/Pages/Associacoes/**'
               # US-ASSOC-026 — marca de acesso da plataforma (ADR 0469).
@@ -957,6 +965,7 @@ jobs:
         # tenant 98×99 (era biz=1) com o pacote fixado por mock, como o PacoteRotasContratoTest.
         # Primeira execução real é esta lane (Pest não roda local); se avermelhar, sai e vira dívida declarada.
         #
+        # ENTRA 2026-12-08 — pagar a mensalidade pela área (US-ASSOC-024, UC-AMB-75/76): Associacoes/AssociadoPagarMensalidadeContratoTest.
         # ENTRA 2026-12-08 — voucher dos parceiros (US-ASSOC-048): Associacoes/AssociadoVoucherContratoTest
         # (UC-AMB-65..68, UC-AMEXT-03, UC-PARAAS-04/05): desconto liberado na hora, gratuidade pela associação,
         # mensalidade atrasada não pede, conferência pelo QR só com iniciais; 98 × 99.
@@ -1077,6 +1086,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociadoAposentadoriaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadoPagarMensalidadeContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php \
             Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
@@ -1206,7 +1216,9 @@ jobs:
             Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php \
             Modules/Direitos/Tests/Feature/DireitosDossieTelaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosEsquemaContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosExportacaoContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosGuiaChecklistContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosLembretesContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosPedidosContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosSecaoDoDossieContratoTest.php \
@@ -1371,6 +1383,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/NpConsentimentosTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpTextoRevogacaoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
             Modules/NucleoPaciente/Tests/Feature/PacienteComumN2ContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php \
@@ -1434,7 +1447,9 @@ jobs:
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialFichaCadunicoContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialIndexTelaContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialLaudoConjuntoContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialSigilosoContratoTest.php \

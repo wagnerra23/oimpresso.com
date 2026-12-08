@@ -275,6 +275,8 @@ it('UC-AMB-29 · a Minha conta traz a mensalidade, a próxima assembleia e os di
 
 it('UC-AMB-30 · lembretes só para quem ligou cada um; desligar vale na hora; quem já marcou o dia não recebe o do diário', function () {
     config(['nucleopaciente.lembretes.ligado' => true]);
+    // Depois do horário padrão (19:30) do mesmo dia: o horário de cada lembrete é o UC-AMB-77.
+    \Illuminate\Support\Carbon::setTestNow(now()->setTimezone('America/Sao_Paulo')->setTime(21, 45));
     $enviados = new ArrayObject();
     app()->instance(AvisaClienteWhatsapp::class, new class($enviados) implements AvisaClienteWhatsapp
     {
@@ -315,6 +317,52 @@ it('UC-AMB-30 · lembretes só para quem ligou cada um; desligar vale na hora; q
 
     // Tipo fora da lista é recusado; a empresa 99 nunca recebe o lembrete da 98.
     $this->putJson('/paciente/'.$this->token.'/lembretes/senha', ['ligado' => true])->assertStatus(422);
+    expect(collect($enviados->getArrayCopy())->pluck(0)->unique()->all())->toBe([$this->b98]);
+});
+
+it('UC-AMB-77 · UC-AACONTA-04 · cada lembrete sai no horário que a pessoa escolheu; horário fora da lista é recusado', function () {
+    config(['nucleopaciente.lembretes.ligado' => true]);
+    $enviados = new ArrayObject();
+    app()->instance(AvisaClienteWhatsapp::class, new class($enviados) implements AvisaClienteWhatsapp
+    {
+        public function __construct(private ArrayObject $log) {}
+
+        public function avisar(int $businessId, int $contactId, string $texto): array
+        {
+            $this->log->append([$businessId, $contactId, $texto]);
+
+            return ['enviado' => true, 'motivo' => null];
+        }
+    });
+    ($this->entrar)($this->token, $this->pin);
+    $roda = fn () => (new EnviarLembretesDoAppJob($this->b98))->handle(app(\Modules\NucleoPaciente\Services\Portal\LembretesDoApp::class));
+    $as = fn (int $h, int $m) => \Illuminate\Support\Carbon::setTestNow(now()->setTimezone('America/Sao_Paulo')->setTime($h, $m));
+
+    // Liga o do remédio às 08:00. O app devolve o horário escolhido; o do diário fica no da config.
+    $this->putJson('/paciente/'.$this->token.'/lembretes/remedio', ['ligado' => true, 'horario' => '08:00'])->assertOk()
+        ->assertJsonPath('lembretes.remedio', true)->assertJsonPath('horarios.remedio', '08:00')
+        ->assertJsonPath('horarios.diario', (string) config('nucleopaciente.lembretes.horario', '19:30'));
+    expect(DB::table('np_lembretes')->where('business_id', $this->b98)->where('tipo', 'remedio')->value('horario'))->toBe('08:00');
+
+    // 07:30: ainda não é a hora — nada sai.
+    $as(7, 30);
+    $roda();
+    expect($enviados->count())->toBe(0);
+
+    // 08:00: sai uma vez; rodar de novo no mesmo dia não repete.
+    $as(8, 0);
+    $roda();
+    $roda();
+    expect($enviados->count())->toBe(1)
+        ->and((string) $enviados[0][2])->toContain('Hora do remédio que você marcou');
+
+    // Horário fora da lista (não é de meia em meia hora entre 07:00 e 21:30): 422 e nada muda.
+    $this->putJson('/paciente/'.$this->token.'/lembretes/remedio', ['ligado' => true, 'horario' => '03:15'])->assertStatus(422);
+    expect(DB::table('np_lembretes')->where('business_id', $this->b98)->where('tipo', 'remedio')->value('horario'))->toBe('08:00');
+
+    // Desligar e ligar de novo sem horário mantém o escolhido; a 99 nunca recebe o da 98.
+    $this->putJson('/paciente/'.$this->token.'/lembretes/remedio', ['ligado' => false])->assertOk();
+    $this->putJson('/paciente/'.$this->token.'/lembretes/remedio', ['ligado' => true])->assertOk()->assertJsonPath('horarios.remedio', '08:00');
     expect(collect($enviados->getArrayCopy())->pluck(0)->unique()->all())->toBe([$this->b98]);
 });
 

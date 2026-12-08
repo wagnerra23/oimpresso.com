@@ -18,7 +18,8 @@ class NucleoPacienteServiceProvider extends ServiceProvider
         // idempotente (um envio por pessoa e dia) e não faz nada com `nucleopaciente.lembretes.ligado` falso.
         $this->commands([LembretesDoAppCommand::class]);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
-            $schedule->command('nucleopaciente:lembretes')->dailyAt((string) config('nucleopaciente.lembretes.horario', '19:30'))->environments(['live'])->withoutOverlapping();
+            // De meia em meia hora, das 07:00 às 21:30: cada pessoa recebe no horário que escolheu (UC-AACONTA-04).
+            $schedule->command('nucleopaciente:lembretes')->everyThirtyMinutes()->between('07:00', '21:59')->environments(['live'])->withoutOverlapping();
         });
         // Só documento gerado no servidor (relatório de contagens do app, US-ASSOC-043). Telas são Inertia.
         $this->loadViewsFrom(__DIR__.'/../Resources/views', 'nucleopaciente');
