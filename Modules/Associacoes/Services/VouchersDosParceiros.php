@@ -50,7 +50,7 @@ final class VouchersDosParceiros
             throw (new ModelNotFoundException())->setModel(ParceiroExame::class, [$parceiroId]);
         }
 
-        if (($this->mensalidades->situacao($a)['situacao'] ?? null) === 'atrasada') {
+        if ($this->mensalidades->situacao($a)['situacao'] === 'atrasada') {
             throw new InvalidArgumentException('A sua mensalidade está atrasada. Fale com a associação para pedir o voucher.');
         }
 
