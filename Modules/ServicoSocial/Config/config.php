@@ -66,6 +66,24 @@ return [
         'recomenda_encaminhamento' => 'A equipe recomenda o encaminhamento aos direitos da pessoa com deficiência?',
     ],
 
+    /*
+     * Encaminhamentos à rede (US-SS-004). As regras são do Modules/Direitos (ChecklistDireitos); aqui fica só o
+     * destino padrão de cada direito na rede, que o assistente social pode trocar ao encaminhar.
+     */
+    'encaminhamentos' => [
+        'destinos' => [
+            'pedir_avaliacao' => 'UBS',
+            'cipf' => 'FCEE',
+            'prioridade' => 'Rede de atendimento',
+            'beneficio_incapacidade' => 'INSS',
+            'aposentadoria_pcd' => 'INSS',
+            'bpc' => 'CRAS / INSS',
+            'isencao_veiculo' => 'Receita Federal / Sefaz',
+            'horario_especial' => 'Órgão empregador',
+            'passe_livre' => 'Ministério dos Transportes / órgão estadual',
+        ],
+    ],
+
     // Modelos do estudo social e do parecer social (US-SS-002): campo => rótulo.
     'documentos' => [
         'estudo_social' => [

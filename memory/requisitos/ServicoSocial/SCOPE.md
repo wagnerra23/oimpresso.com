@@ -11,8 +11,7 @@ contains:
   - "Estudo social e parecer social no modelo CFESS, assinados com ICP-Brasil"
   - "Laudo conjunto em seções (Res. CFESS 557/2009): uma seção por profissão, assinada com ICP-Brasil só pelo seu profissional, e conclusão conjunta com todas as assinaturas"
   - "Ficha socioeconômica (compatível com o CadÚnico, importação manual da folha resumo)"
-  - "Checklist de direitos"
-  - "Encaminhamentos à rede com status"
+  - "Checklist de direitos com encaminhamentos à rede — Encaminhamentos (serviço), Encaminhamento (ss_encaminhamentos), CasoController::encaminhar/atualizarEncaminhamento; regras lidas do Modules/Direitos (ChecklistDireitos), sem catálogo próprio — US-SS-004"
 not_contains:
   - "LaudosController — laudo conjunto em seções: lista, iniciar, seções, conclusão e assinaturas"
   - "CasoController — caso do assistente social: compartimento sigiloso, estudo social e parecer social"
@@ -26,6 +25,7 @@ not_contains:
   - "Laudo SES-SC já emitido → continua no Modules/Fisio (US-FISIO-084 decide a migração)"
 depends_on:
   - "LinhaCuidado"
+  - "Direitos"
 owner: W
 status: ativo
 related_adrs:

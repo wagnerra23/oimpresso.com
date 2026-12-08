@@ -55,7 +55,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('laudos/{id}/secoes/{secao}/jana/{rascunho}/revisei', [\Modules\ServicoSocial\Http\Controllers\RascunhoJanaController::class, 'revisei'])->whereNumber(['id', 'secao', 'rascunho'])->name('jana.revisei');
         Route::post('laudos/{id}/secoes/{secao}/jana/{rascunho}/descartar', [\Modules\ServicoSocial\Http\Controllers\RascunhoJanaController::class, 'descartar'])->whereNumber(['id', 'secao', 'rascunho'])->name('jana.descartar');
 
-        // ── US-SS-004 · checklist de direitos (próximo PR) ──
+        // ── US-SS-004 · checklist de direitos com encaminhamentos à rede ──
+        Route::post('casos/{plano}/encaminhamentos', [CasoController::class, 'encaminhar'])->whereNumber('plano')->name('encaminhamentos.store');
+        Route::post('encaminhamentos/{id}/situacao', [CasoController::class, 'atualizarEncaminhamento'])->whereNumber('id')->name('encaminhamentos.situacao');
 
         // ── US-SS-005 · ficha socioeconômica CadÚnico (próximo PR) ──
     });

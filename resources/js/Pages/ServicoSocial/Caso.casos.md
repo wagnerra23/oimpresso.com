@@ -7,7 +7,7 @@ por_que: material sigiloso lido por outro papel viola a Res. CFESS 556/2009; des
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "2026-12-01 · verticais-pest run 46702928150 (MySQL): ServicoSocialSigilosoContratoTest verde — todos os UCs passaram."
-related_us: [US-SS-001, US-SS-002]
+related_us: [US-SS-001, US-SS-002, US-SS-004]
 ---
 
 # Casos de Uso & Aceite — Caso do serviço social (`/servico-social/casos/{plano}`)
@@ -25,6 +25,8 @@ related_us: [US-SS-001, US-SS-002]
 | UC-SSC-03 | desligamento com transferência formal ao substituto; quem saiu perde o acesso | must | `ServicoSocialSigilosoContratoTest` |
 | UC-SSC-04 | sem substituto, o sigiloso é lacrado para o CRESS | must | `ServicoSocialSigilosoContratoTest` |
 | UC-SSC-05 | estudo e parecer social só do assistente social, assinados com ICP-Brasil e travados | must | `ServicoSocialSigilosoContratoTest` |
+| UC-SSC-06 | encaminha só o que a regra do Direitos aplica às respostas, com a versão da regra, as respostas e o destino na rede | must | `ServicoSocialEncaminhamentosContratoTest` |
+| UC-SSC-07 | a situação anda pela ordem; encerrar pede o retorno (cifrado); só o assistente social do caso escreve; 99 → 404 | must | `ServicoSocialEncaminhamentosContratoTest` |
 
 ---
 
@@ -53,6 +55,16 @@ related_us: [US-SS-001, US-SS-002]
 - **Teste:** `ServicoSocialSigilosoContratoTest` — `UC-SSC-05`.
 - **Status: 🧪**
 
+## UC-SSC-06 · Encaminhar pela regra do Direitos · `must`
+- **Aceite:** Dado o assistente social do caso · Quando marca as respostas do checklist (regras do `ChecklistDireitos`, versionadas) · Então encaminha só os direitos que a regra aplica àquelas respostas; direito que não se aplica é recusado. O encaminhamento guarda a versão da regra, as respostas válidas (chave desconhecida cai fora) e o destino na rede (o padrão do direito, ou o informado), e vai para a auditoria.
+- **Teste:** `ServicoSocialEncaminhamentosContratoTest` — `UC-SSC-06`.
+- **Status: 🧪**
+
+## UC-SSC-07 · Situação e retorno da rede · `must`
+- **Aceite:** Dado um encaminhamento enviado · Quando a rede responde · Então ele vai para "em andamento" e depois "atendido" ou "não atendido"; encerrar sem retorno é recusado; o retorno fica cifrado no banco; encerrado não volta; nada se apaga. Médico da equipe e gestor recebem 403; outra empresa, 404.
+- **Teste:** `ServicoSocialEncaminhamentosContratoTest` — `UC-SSC-07`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -61,3 +73,4 @@ related_us: [US-SS-001, US-SS-002]
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] criado com a US-SS-001/002 (lote 5 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-08 · [CC] UC-SSC-06/07 — checklist de direitos com encaminhamentos (US-SS-004).

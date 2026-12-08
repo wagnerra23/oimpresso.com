@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /servico-social/casos/{plano}
 //   module: ServicoSocial
-//   stories: US-SS-001, US-SS-002 (UC-SSC-01..05)
+//   stories: US-SS-001, US-SS-002, US-SS-004 (UC-SSC-01..07)
 //   permissao: servicosocial.access + perfil CRESS ativo (assistente social do caso ou custodiante) — nem o gestor abre
 //
 // Caso do assistente social (PT-03 · Res. CFESS 556/2009 · ADR 0461): o compartimento sigiloso,
@@ -24,6 +24,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import AssinarIcp from './_components/AssinarIcp';
+import Encaminhamentos, { type ChecklistDireitos, type EncaminhamentoTela } from './_components/Encaminhamentos';
 
 interface Modelo { tipo: string; rotulo: string; campos: { campo: string; rotulo: string }[] }
 interface DocumentoTela { id: number; tipo: string; rotulo: string; campos: Record<string, string>; assinado_em: string | null; hash: string | null; documento: string | null }
@@ -37,6 +38,9 @@ interface Props {
   sigilosos: SigilosoTela[];
   modelos: Modelo[];
   documentos: DocumentoTela[];
+  /** US-SS-004: regras do checklist (do Direitos) e encaminhamentos; só para o assistente social do caso. */
+  checklist: ChecklistDireitos | null;
+  encaminhamentos: EncaminhamentoTela[];
 }
 
 const CARTAO = 'rounded-lg border border-border bg-card p-4';
@@ -103,7 +107,7 @@ function FormDocumento({ planoId, modelo, doc, onAssinar }: { planoId: number; m
   );
 }
 
-export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, modelos, documentos }: Props) {
+export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, modelos, documentos, checklist, encaminhamentos }: Props) {
   const [novoTipo, setNovoTipo] = useState<string | null>(null);
   const [assinando, setAssinando] = useState<DocumentoTela | null>(null);
   const modelo = (tipo: string) => modelos.find((m) => m.tipo === tipo);
@@ -210,6 +214,14 @@ export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, m
               ))}
             </section>
           </Stack>
+          {checklist && (
+            <Stack gap={3} className={CARTAO} data-contract="ss-encaminhamentos" aria-labelledby="ss-enc-titulo" asChild>
+              <section>
+                <h2 id="ss-enc-titulo" className={ROTULO}>Direitos e encaminhamentos</h2>
+                <Encaminhamentos planoId={plano.id} checklist={checklist} encaminhamentos={encaminhamentos} podeEscrever={pode_escrever} />
+              </section>
+            </Stack>
+          )}
           <DossieCartao
             id="ss-regras"
             titulo="O que este dossiê guarda"
