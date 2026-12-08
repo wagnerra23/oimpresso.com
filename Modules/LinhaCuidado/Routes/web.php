@@ -5,6 +5,7 @@ use Modules\LinhaCuidado\Http\Controllers\AssinaturasController;
 use Modules\LinhaCuidado\Http\Controllers\DossieController;
 use Modules\LinhaCuidado\Http\Controllers\EmpresasDoProfissionalController;
 use Modules\LinhaCuidado\Http\Controllers\EquipeController;
+use Modules\LinhaCuidado\Http\Controllers\EvolucoesController;
 use Modules\LinhaCuidado\Http\Controllers\InstallController;
 use Modules\LinhaCuidado\Http\Controllers\MetasController;
 use Modules\LinhaCuidado\Http\Controllers\PlanosController;
@@ -60,6 +61,11 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('profissionais/registros/{id}/conferencia', [ProfissionaisController::class, 'conferir'])->whereNumber('id')->name('profissionais.registros.conferir');
         // ── US-LC-003 · instrumentos comuns nos marcos ──
         Route::post('planos/{id}/respostas', [RespostasController::class, 'store'])->whereNumber('id')->name('respostas.store');
+
+        // ── US-LC-006 · consentimento e evolução publicada ──
+        Route::post('planos/{id}/consentimento', [EvolucoesController::class, 'consentir'])->whereNumber('id')->name('consentimento.store');
+        Route::post('planos/{id}/consentimento/revogacao', [EvolucoesController::class, 'revogar'])->whereNumber('id')->name('consentimento.revogar');
+        Route::post('planos/{id}/evolucoes', [EvolucoesController::class, 'store'])->whereNumber('id')->name('evolucoes.store');
 
         // ── US-LC-005 · painel de evolução (próximo PR) ──
     });

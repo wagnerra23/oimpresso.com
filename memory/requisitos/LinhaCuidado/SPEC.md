@@ -5,7 +5,7 @@ version: "0.4.0"
 last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 1 em construção: US-LC-001, 002, 003 e 004 entregues; 005, 006, 007 e 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
+status_nota: "Lote 1 em construção: US-LC-001, 002, 003, 004 e 006 entregues; 005, 007 e 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
 type: spec
 scope: "Linha de cuidado (núcleo multiprofissional)"
 pii: false
@@ -140,9 +140,15 @@ related_adrs:
 
 ### US-LC-006 · Evolução publicada e consentimento LGPD — **P0**
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p0 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Database/Migrations/2026_12_08_000002_create_lc_evolucoes_consentimentos_tables.php` · `Modules/LinhaCuidado/Entities/Consentimento.php` · `Modules/LinhaCuidado/Entities/Evolucao.php` · `Modules/LinhaCuidado/Services/Evolucao/PublicacaoNaLinha.php` · `Modules/LinhaCuidado/Http/Controllers/EvolucoesController.php` · `resources/js/Pages/LinhaCuidado/_components/Compartilhar.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEvolucaoPublicadaContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-10, UC-LCP-11).
+
+**Nota de entrega (2026-12-08):** os módulos de profissão publicam pela porta `PublicacaoNaLinha::publicar()` com o texto que o profissional escreveu (e os escores que ele decidiu mostrar); o LinhaCuidado não lê prontuário. Sem consentimento vigente do paciente nada é publicado; quem gere a equipe registra o consentimento presencial e o revoga (a linha fica, com `revogado_em`). Publicar, consentir e revogar ficam no log. O consentimento pelo app do paciente entra com a US-LC-019.
 
 **Objetivo:** receber dos módulos de profissão só o resumo que o profissional liberou, com consentimento do paciente e log de acesso.
 

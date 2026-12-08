@@ -1337,6 +1337,7 @@ jobs:
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoDossieContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEvolucaoPublicadaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoInstrumentosContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPlanosTelaContratoTest.php \

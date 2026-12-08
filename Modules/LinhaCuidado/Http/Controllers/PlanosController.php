@@ -13,10 +13,12 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\LinhaCuidado\Entities\Acesso;
+use Modules\LinhaCuidado\Entities\Evolucao;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Meta;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Entities\Resposta;
+use Modules\LinhaCuidado\Services\Evolucao\PublicacaoNaLinha;
 use Modules\LinhaCuidado\Services\Instrumentos\InstrumentosComuns;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
 use Modules\LinhaCuidado\Services\LinhasDeCuidado;
@@ -39,6 +41,7 @@ class PlanosController extends Controller
         private readonly PacientesDaLinha $pacientes,
         private readonly RegistroDeAcesso $log,
         private readonly InstrumentosComuns $instrumentos,
+        private readonly PublicacaoNaLinha $publicacao,
     ) {}
 
     public function index(Request $request): Response
@@ -160,6 +163,7 @@ class PlanosController extends Controller
             ],
             'historico' => $this->historico($plano),
             'instrumentos' => $this->instrumentosParaTela($plano, $gere || $eu?->tipo === 'profissional'),
+            'compartilhar' => $this->compartilharParaTela($plano, $gere, $eu?->tipo === 'profissional'),
         ]);
     }
 
@@ -255,6 +259,34 @@ class PlanosController extends Controller
             ->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
             ->map(fn (User $u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name)])
             ->values()->all();
+    }
+
+    /**
+     * Consentimento do paciente e linha do tempo das evoluções publicadas (US-LC-006/005).
+     *
+     * @return array<string, mixed>
+     */
+    private function compartilharParaTela(Plano $plano, bool $gere, bool $profissional): array
+    {
+        $c = $this->publicacao->consentimentoVigente($plano);
+        $evolucoes = Evolucao::query()->with('membro.usuario:id,first_name,last_name')
+            ->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderByDesc('publicado_em')->orderByDesc('id')->get();
+
+        return [
+            'consentido_em' => $c?->concedido_em->toIso8601String(),
+            'pode_consentir' => $gere,
+            'pode_publicar' => $profissional && $c !== null,
+            'evolucoes' => $evolucoes->map(fn (Evolucao $e) => [
+                'id' => $e->id,
+                'origem' => $e->origem,
+                'titulo' => $e->titulo,
+                'resumo' => $e->resumo,
+                'escores' => $e->escores ?? [],
+                'autor' => trim(($e->membro->usuario->first_name ?? '').' '.($e->membro->usuario->last_name ?? '')),
+                'papel' => (string) data_get(config('linhacuidado.papeis'), $e->membro->papel.'.rotulo', $e->membro->papel),
+                'quando' => $e->publicado_em->toIso8601String(),
+            ])->values()->all(),
+        ];
     }
 
     /**

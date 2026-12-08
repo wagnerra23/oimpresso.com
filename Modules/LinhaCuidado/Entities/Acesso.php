@@ -30,6 +30,8 @@ class Acesso extends Model
         'dossie_visto',
         // Instrumentos comuns (US-LC-003).
         'resposta_registrada',
+        // Evolução publicada e consentimento (US-LC-006).
+        'evolucao_publicada', 'consentimento_registrado', 'consentimento_revogado',
     ];
 
     public const UPDATED_AT = null;

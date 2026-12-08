@@ -31,12 +31,16 @@ seções da tela entraram nas US-LC-002 e 004 sem ele.
 | `/linha-cuidado/planos/{id}/equipe` | POST | `linha-cuidado.equipe.store` | inclui membro (conselho sai do papel) |
 | `/linha-cuidado/planos/{id}/metas` | POST | `linha-cuidado.metas.store` | meta com responsável e prazo |
 | `/linha-cuidado/planos/{id}/respostas` | POST | `linha-cuidado.respostas.store` | instrumento comum num marco; grava o escore calculado |
+| `/linha-cuidado/planos/{id}/consentimento` | POST | `linha-cuidado.consentimento.store` | consentimento presencial do paciente |
+| `/linha-cuidado/planos/{id}/consentimento/revogacao` | POST | `linha-cuidado.consentimento.revogar` | revoga; a linha fica |
+| `/linha-cuidado/planos/{id}/evolucoes` | POST | `linha-cuidado.evolucoes.store` | publica resumo para a equipe |
 
 ## Seções da tela
 
 - Equipe e coordenador (US-LC-002) · metas (US-LC-004) · histórico de acesso.
 - Instrumentos comuns (US-LC-003): tabela instrumento × marco (basal, 4, 8, 12 semanas), lembrete do marco
   vencido sem resposta, gaveta para registrar. Só aparece instrumento com licença liberada no config.
+- Linha do tempo da equipe (US-LC-006): consentimento, publicar resumo e as evoluções publicadas.
 
 ## Como validar
 

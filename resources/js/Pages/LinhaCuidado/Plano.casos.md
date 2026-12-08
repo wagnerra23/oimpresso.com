@@ -7,7 +7,7 @@ por_que: profissional fora da equipe abrindo o caso é quebra de sigilo; conselh
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoEquipeMetasContratoTest."
-related_us: [US-LC-002, US-LC-003, US-LC-004]
+related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-006]
 ---
 
 # Casos de Uso & Aceite — Plano de cuidado (`/linha-cuidado/planos/{id}`)
@@ -29,6 +29,8 @@ related_us: [US-LC-002, US-LC-003, US-LC-004]
 | UC-LCP-07 | a equipe registra o instrumento no marco; escore gravado com a regra; marco repetido recusado; fora da equipe e 99 → 404 | must | `LinhaCuidadoInstrumentosContratoTest` |
 | UC-LCP-08 | instrumento sem licença (FIQR) não aparece nem grava; com licença, o total sai da conta única | must | `LinhaCuidadoInstrumentosContratoTest` |
 | UC-LCP-09 | marcos basal, 4, 8 e 12 semanas com data prevista e lembrete do marco vencido | must | `LinhaCuidadoInstrumentosContratoTest` |
+| UC-LCP-10 | sem consentimento nada se publica; registrar e revogar o consentimento, que não se apaga; tudo no log | must | `LinhaCuidadoEvolucaoPublicadaContratoTest` |
+| UC-LCP-11 | a porta dos módulos aceita só profissional da equipe; a linha do tempo mostra autor e papel; a 99 recebe 404 | must | `LinhaCuidadoEvolucaoPublicadaContratoTest` |
 
 ---
 
@@ -79,6 +81,17 @@ related_us: [US-LC-002, US-LC-003, US-LC-004]
 - **Teste:** `LinhaCuidadoInstrumentosContratoTest` — `UC-LCP-09`.
 - **Status: 🧪**
 
+## UC-LCP-10 · Consentimento antes de compartilhar · `must`
+- **Persona:** coordenadora do caso e médico da equipe (US-LC-006 · LGPD).
+- **Aceite:** Dado um plano sem consentimento · Quando o médico publica · Então é recusado e o médico não registra consentimento (403). A coordenação registra o consentimento presencial confirmando o aceite; o médico publica e o resumo entra com origem "linhacuidado". Revogado o consentimento, nova publicação é recusada, a linha do consentimento continua (não se apaga) e o log tem registrar, publicar e revogar.
+- **Teste:** `LinhaCuidadoEvolucaoPublicadaContratoTest` — `UC-LCP-10`.
+- **Status: 🧪**
+
+## UC-LCP-11 · Só o profissional da equipe publica · `must`
+- **Aceite:** Dado o consentimento vigente · Quando o Medicina publica pela porta `PublicacaoNaLinha` · Então a evolução grava com origem "medicina" e os escores liberados. Origem desconhecida e usuário fora da equipe (mesmo com carteira) são recusados. A equipe vê a linha do tempo com autor e papel; a empresa 99 recebe 404 ao ver, publicar e revogar, e nada grava.
+- **Teste:** `LinhaCuidadoEvolucaoPublicadaContratoTest` — `UC-LCP-11`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -89,3 +102,4 @@ related_us: [US-LC-002, US-LC-003, US-LC-004]
 ## Trilha do tempo
 - 2026-12-01 · [CC] carimbado por criar-tela.mjs e preenchido com a US-LC-002/004 (lote 1 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-08 · [CC] UC-LCP-07..09 da US-LC-003 (instrumentos comuns nos marcos). Refs: ADR 0461 D2/D8.
+- 2026-12-08 · [CC] UC-LCP-10..11 da US-LC-006 (evolução publicada e consentimento). Refs: ADR 0461 D4/D5.
