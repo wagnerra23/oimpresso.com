@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-08"
-module: associacoes
+module: null
 quarter: 2026-Q4
 tags: [associacoes, cipf, laudo, vivafibro, fibromialgia, lgpd, dado-sensivel, multi-tenant, nucleopaciente, servicosocial]
 supersedes: []
