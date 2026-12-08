@@ -83,6 +83,32 @@ class DocumentosController extends Controller
         ], 'Encaminhamento emitido. Assine com ICP-Brasil para valer.');
     }
 
+    /**
+     * Atestado (US-MED-007). O CID só entra com a autorização expressa do paciente (CFM Res. 1.658/2002,
+     * art. 5º); sem ela, o atestado sai sem diagnóstico.
+     */
+    public function atestado(Request $request, int $id): RedirectResponse
+    {
+        $request->merge(['cid_principal' => strtoupper(str_replace(' ', '', (string) $request->input('cid_principal'))) ?: null]);
+        $dados = $request->validate([
+            'finalidade' => ['required', Rule::in(['afastamento', 'comparecimento'])],
+            'inicio' => ['required', 'date'],
+            'dias' => ['required_if:finalidade,afastamento', 'nullable', 'integer', 'min:1', 'max:365'],
+            'cid_principal' => ['nullable', 'regex:'.Registro::CID_REGEX],
+            'cid_autorizado' => ['nullable', 'boolean'],
+        ], ['cid_principal.regex' => 'Use um código CID-10 (ex.: M79.7).']);
+        if ($dados['cid_principal'] !== null && ! $request->boolean('cid_autorizado')) {
+            throw ValidationException::withMessages(['cid_autorizado' => 'O CID só entra no atestado com a autorização do paciente.']);
+        }
+
+        return $this->emitir($request, $id, 'atestado', fn () => [
+            'finalidade' => $dados['finalidade'],
+            'inicio' => (string) $dados['inicio'],
+            'dias' => $dados['finalidade'] === 'afastamento' ? (int) $dados['dias'] : null,
+            'cid_principal' => $dados['cid_principal'],
+        ], 'Atestado emitido. Assine com ICP-Brasil para valer.');
+    }
+
     /** @param callable(int, int): array<string, mixed> $conteudo */
     private function emitir(Request $request, int $id, string $tipo, callable $conteudo, string $mensagem): RedirectResponse
     {

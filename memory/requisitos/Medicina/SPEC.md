@@ -159,9 +159,9 @@ related_adrs:
 
 ### US-MED-007 · Atestado e documentos com QR do ITI — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Medicina/Http/Controllers/DocumentosController.php` (`atestado`) · `Modules/Medicina/Http/Controllers/VerificacaoController.php` · `Modules/Medicina/Routes/web.php` (`medicina.verificar`) · `resources/js/Pages/Medicina/_components/DocumentosMedicos.tsx`
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 2 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 2 · ADR 0461
 
 **Objetivo:** emitir atestado e pedido de exames com ICP-Brasil e QR do ITI.
 
@@ -169,6 +169,12 @@ related_adrs:
 - QR do ITI em todo documento médico.
 
 **Dependência:** a mesma da US-MED-006 (documentos do Fisio, lote G).
+
+**Testado em:** `Modules/Medicina/Tests/Feature/MedicinaAtestadoVerificacaoContratoTest.php`
+
+**Casos:** `resources/js/Pages/Medicina/Prontuario.casos.md` (UC-MEDP-16, UC-MEDP-17).
+
+**Nota de entrega (2026-12-08):** o atestado (afastamento com dias, ou comparecimento) vira documento em `med_documentos` e se assina pelo alvo `medicina-documento`; o CID só entra com a autorização expressa do paciente (CFM Res. 1.658/2002, art. 5º). Todo documento médico (laudo, exames, encaminhamento, atestado) ganha um QR que aponta para `GET /medicina/verificar/{código}`, rota pública com limite por IP que devolve só tipo, data, CRM e situação da assinatura, sem paciente, CID ou texto. **Bloqueio registrado:** o QR no padrão do validador do ITI (validar.iti.gov.br lendo o documento assinado pelo QR) exige o documento em PDF com assinatura PAdES e a cadeia ICP de produção (`LC_ICP_CADEIA`); hoje a assinatura é o .p7s destacado da US-LC-018. A tela pública de verificação (em vez do JSON) fica para quando houver charter próprio.
 
 ### US-MED-014 · Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
 

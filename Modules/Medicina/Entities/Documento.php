@@ -29,6 +29,7 @@ class Documento extends Model
         'laudo' => 'Laudo médico (Lei 15.176)',
         'exames' => 'Pedido de exames',
         'encaminhamento' => 'Encaminhamento interno',
+        'atestado' => 'Atestado médico',
     ];
 
     public const UPDATED_AT = null;

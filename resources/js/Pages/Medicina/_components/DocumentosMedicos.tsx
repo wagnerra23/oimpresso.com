@@ -2,7 +2,8 @@
 // ICP-Brasil pelo serviço único da linha de cuidado. O documento não se altera; corrigir é emitir outro.
 import { useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { FileSignature, Plus } from 'lucide-react';
+import { FileSignature, Plus, QrCode } from 'lucide-react';
+import QRCode from 'react-qr-code';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -21,6 +22,7 @@ export interface DocumentoMedico {
   rotulo: string;
   conteudo: Record<string, unknown>;
   codigo: string;
+  verificacao_url: string;
   emitido_em: string;
   meu: boolean;
   assinatura: 'sem_assinatura' | 'valida' | 'invalidada';
@@ -173,10 +175,71 @@ function NovoEncaminhamento({ planoId, profissionais, onClose }: { planoId: numb
   );
 }
 
-type Novo = 'laudo' | 'exames' | 'encaminhamento';
+function NovoAtestado({ planoId, onClose }: { planoId: number; onClose: () => void }) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const form = useForm({ finalidade: 'afastamento', inicio: hoje, dias: '1', cid_principal: '', cid_autorizado: false });
+  const erros = form.errors as Record<string, string | undefined>;
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    form.post(`/medicina/planos/${planoId}/documentos/atestado`, { ...OPCOES, onSuccess: onClose });
+  };
+  return (
+    <GavetaDoDocumento titulo="Atestado médico" descricao="O CID só entra com a autorização do paciente (CFM Res. 1.658/2002)." onClose={onClose}>
+      <Stack gap={3} className="px-4" asChild>
+        <form onSubmit={enviar}>
+          <Label htmlFor="med-at-fin">Finalidade</Label>
+          <Select value={form.data.finalidade} onValueChange={(v) => form.setData('finalidade', v)}>
+            <SelectTrigger id="med-at-fin"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SafeSelectItem value="afastamento">Afastamento</SafeSelectItem>
+              <SafeSelectItem value="comparecimento">Comparecimento à consulta</SafeSelectItem>
+            </SelectContent>
+          </Select>
+          <Label htmlFor="med-at-inicio">Data</Label>
+          <Input id="med-at-inicio" type="date" value={form.data.inicio} onChange={(e) => form.setData('inicio', e.target.value)} />
+          {erros.inicio && <p className="text-xs text-destructive">{erros.inicio}</p>}
+          {form.data.finalidade === 'afastamento' && (
+            <>
+              <Label htmlFor="med-at-dias">Dias de afastamento</Label>
+              <Input id="med-at-dias" type="number" min={1} max={365} value={form.data.dias} onChange={(e) => form.setData('dias', e.target.value)} />
+              {erros.dias && <p className="text-xs text-destructive">{erros.dias}</p>}
+            </>
+          )}
+          <Label htmlFor="med-at-cid">CID-10 (opcional)</Label>
+          <Input id="med-at-cid" value={form.data.cid_principal} onChange={(e) => form.setData('cid_principal', e.target.value.toUpperCase())} />
+          {erros.cid_principal && <p className="text-xs text-destructive">{erros.cid_principal}</p>}
+          {form.data.cid_principal !== '' && (
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <Checkbox checked={form.data.cid_autorizado} onCheckedChange={(v) => form.setData('cid_autorizado', v === true)} />
+              O paciente autorizou o CID no atestado
+            </label>
+          )}
+          {erros.cid_autorizado && <p className="text-xs text-destructive">{erros.cid_autorizado}</p>}
+          <Button type="submit" disabled={form.processing}>Emitir atestado</Button>
+        </form>
+      </Stack>
+    </GavetaDoDocumento>
+  );
+}
+
+function Verificacao({ doc, onClose }: { doc: DocumentoMedico; onClose: () => void }) {
+  return (
+    <GavetaDoDocumento titulo="QR de verificação" descricao="Quem lê o QR confirma o documento, a data, o CRM e a assinatura. Nada clínico aparece." onClose={onClose}>
+      <Stack gap={3} className="items-start px-4">
+        <div className="rounded-md bg-white p-3">
+          <QRCode value={doc.verificacao_url} size={160} fgColor="black" bgColor="white" title={`QR de verificação: ${doc.rotulo}`} />
+        </div>
+        <a className="break-all text-sm text-primary underline" href={doc.verificacao_url} target="_blank" rel="noreferrer">{doc.verificacao_url}</a>
+      </Stack>
+    </GavetaDoDocumento>
+  );
+}
+
+type Novo = 'laudo' | 'exames' | 'encaminhamento' | 'atestado';
 
 export default function DocumentosMedicos({ planoId, podeEmitir, documentos, opcoes }: { planoId: number; podeEmitir: boolean; documentos: DocumentoMedico[]; opcoes: OpcoesDocumento }) {
   const [aberto, setAberto] = useState<Novo | DocumentoMedico | null>(null);
+  const [qr, setQr] = useState<DocumentoMedico | null>(null);
   return (
     <Stack gap={3} className={CARTAO} data-contract="med-documentos" aria-labelledby="med-documentos-titulo" asChild>
       <section>
@@ -187,6 +250,7 @@ export default function DocumentosMedicos({ planoId, podeEmitir, documentos, opc
               <Button size="sm" variant="outline" onClick={() => setAberto('laudo')}><Plus className="size-4" aria-hidden="true" /> Laudo</Button>
               <Button size="sm" variant="outline" onClick={() => setAberto('exames')}><Plus className="size-4" aria-hidden="true" /> Exames</Button>
               <Button size="sm" variant="outline" disabled={opcoes.profissionais.length === 0} onClick={() => setAberto('encaminhamento')}><Plus className="size-4" aria-hidden="true" /> Encaminhamento</Button>
+              <Button size="sm" variant="outline" onClick={() => setAberto('atestado')}><Plus className="size-4" aria-hidden="true" /> Atestado</Button>
             </Inline>
           )}
         </Inline>
@@ -204,6 +268,7 @@ export default function DocumentosMedicos({ planoId, podeEmitir, documentos, opc
                     </Stack>
                     <Inline gap={2} align="center">
                       <Badge variant={SITUACAO[d.assinatura].variante}>{SITUACAO[d.assinatura].rotulo}</Badge>
+                      <Button size="sm" variant="ghost" aria-label={`QR de verificação: ${d.rotulo}`} onClick={() => setQr(d)}><QrCode className="size-4" aria-hidden="true" /></Button>
                       {d.meu && d.assinatura !== 'valida' && (
                         <Button size="sm" variant="ghost" onClick={() => setAberto(d)}><FileSignature className="size-4" aria-hidden="true" /> Assinar</Button>
                       )}
@@ -215,6 +280,8 @@ export default function DocumentosMedicos({ planoId, podeEmitir, documentos, opc
           </Stack>
         )}
         {aberto === 'laudo' && <NovoLaudo planoId={planoId} onClose={() => setAberto(null)} />}
+        {aberto === 'atestado' && <NovoAtestado planoId={planoId} onClose={() => setAberto(null)} />}
+        {qr !== null && <Verificacao doc={qr} onClose={() => setQr(null)} />}
         {aberto === 'exames' && <NovoPedidoExames planoId={planoId} kit={opcoes.kit_exames} onClose={() => setAberto(null)} />}
         {aberto === 'encaminhamento' && <NovoEncaminhamento planoId={planoId} profissionais={opcoes.profissionais} onClose={() => setAberto(null)} />}
         {aberto !== null && typeof aberto === 'object' && <Assinar doc={aberto} onClose={() => setAberto(null)} />}

@@ -9,6 +9,7 @@ use Modules\Medicina\Http\Controllers\MedicinaController;
 use Modules\Medicina\Http\Controllers\MedicosController;
 use Modules\Medicina\Http\Controllers\ProntuarioController;
 use Modules\Medicina\Http\Controllers\PublicacaoController;
+use Modules\Medicina\Http\Controllers\VerificacaoController;
 use Modules\Medicina\Http\Middleware\MedicinaLiberado;
 
 /*
@@ -61,4 +62,14 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('planos/{id}/documentos/laudo', [DocumentosController::class, 'laudo'])->whereNumber('id')->name('documentos.laudo');
         Route::post('planos/{id}/documentos/exames', [DocumentosController::class, 'exames'])->whereNumber('id')->name('documentos.exames');
         Route::post('planos/{id}/documentos/encaminhamento', [DocumentosController::class, 'encaminhamento'])->whereNumber('id')->name('documentos.encaminhamento');
+        Route::post('planos/{id}/documentos/atestado', [DocumentosController::class, 'atestado'])->whereNumber('id')->name('documentos.atestado');
     });
+
+/*
+ * US-MED-007 · verificação pública do documento pelo código do QR. Sem login e sem pacote: quem lê
+ * o QR não é usuário do sistema. Só metadados (tipo, data, CRM, assinatura); limite por IP.
+ */
+Route::middleware(['web', 'throttle:30,1'])
+    ->get('medicina/verificar/{codigo}', [VerificacaoController::class, 'show'])
+    ->where('codigo', '[a-z0-9]{32}')
+    ->name('medicina.verificar');

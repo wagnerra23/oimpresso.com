@@ -194,6 +194,7 @@ class ProntuarioController extends Controller
             'rotulo' => Documento::TIPOS[$d->tipo] ?? $d->tipo,
             'conteudo' => $d->conteudo,
             'codigo' => $d->codigo_verificacao,
+            'verificacao_url' => route('medicina.verificar', ['codigo' => $d->codigo_verificacao]),
             'emitido_em' => $d->created_at->toIso8601String(),
             'meu' => (int) $d->user_id === $userId,
             'assinatura' => $assinaturas[(int) $d->id]['situacao'] ?? 'sem_assinatura',

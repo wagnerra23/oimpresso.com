@@ -7,7 +7,7 @@ por_que: prontuário médico lido por quem não pode é quebra do sigilo do CFM;
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar MedicinaProntuarioContratoTest, MedicinaEsquemaContratoTest e MedicinaQuestionariosTest."
-related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-006]
+related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-006, US-MED-007]
 ---
 
 # Casos de Uso & Aceite — Prontuário médico (`/medicina/planos/{id}`)
@@ -35,6 +35,8 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-
 | UC-MEDP-13 | o ServicoSocial lê o laudo médico pelo contrato; nada de outra empresa | must | `MedicinaLaudoContratoTest` |
 | UC-MEDP-14 | só itens do kit; o pedido se assina e não se altera; fisio 403, 99 404 | must | `MedicinaExamesEncaminhamentoContratoTest` |
 | UC-MEDP-15 | o destino é profissional ativo da equipe deste plano; nada de outra empresa | must | `MedicinaExamesEncaminhamentoContratoTest` |
+| UC-MEDP-16 | CID só com autorização do paciente; comparecimento sem dias; fisio 403, 99 404 | must | `MedicinaAtestadoVerificacaoContratoTest` |
+| UC-MEDP-17 | a verificação pública mostra só metadados; código desconhecido 404 | must | `MedicinaAtestadoVerificacaoContratoTest` |
 
 ---
 
@@ -114,6 +116,16 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-
 - **Teste:** `MedicinaExamesEncaminhamentoContratoTest` — `UC-MEDP-15`.
 - **Status: 🧪**
 
+## UC-MEDP-16 · Emitir atestado · `must`
+- **Aceite:** Dado o médico da equipe · Quando emite atestado de afastamento de 3 dias com CID sem a autorização · Então é recusado; sem dias e com CID inválido também. Com a autorização, grava finalidade, data, 3 dias e M79.7. Atestado de comparecimento grava sem dias e sem CID. A fisioterapeuta recebe 403 e a empresa 99 recebe 404, sem documento novo na 98.
+- **Teste:** `MedicinaAtestadoVerificacaoContratoTest` — `UC-MEDP-16`.
+- **Status: 🧪**
+
+## UC-MEDP-17 · Verificar o documento pelo QR · `must`
+- **Aceite:** Dado um atestado assinado · Quando alguém sem login abre a URL do QR · Então vê o tipo, a data, "CRM 12345/SC", a assinatura válida e o aviso de que o conteúdo clínico não aparece, sem o CID. Código que não existe devolve 404 com encontrado falso; código fora do formato devolve 404. O prontuário entrega a mesma URL do QR.
+- **Teste:** `MedicinaAtestadoVerificacaoContratoTest` — `UC-MEDP-17`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -125,3 +137,4 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004, US-MED-
 - 2026-12-08 · [CC] UC-MEDP-09, UC-MEDP-10 da US-MED-014. Refs: ADR 0461.
 - 2026-12-08 · [CC] UC-MEDP-11, UC-MEDP-12, UC-MEDP-13 da US-MED-004. Refs: ADR 0461.
 - 2026-12-08 · [CC] UC-MEDP-14, UC-MEDP-15 da US-MED-006. Refs: ADR 0461.
+- 2026-12-08 · [CC] UC-MEDP-16, UC-MEDP-17 da US-MED-007. Refs: ADR 0461.
