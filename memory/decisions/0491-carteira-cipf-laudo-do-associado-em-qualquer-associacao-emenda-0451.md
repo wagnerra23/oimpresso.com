@@ -41,7 +41,7 @@ review_triggers:
 > Textual, na ordem: *"Laudo na carteira CIPF pode fazer no vivafibro, na associação"*; à pergunta
 > "em qual empresa fica o fluxo da carteira: AGFESC ou Uniafibro", *"na vivafibro"*; à pergunta
 > "aceitar não associados no fluxo da carteira?", primeiro *"não sei"* e depois *"pagante ou não é
-> associado"*. Ao aprovar a proposta, [W] ajustou: *"aprovado, o laudo é geral das associaçoes
+> associado"*. Ao aprovar a proposta, [W] ajustou: *"aprovado, o laudo é geral das associaçoes [sic]
 > acredito que faça parte do associado?"*. O texto abaixo já incorpora esse ajuste: "na vivafibro"
 > quer dizer **na plataforma VivaFibro, dentro da associação do associado**, e não numa empresa
 > VivaFibro à parte. O merge é o ato de ratificação.
