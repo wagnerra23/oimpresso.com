@@ -27,6 +27,10 @@ use Throwable;
  *  4. A sugestão é RASCUNHO (`pendente`). Aceitar grava a ligação em jr_prova_quesito (só inclusão) com quem aceitou e
  *     quando; descartar só registra a decisão. Nada pendente entra na matriz, na completude ou no dossiê.
  *  5. IA fora do ar não afeta o caso: devolve `indisponivel` e segue.
+ *  6. Só chama provedor da lista `juridico.ocr.provedores_sem_treino` (contrato de não treinar com o conteúdo), a
+ *     mesma trava da leitura por OCR ({@see \Modules\Juridico\Services\Provas\LeituraDaProva::provedorPermitido}).
+ *     Vale para a chamada inteira, não só para o texto lido: o título que o advogado digita também pode trazer dado
+ *     de saúde. Fora da lista, devolve `indisponivel` sem enviar nada.
  */
 class SugestoesDaMatriz
 {
@@ -42,6 +46,14 @@ class SugestoesDaMatriz
         return (bool) config('juridico.ia_sugestao_matriz', false);
     }
 
+    /** O provedor que vai responder está na lista dos que não treinam com o conteúdo? */
+    public function provedorPermitido(): bool
+    {
+        $provedor = (string) config('ai.default');
+
+        return in_array($provedor, (array) config('juridico.ocr.provedores_sem_treino', []), true);
+    }
+
     /** @return array{indisponivel: bool, criadas: int} */
     public function gerar(Caso $caso, Authenticatable $user): array
     {
@@ -51,6 +63,11 @@ class SugestoesDaMatriz
         $provas = Prova::query()->where('caso_id', $caso->id)->get();
         if ($quesitos->isEmpty() || $provas->isEmpty()) {
             return ['indisponivel' => false, 'criadas' => 0];
+        }
+        if (! $this->provedorPermitido()) {
+            Log::warning('juridico.sugestao_matriz.provedor_nao_permitido', ['business_id' => $caso->business_id, 'caso_id' => $caso->id]);
+
+            return ['indisponivel' => true, 'criadas' => 0];
         }
         $comTexto = (bool) config('juridico.ia_sugestao_envia_texto', false);
         $entradaProvas = $this->entradaDasProvas($provas);
