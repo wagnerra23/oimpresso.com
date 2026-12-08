@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services;
 
 use App\Account;
-use Illuminate\Support\Facades\DB;
+use App\Scopes\ScopeByBusiness;
 use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\ContaBancaria;
@@ -120,8 +120,16 @@ class ReemissaoBoletoDoTitulo
             }
 
             $vencimento = $titulo->vencimento->greaterThan(now()) ? $titulo->vencimento : now();
-            $emissoes = (int) DB::table('cobrancas')->where('business_id', $businessId)
-                ->where('origem_type', 'fin_titulo')->where('origem_id', $titulo->id)->count();
+            // Model do dono (PaymentGateway), não `DB::table` cru. Conta TODAS as cobranças do
+            // título (inclusive canceladas) só para numerar a idempotency_key da nova emissão.
+            // SUPERADMIN: business_id explícito do parâmetro — o scope de sessão sai para a contagem
+            // não depender de quem está logado (mesma semântica do `DB::table` anterior).
+            $emissoes = Cobranca::query()
+                ->withoutGlobalScope(ScopeByBusiness::class)
+                ->where('business_id', $businessId)
+                ->where('origem_type', 'fin_titulo')
+                ->where('origem_id', (int) $titulo->id)
+                ->count();
             $numero = (string) $titulo->getAttribute('numero');
 
             $resultado = $gateway->for($contaCore)->emitirBoleto(new EmitirCobrancaInput(
