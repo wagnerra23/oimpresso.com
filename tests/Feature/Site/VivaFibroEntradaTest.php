@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-ASSOC-017
 
 use Inertia\Testing\AssertableInertia;
 
