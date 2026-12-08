@@ -4,11 +4,17 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-04"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
+last_run: "2026-12-08"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test"
 ---
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 3): a gaveta ganha o bloco "Financeiro" (FinanceiroDaGaveta): o que
+a escolha da ocorrência gravou (crédito e validade, parcela a pagar, estorno, abatimento), as parcelas da
+venda com "Reemitir boleto" e o reembolso ao cliente, que substitui o modal antigo "Pagar devolução" da
+tela de contatos. `acoes.reembolsar` é novo. "Dar vale-troca" (UC-DVOC-14) segue igual. UC-DVOC-01..26
+intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 
 > **Fonte:** protótipo `prototipo-ui/cowork/Wagner/devolucao-v3-2.html` (modo venda) + ADR 0465.
 >
@@ -145,4 +151,14 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe U
 ## UC-DVOC-26 · Devolução de NFC-e: destinatário é o cliente da venda, com assinatura no texto `[must]`
 - **Aceite:** Dado a devolução de NFC-e ligada e a venda com NFC-e autorizada · Quando o cliente não tem endereço · Então recusa pedindo o endereço · Com CPF e endereço · Então a NF-e 55 sai para o cliente (CPF dele, não o documento da nota de origem), não contribuinte (indIEDest 9), operação interna, e o texto complementar cita a NFC-e e traz o campo de assinatura com RG e CPF.
 - **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVOC-26`.
+- **Status: 🧪**
+
+## UC-DVOC-27 · Reembolso ao cliente pela gaveta `[V0]` `[must]`
+- **Aceite:** Dado a devolução de 20,00 recebida, sem parcela abatida · Quando abre a gaveta · Então "A pagar ao cliente" mostra 20,00 e "Devolver o dinheiro ao cliente" aparece (só com `sell.payments`) · Quando pede 25,00 · Então recusa · Quando registra 12,00 e depois 8,00 em dinheiro · Então sobra 0,00 e a devolução fica paga · Sem `sell.payments` · Então 403 e o botão some · O modal antigo do contato só aponta para a gaveta.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVOC-27` (com UC-FDEV-17).
+- **Status: 🧪**
+
+## UC-DVOC-28 · Parcela abatida com boleto: avisar e "Reemitir boleto" `[must]`
+- **Aceite:** Dado a parcela 2 com boleto de 15,00 · Quando a devolução abate 5,00 dela · Então a gaveta marca "boleto a reemitir" (15,00 → 10,00) · Quando clica "Reemitir boleto" · Então o boleto antigo é cancelado no banco e a marca sai; o novo só sai com conta Inter ativa · Título de outra empresa ou de outra venda: 404.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVOC-28` (com UC-FDEV-18 e 19).
 - **Status: 🧪**

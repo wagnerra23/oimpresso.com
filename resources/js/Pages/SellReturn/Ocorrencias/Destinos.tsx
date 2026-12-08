@@ -5,6 +5,8 @@
 // venda" é o padrão: a mercadoria volta para onde saiu. Vale para as devoluções registradas daqui
 // em diante; as já gravadas guardam o destino de cada item. Só configuração: não mexe em estoque.
 // O protótipo traz o mapa fixo (MOTIVOS_ITEM); a empresa troca aqui.
+// Onda 3 (2026-12-08): a validade do "Crédito do cliente com validade" (meses, padrão 6) também
+// é configurada aqui; vale para os créditos dados daqui em diante.
 // Refs: Destinos.charter.md · Destinos.casos.md (UC-DVDES-*) · ADR 0465 · ADR 0093
 
 import { useState } from 'react';
@@ -13,6 +15,8 @@ import { Head, Link } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 import { SecaoDevolucao } from '../_components/secao';
@@ -29,6 +33,8 @@ interface Motivo {
 interface Props {
   motivos: Motivo[];
   locais: { id: number; nome: string }[];
+  /** Validade, em meses, do crédito do cliente dado na devolução (onda 3). */
+  credito_meses: number;
 }
 
 const LOCAL_DA_VENDA = 'venda';
@@ -37,10 +43,14 @@ const PERDA = 'perda';
 const valorDe = (m: Motivo): string =>
   m.destino_tipo === 'perda' ? PERDA : m.destino_location_id ? `loc:${m.destino_location_id}` : LOCAL_DA_VENDA;
 
-export default function OcorrenciaDestinos({ motivos, locais }: Props) {
+export default function OcorrenciaDestinos({ motivos, locais, credito_meses }: Props) {
   const [valores, setValores] = useState<Record<string, string>>(() => Object.fromEntries(motivos.map((m) => [m.codigo, valorDe(m)])));
+  const [meses, setMeses] = useState(String(credito_meses));
+  const [mesesSalvos, setMesesSalvos] = useState(credito_meses);
   const [salvando, setSalvando] = useState(false);
-  const mudou = motivos.some((m) => valores[m.codigo] !== valorDe(m));
+  const mesesNum = Number(meses);
+  const mesesOk = Number.isInteger(mesesNum) && mesesNum >= 1 && mesesNum <= 60;
+  const mudou = motivos.some((m) => valores[m.codigo] !== valorDe(m)) || (mesesOk && mesesNum !== mesesSalvos);
 
   const salvar = async () => {
     setSalvando(true);
@@ -52,13 +62,15 @@ export default function OcorrenciaDestinos({ motivos, locais }: Props) {
         destino_location_id: v.startsWith('loc:') ? Number(v.slice(4)) : null,
       };
     });
-    const r = await enviar<{ motivos: Motivo[] }>('/vendas/devolucoes/configuracao', 'PUT', { regras });
+    const r = await enviar<{ motivos: Motivo[]; credito_meses: number }>('/vendas/devolucoes/configuracao', 'PUT', { regras, credito_meses: mesesNum });
     setSalvando(false);
     if (!r.ok || !r.dados) {
       toast.error(r.mensagem);
       return;
     }
     setValores(Object.fromEntries(r.dados.motivos.map((m) => [m.codigo, valorDe(m)])));
+    setMesesSalvos(r.dados.credito_meses);
+    setMeses(String(r.dados.credito_meses));
     toast.success(r.mensagem);
   };
 
@@ -119,8 +131,27 @@ export default function OcorrenciaDestinos({ motivos, locais }: Props) {
             </tbody>
           </table>
         </SecaoDevolucao>
+        <div className="mt-4">
+        <SecaoDevolucao data-contract="credito" titulo="Crédito do cliente" sub="Validade do crédito dado na devolução. Vale para os créditos dados daqui em diante; o vale-troca não vence.">
+          <Stack gap={1}>
+            <Label htmlFor="credito-meses">Validade do crédito do cliente (meses)</Label>
+            <Input
+              id="credito-meses"
+              type="number"
+              min={1}
+              max={60}
+              step={1}
+              className="h-[35px] w-32"
+              value={meses}
+              onChange={(e) => setMeses(e.target.value)}
+              aria-invalid={!mesesOk}
+            />
+            {!mesesOk && <span className="text-xs text-destructive">Informe de 1 a 60 meses.</span>}
+          </Stack>
+        </SecaoDevolucao>
+        </div>
         <Inline justify="end" gap={2} className="mt-3">
-          <Button onClick={salvar} disabled={!mudou || salvando} data-contract="salvar">
+          <Button onClick={salvar} disabled={!mudou || !mesesOk || salvando} data-contract="salvar">
             Salvar destinos
           </Button>
         </Inline>

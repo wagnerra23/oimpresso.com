@@ -39,6 +39,10 @@ class AddAccountTransaction
             // então o saldo dele SOBE. Em venda/compra o adiantamento é usado e o saldo desce.
             $sentido = \App\Services\Sells\ValeTrocaService::ehVale($event->transactionPayment) ? 'add' : 'deduct';
             $this->transactionUtil->updateContactBalance($event->transactionPayment->payment_for, $event->transactionPayment->amount, $sentido);
+            // Devolução V3.2, onda 3: pagar com o saldo consome primeiro o crédito que vence antes.
+            if ($sentido === 'deduct') {
+                app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->consumir($event->transactionPayment);
+            }
         }
 
         if (! $this->moduleUtil->isModuleEnabled('account', $event->transactionPayment->business_id)) {

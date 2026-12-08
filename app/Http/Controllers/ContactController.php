@@ -1684,7 +1684,9 @@ class ContactController extends Controller
                     $html .= '<li><a href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'getPayContactDue'], [$row->id]).'?type=sell" class="pay_sale_due"><i class="fas fa-money-bill-alt" aria-hidden="true"></i>'.__('lang_v1.pay').'</a></li>';
                     $return_due = $row->total_sell_return - $row->sell_return_paid;
                     if ($return_due > 0) {
-                        $html .= '<li><a href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'getPayContactDue'], [$row->id]).'?type=sell_return" class="pay_purchase_due"><i class="fas fa-money-bill-alt" aria-hidden="true"></i>'.__('lang_v1.pay_sell_return_due').'</a></li>';
+                        // Devolução V3.2, onda 3: o reembolso da devolução saiu do modal antigo e é feito
+                        // na gaveta de Vendas › Devoluções (a busca já traz as devoluções do cliente).
+                        $html .= '<li><a href="'.url('/vendas/devolucoes').'?q='.urlencode((string) ($row->supplier_business_name ?: $row->name)).'"><i class="fas fa-money-bill-alt" aria-hidden="true"></i>'.__('lang_v1.pay_sell_return_due').'</a></li>';
                     }
 
                     if (auth()->user()->can('customer.view') || auth()->user()->can('customer.view_own')) {

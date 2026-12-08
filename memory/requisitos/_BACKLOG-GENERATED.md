@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1212 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1209 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -47,14 +47,13 @@
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
-| [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
+| [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
-| [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
@@ -64,6 +63,7 @@
 | [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
 | [`Juridico`](#juridico) | 5 | 0 | 0 | 0 | 5 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
+| [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
@@ -1441,21 +1441,6 @@
 - **US-CRM-085** — Export de portabilidade do titular (registro completo CSV/JSON) — LGPD Art. 18 V
 - **US-CRM-091** — Mapa de clientes: trocar o iframe hardcoded por provedor tokenizado
 
-## Nutricao
-
-
-### todo
-
-- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
-- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
-- **US-NUT-006** — Termo de telenutrição e prescrição de suplementos com ICP-Brasil — **P1**
-- **US-NUT-007** — TBCA licenciada — **P2**
-- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
-- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
-- **US-NUT-010** — Importação de bioimpedância — **P2**
-- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
-- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
-
 ## TaskRegistry
 
 
@@ -1505,6 +1490,20 @@
 - **US-LC-014** — Programa ACT próprio de 12 semanas — **P2** _(`p2`)_
 - **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2** _(`p2`)_
 
+## Nutricao
+
+
+### todo
+
+- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
+- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
+- **US-NUT-007** — TBCA licenciada — **P2**
+- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
+- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
+- **US-NUT-010** — Importação de bioimpedância — **P2**
+- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
+- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
+
 ## Woocommerce
 
 
@@ -1544,19 +1543,6 @@
 - **US-EVOL-005** — Subagent CC `evolucao.md`
 - **US-EVOL-006** — Tier-2 autonomia: comentar PR
 - **US-EVOL-007** — Tier-3 autonomia: PR-draft autônomo
-
-## Psicologia
-
-
-### todo
-
-- **US-PSI-004** — Escalas com gráfico e alerta restrito — **P0**
-- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
-- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
-- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
-- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
-- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
-- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
 
 ## TeamMcp
 
@@ -1665,6 +1651,17 @@
 - **US-AI-003** — Visualizar grafo de permissões
 - **US-AI-004** — Auditoria temporal por subject
 - **US-AI-005** — Chat IA contextual nas telas (rota corrente)
+
+## Psicologia
+
+
+### todo
+
+- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
+- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
+- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
+- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
+- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
 
 ## Relatorios
 

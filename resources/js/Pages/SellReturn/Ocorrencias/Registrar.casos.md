@@ -4,11 +4,18 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-04"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir)"
+last_run: "2026-12-08"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 3): o bloco "Financeiro" troca o rádio "Pagar depois / Vale-troca"
+pela escolha da onda 3 (EscolhaFinanceira): abater as parcelas, crédito com validade, vale-troca, parcela a
+pagar, estorno na adquirente e cobrar normalmente, com as opções e os bloqueios vindos do servidor. A tela
+manda `financeiro` no concluir em vez de `vale_troca`. O servidor ainda aceita `vale_troca` sem
+`financeiro` (API e caminho antigo), então UC-DVREG-10 segue valendo pelo POST; UC-DVREG-01..09 e 11
+intactos (mesmo payload). Novo: UC-DVREG-12. -->
 
 > **Fonte:** protótipo `prototipo-ui/cowork/Wagner/devolucao-v3-2.html` (modo venda) + ADR 0465.
 >
@@ -70,4 +77,9 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs
 ## UC-DVREG-11 · Emitir a NF-e de devolução ao concluir `[V0]` `[E0]` `[must]`
 - **Aceite:** Dado a flag ligada, a permissão fiscal e a venda com NF-e autorizada · Então o registro mostra "Emitir a NF-e de devolução ao concluir" já marcado, com os avisos da nota da venda · Quando conclui 1 un com a mercadoria · Então a NF-e da ocorrência nova sai com 1 un e o devolvido vai a 3 · Dado a nota da venda cancelada · Quando conclui · Então a devolução fica gravada (devolvido 4) e a resposta diz por que a nota não saiu. Sem a mercadoria, a nota não sai (sai no recebimento).
 - **Teste:** `DevolucaoNfePorOcorrenciaTest` — `UC-DVREG-11`.
+- **Status: 🧪**
+
+## UC-DVREG-12 · O que fazer com o valor da devolução (onda 3) `[V0]` `[E0]` `[must]`
+- **Aceite:** Dado a venda a prazo em 3 parcelas abertas (20,00 · 15,00 · 15,00) e o caixa aberto · Quando abre o registro · Então o bloco Financeiro lista as parcelas, oferece "Abater das parcelas em aberto" já marcado, crédito com validade, vale-troca, parcela a pagar, "Cobrar normalmente" (só venda sem nota) e o estorno (só venda no cartão) · Quando conclui 2 un abatendo · Então as parcelas ficam 20,00 · 10,00 · 0,00 (da última para a primeira) e o estoque 5 → 7 · Dado o caixa fechado (venda fora do prazo de edição) · Então abater vem bloqueado e o POST é recusado sem mexer em nada.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVREG-12` (com UC-FDEV-08..16).
 - **Status: 🧪**

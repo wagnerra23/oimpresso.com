@@ -5,9 +5,11 @@
 // como default no Create — esse autocomplete só TROCA pra um cliente real.
 //
 // Dor 5 (Larissa, auditoria 2026-05-27): expor `balance` no dropdown + abaixo
-// do input após select. Larissa não enxergava saldo devedor antes da venda.
-// Convenção UPOS: backend devolve `balance` (string|number, R$). Quando >0
-// (CRM frame: cliente nos deve) → badge text-destructive.
+// do input após select.
+// `balance` é `contacts.balance`, o saldo de ADIANTAMENTO: crédito do cliente com a loja
+// (vale-troca, adiantamento), que o caixa aceita como pagamento. Não é dívida. Até
+// 2026-12-04 esta tela o mostrava como "devedor" em vermelho, e a ROTA LIVRE leu um
+// vale-troca como débito do cliente.
 //
 // Não vira shared ainda — extrair pra @/Components/shared só quando 2ª tela usar.
 
@@ -33,7 +35,7 @@ export interface CustomerSearchResult {
   text: string;
   mobile?: string | null;
   city?: string | null;
-  /** Saldo devedor cliente (R$). >0 = devedor — exibe badge vermelho. */
+  /** Crédito do cliente (saldo de Adiantamento, R$). >0 = a loja deve ao cliente. */
   balance?: number | string | null;
   // R8 (2026-05-28) — campos pra auto-aplicar prazo + grupo de preço ao trocar cliente.
   // Backend ContactController@getCustomers (linhas 2150-2176) já devolve todos.
@@ -298,7 +300,7 @@ export default function CustomerSearchAutocomplete({
         >
           {results.map((c, index) => {
             const cBalance = parseBalance(c.balance);
-            const isDevedor = cBalance > 0;
+            const temCredito = cBalance > 0;
             return (
               <button
                 key={c.id}
@@ -320,13 +322,13 @@ export default function CustomerSearchAutocomplete({
                     </span>
                   )}
                 </div>
-                {isDevedor && (
+                {temCredito && (
                   <span
-                    className="shrink-0 text-xs font-semibold text-destructive whitespace-nowrap"
+                    className="shrink-0 text-xs font-semibold text-muted-foreground whitespace-nowrap"
                     data-testid="customer-balance-badge"
-                    aria-label={`Cliente devedor: ${BRL.format(cBalance)}`}
+                    aria-label={`Crédito do cliente: ${BRL.format(cBalance)}`}
                   >
-                    {BRL.format(cBalance)} devedor
+                    {BRL.format(cBalance)} de crédito
                   </span>
                 )}
               </button>
@@ -335,14 +337,14 @@ export default function CustomerSearchAutocomplete({
         </div>
       )}
 
-      {/* Dor 5 — após selecionar cliente, expõe saldo devedor pra Larissa
-          decidir se cobra/avisa antes de prosseguir com a venda. */}
+      {/* Dor 5 — após selecionar cliente, mostra o crédito (saldo de Adiantamento) que ele
+          pode usar no pagamento. `balance` é crédito do cliente, não dívida (ver topo). */}
       {selectedCustomer && !open && parseBalance(selectedCustomer.balance) > 0 && (
         <p
-          className="mt-1 text-xs font-medium text-destructive"
+          className="mt-1 text-xs font-medium text-muted-foreground"
           data-testid="customer-balance-hint"
         >
-          Cliente vencido: {BRL.format(parseBalance(selectedCustomer.balance))}
+          Crédito do cliente: {BRL.format(parseBalance(selectedCustomer.balance))} · use a forma Adiantamento no pagamento
         </p>
       )}
 

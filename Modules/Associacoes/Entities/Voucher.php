@@ -17,7 +17,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $associada_id
  * @property int $parceiro_exame_id
  * @property string $codigo
- * @property string $status pendente | liberado | recusado
+ * @property string $status pendente | liberado | recusado | usado
+ * @property string|null $codigo_uso 6 números que o associado informa ao parceiro (US-ASSOC-049)
+ * @property \Illuminate\Support\Carbon|null $usado_em
+ * @property int $tentativas_uso
  * @property \Illuminate\Support\Carbon|null $valido_ate
  * @property string|null $motivo_recusa
  * @property int|null $decidido_por
@@ -35,11 +38,13 @@ class Voucher extends Model
 
     public const RECUSADO = 'recusado';
 
+    public const USADO = 'usado';
+
     protected $table = 'assoc_vouchers';
 
-    protected $fillable = ['business_id', 'associacao_id', 'associada_id', 'parceiro_exame_id', 'codigo', 'status', 'valido_ate', 'motivo_recusa', 'decidido_por', 'decidido_em'];
+    protected $fillable = ['business_id', 'associacao_id', 'associada_id', 'parceiro_exame_id', 'codigo', 'codigo_uso', 'status', 'valido_ate', 'usado_em', 'tentativas_uso', 'motivo_recusa', 'decidido_por', 'decidido_em'];
 
-    protected $casts = ['valido_ate' => 'date', 'decidido_em' => 'datetime'];
+    protected $casts = ['valido_ate' => 'date', 'decidido_em' => 'datetime', 'usado_em' => 'datetime', 'tentativas_uso' => 'integer'];
 
     /** @return BelongsTo<ParceiroExame, $this> */
     public function parceiro(): BelongsTo

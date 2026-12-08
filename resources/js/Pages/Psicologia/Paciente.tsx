@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /psicologia/planos/{id}
 //   module: Psicologia
-//   stories: US-PSI-001, US-PSI-002, US-PSI-003 (UC-PSIP-01..06)
+//   stories: US-PSI-001, US-PSI-002, US-PSI-003, US-PSI-004, US-PSI-005 (UC-PSIP-01..08)
 //   permissao: psicologia.access + perfil CRP + psicólogo da equipe do plano (ou autorizado pelo autor) · escrever exige estar na equipe
 //
 // Prontuário psicológico do paciente (PT-03 · ADR 0461 D4). Dois níveis que nunca se misturam:
@@ -37,6 +37,8 @@ import {
   type Opcao,
   type RegistroPrivado,
 } from './_components/tipos';
+import { EscalasPaciente, type EscalaAplicada, type EscalaDef } from './_components/Escalas';
+import { DocumentosPaciente, type DocumentoEmitido } from './_components/Documentos';
 
 interface Props {
   caso: CasoDetalhe;
@@ -47,6 +49,10 @@ interface Props {
   evolucoes: EvolucaoPublicada[];
   autorizacoes: AutorizacaoVigente[];
   psicologos: Opcao[];
+  escalas_disponiveis: Record<string, EscalaDef>;
+  escalas: EscalaAplicada[];
+  tipos_documento: Record<string, string>;
+  documentos: DocumentoEmitido[];
   permissoes: { escrever: boolean };
   historico: EventoLog[];
 }
@@ -180,7 +186,7 @@ function Autorizar({ caso, psicologos }: { caso: CasoDetalhe; psicologos: Opcao[
     </Stack>
   );
 }
-export default function PsicologiaPaciente({ caso, eu, tipos, evolucao_max, registros, evolucoes, autorizacoes, psicologos, permissoes, historico }: Props) {
+export default function PsicologiaPaciente({ caso, eu, tipos, evolucao_max, registros, evolucoes, autorizacoes, psicologos, escalas_disponiveis, escalas, tipos_documento, documentos, permissoes, historico }: Props) {
   const [novo, setNovo] = useState(false);
   const meus = registros.filter((r) => r.meu);
   // Etapas do acompanhamento (perfil `psicologia` do protótipo saude/Dossie.dc.html), pelos tipos de
@@ -261,6 +267,20 @@ export default function PsicologiaPaciente({ caso, eu, tipos, evolucao_max, regi
                   </ol>
                 </Stack>
               )}
+            </section>
+          </Stack>
+
+          <Stack gap={3} className={CARTAO} data-contract="psi-escalas" aria-labelledby="psi-escalas-titulo" asChild>
+            <section>
+              <Cabecalho id="psi-escalas-titulo" titulo="Escalas" />
+              <EscalasPaciente planoId={caso.plano_id} defs={escalas_disponiveis} aplicadas={escalas} escrever={permissoes.escrever} />
+            </section>
+          </Stack>
+
+          <Stack gap={3} className={CARTAO} data-contract="psi-documentos" aria-labelledby="psi-documentos-titulo" asChild>
+            <section>
+              <Cabecalho id="psi-documentos-titulo" titulo="Documentos (Res. CFP 06/2019)" />
+              <DocumentosPaciente planoId={caso.plano_id} tipos={tipos_documento} documentos={documentos} escrever={permissoes.escrever} />
             </section>
           </Stack>
 

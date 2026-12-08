@@ -2541,7 +2541,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "ConferirVoucherController + VouchersDosParceiros",
-      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) — US-ASSOC-048"
+      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) e marca o uso com o código de 6 números do associado — US-ASSOC-048/049"
     },
     {
       "id": "component:Associacoes/Consentimentos",
@@ -2688,7 +2688,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "ParaOAssociadoController",
-      "desc": "parceiros de exame e aulas do Premium (US-ASSOC-044/046)"
+      "desc": "parceiros de exame (um a um ou a tabela colada de uma vez) e aulas do Premium (US-ASSOC-044/046/050)"
     },
     {
       "id": "component:Associacoes/PendenciaDiretoria",
@@ -4077,10 +4077,10 @@
       "desc": "SimuladorController, SimuladorLc142"
     },
     {
-      "id": "component:EducacaoFisica/Bateria de testes",
+      "id": "component:EducacaoFisica/Bateria de testes com reavaliação",
       "type": "component",
       "module": "EducacaoFisica",
-      "name": "Bateria de testes",
+      "name": "Bateria de testes com reavaliação",
       "desc": ""
     },
     {
@@ -4105,10 +4105,10 @@
       "desc": "AcompanhamentoController"
     },
     {
-      "id": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "id": "component:EducacaoFisica/Turmas com lista de espera e check-in por QR Code",
       "type": "component",
       "module": "EducacaoFisica",
-      "name": "Turmas com check-in por QR Code e lista de espera",
+      "name": "Turmas com lista de espera e check-in por QR Code",
       "desc": ""
     },
     {
@@ -6632,13 +6632,6 @@
       "desc": ""
     },
     {
-      "id": "component:Nutricao/Prescrição de suplementos",
-      "type": "component",
-      "module": "Nutricao",
-      "name": "Prescrição de suplementos",
-      "desc": ""
-    },
-    {
       "id": "component:Nutricao/Prontuário",
       "type": "component",
       "module": "Nutricao",
@@ -6646,10 +6639,17 @@
       "desc": "ProntuarioController"
     },
     {
-      "id": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "id": "component:Nutricao/Recordatório 24h e plano alimentar por porções",
       "type": "component",
       "module": "Nutricao",
-      "name": "Recordatório 24h e plano alimentar calculado",
+      "name": "Recordatório 24h e plano alimentar por porções",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Termo de telenutrição e prescrição de suplementos com ICP-Brasil",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Termo de telenutrição e prescrição de suplementos com ICP-Brasil",
       "desc": ""
     },
     {
@@ -7416,17 +7416,17 @@
       "desc": ""
     },
     {
-      "id": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "id": "component:Psicologia/Documentos da Res. CFP 06/2019 assinados com ICP-Brasil",
       "type": "component",
       "module": "Psicologia",
-      "name": "Documentos da Res. CFP 06/2019",
+      "name": "Documentos da Res. CFP 06/2019 assinados com ICP-Brasil",
       "desc": ""
     },
     {
-      "id": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "id": "component:Psicologia/Escalas PHQ-9, GAD-7 e PCS com alerta restrito",
       "type": "component",
       "module": "Psicologia",
-      "name": "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "name": "Escalas PHQ-9, GAD-7 e PCS com alerta restrito",
       "desc": ""
     },
     {
@@ -14586,7 +14586,7 @@
     },
     {
       "from": "module:EducacaoFisica",
-      "to": "component:EducacaoFisica/Bateria de testes",
+      "to": "component:EducacaoFisica/Bateria de testes com reavaliação",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14610,7 +14610,7 @@
     },
     {
       "from": "module:EducacaoFisica",
-      "to": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "to": "component:EducacaoFisica/Turmas com lista de espera e check-in por QR Code",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19524,19 +19524,19 @@
     },
     {
       "from": "module:Nutricao",
-      "to": "component:Nutricao/Prescrição de suplementos",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Nutricao",
       "to": "component:Nutricao/Prontuário",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Nutricao",
-      "to": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "to": "component:Nutricao/Recordatório 24h e plano alimentar por porções",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Termo de telenutrição e prescrição de suplementos com ICP-Brasil",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20778,13 +20778,13 @@
     },
     {
       "from": "module:Psicologia",
-      "to": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "to": "component:Psicologia/Documentos da Res. CFP 06/2019 assinados com ICP-Brasil",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Psicologia",
-      "to": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "to": "component:Psicologia/Escalas PHQ-9, GAD-7 e PCS com alerta restrito",
       "type": "hasComponent",
       "source": "contains"
     },

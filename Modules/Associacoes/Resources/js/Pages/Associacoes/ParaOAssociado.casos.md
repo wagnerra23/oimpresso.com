@@ -5,7 +5,7 @@ irmaos: ParaOAssociado.charter.md (lei) · ParaOAssociado.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a associação cadastra aqui aparece no celular de pessoas com fibromialgia; parceiro de outra empresa ou nome de quem se inscreveu numa aula é vazamento.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-08"
 last_run_ci: "_pendente_ — o trio nasce com a onda D. O veredito entra quando a lane verticais-pest rodar AssociacoesGestaoParceriasExtrasContratoTest."
 related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 ---
@@ -51,6 +51,36 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-PARAAS-05`.
 - **Status: 🧪**
 
+## UC-PARAAS-06 · Usados por parceiro `[T0]` · `must`
+- **Aceite:** Dado um voucher liberado da 98 · Quando o parceiro marca o uso · Então a lista de parceiros mostra 1 usado e segue mostrando 1 liberado (o usado também foi liberado). A contagem da 99 não inclui os da 98.
+- **US:** US-ASSOC-049.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php` — `UC-PARAAS-06`.
+- **Status: 🧪**
+
+## UC-PARAAS-07 · Colar a tabela do parceiro: a prévia · `must`
+- **Aceite:** Dado quem edita · Quando cola a tabela do parceiro (procedimento, preço da associação e, opcional, preço particular; tab, ponto e vírgula ou barra) e pede "Ver o que muda" · Então vê cada linha com o preço lido em pt-BR ("1.234,56" = mil duzentos e trinta e quatro e cinquenta e seis; "1.200" = mil e duzentos; "1,234.56" é erro), o que é novo e o que atualiza com o preço de antes → o de depois. Nada é gravado na prévia; cabeçalho na 1ª linha é ignorado.
+- **US:** US-ASSOC-050.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php` — `UC-PARAAS-07`.
+- **Status: 🧪**
+
+## UC-PARAAS-08 · Colar a tabela do parceiro: gravar · `must`
+- **Aceite:** Dado a prévia sem erro · Quando grava · Então cria os procedimentos novos e atualiza só o preço (e o tipo e a aprovação) dos que já existem no mesmo parceiro, sem duplicar (maiúsculas não importam). Com qualquer linha errada, nada é gravado e a tela mostra a linha.
+- **US:** US-ASSOC-050.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php` — `UC-PARAAS-08`.
+- **Status: 🧪**
+
+## UC-PARAAS-09 · Tabela sem atravessar empresa `[T0]` · `must`
+- **Aceite:** Dado um parceiro da 98 e outro de mesmo nome colado pela 99 · Então a 99 cria o dela e nunca altera o preço da 98, mesmo mandando a associação da 98 no pedido. Quem só tem `associacoes.access` recebe 403 na prévia e no gravar.
+- **US:** US-ASSOC-050.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php` — `UC-PARAAS-09`.
+- **Status: 🧪**
+
+## UC-PARAAS-10 · Lista de parceiros agrupada `[T0]` · `must`
+- **Aceite:** Dado vários parceiros da 98 · Quando a associação abre "Descontos com parceiros" · Então vê um bloco por parceiro, com o nome, quantos serviços tem e os serviços dele (os ativos antes, os fora do app no fim do bloco). Parceiro da 99 não aparece.
+- **US:** US-ASSOC-051.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` — `UC-PARAAS-10`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Coleta em grupo com confirmação de presença pelo associado e lista para o laboratório (UC-AADES-03 do CASOS-APP-ASSOCIADO).
@@ -60,3 +90,6 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 
 - 2026-12-04 · [CC] trio nasce com a onda D (US-ASSOC-044 e US-ASSOC-046).
 - 2026-12-08 · [CC] voucher dos parceiros (US-ASSOC-048): UC-PARAAS-04/05.
+- 2026-12-08 · [CC] uso do voucher (US-ASSOC-049): UC-PARAAS-06.
+- 2026-12-08 · [CC] tabela do parceiro colada (US-ASSOC-050): UC-PARAAS-07..09.
+- 2026-12-08 · [CC] descontos agrupados por parceiro (US-ASSOC-051): UC-PARAAS-10.
