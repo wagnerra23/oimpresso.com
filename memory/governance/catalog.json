@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1358,
-    "edges": 1847,
+    "nodes": 1362,
+    "edges": 1851,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 839,
+      "component": 843,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 848,
+      "hasComponent": 852,
       "dependsOn": 232,
       "delegatesTo": 186,
       "migratesTo": 1,
@@ -5806,6 +5806,13 @@
       "desc": "o resumo que cada profissional libera no seu módulo"
     },
     {
+      "id": "component:LinhaCuidado/EvolucoesController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "EvolucoesController",
+      "desc": "evolução publicada no plano e consentimento LGPD da equipe (registrar e revogar), pela porta PublicacaoNaLinha (US-LC-006)"
+    },
+    {
       "id": "component:LinhaCuidado/Instrumento comum",
       "type": "component",
       "module": "LinhaCuidado",
@@ -5841,6 +5848,13 @@
       "desc": ""
     },
     {
+      "id": "component:LinhaCuidado/MuralController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "MuralController",
+      "desc": "mural de discussão de caso, só profissional da equipe escreve, só inclusão (US-LC-007)"
+    },
+    {
       "id": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
       "type": "component",
       "module": "LinhaCuidado",
@@ -5874,6 +5888,20 @@
       "module": "LinhaCuidado",
       "name": "Registro do conselho conferido",
       "desc": "serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/RespostasController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "RespostasController",
+      "desc": "respostas dos instrumentos comuns nos marcos basal, 4, 8 e 12 semanas, com escore e agenda (US-LC-003)"
+    },
+    {
+      "id": "component:LinhaCuidado/TrilhaController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "TrilhaController",
+      "desc": "trilha educativa de neurociência da dor: lições concluídas pelo paciente (US-LC-009)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -17965,6 +17993,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/EvolucoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Instrumento comum",
       "type": "hasComponent",
       "source": "contains"
@@ -17995,6 +18029,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/MuralController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
       "type": "hasComponent",
       "source": "contains"
@@ -18020,6 +18060,18 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Registro do conselho conferido",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/RespostasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/TrilhaController",
       "type": "hasComponent",
       "source": "contains"
     },
