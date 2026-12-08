@@ -3,7 +3,7 @@ slug: 0450-fisio-notificar-componente-clinico-classe-ii-anvisa
 number: 450
 title: "Fisio: notificar à Anvisa um componente clínico separado como SaMD classe II, e só construir o que é regulado depois do sistema de qualidade (emenda da 0437 §5)"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision

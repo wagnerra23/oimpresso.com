@@ -1,22 +1,25 @@
 // @memcofre
 //   tela: /associacoes/m/{token}/descontos · /pesquisas · /aulas
 //   module: Associacoes
-//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-045 (pesquisa) · US-ASSOC-046 (aulas em grupo)
+//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-045 (pesquisa) · US-ASSOC-046 (aulas em grupo) · US-ASSOC-048 (voucher)
 //   permissao: pública (sem login) — mesmo link + PIN da área do associado
 //
 // O que a associação oferece no app. Celular primeiro: letra de 16 px, alvos de 44 px, sem jargão.
 //  - Exames com desconto: parceiro, preço com desconto e coleta em grupo, sem nunca falar em plano (cartilha ANS); caminho
-//    pelo SUS quando o SUS faz o exame.
+//    pelo SUS quando o SUS faz o exame. Consultas por especialidade também (tabela do parceiro).
+//  - Voucher (US-ASSOC-048): o associado pede; desconto sai liberado na hora, gratuidade espera a associação.
+//    O liberado abre numa página própria para imprimir ou salvar em PDF.
 //  - Pesquisa: responder é opcional; a pessoa vê o que respondeu e pode retirar.
 //  - Aulas em grupo: só existe no Premium; avaliação antes da 1ª aula; turma de até 6; mensalidade em
 //    aberto não tira a vaga; nunca oferta de compra. Os outros inscritos não aparecem.
 import { Head } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, CalendarDays, Check, ClipboardList, Info, MapPin, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ClipboardList, Info, MapPin, Printer, Ticket, Users } from 'lucide-react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 
-interface Desconto { id: number; parceiro: string; exame: string; preco_desconto: number | null; como_usar: string; pelo_sus: string | null; coleta: { quando: string; local: string } | null }
+interface Desconto { id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null; exige_aprovacao: boolean; como_usar: string; pelo_sus: string | null; coleta: { quando: string; local: string } | null }
+interface Voucher { id: number; parceiro: string; servico: string; tipo: string; situacao: 'liberado' | 'vencido' | 'pendente' | 'recusado'; valido_ate: string | null; motivo_recusa: string | null; pedido_em: string | null }
 interface Pesquisa { id: number; pergunta: string; opcoes: string[]; aberta_ate: string | null; minha: number | null }
 interface AulaDoAssociado { id: number; titulo: string; quando: string; profissional: string | null; vagas_livres: number; inscrito: boolean }
 interface Aulas { avaliada: boolean; incluida: string; aulas: AulaDoAssociado[] }
@@ -26,11 +29,12 @@ interface Props {
   associacao: string | null;
   aviso?: string;
   descontos?: Desconto[];
+  vouchers?: Voucher[];
   pesquisas?: Pesquisa[];
   aulas?: Aulas;
 }
 
-const TITULO = { descontos: 'Exames com desconto', pesquisas: 'Pesquisa da associação', aulas: 'Aulas em grupo' } as const;
+const TITULO = { descontos: 'Descontos com parceiros', pesquisas: 'Pesquisa da associação', aulas: 'Aulas em grupo' } as const;
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const quando = (s: string) => {
@@ -53,16 +57,72 @@ function Cartao({ children }: { children: ReactNode }) {
   return <li className="rounded-lg border border-border bg-card p-4">{children}</li>;
 }
 
-function Descontos({ aviso, lista }: { aviso: string; lista: Desconto[] }) {
+const SITUACAO: Record<Voucher['situacao'], string> = {
+  liberado: 'Liberado',
+  pendente: 'Esperando a associação aprovar',
+  recusado: 'Não aprovado',
+  vencido: 'Vencido',
+};
+const data = (s: string | null) => (s ? s.split('-').reverse().join('/') : '');
+
+function MeusVouchers({ token, lista }: { token: string; lista: Voucher[] }) {
+  if (lista.length === 0) return null;
+  return (
+    <Stack gap={3} data-contract="meus-vouchers">
+      <h2 className="text-xl font-semibold">Meus vouchers</h2>
+      <ul className="contents">
+        {lista.map((v) => (
+          <Cartao key={v.id}>
+            <Stack gap={2}>
+              <span className="text-lg font-semibold">{v.servico}</span>
+              <span>{v.parceiro}</span>
+              <span className={v.situacao === 'liberado' ? 'font-medium' : 'text-muted-foreground'}>
+                {SITUACAO[v.situacao]}{v.situacao === 'liberado' && v.valido_ate ? `, vale até ${data(v.valido_ate)}` : ''}
+              </span>
+              {v.situacao === 'recusado' && v.motivo_recusa && <span className="text-muted-foreground">Motivo: {v.motivo_recusa}</span>}
+              {v.situacao === 'liberado' && (
+                <a href={`/associacoes/m/${token}/vouchers/${v.id}`} className="inline-flex min-h-11 items-center gap-2 self-start rounded-md border border-border px-4 font-medium">
+                  <Printer className="size-5" aria-hidden />Abrir para imprimir
+                </a>
+              )}
+            </Stack>
+          </Cartao>
+        ))}
+      </ul>
+    </Stack>
+  );
+}
+
+function Descontos({ token, aviso, lista, inicial }: { token: string; aviso: string; lista: Desconto[]; inicial: Voucher[] }) {
+  const [vouchers, setVouchers] = useState(inicial);
+  const [pedindo, setPedindo] = useState<number | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const pedir = async (d: Desconto) => {
+    setPedindo(d.id);
+    setErro(null);
+    const { ok, json } = await chamar<{ vouchers: Voucher[] }>('POST', `/associacoes/m/${token}/descontos/${d.id}/voucher`);
+    setPedindo(null);
+    if (ok) setVouchers(json.vouchers);
+    else setErro(json.message ?? 'Não deu para pedir o voucher agora. Tente de novo.');
+  };
   return (
     <Stack gap={4}>
       <Inline gap={2} align="start" className="rounded-lg bg-muted p-3"><Info className="mt-1 size-5 shrink-0" aria-hidden /><p>{aviso}</p></Inline>
+      {erro && <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">{erro}</p>}
+      <MeusVouchers token={token} lista={vouchers} />
       <ul className="contents">
         {lista.map((d) => (
           <Cartao key={d.id}>
             <Stack gap={2}>
-              <span className="text-lg font-semibold">{d.exame}</span>
-              <span>{d.parceiro}{d.preco_desconto !== null ? ` · ${brl(d.preco_desconto)}` : ''}</span>
+              <span className="text-lg font-semibold">{d.tipo === 'consulta' ? `Consulta · ${d.exame}` : d.exame}</span>
+              <span>
+                {d.parceiro}
+                {d.preco_desconto !== null ? ' · ' : ''}
+                {d.preco_desconto !== null && d.preco_particular !== null && d.preco_particular > d.preco_desconto && (
+                  <s className="mr-1 text-muted-foreground">{brl(d.preco_particular)}</s>
+                )}
+                {d.preco_desconto !== null ? brl(d.preco_desconto) : ''}
+              </span>
               <span className="text-muted-foreground">{d.como_usar}</span>
               {d.coleta && (
                 <Inline gap={2} align="start"><CalendarDays className="mt-1 size-5 shrink-0" aria-hidden /><span>Coleta em grupo: {quando(d.coleta.quando)}, {d.coleta.local}</span></Inline>
@@ -70,6 +130,9 @@ function Descontos({ aviso, lista }: { aviso: string; lista: Desconto[] }) {
               {d.pelo_sus && (
                 <Inline gap={2} align="start"><MapPin className="mt-1 size-5 shrink-0" aria-hidden /><span>Pelo SUS: {d.pelo_sus}</span></Inline>
               )}
+              <Button variant="outline" className="min-h-11 self-start text-base" disabled={pedindo === d.id} onClick={() => pedir(d)}>
+                <Ticket className="size-5" aria-hidden />{d.exige_aprovacao ? 'Pedir à associação' : 'Pedir voucher'}
+              </Button>
             </Stack>
           </Cartao>
         ))}
@@ -163,7 +226,7 @@ function AulasEmGrupo({ token, inicial }: { token: string; inicial: Aulas }) {
   );
 }
 
-export default function DaAssociacao({ token, tela, associacao, aviso, descontos, pesquisas, aulas }: Props) {
+export default function DaAssociacao({ token, tela, associacao, aviso, descontos, vouchers, pesquisas, aulas }: Props) {
   return (
     <div className="min-h-dvh bg-muted/40 text-base text-foreground" data-screen-label={`Associações · ${TITULO[tela]}`}>
       <Head title={TITULO[tela]} />
@@ -176,7 +239,7 @@ export default function DaAssociacao({ token, tela, associacao, aviso, descontos
             <h1 className="text-2xl font-semibold">{TITULO[tela]}</h1>
             {associacao && <span className="text-muted-foreground">{associacao}</span>}
           </Stack>
-          {tela === 'descontos' && <Descontos aviso={aviso ?? ''} lista={descontos ?? []} />}
+          {tela === 'descontos' && <Descontos token={token} aviso={aviso ?? ''} lista={descontos ?? []} inicial={vouchers ?? []} />}
           {tela === 'pesquisas' && <Pesquisas token={token} inicial={pesquisas ?? []} />}
           {tela === 'aulas' && aulas && <AulasEmGrupo token={token} inicial={aulas} />}
         </Stack>

@@ -318,7 +318,9 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 **DoD:** valor e dia da mensalidade na ficha da associação; "Gerar mensalidade" cria ou reaproveita o plano "Mensalidade <associação>" e a assinatura da associada na Cobrança Recorrente e lança o título no Financeiro pela porta CriaTituloAReceber (origem `recurring:<fatura>`, a mesma da Cobrança Recorrente). Cada associação é uma empresa ([W] 2026-12-02, ADR 0470 D0): o título cai no Financeiro da própria empresa, sem centro de custo por associação. Só a mensalidade lança título com `recurringbilling.titulo_no_financeiro` desligada (opção (a)). Situação em dia / atrasada (meses) / sem mensalidade e filtro de inadimplentes; nenhuma tabela financeira nova.
 
-Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, AssocMensalidades, AssocLembretes, AssocDocumentos, AssocAssociada, CelularMensalidades) feitas: Painel em `/associacoes`, Mensalidades com KPIs e lote (marcar como pago = baixa no Financeiro; suspender = pausa na Cobrança Recorrente), Lembretes (config gravada), página da associada com abas. Falta: envio da 2ª via e dos lembretes (sem canal — o envio fica desligado e a tela avisa) e o link PIX do portal (o Financeiro não expõe link de pagamento).
+Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, AssocMensalidades, AssocLembretes, AssocDocumentos, AssocAssociada, CelularMensalidades) feitas: Painel em `/associacoes`, Mensalidades com KPIs e lote (marcar como pago = baixa no Financeiro; suspender = pausa na Cobrança Recorrente), Lembretes (config gravada), página da associada com abas. Falta: envio da 2ª via e dos lembretes (sem canal — o envio fica desligado e a tela avisa).
+
+**Pagar pela área (2026-12-08):** o link PIX do portal que faltava saiu pelo link de pagamento do Financeiro (US-FIN-081): "Pagar a mensalidade" gera o link da mensalidade em aberto mais antiga e abre a página de Pix ou boleto, só com `financeiro.link_pagamento.enabled` ligado. **Implementado em:** `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php` (`pagarMensalidade`) · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoPagarMensalidadeContratoTest.php` (UC-AMB-75/76).
 
 ### US-ASSOC-025 · Assembleias da associação — **P1**
 
@@ -584,9 +586,25 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **DoD:** barra Hoje · Exercícios · Documentos · Relatório · Carteira, mensalidade, assembleia e direitos na Minha conta, lembrete do diário e lembrete de remédio só para quem ligar, e a permissão "Diário e remédios" desligada por padrão. Casos UC-AABARRA, UC-AACONTA e UC-AAEQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
-**Implementado em:** `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` (barra, lembretes) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx` (Minha conta) · `Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php` · `Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php` · `Modules/NucleoPaciente/Console/LembretesDoAppCommand.php` · `Modules/NucleoPaciente/Entities/Compartilhamento.php` (`ver_diario`) · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` (seção `diario`) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07) — onda A, parcial. **Falta:** escolher o horário do lembrete do remédio (hoje um envio por dia no horário da config) e o "PARAR" pela resposta do WhatsApp; a barra nova vale no app do paciente — a área `/associacoes/m` mantém a barra antiga (UC-AMB-18) até virar só cartão; Exercícios e Relatório ficam "em breve" até US-ASSOC-040/043. Envio desligado por `nucleopaciente.lembretes.ligado` (decisão [W] ligar).
+**Implementado em:** `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` (barra, lembretes) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx` (Minha conta) · `Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php` · `Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php` · `Modules/NucleoPaciente/Console/LembretesDoAppCommand.php` · `Modules/NucleoPaciente/Entities/Compartilhamento.php` (`ver_diario`) · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` (seção `diario`) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07) — onda A, parcial. **Horário escolhido (2026-12-08):** cada lembrete sai no horário que a pessoa escolhe (de meia em meia hora, de 07:00 a 21:30; sem escolha, o da config), com a varredura de meia em meia hora. **Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_12_08_200001_add_horario_to_np_lembretes.php` · `Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php` (`horarios`, `quemRecebe`) · `Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` (`Lembretes`). **Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-77, UC-AACONTA-04). **Falta:** o "PARAR" pela resposta do WhatsApp; a barra nova vale no app do paciente — a área `/associacoes/m` mantém a barra antiga (UC-AMB-18) até virar só cartão; Exercícios e Relatório ficam "em breve" até US-ASSOC-040/043. Envio desligado por `nucleopaciente.lembretes.ligado` (decisão [W] ligar).
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07)
+
+### US-ASSOC-048 · Voucher dos parceiros, pedido pelo associado — **P1**
+
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-08 · type: story · pedido [W] 2026-12-08 (vouchers da Santa Cannabis e da Provida)
+
+**Problema:** o associado vê os descontos dos parceiros, mas não tem o que levar ao parceiro além da carteirinha, e a associação não sabe quantos usaram. A tabela da Provida é de consultas por especialidade, que a lista de exames não comportava.
+
+**Regra:** o associado pede o voucher pelo app. Desconto sai liberado na hora, por 30 dias; parceiro marcado para aprovação (gratuidade ou vagas, como a Santa Cannabis) espera a associação aprovar ou recusar com motivo. Mensalidade atrasada não pede; associação sem mensalidade não bloqueia. O voucher abre numa página para imprimir ou salvar em PDF, com QR que leva à conferência pública (só iniciais e número da carteirinha). Nunca "plano de saúde" nem "cobertura".
+
+**DoD:** parceiro com tipo (exame ou consulta), preço particular e "exige aprovação"; pedir, ver a situação e imprimir pelo app; fila de aprovação e contagem de liberados na tela Para o associado; conferência pelo QR; isolamento 98 × 99.
+
+**Implementado em:** `Modules/Associacoes/Services/VouchersDosParceiros.php` · `Modules/Associacoes/Entities/Voucher.php` · `Modules/Associacoes/Database/Migrations/2026_12_08_100001_add_vouchers_dos_parceiros_to_assoc.php` · `Modules/Associacoes/Http/Controllers/PortalExtrasController.php` · `Modules/Associacoes/Http/Controllers/ConferirVoucherController.php` · `Modules/Associacoes/Http/Controllers/ParaOAssociadoController.php` · `Modules/Associacoes/Resources/views/voucher.blade.php` · `Modules/Associacoes/Resources/views/conferir-voucher.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` (UC-AMB-65..68, UC-AMEXT-03, UC-PARAAS-04/05)
+
+**Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade).
 
 ## Histórico
 
@@ -616,6 +634,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 - 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
+- 2026-12-08 · v3.2 — US-ASSOC-048 (voucher dos parceiros) entregue: pedido pelo app, liberação automática no desconto e aprovação da associação na gratuidade, impressão com QR e conferência pública.
 
 ## Referências
 
@@ -629,4 +648,3 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)
 **Fica em backlog (não nesta US entregue):** horário próprio do lembrete do remédio, "PARAR" pela resposta do WhatsApp e a barra nova também na área `/associacoes/m` (hoje vale no app `/paciente`).
-

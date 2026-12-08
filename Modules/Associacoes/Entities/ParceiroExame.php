@@ -15,8 +15,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $business_id
  * @property int $associacao_id
  * @property string $parceiro
+ * @property string $tipo exame | consulta
  * @property string $exame
+ * @property string|null $preco_particular
  * @property string|null $preco_desconto
+ * @property bool $exige_aprovacao a associação aprova cada voucher antes (US-ASSOC-048)
  * @property string|null $como_usar
  * @property bool $sus_cobre
  * @property string|null $caminho_sus
@@ -33,7 +36,7 @@ class ParceiroExame extends Model
 
     protected $table = 'assoc_parceiros_exame';
 
-    protected $fillable = ['business_id', 'associacao_id', 'parceiro', 'exame', 'preco_desconto', 'como_usar', 'sus_cobre', 'caminho_sus', 'coleta_em', 'coleta_local', 'ativo', 'created_by'];
+    protected $fillable = ['business_id', 'associacao_id', 'parceiro', 'tipo', 'exame', 'preco_particular', 'preco_desconto', 'exige_aprovacao', 'como_usar', 'sus_cobre', 'caminho_sus', 'coleta_em', 'coleta_local', 'ativo', 'created_by'];
 
-    protected $casts = ['sus_cobre' => 'boolean', 'ativo' => 'boolean', 'coleta_em' => 'datetime', 'preco_desconto' => 'decimal:2'];
+    protected $casts = ['sus_cobre' => 'boolean', 'ativo' => 'boolean', 'exige_aprovacao' => 'boolean', 'coleta_em' => 'datetime', 'preco_desconto' => 'decimal:2', 'preco_particular' => 'decimal:2'];
 }

@@ -7,7 +7,7 @@ por_que: a rota é pública na internet e a pessoa tem fibromialgia (dado sensí
 owner: wagner
 last_run: "2026-12-04"
 last_run_ci: "_pendente_ — o trio nasce com a onda D. O veredito entra quando a lane verticais-pest rodar AssociadoExtrasDoAppContratoTest."
-related_us: [US-ASSOC-044, US-ASSOC-045, US-ASSOC-046]
+related_us: [US-ASSOC-044, US-ASSOC-045, US-ASSOC-046, US-ASSOC-048]
 ---
 
 # Casos de Uso & Aceite — O que a associação oferece no app
@@ -20,6 +20,7 @@ related_us: [US-ASSOC-044, US-ASSOC-045, US-ASSOC-046]
 |---|---|---|---|
 | UC-AMEXT-01 | sem PIN, as telas voltam ao PIN e as ações dão 403 | must | `AssociadoExtrasDoAppContratoTest` |
 | UC-AMEXT-02 | o associado da 99 não responde a pesquisa nem entra na aula da 98 `[T0]` | must | `AssociadoExtrasDoAppContratoTest` |
+| UC-AMEXT-03 | o associado da 99 não pede nem abre voucher da 98; sem PIN, 403 `[T0]` | must | `AssociadoVoucherContratoTest` |
 
 ---
 
@@ -33,6 +34,12 @@ related_us: [US-ASSOC-044, US-ASSOC-045, US-ASSOC-046]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMEXT-02`.
 - **Status: 🧪**
 
+## UC-AMEXT-03 · Voucher sem atravessar empresa `[T0]` · `must`
+- **Aceite:** Dado um parceiro e um voucher da 98 · Quando o associado da 99, com o PIN dele, pede o voucher desse parceiro ou abre o voucher pelo id · Então 404 e nada é gravado. Sem o PIN aceito, pedir responde 403.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMEXT-03`.
+- **Status: 🧪**
+
 ## Histórico
 
 - 2026-12-04 · [CC] trio nasce com a onda D.
+- 2026-12-08 · [CC] voucher dos parceiros (US-ASSOC-048): UC-AMEXT-03.

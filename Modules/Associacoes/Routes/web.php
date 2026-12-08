@@ -95,6 +95,9 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::get('/', [PortalAssociadaController::class, 'show'])->name('show');
         // ADR 0470: "Vou participar" da próxima assembleia.
         Route::post('assembleias/{assembleia}/confirmar', [PortalAssociadaController::class, 'confirmarAssembleia'])->whereNumber('assembleia')->name('assembleias.confirmar');
+        // US-ASSOC-024 (falta fechada · UC-AMB-75): "Pagar a mensalidade" leva ao link de pagamento do Financeiro.
+        Route::post('mensalidade/pagar', [PortalAssociadaController::class, 'pagarMensalidade'])
+            ->middleware('throttle:10,60')->name('mensalidade.pagar');
         Route::post('consentimentos/{finalidade}', [PortalAssociadaController::class, 'aceitarConsentimento'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.store');
         Route::delete('consentimentos/{finalidade}', [PortalAssociadaController::class, 'revogarConsentimento'])
@@ -239,6 +242,16 @@ Route::middleware(['web', 'throttle:30,1'])
     ->name('associacoes.carteirinha.conferir');
 
 /*
+ * ── US-ASSOC-048 · conferência do voucher de parceiro ──
+ * O QR do voucher abre aqui. Pública (o parceiro não tem login); o código é aleatório e a empresa vem
+ * da própria linha do voucher. Mostra só iniciais e o número da carteirinha. Throttle por IP.
+ */
+Route::middleware(['web', 'throttle:30,1'])
+    ->get('associacoes/voucher/{codigo}', [\Modules\Associacoes\Http\Controllers\ConferirVoucherController::class, 'show'])
+    ->where('codigo', '[A-Za-z0-9\-]{10,11}')
+    ->name('associacoes.voucher.conferir');
+
+/*
  * ── E1-01 · cadastro em 30 segundos pelo link e QR da associação (ADR 0478) ──
  *
  * Público: sem auth e sem SetSessionData; a empresa vem da linha do código (CadastroPeloLink).
@@ -337,6 +350,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('para-o-associado', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'index'])->name('para-o-associado');
         Route::post('para-o-associado/parceiros', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'salvarParceiro'])->name('para-o-associado.parceiros.store');
         Route::put('para-o-associado/parceiros/{parceiro}', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'salvarParceiro'])->whereNumber('parceiro')->name('para-o-associado.parceiros.update');
+        Route::post('para-o-associado/vouchers/{voucher}/aprovar', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'aprovarVoucher'])->whereNumber('voucher')->name('para-o-associado.vouchers.aprovar');
+        Route::post('para-o-associado/vouchers/{voucher}/recusar', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'recusarVoucher'])->whereNumber('voucher')->name('para-o-associado.vouchers.recusar');
         Route::post('para-o-associado/aulas', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'criarAula'])->name('para-o-associado.aulas.store');
         Route::post('associadas/{id}/aula-avaliacao', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'avaliacao'])->whereNumber('id')->name('associadas.aula-avaliacao');
         // US-ASSOC-010: "lançado no Argus" na etapa da emissão, sem integração.
@@ -360,6 +375,10 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::post('negativas', [\Modules\Associacoes\Http\Controllers\PortalDocumentosController::class, 'negativa'])
             ->middleware('throttle:20,60')->name('negativas.store');
         Route::get('descontos', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'descontos'])->name('descontos');
+        // US-ASSOC-048: o associado pede o voucher do parceiro e abre para imprimir.
+        Route::post('descontos/{parceiro}/voucher', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'pedirVoucher'])
+            ->whereNumber('parceiro')->middleware('throttle:20,60')->name('vouchers.pedir');
+        Route::get('vouchers/{voucher}', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'voucher'])->whereNumber('voucher')->name('vouchers.show');
         Route::get('pesquisas', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'pesquisas'])->name('pesquisas');
         Route::post('pesquisas/{pesquisa}', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'responder'])->whereNumber('pesquisa')->name('pesquisas.responder');
         Route::delete('pesquisas/{pesquisa}', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'retirar'])->whereNumber('pesquisa')->name('pesquisas.retirar');

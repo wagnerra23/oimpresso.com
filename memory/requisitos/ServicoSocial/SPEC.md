@@ -2,10 +2,10 @@
 id: requisitos-servicosocial-spec
 module: ServicoSocial
 version: "0.3.0"
-last_updated: "2026-12-03"
+last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 5 em construção: US-SS-001, 002 e 003 entregues; 004 e 005 planejadas (MVP todo); Premium backlog"
+status_nota: "Lote 5: US-SS-001 a 005 entregues (MVP); Premium backlog"
 type: spec
 scope: "Serviço social e laudo biopsicossocial conjunto"
 pii: false
@@ -97,9 +97,11 @@ related_adrs:
 
 ### US-SS-004 · Checklist de direitos com encaminhamentos — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/ServicoSocial/Services/Encaminhamentos.php` · `Modules/ServicoSocial/Entities/Encaminhamento.php` · `Modules/ServicoSocial/Database/Migrations/2026_12_08_000001_create_ss_encaminhamentos.php` · `Modules/ServicoSocial/Http/Controllers/CasoController.php` (`encaminhar`, `atualizarEncaminhamento`) · `Modules/ServicoSocial/Config/config.php` (`encaminhamentos.destinos`) · `resources/js/Pages/ServicoSocial/_components/Encaminhamentos.tsx` · `resources/js/Pages/ServicoSocial/Caso.tsx`
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 5 · ADR 0461
+**Testado em:** `Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php`
+
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 5 · ADR 0461
 
 **Objetivo:** aplicar regras simples (BPC, aposentadoria PcD da LC 142, isenções, cotas, passe livre, carteira FCEE) que geram encaminhamentos à rede com status e retorno.
 
@@ -109,16 +111,26 @@ related_adrs:
 - regra explícita e versionada;
 - encaminhamento com status e retorno.
 
+**Entregue:** no caso do assistente social, o checklist com as perguntas e as regras do `ChecklistDireitos` (Direitos) mostra o que pode se aplicar; cada direito é encaminhado à rede com o destino padrão (configurável na hora). O encaminhamento guarda a versão da regra e as respostas, anda de enviado → em andamento → atendido ou não atendido, pede o retorno para encerrar (cifrado), não se apaga e vai para a auditoria. Só o assistente social do caso escreve.
+
+**Casos:** `resources/js/Pages/ServicoSocial/Caso.casos.md` (UC-SSC-06..07).
+
 ### US-SS-005 · Ficha socioeconômica compatível com o CadÚnico — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/ServicoSocial/Services/FichasSocioeconomicas.php` · `Modules/ServicoSocial/Entities/FichaSocioeconomica.php` · `Modules/ServicoSocial/Database/Migrations/2026_12_08_000002_create_ss_fichas_socioeconomicas.php` · `Modules/ServicoSocial/Http/Controllers/CasoController.php` (`registrarFicha`) · `Modules/ServicoSocial/Config/config.php` (`cadunico`) · `resources/js/Pages/ServicoSocial/_components/FichaSocioeconomica.tsx` · `resources/js/Pages/ServicoSocial/Caso.tsx`
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 5 · ADR 0461
+**Testado em:** `Modules/ServicoSocial/Tests/Feature/ServicoSocialFichaCadunicoContratoTest.php`
+
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 5 · ADR 0461
 
 **Objetivo:** registrar a ficha socioeconômica por importação manual da folha resumo do CadÚnico.
 
 **DoD:**
 - sem integração automática (não há API).
+
+**Entregue:** no caso do assistente social, a ficha é digitada da folha resumo (última atualização no CadÚnico, pessoas, renda per capita, faixa, benefícios, moradia, código familiar e observação opcionais). Faixa, benefícios e moradia são listas fechadas em `servicosocial.cadunico`. Só inclusão (model e trigger): registrar de novo cria outra linha e a vigente é a mais recente. Código familiar e observação cifrados. Passados `validade_meses` (24) da última atualização, a tela avisa para atualizar no CRAS. Só o assistente social do caso registra; vai para a auditoria.
+
+**Casos:** `resources/js/Pages/ServicoSocial/Caso.casos.md` (UC-SSC-08).
 
 ## 1b. User stories — E1 · Encantar e vender (ADR 0478)
 
