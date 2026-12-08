@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $paciente_id
  * @property string $tipo
  * @property bool $ligado
+ * @property ?string $horario HH:MM escolhido pela pessoa; nulo = horário da config
  * @property ?\Illuminate\Support\Carbon $enviado_em
  */
 class LembreteDoApp extends Model
@@ -26,7 +27,7 @@ class LembreteDoApp extends Model
 
     protected $table = 'np_lembretes';
 
-    protected $fillable = ['business_id', 'paciente_id', 'tipo', 'ligado', 'enviado_em'];
+    protected $fillable = ['business_id', 'paciente_id', 'tipo', 'ligado', 'horario', 'enviado_em'];
 
     protected $casts = [
         'ligado' => 'boolean',

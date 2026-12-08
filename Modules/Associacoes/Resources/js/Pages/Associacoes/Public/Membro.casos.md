@@ -160,6 +160,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 | UC-AMB-28 | barra de 5 destinos só para associado | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-29 | Minha conta com mensalidade, assembleia e direitos | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-30 | lembretes só para quem ligou; desligar vale na hora | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-77 | cada lembrete no horário que a pessoa escolheu; horário fora da lista recusado | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-31 | link antigo leva ao app da mesma pessoa, com o mesmo PIN | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-32 | autorizações da associação na tela de autorizações do app | must | `HojeDoAssociadoNoAppContratoTest` |
 
@@ -204,6 +205,12 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 - **Dado** os lembretes do diário e do remédio · **Então** quem nunca ligou não recebe nada; quem ligou recebe um por dia pelo WhatsApp da empresa ("Hora do remédio que você marcou", sem nome nem dose); quem já marcou o dia não recebe o do diário; desligar vale no envio seguinte. Tipo fora da lista é recusado. Com `nucleopaciente.lembretes.ligado` falso (padrão) nada sai.
 - **Prioridade:** P1 · **US:** US-ASSOC-047
 - **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-30`.
+- **Status: 🧪**
+
+## UC-AMB-77 · O lembrete chega no horário que eu escolhi · `must`
+- **Dado** um lembrete ligado (diário ou remédio) · **Quando** a pessoa escolhe o horário na lista (de meia em meia hora, de 07:00 a 21:30) · **Então** o lembrete sai a partir desse horário, uma vez por dia; antes dele nada sai. Sem escolha, vale o horário da config (`nucleopaciente.lembretes.horario`). Horário fora da lista é recusado (422) e nada muda; desligar e ligar de novo mantém o horário escolhido. A varredura `nucleopaciente:lembretes` roda de meia em meia hora. Fecha a falta da US-ASSOC-047 ("escolher o horário do lembrete") e o UC-AACONTA-04.
+- **Prioridade:** P1 · **US:** US-ASSOC-047
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-77`.
 - **Status: 🧪**
 
 ## UC-AMB-31 · O link antigo da área não abre mais nada `[T0]` · `must`
