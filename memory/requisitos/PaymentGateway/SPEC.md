@@ -320,7 +320,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 ### US-PG-014 · Driver da API de cobrança do Banco do Brasil (registro, PDF e baixa de boleto)
 
-> owner: wagner · priority: p1 · estimate: 16h · status: todo · type: story
+> owner: wagner · priority: p1 · estimate: 16h · status: done · type: story
 > blocked_by: —
 
 **Origem:** decisão [W] 2026-11-18, textual *"vai ser api"* e *"arquivo é um pé no saco"*: boleto do Banco do Brasil pela API, não por CNAB, em toda empresa migrada (regra no [pattern de migração](../../reference/migracao-officeimpresso-pattern.md), Fase 4). Trava a virada da Sabor Brasil, biz=199 ([plano](../../research/clientes-legacy-officeimpresso/06-sabor-brasil/02-plano-migracao.md), seção "Boleto BB: CNAB ou API?").
@@ -333,11 +333,27 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - `BBApiDriver` implementando `PaymentDriverContract`, imitando o `SicoobApiDriver` (autenticação, credencial por empresa, erros).
 - Registra o boleto na API do BB, com juros, multa e desconto até o vencimento; devolve linha digitável, código de barras e PDF.
 - Baixa: consulta do boleto pela API ou webhook do BB; o retorno CNAB do `BBCnabDriver` segue como alternativa.
-- Credenciais cadastradas no oimpresso pelo cliente ou pelo [W] (não saem do Delphi pelo importer); conferir na documentação do BB se a produção exige certificado (mTLS), como o Sicoob.
+- Conferir se a produção exige certificado (mTLS), como o Sicoob: não exige (o Delphi da 199 roda sem certificado). Cadastro das credenciais seguiu para a US-PG-015.
 - Valor do boleto segue a regra mestre ([proibicoes.md](../../proibicoes.md) §Cálculo de valor): dupla prova de juros, multa e desconto + antes→depois antes do merge.
 - Pest com o BB simulado (`Http::fake`) e isolamento multi-tenant (empresa 98 × outra empresa).
-- Smoke no ambiente de homologação do BB antes da homologação da 199 com o Ricardo.
+- Smoke na homologação do BB: seguiu para a US-PG-015.
 
-**Implementado em:** `Modules/PaymentGateway/Services/Drivers/BBApiDriver.php` (registro, PDF pela lib quando o código de barras bate, consulta, baixa e token por empresa) · teste `Modules/PaymentGateway/Tests/Feature/BBApiDriverTest.php`. Protocolo tirado do ACBr que o Delphi da 199 usa em produção: sem certificado (mTLS não se aplica), app key em `gw-dev-app-key`, só convênio de 7 dígitos. Falta: tela de cadastro da credencial e o smoke na homologação do BB.
+**Implementado em:** `Modules/PaymentGateway/Services/Drivers/BBApiDriver.php` (registro, PDF pela lib quando o código de barras bate, consulta, baixa e token por empresa) · teste `Modules/PaymentGateway/Tests/Feature/BBApiDriverTest.php`. Protocolo tirado do ACBr que o Delphi da 199 usa em produção: sem certificado (mTLS não se aplica), app key em `gw-dev-app-key`, só convênio de 7 dígitos. O cadastro da credencial e o smoke na homologação do BB são a US-PG-015.
+
+**Testado em:** `Modules/PaymentGateway/Tests/Feature/BBApiDriverTest.php`
 
 **Refs:** ADR 0170, [RUNBOOK-sicoob-api.md](RUNBOOK-sicoob-api.md), #11151.
+
+### US-PG-015 · Cadastro da credencial BB API e smoke na homologação do BB
+
+> owner: wagner · priority: p1 · estimate: 4h · status: todo · type: story
+> blocked_by: US-PG-014
+
+**Origem:** resto da US-PG-014 (driver `bb_api` entregue no #12130). Sem cadastro na tela, a credencial só nasce por API; sem smoke, o registro real no BB não foi provado.
+
+**Aceite:**
+- Assistente de gateways (`/settings/payment-gateways`) oferece "Banco do Brasil (API)" com os campos client_id, client_secret, app key, convênio de 7 dígitos, carteira, variação, agência, conta e dados do cedente, sem campo de certificado.
+- Credenciais cadastradas no oimpresso pelo cliente ou pelo [W]; não saem do Delphi pelo importer.
+- Smoke na homologação do BB (registro, consulta e baixa de um boleto) antes da homologação da 199 com o Ricardo, com o código de barras devolvido igual ao do PDF.
+
+**Implementado em:** _pendente_

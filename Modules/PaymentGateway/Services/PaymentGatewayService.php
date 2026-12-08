@@ -31,6 +31,7 @@ use Modules\PaymentGateway\Services\Cnab\Drivers\SantanderCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\SicoobCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\SicrediCnabDriver;
 use Modules\PaymentGateway\Services\Drivers\AsaasDriver;
+use Modules\PaymentGateway\Services\Drivers\BBApiDriver;
 use Modules\PaymentGateway\Services\Drivers\BcbPixDriver;
 use Modules\PaymentGateway\Services\Drivers\C6Driver;
 use Modules\PaymentGateway\Services\Drivers\InterDriver;
