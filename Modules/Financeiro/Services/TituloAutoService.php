@@ -104,7 +104,8 @@ class TituloAutoService
         //    "pagou no caixa, não cria conta a receber/pagar pendente")
         //  - expense com payment_status='paid' → cria fin_titulo com status='quitado'
         //    pra Eliana ver DRE histórica (mesma regra do BridgeExpenseToTitulosCommand F5)
-        if ($tx->type !== 'expense' && ! in_array($tx->payment_status, ['due', 'partial'], true)) {
+        if ($tx->type !== 'expense' && ! in_array($tx->payment_status, ['due', 'partial'], true)
+            && ! $this->pagaQueFicaQuitada($tx)) {
             return $this->cancelarSeExistir($tx, motivo: 'transação quitada no caixa');
         }
 
@@ -116,7 +117,7 @@ class TituloAutoService
 
         $valorTotal = (float) $tx->final_total;
 
-        return DB::transaction(function () use ($tx, $tipo, $origem, $valorTotal) {
+        $titulo = DB::transaction(function () use ($tx, $tipo, $origem, $valorTotal) {
             // SUPERADMIN: Observer Transaction sem session — business_id deduzido da Transaction recebida
             // Procura existente pra preservar `numero` (idempotente).
             $existing = Titulo::query()
@@ -200,6 +201,23 @@ class TituloAutoService
                     ]
                 );
         });
+
+        // D2: o título da venda/compra paga nasce em aberto e QUITA pelas baixas dos pagamentos.
+        // O pagamento pode ter sido gravado antes de o título existir (o observer dele achou a
+        // venda "quitada no caixa" e não baixou nada), então baixa aqui os que faltam. Idempotente:
+        // registrarPagamento devolve a baixa ativa do pagamento se ela já existe.
+        if ($this->pagaQueFicaQuitada($tx)) {
+            TransactionPayment::query()
+                ->where('transaction_id', $tx->id)
+                ->where('business_id', $tx->business_id)
+                ->orderBy('id')
+                ->get()
+                ->each(fn (TransactionPayment $tp) => $this->registrarPagamento($tp));
+
+            $titulo = $titulo->fresh() ?? $titulo;
+        }
+
+        return $titulo;
     }
 
     /**
@@ -248,6 +266,29 @@ class TituloAutoService
         $titulo->save();
 
         return $titulo;
+    }
+
+    /** Status da `transactions` (core), não do título — mesma convenção do SimuladorRegrasDre. */
+    private const VENDA_FINAL = 'final';
+
+    private const COMPRA_RECEBIDA = 'received';
+
+    /**
+     * ADR 0482 D2 — "pagar não desfaz a venda". Com a chave ligada NA EMPRESA, venda final ou
+     * compra recebida, paga e não desfeita segue o caminho geral: o título nasce (ou é reaberto)
+     * e o status sai das baixas, que o TransactionPaymentObserver grava — termina QUITADO.
+     * Chave desligada = comportamento antigo (cancela), byte a byte.
+     */
+    private function pagaQueFicaQuitada(Transaction $tx): bool
+    {
+        if ($tx->payment_status !== 'paid' || ! empty($tx->cancelled_at)) {
+            return false;
+        }
+
+        $efetiva = ($tx->type === 'sell' && $tx->status === self::VENDA_FINAL)
+            || ($tx->type === 'purchase' && $tx->status === self::COMPRA_RECEBIDA);
+
+        return $efetiva && RegrasDreDaEmpresa::ativa((int) $tx->business_id, 'd2');
     }
 
     private function ehBonificacao(Transaction $tx): bool
