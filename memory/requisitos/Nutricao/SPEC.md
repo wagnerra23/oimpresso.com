@@ -113,9 +113,13 @@ related_adrs:
 
 ### US-NUT-006 · Termo de telenutrição e prescrição de suplementos com ICP-Brasil — **P1**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 4 · ADR 0461
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 4 · ADR 0461
+**Implementado em:** `Modules/Nutricao/Database/Migrations/2026_12_08_000002_create_nut_telenutricao_suplementos.php` · `Modules/Nutricao/Entities/TermoTelenutricao.php` · `Modules/Nutricao/Entities/PrescricaoSuplemento.php` · `Modules/Nutricao/Services/PrescricaoAssinavel.php` (alvo `nutricao-suplemento`) · `Modules/Nutricao/Http/Controllers/TelenutricaoController.php` · `Modules/Nutricao/Config/config.php` (`termo_telenutricao`) · `resources/js/Pages/Nutricao/_components/Telenutricao.tsx`
+
+**Testado em:** `Modules/Nutricao/Tests/Feature/NutricaoTelenutricaoContratoTest.php`
+
+**Casos:** `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-09). O aceite fica registrado por versão do texto; travar a teleconsulta da agenda sem termo depende da agenda do Fisio, que é onde a modalidade `teleconsulta` mora.
 
 **Objetivo:** assinar o termo de telenutrição antes do 1º atendimento e prescrever suplementos com ICP-Brasil.
 

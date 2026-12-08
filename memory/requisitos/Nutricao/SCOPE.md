@@ -7,7 +7,7 @@ contains:
   - "Antropometria"
   - "Recordatório 24h e plano alimentar calculado (TACO no MVP)"
   - "Diário alimentar no app"
-  - "Prescrição de suplementos"
+  - "Termo de telenutrição (Res. CFN 760/2023) e prescrição de suplementos (Res. CFN 656/2020) assinada com ICP-Brasil — TelenutricaoController"
 not_contains:
   - "Paridade com o Dietbox em receitas e cardápios prontos"
   - "Fitoterapia sem habilitação registrada"
@@ -36,7 +36,7 @@ sua documentação.
 - Antropometria
 - Recordatório 24h e plano alimentar calculado (TACO no MVP)
 - Diário alimentar no app
-- Prescrição de suplementos
+- Termo de telenutrição (Res. CFN 760/2023) e prescrição de suplementos (Res. CFN 656/2020) assinada com ICP-Brasil — `TelenutricaoController`
 
 ## Não contém
 

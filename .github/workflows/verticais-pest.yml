@@ -1376,6 +1376,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoTelenutricaoContratoTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \
             Modules/Producao/Tests/Feature/ConservacaoCustoMaterialOsTest.php \
             Modules/Producao/Tests/Feature/ProducaoAguardandoMaterialContratoTest.php \

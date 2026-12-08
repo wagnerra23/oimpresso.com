@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /nutricao/planos/{id}
 //   module: Nutricao
-//   stories: US-NUT-001, US-NUT-002, US-NUT-005 (UC-NUTP-01..05)
+//   stories: US-NUT-001, US-NUT-002, US-NUT-005, US-NUT-006 (UC-NUTP-01..05, UC-NUTP-09)
 //   permissao: nutricao.access + nutricionista ativo na equipe do plano · escrever exige perfil CRN completo
 //
 // Prontuário nutricional (PT-03 · Res. CFN 594/2017 · ADR 0461 D4): anamnese, diagnóstico
@@ -38,6 +38,7 @@ import {
   type RegistroProntuario,
   type TipoRegistro,
 } from './_components/tipos';
+import { TelenutricaoNutricao, type PrescricaoSuplemento, type TermoTelenutricao } from './_components/Telenutricao';
 
 interface Props {
   plano: PlanoNutricao;
@@ -45,6 +46,8 @@ interface Props {
   tipos: TipoRegistro[];
   registros: RegistroProntuario[];
   medidas: Medida[];
+  termo_telenutricao: TermoTelenutricao;
+  suplementos: PrescricaoSuplemento[];
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -217,7 +220,7 @@ function Cabecalho({ titulo, id, children }: { titulo: string; id: string; child
     </Inline>
   );
 }
-export default function Prontuario({ plano, perfil, tipos, registros, medidas }: Props) {
+export default function Prontuario({ plano, perfil, tipos, registros, medidas, termo_telenutricao, suplementos }: Props) {
   const [aberto, setAberto] = useState<'registro' | 'medida' | null>(null);
   const [retifica, setRetifica] = useState<RegistroProntuario | null>(null);
   const [assinando, setAssinando] = useState<RegistroProntuario | null>(null);
@@ -327,6 +330,13 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
                   </div>
                 </>
               )}
+            </section>
+          </Stack>
+
+          <Stack gap={3} className={CARTAO} data-contract="nut-telenutricao" aria-labelledby="nut-tele-titulo" asChild>
+            <section>
+              <Cabecalho titulo="Telenutrição e suplementos" id="nut-tele-titulo" />
+              <TelenutricaoNutricao planoId={plano.id} termo={termo_telenutricao} prescricoes={suplementos} podeEscrever={perfil.pode_escrever} />
             </section>
           </Stack>
 
