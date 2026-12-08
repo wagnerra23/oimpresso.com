@@ -1,7 +1,7 @@
 ---
 id: requisitos-psicologia-briefing
 module: Psicologia
-status: ativo
+status: em-construcao
 status_nota: "Lote 3 em construção: US-PSI-001, 002 e 003 entregues em Modules/Psicologia; 004 e 005 planejadas (MVP todo); Premium backlog."
 updated_at: "2026-12-01"
 owner: W

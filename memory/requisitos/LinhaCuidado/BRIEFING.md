@@ -1,7 +1,7 @@
 ---
 id: requisitos-linhacuidado-briefing
 module: LinhaCuidado
-status: ativo
+status: em-construcao
 status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Lote 1 em construção: US-LC-001, 002 e 004 no código."
 updated_at: "2026-12-02"
 owner: W

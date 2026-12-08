@@ -1,7 +1,7 @@
 ---
 id: requisitos-nutricao-briefing
 module: Nutricao
-status: ativo
+status: em-construcao
 status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Lote 4 em construção: US-NUT-001, 002 e 005 no código."
 updated_at: "2026-12-01"
 owner: W
