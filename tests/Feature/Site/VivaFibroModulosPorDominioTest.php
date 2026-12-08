@@ -158,3 +158,15 @@ it('UC-VFMOD-07 por app.vivafibro.com.br tela do sistema base fora da lista volt
         ->and(RecorteDaMarca::foraDoEndereco($recorte, '/shipments'))->toBeTrue()
         ->and(RecorteDaMarca::foraDoEndereco($recorte, '/update-product-price'))->toBeTrue();
 });
+
+it('UC-VFMOD-08 por app.vivafibro.com.br o aceite de cookies (núcleo, em /api) não é barrado', function () {
+    vfEntrar($this);
+    // Premissa: o trecho `api` também tem rotas de módulos fora da VivaFibro — era isso que dava 404.
+    $donosDeApi = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($r) => str_starts_with($r->uri(), 'api/') && str_starts_with($r->getActionName(), 'Modules\'))
+        ->count();
+    expect($donosDeApi)->toBeGreaterThan(0);
+
+    $this->postJson('https://app.vivafibro.com.br/api/consent', ['analytics' => true, 'marketing' => false])
+        ->assertNoContent();
+});

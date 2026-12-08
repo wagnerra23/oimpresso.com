@@ -64,6 +64,12 @@ final class RecorteDaMarca
             return array_intersect($donos, self::permitidos($recorte)) === [];
         }
 
+        return self::foraDoNucleo($recorte, $trecho, $tela);
+    }
+
+    /** Endereço do sistema base (sem módulo dono): ERP sempre fora; tela só se estiver em `sistema`. */
+    private static function foraDoNucleo(array $recorte, string $trecho, bool $tela): bool
+    {
         if (self::foraDoErp($recorte, $trecho)) {
             return true;
         }
@@ -83,6 +89,16 @@ final class RecorteDaMarca
 
         // Tela = navegação (GET de página ou visita Inertia); JSON e escrita são chamadas de componente.
         $tela = $request->isMethod('GET') && ! ($request->expectsJson() && ! $request->header('X-Inertia'));
+
+        // Controller do núcleo (fora de Modules/) é do sistema base, mesmo num trecho que módulos também usam: o
+        // POST /api/consent do banner de cookies dava 404 porque `api` tem rotas da Forja e do KB
+        // (medido em produção 2026-12-08). Só rota sem controller (closure) cai no dono do trecho.
+        $acao = $rota instanceof Route ? $rota->getActionName() : 'Closure';
+        if ($acao !== 'Closure') {
+            $trecho = self::primeiroTrecho('/'.ltrim($request->path(), '/'));
+
+            return $trecho !== null && self::foraDoNucleo($recorte, $trecho, $tela);
+        }
 
         return self::foraDoEndereco($recorte, '/'.ltrim($request->path(), '/'), $tela);
     }
