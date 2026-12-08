@@ -5,7 +5,7 @@ irmaos: Caso.charter.md (lei) · Caso.tsx (tela)
 tecnica: Caso de uso = narrativa do assistente social + critério de aceite verificável (Dado/Quando/Então)
 por_que: material sigiloso lido por outro papel viola a Res. CFESS 556/2009; desligar sem transferência formal deixa o material sem dono; estudo social alterado depois de assinado perde a validade.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-08"
 last_run_ci: "2026-12-01 · verticais-pest run 46702928150 (MySQL): ServicoSocialSigilosoContratoTest verde — todos os UCs passaram."
 related_us: [US-SS-001, US-SS-002, US-SS-004, US-SS-005]
 ---
