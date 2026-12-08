@@ -8,6 +8,7 @@ contains:
   - "ProntuarioController — prontuário SOAP com CID-10 (M79.7 favorito), adendo, sigilo da nota de psiquiatria e log de acesso"
   - "AlergiasMedicamentosController — alergias e medicamentos em uso (inativar/suspender, nunca apagar)"
   - "EscoresController — escores calculados PHQ-9, GAD-7 e ISI"
+  - "PublicacaoController — publica no plano da equipe o resumo e os escores que o médico liberar (US-MED-014)"
   - "Services/AvaliacaoAcrAssinada — WPI e SSS da avaliação ACR 2016 assinada no DiagnosticoFibro (contrato do núcleo)"
   - "Services/MedicinaAcesso — regra única de acesso: só o médico da equipe com CRM escreve; psiquiatria só para médico"
   - "Contracts/PrescricaoEletronica — ponto de integração da receita pela Memed (desligado, US-MED-002)"

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1362,
-    "edges": 1851,
+    "nodes": 1363,
+    "edges": 1852,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 843,
+      "component": 844,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 852,
+      "hasComponent": 853,
       "dependsOn": 232,
       "delegatesTo": 186,
       "migratesTo": 1,
@@ -6112,6 +6112,13 @@
       "module": "Medicina",
       "name": "ProntuarioController",
       "desc": "prontuário SOAP com CID-10 (M79.7 favorito), adendo, sigilo da nota de psiquiatria e log de acesso"
+    },
+    {
+      "id": "component:Medicina/PublicacaoController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "PublicacaoController",
+      "desc": "publica no plano da equipe o resumo e os escores que o médico liberar (US-MED-014)"
     },
     {
       "id": "component:Medicina/Services/AvaliacaoAcrAssinada",
@@ -18538,6 +18545,12 @@
     {
       "from": "module:Medicina",
       "to": "component:Medicina/ProntuarioController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/PublicacaoController",
       "type": "hasComponent",
       "source": "contains"
     },
