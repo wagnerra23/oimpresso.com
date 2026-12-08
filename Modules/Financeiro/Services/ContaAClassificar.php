@@ -23,9 +23,6 @@ class ContaAClassificar
     public const CODIGO_DESPESA = '5.1.99.999';
     public const NOME_DESPESA = 'Despesas (a classificar)';
 
-    /** @var array<string,int> cache por processo: "{biz}:{codigo}" => id */
-    private static array $cache = [];
-
     /** Id da conta "a classificar" para o tipo do título ('receber' | 'pagar'), criando se faltar. */
     public static function idParaTitulo(int $businessId, string $tipoTitulo): ?int
     {
@@ -60,11 +57,8 @@ class ContaAClassificar
         string $natureza,
         string $parentCodigo,
     ): int {
-        $chave = $businessId.':'.$codigo;
-        if (isset(self::$cache[$chave])) {
-            return self::$cache[$chave];
-        }
-
+        // SEM cache em memória: o id guardado sobrevive a um rollback que desfaz a conta e vira
+        // FK quebrada no título seguinte (medido no CI, 2026-12-08). Uma consulta por título basta.
         $id = self::existente($businessId, $codigo);
 
         if ($id === null) {
@@ -89,12 +83,6 @@ class ContaAClassificar
             ]);
         }
 
-        return self::$cache[$chave] = $id;
-    }
-
-    /** Testes que apagam o plano entre casos precisam esquecer o cache do processo. */
-    public static function esquecer(): void
-    {
-        self::$cache = [];
+        return $id;
     }
 }
