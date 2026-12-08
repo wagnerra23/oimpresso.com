@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /linha-cuidado/planos/{id}
 //   module: LinhaCuidado
-//   stories: US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006 (UC-LCP-01..12)
+//   stories: US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006, US-LC-007 (UC-LCP-01..13)
 //   permissao: linhacuidado.access + estar na equipe (ou linhacuidado.carteira) · equipe e plano: linhacuidado.editar ou coordenador
 //
 // Plano de cuidado compartilhado (PT-03 · FHIR CarePlan/CareTeam/Goal · ADR 0461 D3/D4). Mostra a
@@ -42,6 +42,7 @@ import {
 import Instrumentos, { type InstrumentosPlano } from './_components/Instrumentos';
 import Compartilhar, { type CompartilharPlano } from './_components/Compartilhar';
 import GraficoEvolucao from './_components/GraficoEvolucao';
+import Mural, { type MuralPlano } from './_components/Mural';
 
 interface Props {
   plano: PlanoDetalhe;
@@ -53,6 +54,7 @@ interface Props {
   historico: EventoLog[];
   instrumentos: InstrumentosPlano;
   compartilhar: CompartilharPlano;
+  mural: MuralPlano;
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -217,7 +219,7 @@ function Cabecalho({ titulo, id, children }: { titulo: string; id: string; child
   );
 }
 
-export default function Plano({ plano, equipe, metas, papeis, usuarios, permissoes, historico, instrumentos, compartilhar }: Props) {
+export default function Plano({ plano, equipe, metas, papeis, usuarios, permissoes, historico, instrumentos, compartilhar, mural }: Props) {
   const [aberto, setAberto] = useState<'membro' | 'meta' | null>(null);
   const ativos = equipe.filter((m) => m.saiu_em === null);
   const profissionais = ativos.filter((m) => m.tipo === 'profissional');
@@ -285,6 +287,8 @@ export default function Plano({ plano, equipe, metas, papeis, usuarios, permisso
           <Instrumentos planoId={plano.id} dados={instrumentos} />
 
           <Compartilhar planoId={plano.id} dados={compartilhar} />
+
+          <Mural planoId={plano.id} dados={mural} />
 
           <Stack gap={3} className={CARTAO} data-contract="lc-equipe" aria-labelledby="lc-equipe-titulo" asChild>
             <section>

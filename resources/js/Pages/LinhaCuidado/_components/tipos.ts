@@ -49,6 +49,7 @@ export const ACOES_LOG: Record<string, string> = {
   evolucao_publicada: 'publicou uma evolução',
   consentimento_registrado: 'registrou o consentimento do paciente',
   consentimento_revogado: 'revogou o consentimento do paciente',
+  mural_mensagem: 'escreveu no mural do caso',
 };
 
 export interface LinhaPlano {

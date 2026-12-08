@@ -15,6 +15,7 @@ use Inertia\Response;
 use Modules\LinhaCuidado\Entities\Acesso;
 use Modules\LinhaCuidado\Entities\Evolucao;
 use Modules\LinhaCuidado\Entities\Membro;
+use Modules\LinhaCuidado\Entities\MensagemDoMural;
 use Modules\LinhaCuidado\Entities\Meta;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Entities\Resposta;
@@ -164,6 +165,19 @@ class PlanosController extends Controller
             'historico' => $this->historico($plano),
             'instrumentos' => $this->instrumentosParaTela($plano, $gere || $eu?->tipo === 'profissional'),
             'compartilhar' => $this->compartilharParaTela($plano, $gere, $eu?->tipo === 'profissional'),
+            // US-LC-007: últimas 50 mensagens do mural.
+            'mural' => [
+                'pode_escrever' => $eu?->tipo === 'profissional',
+                'mensagens' => MensagemDoMural::query()->with('membro.usuario:id,first_name,last_name')
+                    ->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->latest('id')->limit(50)->get()
+                    ->map(fn (MensagemDoMural $m) => [
+                        'id' => $m->id,
+                        'texto' => $m->texto,
+                        'autor' => trim(($m->membro->usuario->first_name ?? '').' '.($m->membro->usuario->last_name ?? '')),
+                        'papel' => (string) data_get(config('linhacuidado.papeis'), $m->membro->papel.'.rotulo', $m->membro->papel),
+                        'quando' => $m->created_at->toIso8601String(),
+                    ])->values()->all(),
+            ],
         ]);
     }
 

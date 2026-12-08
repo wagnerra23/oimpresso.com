@@ -7,7 +7,7 @@ por_que: profissional fora da equipe abrindo o caso é quebra de sigilo; conselh
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoEquipeMetasContratoTest."
-related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006]
+related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006, US-LC-007]
 ---
 
 # Casos de Uso & Aceite — Plano de cuidado (`/linha-cuidado/planos/{id}`)
@@ -32,6 +32,7 @@ related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006]
 | UC-LCP-10 | sem consentimento nada se publica; registrar e revogar o consentimento, que não se apaga; tudo no log | must | `LinhaCuidadoEvolucaoPublicadaContratoTest` |
 | UC-LCP-11 | a porta dos módulos aceita só profissional da equipe; a linha do tempo mostra autor e papel; a 99 recebe 404 | must | `LinhaCuidadoEvolucaoPublicadaContratoTest` |
 | UC-LCP-12 | gráfico único de FIQR, PGIC e EVA por marco, na mesma escala 0–100%; a linha do tempo só tem o publicado | must | `LinhaCuidadoPainelEvolucaoContratoTest` |
+| UC-LCP-13 | profissional da equipe escreve no mural do plano; carteira lê e não escreve; 99 → 404; mensagem não se altera | must | `LinhaCuidadoMuralContratoTest` |
 
 ---
 
@@ -99,6 +100,12 @@ related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006]
 - **Teste:** `LinhaCuidadoPainelEvolucaoContratoTest` — `UC-LCP-12`.
 - **Status: 🧪**
 
+## UC-LCP-13 · Mural de discussão de caso · `must`
+- **Persona:** médico e coordenação (US-LC-007).
+- **Aceite:** Dado o médico na equipe · Quando escreve no mural · Então a mensagem grava no plano, com ele como autor, e não se altera; texto vazio é recusado; o log tem "escreveu no mural" sem o texto. Quem tem carteira e não está na equipe vê a mensagem com o papel do autor e recebe 403 ao escrever; a empresa 99 recebe 404. A tela mostra o aviso para não copiar registro sigiloso.
+- **Teste:** `LinhaCuidadoMuralContratoTest` — `UC-LCP-13`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -110,3 +117,4 @@ related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006]
 - 2026-12-08 · [CC] UC-LCP-07..09 da US-LC-003 (instrumentos comuns nos marcos). Refs: ADR 0461 D2/D8.
 - 2026-12-08 · [CC] UC-LCP-10..11 da US-LC-006 (evolução publicada e consentimento). Refs: ADR 0461 D4/D5.
 - 2026-12-08 · [CC] UC-LCP-12 da US-LC-005 (gráfico único e linha do tempo). Refs: ADR 0461 D2/D8.
+- 2026-12-08 · [CC] UC-LCP-13 da US-LC-007 (mural de discussão de caso). Refs: ADR 0461 D2/D4.

@@ -32,6 +32,8 @@ class Acesso extends Model
         'resposta_registrada',
         // Evolução publicada e consentimento (US-LC-006).
         'evolucao_publicada', 'consentimento_registrado', 'consentimento_revogado',
+        // Mural de discussão de caso (US-LC-007).
+        'mural_mensagem',
     ];
 
     public const UPDATED_AT = null;

@@ -5,7 +5,7 @@ version: "0.4.0"
 last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 1 em construção: US-LC-001 a 006 entregues; 007 e 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
+status_nota: "Lote 1 em construção: US-LC-001 a 007 entregues; 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
 type: spec
 scope: "Linha de cuidado (núcleo multiprofissional)"
 pii: false
@@ -165,9 +165,15 @@ related_adrs:
 
 ### US-LC-007 · Mural de discussão de caso — **P1**
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Database/Migrations/2026_12_08_000003_create_lc_mural_table.php` · `Modules/LinhaCuidado/Entities/MensagemDoMural.php` · `Modules/LinhaCuidado/Http/Controllers/MuralController.php` · `resources/js/Pages/LinhaCuidado/_components/Mural.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoMuralContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-13).
+
+**Nota de entrega (2026-12-08):** mensagem ligada ao plano (e por ele ao paciente), escrita por profissional da equipe; quem alcança o plano lê. Só inclusão (não se altera nem se apaga). O log guarda o id, nunca o texto. A tela traz o aviso fixo para não copiar registro sigiloso.
 
 **Objetivo:** dar à equipe um mural para discutir o caso, sem conteúdo sigiloso de profissão.
 

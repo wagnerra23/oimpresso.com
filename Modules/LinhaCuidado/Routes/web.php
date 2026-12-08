@@ -8,6 +8,7 @@ use Modules\LinhaCuidado\Http\Controllers\EquipeController;
 use Modules\LinhaCuidado\Http\Controllers\EvolucoesController;
 use Modules\LinhaCuidado\Http\Controllers\InstallController;
 use Modules\LinhaCuidado\Http\Controllers\MetasController;
+use Modules\LinhaCuidado\Http\Controllers\MuralController;
 use Modules\LinhaCuidado\Http\Controllers\PlanosController;
 use Modules\LinhaCuidado\Http\Controllers\ProfissionaisController;
 use Modules\LinhaCuidado\Http\Controllers\RespostasController;
@@ -67,7 +68,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('planos/{id}/consentimento/revogacao', [EvolucoesController::class, 'revogar'])->whereNumber('id')->name('consentimento.revogar');
         Route::post('planos/{id}/evolucoes', [EvolucoesController::class, 'store'])->whereNumber('id')->name('evolucoes.store');
 
-        // ── US-LC-005 · painel de evolução (próximo PR) ──
+        // ── US-LC-007 · mural de discussão de caso ──
+        Route::post('planos/{id}/mural', [MuralController::class, 'store'])->whereNumber('id')->name('mural.store');
     });
 
 /*

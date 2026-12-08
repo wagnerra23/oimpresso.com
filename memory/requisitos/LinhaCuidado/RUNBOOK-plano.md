@@ -34,6 +34,7 @@ seções da tela entraram nas US-LC-002 e 004 sem ele.
 | `/linha-cuidado/planos/{id}/consentimento` | POST | `linha-cuidado.consentimento.store` | consentimento presencial do paciente |
 | `/linha-cuidado/planos/{id}/consentimento/revogacao` | POST | `linha-cuidado.consentimento.revogar` | revoga; a linha fica |
 | `/linha-cuidado/planos/{id}/evolucoes` | POST | `linha-cuidado.evolucoes.store` | publica resumo para a equipe |
+| `/linha-cuidado/planos/{id}/mural` | POST | `linha-cuidado.mural.store` | mensagem no mural do caso |
 
 ## Seções da tela
 
