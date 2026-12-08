@@ -5,9 +5,9 @@ irmaos: EscritorioCaso.charter.md (lei) · EscritorioCaso.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado do escritório + critério de aceite verificável (Dado/Quando/Então)
 por_que: caso do escritório aparecendo para outra empresa, ou o modo associação mudando de comportamento, quebra sigilo profissional e LGPD.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-08"
 last_run_ci: "pendente — lane do Juridico (MySQL) do PR do lote J2"
-related_us: [US-JURIDICO-013, US-JURIDICO-014]
+related_us: [US-JURIDICO-013, US-JURIDICO-014, US-JURIDICO-021]
 ---
 
 # Casos de Uso & Aceite — Jurídico · /juridico/escritorio/casos/{id}
@@ -59,6 +59,16 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 ## UC-ESCAS-08 · Linha do tempo única e lista de provas · `must`
 - **Aceite:** Dado um evento do cliente de 2024, um laudo de 2025 e uma receita sem data · Quando a aba Linha do tempo abre · Então aparecem nessa ordem, com o marco destacado; a aba Provas lista as provas e grava a leitura no registro de acesso.
 - **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-08`.
+- **Status: 🧪**
+
+## UC-ESCAS-09 · Encerrar o caso: pede o resultado e não apaga nada · `must`
+- **Aceite:** Dado o caso do escritório da 98 com uma prova · Quando o advogado encerra sem resultado · Então erro no resultado; com "deferido", o caso fica `encerrado` com o resultado, a prova continua e o registro de acesso ganha `caso_encerrado`. Encerrar de novo é recusado. A 99 recebe 404. Decisão [W] de 2026-12-08: encerrar não apaga nem marca para descarte.
+- **Teste:** `EncerramentoContratoTest` — `UC-ESCAS-09`.
+- **Status: 🧪**
+
+## UC-ESCAS-10 · Exportar o caso completo em ZIP · `must`
+- **Aceite:** Dado o caso da 98 com uma prova com arquivo · Quando o advogado exporta o caso · Então recebe um ZIP com `caso.json`, `provas.csv`, `matriz.csv`, o arquivo original da prova e o registro de acesso, já com a própria exportação. A 99 recebe 404. Exportar é leitura: vale também no escritório em só leitura.
+- **Teste:** `EncerramentoContratoTest` — `UC-ESCAS-10`.
 - **Status: 🧪**
 
 ---

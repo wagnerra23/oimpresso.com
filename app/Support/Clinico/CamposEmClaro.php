@@ -49,6 +49,7 @@ final class CamposEmClaro
 
     private const ESTRUT = 'CID, escores e respostas de questionário';
 
+
     /**
      * Em claro no banco: grupo => [tabela.coluna => rótulo simples]. Alimenta o §5 do RIPD.
      *

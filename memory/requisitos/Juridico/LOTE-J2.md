@@ -5,7 +5,7 @@ type: plano-de-execucao
 version: "0.2.0"
 last_updated: "2026-12-04"
 owners: [W]
-status: planejado
+status: entregue
 pii: false
 related_adrs:
   - 0468-advpericia-juridico-para-escritorios-emenda-0461
@@ -15,6 +15,10 @@ related_adrs:
 ---
 
 # Lote J2 — AdvPerícia (Jurídico para escritórios): lotes e ondas
+
+> **Entregue** (US-JURIDICO-013 a 021 `done` no [SPEC](SPEC.md)). Este arquivo é o plano como foi escrito. Os caminhos de tela
+> abaixo (`Pages/Juridico/Escritorio/...`) não são os do código: as telas ficaram planas, `Pages/Juridico/Escritorio*.tsx`
+> (ex.: `EscritorioCaso.tsx`), pelo motivo registrado na US-JURIDICO-013.
 
 > Para executar: `coordenador-paralelo` com "coordene em paralelo o lote J2-A do Juridico conforme
 > memory/requisitos/Juridico/LOTE-J2.md". Cada onda roda em worktree isolada (`isolation: "worktree"`).

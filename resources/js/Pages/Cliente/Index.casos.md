@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-08"
 ---
 
 > ℹ️ **`last_run` 2026-12-02 → 2026-12-04 (G-6): duas correções de forma pedidas sobre o protótipo.** Na lista, a
@@ -444,6 +444,14 @@ last_run: "2026-12-04"
 - **Teste:** `tests/Feature/Cliente/ClientePapeisEmTodoCadastroTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-45 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-46 · Cadastros antigos com tipo e papel em desacordo são alinhados `[must]`
+- **Persona:** Larissa (ROTA LIVRE) com fornecedores e clientes cadastrados antes de 2026-12-08.
+- **Como usa:** não usa a tela — `php artisan contatos:alinhar-papeis` (simulação) e depois `--aplicar`.
+- **Aceite:** Dado um cadastro com `type` e papéis em desacordo · Quando o comando roda com `--aplicar` · Então cadastro sem papel ganha o papel do tipo · E fornecedor da compra nunca some da compra · E o `type` passa a refletir os papéis de cliente/fornecedor · E só funcionário/representante/outros e `lead` não são tocados · E sem `--aplicar` nada é gravado · E rodar de novo não muda nada · E `--desfazer` volta ao antes · E `--business-id` não mexe em outra empresa.
+- **Âncora de contrato:** UC-CIDX-43/44 corrigem dali para frente; este alinha o que já estava gravado. Antes guardado em `storage/logs/alinhar-papeis-*.json` (só ids e flags).
+- **Teste:** `tests/Feature/Cliente/AlinharPapeisContatosCommandTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-46 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
@@ -565,6 +573,7 @@ last_run: "2026-12-04"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-08 · [W+C] **UC-CIDX-46**: comando `contatos:alinhar-papeis` alinha `type` e papéis dos cadastros já gravados (simulação por padrão, `--aplicar`, `--desfazer`).
 - 2026-12-08 · [W+C] **UC-CIDX-44** e **UC-CIDX-45** (varredura de todos os cadastros após o relato da ROTA LIVRE): o modelo `Contact` grava o papel junto com o `type` em qualquer criação e acompanha a troca de tipo; os botões "Novo" de Funcionários, Representantes e Outros mandam `papel` ao `POST /cliente/draft`.
 - 2026-12-08 · [W+C] **UC-CIDX-42** e **UC-CIDX-43** (relato ROTA LIVRE: fornecedor cadastrado não aparecia na compra nem na aba Fornecedores): "Novo fornecedor" passa a mandar `type=supplier` (`Index.tsx` + `_drawer/tipo-do-rascunho.ts`), e Papéis mantém o `type` de acordo com cliente/fornecedor (`ClienteAutosaveController::papeis`).
 - 2026-12-07 · [W+C] **UC-CIDX-41**: "Novo cliente" abre no último tipo (PF/PJ) escolhido neste navegador; sem histórico segue PJ. Muda só `_drawer/IdentificacaoTab.tsx` (+ `_drawer/tipo-lembrado.ts`); `Index.tsx` não muda.

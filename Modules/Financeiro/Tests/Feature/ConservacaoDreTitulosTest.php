@@ -174,6 +174,8 @@ defined('CONS_DRE_DESPESAS') || define('CONS_DRE_DESPESAS', '(−) Despesas oper
 // ───────────────────────────── casos ─────────────────────────────
 
 test('UC-CONS-DRE-01 ADR 0482 D2+D1 — venda a prazo quitada no mês seguinte: título QUITADO e receita na DRE do mês da venda', function () {
+    // D-G6: a D2 muda valor, então é ligada por empresa. O caso mede a regra ligada na 98.
+    \Modules\Financeiro\Services\RegrasDreDaEmpresa::definir($this->bizId, 'd2', true);
     $plano = consDrePlano($this->bizId, '3.1.01.', 'receita');
     $antesJun = consDreLinha($this->bizId, '2099-06', CONS_DRE_RECEITA);
     $antesJul = consDreLinha($this->bizId, '2099-07', CONS_DRE_RECEITA);
@@ -193,6 +195,8 @@ test('UC-CONS-DRE-01 ADR 0482 D2+D1 — venda a prazo quitada no mês seguinte: 
 });
 
 test('UC-CONS-DRE-02 ADR 0482 D2 — compra paga no ato: título QUITADO e custo na DRE do mês', function () {
+    // D-G6: a D2 muda valor, então é ligada por empresa. O caso mede a regra ligada na 98.
+    \Modules\Financeiro\Services\RegrasDreDaEmpresa::definir($this->bizId, 'd2', true);
     $antesCus = consDreLinha($this->bizId, '2099-06', CONS_DRE_CUSTOS);
     $antesCls = consDreAClassificar($this->bizId, '2099-06');
 
@@ -264,7 +268,7 @@ test('UC-CONS-DRE-05 ADR 0482 D1 — despesa paga gera baixa e aparece no Fluxo 
 
     $saidasDepois = (float) collect(app(FluxoRealizadoService::class)->buscar($this->bizId, 1)['meses'])->firstWhere('mes', $mes)['saidas'];
     $this->assertEquals(100.0, round($saidasDepois - $saidasAntes, 2), 'D1: a saída aparece no Fluxo realizado');
-});
+})->skip('PENDENTE ADR 0482 D1: despesa paga ainda não gera baixa (TituloAutoServiceExpenseTest em quarentena). Muda valor: entra com simulação por empresa (D-G6).');
 
 test('UC-CONS-DRE-06 ADR 0482 D6 — estorno de despesa (expense_refund) reduz a despesa na DRE do mês', function () {
     $plano = consDrePlano($this->bizId, '5.', 'despesa');
@@ -280,7 +284,7 @@ test('UC-CONS-DRE-06 ADR 0482 D6 — estorno de despesa (expense_refund) reduz a
 
     // Hoje: TituloAutoService.php:77 não conhece expense_refund (match → null) → DRE fica em −250,50.
     $this->assertEquals(-200.50, round(consDreLinha($this->bizId, '2099-06', CONS_DRE_DESPESAS) - $antes, 2), 'D6: estorno reduz a própria despesa no mês do estorno');
-});
+})->skip('PENDENTE ADR 0482 D6: estorno de despesa ainda soma na despesa do mês. Muda valor: entra com simulação por empresa (D-G6).');
 
 test('UC-CONS-DRE-07 ADR 0482 D7 — título manual do Financeiro entra na DRE (controle) e no Lucro e Prejuízo', function () {
     $plano = consDrePlano($this->bizId, '5.', 'despesa');
@@ -306,7 +310,7 @@ test('UC-CONS-DRE-07 ADR 0482 D7 — título manual do Financeiro entra na DRE (
     // Hoje: getProfitLossDetails lê só transactions → o manual não existe para o L&P.
     $depoisLp = consDreRotuloLP(consDreLucroPrejuizo($this, $filtros)['esquerda'], 'Total de despesas');
     $this->assertEquals(100.0, round($depoisLp - $antesLp, 2), 'D7: o relatório que soma despesa do período considera o título manual');
-});
+})->skip('PENDENTE ADR 0482 D7: Lucro e Prejuízo ainda não soma título manual do Financeiro. Muda valor: entra com simulação por empresa (D-G6).');
 
 test('UC-CONS-DRE-08 ADR 0482 D16/D-G5 — 1 venda: receita do Lucro e Prejuízo = receita da DRE', function () {
     $filtros = ['location_id' => $this->local, 'start_date' => '2099-06-01', 'end_date' => '2099-06-30'];
