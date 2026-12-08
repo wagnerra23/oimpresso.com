@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/m/{token}/descontos · /pesquisas · /aulas
 //   module: Associacoes
-//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-045 (pesquisa) · US-ASSOC-046 (aulas em grupo) · US-ASSOC-048 (voucher) · US-ASSOC-049 (uso do voucher)
+//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-045 (pesquisa) · US-ASSOC-046 (aulas em grupo) · US-ASSOC-048 (voucher) · US-ASSOC-049 (uso do voucher) · US-ASSOC-051 (agrupado por parceiro)
 //   permissao: pública (sem login) — mesmo link + PIN da área do associado
 //
 // O que a associação oferece no app. Celular primeiro: letra de 16 px, alvos de 44 px, sem jargão.
@@ -17,6 +17,7 @@ import { useState, type ReactNode } from 'react';
 import { ArrowLeft, CalendarDays, Check, ClipboardList, Info, MapPin, Printer, Ticket, Users } from 'lucide-react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
+import { porParceiro } from '../_components/porParceiro';
 
 interface Desconto { id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null; exige_aprovacao: boolean; como_usar: string; pelo_sus: string | null; coleta: { quando: string; local: string } | null }
 interface Voucher { id: number; parceiro: string; servico: string; tipo: string; situacao: 'liberado' | 'vencido' | 'pendente' | 'recusado' | 'usado'; valido_ate: string | null; motivo_recusa: string | null; codigo_uso: string | null; usado_em: string | null; pedido_em: string | null }
@@ -114,33 +115,36 @@ function Descontos({ token, aviso, lista, inicial }: { token: string; aviso: str
       <Inline gap={2} align="start" className="rounded-lg bg-muted p-3"><Info className="mt-1 size-5 shrink-0" aria-hidden /><p>{aviso}</p></Inline>
       {erro && <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">{erro}</p>}
       <MeusVouchers token={token} lista={vouchers} />
-      <ul className="contents">
-        {lista.map((d) => (
-          <Cartao key={d.id}>
-            <Stack gap={2}>
-              <span className="text-lg font-semibold">{d.tipo === 'consulta' ? `Consulta · ${d.exame}` : d.exame}</span>
-              <span>
-                {d.parceiro}
-                {d.preco_desconto !== null ? ' · ' : ''}
-                {d.preco_desconto !== null && d.preco_particular !== null && d.preco_particular > d.preco_desconto && (
-                  <s className="mr-1 text-muted-foreground">{brl(d.preco_particular)}</s>
-                )}
-                {d.preco_desconto !== null ? brl(d.preco_desconto) : ''}
-              </span>
-              <span className="text-muted-foreground">{d.como_usar}</span>
-              {d.coleta && (
-                <Inline gap={2} align="start"><CalendarDays className="mt-1 size-5 shrink-0" aria-hidden /><span>Coleta em grupo: {quando(d.coleta.quando)}, {d.coleta.local}</span></Inline>
-              )}
-              {d.pelo_sus && (
-                <Inline gap={2} align="start"><MapPin className="mt-1 size-5 shrink-0" aria-hidden /><span>Pelo SUS: {d.pelo_sus}</span></Inline>
-              )}
-              <Button variant="outline" className="min-h-11 self-start text-base" disabled={pedindo === d.id} onClick={() => pedir(d)}>
-                <Ticket className="size-5" aria-hidden />{d.exige_aprovacao ? 'Pedir à associação' : 'Pedir voucher'}
-              </Button>
-            </Stack>
-          </Cartao>
-        ))}
-      </ul>
+      {porParceiro(lista).map((g) => (
+        <Stack key={g.parceiro} gap={3} data-contract="grupo-parceiro">
+          <h2 className="text-xl font-semibold">{g.parceiro}</h2>
+          <ul className="contents">
+            {g.itens.map((d) => (
+              <Cartao key={d.id}>
+                <Stack gap={2}>
+                  <span className="text-lg font-semibold">{d.tipo === 'consulta' ? `Consulta · ${d.exame}` : d.exame}</span>
+                  <span>
+                    {d.preco_desconto !== null && d.preco_particular !== null && d.preco_particular > d.preco_desconto && (
+                      <s className="mr-1 text-muted-foreground">{brl(d.preco_particular)}</s>
+                    )}
+                    {d.preco_desconto !== null ? brl(d.preco_desconto) : ''}
+                  </span>
+                  <span className="text-muted-foreground">{d.como_usar}</span>
+                  {d.coleta && (
+                    <Inline gap={2} align="start"><CalendarDays className="mt-1 size-5 shrink-0" aria-hidden /><span>Coleta em grupo: {quando(d.coleta.quando)}, {d.coleta.local}</span></Inline>
+                  )}
+                  {d.pelo_sus && (
+                    <Inline gap={2} align="start"><MapPin className="mt-1 size-5 shrink-0" aria-hidden /><span>Pelo SUS: {d.pelo_sus}</span></Inline>
+                  )}
+                  <Button variant="outline" className="min-h-11 self-start text-base" disabled={pedindo === d.id} onClick={() => pedir(d)}>
+                    <Ticket className="size-5" aria-hidden />{d.exige_aprovacao ? 'Pedir à associação' : 'Pedir voucher'}
+                  </Button>
+                </Stack>
+              </Cartao>
+            ))}
+          </ul>
+        </Stack>
+      ))}
     </Stack>
   );
 }
