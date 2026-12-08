@@ -1,7 +1,7 @@
 ---
 id: requisitos-juridico-briefing
 module: Juridico
-status: ativo
+status: em-construcao
 status_nota: "Lote J1 (advogado da associação, ADR 0461) e lote J2 (AdvPerícia para escritórios, ADR 0468) no código; ver SPEC."
 updated_at: "2026-12-08"
 owner: W
