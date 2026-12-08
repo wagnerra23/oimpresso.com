@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1368,
-    "edges": 1862,
+    "nodes": 1369,
+    "edges": 1863,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 176,
+      "adr": 177,
       "component": 847,
       "api": 126
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 188,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 90,
+      "supersedesPartially": 91,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1277,6 +1277,13 @@
       "type": "adr",
       "num": "0489",
       "slug": "0489-calculo-previdenciario-proprio-do-juridico-emenda-0461",
+      "exists": true
+    },
+    {
+      "id": "adr:0491",
+      "type": "adr",
+      "num": "0491",
+      "slug": "0491-carteira-cipf-laudo-do-associado-em-qualquer-associacao-emenda-0451",
       "exists": true
     },
     {
@@ -11669,6 +11676,12 @@
     {
       "from": "adr:0489",
       "to": "adr:0461",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0491",
+      "to": "adr:0451",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },
