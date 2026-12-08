@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: esta tela liga a emissão automática de NFe e edita a cascade tributária — o comportamento é durável mesmo se o layout mudar.
 owner: wagner
-last_run: "2026-12-06"
-last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
+last_run: "2026-12-07"
+last_run_ci: "2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
 ---
 
 > ℹ️ **`last_run` 2026-11-15 → 2026-11-23 (G-6).** O editor da natureza ganhou "Importar nota de referência"
@@ -1029,3 +1029,25 @@ last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover r
 > Em 2026-11-24 os 55 UC desta tela com veredito `pass` no manifesto (gerado em 2026-11-23) subiram
 > para ✅, cada um com a origem da prova na própria linha de Status. Continuam 🧪 os 9 sem entrada no
 > manifesto (UC-NFTR-18, e2e, e os que ainda não aparecem nele).
+
+## Pedidos de clientes
+
+> Pedidos de clientes registrados com `node scripts/casos-backlog/novo.mjs`. Cada um aparece na
+> página "Casos de uso por tela"; quando ganhar teste, vira caso de uso com id e a linha `Pedido de origem`.
+
+- `[BACKLOG]` **Operação que diverge da regra padrão do NCM avisa e pode ser marcada como exceção do cliente** `[T0]` — Dado
+  o NCM 07032090 com a regra padrão 5102 + CSOSN 400 e uma operação própria que o manda sair como 5102 + CSOSN
+  101, Quando a regra da operação é salva, Então ela grava e avisa que diverge da regra padrão do mesmo NCM,
+  dizendo qual é a padrão; E a operação pode ser marcada "exceção do cliente, não aprovada pelo contador", com
+  quem marcou e quando; E a nota emitida por ela guarda o aviso por item (UC-NFTR-41), aparece na Saúde fiscal
+  (UC-NFTR-43) e no fechamento do mês (UC-NFTR-26). No Delphi, dois tipos de venda criados para clientes
+  específicos mandam o alho com CSOSN 101 e 102 no lugar do 400 (estudo 06-sabor-brasil/04-casos-de-uso.md
+  §3). Pedido de Sabor Brasil. Falta decisão [W]: qual é a tributação não aprovada: o tempero como
+  substituído, o tipo 16, o tipo 18 ou mais de um (pergunta 1 do estudo, para o Ricardo); a [E] olha o desenho
+  da marca antes de construir.
+  - Pedido: P-258
+  - Âncora: UC-NFTR-40 · UC-NFTR-41 · UC-NFTR-43 · UC-NFTR-26
+  - Fazer: Estender CoerenciaFiscalDoItem para receber a regra padrão do NCM (sem verificador paralelo), avisar no mesmo ponto do TributacaoController, gravar a marca de exceção com autor e data, e fazer o fechamento do mês ler o aviso. Testes: operação 101 para NCM cuja padrão é 400 avisa; operação igual à padrão não avisa; a marca grava autor e data; tenant 98 × outra empresa.
+  - Hoje: miss | Não existe | Emitir assim é possível (regra própria por operação, UC-FNFE-59/60), mas nada compara com a regra padrão do NCM e 5102 + CSOSN 101 ou 102 não avisa (UC-NFTR-40)
+  - Clientes: Sabor Brasil
+  - Etiquetas: fiscal, miss
