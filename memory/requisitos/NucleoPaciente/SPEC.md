@@ -141,9 +141,11 @@ related_adrs:
 
 ### US-NP-006 · Texto de revogação e de guarda antes de confirmar — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/NucleoPaciente/Config/config.php` (`consentimento_texto`, versão `np-envio-v2`) · `Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx` (texto antes de "Li e autorizo") — D10 PR 6 sem o prazo por tipo de destino: ele segue [a conferir] com a consultoria LGPD, e o texto fala da guarda do destino sem número (a ADR manda citar o prazo do destino, não um fixo)
 
-> owner: — · priority: p1 · status: todo · type: story · blocked_by: US-NP-005 · ADR 0459 D6, D10 PR 6
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpTextoRevogacaoTest.php` (UC-FEH-10)
+
+> owner: — · priority: p1 · status: doing · type: story · blocked_by: US-NP-005 · ADR 0459 D6, D10 PR 6
 
 **Objetivo:** a tela diz, antes do envio, que revogar só vale para os próximos envios e qual a guarda do destino.
 
