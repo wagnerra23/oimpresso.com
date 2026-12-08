@@ -7,7 +7,7 @@ por_que: pedido que pula etapa perde o protocolo; aviso de perícia sem data ou 
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DireitosDossieTelaContratoTest e DireitosPedidosContratoTest."
-related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007]
+related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007, US-DIREITOS-008]
 ---
 
 # Casos de Uso & Aceite — Dossiê de direitos (`/meus-direitos/planos/{id}`)
@@ -25,6 +25,8 @@ related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007]
 | UC-DRD-04 | perícia marcada avisa pelo WhatsApp com data, local e o que levar, para o contato do paciente | must | `DireitosPedidosContratoTest` |
 | UC-DRD-05 | indeferido no INSS: prazo de 30 dias como referência, aviso com advogado/Defensoria, recurso liberado; deferido não recorre | must | `DireitosPedidosContratoTest` |
 | UC-DRD-06 | sem pedido de aviso nada sai; sem o Whatsapp ligado o evento registra o motivo | must | `DireitosPedidosContratoTest` |
+| UC-DRD-07 | 2 dias antes da perícia sai um lembrete, uma vez só, só para quem pediu aviso e só na empresa do pedido com o pacote | must | `DireitosLembretesContratoTest` |
+| UC-DRD-08 | 5 dias antes do fim do prazo de recurso sai o lembrete com advogado/Defensoria; `--simular` não manda nem registra | must | `DireitosLembretesContratoTest` |
 
 ---
 
@@ -53,6 +55,16 @@ related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007]
 - **Teste:** `DireitosPedidosContratoTest` — `UC-DRD-06`.
 - **Status: 🧪**
 
+## UC-DRD-07 · Lembrete da perícia · `must`
+- **Aceite:** Dado o pedido com perícia marcada daqui a 2 dias e aviso pedido · Quando o comando `direitos:lembretes` roda · Então o contrato `AvisaClienteWhatsapp` recebe um lembrete com a data, a hora, o local, o que levar e o aviso informativo, e o evento guarda a chave do lembrete; rodar de novo no mesmo dia não repete. Perícia em outro dia, paciente que não pediu aviso ou empresa sem o pacote · Então nada sai. Cada lembrete vai só para o contato da empresa do pedido.
+- **Teste:** `DireitosLembretesContratoTest` — `UC-DRD-07` (dublê; nenhum envio real).
+- **Status: 🧪**
+
+## UC-DRD-08 · Lembrete do prazo de recurso · `must`
+- **Aceite:** Dado o pedido indeferido no INSS cujo prazo de recurso acaba daqui a 5 dias · Quando o comando roda · Então o lembrete diz a data pela nossa conta, pede para conferir a carta de decisão e para procurar advogado ou Defensoria. Com `--simular` · Então nada é mandado nem registrado.
+- **Teste:** `DireitosLembretesContratoTest` — `UC-DRD-08`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -61,3 +73,4 @@ related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007]
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com as US-DIREITOS-003/006/007 (lote D1 da ADR 0461).
+- 2026-12-08 · [CC] UC-DRD-07/08 — lembretes agendados (US-DIREITOS-008).
