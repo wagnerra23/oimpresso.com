@@ -226,6 +226,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · status: review · type: story · PR #11766
 
+**Implementado em:** `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/DossieController.php` · `config/vivafibro.php` · `app/Http/Controllers/UniafibroConteudoController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php` · `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** conferir em produção as contagens do DoD (221 entidades, 18 leis, 58 tarefas) e o dossiê da AGFESC — é leitura do banco de produção, não teste.
+
 - Dossiê por associação (leis Brasil/UF/cidade, verbas pelo MROSC, documentos, projetos e emendas pelo CNPJ, Interno), Biblioteca de leis (publica no /direitos/leis) e Mapeamento + tarefas importados do Gerente.
 - Preços no vivafibro.com.br: ver config/vivafibro.php (Associação e Premium, por faixa de associados ativos); teste grátis e desconto do anual também na config.
 
@@ -234,6 +238,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 ### US-ASSOC-016 · Associação como empresa própria: dossiê só dela — **P1**
 
 > owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-015
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/DossieController.php` · `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/AssociacoesController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-03: na empresa da associação nada da plataforma nem de outra associação; UC-ASSOCE-07: dossiê sem dado de associada) · `Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** a nota visual acima de 9,75 do DoD, medida por [W].
 
 - A AGFESC entra na empresa dela e vê só o dossiê dela; não vê outras associações nem a aba Interno.
 - Leis vêm da biblioteca central (config `uniafibro.business_leis`).
@@ -245,13 +253,21 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · estimate: 8h · status: review · type: story · blocked_by: US-ASSOC-016
 
+**Implementado em:** `app/Support/Uniafibro/Marca.php` · `app/Support/Uniafibro/Layout.php`
+
+**Testado em:** `tests/Feature/Site/VivaFibroEntradaTest.php` (UC-VFLOG-01/02). Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** a nota visual acima de 9,75 no computador e no celular, medida por [W].
+
 - O "Entrar" do vivafibro.com.br abre o login VivaFibro; a associação nunca vê a marca oimpresso. Mesma autenticação; só pele e domínio mudam (`Marca::aplicar`).
 
 **DoD:** nota visual acima de 9,75 no computador e no celular.
 
 ### US-ASSOC-018 · Cobrança dos planos VivaFibro — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-016
+> owner: wagner · priority: p1 · estimate: 16h · status: done · done_at: 2026-12-08 · type: story · blocked_by: US-ASSOC-016
+
+**Implementado em:** `Modules/Associacoes/Services/CobrancaVivaFibro.php` · `config/vivafibro.php` · `Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php` (C1-01..C1-11: faixa por associados ativos, teste grátis e anual pela config, Pix/boleto pelo webhook sem dado de cartão, fim do teste e atraso caem para só leitura sem apagar dado) · `Modules/Associacoes/Tests/Feature/RegistrosDaCobrancaRecorrenteEquivalenciaTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado.
 
 - Cobrança mensal por associação pela faixa de associados ativos (Pix/boleto), teste grátis e anual com desconto (prazo e multiplicador em config/vivafibro.php), sem fidelidade. Quem vende é a WR Sistemas.
 - Inadimplente cai de Premium para sem plano (o dossiê fecha), sem apagar dados.
@@ -261,6 +277,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 ### US-ASSOC-019 · Portal do associado: carteirinha e laudo em 6 etapas — **P2**
 
 > owner: wagner · priority: p2 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-013
+
+**Implementado em:** `Modules/Associacoes/Services/PedidoDeCarteirinha.php` · `Modules/Associacoes/Http/Controllers/CarteirinhaController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (C2-03 · UC-AMB-12: laudo nas 6 etapas). Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** o laudo no modelo da Del. 500/CIB/2026 sai do ServicoSocial (dono, US-ASSOC-010) e a nota visual acima de 9,75 é medida por [W].
 
 - O associado acompanha pedido → documentos → UBS → avaliação → laudo → carteirinha. Piloto AGFESC.
 
@@ -333,8 +353,12 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, Ass
 Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
 ### US-ASSOC-027 · Portal do associado no app e no navegador (C2 · Comercialização) — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: review · type: story
+> owner: wagner · priority: p1 · estimate: 16h · status: done · done_at: 2026-12-08 · type: story
 > blocked_by: US-ASSOC-005, US-ASSOC-019, US-ASSOC-020
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php` · `Modules/Associacoes/Services/PortalDoAssociado.php` · `Modules/Associacoes/Services/CarteirinhaConferivel.php` · `Modules/Associacoes/Http/Controllers/ConferirCarteirinhaController.php` · `Modules/Associacoes/Services/AvisosDoAssociado.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (C2-01..C2-06 · UC-AMB-10..15) · `e2e/portal-associada/associado-c2.spec.ts` (C2-07) · `Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. Fica fora deste repositório só o `/associacoes/m/` no intent-filter do app da Play ([RUNBOOK](RUNBOOK-portal-associado.md)).
 
 **Meta:** o associado (gratuito, entra pela associação) abre a área dele no app ou no navegador e acha num lugar só a carteirinha, o andamento do laudo, os direitos e os documentos, e decide o que autoriza. É o PR C2 da aba "Comercialização" do plano (lista fechada C2-01..C2-07).
 
