@@ -51,6 +51,12 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-PARAAS-05`.
 - **Status: 🧪**
 
+## UC-PARAAS-06 · Usados por parceiro `[T0]` · `must`
+- **Aceite:** Dado um voucher liberado da 98 · Quando o parceiro marca o uso · Então a lista de parceiros mostra 1 usado e segue mostrando 1 liberado (o usado também foi liberado). A contagem da 99 não inclui os da 98.
+- **US:** US-ASSOC-049.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php` — `UC-PARAAS-06`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Coleta em grupo com confirmação de presença pelo associado e lista para o laboratório (UC-AADES-03 do CASOS-APP-ASSOCIADO).
@@ -60,3 +66,4 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 
 - 2026-12-04 · [CC] trio nasce com a onda D (US-ASSOC-044 e US-ASSOC-046).
 - 2026-12-08 · [CC] voucher dos parceiros (US-ASSOC-048): UC-PARAAS-04/05.
+- 2026-12-08 · [CC] uso do voucher (US-ASSOC-049): UC-PARAAS-06.

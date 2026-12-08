@@ -602,7 +602,21 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` (UC-AMB-65..68, UC-AMEXT-03, UC-PARAAS-04/05)
 
-**Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade).
+**Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade). O uso virou a US-ASSOC-049.
+
+### US-ASSOC-049 · O parceiro marca o voucher como usado — **P1**
+
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-08 · type: story · follow-up da US-ASSOC-048 (pedido [W] 2026-12-08)
+
+**Problema:** o voucher liberado vale 30 dias e pode ser mostrado várias vezes; o parceiro não tem como registrar o atendimento e a associação só conta liberados.
+
+**Regra:** cada voucher ganha um código de uso de 6 números que só o associado vê (no app e no voucher impresso). O parceiro, sem login, abre a página do QR e digita esse código: o voucher passa a "usado" e não vale mais. Escolha do código em vez de PIN do parceiro: o parceiro não tem cadastro de acesso (um "parceiro" é só um nome nas linhas de serviço), então um PIN por parceiro exigiria cadastro novo e repassar o PIN a cada atendente; o código do associado prova que o associado está no atendimento, e quem só viu o QR não marca. Código errado conta tentativa; com 10 erradas o voucher não aceita mais pela página (rota com throttle de 10 por minuto). A troca de status é condicional (`WHERE status = liberado`), então dois cliques não usam duas vezes. Usado deixa pedir outro voucher.
+
+**DoD:** código de uso no app e no impresso; marcar o uso na página do QR; "Usado em" para o associado; usados por parceiro na tela Para o associado; isolamento 98 × 99.
+
+**Implementado em:** `Modules/Associacoes/Services/VouchersDosParceiros.php` (`marcarUsado`, `usadosPorParceiro`) · `Modules/Associacoes/Http/Controllers/ConferirVoucherController.php` (`usar`) · `Modules/Associacoes/Database/Migrations/2026_12_08_150001_add_uso_to_assoc_vouchers.php` · `Modules/Associacoes/Resources/views/conferir-voucher.blade.php` · `Modules/Associacoes/Resources/views/voucher.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php` (UC-AMB-69/70, UC-AMEXT-04, UC-PARAAS-06)
 
 ## Histórico
 
@@ -633,6 +647,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 - 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
 - 2026-12-08 · v3.2 — US-ASSOC-048 (voucher dos parceiros) entregue: pedido pelo app, liberação automática no desconto e aprovação da associação na gratuidade, impressão com QR e conferência pública.
+- 2026-12-08 · v3.3 — US-ASSOC-049: o parceiro marca o voucher como usado na página do QR, com o código de uso de 6 números do associado.
 
 ## Referências
 

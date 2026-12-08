@@ -21,6 +21,7 @@ related_us: [US-ASSOC-044, US-ASSOC-045, US-ASSOC-046, US-ASSOC-048]
 | UC-AMEXT-01 | sem PIN, as telas voltam ao PIN e as ações dão 403 | must | `AssociadoExtrasDoAppContratoTest` |
 | UC-AMEXT-02 | o associado da 99 não responde a pesquisa nem entra na aula da 98 `[T0]` | must | `AssociadoExtrasDoAppContratoTest` |
 | UC-AMEXT-03 | o associado da 99 não pede nem abre voucher da 98; sem PIN, 403 `[T0]` | must | `AssociadoVoucherContratoTest` |
+| UC-AMEXT-04 | o código de uso de um voucher da 99 não marca o da 98; marcar na 98 não toca a 99 `[T0]` | must | `AssociadoVoucherUsoContratoTest` |
 
 ---
 
@@ -39,7 +40,14 @@ related_us: [US-ASSOC-044, US-ASSOC-045, US-ASSOC-046, US-ASSOC-048]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMEXT-03`.
 - **Status: 🧪**
 
+## UC-AMEXT-04 · Código de uso sem atravessar empresa `[T0]` · `must`
+- **Aceite:** Dado um voucher liberado da 98 e outro da 99 · Quando alguém digita na página do voucher da 98 o código de uso do voucher da 99 · Então 422 e o voucher da 98 segue liberado. Com o código certo, o da 98 fica usado e o da 99 não muda (nem ganha tentativa).
+- **US:** US-ASSOC-049.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php` — `UC-AMEXT-04`.
+- **Status: 🧪**
+
 ## Histórico
 
 - 2026-12-04 · [CC] trio nasce com a onda D.
 - 2026-12-08 · [CC] voucher dos parceiros (US-ASSOC-048): UC-AMEXT-03.
+- 2026-12-08 · [CC] uso do voucher (US-ASSOC-049): UC-AMEXT-04.
