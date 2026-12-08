@@ -79,4 +79,18 @@ return [
      * ServiceProvider; aqui fica vazio.
      */
     'dossie_secoes' => [],
+
+    /*
+     * Instrumentos comuns e marcos (US-LC-003 · ADR 0461 D2/D8). Sem `licenca` = não aparece nem grava.
+     * FIQR: licença comercial da Mapi Research Trust a confirmar por [W] (ADR 0461 "a conferir") —
+     * ligar em produção é PR nesta chave depois da licença. PGIC e EVA são de domínio público.
+     * ACR 2016/FSQ ficam fora: a soma é do Modules/DiagnosticoFibro (ADR 0458 D7 · ADR 0485 D3).
+     */
+    'marcos' => ['basal' => 0, 's4' => 4, 's8' => 8, 's12' => 12],
+    'instrumentos' => [
+        'fiqr' => ['rotulo' => 'FIQR', 'marcos' => ['basal', 's4', 's8', 's12'], 'minimo' => 0, 'maximo' => 10, 'itens' => 21,
+            'licenca' => (bool) env('LC_FIQR_LICENCA', false)],
+        'pgic' => ['rotulo' => 'PGIC (impressão global de mudança)', 'marcos' => ['s4', 's8', 's12'], 'minimo' => 1, 'maximo' => 7, 'itens' => 1, 'licenca' => true],
+        'eva' => ['rotulo' => 'EVA de dor', 'marcos' => ['basal', 's4', 's8', 's12'], 'minimo' => 0, 'maximo' => 10, 'itens' => 1, 'licenca' => true],
+    ],
 ];

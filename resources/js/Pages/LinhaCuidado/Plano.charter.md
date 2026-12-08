@@ -13,7 +13,7 @@ alcance:
   pacote: linhacuidado_module              # superadmin_package
 tier: B
 charter_version: 1
-related_us: [US-LC-004]
+related_us: [US-LC-003, US-LC-004]
 ---
 
 # Page Charter — LinhaCuidado/Plano (DRAFT · carimbado do PT-03)
@@ -34,6 +34,7 @@ do caso e as metas com dono e prazo, vistos pela equipe inteira (ADR 0461 D3 · 
 - Metas (FHIR Goal) com responsável, prazo e situação; o profissional cria e atualiza as dele
 - Sair da equipe não apaga; quem tem meta aberta não sai antes de passá-la adiante
 - Histórico de acesso ao caso (quem, o quê, quando) — sem conteúdo clínico
+- Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas (US-LC-003): só os com licença liberada, "escore calculado" e lembrete do marco vencido
 - Cartões no padrão premium do Fisio (rótulo caixa-alta 12px/600, borda e raio do DS, números mono tabulares)
 - Peças do dossiê (US-ASSOC-023, perfil `paciente` do protótipo): faixa "O que é este dossiê", etapas do plano derivadas só de equipe, metas e situação, e o cartão "Cada profissão" com quem cuida e as metas abertas de cada uma
 - PT-BR em todo label/placeholder/mensagem

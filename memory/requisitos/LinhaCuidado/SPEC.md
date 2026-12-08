@@ -1,15 +1,15 @@
 ---
 id: requisitos-linhacuidado-spec
 module: LinhaCuidado
-version: "0.3.0"
-last_updated: "2026-12-02"
+version: "0.4.0"
+last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 1 em construção: US-LC-001, 002 e 004 entregues; 003, 005, 006, 007 e 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
+status_nota: "Lote 1 em construção: US-LC-001, 002, 003 e 004 entregues; 005, 006, 007 e 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
 type: spec
 scope: "Linha de cuidado (núcleo multiprofissional)"
 pii: false
-us_count: 18
+us_count: 19
 us_list:
   - US-LC-001
   - US-LC-002
@@ -29,6 +29,7 @@ us_list:
   - US-LC-016
   - US-LC-017
   - US-LC-018
+  - US-LC-019
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
@@ -87,9 +88,15 @@ related_adrs:
 
 ### US-LC-003 · Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas — **P0**
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p0 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Database/Migrations/2026_12_08_000001_create_lc_respostas_table.php` · `Modules/LinhaCuidado/Entities/Resposta.php` · `Modules/LinhaCuidado/Services/Instrumentos/InstrumentosComuns.php` · `Modules/LinhaCuidado/Http/Controllers/RespostasController.php` · `Modules/LinhaCuidado/Config/config.php` (instrumentos e marcos) · `resources/js/Pages/LinhaCuidado/_components/Instrumentos.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoInstrumentosContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-07, UC-LCP-08, UC-LCP-09).
+
+**Nota de entrega (2026-12-08):** a equipe registra EVA e PGIC nos marcos; o escore fica gravado com a versão da regra e a tela diz "escore calculado". O plano mostra a data de cada marco e o lembrete do marco vencido sem resposta. **Bloqueios, registrados:** (1) **FIQR** — a conta já é a única da plataforma (`Services/Escalas/Fiqr.php`), mas o instrumento fica atrás de `LC_FIQR_LICENCA` (desligado) até [W] confirmar a licença comercial da Mapi Research Trust; ligar é PR na chave do config; (2) **ACR 2016 e FSQ** — a soma WPI/SSS é do `Modules/DiagnosticoFibro` (ADR 0458 D7 · ADR 0485 D3); não entram aqui até o LinhaCuidado receber o escore pelo adaptador do dispositivo; (3) a resposta pelo **app do paciente** passou para a US-LC-019, porque usa o portal do NucleoPaciente (ADR 0485 D4).
 
 **Objetivo:** aplicar pelo app os instrumentos comuns da linha: triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC e EVA.
 
@@ -167,6 +174,19 @@ related_adrs:
 **DoD:**
 - conteúdo educativo, sem promessa de tratamento;
 - progresso da trilha visível para a equipe.
+
+### US-LC-019 · Resposta dos instrumentos comuns pelo app do paciente — **P1**
+
+> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461 · ADR 0485 D4
+
+**Implementado em:** _pendente_
+
+**Objetivo:** o paciente responde no app os instrumentos comuns do marco (origem `paciente` em `lc_respostas`), separada da US-LC-003 em 2026-12-08.
+
+**DoD:**
+- cartão no app do paciente (contrato `CartaoDoPortal` do NucleoPaciente) quando há marco com instrumento pendente;
+- a resposta usa os portões do app (link, PIN e consentimento) e grava `origem = paciente`;
+- o paciente não vê o escore como diagnóstico.
 
 ## 2. User stories — Premium
 

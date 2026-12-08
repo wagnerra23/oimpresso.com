@@ -9,6 +9,7 @@ use Modules\LinhaCuidado\Http\Controllers\InstallController;
 use Modules\LinhaCuidado\Http\Controllers\MetasController;
 use Modules\LinhaCuidado\Http\Controllers\PlanosController;
 use Modules\LinhaCuidado\Http\Controllers\ProfissionaisController;
+use Modules\LinhaCuidado\Http\Controllers\RespostasController;
 use Modules\LinhaCuidado\Http\Middleware\LinhaCuidadoLiberado;
 
 /*
@@ -57,7 +58,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('profissionais/vinculos/{id}/remocao', [ProfissionaisController::class, 'remover'])->whereNumber('id')->name('profissionais.vinculos.remover');
         Route::post('profissionais/registros', [ProfissionaisController::class, 'registrar'])->name('profissionais.registros.store');
         Route::post('profissionais/registros/{id}/conferencia', [ProfissionaisController::class, 'conferir'])->whereNumber('id')->name('profissionais.registros.conferir');
-        // ── US-LC-003 · instrumentos comuns (próximo PR) ──
+        // ── US-LC-003 · instrumentos comuns nos marcos ──
+        Route::post('planos/{id}/respostas', [RespostasController::class, 'store'])->whereNumber('id')->name('respostas.store');
 
         // ── US-LC-005 · painel de evolução (próximo PR) ──
     });

@@ -16,6 +16,8 @@ use Modules\LinhaCuidado\Entities\Acesso;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Meta;
 use Modules\LinhaCuidado\Entities\Plano;
+use Modules\LinhaCuidado\Entities\Resposta;
+use Modules\LinhaCuidado\Services\Instrumentos\InstrumentosComuns;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
 use Modules\LinhaCuidado\Services\LinhasDeCuidado;
 use Modules\LinhaCuidado\Services\PacientesDaLinha;
@@ -36,6 +38,7 @@ class PlanosController extends Controller
         private readonly LinhaCuidadoAcesso $acesso,
         private readonly PacientesDaLinha $pacientes,
         private readonly RegistroDeAcesso $log,
+        private readonly InstrumentosComuns $instrumentos,
     ) {}
 
     public function index(Request $request): Response
@@ -156,6 +159,7 @@ class PlanosController extends Controller
                 'meu_membro_id' => $eu?->id,
             ],
             'historico' => $this->historico($plano),
+            'instrumentos' => $this->instrumentosParaTela($plano, $gere || $eu?->tipo === 'profissional'),
         ]);
     }
 
@@ -251,6 +255,25 @@ class PlanosController extends Controller
             ->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
             ->map(fn (User $u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name)])
             ->values()->all();
+    }
+
+    /**
+     * Instrumentos comuns liberados, marcos com lembrete e respostas do plano (US-LC-003).
+     *
+     * @return array<string, mixed>
+     */
+    private function instrumentosParaTela(Plano $plano, bool $podeRegistrar): array
+    {
+        return [
+            'pode_registrar' => $podeRegistrar,
+            'lista' => collect($this->instrumentos->liberados())
+                ->map(fn (array $d, string $c) => ['codigo' => $c, 'rotulo' => $d['rotulo'], 'marcos' => $d['marcos'], 'minimo' => $d['minimo'], 'maximo' => $d['maximo'], 'itens' => $d['itens']])
+                ->values()->all(),
+            'agenda' => $this->instrumentos->agenda($plano),
+            'respostas' => Resposta::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderBy('id')->get()
+                ->map(fn (Resposta $r) => ['instrumento' => $r->instrumento, 'marco' => $r->marco, 'escore' => $r->escore, 'origem' => $r->origem])
+                ->values()->all(),
+        ];
     }
 
     /**

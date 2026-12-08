@@ -45,6 +45,7 @@ export const ACOES_LOG: Record<string, string> = {
   meta_criada: 'incluiu uma meta',
   meta_alterada: 'alterou uma meta',
   dossie_visto: 'abriu o dossiê do paciente',
+  resposta_registrada: 'registrou um instrumento no marco',
 };
 
 export interface LinhaPlano {

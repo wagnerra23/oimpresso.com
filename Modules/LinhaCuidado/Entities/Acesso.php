@@ -28,6 +28,8 @@ class Acesso extends Model
         'meta_criada', 'meta_alterada',
         // Dossiê do paciente (ADR 0471): abrir o dossiê também fica no log.
         'dossie_visto',
+        // Instrumentos comuns (US-LC-003).
+        'resposta_registrada',
     ];
 
     public const UPDATED_AT = null;

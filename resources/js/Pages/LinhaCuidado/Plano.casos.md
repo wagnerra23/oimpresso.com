@@ -7,7 +7,7 @@ por_que: profissional fora da equipe abrindo o caso é quebra de sigilo; conselh
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoEquipeMetasContratoTest."
-related_us: [US-LC-002, US-LC-004]
+related_us: [US-LC-002, US-LC-003, US-LC-004]
 ---
 
 # Casos de Uso & Aceite — Plano de cuidado (`/linha-cuidado/planos/{id}`)
@@ -26,6 +26,9 @@ related_us: [US-LC-002, US-LC-004]
 | UC-LCP-04 | metas de 3 profissionais no mesmo plano, com responsável, prazo e situação | must | `LinhaCuidadoEquipeMetasContratoTest` |
 | UC-LCP-05 | o profissional cria e atualiza só as metas dele | must | `LinhaCuidadoEquipeMetasContratoTest` |
 | UC-LCP-06 | sair da equipe não apaga; meta aberta segura a saída; o paciente não sai | must | `LinhaCuidadoEquipeMetasContratoTest` |
+| UC-LCP-07 | a equipe registra o instrumento no marco; escore gravado com a regra; marco repetido recusado; fora da equipe e 99 → 404 | must | `LinhaCuidadoInstrumentosContratoTest` |
+| UC-LCP-08 | instrumento sem licença (FIQR) não aparece nem grava; com licença, o total sai da conta única | must | `LinhaCuidadoInstrumentosContratoTest` |
+| UC-LCP-09 | marcos basal, 4, 8 e 12 semanas com data prevista e lembrete do marco vencido | must | `LinhaCuidadoInstrumentosContratoTest` |
 
 ---
 
@@ -60,12 +63,29 @@ related_us: [US-LC-002, US-LC-004]
 - **Teste:** `LinhaCuidadoEquipeMetasContratoTest` — `UC-LCP-06`.
 - **Status: 🧪**
 
+## UC-LCP-07 · A equipe registra o instrumento no marco · `must`
+- **Persona:** médico da equipe (US-LC-003).
+- **Aceite:** Dado um profissional da equipe · Quando registra a EVA no basal (7) e o PGIC no marco de 4 semanas (5) · Então cada resposta grava o escore, a versão da regra e a origem "equipe", e o log ganha "registrou um instrumento no marco". Repetir o marco, valor fora da faixa e PGIC no basal são recusados. Fora da equipe e a empresa 99 recebem 404 e nada grava.
+- **Teste:** `LinhaCuidadoInstrumentosContratoTest` — `UC-LCP-07`.
+- **Status: 🧪**
+
+## UC-LCP-08 · Instrumento sem licença não aparece · `must`
+- **Aceite:** Dado o FIQR sem licença liberada · Quando a equipe abre o plano · Então a lista tem só EVA e PGIC, e registrar o FIQR é recusado. Com a licença liberada, 21 itens iguais a 5 dão o total 50 (função 15 + impacto 10 + sintomas 25, Bennett 2009); 20 itens são recusados.
+- **Teste:** `LinhaCuidadoInstrumentosContratoTest` — `UC-LCP-08`.
+- **Status: 🧪**
+
+## UC-LCP-09 · Marcos com data e lembrete · `must`
+- **Aceite:** Dado um plano com basal há 5 semanas e a EVA do basal registrada · Quando a equipe abre o plano · Então os marcos vêm na ordem basal, 4, 8 e 12 semanas com a data prevista; o basal não tem lembrete, o de 4 semanas tem (PGIC e EVA pendentes) e o de 8 semanas ainda não.
+- **Teste:** `LinhaCuidadoInstrumentosContratoTest` — `UC-LCP-09`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas (US-LC-003) e gráfico único de evolução (US-LC-005).
+- **[BACKLOG]** Gráfico único de evolução (US-LC-005).
 - **[BACKLOG]** Mudar a situação do plano (concluir ou cancelar grava o fim; reabrir respeita um plano aberto por linha) — o servidor já valida; falta o caso com teste.
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] carimbado por criar-tela.mjs e preenchido com a US-LC-002/004 (lote 1 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-08 · [CC] UC-LCP-07..09 da US-LC-003 (instrumentos comuns nos marcos). Refs: ADR 0461 D2/D8.

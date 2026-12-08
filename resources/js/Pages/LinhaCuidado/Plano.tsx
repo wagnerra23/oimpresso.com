@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /linha-cuidado/planos/{id}
 //   module: LinhaCuidado
-//   stories: US-LC-002, US-LC-004 (UC-LCP-01..06)
+//   stories: US-LC-002, US-LC-003, US-LC-004 (UC-LCP-01..09)
 //   permissao: linhacuidado.access + estar na equipe (ou linhacuidado.carteira) · equipe e plano: linhacuidado.editar ou coordenador
 //
 // Plano de cuidado compartilhado (PT-03 · FHIR CarePlan/CareTeam/Goal · ADR 0461 D3/D4). Mostra a
@@ -39,6 +39,7 @@ import {
   type Papel,
   type PlanoDetalhe,
 } from './_components/tipos';
+import Instrumentos, { type InstrumentosPlano } from './_components/Instrumentos';
 
 interface Props {
   plano: PlanoDetalhe;
@@ -48,6 +49,7 @@ interface Props {
   usuarios: Opcao[];
   permissoes: { gerir_equipe: boolean; editar_plano: boolean; criar_meta: boolean; meu_membro_id: number | null };
   historico: EventoLog[];
+  instrumentos: InstrumentosPlano;
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -212,7 +214,7 @@ function Cabecalho({ titulo, id, children }: { titulo: string; id: string; child
   );
 }
 
-export default function Plano({ plano, equipe, metas, papeis, usuarios, permissoes, historico }: Props) {
+export default function Plano({ plano, equipe, metas, papeis, usuarios, permissoes, historico, instrumentos }: Props) {
   const [aberto, setAberto] = useState<'membro' | 'meta' | null>(null);
   const ativos = equipe.filter((m) => m.saiu_em === null);
   const profissionais = ativos.filter((m) => m.tipo === 'profissional');
@@ -274,6 +276,8 @@ export default function Plano({ plano, equipe, metas, papeis, usuarios, permisso
             linhas={cadaProfissao}
             vazio="Nenhum profissional na equipe ainda."
           />
+
+          <Instrumentos planoId={plano.id} dados={instrumentos} />
 
           <Stack gap={3} className={CARTAO} data-contract="lc-equipe" aria-labelledby="lc-equipe-titulo" asChild>
             <section>

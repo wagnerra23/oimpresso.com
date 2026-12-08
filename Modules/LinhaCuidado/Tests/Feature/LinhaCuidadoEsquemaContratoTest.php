@@ -26,7 +26,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *
  * ⚠️ SKIP em SQLite: schema UltimatePOS + trigger MySQL (LC-13). A lane é verticais-pest (MySQL).
  */
-const LC_TABELAS = ['lc_linhas', 'lc_planos', 'lc_membros', 'lc_metas', 'lc_acessos', 'lc_vinculos_profissionais', 'lc_registros_conselho', 'lc_assinaturas'];
+const LC_TABELAS = ['lc_linhas', 'lc_planos', 'lc_membros', 'lc_metas', 'lc_acessos', 'lc_vinculos_profissionais', 'lc_registros_conselho', 'lc_assinaturas', 'lc_respostas'];
 
 beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite') {
