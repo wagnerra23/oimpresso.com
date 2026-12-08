@@ -5,7 +5,7 @@ version: "0.3.0"
 last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 5 em construção: US-SS-001 a 004 entregues; 005 planejada (MVP todo); Premium backlog"
+status_nota: "Lote 5: US-SS-001 a 005 entregues (MVP); Premium backlog"
 type: spec
 scope: "Serviço social e laudo biopsicossocial conjunto"
 pii: false
@@ -117,14 +117,20 @@ related_adrs:
 
 ### US-SS-005 · Ficha socioeconômica compatível com o CadÚnico — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/ServicoSocial/Services/FichasSocioeconomicas.php` · `Modules/ServicoSocial/Entities/FichaSocioeconomica.php` · `Modules/ServicoSocial/Database/Migrations/2026_12_08_000002_create_ss_fichas_socioeconomicas.php` · `Modules/ServicoSocial/Http/Controllers/CasoController.php` (`registrarFicha`) · `Modules/ServicoSocial/Config/config.php` (`cadunico`) · `resources/js/Pages/ServicoSocial/_components/FichaSocioeconomica.tsx` · `resources/js/Pages/ServicoSocial/Caso.tsx`
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 5 · ADR 0461
+**Testado em:** `Modules/ServicoSocial/Tests/Feature/ServicoSocialFichaCadunicoContratoTest.php`
+
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 5 · ADR 0461
 
 **Objetivo:** registrar a ficha socioeconômica por importação manual da folha resumo do CadÚnico.
 
 **DoD:**
 - sem integração automática (não há API).
+
+**Entregue:** no caso do assistente social, a ficha é digitada da folha resumo (última atualização no CadÚnico, pessoas, renda per capita, faixa, benefícios, moradia, código familiar e observação opcionais). Faixa, benefícios e moradia são listas fechadas em `servicosocial.cadunico`. Só inclusão (model e trigger): registrar de novo cria outra linha e a vigente é a mais recente. Código familiar e observação cifrados. Passados `validade_meses` (24) da última atualização, a tela avisa para atualizar no CRAS. Só o assistente social do caso registra; vai para a auditoria.
+
+**Casos:** `resources/js/Pages/ServicoSocial/Caso.casos.md` (UC-SSC-08).
 
 ## 1b. User stories — E1 · Encantar e vender (ADR 0478)
 

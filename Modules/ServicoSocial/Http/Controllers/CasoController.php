@@ -16,11 +16,13 @@ use Modules\ServicoSocial\Entities\Sigiloso;
 use Modules\ServicoSocial\Services\CompartimentoSigiloso;
 use Modules\ServicoSocial\Services\DocumentosSociais;
 use Modules\ServicoSocial\Services\Encaminhamentos;
+use Modules\ServicoSocial\Services\FichasSocioeconomicas;
 use Modules\ServicoSocial\Services\ServicoSocialAcesso;
 
 /**
- * Caso do assistente social (US-SS-001/002/004): compartimento sigiloso, estudo social, parecer social e
- * encaminhamentos à rede a partir do checklist de direitos do Modules/Direitos.
+ * Caso do assistente social (US-SS-001/002/004/005): compartimento sigiloso, estudo social, parecer social,
+ * encaminhamentos à rede a partir do checklist de direitos do Modules/Direitos e a ficha socioeconômica
+ * compatível com o CadÚnico.
  * Só assistente social com perfil CRESS ativo abre; nem superadmin nem o gestor (Res. CFESS 556/2009).
  * Plano fora do alcance → 404; sem perfil ou fora do caso → 403 com a tentativa na auditoria.
  */
@@ -32,6 +34,7 @@ class CasoController extends Controller
         private readonly DocumentosSociais $documentos,
         private readonly PacientesDaLinha $pacientes,
         private readonly Encaminhamentos $encaminhamentos,
+        private readonly FichasSocioeconomicas $fichas,
     ) {}
 
     public function show(Request $request, int $plano): Response
@@ -70,6 +73,13 @@ class CasoController extends Controller
                 'hash' => $d->documento_hash,
                 'documento' => ! $d->assinado() && $perfil !== null ? $this->documentos->documento($d, $perfil->cress_numero, $perfil->cress_regiao, $perfil->uf) : null,
             ])->values()->all(),
+            // US-SS-005: ficha vigente e as listas fechadas; só o assistente social do caso vê.
+            'ficha' => $ehAs ? $this->fichas->paraTela($p) : null,
+            'cadunico' => $ehAs ? [
+                'faixas' => (array) config('servicosocial.cadunico.faixas'),
+                'beneficios' => (array) config('servicosocial.cadunico.beneficios'),
+                'moradias' => (array) config('servicosocial.cadunico.moradias'),
+            ] : null,
             // US-SS-004: só o assistente social do caso vê e encaminha.
             'checklist' => $ehAs ? $this->encaminhamentos->catalogo() : null,
             'encaminhamentos' => $encs->map(fn (Encaminhamento $e) => [
@@ -143,6 +153,25 @@ class CasoController extends Controller
         $this->encaminhamentos->encaminhar($p, $request->user(), (string) $dados['direito'], (array) $dados['respostas'], $dados['destino'] ?? null);
 
         return back()->with('success', 'Encaminhamento registrado. Atualize a situação quando a rede responder.');
+    }
+
+    public function registrarFicha(Request $request, int $plano): RedirectResponse
+    {
+        $dados = $request->validate([
+            'codigo_familiar' => ['nullable', 'string', 'max:20'],
+            'cadunico_atualizado_em' => ['required', 'date', 'before_or_equal:today'],
+            'pessoas' => ['required', 'integer', 'min:1', 'max:30'],
+            'renda_per_capita' => ['required', 'numeric', 'min:0', 'max:99999999'],
+            'faixa' => ['nullable', Rule::in(array_keys((array) config('servicosocial.cadunico.faixas')))],
+            'beneficios' => ['nullable', 'array'],
+            'beneficios.*' => [Rule::in(array_keys((array) config('servicosocial.cadunico.beneficios')))],
+            'moradia' => ['nullable', Rule::in(array_keys((array) config('servicosocial.cadunico.moradias')))],
+            'observacao' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $p = $this->acesso->planoOuFalha($plano, $request->user());
+        $this->fichas->registrar($p, $request->user(), $dados);
+
+        return back()->with('success', 'Ficha socioeconômica registrada.');
     }
 
     public function atualizarEncaminhamento(Request $request, int $id): RedirectResponse

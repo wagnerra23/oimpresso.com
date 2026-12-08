@@ -7577,11 +7577,11 @@
       "desc": ""
     },
     {
-      "id": "component:ServicoSocial/Ficha socioeconômica",
+      "id": "component:ServicoSocial/Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo",
       "type": "component",
       "module": "ServicoSocial",
-      "name": "Ficha socioeconômica",
-      "desc": ""
+      "name": "Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo",
+      "desc": "FichasSocioeconomicas, FichaSocioeconomica (ss_fichas_socioeconomicas, só inclusão), CasoController::registrarFicha — US-SS-005"
     },
     {
       "id": "component:ServicoSocial/Laudo conjunto em seções",
@@ -21053,7 +21053,7 @@
     },
     {
       "from": "module:ServicoSocial",
-      "to": "component:ServicoSocial/Ficha socioeconômica",
+      "to": "component:ServicoSocial/Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo",
       "type": "hasComponent",
       "source": "contains"
     },

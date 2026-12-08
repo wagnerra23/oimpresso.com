@@ -35,6 +35,8 @@ class Auditoria extends Model
         'rascunho_ia_gerado', 'rascunho_ia_usado', 'rascunho_ia_revisado', 'rascunho_ia_descartado', 'laudo_pronto_avisado',
         // US-SS-004: encaminhamento à rede a partir do checklist de direitos.
         'encaminhamento_criado', 'encaminhamento_atualizado',
+        // US-SS-005: ficha socioeconômica compatível com o CadÚnico.
+        'ficha_registrada',
     ];
 
     public const UPDATED_AT = null;

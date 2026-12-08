@@ -1438,6 +1438,7 @@ jobs:
             Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEncaminhamentosContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialFichaCadunicoContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialIndexTelaContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialLaudoConjuntoContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialSigilosoContratoTest.php \
