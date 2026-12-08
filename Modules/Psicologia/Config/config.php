@@ -28,13 +28,13 @@ return [
      * instrumento oficial que o psicólogo aplica (nada de conteúdo de terceiros embutido aqui).
      * PHQ-9, GAD-7 e PCS são de uso livre e nenhuma é teste restrito do SATEPSI.
      * O HADS exige licença (DoD da US-PSI-004): fica DESLIGADO até a licença ser confirmada, e
-     * ligar é decisão [W] por env. Nenhuma escala de sono entra sem a mesma confirmação.
+     * ligar é decisão [W], trocando `ativa` aqui (literal, sem env(): o Larastan recusa env() fora de config/ da raiz). Nenhuma escala de sono entra sem a mesma confirmação.
      */
     'escalas' => [
         'phq9' => ['nome' => 'PHQ-9 (depressão)', 'itens' => 9, 'max_item' => 3, 'ativa' => true],
         'gad7' => ['nome' => 'GAD-7 (ansiedade)', 'itens' => 7, 'max_item' => 3, 'ativa' => true],
         'pcs' => ['nome' => 'PCS (catastrofização da dor)', 'itens' => 13, 'max_item' => 4, 'ativa' => true],
-        'hads' => ['nome' => 'HADS (ansiedade e depressão hospitalar)', 'itens' => 14, 'max_item' => 3, 'ativa' => (bool) env('PSICOLOGIA_HADS_LICENCIADA', false)],
+        'hads' => ['nome' => 'HADS (ansiedade e depressão hospitalar)', 'itens' => 14, 'max_item' => 3, 'ativa' => false],
     ],
     // Res. CFP 06/2019: cada documento tem o seu modelo. Laudo e parecer entram depois (US-PSI-005).
     'tipos_documento' => [

@@ -74,7 +74,7 @@ related_adrs:
 
 ### US-NUT-003 · Recordatório 24h e plano calculado com a TACO — **P0**
 
-**Implementado em:** _pendente_ — parcial em 2026-12-08. Feito: recordatório 24h e plano alimentar por refeição, alimento e porção com o CRN carimbado (`Modules/Nutricao/Entities/Recordatorio.php`, `Modules/Nutricao/Entities/PlanoAlimentar.php`, `Modules/Nutricao/Http/Controllers/PlanoAlimentarController.php`, `resources/js/Pages/Nutricao/_components/PlanoAlimentar.tsx`), testado em `Modules/Nutricao/Tests/Feature/NutricaoPlanoAlimentarContratoTest.php` (UC-NUTP-08). Falta: o cálculo pela TACO e o teste contra valores conhecidos da base — **bloqueado** até os termos de reuso comercial serem conferidos (`NUTRICAO_TACO_LIBERADA`, desligado; nenhuma tabela da TACO embutida).
+**Implementado em:** _pendente_ — parcial em 2026-12-08. Feito: recordatório 24h e plano alimentar por refeição, alimento e porção com o CRN carimbado (`Modules/Nutricao/Entities/Recordatorio.php`, `Modules/Nutricao/Entities/PlanoAlimentar.php`, `Modules/Nutricao/Http/Controllers/PlanoAlimentarController.php`, `resources/js/Pages/Nutricao/_components/PlanoAlimentar.tsx`), testado em `Modules/Nutricao/Tests/Feature/NutricaoPlanoAlimentarContratoTest.php` (UC-NUTP-08). Falta: o cálculo pela TACO e o teste contra valores conhecidos da base — **bloqueado** até os termos de reuso comercial serem conferidos (`nutricao.taco_liberada = false` no config do módulo; nenhuma tabela da TACO embutida).
 
 > owner: — · priority: p0 · status: blocked · type: story · fase: MVP · lote: 4 · ADR 0461
 

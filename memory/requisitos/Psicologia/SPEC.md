@@ -98,7 +98,7 @@ related_adrs:
 
 **Casos:** `resources/js/Pages/Psicologia/Paciente.casos.md` (UC-PSIP-07).
 
-**Bloqueio registrado:** o HADS entra no código atrás de `PSICOLOGIA_HADS_LICENCIADA` (desligado). A licença não foi confirmada; ligar é decisão [W]. A escala de sono fica fora pelo mesmo motivo. Nenhum texto de item é embutido: o psicólogo aplica o instrumento oficial e o sistema guarda só os pontos.
+**Bloqueio registrado:** o HADS entra no código atrás de `psicologia.escalas.hads.ativa` (desligado). A licença não foi confirmada; ligar é decisão [W]. A escala de sono fica fora pelo mesmo motivo. Nenhum texto de item é embutido: o psicólogo aplica o instrumento oficial e o sistema guarda só os pontos.
 
 **Objetivo:** aplicar PHQ-9, GAD-7, catastrofização da dor e HADS no app, com gráfico.
 

@@ -44,7 +44,7 @@ de item e mostra um gráfico por escala.
 - Escore e alerta vêm do servidor. O alerta do item 9 do PHQ-9 só chega quando quem olha é o autor
   da aplicação — a Page só exibe o que receber.
 - Nenhum texto de item de escala é embutido: só "Item N" e os pontos.
-- O HADS não aparece enquanto a licença não for confirmada (`PSICOLOGIA_HADS_LICENCIADA`, desligado).
+- O HADS não aparece enquanto a licença não for confirmada (`psicologia.escalas.hads.ativa = false` no config do módulo).
 
 ## 3. Testes
 

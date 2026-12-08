@@ -33,7 +33,9 @@ return [
      * tabela de alimentos embutida e o plano sai por texto e porções. Ligar é decisão [W] depois da
      * conferência; a base licenciada (TBCA) é a US-NUT-007 (Premium).
      */
-    'taco_liberada' => (bool) env('NUTRICAO_TACO_LIBERADA', false),
+    // Literal, sem env(): o Larastan recusa env() fora de config/ da raiz (noEnvCallsOutsideOfConfig).
+    // Liga-se por decisão [W], trocando aqui depois de conferir os termos de reuso.
+    'taco_liberada' => false,
 
     /*
      * Termo de telenutrição (US-NUT-006 · Res. CFN 760/2023). Mudar o texto exige nova versão: o
