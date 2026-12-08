@@ -412,6 +412,22 @@ last_run: "2026-12-04"
 - **Teste:** `tests/js/cliente-novo-ultimo-tipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-41 …`. Falha no código anterior (o cadastro novo abria em PJ mesmo com PF escolhido).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-42 · "Novo fornecedor" cria fornecedor, que aparece na compra `[must]`
+- **Persona:** Larissa (ROTA LIVRE) dando entrada numa nota de compra de fornecedor novo.
+- **Como usa:** aba Fornecedores → "Novo fornecedor" → preenche a gaveta → vai à compra e busca o fornecedor.
+- **Aceite:** Dado a aba Fornecedores ativa · Quando clica em "Novo fornecedor" · Então o rascunho vai a `POST /cliente/draft` com `type=supplier` (nasce `is_supplier=1`) · E aparece na busca de fornecedor da compra (`/purchases/get_suppliers`) · E as demais abas seguem criando `customer`.
+- **Âncora de contrato:** relato da ROTA LIVRE em 2026-12-08 · a aba ativa chega do servidor como `supplier` (`ContactController::index`, prop `activeType`); a tela comparava com `'fornecedor'` e todo rascunho nascia cliente.
+- **Teste:** `tests/js/cliente-novo-fornecedor.test.ts` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteFornecedorNaCompraTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-42 …`. O teste JS falha com a comparação antiga.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-43 · Marcar "Fornecedor" em Papéis põe o contato na compra `[must]`
+- **Persona:** quem corrige um cadastro que nasceu como cliente e é fornecedor.
+- **Como usa:** gaveta → Classificação → Papéis → marca ou desmarca Fornecedor.
+- **Aceite:** Dado um contato cliente · Quando marca Fornecedor · Então o `type` passa a `both` e o contato aparece na busca de fornecedor da compra · E só fornecedor grava `supplier`, só cliente grava `customer` · E desmarcar Fornecedor tira o contato da compra · E sem papel de cliente nem de fornecedor o `type` fica como estava.
+- **Âncora de contrato:** ADR 0188 ("`type` permanece authoritative" para Compras/UPOS) · `Contact::scopeOnlySuppliers` lê `type` (supplier|both), a aba Fornecedores lê `is_supplier` — os dois precisam concordar.
+- **Teste:** `tests/Feature/Cliente/ClienteFornecedorNaCompraTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-43 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
@@ -533,6 +549,7 @@ last_run: "2026-12-04"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-08 · [W+C] **UC-CIDX-42** e **UC-CIDX-43** (relato ROTA LIVRE: fornecedor cadastrado não aparecia na compra nem na aba Fornecedores): "Novo fornecedor" passa a mandar `type=supplier` (`Index.tsx` + `_drawer/tipo-do-rascunho.ts`), e Papéis mantém o `type` de acordo com cliente/fornecedor (`ClienteAutosaveController::papeis`).
 - 2026-12-07 · [W+C] **UC-CIDX-41**: "Novo cliente" abre no último tipo (PF/PJ) escolhido neste navegador; sem histórico segue PJ. Muda só `_drawer/IdentificacaoTab.tsx` (+ `_drawer/tipo-lembrado.ts`); `Index.tsx` não muda.
 - 2026-12-07 · [W+C] Status reconciliado com o manifesto de 2026-12-06: 21 casos viram ✅ (estavam ⬜ "veredito pendente"); os 10 cobertos só por Vitest ficam 🧪, e os 8 arquivos de teste da gaveta que não rodavam em lane nenhuma passam a rodar no job Frontend do `ci.yml`.
 - 2026-12-06 · [W+C] Auditoria de segurança da lista e da ficha: **UC-CIDX-37** (exportar respeita "só os próprios"), **UC-CIDX-38** (anexo só documento e imagem), **UC-CIDX-39** (permissão de fornecedor não abre cliente) e **UC-CIDX-40** (excluir, restaurar e ativar/desativar respeitam papel e "só os próprios"). Backend: `ContactController`, `PessoaEscopo` e as travas de Auditoria e Veículos do Crm; `Index.tsx` não muda.
