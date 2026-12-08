@@ -30,7 +30,22 @@ class LerProvaPorOcr implements ShouldQueue
 
     public int $timeout = 120;
 
-    public function __construct(public readonly int $businessId, public readonly int $provaId) {}
+    /**
+     * Fila própria, com worker não condicionado no Kernel. A `default` só é drenada com
+     * `queue.backlog_worker_enabled` (padrão false) e está na lista do `jobs:purge-represados`:
+     * despachada para lá, a leitura ficaria parada na tabela `jobs`, em silêncio. Mesmo motivo
+     * das filas `backups`, `attendance-import` e `sales-import`.
+     */
+    public const FILA = 'juridico-ocr';
+
+    /**
+     * PHP 8.4 + Laravel 13: o trait `Queueable` declara `public $queue;` sem default; redeclarar
+     * a property é fatal na carga. A forma do repo é `onQueue()` no construtor.
+     */
+    public function __construct(public readonly int $businessId, public readonly int $provaId)
+    {
+        $this->onQueue(self::FILA);
+    }
 
     public function handle(LeituraDaProva $leitura): void
     {
