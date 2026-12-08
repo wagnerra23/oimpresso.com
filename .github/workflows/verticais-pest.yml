@@ -209,7 +209,7 @@ on:
       # US-LC-001/002/004 — LinhaCuidado (FK, escopo 98×99 e trigger só-inclusão do log exigem MySQL).
       - 'Modules/LinhaCuidado/**'
       - 'resources/js/Pages/LinhaCuidado/**'
-      # US-PSI-001/002/003 — Psicologia (sigilo do registro privado, escopo 98×99 e triggers só-inclusão exigem MySQL).
+      # US-PSI-001/002/003/004 — Psicologia (sigilo do registro privado, escopo 98×99 e triggers só-inclusão exigem MySQL).
       - 'Modules/Psicologia/**'
       - 'resources/js/Pages/Psicologia/**'
       # US-SS-001/002/003 — ServicoSocial (FK, escopo 98×99, sigilo CFESS e triggers só-inclusão exigem MySQL).
@@ -1415,6 +1415,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoSituacaoDaOrdemContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoVendaExigeOsProntaContratoTest.php \
+            Modules/Psicologia/Tests/Feature/PsicologiaEscalasContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaProntuarioContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaSigiloContratoTest.php \
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \

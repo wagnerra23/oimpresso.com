@@ -9,6 +9,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Psicologia\Entities\Acesso;
 use Modules\Psicologia\Entities\Autorizacao;
+use Modules\Psicologia\Entities\Escala;
 use Modules\Psicologia\Entities\Evolucao;
 use Modules\Psicologia\Entities\Psicologo;
 use Modules\Psicologia\Entities\Registro;
@@ -80,6 +81,16 @@ class PacienteController extends Controller
             'psicologos' => Psicologo::query()->with('usuario:id,first_name,last_name')->where('ativo', true)->whereKeyNot($psi->id)
                 ->orderBy('id')->get()->map(static fn (Psicologo $p) => ['id' => (int) $p->id, 'nome' => $p->nome().' · '.$p->inscricao()])
                 ->values()->all(),
+            'escalas_disponiveis' => array_map(static fn (array $e) => ['nome' => $e['nome'], 'itens' => $e['itens'], 'max_item' => $e['max_item']], Escala::disponiveis()),
+            // Gráfico por escala (autor + autorizados). O alerta só sai para o autor (US-PSI-004).
+            'escalas' => $this->acesso->escalasVisiveis($psi, $pacienteId)->orderBy('aplicada_em')->orderBy('id')->get()
+                ->map(static fn (Escala $e) => [
+                    'id' => (int) $e->id,
+                    'escala' => $e->escala,
+                    'aplicada_em' => $e->aplicada_em->toDateString(),
+                    'escore' => (int) $e->escore,
+                    'alerta' => $e->alerta && $e->autor_id === $psi->id,
+                ])->values()->all(),
             'permissoes' => ['escrever' => $this->acesso->podeEscrever($plano, $request->user())],
             'historico' => $this->historico($plano->business_id, $pacienteId),
         ]);

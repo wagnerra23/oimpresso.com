@@ -7346,10 +7346,10 @@
       "desc": ""
     },
     {
-      "id": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "id": "component:Psicologia/Escalas PHQ-9, GAD-7 e PCS com alerta restrito",
       "type": "component",
       "module": "Psicologia",
-      "name": "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "name": "Escalas PHQ-9, GAD-7 e PCS com alerta restrito",
       "desc": ""
     },
     {
@@ -20620,7 +20620,7 @@
     },
     {
       "from": "module:Psicologia",
-      "to": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "to": "component:Psicologia/Escalas PHQ-9, GAD-7 e PCS com alerta restrito",
       "type": "hasComponent",
       "source": "contains"
     },
