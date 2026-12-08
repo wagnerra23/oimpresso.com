@@ -5,9 +5,9 @@ irmaos: EscritorioCaso.charter.md (lei) · EscritorioCaso.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado do escritório + critério de aceite verificável (Dado/Quando/Então)
 por_que: caso do escritório aparecendo para outra empresa, ou o modo associação mudando de comportamento, quebra sigilo profissional e LGPD.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-08"
 last_run_ci: "pendente — lane do Juridico (MySQL) do PR do lote J2"
-related_us: [US-JURIDICO-013, US-JURIDICO-014]
+related_us: [US-JURIDICO-013, US-JURIDICO-014, US-JURIDICO-021]
 ---
 
 # Casos de Uso & Aceite — Jurídico · /juridico/escritorio/casos/{id}
