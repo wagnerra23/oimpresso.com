@@ -24,7 +24,8 @@ o assunto vira aba (ou sub-aba) do documento do projeto.
 | `a0` | **Índice** | Tabela "aba → o que tem", com menção (link) para cada aba; "Comece por aqui"; como as abas se ligam |
 | `a1` | **Visão geral** | O resumo que responde ao pedido original |
 | `a2` | **Manual** | O que é, regras que não mudam, módulos com critérios de aceite em checklist, decisões pendentes |
-| `a3` | **O que ainda falta** | Lista única, separada por quem age (ver abaixo) |
+| `a3` | **O que ainda falta** | Lista única do que está aberto, separada por quem age (ver abaixo) |
+| `a3` › `a0` | **Changelog** (sub-aba) | O que saiu da lista por estar resolvido, por versão, a mais recente primeiro |
 | `b0`… | Uma aba por assunto | Sub-abas para o que é da mesma família (ex.: Módulos › cada profissão), com `order` numerado (`b01`, `b02`…) |
 
 Nomes de aba em português com acento ("Nutrição", não "Nutricao").
@@ -34,8 +35,9 @@ Nomes de aba em português com acento ("Nutrição", não "Nutricao").
 - Um resumo no topo: tabela "quem age × quantos itens × onde começar" e uma frase sobre o que trava mais coisas.
 - Seções por quem age: **Decisões do Wagner** · **Parceiros externos** · **Desenvolvimento** · **Site, marca e conteúdo**.
 - Cada item é checkbox e termina com a menção da aba de origem; quando existir, cita a US ou o PR.
-- Decisão tomada: reescrever o item como "Decidido em DD/MM: …" e marcar. Nunca apagar.
-- Item de desenvolvimento só é marcado com prova: US `done` no SPEC com âncora `**Implementado em:**` ou teste verde. O texto das abas envelhece; o código não. Antes de montar a lista, conte o status das US no `origin/main` (`git show origin/main:memory/requisitos/<Mod>/SPEC.md`).
+- A lista só tem o que está aberto. Item resolvido (decisão tomada, feito com prova, "não procede") sai da lista e entra no **Changelog**: uma linha com a data, o que foi resolvido e a prova (PR, US, teste). Na mesma edição, recontar o resumo. Assim quem lê "O que ainda falta" para escolher o próximo passo não paga a leitura do que já acabou.
+- O Changelog agrupa por versão (app ou plataforma), a mais recente primeiro. O que foi resolvido antes de existir versão fica em "Sem versão — resolvidos até DD/MM/AAAA". O resolvido nunca é apagado: muda de lugar.
+- Item de desenvolvimento só sai da lista com prova: US `done` no SPEC com âncora `**Implementado em:**` ou teste verde. O texto das abas envelhece; o código não. Antes de montar a lista, conte o status das US no `origin/main` (`git show origin/main:memory/requisitos/<Mod>/SPEC.md`).
 - Recontar o resumo depois de mexer nas seções (a contagem já saiu errada uma vez).
 
 ## Regras para economizar tokens
@@ -55,7 +57,7 @@ Quando o documento vira trabalho de código:
 - O resumo manda começar com `git fetch origin && git rebase origin/main` (o worktree pode nascer de um `main` local atrasado).
 - **Uma só sessão edita o documento** (o "lote 0", de reconciliação). As outras trabalham no código, abrem PRs sem mergear e devolvem a lista de PRs e de bloqueios.
 - Trabalho só de documento roda com `effort: medium`.
-- Decisões do Wagner chegam no chat ou no próprio documento: marcar na aba "O que ainda falta" e repassar à sessão do lote 0 (`SendMessage`), para ela espelhar nas outras abas sem desfazer as marcações.
+- Decisões do Wagner chegam no chat ou no próprio documento: tirar o item da aba "O que ainda falta", registrar no Changelog e repassar à sessão do lote 0 (`SendMessage`), para ela espelhar nas outras abas sem desfazer as marcações.
 
 ## O que esta skill não faz
 
