@@ -83,6 +83,24 @@ if (! function_exists('pgEnsureSchema')) {
             });
         }
 
+        // ADR 0482 D4: título criado pelo model nasce com a conta "a classificar" — o gancho
+        // Titulo::creating grava em fin_planos_conta (é FK de fin_titulos.plano_conta_id).
+        if (! Schema::hasTable('fin_planos_conta')) {
+            Schema::create('fin_planos_conta', function ($t) {
+                $t->increments('id');
+                $t->integer('business_id')->unsigned()->index();
+                $t->string('codigo', 20);
+                $t->string('nome', 120);
+                $t->string('tipo', 20);
+                $t->unsignedTinyInteger('nivel')->default(1);
+                $t->integer('parent_id')->unsigned()->nullable();
+                $t->string('natureza', 10)->nullable();
+                $t->boolean('aceita_lancamento')->default(true);
+                $t->boolean('protegido')->default(false);
+                $t->boolean('ativo')->default(true);
+                $t->timestamps();
+            });
+        }
         if (! Schema::hasTable('fin_titulos')) {
             Schema::create('fin_titulos', function ($t) {
                 $t->increments('id');
@@ -99,6 +117,7 @@ if (! function_exists('pgEnsureSchema')) {
                 $t->date('vencimento')->nullable();
                 $t->char('competencia_mes', 7)->nullable();
                 $t->string('origem')->nullable();
+                $t->integer('plano_conta_id')->unsigned()->nullable();
                 $t->integer('origem_id')->unsigned()->nullable();
                 $t->json('metadata')->nullable();
                 $t->integer('created_by')->unsigned()->nullable();
