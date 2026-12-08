@@ -708,7 +708,9 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
           'X-CSRF-TOKEN': csrf,
           'X-Requested-With': 'XMLHttpRequest',
         },
-        body: JSON.stringify({ type: draftType }),
+        // UC-CIDX-45 — `papel` faz o rascunho das abas Funcionários/Representantes/Outros
+        // nascer no papel da aba (o servidor ignora nas demais).
+        body: JSON.stringify({ type: draftType, papel: activeType }),
       });
       if (!r.ok) {
          

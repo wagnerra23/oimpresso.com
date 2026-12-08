@@ -163,6 +163,21 @@ class ClienteAutosaveController extends Controller
         if (Schema::hasColumn('contacts', 'is_customer')) {
             $dados['is_customer'] = in_array($type, ['customer', 'both'], true) ? 1 : 0;
             $dados['is_supplier'] = in_array($type, ['supplier', 'both'], true) ? 1 : 0;
+
+            // UC-CIDX-45 — "Novo funcionário", "Novo representante" e "Novo cadastro" (Outros)
+            // mandam `papel`: o rascunho nasce com esse papel, não como cliente. Antes nascia
+            // `is_customer=1` e caía na aba Clientes, fora da aba onde foi criado. O `type` segue
+            // `customer` (o UPOS não tem tipo para esses papéis; permissão customer.*, ADR 0188).
+            $flagDoPapel = match ((string) $request->input('papel', '')) {
+                'employee' => 'is_employee',
+                'representative' => 'is_representative',
+                'other' => 'is_other',
+                default => null,
+            };
+            if ($type === 'customer' && $flagDoPapel !== null && Schema::hasColumn('contacts', $flagDoPapel)) {
+                $dados['is_customer'] = 0;
+                $dados[$flagDoPapel] = 1;
+            }
         }
 
         $contact = Contact::create($dados);

@@ -428,6 +428,22 @@ last_run: "2026-12-04"
 - **Teste:** `tests/Feature/Cliente/ClienteFornecedorNaCompraTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-43 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-44 · Todo caminho de cadastro grava o papel junto com o tipo `[must]`
+- **Persona:** Larissa (ROTA LIVRE) cadastrando fornecedor pelo "+" da tela de compra, ou trocando o tipo na edição antiga.
+- **Como usa:** cadastro rápido da compra ou da venda · edição antiga do contato · cadastros que chegam do WooCommerce ou da importação de vendas.
+- **Aceite:** Dado um cadastro criado só com `type` (`supplier`, `customer` ou `both`) · Então nasce com o papel correspondente e aparece na aba certa · E trocar o `type` na edição antiga leva os papéis de cliente/fornecedor junto · E papéis gravados de propósito (rascunho, Papéis, app) não são sobrescritos · E `lead` não ganha papel.
+- **Âncora de contrato:** ADR 0188 · a compra/venda lê `type` (`scopeOnlySuppliers`/`scopeOnlyCustomers`), as abas leem `is_customer`/`is_supplier` (`PessoaEscopo::papel`); `ContactUtil::createNewContact`/`updateContact` e os `Contact::create` diretos gravavam só `type`. A regra fica no modelo (`Contact::booted`).
+- **Teste:** `tests/Feature/Cliente/ClientePapeisEmTodoCadastroTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-44 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-45 · "Novo" das abas Funcionários, Representantes e Outros cria no papel da aba `[must]`
+- **Persona:** quem cadastra funcionário, representante ou contato avulso pela aba correspondente.
+- **Como usa:** aba Funcionários → "Novo funcionário" (idem Representantes e Outros) → preenche a gaveta.
+- **Aceite:** Dado a aba Funcionários, Representantes ou Outros ativa · Quando clica em "Novo" · Então o rascunho nasce com o papel da aba e sem papel de cliente · E Clientes e Fornecedores seguem como em UC-CIDX-36/42.
+- **Âncora de contrato:** antes o rascunho dessas abas nascia `is_customer=1` e caía na aba Clientes, fora da aba onde foi criado. `type` segue `customer` (UPOS não tem tipo para esses papéis).
+- **Teste:** `tests/Feature/Cliente/ClientePapeisEmTodoCadastroTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-45 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
@@ -549,6 +565,7 @@ last_run: "2026-12-04"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-08 · [W+C] **UC-CIDX-44** e **UC-CIDX-45** (varredura de todos os cadastros após o relato da ROTA LIVRE): o modelo `Contact` grava o papel junto com o `type` em qualquer criação e acompanha a troca de tipo; os botões "Novo" de Funcionários, Representantes e Outros mandam `papel` ao `POST /cliente/draft`.
 - 2026-12-08 · [W+C] **UC-CIDX-42** e **UC-CIDX-43** (relato ROTA LIVRE: fornecedor cadastrado não aparecia na compra nem na aba Fornecedores): "Novo fornecedor" passa a mandar `type=supplier` (`Index.tsx` + `_drawer/tipo-do-rascunho.ts`), e Papéis mantém o `type` de acordo com cliente/fornecedor (`ClienteAutosaveController::papeis`).
 - 2026-12-07 · [W+C] **UC-CIDX-41**: "Novo cliente" abre no último tipo (PF/PJ) escolhido neste navegador; sem histórico segue PJ. Muda só `_drawer/IdentificacaoTab.tsx` (+ `_drawer/tipo-lembrado.ts`); `Index.tsx` não muda.
 - 2026-12-07 · [W+C] Status reconciliado com o manifesto de 2026-12-06: 21 casos viram ✅ (estavam ⬜ "veredito pendente"); os 10 cobertos só por Vitest ficam 🧪, e os 8 arquivos de teste da gaveta que não rodavam em lane nenhuma passam a rodar no job Frontend do `ci.yml`.
