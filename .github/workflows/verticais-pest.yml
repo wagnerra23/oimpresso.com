@@ -1213,8 +1213,8 @@ jobs:
             Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaBateriaContratoTest.php \
-            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaTurmasContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaTurmasContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
@@ -1419,8 +1419,8 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoSituacaoDaOrdemContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoVendaExigeOsProntaContratoTest.php \
-            Modules/Psicologia/Tests/Feature/PsicologiaEscalasContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaDocumentosContratoTest.php \
+            Modules/Psicologia/Tests/Feature/PsicologiaEscalasContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaProntuarioContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaSigiloContratoTest.php \
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \

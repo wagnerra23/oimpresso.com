@@ -47,7 +47,7 @@ class TurmasController extends Controller
         $user = $request->user();
         $plano = $this->acesso->planoOuFalha($id, $user);
         abort_unless($this->acesso->podePrescrever($plano, $user), 403, 'Só profissional com conselho conferido na equipe matricula.');
-        $turma = Turma::query()->where('ativa', true)->findOrFail((int) $request->validate(['turma_id' => ['required', 'integer']])['turma_id']);
+        $turma = Turma::query()->where('business_id', $plano->business_id)->where('ativa', true)->findOrFail((int) $request->validate(['turma_id' => ['required', 'integer']])['turma_id']);
         $m = $this->turmas->matricular($turma, $plano);
 
         return back()->with('success', $m->situacao === Matricula::ATIVA ? 'Paciente matriculado na turma.' : 'Turma cheia: paciente na lista de espera.');
@@ -58,7 +58,7 @@ class TurmasController extends Controller
         $user = $request->user();
         $plano = $this->acesso->planoOuFalha($id, $user);
         abort_unless($this->acesso->podePrescrever($plano, $user), 403);
-        $m = Matricula::query()->where('plano_id', $plano->id)->where('situacao', '!=', Matricula::SAIU)->findOrFail($matricula);
+        $m = Matricula::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->where('situacao', '!=', Matricula::SAIU)->findOrFail($matricula);
         $this->turmas->sair($m);
 
         return back()->with('success', 'Paciente saiu da turma; a vaga foi para o primeiro da espera, se houver.');
@@ -67,7 +67,7 @@ class TurmasController extends Controller
     /** QR da aula de agora: só dentro da janela; vence no fim da aula. */
     public function qr(Request $request, int $turma): JsonResponse
     {
-        $t = Turma::query()->where('ativa', true)->findOrFail($turma);
+        $t = Turma::query()->where('business_id', (int) $request->session()->get('user.business_id'))->where('ativa', true)->findOrFail($turma);
         $janela = $t->janela(now()->startOfDay());
         if ($janela === null || now()->lt($janela[0]) || now()->gt($janela[1])) {
             return response()->json(['erro' => 'fora_da_janela'], 422);
