@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1365,
-    "edges": 1856,
+    "nodes": 1366,
+    "edges": 1857,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 846,
+      "component": 847,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 855,
+      "hasComponent": 856,
       "dependsOn": 233,
       "delegatesTo": 187,
       "migratesTo": 1,
@@ -6126,6 +6126,13 @@
       "module": "Medicina",
       "name": "PublicacaoController",
       "desc": "publica no plano da equipe o resumo e os escores que o médico liberar (US-MED-014)"
+    },
+    {
+      "id": "component:Medicina/ReceitaController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "ReceitaController",
+      "desc": "receita pela Memed atrás de medicina.memed.habilitado: iniciar e trazer os itens como medicamentos em uso, sem dose (US-MED-002)"
     },
     {
       "id": "component:Medicina/Services/AvaliacaoAcrAssinada",
@@ -18585,6 +18592,12 @@
     {
       "from": "module:Medicina",
       "to": "component:Medicina/PublicacaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/ReceitaController",
       "type": "hasComponent",
       "source": "contains"
     },

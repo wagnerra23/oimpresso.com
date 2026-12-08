@@ -11,6 +11,7 @@ contains:
   - "PublicacaoController — publica no plano da equipe o resumo e os escores que o médico liberar (US-MED-014)"
   - "DocumentosController — documentos médicos (laudo Lei 15.176, exames, encaminhamento, atestado) assinados com ICP-Brasil (US-MED-004/006/007)"
   - "VerificacaoController — verificação pública do documento médico pelo código do QR, só metadados (US-MED-007)"
+  - "ReceitaController — receita pela Memed atrás de medicina.memed.habilitado: iniciar e trazer os itens como medicamentos em uso, sem dose (US-MED-002)"
   - "Services/AvaliacaoAcrAssinada — WPI e SSS da avaliação ACR 2016 assinada no DiagnosticoFibro (contrato do núcleo)"
   - "Services/MedicinaAcesso — regra única de acesso: só o médico da equipe com CRM escreve; psiquiatria só para médico"
   - "Contracts/PrescricaoEletronica — ponto de integração da receita pela Memed (desligado, US-MED-002)"
