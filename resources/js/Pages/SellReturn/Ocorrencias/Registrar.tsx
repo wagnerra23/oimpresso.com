@@ -34,7 +34,8 @@ import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { parseDecimalPtBR as numBR } from '@/Lib/numberPtBR';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { ESTADOS, enviar, fmtBRL } from './_components/ocorrencia';
-import { EscolhaFinanceira, escolhaCompleta, escolhaInicial, type Escolha, type ParcelaNaPrevia, type SituacaoFinanceira } from './_components/EscolhaFinanceira';
+import { EscolhaFinanceira, type Escolha, type ParcelaNaPrevia, type SituacaoFinanceira } from './_components/EscolhaFinanceira';
+import { escolhaCompleta, escolhaInicial } from './_components/regrasDaEscolha';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@registrar
