@@ -49,7 +49,6 @@ final class CamposEmClaro
 
     private const ESTRUT = 'CID, escores e respostas de questionário';
 
-    private const DIETA = 'o plano alimentar (refeições e orientação)';
 
     /**
      * Em claro no banco: grupo => [tabela.coluna => rótulo simples]. Alimenta o §5 do RIPD.
@@ -103,15 +102,9 @@ final class CamposEmClaro
             'med_alergias.reacao' => self::ALERGIA,
             'med_medicamentos.nome' => self::REMEDIO,
             'med_medicamentos.posologia' => self::REMEDIO,
-            'med_documentos.conteudo' => 'os documentos médicos emitidos (atestado, laudo, pedido de exames e encaminhamento)',
         ],
         'Nutrição' => [
             'nut_antropometrias.observacao' => 'a observação de uma medida do corpo',
-            'nut_planos_alimentares.refeicoes' => self::DIETA,
-            'nut_planos_alimentares.orientacao' => self::DIETA,
-            'nut_prescricoes_suplementos.itens' => 'os suplementos prescritos e a orientação de uso',
-            'nut_prescricoes_suplementos.orientacao' => 'os suplementos prescritos e a orientação de uso',
-            'nut_recordatorios.itens' => 'o que o paciente comeu no dia (recordatório alimentar)',
         ],
         'Terapia Ocupacional' => [
             'to_pacing_registros.nota' => 'a nota do registro diário de energia',
@@ -121,19 +114,14 @@ final class CamposEmClaro
         ],
         'Educação Física' => [
             'ef_passagens.restricoes' => 'as restrições anotadas na passagem de cuidado',
-            'ef_baterias.observacao' => 'a observação da bateria de testes físicos',
         ],
         'Serviço Social' => [
             'ss_transferencias.motivo' => 'o motivo de uma transferência',
             'ss_laudo_secoes.dados_modulo' => 'os dados de outros módulos copiados numa seção do laudo',
-            'ss_fichas_socioeconomicas.beneficios' => 'os benefícios sociais anotados na ficha socioeconômica',
         ],
         'Plano de cuidado' => [
             'lc_metas.descricao' => 'a descrição das metas',
             'lc_planos.titulo' => 'o título do plano de cuidado',
-            'lc_evolucoes.titulo' => 'a evolução que o profissional publica no plano (título e resumo)',
-            'lc_evolucoes.resumo' => 'a evolução que o profissional publica no plano (título e resumo)',
-            'lc_mural.texto' => 'as mensagens do mural de discussão do caso',
         ],
         'Núcleo do paciente' => [
             'np_recebimentos.pacote' => self::NP,
