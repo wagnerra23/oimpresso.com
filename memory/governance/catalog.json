@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1361,
-    "edges": 1850,
+    "nodes": 1362,
+    "edges": 1851,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 842,
+      "component": 843,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 851,
+      "hasComponent": 852,
       "dependsOn": 232,
       "delegatesTo": 186,
       "migratesTo": 1,
@@ -5895,6 +5895,13 @@
       "module": "LinhaCuidado",
       "name": "RespostasController",
       "desc": "respostas dos instrumentos comuns nos marcos basal, 4, 8 e 12 semanas, com escore e agenda (US-LC-003)"
+    },
+    {
+      "id": "component:LinhaCuidado/TrilhaController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "TrilhaController",
+      "desc": "trilha educativa de neurociência da dor: lições concluídas pelo paciente (US-LC-009)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -18059,6 +18066,12 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/RespostasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/TrilhaController",
       "type": "hasComponent",
       "source": "contains"
     },
