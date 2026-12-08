@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /educacao-fisica/planos/{id}
 //   module: EducacaoFisica
-//   stories: US-EF-001, US-EF-002, US-EF-003 (UC-EFA-01..06)
+//   stories: US-EF-001, US-EF-002, US-EF-003, US-EF-004 (UC-EFA-01..07)
 //   permissao: educacaofisica.access + profissional ativo na equipe do plano · gravar exige CREF (ou CREFITO no pilates)
 //
 // Acompanhamento do educador físico (PT-03 · ADR 0461 · Res. CONFEF 542/2024): passagem da fisio com o
@@ -44,6 +44,7 @@ import {
   type PlanoIndividual,
   type Sugestao,
 } from './_components/tipos';
+import { BateriaTestes, type BateriaAplicada, type Reavaliacao } from './_components/Bateria';
 
 interface Props {
   plano: PlanoCuidado;
@@ -58,6 +59,8 @@ interface Props {
   dose: Dose | null;
   ajustes: AjusteDose[];
   sugestao: Sugestao | null;
+  baterias: BateriaAplicada[];
+  reavaliacao: Reavaliacao;
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -408,6 +411,13 @@ export default function Acompanhamento(props: Props) {
                   </ol>
                 </Stack>
               )}
+            </section>
+          </Stack>
+
+          <Stack gap={3} className={CARTAO} data-contract="ef-bateria" aria-labelledby="ef-bateria-titulo" asChild>
+            <section>
+              <Cabecalho titulo="Bateria de testes e reavaliação" id="ef-bateria-titulo" />
+              <BateriaTestes planoId={plano.id} baterias={props.baterias} reavaliacao={props.reavaliacao} podeAplicar={perfil.pode_prescrever} />
             </section>
           </Stack>
 

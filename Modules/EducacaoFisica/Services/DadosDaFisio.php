@@ -49,6 +49,17 @@ class DadosDaFisio
         return ['texto' => implode("\n", $linhas), 'assinado_em' => $secao['assinado_em']];
     }
 
+    /** Dor do check-in do app num dia exato (a dor de 24 h depois da bateria · US-EF-004). */
+    public function dorNoDia(int $pacienteId, string $dia): ?int
+    {
+        if (! $this->disponivel()) {
+            return null;
+        }
+        $dor = Checkin::query()->where('patient_id', $pacienteId)->whereDate('date', $dia)->value('pain');
+
+        return $dor === null ? null : (int) $dor;
+    }
+
     /** Dor do check-in do app de hoje ou de ontem. @return array{data: string, dor: int}|null */
     public function dor24h(int $pacienteId, ?string $hoje = null): ?array
     {

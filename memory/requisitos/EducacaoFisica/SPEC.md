@@ -89,7 +89,7 @@ related_adrs:
 
 ### US-EF-004 · Bateria de testes com reavaliação — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial em 2026-12-08. Feito: bateria com TC6, sentar-levantar 30 s, TUG, Borg e dor antes e depois; dor de 24 h lida do check-in do app pelo Model do Fisio; gráfico por teste e aviso de reavaliação em 6 e 12 semanas (`Modules/EducacaoFisica/Entities/Bateria.php`, `Modules/EducacaoFisica/Http/Controllers/BateriasController.php`, `Modules/EducacaoFisica/Services/DadosDaFisio.php` (`dorNoDia`), `resources/js/Pages/EducacaoFisica/_components/Bateria.tsx`), testado em `Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaBateriaContratoTest.php` (UC-EFA-07). Falta: o FIQR lido do LinhaCuidado — **depende** da US-LC-003 (instrumentos comuns nos marcos), em PR de outra sessão; quando ela entrar, a tela lê o FIQR pelo Model do dono.
 
 > owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 7 · ADR 0461
 
