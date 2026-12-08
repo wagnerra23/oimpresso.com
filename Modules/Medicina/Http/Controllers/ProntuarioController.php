@@ -8,9 +8,13 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\LinhaCuidado\Entities\Membro;
+use Modules\LinhaCuidado\Services\Assinatura\AssinaturaDeDocumento;
+use Modules\LinhaCuidado\Services\Evolucao\PublicacaoNaLinha;
 use Modules\Medicina\Contracts\PrescricaoEletronica;
 use Modules\Medicina\Entities\Acesso;
 use Modules\Medicina\Entities\Alergia;
+use Modules\Medicina\Entities\Documento;
 use Modules\Medicina\Entities\Escore;
 use Modules\Medicina\Entities\Medicamento;
 use Modules\Medicina\Entities\Registro;
@@ -86,6 +90,20 @@ class ProntuarioController extends Controller
             'cid_favoritos' => collect((array) config('medicina.cid_favoritos'))
                 ->map(fn ($rotulo, $codigo) => ['codigo' => (string) $codigo, 'rotulo' => (string) $rotulo])->values()->all(),
             'memed' => ['disponivel' => (bool) config('medicina.memed.habilitado') && app()->bound(PrescricaoEletronica::class)],
+            // US-MED-014: o médico da equipe publica no plano; exige o consentimento registrado no LinhaCuidado.
+            'publicar' => ['pode' => $escreve !== null, 'consentido' => app(PublicacaoNaLinha::class)->consentimentoVigente($plano) !== null],
+            // US-MED-004/006/007: documentos emitidos e a situação da assinatura ICP-Brasil (documento não muda).
+            'documentos' => $this->documentos($biz, $pac, (int) $user->getAuthIdentifier()),
+            'tipos_documento' => Documento::TIPOS,
+            // US-MED-006: kit de exames do config e os profissionais da equipe deste plano (encaminhamento interno).
+            'opcoes_documento' => [
+                'kit_exames' => collect((array) config('medicina.kit_exames'))
+                    ->map(fn ($nome, $codigo) => ['codigo' => (string) $codigo, 'nome' => (string) $nome])->values()->all(),
+                'profissionais' => Membro::query()->ativos()->where('business_id', $biz)->where('plano_id', $plano->id)
+                    ->where('tipo', 'profissional')->orderBy('papel')->orderBy('id')->get()
+                    ->map(fn (Membro $m) => ['id' => $m->id, 'rotulo' => trim((string) config("linhacuidado.papeis.{$m->papel}.rotulo", $m->papel).($m->nome ? ' · '.$m->nome : ''))])
+                    ->values()->all(),
+            ],
             'historico' => $this->historico($biz, $pac),
         ]);
     }
@@ -161,6 +179,26 @@ class ProntuarioController extends Controller
         $this->log->registrar((int) $plano->business_id, $plano->id, (int) $plano->paciente_id, $user, 'adendo_criado', ['registro_id' => $novo->id, 'pai_id' => $pai->id]);
 
         return back()->with('success', 'Adendo incluído. O registro original não muda.');
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function documentos(int $biz, int $pac, int $userId): array
+    {
+        // business_id explícito além do HasBusinessScope (Tier 0 · ADR 0093).
+        $docs = Documento::query()->where('business_id', $biz)->where('paciente_id', $pac)->latest('id')->limit(30)->get();
+        $assinaturas = app(AssinaturaDeDocumento::class)->ultimas('medicina-documento', $docs->pluck('id')->map(fn ($i) => (int) $i)->all(), $biz);
+
+        return $docs->map(fn (Documento $d) => [
+            'id' => $d->id,
+            'tipo' => $d->tipo,
+            'rotulo' => Documento::TIPOS[$d->tipo] ?? $d->tipo,
+            'conteudo' => $d->conteudo,
+            'codigo' => $d->codigo_verificacao,
+            'verificacao_url' => route('medicina.verificar', ['codigo' => $d->codigo_verificacao]),
+            'emitido_em' => $d->created_at->toIso8601String(),
+            'meu' => (int) $d->user_id === $userId,
+            'assinatura' => $assinaturas[(int) $d->id]['situacao'] ?? 'sem_assinatura',
+        ])->values()->all();
     }
 
     private function cidNormalizado(mixed $cid): ?string

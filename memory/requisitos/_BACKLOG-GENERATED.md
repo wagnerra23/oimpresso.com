@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1213 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1209 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -38,7 +38,6 @@
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
-| [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
@@ -50,6 +49,7 @@
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
+| [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
@@ -1269,27 +1269,6 @@
 - **US-NFSE-023** — Definir o prazo de guarda das notas fiscais (NFS-e e NF-e) de cada empresa cliente _(`p2` · @eliana)_
 - **US-NFSE-011** — Testes Pest end-to-end
 
-## LinhaCuidado
-
-
-### todo
-
-- **US-LC-003** — Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas — **P0** _(`p0`)_
-- **US-LC-005** — Painel de evolução e linha do tempo da equipe — **P0** _(`p0`)_
-- **US-LC-006** — Evolução publicada e consentimento LGPD — **P0** _(`p0`)_
-- **US-LC-007** — Mural de discussão de caso — **P1** _(`p1`)_
-- **US-LC-009** — Trilha educativa de neurociência da dor — **P1** _(`p1`)_
-
-### backlog
-
-- **US-LC-008** — Painel da carteira com alerta de abandono — **P2** _(`p2`)_
-- **US-LC-010** — Grupos com presença — **P2** _(`p2`)_
-- **US-LC-011** — Teleconsulta da linha de cuidado — **P2** _(`p2`)_
-- **US-LC-012** — Painel do gestor para as equipes de reabilitação do SUS — **P2** _(`p2`)_
-- **US-LC-013** — Envio do Registro de Atendimento Clínico à RNDS — **P2** _(`p2`)_
-- **US-LC-014** — Programa ACT próprio de 12 semanas — **P2** _(`p2`)_
-- **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2** _(`p2`)_
-
 ## PontoWr2
 
 
@@ -1493,6 +1472,23 @@
 - **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
 - **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
 - **US-KB-008** — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
+
+## LinhaCuidado
+
+
+### todo
+
+- **US-LC-019** — App do paciente da linha: instrumentos comuns e trilha de dor — **P1** _(`p1`)_
+
+### backlog
+
+- **US-LC-008** — Painel da carteira com alerta de abandono — **P2** _(`p2`)_
+- **US-LC-010** — Grupos com presença — **P2** _(`p2`)_
+- **US-LC-011** — Teleconsulta da linha de cuidado — **P2** _(`p2`)_
+- **US-LC-012** — Painel do gestor para as equipes de reabilitação do SUS — **P2** _(`p2`)_
+- **US-LC-013** — Envio do Registro de Atendimento Clínico à RNDS — **P2** _(`p2`)_
+- **US-LC-014** — Programa ACT próprio de 12 semanas — **P2** _(`p2`)_
+- **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2** _(`p2`)_
 
 ## Nutricao
 

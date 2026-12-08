@@ -568,6 +568,21 @@ class ClienteAutosaveController extends Controller
             ], 422);
         }
 
+        // UC-CIDX-43 — o `type` acompanha os papéis de cliente e fornecedor. A aba Fornecedores lê
+        // `is_supplier`, mas a busca de fornecedor da compra (`Contact::scopeOnlySuppliers`) e o
+        // resto do UPOS leem `type` (supplier|both) — "type permanece authoritative" (ADR 0188).
+        // Marcar "Fornecedor" aqui mudava só a flag, e o fornecedor seguia fora da compra (ROTA
+        // LIVRE, 2026-12-08). Sem papel de cliente nem de fornecedor, o `type` fica como está.
+        $tipoPelosPapeis = match (true) {
+            $finalFlags['is_customer'] === 1 && $finalFlags['is_supplier'] === 1 => 'both',
+            $finalFlags['is_supplier'] === 1 => 'supplier',
+            $finalFlags['is_customer'] === 1 => 'customer',
+            default => null,
+        };
+        if ($tipoPelosPapeis !== null && $tipoPelosPapeis !== (string) $contact->type) {
+            $data['type'] = $tipoPelosPapeis;
+        }
+
         return $this->updateAndRespond($contact, $data);
     }
 

@@ -29,6 +29,8 @@ related_us: [US-ASSOC-017]
 | UC-VFMOD-04 | por app.vivafibro.com.br Vendas e Estoque também não abrem | must | `VivaFibroModulosPorDominioTest` |
 | UC-VFMOD-05 | por oimpresso.com o mesmo usuário abre o módulo que some na VivaFibro | must | `VivaFibroModulosPorDominioTest` |
 | UC-VFMOD-06 | o recorte só existe no endereço com a marca | should | `VivaFibroModulosPorDominioTest` |
+| UC-VFMOD-07 | por app.vivafibro.com.br tela do sistema base fora da lista não abre nem aparece | must | `VivaFibroModulosPorDominioTest` |
+| UC-VFMOD-08 | por app.vivafibro.com.br o aceite de cookies não é barrado | must | `VivaFibroModulosPorDominioTest` |
 
 ---
 
@@ -85,4 +87,14 @@ related_us: [US-ASSOC-017]
 ## UC-VFMOD-06 · O recorte só existe no endereço com a marca · `should`
 - **Aceite:** Dado o endereço da requisição · Quando é `app.vivafibro.com.br` (qualquer caixa) · Então há recorte; em `oimpresso.com`, `vivafibro.com.br` (site) ou sem endereço, não.
 - **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-06`.
+- **Status: 🧪**
+
+## UC-VFMOD-07 · Tela do sistema base fora da lista também some · `must`
+- **Aceite:** Dado o mesmo usuário em `app.vivafibro.com.br` · Quando o menu é montado ou ele abre uma tela do sistema base que não é módulo (ex.: Remessas, Atualizar preço, Reservas, Cozinha) · Então ela não aparece e, aberta pelo endereço, volta ao início com aviso; ficam só as de `recortes.vivafibro.sistema` (Usuários, Papéis, empresa, perfil, plataforma, suporte). Chamada JSON de componente não é barrada por essa lista. _(Medido em produção 2026-12-08: sem a lista, essas telas vazavam no menu da WR2.)_
+- **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-07`.
+- **Status: 🧪**
+
+## UC-VFMOD-08 · Aceitar cookies funciona pela VivaFibro · `must`
+- **Aceite:** Dado o mesmo usuário em `app.vivafibro.com.br` · Quando aceita os cookies (`POST /api/consent`, controller do núcleo) · Então o aceite é gravado (204). Rota do núcleo não herda o dono do trecho do endereço (`api` também tem rotas de módulos fora da VivaFibro). _(Medido em produção 2026-12-08: o #12111 respondia 404 e o banner mostrava erro.)_
+- **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-08`.
 - **Status: 🧪**

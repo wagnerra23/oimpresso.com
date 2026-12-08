@@ -13,9 +13,15 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\LinhaCuidado\Entities\Acesso;
+use Modules\LinhaCuidado\Entities\Evolucao;
+use Modules\LinhaCuidado\Entities\LicaoConcluida;
 use Modules\LinhaCuidado\Entities\Membro;
+use Modules\LinhaCuidado\Entities\MensagemDoMural;
 use Modules\LinhaCuidado\Entities\Meta;
 use Modules\LinhaCuidado\Entities\Plano;
+use Modules\LinhaCuidado\Entities\Resposta;
+use Modules\LinhaCuidado\Services\Evolucao\PublicacaoNaLinha;
+use Modules\LinhaCuidado\Services\Instrumentos\InstrumentosComuns;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
 use Modules\LinhaCuidado\Services\LinhasDeCuidado;
 use Modules\LinhaCuidado\Services\PacientesDaLinha;
@@ -36,6 +42,8 @@ class PlanosController extends Controller
         private readonly LinhaCuidadoAcesso $acesso,
         private readonly PacientesDaLinha $pacientes,
         private readonly RegistroDeAcesso $log,
+        private readonly InstrumentosComuns $instrumentos,
+        private readonly PublicacaoNaLinha $publicacao,
     ) {}
 
     public function index(Request $request): Response
@@ -156,6 +164,23 @@ class PlanosController extends Controller
                 'meu_membro_id' => $eu?->id,
             ],
             'historico' => $this->historico($plano),
+            'instrumentos' => $this->instrumentosParaTela($plano, $gere || $eu?->tipo === 'profissional'),
+            'compartilhar' => $this->compartilharParaTela($plano, $gere, $eu?->tipo === 'profissional'),
+            // US-LC-009: trilha de dor com o progresso do paciente.
+            'trilha' => $this->trilhaParaTela($plano, $eu?->tipo === 'profissional'),
+            // US-LC-007: últimas 50 mensagens do mural.
+            'mural' => [
+                'pode_escrever' => $eu?->tipo === 'profissional',
+                'mensagens' => MensagemDoMural::query()->with('membro.usuario:id,first_name,last_name')
+                    ->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->latest('id')->limit(50)->get()
+                    ->map(fn (MensagemDoMural $m) => [
+                        'id' => $m->id,
+                        'texto' => $m->texto,
+                        'autor' => trim(($m->membro->usuario->first_name ?? '').' '.($m->membro->usuario->last_name ?? '')),
+                        'papel' => (string) data_get(config('linhacuidado.papeis'), $m->membro->papel.'.rotulo', $m->membro->papel),
+                        'quando' => $m->created_at->toIso8601String(),
+                    ])->values()->all(),
+            ],
         ]);
     }
 
@@ -251,6 +276,75 @@ class PlanosController extends Controller
             ->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
             ->map(fn (User $u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name)])
             ->values()->all();
+    }
+
+    /**
+     * Lições da trilha de dor e quando cada uma foi concluída no plano (US-LC-009).
+     *
+     * @return array{pode_marcar: bool, licoes: list<array{codigo: string, titulo: string, texto: string, concluida_em: string|null, origem: string|null}>}
+     */
+    private function trilhaParaTela(Plano $plano, bool $podeMarcar): array
+    {
+        $feitas = LicaoConcluida::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->get()->keyBy('licao');
+
+        return [
+            'pode_marcar' => $podeMarcar,
+            'licoes' => collect((array) config('linhacuidado.trilha_dor'))->map(fn (array $l, string $c) => [
+                'codigo' => $c,
+                'titulo' => $l['titulo'],
+                'texto' => $l['texto'],
+                'concluida_em' => $feitas->get($c)?->concluida_em->toIso8601String(),
+                'origem' => $feitas->get($c)?->origem,
+            ])->values()->all(),
+        ];
+    }
+
+    /**
+     * Consentimento do paciente e linha do tempo das evoluções publicadas (US-LC-006/005).
+     *
+     * @return array<string, mixed>
+     */
+    private function compartilharParaTela(Plano $plano, bool $gere, bool $profissional): array
+    {
+        $c = $this->publicacao->consentimentoVigente($plano);
+        $evolucoes = Evolucao::query()->with('membro.usuario:id,first_name,last_name')
+            ->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderByDesc('publicado_em')->orderByDesc('id')->get();
+
+        return [
+            'consentido_em' => $c?->concedido_em->toIso8601String(),
+            'pode_consentir' => $gere,
+            'pode_publicar' => $profissional && $c !== null,
+            'evolucoes' => $evolucoes->map(fn (Evolucao $e) => [
+                'id' => $e->id,
+                'origem' => $e->origem,
+                'titulo' => $e->titulo,
+                'resumo' => $e->resumo,
+                'escores' => $e->escores ?? [],
+                'autor' => trim(($e->membro->usuario->first_name ?? '').' '.($e->membro->usuario->last_name ?? '')),
+                'papel' => (string) data_get(config('linhacuidado.papeis'), $e->membro->papel.'.rotulo', $e->membro->papel),
+                'quando' => $e->publicado_em->toIso8601String(),
+            ])->values()->all(),
+        ];
+    }
+
+    /**
+     * Instrumentos comuns liberados, marcos com lembrete e respostas do plano (US-LC-003).
+     *
+     * @return array<string, mixed>
+     */
+    private function instrumentosParaTela(Plano $plano, bool $podeRegistrar): array
+    {
+        return [
+            'pode_registrar' => $podeRegistrar,
+            'lista' => collect($this->instrumentos->liberados())
+                ->map(fn (array $d, string $c) => ['codigo' => $c, 'rotulo' => $d['rotulo'], 'marcos' => $d['marcos'], 'minimo' => $d['minimo'], 'maximo' => $d['maximo'], 'itens' => $d['itens']])
+                ->values()->all(),
+            'agenda' => $this->instrumentos->agenda($plano),
+            'serie' => $this->instrumentos->serie($plano),
+            'respostas' => Resposta::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderBy('id')->get()
+                ->map(fn (Resposta $r) => ['instrumento' => $r->instrumento, 'marco' => $r->marco, 'escore' => $r->escore, 'origem' => $r->origem])
+                ->values()->all(),
+        ];
     }
 
     /**

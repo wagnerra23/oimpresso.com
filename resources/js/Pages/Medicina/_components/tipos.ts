@@ -117,6 +117,9 @@ export const ACOES_ACESSO_MEDICO: Record<string, string> = {
   medicamento_incluido: 'registrou um medicamento em uso',
   medicamento_alterado: 'alterou um medicamento',
   escore_aplicado: 'aplicou um questionário',
+  publicado_na_linha: 'publicou no plano da equipe',
+  documento_emitido: 'emitiu um documento médico',
+  receita_memed_registrada: 'registrou uma receita da Memed',
   medico_cadastrado: 'cadastrou um médico',
   medico_desativado: 'desativou um médico',
 };
