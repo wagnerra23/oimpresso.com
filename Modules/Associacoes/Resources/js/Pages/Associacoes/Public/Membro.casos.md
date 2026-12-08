@@ -7,7 +7,7 @@ por_que: a rota é pública na internet e a associada é pessoa com fibromialgia
 owner: wagner
 last_run: "2026-12-05"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-047, US-NP-018]
+related_us: [US-ASSOC-005, US-ASSOC-024, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-047, US-NP-018]
 ---
 
 # Casos de Uso & Aceite — Associacoes · Área da associada (`/associacoes/m/{token}`)
@@ -160,6 +160,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 | UC-AMB-28 | barra de 5 destinos só para associado | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-29 | Minha conta com mensalidade, assembleia e direitos | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-30 | lembretes só para quem ligou; desligar vale na hora | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-77 | cada lembrete no horário que a pessoa escolheu; horário fora da lista recusado | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-31 | link antigo leva ao app da mesma pessoa, com o mesmo PIN | must | `HojeDoAssociadoNoAppContratoTest` |
 | UC-AMB-32 | autorizações da associação na tela de autorizações do app | must | `HojeDoAssociadoNoAppContratoTest` |
 
@@ -204,6 +205,12 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 - **Dado** os lembretes do diário e do remédio · **Então** quem nunca ligou não recebe nada; quem ligou recebe um por dia pelo WhatsApp da empresa ("Hora do remédio que você marcou", sem nome nem dose); quem já marcou o dia não recebe o do diário; desligar vale no envio seguinte. Tipo fora da lista é recusado. Com `nucleopaciente.lembretes.ligado` falso (padrão) nada sai.
 - **Prioridade:** P1 · **US:** US-ASSOC-047
 - **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-30`.
+- **Status: 🧪**
+
+## UC-AMB-77 · O lembrete chega no horário que eu escolhi · `must`
+- **Dado** um lembrete ligado (diário ou remédio) · **Quando** a pessoa escolhe o horário na lista (de meia em meia hora, de 07:00 a 21:30) · **Então** o lembrete sai a partir desse horário, uma vez por dia; antes dele nada sai. Sem escolha, vale o horário da config (`nucleopaciente.lembretes.horario`). Horário fora da lista é recusado (422) e nada muda; desligar e ligar de novo mantém o horário escolhido. A varredura `nucleopaciente:lembretes` roda de meia em meia hora. Fecha a falta da US-ASSOC-047 ("escolher o horário do lembrete") e o UC-AACONTA-04.
+- **Prioridade:** P1 · **US:** US-ASSOC-047
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-77`.
 - **Status: 🧪**
 
 ## UC-AMB-31 · O link antigo da área não abre mais nada `[T0]` · `must`
@@ -437,4 +444,25 @@ Na tela de descontos (`/associacoes/m/{token}/descontos`, trio em `DaAssociacao.
 - **Aceite:** Dado vários parceiros, cada um com consultas e exames · Quando o associado abre "Descontos com parceiros" · Então vê um título por parceiro e, embaixo, os serviços dele (consultas antes dos exames, em ordem alfabética), nunca o mesmo parceiro espalhado pela lista. Serviço inativo não aparece.
 - **US:** US-ASSOC-051.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` — `UC-AMB-71`.
+- **Status: 🧪**
+
+## Pagar a mensalidade (falta da US-ASSOC-024)
+
+No bloco "Minha mensalidade" da área (`/associacoes/m/{token}`), com o mesmo link + PIN. Âncora: a falta registrada na US-ASSOC-024 ("o link PIX do portal") e o link de pagamento do Financeiro (US-FIN-081), que passou a existir. A área não calcula valor: a página do Financeiro cobra o saldo do título como está gravado.
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-AMB-75 | com mensalidade em aberto, "Pagar a mensalidade" gera o link do Financeiro para o título dele e leva à página de Pix ou boleto | must | `AssociadoPagarMensalidadeContratoTest` |
+| UC-AMB-76 | sem PIN, com o pagamento on-line desligado, sem nada em aberto ou de outra empresa: nenhum link | must | `AssociadoPagarMensalidadeContratoTest` |
+
+## UC-AMB-75 · Pago a mensalidade pelo app · `must`
+- **Aceite:** Dado uma mensalidade em aberto e o pagamento on-line ligado no Financeiro (`financeiro.link_pagamento.enabled`) · Quando o associado toca em "Pagar a mensalidade (Pix ou boleto)" · Então sai um link de pagamento do título em aberto mais antigo dele, na empresa do token, e o app abre a página pública do Financeiro (`/pagar/{token}`) com o saldo do título como está gravado. Tocar de novo fecha o link anterior: só um vale por título.
+- **US:** US-ASSOC-024.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPagarMensalidadeContratoTest.php` — `UC-AMB-75`.
+- **Status: 🧪**
+
+## UC-AMB-76 · Sem condição, nenhum link · `must`
+- **Aceite:** Dado o associado sem o PIN → 403. Dado o pagamento on-line desligado → o botão não aparece (fica "Para pegar o boleto, fale com a associação.") e a rota responde 404. Dado nada em aberto → sem botão e 404. Dado o link de uma empresa sem o pacote (99) → 404. Em nenhum caso um link de pagamento é gravado.
+- **US:** US-ASSOC-024.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPagarMensalidadeContratoTest.php` — `UC-AMB-76`.
 - **Status: 🧪**

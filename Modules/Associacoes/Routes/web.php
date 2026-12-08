@@ -95,6 +95,9 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::get('/', [PortalAssociadaController::class, 'show'])->name('show');
         // ADR 0470: "Vou participar" da próxima assembleia.
         Route::post('assembleias/{assembleia}/confirmar', [PortalAssociadaController::class, 'confirmarAssembleia'])->whereNumber('assembleia')->name('assembleias.confirmar');
+        // US-ASSOC-024 (falta fechada · UC-AMB-75): "Pagar a mensalidade" leva ao link de pagamento do Financeiro.
+        Route::post('mensalidade/pagar', [PortalAssociadaController::class, 'pagarMensalidade'])
+            ->middleware('throttle:10,60')->name('mensalidade.pagar');
         Route::post('consentimentos/{finalidade}', [PortalAssociadaController::class, 'aceitarConsentimento'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.store');
         Route::delete('consentimentos/{finalidade}', [PortalAssociadaController::class, 'revogarConsentimento'])

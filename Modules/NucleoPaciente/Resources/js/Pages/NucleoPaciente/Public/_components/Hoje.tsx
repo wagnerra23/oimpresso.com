@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Switch } from '@/Components/ui/switch';
 import { cn } from '@/Lib/utils';
 
@@ -272,24 +273,32 @@ export function BarraDoApp({ destinos, ativo = 'hoje' }: { destinos: DestinoDaBa
 }
 
 const NOME_DO_LEMBRETE: Record<string, { titulo: string; detalhe: string }> = {
-  diario: { titulo: 'Lembrete do diário', detalhe: 'Uma mensagem no WhatsApp à noite, só se você ainda não marcou o dia.' },
+  diario: { titulo: 'Lembrete do diário', detalhe: 'Uma mensagem no WhatsApp no horário que você escolher, só se ainda não marcou o dia.' },
   remedio: { titulo: 'Lembrete do remédio', detalhe: 'Diz só "hora do remédio que você marcou", sem nome nem dose.' },
 };
 
-/** Lembretes que a pessoa liga (UC-AACONTA-02/03). Desligar vale na hora. */
-export function Lembretes({ token, situacao }: { token: string; situacao: Record<string, boolean> }) {
+/** Lembretes que a pessoa liga (UC-AACONTA-02/03) e o horário de cada um (UC-AACONTA-04). Desligar vale na hora. */
+export function Lembretes({ token, situacao, horarios = {}, opcoes = [] }: {
+  token: string;
+  situacao: Record<string, boolean>;
+  horarios?: Record<string, string>;
+  opcoes?: string[];
+}) {
   const [estado, setEstado] = useState(situacao);
+  const [horas, setHoras] = useState(horarios);
   const [salvando, setSalvando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  const mudar = async (tipo: string, ligado: boolean) => {
+  const mudar = async (tipo: string, ligado: boolean, horario?: string) => {
     setSalvando(tipo);
     setAviso(null);
-    const r = await chamar('PUT', `/paciente/${token}/lembretes/${tipo}`, { ligado });
+    const r = await chamar('PUT', `/paciente/${token}/lembretes/${tipo}`, horario ? { ligado, horario } : { ligado });
     setSalvando(null);
     if (!r.ok) return setAviso('Não deu para salvar agora. Tente de novo.');
     setEstado(r.json.lembretes as Record<string, boolean>);
-    setAviso(`Pronto: "${NOME_DO_LEMBRETE[tipo]?.titulo ?? tipo}" ${ligado ? 'ligado' : 'desligado'}.`);
+    if (r.json.horarios) setHoras(r.json.horarios as Record<string, string>);
+    const titulo = NOME_DO_LEMBRETE[tipo]?.titulo ?? tipo;
+    setAviso(horario ? `Pronto: "${titulo}" às ${horario}.` : `Pronto: "${titulo}" ${ligado ? 'ligado' : 'desligado'}.`);
   };
 
   return (
@@ -301,12 +310,23 @@ export function Lembretes({ token, situacao }: { token: string; situacao: Record
         {Object.entries(estado).map(([tipo, ligado]) => {
           const nome = NOME_DO_LEMBRETE[tipo] ?? { titulo: tipo, detalhe: '' };
           return (
-            <Inline key={tipo} gap={3} align="start" className="rounded-lg border border-border bg-card p-3">
+            <Inline key={tipo} gap={3} align="start" wrap className="rounded-lg border border-border bg-card p-3">
               <Label variant="shadcn" htmlFor={`np-lembrete-${tipo}`} className="flex-1 flex-col items-start gap-0.5 text-base font-normal leading-snug">
                 <span className="font-semibold">{nome.titulo}</span>
                 <span className="text-base text-muted-foreground">{nome.detalhe}</span>
               </Label>
               <Switch id={`np-lembrete-${tipo}`} checked={ligado} disabled={salvando !== null} onCheckedChange={(v) => void mudar(tipo, v)} className="mt-1" />
+              {ligado && opcoes.length > 0 && (
+                <div className="basis-full" data-contract={`np-app-lembrete-horario-${tipo}`}>
+                  <Label variant="shadcn" htmlFor={`np-lembrete-horario-${tipo}`} className="text-base font-normal">Horário</Label>
+                  <Select value={horas[tipo] ?? ''} disabled={salvando !== null} onValueChange={(v) => void mudar(tipo, true, v)}>
+                    <SelectTrigger id={`np-lembrete-horario-${tipo}`} className="mt-1 h-11 w-full text-base"><SelectValue placeholder="Escolha o horário" /></SelectTrigger>
+                    <SelectContent>
+                      {opcoes.filter(Boolean).map((h) => <SelectItem key={h} value={h} className="text-base">{h}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </Inline>
           );
         })}

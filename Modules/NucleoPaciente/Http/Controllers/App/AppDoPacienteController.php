@@ -91,6 +91,9 @@ class AppDoPacienteController extends Controller
             // marcado `conta` aparece na "Minha conta" (mensalidade, assembleia, direitos), não no Hoje.
             'barra' => $this->primeiro($cartoes, 'barra'),
             'lembretes' => app(LembretesDoApp::class)->situacao($paciente),
+            // UC-AACONTA-04: o horário de cada lembrete e as opções da lista.
+            'lembretes_horarios' => app(LembretesDoApp::class)->horarios($paciente),
+            'lembretes_opcoes' => LembretesDoApp::horariosPossiveis(),
             'consultas' => app(AgendaDoApp::class)->proximas($paciente, $token),
             'cartoes' => $cartoes,
             'consentimentos' => array_map(
