@@ -7,7 +7,7 @@
 ## Resumo
 - **497** arquivos · **482** números únicos · máx **0492**
 - **ADRs ATIVOS (lifecycle ativo): 449** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 419 · proposto 36 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 420 · proposto 35 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 449 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -508,7 +508,7 @@ _(nenhuma)_
 | 0462 | aceito | ativo | decision | Sidebar ganha os grupos SAÚDE e REDE logo após COMERCIAL, declarados pelo DataCo |
 | 0463 | aceito | ativo | decision | Associações: cada associação é uma empresa, controladora dos dados das associada |
 | 0464 | aceito | ativo | decision | Associações: cada associação é uma empresa; a rede vê só o agregado, e nome só c |
-| 0465 | proposto | ativo | decision | Devolução de venda: várias ocorrências parciais por venda, numa tabela própria,  |
+| 0465 | aceito | ativo | decision | Devolução de venda: várias ocorrências parciais por venda, numa tabela própria,  |
 | 0466 | aceito | ativo | decision | O paciente comum passa a ser do NucleoPaciente: cadastro único da saúde, ficha d |
 | 0467 | proposto | ativo | decision | Origem de cada dado (médico, equipe, paciente, manual) e relatório impresso para |
 | 0468 | proposto | ativo | decision | AdvPerícia: o módulo Jurídico atende escritórios como empresa própria, recebendo |
