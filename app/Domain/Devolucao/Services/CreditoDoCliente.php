@@ -213,7 +213,7 @@ final class CreditoDoCliente
                     return;
                 }
                 if ($sai > 0) {
-                    $contato = Contact::query()->where('business_id', $biz)->find($c->contact_id);
+                    $contato = Contact::query()->where('business_id', $biz)->where('id', (int) $c->contact_id)->first();
                     if ($contato !== null) {
                         $this->transactionUtil->updateContactBalance($contato, $sai, 'deduct');
                     }

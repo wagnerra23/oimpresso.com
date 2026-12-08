@@ -674,6 +674,10 @@ it('UC-FDEV-16 [V0] crédito sem uso: cancelar tira do saldo; crédito já usado
 // ── Reembolso pela gaveta ───────────────────────────────────────────────────────────────────
 
 it('UC-FDEV-17 UC-DVOC-27 [V0] reembolso pela gaveta: até o que falta pagar ao cliente', function () {
+    // As formas do reembolso são as habilitadas no local da venda (como no modal antigo).
+    DB::table('business_locations')->where('id', $this->loc)->update([
+        'default_payment_accounts' => json_encode(['cash' => ['is_enabled' => 1, 'account' => null]]),
+    ]);
     // Caminho antigo (sem escolha) e venda sem parcela: tudo fica a pagar ao cliente.
     $oc = dfoConcluir($this, 2, null)->assertOk()->json('ocorrencia');
     $d = dfoDetalhe($this, (int) $oc['id']);
