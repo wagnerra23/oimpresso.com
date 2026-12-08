@@ -90,6 +90,8 @@ jobs:
       #     importa; sem isso o check seria tautologico -- §5 2026-06-05);
       # (2) SINCRONIA -- o §5 no disco e byte-identico ao que o gerador produz (anti-drift
       #     de quem editar o derivado a mao em vez da fonte).
+      # (3) BOOT -- memory/proibicoes-essencial.md (o que o CLAUDE.md importa, ADR 0492)
+      #     e byte-identico ao gerado do proibicoes.md atual.
       - name: §5 derivado == fonte (nao-perda de limite + anti-drift)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/sec5-derive.mjs --check
