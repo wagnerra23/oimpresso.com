@@ -7,7 +7,7 @@ por_que: prontuário médico lido por quem não pode é quebra do sigilo do CFM;
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar MedicinaProntuarioContratoTest, MedicinaEsquemaContratoTest e MedicinaQuestionariosTest."
-related_us: [US-MED-001, US-MED-003, US-MED-005]
+related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014]
 ---
 
 # Casos de Uso & Aceite — Prontuário médico (`/medicina/planos/{id}`)
@@ -28,6 +28,8 @@ related_us: [US-MED-001, US-MED-003, US-MED-005]
 | UC-MEDP-06 | escore calculado pelo servidor; tela sem "diagnóstico" | must | `MedicinaProntuarioContratoTest` · `MedicinaQuestionariosTest` |
 | UC-MEDP-07 | WPI/SSS só da avaliação assinada, pelo contrato do núcleo | must | `MedicinaProntuarioContratoTest` |
 | UC-MEDP-08 | todo acesso no log, sem conteúdo clínico | must | `MedicinaProntuarioContratoTest` · `MedicinaEsquemaContratoTest` |
+| UC-MEDP-09 | sem consentimento nada se publica; o médico publica resumo e só os escores que marcou | must | `MedicinaPublicacaoNaEquipeContratoTest` |
+| UC-MEDP-10 | escore de outro paciente recusado; fisioterapeuta não publica pela Medicina; 99 → 404 | must | `MedicinaPublicacaoNaEquipeContratoTest` |
 
 ---
 
@@ -72,13 +74,23 @@ related_us: [US-MED-001, US-MED-003, US-MED-005]
 - **Teste:** `MedicinaProntuarioContratoTest` — `UC-MEDP-08`; `MedicinaEsquemaContratoTest` — `UC-MEDP-02`.
 - **Status: 🧪**
 
+## UC-MEDP-09 · Publicar no plano o que o médico liberar · `must`
+- **Aceite:** Dado o médico da equipe e o plano sem consentimento · Quando abre o prontuário · Então o cartão sabe que não há consentimento e publicar é recusado. Com o consentimento registrado no plano · Quando publica um resumo com o PHQ-9 marcado · Então a evolução grava com origem "medicina", o texto escrito e só aquele escore (12), e o log da Medicina tem "publicado_na_linha".
+- **Teste:** `MedicinaPublicacaoNaEquipeContratoTest` — `UC-MEDP-09`.
+- **Status: 🧪**
+
+## UC-MEDP-10 · Só o médico, só escores do paciente · `must`
+- **Aceite:** Dado o consentimento vigente · Quando o médico marca o escore de outro paciente · Então é recusado. A fisioterapeuta da equipe recebe 403 e a empresa 99 recebe 404; nada grava.
+- **Teste:** `MedicinaPublicacaoNaEquipeContratoTest` — `UC-MEDP-10`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Publicar no plano da equipe o resumo que o médico liberar e o último escore — US-MED-014, depende da US-LC-006.
 - **[BACKLOG]** Receita pela Memed embutida — US-MED-002.
 - **[BACKLOG]** Laudo médico da Lei 15.176 assinado com ICP-Brasil — US-MED-004, depende dos documentos do Fisio (lote G).
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] trio criado com a US-MED-001/003/005 (lote 2 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-08 · [CC] UC-MEDP-09, UC-MEDP-10 da US-MED-014. Refs: ADR 0461.

@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\LinhaCuidado\Services\Evolucao\PublicacaoNaLinha;
 use Modules\Medicina\Contracts\PrescricaoEletronica;
 use Modules\Medicina\Entities\Acesso;
 use Modules\Medicina\Entities\Alergia;
@@ -86,6 +87,8 @@ class ProntuarioController extends Controller
             'cid_favoritos' => collect((array) config('medicina.cid_favoritos'))
                 ->map(fn ($rotulo, $codigo) => ['codigo' => (string) $codigo, 'rotulo' => (string) $rotulo])->values()->all(),
             'memed' => ['disponivel' => (bool) config('medicina.memed.habilitado') && app()->bound(PrescricaoEletronica::class)],
+            // US-MED-014: o médico da equipe publica no plano; exige o consentimento registrado no LinhaCuidado.
+            'publicar' => ['pode' => $escreve !== null, 'consentido' => app(PublicacaoNaLinha::class)->consentimentoVigente($plano) !== null],
             'historico' => $this->historico($biz, $pac),
         ]);
     }

@@ -11,7 +11,7 @@ alcance:
   permission: medicina.access      # declarada em DataController::user_permissions
   menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: medicina_module              # superadmin_package (exige também linhacuidado_module)
-related_us: [US-MED-001, US-MED-003, US-MED-005]
+related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014]
 tier: A
 charter_version: 1
 ---
@@ -40,6 +40,7 @@ alergias, medicamentos em uso e escores calculados, com o sigilo do CFM dentro d
 - Item 9 do PHQ-9 pontuado: aviso "revise com o paciente", só para médico
 - WPI e SSS: só da avaliação ACR 2016 ASSINADA no módulo de apoio (contrato do núcleo), prop `acr` em `Inertia::defer`
 - Histórico de acesso ao prontuário; todo acesso fica no log
+- Publicar para a equipe (US-MED-014): o médico escreve o resumo e marca os escores que vão ao plano; sem consentimento do paciente o cartão só avisa; registro do prontuário nunca é copiado
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)

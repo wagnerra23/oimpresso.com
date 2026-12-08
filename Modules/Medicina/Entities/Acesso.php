@@ -28,6 +28,8 @@ class Acesso extends Model
         'prontuario_visto', 'registro_criado', 'adendo_criado',
         'alergia_incluida', 'alergia_alterada', 'medicamento_incluido', 'medicamento_alterado',
         'escore_aplicado', 'medico_cadastrado', 'medico_desativado',
+        // Publicação no plano da equipe (US-MED-014).
+        'publicado_na_linha',
     ];
 
     public const UPDATED_AT = null;

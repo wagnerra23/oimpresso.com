@@ -7,6 +7,7 @@ use Modules\Medicina\Http\Controllers\InstallController;
 use Modules\Medicina\Http\Controllers\MedicinaController;
 use Modules\Medicina\Http\Controllers\MedicosController;
 use Modules\Medicina\Http\Controllers\ProntuarioController;
+use Modules\Medicina\Http\Controllers\PublicacaoController;
 use Modules\Medicina\Http\Middleware\MedicinaLiberado;
 
 /*
@@ -49,6 +50,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
         // ── US-MED-003 · escores calculados (PHQ-9, GAD-7, ISI) ──
         Route::post('planos/{id}/escores', [EscoresController::class, 'store'])->whereNumber('id')->name('escores.store');
+
+        // ── US-MED-014 · publicar no plano da equipe o que o médico liberar ──
+        Route::post('planos/{id}/publicacoes', [PublicacaoController::class, 'store'])->whereNumber('id')->name('publicacoes.store');
 
         // ── US-MED-002 · receita pela Memed (planejada — ponto de integração em Contracts/PrescricaoEletronica) ──
 

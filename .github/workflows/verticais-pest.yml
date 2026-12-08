@@ -1362,6 +1362,7 @@ jobs:
             Modules/Medicina/Tests/Feature/MedicinaEsquemaContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaIndexTelaContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaPublicacaoNaEquipeContratoTest.php \
             Modules/Medicina/Tests/Unit/MedicinaQuestionariosTest.php \
             Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/AppDoPacienteContratoTest.php \

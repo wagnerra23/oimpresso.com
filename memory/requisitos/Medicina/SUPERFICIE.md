@@ -14,9 +14,9 @@ module: Medicina
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Medicina/**` + `resources/js/Pages/Medicina/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 42 arquivos em 13 papéis.
+**Total mapeado:** 45 arquivos em 14 papéis.
 
-## Controllers — 7
+## Controllers — 8
 
 - [AlergiasMedicamentosController.php](../../../Modules/Medicina/Http/Controllers/AlergiasMedicamentosController.php)
 - [DataController.php](../../../Modules/Medicina/Http/Controllers/DataController.php)
@@ -25,6 +25,7 @@ module: Medicina
 - [MedicinaController.php](../../../Modules/Medicina/Http/Controllers/MedicinaController.php)
 - [MedicosController.php](../../../Modules/Medicina/Http/Controllers/MedicosController.php)
 - [ProntuarioController.php](../../../Modules/Medicina/Http/Controllers/ProntuarioController.php)
+- [PublicacaoController.php](../../../Modules/Medicina/Http/Controllers/PublicacaoController.php)
 
 ## Middleware — 1
 
@@ -71,6 +72,10 @@ module: Medicina
 - [Index.tsx](../../../resources/js/Pages/Medicina/Index.tsx)
 - [Prontuario.tsx](../../../resources/js/Pages/Medicina/Prontuario.tsx)
 
+## Componentes / apoio de tela — 1
+
+- [PublicarNaEquipe.tsx](../../../resources/js/Pages/Medicina/_components/PublicarNaEquipe.tsx)
+
 ## Charters (lei da tela) — 2
 
 - [Index.charter.md](../../../resources/js/Pages/Medicina/Index.charter.md)
@@ -81,9 +86,9 @@ module: Medicina
 - [Index.casos.md](../../../resources/js/Pages/Medicina/Index.casos.md)
 - [Prontuario.casos.md](../../../resources/js/Pages/Medicina/Prontuario.casos.md)
 
-## Testes (Pest) — 4
+## Testes (Pest) — 5
 
-- 3 em [Modules/Medicina/Tests/Feature/](../../../Modules/Medicina/Tests/Feature)
+- 4 em [Modules/Medicina/Tests/Feature/](../../../Modules/Medicina/Tests/Feature)
 - 1 em [Modules/Medicina/Tests/Unit/](../../../Modules/Medicina/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 

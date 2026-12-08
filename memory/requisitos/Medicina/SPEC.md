@@ -1,11 +1,11 @@
 ---
 id: requisitos-medicina-spec
 module: Medicina
-version: "0.2.0"
-last_updated: "2026-12-01"
+version: "0.3.0"
+last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 2 em construção: US-MED-001, 003 e 005 entregues; 002 (Memed), 004, 006, 007 e 014 planejadas (MVP todo); Premium backlog"
+status_nota: "Lote 2 em construção: US-MED-001, 003, 005 e 014 entregues; 002 (Memed), 004, 006 e 007 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Medicina (prontuário médico da linha de cuidado)"
 pii: false
@@ -160,9 +160,9 @@ related_adrs:
 
 ### US-MED-014 · Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Medicina/Http/Controllers/PublicacaoController.php` · `Modules/Medicina/Http/Controllers/ProntuarioController.php` (`publicar`) · `resources/js/Pages/Medicina/_components/PublicarNaEquipe.tsx` · porta do LinhaCuidado `Modules/LinhaCuidado/Services/Evolucao/PublicacaoNaLinha.php`
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 2 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 2 · ADR 0461
 
 **Objetivo:** o médico escolhe o que sai do prontuário para a equipe (resumo e último escore) e publica no LinhaCuidado.
 
@@ -171,9 +171,15 @@ related_adrs:
 - a publicação usa o Model do LinhaCuidado (evolução publicada, US-LC-006) e fica no log;
 - nota de psiquiatria nunca é publicável.
 
-**Dependência:** US-LC-006 (evolução publicada) e US-LC-003 (instrumentos comuns) do LinhaCuidado, ainda planejadas. Nasceu do refinamento da US-MED-003 e da US-MED-005 em 2026-12-01.
+**Dependência:** US-LC-006 (evolução publicada) e US-LC-003 (instrumentos comuns) do LinhaCuidado, entregues na mesma pilha de PRs (#12081, #12076). Nasceu do refinamento da US-MED-003 e da US-MED-005 em 2026-12-01.
 
 ## 2. User stories — Premium
+
+**Testado em:** `Modules/Medicina/Tests/Feature/MedicinaPublicacaoNaEquipeContratoTest.php`
+
+**Casos:** `resources/js/Pages/Medicina/Prontuario.casos.md` (UC-MEDP-09, UC-MEDP-10).
+
+**Nota de entrega (2026-12-08):** o médico escreve o resumo e marca os escores (PHQ-9, GAD-7, ISI deste paciente) que vão junto; a publicação passa pela porta `PublicacaoNaLinha` do LinhaCuidado (US-LC-006), que exige o consentimento do paciente, e grava `publicado_na_linha` no log da Medicina. Nada é publicado sozinho e nenhum registro do prontuário é copiado, então a nota de psiquiatria não tem como sair. O FIQR e o gráfico comum da equipe são do LinhaCuidado (US-LC-003/005).
 
 ### US-MED-008 · Painel longitudinal da equipe — **P2**
 
