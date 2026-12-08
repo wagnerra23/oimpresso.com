@@ -11,3 +11,13 @@
 - **veredito:** QUEBRADO
 - **screenshots:** 1440 + 1280 no artifact `screen-smoke-47167403789`
 - **decisão Wagner:** _aguardando — edite para `approved` | `rejected` | `iterate`_
+
+## Round 2 — 2026-12-08T20:51:45.099Z
+
+- **status:** pending-wagner
+- **run:** 48156982025 · rota `/sells`
+- **determinístico (4 sinais):** titulo=true conteudo=true shell=true · console-errors=0
+- **openai (gpt-4o-mini):** ok — A tela renderizou corretamente.
+- **veredito:** OK
+- **screenshots:** 1440 + 1280 no artifact `screen-smoke-48156982025`
+- **decisão Wagner:** _aguardando — edite para `approved` | `rejected` | `iterate`_
