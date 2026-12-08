@@ -44,7 +44,7 @@ class ReceitaController extends Controller
 
         $novos = 0;
         foreach ($prescricao->itensDaPrescricao($biz, $externo) as $item) {
-            $nome = trim((string) ($item['nome'] ?? ''));
+            $nome = trim($item['nome']);
             if ($nome === '') {
                 continue;
             }
@@ -57,7 +57,7 @@ class ReceitaController extends Controller
             }
             // Só nome e posologia como a Memed devolveu: nenhum campo de dose é lido ou calculado aqui.
             Medicamento::query()->create([
-                'business_id' => $biz, 'paciente_id' => $pac, 'nome' => $nome, 'posologia' => isset($item['posologia']) ? (string) $item['posologia'] : null,
+                'business_id' => $biz, 'paciente_id' => $pac, 'nome' => $nome, 'posologia' => $item['posologia'] !== '' ? $item['posologia'] : null,
                 'inicio' => now()->toDateString(), 'situacao' => 'em_uso', 'origem' => 'memed', 'prescricao_externa_id' => $externo, 'medico_id' => $medico->id,
             ]);
             $novos++;

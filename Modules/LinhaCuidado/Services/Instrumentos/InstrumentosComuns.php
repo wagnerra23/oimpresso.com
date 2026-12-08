@@ -21,7 +21,7 @@ class InstrumentosComuns
 {
     public function __construct(private readonly Fiqr $fiqr) {}
 
-    /** @return array<string, array{rotulo: string, marcos: list<string>, minimo: int, maximo: int, itens: int}> */
+    /** @return array<string, array{rotulo: string, marcos: list<string>, minimo: int, maximo: int, itens: int, escala?: array{int, int}}> */
     public function liberados(): array
     {
         return array_filter(

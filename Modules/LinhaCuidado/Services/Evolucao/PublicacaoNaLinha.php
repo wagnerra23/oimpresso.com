@@ -34,7 +34,7 @@ class PublicacaoNaLinha
     }
 
     /**
-     * @param  array<string, int|float>  $escores  números que o profissional decidiu mostrar
+     * @param  array<array-key, mixed>  $escores  números que o profissional decidiu mostrar
      *
      * @throws PublicacaoRecusada
      */
