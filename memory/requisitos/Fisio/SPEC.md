@@ -630,7 +630,7 @@ Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada 
 - marcos: T0 = primeira resposta; T4 = mais perto de 28 dias (21 a 35); T12 = mais perto de 84 dias (70 a 98); sem resposta na janela, o marco fica vazio;
 - só números, sem "melhorou" nem faixa de gravidade (ADR 0437 §5).
 
-**Pendência (licença):** a licença da TSK-17 e da versão brasileira (Siqueira et al. 2007) para software comercial **não está confirmada**. O motor de pontuação está pronto; o instrumento fica atrás de `fisio.instrumentos_liberados` (ligado só em local, staging e testes) e o texto dos itens não vem no produto — a clínica cola o texto conferido (`texto_pendente`). Liberar em produção = PR na chave, depois da licença. O FIQR segue com a pendência da Mapi Research Trust (P-01).
+**Licença:** a licença da TSK-17 e da versão brasileira (Siqueira et al. 2007) para software comercial **foi obtida** (decisão [W] 2026-12-08); até essa data estava pendente. O motor de pontuação está pronto; o instrumento fica atrás de `fisio.instrumentos_liberados` (ligado só em local, staging e testes) e o texto dos itens não vem no produto — a clínica cola o texto conferido (`texto_pendente`). Liberar em produção = PR na chave, agora destravado pela licença. A licença do FIQR também foi obtida na mesma decisão.
 
 ### US-FISIO-081 · Prontuário da Res. COFFITO 414/2012 com diagnóstico cinesiológico e CIF — **P0**
 

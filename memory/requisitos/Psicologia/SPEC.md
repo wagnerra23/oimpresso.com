@@ -98,7 +98,7 @@ related_adrs:
 
 **DoD:**
 - item 9 do PHQ-9 positivo avisa só o psicólogo;
-- licença do HADS e da escala de sono confirmada antes do PR [a conferir];
+- licença do HADS e da escala de sono confirmada antes do PR [feito: licenças obtidas, decisão [W] 2026-12-08];
 - nenhum teste restrito do SATEPSI.
 
 **Plano de entrega (próximo PR):** `psi_escalas`/`psi_respostas` com PHQ-9, GAD-7 e PCS (catastrofização da dor), escritas no Psicologia e cifradas como o registro; gráfico por escala no prontuário; item 9 do PHQ-9 > 0 cria alerta visível só ao autor (nem equipe nem administrador), com log; HADS só entra com licença livre confirmada.

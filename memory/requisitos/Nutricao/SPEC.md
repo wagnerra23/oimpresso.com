@@ -134,7 +134,7 @@ related_adrs:
 **Objetivo:** usar a TBCA dentro do software, com licença.
 
 **DoD:**
-- licença paga confirmada antes [a conferir].
+- licença paga confirmada antes [feito: licença obtida, decisão [W] 2026-12-08].
 
 ### US-NUT-008 · Protocolo low-FODMAP em 3 fases — **P2**
 

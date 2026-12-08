@@ -36,7 +36,7 @@ LGPD; Anvisa RDC 657/2022 (a calculadora ACR mostra "escore calculado", nunca "d
 
 ## Riscos e pendências [a conferir]
 
-Licença comercial do FIQR e do FSQ não confirmada; enquadramento da calculadora ACR 2016 na Anvisa a confirmar. A soma do ACR 2016 (WPI, SSS, FSQ) mora hoje só no núcleo regulado do DiagnosticoFibro (ADR 0458 D7): conciliar com a ADR 0461 D8 antes da US-LC-003.
+Licença comercial do FIQR e do FSQ obtida (decisão [W] 2026-12-08); enquadramento da calculadora ACR 2016 na Anvisa a confirmar. A soma do ACR 2016 (WPI, SSS, FSQ) mora hoje só no núcleo regulado do DiagnosticoFibro (ADR 0458 D7): conciliar com a ADR 0461 D8 antes da US-LC-003.
 
 ## Fonte
 

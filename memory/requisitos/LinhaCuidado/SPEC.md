@@ -97,7 +97,7 @@ related_adrs:
 - marcos basal, 4, 8 e 12 semanas com lembrete;
 - a tela da triagem diz "escore calculado", nunca "diagnóstico" (RDC 657/2022);
 - os questionários comuns saem do Fisio e passam a morar aqui (ver US-FISIO-084);
-- licença do FIQR e do FSQ confirmada antes do PR [a conferir].
+- licença do FIQR e do FSQ confirmada antes do PR [feito: licenças obtidas, decisão [W] 2026-12-08].
 
 **Plano de entrega (próximo PR do lote 1):** tabela `lc_respostas` (plano, instrumento, marco basal/s4/s8/s12, respostas, escore, versão da regra, origem equipe ou paciente), pontuação do FIQR (Bennett 2009; FIQR-Br) e do PGIC e da EVA, lembrete do marco e a resposta pelo portal do Fisio. Antes do código, duas decisões de [W]: (1) licença comercial do FIQR (Mapi Research Trust) — até lá o instrumento fica atrás de config, desligado em produção, como no Fisio; (2) a soma do ACR 2016 (WPI, SSS e o FSQ, que é WPI + SSS) é hoje cálculo regulado que mora só no núcleo do `Modules/DiagnosticoFibro` (ADR 0458 D2/D7 · US-DFIB-014). O LinhaCuidado registra as respostas e mostra "escore calculado" só quando a ADR 0461 D8 for conciliada com a ADR 0458 (ou o escore vier do adaptador do DiagnosticoFibro).
 

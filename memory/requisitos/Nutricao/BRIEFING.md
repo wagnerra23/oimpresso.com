@@ -36,7 +36,7 @@ CFN 594/2017 (prontuário), 760/2023 (telenutrição: e-Nutricionista e termo an
 
 ## Riscos e pendências [a conferir]
 
-Erro de cálculo na base de alimentos; licença da TBCA; termos de reuso comercial da TACO; não prometer "dieta que cura".
+Erro de cálculo na base de alimentos; termos de reuso comercial da TACO; não prometer "dieta que cura".
 
 ## Fonte
 
