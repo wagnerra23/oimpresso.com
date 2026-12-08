@@ -590,7 +590,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-048 · Voucher dos parceiros, pedido pelo associado — **P1**
 
-> owner: wagner · priority: p1 · status: review · type: story · pedido [W] 2026-12-08 (vouchers da Santa Cannabis e da Provida)
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-08 · type: story · pedido [W] 2026-12-08 (vouchers da Santa Cannabis e da Provida)
 
 **Problema:** o associado vê os descontos dos parceiros, mas não tem o que levar ao parceiro além da carteirinha, e a associação não sabe quantos usaram. A tabela da Provida é de consultas por especialidade, que a lista de exames não comportava.
 
@@ -632,7 +632,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 - 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
-- 2026-12-08 · v3.2 — US-ASSOC-048 (voucher dos parceiros) em review: pedido pelo app, liberação automática no desconto e aprovação da associação na gratuidade, impressão com QR e conferência pública.
+- 2026-12-08 · v3.2 — US-ASSOC-048 (voucher dos parceiros) entregue: pedido pelo app, liberação automática no desconto e aprovação da associação na gratuidade, impressão com QR e conferência pública.
 
 ## Referências
 
