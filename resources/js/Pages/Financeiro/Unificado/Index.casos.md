@@ -586,7 +586,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Pedido: P-259
   - Âncora: UC-FUNI-01 · UC-FBOL-01
   - Fazer: A marca nova substitui a metadata.is_write_off_candidate do import-financeiro.py (hoje ninguém a lê); a régua (ReguaCobrancaJob) passa a ignorar as marcadas; filtro e decisão com autor no Financeiro. Depende de os títulos migrados terem cliente_id. Testes: 31 dias vencida no corte é marcada, 30 e 29 não; título marcado com vencimento em data de etapa da régua não é cobrado e o controle sem marca na mesma data é; baixar tira a marca e grava o autor; tenant 98 não vê as de outra empresa.
-  - Hoje: miss | Não existe | O importador grava is_write_off_candidate (365 dias, sem boleto, sem juros e desconto) e nenhuma tela ou job lê essa marca
+  - Hoje: gray | Descartado | Decisão [W] 2026-12-08: as parcelas migram do jeito que estão, sem marca nem revisão; a implementação (#12115) foi fechada sem merge
   - Clientes: Sabor Brasil
   - Etiquetas: valor, miss
 
@@ -646,3 +646,4 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-08 · [W+C] Pedido P-259 "Parcela migrada vencida há mais de 30 dias entra marcada para revisão do dono" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
 - 2026-12-08 · [W+C] P-259: corte passa de 30 para 90 dias (decisão [W]); no Delphi, 514 parcelas de 110 clientes.
 - 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
+- 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.

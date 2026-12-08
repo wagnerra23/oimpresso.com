@@ -105,20 +105,21 @@ tabela, prazo, % de comissão) está nos casos acima.
 | CU-22 | Baixa pelo arquivo de retorno do banco | UC-BBC-03 (retorno do BB, só no teste) · UC-PGCNAB-01..07, 10 (`CnabRetorno.casos.md`, fixture Bradesco) | `Modules/PaymentGateway/Tests/Feature/BoletoBbCnabPontaAPontaTest.php` · `CnabRetornoProcessorTest.php` · `tests/Feature/PaymentGateway/CnabRetornoUploadContratoTest.php` (UC-PGCNAB-10) | ✅ (UC-PGCNAB-08 e 09 são de navegador e não têm veredito no manifesto) | ? |
 | CU-23 | Boleto pago no banco baixa o título migrado, sem criar outro | UC-FBOL-01..06 (`Financeiro/Unificado/Index.casos.md`) | `Modules/PaymentGateway/Tests/Feature/BaixaBoletoMigradoContratoTest.php` | 🟡 prova o recebimento do Inter; o BB depende do CU-21 ou do CU-22 | 🟡 títulos migrados sem `cliente_id`: o casamento por pagador não acontece |
 | CU-24 | Baixa manual de um título, sem perder valor | UC-FUNI-01..04 (`Financeiro/Unificado/Index.casos.md`): parcial com split, acima do aberto quita só o aberto, cancelado recusa baixa (o UC fala em quitado ou cancelado; o teste só exercita o cancelado), conta bancária de outra empresa recusada | `Modules/Financeiro/Tests/Feature/BaixaConservacaoValorContratoTest.php` | ✅ | ? |
-| CU-25 | **Parcelas esquecidas ficam para a revisão dele** (§4) | nenhum | — | ❌ | ❌ |
+| CU-25 | ~~Parcelas esquecidas ficam para a revisão dele~~ (§4) | nenhum | — | descartado: decisão [W] 2026-12-08, as parcelas migram como estão | — |
 
-**Resumo da coluna Capacidade (CI), 26 casos: ✅ 10 · 🟡 11 · ❌ 5.**
+**Resumo da coluna Capacidade (CI), 26 casos: ✅ 10 · 🟡 11 · ❌ 4 · descartado 1.**
 - ✅ CU-01, 05, 07, 08, 10, 13, 15, 16, 22, 24
 - 🟡 CU-02, 03, 04, 06, 11, 12, 17, 19, 20, 23, 26
-- ❌ CU-09, 14, 18, 21, 25
+- ❌ CU-09, 14, 18, 21
+- descartado: CU-25
 
 **Travam a virada:**
 - **CU-21** — boleto BB pela API (o driver não existe); a baixa pela API também entra nele, o CU-22 prova só
   a baixa pelo arquivo de retorno.
 - **CU-14** — primeira nota autorizada; fecha na homologação, junto com o CU-04 (2.822 itens CSOSN 500,
   valor): a nota de homologação com cliente contribuinte da mesma UF prova se o ST fica zero.
-- **CU-25** — títulos para revisão (regra do [W] de 2026-12-08), que depende de outro bloqueio: **os
-  títulos migrados sem `cliente_id`** (o mesmo impede o CU-23 de casar pagamento por pagador).
+- **Títulos migrados sem `cliente_id`** — impede o CU-23 de casar pagamento por pagador (conserto do
+  importador no #12114). O CU-25 (títulos para revisão) saiu da lista: descartado pelo [W] em 2026-12-08.
 - **CU-18** — o plano (`02-plano-migracao.md`) trata o P-155 como trava das Etapas 3 e 4; o §6 mostra que
   isso só vale se a empresa 4 seguir emitindo. Fica como trava condicional até o Ricardo responder.
 - Na 199: as pendências da coluna "Na 199" do CU-01, 02, 04, 06, 11, 12, 13, 17, 18, 20 e 23, que o plano
@@ -189,7 +190,11 @@ não emite item sem CFOP ou CST (não medido aqui). A decisão de emitir assim �
 olha o desenho: a marca guarda a prova de que a empresa sabia da divergência, e isso tem efeito para o
 cliente e para a WR.
 
-## 4. Parcelas esquecidas ficam para revisão (CU-25)
+## 4. Parcelas esquecidas ficam para revisão (CU-25) — DESCARTADO
+
+> **Decisão [W] 2026-12-08:** as parcelas migram do jeito que estão, sem marca, sem revisão e sem nenhuma
+> alteração nossa. O P-259 fica registrado como descartado e o PR que o implementava (#12115) foi fechado
+> sem merge. O texto abaixo é o registro da medição e da proposta, mantido como histórico.
 
 **O que o [W] disse (2026-12-08):** o financeiro deve ter parcelas que ele esqueceu de baixar. Essas têm
 de ficar para a revisão do Camargo.
@@ -233,7 +238,7 @@ tenant 98 não vê as de outra empresa. Depende de os títulos migrados terem cl
 | # | Pergunta | Bloqueia |
 |---|---|---|
 | 1 | A tributação não aprovada é (A) o tempero como substituído, (B) o tipo 16, (B) o tipo 18, ou mais de um? E a 199 deve ser marcada como substituta (toda nota de tempero sai com aviso)? | CU-19, CU-04 |
-| 2 | ~~O corte da revisão é "vencida há mais de 30 dias na data da migração"?~~ Respondida pelo [W] em 2026-12-08: **30 dias** (chegou a ir para 90 no #12116 e voltou no mesmo dia). | CU-25 |
+| 2 | ~~O corte da revisão é "vencida há mais de 30 dias na data da migração"?~~ Não se aplica mais: o [W] descartou a revisão em 2026-12-08 (o corte chegou a ir de 30 para 90 dias e voltar no mesmo dia). | CU-25 |
 | 3 | Qual configuração da D-11 a 199 usa (libera a comissão quando o cliente paga cada parcela, como no Delphi)? | CU-06 |
 | 4 | Empresa 4 em Regime Normal: o tempero sai 5405 + CST 10 sem ST (como hoje, e como o UC-NFIM-05 trava) ou com ST (como o UC-VST-06)? Pergunta para o contador | CU-26 |
 
@@ -286,7 +291,7 @@ momento da comissão (D-11, 04/11).
 ## 7. Próximos passos
 
 1. Registrar os dois pedidos (CU-19 §3 e CU-25 §4) com `npm run casos:novo`, no `main` atualizado.
-2. Construir CU-21 (driver da API do BB, US-PG-014) e CU-25, um PR cada, com os testes listados,
+2. Construir CU-21 (driver da API do BB, US-PG-014) num PR próprio (o CU-25 foi descartado), com os testes listados,
    dupla prova e aprovação [W] antes do merge (regra mestre de valor). CU-19 depois da resposta do §5.
 3. No **P-153** (já com o Sabor Brasil e já com o CSOSN 500 no "Fazer"): acrescentar o **teste** de que o
    CSOSN 500 para contribuinte da mesma UF não recalcula ST. Registrar UC-BBC-01..04 e UC-DESC-01..07 no
