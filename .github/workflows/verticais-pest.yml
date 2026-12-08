@@ -1343,6 +1343,7 @@ jobs:
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoMuralContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPainelEvolucaoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPlanosTelaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoTrilhaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/NotaPrivadaContinuaIlegivelContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ProfissionalFluxoCompletoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php \
