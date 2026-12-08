@@ -226,7 +226,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · status: review · type: story · PR #11766
 
-**Implementado em:** `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/DossieController.php` · `config/vivafibro.php` · `app/Http/Controllers/UniafibroConteudoController.php`
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/DossieController.php` · `config/vivafibro.php` · `app/Http/Controllers/UniafibroConteudoController.php`
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php` · `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** conferir em produção as contagens do DoD (221 entidades, 18 leis, 58 tarefas) e o dossiê da AGFESC — é leitura do banco de produção, não teste.
 
@@ -239,7 +239,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-015
 
-**Implementado em:** `Modules/Associacoes/Http/Controllers/DossieController.php` · `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/AssociacoesController.php`
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `Modules/Associacoes/Http/Controllers/DossieController.php` · `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/AssociacoesController.php`
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-03: na empresa da associação nada da plataforma nem de outra associação; UC-ASSOCE-07: dossiê sem dado de associada) · `Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php`. Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** a nota visual acima de 9,75 do DoD, medida por [W].
 
@@ -253,7 +253,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · estimate: 8h · status: review · type: story · blocked_by: US-ASSOC-016
 
-**Implementado em:** `app/Support/Uniafibro/Marca.php` · `app/Support/Uniafibro/Layout.php`
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `app/Support/Uniafibro/Marca.php` · `app/Support/Uniafibro/Layout.php`
 
 **Testado em:** `tests/Feature/Site/VivaFibroEntradaTest.php` (UC-VFLOG-01/02). Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** a nota visual acima de 9,75 no computador e no celular, medida por [W].
 
@@ -278,7 +278,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p2 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-013
 
-**Implementado em:** `Modules/Associacoes/Services/PedidoDeCarteirinha.php` · `Modules/Associacoes/Http/Controllers/CarteirinhaController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
+**Implementado em:** _pendente_ (falta a medida de [W] abaixo). **Código:** `Modules/Associacoes/Services/PedidoDeCarteirinha.php` · `Modules/Associacoes/Http/Controllers/CarteirinhaController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (C2-03 · UC-AMB-12: laudo nas 6 etapas). Verde no run 48050229528 da lane Verticais no main (2026-12-08), sem nenhum teste do Associacoes pulado. **Falta para done (2026-12-08):** o laudo no modelo da Del. 500/CIB/2026 sai do ServicoSocial (dono, US-ASSOC-010) e a nota visual acima de 9,75 é medida por [W].
 
