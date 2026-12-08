@@ -208,7 +208,7 @@ final class SimuladorRegrasDre
      * As transações que a D2 traz de volta no mês: as mesmas que +D2 soma, com o id. Usado pelo
      * financeiro:aplicar-regra-d2, para que aplicar e simular leiam o MESMO conjunto.
      *
-     * @return Collection<int, object{id: int, type: string, final_total: string, caso: string}>
+     * @return Collection<int, \stdClass> linhas com id, type, final_total e caso
      */
     public function transacoesD2(int $businessId, string $mes): Collection
     {

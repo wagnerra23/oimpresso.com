@@ -206,7 +206,7 @@ class TituloAutoService
         // O pagamento pode ter sido gravado antes de o título existir (o observer dele achou a
         // venda "quitada no caixa" e não baixou nada), então baixa aqui os que faltam. Idempotente:
         // registrarPagamento devolve a baixa ativa do pagamento se ela já existe.
-        if ($titulo !== null && $this->pagaQueFicaQuitada($tx)) {
+        if ($this->pagaQueFicaQuitada($tx)) {
             TransactionPayment::query()
                 ->where('transaction_id', $tx->id)
                 ->where('business_id', $tx->business_id)
