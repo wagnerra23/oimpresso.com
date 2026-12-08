@@ -107,5 +107,6 @@ it('UC-MEDP-10 · escore de outro paciente é recusado; fisioterapeuta não publ
 
     medPubComo($this, $this->u99);
     $this->post("{$this->url}/publicacoes", ['titulo' => 'X', 'resumo' => 'Y'])->assertNotFound();
-    expect(Evolucao::query()->where('plano_id', $this->plano->id)->count())->toBe(0);
+    // SUPERADMIN: a sessão agora é da 99; conta na 98 sem o escopo para provar que nada foi gravado.
+    expect(Evolucao::withoutGlobalScopes()->where('business_id', $this->b98)->where('plano_id', $this->plano->id)->count())->toBe(0);
 });
