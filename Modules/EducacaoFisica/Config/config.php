@@ -50,6 +50,8 @@ return [
         'tug_s' => [1, 120],
     ],
     'reavaliacao_semanas' => [6, 12],
+    // Turmas (US-EF-005): a partir de quantas faltas seguidas o paciente entra na lista "retomar".
+    'retomada_faltas' => 2,
 
     // Encaminhamento anexado à passagem.
     'encaminhamento' => [

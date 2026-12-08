@@ -4084,10 +4084,10 @@
       "desc": "AcompanhamentoController"
     },
     {
-      "id": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "id": "component:EducacaoFisica/Turmas com lista de espera e check-in por QR Code",
       "type": "component",
       "module": "EducacaoFisica",
-      "name": "Turmas com check-in por QR Code e lista de espera",
+      "name": "Turmas com lista de espera e check-in por QR Code",
       "desc": ""
     },
     {
@@ -14508,7 +14508,7 @@
     },
     {
       "from": "module:EducacaoFisica",
-      "to": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "to": "component:EducacaoFisica/Turmas com lista de espera e check-in por QR Code",
       "type": "hasComponent",
       "source": "contains"
     },

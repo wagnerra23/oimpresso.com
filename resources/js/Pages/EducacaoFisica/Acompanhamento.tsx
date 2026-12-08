@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /educacao-fisica/planos/{id}
 //   module: EducacaoFisica
-//   stories: US-EF-001, US-EF-002, US-EF-003, US-EF-004 (UC-EFA-01..07)
+//   stories: US-EF-001, US-EF-002, US-EF-003, US-EF-004, US-EF-005 (UC-EFA-01..08)
 //   permissao: educacaofisica.access + profissional ativo na equipe do plano · gravar exige CREF (ou CREFITO no pilates)
 //
 // Acompanhamento do educador físico (PT-03 · ADR 0461 · Res. CONFEF 542/2024): passagem da fisio com o
@@ -45,6 +45,7 @@ import {
   type Sugestao,
 } from './_components/tipos';
 import { BateriaTestes, type BateriaAplicada, type Reavaliacao } from './_components/Bateria';
+import { TurmasPaciente, type MatriculaPaciente, type TurmaGrade } from './_components/Turmas';
 
 interface Props {
   plano: PlanoCuidado;
@@ -61,6 +62,8 @@ interface Props {
   sugestao: Sugestao | null;
   baterias: BateriaAplicada[];
   reavaliacao: Reavaliacao;
+  turmas: TurmaGrade[];
+  matriculas: MatriculaPaciente[];
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -418,6 +421,13 @@ export default function Acompanhamento(props: Props) {
             <section>
               <Cabecalho titulo="Bateria de testes e reavaliação" id="ef-bateria-titulo" />
               <BateriaTestes planoId={plano.id} baterias={props.baterias} reavaliacao={props.reavaliacao} podeAplicar={perfil.pode_prescrever} />
+            </section>
+          </Stack>
+
+          <Stack gap={3} className={CARTAO} data-contract="ef-turmas" aria-labelledby="ef-turmas-titulo" asChild>
+            <section>
+              <Cabecalho titulo="Turma e check-in por QR Code" id="ef-turmas-titulo" />
+              <TurmasPaciente planoId={plano.id} turmas={props.turmas} matriculas={props.matriculas} modalidades={modalidades} podeGravar={perfil.pode_prescrever} />
             </section>
           </Stack>
 
