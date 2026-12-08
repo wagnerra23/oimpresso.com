@@ -338,6 +338,6 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - Pest com o BB simulado (`Http::fake`) e isolamento multi-tenant (empresa 98 × outra empresa).
 - Smoke no ambiente de homologação do BB antes da homologação da 199 com o Ricardo.
 
-**Implementado em:** _pendente_ — nenhum código ainda; driver a criar em `Modules/PaymentGateway/Services/Drivers/`
+**Implementado em:** `Modules/PaymentGateway/Services/Drivers/BBApiDriver.php` (registro, PDF pela lib quando o código de barras bate, consulta, baixa e token por empresa) · teste `Modules/PaymentGateway/Tests/Feature/BBApiDriverTest.php`. Protocolo tirado do ACBr que o Delphi da 199 usa em produção: sem certificado (mTLS não se aplica), app key em `gw-dev-app-key`, só convênio de 7 dígitos. Falta: tela de cadastro da credencial e o smoke na homologação do BB.
 
 **Refs:** ADR 0170, [RUNBOOK-sicoob-api.md](RUNBOOK-sicoob-api.md), #11151.

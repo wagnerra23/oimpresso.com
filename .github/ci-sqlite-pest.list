@@ -308,6 +308,7 @@ Modules/PaymentGateway/Tests/Feature/RetryOrphanWebhookJobTest.php
 # (credencial em memória + Http::fake). Antes criava a credencial no banco do business 1 e
 # não rodava em lane nenhuma; agora defende o contrato da API Pix v2.10 (/rec, /cobr).
 Modules/PaymentGateway/Tests/Feature/BcbPixDriverTest.php
+Modules/PaymentGateway/Tests/Feature/BBApiDriverTest.php
 
 # Colisão de número de ADR (AdrNumberCollisionTest) — teste PURO de arquivo (lê
 # governance/adr-collisions-baseline.json + glob memory/decisions/, sem DB) → sqlite-safe.
