@@ -5,7 +5,7 @@ version: "0.3.0"
 last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 2 em construção: US-MED-001, 003, 005 e 014 entregues; 002 (Memed), 004, 006 e 007 planejadas (MVP todo); Premium backlog"
+status_nota: "Lote 2 em construção: US-MED-001, 003, 004, 005 e 014 entregues; 002 (Memed), 006 e 007 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Medicina (prontuário médico da linha de cuidado)"
 pii: false
@@ -102,9 +102,9 @@ related_adrs:
 
 ### US-MED-004 · Laudo médico da Lei 15.176 com ICP-Brasil — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Medicina/Database/Migrations/2026_12_08_200001_create_med_documentos_table.php` · `Modules/Medicina/Entities/Documento.php` · `Modules/Medicina/Services/LaudoMedico.php` · `Modules/Medicina/Services/DocumentoAssinavel.php` · `Modules/Medicina/Services/SecaoMedicaDoLaudo.php` · `Modules/Medicina/Http/Controllers/DocumentosController.php` · `Modules/Medicina/Providers/MedicinaServiceProvider.php` · `resources/js/Pages/Medicina/_components/DocumentosMedicos.tsx`
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 2 · ADR 0461
+> owner: — · priority: p0 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 2 · ADR 0461
 
 **Objetivo:** emitir o laudo médico (CID, critérios, escores, limitações funcionais) assinado, que entra como seção do laudo biopsicossocial.
 
@@ -112,7 +112,13 @@ related_adrs:
 - assinatura ICP-Brasil verificável no validador do ITI, com QR (CFM 2.299/2021);
 - o ServicoSocial lê o laudo pelo Model deste módulo.
 
-**Dependência:** a assinatura e os documentos do Fisio (lote G, PR #11696) ainda não estão no `main`; o laudo usa CID e escores já gravados por este módulo (US-MED-001/003).
+**Dependência (2026-12-01, superada em 2026-12-08):** a assinatura e os documentos do Fisio (lote G, PR #11696) ainda não estavam no `main`. A assinatura passou a ser a do LinhaCuidado (US-LC-018).
+
+**Testado em:** `Modules/Medicina/Tests/Feature/MedicinaLaudoContratoTest.php`
+
+**Casos:** `resources/js/Pages/Medicina/Prontuario.casos.md` (UC-MEDP-11, UC-MEDP-12, UC-MEDP-13).
+
+**Nota de entrega (2026-12-08):** o laudo (CID-10, critérios, foto dos escores do prontuário e do WPI/SSS da avaliação assinada, limitações funcionais) vira um documento em `med_documentos`, só inclusão no Model e no banco, e é assinado pelo serviço único de assinatura do LinhaCuidado (`medicina-documento`, ADR 0472), só pelo médico que emitiu. A dependência antiga dos documentos do Fisio (lote G) caiu: a assinatura ICP-Brasil é a da US-LC-018, já em `main`. O laudo conjunto do ServicoSocial lê a seção do médico pelo contrato `FonteDaSecao` (`SecaoMedicaDoLaudo`), registrado pelo provider da Medicina sem editar o ServicoSocial. **Bloqueio registrado:** a verificação no validador do ITI depende do .p7s do médico (A1/A3) e da cadeia ICP configurada em produção (`LC_ICP_CADEIA`); o QR do documento é a US-MED-007.
 
 ### US-MED-005 · Permissões: só CRM escreve e nota de psiquiatria restrita — **P0**
 

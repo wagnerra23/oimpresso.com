@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Medicina\Http\Controllers\AlergiasMedicamentosController;
+use Modules\Medicina\Http\Controllers\DocumentosController;
 use Modules\Medicina\Http\Controllers\EscoresController;
 use Modules\Medicina\Http\Controllers\InstallController;
 use Modules\Medicina\Http\Controllers\MedicinaController;
@@ -56,5 +57,6 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
         // ── US-MED-002 · receita pela Memed (planejada — ponto de integração em Contracts/PrescricaoEletronica) ──
 
-        // ── US-MED-004/006/007 · laudo, exames, encaminhamento e atestado (dependem dos documentos do Fisio, lote G) ──
+        // ── US-MED-004/006/007 · laudo, exames, encaminhamento e atestado (assinados pelo serviço único da linha) ──
+        Route::post('planos/{id}/documentos/laudo', [DocumentosController::class, 'laudo'])->whereNumber('id')->name('documentos.laudo');
     });

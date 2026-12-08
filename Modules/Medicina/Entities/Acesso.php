@@ -30,6 +30,8 @@ class Acesso extends Model
         'escore_aplicado', 'medico_cadastrado', 'medico_desativado',
         // Publicação no plano da equipe (US-MED-014).
         'publicado_na_linha',
+        // Documentos médicos (US-MED-004/006/007).
+        'documento_emitido',
     ];
 
     public const UPDATED_AT = null;

@@ -20,6 +20,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import Chart from '@/Components/shared/Chart';
 import PublicarNaEquipe from './_components/PublicarNaEquipe';
+import DocumentosMedicos, { type DocumentoMedico } from './_components/DocumentosMedicos';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { fmtDataBr, fmtDataHoraBr } from '@/Lib/datetime-br';
 import { Badge } from '@/Components/ui/badge';
@@ -58,6 +59,8 @@ interface Props {
   cid_favoritos: { codigo: string; rotulo: string }[];
   memed: { disponivel: boolean };
   publicar: { pode: boolean; consentido: boolean };
+  documentos: DocumentoMedico[];
+  tipos_documento: Record<string, string>;
   historico: EventoLog[];
 }
 
@@ -328,7 +331,7 @@ function Consulta({ r, escrever, onAdendo }: { r: RegistroSoap; escrever: boolea
   );
 }
 
-export default function Prontuario({ plano, permissoes, eu, registros, alergias, medicamentos, escores, questionarios, acr, cid_favoritos, memed, publicar, historico }: Props) {
+export default function Prontuario({ plano, permissoes, eu, registros, alergias, medicamentos, escores, questionarios, acr, cid_favoritos, memed, publicar, documentos, historico }: Props) {
   const [gaveta, setGaveta] = useState<Gaveta>(null);
   const fechar = () => setGaveta(null);
   const qAberto: Questionario | undefined = gaveta?.tipo === 'questionario' ? questionarios[gaveta.codigo] : undefined;
@@ -536,6 +539,8 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
               { titulo: 'Assinatura', sub: 'Cada registro leva o CRM de quem escreveu', selo: 'CRM', variante: 'success' },
             ]}
           />
+
+          <DocumentosMedicos planoId={plano.id} podeEmitir={permissoes.escrever} documentos={documentos} />
 
           {publicar.pode && <PublicarNaEquipe planoId={plano.id} consentido={publicar.consentido} escores={escores} />}
 

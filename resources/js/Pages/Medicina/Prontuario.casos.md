@@ -7,7 +7,7 @@ por_que: prontuário médico lido por quem não pode é quebra do sigilo do CFM;
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar MedicinaProntuarioContratoTest, MedicinaEsquemaContratoTest e MedicinaQuestionariosTest."
-related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014]
+related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014, US-MED-004]
 ---
 
 # Casos de Uso & Aceite — Prontuário médico (`/medicina/planos/{id}`)
@@ -30,6 +30,9 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014]
 | UC-MEDP-08 | todo acesso no log, sem conteúdo clínico | must | `MedicinaProntuarioContratoTest` · `MedicinaEsquemaContratoTest` |
 | UC-MEDP-09 | sem consentimento nada se publica; o médico publica resumo e só os escores que marcou | must | `MedicinaPublicacaoNaEquipeContratoTest` |
 | UC-MEDP-10 | escore de outro paciente recusado; fisioterapeuta não publica pela Medicina; 99 → 404 | must | `MedicinaPublicacaoNaEquipeContratoTest` |
+| UC-MEDP-11 | laudo com CID, critérios, foto dos escores e limitações; não se altera nem se apaga; fisio 403, 99 404 | must | `MedicinaLaudoContratoTest` |
+| UC-MEDP-12 | só o médico que emitiu assina; o prontuário mostra o laudo assinado | must | `MedicinaLaudoContratoTest` |
+| UC-MEDP-13 | o ServicoSocial lê o laudo médico pelo contrato; nada de outra empresa | must | `MedicinaLaudoContratoTest` |
 
 ---
 
@@ -84,13 +87,28 @@ related_us: [US-MED-001, US-MED-003, US-MED-005, US-MED-014]
 - **Teste:** `MedicinaPublicacaoNaEquipeContratoTest` — `UC-MEDP-10`.
 - **Status: 🧪**
 
+## UC-MEDP-11 · Emitir o laudo médico · `must`
+- **Aceite:** Dado dois PHQ-9 (18 há uma semana, 9 hoje) · Quando o médico da equipe emite o laudo com M79.7, critérios e limitações · Então o documento grava o tipo laudo, o CID, só o PHQ-9 mais recente (9/27) e um código de verificação de 32 caracteres; CID inválido e limitações vazias são recusados; alterar e apagar são recusados no Model e no banco; o log tem "documento_emitido". A fisioterapeuta recebe 403 e a empresa 99 recebe 404, inclusive na situação da assinatura.
+- **Teste:** `MedicinaLaudoContratoTest` — `UC-MEDP-11`.
+- **Status: 🧪**
+
+## UC-MEDP-12 · Assinar o laudo com ICP-Brasil · `must`
+- **Aceite:** Dado o laudo emitido · Quando o médico baixa o documento exato · Então ele traz o tipo e o código de verificação. Outro médico da equipe recebe 403 ao assinar; quem emitiu assina, e o prontuário lista o laudo como assinado e dele.
+- **Teste:** `MedicinaLaudoContratoTest` — `UC-MEDP-12`.
+- **Status: 🧪**
+
+## UC-MEDP-13 · Seção do médico no laudo conjunto · `must`
+- **Aceite:** Dado o paciente sem laudo · Então a seção do médico vem vazia. Emitido o laudo · Então a seção traz título, CID-10, "PHQ9 9/27" e as limitações. Pedida para a empresa 99, vem vazia.
+- **Teste:** `MedicinaLaudoContratoTest` — `UC-MEDP-13`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Receita pela Memed embutida — US-MED-002.
-- **[BACKLOG]** Laudo médico da Lei 15.176 assinado com ICP-Brasil — US-MED-004, depende dos documentos do Fisio (lote G).
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] trio criado com a US-MED-001/003/005 (lote 2 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-08 · [CC] UC-MEDP-09, UC-MEDP-10 da US-MED-014. Refs: ADR 0461.
+- 2026-12-08 · [CC] UC-MEDP-11, UC-MEDP-12, UC-MEDP-13 da US-MED-004. Refs: ADR 0461.
