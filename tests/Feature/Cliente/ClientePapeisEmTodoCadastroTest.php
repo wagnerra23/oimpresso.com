@@ -42,6 +42,9 @@ beforeEach(function () {
         'user.id' => $this->user->id,
         'business.id' => $this->business->id,
     ]);
+    // createNewContact/updateContact leem request()->session() (numeração do contato), como
+    // no ContactController::store real; chamados direto aqui, o request precisa da sessão.
+    request()->setLaravelSession(app('session')->driver());
 });
 
 function papeisDe(int $id): array
