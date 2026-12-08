@@ -162,7 +162,9 @@ class HandleInertiaRequests extends Middleware
                 // `prototipo-ui/_cowork-export-2026-05-15/data.jsx`.
                 // ADR 0475 (U1): no espaço da associação os atalhos de ERP não aparecem — decidido pelo
                 // usuário (a empresa dele), porque no 1º pedido depois do login a sessão ainda não tem empresa.
-                'shortcuts' => fn () => $user && app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user) !== null
+                // Pedido [W] 2026-12-08: pelo endereço com a marca (app.vivafibro.com.br) também não.
+                'shortcuts' => fn () => $user && (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user) !== null
+                        || \App\Support\Uniafibro\RecorteDaMarca::doHost($request->getHost()) !== null)
                     ? ['ia' => false, 'tarefas' => false, 'atendimento' => false]
                     : ($user && $businessId ? $this->sidebarShortcuts((int) $businessId) : null),
                 // Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Só aparece quando a

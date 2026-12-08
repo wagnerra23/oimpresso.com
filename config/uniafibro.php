@@ -20,11 +20,32 @@ return [
         'uniafibro.com.br' => 'uniafibro',
     ],
     // Endereço do sistema com a marca (decisão [W] 2026-12-08): a associação entra e trabalha em
-    // app.vivafibro.com.br em vez de cair em oimpresso.com depois do login. É o mesmo app e os mesmos
-    // módulos (vêm do pacote da empresa, não do domínio); o domínio decide só a marca da pele.
+    // app.vivafibro.com.br em vez de cair em oimpresso.com depois do login. É o mesmo app; o domínio decide
+    // a marca da pele e, desde 2026-12-08, o recorte de módulos abaixo (`recortes`).
     // Domínio => marca. Fica fora de 'sites' de propósito: aqui não servem as páginas do site.
     'apps' => [
         'app.vivafibro.com.br' => 'vivafibro',
+    ],
+    // Recorte do sistema pela marca do endereço (pedido [W] 2026-12-08: "pelo vivafibro só os módulos deles
+    // fiquem disponíveis"). Quem entra por app.vivafibro.com.br vê só estes módulos, mesmo com mais no
+    // pacote; o pacote e as permissões continuam decidindo dentro deles (App\Support\Uniafibro\RecorteDaMarca).
+    // `modulos`: nomes das pastas em Modules/. `fora_como`: as áreas do ERP que não são módulo (Vendas,
+    // Fiscal, Estoque, Produção, Contatos) ficam de fora como no espaço da associação (config/espacos.php).
+    // `inicio`: para onde vai quem abre /home ou uma área fora do recorte.
+    'recortes' => [
+        'vivafibro' => [
+            'modulos' => [
+                // Saúde: linha de cuidado, núcleo do paciente e as profissões.
+                'LinhaCuidado', 'NucleoPaciente', 'Clinica', 'Fisio', 'DiagnosticoFibro', 'Medicina', 'Psicologia',
+                'Nutricao', 'EducacaoFisica', 'ServicoSocial', 'TerapiaOcupacional',
+                // Associação: associados, direitos, jurídico e captação.
+                'Associacoes', 'Direitos', 'Juridico', 'Captacao',
+                // Assinatura da própria VivaFibro (pacote, pagamento) e o painel da plataforma.
+                'Superadmin',
+            ],
+            'fora_como' => 'associacao',
+            'inicio' => '/linha-cuidado',
+        ],
     ],
     // Fora de uma requisição (fila, console), vale este domínio.
     'dominio' => env('SITE_DOMINIO', 'vivafibro.com.br'),
