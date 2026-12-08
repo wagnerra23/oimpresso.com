@@ -215,7 +215,9 @@ final class CreditoDoCliente
                 if ($sai > 0) {
                     $contato = Contact::query()->where('business_id', $biz)->where('id', (int) $c->contact_id)->first();
                     if ($contato !== null) {
-                        $this->transactionUtil->updateContactBalance($contato, $sai, 'deduct');
+                        // Mesma conta do TransactionUtil::updateContactBalance (balance −= valor; save()).
+                        $contato->balance = (float) $contato->balance - $sai;
+                        $contato->save();
                     }
                 }
                 DB::table('cliente_creditos')->where('business_id', $biz)->where('id', $id)
