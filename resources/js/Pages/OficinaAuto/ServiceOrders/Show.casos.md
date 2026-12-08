@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-08"
 last_run_ci: "2026-09-09 CT100 (oimpresso-staging, main 755f6de79, MySQL oimpresso_staging): 49 passed / 10 failed (146 assertions) nos 12 arquivos citados pelos UCs. As 10 falhas sao PRE-EXISTENTES e nao vem desta tela — o container roda o main SEM a mudanca do PR. Causa medida: 3 do ServiceOrderStagePipelineTest esperam os stages disponivel/locada/recolhida, dominio LOCACAO erradicado (proibicoes.md 2026-06-09 + RUNBOOK-erradicacao-locacao.md, que nomeia este teste entre os 7 pendentes); as demais sao comparacao estrita int x float (145 vs 145.0). Status dos UC segue 🧪 — nenhum sobe a ✅ com este run."
 related_us: [US-OFICINA-001, US-OFICINA-003, US-OFICINA-035, US-OFICINA-038, US-OFICINA-039, US-OFICINA-040, US-OFICINA-041, US-OFICINA-047]
 related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, CU-OFI-11, CU-OFI-13, CU-OFI-15, CU-OFI-16]
@@ -140,8 +140,9 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Regressão que defende:** sem sessão, o escopo global do anexo não filtra — a foto de outro cliente liberaria a entrega.
 - **Status: 🧪**
 
-## UC-OSH-16 · No app a regra é a mesma
-- **Aceite:** Dado a OS sem foto do serviço · Quando o app lista as ações · Então "entregar" vem com o bloqueio dizendo o que falta · Quando o app executa · Então volta `bloqueado` (o app não libera) · Com foto, `ok` e a OS fica Entregue · Outra empresa → `nao_encontrado`.
+## UC-OSH-16 · No app a entrega não acontece: só na web
+- **Aceite:** Dado a OS em Pronto p/ retirar, com o fluxo semeado (a ação "entregar" fatura a OS — `EntregarOsOficina`, #12049) · Quando o app lista as ações · Então "entregar" **não aparece** · Quando o app tenta executar · Então volta `nao_suportada` ("só pode ser feita na web") e a OS continua em Pronto p/ retirar · Com foto do serviço, a resposta é a mesma · Outra empresa → `nao_encontrado`.
+- **Por quê:** o app não move valor nem estoque (`AcoesOsDoApp`). Desde o #12049 entregar pode gerar a venda e baixar o estoque, então a entrega é só pela web, onde a regra da foto vale (UC-OSH-12 a 15). Decisão [W] 2026-12-08. Medido em produção na mesma data: nenhuma ação de OS feita pelo app nas 17.591 passagens de etapa gravadas.
 - **Status: 🧪**
 
 ---
