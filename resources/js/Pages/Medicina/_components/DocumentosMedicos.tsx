@@ -6,8 +6,11 @@ import { FileSignature, Plus } from 'lucide-react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { fmtDataHoraBr } from '@/Lib/datetime-br';
@@ -21,6 +24,11 @@ export interface DocumentoMedico {
   emitido_em: string;
   meu: boolean;
   assinatura: 'sem_assinatura' | 'valida' | 'invalidada';
+}
+
+export interface OpcoesDocumento {
+  kit_exames: { codigo: string; nome: string }[];
+  profissionais: { id: number; rotulo: string }[];
 }
 
 const CARTAO = 'rounded-lg border border-border bg-card p-4';
@@ -105,14 +113,82 @@ function NovoLaudo({ planoId, onClose }: { planoId: number; onClose: () => void 
   );
 }
 
-export default function DocumentosMedicos({ planoId, podeEmitir, documentos }: { planoId: number; podeEmitir: boolean; documentos: DocumentoMedico[] }) {
-  const [aberto, setAberto] = useState<'laudo' | DocumentoMedico | null>(null);
+function NovoPedidoExames({ planoId, kit, onClose }: { planoId: number; kit: OpcoesDocumento['kit_exames']; onClose: () => void }) {
+  const form = useForm<{ exames: string[]; indicacao: string }>({ exames: [], indicacao: '' });
+  const erros = form.errors as Record<string, string | undefined>;
+  const alternar = (codigo: string) => form.setData('exames', form.data.exames.includes(codigo) ? form.data.exames.filter((c) => c !== codigo) : [...form.data.exames, codigo]);
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    form.post(`/medicina/planos/${planoId}/documentos/exames`, { ...OPCOES, onSuccess: onClose });
+  };
+  return (
+    <GavetaDoDocumento titulo="Pedido de exames" descricao="Marque o que vai pedir. O sistema não interpreta resultado." onClose={onClose}>
+      <Stack gap={3} className="px-4" asChild>
+        <form onSubmit={enviar}>
+          <fieldset className="flex flex-col gap-2">
+            <legend className={ROTULO}>Kit de exames</legend>
+            {kit.map((k) => (
+              <label key={k.codigo} className="flex min-h-11 items-center gap-2 text-sm">
+                <Checkbox checked={form.data.exames.includes(k.codigo)} onCheckedChange={() => alternar(k.codigo)} />
+                {k.nome}
+              </label>
+            ))}
+          </fieldset>
+          {(erros.exames ?? erros['exames.0']) && <p className="text-xs text-destructive">{erros.exames ?? erros['exames.0']}</p>}
+          <Label htmlFor="med-exames-ind">Indicação (opcional)</Label>
+          <Textarea id="med-exames-ind" rows={3} value={form.data.indicacao} onChange={(e) => form.setData('indicacao', e.target.value)} />
+          <Button type="submit" disabled={form.processing || form.data.exames.length === 0}>Emitir pedido</Button>
+        </form>
+      </Stack>
+    </GavetaDoDocumento>
+  );
+}
+
+function NovoEncaminhamento({ planoId, profissionais, onClose }: { planoId: number; profissionais: OpcoesDocumento['profissionais']; onClose: () => void }) {
+  const form = useForm({ membro_id: '', motivo: '' });
+  const erros = form.errors as Record<string, string | undefined>;
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    form.post(`/medicina/planos/${planoId}/documentos/encaminhamento`, { ...OPCOES, onSuccess: onClose });
+  };
+  return (
+    <GavetaDoDocumento titulo="Encaminhamento interno" descricao="Para um profissional da equipe deste plano." onClose={onClose}>
+      <Stack gap={3} className="px-4" asChild>
+        <form onSubmit={enviar}>
+          <Label htmlFor="med-enc-para">Para</Label>
+          <Select value={form.data.membro_id} onValueChange={(v) => form.setData('membro_id', v)}>
+            <SelectTrigger id="med-enc-para"><SelectValue placeholder="Escolha o profissional" /></SelectTrigger>
+            <SelectContent>
+              {profissionais.map((p) => <SafeSelectItem key={p.id} value={String(p.id)}>{p.rotulo}</SafeSelectItem>)}
+            </SelectContent>
+          </Select>
+          {erros.membro_id && <p className="text-xs text-destructive">{erros.membro_id}</p>}
+          <Label htmlFor="med-enc-motivo">Motivo</Label>
+          <Textarea id="med-enc-motivo" rows={4} value={form.data.motivo} onChange={(e) => form.setData('motivo', e.target.value)} />
+          {erros.motivo && <p className="text-xs text-destructive">{erros.motivo}</p>}
+          <Button type="submit" disabled={form.processing || form.data.membro_id === ''}>Emitir encaminhamento</Button>
+        </form>
+      </Stack>
+    </GavetaDoDocumento>
+  );
+}
+
+type Novo = 'laudo' | 'exames' | 'encaminhamento';
+
+export default function DocumentosMedicos({ planoId, podeEmitir, documentos, opcoes }: { planoId: number; podeEmitir: boolean; documentos: DocumentoMedico[]; opcoes: OpcoesDocumento }) {
+  const [aberto, setAberto] = useState<Novo | DocumentoMedico | null>(null);
   return (
     <Stack gap={3} className={CARTAO} data-contract="med-documentos" aria-labelledby="med-documentos-titulo" asChild>
       <section>
         <Inline gap={2} align="center" justify="between" wrap>
           <h2 id="med-documentos-titulo" className={ROTULO}>Documentos médicos</h2>
-          {podeEmitir && <Button size="sm" variant="outline" onClick={() => setAberto('laudo')}><Plus className="size-4" aria-hidden="true" /> Laudo</Button>}
+          {podeEmitir && (
+            <Inline gap={2} wrap>
+              <Button size="sm" variant="outline" onClick={() => setAberto('laudo')}><Plus className="size-4" aria-hidden="true" /> Laudo</Button>
+              <Button size="sm" variant="outline" onClick={() => setAberto('exames')}><Plus className="size-4" aria-hidden="true" /> Exames</Button>
+              <Button size="sm" variant="outline" disabled={opcoes.profissionais.length === 0} onClick={() => setAberto('encaminhamento')}><Plus className="size-4" aria-hidden="true" /> Encaminhamento</Button>
+            </Inline>
+          )}
         </Inline>
         {documentos.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum documento emitido.</p>
@@ -139,7 +215,9 @@ export default function DocumentosMedicos({ planoId, podeEmitir, documentos }: {
           </Stack>
         )}
         {aberto === 'laudo' && <NovoLaudo planoId={planoId} onClose={() => setAberto(null)} />}
-        {aberto !== null && aberto !== 'laudo' && <Assinar doc={aberto} onClose={() => setAberto(null)} />}
+        {aberto === 'exames' && <NovoPedidoExames planoId={planoId} kit={opcoes.kit_exames} onClose={() => setAberto(null)} />}
+        {aberto === 'encaminhamento' && <NovoEncaminhamento planoId={planoId} profissionais={opcoes.profissionais} onClose={() => setAberto(null)} />}
+        {aberto !== null && typeof aberto === 'object' && <Assinar doc={aberto} onClose={() => setAberto(null)} />}
       </section>
     </Stack>
   );

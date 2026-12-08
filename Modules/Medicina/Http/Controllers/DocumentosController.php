@@ -5,6 +5,9 @@ namespace Modules\Medicina\Http\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Modules\LinhaCuidado\Entities\Membro;
 use Modules\Medicina\Entities\Documento;
 use Modules\Medicina\Entities\Registro;
 use Modules\Medicina\Services\LaudoMedico;
@@ -41,6 +44,43 @@ class DocumentosController extends Controller
             'escores' => $this->laudos->fotoDosEscores($biz, $pac),
             'limitacoes' => $dados['limitacoes'],
         ], 'Laudo emitido. Assine com ICP-Brasil para valer.');
+    }
+
+    /** Pedido do kit de exames (US-MED-006): só itens do kit do config; o sistema não interpreta resultado. */
+    public function exames(Request $request, int $id): RedirectResponse
+    {
+        $kit = (array) config('medicina.kit_exames');
+        $dados = $request->validate([
+            'exames' => ['required', 'array', 'min:1'],
+            'exames.*' => ['string', 'distinct', Rule::in(array_keys($kit))],
+            'indicacao' => ['nullable', 'string', 'max:1000'],
+        ], ['exames.required' => 'Escolha ao menos um exame.', 'exames.*.in' => 'Exame fora do kit.']);
+
+        return $this->emitir($request, $id, 'exames', fn () => [
+            'exames' => array_map(fn (string $c) => ['codigo' => $c, 'nome' => $kit[$c]], array_values($dados['exames'])),
+            'indicacao' => $dados['indicacao'] ?? null,
+        ], 'Pedido de exames emitido. Assine com ICP-Brasil para valer.');
+    }
+
+    /** Encaminhamento interno (US-MED-006): para um profissional da equipe deste plano. */
+    public function encaminhamento(Request $request, int $id): RedirectResponse
+    {
+        $plano = $this->acesso->planoParaLer($id, $request->user());
+        $dados = $request->validate([
+            'membro_id' => ['required', 'integer'],
+            'motivo' => ['required', 'string', 'max:2000'],
+        ]);
+        // business_id explícito além do HasBusinessScope (Tier 0 · ADR 0093).
+        $destino = Membro::query()->ativos()->where('business_id', (int) $plano->business_id)->where('plano_id', $plano->id)
+            ->where('tipo', 'profissional')->whereKey((int) $dados['membro_id'])->first();
+        if ($destino === null) {
+            throw ValidationException::withMessages(['membro_id' => 'Encaminhe para um profissional da equipe deste plano.']);
+        }
+
+        return $this->emitir($request, $id, 'encaminhamento', fn () => [
+            'para' => ['membro_id' => (int) $destino->id, 'papel' => $destino->papel, 'conselho' => $destino->conselho],
+            'motivo' => $dados['motivo'],
+        ], 'Encaminhamento emitido. Assine com ICP-Brasil para valer.');
     }
 
     /** @param callable(int, int): array<string, mixed> $conteudo */

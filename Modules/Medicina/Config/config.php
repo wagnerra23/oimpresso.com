@@ -107,4 +107,20 @@ return [
     'memed' => [
         'habilitado' => false,
     ],
+
+    /*
+     * Kit de exames do diagnóstico diferencial da fibromialgia (US-MED-006). Lista de PEDIDO: o médico
+     * escolhe o que pede; o sistema não interpreta resultado nem sugere hipótese (ADR 0461 D8).
+     */
+    'kit_exames' => [
+        'hemograma' => 'Hemograma completo',
+        'vhs' => 'VHS',
+        'pcr' => 'Proteína C reativa (PCR)',
+        'tsh' => 'TSH',
+        'cpk' => 'CPK',
+        'fan' => 'Fator antinuclear (FAN)',
+        'vitamina_d' => '25-OH vitamina D',
+        'vitamina_b12' => 'Vitamina B12',
+        'ferritina' => 'Ferritina',
+    ],
 ];

@@ -25,7 +25,11 @@ class Documento extends Model
     use HasBusinessScope;
     use SoInclusao;
 
-    public const TIPOS = ['laudo' => 'Laudo médico (Lei 15.176)'];
+    public const TIPOS = [
+        'laudo' => 'Laudo médico (Lei 15.176)',
+        'exames' => 'Pedido de exames',
+        'encaminhamento' => 'Encaminhamento interno',
+    ];
 
     public const UPDATED_AT = null;
 

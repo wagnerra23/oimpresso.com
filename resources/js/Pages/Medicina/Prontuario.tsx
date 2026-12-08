@@ -20,7 +20,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import Chart from '@/Components/shared/Chart';
 import PublicarNaEquipe from './_components/PublicarNaEquipe';
-import DocumentosMedicos, { type DocumentoMedico } from './_components/DocumentosMedicos';
+import DocumentosMedicos, { type DocumentoMedico, type OpcoesDocumento } from './_components/DocumentosMedicos';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { fmtDataBr, fmtDataHoraBr } from '@/Lib/datetime-br';
 import { Badge } from '@/Components/ui/badge';
@@ -61,6 +61,7 @@ interface Props {
   publicar: { pode: boolean; consentido: boolean };
   documentos: DocumentoMedico[];
   tipos_documento: Record<string, string>;
+  opcoes_documento: OpcoesDocumento;
   historico: EventoLog[];
 }
 
@@ -331,7 +332,7 @@ function Consulta({ r, escrever, onAdendo }: { r: RegistroSoap; escrever: boolea
   );
 }
 
-export default function Prontuario({ plano, permissoes, eu, registros, alergias, medicamentos, escores, questionarios, acr, cid_favoritos, memed, publicar, documentos, historico }: Props) {
+export default function Prontuario({ plano, permissoes, eu, registros, alergias, medicamentos, escores, questionarios, acr, cid_favoritos, memed, publicar, documentos, opcoes_documento, historico }: Props) {
   const [gaveta, setGaveta] = useState<Gaveta>(null);
   const fechar = () => setGaveta(null);
   const qAberto: Questionario | undefined = gaveta?.tipo === 'questionario' ? questionarios[gaveta.codigo] : undefined;
@@ -540,7 +541,7 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
             ]}
           />
 
-          <DocumentosMedicos planoId={plano.id} podeEmitir={permissoes.escrever} documentos={documentos} />
+          <DocumentosMedicos planoId={plano.id} podeEmitir={permissoes.escrever} documentos={documentos} opcoes={opcoes_documento} />
 
           {publicar.pode && <PublicarNaEquipe planoId={plano.id} consentido={publicar.consentido} escores={escores} />}
 

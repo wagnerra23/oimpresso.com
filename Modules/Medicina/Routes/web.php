@@ -59,4 +59,6 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
         // ── US-MED-004/006/007 · laudo, exames, encaminhamento e atestado (assinados pelo serviço único da linha) ──
         Route::post('planos/{id}/documentos/laudo', [DocumentosController::class, 'laudo'])->whereNumber('id')->name('documentos.laudo');
+        Route::post('planos/{id}/documentos/exames', [DocumentosController::class, 'exames'])->whereNumber('id')->name('documentos.exames');
+        Route::post('planos/{id}/documentos/encaminhamento', [DocumentosController::class, 'encaminhamento'])->whereNumber('id')->name('documentos.encaminhamento');
     });

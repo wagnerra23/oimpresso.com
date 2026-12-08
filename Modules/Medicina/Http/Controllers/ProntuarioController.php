@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Services\Assinatura\AssinaturaDeDocumento;
 use Modules\LinhaCuidado\Services\Evolucao\PublicacaoNaLinha;
 use Modules\Medicina\Contracts\PrescricaoEletronica;
@@ -94,6 +95,15 @@ class ProntuarioController extends Controller
             // US-MED-004/006/007: documentos emitidos e a situação da assinatura ICP-Brasil (documento não muda).
             'documentos' => $this->documentos($biz, $pac, (int) $user->getAuthIdentifier()),
             'tipos_documento' => Documento::TIPOS,
+            // US-MED-006: kit de exames do config e os profissionais da equipe deste plano (encaminhamento interno).
+            'opcoes_documento' => [
+                'kit_exames' => collect((array) config('medicina.kit_exames'))
+                    ->map(fn ($nome, $codigo) => ['codigo' => (string) $codigo, 'nome' => (string) $nome])->values()->all(),
+                'profissionais' => Membro::query()->ativos()->where('business_id', $biz)->where('plano_id', $plano->id)
+                    ->where('tipo', 'profissional')->orderBy('papel')->orderBy('id')->get()
+                    ->map(fn (Membro $m) => ['id' => $m->id, 'rotulo' => trim((string) config("linhacuidado.papeis.{$m->papel}.rotulo", $m->papel).($m->nome ? ' · '.$m->nome : ''))])
+                    ->values()->all(),
+            ],
             'historico' => $this->historico($biz, $pac),
         ]);
     }
