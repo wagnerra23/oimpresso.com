@@ -82,7 +82,8 @@ it('UC-LCP-14 · a trilha tem as lições do config; o profissional marca a vist
 
     lcTrilhaComo($this, $this->u99);
     $this->post("{$this->url}/trilha", ['licao' => 'movimento'])->assertNotFound();
-    expect(LicaoConcluida::query()->where('plano_id', $this->plano->id)->count())->toBe(1);
+    // SUPERADMIN: a sessão agora é da 99; conta na 98 sem o escopo para provar que nada foi gravado.
+    expect(LicaoConcluida::withoutGlobalScopes()->where('business_id', $this->b98)->where('plano_id', $this->plano->id)->count())->toBe(1);
 });
 
 it('UC-LCP-14 · o texto da trilha é educativo: não promete melhora nem indica tratamento', function () {
