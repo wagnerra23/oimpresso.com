@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1360,
-    "edges": 1849,
+    "nodes": 1361,
+    "edges": 1850,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 841,
+      "component": 842,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 850,
+      "hasComponent": 851,
       "dependsOn": 232,
       "delegatesTo": 186,
       "migratesTo": 1,
@@ -5846,6 +5846,13 @@
       "module": "LinhaCuidado",
       "name": "Mural de discussão de caso",
       "desc": ""
+    },
+    {
+      "id": "component:LinhaCuidado/MuralController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "MuralController",
+      "desc": "mural de discussão de caso, só profissional da equipe escreve, só inclusão (US-LC-007)"
     },
     {
       "id": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
@@ -18010,6 +18017,12 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Mural de discussão de caso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/MuralController",
       "type": "hasComponent",
       "source": "contains"
     },
