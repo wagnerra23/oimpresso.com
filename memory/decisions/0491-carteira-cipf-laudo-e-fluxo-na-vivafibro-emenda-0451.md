@@ -28,7 +28,8 @@ related:
   - 0093-multi-tenant-isolation-tier-0
 pii: false
 review_triggers:
-  - "[W] decidir se o fluxo da carteira aceita quem não é associado (D4, em aberto)"
+  - "[W] decidir atender pessoa física sem associação no fluxo da carteira (hoje fora, D4)"
+  - "a FCEE mudar a gratuidade ou o canal do pedido da CIPF (o aviso da D4 cita os dois)"
   - "o termo com a FCEE sair e o Argus entrar no fluxo (ADR 0457 D5)"
   - "a Deliberação 500/CIB/2026 ou o Manual nº 1 da FCEE mudarem o modelo ou os itens do laudo"
   - "uma associação pedir para rodar o fluxo da carteira na própria empresa"
@@ -40,8 +41,8 @@ review_triggers:
 > projeto deixava antes da onda 3 da plataforma (ADR 0457 D10, "Associação: fluxo da carteira CIPF sem
 > Argus"). Textual: *"Laudo na carteira CIPF pode fazer no vivafibro, na associação"* e, à pergunta
 > "em qual empresa fica o fluxo da carteira: AGFESC ou Uniafibro", *"na vivafibro"*. À terceira
-> pergunta, *"Aceitar não associados no fluxo da carteira?"*, [W] respondeu *"não sei"*: fica em aberto
-> (D4). O merge desta ADR é o ato de ratificação.
+> pergunta, *"Aceitar não associados no fluxo da carteira?"*, [W] respondeu primeiro *"não sei"* e,
+> no mesmo dia, decidiu: *"pagante ou não é associado"* (D4). O merge desta ADR é o ato de ratificação.
 
 ## Contexto
 
@@ -119,13 +120,16 @@ plataforma vê só o agregado (0469). Ler dado de uma empresa a partir de outra 
    pessoa, fora do sistema. A carteirinha da associação (`CarteirinhaConferivel`) continua sendo da
    associação e não é a CIPF. Nenhum dado pessoal em log, commit ou PR.
 
-4. **D4 — Em aberto: aceitar quem não é associado no fluxo da carteira.** [W] não decidiu. Até decidir,
-   o fluxo atende só quem chega por uma associação. O que a decisão muda, para quem for decidir:
-   - **Sim:** a VivaFibro passa a atender pessoa física diretamente, com cadastro e consentimento sem
-     associação no meio; abre a pergunta de preço para a pessoa (hoje só a associação paga, ADR 0476)
-     e de quem acompanha o pedido.
-   - **Não:** o fluxo exige o vínculo ativo com uma associação cliente e a transferência por
-     consentimento a partir dela.
+4. **D4 — Só associado pagante, em dia.** Regra de [W] em 2026-12-08: *"pagante ou não é associado"*.
+   O fluxo da carteira CIPF na plataforma atende quem é associado de uma associação cliente, com a
+   mensalidade em dia, e chega por transferência com consentimento a partir dela (D2).
+   - **Quem não é associado** (ou não está em dia) não entra no fluxo. Recebe o convite para se
+     associar **e** o aviso de que pode pedir a CIPF direto na FCEE, de graça. Os dois aparecem juntos,
+     sempre: a carteira é direito público e a plataforma não pode parecer que a vende nem que é
+     caminho obrigatório para ela.
+   - O que a plataforma oferece é o acompanhamento (pedido, documentos, avaliação, laudo), não a
+     carteira; nenhuma tela ou texto diz ou sugere que a CIPF depende da associação ou do pagamento.
+   - Atendimento direto de pessoa física sem associação fica fora; reabrir só com decisão nova de [W].
 
 ## Fora desta decisão
 
@@ -149,4 +153,7 @@ plataforma vê só o agregado (0469). Ler dado de uma empresa a partir de outra 
   esta.
 - A VivaFibro ganha um papel de controladora de dado de saúde, com documentos e base legal próprios
   antes de ligar o fluxo.
-- A onda 3 depende de três coisas de [W]: a empresa (D2), o termo da controladora e a resposta da D4.
+- A onda 3 depende de duas coisas de [W]: a empresa (D2) e o termo da controladora.
+- A entrada no fluxo passa a conferir "associado em dia" na empresa da associação, recebido pela
+  transferência por consentimento (nunca por leitura cruzada); a tela de quem não entra mostra o convite
+  e o aviso da FCEE juntos (D4).
