@@ -23,6 +23,9 @@ Uso:
     python import-financeiro.py --alias MartinhoServidor --target-business 164
     python import-financeiro.py --alias MartinhoServidor --target-business 164 --target local
     python import-financeiro.py --alias MartinhoServidor --target-business 164 --target prod --confirm
+    # Só ligar o cliente aos títulos já migrados (não toca valor):
+    python import-financeiro.py --alias Camargo --target-business 199 --target prod --confirm --so-cliente
+    python import-financeiro.py --selftest
 
 Refs: memory/reference/migracao-officeimpresso-pattern.md §Fase 5
       memory/research/relatorios-jana/01-inadimplencia.md
@@ -60,6 +63,57 @@ except ImportError:
 
 IMPORTER_VERSION = "0.1.0"
 LEGACY_SOURCE = "wr-comercial-delphi"
+
+
+def _carregar_chave_legada():
+    """A regra que gravou contacts.legacy_id: a MESMA função do importador de contatos.
+
+    O contato entra com o CNPJ/CPF como chave (ou PES:<CODIGO> sem documento). O FINANCEIRO só
+    traz PESSOA_RESPONSAVEL_CODIGO; sem traduzir o código pela mesma regra, nenhum título acha
+    o cliente (Sabor Brasil, 2026-12-08: todos os títulos migrados ficaram sem cliente_id).
+    """
+    import importlib.util
+    caminho = Path(__file__).parent / "import-contacts-from-pessoas.py"
+    spec = importlib.util.spec_from_file_location("import_contacts_from_pessoas", caminho)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    return mod.chave_legada
+
+
+def cliente_por_pessoa(pessoas, contact_lookup: dict[str, int], chave_legada) -> dict[str, int]:
+    """PESSOAS.CODIGO -> contacts.id, passando pela chave legada do contato."""
+    saida: dict[str, int] = {}
+    for row in pessoas:
+        codigo = str(row.get("CODIGO") or "").strip()
+        if not codigo:
+            continue
+        try:
+            chave, _ = chave_legada(row)
+        except ValueError:
+            continue
+        if chave in contact_lookup:
+            saida[codigo] = contact_lookup[chave]
+    return saida
+
+
+def _selftest() -> int:
+    chave_legada = _carregar_chave_legada()
+    contatos = {"12345678000199": 10, "PES:7": 20, "98765432100": 30}
+    pessoas = [
+        {"CODIGO": 1, "CNPJCPF": "12.345.678/0001-99"},  # CNPJ com máscara
+        {"CODIGO": 7, "CNPJCPF": None},                   # sem documento
+        {"CODIGO": 8, "CNPJCPF": "987.654.321-00"},       # CPF
+        {"CODIGO": 9, "CNPJCPF": "11111111000111"},       # documento sem contato
+        {"CODIGO": 10, "CNPJCPF": "123"},                 # documento inválido, sem contato PES:10
+        {"CODIGO": None, "CNPJCPF": "12345678000199"},    # sem código
+    ]
+    got = cliente_por_pessoa(pessoas, contatos, chave_legada)
+    esperado = {"1": 10, "7": 20, "8": 30}
+    if got != esperado:
+        print(f"[selftest] FALHOU: {got} != {esperado}", file=sys.stderr)
+        return 1
+    print("[selftest] OK: 3 pessoas ligadas, 3 sem contato ficam sem cliente")
+    return 0
 
 # Cols canônicas FINANCEIRO (Martinho v1404). Adapter detecta ausentes.
 FINANCEIRO_COLS = [
@@ -403,6 +457,8 @@ def map_baixa(
 
 
 def main() -> int:
+    if "--selftest" in sys.argv:
+        return _selftest()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alias", required=True)
     parser.add_argument("--target-business", type=int, required=True)
@@ -421,6 +477,9 @@ def main() -> int:
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument("--skip-baixas", action="store_true", help="Importa só fin_titulos (sem baixas)")
+    parser.add_argument("--so-cliente", action="store_true",
+                        help="Só liga cliente_id em título JÁ migrado e sem cliente; não insere, "
+                             "não grava baixa e não toca valor, vencimento nem status")
     args = parser.parse_args()
 
     if args.target == "prod" and not args.confirm:
@@ -442,6 +501,7 @@ def main() -> int:
         "quitados": 0, "abertos": 0, "cancelados": 0, "parciais": 0,
         "is_agrupador_pai": 0, "is_em_espera": 0, "is_previsao_cheque": 0,
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
+        "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
     }
 
     audit_records = []
@@ -518,6 +578,14 @@ def main() -> int:
                 tmp_con.close()
             print(f"[Transactions lookup] {len(transaction_lookup)} entries")
             print(f"[Contacts lookup] {len(contact_lookup)} entries")
+            pcur = fb_con.cursor()
+            pcur.execute("SELECT CODIGO, CNPJCPF FROM PESSOAS")
+            pnomes = [d[0] for d in pcur.description]
+            pessoas = [dict(zip(pnomes, r)) for r in pcur.fetchall()]
+            pcur.close()
+            por_pessoa = cliente_por_pessoa(pessoas, contact_lookup, _carregar_chave_legada())
+            contact_lookup.update(por_pessoa)
+            print(f"[Clientes por PESSOAS.CODIGO] {len(por_pessoa)} de {len(pessoas)} pessoas ligadas a um contato")
             print(f"[Accounts legacy map] {len(conta_legacy_map)} CODCONTA Delphi → account_id mapeados")
             print(f"[Conta bancária default] id={conta_default} (fallback)")
         else:
@@ -629,7 +697,17 @@ def main() -> int:
                             (args.target_business, data["legacy_id"]),
                         )
                         existing = wcur.fetchone()
-                        if existing:
+                        if args.so_cliente:
+                            if existing and data.get("cliente_id"):
+                                wcur.execute(
+                                    "UPDATE fin_titulos SET cliente_id=%s, updated_at=NOW() "
+                                    "WHERE id=%s AND business_id=%s AND cliente_id IS NULL",
+                                    (data["cliente_id"], int(existing["id"]), args.target_business),
+                                )
+                                stats["clientes_ligados"] += wcur.rowcount
+                            else:
+                                stats["so_cliente_sem_alvo"] += 1
+                        elif existing:
                             titulo_id = int(existing["id"])
                             update_fields = {
                                 k: v for k, v in data.items()
@@ -653,7 +731,7 @@ def main() -> int:
                             stats["inserts_titulos"] += 1
 
                         # Baixa (se pago)
-                        if not args.skip_baixas:
+                        if not args.skip_baixas and not args.so_cliente:
                             baixa = map_baixa(
                                 fin, titulo_id, args.target_business, conta_default,
                                 args.created_by, conta_legacy_map=conta_legacy_map,
@@ -737,6 +815,9 @@ def main() -> int:
     print(f"  Status aberto      : {stats['abertos']}")
     print(f"  Status cancelado   : {stats['cancelados']}")
     print(f"  Write-off candidatos: {stats['write_off_candidates']}")
+    if args.so_cliente:
+        print(f"  Clientes ligados   : {stats['clientes_ligados']}")
+        print(f"  Sem alvo (--so-cliente): {stats['so_cliente_sem_alvo']}")
     print(f"  Errors             : {stats['errors']}")
     print(f"[OK] FINANCEIRO concluido (v{IMPORTER_VERSION}, target={args.target})")
     return 0
