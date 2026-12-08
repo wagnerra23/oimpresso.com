@@ -45,6 +45,12 @@ export const ACOES_LOG: Record<string, string> = {
   meta_criada: 'incluiu uma meta',
   meta_alterada: 'alterou uma meta',
   dossie_visto: 'abriu o dossiê do paciente',
+  resposta_registrada: 'registrou um instrumento no marco',
+  evolucao_publicada: 'publicou uma evolução',
+  consentimento_registrado: 'registrou o consentimento do paciente',
+  consentimento_revogado: 'revogou o consentimento do paciente',
+  mural_mensagem: 'escreveu no mural do caso',
+  trilha_licao_concluida: 'marcou uma lição da trilha de dor',
 };
 
 export interface LinhaPlano {

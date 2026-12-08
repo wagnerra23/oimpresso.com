@@ -19,6 +19,8 @@ import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
 import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import Chart from '@/Components/shared/Chart';
+import PublicarNaEquipe from './_components/PublicarNaEquipe';
+import DocumentosMedicos, { type DocumentoMedico, type OpcoesDocumento } from './_components/DocumentosMedicos';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { fmtDataBr, fmtDataHoraBr } from '@/Lib/datetime-br';
 import { Badge } from '@/Components/ui/badge';
@@ -56,6 +58,10 @@ interface Props {
   acr?: AvaliacaoAcr | null;
   cid_favoritos: { codigo: string; rotulo: string }[];
   memed: { disponivel: boolean };
+  publicar: { pode: boolean; consentido: boolean };
+  documentos: DocumentoMedico[];
+  tipos_documento: Record<string, string>;
+  opcoes_documento: OpcoesDocumento;
   historico: EventoLog[];
 }
 
@@ -326,7 +332,7 @@ function Consulta({ r, escrever, onAdendo }: { r: RegistroSoap; escrever: boolea
   );
 }
 
-export default function Prontuario({ plano, permissoes, eu, registros, alergias, medicamentos, escores, questionarios, acr, cid_favoritos, memed, historico }: Props) {
+export default function Prontuario({ plano, permissoes, eu, registros, alergias, medicamentos, escores, questionarios, acr, cid_favoritos, memed, publicar, documentos, opcoes_documento, historico }: Props) {
   const [gaveta, setGaveta] = useState<Gaveta>(null);
   const fechar = () => setGaveta(null);
   const qAberto: Questionario | undefined = gaveta?.tipo === 'questionario' ? questionarios[gaveta.codigo] : undefined;
@@ -534,6 +540,10 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
               { titulo: 'Assinatura', sub: 'Cada registro leva o CRM de quem escreveu', selo: 'CRM', variante: 'success' },
             ]}
           />
+
+          <DocumentosMedicos planoId={plano.id} podeEmitir={permissoes.escrever} documentos={documentos} opcoes={opcoes_documento} />
+
+          {publicar.pode && <PublicarNaEquipe planoId={plano.id} consentido={publicar.consentido} escores={escores} />}
 
           <Stack gap={3} className={CARTAO} data-contract="acoes-fsm" aria-labelledby="med-historico-titulo" asChild>
             <aside>

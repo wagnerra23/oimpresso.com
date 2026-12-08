@@ -1,15 +1,15 @@
 ---
 id: requisitos-linhacuidado-spec
 module: LinhaCuidado
-version: "0.3.0"
-last_updated: "2026-12-02"
+version: "0.4.0"
+last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 1 em construção: US-LC-001, 002 e 004 entregues; 003, 005, 006, 007 e 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
+status_nota: "Lote 1 em construção: US-LC-001 a 007 e 009 entregues; 019 (app do paciente) planejada (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
 type: spec
 scope: "Linha de cuidado (núcleo multiprofissional)"
 pii: false
-us_count: 18
+us_count: 19
 us_list:
   - US-LC-001
   - US-LC-002
@@ -29,6 +29,7 @@ us_list:
   - US-LC-016
   - US-LC-017
   - US-LC-018
+  - US-LC-019
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
@@ -87,9 +88,15 @@ related_adrs:
 
 ### US-LC-003 · Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas — **P0**
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p0 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Database/Migrations/2026_12_08_000001_create_lc_respostas_table.php` · `Modules/LinhaCuidado/Entities/Resposta.php` · `Modules/LinhaCuidado/Services/Instrumentos/InstrumentosComuns.php` · `Modules/LinhaCuidado/Http/Controllers/RespostasController.php` · `Modules/LinhaCuidado/Config/config.php` (instrumentos e marcos) · `resources/js/Pages/LinhaCuidado/_components/Instrumentos.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoInstrumentosContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-07, UC-LCP-08, UC-LCP-09).
+
+**Nota de entrega (2026-12-08):** a equipe registra EVA e PGIC nos marcos; o escore fica gravado com a versão da regra e a tela diz "escore calculado". O plano mostra a data de cada marco e o lembrete do marco vencido sem resposta. **Bloqueios, registrados:** (1) **FIQR** — a conta já é a única da plataforma (`Services/Escalas/Fiqr.php`), mas o instrumento fica atrás de `LC_FIQR_LICENCA` (desligado) até [W] confirmar a licença comercial da Mapi Research Trust; ligar é PR na chave do config; (2) **ACR 2016 e FSQ** — a soma WPI/SSS é do `Modules/DiagnosticoFibro` (ADR 0458 D7 · ADR 0485 D3); não entram aqui até o LinhaCuidado receber o escore pelo adaptador do dispositivo; (3) a resposta pelo **app do paciente** passou para a US-LC-019, porque usa o portal do NucleoPaciente (ADR 0485 D4).
 
 **Objetivo:** aplicar pelo app os instrumentos comuns da linha: triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC e EVA.
 
@@ -119,9 +126,15 @@ related_adrs:
 
 ### US-LC-005 · Painel de evolução e linha do tempo da equipe — **P0**
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p0 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Services/Instrumentos/InstrumentosComuns.php` (`serie()`) · `Modules/LinhaCuidado/Http/Controllers/PlanosController.php` · `resources/js/Pages/LinhaCuidado/_components/GraficoEvolucao.tsx` · `resources/js/Pages/LinhaCuidado/_components/Compartilhar.tsx` (linha do tempo)
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPainelEvolucaoContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-12).
+
+**Nota de entrega (2026-12-08):** um gráfico SVG só, com FIQR, PGIC e EVA por marco; cada instrumento é reescalado para 0–100% da própria escala (FIQR 0–100, PGIC 1–7, EVA 0–10) e o valor real fica na legenda e no título do ponto. É reescala do número, sem leitura de tendência (D8). A linha do tempo mostra só as evoluções publicadas (US-LC-006). O FIQR só entra no gráfico quando a licença for liberada (US-LC-003).
 
 **Objetivo:** mostrar num gráfico único a evolução dos instrumentos comuns e, na linha do tempo, as evoluções publicadas pelos módulos.
 
@@ -133,9 +146,15 @@ related_adrs:
 
 ### US-LC-006 · Evolução publicada e consentimento LGPD — **P0**
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p0 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Database/Migrations/2026_12_08_000002_create_lc_evolucoes_consentimentos_tables.php` · `Modules/LinhaCuidado/Entities/Consentimento.php` · `Modules/LinhaCuidado/Entities/Evolucao.php` · `Modules/LinhaCuidado/Services/Evolucao/PublicacaoNaLinha.php` · `Modules/LinhaCuidado/Http/Controllers/EvolucoesController.php` · `resources/js/Pages/LinhaCuidado/_components/Compartilhar.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEvolucaoPublicadaContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-10, UC-LCP-11).
+
+**Nota de entrega (2026-12-08):** os módulos de profissão publicam pela porta `PublicacaoNaLinha::publicar()` com o texto que o profissional escreveu (e os escores que ele decidiu mostrar); o LinhaCuidado não lê prontuário. Sem consentimento vigente do paciente nada é publicado; quem gere a equipe registra o consentimento presencial e o revoga (a linha fica, com `revogado_em`). Publicar, consentir e revogar ficam no log. O consentimento pelo app do paciente entra com a US-LC-019.
 
 **Objetivo:** receber dos módulos de profissão só o resumo que o profissional liberou, com consentimento do paciente e log de acesso.
 
@@ -146,9 +165,15 @@ related_adrs:
 
 ### US-LC-007 · Mural de discussão de caso — **P1**
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Database/Migrations/2026_12_08_000003_create_lc_mural_table.php` · `Modules/LinhaCuidado/Entities/MensagemDoMural.php` · `Modules/LinhaCuidado/Http/Controllers/MuralController.php` · `resources/js/Pages/LinhaCuidado/_components/Mural.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoMuralContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-13).
+
+**Nota de entrega (2026-12-08):** mensagem ligada ao plano (e por ele ao paciente), escrita por profissional da equipe; quem alcança o plano lê. Só inclusão (não se altera nem se apaga). O log guarda o id, nunca o texto. A tela traz o aviso fixo para não copiar registro sigiloso.
 
 **Objetivo:** dar à equipe um mural para discutir o caso, sem conteúdo sigiloso de profissão.
 
@@ -158,15 +183,35 @@ related_adrs:
 
 ### US-LC-009 · Trilha educativa de neurociência da dor — **P1**
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Config/config.php` (`trilha_dor`) · `Modules/LinhaCuidado/Database/Migrations/2026_12_08_000004_create_lc_trilha_table.php` · `Modules/LinhaCuidado/Entities/LicaoConcluida.php` · `Modules/LinhaCuidado/Http/Controllers/TrilhaController.php` · `resources/js/Pages/LinhaCuidado/_components/Trilha.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoTrilhaContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-14).
+
+**Nota de entrega (2026-12-08):** seis lições curtas, de texto próprio, no config (sem promessa de melhora nem indicação de tratamento — o teste barra as palavras). O profissional da equipe marca a lição vista com o paciente e a equipe inteira vê o progresso ("2 de 6"). A lição aberta pelo próprio paciente no app passou para a US-LC-019 (mesma tela pública do app que os instrumentos), com origem `paciente`.
 
 **Objetivo:** oferecer no app uma trilha curta de educação em dor para o paciente.
 
 **DoD:**
 - conteúdo educativo, sem promessa de tratamento;
 - progresso da trilha visível para a equipe.
+
+### US-LC-019 · App do paciente da linha: instrumentos comuns e trilha de dor — **P1**
+
+> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461 · ADR 0485 D4
+
+**Implementado em:** _pendente_
+
+**Objetivo:** o paciente responde no app os instrumentos comuns do marco (origem `paciente` em `lc_respostas`) e lê as lições da trilha de dor (origem `paciente` em `lc_trilha`). Separada das US-LC-003 e 009 em 2026-12-08: é uma tela pública nova, com charter, casos e RUNBOOK próprios.
+
+**DoD:**
+- cartão no app do paciente (contrato `CartaoDoPortal` do NucleoPaciente) quando há marco com instrumento pendente;
+- a resposta usa os portões do app (link, PIN e consentimento) e grava `origem = paciente`;
+- o paciente não vê o escore como diagnóstico;
+- lição lida pelo paciente conta no progresso que a equipe vê.
 
 ## 2. User stories — Premium
 
