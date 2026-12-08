@@ -27,4 +27,11 @@ return [
         'altura_cm' => [100, 250],
         'cintura_cm' => [40, 250],
     ],
+
+    /*
+     * Base TACO (US-NUT-003): só entra com os termos de reuso comercial conferidos. Até lá NÃO há
+     * tabela de alimentos embutida e o plano sai por texto e porções. Ligar é decisão [W] depois da
+     * conferência; a base licenciada (TBCA) é a US-NUT-007 (Premium).
+     */
+    'taco_liberada' => (bool) env('NUTRICAO_TACO_LIBERADA', false),
 ];

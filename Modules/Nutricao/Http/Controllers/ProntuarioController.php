@@ -13,6 +13,8 @@ use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\Assinatura\AssinaturaDeDocumento;
 use Modules\LinhaCuidado\Services\PacientesDaLinha;
 use Modules\Nutricao\Entities\Antropometria;
+use Modules\Nutricao\Entities\PlanoAlimentar;
+use Modules\Nutricao\Entities\Recordatorio;
 use Modules\Nutricao\Entities\Registro;
 use Modules\Nutricao\Services\NutricaoAcesso;
 use Modules\Nutricao\Services\RegistroAssinavel;
@@ -123,6 +125,15 @@ class ProntuarioController extends Controller
                 'faixa_imc' => Antropometria::faixaImc($m->imc()),
                 'observacao' => $m->observacao,
             ])->values()->all(),
+            // US-NUT-003: últimos recordatórios e o plano alimentar vigente (por porções, sem TACO).
+            'recordatorios' => Recordatorio::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
+                ->orderByDesc('dia')->orderByDesc('id')->limit(10)->get()
+                ->map(fn (Recordatorio $r) => ['id' => $r->id, 'dia' => $r->dia->toDateString(), 'itens' => $r->itens])->values()->all(),
+            'plano_alimentar' => ($pa = PlanoAlimentar::vigenteDoPlano((int) $plano->id)) === null ? null : [
+                'id' => $pa->id, 'vigente_desde' => $pa->vigente_desde->toDateString(), 'refeicoes' => $pa->refeicoes,
+                'orientacao' => $pa->orientacao, 'crn' => "CRN {$pa->crn_registro}/{$pa->crn_uf}",
+            ],
+            'taco_liberada' => (bool) config('nutricao.taco_liberada'),
         ]);
     }
 

@@ -5,7 +5,7 @@ migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
   - "Prontuário (anamnese, diagnóstico nutricional, conduta, evolução) — ProntuarioController"
   - "Antropometria"
-  - "Recordatório 24h e plano alimentar calculado (TACO no MVP)"
+  - "Recordatório 24h e plano alimentar por alimento e porção — PlanoAlimentarController (cálculo pela TACO bloqueado até os termos de reuso)"
   - "Diário alimentar no app"
   - "Prescrição de suplementos"
 not_contains:
@@ -34,7 +34,7 @@ sua documentação.
 
 - Prontuário (anamnese, diagnóstico nutricional, conduta, evolução) — ProntuarioController
 - Antropometria
-- Recordatório 24h e plano alimentar calculado (TACO no MVP)
+- Recordatório 24h e plano alimentar por alimento e porção — PlanoAlimentarController (cálculo pela TACO bloqueado até os termos de reuso)
 - Diário alimentar no app
 - Prescrição de suplementos
 
