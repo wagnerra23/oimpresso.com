@@ -7,7 +7,7 @@ por_que: profissional fora da equipe abrindo o caso é quebra de sigilo; conselh
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoEquipeMetasContratoTest."
-related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006, US-LC-007]
+related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006, US-LC-007, US-LC-009]
 ---
 
 # Casos de Uso & Aceite — Plano de cuidado (`/linha-cuidado/planos/{id}`)
@@ -33,6 +33,7 @@ related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006, US-LC-007]
 | UC-LCP-11 | a porta dos módulos aceita só profissional da equipe; a linha do tempo mostra autor e papel; a 99 recebe 404 | must | `LinhaCuidadoEvolucaoPublicadaContratoTest` |
 | UC-LCP-12 | gráfico único de FIQR, PGIC e EVA por marco, na mesma escala 0–100%; a linha do tempo só tem o publicado | must | `LinhaCuidadoPainelEvolucaoContratoTest` |
 | UC-LCP-13 | profissional da equipe escreve no mural do plano; carteira lê e não escreve; 99 → 404; mensagem não se altera | must | `LinhaCuidadoMuralContratoTest` |
+| UC-LCP-14 | trilha de dor com o progresso visível à equipe; o profissional marca a lição vista; texto sem promessa de tratamento | should | `LinhaCuidadoTrilhaContratoTest` |
 
 ---
 
@@ -106,6 +107,12 @@ related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006, US-LC-007]
 - **Teste:** `LinhaCuidadoMuralContratoTest` — `UC-LCP-13`.
 - **Status: 🧪**
 
+## UC-LCP-14 · Trilha de educação em dor · `should`
+- **Persona:** fisioterapeuta ou médico da equipe, com o paciente na consulta (US-LC-009).
+- **Aceite:** Dado as lições do config · Quando o médico marca "O que é a dor" como vista (duas vezes) · Então grava uma vez, com origem "equipe", e o log tem uma marcação. Lição fora do config é recusada. Quem tem carteira e não está na equipe vê as lições com a primeira concluída e as demais "a ver", e recebe 403 ao marcar; a empresa 99 recebe 404. Nenhum texto da trilha promete melhora nem fala de remédio ou dose.
+- **Teste:** `LinhaCuidadoTrilhaContratoTest` — `UC-LCP-14`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -118,3 +125,5 @@ related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006, US-LC-007]
 - 2026-12-08 · [CC] UC-LCP-10..11 da US-LC-006 (evolução publicada e consentimento). Refs: ADR 0461 D4/D5.
 - 2026-12-08 · [CC] UC-LCP-12 da US-LC-005 (gráfico único e linha do tempo). Refs: ADR 0461 D2/D8.
 - 2026-12-08 · [CC] UC-LCP-13 da US-LC-007 (mural de discussão de caso). Refs: ADR 0461 D2/D4.
+- **[BACKLOG]** O paciente responde os instrumentos e lê a trilha no app (US-LC-019) — tela pública nova, com casos próprios.
+- 2026-12-08 · [CC] UC-LCP-14 da US-LC-009 (trilha de educação em dor). Refs: ADR 0461 D2.

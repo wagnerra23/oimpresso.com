@@ -50,6 +50,7 @@ export const ACOES_LOG: Record<string, string> = {
   consentimento_registrado: 'registrou o consentimento do paciente',
   consentimento_revogado: 'revogou o consentimento do paciente',
   mural_mensagem: 'escreveu no mural do caso',
+  trilha_licao_concluida: 'marcou uma lição da trilha de dor',
 };
 
 export interface LinhaPlano {

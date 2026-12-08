@@ -34,6 +34,8 @@ class Acesso extends Model
         'evolucao_publicada', 'consentimento_registrado', 'consentimento_revogado',
         // Mural de discussão de caso (US-LC-007).
         'mural_mensagem',
+        // Trilha educativa de dor (US-LC-009).
+        'trilha_licao_concluida',
     ];
 
     public const UPDATED_AT = null;

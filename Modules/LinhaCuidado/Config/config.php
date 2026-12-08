@@ -93,4 +93,17 @@ return [
         'pgic' => ['rotulo' => 'PGIC (impressão global de mudança)', 'marcos' => ['s4', 's8', 's12'], 'minimo' => 1, 'maximo' => 7, 'itens' => 1, 'escala' => [1, 7], 'licenca' => true],
         'eva' => ['rotulo' => 'EVA de dor', 'marcos' => ['basal', 's4', 's8', 's12'], 'minimo' => 0, 'maximo' => 10, 'itens' => 1, 'escala' => [0, 10], 'licenca' => true],
     ],
+
+    /*
+     * Trilha educativa de neurociência da dor (US-LC-009 · ADR 0461 D2). Texto próprio, curto e
+     * educativo: explica a dor, não promete melhora nem indica tratamento. Mudar o texto é PR aqui.
+     */
+    'trilha_dor' => [
+        'o-que-e-dor' => ['titulo' => 'O que é a dor', 'texto' => 'A dor é um aviso que o cérebro produz para proteger o corpo. Ela é real, mesmo quando os exames vêm normais.'],
+        'sistema-sensivel' => ['titulo' => 'Um sistema de alarme mais sensível', 'texto' => 'Na fibromialgia o sistema que avisa sobre perigo fica mais sensível e dispara com estímulos que antes não doíam.'],
+        'sono-e-estresse' => ['titulo' => 'Sono, estresse e dor', 'texto' => 'Noites mal dormidas e períodos de estresse costumam aumentar a sensibilidade. Observar esses dias ajuda você e a equipe.'],
+        'movimento' => ['titulo' => 'Movimento com segurança', 'texto' => 'Movimentar-se aos poucos, no ritmo combinado com a equipe, é parte do cuidado. Sentir algum incômodo no começo pode acontecer.'],
+        'crises' => ['titulo' => 'Dias de crise', 'texto' => 'Crises vêm e vão. Ter um plano para o dia ruim, combinado com a equipe, ajuda a atravessá-lo.'],
+        'equipe' => ['titulo' => 'Você e a equipe', 'texto' => 'Cada profissional cuida de uma parte. Conte o que mudou entre as consultas: isso orienta as decisões da equipe.'],
+    ],
 ];

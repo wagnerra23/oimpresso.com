@@ -14,6 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\LinhaCuidado\Entities\Acesso;
 use Modules\LinhaCuidado\Entities\Evolucao;
+use Modules\LinhaCuidado\Entities\LicaoConcluida;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\MensagemDoMural;
 use Modules\LinhaCuidado\Entities\Meta;
@@ -165,6 +166,8 @@ class PlanosController extends Controller
             'historico' => $this->historico($plano),
             'instrumentos' => $this->instrumentosParaTela($plano, $gere || $eu?->tipo === 'profissional'),
             'compartilhar' => $this->compartilharParaTela($plano, $gere, $eu?->tipo === 'profissional'),
+            // US-LC-009: trilha de dor com o progresso do paciente.
+            'trilha' => $this->trilhaParaTela($plano, $eu?->tipo === 'profissional'),
             // US-LC-007: últimas 50 mensagens do mural.
             'mural' => [
                 'pode_escrever' => $eu?->tipo === 'profissional',
@@ -273,6 +276,27 @@ class PlanosController extends Controller
             ->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
             ->map(fn (User $u) => ['id' => (int) $u->id, 'nome' => trim($u->first_name.' '.$u->last_name)])
             ->values()->all();
+    }
+
+    /**
+     * Lições da trilha de dor e quando cada uma foi concluída no plano (US-LC-009).
+     *
+     * @return array{pode_marcar: bool, licoes: list<array{codigo: string, titulo: string, texto: string, concluida_em: string|null, origem: string|null}>}
+     */
+    private function trilhaParaTela(Plano $plano, bool $podeMarcar): array
+    {
+        $feitas = LicaoConcluida::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->get()->keyBy('licao');
+
+        return [
+            'pode_marcar' => $podeMarcar,
+            'licoes' => collect((array) config('linhacuidado.trilha_dor'))->map(fn (array $l, string $c) => [
+                'codigo' => $c,
+                'titulo' => $l['titulo'],
+                'texto' => $l['texto'],
+                'concluida_em' => $feitas->get($c)?->concluida_em->toIso8601String(),
+                'origem' => $feitas->get($c)?->origem,
+            ])->values()->all(),
+        ];
     }
 
     /**

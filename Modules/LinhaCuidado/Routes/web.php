@@ -12,6 +12,7 @@ use Modules\LinhaCuidado\Http\Controllers\MuralController;
 use Modules\LinhaCuidado\Http\Controllers\PlanosController;
 use Modules\LinhaCuidado\Http\Controllers\ProfissionaisController;
 use Modules\LinhaCuidado\Http\Controllers\RespostasController;
+use Modules\LinhaCuidado\Http\Controllers\TrilhaController;
 use Modules\LinhaCuidado\Http\Middleware\LinhaCuidadoLiberado;
 
 /*
@@ -70,6 +71,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
         // ── US-LC-007 · mural de discussão de caso ──
         Route::post('planos/{id}/mural', [MuralController::class, 'store'])->whereNumber('id')->name('mural.store');
+
+        // ── US-LC-009 · trilha educativa de dor ──
+        Route::post('planos/{id}/trilha', [TrilhaController::class, 'store'])->whereNumber('id')->name('trilha.store');
     });
 
 /*

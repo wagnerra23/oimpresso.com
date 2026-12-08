@@ -5,7 +5,7 @@ version: "0.4.0"
 last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 1 em construção: US-LC-001 a 007 entregues; 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
+status_nota: "Lote 1 em construção: US-LC-001 a 007 e 009 entregues; 019 (app do paciente) planejada (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
 type: spec
 scope: "Linha de cuidado (núcleo multiprofissional)"
 pii: false
@@ -183,9 +183,15 @@ related_adrs:
 
 ### US-LC-009 · Trilha educativa de neurociência da dor — **P1**
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Config/config.php` (`trilha_dor`) · `Modules/LinhaCuidado/Database/Migrations/2026_12_08_000004_create_lc_trilha_table.php` · `Modules/LinhaCuidado/Entities/LicaoConcluida.php` · `Modules/LinhaCuidado/Http/Controllers/TrilhaController.php` · `resources/js/Pages/LinhaCuidado/_components/Trilha.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoTrilhaContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-14).
+
+**Nota de entrega (2026-12-08):** seis lições curtas, de texto próprio, no config (sem promessa de melhora nem indicação de tratamento — o teste barra as palavras). O profissional da equipe marca a lição vista com o paciente e a equipe inteira vê o progresso ("2 de 6"). A lição aberta pelo próprio paciente no app passou para a US-LC-019 (mesma tela pública do app que os instrumentos), com origem `paciente`.
 
 **Objetivo:** oferecer no app uma trilha curta de educação em dor para o paciente.
 
@@ -193,18 +199,19 @@ related_adrs:
 - conteúdo educativo, sem promessa de tratamento;
 - progresso da trilha visível para a equipe.
 
-### US-LC-019 · Resposta dos instrumentos comuns pelo app do paciente — **P1**
+### US-LC-019 · App do paciente da linha: instrumentos comuns e trilha de dor — **P1**
 
 > owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461 · ADR 0485 D4
 
 **Implementado em:** _pendente_
 
-**Objetivo:** o paciente responde no app os instrumentos comuns do marco (origem `paciente` em `lc_respostas`), separada da US-LC-003 em 2026-12-08.
+**Objetivo:** o paciente responde no app os instrumentos comuns do marco (origem `paciente` em `lc_respostas`) e lê as lições da trilha de dor (origem `paciente` em `lc_trilha`). Separada das US-LC-003 e 009 em 2026-12-08: é uma tela pública nova, com charter, casos e RUNBOOK próprios.
 
 **DoD:**
 - cartão no app do paciente (contrato `CartaoDoPortal` do NucleoPaciente) quando há marco com instrumento pendente;
 - a resposta usa os portões do app (link, PIN e consentimento) e grava `origem = paciente`;
-- o paciente não vê o escore como diagnóstico.
+- o paciente não vê o escore como diagnóstico;
+- lição lida pelo paciente conta no progresso que a equipe vê.
 
 ## 2. User stories — Premium
 
