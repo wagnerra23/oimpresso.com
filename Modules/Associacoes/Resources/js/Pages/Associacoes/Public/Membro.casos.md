@@ -418,3 +418,9 @@ Na tela de descontos (`/associacoes/m/{token}/descontos`, trio em `DaAssociacao.
 - **US:** US-ASSOC-048.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-AMB-68`.
 - **Status: 🧪**
+
+## UC-AMB-71 · Descontos agrupados por parceiro · `must`
+- **Aceite:** Dado vários parceiros, cada um com consultas e exames · Quando o associado abre "Descontos com parceiros" · Então vê um título por parceiro e, embaixo, os serviços dele (consultas antes dos exames, em ordem alfabética), nunca o mesmo parceiro espalhado pela lista. Serviço inativo não aparece.
+- **US:** US-ASSOC-051.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` — `UC-AMB-71`.
+- **Status: 🧪**

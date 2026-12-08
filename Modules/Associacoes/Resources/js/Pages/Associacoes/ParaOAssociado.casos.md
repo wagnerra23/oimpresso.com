@@ -51,6 +51,12 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-PARAAS-05`.
 - **Status: 🧪**
 
+## UC-PARAAS-10 · Lista de parceiros agrupada `[T0]` · `must`
+- **Aceite:** Dado vários parceiros da 98 · Quando a associação abre "Descontos com parceiros" · Então vê um bloco por parceiro, com o nome, quantos serviços tem e os serviços dele (os ativos antes, os fora do app no fim do bloco). Parceiro da 99 não aparece.
+- **US:** US-ASSOC-051.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` — `UC-PARAAS-10`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Coleta em grupo com confirmação de presença pelo associado e lista para o laboratório (UC-AADES-03 do CASOS-APP-ASSOCIADO).
@@ -60,3 +66,4 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 
 - 2026-12-04 · [CC] trio nasce com a onda D (US-ASSOC-044 e US-ASSOC-046).
 - 2026-12-08 · [CC] voucher dos parceiros (US-ASSOC-048): UC-PARAAS-04/05.
+- 2026-12-08 · [CC] descontos agrupados por parceiro (US-ASSOC-051): UC-PARAAS-10.

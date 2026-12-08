@@ -604,6 +604,20 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade).
 
+### US-ASSOC-051 · Descontos agrupados por parceiro — **P2**
+
+> owner: wagner · priority: p2 · status: done · done_at: 2026-12-08 · type: story · pedido [W] 2026-12-08
+
+**Problema:** com a tabela de um parceiro como a Provida, a lista de descontos ficava ordenada por serviço e o mesmo parceiro aparecia espalhado; nem o associado nem a associação viam "o que a Provida oferece" junto.
+
+**Regra:** o servidor entrega a lista ordenada por parceiro (no app: consultas antes dos exames; na associação: ativos antes dos fora do app). As duas telas mostram um título por parceiro e os serviços dele embaixo; maiúsculas e espaços diferentes no nome caem no mesmo grupo.
+
+**DoD:** agrupado no app do associado e na tela Para o associado; isolamento 98 × 99.
+
+**Implementado em:** `Modules/Associacoes/Services/DescontosDaAssociacao.php` (ordem) · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/porParceiro.ts` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` (UC-AMB-71, UC-PARAAS-10)
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -633,6 +647,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 - 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
 - 2026-12-08 · v3.2 — US-ASSOC-048 (voucher dos parceiros) entregue: pedido pelo app, liberação automática no desconto e aprovação da associação na gratuidade, impressão com QR e conferência pública.
+- 2026-12-08 · v3.5 — US-ASSOC-051: a lista de descontos agrupada por parceiro, para o associado e para a associação.
 
 ## Referências
 
