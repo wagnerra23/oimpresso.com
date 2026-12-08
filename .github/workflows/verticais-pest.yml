@@ -1371,6 +1371,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/NpConsentimentosTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpTextoRevogacaoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
             Modules/NucleoPaciente/Tests/Feature/PacienteComumN2ContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php \

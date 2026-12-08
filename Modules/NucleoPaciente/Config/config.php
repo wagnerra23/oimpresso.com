@@ -14,11 +14,17 @@ return [
     'convite_validade_dias' => 7,
 
     // Consentimento de envio (D2/D5 · US-NP-005). Mudou o texto? Suba a versão: cada consentimento
-    // grava a versão e o sha256 do texto que o paciente viu. O texto de revogação e guarda (D6) é a US-NP-006.
-    'consentimento_texto_versao' => 'np-envio-v1',
+    // grava a versão e o sha256 do texto que o paciente viu. v2 (US-NP-006, D6): o texto passa a dizer, antes do
+    // botão, que revogar vale só para os próximos envios e que o já aceito fica com quem recebeu, na guarda dele.
+    // O prazo de guarda por tipo de destino segue [a conferir] com a consultoria LGPD (D6): enquanto isso o texto
+    // não cita número — a guarda é a do destino, e um número fixo aqui seria promessa errada.
+    'consentimento_texto_versao' => 'np-envio-v2',
     'consentimento_texto' => 'Autorizo esta clínica a enviar uma cópia do meu histórico, só com os tipos de dado e o período '
         .'que marquei, para a clínica ou associação que me entregou o código. A cópia chega lá pendente e só passa a fazer '
-        .'parte do registro deles quando alguém de lá aceitar. Nada é enviado agora: o envio acontece depois, e cada envio fica registrado.',
+        .'parte do registro deles quando alguém de lá aceitar. Nada é enviado agora: o envio acontece depois, e cada envio fica registrado. '
+        .'Posso revogar esta autorização quando quiser, aqui no portal. Revogar vale para os próximos envios e cancela o que ainda não '
+        .'foi aceito. O que a clínica ou associação já aceitou passa a ser registro dela e segue as regras dela, inclusive o tempo que '
+        .'ela é obrigada a guardar o prontuário. Revogar não apaga a cópia de todo lugar.',
 
     // Tipos que o paciente pode marcar hoje (D5): só os que já têm adaptador. Patient vai sempre, com o mínimo.
     'tipos_envio' => ['Encounter', 'Observation', 'QuestionnaireResponse'],
