@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-08"
 ---
 
 > ℹ️ **`last_run` 2026-12-02 → 2026-12-04 (G-6): duas correções de forma pedidas sobre o protótipo.** Na lista, a
