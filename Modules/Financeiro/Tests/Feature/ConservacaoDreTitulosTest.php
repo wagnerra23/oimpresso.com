@@ -174,6 +174,8 @@ defined('CONS_DRE_DESPESAS') || define('CONS_DRE_DESPESAS', '(−) Despesas oper
 // ───────────────────────────── casos ─────────────────────────────
 
 test('UC-CONS-DRE-01 ADR 0482 D2+D1 — venda a prazo quitada no mês seguinte: título QUITADO e receita na DRE do mês da venda', function () {
+    // D-G6: a D2 muda valor, então é ligada por empresa. O caso mede a regra ligada na 98.
+    \Modules\Financeiro\Services\RegrasDreDaEmpresa::definir($this->bizId, 'd2', true);
     $plano = consDrePlano($this->bizId, '3.1.01.', 'receita');
     $antesJun = consDreLinha($this->bizId, '2099-06', CONS_DRE_RECEITA);
     $antesJul = consDreLinha($this->bizId, '2099-07', CONS_DRE_RECEITA);
@@ -193,6 +195,8 @@ test('UC-CONS-DRE-01 ADR 0482 D2+D1 — venda a prazo quitada no mês seguinte: 
 });
 
 test('UC-CONS-DRE-02 ADR 0482 D2 — compra paga no ato: título QUITADO e custo na DRE do mês', function () {
+    // D-G6: a D2 muda valor, então é ligada por empresa. O caso mede a regra ligada na 98.
+    \Modules\Financeiro\Services\RegrasDreDaEmpresa::definir($this->bizId, 'd2', true);
     $antesCus = consDreLinha($this->bizId, '2099-06', CONS_DRE_CUSTOS);
     $antesCls = consDreAClassificar($this->bizId, '2099-06');
 

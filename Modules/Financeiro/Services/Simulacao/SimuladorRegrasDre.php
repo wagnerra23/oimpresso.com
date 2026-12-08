@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services\Simulacao;
 
 use App\Transaction;
+use App\User;
 use App\Utils\TransactionUtil;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Services\DreService;
 use Throwable;
@@ -202,6 +204,52 @@ final class SimuladorRegrasDre
             ->get();
     }
 
+    /**
+     * As transações que a D2 traz de volta no mês: as mesmas que +D2 soma, com o id. Usado pelo
+     * financeiro:aplicar-regra-d2, para que aplicar e simular leiam o MESMO conjunto.
+     *
+     * @return Collection<int, object{id: int, type: string, final_total: string, caso: string}>
+     */
+    public function transacoesD2(int $businessId, string $mes): Collection
+    {
+        $inicio = Carbon::createFromFormat('Y-m-d', $mes.'-01')->startOfDay();
+
+        $canceladas = DB::table('fin_titulos as t')
+            ->join('transactions as tx', function ($j) use ($businessId) {
+                $j->on('tx.id', '=', 't.origem_id')->where('tx.business_id', '=', $businessId);
+            })
+            ->where('t.business_id', $businessId)
+            ->where('t.competencia_mes', $mes)
+            ->where('t.status', 'cancelado')
+            ->whereIn('t.origem', ['venda', 'compra'])
+            ->whereNull('t.deleted_at')
+            ->whereNull('tx.cancelled_at')
+            ->where('tx.payment_status', 'paid')
+            ->where(fn ($q) => self::vendaOuCompraEfetiva($q))
+            ->where(fn ($q) => Transaction::filtrarSemBonificacao($q, 'tx.sub_type'))
+            ->selectRaw("tx.id, tx.type, tx.final_total, 'titulo_cancelado' as caso")
+            ->get();
+
+        $semTitulo = DB::table('transactions as tx')
+            ->where('tx.business_id', $businessId)
+            ->whereNull('tx.cancelled_at')
+            ->where('tx.payment_status', 'paid')
+            ->where('tx.transaction_date', '>=', $inicio->toDateTimeString())
+            ->where('tx.transaction_date', '<', $inicio->copy()->addMonthNoOverflow()->toDateTimeString())
+            ->where(fn ($q) => self::vendaOuCompraEfetiva($q))
+            ->where(fn ($q) => Transaction::filtrarSemBonificacao($q, 'tx.sub_type'))
+            ->whereNotExists(function ($q) use ($businessId) {
+                $q->from('fin_titulos as t')
+                    ->where('t.business_id', $businessId)
+                    ->whereColumn('t.origem_id', 'tx.id')
+                    ->whereIn('t.origem', ['venda', 'compra']);
+            })
+            ->selectRaw("tx.id, tx.type, tx.final_total, 'sem_titulo' as caso")
+            ->get();
+
+        return $canceladas->concat($semTitulo)->values();
+    }
+
     private static function vendaOuCompraEfetiva($q): void
     {
         $q->where(fn ($s) => $s->where('tx.type', 'sell')->where('tx.status', self::VENDA_FINAL))
@@ -228,12 +276,28 @@ final class SimuladorRegrasDre
     private function lucroPrejuizo(int $businessId, string $mes): ?float
     {
         $inicio = Carbon::createFromFormat('Y-m-d', $mes.'-01');
+        // O relatório filtra por local pelo usuário logado (ManufacturingUtil -> permitted_locations).
+        // No console não há usuário e a conta quebrava: saía "não medido" em toda empresa (medido em
+        // prod 2026-12-08). Mede como o DONO da empresa vê, e devolve a sessão como estava.
+        $anterior = Auth::user();
         try {
+            if ($anterior === null) {
+                $dono = DB::table('business')->where('id', $businessId)->value('owner_id');
+                $usuario = $dono ? User::find($dono) : null;
+                if ($usuario === null) {
+                    return null;
+                }
+                Auth::setUser($usuario);
+            }
             $d = $this->transactionUtil->getProfitLossDetails($businessId, null, $inicio->toDateString(), $inicio->copy()->endOfMonth()->toDateString());
 
             return isset($d['net_profit']) ? round((float) $d['net_profit'], 2) : null;
         } catch (Throwable) {
             return null;
+        } finally {
+            if ($anterior === null) {
+                Auth::forgetUser();
+            }
         }
     }
 
