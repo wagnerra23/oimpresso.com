@@ -23,7 +23,7 @@ class PrivacidadePublicaController extends Controller
     }
 
     /**
-     * Política do Portal do Paciente do Fisio e do app Uniafibro (com.oimpresso.fisio) — a URL que o
+     * Política do Portal do Paciente do Fisio e do app VivaFibro (com.oimpresso.fisio) — a URL que o
      * Google Play exige para app com dado de saúde. Também só texto (RUNBOOK-privacidade §5).
      */
     public function fisio(): Response

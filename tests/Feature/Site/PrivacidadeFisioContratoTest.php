@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Contrato da política de privacidade do Portal do Paciente do Fisio e do app Uniafibro
+ * Contrato da política de privacidade do Portal do Paciente do Fisio e do app VivaFibro
  * (`/fisio/privacidade`).
  *
  * UCs de `resources/js/Pages/Site/PrivacidadeFisio.casos.md`. O texto da página É o contrato com o

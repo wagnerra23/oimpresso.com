@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-ASSOC-027
+// @covers-us US-ASSOC-019
 
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
 use App\Utils\ModuleUtil;

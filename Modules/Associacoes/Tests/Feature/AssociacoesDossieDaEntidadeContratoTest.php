@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 // @covers-us US-ASSOC-031
+// @covers-us US-ASSOC-015
+// @covers-us US-ASSOC-016
 // Cobre UC-ENTDOS-00..07 (Modules/Associacoes/Resources/js/Pages/Associacoes/EntidadeDossie.casos.md).
 
 use App\Utils\ModuleUtil;
