@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1218 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1217 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -54,9 +54,9 @@
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
-| [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
+| [`Psicologia`](#psicologia) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
@@ -1551,19 +1551,6 @@
 - **US-EVOL-006** — Tier-2 autonomia: comentar PR
 - **US-EVOL-007** — Tier-3 autonomia: PR-draft autônomo
 
-## Psicologia
-
-
-### todo
-
-- **US-PSI-004** — Escalas com gráfico e alerta restrito — **P0**
-- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
-- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
-- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
-- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
-- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
-- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
-
 ## TeamMcp
 
 
@@ -1588,6 +1575,18 @@
 - **US-NOTIF-004** — Edição e prévia por canal F3
 - **US-NOTIF-005** — QA F4
 - **US-NOTIF-006** — Cutover F5
+
+## Psicologia
+
+
+### todo
+
+- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
+- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
+- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
+- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
+- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
+- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
 
 ## Repair
 

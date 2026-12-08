@@ -18,13 +18,14 @@ export interface EscalaAplicada { id: number; escala: string; aplicada_em: strin
 
 function Aplicar({ planoId, defs }: { planoId: number; defs: Record<string, EscalaDef> }) {
   const chaves = Object.keys(defs);
+  const primeira = chaves[0] ?? '';
   const { data, setData, post, processing, errors, reset } = useForm({
-    escala: chaves[0] ?? '',
+    escala: primeira,
     aplicada_em: new Date().toISOString().slice(0, 10),
-    pontos: Array<string>(defs[chaves[0]]?.itens ?? 0).fill(''),
+    pontos: Array<string>(defs[primeira]?.itens ?? 0).fill(''),
   });
   const def = defs[data.escala];
-  const trocar = (k: string) => setData((d) => ({ ...d, escala: k, pontos: Array<string>(defs[k].itens).fill('') }));
+  const trocar = (k: string) => setData((d) => ({ ...d, escala: k, pontos: Array<string>(defs[k]?.itens ?? 0).fill('') }));
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     post(`/psicologia/planos/${planoId}/escalas`, { preserveScroll: true, onSuccess: () => reset('pontos') });
@@ -39,7 +40,7 @@ function Aplicar({ planoId, defs }: { planoId: number; defs: Record<string, Esca
             <Label htmlFor="psi-escala">Escala</Label>
             <Select value={data.escala} onValueChange={trocar}>
               <SelectTrigger id="psi-escala" className="w-64"><SelectValue /></SelectTrigger>
-              <SelectContent>{chaves.map((k) => <SelectItem key={k} value={k}>{defs[k].nome}</SelectItem>)}</SelectContent>
+              <SelectContent>{chaves.map((k) => <SelectItem key={k} value={k}>{defs[k]?.nome ?? k}</SelectItem>)}</SelectContent>
             </Select>
           </Stack>
           <Stack gap={1}>
