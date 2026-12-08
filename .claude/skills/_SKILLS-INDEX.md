@@ -4,11 +4,11 @@
 > Regenerar: `node scripts/governance/skills-index-generate.mjs --write`. Convenção de tiers: ADR 0095 · recalibração 5 núcleo + auto-trigger: ADR 0225.
 
 ## Resumo
-- **76** skills · Tier A **5** (5 núcleo + 0 dormente) · Tier B **61** · Tier C **10**
+- **77** skills · Tier A **5** (5 núcleo + 0 dormente) · Tier B **62** · Tier C **10**
 - Auto-trigger explícito: 10 (session_start 2 · path 5 · intent 1 · on_demand 2)
 - Destacadas no bloco do CLAUDE.md: 13 (entre marcadores AUTO:SKILLS)
 
-## Todas as skills (76)
+## Todas as skills (77)
 | Skill | Tier | auto_trigger | enabled | Descrição (início) |
 |---|---|---|---|---|
 | alinhar-tela | B | — | sim | Use quando Wagner pedir "alinhar a tela X", "ligar a máquina da tela Y", "o que já tem pronto e o que falta na tela Z… |
@@ -33,6 +33,7 @@
 | curador | B | — | sim | ATIVAR quando user pedir "ingerir conhecimento", "triar D:\\Conhecimento", "organizar arquivos do computador", "ler t… |
 | design-deep-analysis | B | — | sim | ATIVAR quando Wagner pedir /design-deep <persona-slug>, "analisar visualmente tela X pra persona Y", "design profundo… |
 | design-memoria-reprocess | B | — | sim | ATIVAR quando (a) o Claude Design enviar handoff com bloco `## new_design_memories`; (b) um doc de design for criado/… |
+| doc-projeto-abas | B | — | sim | ATIVAR quando o Wagner pedir um documento de projeto no Claude Docs (plano, manual, análise, levantamento, "o que fal… |
 | encerrar-sessao | B | — | sim | BLOQUEADOR — ATIVAR SEMPRE que user disser "encerrar sessão", "fim de sessão", "vamos parar", "continua depois", "sal… |
 | feedback-capture | B | — | sim | ATIVAR quando Wagner colar feedback de cliente real OU disser "Daniela reclamou X", "Larissa pediu Y", "Kamila falou … |
 | feedback-dashboard | B | — | sim | ATIVAR quando Wagner pedir "/feedback-dashboard", "mostra feedback", "como está o feedback", "que feedback tem aberto… |

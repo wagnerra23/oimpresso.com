@@ -1,5 +1,7 @@
-// Política de privacidade do Portal do Paciente do Fisio e do app Uniafibro (com.oimpresso.fisio)
-// — URL pública exigida pelo Google Play. Texto aprovado pelo [W] em 2026-11-13; revisão jurídica
+// Política de privacidade do Portal do Paciente do Fisio e do app VivaFibro (com.oimpresso.fisio)
+// — URL pública exigida pelo Google Play. O app se chamava Uniafibro até 2026-12-08, quando passou a
+// ser VivaFibro (decisão [W]: VivaFibro é o produto; Uniafibro é a rede). Texto aprovado pelo [W] em
+// 2026-11-13; revisão jurídica
 // da Eliana [E] pendente (memory/requisitos/Site/RUNBOOK-privacidade.md §5). Inventário derivado do
 // código de Modules/Fisio em origin/main 885d90bcf4 — não listar o que o portal não faz.
 
@@ -8,13 +10,13 @@ import { DocumentoPublico } from '@/Pages/Ponto/Publico/_components/DocumentoPub
 export default function SitePrivacidadeFisio() {
   return (
     <DocumentoPublico
-      titulo="Política de privacidade do Portal do Paciente e do app Uniafibro"
-      atualizadoEm="13 de novembro de 2026"
+      titulo="Política de privacidade do Portal do Paciente e do app VivaFibro"
+      atualizadoEm="8 de dezembro de 2026"
       rotulo="Fisio · Portal do Paciente"
     >
       <p>
         Esta política vale para o <strong>Portal do Paciente</strong> do oimpresso Fisio e para o app{' '}
-        <strong>Uniafibro</strong>, que abre esse portal no celular (Google Play, pacote
+        <strong>VivaFibro</strong>, que abre esse portal no celular (Google Play, pacote
         com.oimpresso.fisio). Clínicas e profissionais de fisioterapia usam o portal para acompanhar o
         seu tratamento: o programa de exercícios, como você está, a agenda e os documentos. Aqui
         explicamos quais dados são tratados, por quê e quais são os seus direitos pela Lei Geral de

@@ -1,3 +1,4 @@
+// @covers-us US-ASSOC-027
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { test, expect, devices, type Page } from '@playwright/test';
