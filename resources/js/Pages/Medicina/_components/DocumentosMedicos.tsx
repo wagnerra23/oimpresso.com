@@ -127,15 +127,19 @@ function NovoPedidoExames({ planoId, kit, onClose }: { planoId: number; kit: Opc
     <GavetaDoDocumento titulo="Pedido de exames" descricao="Marque o que vai pedir. O sistema não interpreta resultado." onClose={onClose}>
       <Stack gap={3} className="px-4" asChild>
         <form onSubmit={enviar}>
-          <fieldset className="flex flex-col gap-2">
+          <Stack gap={2} asChild>
+          <fieldset>
             <legend className={ROTULO}>Kit de exames</legend>
             {kit.map((k) => (
-              <label key={k.codigo} className="flex min-h-11 items-center gap-2 text-sm">
+              <Inline key={k.codigo} gap={2} className="min-h-11 text-sm" asChild>
+              <label>
                 <Checkbox checked={form.data.exames.includes(k.codigo)} onCheckedChange={() => alternar(k.codigo)} />
                 {k.nome}
               </label>
+              </Inline>
             ))}
           </fieldset>
+          </Stack>
           {(erros.exames ?? erros['exames.0']) && <p className="text-xs text-destructive">{erros.exames ?? erros['exames.0']}</p>}
           <Label htmlFor="med-exames-ind">Indicação (opcional)</Label>
           <Textarea id="med-exames-ind" rows={3} value={form.data.indicacao} onChange={(e) => form.setData('indicacao', e.target.value)} />
@@ -209,10 +213,12 @@ function NovoAtestado({ planoId, onClose }: { planoId: number; onClose: () => vo
           <Input id="med-at-cid" value={form.data.cid_principal} onChange={(e) => form.setData('cid_principal', e.target.value.toUpperCase())} />
           {erros.cid_principal && <p className="text-xs text-destructive">{erros.cid_principal}</p>}
           {form.data.cid_principal !== '' && (
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <Checkbox checked={form.data.cid_autorizado} onCheckedChange={(v) => form.setData('cid_autorizado', v === true)} />
-              O paciente autorizou o CID no atestado
-            </label>
+            <Inline gap={2} className="min-h-11 text-sm" asChild>
+              <label>
+                <Checkbox checked={form.data.cid_autorizado} onCheckedChange={(v) => form.setData('cid_autorizado', v === true)} />
+                O paciente autorizou o CID no atestado
+              </label>
+            </Inline>
           )}
           {erros.cid_autorizado && <p className="text-xs text-destructive">{erros.cid_autorizado}</p>}
           <Button type="submit" disabled={form.processing}>Emitir atestado</Button>

@@ -3,7 +3,7 @@
 // psiquiatria não é publicável — aqui só vai o texto escrito para a equipe e números de escore.
 import { useForm } from '@inertiajs/react';
 import { type FormEvent } from 'react';
-import { Stack } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
@@ -42,10 +42,12 @@ export default function PublicarNaEquipe({ planoId, consentido, escores }: { pla
                 <Stack gap={1}>
                   <span className="text-xs font-medium">Escores que vão junto</span>
                   {escores.map((e) => (
-                    <label key={e.id} className="flex items-center gap-2 text-sm">
+                    <Inline key={e.id} gap={2} className="text-sm" asChild>
+                    <label>
                       <Checkbox checked={form.data.escores.includes(e.id)} onCheckedChange={(v) => alternar(e.id, v === true)} />
                       {e.instrumento.toUpperCase()} · <span className="font-mono tabular-nums">{e.escore}/{e.maximo}</span> · {fmtDataBr(e.aplicado_em)}
                     </label>
+                    </Inline>
                   ))}
                 </Stack>
               )}

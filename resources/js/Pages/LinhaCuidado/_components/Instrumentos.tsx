@@ -3,7 +3,7 @@
 import { useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -89,12 +89,12 @@ function Registrar({ planoId, lista, onClose }: { planoId: number; lista: Instru
             {def && def.itens > 1 ? (
               <Stack gap={1}>
                 <Label>Itens de {def.minimo} a {def.maximo}</Label>
-                <div className="grid grid-cols-7 gap-1">
+                <Grid gap={1} className="grid-cols-7">
                   {Array.from({ length: def.itens }, (_, n) => (
                     <Input key={n} aria-label={`Item ${n + 1}`} inputMode="numeric" value={form.data.respostas.itens?.[n] ?? ''}
                       onChange={(e) => { const itens = [...(form.data.respostas.itens ?? Array(def.itens).fill(''))]; itens[n] = e.target.value; form.setData('respostas', { itens }); }} />
                   ))}
-                </div>
+                </Grid>
               </Stack>
             ) : (
               <Stack gap={1}>
