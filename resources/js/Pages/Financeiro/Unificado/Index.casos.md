@@ -574,19 +574,19 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 > Pedidos de clientes registrados com `node scripts/casos-backlog/novo.mjs`. Cada um aparece na
 > página "Casos de uso por tela"; quando ganhar teste, vira caso de uso com id e a linha `Pedido de origem`.
 
-- `[BACKLOG]` **Parcela migrada vencida há mais de 90 dias entra marcada para revisão do dono** `[V0]` `[T0]` — Dado
-  uma parcela a receber migrada do Delphi, em aberto e vencida há mais de 90 dias na data do corte da
+- `[BACKLOG]` **Parcela migrada vencida há mais de 30 dias entra marcada para revisão do dono** `[V0]` `[T0]` — Dado
+  uma parcela a receber migrada do Delphi, em aberto e vencida há mais de 30 dias na data do corte da
   migração, Quando a migração grava o título, Então ele entra em aberto marcado "a revisar (migrado)", fora da
   régua de cobrança e do aviso de atraso ao cliente, e aparece num filtro próprio do Financeiro agrupado por
   cliente; Quando o dono baixa, cancela ou confirma que segue em aberto, Então a marca sai e fica o registro
   de quem decidiu e quando; E o boleto pago que chegar pelo banco baixa o título normalmente (UC-FBOL-01). No
-  Delphi são 514 parcelas nessa situação, de 110 clientes, de 2019 a 2026 (estudo
-  06-sabor-brasil/04-casos-de-uso.md §4). Pedido de Sabor Brasil. Corte de 90 dias vencida na data da migração:
+  Delphi são 553 parcelas nessa situação, de 112 clientes, de 2019 a 2026 (estudo
+  06-sabor-brasil/04-casos-de-uso.md §4). Pedido de Sabor Brasil. Corte de 30 dias vencida na data da migração:
   decisão [W] 2026-12-08. Mexe em valor ou estoque: Regra Mestre.
   - Pedido: P-259
   - Âncora: UC-FUNI-01 · UC-FBOL-01
-  - Fazer: A marca nova substitui a metadata.is_write_off_candidate do import-financeiro.py (hoje ninguém a lê); a régua (ReguaCobrancaJob) passa a ignorar as marcadas; filtro e decisão com autor no Financeiro. Depende de os títulos migrados terem cliente_id. Testes: 91 dias vencida no corte é marcada, 90 e 89 não; título marcado com vencimento em data de etapa da régua não é cobrado e o controle sem marca na mesma data é; baixar tira a marca e grava o autor; tenant 98 não vê as de outra empresa.
-  - Hoje: miss | Não existe | O importador grava is_write_off_candidate (365 dias, sem boleto, sem juros e desconto) e nenhuma tela ou job lê essa marca
+  - Fazer: A marca nova substitui a metadata.is_write_off_candidate do import-financeiro.py (hoje ninguém a lê); a régua (ReguaCobrancaJob) passa a ignorar as marcadas; filtro e decisão com autor no Financeiro. Depende de os títulos migrados terem cliente_id. Testes: 31 dias vencida no corte é marcada, 30 e 29 não; título marcado com vencimento em data de etapa da régua não é cobrado e o controle sem marca na mesma data é; baixar tira a marca e grava o autor; tenant 98 não vê as de outra empresa.
+  - Hoje: gray | Descartado | Decisão [W] 2026-12-08: as parcelas migram do jeito que estão, sem marca nem revisão; a implementação (#12115) foi fechada sem merge
   - Clientes: Sabor Brasil
   - Etiquetas: valor, miss
 
@@ -645,3 +645,5 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   rota ou texto mudou. Nenhum UC deste arquivo cobre a cor do botão; UC-F01..05 e UC-FUNI-01..04 seguem intocados.
 - 2026-12-08 · [W+C] Pedido P-259 "Parcela migrada vencida há mais de 30 dias entra marcada para revisão do dono" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
 - 2026-12-08 · [W+C] P-259: corte passa de 30 para 90 dias (decisão [W]); no Delphi, 514 parcelas de 110 clientes.
+- 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
+- 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.
