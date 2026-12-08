@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * P-259 · parcela migrada vencida há mais de 90 dias entra marcada para revisão do dono.
+ * P-259 · parcela migrada vencida há mais de 30 dias entra marcada para revisão do dono.
  *
  * `revisar_migrado_at`: quando o título foi marcado (comando financeiro:marcar-revisao-migrado).
  * `revisar_decidido_by` / `revisar_decidido_at`: quem confirmou que segue em aberto, e quando.

@@ -14,7 +14,7 @@ use Modules\Financeiro\Services\ReguaCobrancaConfig;
 uses(Tests\TestCase::class);
 
 /**
- * P-259 · parcela migrada vencida há mais de 90 dias no corte entra marcada para revisão do dono.
+ * P-259 · parcela migrada vencida há mais de 30 dias no corte entra marcada para revisão do dono.
  * Contrato: resources/js/Pages/Financeiro/Unificado/Index.casos.md (pedido P-259); estudo
  * memory/research/clientes-legacy-officeimpresso/06-sabor-brasil/04-casos-de-uso.md §4.
  *
@@ -66,7 +66,7 @@ function revisaoDiasAntes(int $dias): string
 
 function revisaoMarcar(int $biz, bool $aplicar = true): void
 {
-    $args = ['--business' => $biz, '--corte' => REVISAO_CORTE, '--dias' => 90];
+    $args = ['--business' => $biz, '--corte' => REVISAO_CORTE, '--dias' => 30];
     if ($aplicar) {
         $args['--aplicar'] = true;
     }
@@ -78,21 +78,21 @@ function revisaoMarcado(int $id): bool
     return DB::table('fin_titulos')->where('id', $id)->value('revisar_migrado_at') !== null;
 }
 
-it('P-259 · marca a vencida há 91 dias no corte; a de 90 e a de 89 não', function () {
-    $v91 = revisaoTitulo($this->bizA, $this->ownerA, revisaoDiasAntes(91));
-    $v90 = revisaoTitulo($this->bizA, $this->ownerA, revisaoDiasAntes(90));
-    $v89 = revisaoTitulo($this->bizA, $this->ownerA, revisaoDiasAntes(89));
+it('P-259 · marca a vencida há 31 dias no corte; a de 30 e a de 29 não', function () {
+    $v31 = revisaoTitulo($this->bizA, $this->ownerA, revisaoDiasAntes(31));
+    $v30 = revisaoTitulo($this->bizA, $this->ownerA, revisaoDiasAntes(30));
+    $v29 = revisaoTitulo($this->bizA, $this->ownerA, revisaoDiasAntes(29));
 
     revisaoMarcar($this->bizA);
 
-    expect(revisaoMarcado($v91))->toBeTrue();
-    expect(revisaoMarcado($v90))->toBeFalse();
-    expect(revisaoMarcado($v89))->toBeFalse();
+    expect(revisaoMarcado($v31))->toBeTrue();
+    expect(revisaoMarcado($v30))->toBeFalse();
+    expect(revisaoMarcado($v29))->toBeFalse();
 
-    $linha = DB::table('fin_titulos')->where('id', $v91)->first(['status', 'valor_aberto', 'vencimento']);
+    $linha = DB::table('fin_titulos')->where('id', $v31)->first(['status', 'valor_aberto', 'vencimento']);
     expect($linha->status)->toBe('aberto');
     expect((float) $linha->valor_aberto)->toBe(100.0);
-    expect((string) $linha->vencimento)->toStartWith(revisaoDiasAntes(91));
+    expect((string) $linha->vencimento)->toStartWith(revisaoDiasAntes(31));
 });
 
 it('P-259 · só marca parcela a receber, em aberto e migrada; quitada, a pagar e lançamento novo ficam fora', function () {

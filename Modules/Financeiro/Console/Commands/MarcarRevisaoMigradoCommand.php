@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * P-259 · marca para revisão do dono as parcelas a receber MIGRADAS do sistema antigo que, na
- * data do corte, estão em aberto e vencidas há mais de N dias (padrão 90, decisão [W] 2026-12-08).
+ * data do corte, estão em aberto e vencidas há mais de N dias (padrão 30, o corte do pedido P-259).
  *
  * Não muda valor, vencimento nem status: só grava `revisar_migrado_at`. Sem `--aplicar` só conta.
  * Migrado = tem `legacy_id` (o importador do Delphi grava o FINANCEIRO.CODIGO ali).
@@ -21,7 +21,7 @@ class MarcarRevisaoMigradoCommand extends Command
     protected $signature = 'financeiro:marcar-revisao-migrado
         {--business= : business_id (obrigatório — Tier 0)}
         {--corte= : data do corte da migração (AAAA-MM-DD); padrão hoje}
-        {--dias=90 : vencida há mais de N dias na data do corte}
+        {--dias=30 : vencida há mais de N dias na data do corte}
         {--aplicar : grava a marca; sem isto só conta}';
 
     protected $description = 'Marca para revisão as parcelas migradas vencidas há mais de N dias no corte (P-259)';

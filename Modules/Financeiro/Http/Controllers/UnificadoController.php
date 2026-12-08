@@ -106,7 +106,7 @@ class UnificadoController extends Controller
         }
 
         // P-259: "a revisar" = parcela migrada marcada, ainda em aberto e sem decisão do dono.
-        // Ignora o período: as marcadas são por definição antigas (vencidas há mais de 90 dias).
+        // Ignora o período: as marcadas são por definição antigas (vencidas há mais de 30 dias).
         if ($filters['revisar']) {
             $q->whereNotNull('revisar_migrado_at')
                 ->whereNull('revisar_decidido_at')
