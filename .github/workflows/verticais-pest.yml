@@ -1068,6 +1068,7 @@ jobs:
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAtividadesContratoTest.php \
@@ -1086,13 +1087,12 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociadaNoAppDoNucleoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoAposentadoriaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
-            Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php \
-            Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
             Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CartaoDaAssociacaoNoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
