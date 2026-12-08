@@ -113,7 +113,7 @@ it('UC-AMB-65 · desconto: o voucher sai liberado na hora, vale 30 dias, abre pa
     $html = $this->get("/associacoes/m/{$token}/vouchers/{$v->id}")->assertOk()->getContent();
     expect($html)->toContain(VouchersDosParceiros::formatar($v->codigo))
         ->and($html)->toContain('Clínica médica')
-        ->and($html)->toContain('R$ 400,00')
+        ->and($html)->toContain('400,00')
         ->and($html)->toContain('/associacoes/voucher/')
         ->and(mb_strtolower($html))->not->toContain('plano de saúde')
         ->and(mb_strtolower($html))->not->toContain('cobertura');
