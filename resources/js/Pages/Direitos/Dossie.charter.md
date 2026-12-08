@@ -47,4 +47,4 @@ linha do tempo, os documentos gerados e os atalhos para gerar documento e simula
 ## Refs
 
 - Casos: [Dossie.casos.md](Dossie.casos.md) · Gerador: [Documento.charter.md](Documento.charter.md)
-- ADR 0461 · SPEC US-DIREITOS-003/004/006/007/009
+- ADR 0461 · SPEC US-DIREITOS-003/004/006/007/009 · RUNBOOK: [RUNBOOK-dossie.md](../../../../memory/requisitos/Direitos/RUNBOOK-dossie.md)
