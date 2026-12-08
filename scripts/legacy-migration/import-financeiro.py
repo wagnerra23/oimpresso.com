@@ -100,9 +100,9 @@ def _selftest() -> int:
     chave_legada = _carregar_chave_legada()
     contatos = {"12345678000199": 10, "PES:7": 20, "98765432100": 30}
     pessoas = [
-        {"CODIGO": 1, "CNPJCPF": "12.345.678/0001-99"},  # CNPJ com máscara
+        {"CODIGO": 1, "CNPJCPF": "12.345.678/0001-99"},  # CNPJ com máscara (fictício) # pii-allowlist
         {"CODIGO": 7, "CNPJCPF": None},                   # sem documento
-        {"CODIGO": 8, "CNPJCPF": "987.654.321-00"},       # CPF
+        {"CODIGO": 8, "CNPJCPF": "987.654.321-00"},       # CPF (fictício) # pii-allowlist
         {"CODIGO": 9, "CNPJCPF": "11111111000111"},       # documento sem contato
         {"CODIGO": 10, "CNPJCPF": "123"},                 # documento inválido, sem contato PES:10
         {"CODIGO": None, "CNPJCPF": "12345678000199"},    # sem código
