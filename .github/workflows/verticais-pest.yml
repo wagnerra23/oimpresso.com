@@ -247,7 +247,7 @@ on:
       # US-NUT-001/002/005 — Nutricao (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
       - 'Modules/Nutricao/**'
       - 'resources/js/Pages/Nutricao/**'
-      # US-EF-001/002/003 — EducacaoFisica (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
+      # US-EF-001/002/003/004 — EducacaoFisica (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/EducacaoFisica/**'
       - 'resources/js/Pages/EducacaoFisica/**'
       # US-TO-001/002/003 — TerapiaOcupacional (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
@@ -1212,6 +1212,7 @@ jobs:
             Modules/Direitos/Tests/Feature/DireitosSecaoDoDossieContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaBateriaContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \

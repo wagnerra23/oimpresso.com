@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\EducacaoFisica\Entities\AjusteDose;
+use Modules\EducacaoFisica\Entities\Bateria;
 use Modules\EducacaoFisica\Entities\Passagem;
 use Modules\EducacaoFisica\Entities\PlanoIndividual;
 use Modules\EducacaoFisica\Services\DadosDaFisio;
@@ -154,6 +155,15 @@ class AcompanhamentoController extends Controller
                 'assinatura_confere' => $pi->assinaturaConfere(),
             ])->values()->all(),
             'dose' => $dose,
+            // US-EF-004: baterias em ordem de data, dor de 24 h do check-in do app e situação da reavaliação.
+            'baterias' => ($baterias = Bateria::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
+                ->orderBy('aplicada_em')->orderBy('id')->get())->map(fn (Bateria $b) => [
+                    'id' => $b->id, 'aplicada_em' => $b->aplicada_em->toDateString(), 'tc6_m' => $b->tc6_m,
+                    'sentar_levantar_30s' => $b->sentar_levantar_30s, 'tug_s' => $b->tug_s !== null ? (float) $b->tug_s : null,
+                    'borg' => $b->borg, 'dor_antes' => $b->dor_antes, 'dor_depois' => $b->dor_depois, 'observacao' => $b->observacao,
+                    'dor_24h' => $this->fisio->dorNoDia($plano->paciente_id, $b->aplicada_em->copy()->addDay()->toDateString()),
+                ])->values()->all(),
+            'reavaliacao' => Bateria::reavaliacao($baterias->last()?->aplicada_em),
             'ajustes' => $ajustes->map(fn (AjusteDose $a) => [
                 'id' => $a->id,
                 'dor_base' => $a->dor_base,

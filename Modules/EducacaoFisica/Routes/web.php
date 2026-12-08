@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\EducacaoFisica\Http\Controllers\AcompanhamentoController;
+use Modules\EducacaoFisica\Http\Controllers\BateriasController;
 use Modules\EducacaoFisica\Http\Controllers\InstallController;
 use Modules\EducacaoFisica\Http\Middleware\EducacaoFisicaLiberado;
 
@@ -35,7 +36,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('planos/{id}/prescricoes', [AcompanhamentoController::class, 'prescrever'])->whereNumber('id')->name('prescricoes.store');
         Route::post('planos/{id}/ajustes', [AcompanhamentoController::class, 'ajustar'])->whereNumber('id')->name('ajustes.store');
 
-        // ── US-EF-004 · bateria de testes (TC6, sentar-levantar 30 s, TUG) com reavaliação (próximo PR) ──
+        // ── US-EF-004 · bateria de testes (TC6, sentar-levantar 30 s, TUG) com reavaliação ──
+        Route::post('planos/{id}/baterias', [BateriasController::class, 'store'])->whereNumber('id')->name('baterias.store');
 
         // ── US-EF-005 · turmas, check-in por QR Code e lista de espera (próximo PR) ──
     });

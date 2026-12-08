@@ -4056,10 +4056,10 @@
       "desc": "SimuladorController, SimuladorLc142"
     },
     {
-      "id": "component:EducacaoFisica/Bateria de testes",
+      "id": "component:EducacaoFisica/Bateria de testes com reavaliação",
       "type": "component",
       "module": "EducacaoFisica",
-      "name": "Bateria de testes",
+      "name": "Bateria de testes com reavaliação",
       "desc": ""
     },
     {
@@ -14484,7 +14484,7 @@
     },
     {
       "from": "module:EducacaoFisica",
-      "to": "component:EducacaoFisica/Bateria de testes",
+      "to": "component:EducacaoFisica/Bateria de testes com reavaliação",
       "type": "hasComponent",
       "source": "contains"
     },
