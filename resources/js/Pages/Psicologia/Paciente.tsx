@@ -17,7 +17,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
-import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
+import { DossieCartao, DossieFaixa, DossieQuemVe, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -208,6 +208,7 @@ export default function PsicologiaPaciente({ caso, eu, tipos, evolucao_max, regi
         subtitle={`${caso.titulo} · ${eu.nome} · ${eu.inscricao}`}
         actions={
           <Inline gap={2} align="center">
+            <DossieQuemVe texto="Sigiloso · só o autor e psicólogos autorizados" />
             <Button variant="outline" asChild><Link href="/psicologia"><ArrowLeft className="size-4" aria-hidden="true" /> Pacientes</Link></Button>
             <Button variant="outline" asChild>
               <a href={`/psicologia/planos/${caso.plano_id}/exportar`}><Download className="size-4" aria-hidden="true" /> Exportar para o paciente</a>

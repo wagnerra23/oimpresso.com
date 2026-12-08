@@ -16,7 +16,7 @@ import Chart from '@/Components/shared/Chart';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
-import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
+import { DossieCartao, DossieFaixa, DossieQuemVe, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -262,6 +262,7 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas, r
         subtitle={`Prontuário nutricional · ${plano.linha} · basal em ${dataBR(plano.inicio)}`}
         actions={
           <Inline gap={2} align="center">
+            <DossieQuemVe texto="Prontuário nutricional · nutricionistas da equipe" />
             <Button variant="outline" asChild><Link href="/nutricao"><ArrowLeft className="size-4" aria-hidden="true" /> Pacientes</Link></Button>
             {perfil.pode_escrever && (
               <>

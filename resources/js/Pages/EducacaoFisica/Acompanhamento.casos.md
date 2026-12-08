@@ -5,7 +5,7 @@ irmaos: Acompanhamento.charter.md (lei) · Acompanhamento.tsx (tela)
 tecnica: Caso de uso = narrativa do educador físico da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: prescrição sem encaminhamento ou sem o conselho do autor fere a Res. CONFEF 542/2024; plano a distância sem prazo também; dose ajustada por IA ou sem registro da decisão tira o controle do profissional; outra profissão lendo o acompanhamento é quebra de sigilo.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-08"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar EducacaoFisicaAcompanhamentoContratoTest."
 related_us: [US-EF-001, US-EF-002, US-EF-003, US-EF-004, US-EF-005]
 ---
