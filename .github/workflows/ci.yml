@@ -216,6 +216,9 @@ jobs:
       - name: Cliente — "Novo cliente" abre no último tipo de pessoa (UC-CIDX-41)
         run: npx vitest run tests/js/cliente-novo-ultimo-tipo.test.tsx
 
+      - name: Cliente — "Novo fornecedor" cria o rascunho como fornecedor (UC-CIDX-42)
+        run: npx vitest run tests/js/cliente-novo-fornecedor.test.ts
+
       - name: Status fiscal da venda (vitest, UC-NFST-06/07)
         run: npx vitest run tests/js/nfe-status-tela.test.tsx
       - name: Importar regras por CSV — resumo na tela e confirmação ao aplicar (vitest, UC-NFIM-12/13/16)
