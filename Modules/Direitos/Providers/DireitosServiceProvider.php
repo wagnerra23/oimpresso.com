@@ -14,6 +14,13 @@ class DireitosServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__ . '/../Resources/views', 'direitos');
         // ADR 0461 lote D1: tabelas dr_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+        // US-DIREITOS-009: a autorização para exportar o dossiê aparece na tela de autorizações do app do paciente.
+        $this->app->booted(static function () {
+            $lista = (array) config('nucleopaciente.portal_autorizacoes', []);
+            if (! in_array(\Modules\Direitos\Services\Portal\AutorizacaoDoDossie::class, $lista, true)) {
+                config(['nucleopaciente.portal_autorizacoes' => array_merge($lista, [\Modules\Direitos\Services\Portal\AutorizacaoDoDossie::class])]);
+            }
+        });
         // ADR 0485 D2: os pedidos e prazos entram como seção do Dossiê do paciente (contrato do LinhaCuidado).
         $this->app->booted(static function () {
             $lista = (array) config('linhacuidado.dossie_secoes', []);

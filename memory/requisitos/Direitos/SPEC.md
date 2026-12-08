@@ -2,10 +2,10 @@
 id: requisitos-direitos-spec
 module: Direitos
 version: "0.1.0"
-last_updated: "2026-12-02"
+last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote D1: US-DIREITOS-001 a 007 entregues; 008 e 009 planejadas (MVP todo); Premium backlog"
+status_nota: "Lote D1: US-DIREITOS-001 a 007 e 009 entregues; 008 planejada (MVP todo); Premium backlog"
 type: spec
 scope: "Direitos da pessoa com fibromialgia (guia, checklist, dossiê, gerador, simulador LC 142, prazos)"
 pii: false
@@ -193,14 +193,20 @@ related_adrs:
 
 ### US-DIREITOS-009 · Exportar o dossiê com consentimento — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Direitos/Services/ExportacaoDoDossie.php` · `Modules/Direitos/Services/Portal/AutorizacaoDoDossie.php` · `Modules/Direitos/Http/Controllers/DossieController.php` (`exportar`) · `Modules/Direitos/Resources/views/pdf/dossie.blade.php` · `Modules/Direitos/Providers/DireitosServiceProvider.php` (registro em `nucleopaciente.portal_autorizacoes`) · `resources/js/Pages/Direitos/Dossie.tsx`
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: D1 · ADR 0461
+**Testado em:** `Modules/Direitos/Tests/Feature/DireitosExportacaoContratoTest.php`
+
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: D1 · ADR 0461
 
 **Objetivo:** o dossiê é da pessoa; só sai do sistema com a autorização dela, registrada.
 
 **DoD:**
 - consentimento pelo NucleoPaciente; sem tabela de consentimento própria.
+
+**Entregue:** a pessoa liga "Levar o meu dossiê de direitos para fora do sistema" na tela de autorizações do app (contrato `AutorizacoesDoPortal` do NucleoPaciente, origem `direitos`). O aceite fica no `ConsentimentoDoApp` do núcleo (finalidade `direitos_exportar_dossie`, versão em `direitos.exportacao.versao`, canal `app`). Com ele vigente, o dossiê ganha o botão "Exportar PDF": só pedidos, linha do tempo, documentos gerados e o aviso educativo — o laudo e o resto do Dossiê do paciente são dos donos. Cada saída grava `download` na auditoria do núcleo. Retirar no app vale na hora.
+
+**Casos:** `resources/js/Pages/Direitos/Dossie.casos.md` (UC-DRD-09..10).
 
 ### US-DIREITOS-010 · Leis por cidade e onde ser atendido — **P2**
 

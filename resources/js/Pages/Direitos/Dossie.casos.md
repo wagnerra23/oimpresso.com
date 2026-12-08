@@ -7,7 +7,7 @@ por_que: pedido que pula etapa perde o protocolo; aviso de perícia sem data ou 
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DireitosDossieTelaContratoTest e DireitosPedidosContratoTest."
-related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007]
+related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007, US-DIREITOS-009]
 ---
 
 # Casos de Uso & Aceite — Dossiê de direitos (`/meus-direitos/planos/{id}`)
@@ -25,6 +25,8 @@ related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007]
 | UC-DRD-04 | perícia marcada avisa pelo WhatsApp com data, local e o que levar, para o contato do paciente | must | `DireitosPedidosContratoTest` |
 | UC-DRD-05 | indeferido no INSS: prazo de 30 dias como referência, aviso com advogado/Defensoria, recurso liberado; deferido não recorre | must | `DireitosPedidosContratoTest` |
 | UC-DRD-06 | sem pedido de aviso nada sai; sem o Whatsapp ligado o evento registra o motivo | must | `DireitosPedidosContratoTest` |
+| UC-DRD-09 | o PDF do dossiê só sai com a autorização vigente do paciente no app; cada saída vai para a auditoria do núcleo; retirar vale na hora | must | `DireitosExportacaoContratoTest` |
+| UC-DRD-10 | a autorização aparece no app só para quem tem plano na empresa com o pacote; aceite de uma empresa não vale na outra; plano da 99 → 404 | must | `DireitosExportacaoContratoTest` |
 
 ---
 
@@ -53,11 +55,21 @@ related_us: [US-DIREITOS-003, US-DIREITOS-006, US-DIREITOS-007]
 - **Teste:** `DireitosPedidosContratoTest` — `UC-DRD-06`.
 - **Status: 🧪**
 
+## UC-DRD-09 · Exportar só com autorização · `must`
+- **Aceite:** Dado o paciente que não autorizou no app · Quando a equipe pede o PDF · Então volta com o motivo, nada sai e nada é registrado, e o botão aparece desligado. Dado que ele ligou "Levar o meu dossiê de direitos para fora do sistema" nas autorizações do app · Então o consentimento fica no NucleoPaciente (versão vigente, canal app), o PDF sai e a auditoria do núcleo registra `download` com quem baixou. Retirou no app · Então para de sair na hora.
+- **Teste:** `DireitosExportacaoContratoTest` — `UC-DRD-09`.
+- **Status: 🧪**
+
+## UC-DRD-10 · Autorização no lugar certo · `must`
+- **Aceite:** Dado o paciente com plano numa empresa com o pacote · Quando abre as autorizações do app · Então vê a autorização do Direitos, desligada até ele ligar. Sem plano ou sem o pacote · Então ela não aparece e não grava. Finalidade desconhecida não grava. Aceite na 98 não vale na 99, e o plano da 99 é 404 para a 98.
+- **Teste:** `DireitosExportacaoContratoTest` — `UC-DRD-10`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Exportar o dossiê com o consentimento do NucleoPaciente (US-DIREITOS-009).
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com as US-DIREITOS-003/006/007 (lote D1 da ADR 0461).
+- 2026-12-08 · [CC] UC-DRD-09/10 — exportar o dossiê com a autorização do paciente (US-DIREITOS-009).

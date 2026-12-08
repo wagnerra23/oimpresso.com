@@ -14,7 +14,7 @@ module: Direitos
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Direitos/**` + `resources/js/Pages/Direitos/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 54 arquivos em 14 papéis.
+**Total mapeado:** 58 arquivos em 14 papéis.
 
 ## Controllers — 7
 
@@ -30,14 +30,16 @@ module: Direitos
 
 - [DireitosLiberado.php](../../../Modules/Direitos/Http/Middleware/DireitosLiberado.php)
 
-## Services — 8
+## Services — 10
 
 - [AcompanhamentoDePedido.php](../../../Modules/Direitos/Services/AcompanhamentoDePedido.php)
 - [ChecklistDireitos.php](../../../Modules/Direitos/Services/ChecklistDireitos.php)
 - [DireitosAcesso.php](../../../Modules/Direitos/Services/DireitosAcesso.php)
+- [ExportacaoDoDossie.php](../../../Modules/Direitos/Services/ExportacaoDoDossie.php)
 - [GuiaDireitos.php](../../../Modules/Direitos/Services/GuiaDireitos.php)
 - [LaudosDoDossie.php](../../../Modules/Direitos/Services/LaudosDoDossie.php)
 - [ModelosDeDocumento.php](../../../Modules/Direitos/Services/ModelosDeDocumento.php)
+- [AutorizacaoDoDossie.php](../../../Modules/Direitos/Services/Portal/AutorizacaoDoDossie.php)
 - [SecaoDireitosDoDossie.php](../../../Modules/Direitos/Services/SecaoDireitosDoDossie.php)
 - [SimuladorLc142.php](../../../Modules/Direitos/Services/SimuladorLc142.php)
 
@@ -64,9 +66,10 @@ module: Direitos
 
 - [config.php](../../../Modules/Direitos/Config/config.php)
 
-## Views (Blade) — 1
+## Views (Blade) — 2
 
 - [documento.blade.php](../../../Modules/Direitos/Resources/views/pdf/documento.blade.php)
+- [dossie.blade.php](../../../Modules/Direitos/Resources/views/pdf/dossie.blade.php)
 
 ## Telas (Inertia/React) — 5
 
@@ -92,9 +95,9 @@ module: Direitos
 - [Guia.casos.md](../../../resources/js/Pages/Direitos/Public/Guia.casos.md)
 - [Simulador.casos.md](../../../resources/js/Pages/Direitos/Simulador.casos.md)
 
-## Testes (Pest) — 8
+## Testes (Pest) — 9
 
-- 7 em [Modules/Direitos/Tests/Feature/](../../../Modules/Direitos/Tests/Feature)
+- 8 em [Modules/Direitos/Tests/Feature/](../../../Modules/Direitos/Tests/Feature)
 - 1 em [Modules/Direitos/Tests/Support/](../../../Modules/Direitos/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
