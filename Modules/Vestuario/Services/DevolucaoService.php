@@ -84,6 +84,10 @@ final class DevolucaoService
         }
 
         return DB::transaction(function () use ($businessId, $payload): array {
+            // Lastro ANTES de qualquer escrita (CU-DEV-09): nada é gravado, creditado ou
+            // reintegrado se a devolução não couber no que foi vendido.
+            $this->conferirLastro($businessId, $payload);
+
             $now = Carbon::now();
 
             $devolucaoId = DB::table('vestuario_devolucoes')->insertGetId([
@@ -345,6 +349,72 @@ final class DevolucaoService
     }
 
     /**
+     * CU-DEV-09 — a devolução precisa de lastro na venda ([W] 2026-08-18: "precisa ter lastro";
+     * mesma regra do núcleo em TransactionUtil::addSellReturn e da ADR 0465 R1).
+     *
+     * - a linha da venda existe, é da venda informada e da MESMA empresa (Tier 0, ADR 0093);
+     * - saldo = vendido − devolvido pelo núcleo (quantity_returned) − devolvido por este serviço
+     *   (vestuario_devolucoes da mesma linha); pedir mais que o saldo é recusado;
+     * - a linha fica travada (lockForUpdate) até o fim da transação: duas devoluções ao mesmo
+     *   tempo não passam juntas do saldo.
+     *
+     * Ambiente sem schema UltimatePOS (teste sintético sqlite): não há venda a conferir.
+     */
+    private function conferirLastro(int $businessId, array $payload): void
+    {
+        if (! Schema::hasTable('transaction_sell_lines')) {
+            return;
+        }
+
+        $sellLine = DB::table('transaction_sell_lines')
+            ->where('id', (int) $payload['transaction_sell_line_id'])
+            ->lockForUpdate()
+            ->first();
+        if ($sellLine === null) {
+            throw new InvalidArgumentException('Linha da venda não encontrada para a devolução.');
+        }
+
+        $transaction = DB::table('transactions')
+            ->where('id', $sellLine->transaction_id)
+            ->first();
+        if ($transaction === null || (int) $transaction->business_id !== $businessId) {
+            throw new InvalidArgumentException(
+                'Devolução cross-tenant: transaction_sell_line pertence a outro business.'
+            );
+        }
+
+        if ((int) $sellLine->transaction_id !== (int) $payload['transaction_id']) {
+            throw new InvalidArgumentException('A linha informada não é desta venda.');
+        }
+
+        $vendido = (float) $sellLine->quantity;
+        $devolvidoNucleo = (float) ($sellLine->quantity_returned ?? 0);
+        $devolvidoVestuario = (float) DB::table('vestuario_devolucoes')
+            ->where('business_id', $businessId)
+            ->where('transaction_sell_line_id', (int) $sellLine->id)
+            ->whereNull('deleted_at')
+            ->sum('quantidade_devolvida');
+
+        $saldo = $vendido - $devolvidoNucleo - $devolvidoVestuario;
+        $pedido = (float) $payload['quantidade_devolvida'];
+
+        if ($pedido > $saldo + 0.00001) {
+            throw new InvalidArgumentException(sprintf(
+                'Devolução acima do vendido: vendido %s, já devolvido %s, pedido %s.',
+                $this->qtd($vendido),
+                $this->qtd($devolvidoNucleo + $devolvidoVestuario),
+                $this->qtd($pedido),
+            ));
+        }
+    }
+
+    /** Quantidade legível sem depender de sessão (funciona em fila e console). */
+    private function qtd(float $valor): string
+    {
+        return rtrim(rtrim(number_format($valor, 4, ',', ''), '0'), ',');
+    }
+
+    /**
      * Validação básica payload (Tier 0 — early fail).
      */
     private function validarPayload(array $payload): void
@@ -378,6 +448,13 @@ final class DevolucaoService
 
         if ((int) $payload['quantidade_devolvida'] <= 0) {
             throw new InvalidArgumentException('quantidade_devolvida deve ser >0.');
+        }
+
+        // A coluna é inteira (unsignedSmallInteger): 1,5 gravava 1 e reintegrava 1,5 no estoque.
+        if (! is_numeric($payload['quantidade_devolvida'])
+            || floor((float) $payload['quantidade_devolvida']) !== (float) $payload['quantidade_devolvida']
+        ) {
+            throw new InvalidArgumentException('quantidade_devolvida deve ser um número inteiro de peças.');
         }
 
         if (trim((string) $payload['motivo']) === '') {

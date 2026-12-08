@@ -114,7 +114,7 @@ na voz da decisão (PR #12067, decisões do [L] de 08/12):
    `ValeTrocaService` **não rodava** esses testes, e se rodassem vermelhos o merge seguia.
    O gatilho foi ampliado no mesmo PR desta seção; **tornar a lane obrigatória é decisão do [W]**.
 2. **A ADR 0465 segue `proposto`** com três ondas já em produção em cima dela — ratificar é do [W].
-3. Continuam abertos: o caminho do `Modules/Vestuario` sem lastro (seção abaixo) e o `CU-DEV-07`.
+3. O caminho do `Modules/Vestuario` ganhou lastro (`CU-DEV-09`, seção abaixo). Segue aberto o `CU-DEV-07`.
 
 ## O que JÁ tem dono (não reescrever aqui)
 
@@ -162,6 +162,7 @@ Só o **delta** — 5 CU. O que já tem dono está no quadro acima e **não** ga
 | CU-DEV-05 | Excluir devolução devolve o estoque ao estado anterior | must | estoque | 🧪 **provado no CT 100** |
 | CU-DEV-07 | `access_own_sell_return` limita a devolução própria | must | permissão | ⬜ **sem veredito** |
 | CU-DEV-08 | Devolver mais do que foi vendido é recusado | must | estoque | 🧪 **corrigido — trava landada** |
+| CU-DEV-09 | Devolução do Vestuário também precisa de lastro na venda | must | estoque + valor | 🧪 **provado no CT 100** |
 
 **Veredito de 2026-08-18** — `docker exec ... php artisan test`, container `oimpresso-staging`, MySQL
 real, `business_id=98`:
@@ -242,6 +243,21 @@ trabalho próprio, com dono próprio.
 chama `ProductUtil::updateProductQuantity` direto (l.336). Seu `validarPayload` (l.350) exige
 `quantidade_devolvida > 0`, mas **não** compara com o vendido. É o módulo do cliente piloto: fix
 próprio, com teste próprio, em PR separado. **Não coberto por esta trava.**
+
+> **Fechado em 2026-12-08 — `CU-DEV-09`** ([W]: *"corrija"*). O serviço não tem rota, tela nem
+> chamador fora dos testes; produção tem **0 linhas** em `vestuario_devolucoes` (medido nesse dia).
+> A trava é preventiva, para quando ele for ligado.
+>
+> **Regra:** antes de gravar, creditar ou reintegrar, a linha da venda precisa existir, ser da venda
+> informada e da mesma empresa; saldo = vendido − devolvido pelo núcleo (`quantity_returned`) −
+> devolvido pelo próprio serviço. Pedir acima do saldo é recusado, com a linha travada
+> (`lockForUpdate`) até o fim da transação. Quantidade fracionada também é recusada: a coluna é
+> inteira, e 1,5 gravava 1 e reintegrava 1,5.
+>
+> **Prova:** `tests/Feature/Estoque/EstoqueDevolucaoVestuarioTest.php` (lane Estoque, obrigatória),
+> 6 casos `CU-DEV-09`, com controle positivo: 3 + 2 de uma venda de 5 passa e o estoque sobe 5.
+> No CT 100: 16/16 na suíte de devolução do Estoque. Com a trava removida (mutante), 4 casos ficam
+> vermelhos.
 
 ### CU-DEV-07 — segue sem veredito (o controle positivo não passa)
 
