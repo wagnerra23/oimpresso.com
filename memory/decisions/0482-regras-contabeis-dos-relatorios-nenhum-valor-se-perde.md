@@ -3,7 +3,7 @@ slug: 0482-regras-contabeis-dos-relatorios-nenhum-valor-se-perde
 number: 482
 title: "Regras contábeis dos relatórios: cada valor lançado cai num lugar definido, e máquina garante"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision
