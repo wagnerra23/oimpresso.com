@@ -45,8 +45,15 @@ final class RecorteDaMarca
         return $request === null ? null : self::doHost($request->getHost());
     }
 
-    /** O endereço (path ou URL) fica fora do recorte? */
-    public static function foraDoEndereco(array $recorte, string $endereco): bool
+    /**
+     * O endereço (path ou URL) fica fora do recorte?
+     *
+     * Área do sistema base (sem módulo dono): as do ERP (`fora_como`) ficam sempre de fora; as outras
+     * só entram como TELA se estiverem em `sistema` (lista de permitidas). Chamada JSON de uma tela
+     * permitida (`$tela = false`) não passa pela lista: componente das telas da VivaFibro pode
+     * buscar dado em endereço do sistema base sem que esse endereço vire tela no menu.
+     */
+    public static function foraDoEndereco(array $recorte, string $endereco, bool $tela = true): bool
     {
         $trecho = self::primeiroTrecho($endereco);
         if ($trecho === null) {
@@ -57,7 +64,18 @@ final class RecorteDaMarca
             return array_intersect($donos, self::permitidos($recorte)) === [];
         }
 
-        return self::foraDoErp($recorte, $trecho);
+        return self::foraDoNucleo($recorte, $trecho, $tela);
+    }
+
+    /** Endereço do sistema base (sem módulo dono): ERP sempre fora; tela só se estiver em `sistema`. */
+    private static function foraDoNucleo(array $recorte, string $trecho, bool $tela): bool
+    {
+        if (self::foraDoErp($recorte, $trecho)) {
+            return true;
+        }
+        $sistema = $recorte['sistema'] ?? null;
+
+        return $tela && is_array($sistema) && ! in_array($trecho, array_map('strval', $sistema), true);
     }
 
     /** A rota pedida fica fora do recorte? O módulo dono vem do controller da rota. */
@@ -69,7 +87,20 @@ final class RecorteDaMarca
             return ! in_array($modulo, self::permitidos($recorte), true);
         }
 
-        return self::foraDoEndereco($recorte, '/'.ltrim($request->path(), '/'));
+        // Tela = navegação (GET de página ou visita Inertia); JSON e escrita são chamadas de componente.
+        $tela = $request->isMethod('GET') && ! ($request->expectsJson() && ! $request->header('X-Inertia'));
+
+        // Controller do núcleo (fora de Modules/) é do sistema base, mesmo num trecho que módulos também usam: o
+        // POST /api/consent do banner de cookies dava 404 porque `api` tem rotas da Forja e do KB
+        // (medido em produção 2026-12-08). Só rota sem controller (closure) cai no dono do trecho.
+        $acao = $rota instanceof Route ? $rota->getActionName() : 'Closure';
+        if ($acao !== 'Closure') {
+            $trecho = self::primeiroTrecho('/'.ltrim($request->path(), '/'));
+
+            return $trecho !== null && self::foraDoNucleo($recorte, $trecho, $tela);
+        }
+
+        return self::foraDoEndereco($recorte, '/'.ltrim($request->path(), '/'), $tela);
     }
 
     /**

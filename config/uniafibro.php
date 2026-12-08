@@ -44,6 +44,14 @@ return [
                 'Superadmin',
             ],
             'fora_como' => 'associacao',
+            // Telas do sistema base (sem módulo dono) que ficam: pessoas, papéis, empresa, perfil,
+            // plataforma e suporte. As outras (Remessas, Atualizar preço, Reservas, Cozinha, Pedidos,
+            // Mesas, Impressoras, Backup, Fluxos…) somem do menu e, abertas pelo endereço, voltam ao
+            // início. Medido em produção 2026-12-08: sem esta lista elas vazavam no menu da WR2.
+            'sistema' => [
+                'users', 'roles', 'user', 'business', 'notification-templates', 'plataforma', 'suporte',
+                'sign-in-as-user',
+            ],
             'inicio' => '/linha-cuidado',
         ],
     ],
