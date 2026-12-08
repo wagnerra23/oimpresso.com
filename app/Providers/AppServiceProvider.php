@@ -384,11 +384,16 @@ class AppServiceProvider extends ServiceProvider
      * Raiz das URLs (assets, redirect, route) de uma requisição. Nos sites da rede (config uniafibro.sites:
      * vivafibro.com.br, uniafibro.com.br, servidos por este app) a raiz é o próprio site: o app do paciente
      * abre lá (ADR 0488) e o navegador bloqueia o JavaScript em módulo vindo de outra origem sem CORS, o que
-     * deixava a tela em branco (incidente 2026-12-05). Fora deles, `app.url`.
+     * deixava a tela em branco (incidente 2026-12-05). O mesmo vale para o endereço do sistema com a marca
+     * (config uniafibro.apps: app.vivafibro.com.br), senão todo link depois do login voltaria para
+     * oimpresso.com. Fora deles, `app.url`.
      */
     public static function raizDaRequisicao(string $appUrl, string $host): string
     {
-        $sites = array_map('strtolower', array_keys((array) config('uniafibro.sites', [])));
+        $sites = array_map('strtolower', array_merge(
+            array_keys((array) config('uniafibro.sites', [])),
+            array_keys((array) config('uniafibro.apps', [])),
+        ));
         $host = strtolower($host);
 
         return $host !== '' && in_array($host, $sites, true) ? 'https://'.$host : $appUrl;

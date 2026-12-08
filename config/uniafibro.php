@@ -19,6 +19,13 @@ return [
         'vivafibro.com.br' => 'vivafibro',
         'uniafibro.com.br' => 'uniafibro',
     ],
+    // Endereço do sistema com a marca (decisão [W] 2026-12-08): a associação entra e trabalha em
+    // app.vivafibro.com.br em vez de cair em oimpresso.com depois do login. É o mesmo app e os mesmos
+    // módulos (vêm do pacote da empresa, não do domínio); o domínio decide só a marca da pele.
+    // Domínio => marca. Fica fora de 'sites' de propósito: aqui não servem as páginas do site.
+    'apps' => [
+        'app.vivafibro.com.br' => 'vivafibro',
+    ],
     // Fora de uma requisição (fila, console), vale este domínio.
     'dominio' => env('SITE_DOMINIO', 'vivafibro.com.br'),
     // www => domínio sem www, com 301 para o mesmo caminho.
