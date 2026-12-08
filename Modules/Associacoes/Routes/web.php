@@ -247,6 +247,12 @@ Route::middleware(['web', 'throttle:30,1'])
     ->get('associacoes/voucher/{codigo}', [\Modules\Associacoes\Http\Controllers\ConferirVoucherController::class, 'show'])
     ->where('codigo', '[A-Za-z0-9\-]{10,11}')
     ->name('associacoes.voucher.conferir');
+// US-ASSOC-049: o parceiro marca o uso com o código de 6 números do associado. Throttle mais curto
+// que a conferência, e o voucher trava depois de 10 códigos errados (VouchersDosParceiros::MAX_TENTATIVAS).
+Route::middleware(['web', 'throttle:10,1'])
+    ->post('associacoes/voucher/{codigo}/usar', [\Modules\Associacoes\Http\Controllers\ConferirVoucherController::class, 'usar'])
+    ->where('codigo', '[A-Za-z0-9\-]{10,11}')
+    ->name('associacoes.voucher.usar');
 
 /*
  * ── E1-01 · cadastro em 30 segundos pelo link e QR da associação (ADR 0478) ──

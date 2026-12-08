@@ -109,6 +109,7 @@ class PortalExtrasController extends Controller
             'preco_desconto' => $p?->preco_desconto !== null ? (float) $p->preco_desconto : null,
             'como_usar' => $p?->como_usar,
             'codigo' => VouchersDosParceiros::formatar($v->codigo),
+            'codigo_uso' => (string) $v->codigo_uso,
             'valido_ate' => $v->valido_ate?->format('d/m/Y'),
             'url' => $url,
             'qr' => $this->carteirinhas->qr($url),

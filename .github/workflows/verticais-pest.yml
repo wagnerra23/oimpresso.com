@@ -957,6 +957,10 @@ jobs:
         # tenant 98×99 (era biz=1) com o pacote fixado por mock, como o PacoteRotasContratoTest.
         # Primeira execução real é esta lane (Pest não roda local); se avermelhar, sai e vira dívida declarada.
         #
+        # ENTRA 2026-12-08 — uso do voucher (US-ASSOC-049): Associacoes/AssociadoVoucherUsoContratoTest
+        # (UC-AMB-69/70, UC-AMEXT-04, UC-PARAAS-06): o parceiro marca o uso pelo QR com o código de 6 números
+        # do associado; usado não vale de novo; 10 códigos errados travam; usados por parceiro; 98 × 99.
+        #
         # ENTRA 2026-12-08 — voucher dos parceiros (US-ASSOC-048): Associacoes/AssociadoVoucherContratoTest
         # (UC-AMB-65..68, UC-AMEXT-03, UC-PARAAS-04/05): desconto liberado na hora, gratuidade pela associação,
         # mensalidade atrasada não pede, conferência pelo QR só com iniciais; 98 × 99.
@@ -1079,6 +1083,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadoVoucherUsoContratoTest.php \
             Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CartaoDaAssociacaoNoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \

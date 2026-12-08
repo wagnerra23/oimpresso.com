@@ -2527,7 +2527,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "ConferirVoucherController + VouchersDosParceiros",
-      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) — US-ASSOC-048"
+      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) e marca o uso com o código de 6 números do associado — US-ASSOC-048/049"
     },
     {
       "id": "component:Associacoes/Consentimentos",

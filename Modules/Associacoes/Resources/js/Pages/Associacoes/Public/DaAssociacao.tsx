@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/m/{token}/descontos · /pesquisas · /aulas
 //   module: Associacoes
-//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-045 (pesquisa) · US-ASSOC-046 (aulas em grupo) · US-ASSOC-048 (voucher)
+//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-045 (pesquisa) · US-ASSOC-046 (aulas em grupo) · US-ASSOC-048 (voucher) · US-ASSOC-049 (uso do voucher)
 //   permissao: pública (sem login) — mesmo link + PIN da área do associado
 //
 // O que a associação oferece no app. Celular primeiro: letra de 16 px, alvos de 44 px, sem jargão.
@@ -19,7 +19,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 
 interface Desconto { id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null; exige_aprovacao: boolean; como_usar: string; pelo_sus: string | null; coleta: { quando: string; local: string } | null }
-interface Voucher { id: number; parceiro: string; servico: string; tipo: string; situacao: 'liberado' | 'vencido' | 'pendente' | 'recusado'; valido_ate: string | null; motivo_recusa: string | null; pedido_em: string | null }
+interface Voucher { id: number; parceiro: string; servico: string; tipo: string; situacao: 'liberado' | 'vencido' | 'pendente' | 'recusado' | 'usado'; valido_ate: string | null; motivo_recusa: string | null; codigo_uso: string | null; usado_em: string | null; pedido_em: string | null }
 interface Pesquisa { id: number; pergunta: string; opcoes: string[]; aberta_ate: string | null; minha: number | null }
 interface AulaDoAssociado { id: number; titulo: string; quando: string; profissional: string | null; vagas_livres: number; inscrito: boolean }
 interface Aulas { avaliada: boolean; incluida: string; aulas: AulaDoAssociado[] }
@@ -62,6 +62,7 @@ const SITUACAO: Record<Voucher['situacao'], string> = {
   pendente: 'Esperando a associação aprovar',
   recusado: 'Não aprovado',
   vencido: 'Vencido',
+  usado: 'Usado',
 };
 const data = (s: string | null) => (s ? s.split('-').reverse().join('/') : '');
 
@@ -77,8 +78,11 @@ function MeusVouchers({ token, lista }: { token: string; lista: Voucher[] }) {
               <span className="text-lg font-semibold">{v.servico}</span>
               <span>{v.parceiro}</span>
               <span className={v.situacao === 'liberado' ? 'font-medium' : 'text-muted-foreground'}>
-                {SITUACAO[v.situacao]}{v.situacao === 'liberado' && v.valido_ate ? `, vale até ${data(v.valido_ate)}` : ''}
+                {SITUACAO[v.situacao]}{v.situacao === 'liberado' && v.valido_ate ? `, vale até ${data(v.valido_ate)}` : ''}{v.situacao === 'usado' && v.usado_em ? ` em ${data(v.usado_em)}` : ''}
               </span>
+              {v.situacao === 'liberado' && v.codigo_uso && (
+                <span data-contract="codigo-uso">Código de uso: <strong className="font-mono text-lg tracking-widest">{v.codigo_uso}</strong>. Informe ao parceiro no atendimento.</span>
+              )}
               {v.situacao === 'recusado' && v.motivo_recusa && <span className="text-muted-foreground">Motivo: {v.motivo_recusa}</span>}
               {v.situacao === 'liberado' && (
                 <a href={`/associacoes/m/${token}/vouchers/${v.id}`} className="inline-flex min-h-11 items-center gap-2 self-start rounded-md border border-border px-4 font-medium">

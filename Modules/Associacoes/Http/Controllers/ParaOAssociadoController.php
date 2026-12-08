@@ -159,9 +159,11 @@ class ParaOAssociadoController extends Controller
      */
     private function comVouchers(int $biz, array $parceiros): array
     {
-        $n = $this->vouchers->liberadosPorParceiro($biz, array_map(fn ($p) => (int) $p['id'], $parceiros));
+        $ids = array_map(fn ($p) => (int) $p['id'], $parceiros);
+        $n = $this->vouchers->liberadosPorParceiro($biz, $ids);
+        $u = $this->vouchers->usadosPorParceiro($biz, $ids);
 
-        return array_map(fn ($p) => $p + ['vouchers_liberados' => $n[(int) $p['id']] ?? 0], $parceiros);
+        return array_map(fn ($p) => $p + ['vouchers_liberados' => $n[(int) $p['id']] ?? 0, 'vouchers_usados' => $u[(int) $p['id']] ?? 0], $parceiros);
     }
 
     /** Voucher da empresa da sessão e no alcance do usuário; fora disso, 404 antes de validar. */

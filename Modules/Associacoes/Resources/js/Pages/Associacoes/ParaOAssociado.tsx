@@ -29,7 +29,7 @@ import { ErroDaAcao } from './_components/ErroDaAcao';
 interface Parceiro {
   id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null;
   exige_aprovacao: boolean; como_usar: string | null; sus_cobre: boolean; caminho_sus: string | null; coleta_em: string | null;
-  coleta_local: string | null; ativo: boolean; vouchers_liberados: number;
+  coleta_local: string | null; ativo: boolean; vouchers_liberados: number; vouchers_usados: number;
 }
 interface Pendente { id: number; associado: string; parceiro: string; servico: string; pedido_em: string | null }
 interface Aula { id: number; titulo: string; quando: string; profissional: string | null; vagas: number; inscritos: number }
@@ -149,7 +149,7 @@ function Parceiros({ props }: { props: Props }) {
                 <Inline justify="between" gap={2} wrap>
                   <Stack gap={0}>
                     <Text weight="medium">{p.tipo === 'consulta' ? 'Consulta · ' : ''}{p.exame} · {p.parceiro}</Text>
-                    <Text size="xs" tone="muted">{p.preco_particular !== null ? `${brl(p.preco_particular)} → ` : ''}{brl(p.preco_desconto)} · {p.vouchers_liberados} {p.vouchers_liberados === 1 ? 'voucher liberado' : 'vouchers liberados'}{p.exige_aprovacao ? ' · aprovação da associação' : ''}{p.sus_cobre ? ' · também pelo SUS' : ''}{p.coleta_em ? ` · coleta em grupo ${quandoBR(p.coleta_em.replace('T', ' '))}` : ''}</Text>
+                    <Text size="xs" tone="muted">{p.preco_particular !== null ? `${brl(p.preco_particular)} → ` : ''}{brl(p.preco_desconto)} · {p.vouchers_liberados} {p.vouchers_liberados === 1 ? 'voucher liberado' : 'vouchers liberados'}{` · ${p.vouchers_usados} ${p.vouchers_usados === 1 ? 'usado' : 'usados'}`}{p.exige_aprovacao ? ' · aprovação da associação' : ''}{p.sus_cobre ? ' · também pelo SUS' : ''}{p.coleta_em ? ` · coleta em grupo ${quandoBR(p.coleta_em.replace('T', ' '))}` : ''}</Text>
                   </Stack>
                   <Inline gap={2}>
                     {!p.ativo && <Badge variant="neutral">Fora do app</Badge>}
