@@ -13,6 +13,11 @@ use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\Assinatura\AssinaturaDeDocumento;
 use Modules\LinhaCuidado\Services\PacientesDaLinha;
 use Modules\Nutricao\Entities\Antropometria;
+use Modules\Nutricao\Entities\PlanoAlimentar;
+use Modules\Nutricao\Entities\Recordatorio;
+use Modules\Nutricao\Entities\PrescricaoSuplemento;
+use Modules\Nutricao\Entities\TermoTelenutricao;
+use Modules\Nutricao\Services\PrescricaoAssinavel;
 use Modules\Nutricao\Entities\Registro;
 use Modules\Nutricao\Services\NutricaoAcesso;
 use Modules\Nutricao\Services\RegistroAssinavel;
@@ -123,6 +128,22 @@ class ProntuarioController extends Controller
                 'faixa_imc' => Antropometria::faixaImc($m->imc()),
                 'observacao' => $m->observacao,
             ])->values()->all(),
+            // US-NUT-003: últimos recordatórios e o plano alimentar vigente (por porções, sem TACO).
+            'recordatorios' => Recordatorio::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
+                ->orderByDesc('dia')->orderByDesc('id')->limit(10)->get()
+                ->map(fn (Recordatorio $r) => ['id' => $r->id, 'dia' => $r->dia->toDateString(), 'itens' => $r->itens])->values()->all(),
+            'plano_alimentar' => ($pa = PlanoAlimentar::vigenteDoPlano((int) $plano->id)) === null ? null : [
+                'id' => $pa->id, 'vigente_desde' => $pa->vigente_desde->toDateString(), 'refeicoes' => $pa->refeicoes,
+                'orientacao' => $pa->orientacao, 'crn' => "CRN {$pa->crn_registro}/{$pa->crn_uf}",
+            ],
+            'taco_liberada' => (bool) config('nutricao.taco_liberada'),
+            // US-NUT-006: termo de telenutrição (versão atual do texto) e prescrições de suplementos.
+            'termo_telenutricao' => [
+                'versao' => (string) config('nutricao.termo_telenutricao.versao'),
+                'texto' => (string) config('nutricao.termo_telenutricao.texto'),
+                'aceite' => ($t = TermoTelenutricao::vigente((int) $plano->id)) === null ? null : ['aceito_em' => $t->aceito_em->toDateString(), 'forma' => $t->forma],
+            ],
+            'suplementos' => $this->suplementos($plano),
         ]);
     }
 
@@ -185,6 +206,26 @@ class ProntuarioController extends Controller
         ]);
 
         return back()->with('success', 'Medida registrada.');
+    }
+
+    /**
+     * Prescrições de suplementos do plano (US-NUT-006), com a situação da assinatura ICP-Brasil.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function suplementos(Plano $plano): array
+    {
+        $prescricoes = PrescricaoSuplemento::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
+            ->orderByDesc('prescrito_em')->orderByDesc('id')->get();
+        $assinavel = app(PrescricaoAssinavel::class);
+        $hashes = $prescricoes->mapWithKeys(fn (PrescricaoSuplemento $p) => [(int) $p->id => $assinavel->documentoDe($p)->hash()])->all();
+        $assinaturas = app(AssinaturaDeDocumento::class)->ultimas(PrescricaoAssinavel::ALVO, array_keys($hashes), (int) $plano->business_id, $hashes);
+
+        return $prescricoes->map(fn (PrescricaoSuplemento $p) => [
+            'id' => $p->id, 'prescrito_em' => $p->prescrito_em->toDateString(), 'itens' => $p->itens, 'orientacao' => $p->orientacao,
+            'crn' => "CRN {$p->crn_registro}/{$p->crn_uf}", 'meu' => (int) $p->autor_id === (int) auth()->id(),
+            'assinatura' => $assinaturas[$p->id] ?? ['situacao' => 'sem_assinatura', 'versao' => null],
+        ])->values()->all();
     }
 
     private function empresa(Request $request): int

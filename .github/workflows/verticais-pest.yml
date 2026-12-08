@@ -217,7 +217,7 @@ on:
       # US-LC-001/002/004 — LinhaCuidado (FK, escopo 98×99 e trigger só-inclusão do log exigem MySQL).
       - 'Modules/LinhaCuidado/**'
       - 'resources/js/Pages/LinhaCuidado/**'
-      # US-PSI-001/002/003 — Psicologia (sigilo do registro privado, escopo 98×99 e triggers só-inclusão exigem MySQL).
+      # US-PSI-001/002/003/004 — Psicologia (sigilo do registro privado, escopo 98×99 e triggers só-inclusão exigem MySQL).
       - 'Modules/Psicologia/**'
       - 'resources/js/Pages/Psicologia/**'
       # US-SS-001/002/003 — ServicoSocial (FK, escopo 98×99, sigilo CFESS e triggers só-inclusão exigem MySQL).
@@ -255,7 +255,7 @@ on:
       # US-NUT-001/002/005 — Nutricao (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
       - 'Modules/Nutricao/**'
       - 'resources/js/Pages/Nutricao/**'
-      # US-EF-001/002/003 — EducacaoFisica (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
+      # US-EF-001/002/003/004 — EducacaoFisica (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/EducacaoFisica/**'
       - 'resources/js/Pages/EducacaoFisica/**'
       # US-TO-001/002/003 — TerapiaOcupacional (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
@@ -1246,7 +1246,9 @@ jobs:
             Modules/Direitos/Tests/Feature/DireitosSecaoDoDossieContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaBateriaContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaTurmasContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
@@ -1411,7 +1413,9 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/PacienteComumN2ContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoPlanoAlimentarContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoTelenutricaoContratoTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \
             Modules/Producao/Tests/Feature/ConservacaoCustoMaterialOsTest.php \
             Modules/Producao/Tests/Feature/ProducaoAguardandoMaterialContratoTest.php \
@@ -1452,6 +1456,8 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoSituacaoDaOrdemContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoVendaExigeOsProntaContratoTest.php \
+            Modules/Psicologia/Tests/Feature/PsicologiaDocumentosContratoTest.php \
+            Modules/Psicologia/Tests/Feature/PsicologiaEscalasContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaProntuarioContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaSigiloContratoTest.php \
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \

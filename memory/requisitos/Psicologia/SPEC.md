@@ -5,7 +5,7 @@ version: "0.2.0"
 last_updated: "2026-12-01"
 owners: [W]
 status: ativo
-status_nota: "Lote 3 em construção: US-PSI-001, 002 e 003 entregues; 004 e 005 planejadas (MVP todo); Premium backlog"
+status_nota: "Lote 3 em construção: US-PSI-001 a 004 entregues (HADS atrás da chave; licença obtida em 2026-12-08); 005 planejada (MVP todo); Premium backlog"
 type: spec
 scope: "Psicologia (prontuário psicológico com sigilo em dois níveis)"
 pii: false
@@ -90,9 +90,15 @@ related_adrs:
 
 ### US-PSI-004 · Escalas com gráfico e alerta restrito — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 3 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 3 · ADR 0461
+**Implementado em:** `Modules/Psicologia/Database/Migrations/2026_12_08_000010_create_psi_escalas_table.php` · `Modules/Psicologia/Entities/Escala.php` · `Modules/Psicologia/Http/Controllers/EscalasController.php` · `Modules/Psicologia/Services/PsicologiaAcesso.php` (`escalasVisiveis`) · `Modules/Psicologia/Config/config.php` (`escalas`) · `resources/js/Pages/Psicologia/_components/Escalas.tsx`
+
+**Testado em:** `Modules/Psicologia/Tests/Feature/PsicologiaEscalasContratoTest.php`
+
+**Casos:** `resources/js/Pages/Psicologia/Paciente.casos.md` (UC-PSIP-07).
+
+**Bloqueio registrado:** o HADS entra no código atrás de `psicologia.escalas.hads.ativa` (desligado). A licença foi obtida (decisão [W] 2026-12-08); ligar é PR na chave. A escala de sono fica fora pelo mesmo motivo. Nenhum texto de item é embutido: o psicólogo aplica o instrumento oficial e o sistema guarda só os pontos.
 
 **Objetivo:** aplicar PHQ-9, GAD-7, catastrofização da dor e HADS no app, com gráfico.
 
@@ -105,9 +111,13 @@ related_adrs:
 
 ### US-PSI-005 · Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 3 · ADR 0461
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 3 · ADR 0461
+**Implementado em:** `Modules/Psicologia/Database/Migrations/2026_12_08_000020_create_psi_documentos_table.php` · `Modules/Psicologia/Entities/Documento.php` · `Modules/Psicologia/Http/Controllers/DocumentosController.php` · `Modules/Psicologia/Services/DocumentoPsicologicoAssinavel.php` (alvo `psicologia-documento`) · `Modules/Psicologia/Config/config.php` (`tipos_documento`, `declaracao_proibe`) · `resources/js/Pages/Psicologia/_components/Documentos.tsx`
+
+**Testado em:** `Modules/Psicologia/Tests/Feature/PsicologiaDocumentosContratoTest.php`
+
+**Casos:** `resources/js/Pages/Psicologia/Paciente.casos.md` (UC-PSIP-08). Laudo e parecer ficam para depois, como o plano previa.
 
 **Objetivo:** emitir declaração, atestado psicológico, relatório, relatório multiprofissional, laudo e parecer.
 

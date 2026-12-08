@@ -10,8 +10,8 @@ contains:
   - "Autorização do autor para outro psicólogo ler os registros dele de um paciente (AutorizacoesController)"
   - "Evolução para a equipe, escrita e publicada pelo psicólogo (EvolucoesController)"
   - "Log de todo acesso ao prontuário psicológico, inclusive tentativa negada"
-  - "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS (licença obtida, decisão [W] 2026-12-08), escala de sono"
-  - "Documentos da Res. CFP 06/2019"
+  - "Escalas PHQ-9, GAD-7 e PCS com alerta restrito (EscalasController; HADS e escala de sono desligados na chave; licença obtida em 2026-12-08, ligar é PR na chave)"
+  - "Documentos da Res. CFP 06/2019 assinados com ICP-Brasil (DocumentosController; declaração sem sintoma nem CID, atestado, relatório e relatório multiprofissional)"
   - "Grupos terapêuticos com registro individual"
 not_contains:
   - "Testes psicológicos restritos do SATEPSI (ex.: BDI-II)"
@@ -43,8 +43,8 @@ sua documentação.
 - Autorização do autor para outro psicólogo ler os registros dele de um paciente (`AutorizacoesController`)
 - Evolução para a equipe, escrita e publicada pelo psicólogo (`EvolucoesController`)
 - Log de todo acesso ao prontuário psicológico, inclusive tentativa negada
-- Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS (licença obtida, decisão [W] 2026-12-08), escala de sono
-- Documentos da Res. CFP 06/2019
+- Escalas PHQ-9, GAD-7 e PCS com alerta restrito (EscalasController; HADS e escala de sono desligados na chave; licença obtida em 2026-12-08, ligar é PR na chave)
+- Documentos da Res. CFP 06/2019 assinados com ICP-Brasil (`DocumentosController`; declaração sem sintoma nem CID, atestado, relatório e relatório multiprofissional)
 - Grupos terapêuticos com registro individual
 
 ## Não contém

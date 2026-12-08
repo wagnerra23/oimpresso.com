@@ -2,7 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Nutricao\Http\Controllers\InstallController;
+use Modules\Nutricao\Http\Controllers\PlanoAlimentarController;
 use Modules\Nutricao\Http\Controllers\ProntuarioController;
+use Modules\Nutricao\Http\Controllers\TelenutricaoController;
 use Modules\Nutricao\Http\Middleware\NutricaoLiberado;
 
 /*
@@ -32,9 +34,13 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('planos/{id}/registros', [ProntuarioController::class, 'registrar'])->whereNumber('id')->name('registros.store');
         Route::post('planos/{id}/antropometria', [ProntuarioController::class, 'medir'])->whereNumber('id')->name('antropometria.store');
 
-        // ── US-NUT-003 · recordatório 24h e plano alimentar (próximo PR) ──
+        // ── US-NUT-003 · recordatório 24h e plano alimentar por porções (sem TACO até os termos) ──
+        Route::post('planos/{id}/recordatorios', [PlanoAlimentarController::class, 'recordatorio'])->whereNumber('id')->name('recordatorios.store');
+        Route::post('planos/{id}/planos-alimentares', [PlanoAlimentarController::class, 'prescrever'])->whereNumber('id')->name('planos-alimentares.store');
 
         // ── US-NUT-004 · diário no app do paciente cruzado com a dor (próximo PR) ──
 
-        // ── US-NUT-006 · termo de telenutrição e suplementos com ICP-Brasil (próximo PR) ──
+        // ── US-NUT-006 · termo de telenutrição e suplementos (assinatura pela rota única /assinaturas) ──
+        Route::post('planos/{id}/telenutricao/termo', [TelenutricaoController::class, 'termo'])->whereNumber('id')->name('telenutricao.termo');
+        Route::post('planos/{id}/suplementos', [TelenutricaoController::class, 'prescrever'])->whereNumber('id')->name('suplementos.store');
     });
