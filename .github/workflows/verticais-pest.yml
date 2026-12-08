@@ -200,6 +200,10 @@ on:
       - 'app/Support/Clinico/**'
       - 'app/Http/Middleware/SomenteLeituraSemAssinatura.php'
       - 'config/vivafibro.php'
+      # app.vivafibro.com.br — a marca vem do endereço (2026-12-08).
+      - 'app/Support/Uniafibro/MarcaDoApp.php'
+      - 'config/uniafibro.php'
+      - 'resources/vivafibro/home.html'
       # US-ASSOC-004 — painel da associação/plataforma (a tela mora no núcleo).
       - 'resources/js/Pages/Associacoes/**'
       # US-ASSOC-026 — marca de acesso da plataforma nos registros clínicos (ADR 0469).
@@ -437,6 +441,10 @@ jobs:
               - 'app/Support/Clinico/**'
               - 'app/Http/Middleware/SomenteLeituraSemAssinatura.php'
               - 'config/vivafibro.php'
+              # app.vivafibro.com.br — a marca vem do endereço.
+              - 'app/Support/Uniafibro/MarcaDoApp.php'
+              - 'config/uniafibro.php'
+              - 'resources/vivafibro/home.html'
               # US-ASSOC-004 — painel da associação/plataforma.
               - 'resources/js/Pages/Associacoes/**'
               # US-ASSOC-026 — marca de acesso da plataforma (ADR 0469).
