@@ -7,7 +7,7 @@
 ## Resumo
 - **496** arquivos · **481** números únicos · máx **0492**
 - **ADRs ATIVOS (lifecycle ativo): 448** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 416 · proposto 38 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 417 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 448 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -534,4 +534,4 @@ _(nenhuma)_
 | 0488 | aceito | ativo | decision | O associado entra pelo app do paciente do núcleo, com um link só; a área da asso |
 | 0489 | aceito | ativo | decision | Cálculo previdenciário próprio no Jurídico: tempo, regras da EC 103 e RMI estima |
 | 0490 | proposto | ativo | decision | Regras por ramo dos relatórios: roupas e OS (emenda 0482) |
-| 0492 | proposto | ativo | decision | Boot de sessão importa proibicoes-essencial.md: as lápides §5 entram só como índ |
+| 0492 | aceito | ativo | decision | Boot de sessão importa proibicoes-essencial.md: as lápides §5 entram só como índ |

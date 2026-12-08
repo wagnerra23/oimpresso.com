@@ -3,7 +3,7 @@ slug: 0492-proibicoes-boot-sem-limites-das-lapides
 number: 492
 title: "Boot de sessão importa proibicoes-essencial.md: as lápides §5 entram só como índice de títulos"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision
