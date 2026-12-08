@@ -20,20 +20,20 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 21 |
 | Telas com `casos.md` | 26 |
-| UC declarados | 352 |
-| UC com teste que os cita | 352 |
+| UC declarados | 351 |
+| UC com teste que os cita | 351 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
 | Lacuna | O que falta escrever |
 |---|---|
-| `US-FISIO-001` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Trio SDD da F1 e US no SPEC — **P0** |
+| `US-FISIO-001` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Trio SDD da F1 e US no SPEC — **P0** |
 | `US-FISIO-002` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Esqueleto `Modules/Fisio` (ativação por empresa, permissões, |
 | `US-FISIO-003` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Schema, models e append-only de prontuário e ledger do jogo  |
 | `US-FISIO-004` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Biblioteca semeada e revisada pela responsável técnica — **P |
 | `US-FISIO-005` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pacientes e prontuário conforme Res. COFFITO 414/2012 — **P0 |
 | `US-FISIO-010` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Painel, evolução e fila de atenção — **P0** |
-| `US-FISIO-012` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Fecha o loop da F1 — **P1** |
+| `US-FISIO-012` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Fecha o loop da F1 — **P1** |
 | `US-FISIO-051` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pré-anamnese no portal antes da primeira consulta — **P1** |
 | `US-FISIO-013` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Schema da agenda: tipos, atendimentos, bloqueios, lista de e |
 | `US-FISIO-025` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Planos do produto Fisio no Superadmin — **P1** |
@@ -143,7 +143,6 @@ authority: generated
 | UC-FEH-07 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
 | UC-FEH-08 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
 | UC-FEH-09 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
-| UC-FEH-10 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
 | UC-FER-01 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
 | UC-FER-02 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
 | UC-FER-03 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
