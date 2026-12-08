@@ -90,6 +90,8 @@ class ProducaoServiceProvider extends ServiceProvider
 
         // UC-FLX-33 · US-COMVIS-019: o orçamento da CV guarda o custo da hora de máquina do dia.
         $this->app->bind(\App\Contracts\Producao\CustoHoraDoPosto::class, \Modules\Producao\Services\CustoHoraDoPostoService::class);
+        // A gráfica fictícia da CV cadastra as máquinas como postos do PCP sem tocar `pcp_postos` direto.
+        $this->app->bind(\App\Contracts\Producao\CadastroDeMaquina::class, \Modules\Producao\Services\CadastroDeMaquinaService::class);
         // US-COMVIS-003 (decisão [W] 2026-10-26): a OS da CV entra no quadro com o roteiro padrão da empresa.
         $this->app->bind(\App\Contracts\Producao\ProgramacaoDaOs::class, \Modules\Producao\Services\ProgramacaoDoRoteiro::class);
         // US-COMVIS-005: o pós-cálculo da OS da CV lê as horas e o m² impresso apontados.
