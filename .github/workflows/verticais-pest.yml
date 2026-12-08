@@ -1366,6 +1366,7 @@ jobs:
             Modules/Fisio/Tests/Unit/TranscricaoNormalizacaoTest.php \
             Modules/Fisio/Tests/Unit/XpDoDiaCalculatorTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/DossieContratoTest.php \
+            Modules/Juridico/Tests/Feature/Escritorio/EncerramentoContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/GestaoContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/LacunasContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/ProvasOcrContratoTest.php \

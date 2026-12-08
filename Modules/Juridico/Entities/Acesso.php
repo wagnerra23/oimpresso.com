@@ -39,6 +39,8 @@ class Acesso extends Model
         'calculo_feito',
         // Fim do lote J1 (US-JURIDICO-007): o associado pede ou cancela o aviso das datas; o aviso sai.
         'aviso_pedido', 'aviso_cancelado', 'aviso_prazo',
+        // Encerramento do caso do escritório (US-JURIDICO-021). Exportar o caso completo usa `exportado`.
+        'caso_encerrado',
     ];
 
     public const UPDATED_AT = null;
