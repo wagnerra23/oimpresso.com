@@ -141,7 +141,7 @@ related_adrs:
 
 ### US-NP-006 · Texto de revogação e de guarda antes de confirmar — **P1**
 
-**Implementado em:** `Modules/NucleoPaciente/Config/config.php` (`consentimento_texto`, versão `np-envio-v2`) · `Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx` (texto antes de "Li e autorizo") — D10 PR 6 sem o prazo por tipo de destino: ele segue [a conferir] com a consultoria LGPD, e o texto fala da guarda do destino sem número (a ADR manda citar o prazo do destino, não um fixo)
+**Implementado em:** _pendente_ — parcial em 2026-12-08. Feito: o texto de revogação e guarda antes de "Li e autorizo" (`Modules/NucleoPaciente/Config/config.php`, `consentimento_texto` versão `np-envio-v2`, mostrado em `Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx`). Falta: o prazo de guarda por tipo de destino, [a conferir] com a consultoria LGPD (ADR 0459 D6); até lá o texto fala da guarda do destino sem número
 
 **Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpTextoRevogacaoTest.php` (UC-FEH-10)
 
