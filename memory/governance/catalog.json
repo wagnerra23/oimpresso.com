@@ -2674,7 +2674,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "ParaOAssociadoController",
-      "desc": "parceiros de exame e aulas do Premium (US-ASSOC-044/046)"
+      "desc": "parceiros de exame (um a um ou a tabela colada de uma vez) e aulas do Premium (US-ASSOC-044/046/050)"
     },
     {
       "id": "component:Associacoes/PendenciaDiretoria",

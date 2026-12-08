@@ -9,7 +9,7 @@ contains:
   - "ConferenciaDoLaudoController"
   - "PortalDocumentosController — documentos e negativas da associada pelo link + PIN (US-ASSOC-007/014)"
   - "PortalDocumentosController"
-  - "ParaOAssociadoController — parceiros de exame e aulas do Premium (US-ASSOC-044/046)"
+  - "ParaOAssociadoController — parceiros de exame (um a um ou a tabela colada de uma vez) e aulas do Premium (US-ASSOC-044/046/050)"
   - "ParaOAssociadoController"
   - "PortalExtrasController — descontos, pesquisas e aulas da associada pelo link + PIN (US-ASSOC-044/045/046)"
   - "PortalExtrasController"

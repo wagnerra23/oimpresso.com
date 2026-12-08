@@ -14,7 +14,7 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 306 arquivos em 18 papéis.
+**Total mapeado:** 309 arquivos em 18 papéis.
 
 ## Controllers — 35
 
@@ -58,7 +58,7 @@ module: Associacoes
 
 - [AssociacoesLiberado.php](../../../Modules/Associacoes/Http/Middleware/AssociacoesLiberado.php)
 
-## Services — 56
+## Services — 57
 
 - [AgregadoDaPlataforma.php](../../../Modules/Associacoes/Services/AgregadoDaPlataforma.php)
 - [AlcanceMrosc.php](../../../Modules/Associacoes/Services/AlcanceMrosc.php)
@@ -114,6 +114,7 @@ module: Associacoes
 - [PrioridadeDaEntidade.php](../../../Modules/Associacoes/Services/PrioridadeDaEntidade.php)
 - [ProntidaoDaRede.php](../../../Modules/Associacoes/Services/ProntidaoDaRede.php)
 - [ProntidaoDasCertidoes.php](../../../Modules/Associacoes/Services/ProntidaoDasCertidoes.php)
+- [TabelaDoParceiro.php](../../../Modules/Associacoes/Services/TabelaDoParceiro.php)
 - [VinculoDaAssociacao.php](../../../Modules/Associacoes/Services/VinculoDaAssociacao.php)
 - [VouchersDosParceiros.php](../../../Modules/Associacoes/Services/VouchersDosParceiros.php)
 
@@ -246,11 +247,12 @@ module: Associacoes
 - [Relatorios.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.tsx)
 - [Painel.tsx](../../../resources/js/Pages/Associacoes/Painel.tsx)
 
-## Componentes / apoio de tela — 14
+## Componentes / apoio de tela — 15
 
 - [AreaDoAssociado.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/AreaDoAssociado.tsx)
 - [AssociacaoHeader.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/AssociacaoHeader.tsx)
 - [BuscaContatoRepresentante.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/BuscaContatoRepresentante.tsx)
+- [ColarTabelaDoParceiro.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ColarTabelaDoParceiro.tsx)
 - [ConfirmarAcao.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ConfirmarAcao.tsx)
 - [ErroDaAcao.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ErroDaAcao.tsx)
 - [FichaAssociacao.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/FichaAssociacao.tsx)
@@ -325,9 +327,9 @@ module: Associacoes
 - [Relatorios.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.casos.md)
 - [Painel.casos.md](../../../resources/js/Pages/Associacoes/Painel.casos.md)
 
-## Testes (Pest) — 37
+## Testes (Pest) — 38
 
-- 37 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
+- 38 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 8

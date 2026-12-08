@@ -51,6 +51,24 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoVoucherContratoTest.php` — `UC-PARAAS-05`.
 - **Status: 🧪**
 
+## UC-PARAAS-07 · Colar a tabela do parceiro: a prévia · `must`
+- **Aceite:** Dado quem edita · Quando cola a tabela do parceiro (procedimento, preço da associação e, opcional, preço particular; tab, ponto e vírgula ou barra) e pede "Ver o que muda" · Então vê cada linha com o preço lido em pt-BR ("1.234,56" = mil duzentos e trinta e quatro e cinquenta e seis; "1.200" = mil e duzentos; "1,234.56" é erro), o que é novo e o que atualiza com o preço de antes → o de depois. Nada é gravado na prévia; cabeçalho na 1ª linha é ignorado.
+- **US:** US-ASSOC-050.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php` — `UC-PARAAS-07`.
+- **Status: 🧪**
+
+## UC-PARAAS-08 · Colar a tabela do parceiro: gravar · `must`
+- **Aceite:** Dado a prévia sem erro · Quando grava · Então cria os procedimentos novos e atualiza só o preço (e o tipo e a aprovação) dos que já existem no mesmo parceiro, sem duplicar (maiúsculas não importam). Com qualquer linha errada, nada é gravado e a tela mostra a linha.
+- **US:** US-ASSOC-050.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php` — `UC-PARAAS-08`.
+- **Status: 🧪**
+
+## UC-PARAAS-09 · Tabela sem atravessar empresa `[T0]` · `must`
+- **Aceite:** Dado um parceiro da 98 e outro de mesmo nome colado pela 99 · Então a 99 cria o dela e nunca altera o preço da 98, mesmo mandando a associação da 98 no pedido. Quem só tem `associacoes.access` recebe 403 na prévia e no gravar.
+- **US:** US-ASSOC-050.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php` — `UC-PARAAS-09`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Coleta em grupo com confirmação de presença pelo associado e lista para o laboratório (UC-AADES-03 do CASOS-APP-ASSOCIADO).
@@ -60,3 +78,4 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 
 - 2026-12-04 · [CC] trio nasce com a onda D (US-ASSOC-044 e US-ASSOC-046).
 - 2026-12-08 · [CC] voucher dos parceiros (US-ASSOC-048): UC-PARAAS-04/05.
+- 2026-12-08 · [CC] tabela do parceiro colada (US-ASSOC-050): UC-PARAAS-07..09.

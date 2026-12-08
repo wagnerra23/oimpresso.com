@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/para-o-associado
 //   module: Associacoes
-//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-046 (aulas em grupo do Premium) · US-ASSOC-048 (voucher)
+//   stories: US-ASSOC-044 (exames com desconto) · US-ASSOC-046 (aulas em grupo do Premium) · US-ASSOC-048 (voucher) · US-ASSOC-050 (tabela colada)
 //   permissao: associacoes.access · cadastrar exige associacoes.editar
 //
 // O que a associação oferece no app do associado: parceiros com exames com desconto (não é plano de
@@ -25,6 +25,7 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { primeiroErro } from './_components/ConfirmarAcao';
 import { ErroDaAcao } from './_components/ErroDaAcao';
+import { ColarTabelaDoParceiro } from './_components/ColarTabelaDoParceiro';
 
 interface Parceiro {
   id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null;
@@ -129,7 +130,7 @@ function FormParceiro({ associacoes, atual, onFim }: { associacoes: Props['assoc
 }
 
 function Parceiros({ props }: { props: Props }) {
-  const [editando, setEditando] = useState<Parceiro | 'novo' | null>(null);
+  const [editando, setEditando] = useState<Parceiro | 'novo' | 'tabela' | null>(null);
   const lista = props.parceiros ?? [];
   return (
     <Card className="p-4" data-contract="parceiros">
@@ -139,9 +140,15 @@ function Parceiros({ props }: { props: Props }) {
             <Text weight="semibold">Descontos com parceiros</Text>
             <Text size="xs" tone="muted">{props.aviso_descontos} Sem parceiro ativo, o cartão não aparece no app.</Text>
           </Stack>
-          {props.pode_editar && editando === null && <Button variant="outline" onClick={() => setEditando('novo')}>Novo parceiro</Button>}
+          {props.pode_editar && editando === null && (
+            <Inline gap={2}>
+              <Button variant="outline" onClick={() => setEditando('tabela')}>Colar tabela do parceiro</Button>
+              <Button variant="outline" onClick={() => setEditando('novo')}>Novo parceiro</Button>
+            </Inline>
+          )}
         </Inline>
-        {editando !== null && <FormParceiro associacoes={props.associacoes} atual={editando === 'novo' ? undefined : editando} onFim={() => setEditando(null)} />}
+        {editando === 'tabela' && <ColarTabelaDoParceiro associacoes={props.associacoes} parceiros={[...new Set(lista.map((p) => p.parceiro))]} onFim={() => setEditando(null)} />}
+        {editando !== null && editando !== 'tabela' && <FormParceiro associacoes={props.associacoes} atual={editando === 'novo' ? undefined : editando} onFim={() => setEditando(null)} />}
         {lista.length === 0 ? <Text size="sm" tone="muted">Nenhum parceiro cadastrado.</Text> : (
           <ul>
             {lista.map((p) => (

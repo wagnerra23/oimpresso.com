@@ -604,6 +604,20 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Falta:** o parceiro marcar o voucher como usado (hoje a contagem é de liberados, não de atendimentos), e cadastrar a tabela de consultas em lote (hoje é uma linha por especialidade).
 
+### US-ASSOC-050 · Colar a tabela de preços do parceiro de uma vez — **P1**
+
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-08 · type: story · follow-up da US-ASSOC-048 (pedido [W] 2026-12-08)
+
+**Problema:** a tabela de um parceiro como a Provida tem dezenas de especialidades; cadastrar uma por uma na tela Para o associado não serve.
+
+**Regra:** a associação cola as linhas da planilha (procedimento, preço da associação, preço particular opcional; tab, ponto e vírgula ou barra) e escolhe parceiro, tipo e se exige aprovação. O preço é lido em pt-BR sem ambiguidade (vírgula é decimal; ponto só é milhar seguido de grupos de 3 dígitos; formato com vírgula de milhar é erro). Antes de gravar, a tela mostra a prévia que o servidor leu: o que é novo e o que atualiza, com o preço de antes → o de depois. Qualquer linha errada impede gravar tudo. Procedimento que já existe no mesmo parceiro e associação tem o preço atualizado, não é duplicado. No máximo 300 linhas por vez.
+
+**DoD:** botão "Colar tabela do parceiro"; prévia com antes → depois; gravar tudo ou nada; isolamento 98 × 99; `associacoes.editar` para prévia e gravar.
+
+**Implementado em:** `Modules/Associacoes/Services/TabelaDoParceiro.php` · `Modules/Associacoes/Http/Controllers/ParaOAssociadoController.php` (`previaTabela`, `gravarTabela`) · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/ColarTabelaDoParceiro.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php` (UC-PARAAS-07..09)
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -633,6 +647,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 - 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
 - 2026-12-08 · v3.2 — US-ASSOC-048 (voucher dos parceiros) entregue: pedido pelo app, liberação automática no desconto e aprovação da associação na gratuidade, impressão com QR e conferência pública.
+- 2026-12-08 · v3.4 — US-ASSOC-050: a tabela de preços do parceiro colada de uma vez, com prévia de antes → depois.
 
 ## Referências
 
