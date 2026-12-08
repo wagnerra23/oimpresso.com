@@ -45,6 +45,9 @@ beforeEach(function () {
     $this->u98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->seededTenant());
     $this->links = app(LinkDoAppDaAssociada::class);
     config(['financeiro.link_pagamento.enabled' => true]);
+    // A cota do throttle é por IP e não por rota: outros testes com o mesmo limite, em paralelo, gastam a
+    // mesma cota (deu 429 no CI). O limite não é o contrato aqui; o teste irmão da jornada faz o mesmo.
+    $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
 });
 
 /** Associado com contato fictício e aceite `associada`, numa associação nova da empresa dada. */
