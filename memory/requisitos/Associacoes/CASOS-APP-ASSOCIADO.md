@@ -236,6 +236,9 @@ Dados e autorizações já existem (UC-AMB-04, 05, 09, 13, 14).
 - **UC-AACONTA-03 · Lembrete de remédio só para quem ligar.** Dado nunca ligou, então nada é enviado.
   Dado ligou e escolheu os horários, então vem "Hora do remédio que você marcou", sem nome nem dose;
   "PARAR" desliga; o app não conta quem não tomou.
+- **UC-AACONTA-04 · Escolho a hora do lembrete.** Dado ligou um lembrete, quando escolhe o horário na lista
+  (de meia em meia hora, de 07:00 a 21:30), então o lembrete vem a partir desse horário, uma vez por dia; sem
+  escolha, vale o horário da config. Teste: UC-AMB-77 em `Public/Membro.casos.md`.
 
 ## 13. Equipe de cuidado: a 5ª permissão (tela `equipe`)
 

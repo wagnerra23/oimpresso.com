@@ -5,7 +5,7 @@ irmaos: App.charter.md (lei) · App.tsx (tela) · precedente Modules/Fisio/Resou
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a página é pública e reúne dado de saúde de várias profissões. Sem PIN é força bruta; sem consentimento é LGPD; token que abra paciente de outra empresa é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-05"
+last_run: "2026-12-08"
 last_run_ci: "_pendente_ — AppDoPacienteContratoTest entra na lane Verticais (MySQL) neste PR; o veredito por UC vem do manifesto da lane."
 related_us: [US-NP-015]
 ---
@@ -13,6 +13,8 @@ related_us: [US-NP-015]
 # Casos de Uso & Aceite — NucleoPaciente · App do paciente (`/paciente/{token}`)
 
 > **Âncora:** ADR 0485 D4 e ADR 0437 §5 a §7 (casca do portal do Fisio). Os UCs não derivam do `.tsx`.
+>
+> **2026-12-08:** a Minha conta passou a mostrar o horário de cada lembrete ligado (lista de meia em meia hora, de 07:00 a 21:30). O caso é o UC-AMB-77 / UC-AACONTA-04, em `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md`, testado no `HojeDoAssociadoNoAppContratoTest`. Os UCs deste arquivo foram relidos e não mudam.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 
