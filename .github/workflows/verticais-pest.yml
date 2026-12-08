@@ -202,6 +202,10 @@ on:
       - 'config/vivafibro.php'
       # app.vivafibro.com.br — a marca vem do endereço (2026-12-08).
       - 'app/Support/Uniafibro/MarcaDoApp.php'
+      - 'app/Support/Uniafibro/RecorteDaMarca.php'
+      - 'app/Http/Middleware/RespeitaEspacoDaEmpresa.php'
+      - 'app/Services/ShellMenuBuilder.php'
+      - 'tests/Feature/Site/VivaFibroModulosPorDominioTest.php'
       - 'config/uniafibro.php'
       - 'resources/vivafibro/home.html'
       # US-ASSOC-004 — painel da associação/plataforma (a tela mora no núcleo).
@@ -443,6 +447,10 @@ jobs:
               - 'config/vivafibro.php'
               # app.vivafibro.com.br — a marca vem do endereço.
               - 'app/Support/Uniafibro/MarcaDoApp.php'
+              - 'app/Support/Uniafibro/RecorteDaMarca.php'
+              - 'app/Http/Middleware/RespeitaEspacoDaEmpresa.php'
+              - 'app/Services/ShellMenuBuilder.php'
+              - 'tests/Feature/Site/VivaFibroModulosPorDominioTest.php'
               - 'config/uniafibro.php'
               - 'resources/vivafibro/home.html'
               # US-ASSOC-004 — painel da associação/plataforma.
@@ -1511,6 +1519,7 @@ jobs:
             Modules/Vestuario/Tests/Feature/VestuarioSettingsIsolamentoContratoTest.php \
             tests/Feature/Site/SiteAuthContratoTest.php \
             tests/Feature/Site/VivaFibroEntradaTest.php \
+            tests/Feature/Site/VivaFibroModulosPorDominioTest.php \
             tests/Feature/VivaFibro/AcessoDaPlataformaContratoTest.php \
             tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php \
             tests/Feature/VivaFibro/SomenteLeituraRotasContratoTest.php \

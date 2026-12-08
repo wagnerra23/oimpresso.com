@@ -23,6 +23,12 @@ related_us: [US-ASSOC-017]
 | UC-VFLOG-03 | em app.vivafibro.com.br o /login abre com a marca, mesmo sem sessão | must | `VivaFibroEntradaTest` |
 | UC-VFLOG-04 | app.vivafibro.com.br abre direto o sistema, sem vitrine | should | `VivaFibroEntradaTest` |
 | UC-VFLOG-05 | em app.vivafibro.com.br os links ficam no próprio endereço | must | `VivaFibroEntradaTest` |
+| UC-VFMOD-01 | por app.vivafibro.com.br o menu mostra só os módulos da VivaFibro | must | `VivaFibroModulosPorDominioTest` |
+| UC-VFMOD-02 | por oimpresso.com o mesmo usuário vê o menu inteiro | must | `VivaFibroModulosPorDominioTest` |
+| UC-VFMOD-03 | por app.vivafibro.com.br módulo de fora não abre pelo endereço | must | `VivaFibroModulosPorDominioTest` |
+| UC-VFMOD-04 | por app.vivafibro.com.br Vendas e Estoque também não abrem | must | `VivaFibroModulosPorDominioTest` |
+| UC-VFMOD-05 | por oimpresso.com o mesmo usuário abre o módulo que some na VivaFibro | must | `VivaFibroModulosPorDominioTest` |
+| UC-VFMOD-06 | o recorte só existe no endereço com a marca | should | `VivaFibroModulosPorDominioTest` |
 
 ---
 
@@ -47,6 +53,36 @@ related_us: [US-ASSOC-017]
 - **Status: 🧪**
 
 ## UC-VFLOG-05 · Depois de entrar continuo em app.vivafibro.com.br · `must`
-- **Aceite:** Dada uma requisição em `app.vivafibro.com.br` · Quando o sistema monta links, assets e redirects · Então a raiz é `https://app.vivafibro.com.br`, não `oimpresso.com`. Os módulos não mudam por endereço: vêm do pacote da empresa.
+- **Aceite:** Dada uma requisição em `app.vivafibro.com.br` · Quando o sistema monta links, assets e redirects · Então a raiz é `https://app.vivafibro.com.br`, não `oimpresso.com`. _(Até 2026-12-08 os módulos não mudavam por endereço; desde o pedido [W] de 2026-12-08 o endereço com a marca recorta os módulos — UC-VFMOD-01..06.)_
 - **Teste:** `VivaFibroEntradaTest` — `UC-VFLOG-05`.
+- **Status: 🧪**
+
+## UC-VFMOD-01 · Pela VivaFibro vejo só saúde e associação · `must`
+- **Aceite:** Dado um usuário de empresa com módulos de saúde e de outras áreas no pacote · Quando o menu é montado em `app.vivafibro.com.br` · Então aparecem só os módulos de `config/uniafibro.php` `recortes.vivafibro.modulos` e as telas do sistema que não são do ERP (ex.: Usuários); somem os outros módulos (ex.: Vestuário), Vendas, Estoque, Fiscal e a Visão geral, inclusive nas abas. Pedido [W] 2026-12-08.
+- **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-01`.
+- **Status: 🧪**
+
+## UC-VFMOD-02 · Por oimpresso.com o menu não muda · `must`
+- **Aceite:** Dado o mesmo usuário · Quando o menu é montado em `oimpresso.com` · Então vê o menu inteiro, como antes.
+- **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-02`.
+- **Status: 🧪**
+
+## UC-VFMOD-03 · Módulo de fora não abre pelo endereço · `must`
+- **Aceite:** Dado o mesmo usuário em `app.vivafibro.com.br` · Quando abre o endereço de um módulo fora do recorte · Então volta para `/linha-cuidado` com aviso (JSON recebe 404); o de um módulo do recorte abre.
+- **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-03`.
+- **Status: 🧪**
+
+## UC-VFMOD-04 · Vendas e Estoque também não abrem · `must`
+- **Aceite:** Dado o mesmo usuário em `app.vivafibro.com.br` · Quando abre `/sells` ou `/products` · Então volta para o início com aviso (JSON 404); `/home` leva ao início sem aviso. A lista do ERP é a do espaço da associação (`config/espacos.php`).
+- **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-04`.
+- **Status: 🧪**
+
+## UC-VFMOD-05 · Por oimpresso.com o módulo abre · `must`
+- **Aceite:** Dado o mesmo usuário · Quando abre em `oimpresso.com` o módulo que some na VivaFibro · Então abre normalmente.
+- **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-05`.
+- **Status: 🧪**
+
+## UC-VFMOD-06 · O recorte só existe no endereço com a marca · `should`
+- **Aceite:** Dado o endereço da requisição · Quando é `app.vivafibro.com.br` (qualquer caixa) · Então há recorte; em `oimpresso.com`, `vivafibro.com.br` (site) ou sem endereço, não.
+- **Teste:** `VivaFibroModulosPorDominioTest` — `UC-VFMOD-06`.
 - **Status: 🧪**
