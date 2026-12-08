@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Psicologia\Http\Controllers\AutorizacoesController;
 use Modules\Psicologia\Http\Controllers\EscalasController;
+use Modules\Psicologia\Http\Controllers\DocumentosController;
 use Modules\Psicologia\Http\Controllers\EvolucoesController;
 use Modules\Psicologia\Http\Controllers\ExportacaoController;
 use Modules\Psicologia\Http\Controllers\InstallController;
@@ -50,5 +51,6 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // ── US-PSI-004 · escalas ──
         Route::post('planos/{id}/escalas', [EscalasController::class, 'store'])->whereNumber('id')->name('escalas.store');
 
-        // ── US-PSI-005 · documentos da Res. CFP 06/2019 (próximo PR) ──
+        // ── US-PSI-005 · documentos da Res. CFP 06/2019 (assinatura pela rota única /assinaturas) ──
+        Route::post('planos/{id}/documentos', [DocumentosController::class, 'store'])->whereNumber('id')->name('documentos.store');
     });

@@ -13,7 +13,7 @@ alcance:
   menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: psicologia_module              # superadmin_package
 tier: B
-related_us: [US-PSI-001, US-PSI-002, US-PSI-003, US-PSI-004]
+related_us: [US-PSI-001, US-PSI-002, US-PSI-003, US-PSI-004, US-PSI-005]
 charter_version: 1
 ---
 

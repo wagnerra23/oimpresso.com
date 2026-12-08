@@ -36,4 +36,15 @@ return [
         'pcs' => ['nome' => 'PCS (catastrofização da dor)', 'itens' => 13, 'max_item' => 4, 'ativa' => true],
         'hads' => ['nome' => 'HADS (ansiedade e depressão hospitalar)', 'itens' => 14, 'max_item' => 3, 'ativa' => (bool) env('PSICOLOGIA_HADS_LICENCIADA', false)],
     ],
+    // Res. CFP 06/2019: cada documento tem o seu modelo. Laudo e parecer entram depois (US-PSI-005).
+    'tipos_documento' => [
+        'declaracao' => 'Declaração (comparecimento, horário, acompanhamento)',
+        'atestado' => 'Atestado psicológico',
+        'relatorio' => 'Relatório psicológico',
+        'relatorio_multiprofissional' => 'Relatório multiprofissional',
+    ],
+
+    // A declaração não cita sintoma, estado psicológico nem diagnóstico (Res. CFP 06/2019). Casam no início
+    // da palavra ("depress" pega depressão e depressivo); código CID é checado à parte no Model.
+    'declaracao_proibe' => ['sintoma', 'diagnóstic', 'transtorno', 'depress', 'ansiedade', 'ansios', 'pânico', 'fobia', 'tept', 'tdah', 'crise'],
 ];

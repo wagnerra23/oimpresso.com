@@ -75,6 +75,7 @@ export const ACOES_PRONTUARIO: Record<string, string> = {
   evolucao_publicada: 'publicou evolução para a equipe',
   escala_aplicada: 'aplicou uma escala',
   alerta_risco: 'gravou escala com item 9 do PHQ-9 positivo',
+  documento_emitido: 'emitiu documento da Res. CFP 06/2019',
   acesso_negado: 'tentou abrir sem permissão',
 };
 

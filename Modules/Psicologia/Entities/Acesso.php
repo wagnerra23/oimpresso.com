@@ -29,6 +29,7 @@ class Acesso extends Model
         'autorizacao_concedida', 'autorizacao_revogada',
         'evolucao_publicada',
         'escala_aplicada', 'alerta_risco',
+        'documento_emitido',
         'acesso_negado',
     ];
 
