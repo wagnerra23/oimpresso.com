@@ -121,5 +121,6 @@ it('UC-LCP-11 · a porta dos módulos só aceita profissional da equipe; fora da
     $this->get($this->url)->assertNotFound();
     $this->post("{$this->url}/evolucoes", ['titulo' => 'X', 'resumo' => 'Y'])->assertNotFound();
     $this->post("{$this->url}/consentimento/revogacao")->assertNotFound();
-    expect(Evolucao::query()->where('plano_id', $this->plano->id)->count())->toBe(1);
+    // SUPERADMIN: a sessão agora é da 99; conta na 98 sem o escopo para provar que nada foi gravado.
+    expect(Evolucao::withoutGlobalScopes()->where('business_id', $this->b98)->where('plano_id', $this->plano->id)->count())->toBe(1);
 });
