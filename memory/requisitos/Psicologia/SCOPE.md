@@ -10,7 +10,7 @@ contains:
   - "Autorização do autor para outro psicólogo ler os registros dele de um paciente (AutorizacoesController)"
   - "Evolução para a equipe, escrita e publicada pelo psicólogo (EvolucoesController)"
   - "Log de todo acesso ao prontuário psicológico, inclusive tentativa negada"
-  - "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS (licença a confirmar), escala de sono"
+  - "Escalas PHQ-9, GAD-7 e catastrofização da dor com gráfico e alerta do item 9 só ao autor; HADS e escala de sono desligados até a licença (EscalasController)"
   - "Documentos da Res. CFP 06/2019"
   - "Grupos terapêuticos com registro individual"
 not_contains:
@@ -43,7 +43,7 @@ sua documentação.
 - Autorização do autor para outro psicólogo ler os registros dele de um paciente (`AutorizacoesController`)
 - Evolução para a equipe, escrita e publicada pelo psicólogo (`EvolucoesController`)
 - Log de todo acesso ao prontuário psicológico, inclusive tentativa negada
-- Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS (licença a confirmar), escala de sono
+- Escalas PHQ-9, GAD-7 e catastrofização da dor com gráfico e alerta do item 9 só ao autor; HADS e escala de sono desligados até a licença (EscalasController)
 - Documentos da Res. CFP 06/2019
 - Grupos terapêuticos com registro individual
 

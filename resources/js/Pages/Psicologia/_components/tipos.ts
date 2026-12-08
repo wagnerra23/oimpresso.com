@@ -73,6 +73,8 @@ export const ACOES_PRONTUARIO: Record<string, string> = {
   autorizacao_concedida: 'autorizou outro psicólogo',
   autorizacao_revogada: 'revogou uma autorização',
   evolucao_publicada: 'publicou evolução para a equipe',
+  escala_aplicada: 'aplicou uma escala',
+  alerta_risco: 'gravou escala com item 9 do PHQ-9 positivo',
   acesso_negado: 'tentou abrir sem permissão',
 };
 

@@ -14,13 +14,14 @@ module: Psicologia
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Psicologia/**` + `resources/js/Pages/Psicologia/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 39 arquivos em 13 papéis.
+**Total mapeado:** 44 arquivos em 14 papéis.
 
-## Controllers — 9
+## Controllers — 10
 
 - [AutorizacoesController.php](../../../Modules/Psicologia/Http/Controllers/AutorizacoesController.php)
 - [CasoDoPsicologo.php](../../../Modules/Psicologia/Http/Controllers/Concerns/CasoDoPsicologo.php)
 - [DataController.php](../../../Modules/Psicologia/Http/Controllers/DataController.php)
+- [EscalasController.php](../../../Modules/Psicologia/Http/Controllers/EscalasController.php)
 - [EvolucoesController.php](../../../Modules/Psicologia/Http/Controllers/EvolucoesController.php)
 - [ExportacaoController.php](../../../Modules/Psicologia/Http/Controllers/ExportacaoController.php)
 - [InstallController.php](../../../Modules/Psicologia/Http/Controllers/InstallController.php)
@@ -39,10 +40,11 @@ module: Psicologia
 - [PsicologiaAcesso.php](../../../Modules/Psicologia/Services/PsicologiaAcesso.php)
 - [RegistroDeAcesso.php](../../../Modules/Psicologia/Services/RegistroDeAcesso.php)
 
-## Models / Entities — 5
+## Models / Entities — 6
 
 - [Acesso.php](../../../Modules/Psicologia/Entities/Acesso.php)
 - [Autorizacao.php](../../../Modules/Psicologia/Entities/Autorizacao.php)
+- [Escala.php](../../../Modules/Psicologia/Entities/Escala.php)
 - [Evolucao.php](../../../Modules/Psicologia/Entities/Evolucao.php)
 - [Psicologo.php](../../../Modules/Psicologia/Entities/Psicologo.php)
 - [Registro.php](../../../Modules/Psicologia/Entities/Registro.php)
@@ -56,9 +58,10 @@ module: Psicologia
 
 - [web.php](../../../Modules/Psicologia/Routes/web.php)
 
-## Migrations (schema) — 1
+## Migrations (schema) — 2
 
 - [2026_12_01_000010_create_psicologia_tables.php](../../../Modules/Psicologia/Database/Migrations/2026_12_01_000010_create_psicologia_tables.php)
+- [2026_12_08_000010_create_psi_escalas_table.php](../../../Modules/Psicologia/Database/Migrations/2026_12_08_000010_create_psi_escalas_table.php)
 
 ## Config — 1
 
@@ -68,6 +71,10 @@ module: Psicologia
 
 - [Index.tsx](../../../resources/js/Pages/Psicologia/Index.tsx)
 - [Paciente.tsx](../../../resources/js/Pages/Psicologia/Paciente.tsx)
+
+## Componentes / apoio de tela — 1
+
+- [Escalas.tsx](../../../resources/js/Pages/Psicologia/_components/Escalas.tsx)
 
 ## Charters (lei da tela) — 2
 
@@ -79,9 +86,9 @@ module: Psicologia
 - [Index.casos.md](../../../resources/js/Pages/Psicologia/Index.casos.md)
 - [Paciente.casos.md](../../../resources/js/Pages/Psicologia/Paciente.casos.md)
 
-## Testes (Pest) — 3
+## Testes (Pest) — 4
 
-- 2 em [Modules/Psicologia/Tests/Feature/](../../../Modules/Psicologia/Tests/Feature)
+- 3 em [Modules/Psicologia/Tests/Feature/](../../../Modules/Psicologia/Tests/Feature)
 - 1 em [Modules/Psicologia/Tests/Support/](../../../Modules/Psicologia/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 

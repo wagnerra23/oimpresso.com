@@ -9,6 +9,7 @@ use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 use Modules\Psicologia\Entities\Autorizacao;
+use Modules\Psicologia\Entities\Escala;
 use Modules\Psicologia\Entities\Psicologo;
 use Modules\Psicologia\Entities\Registro;
 
@@ -122,6 +123,21 @@ class PsicologiaAcesso
             ->where('paciente_id', $pacienteId)->select('autor_id');
 
         return Registro::query()->where('paciente_id', $pacienteId)
+            ->where(static fn (Builder $w) => $w->where('autor_id', $psi->id)->orWhereIn('autor_id', $autores));
+    }
+
+    /**
+     * Escalas (US-PSI-004) pelo mesmo caminho do registro privado: as do autor e as que outro
+     * autor liberou. O alerta do item 9 o controller mostra só ao autor.
+     *
+     * @return Builder<Escala>
+     */
+    public function escalasVisiveis(Psicologo $psi, int $pacienteId): Builder
+    {
+        $autores = Autorizacao::query()->vigentes()->where('psicologo_id', $psi->id)
+            ->where('paciente_id', $pacienteId)->select('autor_id');
+
+        return Escala::query()->where('paciente_id', $pacienteId)
             ->where(static fn (Builder $w) => $w->where('autor_id', $psi->id)->orWhereIn('autor_id', $autores));
     }
 }
