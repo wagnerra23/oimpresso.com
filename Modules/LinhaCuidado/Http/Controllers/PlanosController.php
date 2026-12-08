@@ -302,6 +302,7 @@ class PlanosController extends Controller
                 ->map(fn (array $d, string $c) => ['codigo' => $c, 'rotulo' => $d['rotulo'], 'marcos' => $d['marcos'], 'minimo' => $d['minimo'], 'maximo' => $d['maximo'], 'itens' => $d['itens']])
                 ->values()->all(),
             'agenda' => $this->instrumentos->agenda($plano),
+            'serie' => $this->instrumentos->serie($plano),
             'respostas' => Resposta::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderBy('id')->get()
                 ->map(fn (Resposta $r) => ['instrumento' => $r->instrumento, 'marco' => $r->marco, 'escore' => $r->escore, 'origem' => $r->origem])
                 ->values()->all(),

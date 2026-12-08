@@ -40,6 +40,7 @@ seções da tela entraram nas US-LC-002 e 004 sem ele.
 - Equipe e coordenador (US-LC-002) · metas (US-LC-004) · histórico de acesso.
 - Instrumentos comuns (US-LC-003): tabela instrumento × marco (basal, 4, 8, 12 semanas), lembrete do marco
   vencido sem resposta, gaveta para registrar. Só aparece instrumento com licença liberada no config.
+- Gráfico único da evolução por marco (US-LC-005).
 - Linha do tempo da equipe (US-LC-006): consentimento, publicar resumo e as evoluções publicadas.
 
 ## Como validar

@@ -7,7 +7,7 @@ por_que: profissional fora da equipe abrindo o caso é quebra de sigilo; conselh
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoEquipeMetasContratoTest."
-related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-006]
+related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006]
 ---
 
 # Casos de Uso & Aceite — Plano de cuidado (`/linha-cuidado/planos/{id}`)
@@ -31,6 +31,7 @@ related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-006]
 | UC-LCP-09 | marcos basal, 4, 8 e 12 semanas com data prevista e lembrete do marco vencido | must | `LinhaCuidadoInstrumentosContratoTest` |
 | UC-LCP-10 | sem consentimento nada se publica; registrar e revogar o consentimento, que não se apaga; tudo no log | must | `LinhaCuidadoEvolucaoPublicadaContratoTest` |
 | UC-LCP-11 | a porta dos módulos aceita só profissional da equipe; a linha do tempo mostra autor e papel; a 99 recebe 404 | must | `LinhaCuidadoEvolucaoPublicadaContratoTest` |
+| UC-LCP-12 | gráfico único de FIQR, PGIC e EVA por marco, na mesma escala 0–100%; a linha do tempo só tem o publicado | must | `LinhaCuidadoPainelEvolucaoContratoTest` |
 
 ---
 
@@ -92,14 +93,20 @@ related_us: [US-LC-002, US-LC-003, US-LC-004, US-LC-006]
 - **Teste:** `LinhaCuidadoEvolucaoPublicadaContratoTest` — `UC-LCP-11`.
 - **Status: 🧪**
 
+## UC-LCP-12 · Gráfico único e linha do tempo do publicado · `must`
+- **Persona:** equipe da fibromialgia (critério de pronto do MVP: "a equipe vê a evolução num gráfico único").
+- **Aceite:** Dado EVA no basal (8) e nas 8 semanas (4), PGIC nas 4 semanas (6) e FIQR no basal (50, com licença) · Quando a equipe abre o plano · Então a série vem com FIQR, PGIC e EVA nessa ordem, cada ponto na ordem dos marcos e reescalado na escala do instrumento (FIQR 50%, PGIC 83,3%, EVA 80% e depois 40%). Com uma evolução publicada, a linha do tempo tem só ela: registrar instrumento e abrir o plano não entram. A empresa 99 recebe 404.
+- **Teste:** `LinhaCuidadoPainelEvolucaoContratoTest` — `UC-LCP-12`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Gráfico único de evolução (US-LC-005).
 - **[BACKLOG]** Mudar a situação do plano (concluir ou cancelar grava o fim; reabrir respeita um plano aberto por linha) — o servidor já valida; falta o caso com teste.
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] carimbado por criar-tela.mjs e preenchido com a US-LC-002/004 (lote 1 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-08 · [CC] UC-LCP-07..09 da US-LC-003 (instrumentos comuns nos marcos). Refs: ADR 0461 D2/D8.
 - 2026-12-08 · [CC] UC-LCP-10..11 da US-LC-006 (evolução publicada e consentimento). Refs: ADR 0461 D4/D5.
+- 2026-12-08 · [CC] UC-LCP-12 da US-LC-005 (gráfico único e linha do tempo). Refs: ADR 0461 D2/D8.

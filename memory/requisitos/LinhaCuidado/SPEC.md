@@ -5,7 +5,7 @@ version: "0.4.0"
 last_updated: "2026-12-08"
 owners: [W]
 status: ativo
-status_nota: "Lote 1 em construção: US-LC-001, 002, 003, 004 e 006 entregues; 005, 007 e 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
+status_nota: "Lote 1 em construção: US-LC-001 a 006 entregues; 007 e 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
 type: spec
 scope: "Linha de cuidado (núcleo multiprofissional)"
 pii: false
@@ -126,9 +126,15 @@ related_adrs:
 
 ### US-LC-005 · Painel de evolução e linha do tempo da equipe — **P0**
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
+> owner: — · priority: p0 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/LinhaCuidado/Services/Instrumentos/InstrumentosComuns.php` (`serie()`) · `Modules/LinhaCuidado/Http/Controllers/PlanosController.php` · `resources/js/Pages/LinhaCuidado/_components/GraficoEvolucao.tsx` · `resources/js/Pages/LinhaCuidado/_components/Compartilhar.tsx` (linha do tempo)
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPainelEvolucaoContratoTest.php`
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Plano.casos.md` (UC-LCP-12).
+
+**Nota de entrega (2026-12-08):** um gráfico SVG só, com FIQR, PGIC e EVA por marco; cada instrumento é reescalado para 0–100% da própria escala (FIQR 0–100, PGIC 1–7, EVA 0–10) e o valor real fica na legenda e no título do ponto. É reescala do número, sem leitura de tendência (D8). A linha do tempo mostra só as evoluções publicadas (US-LC-006). O FIQR só entra no gráfico quando a licença for liberada (US-LC-003).
 
 **Objetivo:** mostrar num gráfico único a evolução dos instrumentos comuns e, na linha do tempo, as evoluções publicadas pelos módulos.
 

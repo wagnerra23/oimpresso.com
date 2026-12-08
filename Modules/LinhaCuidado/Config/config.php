@@ -88,9 +88,9 @@ return [
      */
     'marcos' => ['basal' => 0, 's4' => 4, 's8' => 8, 's12' => 12],
     'instrumentos' => [
-        'fiqr' => ['rotulo' => 'FIQR', 'marcos' => ['basal', 's4', 's8', 's12'], 'minimo' => 0, 'maximo' => 10, 'itens' => 21,
+        'fiqr' => ['rotulo' => 'FIQR', 'marcos' => ['basal', 's4', 's8', 's12'], 'minimo' => 0, 'maximo' => 10, 'itens' => 21, 'escala' => [0, 100],
             'licenca' => (bool) env('LC_FIQR_LICENCA', false)],
-        'pgic' => ['rotulo' => 'PGIC (impressão global de mudança)', 'marcos' => ['s4', 's8', 's12'], 'minimo' => 1, 'maximo' => 7, 'itens' => 1, 'licenca' => true],
-        'eva' => ['rotulo' => 'EVA de dor', 'marcos' => ['basal', 's4', 's8', 's12'], 'minimo' => 0, 'maximo' => 10, 'itens' => 1, 'licenca' => true],
+        'pgic' => ['rotulo' => 'PGIC (impressão global de mudança)', 'marcos' => ['s4', 's8', 's12'], 'minimo' => 1, 'maximo' => 7, 'itens' => 1, 'escala' => [1, 7], 'licenca' => true],
+        'eva' => ['rotulo' => 'EVA de dor', 'marcos' => ['basal', 's4', 's8', 's12'], 'minimo' => 0, 'maximo' => 10, 'itens' => 1, 'escala' => [0, 10], 'licenca' => true],
     ],
 ];

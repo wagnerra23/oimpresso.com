@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /linha-cuidado/planos/{id}
 //   module: LinhaCuidado
-//   stories: US-LC-002, US-LC-003, US-LC-004, US-LC-006 (UC-LCP-01..11)
+//   stories: US-LC-002, US-LC-003, US-LC-004, US-LC-005, US-LC-006 (UC-LCP-01..12)
 //   permissao: linhacuidado.access + estar na equipe (ou linhacuidado.carteira) · equipe e plano: linhacuidado.editar ou coordenador
 //
 // Plano de cuidado compartilhado (PT-03 · FHIR CarePlan/CareTeam/Goal · ADR 0461 D3/D4). Mostra a
@@ -41,6 +41,7 @@ import {
 } from './_components/tipos';
 import Instrumentos, { type InstrumentosPlano } from './_components/Instrumentos';
 import Compartilhar, { type CompartilharPlano } from './_components/Compartilhar';
+import GraficoEvolucao from './_components/GraficoEvolucao';
 
 interface Props {
   plano: PlanoDetalhe;
@@ -278,6 +279,8 @@ export default function Plano({ plano, equipe, metas, papeis, usuarios, permisso
             linhas={cadaProfissao}
             vazio="Nenhum profissional na equipe ainda."
           />
+
+          <GraficoEvolucao marcos={instrumentos.agenda.map((a) => a.marco)} serie={instrumentos.serie} />
 
           <Instrumentos planoId={plano.id} dados={instrumentos} />
 

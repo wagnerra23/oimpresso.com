@@ -80,4 +80,31 @@ class InstrumentosComuns
 
         return $saida;
     }
+
+    /**
+     * Série do gráfico único (US-LC-005): por instrumento liberado, o escore de cada marco e a posição
+     * dele na escala do instrumento (0 a 100%), para FIQR, PGIC e EVA caberem no mesmo eixo. É só
+     * reescala do número; quem lê a tendência é o profissional (ADR 0461 D8).
+     *
+     * @return list<array{codigo: string, rotulo: string, escala: array{0: int, 1: int}, pontos: list<array{marco: string, escore: float, percentual: float}>}>
+     */
+    public function serie(Plano $plano): array
+    {
+        $respostas = Resposta::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->whereNotNull('escore')->get();
+        $ordem = array_keys($this->marcos());
+        $saida = [];
+        foreach ($this->liberados() as $codigo => $def) {
+            [$min, $max] = $def['escala'] ?? [$def['minimo'], $def['maximo']];
+            $pontos = $respostas->where('instrumento', $codigo)
+                ->sortBy(fn (Resposta $r) => array_search($r->marco, $ordem, true))
+                ->map(fn (Resposta $r) => [
+                    'marco' => $r->marco,
+                    'escore' => (float) $r->escore,
+                    'percentual' => round(((float) $r->escore - $min) / max(1, $max - $min) * 100, 1),
+                ])->values()->all();
+            $saida[] = ['codigo' => $codigo, 'rotulo' => $def['rotulo'], 'escala' => [$min, $max], 'pontos' => $pontos];
+        }
+
+        return $saida;
+    }
 }

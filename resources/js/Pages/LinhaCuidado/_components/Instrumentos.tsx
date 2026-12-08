@@ -11,6 +11,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { dataBR } from './tipos';
+import type { SerieInstrumento } from './GraficoEvolucao';
 
 export interface InstrumentoComum {
   codigo: string;
@@ -39,6 +40,7 @@ export interface InstrumentosPlano {
   pode_registrar: boolean;
   lista: InstrumentoComum[];
   agenda: MarcoAgenda[];
+  serie: SerieInstrumento[];
   respostas: RespostaMarco[];
 }
 

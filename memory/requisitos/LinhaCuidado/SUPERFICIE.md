@@ -14,7 +14,7 @@ module: LinhaCuidado
 >
 > **O que isto é:** o inventário completo das raízes `Modules/LinhaCuidado/**` + `resources/js/Pages/LinhaCuidado/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 92 arquivos em 14 papéis.
+**Total mapeado:** 94 arquivos em 14 papéis.
 
 ## Controllers — 11
 
@@ -101,9 +101,10 @@ module: LinhaCuidado
 - [Plano.tsx](../../../resources/js/Pages/LinhaCuidado/Plano.tsx)
 - [Profissionais.tsx](../../../resources/js/Pages/LinhaCuidado/Profissionais.tsx)
 
-## Componentes / apoio de tela — 2
+## Componentes / apoio de tela — 3
 
 - [Compartilhar.tsx](../../../resources/js/Pages/LinhaCuidado/_components/Compartilhar.tsx)
+- [GraficoEvolucao.tsx](../../../resources/js/Pages/LinhaCuidado/_components/GraficoEvolucao.tsx)
 - [Instrumentos.tsx](../../../resources/js/Pages/LinhaCuidado/_components/Instrumentos.tsx)
 
 ## Charters (lei da tela) — 4
@@ -120,9 +121,9 @@ module: LinhaCuidado
 - [Plano.casos.md](../../../resources/js/Pages/LinhaCuidado/Plano.casos.md)
 - [Profissionais.casos.md](../../../resources/js/Pages/LinhaCuidado/Profissionais.casos.md)
 
-## Testes (Pest) — 14
+## Testes (Pest) — 15
 
-- 12 em [Modules/LinhaCuidado/Tests/Feature/](../../../Modules/LinhaCuidado/Tests/Feature)
+- 13 em [Modules/LinhaCuidado/Tests/Feature/](../../../Modules/LinhaCuidado/Tests/Feature)
 - 1 em [Modules/LinhaCuidado/Tests/Support/](../../../Modules/LinhaCuidado/Tests/Support)
 - 1 em [Modules/LinhaCuidado/Tests/Unit/](../../../Modules/LinhaCuidado/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
