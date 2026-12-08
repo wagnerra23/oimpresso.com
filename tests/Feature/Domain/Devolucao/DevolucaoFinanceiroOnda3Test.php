@@ -693,7 +693,7 @@ it('UC-FDEV-17 UC-DVOC-27 [V0] reembolso pela gaveta: até o que falta pagar ao 
 
     $this->withHeaders(dfoJson())->post("/vendas/devolucoes/{$oc['id']}/reembolso", [
         'valor' => 12.00, 'metodo' => 'cash', 'data' => Carbon::today()->toDateString(),
-    ])->assertOk()->assertJsonPath('a_pagar_ao_cliente', 8.0);
+    ])->assertOk()->assertJsonPath('a_pagar_ao_cliente', fn ($v) => (float) $v === 8.0);
     $this->withHeaders(dfoJson())->post("/vendas/devolucoes/{$oc['id']}/reembolso", [
         'valor' => 8.00, 'metodo' => 'cash', 'data' => Carbon::today()->toDateString(),
     ])->assertOk();
