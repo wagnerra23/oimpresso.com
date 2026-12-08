@@ -43,6 +43,16 @@ return [
         'nivel' => [1, 20],
     ],
 
+    // Bateria de testes (US-EF-004): faixas plausíveis de adulto e reavaliação a cada 6 a 12 semanas.
+    'faixas_testes' => [
+        'tc6_m' => [0, 1200],
+        'sentar_levantar_30s' => [0, 60],
+        'tug_s' => [1, 120],
+    ],
+    'reavaliacao_semanas' => [6, 12],
+    // Turmas (US-EF-005): a partir de quantas faltas seguidas o paciente entra na lista "retomar".
+    'retomada_faltas' => 2,
+
     // Encaminhamento anexado à passagem.
     'encaminhamento' => [
         'disco' => 'local',

@@ -89,7 +89,7 @@ related_adrs:
 
 ### US-EF-004 · Bateria de testes com reavaliação — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial em 2026-12-08. Feito: bateria com TC6, sentar-levantar 30 s, TUG, Borg e dor antes e depois; dor de 24 h lida do check-in do app pelo Model do Fisio; gráfico por teste e aviso de reavaliação em 6 e 12 semanas (`Modules/EducacaoFisica/Entities/Bateria.php`, `Modules/EducacaoFisica/Http/Controllers/BateriasController.php`, `Modules/EducacaoFisica/Services/DadosDaFisio.php` (`dorNoDia`), `resources/js/Pages/EducacaoFisica/_components/Bateria.tsx`), testado em `Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaBateriaContratoTest.php` (UC-EFA-07). Falta: o FIQR lido do LinhaCuidado — **depende** da US-LC-003 (instrumentos comuns nos marcos), em PR de outra sessão; quando ela entrar, a tela lê o FIQR pelo Model do dono.
 
 > owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 7 · ADR 0461
 
@@ -103,16 +103,18 @@ related_adrs:
 
 ### US-EF-005 · Turmas com check-in por QR Code e lista de espera — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial: `Modules/EducacaoFisica/Http/Controllers/TurmasController.php` · `Modules/EducacaoFisica/Services/Turmas.php` · `Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaTurmasContratoTest.php` (UC-EFA-08). Falta a leitura do QR pela câmera no app do Fisio e o envio da retomada pelo módulo Whatsapp.
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 7 · ADR 0461
+> owner: — · priority: p1 · status: doing · type: story · fase: MVP · lote: 7 · ADR 0461
 
 **Objetivo:** gerir grade, vagas, check-in por QR Code e lista de espera, com retomada pelo WhatsApp depois de faltas.
 
 **DoD:**
 - treino e check-in de sintomas no app do Fisio.
 
-**Próximo PR (lote 7, parte 3):** `ef_turmas` (grade, vagas, modalidade), `ef_matriculas` com lista de espera em ordem de chegada, check-in por QR Code assinado por aula (token curto, só na janela da aula), faltas seguidas disparando a retomada pelo WhatsApp do módulo Whatsapp; treino do plano e check-in de sintomas no portal do Fisio.
+**Entregue (2026-12-08):** `ef_turmas`, `ef_matriculas` com espera em ordem de chegada e promoção automática, `ef_presencas` só-insert, QR assinado por aula só na janela (15 min antes até o fim), check-in pelo token + PIN do portal do Fisio, faltas seguidas com marca de retomar na tela.
+
+**Dependências registradas:** (1) tela de leitura do QR no portal do Fisio (módulo Fisio); (2) envio da retomada pelo WhatsApp (módulo Whatsapp) — hoje só a marca `retomar` aparece para o educador.
 
 ## 2. User stories — Premium
 

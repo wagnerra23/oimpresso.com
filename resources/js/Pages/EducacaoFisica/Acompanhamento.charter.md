@@ -5,6 +5,7 @@ owner: wagner
 status: draft
 parent_module: EducacaoFisica
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
+related_runbook: memory/requisitos/EducacaoFisica/RUNBOOK-acompanhamento.md
 alcance:
   rota: /educacao-fisica/planos/{id}
   rota_nome: educacaofisica.acompanhamento        # name() da rota — é o que o guard procura
