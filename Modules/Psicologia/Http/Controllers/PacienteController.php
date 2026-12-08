@@ -9,10 +9,13 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Psicologia\Entities\Acesso;
 use Modules\Psicologia\Entities\Autorizacao;
+use Modules\Psicologia\Entities\Documento;
 use Modules\Psicologia\Entities\Evolucao;
 use Modules\Psicologia\Entities\Psicologo;
 use Modules\Psicologia\Entities\Registro;
 use Modules\Psicologia\Http\Controllers\Concerns\CasoDoPsicologo;
+use Modules\LinhaCuidado\Services\Assinatura\AssinaturaDeDocumento;
+use Modules\Psicologia\Services\DocumentoPsicologicoAssinavel;
 use Modules\Psicologia\Services\PacientesDoPsicologo;
 use Modules\Psicologia\Services\PsicologiaAcesso;
 use Modules\Psicologia\Services\RegistroDeAcesso;
@@ -80,9 +83,28 @@ class PacienteController extends Controller
             'psicologos' => Psicologo::query()->with('usuario:id,first_name,last_name')->where('ativo', true)->whereKeyNot($psi->id)
                 ->orderBy('id')->get()->map(static fn (Psicologo $p) => ['id' => (int) $p->id, 'nome' => $p->nome().' · '.$p->inscricao()])
                 ->values()->all(),
+            'tipos_documento' => (array) config('psicologia.tipos_documento'),
+            'documentos' => $this->documentos($psi->id, $pacienteId, (int) $plano->business_id),
             'permissoes' => ['escrever' => $this->acesso->podeEscrever($plano, $request->user())],
             'historico' => $this->historico($plano->business_id, $pacienteId),
         ]);
+    }
+
+    /**
+     * Documentos da Res. CFP 06/2019 do AUTOR (US-PSI-005), com a situação da assinatura ICP-Brasil.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function documentos(int $autorId, int $pacienteId, int $biz): array
+    {
+        $docs = Documento::query()->where('business_id', $biz)->where('autor_id', $autorId)->where('paciente_id', $pacienteId)
+            ->orderByDesc('emitido_em')->orderByDesc('id')->get();
+        $assinavel = app(DocumentoPsicologicoAssinavel::class);
+        $hashes = $docs->mapWithKeys(fn (Documento $d) => [(int) $d->id => $assinavel->documentoDe($d)->hash()])->all();
+        $assinaturas = app(AssinaturaDeDocumento::class)->ultimas(DocumentoPsicologicoAssinavel::ALVO, array_keys($hashes), $biz, $hashes);
+
+        return $docs->map(static fn (Documento $d) => ['id' => (int) $d->id, 'tipo' => $d->tipo, 'emitido_em' => $d->emitido_em->toDateString()]
+            + $d->corpo() + ['assinatura' => $assinaturas[$d->id] ?? ['situacao' => 'sem_assinatura', 'versao' => null]])->values()->all();
     }
 
     /**

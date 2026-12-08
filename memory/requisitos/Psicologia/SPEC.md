@@ -105,9 +105,13 @@ related_adrs:
 
 ### US-PSI-005 · Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 3 · ADR 0461
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 3 · ADR 0461
+**Implementado em:** `Modules/Psicologia/Database/Migrations/2026_12_08_000020_create_psi_documentos_table.php` · `Modules/Psicologia/Entities/Documento.php` · `Modules/Psicologia/Http/Controllers/DocumentosController.php` · `Modules/Psicologia/Services/DocumentoPsicologicoAssinavel.php` (alvo `psicologia-documento`) · `Modules/Psicologia/Config/config.php` (`tipos_documento`, `declaracao_proibe`) · `resources/js/Pages/Psicologia/_components/Documentos.tsx`
+
+**Testado em:** `Modules/Psicologia/Tests/Feature/PsicologiaDocumentosContratoTest.php`
+
+**Casos:** `resources/js/Pages/Psicologia/Paciente.casos.md` (UC-PSIP-08). Laudo e parecer ficam para depois, como o plano previa.
 
 **Objetivo:** emitir declaração, atestado psicológico, relatório, relatório multiprofissional, laudo e parecer.
 

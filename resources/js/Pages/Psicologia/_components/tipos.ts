@@ -73,6 +73,7 @@ export const ACOES_PRONTUARIO: Record<string, string> = {
   autorizacao_concedida: 'autorizou outro psicólogo',
   autorizacao_revogada: 'revogou uma autorização',
   evolucao_publicada: 'publicou evolução para a equipe',
+  documento_emitido: 'emitiu documento da Res. CFP 06/2019',
   acesso_negado: 'tentou abrir sem permissão',
 };
 

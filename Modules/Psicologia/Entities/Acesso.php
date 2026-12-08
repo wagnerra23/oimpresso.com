@@ -28,6 +28,7 @@ class Acesso extends Model
         'prontuario_visto', 'registro_criado', 'prontuario_exportado',
         'autorizacao_concedida', 'autorizacao_revogada',
         'evolucao_publicada',
+        'documento_emitido',
         'acesso_negado',
     ];
 

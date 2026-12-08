@@ -22,4 +22,16 @@ return [
 
     // A evolução para a equipe é curta: o que a equipe precisa para cuidar, sem o conteúdo da sessão.
     'evolucao_max' => 600,
+
+    // Res. CFP 06/2019: cada documento tem o seu modelo. Laudo e parecer entram depois (US-PSI-005).
+    'tipos_documento' => [
+        'declaracao' => 'Declaração (comparecimento, horário, acompanhamento)',
+        'atestado' => 'Atestado psicológico',
+        'relatorio' => 'Relatório psicológico',
+        'relatorio_multiprofissional' => 'Relatório multiprofissional',
+    ],
+
+    // A declaração não cita sintoma, estado psicológico nem diagnóstico (Res. CFP 06/2019). Casam no início
+    // da palavra ("depress" pega depressão e depressivo); código CID é checado à parte no Model.
+    'declaracao_proibe' => ['sintoma', 'diagnóstic', 'transtorno', 'depress', 'ansiedade', 'ansios', 'pânico', 'fobia', 'tept', 'tdah', 'crise'],
 ];
