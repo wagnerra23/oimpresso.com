@@ -105,8 +105,16 @@ class UnificadoController extends Controller
             $q->whereIn('status', ['aberto', 'parcial', 'quitado']);
         }
 
-        // Filtro por campo de data (default vencimento = comportamento anterior preservado).
-        $this->aplicarFiltroData($q, $filters['data_campo'], $start->toDateString(), $end->toDateString());
+        // P-259: "a revisar" = parcela migrada marcada, ainda em aberto e sem decisão do dono.
+        // Ignora o período: as marcadas são por definição antigas (vencidas há mais de 90 dias).
+        if ($filters['revisar']) {
+            $q->whereNotNull('revisar_migrado_at')
+                ->whereNull('revisar_decidido_at')
+                ->whereIn('status', ['aberto', 'parcial']);
+        } else {
+            // Filtro por campo de data (default vencimento = comportamento anterior preservado).
+            $this->aplicarFiltroData($q, $filters['data_campo'], $start->toDateString(), $end->toDateString());
+        }
 
         // US-FIN-029 (2026-06-10) — lente (Caixa · A receber · A pagar) é a camada 1 do
         // filtro grosso; chips lifecycle refinam DENTRO da lente (charter v14, direção
@@ -666,6 +674,27 @@ class UnificadoController extends Controller
         $titulo->save();
 
         return back()->with('success', 'Lançamento conferido.');
+    }
+
+    /**
+     * POST /financeiro/unificado/{id}/revisao/segue-aberto (P-259)
+     * O dono confirma que a parcela migrada continua devida: sai da revisão e volta à régua.
+     */
+    public function revisaoSegueAberto(Request $request, int $id): RedirectResponse
+    {
+        $businessId = (int) session('user.business_id');
+
+        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+
+        if ($titulo->revisar_migrado_at === null || $titulo->revisar_decidido_at !== null) {
+            return back()->with('info', 'Este lançamento não está aguardando revisão.');
+        }
+
+        $titulo->revisar_decidido_by = $request->user()->id;
+        $titulo->revisar_decidido_at = now();
+        $titulo->save();
+
+        return back()->with('success', 'Confirmado: a parcela segue em aberto.');
     }
 
     /**
@@ -1404,6 +1433,8 @@ class UnificadoController extends Controller
             'overdue' => $request->boolean('overdue'),
             // Filtro "Arquivados" (Wagner 2026-06-03): mostra só cancelados/inativos.
             'arquivados' => $request->boolean('arquivados'),
+            // P-259: só as parcelas migradas marcadas para revisão do dono.
+            'revisar' => $request->boolean('revisar'),
             'busca' => trim($request->string('busca', '')->toString()),
             'conta' => $request->string('conta', '')->toString(),
             'categoria' => $request->string('categoria', '')->toString(),

@@ -68,6 +68,7 @@ class Titulo extends Model
         'observacoes', 'metadata',
         'created_by', 'updated_by',
         'conferido_by', 'conferido_at',
+        'revisar_migrado_at', 'revisar_decidido_by', 'revisar_decidido_at',
     ];
 
     protected $casts = [
@@ -77,6 +78,8 @@ class Titulo extends Model
         'vencimento' => 'date',
         'metadata' => 'array',
         'conferido_at' => 'datetime',
+        'revisar_migrado_at' => 'datetime',
+        'revisar_decidido_at' => 'datetime',
     ];
 
     public function conferidoPor(): BelongsTo

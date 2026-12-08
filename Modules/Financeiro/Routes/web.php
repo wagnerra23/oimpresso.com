@@ -112,6 +112,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::delete('/unificado/{id}/conferir', [UnificadoController::class, 'unconferir'])
             ->whereNumber('id')
             ->name('unificado.unconferir');
+        // P-259 — o dono confirma que a parcela migrada segue em aberto.
+        Route::post('/unificado/{id}/revisao/segue-aberto', [UnificadoController::class, 'revisaoSegueAberto'])
+            ->whereNumber('id')
+            ->name('unificado.revisao.segue_aberto');
 
         // Onda 8c 2026-05-18 — sparkline endpoint (saldo dia-a-dia últimos 30d)
         // Pure-read, JSON, Tier 0 multi-tenant via business_id global scope.

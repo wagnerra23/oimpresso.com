@@ -77,6 +77,10 @@ class ReguaCobrancaJob implements ShouldQueue
             ->where('valor_aberto', '>', 0)
             ->whereNull('deleted_at')
             ->whereIn('vencimento', array_keys($etapaPorData))
+            // P-259: parcela migrada marcada para revisão do dono não é cobrada até ele decidir.
+            ->when(Schema::hasColumn('fin_titulos', 'revisar_migrado_at'), fn ($q) => $q->where(
+                fn ($w) => $w->whereNull('revisar_migrado_at')->orWhereNotNull('revisar_decidido_at')
+            ))
             ->get(['id', 'numero', 'cliente_id', 'vencimento', 'valor_aberto', 'origem', 'origem_id']);
 
         foreach ($titulos as $titulo) {
