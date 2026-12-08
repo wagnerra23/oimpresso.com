@@ -106,7 +106,8 @@ it('UC-MEDP-11 · o médico da equipe emite o laudo com CID, critérios, foto do
     medLaudoComo($this, $this->u99);
     $this->post("{$this->url}/documentos/laudo", medLaudoDados())->assertNotFound();
     $this->get("/assinaturas/medicina-documento/{$d->id}")->assertNotFound();
-    expect(Documento::query()->where('paciente_id', $this->pac->id)->count())->toBe(1);
+    // SUPERADMIN: a sessão agora é da 99; conta na 98 sem o escopo para provar que nada foi gravado.
+    expect(Documento::withoutGlobalScopes()->where('business_id', $this->b98)->where('paciente_id', $this->pac->id)->count())->toBe(1);
 });
 
 it('UC-MEDP-12 · só o médico que emitiu assina com ICP-Brasil; o prontuário mostra o laudo assinado', function () {
