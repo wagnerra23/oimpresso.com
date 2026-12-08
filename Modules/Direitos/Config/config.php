@@ -44,6 +44,15 @@ return [
      * contados da ciência — a carta de decisão manda; o sistema mostra a data como referência e pede para
      * conferir. Órgão sem prazo cadastrado não ganha data.
      */
+    /*
+     * Exportar o dossiê (US-DIREITOS-009): versão da autorização que a pessoa dá no app (Modules/NucleoPaciente,
+     * finalidade `direitos_exportar_dossie`). Mudou o texto da autorização? Suba a versão: quem autorizou na
+     * anterior precisa autorizar de novo.
+     */
+    'exportacao' => [
+        'versao' => 'v1',
+    ],
+
     'prazo_recurso_dias' => [
         'INSS' => 30,
     ],

@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /meus-direitos/planos/{id}
 //   module: Direitos
-//   stories: US-DIREITOS-003, US-DIREITOS-004, US-DIREITOS-006, US-DIREITOS-007 (UC-DRD-01..06)
+//   stories: US-DIREITOS-003, US-DIREITOS-004, US-DIREITOS-006, US-DIREITOS-007, US-DIREITOS-009 (UC-DRD-01..06, UC-DRD-09)
 //   permissao: direitos.access + pacotes direitos_module e linhacuidado_module · plano no alcance do LinhaCuidado
 //
 // Dossiê de direitos de um paciente (PT-03 · ADR 0461). Laudo conjunto lido do ServicoSocial (só situação e
@@ -11,7 +11,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, Calculator, FileText, MessageCircle, Plus } from 'lucide-react';
+import { ArrowLeft, Calculator, Download, FileText, MessageCircle, Plus } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Grid, Inline, Stack } from '@/Components/layout';
@@ -42,6 +42,8 @@ interface Props {
   modelos: { chave: string; titulo: string }[];
   tipos: { tipo: string; rotulo: string; orgao: string }[];
   aviso: string;
+  /** US-DIREITOS-009: o PDF só sai com a autorização do paciente no app (consentimento do NucleoPaciente). */
+  exportacao: { autorizado: boolean };
 }
 
 const CARTAO = 'rounded-lg border border-border bg-card p-4';
@@ -232,7 +234,7 @@ function CartaoPedido({ pedido, onMudar }: { pedido: PedidoDossie; onMudar: () =
   );
 }
 
-export default function Dossie({ plano, laudos, pedidos, documentos, modelos, tipos, aviso }: Props) {
+export default function Dossie({ plano, laudos, pedidos, documentos, modelos, tipos, aviso, exportacao }: Props) {
   const [novo, setNovo] = useState(false);
   const [mudar, setMudar] = useState<PedidoDossie | null>(null);
 
@@ -246,12 +248,24 @@ export default function Dossie({ plano, laudos, pedidos, documentos, modelos, ti
             <Inline gap={2}>
               <Button asChild variant="ghost"><Link href="/meus-direitos"><ArrowLeft className="size-4" aria-hidden /> Dossiês</Link></Button>
               <Button asChild variant="outline"><Link href="/meus-direitos/simulador"><Calculator className="size-4" aria-hidden /> Simulador LC 142</Link></Button>
+              {exportacao.autorizado ? (
+                <Button asChild variant="outline"><a href={`/meus-direitos/planos/${plano.id}/exportar`}><Download className="size-4" aria-hidden /> Exportar PDF</a></Button>
+              ) : (
+                <Button variant="outline" disabled title="Falta a autorização do paciente no app">
+                  <Download className="size-4" aria-hidden /> Exportar PDF
+                </Button>
+              )}
             </Inline>
           }
         />
       </div>
       <Stack gap={4} className="p-4">
         <p role="note" className="rounded-md border border-border bg-muted p-3 text-sm text-muted-foreground">{aviso}</p>
+        {!exportacao.autorizado && (
+          <p data-contract="exportacao" className="text-sm text-muted-foreground">
+            O dossiê só sai do sistema com a autorização do paciente: no app, em Autorizações, ele liga “Levar o meu dossiê de direitos para fora do sistema”.
+          </p>
+        )}
         <Grid min="lg" gap={4}>
           <Stack gap={4}>
             <section data-contract="pedidos" aria-labelledby="pedidos-titulo">

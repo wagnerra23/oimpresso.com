@@ -1206,6 +1206,7 @@ jobs:
             Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php \
             Modules/Direitos/Tests/Feature/DireitosDossieTelaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosEsquemaContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosExportacaoContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosGuiaChecklistContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosLembretesContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php \
