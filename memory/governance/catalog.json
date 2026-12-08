@@ -7339,10 +7339,10 @@
       "desc": ""
     },
     {
-      "id": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "id": "component:Psicologia/Documentos da Res. CFP 06/2019 assinados com ICP-Brasil",
       "type": "component",
       "module": "Psicologia",
-      "name": "Documentos da Res. CFP 06/2019",
+      "name": "Documentos da Res. CFP 06/2019 assinados com ICP-Brasil",
       "desc": ""
     },
     {
@@ -20614,7 +20614,7 @@
     },
     {
       "from": "module:Psicologia",
-      "to": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "to": "component:Psicologia/Documentos da Res. CFP 06/2019 assinados com ICP-Brasil",
       "type": "hasComponent",
       "source": "contains"
     },

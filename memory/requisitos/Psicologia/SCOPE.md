@@ -11,7 +11,7 @@ contains:
   - "Evolução para a equipe, escrita e publicada pelo psicólogo (EvolucoesController)"
   - "Log de todo acesso ao prontuário psicológico, inclusive tentativa negada"
   - "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS (licença a confirmar), escala de sono"
-  - "Documentos da Res. CFP 06/2019: declaração (sem sintoma nem CID), atestado psicológico, relatório e relatório multiprofissional, assinados com ICP-Brasil pela rota única da linha (DocumentosController)"
+  - "Documentos da Res. CFP 06/2019 assinados com ICP-Brasil (DocumentosController; declaração sem sintoma nem CID, atestado, relatório e relatório multiprofissional)"
   - "Grupos terapêuticos com registro individual"
 not_contains:
   - "Testes psicológicos restritos do SATEPSI (ex.: BDI-II)"
@@ -44,7 +44,7 @@ sua documentação.
 - Evolução para a equipe, escrita e publicada pelo psicólogo (`EvolucoesController`)
 - Log de todo acesso ao prontuário psicológico, inclusive tentativa negada
 - Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS (licença a confirmar), escala de sono
-- Documentos da Res. CFP 06/2019: declaração (sem sintoma nem CID), atestado psicológico, relatório e relatório multiprofissional, assinados com ICP-Brasil pela rota única da linha (`DocumentosController`)
+- Documentos da Res. CFP 06/2019 assinados com ICP-Brasil (`DocumentosController`; declaração sem sintoma nem CID, atestado, relatório e relatório multiprofissional)
 - Grupos terapêuticos com registro individual
 
 ## Não contém
