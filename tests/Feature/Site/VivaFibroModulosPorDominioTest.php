@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
-uses(Tests\TestCase::class, DatabaseTransactions::class);
+uses(DatabaseTransactions::class);
 
 /**
  * Tenant 98 (ADR 0358), sem flag de espaço no pacote: a empresa vê o sistema inteiro em oimpresso.com.
