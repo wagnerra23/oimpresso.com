@@ -47,5 +47,5 @@ motivo → depósito não mudam: UC-DVDES-01..03 intactos. Novo: UC-DVDES-04. --
 
 ## UC-DVDES-05 · Prazo da troca por desistência, em dias `[must]`
 - **Aceite:** Dado a empresa sem configuração · Então o campo vem vazio ("Sem prazo") e a troca não tem prazo · Quando salva 400 · Então 422 · Quando salva 7 · Então as devoluções por desistência concluídas daqui em diante respeitam 7 dias da venda (UC-DVREG-21) e a outra empresa segue sem prazo · Quando apaga o campo e salva · Então volta a não ter prazo · Exige a mesma permissão da tela (business_settings.access).
-- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-21` (salva 7 e confere a outra empresa).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-21` (salva 7 e confere a outra empresa). · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
 - **Status: 🧪**

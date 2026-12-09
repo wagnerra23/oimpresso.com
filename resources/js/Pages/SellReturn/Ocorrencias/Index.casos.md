@@ -213,5 +213,5 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 
 ## UC-DVOC-34 · Refação na OS do setor: a gaveta mostra a OS de garantia `[E0]` `[must]`
 - **Aceite:** Dado uma ocorrência de venda que veio de OS da Oficina, com 1 item refeito em garantia · Quando abre a gaveta · Então a Refação mostra "OS de garantia na Oficina", o número (OS-000NN), a situação (etapa) e o link `/oficina-auto/ordens-servico/{id}`; não lista OS da Produção nem venda em rascunho, e "Gerar documentos pendentes" não pede a OS de novo · Na Assistência técnica, o mesmo com o número da OS do reparo.
-- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-22` (a gaveta lê o mesmo `resumo` da refação).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-22` (a gaveta lê o mesmo `resumo` da refação). · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
 - **Status: 🧪**

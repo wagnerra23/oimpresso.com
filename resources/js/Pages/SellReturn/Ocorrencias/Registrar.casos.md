@@ -157,17 +157,17 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 ## UC-DVREG-21 · Prazo da troca por desistência; fora dele só o administrador `[E0]` `[must]`
 - **Narrativa:** a loja de roupa aceita troca por desistência até 7 dias da venda (a regra é dela; o CDC só obriga o arrependimento na compra fora da loja). Defeito não tem esse prazo da loja.
 - **Aceite:** Dado o prazo de 7 dias na configuração e uma venda de 10 dias atrás · Quando o usuário comum conclui devolvendo 1 placa com motivo Desistência · Então 422 ("vale até 7 dias da venda, e esta venda tem 10") e nada muda (estoque 20, nenhuma ocorrência) · Quando o motivo é Defeito · Então conclui (estoque 20 + 1 = 21) · Quando o administrador da empresa conclui a desistência · Então conclui (21 + 1 = 22) · A tela mostra o aviso "Troca fora do prazo" e desliga "Concluir" para quem não é administrador · A outra empresa segue sem prazo.
-- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-21`.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-21`. · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
 - **Status: 🧪**
 
 ## UC-DVREG-22 · Refazer em venda de OS da Oficina ou da Assistência abre a OS de garantia lá `[E0]` `[T0]` `[must]`
 - **Narrativa:** a oficina mecânica e a assistência técnica não usam a Produção; o retrabalho é uma OS nova no próprio módulo, ligada à OS original (garantia do serviço).
 - **Aceite:** Dado a venda V gerada pela OS O da Oficina · Quando abre o registro · Então a refação diz "abre uma OS de garantia na Oficina" · Quando conclui refazendo 1 banner em garantia · Então nasce uma OS na Oficina com `garantia_de_id` = O e `devolucao_ocorrencia_id` = a ocorrência, os itens com valor 0, na etapa inicial; a ocorrência guarda `refacao_os_modulo` = oficina e o id; nenhuma OS da Produção · Cobrável · Então não nasce venda em rascunho (cobra na própria OS) · Cancelar a ocorrência com a OS ainda na etapa inicial cancela a OS; depois que ela andou, recusa · Na Assistência técnica sem status de cancelamento cadastrado, recusa e nada é excluído (decisão do Luiz, PR #12169) · Lida como a empresa 99, a venda do 98 não tem setor · A Assistência técnica (Repair) segue o mesmo contrato pela `repair_job_sheet_id` da venda.
-- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-22`; contrato dos módulos em `Modules/OficinaAuto/Tests/Feature/OsDeGarantiaDaDevolucaoContratoTest.php` e `Modules/Repair/Tests/Feature/OsDeGarantiaDaDevolucaoTest.php`.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-22`; contrato dos módulos em `Modules/OficinaAuto/Tests/Feature/OsDeGarantiaDaDevolucaoContratoTest.php` e `Modules/Repair/Tests/Feature/OsDeGarantiaDaDevolucaoTest.php`. · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
 - **Status: 🧪**
 
 ## UC-DVREG-23 · Troca no balcão: abrir a venda da troca ao concluir `[must]`
 - **Narrativa:** na troca, o cliente devolve e leva outra peça na hora. O vale-troca vira saldo dele, e a venda nova abre já com o cliente.
 - **Aceite:** Dado uma devolução com valor, cliente identificado e a escolha "Vale-troca" · Então aparece "Abrir a venda da troca ao concluir", marcado · Quando conclui (sem esperar recebimento) · Então a tela vai para `/pos/create?contact_id={cliente}&origem=devolucao_troca:{ocorrência}` e a venda nova grava a origem · Desmarcado, ou com outra escolha, ou aguardando o recebimento · Então segue o caminho de sempre · A tela de venda (usada pela empresa 4) não muda: só recebe o cliente pela URL, como em US-SELL-080.
-- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-23` (a tela recebe o cliente e o prazo); a venda pré-preenchida já é coberta por US-SELL-080.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-23` (a tela recebe o cliente e o prazo); a venda pré-preenchida já é coberta por US-SELL-080. · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
 - **Status: 🧪**
