@@ -779,6 +779,9 @@ it('UC-FDEV-18 [T0] reemitir com conta Inter: o boleto novo sai com o valor aber
         'business_id' => $this->bizId, 'name' => 'DFO Inter ' . uniqid(), 'account_number' => '077',
         'created_at' => now(), 'updated_at' => now(),
     ]);
+    // US-FIN-087: a conta sai de ContaBancaria::paraBoleto() (1ª ativa da empresa, qualquer banco),
+    // não mais do filtro 077. Só a conta deste teste fica ativa, para o seed do 98 não concorrer.
+    DB::table('fin_contas_bancarias')->where('business_id', $this->bizId)->update(['ativo_para_boleto' => false]);
     DB::table('fin_contas_bancarias')->insert([
         'business_id' => $this->bizId, 'account_id' => $conta, 'banco_codigo' => '077', 'agencia' => '0001',
         'carteira' => '112', 'beneficiario_documento' => '00.000.000/0000-00', // pii-allowlist — fixture

@@ -1428,6 +1428,63 @@ _Próximos PRs:_
 
 **Fora desta US (fora do escopo do Financeiro, ficam para o dono):** `app/Http/Controllers/Api/App/FinanceiroLancamentosController.php` (API do app, núcleo) e `Modules/PaymentGateway/Console/Commands/InterImportarRecebimentosCommand.php` repetem a receita e podem passar a usar `LancamentoDeTitulo::criar()`. `Modules/Financeiro/Console/Commands/BridgeExpenseToTitulosCommand.php` grava em lote por `insertOrIgnore` sem evento nem log de atividade; passar pelo serviço mudaria esse comportamento e fica como está. `TituloAutoService::sincronizarDeTransacao` é sincronização (`updateOrCreate`), não criação, e também fica.
 
+### US-FIN-086 · Rastro da baixa automática até a cobrança que pagou — **P1**
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/Financeiro/Database/Migrations/2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php` (`fin_titulo_baixas.cobranca_id`, NULL, índice com `business_id`) · `Modules/Financeiro/Models/TituloBaixa.php` (fillable + log de atividade) · `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (as duas baixas automáticas gravam o id)
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/BaixaRastroCobrancaContratoTest.php` (UC-FBT-05)
+
+**Origem:** levantamento de 2026-12-09 para ligar o driver `bb_api` (US-PG-014, #12130) às parcelas. A baixa feita quando o banco avisa o pagamento guardava o vínculo com a cobrança só em texto (`observacoes` e uma `idempotency_key` derivada por md5). Não havia como ir da parcela até a cobrança e dela até o evento do banco (`gateway_webhook_events.cobranca_id`) sem ler texto.
+
+**Aceite:**
+- [x] A baixa do boleto do título (`origem_type = fin_titulo`) e a baixa do título `PG-` da empresa dona do SaaS gravam `cobranca_id`, com o mesmo valor de antes.
+- [x] O log de atividade `financeiro.baixa` passa a trazer o `cobranca_id`.
+- [x] Baixa lançada à mão e baixas já gravadas ficam com `cobranca_id` NULL: nenhuma linha existente muda (sem backfill; a tabela é append-only).
+
+**Fora desta US:** mostrar a cobrança e a baixa no histórico do drawer do título (o endpoint `/audit` lê só o próprio título); retorno CNAB com um evento por boleto; autor da baixa automática (hoje o 1º usuário da empresa); `ReconciliarCobrancaService::marcarTitulosQuitados`, que quita sem criar baixa (mexe em valor, regra mestre).
+
+### US-FIN-087 · Boleto do título em qualquer banco (fim do Inter fixo) — **P1**
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/Financeiro/Models/ContaBancaria.php` (`paraBoleto()`, regra única da conta que emite) · `Modules/Financeiro/Http/Controllers/UnificadoController.php` (`emitirBoletoTitulo`) · `Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php` (`reemitir`)
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` (UC-FBT-01..03) · `Modules/Financeiro/Tests/Feature/UnificadoGerarBoletoTest.php` (fiação)
+
+**Origem:** levantamento de 2026-12-09 para ligar o driver `bb_api` (US-PG-014, #12130) às parcelas da Sabor Brasil. O "Gerar boleto" do título e a reemissão da devolução buscavam só conta `banco_codigo = 077`; empresa com Banco do Brasil recebia "sem conta Banco Inter". Medido em produção no mesmo dia, só leitura: nenhuma cobrança com origem `fin_titulo` em empresa nenhuma, e a única credencial de gateway (Inter, empresa dona) não está ligada a conta — nenhum boleto existente depende da regra antiga.
+
+**Aceite:**
+- [x] A conta que emite é a primeira conta ativa para boleto (menor id) com credencial de gateway ligada, em qualquer banco; o driver sai da credencial (`inter`, `bb_api`, `bb_cnab`…).
+- [x] Sem credencial ligada, sai a primeira conta ativa para boleto e a emissão devolve a mensagem de credencial ausente, como antes.
+- [x] Conta e credencial de outra empresa nunca são escolhidas (98 × 99).
+- [x] `metadata.boleto.gateway` grava o driver da credencial, não `inter` fixo; as mensagens deixam de citar o Banco Inter.
+
+**Fora desta US:** `padraoParaCobranca()` (venda, app e link de pagamento) já escolhe a conta por regra estável (menor id com credencial) e não fixa banco; `InterImportarRecebimentosCommand`, `CancelarCobrancaInterJob` e as listas de bancos do RecurringBilling continuam só Inter (outros donos).
+
+### US-FIN-088 · Boleto do título pago baixa o título em qualquer empresa — **P1**
+
+> owner: — · priority: p1 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (`baixarTituloDoBoleto`, `baixarTituloExistente`)
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/BoletoDoTituloPagoContratoTest.php` (UC-FBT-04, 06..11) · `Modules/Financeiro/Tests/Feature/LinkPagamentoTituloContratoTest.php` (UC-FINPAG-05, reescrito)
+
+**Origem:** decisão [W] 2026-12-09, *"pode ligar para todos clientes"*, no levantamento bb_api (#12130) × Financeiro. Até aqui, fora da empresa dona do SaaS, o boleto pago só baixava o título com link de pagamento e a flag `financeiro.link_pagamento.enabled` ligada; o botão "Gerar boleto" de qualquer outra empresa deixava o título aberto. Medido em produção no mesmo dia, só leitura: nenhuma cobrança com origem `fin_titulo` em empresa nenhuma — nada a reprocessar.
+
+**Aceite:**
+- [x] Cobrança paga com origem `fin_titulo` baixa o próprio título em qualquer empresa, sempre no `business_id` do evento, sem link e sem flag; nenhum título novo nasce (CU-FIN-09).
+- [x] O principal nunca passa do valor em aberto; o pago a mais entra como juros (UC-FBOL-02 já fazia assim no título migrado).
+- [x] Sem conta bancária resolvida não há baixa e o valor em aberto não muda; o título fica marcado `boleto_pago.sem_conta`. Antes o aberto caía sem baixa.
+- [x] Aviso repetido não gera 2ª baixa; título cancelado ou quitado não recebe baixa; cobrança de outra empresa não toca o título (98 × 99).
+- [x] A flag do link passa a governar só a página pública `/pagar/{token}`.
+
+**Fora desta US:** o título PG- da empresa dona (cobrança sem título de origem) continua gravando o pago inteiro como principal; separar juros ali é o mesmo conserto, num PR próprio. Venda, avulsa e mensalidade de outras empresas seguem sem título no Financeiro.
+
 ### US-FIN-035 · Repetir lançamento próximo mês + Combobox autocomplete contraparte
 
 > owner: — · sprint: Onda 29 · priority: p2 · estimate: 4h · type: story
