@@ -105,6 +105,7 @@ it('UC-COB-09 · baixar em outro título usa a conta da cobrança e fecha a pend
         ->and((int) $baixas[0]->conta_bancaria_id)->toBe($this->conta)
         ->and((int) $baixas[0]->titulo_id)->toBe((int) $t->id)
         ->and(($this->fmt)(DB::table('fin_titulos')->where('id', $t->id)->value('valor_aberto')))->toBe('50.00')
+        ->and(DB::table('fin_titulos')->where('id', $t->id)->value('status'))->toBe('parcial')
         ->and($linha->status)->toBe('resolvido')
         ->and($linha->resolucao)->toBe('baixado_em_outro_titulo')
         ->and((int) $linha->destino_titulo_id)->toBe((int) $t->id)
@@ -140,6 +141,7 @@ it('UC-COB-09 · o que passa do aberto fica na pendência, nunca como juros', fu
         ->and(($this->fmt)($baixas->sum('valor_baixa')))->toBe('150.00') // 2º caminho: soma = pago
         ->and(($this->fmt)($baixas->sum('juros')))->toBe('0.00')
         ->and(($this->fmt)(DB::table('fin_titulos')->where('id', $t2->id)->value('valor_aberto')))->toBe('30.00')
+        ->and(DB::table('fin_titulos')->where('id', $t2->id)->value('status'))->toBe('parcial')
         ->and(($this->linha)($p)->status)->toBe('resolvido');
 });
 

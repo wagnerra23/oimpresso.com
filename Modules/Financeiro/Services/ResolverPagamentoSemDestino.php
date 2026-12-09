@@ -83,14 +83,13 @@ final class ResolverPagamentoSemDestino
             ]);
 
             $titulo->valor_aberto = ($aberto - $principal) / 100;
-            if ($aberto - $principal === 0) {
-                $titulo->status = 'quitado';
-            }
+            // Mesmo rótulo do resto do Financeiro (TituloAutoService): zerou → quitado; sobrou → parcial.
+            $titulo->status = $aberto - $principal === 0 ? 'quitado' : 'parcial';
             $titulo->save();
 
             $this->fechar($pendencia, $sobra, PagamentoSemDestino::RESOLUCAO_OUTRO_TITULO, (int) $titulo->id, (int) $baixa->id, $userId);
 
-            return ['baixa_id' => (int) $baixa->id, 'titulo_id' => (int) $titulo->id, 'principal' => $principal / 100, 'sobra' => $sobra / 100];
+            return ['baixa_id' => (int) $baixa->id, 'titulo_id' => (int) $titulo->id, 'principal' => $principal / 100.0, 'sobra' => $sobra / 100.0];
         });
     }
 
