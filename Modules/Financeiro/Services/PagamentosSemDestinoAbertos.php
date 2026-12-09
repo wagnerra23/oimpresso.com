@@ -29,14 +29,14 @@ final class PagamentosSemDestinoAbertos
 
         $qtd = (clone $base)->count();
         // Soma em centavos inteiros para não acumular erro de float.
-        $totalCentavos = (int) (clone $base)->sum(DB::raw('ROUND(p.valor_pago * 100)'));
+        $totalCentavos = (int) (clone $base)->sum(DB::raw('ROUND(COALESCE(p.valor_restante, p.valor_pago) * 100)'));
 
         $itens = $base
             ->leftJoin('cobrancas as c', fn ($j) => $j->on('c.id', '=', 'p.cobranca_id')->where('c.business_id', $businessId))
             ->leftJoin('fin_titulos as t', fn ($j) => $j->on('t.id', '=', 'p.titulo_id')->where('t.business_id', $businessId))
             ->orderByDesc('p.paga_em')->orderByDesc('p.id')
             ->limit(self::LIMITE)
-            ->get(['p.id', 'p.cobranca_id', 'p.titulo_id', 'p.motivo', 'p.valor_pago', 'p.paga_em',
+            ->get(['p.id', 'p.cobranca_id', 'p.titulo_id', 'p.motivo', 'p.valor_pago', 'p.valor_restante', 'p.paga_em',
                 'c.payer_name', 't.numero as titulo_numero', 't.cliente_descricao', 't.vencimento as titulo_vencimento',
                 't.status as titulo_status'])
             ->map(fn ($r) => [
@@ -48,6 +48,10 @@ final class PagamentosSemDestinoAbertos
                 'cliente'       => $r->payer_name ?? $r->cliente_descricao,
                 'motivo'        => $r->motivo,
                 'valor_pago'    => round((float) $r->valor_pago, 2),
+                // Quanto ainda falta destinar (baixar em outro título pode deixar sobra).
+                'valor_restante' => round((float) ($r->valor_restante ?? $r->valor_pago), 2),
+                // Sem conta resolvida na hora do aviso: a ação pede a conta.
+                'precisa_conta' => $r->motivo === PagamentoSemDestino::MOTIVO_SEM_CONTA,
                 'paga_em'       => (string) $r->paga_em,
             ])
             ->values()

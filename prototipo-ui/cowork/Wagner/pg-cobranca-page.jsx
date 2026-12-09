@@ -166,6 +166,11 @@ function CobrancaPage() {
         <FunnelStrip totais={totais} cobs={COBRANCAS} />
       </div>
 
+      {/* US-FIN-089 — boletos pagos que não baixaram nenhum título (só aparece com pendência) */}
+      <div className="px-6 pt-4">
+        <PagamentosSemDestino itens={SEM_DESTINO} />
+      </div>
+
       {/* KPIs: 3 fixos + 1 contextual */}
       <div className="px-6 pt-4 grid grid-cols-4 gap-3">
         <KpiCard tone="emerald" label="Pago no mês"  value={brl(totais.valor_pago)}    sub={`${totais.qtd_pago} liquidações · ticket ${brl(totais.valor_pago/Math.max(totais.qtd_pago,1))}`} icon={I.check} />
@@ -373,6 +378,146 @@ function CheatSheet({ onClose }) {
 // ─────────────────────────────────────────────────────────────
 // Funil 5 etapas + chip lateral mandato cancelado
 // ─────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// PagamentosSemDestino — US-FIN-089 · boleto pago que não baixou título
+// DS: fundo --color-warning-soft, tinta --color-warning-fg, motivo como Badge
+// neutro, ações à direita de cada linha; cada ação abre um painel EMBAIXO
+// da linha (sem diálogo: o portal fora do .cockpit perde token, §5 2026-10-19).
+// Duas saídas: baixar em outro título · devolver ao cliente (gera conta a pagar).
+// Crédito do cliente espera decisão [W] — não aparece como botão morto.
+// ─────────────────────────────────────────────────────────────
+const SEM_DESTINO = [
+  { id: 1, paga_em: '2026-05-14', cliente: 'Gráfica Vargas',    titulo: 'R-00412', motivo: 'titulo_quitado',        valor: 150.00, precisa_conta: false },
+  { id: 2, paga_em: '2026-05-12', cliente: 'Extreme Comunicação', titulo: 'R-00398', motivo: 'sem_conta',          valor: 250.00, precisa_conta: true },
+  { id: 3, paga_em: '2026-05-09', cliente: 'Zoom Sinalização',  titulo: null,      motivo: 'titulo_nao_encontrado', valor: 153.50, precisa_conta: false },
+];
+const SEM_DESTINO_TITULOS = [
+  { id: 41, numero: 'R-00431', cliente: 'Gráfica Vargas', vencimento: '2026-05-25', aberto: 120.00, mesmo: true },
+  { id: 44, numero: 'R-00440', cliente: 'Gráfica Vargas', vencimento: '2026-06-10', aberto: 300.00, mesmo: true },
+  { id: 52, numero: 'R-00452', cliente: 'Fixar Adesivos', vencimento: '2026-05-21', aberto: 90.00,  mesmo: false },
+];
+const MOTIVO_SEM_DESTINO = {
+  titulo_quitado: 'Título já quitado',
+  titulo_cancelado: 'Título cancelado',
+  titulo_nao_encontrado: 'Título não encontrado',
+  sem_conta: 'Sem conta bancária',
+};
+const WARN = { background: 'var(--color-warning-soft)', color: 'var(--color-warning-fg)', borderColor: 'color-mix(in oklch, var(--color-warning) 30%, transparent)' };
+
+function PagamentosSemDestino({ itens }) {
+  const [aberto, setAberto] = useState(true);
+  const [acao, setAcao] = useState(null); // { id, tipo: 'baixar' | 'devolver' }
+  if (!itens || itens.length === 0) return null;
+  const total = itens.reduce((s, i) => s + i.valor, 0);
+  const qtd = itens.length;
+  return (
+    <section className="rounded-md border overflow-hidden bg-white" style={{ borderColor: WARN.borderColor }} data-contract="cob-sem-destino">
+      <div className="px-4 py-3 flex items-start gap-3" style={{ background: WARN.background }}>
+        <span className="mt-0.5 shrink-0" style={{ color: WARN.color }} aria-hidden="true">{I.alert}</span>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <h3 className="text-[13.5px] font-semibold" style={{ color: WARN.color }}>
+              {qtd === 1 ? '1 boleto pago que não baixou nenhum título' : `${qtd} boletos pagos que não baixaram nenhum título`}
+            </h3>
+            <span className="text-[15px] font-semibold tabular-nums" style={{ color: WARN.color }}>{brl(total)}</span>
+          </div>
+          <p className="text-[12.5px] mt-0.5 text-stone-700">O dinheiro já entrou no banco. Escolha o destino de cada pagamento: baixar em outro título ou devolver ao cliente.</p>
+        </div>
+        <Btn variant="ghost" size="sm" onClick={() => setAberto(v => !v)} aria-expanded={aberto}>{aberto ? 'Esconder' : 'Ver pagamentos'}</Btn>
+      </div>
+      {aberto && (
+        <table className="w-full text-[12.5px]">
+          <thead>
+            <tr className="text-left text-[11px] uppercase tracking-wide text-stone-500 border-b border-stone-100">
+              <th className="px-4 py-2 font-medium">Pago em</th>
+              <th className="px-2 py-2 font-medium">Cliente</th>
+              <th className="px-2 py-2 font-medium">Título de origem</th>
+              <th className="px-2 py-2 font-medium">Motivo</th>
+              <th className="px-2 py-2 font-medium text-right">Valor</th>
+              <th className="px-4 py-2 font-medium text-right">Destino</th>
+            </tr>
+          </thead>
+          <tbody>
+            {itens.map(i => (
+              <React.Fragment key={i.id}>
+                <tr className="border-b border-stone-100 last:border-b-0">
+                  <td className="px-4 py-2 tabular-nums">{fmtDate(i.paga_em)}</td>
+                  <td className="px-2 py-2">{i.cliente}</td>
+                  <td className="px-2 py-2">{i.titulo ? <a href="#" className="underline underline-offset-2">{i.titulo}</a> : <span className="text-stone-400">—</span>}</td>
+                  <td className="px-2 py-2"><span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium bg-stone-100 text-stone-600 border-stone-200">{MOTIVO_SEM_DESTINO[i.motivo]}</span></td>
+                  <td className="px-2 py-2 text-right tabular-nums font-medium">{brl(i.valor)}</td>
+                  <td className="px-4 py-2">
+                    <div className="flex justify-end gap-1.5">
+                      <Btn variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'baixar' })}>Baixar em outro título</Btn>
+                      <Btn variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'devolver' })}>Devolver ao cliente</Btn>
+                    </div>
+                  </td>
+                </tr>
+                {acao && acao.id === i.id && (
+                  <tr className="border-b border-stone-100 bg-stone-50/60">
+                    <td colSpan={6} className="px-4 py-3">
+                      {acao.tipo === 'baixar'
+                        ? <PainelBaixar item={i} onFechar={() => setAcao(null)} />
+                        : <PainelDevolver item={i} onFechar={() => setAcao(null)} />}
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function PainelBaixar({ item, onFechar }) {
+  const [titulo, setTitulo] = useState(SEM_DESTINO_TITULOS[0]);
+  const principal = Math.min(titulo.aberto, item.valor);
+  const sobra = Math.round((item.valor - principal) * 100) / 100;
+  return (
+    <div className="flex flex-col gap-2 max-w-[720px]">
+      <div className="text-[12.5px] font-medium">Baixar {brl(item.valor)} em outro título a receber</div>
+      <div className="flex gap-2 items-end flex-wrap">
+        <label className="flex flex-col gap-1 text-[11.5px] text-stone-600">Título (o mesmo cliente aparece primeiro)
+          <select className="h-8 rounded-md border border-stone-300 bg-white px-2 text-[12.5px] min-w-[340px]" value={titulo.id} onChange={e => setTitulo(SEM_DESTINO_TITULOS.find(t => t.id === +e.target.value))}>
+            {SEM_DESTINO_TITULOS.map(t => <option key={t.id} value={t.id}>{t.numero} · {t.cliente} · vence {fmtDate(t.vencimento)} · aberto {brl(t.aberto)}</option>)}
+          </select>
+        </label>
+        {item.precisa_conta && (
+          <label className="flex flex-col gap-1 text-[11.5px] text-stone-600">Conta em que o dinheiro entrou
+            <select className="h-8 rounded-md border border-stone-300 bg-white px-2 text-[12.5px]">{ACCOUNTS.map(a => <option key={a.id}>{a.name}</option>)}</select>
+          </label>
+        )}
+      </div>
+      <p className="text-[12px] text-stone-600">
+        Baixa <strong className="tabular-nums">{brl(principal)}</strong> no {titulo.numero}{titulo.aberto - principal > 0 ? `, que fica com ${brl(titulo.aberto - principal)} em aberto` : ', que fica quitado'}.
+        {sobra > 0 && <> Sobram <strong className="tabular-nums">{brl(sobra)}</strong>, que continuam neste aviso.</>}
+      </p>
+      <div className="flex gap-2">
+        <Btn variant="primary" size="sm">Confirmar baixa</Btn>
+        <Btn variant="ghost" size="sm" onClick={onFechar}>Cancelar</Btn>
+      </div>
+    </div>
+  );
+}
+
+function PainelDevolver({ item, onFechar }) {
+  return (
+    <div className="flex flex-col gap-2 max-w-[720px]">
+      <div className="text-[12.5px] font-medium">Devolver {brl(item.valor)} ao cliente</div>
+      <p className="text-[12px] text-stone-600">
+        Registra a entrada do dinheiro na conta e cria um <strong>título a pagar</strong> de <strong className="tabular-nums">{brl(item.valor)}</strong> para {item.cliente}.
+        Nada sai do banco agora: pague a devolução pelo Contas a pagar.
+      </p>
+      <div className="flex gap-2">
+        <Btn variant="primary" size="sm">Lançar devolução</Btn>
+        <Btn variant="ghost" size="sm" onClick={onFechar}>Cancelar</Btn>
+      </div>
+    </div>
+  );
+}
+
 function FunnelStrip({ totais, cobs }) {
   const mandatosCancelados = cobs.filter(c => c.tipo === 'pix_recv' && c.status === 'cancelada').length;
   return (

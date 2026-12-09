@@ -6,10 +6,10 @@ namespace Modules\Financeiro\Listeners;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\PagamentoSemDestino;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\CobrancaNoFinanceiro;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
 use Modules\Financeiro\Services\LinkDePagamentoDoTitulo;
 use Modules\PaymentGateway\Events\CobrancaPaga;
@@ -344,38 +344,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
      */
     private function resolveContaBancaria(Cobranca $cobranca, int $biz): ?int
     {
-        if ($cobranca->payment_gateway_credential_id !== null) {
-            // 1. Canon: credencial → conta_bancaria_id (Account UPOS) → fin_contas_bancarias
-            // SUPERADMIN: credencial do gateway pertence a biz=1 (dono SaaS); lookup cross-tenant pra mapear a conta bancária da cobrança
-            $accountId = \Modules\PaymentGateway\Models\PaymentGatewayCredential::query()
-                ->withoutGlobalScopes()
-                ->where('id', $cobranca->payment_gateway_credential_id)
-                ->value('conta_bancaria_id');
-
-            if ($accountId !== null) {
-                $conta = ContaBancaria::where('business_id', $biz)
-                    ->where('account_id', $accountId)
-                    ->first();
-                if ($conta) {
-                    return (int) $conta->id;
-                }
-            }
-
-            // 2. Legacy: FK reverso
-            $conta = ContaBancaria::where('business_id', $biz)
-                ->where('payment_gateway_credential_id', $cobranca->payment_gateway_credential_id)
-                ->first();
-            if ($conta) {
-                return (int) $conta->id;
-            }
-        }
-
-        // 3. Fallback
-        $conta = ContaBancaria::where('business_id', $biz)
-            ->where('ativo_para_boleto', true)
-            ->first();
-
-        return $conta ? (int) $conta->id : null;
+        return app(CobrancaNoFinanceiro::class)->contaBancaria($cobranca, $biz);
     }
 
     /**
@@ -397,17 +366,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
 
     private function mapMeioPagamento(?string $cobrancaTipo, ?string $formaPagamento): string
     {
-        if ($formaPagamento === 'pix' || in_array($cobrancaTipo, ['pix_cob', 'pix_cobv', 'pix_recv'], true)) {
-            return 'pix';
-        }
-        if ($formaPagamento === 'boleto' || $cobrancaTipo === 'boleto') {
-            return 'boleto';
-        }
-        if ($formaPagamento === 'cartao' || $cobrancaTipo === 'card') {
-            return 'cartao_credito';
-        }
-
-        return 'outro';
+        return app(CobrancaNoFinanceiro::class)->meioPagamento($cobrancaTipo, $formaPagamento);
     }
 
     /**
