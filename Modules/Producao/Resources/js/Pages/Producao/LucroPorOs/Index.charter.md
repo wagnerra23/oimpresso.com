@@ -33,8 +33,11 @@ orçamento errou o preço.
 - Uma linha por OS do Produção, 25 por página, venda mais recente primeiro.
 - Os números são os da Ficha da OS (`PrevistoRealizadoDaOrdem`) e do custo real (`CustoRealService`).
 - Rodapé "Total desta página" de cada coluna de valor.
-- Cartões do período no topo: Receita das OS, Custo total, Lucro e Margem média, somando todas as OS do filtro
-  (chegam depois da tabela, porque somar o período calcula todas as OS).
+- Cartões do período no topo: Receita das OS, Custo total, Garantia (com o abatido), Lucro e Margem média,
+  somando todas as OS do filtro (chegam depois da tabela, porque somar o período calcula todas as OS).
+- Colunas Garantia e Abatido (devolução onda 5, 2026-12-09): o custo das OS de retrabalho em garantia e o
+  abatimento da devolução entram na OS original; lucro = receita − custo − garantia − abatido. A OS de
+  retrabalho em garantia não vira linha própria (a cobrável continua).
 - Filtros: local, cliente, etapa e período da venda.
 
 ## Non-Goals
