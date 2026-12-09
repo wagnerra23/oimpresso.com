@@ -367,9 +367,16 @@ class DevolucaoService
             ->all();
         $jaDevolvido = $this->saldoDevolvido($businessId, (int) $origem->id);
 
+        // Onda 4 · item que teve Nota de Crédito valendo: a NF-e de devolução dele espera o contador
+        // definir como declarar a devolução depois do crédito (escolha registrada no PR da onda 4).
+        $comCredito = $this->linhasComNotaDeCredito($businessId, $vendaId);
+
         $itens = [];
         foreach ($itensOcorrencia as $i) {
             $linha = (int) $i->transaction_sell_line_id;
+            if (isset($comCredito[$linha])) {
+                throw new RuntimeException("Um item da devolução {$ocorrencia->numero} já teve a Nota de Crédito {$comCredito[$linha]}: a NF-e de devolução dele fica com o Fiscal até o contador definir como declarar.");
+            }
             if (! isset($porLinha[$linha])) {
                 throw new RuntimeException("Um item da devolução {$ocorrencia->numero} não está na nota da venda — emita pela tela do Fiscal.");
             }
@@ -524,6 +531,341 @@ class DevolucaoService
             'numero'     => "{$origem->numero} série {$origem->serie}",
             'avisos'     => $this->avisosDaOrigem($origem),
         ];
+    }
+
+    // ── Onda 4: Nota de Crédito do "Abater" (finNFe 5 · tpNFCredito 04) ────────────────────────
+
+    /**
+     * A Nota de Crédito (redução de valores) está ligada para esta empresa? Exige a emissão pela
+     * devolução de venda ligada e `fiscal.nota_credito` (desligada até o contador e o [W] validarem
+     * em homologação). Lista vazia = todas.
+     */
+    public static function notaCreditoLigadaPara(int $businessId): bool
+    {
+        if (! self::ligadaPara($businessId) || ! config('fiscal.nota_credito')) {
+            return false;
+        }
+        $empresas = (array) config('fiscal.nota_credito_business_ids', []);
+
+        return $empresas === [] || in_array($businessId, $empresas, true);
+    }
+
+    /**
+     * Como a venda pode abater (decisões do Luiz em 2026-12-08):
+     *  - `nota`: uma NF-e 55 autorizada e a Nota de Crédito ligada → abate com a nota;
+     *  - `financeiro`: sem NF-e 55 autorizada (sem nota, só NFC-e, nota cancelada) → abate só no
+     *    financeiro, sem documento fiscal;
+     *  - `bloqueado`: NF-e 55 autorizada com a Nota de Crédito ainda desligada, mais de uma nota,
+     *    nota separada ou a caminho (pendente, contingência) → não abate.
+     *
+     * @return array{modo:string, motivo:?string, nota:?string}
+     */
+    public function situacaoParaCredito(int $businessId, int $vendaId): array
+    {
+        $notas = $this->notasDeVenda($businessId, $vendaId);
+
+        $aCaminho = $notas->filter(fn (NfeEmissao $e) => in_array($e->status, ['pendente', 'enviando', 'contingencia'], true));
+        if ($aCaminho->isNotEmpty()) {
+            return ['modo' => 'bloqueado', 'motivo' => 'A nota da venda ainda está a caminho da SEFAZ: abata depois que ela for autorizada.', 'nota' => null];
+        }
+
+        $nfe55 = $notas->filter(fn (NfeEmissao $e) => $e->status === 'autorizada' && (string) $e->modelo === '55')->values();
+        if ($nfe55->isEmpty()) {
+            $soNfce = $notas->contains(fn (NfeEmissao $e) => $e->status === 'autorizada' && (string) $e->modelo === '65');
+
+            return [
+                'modo'   => 'financeiro',
+                'motivo' => $soNfce
+                    ? 'A venda saiu com NFC-e, que não tem Nota de Crédito: o abatimento fica só no financeiro.'
+                    : 'Venda sem NF-e autorizada: o abatimento fica só no financeiro, sem documento fiscal.',
+                'nota'   => null,
+            ];
+        }
+        if ($nfe55->count() > 1) {
+            return ['modo' => 'bloqueado', 'motivo' => 'A venda tem mais de uma NF-e autorizada: o abatimento com Nota de Crédito fica com o Fiscal, nota a nota.', 'nota' => null];
+        }
+        /** @var NfeEmissao $origem */
+        $origem = $nfe55->first();
+        $numero = "{$origem->numero} série {$origem->serie}";
+        if (isset(((array) ($origem->metadata ?? []))['separacao'])) {
+            return ['modo' => 'bloqueado', 'motivo' => 'A NF-e desta venda saiu separada (mercadoria e serviço): o abatimento fica com o Fiscal.', 'nota' => $numero];
+        }
+        if (! self::notaCreditoLigadaPara($businessId)) {
+            return ['modo' => 'bloqueado', 'motivo' => "A venda tem a NF-e {$numero}: abater pede Nota de Crédito, que ainda espera a validação do contador.", 'nota' => $numero];
+        }
+
+        return ['modo' => 'nota', 'motivo' => null, 'nota' => $numero];
+    }
+
+    /**
+     * Plano da Nota de Crédito de UMA ocorrência: a NF-e 55 da venda e, por nItem, a quantidade com
+     * o cliente e o valor abatido (soma dos itens `abater`).
+     *
+     * @return array{origem:NfeEmissao, itens:array<int,array{quantidade:float, valor:float}>, linhas:list<int>, ocorrencia:object, venda_id:int}
+     */
+    public function planoDaNotaDeCredito(int $businessId, int $ocorrenciaId): array
+    {
+        // Tier 0: a ocorrência e a venda só são achadas dentro da empresa.
+        $ocorrencia = DB::table('devolucao_ocorrencias')
+            ->where('business_id', $businessId)
+            ->where('id', $ocorrenciaId)
+            ->where('area', 'venda')
+            ->first();
+        if ($ocorrencia === null) {
+            throw new RuntimeException("Devolução {$ocorrenciaId} não encontrada nesta empresa.");
+        }
+        if ($ocorrencia->estado === 'cancelada') {
+            throw new RuntimeException("A ocorrência {$ocorrencia->numero} está cancelada: não cabe Nota de Crédito.");
+        }
+        if ($ocorrencia->efetivada_em === null) {
+            throw new RuntimeException("A ocorrência {$ocorrencia->numero} ainda não foi concluída: a Nota de Crédito sai na conclusão.");
+        }
+        $existente = $this->notaDeCreditoDaOcorrencia($businessId, $ocorrenciaId);
+        if ($existente !== null) {
+            throw new RuntimeException("A ocorrência {$ocorrencia->numero} já tem a Nota de Crédito {$existente->numero} ({$existente->status}).");
+        }
+
+        $vendaId = (int) $ocorrencia->origem_transaction_id;
+        $situacao = $this->situacaoParaCredito($businessId, $vendaId);
+        if ($situacao['modo'] !== 'nota') {
+            throw new RuntimeException((string) ($situacao['motivo'] ?? 'Esta venda não emite Nota de Crédito.'));
+        }
+        $origem = $this->origemDaVenda($businessId, $vendaId, ['55']);
+        $porLinha = $this->itemDeCadaLinha($this->xmlDa($origem), $this->nfeService->linhasDaVenda($businessId, $vendaId));
+
+        $abatidos = DB::table('devolucao_ocorrencia_itens')
+            ->where('business_id', $businessId)
+            ->where('ocorrencia_id', $ocorrenciaId)
+            ->where('resolucao', 'abater')
+            ->get(['transaction_sell_line_id', 'quantidade', 'total']);
+
+        $itens = [];
+        $linhas = [];
+        foreach ($abatidos as $a) {
+            $linha = (int) $a->transaction_sell_line_id;
+            if (! isset($porLinha[$linha])) {
+                throw new RuntimeException("Um item abatido na ocorrência {$ocorrencia->numero} não está na NF-e da venda — emita a Nota de Crédito pelo Fiscal.");
+            }
+            $nItem = $porLinha[$linha];
+            // Onda 4 · partes: duas partes "abater" no mesmo item (motivos/causas diferentes) valem
+            // sobre as MESMAS unidades que ficam com o cliente — soma o valor, não a quantidade.
+            $itens[$nItem] = [
+                'quantidade' => max($itens[$nItem]['quantidade'] ?? 0.0, (float) $a->quantidade),
+                'valor'      => ($itens[$nItem]['valor'] ?? 0.0) + (float) $a->total,
+            ];
+            $linhas[] = $linha;
+        }
+        if ($itens === []) {
+            throw new RuntimeException("A ocorrência {$ocorrencia->numero} não tem item abatido.");
+        }
+
+        return ['origem' => $origem, 'itens' => $itens, 'linhas' => $linhas, 'ocorrencia' => $ocorrencia, 'venda_id' => $vendaId];
+    }
+
+    /**
+     * O `dadosNfe` da Nota de Crédito da ocorrência: finNFe 5, tpNFCredito 04, tpNF 0, NFref = a
+     * chave da NF-e da venda (uma só: rejeição 254/255), mesmo estabelecimento que vendeu.
+     *
+     * @param  array{origem:NfeEmissao, itens:array<int,array{quantidade:float, valor:float}>, linhas:list<int>, ocorrencia:object, venda_id:int}|null  $plano
+     * @return array<string,mixed>
+     */
+    public function dadosDaNotaDeCredito(int $businessId, int $ocorrenciaId, ?array $plano = null): array
+    {
+        $plano ??= $this->planoDaNotaDeCredito($businessId, $ocorrenciaId);
+        $origem = $plano['origem'];
+        $montado = $this->montarNotaDeCredito($this->xmlDa($origem), $plano['itens']);
+        if (empty($montado['dest']['cnpj']) && empty($montado['dest']['cpf'])) {
+            throw new RuntimeException('A NF-e da venda não identifica o destinatário — a Nota de Crédito precisa de CPF ou CNPJ.');
+        }
+        $emitente = $this->emitenteDaOrigem($businessId, $origem, $montado['origem']['cnpj_emit']);
+        $numeroOc = (string) $plano['ocorrencia']->numero;
+
+        return [
+            'modelo'        => '55',
+            'nat_op'        => 'NOTA DE CREDITO - REDUCAO DE VALORES',
+            'fin_nfe'       => 5,
+            'tp_nf_credito' => '04',
+            'tp_nf'         => 0,
+            'id_dest'       => $montado['origem']['id_dest'],
+            'dest'          => $montado['dest'],
+            'dets'          => $montado['dets'],
+            'total'         => $montado['total'],
+            'pag'           => [['tpag' => '90', 'vpag' => 0]],
+            'valor_total'   => $montado['total']['v_nf'],
+            'ref_nfe'       => (string) $origem->chave_44,
+            'metadata'      => ['nota_credito' => [
+                'ocorrencia_id' => (int) $plano['ocorrencia']->id,
+                'origem_id'     => (int) $origem->id,
+                'chave_origem'  => (string) $origem->chave_44,
+                'venda_id'      => (int) $plano['venda_id'],
+                'linhas'        => array_values(array_unique($plano['linhas'])),
+                'itens'         => array_map(fn (array $i) => $i['valor'], $plano['itens']),
+            ]],
+            'inf_cpl'       => self::semAcento(
+                "Nota de credito - reducao de valores (abatimento da ocorrencia {$numeroOc})"
+                . " referente a NF-e {$montado['origem']['numero']} serie {$montado['origem']['serie']}"
+                . ($montado['origem']['data'] !== '' ? " de {$montado['origem']['data']}" : '')
+                . ', valor ' . number_format((float) $montado['origem']['valor'], 2, ',', '.')
+                . ", chave {$montado['origem']['chave']}."
+            ),
+        ] + $emitente;
+    }
+
+    /** Emite a Nota de Crédito de uma ocorrência (ver `planoDaNotaDeCredito`). */
+    public function emitirNotaDeCreditoDaOcorrencia(int $businessId, int $ocorrenciaId): NfeEmissao
+    {
+        return $this->nfeService->emitir($businessId, $this->dadosDaNotaDeCredito($businessId, $ocorrenciaId));
+    }
+
+    /** A Nota de Crédito que vale para a ocorrência (autorizada ou a caminho), se houver. */
+    public function notaDeCreditoDaOcorrencia(int $businessId, int $ocorrenciaId): ?NfeEmissao
+    {
+        return NfeEmissao::where('business_id', $businessId)
+            ->where('metadata->nota_credito->ocorrencia_id', $ocorrenciaId)
+            ->whereIn('status', self::STATUS_QUE_CONSOMEM_SALDO)
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /** A última tentativa de Nota de Crédito da ocorrência que NÃO vale (rejeitada, erro de envio). */
+    public function ultimaRecusaDaNotaDeCredito(int $businessId, int $ocorrenciaId): ?NfeEmissao
+    {
+        return NfeEmissao::where('business_id', $businessId)
+            ->where('metadata->nota_credito->ocorrencia_id', $ocorrenciaId)
+            ->whereNotIn('status', self::STATUS_QUE_CONSOMEM_SALDO)
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
+     * Sem banco. Os itens da Nota de Crédito a partir do XML da NF-e da venda: cada item abatido
+     * leva o cadastro da origem, o CFOP espelho [VAR], a quantidade que estava com o cliente e o
+     * VALOR ABATIDO (vProd). Sem ICMS, PIS e COFINS (`sem_tributos_classicos`). IBS/CBS: a mesma
+     * fração da origem, quando a origem tinha o grupo:
+     *
+     *     r = abatido ÷ (vProd − vDesc + vFrete + vSeg + vOutro) do item da origem
+     *     vBC, vIBS, vCBS = round(origem × r)            (centavos)
+     *
+     * @param  array<int,array{quantidade:float, valor:float}>  $itens nItem => quantidade e valor
+     * @return array{dets:list<array<string,mixed>>,total:array<string,float>,dest:array<string,string>,chave:string,origem:array<string,mixed>}
+     */
+    public function montarNotaDeCredito(string $xmlOrigem, array $itens): array
+    {
+        $dom = new DOMDocument();
+        if (! @$dom->loadXML($xmlOrigem)) {
+            throw new RuntimeException('XML da nota de origem ilegível.');
+        }
+        $chave = '';
+        $inf = $dom->getElementsByTagName('infNFe')->item(0);
+        if ($inf instanceof DOMElement) {
+            $chave = (string) preg_replace('/\D/', '', $inf->getAttribute('Id'));
+        }
+
+        $dets = [];
+        $achados = [];
+        $primeiroCfop = null;
+        $tot = ['v_prod' => 0, 'v_ibs' => 0, 'v_cbs' => 0];
+        foreach ($dom->getElementsByTagName('det') as $det) {
+            /** @var DOMElement $det */
+            $nItem = (int) $det->getAttribute('nItem');
+            if (! isset($itens[$nItem])) {
+                continue;
+            }
+            $achados[] = $nItem;
+            $prod = $this->filho($det, 'prod');
+            $q = (float) $itens[$nItem]['quantidade'];
+            $vAbatido = (int) round((float) $itens[$nItem]['valor'] * 100);
+            if ($q <= 0 || $vAbatido <= 0) {
+                throw new RuntimeException("Item {$nItem}: a Nota de Crédito precisa de quantidade e valor maiores que zero.");
+            }
+            $baseOrigem = self::c($this->texto($prod, 'vProd')) - self::c($this->texto($prod, 'vDesc'))
+                + self::c($this->texto($prod, 'vFrete')) + self::c($this->texto($prod, 'vSeg')) + self::c($this->texto($prod, 'vOutro'));
+            if ($baseOrigem <= 0 || $vAbatido > $baseOrigem) {
+                throw new RuntimeException("Item {$nItem}: o valor abatido passa do valor do item na NF-e da venda.");
+            }
+            $cfopOrigem = (string) preg_replace('/\D/', '', $this->texto($prod, 'CFOP'));
+            $primeiroCfop ??= $cfopOrigem;
+
+            $ibscbs = $this->filho($this->filho($det, 'imposto'), 'IBSCBS');
+            $fracao = fn (string $valor): int => (int) round(self::c($valor) * $vAbatido / $baseOrigem);
+            $vIbs = $fracao($this->texto($ibscbs, 'vIBSUF'));
+            $vCbs = $fracao($this->texto($ibscbs, 'vCBS'));
+
+            $item = [
+                'cprod'   => $this->texto($prod, 'cProd'),
+                'gtin'    => $this->gtin($this->texto($prod, 'cEAN')),
+                'xprod'   => $this->texto($prod, 'xProd'),
+                'ncm'     => $this->texto($prod, 'NCM'),
+                'cest'    => $this->texto($prod, 'CEST'),
+                'cbenef'  => $this->texto($prod, 'cBenef'),
+                'cfop'    => self::cfopEspelho($cfopOrigem),
+                'ucm'     => $this->texto($prod, 'uCom') ?: 'UN',
+                'qcom'    => $q,
+                'vuncom'  => round($vAbatido / 100 / $q, 10),
+                'vprod'   => $vAbatido / 100.0,
+                'utrib'   => $this->texto($prod, 'uTrib') ?: 'UN',
+                'qtrib'   => $q,
+                'vuntrib' => round($vAbatido / 100 / $q, 10),
+                'dec_vun' => 10,
+                'ind_tot' => 1,
+                'sem_tributos_classicos' => true,
+                'ibscbs'  => [
+                    'cst'          => $this->texto($ibscbs, 'CST') ?: null,
+                    'c_class_trib' => $this->texto($ibscbs, 'cClassTrib') ?: null,
+                    'vbc'          => $fracao($this->texto($ibscbs, 'vBC')) / 100.0,
+                    'aliquota_ibs' => (float) $this->texto($ibscbs, 'pIBSUF') / 100.0,
+                    'aliquota_cbs' => (float) $this->texto($ibscbs, 'pCBS') / 100.0,
+                    'valor_ibs'    => $vIbs / 100.0,
+                    'valor_cbs'    => $vCbs / 100.0,
+                ],
+            ];
+            $dets[] = array_filter($item, fn ($v) => $v !== '');
+            $tot['v_prod'] += $vAbatido;
+            $tot['v_ibs'] += $vIbs;
+            $tot['v_cbs'] += $vCbs;
+        }
+
+        $faltando = array_diff(array_keys($itens), $achados);
+        if ($faltando !== []) {
+            throw new RuntimeException('Item(ns) ' . implode(', ', $faltando) . ' não existem na nota de origem.');
+        }
+
+        $total = array_fill_keys(['v_desc', 'v_frete', 'v_seg', 'v_outro', 'v_bc_icms', 'v_icms', 'v_bc_st', 'v_st',
+            'v_fcp_st', 'v_ipi_devol', 'v_pis', 'v_cofins', 'v_fcp_uf_dest', 'v_icms_uf_dest'], 0.0);
+        $total['v_prod'] = $tot['v_prod'] / 100.0;
+        $total['v_ibs'] = $tot['v_ibs'] / 100.0;
+        $total['v_cbs'] = $tot['v_cbs'] / 100.0;
+        $total['v_nf'] = $tot['v_prod'] / 100.0;
+
+        return [
+            'dets'   => $dets,
+            'total'  => $total,
+            'dest'   => $this->dest($dom),
+            'chave'  => $chave,
+            'origem' => $this->dadosDaOrigem($dom, $chave, (string) $primeiroCfop),
+        ];
+    }
+
+    /**
+     * Linhas da venda com Nota de Crédito valendo (autorizada ou a caminho): a NF-e de devolução
+     * delas fica travada até o contador definir como declarar a devolução depois do crédito.
+     *
+     * @return array<int,string> sell_line_id => número da Nota de Crédito
+     */
+    public function linhasComNotaDeCredito(int $businessId, int $vendaId): array
+    {
+        $saida = [];
+        NfeEmissao::where('business_id', $businessId)
+            ->where('metadata->nota_credito->venda_id', $vendaId)
+            ->whereIn('status', self::STATUS_QUE_CONSOMEM_SALDO)
+            ->get(['id', 'numero', 'metadata'])
+            ->each(function (NfeEmissao $e) use (&$saida) {
+                foreach ((array) ($e->metadata['nota_credito']['linhas'] ?? []) as $linha) {
+                    $saida[(int) $linha] = (string) $e->numero;
+                }
+            });
+
+        return $saida;
     }
 
     // ── Montagem (sem banco) ────────────────────────────────────────────────────────────────────
@@ -845,12 +1187,7 @@ class DevolucaoService
      */
     private function origemDaVenda(int $businessId, int $vendaId, array $modelos): NfeEmissao
     {
-        $notas = NfeEmissao::where('business_id', $businessId)
-            ->where('transaction_id', $vendaId)
-            ->whereIn('modelo', ['55', '65'])
-            ->get()
-            ->filter(fn (NfeEmissao $e) => ! isset(((array) ($e->metadata ?? []))['devolucao']))
-            ->values();
+        $notas = $this->notasDeVenda($businessId, $vendaId);
 
         $autorizadas = $notas->filter(fn (NfeEmissao $e) => $e->status === 'autorizada' && in_array((string) $e->modelo, $modelos, true))->values();
         if ($autorizadas->isEmpty()) {
@@ -876,6 +1213,25 @@ class DevolucaoService
         }
 
         return $origem;
+    }
+
+    /**
+     * As notas de VENDA (55/65) da venda: sem as de devolução nem as Notas de Crédito.
+     *
+     * @return \Illuminate\Support\Collection<int, NfeEmissao>
+     */
+    private function notasDeVenda(int $businessId, int $vendaId)
+    {
+        return NfeEmissao::where('business_id', $businessId)
+            ->where('transaction_id', $vendaId)
+            ->whereIn('modelo', ['55', '65'])
+            ->get()
+            ->filter(function (NfeEmissao $e) {
+                $meta = (array) ($e->metadata ?? []);
+
+                return ! isset($meta['devolucao']) && ! isset($meta['nota_credito']);
+            })
+            ->values();
     }
 
     /** @return \Illuminate\Support\Collection<int, NfeEmissao> */

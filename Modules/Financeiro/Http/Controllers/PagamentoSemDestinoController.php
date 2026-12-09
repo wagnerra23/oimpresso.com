@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Http\Controllers;
 
+use App\Scopes\ScopeByBusiness;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\PagamentoSemDestino;
 use Modules\Financeiro\Services\PagamentoSemDestinoRecusado;
 use Modules\Financeiro\Services\ResolverPagamentoSemDestino;
+use Modules\PaymentGateway\Models\Cobranca;
 
 /**
  * US-FIN-089 PR 3 — ações do aviso "boletos pagos que não baixaram nenhum título" (tela de Cobrança).
@@ -34,7 +36,9 @@ class PagamentoSemDestinoController extends Controller
 
         // SUPERADMIN: escopo explícito pela empresa da sessão.
         $pendencia = PagamentoSemDestino::withoutGlobalScopes()->where('business_id', $biz)->findOrFail($id);
-        $contato = DB::table('cobrancas')->where('business_id', $biz)->where('id', $pendencia->cobranca_id)->value('contact_id');
+        // Pelo Model do dono (PaymentGateway), não DB::table cru (catraca de acoplamento por tabela).
+        // SUPERADMIN: só o escopo de empresa da sessão sai; o business_id da sessão filtra explicitamente.
+        $contato = Cobranca::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $biz)->where('id', $pendencia->cobranca_id)->value('contact_id');
 
         $q = trim((string) $request->query('q', ''));
         $titulos = DB::table('fin_titulos')

@@ -389,12 +389,13 @@ export default function Assembleias({ associacao, associacoes, pode_editar, resu
               acao={pode_editar ? <Button onClick={() => setConvocando(true)}><Plus className="size-4" aria-hidden="true" /> Convocar assembleia</Button> : undefined}
             />
           ) : assembleias.map((x) => (
-            <button
-              key={x.id}
+            // Cada assembleia é um item da lista (PT-01 Lista com painel de detalhe).
+            <article key={x.id}>
+              <button
               type="button"
               onClick={() => abrir(x.id)}
               aria-current={aberta?.id === x.id ? 'true' : undefined}
-              className={cn('rounded-lg border p-3 text-left', aberta?.id === x.id ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary/50')}
+              className={cn('w-full rounded-lg border p-3 text-left', aberta?.id === x.id ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary/50')}
             >
               <Stack gap={1}>
                 <Inline justify="between" gap={2}>
@@ -404,6 +405,7 @@ export default function Assembleias({ associacao, associacoes, pode_editar, resu
                 <Text size="xs" tone="muted" numeric="tabular">{quando(x.data)} · {x.presentes ?? 0} presentes</Text>
               </Stack>
             </button>
+            </article>
           ))}
         </Stack>
         <Stack gap={4} className="col-span-3 lg:col-span-2">

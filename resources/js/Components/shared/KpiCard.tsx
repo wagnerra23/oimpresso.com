@@ -368,7 +368,9 @@ export default function KpiCard({
   // `data-variant` só existe sob `filter`. Carimbá-lo sempre (`variant ?? 'default'`, como o
   // `data-tone` ao lado faz) somaria um atributo ao markup dos 40 consumidores atuais — e a lei
   // desta mudança é que quem não pedir a variante não muda de byte.
-  const variantAttr = isFilter ? { 'data-variant': 'filter' } : {};
+  // `feature` também carimba (só quem a pede): o cartão invertido é CLARO no tema escuro de
+  // propósito, e a sonda tema-escuro-probe.mjs o reconhece por `[data-variant=feature]`.
+  const variantAttr = isFilter ? { 'data-variant': 'filter' } : isFeature ? { 'data-variant': 'feature' } : {};
 
   if (onClick) {
     return (

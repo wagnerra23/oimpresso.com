@@ -39,6 +39,8 @@ class TituloBaixa extends Model
         // US-FIN-086: cobrança (PaymentGateway) cujo pagamento gerou esta baixa. NULL na baixa manual.
         'cobranca_id',
         'observacoes', 'created_by',
+        // Devolução V3.2 onda 4: a ocorrência (DV-xxxx) que causou a baixa de compensação.
+        'devolucao_ocorrencia_id',
     ];
 
     protected $casts = [
