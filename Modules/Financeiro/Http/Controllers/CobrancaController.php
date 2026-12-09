@@ -87,7 +87,7 @@ class CobrancaController extends Controller
             'gateways' => $query->gateways($businessId),
 
             // Defer props caras (Inertia::defer DEFAULT — RUNBOOK pattern)
-            'cobrancas' => Inertia::defer(fn () => $query->listar($businessId, $filtros)),
+            'cobrancas' => Inertia::defer(fn () => $query->listar($businessId, $filtros, $hoje)),
             'kpis' => Inertia::defer(fn () => $query->kpis($businessId, $hoje)),
             'funil' => Inertia::defer(fn () => $query->funil($businessId, $hoje)),
             // US-FIN-089: boleto pago que não teve título aberto para baixar — o financeiro decide.
