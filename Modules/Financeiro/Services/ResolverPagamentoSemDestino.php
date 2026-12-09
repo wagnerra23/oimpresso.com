@@ -90,7 +90,7 @@ final class ResolverPagamentoSemDestino
 
             $this->fechar($pendencia, $sobra, PagamentoSemDestino::RESOLUCAO_OUTRO_TITULO, (int) $titulo->id, (int) $baixa->id, $userId);
 
-            return ['baixa_id' => (int) $baixa->id, 'titulo_id' => (int) $titulo->id, 'principal' => $principal / 100, 'sobra' => $sobra / 100];
+            return ['baixa_id' => (int) $baixa->id, 'titulo_id' => (int) $titulo->id, 'principal' => $principal / 100.0, 'sobra' => $sobra / 100.0];
         });
     }
 
