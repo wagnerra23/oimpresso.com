@@ -68,7 +68,7 @@ beforeEach(function () {
         ));
 });
 
-it('US-FIN-086 · boleto do título pago: a baixa aponta para a cobrança, com o mesmo valor de antes', function () {
+it('UC-FBT-05 · US-FIN-086 · boleto do título pago: a baixa aponta para a cobrança, com o mesmo valor de antes', function () {
     config(['financeiro.link_pagamento.enabled' => true]);
     $titulo = Titulo::create([
         'business_id' => $this->biz, 'numero' => 'RST-' . bin2hex(random_bytes(3)), 'tipo' => 'receber',
@@ -92,7 +92,7 @@ it('US-FIN-086 · boleto do título pago: a baixa aponta para a cobrança, com o
     expect(json_decode((string) $log, true)['attributes']['cobranca_id'] ?? null)->toBe($cobrancaId);
 });
 
-it('US-FIN-086 · empresa dona do SaaS: o título PG- nasce quitado com baixa apontando para a cobrança', function () {
+it('UC-FBT-05 · US-FIN-086 · empresa dona do SaaS: o título PG- nasce quitado com baixa apontando para a cobrança', function () {
     config(['app.saas_owner_business_id' => $this->biz]);
     $cobrancaId = ($this->novaCobranca)('avulsa', null);
 

@@ -1435,7 +1435,7 @@ _Próximos PRs:_
 
 **Implementado em:** `Modules/Financeiro/Database/Migrations/2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php` (`fin_titulo_baixas.cobranca_id`, NULL, índice com `business_id`) · `Modules/Financeiro/Models/TituloBaixa.php` (fillable + log de atividade) · `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (as duas baixas automáticas gravam o id)
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/BaixaRastroCobrancaContratoTest.php`
+**Testado em:** `Modules/Financeiro/Tests/Feature/BaixaRastroCobrancaContratoTest.php` (UC-FBT-05)
 
 **Origem:** levantamento de 2026-12-09 para ligar o driver `bb_api` (US-PG-014, #12130) às parcelas. A baixa feita quando o banco avisa o pagamento guardava o vínculo com a cobrança só em texto (`observacoes` e uma `idempotency_key` derivada por md5). Não havia como ir da parcela até a cobrança e dela até o evento do banco (`gateway_webhook_events.cobranca_id`) sem ler texto.
 
