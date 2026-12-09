@@ -537,7 +537,7 @@ function FunnelStrip({ totais, cobs }) {
           { l:'Em aberto',       v: totais.qtd_aberto,                    vv: brl(totais.valor_aberto), active:true },
           { l:'→ Lembrete',      v: Math.round(totais.qtd_aberto * 0.5), vv:'3 dias antes do vencimento' },
           { l:'→ Cobrança ativa',v: Math.round(totais.qtd_aberto * 0.2), vv:'1 a 5 dias após o vencimento' },
-          { l:'→ Vencidos +5d',  v: totais.qtd_vencido,                   vv: brl(totais.valor_vencido), alert: totais.qtd_vencido > 0 },
+          { l:'→ Vencidos há mais de 5 dias',  v: totais.qtd_vencido,                   vv: brl(totais.valor_vencido), alert: totais.qtd_vencido > 0 },
           { l:'→ Protesto',      v: 0,                                    vv:'30 dias ou mais' },
         ].map((s, i) => (
           <div key={i} className={cn(

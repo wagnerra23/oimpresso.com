@@ -72,7 +72,7 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
             <div className="px-5 py-2.5 border-b border-stone-100 bg-stone-50/40 flex items-center gap-2">
               <div className="text-[11px] uppercase tracking-widest font-medium text-stone-500">Origem</div>
               <OrigemChip tipo={cob.origem_type} label={cob.origem_label || ORIGENS[cob.origem_type]?.label} />
-              {cob.origem_id && <span className="text-[11px] text-stone-500 font-mono ml-auto">#{cob.origem_id}</span>}
+              {cob.origem_id && !cob.origem_label && <span className="text-[11px] text-stone-500 font-mono ml-auto">#{cob.origem_id}</span>}
             </div>
           )}
 
@@ -81,7 +81,7 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
               {fmtDate(cob.vencimento)} <span className="text-[11px] text-muted-foreground">· {fmtDateRel(cob.vencimento, today)}</span>
             </Cell>
             <Cell label="Valor">
-              <span className="font-semibold tabular-nums">{brl(cob.valor)}</span>
+              <span className="text-[16px] font-semibold tabular-nums">{brl(cob.valor)}</span>
             </Cell>
             <Cell label="Conta destino" colSpan>
               <div className="font-medium inline-flex items-center gap-2">

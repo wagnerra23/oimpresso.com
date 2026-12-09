@@ -19,7 +19,7 @@ export default function FunnelStrip({ funil, mesAno }: { funil: CobrancaFunil; m
           { l: 'Em aberto',        v: funil.aberto.qtd,         vv: funil.aberto.valor ? brl(funil.aberto.valor) : (funil.aberto.desc || '—'), active: true },
           { l: '→ Lembrete',       v: funil.lembrete.qtd,       vv: funil.lembrete.desc || '3 dias antes do vencimento' },
           { l: '→ Cobrança ativa', v: funil.cobranca_ativa.qtd, vv: funil.cobranca_ativa.desc || '1 a 5 dias após o vencimento' },
-          { l: '→ Vencidos +5d',   v: funil.vencido_5d.qtd,     vv: funil.vencido_5d.valor ? brl(funil.vencido_5d.valor) : (funil.vencido_5d.desc || '—'), alert: funil.vencido_5d.qtd > 0 },
+          { l: '→ Vencidos há mais de 5 dias',   v: funil.vencido_5d.qtd,     vv: funil.vencido_5d.valor ? brl(funil.vencido_5d.valor) : (funil.vencido_5d.desc || '—'), alert: funil.vencido_5d.qtd > 0 },
           { l: '→ Protesto',       v: funil.protesto.qtd,       vv: funil.protesto.desc || '30 dias ou mais' },
         ].map((s, i) => (
           <div key={i} className={cn(

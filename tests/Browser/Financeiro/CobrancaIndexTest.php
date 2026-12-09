@@ -415,7 +415,7 @@ it('UC-COB-02 · render — o funil de 5 etapas chega à tela e concorda com o K
     $hoje = \Carbon\CarbonImmutable::today();
     $page->assertSee('Funil de cobrança · '.$meses[$hoje->month - 1].' '.$hoje->year)
         ->assertSee('→ Lembrete')->assertSee('→ Cobrança ativa')
-        ->assertSee('→ Vencidos +5d')->assertSee('→ Protesto');
+        ->assertSee('→ Vencidos há mais de 5 dias')->assertSee('→ Protesto');
 
     // Etapa do funil × KpiCard: os dois desenham `COUNT(status='emitida')`, derivado por dois
     // métodos distintos do `CobrancaQuery` e entregue em dois `<Deferred>` distintos.

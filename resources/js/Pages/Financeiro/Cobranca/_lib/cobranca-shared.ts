@@ -442,8 +442,8 @@ export const fmtDateRel = (iso: string | null | undefined, today: string = new D
   if (days === 0) return 'hoje';
   if (days === 1) return 'amanhã';
   if (days === -1) return 'ontem';
-  if (days > 0 && days <= 30) return `em ${days}d`;
-  if (days < 0 && days >= -30) return `há ${-days}d`;
+  if (days > 0 && days <= 30) return `em ${days} dias`;
+  if (days < 0 && days >= -30) return `há ${-days} dias`;
   return fmtDate(iso);
 };
 
