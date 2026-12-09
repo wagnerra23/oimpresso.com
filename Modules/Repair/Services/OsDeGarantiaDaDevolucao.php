@@ -91,7 +91,7 @@ final class OsDeGarantiaDaDevolucao
         if (! in_array($pedido['tipo'], [self::TIPO_GARANTIA, self::TIPO_COBRAVEL], true)) {
             throw new RuntimeException('Tipo da refação inválido: garantia ou cobrável.');
         }
-        if (($pedido['itens'] ?? []) === []) {
+        if ($pedido['itens'] === []) {
             throw new RuntimeException('Informe ao menos um item a refazer.');
         }
         foreach ($pedido['itens'] as $item) {
@@ -124,7 +124,7 @@ final class OsDeGarantiaDaDevolucao
                 throw new RuntimeException('A oficina desta empresa não tem status de OS cadastrado: cadastre os status do reparo antes de abrir a OS de garantia.');
             }
 
-            $autor = (int) ($pedido['created_by'] ?? 0);
+            $autor = (int) $pedido['created_by'];
 
             // SUPERADMIN: mesma razão da leitura acima.
             $os = JobSheet::withoutGlobalScope(ScopeByBusiness::class)->create([
@@ -174,7 +174,7 @@ final class OsDeGarantiaDaDevolucao
                 throw new RuntimeException("OS de garantia {$id} não encontrada nesta empresa.");
             }
             $numero = (string) $os->job_sheet_no;
-            if ($os->devolucao_ocorrencia_id === null) {
+            if ($os->getAttribute('devolucao_ocorrencia_id') === null) {
                 throw new RuntimeException("A OS {$numero} não foi aberta por uma devolução: cancele-a pela oficina.");
             }
 

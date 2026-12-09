@@ -104,16 +104,16 @@ final class OsDeGarantiaDaDevolucao
      */
     public function abrir(int $businessId, array $pedido): int
     {
-        if (! in_array($pedido['tipo'] ?? null, [self::RETRABALHO_GARANTIA, self::RETRABALHO_COBRAVEL], true)) {
+        if (! in_array($pedido['tipo'], [self::RETRABALHO_GARANTIA, self::RETRABALHO_COBRAVEL], true)) {
             throw new RuntimeException('Tipo da refação inválido: garantia ou cobrável.');
         }
-        $ocorrenciaId = (int) ($pedido['ocorrencia_id'] ?? 0);
-        $numero = (string) ($pedido['ocorrencia_numero'] ?? $ocorrenciaId);
-        $origemId = (int) ($pedido['origem_id'] ?? 0);
+        $ocorrenciaId = (int) $pedido['ocorrencia_id'];
+        $numero = (string) $pedido['ocorrencia_numero'];
+        $origemId = (int) $pedido['origem_id'];
         if ($businessId <= 0 || $ocorrenciaId <= 0 || $origemId <= 0) {
             throw new RuntimeException('Pedido da OS de garantia incompleto: empresa, ocorrência e OS de origem são obrigatórias.');
         }
-        $itens = $pedido['itens'] ?? [];
+        $itens = $pedido['itens'];
         if ($itens === []) {
             throw new RuntimeException("A ocorrência {$numero} não tem itens a refazer na oficina.");
         }
@@ -152,7 +152,7 @@ final class OsDeGarantiaDaDevolucao
             }
 
             $produtos = $this->produtosDaEmpresa($businessId, $itens);
-            $autor = (int) ($pedido['created_by'] ?? 0);
+            $autor = (int) $pedido['created_by'];
             $tipo = (string) $pedido['tipo'];
             $motivo = $this->texto($pedido['motivo'] ?? null, 255);
             $origemNumero = $this->numero((int) $origem->id);
@@ -186,7 +186,7 @@ final class OsDeGarantiaDaDevolucao
                 }
                 $this->itens->addItem($businessId, (int) $os->id, [
                     'tipo' => $produtos[$productId] ? ServiceOrderItem::TIPO_PECA : ServiceOrderItem::TIPO_MAO_OBRA,
-                    'descricao' => $this->texto($item['descricao'] ?? null, 255) ?? "Produto {$productId}",
+                    'descricao' => $this->texto($item['descricao'], 255) ?? "Produto {$productId}",
                     'quantidade' => round((float) $item['quantidade'], 3),
                     'valor_unitario' => 0,
                     'valor_total' => 0,

@@ -80,7 +80,7 @@ function dstUsuario(int $bizId, array $permissoes, bool $admin = false): User
         $user->givePermissionTo($p);
     }
     if ($admin) {
-        $user->assignRole(Role::findOrCreate('Admin#' . $bizId, 'web'));
+        $user->assignRole(Role::firstOrCreate(['name' => 'Admin#' . $bizId, 'guard_name' => 'web'], ['business_id' => $bizId]));
     }
     app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
@@ -168,7 +168,7 @@ function dstBaixa(int $bizId, int $tituloId, float $valor, string $meio, int $us
         'business_id' => $bizId, 'titulo_id' => $tituloId, 'valor_baixa' => $valor,
         'data_baixa' => Carbon::today()->toDateString(), 'meio_pagamento' => $meio,
         'idempotency_key' => 'dst_' . uniqid(), 'estorno_de_id' => $estornoDe,
-        'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
+        'created_by' => $userId, 'created_at' => now(),
     ]);
 }
 
