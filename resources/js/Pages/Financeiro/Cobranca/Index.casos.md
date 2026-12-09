@@ -75,7 +75,7 @@ Abrir a tela não dispara e-mail/WhatsApp, não chama API de gateway e não enxe
 
 ## UC-COB-08 — Boleto pago que não baixou nenhum título aparece para o financeiro decidir
 Status: 🧪 (`CobrancaPagamentosSemDestinoTest` · US-FIN-089)
-Dado um boleto pago cujo título já estava quitado ou cancelado, ou sem conta bancária para a baixa · Quando o financeiro abre a Cobrança · Então vê um aviso "N boletos pagos que não baixaram nenhum título · R$ total" e, ao abrir, cada um com data, cliente, título, motivo e valor; o número do título abre o título na Visão Unificada (sem título, sem link). Só da própria empresa; os já resolvidos não entram; abrir a tela não muda nada. Sem pendência, o aviso não aparece.
+Dado um boleto pago cujo título já estava quitado ou cancelado, ou sem conta bancária para a baixa · Quando o financeiro abre a Cobrança · Então vê um aviso recolhido, de uma linha, "N boletos pagos que não baixaram nenhum título · R$ total" (desde 2026-12-09, decisão [W]); ao clicar em "Ver pagamentos" (`aria-expanded`), vê cada um com data, cliente, título, motivo e valor; o número do título abre o título na Visão Unificada (sem título, sem link). Só da própria empresa; os já resolvidos não entram; abrir a tela não muda nada. Sem pendência, o aviso não aparece.
 
 ## UC-COB-09 — Aplicar o pagamento sem título em outro título a receber
 Status: 🧪 (`PagamentoSemDestinoAcoesContratoTest` · US-FIN-089)

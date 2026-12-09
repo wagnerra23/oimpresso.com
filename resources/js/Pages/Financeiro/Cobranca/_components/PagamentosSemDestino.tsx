@@ -64,7 +64,8 @@ const MOTIVO: Record<string, string> = {
 type Acao = { id: number; tipo: 'baixar' | 'devolver' } | null;
 
 export default function PagamentosSemDestino({ dados, contas = [] }: { dados?: PagamentosSemDestinoProps | null; contas?: Conta[] }) {
-  const [aberto, setAberto] = useState(true);
+  // Recolhido por padrão (decisão [W] 2026-12-09): uma linha com quantidade e total; a lista abre ao clicar.
+  const [aberto, setAberto] = useState(false);
   const [acao, setAcao] = useState<Acao>(null);
   if (!dados || dados.qtd === 0) return null;
 
@@ -79,17 +80,19 @@ export default function PagamentosSemDestino({ dados, contas = [] }: { dados?: P
             </h3>
             <span className="text-[15px] font-semibold tabular-nums text-warning-fg">{brl(dados.total)}</span>
           </Inline>
-          <p className="mt-0.5 text-[12.5px] text-foreground/80">
-            O dinheiro já entrou no banco. Escolha o destino de cada pagamento: baixar em outro título ou devolver ao cliente.
-          </p>
+          {aberto && (
+            <p className="mt-0.5 text-[12.5px] text-foreground/80">
+              O dinheiro já entrou no banco. Escolha o destino de cada pagamento: baixar em outro título ou devolver ao cliente.
+            </p>
+          )}
         </div>
-        <Button variant="ghost" size="sm" className="text-[12.5px]" onClick={() => setAberto(v => !v)} aria-expanded={aberto}>
+        <Button variant="ghost" size="sm" className="text-[12.5px]" onClick={() => setAberto(v => !v)} aria-expanded={aberto} aria-controls="cob-sem-destino-lista">
           {aberto ? 'Esconder' : 'Ver pagamentos'}
         </Button>
       </Inline>
 
       {aberto && (
-        <div className="overflow-x-auto">
+        <div id="cob-sem-destino-lista" className="overflow-x-auto">
           <table className="w-full text-[12.5px] max-md:block">
             <thead className="max-md:hidden">
               <tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground">

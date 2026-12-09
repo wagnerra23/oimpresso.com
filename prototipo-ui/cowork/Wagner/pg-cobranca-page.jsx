@@ -406,7 +406,7 @@ const MOTIVO_SEM_DESTINO = {
 const WARN = { background: 'var(--color-warning-soft)', color: 'var(--color-warning-fg)', borderColor: 'color-mix(in oklch, var(--color-warning) 30%, transparent)' };
 
 function PagamentosSemDestino({ itens }) {
-  const [aberto, setAberto] = useState(true);
+  const [aberto, setAberto] = useState(false); // recolhido por padrão (decisão [W] 2026-12-09)
   const [acao, setAcao] = useState(null); // { id, tipo: 'baixar' | 'devolver' }
   if (!itens || itens.length === 0) return null;
   const total = itens.reduce((s, i) => s + i.valor, 0);
@@ -422,7 +422,7 @@ function PagamentosSemDestino({ itens }) {
             </h3>
             <span className="text-[15px] font-semibold tabular-nums" style={{ color: WARN.color }}>{brl(total)}</span>
           </div>
-          <p className="text-[12.5px] mt-0.5 text-stone-700">O dinheiro já entrou no banco. Escolha o destino de cada pagamento: baixar em outro título ou devolver ao cliente.</p>
+          {aberto && <p className="text-[12.5px] mt-0.5 text-stone-700">O dinheiro já entrou no banco. Escolha o destino de cada pagamento: baixar em outro título ou devolver ao cliente.</p>}
         </div>
         <Btn variant="ghost" size="sm" onClick={() => setAberto(v => !v)} aria-expanded={aberto}>{aberto ? 'Esconder' : 'Ver pagamentos'}</Btn>
       </div>
