@@ -164,6 +164,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
                 'data_baixa'         => $pagaEm->format('Y-m-d'),
                 'meio_pagamento'     => $this->mapMeioPagamento($cobranca->tipo, $cobranca->forma_pagamento),
                 'idempotency_key'    => $this->buildIdempotencyKey($event->cobrancaId),
+                'cobranca_id'        => $event->cobrancaId, // US-FIN-086: rastro baixa → cobrança
                 'observacoes'        => 'Auto-baixa via PaymentGateway cobranca #' . $event->cobrancaId,
                 'created_by'         => $autor,
             ]);
@@ -254,6 +255,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
                     'data_baixa'        => $pagaEm->format('Y-m-d'),
                     'meio_pagamento'    => $this->mapMeioPagamento($cobranca->tipo, $cobranca->forma_pagamento),
                     'idempotency_key'   => $idemKey,
+                    'cobranca_id'       => $event->cobrancaId, // US-FIN-086: rastro baixa → cobrança
                     'observacoes'       => 'Auto-baixa boleto drawer · cobrança #' . $event->cobrancaId,
                     'created_by'        => $autor,
                 ]);

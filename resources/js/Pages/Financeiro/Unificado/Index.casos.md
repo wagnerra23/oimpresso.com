@@ -243,6 +243,18 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 
 ---
 
+## Rastro da baixa automática (US-FIN-086, 2026-12-09)
+
+> Prova: `Modules/Financeiro/Tests/Feature/BaixaRastroCobrancaContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-05 · A baixa automática guarda a cobrança que pagou `[V0]` `[must]`
+**Dado** um título de 150,00 pago por boleto, ou uma cobrança avulsa paga na empresa dona **Quando** o banco avisa
+**Então** a baixa de 150,00 grava o `cobranca_id`, e o log de atividade da baixa também. Baixa manual fica sem cobrança.
+
+Status: 🧪
+
+---
+
 ## Contrato do DDA (US-FIN-078)
 
 > Derivam da **US-FIN-078** (`memory/requisitos/Financeiro/SPEC.md`): boleto emitido contra o CNPJ
