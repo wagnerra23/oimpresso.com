@@ -87,7 +87,7 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 - ❌ Botão "Emitir cobrança" sem wizard (T-AP-13 mutação NO-OP)
 - ❌ Drawer modal centralizado (canon = lateral 520px com slide animation)
 - ❌ Atalhos teclado ausentes (canon KB-9.75 = J/K/Esc/?/Enter/`/`)
-- ❌ Filtros estourando 1280px (canon desde 2026-12-09 = filtros cabem em 1 linha a 1280 abaixo das abas; quebram em linhas abaixo de 1280, cada rótulo junto das opções dele)
+- ❌ Filtros estourando 1280px (canon = até 2 linhas a 1280, abaixo das abas; Tipo e Origem em `Segmented` do DS desde 2026-12-09; abaixo de 1280 quebram em mais linhas, cada rótulo junto das opções dele)
 
 ---
 

@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './_components/atoms';
 import { Button } from '@/Components/ui/button';
+import { Segmented } from '@/Components/ui/segmented';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Inline } from '@/Components/layout';
@@ -243,15 +244,15 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
         <PageHeader title="Cobrança" subtitle={breadcrumb}>
           <Inline wrap gap={2} className="sm:ml-auto">
             <div data-contract="cob-nav"><FinanceiroSubNav active="cobranca" hidePrimary /></div>
-            <Button variant="outline" size="sm" onClick={() => setAiOpen(true)} title="Resumir cobranças deste mês — IA" aria-label="Resumir mês">
+            <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setAiOpen(true)} title="Resumir cobranças deste mês — IA" aria-label="Resumir mês">
               <span aria-hidden="true">✦</span>
               <span className="max-sm:sr-only">Resumir mês</span>
             </Button>
-            <Button variant="outline" size="sm" onClick={() => router.visit('/settings/payment-gateways')} title="Configurar gateways" aria-label="Gateways">
+            <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => router.visit('/settings/payment-gateways')} title="Configurar gateways" aria-label="Gateways">
               <Settings />
               <span className="max-sm:sr-only">Gateways</span>
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">
+            <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">
               <Upload />
               <span className="max-sm:sr-only">Remessa/Retorno</span>
             </Button>
@@ -340,20 +341,14 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       {/* FILTROS linha 2 */}
       <div className="px-4 md:px-6 pb-3 flex items-center gap-2 flex-wrap" data-contract="cob-filtros">
         <div className="text-[11px] uppercase tracking-widest font-medium text-muted-foreground mr-1" id="cob-filtro-tipo">Tipo</div>
-        <div className="inline-flex flex-wrap gap-1" role="group" aria-labelledby="cob-filtro-tipo">
-          {([
-            { id: 'all',      label: 'Todos' },
-            { id: 'boleto',   label: 'Boleto' },
-            { id: 'pix',      label: 'PIX' },
-            { id: 'pix_recv', label: 'PIX Aut.' },
-            { id: 'card',     label: 'Cartão' },
-          ] as const).map(t => (
-            <button key={t.id} type="button" aria-pressed={tipoFilter === t.id} onClick={() => setTipoFilterLs(t.id)} className={cn(
-              'h-7 px-2 rounded text-[11px] font-medium border transition',
-              tipoFilter === t.id ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50',
-            )}>{t.label}</button>
-          ))}
-        </div>
+        <Segmented aria-labelledby="cob-filtro-tipo" className="max-w-full overflow-x-auto" value={tipoFilter} onValueChange={setTipoFilterLs}
+          options={[
+            { value: 'all',      label: 'Todos' },
+            { value: 'boleto',   label: 'Boleto' },
+            { value: 'pix',      label: 'PIX' },
+            { value: 'pix_recv', label: 'PIX Aut.' },
+            { value: 'card',     label: 'Cartão' },
+          ]} />
 
         <div className="max-sm:hidden w-px h-5 bg-stone-200 mx-1" aria-hidden="true" />
 
@@ -416,19 +411,13 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
 
         <Inline gap={1} align="center">
           <div className="text-[11px] uppercase tracking-widest font-medium text-muted-foreground mr-1" id="cob-filtro-origem">Origem</div>
-          <div className="inline-flex flex-wrap gap-1" role="group" aria-labelledby="cob-filtro-origem">
-            {([
-              { id: 'all',     label: 'Todas' },
-              { id: 'sale',    label: 'Venda' },
-              { id: 'invoice', label: 'Recorrente' },
-              isSaasBusiness ? { id: 'subscription_license', label: 'SaaS Oimpresso' } : null,
-            ].filter((x): x is NonNullable<typeof x> => x !== null)).map(o => (
-              <button key={o.id} type="button" aria-pressed={origemFilter === o.id} onClick={() => setOrigemFilterLs(o.id)} className={cn(
-                'h-7 px-2 rounded text-[11px] font-medium border transition',
-                origemFilter === o.id ? 'bg-stone-700 text-white border-stone-700' : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50',
-              )}>{o.label}</button>
-            ))}
-          </div>
+          <Segmented aria-labelledby="cob-filtro-origem" value={origemFilter} onValueChange={setOrigemFilterLs}
+            options={[
+              { value: 'all',     label: 'Todas' },
+              { value: 'sale',    label: 'Venda' },
+              { value: 'invoice', label: 'Recorrente' },
+              ...(isSaasBusiness ? [{ value: 'subscription_license', label: 'SaaS Oimpresso' }] : []),
+            ]} />
         </Inline>
       </div>
 
@@ -585,7 +574,7 @@ function EmptyRow({ setNovaOpen, cause, limpar }: {
                 <Button variant="outline" size="sm" onClick={limpar}><FilterX />Limpar filtros</Button>
               )}
               {cause === 'gateway' && (
-                <Button variant="outline" size="sm" onClick={() => router.visit('/settings/payment-gateways')}>
+                <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => router.visit('/settings/payment-gateways')}>
                   <Settings />Configurar gateway
                 </Button>
               )}

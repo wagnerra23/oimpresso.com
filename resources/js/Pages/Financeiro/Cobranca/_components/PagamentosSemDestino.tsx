@@ -83,7 +83,7 @@ export default function PagamentosSemDestino({ dados, contas = [] }: { dados?: P
             O dinheiro já entrou no banco. Escolha o destino de cada pagamento: baixar em outro título ou devolver ao cliente.
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setAberto(v => !v)} aria-expanded={aberto}>
+        <Button variant="ghost" size="sm" className="text-[12.5px]" onClick={() => setAberto(v => !v)} aria-expanded={aberto}>
           {aberto ? 'Esconder' : 'Ver pagamentos'}
         </Button>
       </Inline>
