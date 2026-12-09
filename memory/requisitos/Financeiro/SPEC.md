@@ -1428,6 +1428,24 @@ _Próximos PRs:_
 
 **Fora desta US (fora do escopo do Financeiro, ficam para o dono):** `app/Http/Controllers/Api/App/FinanceiroLancamentosController.php` (API do app, núcleo) e `Modules/PaymentGateway/Console/Commands/InterImportarRecebimentosCommand.php` repetem a receita e podem passar a usar `LancamentoDeTitulo::criar()`. `Modules/Financeiro/Console/Commands/BridgeExpenseToTitulosCommand.php` grava em lote por `insertOrIgnore` sem evento nem log de atividade; passar pelo serviço mudaria esse comportamento e fica como está. `TituloAutoService::sincronizarDeTransacao` é sincronização (`updateOrCreate`), não criação, e também fica.
 
+### US-FIN-086 · Rastro da baixa automática até a cobrança que pagou — **P1**
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/Financeiro/Database/Migrations/2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php` (`fin_titulo_baixas.cobranca_id`, NULL, índice com `business_id`) · `Modules/Financeiro/Models/TituloBaixa.php` (fillable + log de atividade) · `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (as duas baixas automáticas gravam o id)
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/BaixaRastroCobrancaContratoTest.php` (UC-FBT-05)
+
+**Origem:** levantamento de 2026-12-09 para ligar o driver `bb_api` (US-PG-014, #12130) às parcelas. A baixa feita quando o banco avisa o pagamento guardava o vínculo com a cobrança só em texto (`observacoes` e uma `idempotency_key` derivada por md5). Não havia como ir da parcela até a cobrança e dela até o evento do banco (`gateway_webhook_events.cobranca_id`) sem ler texto.
+
+**Aceite:**
+- [x] A baixa do boleto do título (`origem_type = fin_titulo`) e a baixa do título `PG-` da empresa dona do SaaS gravam `cobranca_id`, com o mesmo valor de antes.
+- [x] O log de atividade `financeiro.baixa` passa a trazer o `cobranca_id`.
+- [x] Baixa lançada à mão e baixas já gravadas ficam com `cobranca_id` NULL: nenhuma linha existente muda (sem backfill; a tabela é append-only).
+
+**Fora desta US:** mostrar a cobrança e a baixa no histórico do drawer do título (o endpoint `/audit` lê só o próprio título); retorno CNAB com um evento por boleto; autor da baixa automática (hoje o 1º usuário da empresa); `ReconciliarCobrancaService::marcarTitulosQuitados`, que quita sem criar baixa (mexe em valor, regra mestre).
+
 ### US-FIN-088 · Boleto do título pago baixa o título em qualquer empresa — **P1**
 
 > owner: — · priority: p1 · estimate: 3h · type: story
