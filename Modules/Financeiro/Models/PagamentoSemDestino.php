@@ -21,6 +21,11 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Illuminate\Support\Carbon $paga_em
  * @property string $status
  * @property string|null $resolucao
+ * @property string|null $valor_restante
+ * @property int|null $destino_titulo_id
+ * @property int|null $destino_baixa_id
+ * @property int|null $resolvido_por
+ * @property \Illuminate\Support\Carbon|null $resolvido_em
  */
 class PagamentoSemDestino extends Model
 {
@@ -40,15 +45,24 @@ class PagamentoSemDestino extends Model
 
     public const STATUS_PENDENTE = 'pendente';
 
+    public const STATUS_RESOLVIDO = 'resolvido';
+
+    /** O dinheiro baixou outro título a receber da mesma empresa. */
+    public const RESOLUCAO_OUTRO_TITULO = 'baixado_em_outro_titulo';
+
+    /** Vira título a pagar ao cliente; o financeiro paga pelo fluxo normal de contas a pagar. */
+    public const RESOLUCAO_DEVOLVER = 'devolver_ao_cliente';
+
     protected $table = 'fin_pagamentos_sem_destino';
 
     protected $fillable = [
-        'business_id', 'cobranca_id', 'titulo_id', 'motivo', 'valor_pago', 'paga_em',
-        'status', 'resolucao', 'resolvido_por', 'resolvido_em',
+        'business_id', 'cobranca_id', 'titulo_id', 'motivo', 'valor_pago', 'valor_restante', 'paga_em',
+        'status', 'resolucao', 'destino_titulo_id', 'destino_baixa_id', 'resolvido_por', 'resolvido_em',
     ];
 
     protected $casts = [
         'valor_pago' => 'decimal:4',
+        'valor_restante' => 'decimal:4',
         'paga_em' => 'date',
         'resolvido_em' => 'datetime',
     ];
@@ -56,9 +70,15 @@ class PagamentoSemDestino extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'motivo', 'valor_pago', 'resolucao'])
+            ->logOnly(['status', 'motivo', 'valor_pago', 'valor_restante', 'resolucao', 'destino_titulo_id', 'destino_baixa_id'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('financeiro.pagamento_sem_destino');
+    }
+
+    /** Quanto ainda falta destinar, em centavos (nulo = nada destinado: vale o pago). */
+    public function restanteCentavos(): int
+    {
+        return (int) round(((float) ($this->valor_restante ?? $this->valor_pago)) * 100);
     }
 }

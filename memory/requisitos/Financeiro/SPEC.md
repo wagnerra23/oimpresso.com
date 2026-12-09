@@ -1490,9 +1490,9 @@ _Próximos PRs:_
 > owner: — · priority: p1 · estimate: 4h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (`registrarSemDestino`) · `Modules/Financeiro/Models/PagamentoSemDestino.php` · `Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php` · `Modules/Financeiro/Services/PagamentosSemDestinoAbertos.php` · `resources/js/Pages/Financeiro/Cobranca/_components/PagamentosSemDestino.tsx`
+**Implementado em:** _parcial_ · `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (`registrarSemDestino`) · `Modules/Financeiro/Models/PagamentoSemDestino.php` · `Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php` · `Modules/Financeiro/Services/PagamentosSemDestinoAbertos.php` · `Modules/Financeiro/Services/ResolverPagamentoSemDestino.php` · `Modules/Financeiro/Http/Controllers/PagamentoSemDestinoController.php` · `resources/js/Pages/Financeiro/Cobranca/_components/PagamentosSemDestino.tsx`
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/PagamentoSemDestinoContratoTest.php` (UC-FBT-12..15) · `Modules/Financeiro/Tests/Feature/CobrancaPagamentosSemDestinoTest.php` (UC-COB-08)
+**Testado em:** `Modules/Financeiro/Tests/Feature/PagamentoSemDestinoContratoTest.php` (UC-FBT-12..15) · `Modules/Financeiro/Tests/Feature/CobrancaPagamentosSemDestinoTest.php` (UC-COB-08) · `Modules/Financeiro/Tests/Feature/PagamentoSemDestinoAcoesContratoTest.php` (UC-COB-09/10)
 
 **Origem:** levantamento da US-FIN-088 (2026-12-09). O boleto pago de título já quitado (dois boletos do mesmo título, depois de uma reemissão), de título cancelado (o cancelamento em lote da Visão Unificada não cancela o boleto no banco) ou de empresa sem conta resolvida entrava no banco e não ficava gravado em lugar nenhum: o listener só fazia `return`. Em produção, no mesmo dia, zero cobranças com origem `fin_titulo`: nada a reprocessar.
 
@@ -1508,8 +1508,13 @@ _PR 1 — registrar:_
 _PR 2 — mostrar:_
 - [x] A tela de Cobrança mostra as pendências abertas da empresa (quantidade, total e, ao abrir, data, cliente, título, motivo e valor) para o financeiro decidir; só leitura (UC-COB-08).
 
+_PR 3 — decidir:_
+- [x] Baixar em outro título a receber aberto da empresa: principal = min(aberto, pago), sem juros; a sobra fica na pendência; conta da cobrança (ou escolhida quando não há); grava `cobranca_id` (UC-COB-09).
+- [x] Devolver ao cliente: entrada registrada (título a receber quitado + baixa na conta) e título a pagar aberto no valor; nada sai do banco sozinho (UC-COB-10).
+- [x] Cada ação fecha a pendência com quem, quando e destino (`activity_log`), é idempotente e exige `financeiro.contas_receber.baixar`; Tier 0 98 × 99.
+
 _Próximos PRs:_
-- [ ] Ações de resolução (devolver, crédito, baixar em outro título), cada uma com a dupla prova de valor.
+- [ ] Usar como crédito do cliente — espera decisão [W]: o saldo de Adiantamento (`contacts.balance`) é do núcleo UltimatePOS e o lançamento padrão dele (`TransactionUtil::payContact`) também abate vendas em aberto e cria pagamento na conta.
 - [ ] Cancelar título cancela o boleto vivo no banco (`PaymentGatewayService::cancelar`, como a `ReemissaoBoletoDoTitulo`), por job depois do commit.
 
 ### US-FIN-035 · Repetir lançamento próximo mês + Combobox autocomplete contraparte

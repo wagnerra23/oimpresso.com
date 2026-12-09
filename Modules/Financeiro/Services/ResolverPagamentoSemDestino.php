@@ -1,0 +1,228 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Financeiro\Services;
+
+use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Models\ContaBancaria;
+use Modules\Financeiro\Models\PagamentoSemDestino;
+use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Models\TituloBaixa;
+use Modules\PaymentGateway\Models\Cobranca;
+
+/**
+ * US-FIN-089 PR 3 — o financeiro decide o destino do boleto pago que não baixou nenhum título.
+ *
+ * Duas saídas (a terceira, crédito do cliente, espera decisão [W]):
+ * - baixarEmOutroTitulo: baixa um título a receber aberto da mesma empresa. Mesmo cálculo da
+ *   US-FIN-088: principal = min(aberto, restante); o que sobra NÃO vira juros (o cliente não pagou
+ *   atrasado esse título) — fica na pendência para outra decisão.
+ * - devolver: registra a ENTRADA do dinheiro (título a receber quitado + baixa na conta da cobrança,
+ *   senão o saldo da conta no Financeiro fica errado quando a devolução for paga) e abre um título a
+ *   PAGAR ao cliente no mesmo valor. Nada sai do banco sozinho: o pagamento segue o contas a pagar.
+ *
+ * Regras comuns:
+ * - Tier 0: pendência, título, conta e cobrança só da empresa $biz.
+ * - Idempotência: a pendência é travada (lockForUpdate) e precisa estar pendente; a baixa usa
+ *   idempotency_key derivada de (pendência, restante), então o duplo clique não baixa duas vezes.
+ * - Conta: a da cobrança; só quando ela não se resolve (motivo sem_conta) vale a conta informada.
+ * - Quem decidiu, quando e o destino ficam na pendência e no activity_log.
+ */
+final class ResolverPagamentoSemDestino
+{
+    public function __construct(
+        private readonly CobrancaNoFinanceiro $cobrancaNoFinanceiro,
+        private readonly LancamentoDeTitulo $lancamento,
+    ) {
+    }
+
+    /**
+     * @return array{baixa_id: int, titulo_id: int, principal: float, sobra: float}
+     */
+    public function baixarEmOutroTitulo(int $biz, int $pendenciaId, int $tituloId, ?int $contaInformada, int $userId): array
+    {
+        return DB::transaction(function () use ($biz, $pendenciaId, $tituloId, $contaInformada, $userId): array {
+            $pendencia = $this->pendenciaAberta($biz, $pendenciaId);
+            $cobranca = $this->cobranca($biz, $pendencia);
+            $contaId = $this->conta($biz, $cobranca, $contaInformada);
+
+            // SUPERADMIN: escopo explícito pela empresa da pendência (vale também fora de sessão).
+            $titulo = Titulo::withoutGlobalScopes()
+                ->where('business_id', $biz)
+                ->where('tipo', 'receber')
+                ->whereIn('status', ['aberto', 'parcial'])
+                ->lockForUpdate()
+                ->find($tituloId);
+            if (! $titulo) {
+                throw new PagamentoSemDestinoRecusado('Título a receber aberto não encontrado nesta empresa.');
+            }
+
+            $restante = $pendencia->restanteCentavos();
+            $aberto = (int) round(((float) $titulo->valor_aberto) * 100);
+            $principal = min($aberto, $restante);
+            $sobra = $restante - $principal;
+            if ($principal <= 0) {
+                throw new PagamentoSemDestinoRecusado('O título escolhido não tem valor em aberto.');
+            }
+
+            $baixa = TituloBaixa::create([
+                'business_id'       => $biz,
+                'titulo_id'         => $titulo->id,
+                'conta_bancaria_id' => $contaId,
+                'valor_baixa'       => $principal / 100,
+                'juros'             => 0,
+                'multa'             => 0,
+                'desconto'          => 0,
+                'data_baixa'        => $pendencia->paga_em->format('Y-m-d'),
+                'meio_pagamento'    => $this->cobrancaNoFinanceiro->meioPagamento($cobranca?->tipo, $cobranca?->forma_pagamento),
+                'idempotency_key'   => $this->chave($pendencia, $restante),
+                'cobranca_id'       => $pendencia->cobranca_id, // US-FIN-086: rastro baixa → cobrança
+                'observacoes'       => 'Boleto pago sem título · cobrança #' . $pendencia->cobranca_id . ' aplicado neste título (US-FIN-089)',
+                'created_by'        => $userId,
+            ]);
+
+            $titulo->valor_aberto = ($aberto - $principal) / 100;
+            // Mesmo rótulo do resto do Financeiro (TituloAutoService): zerou → quitado; sobrou → parcial.
+            $titulo->status = $aberto - $principal === 0 ? 'quitado' : 'parcial';
+            $titulo->save();
+
+            $this->fechar($pendencia, $sobra, PagamentoSemDestino::RESOLUCAO_OUTRO_TITULO, (int) $titulo->id, (int) $baixa->id, $userId);
+
+            return ['baixa_id' => (int) $baixa->id, 'titulo_id' => (int) $titulo->id, 'principal' => $principal / 100.0, 'sobra' => $sobra / 100.0];
+        });
+    }
+
+    /**
+     * @return array{entrada_titulo_id: int, baixa_id: int, pagar_titulo_id: int, valor: float}
+     */
+    public function devolver(int $biz, int $pendenciaId, ?int $contaInformada, int $userId): array
+    {
+        return DB::transaction(function () use ($biz, $pendenciaId, $contaInformada, $userId): array {
+            $pendencia = $this->pendenciaAberta($biz, $pendenciaId);
+            $cobranca = $this->cobranca($biz, $pendencia);
+            $contaId = $this->conta($biz, $cobranca, $contaInformada);
+
+            $restante = $pendencia->restanteCentavos();
+            $valor = $restante / 100;
+            $pagaEm = $pendencia->paga_em->format('Y-m-d');
+            $hoje = now()->toDateString();
+            $contato = $cobranca?->contact_id;
+            $nome = $cobranca?->payer_name;
+            $origem = ['source' => 'pagamento_sem_destino', 'pagamento_sem_destino_id' => $pendencia->id, 'cobranca_id' => $pendencia->cobranca_id];
+
+            // 1. Entrada: o dinheiro está no banco. Sem isto, pagar a devolução deixaria a conta negativa no Financeiro.
+            $entrada = $this->lancamento->criar([
+                'business_id'       => $biz,
+                'tipo'              => 'receber',
+                'status'            => 'quitado',
+                'cliente_id'        => $contato,
+                'cliente_descricao' => $nome,
+                'valor_total'       => $valor,
+                'valor_aberto'      => 0,
+                'emissao'           => $pagaEm,
+                'vencimento'        => $pagaEm,
+                'competencia_mes'   => substr($pagaEm, 0, 7),
+                'observacoes'       => 'Boleto pago sem título · cobrança #' . $pendencia->cobranca_id . ' · entrada a devolver ao cliente (US-FIN-089)',
+                'metadata'          => $origem,
+                'created_by'        => $userId,
+            ]);
+
+            $baixa = TituloBaixa::create([
+                'business_id'       => $biz,
+                'titulo_id'         => $entrada->id,
+                'conta_bancaria_id' => $contaId,
+                'valor_baixa'       => $valor,
+                'juros'             => 0,
+                'multa'             => 0,
+                'desconto'          => 0,
+                'data_baixa'        => $pagaEm,
+                'meio_pagamento'    => $this->cobrancaNoFinanceiro->meioPagamento($cobranca?->tipo, $cobranca?->forma_pagamento),
+                'idempotency_key'   => $this->chave($pendencia, $restante),
+                'cobranca_id'       => $pendencia->cobranca_id,
+                'observacoes'       => 'Boleto pago sem título · cobrança #' . $pendencia->cobranca_id . ' (US-FIN-089)',
+                'created_by'        => $userId,
+            ]);
+
+            // 2. Saída a fazer: título a pagar ao cliente, aberto. Ninguém paga automaticamente.
+            $pagar = $this->lancamento->criar([
+                'business_id'       => $biz,
+                'tipo'              => 'pagar',
+                'status'            => 'aberto',
+                'cliente_id'        => $contato,
+                'cliente_descricao' => $nome,
+                'valor_total'       => $valor,
+                'valor_aberto'      => $valor,
+                'emissao'           => $hoje,
+                'vencimento'        => $hoje,
+                'competencia_mes'   => now()->format('Y-m'),
+                'observacoes'       => 'Devolver ao cliente o boleto pago sem título · cobrança #' . $pendencia->cobranca_id . ' (US-FIN-089)',
+                'metadata'          => $origem + ['entrada_titulo_id' => $entrada->id],
+                'created_by'        => $userId,
+            ]);
+
+            $this->fechar($pendencia, 0, PagamentoSemDestino::RESOLUCAO_DEVOLVER, (int) $pagar->id, (int) $baixa->id, $userId);
+
+            return ['entrada_titulo_id' => (int) $entrada->id, 'baixa_id' => (int) $baixa->id, 'pagar_titulo_id' => (int) $pagar->id, 'valor' => $valor];
+        });
+    }
+
+    private function pendenciaAberta(int $biz, int $pendenciaId): PagamentoSemDestino
+    {
+        // SUPERADMIN: escopo explícito pela empresa da sessão, com trava da linha.
+        $pendencia = PagamentoSemDestino::withoutGlobalScopes()
+            ->where('business_id', $biz)
+            ->lockForUpdate()
+            ->find($pendenciaId);
+        if (! $pendencia) {
+            throw new PagamentoSemDestinoRecusado('Pagamento não encontrado nesta empresa.');
+        }
+        if ($pendencia->status !== PagamentoSemDestino::STATUS_PENDENTE || $pendencia->restanteCentavos() <= 0) {
+            throw new PagamentoSemDestinoRecusado('Este pagamento já teve destino decidido.');
+        }
+
+        return $pendencia;
+    }
+
+    private function cobranca(int $biz, PagamentoSemDestino $pendencia): ?Cobranca
+    {
+        // SUPERADMIN: cobrança lida pela empresa da pendência.
+        return Cobranca::withoutGlobalScopes()->where('business_id', $biz)->find($pendencia->cobranca_id);
+    }
+
+    private function conta(int $biz, ?Cobranca $cobranca, ?int $contaInformada): int
+    {
+        $daCobranca = $cobranca ? $this->cobrancaNoFinanceiro->contaBancaria($cobranca, $biz) : null;
+        if ($daCobranca !== null) {
+            return $daCobranca;
+        }
+        if ($contaInformada !== null && ContaBancaria::where('business_id', $biz)->whereKey($contaInformada)->exists()) {
+            return $contaInformada;
+        }
+
+        throw new PagamentoSemDestinoRecusado('Escolha a conta bancária em que o dinheiro entrou.');
+    }
+
+    private function fechar(PagamentoSemDestino $pendencia, int $sobraCentavos, string $resolucao, int $destinoTituloId, int $baixaId, int $userId): void
+    {
+        // Centavos inteiros → texto com 2 casas: a coluna é decimal e o model tipa string; o valor gravado não muda.
+        $pendencia->valor_restante = number_format($sobraCentavos / 100, 2, '.', '');
+        $pendencia->destino_titulo_id = $destinoTituloId;
+        $pendencia->destino_baixa_id = $baixaId;
+        $pendencia->resolucao = $resolucao;
+        $pendencia->resolvido_por = $userId;
+        $pendencia->resolvido_em = now();
+        if ($sobraCentavos === 0) {
+            $pendencia->status = PagamentoSemDestino::STATUS_RESOLVIDO;
+        }
+        $pendencia->save();
+    }
+
+    /** UUID determinístico por (pendência, quanto faltava): o mesmo clique repetido bate no UNIQUE da baixa. */
+    private function chave(PagamentoSemDestino $pendencia, int $restanteCentavos): string
+    {
+        $h = md5('financeiro.pagamento-sem-destino.' . $pendencia->id . '.' . $restanteCentavos);
+
+        return sprintf('%s-%s-%s-%s-%s', substr($h, 0, 8), substr($h, 8, 4), substr($h, 12, 4), substr($h, 16, 4), substr($h, 20, 12));
+    }
+}
