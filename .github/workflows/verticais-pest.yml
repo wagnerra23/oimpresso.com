@@ -1091,6 +1091,10 @@ jobs:
           DB_DATABASE: oimpresso_test
           DB_USERNAME: root
           DB_PASSWORD: root
+          # Via env, não `${{ }}` no script: o run deste step passa de 21.000
+          # caracteres, e expressão dentro dele estoura o limite do Actions
+          # ("Exceeded max expression length") e invalida o workflow inteiro.
+          SHARD: ${{ matrix.shard }}
         run: |
           mkdir -p test-results
           # As duas chamadas rodam SEMPRE. O shell padrão é `bash -e`: sem isto, a 1ª
@@ -1098,7 +1102,7 @@ jobs:
           # O step falha se QUALQUER uma falhou.
           rc_principal=0
           rc_painel=0
-          vendor/bin/pest --no-coverage --shard=${{ matrix.shard }}/4 \
+          vendor/bin/pest --no-coverage --shard="$SHARD/4" \
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
@@ -1568,7 +1572,7 @@ jobs:
             tests/Feature/VivaFibro/SomenteLeituraRotasContratoTest.php \
             --colors=always || rc_principal=$?
           # O FisioPainelTest é um arquivo só: roda apenas no shard 1.
-          if [ "${{ matrix.shard }}" = "1" ]; then
+          if [ "$SHARD" = "1" ]; then
             vendor/bin/pest --no-coverage \
               --log-junit test-results/pest-verticais-junit-fisio-painel.xml \
               Modules/Fisio/Tests/Feature/FisioPainelTest.php \
