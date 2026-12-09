@@ -574,7 +574,7 @@ it('UC-FSELO-02 baixa feita fora da devolução fica sem origem; o selo só traz
         'business_id' => $this->bizId, 'titulo_id' => $titulo, 'conta_bancaria_id' => null,
         'valor_baixa' => 100.00, 'data_baixa' => Carbon::today()->toDateString(), 'meio_pagamento' => 'dinheiro',
         'idempotency_key' => 'drr-' . uniqid(), 'observacoes' => 'Recebido no caixa',
-        'created_by' => $this->usuario->id, 'created_at' => now(), 'updated_at' => now(),
+        'created_by' => $this->usuario->id, 'created_at' => now(),
     ]);
     DB::table('fin_titulos')->where('id', $titulo)->update(['valor_aberto' => 1500.00, 'status' => 'parcial']);
 
