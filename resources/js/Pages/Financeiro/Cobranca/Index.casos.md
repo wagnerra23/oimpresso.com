@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-10-07"
+last_run: "2026-12-09"
 ---
 
 > ℹ️ **`last_run` 2026-09-23 → 2026-10-07 (G-6), e o que mudou NÃO foi comportamento.**
@@ -73,6 +73,10 @@ Re-entrega do mesmo webhook não duplica baixa nem título.
 Status: 🧪 (`CobrancaControllerTest` — global scope + GET não muta · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`)
 Abrir a tela não dispara e-mail/WhatsApp, não chama API de gateway e não enxerga outro business ([ADR 0093]). Redirect 301 de `/financeiro/boletos` preservado.
 
+## UC-COB-08 — Boleto pago sem título aberto aparece para o financeiro decidir
+Status: 🧪 (`CobrancaPagamentosSemDestinoTest` · US-FIN-089)
+Dado um boleto pago cujo título já estava quitado ou cancelado, ou sem conta bancária para a baixa · Quando o financeiro abre a Cobrança · Então vê um aviso com a quantidade e o total desses pagamentos e, ao abrir, cada um com data, cliente, título, motivo e valor. Só da própria empresa; os já resolvidos não entram; abrir a tela não muda nada. Sem pendência, o aviso não aparece.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -81,6 +85,7 @@ Abrir a tela não dispara e-mail/WhatsApp, não chama API de gateway e não enxe
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-09 · [CC] `UC-COB-08` (US-FIN-089): aviso "boletos pagos sem título aberto" entre o funil e os KPIs, prop adiada `pagamentosSemDestino`. Só leitura; resolver (devolver, crédito, baixar em outro título) é o próximo PR.
 - 2026-09-03 · [CC] **`UC-COB-03` reescrito — a contestação do #6632 fechou com PROVA, e o perdedor foi o contrato.** A hipótese ("o localStorage vence a querystring") **procede**, medida por execução em `tests/js/cobranca-filtros-deeplink.test.tsx` (8 casos, mordida por mutação). `Index.tsx` **não foi tocado**: ele cumpre a linha 45 do charter. **Achado colateral, reportado e não consertado aqui:** o `CobrancaIndexTest` (Browser) do próprio #6632 já executou uma vez — run `33762382505`, 03/09 13:52Z — e falhou **6 de 6** com `RuntimeException: "Nao estabilizou: as 3 linhas de fixture montarem — esperado '3', ultimo '0'"`. O step aparece `success` na API do GitHub porque tem `continue-on-error: true` (`visual-regression.yml:787`). Ou seja: hoje esta tela de DINHEIRO não tem **nenhuma** cobertura de execução verde — o servidor está em quarentena e o Browser está vermelho-mascarado. Consertar o E2E é outro intent.
 - 2026-09-03 · [CC] E2E de render `tests/Browser/Financeiro/CobrancaIndexTest.php` (fecha o `e2e (Browser) ✗` do `screen-coverage-map`), wirado ADVISORY no `visual-regression.yml`. `UC-COB-02`/`UC-COB-07` saíram do docblock pro TÍTULO do `CobrancaControllerTest`. **Achado que reenquadra a tela:** o "7/7 UC citados por teste" é string-match — 5 dos 7 (`UC-COB-01/02/03/05/07`) apontam pra arquivo em `.github/financeiro-pest-quarantine.list`, e o manifesto G-7 (`scripts/casos-test-results.json`) só tem `UC-COB-04` e `UC-COB-06`: **2 de 7 com prova de execução**. Sair da quarentena exige consertar os 4 vermelhos anotados na lista — decisão [W].
 - 2026-08-17 · [CC] criado no espelho Cowork (preparo da leva 2). Charter v1 rico, 0 `casos.md` — os `it()` do `CobrancaControllerTest` precisam citar os ids (G-2).

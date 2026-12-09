@@ -33,6 +33,7 @@ import SheetNovaCobranca from './_components/SheetNovaCobranca';
 import SheetRemessaRetorno from './_components/SheetRemessaRetorno';
 import CheatSheet from './_components/CheatSheet';
 import AiResumoMes from './_components/AiResumoMes';
+import PagamentosSemDestino, { type PagamentosSemDestinoProps } from './_components/PagamentosSemDestino';
 import {
   brl, brlNoSign, cn, fmtDate, fmtDateRel, piiMask, lsGet, lsSet, copiar,
   DRIVERS, TIPOS, ORIGENS,
@@ -49,6 +50,7 @@ interface Props {
   filtros: CobrancaFiltros;
   isSaasBusiness: boolean;
   today: string;
+  pagamentosSemDestino?: PagamentosSemDestinoProps;
 }
 
 const KPI_FALLBACK: CobrancaKpis = {
@@ -77,7 +79,7 @@ function mesAnoDe(iso: string): string {
   return nome ? `${nome.charAt(0).toUpperCase()}${nome.slice(1)} ${ano}` : iso;
 }
 
-function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today }: Props) {
+function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today, pagamentosSemDestino }: Props) {
   // Hotfix Inertia::defer first paint: kpis/funil podem ser undefined até resolver.
   kpis = kpis ?? KPI_FALLBACK;
   funil = funil ?? FUNIL_FALLBACK;
@@ -246,6 +248,15 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
           <FunnelStrip funil={funil ?? FUNIL_FALLBACK} mesAno={mesAno} />
         </Deferred>
       </div>
+
+      {/* US-FIN-089: boleto pago sem título aberto — só aparece quando há pendência */}
+      <Deferred data="pagamentosSemDestino" fallback={null}>
+        {pagamentosSemDestino && pagamentosSemDestino.qtd > 0 ? (
+          <div className="px-6 pt-4">
+            <PagamentosSemDestino dados={pagamentosSemDestino} />
+          </div>
+        ) : null}
+      </Deferred>
 
       {/* KPIs: 3 fixos + 1 contextual */}
       <div className="px-6 pt-4 grid grid-cols-4 gap-3" data-contract="cob-kpis">
