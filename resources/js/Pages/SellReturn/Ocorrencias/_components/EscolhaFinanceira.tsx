@@ -1,12 +1,12 @@
 // Onda 3 · bloco "Financeiro" do registro de devolução de venda: as parcelas da venda, o "caixa"
-// (prazo de edição da empresa) e o que fazer com o valor desta ocorrência — abater as parcelas
-// (da última para a primeira; a sobra vira crédito), crédito com validade, vale-troca, parcela a
+// (prazo de edição da empresa) e o que fazer com o valor desta ocorrência — abater (desde
+// 2026-12-09: parcela a pagar que o Financeiro agrupa com a da venda; a parcela da venda não muda),
+// crédito com validade, vale-troca, parcela a
 // pagar (forma e vencimento), estorno na adquirente (venda no cartão) ou cobrar normalmente (venda
 // sem nota). Protótipo Devolução V3.2, `blocoFinanceiro`.
 //
 // REGRA MESTRE: a tela não decide valor. As opções e os bloqueios vêm do servidor
-// (FinanceiroDaDevolucao::situacao) e o efeito do abatimento vem da prévia do servidor
-// (DevolucaoVendaTituloService::previa). O servidor confere a escolha de novo ao concluir.
+// (FinanceiroDaDevolucao::situacao). O servidor confere a escolha de novo ao concluir.
 
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -67,15 +67,13 @@ interface Props {
   onChange: (e: Escolha) => void;
   /** Total desta ocorrência (prévia da tela; o servidor confere). */
   valor: number;
-  /** Prévia do servidor: abatimento por parcela e o que sobra além do aberto. */
-  previa: { parcelas: ParcelaNaPrevia[]; credito: number } | null;
   receberAgora: boolean;
 }
 
 const hojeIso = (): string => new Date().toISOString().slice(0, 10);
 
 /** O que a escolha faz, em duas linhas (protótipo `efeitoFin`). */
-function efeito(s: SituacaoFinanceira, e: Escolha, valor: number, previa: Props['previa']): [string, string] {
+function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, string] {
   const forma = s.formas_parcela.find((f) => f.valor === e.forma)?.rotulo ?? '';
   switch (e.opcao) {
     case 'cobrar':
@@ -92,18 +90,13 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number, previa: Props[
         `${s.prazo.aberto ? '' : 'O caixa da venda continua fechado; a devolução entra no Financeiro de hoje. '}Forma: ${forma.toLowerCase()}.`,
       ];
     case 'abater': {
-      if (!previa) return ['Abate das parcelas em aberto.', 'Calculando o efeito…'];
-      const mexidas = previa.parcelas.filter((p) => p.abate > 0.005);
-      const linhas = mexidas.map((p) => `Parcela ${p.numero}: ${fmtBRL(p.aberto)} → ${fmtBRL(p.depois)}`).join(' · ');
-      const sobra = Math.min(valor, previa.credito);
-      const boletos = mexidas.some((p) => p.boleto);
+      // 2026-12-09: a parcela da venda não muda; o Financeiro agrupa as duas (+aberto − valor).
+      const saldo = s.em_aberto - valor;
       return [
-        linhas || 'Nada a abater agora.',
-        sobra > 0.005
-          ? `Sobram ${fmtBRL(sobra)} além do que está em aberto: viram crédito do cliente, válido até ${fmtData(s.credito.vence_em)}.`
-          : boletos
-            ? 'O boleto das parcelas alteradas fica marcado para reemitir na gaveta.'
-            : 'As parcelas ficam com o valor novo no Financeiro.',
+        `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada. A parcela da venda não muda.`,
+        saldo >= -0.005
+          ? `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): fica ${fmtBRL(saldo)} a receber.`
+          : `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): sobra ${fmtBRL(-saldo)} a pagar ao cliente.`,
       ];
     }
     default:
@@ -111,11 +104,11 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number, previa: Props[
   }
 }
 
-export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, previa, receberAgora }: Props) {
+export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receberAgora }: Props) {
   const mudar = (parcial: Partial<Escolha>) => onChange({ ...escolha, ...parcial });
   const pagas = s.parcelas.filter((p) => p.aberto <= 0.005).length;
   const situacaoTitulo = s.parcelas.length === 0 ? null : pagas === s.parcelas.length ? 'Pago' : pagas > 0 ? 'Parcial' : 'Em aberto';
-  const [ef1, ef2] = efeito(s, escolha, valor, previa);
+  const [ef1, ef2] = efeito(s, escolha, valor);
 
   return (
     <Stack gap={3} className="text-sm" data-contract="escolha-financeira">

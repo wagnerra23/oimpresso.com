@@ -4,11 +4,28 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-08"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test"
+last_run: "2026-12-09"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVOC-32 e 33 (aba Rastro), teste em DevolucaoRastroOnda4Test"
 ---
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, decisão do Luiz no PR #12132): no bloco Financeiro da gaveta, a
+     escolha "abater" mostra a parcela a pagar que a devolução gerou e, depois que o Financeiro agrupa,
+     o grupo (G-0001) e o saldo; antes disso, "aguardando o agrupamento". Cancelar a ocorrência com a
+     parcela agrupada é recusado até o Financeiro desfazer o grupo. A aba Rastro explica por que não há
+     baixa nas parcelas da venda. UC-DVOC-28 muda (boleto da parcela agrupada). -->
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4 · pontos do Wagner): a gaveta ganha as abas Resumo e Rastro
+     (RastroDaGaveta). O Rastro lista cada efeito (parte, motivo, causa, conta, valor, documento com
+     link: NF-e, Nota de Crédito, OS com custo, título), as baixas no Financeiro feitas por esta
+     ocorrência e o total por causa. O item mostra a parte ("parte 2 de 2") e a causa. A prop
+     `detalhe` ganha `rastro`; nenhuma rota nova. UC-DVOC-01..31 intactos. Novos: UC-DVOC-32 e 33. -->
+<!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 4): a gaveta mostra a resolução de cada item (devolver,
+refazer, abater com percentual e base), o abatimento no bloco Valor, a refação (OS de retrabalho com a
+etapa e a venda nova em rascunho), a Nota de Crédito (ou "só no financeiro") e "Gerar documentos
+pendentes" (`acoes.documentos`, POST /{ocorrencia}/documentos). "Receber mercadoria" agora também gera
+a Nota de Crédito e a OS da ocorrência. UC-DVOC-01..28 intactos (mesmo payload, campos a mais).
+Novos: UC-DVOC-29..31. -->
 
 <!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 3): a gaveta ganha o bloco "Financeiro" (FinanceiroDaGaveta): o que
 a escolha da ocorrência gravou (crédito e validade, parcela a pagar, estorno, abatimento), as parcelas da
@@ -158,7 +175,32 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVOC-27` (com UC-FDEV-17).
 - **Status: 🧪**
 
-## UC-DVOC-28 · Parcela abatida com boleto: avisar e "Reemitir boleto" `[must]`
-- **Aceite:** Dado a parcela 2 com boleto de 15,00 · Quando a devolução abate 5,00 dela · Então a gaveta marca "boleto a reemitir" (15,00 → 10,00) · Quando clica "Reemitir boleto" · Então o boleto antigo é cancelado no banco e a marca sai; o novo só sai com conta Inter ativa · Título de outra empresa ou de outra venda: 404.
+## UC-DVOC-28 · Parcela com boleto agrupada: avisar e "Reemitir boleto" `[must]`
+- **Aceite:** Dado a parcela 2 com boleto de 15,00 · Quando a devolução escolhe "abater" · Então a parcela 2 não muda e não é marcada · Quando o Financeiro agrupa a parcela 2 com a parcela a pagar da devolução · Então a gaveta marca "boleto a reemitir" (15,00 → 0,00) · Quando clica "Reemitir boleto" · Então o boleto antigo é cancelado no banco, não há valor a cobrar em boleto e a marca sai · Com valor em aberto, o novo só sai com conta bancária ativa · Título de outra empresa ou de outra venda: 404.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVOC-28` (com UC-FDEV-18 e 19).
+- **Status: 🧪**
+
+## UC-DVOC-29 · Gaveta mostra a resolução, a refação e a Nota de Crédito `[must]`
+- **Aceite:** Dado uma ocorrência que devolveu 1, refez 2 (cobrável) e abateu 20% de outro · Quando abre a gaveta · Então cada item diz a resolução ("Refazer 2 un → OS de retrabalho", "Abater 20% de 300,00"), o Valor traz o abatimento, a Refação lista a OS com a etapa e a venda nova em rascunho, e a Nota de Crédito aparece com número e situação (ou "só no financeiro" na venda sem NF-e).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVOC-29`.
+- **Status: 🧪**
+
+## UC-DVOC-30 · "Gerar documentos pendentes" refaz só o que falta `[must]`
+- **Aceite:** Dado uma ocorrência efetivada cuja OS ou Nota de Crédito não saiu · Então `acoes.documentos` vem ligado · Quando clica "Gerar documentos pendentes" · Então só o que falta é criado (duas chamadas não criam duas OS nem duas vendas) · Ocorrência de outra empresa: 404.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVOC-30`.
+- **Status: 🧪**
+
+## UC-DVOC-31 · Cancelar desfaz a refação; Nota de Crédito valendo trava `[E0]` `[must]`
+- **Aceite:** Dado a refação com a OS ainda aguardando liberação e a venda nova em rascunho · Quando cancela a ocorrência · Então a OS fica cancelada e a venda rascunho é excluída · Se a OS já foi liberada ou a venda nova foi finalizada · Então o cancelamento é recusado e nada muda · Com Nota de Crédito valendo · Então recusa pedindo para cancelar a nota no Fiscal antes.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVOC-31`.
+- **Status: 🧪**
+
+## UC-DVOC-32 · Aba Rastro: para onde foi cada valor `[V0]` `[must]`
+- **Aceite:** Dado uma ocorrência efetivada que devolveu 3 placas (Produção) e abateu 10% do banner (Comercial) · Quando abre a gaveta na aba Rastro · Então aparecem as linhas do razão com conta e valor (300,00 em devolução de vendas, 50,00 em abatimento concedido), a baixa no Financeiro com o título e a observação "DV-…", o total por causa (Produção 300,00 · Comercial 50,00) e "confere" (soma = total da ocorrência).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVOC-32`.
+- **Status: 🧪**
+
+## UC-DVOC-33 · Rastro de outra empresa: 404 `[T0]` `[must]`
+- **Aceite:** Dado uma ocorrência do tenant 99 · Quando o tenant 98 abre `?ver=` com o id dela · Então não recebe o detalhe nem o rastro, e o razão do 98 não ganha linha do 99.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVOC-33`.
 - **Status: 🧪**

@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 484 arquivos em 22 papéis.
+**Total mapeado:** 489 arquivos em 22 papéis.
 
 ## Controllers — 28
 
@@ -64,8 +64,9 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 35
+## Services — 36
 
+- [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [InterPagadorBanco.php](../../../Modules/Financeiro/Services/Banking/InterPagadorBanco.php)
 - [BoletoOcrService.php](../../../Modules/Financeiro/Services/BoletoOcrService.php)
 - [CobrancaNoFinanceiro.php](../../../Modules/Financeiro/Services/CobrancaNoFinanceiro.php)
@@ -188,7 +189,7 @@ module: Financeiro
 - [api.php](../../../Modules/Financeiro/Routes/api.php)
 - [web.php](../../../Modules/Financeiro/Routes/web.php)
 
-## Migrations (schema) — 43
+## Migrations (schema) — 45
 
 - [2026_04_24_140001_create_fin_planos_conta_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140001_create_fin_planos_conta_table.php)
 - [2026_04_24_140002_create_fin_categorias_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140002_create_fin_categorias_table.php)
@@ -231,6 +232,8 @@ module: Financeiro
 - [2026_10_27_130000_create_fin_pagamentos_banco_table.php](../../../Modules/Financeiro/Database/Migrations/2026_10_27_130000_create_fin_pagamentos_banco_table.php)
 - [2026_12_01_100100_add_origem_chave_to_fin_titulos.php](../../../Modules/Financeiro/Database/Migrations/2026_12_01_100100_add_origem_chave_to_fin_titulos.php)
 - [2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php)
+- [2026_12_09_100100_add_devolucao_ocorrencia_to_fin_titulo_baixas.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_100100_add_devolucao_ocorrencia_to_fin_titulo_baixas.php)
+- [2026_12_09_100200_create_fin_titulo_agrupamentos.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_100200_create_fin_titulo_agrupamentos.php)
 - [2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php)
 - [2026_12_09_140000_add_resolucao_to_fin_pagamentos_sem_destino.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_140000_add_resolucao_to_fin_pagamentos_sem_destino.php)
 
@@ -278,7 +281,7 @@ module: Financeiro
 - [Index.tsx](../../../resources/js/Pages/Financeiro/Unificado/Index.tsx)
 - [Novo.tsx](../../../resources/js/Pages/Financeiro/Unificado/Novo.tsx)
 
-## Componentes / apoio de tela — 42
+## Componentes / apoio de tela — 44
 
 - [CategoriaSheet.tsx](../../../resources/js/Pages/Financeiro/Categorias/components/CategoriaSheet.tsx)
 - [AiResumoMes.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/AiResumoMes.tsx)
@@ -297,6 +300,7 @@ module: Financeiro
 - [CusteioView.tsx](../../../resources/js/Pages/Financeiro/Dre/_components/CusteioView.tsx)
 - [ClienteCombobox.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/ClienteCombobox.tsx)
 - [FinAgeing.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinAgeing.tsx)
+- [FinAgrupamento.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinAgrupamento.tsx)
 - [FinAnexosPanel.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinAnexosPanel.tsx)
 - [FinAnomalyDetector.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinAnomalyDetector.tsx)
 - [FinAuditTrail.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinAuditTrail.tsx)
@@ -314,6 +318,7 @@ module: Financeiro
 - [FinPillContaIndefinida.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinPillContaIndefinida.tsx)
 - [FinPillFrescor.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinPillFrescor.tsx)
 - [FinPresentationMode.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinPresentationMode.tsx)
+- [FinSeloDevolucao.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinSeloDevolucao.tsx)
 - [FinTranscriptPDF.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinTranscriptPDF.tsx)
 - [FinTroubleshooter.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinTroubleshooter.tsx)
 - [PlanoContaCombobox.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/PlanoContaCombobox.tsx)

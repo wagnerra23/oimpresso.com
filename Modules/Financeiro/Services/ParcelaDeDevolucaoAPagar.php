@@ -100,6 +100,11 @@ class ParcelaDeDevolucaoAPagar
         if ($titulo === null || $titulo->status === 'cancelado') {
             return;
         }
+        // 2026-12-09: agrupada com a parcela da venda, só sai depois de o Financeiro desfazer o grupo.
+        $grupo = app(AgrupamentoDeTitulos::class)->doTitulo($businessId, (int) $titulo->id);
+        if ($grupo !== null) {
+            throw new \DomainException("A parcela {$titulo->numero} está agrupada em {$grupo['numero']}: desfaça o agrupamento no Financeiro antes.");
+        }
         $pago = (float) DB::table('fin_titulo_baixas')->where('business_id', $businessId)->where('titulo_id', $titulo->id)->sum('valor_baixa');
         if ($pago > 0.005) {
             throw new \DomainException("A parcela {$titulo->numero} já foi paga ao cliente.");

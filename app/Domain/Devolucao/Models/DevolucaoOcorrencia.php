@@ -40,6 +40,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $financeiro_aplicado_em
  * @property int|null $financeiro_pagamento_id
  * @property int|null $financeiro_titulo_id
+ * @property string $abatimento_total
+ * @property string|null $refacao_tipo
+ * @property string|null $refacao_motivo
+ * @property int|null $refacao_venda_id
  */
 class DevolucaoOcorrencia extends Model
 {
@@ -103,11 +107,29 @@ class DevolucaoOcorrencia extends Model
     /** Rótulos da tela, na ordem do protótipo. */
     public const FIN_OPCOES = [
         self::FIN_COBRAR => 'Cobrar normalmente',
-        self::FIN_ABATER => 'Abater das parcelas em aberto',
+        // 2026-12-09 (Luiz): não abate mais a parcela; gera a parcela a pagar para o Financeiro agrupar.
+        self::FIN_ABATER => 'Abater: parcela a pagar agrupada com a da venda',
         self::FIN_CREDITO => 'Crédito do cliente com validade',
         self::FIN_VALE => 'Vale-troca (não vence)',
         self::FIN_PARCELA => 'Parcela de devolução a pagar',
         self::FIN_ESTORNO => 'Estorno na adquirente do cartão',
+    ];
+
+    // ── Onda 4 · refação (vale para a ocorrência toda, como no protótipo) ───────────────────
+
+    /** Refação em garantia: sem cobrança; o custo da OS é perda de qualidade. */
+    public const REFACAO_GARANTIA = 'garantia';
+
+    /** Refação cobrável: a OS nasce e os itens viram uma venda nova em rascunho (decisão 3). */
+    public const REFACAO_COBRAVEL = 'cobravel';
+
+    /** Motivos da refação (protótipo Devolução V3.2, MOTIVOS_REFACAO). */
+    public const MOTIVOS_REFACAO = [
+        'Erro de arte',
+        'Defeito de impressão',
+        'Medida errada',
+        'Avaria na instalação',
+        'Cor fora do aprovado',
     ];
 
     /** Prefixo do número por área: DV-0001 (venda), DC-0001 (compra). */
@@ -130,6 +152,7 @@ class DevolucaoOcorrencia extends Model
         'cancelada_em' => 'datetime',
         'financeiro_dados' => 'array',
         'financeiro_aplicado_em' => 'datetime',
+        'abatimento_total' => 'decimal:4',
     ];
 
     /**

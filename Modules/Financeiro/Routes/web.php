@@ -98,6 +98,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // cancelar/exportar_csv). Ownership Tier 0 de TODOS os ids + limite 500.
         Route::post('/unificado/bulk', [UnificadoController::class, 'bulk'])
             ->name('unificado.bulk');
+        // 2026-12-09 (PR #12132): desfazer o agrupamento de parcelas (o agrupar é a ação 'agrupar' do bulk).
+        Route::post('/unificado/agrupamentos/{id}/desfazer', [UnificadoController::class, 'desfazerAgrupamento'])
+            ->whereNumber('id')
+            ->name('unificado.agrupamentos.desfazer');
         // Onda Edit 2026-05-18 — edit Sheet inline + conferido per-user DB.
         Route::put('/unificado/{id}', [UnificadoController::class, 'update'])
             ->whereNumber('id')

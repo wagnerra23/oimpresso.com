@@ -249,8 +249,14 @@ class UnificadoController extends Controller
         $rows = $q->orderBy($sortCol, $sortDir)
             ->offset(($page - 1) * $perPage)
             ->limit($perPage)
-            ->get()
-            ->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite));
+            ->get();
+        // Devolução V3.2 onda 4: o número da ocorrência (DV-xxxx) de cada baixa de devolução, numa
+        // consulta só, para o selo "DV-0012 · item" com link de volta.
+        $devolucoes = $this->ocorrenciasDasBaixas($businessId, $rows);
+        // 2026-12-09: o agrupamento ativo de cada título da página (origem ou parcela nova).
+        $agrupamentos = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+            ->dosTitulos($businessId, $rows->map(fn (Titulo $t) => (int) $t->id)->values()->all());
+        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos));
 
         $pagination = [
             'page' => $page,
@@ -483,7 +489,7 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
 
         $validated = $request->validate([
-            'action'  => 'required|string|in:baixar,categoria,plano_conta,cancelar,exportar_csv',
+            'action'  => 'required|string|in:baixar,categoria,plano_conta,cancelar,exportar_csv,agrupar',
             'ids'     => 'required|array|min:1|max:500',
             'ids.*'   => 'integer|min:1|distinct',
             'payload' => 'sometimes|array',
@@ -520,6 +526,31 @@ class UnificadoController extends Controller
         };
 
         switch ($action) {
+            case 'agrupar': {
+                // 2026-12-09 (PR #12132, decisão do Luiz): junta a receber + a pagar do mesmo
+                // cliente numa parcela nova pelo saldo; as originais não mudam de valor.
+                abort_unless(
+                    $request->user()?->can('financeiro.titulo.agrupar') || $request->user()?->can('superadmin'),
+                    403,
+                    'Sem permissão para agrupar parcelas.'
+                );
+                $vencimento = isset($payload['vencimento']) && is_string($payload['vencimento']) && $payload['vencimento'] !== ''
+                    ? $payload['vencimento'] : null;
+                try {
+                    $grupo = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+                        ->agrupar($businessId, $ids, (int) $request->user()->id, $vencimento);
+                } catch (\InvalidArgumentException|\DomainException $e) {
+                    throw ValidationException::withMessages(['ids' => $e->getMessage()]);
+                }
+                $auditar(count($ids), abs($grupo['saldo']));
+                $msg = $grupo['titulo_numero'] === null
+                    ? "Agrupamento {$grupo['numero']}: as parcelas se compensaram, saldo zero."
+                    : "Agrupamento {$grupo['numero']}: parcela {$grupo['titulo_numero']} de ".number_format(abs($grupo['saldo']), 2, ',', '.')
+                        .($grupo['saldo'] > 0 ? ' a receber.' : ' a pagar.');
+
+                return back()->with('success', $msg);
+            }
+
             case 'categoria': {
                 $categoriaId = (int) ($payload['categoria_id'] ?? 0);
                 $ok = $categoriaId > 0 && Categoria::where('business_id', $businessId)
@@ -1644,7 +1675,101 @@ class UnificadoController extends Controller
     /**
      * Mapeia Titulo (schema real) pro shape esperado pelo Index.tsx (schema do protótipo).
      */
-    private function shapeTitulo(Titulo $t, string $hoje, string $vencendoLimite): array
+    /**
+     * POST /financeiro/unificado/agrupamentos/{id}/desfazer — desfaz o agrupamento de parcelas:
+     * estorna as baixas de compensação das originais e cancela a parcela nova (recusado se ela já
+     * teve recebimento). Mesma permissão de agrupar. Tier 0: o grupo é procurado na empresa.
+     */
+    public function desfazerAgrupamento(Request $request, int $id): RedirectResponse
+    {
+        abort_unless(
+            $request->user()?->can('financeiro.titulo.agrupar') || $request->user()?->can('superadmin'),
+            403,
+            'Sem permissão para desfazer agrupamento.'
+        );
+        $businessId = (int) session('user.business_id');
+        $validated = $request->validate(['motivo' => 'required|string|min:3|max:255']);
+        try {
+            app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+                ->desfazer($businessId, $id, (int) $request->user()->id, (string) $validated['motivo']);
+        } catch (\InvalidArgumentException $e) {
+            abort(404, $e->getMessage());
+        } catch (\DomainException $e) {
+            throw ValidationException::withMessages(['motivo' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Agrupamento desfeito: as parcelas voltaram ao aberto de antes.');
+    }
+
+    /**
+     * Devolução V3.2 onda 4 · id → número (DV-xxxx) das ocorrências de devolução que deram baixa
+     * nos títulos da página. Vazio sem a coluna de origem (migração do Financeiro) ou sem baixa de
+     * devolução. Tier 0: só ocorrências da empresa.
+     *
+     * @param  \Illuminate\Support\Collection<int, Titulo>  $titulos
+     * @return array<int, string>
+     */
+    private function ocorrenciasDasBaixas(int $businessId, \Illuminate\Support\Collection $titulos): array
+    {
+        $ids = $titulos
+            ->flatMap(fn (Titulo $t) => $t->relationLoaded('baixas') ? $t->baixas->map(fn ($b) => $b->getAttribute('devolucao_ocorrencia_id')) : [])
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        if ($ids === [] || ! \Illuminate\Support\Facades\Schema::hasTable('devolucao_ocorrencias')) {
+            return [];
+        }
+
+        return DB::table('devolucao_ocorrencias')
+            ->where('business_id', $businessId)
+            ->whereIn('id', $ids)
+            ->pluck('numero', 'id')
+            ->mapWithKeys(fn ($numero, $id) => [(int) $id => (string) $numero])
+            ->all();
+    }
+
+    /**
+     * Selos "DV-0012 · item" das baixas de devolução do título: uma por ocorrência, com o valor que
+     * vale (baixas − estornos), o resumo (a observação da baixa) e o link para a gaveta da
+     * ocorrência. Baixas antigas (sem origem) não têm selo.
+     *
+     * @param  array<int, string>  $devolucoes
+     * @return list<array{ocorrencia_id:int, numero:string, valor:float, resumo:string, link:string}>
+     */
+    private function selosDeDevolucao(Titulo $t, array $devolucoes): array
+    {
+        if ($devolucoes === [] || ! $t->relationLoaded('baixas')) {
+            return [];
+        }
+        $selos = [];
+        foreach ($t->baixas->sortBy('id') as $b) {
+            $id = (int) $b->getAttribute('devolucao_ocorrencia_id');
+            if ($id === 0 || ! isset($devolucoes[$id])) {
+                continue;
+            }
+            $selos[$id] ??= [
+                'ocorrencia_id' => $id,
+                'numero' => $devolucoes[$id],
+                'valor' => 0.0,
+                'resumo' => '',
+                'link' => '/vendas/devolucoes?ver='.$id,
+            ];
+            $selos[$id]['valor'] = round($selos[$id]['valor'] + (float) $b->getAttribute('valor_baixa'), 2);
+            if ($selos[$id]['resumo'] === '' && $b->getAttribute('estorno_de_id') === null) {
+                $selos[$id]['resumo'] = (string) $b->getAttribute('observacoes');
+            }
+        }
+
+        return array_values($selos);
+    }
+
+    /**
+     * @param  array<int, string>  $devolucoes  ocorrência de devolução → número (selo da baixa)
+     * @param  array<int, array<string, mixed>>  $agrupamentos  título → agrupamento ativo (AgrupamentoDeTitulos::dosTitulos)
+     */
+    private function shapeTitulo(Titulo $t, string $hoje, string $vencendoLimite, array $devolucoes = [], array $agrupamentos = []): array
     {
         $kind = $t->tipo === 'receber' ? 'receivable' : 'payable';
         $status = $this->deriveStatus($t, $hoje, $vencendoLimite);
@@ -1745,7 +1870,31 @@ class UnificadoController extends Controller
             // metadata.boleto após emissão via PaymentGateway (InterDriver). Null
             // até o título ter um boleto emitido.
             'boleto' => $metadata['boleto'] ?? null,
+            // Devolução V3.2 onda 4: de qual ocorrência (DV-xxxx) veio cada baixa de devolução.
+            'devolucoes' => $this->selosDeDevolucao($t, $devolucoes),
+            // 2026-12-09: parcela a pagar gerada por uma devolução (a nota de entrada) e o
+            // agrupamento ativo em que o título está.
+            'devolucao_parcela' => $this->parcelaDeDevolucao($t, $metadata),
+            'agrupamento' => $agrupamentos[(int) $t->id] ?? null,
         ];
+    }
+
+    /**
+     * A parcela a pagar que uma ocorrência de devolução gerou (`metadata.devolucao_ocorrencia_id`,
+     * gravado por ParcelaDeDevolucaoAPagar): número da ocorrência e link para a gaveta.
+     *
+     * @param  array<string, mixed>  $metadata
+     * @return array{ocorrencia_id:int, numero:string, link:string}|null
+     */
+    private function parcelaDeDevolucao(Titulo $t, array $metadata): ?array
+    {
+        $id = (int) ($metadata['devolucao_ocorrencia_id'] ?? 0);
+        if ($id <= 0 || $t->tipo !== 'pagar') {
+            return null;
+        }
+        $numero = preg_match('/^Devolução (\S+)/u', (string) ($metadata['descricao'] ?? ''), $m) ? $m[1] : ('#'.$id);
+
+        return ['ocorrencia_id' => $id, 'numero' => $numero, 'link' => '/vendas/devolucoes?ver='.$id];
     }
 
     private function deriveStatus(Titulo $t, string $hoje, string $vencendoLimite): string

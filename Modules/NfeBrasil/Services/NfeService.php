@@ -2614,7 +2614,10 @@ class NfeService
         // com referência por item sai no PL_010 mesmo em empresa fora da reforma; o grupo IBS/CBS dos
         // itens continua decidido só pelo opt-in da empresa ($reformaAtiva, abaixo).
         $temDfeReferenciado = collect($dadosNfe['dets'] ?? [])->contains(fn ($d) => ! empty($d['dfe_referenciado']));
-        $nfe = new Make($schemaReforma ?? ($temDfeReferenciado ? 'PL_010_V1' : null));
+        // Onda 4 Devolução V3.2 · Nota de Crédito/Débito (finNFe 5/6, NT 2025.002-RTC v1.52): o
+        // tpNFCredito/tpNFDebito só existe no PL_010, então ela sai nele em qualquer empresa.
+        $creditoOuDebito = in_array((int) ($dadosNfe['fin_nfe'] ?? 1), [5, 6], true);
+        $nfe = new Make($schemaReforma ?? (($temDfeReferenciado || $creditoOuDebito) ? 'PL_010_V1' : null));
 
         $std         = new \stdClass();
         $std->versao = '4.00';
@@ -2665,6 +2668,11 @@ class NfeService
         $stdIde->tpAmb     = (int) ($emitOverride['ambiente'] ?? $business->ambiente ?? 2);
         // Thread 20 · finNFe=4 na devolução (R-NFE-026). Sem a chave = 1 (normal), XML de sempre.
         $stdIde->finNFe    = (int) ($dadosNfe['fin_nfe'] ?? 1);
+        // Onda 4 Devolução V3.2 · Nota de Crédito: tipo do crédito (04 = redução de valores; B25-110
+        // exige com finNFe 5, rejeição 1164). Sem a chave, a tag não vai (XML de sempre).
+        if (! empty($dadosNfe['tp_nf_credito'])) {
+            $stdIde->tpNFCredito = (string) $dadosNfe['tp_nf_credito'];
+        }
         // indFinal: 1 = consumidor final, 0 = não consumidor final.
         //   - NFC-e (modelo 65): SEMPRE 1 (rejeição cstat 717)
         //   - NFe (modelo 55) + ind_ie_dest=9 (não contribuinte): 1 (rejeição cstat 696
@@ -2784,7 +2792,9 @@ class NfeService
         $temIbsCbs    = false;
         foreach ($dadosNfe['dets'] as $idx => $det) {
             $item = $idx + 1;
-            if ($this->adicionarItem($nfe, $item, $det, $crt, $reformaAtiva)) {
+            // Nota de Crédito/Débito: o IBS/CBS proporcional da origem vai mesmo em empresa fora do
+            // opt-in (o grupo só existe quando a origem o tinha: sem CST, nada sai).
+            if ($this->adicionarItem($nfe, $item, $det, $crt, $reformaAtiva || $creditoOuDebito)) {
                 $temIbsCbs = true;
             }
         }
@@ -2934,12 +2944,19 @@ class NfeService
         $stdImp->item  = $item;
         $nfe->tagimposto($stdImp);
 
+        // Onda 4 Devolução V3.2 · Nota de Crédito sem ICMS, PIS e COFINS (decisão do Luiz em
+        // 2026-12-08: valor + IBS/CBS; a NT 2025.002 aceita os grupos clássicos no tipo 04, mas não os
+        // exige). Sem a chave, o item sai como antes.
+        $semClassicos = ! empty($det['sem_tributos_classicos']);
+
         // ICMS
         $icms = $det['icms'] ?? [];
         $cstCsosn = (string) ($icms['cst_csosn'] ?? '102');
         $orig     = (int) ($icms['orig'] ?? 0);
 
-        if ($crt === 3) {
+        if ($semClassicos) {
+            // nada de ICMS/PIS/COFINS: segue para IPI, DIFAL, referências e IBS/CBS
+        } elseif ($crt === 3) {
             // Regime Normal — CST
             $stdICMS         = new \stdClass();
             $stdICMS->item   = $item;
@@ -2981,25 +2998,27 @@ class NfeService
             $nfe->tagICMSSN($stdICMSSN);
         }
 
-        // PIS
-        $pis         = $det['pis'] ?? [];
-        $stdPIS      = new \stdClass();
-        $stdPIS->item = $item;
-        $stdPIS->CST  = (string) ($pis['cst'] ?? '07');
-        $stdPIS->vBC  = $this->fmt((float) ($pis['vbc'] ?? 0));
-        $stdPIS->pPIS = $this->fmt((float) ($pis['ppis'] ?? 0));
-        $stdPIS->vPIS = $this->fmt((float) ($pis['vpis'] ?? 0));
-        $nfe->tagPIS($stdPIS);
+        if (! $semClassicos) {
+            // PIS
+            $pis         = $det['pis'] ?? [];
+            $stdPIS      = new \stdClass();
+            $stdPIS->item = $item;
+            $stdPIS->CST  = (string) ($pis['cst'] ?? '07');
+            $stdPIS->vBC  = $this->fmt((float) ($pis['vbc'] ?? 0));
+            $stdPIS->pPIS = $this->fmt((float) ($pis['ppis'] ?? 0));
+            $stdPIS->vPIS = $this->fmt((float) ($pis['vpis'] ?? 0));
+            $nfe->tagPIS($stdPIS);
 
-        // COFINS
-        $cofins         = $det['cofins'] ?? [];
-        $stdCOFINS      = new \stdClass();
-        $stdCOFINS->item = $item;
-        $stdCOFINS->CST  = (string) ($cofins['cst'] ?? '07');
-        $stdCOFINS->vBC  = $this->fmt((float) ($cofins['vbc'] ?? 0));
-        $stdCOFINS->pCOFINS = $this->fmt((float) ($cofins['pcofins'] ?? 0));
-        $stdCOFINS->vCOFINS = $this->fmt((float) ($cofins['vcofins'] ?? 0));
-        $nfe->tagCOFINS($stdCOFINS);
+            // COFINS
+            $cofins         = $det['cofins'] ?? [];
+            $stdCOFINS      = new \stdClass();
+            $stdCOFINS->item = $item;
+            $stdCOFINS->CST  = (string) ($cofins['cst'] ?? '07');
+            $stdCOFINS->vBC  = $this->fmt((float) ($cofins['vbc'] ?? 0));
+            $stdCOFINS->pCOFINS = $this->fmt((float) ($cofins['pcofins'] ?? 0));
+            $stdCOFINS->vCOFINS = $this->fmt((float) ($cofins['vcofins'] ?? 0));
+            $nfe->tagCOFINS($stdCOFINS);
+        }
 
         // IPI (grupo O). Só com a chave (natureza da tela); sem ela o item sai como antes, sem IPI.
         if (! empty($det['ipi'])) {
