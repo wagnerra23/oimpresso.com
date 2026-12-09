@@ -341,7 +341,8 @@ class Wr2BackfillRecurring2026Command extends Command
                 continue;
             }
 
-            $status = $inv->inv_status === 'paid' ? 'paga' : 'aguardando';
+            // 'aguardando' não existe no enum e virava '' no MySQL não-estrito (2.018 cobranças, 2026-06-08).
+            $status = \Modules\PaymentGateway\Services\StatusDaCobrancaMigrada::deFaturaRb($inv->inv_status);
 
             DB::table('cobrancas')->insert([
                 'business_id'    => $bizId,
