@@ -31,6 +31,7 @@ use Modules\PaymentGateway\Services\Cnab\Drivers\SantanderCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\SicoobCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\SicrediCnabDriver;
 use Modules\PaymentGateway\Services\Drivers\AsaasDriver;
+use Modules\PaymentGateway\Services\Drivers\BBApiDriver;
 use Modules\PaymentGateway\Services\Drivers\BcbPixDriver;
 use Modules\PaymentGateway\Services\Drivers\C6Driver;
 use Modules\PaymentGateway\Services\Drivers\InterDriver;
@@ -74,6 +75,8 @@ class PaymentGatewayService implements PaymentGatewayContract
         'bcb_pix'    => BcbPixDriver::class,
         'pagarme'    => PagarmeDriver::class,
         'sicoob_api' => SicoobApiDriver::class,
+        // US-PG-014: BB pela API Cobrança v2 (decisão [W] 2026-11-18, "vai ser api").
+        'bb_api'     => BBApiDriver::class,
 
         // CNAB drivers (file-based — boleto registrado via remessa/retorno)
         // Onda 4f.cnab — clientes emitem boleto dia 1 sem esperar homologação Open API (14-45d)
