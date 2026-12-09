@@ -253,7 +253,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       <Deferred data="pagamentosSemDestino" fallback={null}>
         {pagamentosSemDestino && pagamentosSemDestino.qtd > 0 ? (
           <div className="px-6 pt-4">
-            <PagamentosSemDestino dados={pagamentosSemDestino} />
+            <PagamentosSemDestino dados={pagamentosSemDestino} contas={accounts} />
           </div>
         ) : null}
       </Deferred>
