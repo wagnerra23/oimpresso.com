@@ -231,7 +231,7 @@ function CobrancaPage() {
           ))}
         </div>
 
-        <div className="w-px h-5 bg-stone-200 mx-1" />
+        <div className="max-sm:hidden w-px h-5 bg-stone-200 mx-1" />
 
         <select value={gatewayFilter} onChange={(e) => setGatewayFilter(e.target.value)}
           className="h-6 text-[11.5px] bg-white border border-stone-300 rounded px-2 text-stone-700 focus-visible:ring-2 focus-visible:ring-stone-400">
@@ -245,7 +245,7 @@ function CobrancaPage() {
           {ACCOUNTS.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
 
-        <div className="w-px h-5 bg-stone-200 mx-1" />
+        <div className="max-sm:hidden w-px h-5 bg-stone-200 mx-1" />
 
         <div className="text-[10px] uppercase tracking-widest font-medium text-stone-400 mr-1">Origem</div>
         <div className="inline-flex gap-1">
@@ -298,7 +298,7 @@ function CobrancaPage() {
                       <div className="font-medium text-stone-900 truncate max-w-[300px]">{c.contato}</div>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         {c.contato_doc && <span className="text-[10.5px] text-stone-400 font-mono">{piiMask(c.contato_doc)}</span>}
-                        {c.origem_type && <span className="text-stone-300 text-[10px]">·</span>}
+                        {c.contato_doc && c.origem_type && <span className="text-stone-400 text-[11px]">·</span>}
                         {c.origem_type && <OrigemChip tipo={c.origem_type} label={c.origem_label?.replace(/^[^·]+·\s*/, '') || ORIGENS[c.origem_type]?.label} />}
                       </div>
                     </td>
