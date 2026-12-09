@@ -66,16 +66,21 @@ const KPI_FALLBACK: CobrancaKpis = {
 
 const FUNIL_FALLBACK: CobrancaFunil = {
   aberto: { qtd: 0, valor: 0 },
-  lembrete: { qtd: 0, desc: '3d antes do vcto' },
-  cobranca_ativa: { qtd: 0, desc: '1-5d após vcto' },
+  lembrete: { qtd: 0, desc: '3 dias antes do vencimento' },
+  cobranca_ativa: { qtd: 0, desc: '1 a 5 dias após o vencimento' },
   vencido_5d: { qtd: 0, valor: 0 },
-  protesto: { qtd: 0, desc: '30d+ (Onda 5)' },
+  protesto: { qtd: 0, desc: '30 dias ou mais' },
   mandatos_cancelados: 0,
 };
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 // "2026-09-23" → "Setembro 2026" (só lê a string; sem Date, sem fuso).
+/** "1 cobrança" · "3 cobranças": o número com o substantivo no singular ou no plural. */
+function qtdTexto(n: number, um: string, varios: string): string {
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
 function mesAnoDe(iso: string): string {
   const [ano, mes] = iso.split('-');
   const nome = MESES[Number(mes) - 1] ?? '';
@@ -275,13 +280,13 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       <div className="px-4 md:px-6 pt-4 grid grid-cols-2 lg:grid-cols-4 gap-3" data-contract="cob-kpis">
         <Deferred data="kpis" fallback={<KpiSkeleton count={4} />}>
           <KpiCard size="compact" tone="success" className="[&_.text-muted-foreground]:text-foreground/75" label="Pago no mês" value={brl(kpis.pago_mes.valor)}
-            description={`${kpis.pago_mes.qtd} liquidações${kpis.pago_mes.qtd > 0 ? ` · ticket ${brl(kpis.pago_mes.valor / kpis.pago_mes.qtd)}` : ''}`}
+            description={`${qtdTexto(kpis.pago_mes.qtd, 'liquidação', 'liquidações')}${kpis.pago_mes.qtd > 0 ? ` · ticket ${brl(kpis.pago_mes.valor / kpis.pago_mes.qtd)}` : ''}`}
             icon="check" />
           <KpiCard size="compact" tone="danger" className="[&_.text-destructive]:text-destructive-fg [&_.text-muted-foreground]:text-foreground/75" label="Vencido" value={brl(kpis.vencido.valor)}
-            description={`${kpis.vencido.qtd} cobranças`}
+            description={qtdTexto(kpis.vencido.qtd, 'cobrança', 'cobranças')}
             icon="alert-circle" />
           <KpiCard size="compact" label="Em aberto" value={brl(kpis.aberto.valor)}
-            description={`${kpis.aberto.qtd} cobranças`}
+            description={qtdTexto(kpis.aberto.qtd, 'cobrança', 'cobranças')}
             icon="receipt" />
           {kpiContextual ? (
             <KpiCard size="compact" tone="info" label={kpiContextual.label} value={kpiContextual.value} description={kpiContextual.sub} icon={kpiContextual.icon} />

@@ -35,7 +35,7 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 - **Tabs filtro status**: Todos / Em aberto / Pagas / Vencidas / Canceladas / Erro
 - **Filtros linha 2**: chips Tipo (Todos/Boleto/PIX/PIX Aut./Cartão) + dropdown Gateway + dropdown Conta destino + chips Origem (Venda/Recorrente/SaaS Oimpresso)
 - **Busca**: cliente · doc · nosso nº · origem — atalho `/`
-- **Tabela densa** (text-[12.5px] tabular-nums): vencimento + relativo · Pagador + doc mascarado + origem · chip composto gateway+tipo · Conta destino · nosso nº · valor · status badge com ícone lucide · ações row hover
+- **Tabela densa** (text-[12.5px] tabular-nums): vencimento + relativo · Pagador + doc mascarado + origem · chip composto gateway+tipo · Conta destino · nosso nº · valor · status em `Badge` do DS com ponto de cor + rótulo · ações row hover
 - **Drawer detalhe condicional por tipo** (520px): boleto (linha digitável + cód barras) · PIX cob (BR Code + QR fake) · PIX recv (mandato BCB) · Cartão (last4 + 3DS)
 - **Sheet "Nova cobrança"** wizard 4 steps (Tipo → Pagador → Valores → Revisar) — dispara `PaymentGatewayContract::emitirX()` (Onda 4 backend)
 - **Sheet "Remessa/Retorno"** CNAB 240 — C6 driver (Onda 5 backlog)
@@ -82,12 +82,12 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 
 ## UX Anti-patterns
 
-- ❌ Status badge sem ícone (canon = ícone lucide + label + cor semântica)
+- ❌ Status só por cor (canon desde 2026-12-09 = `Badge` do DS com ponto + rótulo + cor semântica; antes era ícone lucide, trocado no redesenho pelo DS)
 - ❌ Chip gateway só texto (canon = quadrado colorido sigla + chip tipo)
 - ❌ Botão "Emitir cobrança" sem wizard (T-AP-13 mutação NO-OP)
 - ❌ Drawer modal centralizado (canon = lateral 520px com slide animation)
 - ❌ Atalhos teclado ausentes (canon KB-9.75 = J/K/Esc/?/Enter/`/`)
-- ❌ Filtros estourando 1280px (canon = 2 linhas)
+- ❌ Filtros estourando 1280px (canon desde 2026-12-09 = filtros cabem em 1 linha a 1280 abaixo das abas; quebram em linhas abaixo de 1280, cada rótulo junto das opções dele)
 
 ---
 

@@ -535,19 +535,19 @@ function FunnelStrip({ totais, cobs }) {
       <div className="flex flex-wrap">
         {[
           { l:'Em aberto',       v: totais.qtd_aberto,                    vv: brl(totais.valor_aberto), active:true },
-          { l:'→ Lembrete',      v: Math.round(totais.qtd_aberto * 0.5), vv:'3d antes do vcto' },
-          { l:'→ Cobrança ativa',v: Math.round(totais.qtd_aberto * 0.2), vv:'1d após vcto' },
+          { l:'→ Lembrete',      v: Math.round(totais.qtd_aberto * 0.5), vv:'3 dias antes do vencimento' },
+          { l:'→ Cobrança ativa',v: Math.round(totais.qtd_aberto * 0.2), vv:'1 a 5 dias após o vencimento' },
           { l:'→ Vencidos +5d',  v: totais.qtd_vencido,                   vv: brl(totais.valor_vencido), alert: totais.qtd_vencido > 0 },
-          { l:'→ Protesto',      v: 0,                                    vv:'30d+' },
+          { l:'→ Protesto',      v: 0,                                    vv:'30 dias ou mais' },
         ].map((s, i) => (
           <div key={i} className={cn(
-            "grow basis-[40%] sm:basis-0 px-4 py-3 border-b sm:border-b-0 border-r border-stone-100 last:border-r-0",
+            "box-border basis-full sm:basis-0 sm:grow px-4 py-2 sm:py-3 border-b sm:border-b-0 sm:border-r border-stone-100 last:border-b-0 sm:last:border-r-0 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3",
             s.active && "bg-blue-50/40",
             s.alert && "bg-rose-50/40"
           )}>
             <div className={cn("text-[11px] font-medium", s.alert ? "text-rose-700" : s.active ? "text-blue-700" : "text-stone-500")}>{s.l}</div>
-            <div className="text-[18px] font-semibold tabular-nums tracking-tight mt-1">{s.v}</div>
-            <div className={cn("text-[11px] tabular-nums mt-0.5", s.alert ? "text-rose-700" : "text-stone-500")}>{s.vv}</div>
+            <div className="text-[18px] font-semibold tabular-nums tracking-tight mt-1 max-sm:mt-0 max-sm:col-start-2 max-sm:row-start-1 max-sm:row-span-2">{s.v}</div>
+            <div className={cn("text-[11px] tabular-nums mt-0.5 max-sm:col-start-1", s.alert ? "text-rose-700" : "text-stone-500")}>{s.vv}</div>
           </div>
         ))}
       </div>

@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 export type CobrancaTipo = 'boleto' | 'pix_cob' | 'pix_cobv' | 'pix_recv' | 'card';
 export type CobrancaStatus = 'emitida' | 'paga' | 'vencida' | 'cancelada' | 'erro' | 'pending';
-export type OrigemType = 'sale' | 'invoice' | 'subscription_license';
+export type OrigemType = 'sale' | 'invoice' | 'subscription_license' | 'fin_titulo';
 export type GatewayKey =
   // API REST drivers
   | 'inter' | 'c6' | 'asaas' | 'bcb_pix' | 'pagarme'
@@ -416,6 +416,7 @@ export const ORIGENS: Record<OrigemType, { label: string; bg: string; fg: string
   sale:                 { label: 'Venda',          bg: 'bg-amber-50',   fg: 'text-amber-700' },
   invoice:              { label: 'Recorrente',     bg: 'bg-violet-50',  fg: 'text-violet-700' },
   subscription_license: { label: 'SaaS Oimpresso', bg: 'bg-fuchsia-50', fg: 'text-fuchsia-700' },
+  fin_titulo:           { label: 'Título',         bg: 'bg-stone-100',  fg: 'text-stone-700' }, // boleto gerado a partir de um título do Financeiro (US-FIN-081/088)
 };
 
 // ───────────────── helpers ─────────────────
