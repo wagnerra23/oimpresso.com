@@ -31,7 +31,7 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 ## Goals — Features (faz)
 
 - **Funil de cobrança 5 etapas** (Em aberto → Lembrete → Cobrança ativa → Vencidos há mais de 5 dias → Protesto) + chip lateral "mandato(s) cancelado(s)" quando aplicável
-- **4 KPI cards**: Pago no mês (emerald) · Vencido (rose) · Em aberto (default) · 1 contextual (PIX Aut. mandatos / MRR SaaS / próx. janela remessa C6 — alterna)
+- **3 KPI cards**: Pago no mês (emerald) · Vencido (rose) · 1 contextual (PIX Aut. mandatos / MRR SaaS / próx. janela remessa C6 — alterna)
 - **Tabs filtro status**: Todos / Em aberto / Pagas / Vencidas / Canceladas / Erro
 - **Filtros linha 2**: chips Tipo (Todos/Boleto/PIX/PIX Aut./Cartão) + dropdown Gateway + dropdown Conta destino + chips Origem (Venda/Recorrente/SaaS Oimpresso)
 - **Busca**: cliente · doc · nosso nº · origem — atalho `/`

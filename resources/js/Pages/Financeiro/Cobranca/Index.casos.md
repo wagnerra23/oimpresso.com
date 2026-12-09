@@ -38,12 +38,12 @@ Personas: **Eliana [E]** + **Larissa [Cliente Piloto]**. Tela de acompanhamento 
 
 ## UC-COB-01 — "Quem pagou hoje? O que vence amanhã?"
 Status: 🧪 (`CobrancaControllerTest` — shape `cobrancas/kpis/funil/contas/gateways/filtros` · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`; eixo RENDER em `CobrancaIndexTest` — Browser)
-Quando Eliana abre a tela · Então vê os 4 KPIs (Pago no mês · Vencido · Em aberto · 1 contextual) e a tabela densa por vencimento com pagador, chip composto gateway+tipo, conta destino, nosso nº, valor e status com ícone.
+Quando Eliana abre a tela · Então vê o funil (1ª etapa "Em aberto" com quantidade e valor — o único lugar dela desde 2026-12-09, decisão [W]) e os 3 KPIs (Pago no mês · Vencido · 1 contextual) e a tabela densa por vencimento com pagador, chip composto gateway+tipo, conta destino, nosso nº, valor e status com ícone.
 
 ## UC-COB-02 — Funil de 5 etapas espelha o estado real
 Status: 🧪 (`CobrancaControllerTest` — funil `aberto/lembrete/cobranca_ativa/vencido_5d/protesto` · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`; eixo RENDER + concordância funil×KPI em `CobrancaIndexTest` — Browser)
 As 5 etapas somam as cobranças do período; "Protesto" é derivação de UI (sem job real — Non-Goal declarado).
-Resíduo: nenhum dos dois prova a ARITMÉTICA da soma — o servidor prova o shape, o Browser prova que a etapa "Em aberto" e o KPI homônimo não se contradizem na tela.
+Resíduo: nenhum dos dois prova a ARITMÉTICA da soma — o servidor prova o shape, o Browser prova que "Em aberto" aparece uma vez só, como 1ª etapa do funil, com quantidade.
 
 ## UC-COB-03 — O servidor filtra pela querystring; o cliente restaura a preferência salva
 Status: 🧪 eixo CLIENTE (`tests/js/cobranca-filtros-deeplink.test.tsx` — 8 casos vitest, mordida provada por mutação; **não é ✅ por um motivo declarado, não por falta de prova:** o manifesto G-7 (`scripts/casos-test-results.json`) é alimentado por `casos-results-publish`, que colhe **JUnit das lanes Pest** — vitest não é colhido hoje, então nenhum spec JS consegue carimbar ✅. O `casos-gate` me barrou nisso e ele está certo: colar run id na prosa não conta) · 🧪 eixo SERVIDOR (`CobrancaControllerTest` — filtro por status/tipo/gateway/conta/origem via querystring · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`)

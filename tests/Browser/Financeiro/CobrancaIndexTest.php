@@ -33,10 +33,10 @@ declare(strict_types=1);
  *      inteiro — servidor nenhum prova isto. Goal do charter "Pagador + doc mascarado";
  *   4. o contador da aba "Todos" concorda com as linhas desenhadas (`statusCounts` e
  *      `filtered` são dois `useMemo` independentes — Index.tsx:128 e :109);
- *   5. o FUNIL de 5 etapas chega à tela e sua etapa "Em aberto" concorda com o KPI homônimo
- *      — `UC-COB-02` no eixo RENDER. As duas derivações são independentes no servidor
- *      (`CobrancaQuery::funil` e `::kpis`, cada uma com seu COUNT) e caem em dois
- *      `<Deferred>` distintos: divergir é a UI dando dois números pra mesma palavra;
+ *   5. o FUNIL de 5 etapas chega à tela e "Em aberto" aparece UMA vez, como 1ª etapa dele,
+ *      com quantidade — `UC-COB-02` no eixo RENDER. Até 2026-12-09 havia também um KpiCard
+ *      "Em aberto" e o teste cobrava que os dois concordassem; [W] decidiu que a palavra mora
+ *      só no funil, e o teste foi reescrito (UI-0029), não desligado;
  *   6. o mapeamento status → badge (emitida/paga/vencida) COM marcador visual, contra o UX
  *      Anti-pattern "Status badge sem ícone";
  *   7. o atalho `/` foca a busca (Goal KB-9.75, hoje `[BACKLOG]` sem id) e o filtro roda
@@ -400,12 +400,12 @@ JS))->toStartWith('CONCORDAM');
     $page->assertNoConsoleLogs();
 })->with([[1280, 800], [1440, 900]]);
 
-it('UC-COB-02 · render — o funil de 5 etapas chega à tela e concorda com o KPI "Em aberto"', function () {
+it('UC-COB-02 · render — o funil de 5 etapas chega à tela e "Em aberto" aparece só nele', function () {
     $page = cobIdxAbrirTela();
     cobIdxEsperar($page, COBIDX_JS_LINHAS, '3', 'as 3 linhas de fixture montarem');
 
     // 4 das 5 etapas têm rótulo único (a seta faz parte do texto); "Em aberto" colide com a
-    // aba e com o KPI, então vai pelo probe estrutural abaixo.
+    // aba de status, então vai pelo probe estrutural abaixo.
     // FIN-5 (2026-09-23): o título do funil nomeia o mês, como no protótipo
     // (pg-cobranca-page.jsx:381 "Funil de cobrança · maio 2026"). Reescrito, não desligado
     // (UI-0029: no eixo forma o protótipo ganha do teste). O mês sai de `today()` do app — a
@@ -417,10 +417,9 @@ it('UC-COB-02 · render — o funil de 5 etapas chega à tela e concorda com o K
         ->assertSee('→ Lembrete')->assertSee('→ Cobrança ativa')
         ->assertSee('→ Vencidos há mais de 5 dias')->assertSee('→ Protesto');
 
-    // Etapa do funil × KpiCard: os dois desenham `COUNT(status='emitida')`, derivado por dois
-    // métodos distintos do `CobrancaQuery` e entregue em dois `<Deferred>` distintos.
-    // Discriminados por ESTRUTURA, não por classe: os dois têm 3 filhos <div>, mas o 1º filho
-    // da etapa é texto puro e o do KpiCard carrega ícone + rótulo.
+    // "Em aberto" mora só no funil (decisão [W] 2026-12-09): a 1ª etapa existe, traz uma
+    // quantidade, e a faixa de KPIs não tem mais cartão com esse rótulo. Etapa discriminada por
+    // ESTRUTURA: 3 filhos <div>, o 1º com texto puro "Em aberto".
     expect($page->script(<<<'JS'
 (() => {
   const t = (el) => (el ? (el.textContent || '') : '').replace(/\u00A0/g, ' ').trim().replace(/\s+/g, ' ');
@@ -430,17 +429,13 @@ it('UC-COB-02 · render — o funil de 5 etapas chega à tela e concorda com o K
     && d.children[0].children.length === 0
     && t(d.children[0]) === 'Em aberto');
   if (!etapa) return 'ETAPA-AUSENTE';
-  const card = divs.find((d) => d.children.length === 3
-    && d.children[0].children.length > 0
-    && t(d.children[0]) === 'Em aberto');
-  if (!card) return 'KPI-AUSENTE';
-  const kpi = t(card.children[2]).match(/^(\d+)\s+cobran/);
-  if (!kpi) return 'KPI-SUB-ILEGIVEL:' + t(card.children[2]);
-  return t(etapa.children[1]) === kpi[1]
-    ? 'CONCORDAM:' + kpi[1]
-    : 'DIVERGEM: funil=' + t(etapa.children[1]) + ' kpi=' + kpi[1];
+  if (!/^\d+$/.test(t(etapa.children[1]))) return 'ETAPA-SEM-QTD:' + t(etapa.children[1]);
+  const kpis = document.querySelector('[data-contract="cob-kpis"]');
+  if (!kpis) return 'KPIS-AUSENTES';
+  if (/Em aberto/.test(t(kpis))) return 'KPI-EM-ABERTO-AINDA-EXISTE';
+  return 'SO-NO-FUNIL:' + t(etapa.children[1]);
 })()
-JS))->toStartWith('CONCORDAM');
+JS))->toStartWith('SO-NO-FUNIL');
 });
 
 it('render — cada status sai com o badge do seu estado e com o marcador visual', function () {

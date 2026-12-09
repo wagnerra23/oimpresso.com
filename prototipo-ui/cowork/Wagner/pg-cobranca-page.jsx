@@ -171,14 +171,13 @@ function CobrancaPage() {
         <PagamentosSemDestino itens={SEM_DESTINO} />
       </div>
 
-      {/* KPIs: 3 fixos + 1 contextual */}
-      <div className="px-4 md:px-6 pt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* KPIs: 2 fixos + 1 contextual. "Em aberto" mora só no funil (decisão [W] 2026-12-09) */}
+      <div className="px-4 md:px-6 pt-4 grid grid-cols-2 lg:grid-cols-3 gap-3">
         <KpiCard tone="emerald" label="Pago no mês"  value={brl(totais.valor_pago)}    sub={`${totais.qtd_pago} liquidações · ticket ${brl(totais.valor_pago/Math.max(totais.qtd_pago,1))}`} icon={I.check} />
         <KpiCard tone="rose"    label="Vencido"      value={brl(totais.valor_vencido)} sub={`${totais.qtd_vencido} cobranças · R-mat. cobrança`} icon={I.alert} />
-        <KpiCard               label="Em aberto"    value={brl(totais.valor_aberto)}  sub={`${totais.qtd_aberto} cobranças · próximo vencimento ${fmtDateRel('2026-05-20', TODAY)}`} icon={I.receipt} />
-        {kpiContextual
+        <div className="max-lg:col-span-2 grid">{kpiContextual
           ? <KpiCard tone={kpiContextual.tone} label={kpiContextual.label} value={kpiContextual.value} sub={kpiContextual.sub} icon={kpiContextual.icon} contextual />
-          : <KpiCard tone="dark"   label="Próx. janela remessa" value="hoje 18:30" sub="C6 CNAB diário · 14 títulos prontos" icon={I.webhook} />}
+          : <KpiCard tone="dark" label="Próx. janela remessa" value="hoje 18:30" sub="C6 CNAB diário · 14 títulos prontos" icon={I.webhook} />}</div>
       </div>
 
       {/* FILTROS — linha 1: tabs status + busca + ações · linha 2: chips tipo + dropdowns + chips origem */}

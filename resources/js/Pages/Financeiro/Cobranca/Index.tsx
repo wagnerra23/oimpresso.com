@@ -278,21 +278,19 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       </Deferred>
 
       {/* KPIs: 3 fixos + 1 contextual */}
-      <div className="px-4 md:px-6 pt-4 grid grid-cols-2 lg:grid-cols-4 gap-3" data-contract="cob-kpis">
-        <Deferred data="kpis" fallback={<KpiSkeleton count={4} />}>
+      {/* "Em aberto" mora só no funil (1ª etapa, com quantidade e valor) — decisão [W] 2026-12-09. */}
+      <div className="px-4 md:px-6 pt-4 grid grid-cols-2 lg:grid-cols-3 gap-3" data-contract="cob-kpis">
+        <Deferred data="kpis" fallback={<KpiSkeleton count={3} />}>
           <KpiCard size="compact" tone="success" className="[&_.text-muted-foreground]:text-foreground/75" label="Pago no mês" value={brl(kpis.pago_mes.valor)}
             description={`${qtdTexto(kpis.pago_mes.qtd, 'liquidação', 'liquidações')}${kpis.pago_mes.qtd > 0 ? ` · ticket ${brl(kpis.pago_mes.valor / kpis.pago_mes.qtd)}` : ''}`}
             icon="check" />
           <KpiCard size="compact" tone="danger" className="[&_.text-destructive]:text-destructive-fg [&_.text-muted-foreground]:text-foreground/75" label="Vencido" value={brl(kpis.vencido.valor)}
             description={qtdTexto(kpis.vencido.qtd, 'cobrança', 'cobranças')}
             icon="alert-circle" />
-          <KpiCard size="compact" label="Em aberto" value={brl(kpis.aberto.valor)}
-            description={qtdTexto(kpis.aberto.qtd, 'cobrança', 'cobranças')}
-            icon="receipt" />
           {kpiContextual ? (
-            <KpiCard size="compact" tone="info" label={kpiContextual.label} value={kpiContextual.value} description={kpiContextual.sub} icon={kpiContextual.icon} />
+            <KpiCard size="compact" tone="info" className="max-lg:col-span-2" label={kpiContextual.label} value={kpiContextual.value} description={kpiContextual.sub} icon={kpiContextual.icon} />
           ) : (
-            <KpiCard size="compact" variant="feature" label="Próx. janela remessa" value="hoje 18:30"
+            <KpiCard size="compact" variant="feature" className="max-lg:col-span-2" label="Próx. janela remessa" value="hoje 18:30"
               description="C6 CNAB diário"
               icon="webhook" />
           )}
