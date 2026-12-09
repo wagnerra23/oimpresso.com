@@ -5,6 +5,7 @@ use Modules\Financeiro\Http\Controllers\Advisor\AdvisorAuthController;
 use Modules\Financeiro\Http\Controllers\Advisor\AdvisorPortalController;
 use Modules\Financeiro\Http\Controllers\AdvisorAccessController;
 use Modules\Financeiro\Http\Controllers\AssinaturaController;
+use Modules\Financeiro\Http\Controllers\PagamentoSemDestinoController;
 use Modules\Financeiro\Http\Controllers\CaixaController;
 use Modules\Financeiro\Http\Controllers\CategoriaController;
 use Modules\Financeiro\Http\Controllers\CobrancaController;
@@ -200,6 +201,14 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Idempotência via idempotency_key UUID. Multi-tenant Tier 0 (ADR 0093).
         Route::post('/cobranca/emitir', [CobrancaController::class, 'store'])
             ->name('cobranca.emitir');
+
+        // US-FIN-089 PR 3 — destino do boleto pago que não baixou nenhum título (aviso da Cobrança).
+        Route::get('/cobranca/sem-destino/{id}/titulos', [PagamentoSemDestinoController::class, 'titulos'])
+            ->whereNumber('id')->name('cobranca.sem-destino.titulos');
+        Route::post('/cobranca/sem-destino/{id}/baixar-em-titulo', [PagamentoSemDestinoController::class, 'baixarEmTitulo'])
+            ->whereNumber('id')->name('cobranca.sem-destino.baixar');
+        Route::post('/cobranca/sem-destino/{id}/devolver', [PagamentoSemDestinoController::class, 'devolver'])
+            ->whereNumber('id')->name('cobranca.sem-destino.devolver');
 
         // Onda 4d.6 — Cobrar cartão via CardToken (PCI-DSS SAQ-A, sem PAN local).
         // Driver suportado: Asaas (BR nativo + 3DS). Inter/C6/BCB lançam
