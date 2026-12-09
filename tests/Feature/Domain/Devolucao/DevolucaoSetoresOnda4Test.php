@@ -147,8 +147,9 @@ function dstPlano(int $bizId, string $codigo, string $nome): int
     ]);
 }
 
-/** Título a receber T da venda, no plano de receita. */
-function dstTitulo(object $t, float $valor, int $planoId): int
+/** Título a receber T da venda, no plano de receita. Fora da venda: origem manual (a chave
+ * única é empresa + origem + origem_id + parcela). */
+function dstTitulo(object $t, float $valor, int $planoId, bool $daVenda = true): int
 {
     DB::table('transactions')->where('id', $t->venda['transaction_id'])->update(['payment_status' => 'due']);
 
@@ -156,7 +157,7 @@ function dstTitulo(object $t, float $valor, int $planoId): int
         'business_id' => $t->bizId, 'numero' => 'DST-' . substr(uniqid(), -8), 'tipo' => 'receber', 'status' => 'aberto',
         'cliente_id' => $t->cliente, 'valor_total' => $valor, 'valor_aberto' => $valor, 'moeda' => 'BRL',
         'emissao' => Carbon::today()->toDateString(), 'vencimento' => Carbon::today()->addDays(30)->toDateString(),
-        'competencia_mes' => Carbon::today()->format('Y-m'), 'origem' => 'venda', 'origem_id' => $t->venda['transaction_id'],
+        'competencia_mes' => Carbon::today()->format('Y-m'), 'origem' => $daVenda ? 'venda' : 'manual', 'origem_id' => $daVenda ? $t->venda['transaction_id'] : null,
         'parcela_numero' => 1, 'parcela_total' => 1, 'plano_conta_id' => $planoId,
         'created_by' => $t->usuario->id, 'created_at' => now(), 'updated_at' => now(),
     ]);
@@ -289,7 +290,7 @@ it('UC-FLXR-01 [V0][T0] realizado conta só dinheiro: compensação fora, baixa 
     // O cliente paga G em dinheiro.
     dstBaixa($this->bizId, (int) $g['titulo_id'], 1250.00, 'dinheiro', (int) $this->usuario->id);
     // Uma baixa de 100,00 em dinheiro, estornada (−100,00).
-    $extra = dstTitulo($this, 100.00, $receita);
+    $extra = dstTitulo($this, 100.00, $receita, daVenda: false);
     $b = dstBaixa($this->bizId, $extra, 100.00, 'dinheiro', (int) $this->usuario->id);
     dstBaixa($this->bizId, $extra, -100.00, 'dinheiro', (int) $this->usuario->id, $b);
     // Uma baixa do 99, que o 98 não pode ver.
