@@ -213,9 +213,11 @@ class CobrancaQuery
      */
     private function shape(Cobranca $c, CarbonImmutable $hoje): array
     {
+        // Data gravada (Y-m-d), não o cast: a coluna aceita NULL, o tipo do model diz que não.
+        $vencimento = substr((string) $c->getRawOriginal('vencimento'), 0, 10);
         $venceuHaMais = $c->status === 'emitida'
-            && $c->vencimento !== null
-            && $c->vencimento->toDateString() < $this->limiteVencida($hoje);
+            && $vencimento !== ''
+            && $vencimento < $this->limiteVencida($hoje);
 
         return [
             'id' => $c->id,
