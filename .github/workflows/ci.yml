@@ -128,7 +128,11 @@ jobs:
           # --no-coverage MANTIDO de propósito (SDD P07): mesmo com pcov disponível no
           # setup-php acima, este lane é um subconjunto curado — coverage aqui = número
           # falso-baixo. O coverage_pct honesto vem da suíte inteira na nightly CT100.
-          vendor/bin/pest "${PEST_TARGETS[@]}" --no-coverage --log-junit test-results/junit.xml
+          # --parallel (2026-12-09): o step levava ~28 min em 1 núcleo e era o caminho
+          # crítico de todo PR. O runner tem 4 vCPU; o paratest já vem no lock como
+          # dependência do Pest (nenhuma dependência nova). sqlite :memory: é por
+          # processo, então os workers não dividem banco. O JUnit continua num arquivo só.
+          vendor/bin/pest "${PEST_TARGETS[@]}" --no-coverage --parallel --processes=4 --log-junit test-results/junit.xml
 
       # FV-F1 (plano SDD 2026-06-12): coleta JUnit que SOBREVIVE a falha de teste.
       # A tentativa anterior rendeu artefato 0 bytes porque nada validava o XML

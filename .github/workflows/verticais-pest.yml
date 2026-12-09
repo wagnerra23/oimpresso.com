@@ -277,9 +277,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Sharding (2026-12-09): a lane levava até 46 min num job só. Agora 4 shards em
+  # paralelo, cada um com o próprio MySQL, e o job `pest-merge` (que mantém o nome
+  # antigo da lane) junta os JUnit e faz o sumário + --check-assertions.
   pest:
-    name: PHP / Pest (Verticais · MySQL)
+    name: PHP / Pest (Verticais · MySQL) · shard ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    outputs:
+      vert: ${{ steps.changes.outputs.vert }}
 
     services:
       mysql:
@@ -1089,7 +1098,7 @@ jobs:
           # O step falha se QUALQUER uma falhou.
           rc_principal=0
           rc_painel=0
-          vendor/bin/pest --no-coverage \
+          vendor/bin/pest --no-coverage --shard=${{ matrix.shard }}/4 \
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
@@ -1558,36 +1567,81 @@ jobs:
             tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php \
             tests/Feature/VivaFibro/SomenteLeituraRotasContratoTest.php \
             --colors=always || rc_principal=$?
-          vendor/bin/pest --no-coverage \
-            --log-junit test-results/pest-verticais-junit-fisio-painel.xml \
-            Modules/Fisio/Tests/Feature/FisioPainelTest.php \
-            --colors=always || rc_painel=$?
+          # O FisioPainelTest é um arquivo só: roda apenas no shard 1.
+          if [ "${{ matrix.shard }}" = "1" ]; then
+            vendor/bin/pest --no-coverage \
+              --log-junit test-results/pest-verticais-junit-fisio-painel.xml \
+              Modules/Fisio/Tests/Feature/FisioPainelTest.php \
+              --colors=always || rc_painel=$?
+          fi
           echo "Pest principal: exit $rc_principal / Pest FisioPainel: exit $rc_painel"
           [ "$rc_principal" -eq 0 ] && [ "$rc_painel" -eq 0 ]
 
-      # O sumário conta `assertions` POR ARQUIVO — é o discriminador que separa
-      # "passou" de "pulou" (LC-13). Lê os DOIS JUnit. Sem `|| true`: XML ausente,
-      # vazio ou incoerente reprova (exit 1/2 do junit-summary). Guardado pela mesma
-      # condição do Pest — no skip-as-pass não há XML e o step não roda.
-      - name: Sumario JUnit por arquivo (junit-summary.mjs)
+      # Cada shard publica o próprio JUnit FORA de test-results/ (o junit-lanes casa
+      # o artifact pelo path do --log-junit; só o artifact juntado do pest-merge deve
+      # casar). O sumário e o --check-assertions rodam no pest-merge, sobre a junção.
+      - name: Upload JUnit do shard
         if: ${{ !cancelled() && steps.changes.outputs.vert == 'true' }}
         run: |
+          mkdir -p shard-out
+          cp test-results/pest-verticais-junit*.xml shard-out/ 2>/dev/null || true
+
+      - name: Publicar JUnit do shard
+        if: ${{ !cancelled() && steps.changes.outputs.vert == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: verticais-shard-${{ matrix.shard }}
+          path: shard-out/
+          retention-days: 1
+          if-no-files-found: ignore
+
+  pest-merge:
+    name: PHP / Pest (Verticais · MySQL)
+    runs-on: ubuntu-latest
+    needs: pest
+    if: ${{ always() }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip-as-pass (nada dos verticais mudou)
+        if: needs.pest.outputs.vert != 'true' && needs.pest.result == 'success'
+        run: echo "✅ Sem mudanças nos verticais — skip-as-pass (required-ready, ADR 0271 onda 2)."
+
+      - name: Baixar JUnit dos shards
+        if: needs.pest.outputs.vert == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: verticais-shard-*
+          path: shards
+
+      # Sem `|| true`: shard sem XML, XML vazio ou incoerente reprova (LC-13).
+      - name: Juntar JUnit + sumário por arquivo (junit-summary.mjs)
+        if: needs.pest.outputs.vert == 'true'
+        run: |
+          mkdir -p test-results
+          node scripts/tests/junit-merge.mjs test-results/pest-verticais-junit.xml shards/verticais-shard-*/pest-verticais-junit.xml
+          node scripts/tests/junit-merge.mjs test-results/pest-verticais-junit-fisio-painel.xml shards/verticais-shard-1/pest-verticais-junit-fisio-painel.xml
           node scripts/tests/junit-summary.mjs test-results/pest-verticais-junit.xml --out test-results/pest-verticais-junit-summary.json
           node scripts/tests/junit-summary.mjs test-results/pest-verticais-junit-fisio-painel.xml --out test-results/pest-verticais-junit-fisio-painel-summary.json
 
-      # --check-assertions (LC-13), como nas outras lanes Pest: suíte com 0 assertions
-      # (tudo pulado) reprova. Sem always(): se o Pest já falhou, a lane já está vermelha.
       - name: Suite provou algo? (--check-assertions · LC-13)
-        if: steps.changes.outputs.vert == 'true'
+        if: needs.pest.outputs.vert == 'true'
         run: |
           GITHUB_STEP_SUMMARY= node scripts/tests/junit-summary.mjs test-results/pest-verticais-junit.xml --check-assertions > /dev/null
           GITHUB_STEP_SUMMARY= node scripts/tests/junit-summary.mjs test-results/pest-verticais-junit-fisio-painel.xml --check-assertions > /dev/null
 
       - name: Upload JUnit (Verticais · MySQL)
-        if: ${{ !cancelled() && steps.changes.outputs.vert == 'true' }}
+        if: ${{ !cancelled() && needs.pest.outputs.vert == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: pest-verticais-junit
           path: test-results/pest-verticais-junit*.*
           retention-days: 14
           if-no-files-found: ignore
+
+      # A lane só fica verde se TODOS os shards passaram.
+      - name: Resultado dos shards
+        if: always()
+        run: |
+          echo "shards: ${{ needs.pest.result }}"
+          [ "${{ needs.pest.result }}" = "success" ]
