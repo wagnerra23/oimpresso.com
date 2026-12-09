@@ -151,10 +151,10 @@ function CobrancaPage() {
         right={<>
           <button onClick={() => setAiOpen(true)} className="pg-ai-btn" title="Resumir cobranças deste mês — IA">
             <span className="pg-ai-glyph">✦</span>
-            <span>Resumir mês</span>
+            <span className="max-sm:sr-only">Resumir mês</span>
           </button>
-          <Btn variant="outline" onClick={() => window.PgGotoRoute && window.PgGotoRoute('payment-gateways')} title="Configurar credenciais Inter, C6, Asaas, BCB Pix Aut. e PesaPal">{I.settings}Gateways</Btn>
-          <Btn variant="outline" onClick={() => setRemessaOpen(true)}>{I.upload}Remessa/Retorno</Btn>
+          <Btn variant="outline" onClick={() => window.PgGotoRoute && window.PgGotoRoute('payment-gateways')} title="Configurar credenciais Inter, C6, Asaas, BCB Pix Aut. e PesaPal" aria-label="Gateways">{I.settings}<span className="max-sm:sr-only">Gateways</span></Btn>
+          <Btn variant="outline" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">{I.upload}<span className="max-sm:sr-only">Remessa/Retorno</span></Btn>
           <Btn variant="primary" onClick={() => setNovaOpen(true)}>{I.plus}Nova cobrança</Btn>
         </>}
       />
@@ -162,17 +162,17 @@ function CobrancaPage() {
       {window.PageHeaderNav && <window.PageHeaderNav route={window.__route || 'cobranca'} />}
 
       {/* FUNIL 5 etapas + chip lateral "Mandato cancelado" se aplicável */}
-      <div className="px-6 pt-5">
+      <div className="px-4 md:px-6 pt-5">
         <FunnelStrip totais={totais} cobs={COBRANCAS} />
       </div>
 
       {/* US-FIN-089 — boletos pagos que não baixaram nenhum título (só aparece com pendência) */}
-      <div className="px-6 pt-4">
+      <div className="px-4 md:px-6 pt-4">
         <PagamentosSemDestino itens={SEM_DESTINO} />
       </div>
 
       {/* KPIs: 3 fixos + 1 contextual */}
-      <div className="px-6 pt-4 grid grid-cols-4 gap-3">
+      <div className="px-4 md:px-6 pt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard tone="emerald" label="Pago no mês"  value={brl(totais.valor_pago)}    sub={`${totais.qtd_pago} liquidações · ticket ${brl(totais.valor_pago/Math.max(totais.qtd_pago,1))}`} icon={I.check} />
         <KpiCard tone="rose"    label="Vencido"      value={brl(totais.valor_vencido)} sub={`${totais.qtd_vencido} cobranças · R-mat. cobrança`} icon={I.alert} />
         <KpiCard               label="Em aberto"    value={brl(totais.valor_aberto)}  sub={`${totais.qtd_aberto} cobranças · próximo vencimento ${fmtDateRel('2026-05-20', TODAY)}`} icon={I.receipt} />
@@ -182,8 +182,8 @@ function CobrancaPage() {
       </div>
 
       {/* FILTROS — linha 1: tabs status + busca + ações · linha 2: chips tipo + dropdowns + chips origem */}
-      <div className="px-6 pt-4 pb-2 flex items-center gap-2 flex-wrap">
-        <div className="inline-flex bg-stone-100/80 rounded-md p-0.5 border border-stone-200">
+      <div className="px-4 md:px-6 pt-4 pb-2 flex items-center gap-2 flex-wrap">
+        <div className="box-border inline-flex max-w-full overflow-x-auto bg-stone-100/80 rounded-md p-0.5 border border-stone-200">
           {[
             { id:'all',       label:'Todos' },
             { id:'emitida',   label:'Em aberto' },
@@ -193,28 +193,28 @@ function CobrancaPage() {
             { id:'erro',      label:'Erro' },
           ].map(t => (
             <button key={t.id} onClick={() => setTabStatus(t.id)} className={cn(
-              "h-7 px-3 rounded text-[12px] flex items-center gap-1.5 transition tabular-nums",
+              "h-7 px-3 rounded text-[12px] flex shrink-0 items-center gap-1.5 transition tabular-nums",
               tabStatus === t.id ? "bg-white shadow-sm font-medium text-stone-900" : "text-stone-600 hover:text-stone-800"
             )}>
               <span>{t.label}</span>
-              <span className={cn("text-[10px] tabular-nums px-1 rounded", tabStatus === t.id ? "bg-stone-200 text-stone-700" : "text-stone-400")}>
+              <span className={cn("text-[11px] tabular-nums px-1 rounded", tabStatus === t.id ? "bg-stone-200 text-stone-700" : "text-stone-400")}>
                 {totalCounts[t.id]}
               </span>
             </button>
           ))}
         </div>
 
-        <div className="ml-auto relative">
+        <div className="relative w-full sm:w-auto sm:ml-auto">
           <span className="absolute left-2 top-1/2 -translate-y-1/2 text-stone-400">{I.search}</span>
           <input ref={buscaRef} value={busca} onChange={e => setBusca(e.target.value)} placeholder="cliente, doc, nosso nº, origem… (/ pra focar)"
-            className="h-7 w-[280px] pl-7 pr-7 bg-white border border-stone-300 rounded-md text-[12px] focus:outline-none focus:border-stone-500 focus-visible:ring-2 focus-visible:ring-stone-400" />
+            className="box-border h-8 sm:h-7 w-full sm:w-[280px] pl-7 pr-7 bg-white border border-stone-300 rounded-md text-[12px] focus:outline-none focus:border-stone-500 focus-visible:ring-2 focus-visible:ring-stone-400" />
           <kbd className="absolute right-2 top-1/2 -translate-y-1/2 text-[9.5px] font-mono text-stone-400 px-1 border border-stone-200 rounded">/</kbd>
         </div>
         <Btn variant="ghost">{I.download}Exportar</Btn>
       </div>
 
       {/* LINHA 2 dos filtros: chips TIPO + dropdowns GATEWAY/ACCOUNT + chips ORIGEM */}
-      <div className="px-6 pb-3 flex items-center gap-2 flex-wrap">
+      <div className="px-4 md:px-6 pb-3 flex items-center gap-2 flex-wrap">
         <div className="text-[10px] uppercase tracking-widest font-medium text-stone-400 mr-1">Tipo</div>
         <div className="inline-flex gap-1">
           {[
@@ -264,11 +264,12 @@ function CobrancaPage() {
       </div>
 
       {/* TABELA */}
-      <div className="px-6 pb-6 flex-1 overflow-auto">
+      <div className="px-4 md:px-6 pb-6 flex-1 overflow-auto">
         <div className="bg-white border border-stone-200 rounded-md overflow-hidden">
-          <table className="w-full text-[12.5px]" style={{fontVariantNumeric:'tabular-nums'}}>
-            <thead>
-              <tr className="text-[10px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/60">
+          {/* abaixo de 768px a tabela vira lista de cartões: a mesma linha, com as colunas reordenadas por CSS */}
+          <table className="w-full text-[12.5px] max-md:block" style={{fontVariantNumeric:'tabular-nums'}}>
+            <thead className="max-md:hidden">
+              <tr className="text-[11px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/60">
                 <th className="pl-5 pr-2 py-2 text-left font-medium w-[100px]">Vencimento</th>
                 <th className="px-2 py-2 text-left font-medium">Pagador / Origem</th>
                 <th className="px-2 py-2 text-left font-medium w-[110px]">Tipo · Gateway</th>
@@ -279,21 +280,21 @@ function CobrancaPage() {
                 <th className="pl-2 pr-5 py-2 text-right font-medium w-[100px]"></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {filtered.length === 0 && <EmptyRow setNovaOpen={setNovaOpen} cause={gatewayFilter !== 'all' ? 'gateway' : 'filter'} />}
               {filtered.map((c, idx) => {
                 const acct = ACCOUNTS.find(a => a.id === c.account_id);
                 const overdue = c.vencimento < TODAY && c.status === 'emitida';
                 const isFocus = idx === focusIdx;
                 return (
-                  <tr key={c.id} className={cn("border-b border-stone-100 hover:bg-stone-50/60 cursor-pointer", isFocus && "bg-blue-50/40 ring-1 ring-inset ring-blue-300")} onClick={() => setDrawer(c)}>
-                    <td className="pl-5 pr-2 py-2.5 text-stone-700">
+                  <tr key={c.id} className={cn("border-b border-stone-100 hover:bg-stone-50/60 cursor-pointer max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3", isFocus && "bg-blue-50/40 ring-1 ring-inset ring-blue-300")} onClick={() => setDrawer(c)}>
+                    <td className="pl-5 pr-2 py-2.5 text-stone-700 max-md:p-0 max-md:order-3">
                       <div className="font-medium">{fmtDate(c.vencimento)}</div>
-                      <div className={cn("text-[10.5px]", overdue ? "text-rose-600" : "text-stone-400")}>
+                      <div className={cn("text-[11px]", overdue ? "text-rose-600" : "text-stone-500")}>
                         {overdue ? `${Math.round((new Date(TODAY) - new Date(c.vencimento))/86400000)}d atraso` : fmtDateRel(c.vencimento, TODAY)}
                       </div>
                     </td>
-                    <td className="px-2 py-2.5">
+                    <td className="px-2 py-2.5 max-md:p-0 max-md:order-1 min-w-0">
                       <div className="font-medium text-stone-900 truncate max-w-[300px]">{c.contato}</div>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         {c.contato_doc && <span className="text-[10.5px] text-stone-400 font-mono">{piiMask(c.contato_doc)}</span>}
@@ -301,23 +302,23 @@ function CobrancaPage() {
                         {c.origem_type && <OrigemChip tipo={c.origem_type} label={c.origem_label?.replace(/^[^·]+·\s*/, '') || ORIGENS[c.origem_type]?.label} />}
                       </div>
                     </td>
-                    <td className="px-2 py-2.5">
+                    <td className="px-2 py-2.5 max-md:p-0 max-md:order-5">
                       <GatewayTipoChip gateway={c.gateway} tipo={c.tipo} />
                     </td>
-                    <td className="px-2 py-2.5 text-stone-600">
+                    <td className="px-2 py-2.5 text-stone-600 max-md:hidden">
                       <div className="text-[11.5px] truncate">{acct?.name || <span className="text-stone-400">—</span>}</div>
                       {acct?.banco && <div className="text-[10px] text-stone-400">{acct.banco} {acct.agencia ? `· Ag ${acct.agencia}` : ''}</div>}
                     </td>
-                    <td className="px-2 py-2.5 font-mono text-[11px] text-stone-600 truncate">
+                    <td className="px-2 py-2.5 font-mono text-[11px] text-stone-600 truncate max-md:hidden">
                       {c.nosso_numero || (c.tipo === 'pix_recv' ? <span className="text-stone-400">mandato #{c.id}</span> : c.tipo?.startsWith('pix') ? <span className="text-stone-400">cob_{c.id}</span> : <span className="text-stone-400">—</span>)}
                     </td>
-                    <td className="px-2 py-2.5 text-right font-semibold tabular-nums">{brlNoSign(c.valor)}</td>
-                    <td className="px-2 py-2.5"><StatusBadge status={c.status} />
+                    <td className="px-2 py-2.5 text-right font-semibold tabular-nums max-md:p-0 max-md:order-2">{brlNoSign(c.valor)}</td>
+                    <td className="px-2 py-2.5 max-md:p-0 max-md:order-4 max-md:justify-self-end"><StatusBadge status={c.status} />
                       {c.tipo === 'pix_recv' && c.status === 'emitida' && (
                         <div className="text-[10px] text-violet-700 mt-0.5">mandato ativo</div>
                       )}
                     </td>
-                    <td className="pl-2 pr-5 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+                    <td className="pl-2 pr-5 py-2.5 text-right max-md:hidden" onClick={(e) => e.stopPropagation()}>
                       <div className="pg-row-actions inline-flex items-center gap-0.5">
                         <button title="Copiar identificador" className="pg-action-btn">{I.copy}</button>
                         {c.tipo === 'boleto' && <button title="Baixar PDF" className="pg-action-btn">{I.download}</button>}
@@ -426,8 +427,8 @@ function PagamentosSemDestino({ itens }) {
         <Btn variant="ghost" size="sm" onClick={() => setAberto(v => !v)} aria-expanded={aberto}>{aberto ? 'Esconder' : 'Ver pagamentos'}</Btn>
       </div>
       {aberto && (
-        <table className="w-full text-[12.5px]">
-          <thead>
+        <table className="w-full text-[12.5px] max-md:block">
+          <thead className="max-md:hidden">
             <tr className="text-left text-[11px] uppercase tracking-wide text-stone-500 border-b border-stone-100">
               <th className="px-4 py-2 font-medium">Pago em</th>
               <th className="px-2 py-2 font-medium">Cliente</th>
@@ -437,25 +438,25 @@ function PagamentosSemDestino({ itens }) {
               <th className="px-4 py-2 font-medium text-right">Destino</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-md:block">
             {itens.map(i => (
               <React.Fragment key={i.id}>
-                <tr className="border-b border-stone-100 last:border-b-0">
-                  <td className="px-4 py-2 tabular-nums">{fmtDate(i.paga_em)}</td>
-                  <td className="px-2 py-2">{i.cliente}</td>
-                  <td className="px-2 py-2">{i.titulo ? <a href="#" className="underline underline-offset-2">{i.titulo}</a> : <span className="text-stone-400">—</span>}</td>
-                  <td className="px-2 py-2"><span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium bg-stone-100 text-stone-600 border-stone-200">{MOTIVO_SEM_DESTINO[i.motivo]}</span></td>
-                  <td className="px-2 py-2 text-right tabular-nums font-medium">{brl(i.valor)}</td>
-                  <td className="px-4 py-2">
-                    <div className="flex justify-end gap-1.5">
+                <tr className="border-b border-stone-100 last:border-b-0 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3">
+                  <td className="px-4 py-2 tabular-nums max-md:p-0 max-md:order-3 max-md:text-stone-500">{fmtDate(i.paga_em)}</td>
+                  <td className="px-2 py-2 max-md:p-0 max-md:order-1 max-md:font-medium">{i.cliente}</td>
+                  <td className="px-2 py-2 max-md:p-0 max-md:order-4 max-md:justify-self-end">{i.titulo ? <a href="#" className="underline underline-offset-2">{i.titulo}</a> : <span className="text-stone-400">—</span>}</td>
+                  <td className="px-2 py-2 max-md:p-0 max-md:order-5 max-md:col-span-2"><span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium bg-white text-stone-700 border-stone-300">{MOTIVO_SEM_DESTINO[i.motivo]}</span></td>
+                  <td className="px-2 py-2 text-right tabular-nums font-medium max-md:p-0 max-md:order-2">{brl(i.valor)}</td>
+                  <td className="px-4 py-2 max-md:p-0 max-md:order-6 max-md:col-span-2 max-md:pt-1">
+                    <div className="flex flex-wrap justify-end max-md:justify-start gap-1.5">
                       <Btn variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'baixar' })}>Baixar em outro título</Btn>
                       <Btn variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'devolver' })}>Devolver ao cliente</Btn>
                     </div>
                   </td>
                 </tr>
                 {acao && acao.id === i.id && (
-                  <tr className="border-b border-stone-100 bg-stone-50/60">
-                    <td colSpan={6} className="px-4 py-3">
+                  <tr className="border-b border-stone-100 bg-stone-50/60 max-md:block">
+                    <td colSpan={6} className="px-4 py-3 max-md:block">
                       {acao.tipo === 'baixar'
                         ? <PainelBaixar item={i} onFechar={() => setAcao(null)} />
                         : <PainelDevolver item={i} onFechar={() => setAcao(null)} />}
@@ -530,7 +531,7 @@ function FunnelStrip({ totais, cobs }) {
           </span>
         )}
       </div>
-      <div className="flex">
+      <div className="flex flex-wrap">
         {[
           { l:'Em aberto',       v: totais.qtd_aberto,                    vv: brl(totais.valor_aberto), active:true },
           { l:'→ Lembrete',      v: Math.round(totais.qtd_aberto * 0.5), vv:'3d antes do vcto' },
@@ -539,13 +540,13 @@ function FunnelStrip({ totais, cobs }) {
           { l:'→ Protesto',      v: 0,                                    vv:'30d+' },
         ].map((s, i) => (
           <div key={i} className={cn(
-            "flex-1 px-4 py-3 border-r border-stone-100 last:border-r-0",
+            "grow basis-[40%] sm:basis-0 px-4 py-3 border-b sm:border-b-0 border-r border-stone-100 last:border-r-0",
             s.active && "bg-blue-50/40",
             s.alert && "bg-rose-50/40"
           )}>
-            <div className={cn("text-[10.5px] font-medium", s.alert ? "text-rose-700" : s.active ? "text-blue-700" : "text-stone-500")}>{s.l}</div>
+            <div className={cn("text-[11px] font-medium", s.alert ? "text-rose-700" : s.active ? "text-blue-700" : "text-stone-500")}>{s.l}</div>
             <div className="text-[18px] font-semibold tabular-nums tracking-tight mt-1">{s.v}</div>
-            <div className={cn("text-[10.5px] tabular-nums mt-0.5", s.alert ? "text-rose-600" : "text-stone-400")}>{s.vv}</div>
+            <div className={cn("text-[11px] tabular-nums mt-0.5", s.alert ? "text-rose-700" : "text-stone-500")}>{s.vv}</div>
           </div>
         ))}
       </div>
