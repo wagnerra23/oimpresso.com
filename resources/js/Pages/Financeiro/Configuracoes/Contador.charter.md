@@ -45,7 +45,7 @@ esse acesso a qualquer momento, com trilha de auditoria LGPD.
 ## UX targets
 
 - Padrão de Tela: lista + form inline (drawer-less), header canon.
-- `PageHeader` (shared) com `icon` + `title` + `description` + `FinanceiroSubNav`
+- `PageHeader` (shared) com `icon` + `title` + `description` + `FinanceiroAbas` (barra de abas em linha própria abaixo do título, via `below` do PageHeader; envolve o `FinanceiroSubNav`)
   no slot `action` (paridade com Unificado/Categorias — Wave 4).
 - Inputs via `@/Components/ui/input` (variant cowork default) + `Label`.
 - Feedback de flash via `Alert` (`default` p/ sucesso/info, `destructive` p/ erro).
