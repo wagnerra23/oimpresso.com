@@ -373,6 +373,8 @@
 - **US-FIN-060** — Reabilitar acesso OpenAI gpt-4o do BoletoOcrService (403 silencioso em prod) _(`p1`)_
 - **US-FIN-079** — Pagar o título a pagar pelo banco (boleto e Pix), com aprovação e baixa automática — **P1** _(`p1`)_
 - **US-FIN-082** — Portal do cliente: títulos em aberto, segunda via, histórico e pagamento _(`p1`)_
+- **US-FIN-086** — Rastro da baixa automática até a cobrança que pagou — **P1** _(`p1`)_
+- **US-FIN-087** — Boleto do título em qualquer banco (fim do Inter fixo) — **P1** _(`p1`)_
 - **US-FIN-018** — Boletos — Sheet Remessa/Retorno CNAB upload + processing _(`p2` · @wagner)_
 - **US-FIN-019** — Boletos — Drawer timeline cronológica rica via activity_log Spatie _(`p2` · @wagner)_
 - **US-FIN-020** — Boletos — Jobs automáticos cobrança (lembrete + ativa + protesto) _(`p2` · @wagner)_
@@ -410,8 +412,6 @@
 - **US-FIN-011** — DRE (Demonstração de Resultado)
 - **US-FIN-012** — Aging de inadimplência
 - **US-FIN-013** — Dashboard unificado de títulos (4 estados na mesma tela)
-- **US-FIN-086** — Rastro da baixa automática até a cobrança que pagou — **P1**
-- **US-FIN-087** — Boleto do título em qualquer banco (fim do Inter fixo) — **P1**
 
 ## Infra
 
