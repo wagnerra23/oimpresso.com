@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-09"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -121,5 +121,10 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
   no backlog: **abrir/fechar turno não existe no React**, vive na Blade do core.
 
 - 2026-12-06 · [CC] lote de usabilidade do Financeiro: status do turno com o `Badge` do DS, filtro com `Segmented`, banner e coluna Financeiro sem emoji, diálogo de confirmação no lugar do `confirm()` (UC-FCX-07), carregando por linha, estado vazio com ação e tabela com legenda e cabeçalhos para leitor de tela. Nenhum valor foi recalculado.
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 
 [ADR 0093]: ../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md

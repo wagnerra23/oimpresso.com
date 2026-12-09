@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-10-14"
+last_run: "2026-12-09"
 ---
 
 > ℹ️ **`last_run` 2026-09-23 → 2026-10-14 (G-6) — tema escuro, thread 03 do playbook `cowork-inbox/tema-escuro`: o que mudou na tela foi só COR.**
@@ -69,6 +69,11 @@ Lane `financeiro-pest` (MySQL real, CT100): `FluxoControllerTest`, `FluxoRealiza
 
 ## Trilha do tempo
 - 2026-08-17 · [CC] criado no espelho Cowork (leva 1) — a tela tinha charter v2 e testes, mas **nenhum `casos.md`**: reprovava o gate do trio. Os `it()` existentes precisam citar os ids acima (G-2).
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
