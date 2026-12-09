@@ -68,6 +68,37 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 - **Teste:** `UnificadoContaIndefinidaGuardTest` ("GUARD G1..G3") — DB MySQL real, lane `financeiro-pest.yml`.
 - **Status: 🧪** (vira ✅ com veredito `pass` no manifesto G-7)
 
+## Jornada venda a prazo → recebimento, pelo caminho real (2026-12-09)
+
+> **Âncora:** `CU-FIN-08` + `US-FIN-003` e a regra D2 da [ADR 0482](../../../../../memory/decisions/0482-regras-contabeis-dos-relatorios-nenhum-valor-se-perde.md)
+> ("pagar não desfaz a venda"), ligada **por empresa**. Ao registrar o pagamento na venda, o
+> `TransactionPaymentController@store` faz dois passos: cria o pagamento e chama
+> `TransactionUtil::updatePaymentStatus()`, que grava a venda como paga. O teste do UC-F02 para
+> no primeiro passo, um estado que o usuário nunca vê. Estes casos leem o título **depois dos dois
+> passos**, que é o que a Visão Unificada mostra. Achado do roteiro de usabilidade do Financeiro.
+> Prova: `Modules/Financeiro/Tests/Feature/JornadaVendaRecebimentoContratoTest.php` (tenant 98, 2099-06).
+> VALOR: cada aberto confere por dois caminhos (`valor_aberto` gravado × bruto − Σ baixas).
+
+## UC-FJV-01 · Chave D2 desligada: venda a prazo recebida termina com título cancelado `[V0]` `[must]`
+**Dado** uma venda final a prazo de 800,00 com título aberto, numa empresa com a D2 desligada **Quando** o
+pagamento de 800,00 entra pela venda (pagamento + venda gravada como paga) **Então** o título termina
+**cancelado**, e a baixa de 800,00 e a entrada no caixa continuam gravadas. É o comportamento antigo que a
+D2 corrige; enquanto a chave estiver desligada, quem procura o título recebido não o acha como "quitado".
+
+Status: 🧪
+
+## UC-FJV-02 · Chave D2 ligada: venda a prazo recebida termina com título quitado `[V0]` `[must]`
+**Dado** a mesma venda numa empresa com a D2 ligada **Quando** o pagamento de 800,00 entra pela venda
+**Então** o título termina **quitado**, com aberto 0,00 (e bruto − Σ baixas = 0,00) e a entrada no caixa.
+
+Status: 🧪
+
+## UC-FJV-03 · Pagamento parcial deixa o título parcial com o aberto certo, nas duas chaves `[V0]` `[must]`
+**Dado** uma venda a prazo de 1.000,00 **Quando** entram 400,00 pela venda **Então** a venda fica `partial` e o
+título fica **parcial** com 600,00 em aberto (e bruto − Σ baixas = 600,00), com a D2 desligada ou ligada.
+
+Status: 🧪
+
 ---
 
 ## Rastreabilidade UC → CU → US
@@ -104,6 +135,9 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 | UC-DDA-05 | Outra empresa não decide a sugestão | must `[T0]` | `US-FIN-078` | `DdaContasPagarSugeridasTest` | ⬜ |
 | UC-DDA-06 | Descartar encerra sem título | must | `US-FIN-078` | `DdaContasPagarSugeridasTest` | ⬜ |
 | UC-DDA-07 | Sync falha visível sem flag ou sem fonte | must | `US-FIN-078` | `DdaContasPagarSugeridasTest` | ⬜ |
+| UC-FJV-01 | D2 desligada: venda a prazo recebida termina com título cancelado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FJV-02 | D2 ligada: venda a prazo recebida termina com título quitado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FJV-03 | Pagamento parcial deixa o título parcial com o aberto certo | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 
 > ⚠️ Os ids legados `UC-F0N` **não casam** com a régua estrita do `requisitos-status.mjs`
 > (`UC-[A-Z0-9]{2,10}-\d{2,3}` exige o 2º hífen). Por isso esta tabela os cita **nominalmente**
@@ -768,3 +802,4 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-08 · [W+C] P-259: corte passa de 30 para 90 dias (decisão [W]); no Delphi, 514 parcelas de 110 clientes.
 - 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
 - 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.
+- 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.
