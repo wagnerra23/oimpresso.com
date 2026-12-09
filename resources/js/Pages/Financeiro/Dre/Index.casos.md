@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-10-21"
+last_run: "2026-12-09"
 ---
 
 > ℹ️ **`last_run` 2026-10-14 → 2026-10-21 (G-6) — aba Custeio (US-FIN-070, [#9716](https://github.com/wagnerra23/oimpresso.com/pull/9716)).**
@@ -86,6 +86,11 @@ Nenhum `business_id` aceito por querystring ([ADR 0093]); GET não muta; export 
 
 ## Trilha do tempo
 - 2026-08-17 · [CC] criado no espelho Cowork (leva 1). A tela é `canon_source` do protótipo, tem 2 arquivos de teste e **não tinha `casos.md`**.
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md

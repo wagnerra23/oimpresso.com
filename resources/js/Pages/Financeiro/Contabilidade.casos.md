@@ -4,7 +4,7 @@ irmaos: Contabilidade.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-11-03"
+last_run: "2026-12-09"
 ---
 
 # Casos de Uso & Aceite — Financeiro/Contabilidade
@@ -77,3 +77,8 @@ last_run: "2026-11-03"
 
 ## Trilha do tempo
 - 2026-11-03 · [CC] carimbado por criar-tela.mjs — trio nascido junto (charter + casos + teste). Refs: UI-0013 · ADR 0264 G-1/G-2.
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.

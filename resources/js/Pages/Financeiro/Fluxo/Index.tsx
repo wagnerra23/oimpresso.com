@@ -16,7 +16,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Card } from '@/Components/ui/card';
 import { router } from '@inertiajs/react';
 import { useMemo, type ReactNode } from 'react';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Stack } from '@/Components/layout';
 
@@ -583,9 +583,9 @@ function FinanceiroFluxo(props: Props) {
               : 'Saldo, entradas e saídas dia-a-dia'}
           </>
         }
+        below={<FinanceiroAbas active="fluxo" />}
       >
         <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-          <FinanceiroSubNav active="fluxo" hidePrimary />
           <PageHeaderPrimary
             label="Novo título"
             onClick={() => router.visit('/financeiro/unificado/novo')}

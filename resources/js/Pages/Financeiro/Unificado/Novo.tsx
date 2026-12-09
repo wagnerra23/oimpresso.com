@@ -2,7 +2,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowDownCircle, ArrowUpCircle, ArrowRight } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { Card, CardContent } from '@/Components/ui/card';
 
 interface Props {
@@ -31,7 +31,7 @@ export default function Novo(_props: Props) {
       <PageHeader
         title="Novo lançamento"
         subtitle="Escolha o tipo de título a registrar."
-        subnav={<FinanceiroSubNav active="unificado" hidePrimary />}
+        below={<FinanceiroAbas active="unificado" />}
       />
       <div className="mx-auto max-w-3xl px-4 py-6">
         <div className="grid gap-4 sm:grid-cols-2">

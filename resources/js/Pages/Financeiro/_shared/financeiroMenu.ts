@@ -69,9 +69,41 @@ export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
   { key: 'contas-receber',    label: 'Contas a Receber',      href: '/financeiro/contas-receber' },
   { key: 'relatorios',        label: 'Relatórios',            href: '/financeiro/relatorios' },
   { key: 'categorias',        label: 'Categorias',            href: '/financeiro/categorias' },
+  { key: 'despesas',          label: 'Despesas',              href: '/expenses' },
+  { key: 'categorias-despesa', label: 'Categorias de despesa', href: '/expense-categories' },
+  { key: 'exportacao-contabil', label: 'Contabilidade',        href: '/financeiro/exportacao-contabil' },
   { key: 'caixa',             label: 'Caixa',                 href: '/financeiro/caixa' },
   { key: 'extrato',           label: 'Extrato',               href: '/financeiro/extrato' },
   { key: 'contas-bancarias',  label: 'Contas Bancárias',      href: '/financeiro/contas-bancarias' },
   { key: 'contador',          label: 'Contador',              href: '/financeiro/configuracoes/contador' },
   { key: 'gateway',           label: 'Gateway',               href: '/settings/payment-gateways' },
 ];
+
+// ── Barra em linha própria (FinanceiroAbas): quantas abas cabem antes do `⋯ Mais` ──
+// Medido em produção 2026-12-09 a 1280px — ver o cabeçalho de FinanceiroAbas.tsx.
+/** Abas do protótipo (financeiro-page.jsx): as 8 primeiras de FINANCEIRO_SUBNAV_GHOSTS. */
+export const FIN_ABAS_FIXAS = 8;
+/** Largura de cada aba fixa em px, na ordem — medida em produção 2026-12-09. */
+const LARGURA_FIXAS = [110, 103, 115, 130, 114, 142, 140, 180];
+/** Aba secundária (rótulo até ~22 caracteres, ex. "Categorias de despesa"). */
+const LARGURA_SECUNDARIA = 190;
+const GAP = 2;
+const LARGURA_MAIS = 32;
+/** Espaço da barra a 1280px com a sidebar aberta — usado antes da 1ª medição. */
+export const FIN_LARGURA_BARRA_1280 = 965;
+
+/** Quantas abas mostrar antes do `⋯`, dado o espaço disponível. Usada pelo `FinanceiroAbas` (mora aqui e não no .tsx: módulo de componente só exporta componente). */
+export function financeiroAbasQueCabem(largura: number, secundaria: boolean): number {
+  const extra = secundaria ? LARGURA_SECUNDARIA + GAP : 0;
+  let usado = LARGURA_MAIS;
+  let cabem = 0;
+  for (let i = 0; i < FIN_ABAS_FIXAS; i++) {
+    const w = LARGURA_FIXAS[i] ?? 0;
+    if (usado + w + GAP + extra > largura) break;
+    usado += w + GAP;
+    cabem++;
+  }
+  // `PageHeaderTabs` põe a aba ativa de fora no ÚLTIMO slot visível: com tela secundária,
+  // um slot a mais é o dela. Mínimo 1 pra nunca esconder a aba ativa.
+  return Math.max(1, secundaria ? cabem + 1 : cabem);
+}

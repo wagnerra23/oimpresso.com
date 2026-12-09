@@ -59,7 +59,7 @@ total ou parcial) do título — escolhendo conta, valor, data e meio de pagamen
   `valor_aberto = max(0, valor_aberto − valor_baixa)`, definindo `status` = `quitado` (aberto ≤ 0) ou
   `parcial`. Guardas: título `quitado`/`cancelado` recusa baixa; `valor_baixa > valor_aberto` recusa.
 - **Novo pagamento**: botão primary → `/financeiro/unificado/novo?kind=payable`.
-- **Chrome canon**: `<PageHeader>` v3.8 + `FinanceiroSubNav active="contas-pagar"` (ADR 0180).
+- **Chrome canon**: `<PageHeader>` v3.8 + `FinanceiroAbas active="contas-pagar"` (barra em linha própria, envolve o `FinanceiroSubNav`) (ADR 0180).
 - **Multi-tenant Tier 0** (ADR 0093): queries + `findOrFail` scopados ao `business_id` da session;
   `conta_bancaria_id` validado por `exists` (defesa cross-tenant a reforçar — ver Anti-hooks).
 

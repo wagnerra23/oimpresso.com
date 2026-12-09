@@ -8,7 +8,7 @@ import { router } from '@inertiajs/react';
 import { ReactNode, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Inline } from '@/Components/layout';
@@ -128,10 +128,8 @@ function Caixa({ caixas, stats, filters, links }: Props) {
             .
           </>
         }
+        below={<FinanceiroAbas active="caixa" />}
       >
-        <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-          <FinanceiroSubNav active="caixa" hidePrimary />
-        </div>
       </PageHeader>
 
       {/* Banner explicativo — esta tela é WRAPPER, não substitui POS */}

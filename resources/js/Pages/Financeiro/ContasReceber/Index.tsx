@@ -9,7 +9,7 @@ import { Receipt, AlertTriangle, CheckCircle2, Circle, Hourglass, BellRing, Hand
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Inline } from '@/Components/layout';
 import { toast } from 'sonner';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { linkReceberNoUnificado } from './_lib/link-receber';
 
@@ -197,9 +197,9 @@ function Index({ titulos, filtros, lembretes }: Props) {
           title="Contas a Receber"
           suffix=" · Títulos"
           subtitle={<>Gerados de vendas (auto) ou cadastrados manualmente</>}
+          below={<FinanceiroAbas active="contas-receber" />}
         >
           <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-            <FinanceiroSubNav active="contas-receber" hidePrimary />
             <Button size="sm" variant="outline" onClick={abrirLembretes} data-contract="abrir-lembretes">
               <BellRing className="h-4 w-4 mr-1" />
               Lembretes

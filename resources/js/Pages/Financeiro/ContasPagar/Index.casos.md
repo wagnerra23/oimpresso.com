@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-08-08"
+last_run: "2026-12-09"
 ---
 
 # Casos de Uso & Aceite — Contas a Pagar
@@ -80,6 +80,12 @@ last_run: "2026-08-08"
   casava e o botão rendia nu (medido em prod: padding 0, radius 0, texto em 2 linhas). Só o chrome do
   header mudou — `label` e `onClick` idênticos; comportamento/cálculo/baixa intocados. UCs em débito
   seguem sem teste (sem `Status: ✅`, nada a revalidar via manifesto).
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+
 [ADR 0320]: ../../../../../memory/decisions/0320-programa-ondas-regua-correcao.md
 [ADR 0264]: ../../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0062]: ../../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md

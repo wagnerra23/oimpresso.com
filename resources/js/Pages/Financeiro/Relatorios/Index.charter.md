@@ -32,9 +32,9 @@ Relatórios gerenciais read-only do Financeiro: Fluxo de Caixa projetado vs real
 - Aba Fluxo: KPIs (projetado/realizado receber/pagar, saldos) + tabela semanal com barras de visualização proj/real.
 - Aba Resumo: KPIs a receber/pagar aberto + recebido/pago no período + saldos, e card de atenção a vencidos com links pro dashboard.
 - Filtro de período (de/até) + atalho "Últimos 4 meses", via partial reload (`only: ['filters','fluxo','resumo']`).
-- Export CSV do período/aba via `FinanceiroSubNav` overflow (`/financeiro/relatorios/export-csv`, abre em nova aba).
+- Export CSV do período/aba via overflow `⋯` da `FinanceiroAbas` (`/financeiro/relatorios/export-csv`, abre em nova aba).
 - Banner que redireciona pra a DRE dedicada (`/financeiro/dre`).
-- Header canon `<PageHeader>` v3.8 + `FinanceiroSubNav`.
+- Header canon `<PageHeader>` v3.8 + `FinanceiroAbas` (barra de abas em linha própria abaixo do título, via `below` do PageHeader; envolve o `FinanceiroSubNav`).
 
 ---
 

@@ -68,7 +68,7 @@ aberto, sem sair da tela.
   já existe. É só navegação: a baixa continua no Unificado (ver Non-Goals).
 - **Novo recebimento**: botão primary redireciona pra `/financeiro/unificado/novo?kind=receivable`
   (o insert manual vive no Unificado — não é reimplementado aqui).
-- **Chrome canon**: `<PageHeader>` v3.8 + `FinanceiroSubNav active="contas-receber"` (ADR 0180).
+- **Chrome canon**: `<PageHeader>` v3.8 + `FinanceiroAbas active="contas-receber"` (barra em linha própria, envolve o `FinanceiroSubNav`) (ADR 0180).
 - **Multi-tenant Tier 0** (ADR 0093): toda query filtra `business_id` da session; `findOrFail`
   do título no boleto também é scopado ao business.
 

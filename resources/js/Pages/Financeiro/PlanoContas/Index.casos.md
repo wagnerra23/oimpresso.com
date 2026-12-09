@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-09-23"
+last_run: "2026-12-09"
 ---
 
 > ℹ️ **`last_run` 2026-08-31 → 2026-09-23 (G-6) — FIN-6: o que mudou na tela foi só FORMA.** Título "Financeiro · Plano de contas",
@@ -116,6 +116,11 @@ Charter em **draft**. Tela de CONSULTA de cadastro contábil (~47 entries DCASP 
 - 2026-09-23 · [CC] **FIN-6b** — colunas "Lanç. mês" e "Saldo mês" do protótipo `TelaPContas` (decisão [W] da FIN-6: ficaram para esta onda por serem regra de valor). `UC-FPC-05..07` nascem com o teste. Base de competência igual à do DRE; saldo com sinal pelo tipo do título; pai soma tudo abaixo dele.
 - 2026-08-31 · [CC] **4 casos saem do backlog e ganham id** (`UC-FPC-01..04`) + `PlanoContaControllerTest` que os cita. Motivo: era a única tela **viva** do sistema a uma peça de fechar o ciclo (`ciclo-completo.mjs` — as outras duas da lista estão `deprecated`, e o casos.md delas registra que investir contrato em tela que vai morrer é dívida). Âncora achada na R-FIN-009, que declarava `_lacuna_` e pedia cobertura. Metade da R-FIN-009 (o seed) **fica aberta e declarada** no backlog.
 - 2026-08-17 · [CC] criado no espelho Cowork. Achado: a tela é o vocabulário que classifica TODO lançamento (o filtro de plano da Unificada depende dela) e está sem uma única prova.
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 
 [ADR 0264]: ../../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md

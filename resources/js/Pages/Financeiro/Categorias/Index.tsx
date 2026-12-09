@@ -15,7 +15,7 @@ import {
 import { Pencil, Trash2, Power, PowerOff, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { CategoriaSheet } from './components/CategoriaSheet';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { filtrarCategorias, type FiltroTipo } from './_lib/filtro';
 import { Inline } from '@/Components/layout';
@@ -97,9 +97,9 @@ function Index({ categorias, planos_conta }: Props) {
           title="Categorias"
           suffix=" · Tags livres"
           subtitle={<>Complementam o plano de contas (que é fixo/contábil) — organizam lançamentos pra relatórios</>}
+          below={<FinanceiroAbas active="categorias" />}
         >
           <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-            <FinanceiroSubNav active="categorias" hidePrimary />
             <PageHeaderPrimary label="Nova categoria" onClick={() => setCreating(true)} />
           </div>
         </PageHeader>

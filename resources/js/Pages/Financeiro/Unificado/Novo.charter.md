@@ -29,7 +29,7 @@ Ponto de entrada pra registrar um novo lançamento no Financeiro: o usuário esc
 
 ## Goals — Features (faz)
 - Mostra 2 cards de opção (receber/pagar) com ícone, título e descrição, cada um `<Link>` pra a rota de criação correspondente.
-- Header canon `PageHeader` (shared) + `FinanceiroSubNav` (active `unificado`).
+- Header canon `PageHeader` (shared) + `FinanceiroAbas` (active `unificado`; barra em linha própria, envolve o `FinanceiroSubNav`).
 
 ---
 

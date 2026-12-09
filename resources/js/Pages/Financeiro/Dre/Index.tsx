@@ -21,7 +21,7 @@ import { Download } from 'lucide-react';
 import { BalancoView, type BalancoData } from './_components/BalancoView';
 import { BalanceteView, type BalanceteData } from './_components/BalanceteView';
 import { CusteioView, type CusteioData } from './_components/CusteioView';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 
 // ---------- Tipos das linhas (espelha DRE_LINES canon TelaDRE) ----------
@@ -199,13 +199,7 @@ function FinanceiroDre({
                 : 'DRE / Relatórios')
         }
         subtitle={<>{meta.periodo_label} · {meta.business_name} · caixa unificado</>}
-      >
-        <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-          {/* ADR 0180 Fase 5 refine — botões features → ⋯ Mais; primary `Novo título` separado */}
-          <FinanceiroSubNav
-            active="dre"
-            hidePrimary
-            extraOverflowItems={[
+        below={<FinanceiroAbas active="dre" extraOverflowItems={[
               // B6 "botões honestos" (2026-05-31): só permanece a ação que tem
               // capacidade real AGORA. Os stubs F1 (Buscar ⌘K / Resumir mês /
               // Fechamento / Apresentar) foram REMOVIDOS do render — não há
@@ -222,8 +216,10 @@ function FinanceiroDre({
                 },
                 title: 'Baixar DRE em CSV (Excel BR)',
               },
-            ]}
-          />
+            ]} />}
+      >
+        <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
+          {/* ADR 0180 Fase 5 refine — botões features → ⋯ Mais; primary `Novo título` separado */}
           {/* FIN-1 (2026-09-23): rótulo "Novo título" = protótipo (TelaDRE / financeiro-page.jsx:224)
               e o mesmo do Financeiro/Dashboard, que já aponta pro mesmo destino. Medido na FIN-0a
               (dre-visual-comparison.md). Só o rótulo muda; destino e comportamento iguais. */}
