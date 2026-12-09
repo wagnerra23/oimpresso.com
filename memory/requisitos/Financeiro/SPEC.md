@@ -1485,6 +1485,31 @@ _Próximos PRs:_
 
 **Fora desta US:** o título PG- da empresa dona (cobrança sem título de origem) continua gravando o pago inteiro como principal; separar juros ali é o mesmo conserto, num PR próprio. Venda, avulsa e mensalidade de outras empresas seguem sem título no Financeiro.
 
+### US-FIN-089 · Boleto pago sem título aberto vira pendência visível — **P1**
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** _parcial_ · `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (`registrarSemDestino`) · `Modules/Financeiro/Models/PagamentoSemDestino.php` · `Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/PagamentoSemDestinoContratoTest.php` (UC-FBT-12..15)
+
+**Origem:** levantamento da US-FIN-088 (2026-12-09). O boleto pago de título já quitado (dois boletos do mesmo título, depois de uma reemissão), de título cancelado (o cancelamento em lote da Visão Unificada não cancela o boleto no banco) ou de empresa sem conta resolvida entrava no banco e não ficava gravado em lugar nenhum: o listener só fazia `return`. Em produção, no mesmo dia, zero cobranças com origem `fin_titulo`: nada a reprocessar.
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): registra dinheiro recebido; não baixa nem muda aberto.
+
+**Aceite:**
+
+_PR 1 — registrar:_
+- [x] Boleto pago de título quitado, cancelado ou inexistente, ou sem conta resolvida, grava uma pendência em `fin_pagamentos_sem_destino` com o motivo, o valor pago e a data; nenhuma baixa, nenhum título novo, o aberto não muda (UC-FBT-12..14).
+- [x] Aviso repetido não duplica a pendência; o aviso repetido de um boleto que já baixou o título não vira pendência (UC-FBT-12).
+- [x] Tier 0: a pendência nasce no `business_id` da cobrança; título de outra empresa não é tocado (UC-FBT-15, 98 × 99).
+
+_Próximos PRs:_
+- [ ] Tela de Cobrança mostra as pendências abertas (valor, cliente, motivo, data) para o financeiro decidir.
+- [ ] Ações de resolução (devolver, crédito, baixar em outro título), cada uma com a dupla prova de valor.
+- [ ] Cancelar título cancela o boleto vivo no banco (`PaymentGatewayService::cancelar`, como a `ReemissaoBoletoDoTitulo`), por job depois do commit.
+
 ### US-FIN-035 · Repetir lançamento próximo mês + Combobox autocomplete contraparte
 
 > owner: — · sprint: Onda 29 · priority: p2 · estimate: 4h · type: story

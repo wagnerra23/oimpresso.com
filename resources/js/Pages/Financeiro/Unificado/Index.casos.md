@@ -472,6 +472,41 @@ Status: 🧪
 
 ---
 
+## Boleto pago sem título aberto vira pendência (US-FIN-089, 2026-12-09)
+
+> **Âncora:** CU-FIN-09 do SDD (o boleto do título não duplica o recebível) + o lado que ele deixava
+> mudo: quando não há o que baixar, o dinheiro entrou e nada ficava gravado. A pendência fica em
+> `fin_pagamentos_sem_destino`; não baixa, não cria título, não muda o aberto. Quem decide o destino
+> (devolver, crédito, baixar em outro título) é o financeiro. VALOR: regra mestre.
+> Prova: `Modules/Financeiro/Tests/Feature/PagamentoSemDestinoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-12 · Segundo boleto pago de título já quitado vira pendência `[V0]` `[must]`
+**Dado** um título de 150,00 com dois boletos (reemissão), o primeiro já pago e baixado **Quando** o banco avisa o
+segundo pago com 150,00 **Então** não sai segunda baixa, nenhum título nasce, e fica uma pendência de 150,00
+"título já quitado". O aviso repetido não duplica a pendência; o aviso repetido do primeiro boleto não cria pendência.
+
+Status: 🧪
+
+## UC-FBT-13 · Boleto pago de título cancelado vira pendência `[V0]` `[must]`
+**Dado** um título cancelado cujo boleto seguiu vivo no banco **Quando** o cliente paga 150,00 **Então** o título
+segue cancelado, sem baixa, e fica uma pendência de 150,00 "título cancelado".
+
+Status: 🧪
+
+## UC-FBT-14 · Sem conta bancária, o pagamento vira pendência `[V0]` `[must]`
+**Dado** uma empresa sem conta resolvida para a baixa **Quando** o banco avisa 150,00 pago **Então** o título segue
+com 150,00 em aberto e fica uma pendência de 150,00 "sem conta bancária". Antes, só uma marca no título que nenhuma tela lia.
+
+Status: 🧪
+
+## UC-FBT-15 · Pendência fica na empresa da cobrança, nunca na do título alheio `[T0]` `[must]`
+**Dado** uma cobrança da empresa 99 apontando para um título da 98 **Quando** o aviso chega **Então** a pendência
+nasce só na 99, sem título, "título não encontrado"; a 98 não ganha pendência nem baixa.
+
+Status: 🧪
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
