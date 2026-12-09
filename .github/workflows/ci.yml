@@ -132,7 +132,24 @@ jobs:
           # crítico de todo PR. O runner tem 4 vCPU; o paratest já vem no lock como
           # dependência do Pest (nenhuma dependência nova). sqlite :memory: é por
           # processo, então os workers não dividem banco. O JUnit continua num arquivo só.
-          vendor/bin/pest "${PEST_TARGETS[@]}" --no-coverage --parallel --processes=4 --log-junit test-results/junit.xml
+          # O paratest só aceita UM path: os alvos viram um <testsuite> num phpunit
+          # gerado (cópia do phpunit.xml com outro bloco <testsuites>; bootstrap e <php>
+          # iguais). O arquivo é descartável e fica fora do git.
+          printf '%s\n' "${PEST_TARGETS[@]}" | python3 -c '
+          import re, os, sys
+          alvos = [l.strip() for l in sys.stdin if l.strip()]
+          itens = "".join(
+              ("<directory>%s</directory>" if os.path.isdir(a) else "<file>%s</file>") % a
+              for a in alvos)
+          base = open("phpunit.xml", encoding="utf-8").read()
+          novo, n = re.subn(r"<testsuites>.*?</testsuites>",
+              lambda _: "<testsuites><testsuite name=\"ci-sqlite\">" + itens + "</testsuite></testsuites>",
+              base, count=1, flags=re.S)
+          assert n == 1, "phpunit.xml sem <testsuites>"
+          open("phpunit.ci-sqlite.xml", "w", encoding="utf-8").write(novo)
+          print("phpunit.ci-sqlite.xml:", len(alvos), "alvos")
+          '
+          vendor/bin/pest --configuration phpunit.ci-sqlite.xml --no-coverage --parallel --processes=4 --log-junit test-results/junit.xml
 
       # FV-F1 (plano SDD 2026-06-12): coleta JUnit que SOBREVIVE a falha de teste.
       # A tentativa anterior rendeu artefato 0 bytes porque nada validava o XML
