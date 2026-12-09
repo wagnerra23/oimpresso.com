@@ -14,6 +14,13 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 > O [#9319](https://github.com/wagnerra23/oimpresso.com/pull/9319) passou as cores da pílula de direção (Receber/Pagar) de `style` inline para classes com par `dark:`, e a borda e a sombra para `currentColor`. No modo claro as cores são as mesmas oklch de antes. Zero handler, prop, rota, cálculo ou copy alterado.
 > **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
 
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, decisão do Luiz no PR #12132 · agrupamento): com duas ou mais
+     linhas selecionadas, a barra de lote ganha "Agrupar (n)", que abre a confirmação com a conta
+     (+ a receber − a pagar = saldo) e o vencimento da parcela nova; grava pela ação `agrupar` do
+     POST /financeiro/unificado/bulk (permissão financeiro.titulo.agrupar). O drawer ganha o bloco
+     "Agrupamento": o grupo, a composição, "Desfazer agrupamento" (POST
+     /financeiro/unificado/agrupamentos/{id}/desfazer) e o selo "Parcela a pagar da devolução DV-…".
+     Novos: UC-FSELO-03 e UC-FAGR-01. -->
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4 da Devolução · pontos do Wagner): o drawer do título ganha o
      bloco "Baixa por devolução" (FinSeloDevolucao): a ocorrência (DV-…, link para a gaveta), o motivo
      e o valor abatido. A baixa feita pela devolução passa a gravar `devolucao_ocorrencia_id` e uma
@@ -431,9 +438,11 @@ Status: 🧪
 
 ## Baixa por devolução (onda 4 da Devolução, 2026-12-09)
 
-> O abatimento da devolução continua sendo uma baixa no título da venda, mas agora sabe de onde veio:
-> `fin_titulo_baixas.devolucao_ocorrencia_id` + observação "DV-0012 · abatimento 10% banner · atraso (Comercial)".
-> Só de hoje pra frente: nenhuma baixa antiga é alterada.
+> Sem escolha financeira (API, tela antiga), o abatimento da devolução ainda é uma baixa no título da
+> venda, e agora sabe de onde veio: `fin_titulo_baixas.devolucao_ocorrencia_id` + observação
+> "DV-0012 · abatimento 10% banner · atraso (Comercial)". Com a escolha "abater", desde 2026-12-09
+> (decisão do Luiz) a devolução não mexe na parcela: gera a parcela a pagar e o Financeiro agrupa
+> (UC-FSELO-03). Só de hoje pra frente: nenhuma baixa antiga é alterada.
 
 ## UC-FSELO-01 · A baixa da devolução leva a ocorrência e o título mostra o selo `[V0]` `[must]`
 - **Aceite:** Dado uma venda de 1.600,00 com o título aberto · Quando a ocorrência devolve 3 placas e abate 10% do banner (350,00) · Então o título cai para 1.250,00, a baixa tem `devolucao_ocorrencia_id` da ocorrência e a observação começa por "DV-" · E a lista do Financeiro traz no título `devolucoes` com o número, o link `/vendas/devolucoes?ver=…` e o valor abatido.
@@ -443,6 +452,23 @@ Status: 🧪
 ## UC-FSELO-02 · Baixa feita fora da devolução não ganha origem `[must]`
 - **Aceite:** Dado uma baixa comum no mesmo título (recebimento no caixa) · Então ela fica sem `devolucao_ocorrencia_id` e o título sem selo · A origem só vale dentro do lote da devolução.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FSELO-02`.
+- **Status: 🧪**
+
+## Agrupamento de parcelas (decisão do Luiz, 2026-12-09)
+
+> A devolução não abate a parcela original. A nota de entrada (NF-e de devolução ou comprovante não
+> fiscal) gera uma parcela A PAGAR ao cliente; o Financeiro agrupa: +300,00 − 50,00 = +250,00 a
+> receber. As originais não mudam de valor: cada uma recebe uma baixa de compensação (sem caixa) com
+> a data de hoje, e a composição fica guardada (`fin_titulo_agrupamento_itens`). Desfazer estorna.
+
+## UC-FSELO-03 · Parcela a pagar da devolução com selo, agrupada pelo saldo `[V0]` `[must]`
+- **Aceite:** Dado uma venda de 1.600,00 com o título aberto · Quando a ocorrência de 350,00 escolhe "abater" · Então o título continua 1.600,00, sem baixa, e nasce a parcela a pagar de 350,00 com o selo "Parcela a pagar da devolução DV-…" · Quando o Financeiro agrupa as duas · Então nasce a parcela de 1.250,00 a receber, as originais ficam com aberto 0 (valor intacto) e o drawer mostra o grupo e a composição · Quando desfaz · Então voltam 1.600,00 e 350,00 e a parcela nova é cancelada · Empresa 99 não vê o grupo.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FSELO-03`.
+- **Status: 🧪**
+
+## UC-FAGR-01 · Agrupar pela tela: permissão, empresa e cliente `[T0]` `[must]`
+- **Aceite:** Sem a permissão `financeiro.titulo.agrupar` · Então 403 e nada muda · Com uma parcela de outra empresa no pedido · Então 422 e nada muda · Parcelas de clientes diferentes · Então 422 ("mesmo cliente") · Desfazer um agrupamento de outra empresa · Então 404 e o grupo segue ativo.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FAGR-01`.
 - **Status: 🧪**
 
 ---

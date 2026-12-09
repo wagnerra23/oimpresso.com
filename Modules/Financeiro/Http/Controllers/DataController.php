@@ -53,6 +53,8 @@ class DataController extends Controller
             // US-FIN-079 — pagar PELO BANCO (saída de dinheiro real), separada de registrar baixa.
             ['value' => 'financeiro.contas_pagar.pagar_banco',   'label' => __('financeiro::financeiro.permissao_contas_pagar_pagar_banco'),   'default' => false],
             ['value' => 'financeiro.titulo.aprovar',             'label' => __('financeiro::financeiro.permissao_titulo_aprovar'),             'default' => false],
+            // 2026-12-09 (PR #12132): agrupar parcelas (a receber da venda + a pagar da devolução).
+            ['value' => 'financeiro.titulo.agrupar',             'label' => __('financeiro::financeiro.permissao_titulo_agrupar'),             'default' => false],
             ['value' => 'financeiro.caixa.view',                 'label' => __('financeiro::financeiro.permissao_caixa_view'),                 'default' => false],
             ['value' => 'financeiro.contas_bancarias.manage',    'label' => __('financeiro::financeiro.permissao_contas_bancarias_manage'),    'default' => false],
             ['value' => 'financeiro.conciliacao.manage',         'label' => __('financeiro::financeiro.permissao_conciliacao_manage'),         'default' => false],

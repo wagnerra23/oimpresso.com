@@ -41,6 +41,8 @@ import KpiCard from '@/Components/shared/KpiCard';
 import { FinPillFrescor } from './_components/FinPillFrescor';
 import { FinPillContaIndefinida } from './_components/FinPillContaIndefinida';
 import { FinSeloDevolucao, type SeloDevolucao } from './_components/FinSeloDevolucao';
+// 2026-12-09 (PR #12132): agrupar parcelas (a receber da venda + a pagar da devolução).
+import { FinAgruparSheet, FinAgrupamentoDoTitulo, type AgrupamentoDoTitulo, type ParcelaDeDevolucao } from './_components/FinAgrupamento';
 import { FinConferidoToggle, FinConferidoBadge, useFinConferido, type UseFinConferidoApi } from './_components/FinConferidoToggle';
 import { FinCommentsThread, FinCommentsBadge, useFinComments, type UseFinCommentsApi } from './_components/FinCommentsThread';
 import { FinAuditTrail } from './_components/FinAuditTrail';
@@ -99,6 +101,9 @@ interface Lancamento {
   conta_indefinida: boolean;
   // Devolução V3.2 onda 4: de qual ocorrência (DV-xxxx) veio cada baixa de devolução do título.
   devolucoes?: SeloDevolucao[];
+  // 2026-12-09: parcela a pagar gerada por uma devolução e o agrupamento ativo do título.
+  devolucao_parcela?: ParcelaDeDevolucao | null;
+  agrupamento?: AgrupamentoDoTitulo | null;
   // 2026-06-03 — forma de pagamento. `forma_pagamento` = exibida (baixa realizada
   // tem prioridade, senão a prevista do título). `forma_pagamento_realizada` =
   // true quando veio da baixa → read-only (espelha valor_mutavel).
@@ -1281,7 +1286,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   const clearSelection = useCallback(() => setSelectedRows(new Set()), []);
   // US-FIN-031 — endpoint bulk genérico (ownership Tier 0 de TODOS os ids +
   // limite 500 + audit trail no backend). Todas as ações em lote passam por ele.
-  const submitBulk = useCallback((action: 'baixar' | 'categoria' | 'plano_conta' | 'cancelar', payload: Record<string, number> = {}, onDone?: () => void) => {
+  const submitBulk = useCallback((action: 'baixar' | 'categoria' | 'plano_conta' | 'cancelar' | 'agrupar', payload: Record<string, number | string | null> = {}, onDone?: () => void) => {
     if (selectedRows.size === 0) return;
     router.post('/financeiro/unificado/bulk', {
       action,
@@ -1295,6 +1300,8 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
       },
     });
   }, [selectedRows, clearSelection]);
+  // 2026-12-09: confirmação do agrupamento de parcelas.
+  const [bulkAgruparOpen, setBulkAgruparOpen] = useState(false);
   // Onda 15 (2026-05-20): bulk edit categoria modal state
   const [bulkCategoriaOpen, setBulkCategoriaOpen] = useState(false);
   const [bulkCategoriaId, setBulkCategoriaId] = useState<number | null>(null);
@@ -2394,6 +2401,14 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                         )}
                       </div>
                     </div>
+                    {(selected.agrupamento || selected.devolucao_parcela) && (
+                      <div className="col-span-2">
+                        <div className="text-[11px] text-muted-foreground uppercase tracking-widest font-medium">Agrupamento</div>
+                        <div className="mt-0.5 text-foreground">
+                          <FinAgrupamentoDoTitulo agrupamento={selected.agrupamento} parcelaDevolucao={selected.devolucao_parcela} />
+                        </div>
+                      </div>
+                    )}
                     {selected.devolucoes && selected.devolucoes.length > 0 && (
                       <div className="col-span-2">
                         <div className="text-[11px] text-muted-foreground uppercase tracking-widest font-medium">Baixa por devolução</div>
@@ -2821,6 +2836,17 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             >
               Marcar pago/recebido ({selectedRows.size})
             </Button>
+            {/* 2026-12-09: agrupar a receber + a pagar do mesmo cliente (ex.: venda + devolução). */}
+            {selectedRows.size >= 2 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-3 text-[12px]"
+                onClick={() => setBulkAgruparOpen(true)}
+              >
+                Agrupar ({selectedRows.size})
+              </Button>
+            )}
             {/* Onda 15 (2026-05-20): bulk edit categoria em lote */}
             <Button
               size="sm"
@@ -2974,6 +3000,20 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
       {/* US-FIN-031: confirmação DESTRUTIVA do cancelar em lote — apresenta N +
           total R$ ANTES de aplicar (REGRA MESTRE valor). Append-only no backend
           (status='cancelado', nunca delete); quitados são pulados. */}
+      {bulkAgruparOpen && (
+        <FinAgruparSheet
+          open={bulkAgruparOpen}
+          onClose={() => setBulkAgruparOpen(false)}
+          selecionadas={lancamentos.filter((l) => selectedRows.has(l.id)).map((l) => ({
+            id: l.id,
+            numero: l.numero,
+            kind: l.kind,
+            contraparte: l.contraparte,
+            valor_aberto: l.valor_aberto,
+          }))}
+          onConfirmar={(vencimento) => submitBulk('agrupar', { vencimento }, () => setBulkAgruparOpen(false))}
+        />
+      )}
       <Sheet open={bulkCancelOpen} onOpenChange={(o) => !o && setBulkCancelOpen(false)}>
         <SheetContent side="right" className="fin-cowork w-[440px] sm:max-w-[440px]">
           <SheetHeader>

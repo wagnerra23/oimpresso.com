@@ -107,7 +107,8 @@ class DevolucaoOcorrencia extends Model
     /** Rótulos da tela, na ordem do protótipo. */
     public const FIN_OPCOES = [
         self::FIN_COBRAR => 'Cobrar normalmente',
-        self::FIN_ABATER => 'Abater das parcelas em aberto',
+        // 2026-12-09 (Luiz): não abate mais a parcela; gera a parcela a pagar para o Financeiro agrupar.
+        self::FIN_ABATER => 'Abater: parcela a pagar agrupada com a da venda',
         self::FIN_CREDITO => 'Crédito do cliente com validade',
         self::FIN_VALE => 'Vale-troca (não vence)',
         self::FIN_PARCELA => 'Parcela de devolução a pagar',

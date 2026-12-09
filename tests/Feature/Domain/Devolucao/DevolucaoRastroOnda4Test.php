@@ -55,13 +55,24 @@ use Tests\Support\EstoqueFixture;
  *     cancelar: 2 estornos (−300,00 e −50,00) → Σ do razão 0,00 · estoque P volta a 20
  *     refazer 2 K em garantia: retrabalho_garantia → perda_qualidade, valor 0,00, não abate do cliente
  *
- *   UC-FSELO-01 · título T 1.600,00, escolha "abater": a mesma ocorrência de 350,00
+ *   UC-FSELO-01/02 e UC-DVOC-32 · caminho SEM escolha financeira (API, tela antiga): o Financeiro
+ *     ainda abate sozinho, e a baixa leva a origem. Com a escolha "abater" isso mudou em 2026-12-09
+ *     (decisão do Luiz): ver UC-FSELO-03.
+ *   UC-FSELO-01 · título T 1.600,00, sem escolha: a mesma ocorrência de 350,00
  *     T 1.600,00 − 350,00 = 1.250,00 · baixa(s) com devolucao_ocorrencia_id = a ocorrência,
  *     observação "DV-…" · selo do título: 350,00 · cancelar: T volta a 1.600,00 e o estorno da
  *     baixa leva a mesma ocorrência
  *   UC-FSELO-02 · baixa comum de 100,00 no caixa antes (T 1.600,00 → 1.500,00), depois devolver 3 P
- *     com "abater": T 1.500,00 − 300,00 = 1.200,00 · a baixa comum segue sem origem; o selo só
+ *     sem escolha: T 1.500,00 − 300,00 = 1.200,00 · a baixa comum segue sem origem; o selo só
  *     traz a ocorrência (300,00)
+ *   UC-FSELO-03 · (2026-12-09) a mesma ocorrência de 350,00 com a escolha "abater":
+ *     T 1.600,00 NÃO muda (nenhuma baixa) · nota de entrada → parcela a pagar PD 350,00, com o selo
+ *     da devolução · o Financeiro agrupa T + PD: +1.600,00 − 350,00 = +1.250,00 → parcela nova G
+ *     a receber 1.250,00 · T aberto 0 e PD aberto 0 (agrupadas), valor_total 1.600,00 e 350,00
+ *     intactos · a composição guarda os dois · desfazer: T 1.600,00 e PD 350,00 de volta, G cancelada
+ *   UC-FAGR-01 · pela tela (POST /financeiro/unificado/bulk, ação agrupar): sem a permissão
+ *     financeiro.titulo.agrupar → 403 · uma parcela da empresa 99 no pedido → 422 e nada muda ·
+ *     cliente diferente → 422 · desfazer um agrupamento de outra empresa → 404
  *
  * Não roda local (proibicoes.md: Pest só no CI). Lane: domain-pest.yml (MySQL, descobre a pasta).
  */
@@ -269,6 +280,23 @@ function drrSelos(int $tituloId, int $comoBiz): array
     return (new ReflectionMethod($controller, 'selosDeDevolucao'))->invoke($controller, $titulo, $ocorrencias);
 }
 
+function drrExigeAgrupamento(): void
+{
+    drrExigeFinanceiro();
+    if (! class_exists(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class) || ! Schema::hasTable('fin_titulo_agrupamentos')) {
+        test()->markTestSkipped('Agrupamento de parcelas ausente nesta lane.');
+    }
+}
+
+/** O que a lista do Financeiro manda para o drawer: o selo da parcela a pagar da devolução. */
+function drrParcelaDeDevolucao(int $tituloId): ?array
+{
+    $controller = app(\Modules\Financeiro\Http\Controllers\UnificadoController::class);
+    $titulo = \Modules\Financeiro\Models\Titulo::query()->withoutGlobalScopes()->findOrFail($tituloId);
+
+    return (new ReflectionMethod($controller, 'parcelaDeDevolucao'))->invoke($controller, $titulo, (array) ($titulo->metadata ?? []));
+}
+
 beforeEach(function () {
     if (! EstoqueFixture::schemaReady()) {
         $this->markTestSkipped('Schema UltimatePOS ausente — roda na lane MySQL (domain-pest).');
@@ -466,12 +494,13 @@ it('UC-DVREG-20 [E0] refazer em garantia entra no razão em perda de qualidade, 
 
 // ── Gaveta: aba Rastro ──────────────────────────────────────────────────────────────────────
 
-it('UC-DVOC-32 [V0] a gaveta traz o rastro: efeitos com conta, baixa no Financeiro e total por causa', function () {
+it('UC-DVOC-32 [V0] a gaveta traz o rastro: efeitos com conta, baixa no Financeiro (sem escolha) e total por causa', function () {
     drrExigeFinanceiro();
     $titulo = drrTitulo($this);
 
-    $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao'), drrAbater($this->linhaB, 10, 'comercial')],
-        ['financeiro' => ['opcao' => 'abater']])->assertOk()->json('ocorrencia');
+    // Sem escolha financeira (API, tela antiga): o Financeiro ainda abate sozinho, com a origem.
+    $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao'), drrAbater($this->linhaB, 10, 'comercial')])
+        ->assertOk()->json('ocorrencia');
 
     $detalhe = drrDetalhe($this, (int) $oc['id']);
     expect($detalhe)->not->toBeNull();
@@ -523,13 +552,13 @@ it('UC-DVOC-33 [T0] o rastro da ocorrência do 99 não aparece para o 98', funct
 
 // ── Financeiro: baixa com origem e selo ────────────────────────────────────────────────────
 
-it('UC-FSELO-01 [V0] a baixa da devolução leva a ocorrência; o título mostra o selo; cancelar estorna com a mesma origem', function () {
+it('UC-FSELO-01 [V0] sem escolha, a baixa da devolução leva a ocorrência; o título mostra o selo; cancelar estorna com a mesma origem', function () {
     drrExigeFinanceiro();
     $titulo = drrTitulo($this);
     expect(drrAberto($this, $titulo))->toBe(1600.0);
 
-    $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao'), drrAbater($this->linhaB, 10, 'comercial')],
-        ['financeiro' => ['opcao' => 'abater']])->assertOk()->json('ocorrencia');
+    $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao'), drrAbater($this->linhaB, 10, 'comercial')])
+        ->assertOk()->json('ocorrencia');
 
     // Caminho (a) — a conta à mão · caminho (b) — o aberto do título · caminho (c) — as baixas.
     $baixas = DB::table('fin_titulo_baixas')->where('business_id', $this->bizId)->where('titulo_id', $titulo)->get();
@@ -581,7 +610,7 @@ it('UC-FSELO-02 baixa feita fora da devolução fica sem origem; o selo só traz
     // A origem fora de um lote não faz nada.
     FinanceiroDaDevolucao::origemDaBaixa(999999, 'não pode grudar em nada');
 
-    $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao')], ['financeiro' => ['opcao' => 'abater']])
+    $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao')])
         ->assertOk()->json('ocorrencia');
 
     // 1.500,00 − 300,00 = 1.200,00.
@@ -596,4 +625,128 @@ it('UC-FSELO-02 baixa feita fora da devolução fica sem origem; o selo só traz
     expect($selos)->toHaveCount(1)
         ->and($selos[0]['ocorrencia_id'])->toBe((int) $oc['id'])
         ->and((float) $selos[0]['valor'])->toBe(300.0);
+});
+
+// ── 2026-12-09 · abater = parcela a pagar + agrupamento no Financeiro (decisão do Luiz) ─────
+
+it('UC-FSELO-03 [V0] abater não mexe na parcela da venda: parcela a pagar 350,00 com selo; agrupar 1.600,00 − 350,00 = 1.250,00; desfazer volta', function () {
+    drrExigeAgrupamento();
+    $titulo = drrTitulo($this);
+    expect(drrAberto($this, $titulo))->toBe(1600.0);
+
+    $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao'), drrAbater($this->linhaB, 10, 'comercial')],
+        ['financeiro' => ['opcao' => 'abater']])->assertOk()->json('ocorrencia');
+
+    // A parcela da venda NÃO muda: nenhuma baixa, 1.600,00 em aberto.
+    expect(drrAberto($this, $titulo))->toBe(1600.0)
+        ->and(DB::table('fin_titulo_baixas')->where('business_id', $this->bizId)->where('titulo_id', $titulo)->count())->toBe(0)
+        ->and(drrSelos($titulo, $this->bizId))->toBe([]);
+    // A nota de entrada vira a parcela a pagar de 350,00 = 300,00 + 50,00, com o selo da devolução.
+    $pd = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('origem_chave', 'devolucao_venda:' . $oc['id'])->first();
+    expect($pd)->not->toBeNull()
+        ->and($pd->tipo)->toBe('pagar')
+        ->and(round((float) $pd->valor_total, 2))->toBe(round(300.00 + 50.00, 2));
+    $selo = drrParcelaDeDevolucao((int) $pd->id);
+    expect($selo['ocorrencia_id'])->toBe((int) $oc['id'])
+        ->and($selo['numero'])->toBe((string) $oc['numero'])
+        ->and($selo['link'])->toBe('/vendas/devolucoes?ver=' . $oc['id']);
+    // O título da venda não ganha esse selo (só a parcela a pagar).
+    expect(drrParcelaDeDevolucao($titulo))->toBeNull();
+    expect(drrRetrato($this))->toBe(drrRetratoCom($this, ['P' => 23.0], ['P' => 3.0], 350.0));
+
+    // O Financeiro agrupa T + PD.
+    $servico = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class);
+    $g = $servico->agrupar($this->bizId, [$titulo, (int) $pd->id], (int) $this->usuario->id);
+    $novo = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('id', $g['titulo_id'])->first();
+    // Caminho (a) conta à mão · (b) parcela nova · (c) saldo do grupo.
+    expect(round(1600.00 - 350.00, 2))->toBe(1250.0)
+        ->and(round((float) $novo->valor_total, 2))->toBe(1250.0)
+        ->and($g['saldo'])->toBe(1250.0)
+        ->and($novo->tipo)->toBe('receber')
+        ->and((string) $novo->origem_chave)->toBe('agrupamento:' . $g['agrupamento_id']);
+    // As originais: valor de sempre, aberto 0 pela baixa de compensação "Agrupada em G-…".
+    expect(drrAberto($this, $titulo))->toBe(0.0)
+        ->and(drrAberto($this, (int) $pd->id))->toBe(0.0)
+        ->and(round((float) DB::table('fin_titulos')->where('id', $titulo)->value('valor_total'), 2))->toBe(1600.0)
+        ->and(round((float) DB::table('fin_titulos')->where('id', $pd->id)->value('valor_total'), 2))->toBe(350.0);
+    $baixa = DB::table('fin_titulo_baixas')->where('business_id', $this->bizId)->where('titulo_id', $titulo)->first();
+    expect((string) $baixa->meio_pagamento)->toBe('compensacao')
+        ->and($baixa->conta_bancaria_id)->toBeNull()
+        ->and((string) $baixa->observacoes)->toStartWith('Agrupada em ' . $g['numero']);
+    // A composição: o drawer de cada uma mostra o grupo e as duas parcelas.
+    $porTitulo = $servico->dosTitulos($this->bizId, [$titulo, (int) $pd->id, (int) $novo->id]);
+    expect($porTitulo[$titulo]['papel'])->toBe('origem')
+        ->and($porTitulo[(int) $novo->id]['papel'])->toBe('resultado')
+        ->and(collect($porTitulo[$titulo]['itens'])->map(fn ($i) => [$i['tipo'], $i['valor']])->all())
+            ->toBe([['receber', 1600.0], ['pagar', 350.0]]);
+    // Tier 0: lido como 99, nada.
+    expect($servico->dosTitulos($this->outroBizId, [$titulo, (int) $pd->id]))->toBe([]);
+    // A gaveta da devolução mostra que a parcela foi agrupada.
+    $escolha = drrDetalhe($this, (int) $oc['id'])['financeiro']['escolha'];
+    expect($escolha['modelo'])->toBe('agrupar')
+        ->and($escolha['agrupamento']['numero'])->toBe($g['numero'])
+        ->and((float) $escolha['agrupamento']['saldo'])->toBe(1250.0);
+
+    // Desfazer: estornos (nada apagado), T 1.600,00 e PD 350,00 de volta, G cancelada.
+    $servico->desfazer($this->bizId, $g['agrupamento_id'], (int) $this->usuario->id, 'agrupado errado');
+    expect(drrAberto($this, $titulo))->toBe(1600.0)
+        ->and(drrAberto($this, (int) $pd->id))->toBe(350.0)
+        ->and(DB::table('fin_titulos')->where('id', $novo->id)->value('status'))->toBe('cancelado')
+        ->and(DB::table('fin_titulo_baixas')->where('business_id', $this->bizId)->whereIn('titulo_id', [$titulo, (int) $pd->id])->whereNotNull('estorno_de_id')->count())->toBe(2)
+        ->and($servico->dosTitulos($this->bizId, [$titulo, (int) $pd->id]))->toBe([]);
+});
+
+it('UC-FAGR-01 [T0] agrupar pela tela: sem permissão 403; parcela de outra empresa ou de outro cliente 422 e nada muda', function () {
+    drrExigeAgrupamento();
+    if (! \Illuminate\Support\Facades\Route::has('financeiro.unificado.bulk')) {
+        $this->markTestSkipped('Rotas do Financeiro ausentes nesta lane.');
+    }
+    $titulo = drrTitulo($this);
+    $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao')], ['financeiro' => ['opcao' => 'abater']])
+        ->assertOk()->json('ocorrencia');
+    $pd = (int) DB::table('fin_titulos')->where('business_id', $this->bizId)->where('origem_chave', 'devolucao_venda:' . $oc['id'])->value('id');
+    expect($pd)->toBeGreaterThan(0);
+    $grupos = fn () => DB::table('fin_titulo_agrupamentos')->where('business_id', $this->bizId)->count();
+    $antes = $grupos();
+
+    // Sem a permissão: 403 e nada muda.
+    $this->withHeaders(drrJson())->post('/financeiro/unificado/bulk', ['action' => 'agrupar', 'ids' => [$titulo, $pd]])->assertForbidden();
+    expect($grupos())->toBe($antes)->and(drrAberto($this, $titulo))->toBe(1600.0);
+
+    $comPermissao = drrUsuario($this->bizId, ['access_sell_return', 'access_all_locations', 'financeiro.titulo.agrupar']);
+    drrComo($this, $comPermissao);
+
+    // Uma parcela da empresa 99 no pedido: o pedido inteiro é recusado.
+    $alheio = (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $this->outroBizId, 'numero' => 'DRR99-' . substr(uniqid(), -8), 'tipo' => 'receber', 'status' => 'aberto',
+        'valor_total' => 10.00, 'valor_aberto' => 10.00, 'moeda' => 'BRL', 'emissao' => Carbon::today()->toDateString(),
+        'vencimento' => Carbon::today()->addDays(30)->toDateString(), 'competencia_mes' => Carbon::today()->format('Y-m'),
+        'origem' => 'manual', 'created_by' => $this->usuario->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $this->withHeaders(drrJson())->post('/financeiro/unificado/bulk', ['action' => 'agrupar', 'ids' => [$titulo, $pd, $alheio]])->assertStatus(422);
+    expect($grupos())->toBe($antes)
+        ->and(drrAberto($this, $titulo))->toBe(1600.0)
+        ->and(round((float) DB::table('fin_titulos')->where('id', $alheio)->value('valor_aberto'), 2))->toBe(10.0);
+
+    // Outro cliente: recusado.
+    $outroCliente = (int) DB::table('contacts')->insertGetId([
+        'business_id' => $this->bizId, 'type' => 'customer', 'name' => 'DRR Outro ' . uniqid(),
+        'contact_id' => 'DRRO-' . uniqid(), 'balance' => '0.0000', 'is_default' => 0,
+        'created_by' => $this->usuario->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('fin_titulos')->where('id', $pd)->update(['cliente_id' => $outroCliente]);
+    $this->withHeaders(drrJson())->post('/financeiro/unificado/bulk', ['action' => 'agrupar', 'ids' => [$titulo, $pd]])
+        ->assertStatus(422)->assertJsonPath('errors.ids.0', fn ($m) => str_contains($m, 'mesmo cliente'));
+    expect($grupos())->toBe($antes);
+    DB::table('fin_titulos')->where('id', $pd)->update(['cliente_id' => $this->cliente]);
+
+    // Agora certo: agrupa (302 de volta para a tela) e a parcela nova é 1.600,00 − 300,00 = 1.300,00.
+    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/financeiro/unificado/bulk', ['action' => 'agrupar', 'ids' => [$titulo, $pd]])->assertRedirect();
+    $grupo = DB::table('fin_titulo_agrupamentos')->where('business_id', $this->bizId)->orderByDesc('id')->first();
+    expect(round((float) $grupo->saldo, 2))->toBe(round(1600.00 - 300.00, 2));
+
+    // Desfazer um agrupamento de outra empresa: 404, o grupo do 98 continua ativo.
+    drrComo($this, drrUsuario($this->outroBizId, ['financeiro.titulo.agrupar']));
+    $this->withHeaders(drrJson())->post("/financeiro/unificado/agrupamentos/{$grupo->id}/desfazer", ['motivo' => 'tentativa'])->assertNotFound();
+    expect(DB::table('fin_titulo_agrupamentos')->where('id', $grupo->id)->value('desfeito_em'))->toBeNull();
 });

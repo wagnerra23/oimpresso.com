@@ -10,6 +10,11 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
 
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, decisão do Luiz no PR #12132): "Abater" no bloco Financeiro não
+     abate mais a parcela da venda. A nota de entrada gera uma parcela A PAGAR ao cliente (compensar no
+     próximo acerto, data de hoje) e o Financeiro a agrupa com a parcela da venda (+300,00 − 50,00 =
+     +250,00). O "caixa fechado" não bloqueia mais o abater (a parcela não muda). A prévia por parcela
+     saiu do bloco; o texto mostra a parcela a pagar e o saldo depois de agrupar. UC-DVREG-12 muda. -->
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4 · pontos do Wagner): o item pode ser dividido em partes
      (botão "Dividir"; cada parte tem resolução, quantidade ou %, motivo e CAUSA: Produção, Arte,
      Comercial, Transporte, Cliente). Devolver + refazer somam até o saldo; o abatimento vale sobre o
@@ -96,7 +101,7 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Status: 🧪**
 
 ## UC-DVREG-12 · O que fazer com o valor da devolução (onda 3) `[V0]` `[E0]` `[must]`
-- **Aceite:** Dado a venda a prazo em 3 parcelas abertas (20,00 · 15,00 · 15,00) e o caixa aberto · Quando abre o registro · Então o bloco Financeiro lista as parcelas, oferece "Abater das parcelas em aberto" já marcado, crédito com validade, vale-troca, parcela a pagar, "Cobrar normalmente" (só venda sem nota) e o estorno (só venda no cartão) · Quando conclui 2 un abatendo · Então as parcelas ficam 20,00 · 10,00 · 0,00 (da última para a primeira) e o estoque 5 → 7 · Dado o caixa fechado (venda fora do prazo de edição) · Então abater vem bloqueado e o POST é recusado sem mexer em nada.
+- **Aceite:** Dado a venda a prazo em 3 parcelas abertas (20,00 · 15,00 · 15,00) · Quando abre o registro · Então o bloco Financeiro lista as parcelas, oferece "Abater: parcela a pagar agrupada com a da venda" já marcado, crédito com validade, vale-troca, parcela a pagar, "Cobrar normalmente" (só venda sem nota) e o estorno (só venda no cartão) · Quando conclui 2 un abatendo · Então as parcelas da venda NÃO mudam (20,00 · 15,00 · 15,00), nasce a parcela a pagar de 20,00 ligada à ocorrência e o estoque vai 5 → 7 · Dado o caixa fechado (venda fora do prazo de edição) · Então o abater continua liberado, porque a parcela da venda não muda (decisão do Luiz, 2026-12-09).
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVREG-12` (com UC-FDEV-08..16).
 - **Status: 🧪**
 

@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\Schema;
  *
  *  | Opção    | Quando aparece / vale                         | O que grava                                              |
  *  |----------|-----------------------------------------------|----------------------------------------------------------|
- *  | abater   | há parcela em aberto e o "caixa" está aberto  | nada na devolução: o Financeiro abate as parcelas, da    |
- *  |          | (venda dentro do prazo de edição da empresa)  | última para a primeira; a sobra vira crédito com validade |
+ *  | abater   | há parcela em aberto na venda                 | título a pagar (forma "acerto") + PD-DV-x na devolução;  |
+ *  |          |                                               | o Financeiro AGRUPA com a parcela da venda (2026-12-09)  |
  *  | credito  | cliente cadastrado                            | adiantamento CR-DV-x na devolução + crédito que vence    |
  *  | vale     | cliente cadastrado                            | adiantamento VT-DV-x (vale-troca, não vence)             |
  *  | parcela  | sempre                                        | título a pagar no Financeiro + PD-DV-x na devolução      |
@@ -39,6 +39,13 @@ use Illuminate\Support\Facades\Schema;
  *
  * Tudo roda dentro de `emLote()` (DevolucaoVendaTituloService): o abatimento é calculado uma vez,
  * no fim, com o acumulado e o pagamento já gravados — sem baixa e estorno no mesmo segundo.
+ *
+ * "abater" mudou em 2026-12-09 (decisão do Luiz no PR #12132): a devolução não abate mais a parcela
+ * da venda — mês fechado e caixa fechado não podem ver a parcela mudar, e a venda e o Financeiro
+ * têm de mostrar o mesmo valor. A nota de entrada (NF-e de devolução ou o comprovante não fiscal DV)
+ * gera a parcela A PAGAR ao cliente, e o Financeiro a agrupa com a parcela a receber
+ * (AgrupamentoDeTitulos: +300,00 − 50,00 = +250,00). As ocorrências "abater" anteriores (baixa
+ * automática, `financeiro_dados.modelo` ausente) continuam como foram gravadas.
  *
  * Ocorrência sem escolha (antes da onda 3, API do Connector, caminho antigo): nada aqui roda e o
  * Financeiro abate o devido, como sempre. Dado antigo não muda.
@@ -127,8 +134,8 @@ final class FinanceiroDaDevolucao
             $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_COBRAR, 'As parcelas da venda seguem como estão; o retorno não mexe no financeiro.', null);
         }
         $semParcela = $aberto <= self::EPS ? 'Não há parcela em aberto.' : null;
-        $caixaFechado = $prazo['aberto'] ? null : 'Caixa fechado: a venda passou do prazo de edição (' . $prazo['dias'] . ' dias) em ' . Carbon::parse($prazo['ate'])->format('d/m/Y') . '. A parcela não pode mais ser alterada.';
-        $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_ABATER, 'Reduz as parcelas que ainda não foram pagas, da última para a primeira. A sobra vira crédito do cliente.', $semParcela ?? $caixaFechado);
+        // 2026-12-09: a parcela da venda não muda, então o "caixa fechado" não bloqueia mais o abater.
+        $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_ABATER, 'A nota de entrada gera uma parcela a pagar ao cliente, e o Financeiro a agrupa com a parcela em aberto da venda. A parcela da venda não muda.', $semParcela);
         $semCliente = $clienteAceita ? null : 'Cadastre o cliente: o crédito fica no saldo dele, e o Cliente padrão é de todos.';
         $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_CREDITO, "Validade de {$meses} meses, usado na próxima venda.", $semCliente);
         $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_VALE, 'Saldo do cliente que não vence, usado na próxima venda.', $semCliente);
@@ -262,18 +269,20 @@ final class FinanceiroDaDevolucao
         if ($valor > self::EPS) {
             switch ($opcao) {
                 case DevolucaoOcorrencia::FIN_ABATER:
-                    // O Financeiro abate no fim do lote; aqui só a sobra além do aberto vira crédito.
-                    $abate = $this->abateDaDevolucao($acumulador);
-                    $sobra = round(min($valor, max(0.0, $devido - $abate)), 2);
-                    $dados['abatido'] = round($valor - $sobra, 2);
-                    $dados['sobra'] = $sobra;
-                    if ($sobra > self::EPS && $this->clienteAceitaCredito($businessId, (int) $acumulador->contact_id)) {
-                        $pagamentoId = $this->creditar($businessId, $ocorrencia, $acumulador, $sobra, $userId, true);
-                        $dados['sobra_virou'] = 'credito';
-                    } elseif ($sobra > self::EPS) {
-                        // Cliente padrão: não há saldo para guardar; a sobra fica a pagar na devolução.
-                        $dados['sobra_virou'] = 'a_pagar';
-                    }
+                    // 2026-12-09: parcela a pagar ("compensar no próximo acerto", data de hoje) para o
+                    // Financeiro agrupar com a parcela da venda. O pagamento PD- na devolução zera o
+                    // devido: o Financeiro não dá baixa automática em parcela nenhuma.
+                    $titulo = $this->lancarParcela($businessId, $ocorrencia, $venda, $valor,
+                        ['forma' => 'acerto', 'vencimento' => Carbon::today()->toDateString()], $userId);
+                    $tituloId = $titulo['id'];
+                    $dados['modelo'] = 'agrupar';
+                    $dados['titulo_numero'] = $titulo['numero'];
+                    $dados['agrupar_com'] = array_values(array_map(
+                        fn (array $p) => $p['numero'],
+                        array_filter($this->parcelas($businessId, $venda), fn (array $p) => $p['aberto'] > self::EPS)
+                    ));
+                    $pagamentoId = $this->pagar($businessId, $acumulador, $valor, 'other', self::PREFIXOS[DevolucaoOcorrencia::FIN_PARCELA] . $numero,
+                        "Devolução {$numero}: parcela a pagar {$titulo['numero']} para agrupar com a parcela da venda no Financeiro", $userId);
                     break;
 
                 case DevolucaoOcorrencia::FIN_CREDITO:
@@ -324,13 +333,14 @@ final class FinanceiroDaDevolucao
         }
         $numero = (string) $ocorrencia->numero;
         $opcao = $ocorrencia->financeiro_opcao;
+        $agrupar = $opcao === DevolucaoOcorrencia::FIN_ABATER && ((((array) $ocorrencia->financeiro_dados)['modelo'] ?? null) === 'agrupar');
 
         if ($opcao === DevolucaoOcorrencia::FIN_ESTORNO) {
             throw new SellReturnExceedsSold(
                 "A ocorrência {$numero} não pode ser cancelada: o valor já voltou ao cliente pelo estorno no cartão."
             );
         }
-        if ($opcao === DevolucaoOcorrencia::FIN_PARCELA && class_exists(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)) {
+        if (($opcao === DevolucaoOcorrencia::FIN_PARCELA || $agrupar) && class_exists(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)) {
             try {
                 app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)
                     ->cancelar($businessId, (int) $ocorrencia->id, "Devolução {$numero} cancelada");
@@ -430,8 +440,13 @@ final class FinanceiroDaDevolucao
         }
         $dados = (array) $ocorrencia->financeiro_dados;
         $titulo = null;
-        if ($opcao === DevolucaoOcorrencia::FIN_PARCELA && class_exists(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)) {
+        $agrupar = $opcao === DevolucaoOcorrencia::FIN_ABATER && (($dados['modelo'] ?? null) === 'agrupar');
+        $agrupamento = null;
+        if (($opcao === DevolucaoOcorrencia::FIN_PARCELA || $agrupar) && class_exists(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)) {
             $t = app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar::class)->daOcorrencia($businessId, (int) $ocorrencia->id);
+            if ($t !== null && class_exists(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)) {
+                $agrupamento = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->doTitulo($businessId, (int) $t->id);
+            }
             if ($t !== null) {
                 $titulo = [
                     'id' => (int) $t->id,
@@ -458,6 +473,14 @@ final class FinanceiroDaDevolucao
             'autorizacao' => $dados['autorizacao'] ?? null,
             'credito' => $this->creditos->daOcorrencia($businessId, (int) $ocorrencia->id),
             'titulo' => $titulo,
+            // 2026-12-09: "abater" pelo modelo novo — parcela a pagar para agrupar, e o grupo.
+            'modelo' => $agrupar ? 'agrupar' : null,
+            'agrupar_com' => $agrupar ? array_values((array) ($dados['agrupar_com'] ?? [])) : [],
+            'agrupamento' => $agrupamento === null ? null : [
+                'numero' => $agrupamento['numero'],
+                'saldo' => $agrupamento['saldo'],
+                'titulo_numero' => $agrupamento['titulo_numero'],
+            ],
         ];
     }
 
@@ -582,16 +605,6 @@ final class FinanceiroDaDevolucao
             ->sum(DB::raw('IF(is_return = 0, amount, -amount)'));
 
         return round(max(0.0, (float) $devolucao->final_total - $pago), 2);
-    }
-
-    /** Quanto o Financeiro vai abater desta devolução (prévia, sem gravar). */
-    private function abateDaDevolucao(Transaction $devolucao): float
-    {
-        if (! class_exists(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class) || ! Schema::hasTable('fin_titulos')) {
-            return 0.0;
-        }
-
-        return (float) app(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class)->previa($devolucao)['abate'];
     }
 
     /** Quanto desta devolução está abatido agora nas parcelas da venda (baixas que valem). */

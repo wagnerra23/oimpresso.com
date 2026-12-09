@@ -143,7 +143,7 @@ export function RastroDaGaveta({ rastro }: { rastro: RastroGaveta }) {
         </h3>
         {rastro.baixas.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            Nenhuma baixa nas parcelas da venda veio desta ocorrência (o valor foi para crédito, vale, parcela a pagar, estorno ou ficou sem efeito).
+            Nenhuma baixa nas parcelas da venda veio desta ocorrência. Desde 09/12 a devolução não abate a parcela: o valor vira parcela a pagar, que o Financeiro agrupa (ou crédito, vale, estorno).
           </p>
         ) : (
           <ul className="divide-y divide-[var(--border-2)]">

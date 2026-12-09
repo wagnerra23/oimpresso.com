@@ -10,6 +10,11 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe U
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
 
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, decisão do Luiz no PR #12132): no bloco Financeiro da gaveta, a
+     escolha "abater" mostra a parcela a pagar que a devolução gerou e, depois que o Financeiro agrupa,
+     o grupo (G-0001) e o saldo; antes disso, "aguardando o agrupamento". Cancelar a ocorrência com a
+     parcela agrupada é recusado até o Financeiro desfazer o grupo. A aba Rastro explica por que não há
+     baixa nas parcelas da venda. UC-DVOC-28 muda (boleto da parcela agrupada). -->
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4 · pontos do Wagner): a gaveta ganha as abas Resumo e Rastro
      (RastroDaGaveta). O Rastro lista cada efeito (parte, motivo, causa, conta, valor, documento com
      link: NF-e, Nota de Crédito, OS com custo, título), as baixas no Financeiro feitas por esta
@@ -170,8 +175,8 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVOC-27` (com UC-FDEV-17).
 - **Status: 🧪**
 
-## UC-DVOC-28 · Parcela abatida com boleto: avisar e "Reemitir boleto" `[must]`
-- **Aceite:** Dado a parcela 2 com boleto de 15,00 · Quando a devolução abate 5,00 dela · Então a gaveta marca "boleto a reemitir" (15,00 → 10,00) · Quando clica "Reemitir boleto" · Então o boleto antigo é cancelado no banco e a marca sai; o novo só sai com conta Inter ativa · Título de outra empresa ou de outra venda: 404.
+## UC-DVOC-28 · Parcela com boleto agrupada: avisar e "Reemitir boleto" `[must]`
+- **Aceite:** Dado a parcela 2 com boleto de 15,00 · Quando a devolução escolhe "abater" · Então a parcela 2 não muda e não é marcada · Quando o Financeiro agrupa a parcela 2 com a parcela a pagar da devolução · Então a gaveta marca "boleto a reemitir" (15,00 → 0,00) · Quando clica "Reemitir boleto" · Então o boleto antigo é cancelado no banco, não há valor a cobrar em boleto e a marca sai · Com valor em aberto, o novo só sai com conta bancária ativa · Título de outra empresa ou de outra venda: 404.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVOC-28` (com UC-FDEV-18 e 19).
 - **Status: 🧪**
 

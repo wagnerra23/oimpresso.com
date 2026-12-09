@@ -1046,7 +1046,6 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   escolha={escolha}
                   onChange={setEscolha}
                   valor={previaFin?.ocorrencia_total ?? previa.total}
-                  previa={previaFin?.financeiro ? { parcelas: previaFin.financeiro.parcelas, credito: previaFin.financeiro.credito } : null}
                   receberAgora={receberEfetivo}
                 />
               )}
