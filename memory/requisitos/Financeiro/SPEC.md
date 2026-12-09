@@ -1430,7 +1430,7 @@ _Próximos PRs:_
 
 ### US-FIN-086 · Rastro da baixa automática até a cobrança que pagou — **P1**
 
-> owner: — · priority: p1 · estimate: 2h · status: review · type: story
+> owner: — · priority: p1 · estimate: 2h · type: story
 > blocked_by: —
 
 **Implementado em:** `Modules/Financeiro/Database/Migrations/2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php` (`fin_titulo_baixas.cobranca_id`, NULL, índice com `business_id`) · `Modules/Financeiro/Models/TituloBaixa.php` (fillable + log de atividade) · `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (as duas baixas automáticas gravam o id)
