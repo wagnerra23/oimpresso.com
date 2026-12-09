@@ -353,6 +353,31 @@ Status: 🧪
 
 ---
 
+## De qual banco sai o boleto do título (US-FIN-087, 2026-12-09)
+
+> **Âncora:** levantamento bb_api (#12130) × Financeiro: o "Gerar boleto" e a reemissão só aceitavam conta do
+> Banco Inter (077). A conta que emite sai de `ContaBancaria::paraBoleto()`, o driver da credencial dela.
+> Prova: `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-01 · O boleto sai da conta com credencial, em qualquer banco `[must]`
+**Dado** uma empresa com conta Caixa sem credencial e conta BB com credencial `bb_api` **Quando** gera o boleto do título
+**Então** sai pela conta BB, sem exigir Inter. Com duas contas com credencial, sai a de menor id (regra estável).
+
+Status: 🧪
+
+## UC-FBT-02 · Sem credencial ligada, a emissão avisa `[must]`
+**Dado** contas ativas para boleto sem credencial **Quando** gera o boleto **Então** a 1ª conta é escolhida e a emissão
+devolve "credencial do banco não configurada", sem emitir.
+
+Status: 🧪
+
+## UC-FBT-03 · Conta de outra empresa nunca é escolhida `[T0]` `[must]`
+**Dado** só a empresa 99 com conta e credencial **Quando** a 98 gera o boleto **Então** nenhuma conta é escolhida.
+
+Status: 🧪
+
+---
+
 ## Boleto pago no banco baixa o título migrado (Sabor Brasil, 2026-11-04)
 
 > **Âncora:** pedido [F] 2026-11-04 — *"o Ricardo esquece de baixar alguns boletos; o financeiro não pode
