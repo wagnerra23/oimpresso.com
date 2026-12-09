@@ -7,6 +7,7 @@ namespace Modules\Financeiro\Listeners;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Financeiro\Models\ContaBancaria;
+use Modules\Financeiro\Models\PagamentoSemDestino;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
@@ -222,23 +223,33 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
                 'cobranca_id' => $event->cobrancaId,
                 'titulo_id'   => $cobranca->origem_id,
             ]);
+            $this->registrarSemDestino($event, $cobranca, $biz, null, PagamentoSemDestino::MOTIVO_TITULO_NAO_ENCONTRADO);
 
             return;
         }
 
-        if (in_array($titulo->status, ['quitado', 'cancelado'], true)) {
-            return; // já resolvido
-        }
-
+        // A idempotência vem ANTES do status: o aviso repetido de uma cobrança que já quitou este
+        // título não é pagamento sem destino.
         $idemKey = $this->buildIdempotencyKey($event->cobrancaId);
         // SUPERADMIN: idem acima — escopo pelo business_id explícito.
         if (TituloBaixa::withoutGlobalScopes()->where('business_id', $biz)->where('idempotency_key', $idemKey)->exists()) {
             return; // idempotência — baixa já registrada
         }
 
+        if (in_array($titulo->status, ['quitado', 'cancelado'], true)) {
+            // US-FIN-089: o dinheiro entrou e o título não tem o que baixar (boleto pago duas vezes,
+            // ou título cancelado com o boleto vivo no banco). Vira pendência; nada baixa.
+            $this->registrarSemDestino($event, $cobranca, $biz, (int) $titulo->id, $titulo->status === 'quitado'
+                ? PagamentoSemDestino::MOTIVO_TITULO_QUITADO
+                : PagamentoSemDestino::MOTIVO_TITULO_CANCELADO);
+
+            return;
+        }
+
         $contaBancariaId = $this->resolveContaBancaria($cobranca, $biz);
         $pagaEm = $event->pagaEm;
         if (! $contaBancariaId) {
+            $this->registrarSemDestino($event, $cobranca, $biz, (int) $titulo->id, PagamentoSemDestino::MOTIVO_SEM_CONTA);
             // US-FIN-088: sem conta resolvida não há baixa, e o título não muda de valor. Antes o
             // valor em aberto caía sem nenhuma baixa registrada (o dinheiro sumia do relatório).
             $titulo->metadata = array_merge($titulo->metadata ?? [], [
@@ -292,6 +303,34 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
             ]);
             $titulo->save();
         });
+    }
+
+    /**
+     * US-FIN-089 — registra o boleto pago que não virou baixa. Não mexe em título nem em baixa e
+     * não cria título: só deixa a pendência para o financeiro decidir (devolver, crédito, outro título).
+     *
+     * Idempotente por (business_id, cobranca_id): o banco avisar de novo não duplica.
+     */
+    private function registrarSemDestino(CobrancaPaga $event, Cobranca $cobranca, int $biz, ?int $tituloId, string $motivo): void
+    {
+        $pagoCentavos = (int) ($cobranca->valor_pago_centavos ?? $cobranca->valor_centavos);
+
+        // SUPERADMIN: webhook sem sessão; o business_id vem explícito do evento.
+        PagamentoSemDestino::withoutGlobalScopes()->firstOrCreate(
+            ['business_id' => $biz, 'cobranca_id' => $event->cobrancaId],
+            [
+                'titulo_id'  => $tituloId,
+                'motivo'     => $motivo,
+                'valor_pago' => $pagoCentavos / 100,
+                'paga_em'    => $event->pagaEm->format('Y-m-d'),
+                'status'     => PagamentoSemDestino::STATUS_PENDENTE,
+            ],
+        );
+        Log::warning('[boleto-titulo][financeiro] pagamento sem título aberto: pendência registrada', [
+            'cobranca_id' => $event->cobrancaId,
+            'titulo_id'   => $tituloId,
+            'motivo'      => $motivo,
+        ]);
     }
 
     /**

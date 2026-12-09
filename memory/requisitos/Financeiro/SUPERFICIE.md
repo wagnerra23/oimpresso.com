@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 474 arquivos em 22 papéis.
+**Total mapeado:** 477 arquivos em 22 papéis.
 
 ## Controllers — 27
 
@@ -101,7 +101,7 @@ module: Financeiro
 
 - [CnabDirectStrategy.php](../../../Modules/Financeiro/Strategies/CnabDirectStrategy.php)
 
-## Models / Entities — 24
+## Models / Entities — 25
 
 - [AccountsLegacyMap.php](../../../Modules/Financeiro/Models/AccountsLegacyMap.php)
 - [Advisor.php](../../../Modules/Financeiro/Models/Advisor.php)
@@ -121,6 +121,7 @@ module: Financeiro
 - [DdaBoleto.php](../../../Modules/Financeiro/Models/DdaBoleto.php)
 - [ExtratoLancamento.php](../../../Modules/Financeiro/Models/ExtratoLancamento.php)
 - [PagamentoBanco.php](../../../Modules/Financeiro/Models/PagamentoBanco.php)
+- [PagamentoSemDestino.php](../../../Modules/Financeiro/Models/PagamentoSemDestino.php)
 - [PlanoConta.php](../../../Modules/Financeiro/Models/PlanoConta.php)
 - [Titulo.php](../../../Modules/Financeiro/Models/Titulo.php)
 - [TituloAnexo.php](../../../Modules/Financeiro/Models/TituloAnexo.php)
@@ -182,7 +183,7 @@ module: Financeiro
 - [api.php](../../../Modules/Financeiro/Routes/api.php)
 - [web.php](../../../Modules/Financeiro/Routes/web.php)
 
-## Migrations (schema) — 42
+## Migrations (schema) — 43
 
 - [2026_04_24_140001_create_fin_planos_conta_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140001_create_fin_planos_conta_table.php)
 - [2026_04_24_140002_create_fin_categorias_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140002_create_fin_categorias_table.php)
@@ -226,6 +227,7 @@ module: Financeiro
 - [2026_12_01_100100_add_origem_chave_to_fin_titulos.php](../../../Modules/Financeiro/Database/Migrations/2026_12_01_100100_add_origem_chave_to_fin_titulos.php)
 - [2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php)
 - [2026_12_09_100100_add_devolucao_ocorrencia_to_fin_titulo_baixas.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_100100_add_devolucao_ocorrencia_to_fin_titulo_baixas.php)
+- [2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php)
 
 ## Seeders — 3
 
@@ -370,9 +372,9 @@ module: Financeiro
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Index.casos.md)
 - [Novo.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.casos.md)
 
-## Testes (Pest) — 128
+## Testes (Pest) — 129
 
-- 121 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
+- 122 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
 - 2 em [Modules/Financeiro/Tests/Feature/Advisor/](../../../Modules/Financeiro/Tests/Feature/Advisor)
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
