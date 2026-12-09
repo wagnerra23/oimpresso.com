@@ -274,10 +274,10 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       {/* KPIs: 3 fixos + 1 contextual */}
       <div className="px-4 md:px-6 pt-4 grid grid-cols-2 lg:grid-cols-4 gap-3" data-contract="cob-kpis">
         <Deferred data="kpis" fallback={<KpiSkeleton count={4} />}>
-          <KpiCard size="compact" tone="success" label="Pago no mês" value={brl(kpis.pago_mes.valor)}
+          <KpiCard size="compact" tone="success" className="[&_.text-muted-foreground]:text-foreground/75" label="Pago no mês" value={brl(kpis.pago_mes.valor)}
             description={`${kpis.pago_mes.qtd} liquidações${kpis.pago_mes.qtd > 0 ? ` · ticket ${brl(kpis.pago_mes.valor / kpis.pago_mes.qtd)}` : ''}`}
             icon="check" />
-          <KpiCard size="compact" tone="danger" className="[&_.text-destructive]:text-destructive-fg" label="Vencido" value={brl(kpis.vencido.valor)}
+          <KpiCard size="compact" tone="danger" className="[&_.text-destructive]:text-destructive-fg [&_.text-muted-foreground]:text-foreground/75" label="Vencido" value={brl(kpis.vencido.valor)}
             description={`${kpis.vencido.qtd} cobranças`}
             icon="alert-circle" />
           <KpiCard size="compact" label="Em aberto" value={brl(kpis.aberto.valor)}
