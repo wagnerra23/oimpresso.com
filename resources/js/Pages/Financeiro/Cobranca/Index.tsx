@@ -341,7 +341,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       {/* FILTROS linha 2 */}
       <div className="px-4 md:px-6 pb-3 flex items-center gap-2 flex-wrap" data-contract="cob-filtros">
         <div className="text-[11px] uppercase tracking-widest font-medium text-muted-foreground mr-1" id="cob-filtro-tipo">Tipo</div>
-        <Segmented aria-labelledby="cob-filtro-tipo" className="max-w-full overflow-x-auto" value={tipoFilter} onValueChange={setTipoFilterLs}
+        <Segmented aria-labelledby="cob-filtro-tipo" className="max-w-full overflow-x-auto [&>button]:px-2.5!" value={tipoFilter} onValueChange={setTipoFilterLs}
           options={[
             { value: 'all',      label: 'Todos' },
             { value: 'boleto',   label: 'Boleto' },
@@ -411,7 +411,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
 
         <Inline gap={1} align="center">
           <div className="text-[11px] uppercase tracking-widest font-medium text-muted-foreground mr-1" id="cob-filtro-origem">Origem</div>
-          <Segmented aria-labelledby="cob-filtro-origem" value={origemFilter} onValueChange={setOrigemFilterLs}
+          <Segmented aria-labelledby="cob-filtro-origem" className="[&>button]:px-2.5!" value={origemFilter} onValueChange={setOrigemFilterLs}
             options={[
               { value: 'all',     label: 'Todas' },
               { value: 'sale',    label: 'Venda' },
