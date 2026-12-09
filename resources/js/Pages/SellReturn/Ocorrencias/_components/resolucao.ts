@@ -7,6 +7,11 @@
 //   abater    base  = saldo × (preço − abatido por unidade)             (A1: sobre o que sobrou)
 //             valor = arred(base × % ÷ 100)
 //   refazer   não tira valor da venda; "referência" = quantidade × preço
+//
+// Partes (revisão do Wagner, 2026-12-09): o mesmo item pode ter várias partes, cada uma com a sua
+// resolução, motivo e CAUSA (setor responsável). Devolver + refazer somam até o saldo; o abatimento
+// vale sobre o que FICA com o cliente (saldo − o que volta nesta ocorrência) e, com duas partes
+// "abater", a segunda vale sobre o que sobrou da primeira (abatimentosEmSequencia).
 
 // `nao_entra` não vai ao servidor (o item fica de fora); o Select do DS não aceita valor vazio.
 export type Resolucao = 'nao_entra' | 'devolver' | 'refazer' | 'abater';
@@ -46,6 +51,30 @@ export function valorDoAbatimento(saldo: number, preco: number, abatido: number,
   return arred((baseDoAbatimento(saldo, preco, abatido) * percentual) / 100);
 }
 
+/**
+ * A1 com partes — a mesma conta do OcorrenciaDevolucaoVenda::abatimentosEmSequencia:
+ *   fica  = saldo − o que volta nesta ocorrência
+ *   base  = arred(fica × (preço − já abatido − o que as partes anteriores abateram por unidade))
+ *   valor = arred(base × % ÷ 100)
+ *   banner 1 un a 500,00 · 40% → 200,00 · +10% → base 300,00 → 30,00
+ */
+export function abatimentosEmSequencia(
+  saldo: number,
+  preco: number,
+  abatido: number,
+  devolver: number,
+  percentuais: number[],
+): { fica: number; base: number; valor: number }[] {
+  const fica = Math.max(0, arred(saldo - devolver, 4));
+  let aqui = 0;
+  return percentuais.map((p) => {
+    const base = fica > 0 ? arred(fica * precoQueSobrou(preco, abatido + aqui)) : 0;
+    const valor = p > 0 && p <= 100 ? arred((base * p) / 100) : 0;
+    if (fica > 0) aqui += valor / fica;
+    return { fica, base, valor };
+  });
+}
+
 /** Padrões ao trocar a resolução (protótipo `setRs`): devolver = o saldo, refazer = 1, abater = 10%. */
 export function quantidadePadrao(r: Resolucao, saldo: number, atual: string, txt: (n: number) => string): string {
   if (r === 'devolver') return atual || txt(saldo);
@@ -59,5 +88,5 @@ export function sequenciaDosDocumentos(devolver: number, notaDeCredito: number, 
     (x): x is string => x !== null,
   );
   if (seq.length < 2) return null;
-  return `Ao concluir, sai nesta ordem: ${seq.map((x, i) => `${i + 1}. ${x}`).join(' → ')}. Cada item entra em um documento só.`;
+  return `Ao concluir, sai nesta ordem: ${seq.map((x, i) => `${i + 1}. ${x}`).join(' → ')}. Cada parte entra no documento da sua resolução.`;
 }

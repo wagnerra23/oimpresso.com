@@ -22,7 +22,7 @@ use Tests\Support\EstoqueFixture;
  * Devolução V3.2 · ONDA 4 — "Vendas: Refazer e Abater". Cada item da ocorrência escolhe Não entra,
  * Devolver, Refazer ou Abater; o Resultado da ocorrência mostra o que sai da venda e os documentos:
  *
- *   tela de registro: abatimento e refação nas props; linha repetida e "nada escolhido" recusados .. UC-DVREG-13
+ *   tela de registro: abatimento e refação nas props; partes acima do saldo e "nada escolhido" ..... UC-DVREG-13
  *   abater: % sobre o que o item ainda vale; devolver depois usa o preço que sobrou ................ UC-DVREG-14
  *   refazer: OS de retrabalho (garantia) e venda nova em rascunho (cobrável) ....................... UC-DVREG-15
  *   as três juntas: NF-e de devolução → Nota de Crédito → OS, nessa ordem ............................ UC-DVREG-16
@@ -377,7 +377,7 @@ beforeEach(function () {
 
 // ── Tela de registro ────────────────────────────────────────────────────────────────────────
 
-it('UC-DVREG-13 [E0] a tela traz abatimento e refação; linha repetida e "nada escolhido" são recusados', function () {
+it('UC-DVREG-13 [E0] a tela traz abatimento e refação; partes acima do saldo e "nada escolhido" são recusados', function () {
     $props = draPagina($this, "/vendas/devolucoes/venda/{$this->venda['transaction_id']}")['props'];
 
     // Venda sem NF-e: abate só no financeiro.
@@ -389,9 +389,10 @@ it('UC-DVREG-13 [E0] a tela traz abatimento e refação; linha repetida e "nada 
         ->and($props['refacao']['motivos'])->toBe(DevolucaoOcorrencia::MOTIVOS_REFACAO)
         ->and(collect($props['venda']['linhas'])->map(fn ($l) => (float) $l['abatido_unitario'])->unique()->values()->all())->toBe([0.0]);
 
-    // A mesma linha duas vezes (devolver e abater): uma resolução por item.
-    draConcluir($this, [draDevolver($this, $this->linhaP, 1), draAbater($this, $this->linhaP, 10)])
-        ->assertStatus(422)->assertJsonFragment(['mensagem' => 'Cada item da venda entra uma vez só na ocorrência, com uma resolução.']);
+    // Pontos do Wagner (2026-12-09): a mesma linha pode entrar em partes (UC-DVREG-19), desde que
+    // devolver + refazer caibam no saldo: 6 + 5 = 11 > 10 placas → recusado.
+    $acima = draConcluir($this, [draDevolver($this, $this->linhaP, 6), draDevolver($this, $this->linhaP, 5)])->assertStatus(422);
+    expect((string) $acima->json('mensagem'))->toContain('As partes deste item passam do saldo');
     // Tudo "Não entra".
     draConcluir($this, [['sell_line_id' => $this->linhaP, 'resolucao' => 'nao_entra']])
         ->assertStatus(422)->assertJsonFragment(['mensagem' => 'Escolha ao menos um item: devolver, refazer ou abater.']);

@@ -249,8 +249,11 @@ class UnificadoController extends Controller
         $rows = $q->orderBy($sortCol, $sortDir)
             ->offset(($page - 1) * $perPage)
             ->limit($perPage)
-            ->get()
-            ->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite));
+            ->get();
+        // Devolução V3.2 onda 4: o número da ocorrência (DV-xxxx) de cada baixa de devolução, numa
+        // consulta só, para o selo "DV-0012 · item" com link de volta.
+        $devolucoes = $this->ocorrenciasDasBaixas($businessId, $rows);
+        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes));
 
         $pagination = [
             'page' => $page,
@@ -1646,7 +1649,74 @@ class UnificadoController extends Controller
     /**
      * Mapeia Titulo (schema real) pro shape esperado pelo Index.tsx (schema do protótipo).
      */
-    private function shapeTitulo(Titulo $t, string $hoje, string $vencendoLimite): array
+    /**
+     * Devolução V3.2 onda 4 · id → número (DV-xxxx) das ocorrências de devolução que deram baixa
+     * nos títulos da página. Vazio sem a coluna de origem (migração do Financeiro) ou sem baixa de
+     * devolução. Tier 0: só ocorrências da empresa.
+     *
+     * @param  \Illuminate\Support\Collection<int, Titulo>  $titulos
+     * @return array<int, string>
+     */
+    private function ocorrenciasDasBaixas(int $businessId, \Illuminate\Support\Collection $titulos): array
+    {
+        $ids = $titulos
+            ->flatMap(fn (Titulo $t) => $t->relationLoaded('baixas') ? $t->baixas->map(fn ($b) => $b->getAttribute('devolucao_ocorrencia_id')) : [])
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        if ($ids === [] || ! \Illuminate\Support\Facades\Schema::hasTable('devolucao_ocorrencias')) {
+            return [];
+        }
+
+        return DB::table('devolucao_ocorrencias')
+            ->where('business_id', $businessId)
+            ->whereIn('id', $ids)
+            ->pluck('numero', 'id')
+            ->mapWithKeys(fn ($numero, $id) => [(int) $id => (string) $numero])
+            ->all();
+    }
+
+    /**
+     * Selos "DV-0012 · item" das baixas de devolução do título: uma por ocorrência, com o valor que
+     * vale (baixas − estornos), o resumo (a observação da baixa) e o link para a gaveta da
+     * ocorrência. Baixas antigas (sem origem) não têm selo.
+     *
+     * @param  array<int, string>  $devolucoes
+     * @return list<array{ocorrencia_id:int, numero:string, valor:float, resumo:string, link:string}>
+     */
+    private function selosDeDevolucao(Titulo $t, array $devolucoes): array
+    {
+        if ($devolucoes === [] || ! $t->relationLoaded('baixas')) {
+            return [];
+        }
+        $selos = [];
+        foreach ($t->baixas->sortBy('id') as $b) {
+            $id = (int) $b->getAttribute('devolucao_ocorrencia_id');
+            if ($id === 0 || ! isset($devolucoes[$id])) {
+                continue;
+            }
+            $selos[$id] ??= [
+                'ocorrencia_id' => $id,
+                'numero' => $devolucoes[$id],
+                'valor' => 0.0,
+                'resumo' => '',
+                'link' => '/vendas/devolucoes?ver='.$id,
+            ];
+            $selos[$id]['valor'] = round($selos[$id]['valor'] + (float) $b->valor_baixa, 2);
+            if ($selos[$id]['resumo'] === '' && $b->getAttribute('estorno_de_id') === null) {
+                $selos[$id]['resumo'] = (string) $b->observacoes;
+            }
+        }
+
+        return array_values($selos);
+    }
+
+    /**
+     * @param  array<int, string>  $devolucoes  ocorrência de devolução → número (selo da baixa)
+     */
+    private function shapeTitulo(Titulo $t, string $hoje, string $vencendoLimite, array $devolucoes = []): array
     {
         $kind = $t->tipo === 'receber' ? 'receivable' : 'payable';
         $status = $this->deriveStatus($t, $hoje, $vencendoLimite);
@@ -1747,6 +1817,8 @@ class UnificadoController extends Controller
             // metadata.boleto após emissão via PaymentGateway (InterDriver). Null
             // até o título ter um boleto emitido.
             'boleto' => $metadata['boleto'] ?? null,
+            // Devolução V3.2 onda 4: de qual ocorrência (DV-xxxx) veio cada baixa de devolução.
+            'devolucoes' => $this->selosDeDevolucao($t, $devolucoes),
         ];
     }
 

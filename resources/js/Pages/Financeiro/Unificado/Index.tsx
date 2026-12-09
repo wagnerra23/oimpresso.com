@@ -40,6 +40,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
 import { FinPillFrescor } from './_components/FinPillFrescor';
 import { FinPillContaIndefinida } from './_components/FinPillContaIndefinida';
+import { FinSeloDevolucao, type SeloDevolucao } from './_components/FinSeloDevolucao';
 import { FinConferidoToggle, FinConferidoBadge, useFinConferido, type UseFinConferidoApi } from './_components/FinConferidoToggle';
 import { FinCommentsThread, FinCommentsBadge, useFinComments, type UseFinCommentsApi } from './_components/FinCommentsThread';
 import { FinAuditTrail } from './_components/FinAuditTrail';
@@ -96,6 +97,8 @@ interface Lancamento {
   conta_bancaria: string;
   conta_bancaria_id: number | null;
   conta_indefinida: boolean;
+  // Devolução V3.2 onda 4: de qual ocorrência (DV-xxxx) veio cada baixa de devolução do título.
+  devolucoes?: SeloDevolucao[];
   // 2026-06-03 — forma de pagamento. `forma_pagamento` = exibida (baixa realizada
   // tem prioridade, senão a prevista do título). `forma_pagamento_realizada` =
   // true quando veio da baixa → read-only (espelha valor_mutavel).
@@ -2391,6 +2394,14 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                         )}
                       </div>
                     </div>
+                    {selected.devolucoes && selected.devolucoes.length > 0 && (
+                      <div className="col-span-2">
+                        <div className="text-[11px] text-muted-foreground uppercase tracking-widest font-medium">Baixa por devolução</div>
+                        <div className="mt-0.5 text-foreground">
+                          <FinSeloDevolucao devolucoes={selected.devolucoes} />
+                        </div>
+                      </div>
+                    )}
                     {/* Paridade campos WR Fase 2 (2026-06-04, sobre base Felipe). Tokens
                         semânticos (text-muted-foreground/text-foreground) p/ não disparar R1.
                         Datas em formato data — HORA completa virá no re-import (Fase 2). */}

@@ -4,12 +4,17 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-08"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test"
+last_run: "2026-12-09"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVOC-32 e 33 (aba Rastro), teste em DevolucaoRastroOnda4Test"
 ---
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
 
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4 · pontos do Wagner): a gaveta ganha as abas Resumo e Rastro
+     (RastroDaGaveta). O Rastro lista cada efeito (parte, motivo, causa, conta, valor, documento com
+     link: NF-e, Nota de Crédito, OS com custo, título), as baixas no Financeiro feitas por esta
+     ocorrência e o total por causa. O item mostra a parte ("parte 2 de 2") e a causa. A prop
+     `detalhe` ganha `rastro`; nenhuma rota nova. UC-DVOC-01..31 intactos. Novos: UC-DVOC-32 e 33. -->
 <!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 4): a gaveta mostra a resolução de cada item (devolver,
 refazer, abater com percentual e base), o abatimento no bloco Valor, a refação (OS de retrabalho com a
 etapa e a venda nova em rascunho), a Nota de Crédito (ou "só no financeiro") e "Gerar documentos
@@ -183,4 +188,14 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 ## UC-DVOC-31 · Cancelar desfaz a refação; Nota de Crédito valendo trava `[E0]` `[must]`
 - **Aceite:** Dado a refação com a OS ainda aguardando liberação e a venda nova em rascunho · Quando cancela a ocorrência · Então a OS fica cancelada e a venda rascunho é excluída · Se a OS já foi liberada ou a venda nova foi finalizada · Então o cancelamento é recusado e nada muda · Com Nota de Crédito valendo · Então recusa pedindo para cancelar a nota no Fiscal antes.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVOC-31`.
+- **Status: 🧪**
+
+## UC-DVOC-32 · Aba Rastro: para onde foi cada valor `[V0]` `[must]`
+- **Aceite:** Dado uma ocorrência efetivada que devolveu 3 placas (Produção) e abateu 10% do banner (Comercial) · Quando abre a gaveta na aba Rastro · Então aparecem as linhas do razão com conta e valor (300,00 em devolução de vendas, 50,00 em abatimento concedido), a baixa no Financeiro com o título e a observação "DV-…", o total por causa (Produção 300,00 · Comercial 50,00) e "confere" (soma = total da ocorrência).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVOC-32`.
+- **Status: 🧪**
+
+## UC-DVOC-33 · Rastro de outra empresa: 404 `[T0]` `[must]`
+- **Aceite:** Dado uma ocorrência do tenant 99 · Quando o tenant 98 abre `?ver=` com o id dela · Então não recebe o detalhe nem o rastro, e o razão do 98 não ganha linha do 99.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVOC-33`.
 - **Status: 🧪**

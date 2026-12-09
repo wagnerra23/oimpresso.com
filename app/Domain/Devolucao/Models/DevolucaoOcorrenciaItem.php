@@ -34,6 +34,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $percentual_abatimento
  * @property string|null $base_abatimento
  * @property int|null $ordem_id
+ * @property int $parte
+ * @property string|null $causa
  *
  * Onda 4 — o que cada resolução grava:
  *  - devolver: `quantidade` volta (estoque, acumulado, NF-e de devolução); `total` = valor devolvido.
@@ -42,6 +44,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *  - abater:   `quantidade` = o saldo do item que fica com o cliente; `base_abatimento` = quanto ele
  *              ainda valia; `total` = base × percentual. Sai da venda (Nota de Crédito ou só
  *              financeiro, na venda sem NF-e).
+ *
+ * Partes (revisão do Wagner): o mesmo item da venda pode entrar várias vezes na ocorrência, cada
+ * parte com quantidade, resolução, motivo e causa (`parte` = 1, 2, 3... dentro do item). A soma
+ * das quantidades a devolver e a refazer não passa do saldo; o abatimento vale sobre o que fica com
+ * o cliente (saldo − o que volta nesta ocorrência).
  */
 class DevolucaoOcorrenciaItem extends Model
 {
@@ -64,6 +71,18 @@ class DevolucaoOcorrenciaItem extends Model
         'personalizado' => ['rotulo' => 'Personalizado sem reaproveitamento', 'destino_tipo' => self::DESTINO_PERDA],
         'desistencia' => ['rotulo' => 'Desistência do cliente', 'destino_tipo' => self::DESTINO_ESTOQUE],
         'recusa' => ['rotulo' => 'Recusa no recebimento', 'destino_tipo' => self::DESTINO_ESTOQUE],
+    ];
+
+    /**
+     * Causa = o setor responsável, separada do motivo (o que aconteceu). Lista fixa por enquanto
+     * (proposta do Luiz, 2026-12-09); vai aos relatórios e ao razão da devolução.
+     */
+    public const CAUSAS = [
+        'producao' => 'Produção',
+        'arte' => 'Arte',
+        'comercial' => 'Comercial',
+        'transporte' => 'Transporte',
+        'cliente' => 'Cliente',
     ];
 
     public const RESOLUCAO_DEVOLVER = 'devolver';

@@ -5,11 +5,17 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
 last_run: "2026-12-09"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
 
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4 · pontos do Wagner): o item pode ser dividido em partes
+     (botão "Dividir"; cada parte tem resolução, quantidade ou %, motivo e CAUSA: Produção, Arte,
+     Comercial, Transporte, Cliente). Devolver + refazer somam até o saldo; o abatimento vale sobre o
+     que fica com o cliente e vários abatimentos no mesmo item vão em sequência. A causa é obrigatória
+     na tela e opcional no POST (API e testes antigos). UC-DVREG-13 muda: o mesmo item pode entrar mais
+     de uma vez, desde que as partes caibam no saldo. Novos: UC-DVREG-19 e 20. -->
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4): os cartões de documentos (DocumentosDaOcorrencia) passam a usar
      Inline/Stack em vez de flex solto (catraca de layout, ADR 0253); nada muda no comportamento. -->
 <!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 4): a tabela ganha a coluna "Resolução" (Não entra, Devolver,
@@ -95,7 +101,7 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Status: 🧪**
 
 ## UC-DVREG-13 · Resolução por item e "Marcar todos" `[must]`
-- **Aceite:** Dado uma venda com 3 itens · Quando abre o registro · Então cada linha tem "Resolução" (Não entra, Devolver, Refazer, Abater) começando em "Não entra" · Quando marca todos como Devolver · Então cada linha vem com o saldo · Refazer vem com 1 · Abater vem com 10% · Limpar volta tudo para "Não entra" · Refazer some quando a Produção não está disponível e Abater quando a venda está bloqueada · O mesmo item não entra duas vezes (422).
+- **Aceite:** Dado uma venda com 3 itens · Quando abre o registro · Então cada linha tem "Resolução" (Não entra, Devolver, Refazer, Abater) começando em "Não entra" · Quando marca todos como Devolver · Então cada linha vem com o saldo · Refazer vem com 1 · Abater vem com 10% · Limpar volta tudo para "Não entra" · Refazer some quando a Produção não está disponível e Abater quando a venda está bloqueada · O mesmo item pode entrar em várias partes (ver UC-DVREG-19); partes que passam do saldo: 422.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-13`.
 - **Status: 🧪**
 
@@ -122,4 +128,14 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 ## UC-DVREG-18 · Refazer e abater em venda de outra empresa: 404 `[T0]` `[must]`
 - **Aceite:** Dado uma venda do tenant 99 · Quando o tenant 98 posta abater ou refazer nela · Então 404 e nada muda nos dois (nenhuma OS, nenhuma venda nova, título intacto).
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-18`.
+- **Status: 🧪**
+
+## UC-DVREG-19 · Um item em várias partes, cada uma com motivo e causa `[V0]` `[must]`
+- **Aceite:** Dado 10 placas a 100,00 · Quando devolve 3 (causa Produção) e abate 10% do mesmo item (causa Comercial) · Então a devolução vale 300,00 e o abatimento 70,00 (10% das 7 que ficam) · Dado um banner de 500,00 · Quando abate 40% e 10% na mesma ocorrência · Então 200,00 + 30,00 = 230,00 · Quando devolver + refazer passam do saldo · Então 422 e nada é gravado · Causa fora da lista: 422.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVREG-19`.
+- **Status: 🧪**
+
+## UC-DVREG-20 · Razão de lançamentos: cada efeito com a sua conta; cancelar estorna `[V0]` `[must]`
+- **Aceite:** Dado uma ocorrência efetivada com devolução, abatimento e refação em garantia · Então o razão tem uma linha por parte (devolução → devolucao_vendas, abatimento → abatimento_concedido, garantia → perda_qualidade com valor 0) com motivo e causa, e a soma do que abate do cliente é igual ao total da ocorrência · Receber de novo não duplica · Quando cancela · Então cada linha ganha o estorno (valor negativo, ligado à original) e o saldo do razão volta a zero.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVREG-20`.
 - **Status: 🧪**

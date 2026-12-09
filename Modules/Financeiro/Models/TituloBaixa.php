@@ -37,6 +37,8 @@ class TituloBaixa extends Model
         'data_baixa', 'meio_pagamento',
         'idempotency_key', 'transaction_payment_id', 'estorno_de_id',
         'observacoes', 'created_by',
+        // Devolução V3.2 onda 4: a ocorrência (DV-xxxx) que causou a baixa de compensação.
+        'devolucao_ocorrencia_id',
     ];
 
     protected $casts = [

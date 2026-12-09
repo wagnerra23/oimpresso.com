@@ -11,7 +11,11 @@
 //     parcela a pagar, estorno na adquirente, cobrar normalmente) — EscolhaFinanceira;
 //   - onda 4: cada item escolhe a resolução — Não entra, Devolver, Refazer (OS de retrabalho, em
 //     garantia ou cobrável) ou Abater (percentual sobre o que o item ainda vale) — com "Marcar
-//     todos", os três documentos na Conferência e o "Resultado da ocorrência" ao lado.
+//     todos", os três documentos na Conferência e o "Resultado da ocorrência" ao lado;
+//   - revisão do Wagner (2026-12-09): o item pode ser DIVIDIDO em partes ("Dividir"), cada parte com
+//     quantidade, resolução, motivo e CAUSA (o setor responsável: Produção, Arte, Comercial,
+//     Transporte, Cliente). Devolver + refazer somam até o saldo; o abatimento vale sobre o que fica
+//     com o cliente, e duas partes "abater" no mesmo item vão em sequência (abatimentosEmSequencia).
 //
 // REGRA MESTRE: esta tela não decide valor nem estoque. O total ao lado é PRÉVIA (a mesma conta
 // do ProductUtil::calculateInvoiceTotal, mais o abatimento); o que vale é o total que o servidor
@@ -23,7 +27,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
-import { CircleCheck, FileText, Info, Landmark, Package, TriangleAlert } from 'lucide-react';
+import { CircleCheck, FileText, Info, Landmark, Package, Split, TriangleAlert, X } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -45,12 +49,11 @@ import {
   PERCENTUAL_PADRAO,
   RESOLUCOES,
   type Resolucao,
-  baseDoAbatimento,
+  abatimentosEmSequencia,
   dicaDaResolucao,
   precoQueSobrou,
   quantidadePadrao,
   sequenciaDosDocumentos,
-  valorDoAbatimento,
 } from './_components/resolucao';
 
 // ──────────────────────────────────────────────────────────────
@@ -134,6 +137,7 @@ interface Rascunho {
     destino_location_id: number | null;
     resolucao: 'devolver' | 'refazer' | 'abater';
     percentual: number | null;
+    causa: string | null;
   }[];
   refacao_tipo: 'garantia' | 'cobravel' | null;
   refacao_motivo: string | null;
@@ -164,6 +168,7 @@ interface Props {
   financeiro: SituacaoFinanceira;
   abatimento: AbatimentoDaVenda;
   refacao: { disponivel: boolean; motivos: string[] };
+  causas: { valor: string; rotulo: string }[];
 }
 
 interface OcorrenciaSalva {
@@ -181,16 +186,24 @@ interface ResultadoDocumento {
   mensagem: string;
 }
 
-interface ItemForm {
+/** Uma parte de um item da venda (o item pode ser dividido em várias). */
+interface ParteForm {
+  linha: number; // índice em venda.linhas
+  chave: number; // identidade estável da parte na tela
   resolucao: Resolucao;
   quantidade: string; // devolver e refazer
   percentual: string; // abater
   motivo: string;
+  causa: string; // setor responsável
   destino: string; // 'perda' | 'loc:<id>'
 }
 
 const SEM_MOTIVO = '__sem__';
+const SEM_CAUSA = '__sem_causa__';
 const PERDA = 'perda';
+
+let ultimaChave = 0;
+const novaChave = (): number => ++ultimaChave;
 
 const txt = (n: number): string => (n ? String(n).replace('.', ',') : '');
 
@@ -210,7 +223,7 @@ function jaVoltou(l: Linha): string | null {
 
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
 
-export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao }: Props) {
+export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao, causas }: Props) {
   const localDaVenda = `loc:${venda.location_id}`;
   const destinoDoMotivo = (codigo: string): string => {
     const m = motivos.find((x) => x.codigo === codigo);
@@ -219,19 +232,36 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     return m.destino_location_id ? `loc:${m.destino_location_id}` : localDaVenda;
   };
 
-  const [itens, setItens] = useState<ItemForm[]>(() =>
-    venda.linhas.map((l) => {
-      const r = rascunho?.itens.find((i) => i.sell_line_id === l.sell_line_id);
-      if (!r) return { resolucao: 'nao_entra' as Resolucao, quantidade: '', percentual: '', motivo: SEM_MOTIVO, destino: localDaVenda };
-      const resolucao: Resolucao = r.resolucao ?? 'devolver';
-      return {
-        resolucao,
-        // No abatimento o servidor guarda o saldo como quantidade; a tela usa só o percentual.
-        quantidade: resolucao === 'abater' ? '' : txt(r.quantidade),
-        percentual: r.percentual === null || r.percentual === undefined ? '' : txt(r.percentual),
-        motivo: r.motivo ?? SEM_MOTIVO,
-        destino: r.destino_tipo === PERDA ? PERDA : `loc:${r.destino_location_id ?? venda.location_id}`,
-      };
+  const parteVazia = (linha: number): ParteForm => ({
+    linha,
+    chave: novaChave(),
+    resolucao: 'nao_entra',
+    quantidade: '',
+    percentual: '',
+    motivo: SEM_MOTIVO,
+    causa: SEM_CAUSA,
+    destino: localDaVenda,
+  });
+
+  // As partes ficam agrupadas por item, na ordem da venda (o rascunho volta com as suas partes).
+  const [partes, setPartes] = useState<ParteForm[]>(() =>
+    venda.linhas.flatMap((l, linha) => {
+      const doRascunho = rascunho?.itens.filter((i) => i.sell_line_id === l.sell_line_id) ?? [];
+      if (!doRascunho.length) return [parteVazia(linha)];
+      return doRascunho.map((r) => {
+        const resolucao: Resolucao = r.resolucao ?? 'devolver';
+        return {
+          linha,
+          chave: novaChave(),
+          resolucao,
+          // No abatimento o servidor guarda o que fica com o cliente como quantidade; a tela usa só o percentual.
+          quantidade: resolucao === 'abater' ? '' : txt(r.quantidade),
+          percentual: r.percentual === null || r.percentual === undefined ? '' : txt(r.percentual),
+          motivo: r.motivo ?? SEM_MOTIVO,
+          causa: r.causa ?? SEM_CAUSA,
+          destino: r.destino_tipo === PERDA ? PERDA : `loc:${r.destino_location_id ?? venda.location_id}`,
+        };
+      });
     }),
   );
   const [descontoTipo, setDescontoTipo] = useState<'fixed' | 'percentage'>(rascunho?.desconto_tipo ?? venda.desconto_sugerido.tipo);
@@ -264,55 +294,92 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     return null;
   };
 
-  // Padrões do protótipo (`setRs`): devolver = o saldo, refazer = 1, abater = 10%.
-  const comResolucao = (x: ItemForm, r: Resolucao, l: Linha): ItemForm => ({
+  /** Quantidade que as OUTRAS partes do item já ocupam (devolver + refazer). */
+  const ocupadoNaLinha = (xs: ParteForm[], linha: number, exceto: number | null): number =>
+    xs
+      .filter((x) => x.linha === linha && x.chave !== exceto && (x.resolucao === 'devolver' || x.resolucao === 'refazer'))
+      .reduce((s, x) => s + (numBR(x.quantidade) || 0), 0);
+  const devolverNaLinha = (xs: ParteForm[], linha: number): number =>
+    xs.filter((x) => x.linha === linha && x.resolucao === 'devolver').reduce((s, x) => s + (numBR(x.quantidade) || 0), 0);
+
+  // Padrões do protótipo (`setRs`): devolver = o que ainda cabe, refazer = 1, abater = 10%.
+  const comResolucao = (x: ParteForm, r: Resolucao, livre: number): ParteForm => ({
     ...x,
     resolucao: r,
-    quantidade: r === 'devolver' || r === 'refazer' ? quantidadePadrao(r, l.saldo, x.resolucao === r ? x.quantidade : '', txt) : x.quantidade,
+    quantidade: r === 'devolver' || r === 'refazer' ? quantidadePadrao(r, livre, x.resolucao === r ? x.quantidade : '', txt) : x.quantidade,
     percentual: r === 'abater' ? x.percentual || PERCENTUAL_PADRAO : x.percentual,
   });
 
-  const mudar = (i: number, campo: keyof ItemForm, valor: string) =>
-    setItens((xs) =>
-      xs.map((x, j) => {
-        if (j !== i) return x;
+  const mudar = (chave: number, campo: keyof ParteForm, valor: string) =>
+    setPartes((xs) =>
+      xs.map((x) => {
+        if (x.chave !== chave) return x;
         // O motivo sugere o depósito ("motivo → depósito" da empresa); a pessoa pode trocar depois.
         if (campo === 'motivo') return { ...x, motivo: valor, destino: valor === SEM_MOTIVO ? x.destino : destinoDoMotivo(valor) };
-        if (campo === 'resolucao') return comResolucao(x, valor as Resolucao, venda.linhas[j]!);
+        if (campo === 'resolucao') {
+          const l = venda.linhas[x.linha]!;
+          return comResolucao(x, valor as Resolucao, Math.max(0, l.saldo - ocupadoNaLinha(xs, x.linha, x.chave)));
+        }
         return { ...x, [campo]: valor };
       }),
     );
 
-  /** "Marcar todos" (protótipo `data-rsall`): só as linhas em que a resolução está liberada. */
+  /** "Dividir": mais uma parte do item, logo abaixo das que ele já tem. */
+  const dividir = (linha: number) =>
+    setPartes((xs) => {
+      const depois = xs.reduce((ultimo, x, i) => (x.linha === linha ? i : ultimo), -1);
+      return [...xs.slice(0, depois + 1), parteVazia(linha), ...xs.slice(depois + 1)];
+    });
+  const remover = (chave: number) => setPartes((xs) => xs.filter((x) => x.chave !== chave));
+
+  /** "Marcar todos" (protótipo `data-rsall`): uma parte por item, só onde a resolução está liberada. */
   const marcarTodos = (r: Resolucao) =>
-    setItens((xs) =>
-      xs.map((x, i) => {
-        const l = venda.linhas[i]!;
-        if (r === 'nao_entra') return { ...x, resolucao: 'nao_entra' };
-        return bloqueioDa(l, r) === null ? comResolucao(x, r, l) : x;
+    setPartes((xs) =>
+      venda.linhas.map((l, linha) => {
+        const primeira = xs.find((x) => x.linha === linha) ?? parteVazia(linha);
+        if (r === 'nao_entra') return { ...primeira, resolucao: 'nao_entra' };
+        return bloqueioDa(l, r) === null ? comResolucao(primeira, r, l.saldo) : primeira;
       }),
     );
 
-  // R1 na tela: até o saldo; fração só quando a unidade aceita; percentual de 0 a 100. O servidor
-  // confere de novo.
-  const erros = venda.linhas.map((l, i) => {
-    const f = itens[i];
-    if (!f || f.resolucao === 'nao_entra') return null;
+  // R1 na tela: devolver + refazer do item até o saldo; fração só quando a unidade aceita;
+  // percentual de 0 a 100; causa obrigatória. O servidor confere de novo.
+  const erros = partes.map((f, idx) => {
+    const l = venda.linhas[f.linha]!;
+    if (f.resolucao === 'nao_entra') return null;
     const bloqueio = bloqueioDa(l, f.resolucao);
     if (bloqueio) return bloqueio;
     if (f.resolucao === 'abater') {
       const p = numBR(f.percentual);
       if (Number.isNaN(p) || p <= 0 || p > 100) return 'De 0 a 100%, maior que zero.';
-      return null;
+      if (l.saldo - devolverNaLinha(partes, f.linha) <= 0.00001) return 'Tudo volta nesta ocorrência: não sobra nada para abater.';
+      return f.causa === SEM_CAUSA ? 'Escolha a causa.' : null;
     }
     const q = numBR(f.quantidade);
     if (Number.isNaN(q) || q <= 0) return 'Informe a quantidade.';
-    if (q > l.saldo + 0.00001) return `Até ${fmtQtd(l.saldo)}.`;
+    const ateAqui = ocupadoNaLinha(partes.slice(0, idx + 1), f.linha, null);
+    const varias = partes.filter((x) => x.linha === f.linha).length > 1;
+    if (ateAqui > l.saldo + 0.00001) return varias ? `As partes passam do saldo (${fmtQtd(l.saldo)}).` : `Até ${fmtQtd(l.saldo)}.`;
     if (!l.permite_decimal && !Number.isInteger(q)) return 'Esta unidade não aceita fração.';
-    return null;
+    return f.causa === SEM_CAUSA ? 'Escolha a causa.' : null;
   });
-  const escolhidos = venda.linhas
-    .map((l, i) => ({ l, f: itens[i]!, q: numBR(itens[i]?.quantidade ?? ''), p: numBR(itens[i]?.percentual ?? '') }))
+
+  // Abatimento de cada parte "abater", em sequência dentro do item (A1).
+  const abatimentos = useMemo(() => {
+    const m = new Map<number, { fica: number; base: number; valor: number }>();
+    venda.linhas.forEach((l, linha) => {
+      const ab = partes.filter((x) => x.linha === linha && x.resolucao === 'abater');
+      if (!ab.length) return;
+      abatimentosEmSequencia(l.saldo, l.preco_unitario, l.abatido_unitario, devolverNaLinha(partes, linha), ab.map((x) => numBR(x.percentual))).forEach((r, k) =>
+        m.set(ab[k]!.chave, r),
+      );
+    });
+    return m;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partes]);
+
+  const escolhidos = partes
+    .map((f) => ({ l: venda.linhas[f.linha]!, f, q: numBR(f.quantidade), p: numBR(f.percentual), abat: abatimentos.get(f.chave) ?? null }))
     .filter((x) => x.f.resolucao !== 'nao_entra');
   const aDevolver = escolhidos.filter((x) => x.f.resolucao === 'devolver');
   const aRefazer = escolhidos.filter((x) => x.f.resolucao === 'refazer');
@@ -330,11 +397,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     const desconto = descontoTipo === 'percentage' ? (dv / 100) * antes : dv;
     const imposto = venda.imposto ? (venda.imposto.percentual / 100) * (antes - desconto) : 0;
     const devolucao = antes + imposto - desconto;
-    const abatido = aAbater.reduce((s, x) => s + valorDoAbatimento(x.l.saldo, x.l.preco_unitario, x.l.abatido_unitario, x.p), 0);
+    const abatido = aAbater.reduce((s, x) => s + (x.abat?.valor ?? 0), 0);
     const referenciaRefacao = aRefazer.reduce((s, x) => s + (x.q || 0) * precoQueSobrou(x.l.preco_unitario, x.l.abatido_unitario), 0);
     return { antes, desconto, imposto, devolucao, abatido, referenciaRefacao, total: devolucao + abatido };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itens, descontoTipo, descontoValor]);
+  }, [partes, abatimentos, descontoTipo, descontoValor]);
   // Só refação: nada sai da venda, não há escolha financeira a fazer.
   const temValor = previa.total > 0.0049;
   // Sem item "Devolver" não há mercadoria a esperar: conclui na hora.
@@ -344,13 +411,15 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     rascunho_id: salva?.estado === 'rascunho' ? salva.id : null,
     itens: escolhidos.map(({ l, f, q, p }) => {
       const motivo = f.motivo === SEM_MOTIVO ? null : f.motivo;
-      if (f.resolucao === 'abater') return { sell_line_id: l.sell_line_id, resolucao: 'abater', percentual: p, motivo };
-      if (f.resolucao === 'refazer') return { sell_line_id: l.sell_line_id, resolucao: 'refazer', quantidade: q, motivo };
+      const causa = f.causa === SEM_CAUSA ? null : f.causa;
+      if (f.resolucao === 'abater') return { sell_line_id: l.sell_line_id, resolucao: 'abater', percentual: p, motivo, causa };
+      if (f.resolucao === 'refazer') return { sell_line_id: l.sell_line_id, resolucao: 'refazer', quantidade: q, motivo, causa };
       return {
         sell_line_id: l.sell_line_id,
         resolucao: 'devolver',
         quantidade: q,
         motivo,
+        causa,
         destino_tipo: f.destino === PERDA ? 'perda' : 'estoque',
         destino_location_id: f.destino === PERDA ? null : Number(f.destino.replace('loc:', '')),
       };
@@ -516,7 +585,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             icone={<Package />}
             tom="success"
             titulo="Itens e resolução"
-            sub="Escolha o que acontece com cada item: volta, é refeito ou fica com o cliente com abatimento."
+            sub="Escolha o que acontece com cada item: volta, é refeito ou fica com o cliente com abatimento. Use “Dividir” quando parte do item tem outra resolução, motivo ou causa."
             semPadding
             direita={
               <Inline gap={1} className="items-center" data-contract="marcar-todos">
@@ -544,52 +613,96 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                     <th className="px-2.5 py-2 text-right">Saldo</th>
                     <th className="px-2.5 py-2">Resolução</th>
                     <th className="px-2.5 py-2 text-right">Qtd. ou %</th>
-                    <th className="px-2.5 py-2">Motivo → destino</th>
+                    <th className="px-2.5 py-2">Motivo · causa → destino</th>
                     <th className="px-2.5 py-2 text-right">Valor</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {venda.linhas.map((l, i) => {
-                    const f = itens[i]!;
+                  {partes.map((f, idx) => {
+                    const l = venda.linhas[f.linha]!;
                     const q = numBR(f.quantidade);
                     const p = numBR(f.percentual);
                     const historico = jaVoltou(l);
                     const preco = precoQueSobrou(l.preco_unitario, l.abatido_unitario);
                     const rs = f.resolucao;
+                    const primeira = idx === 0 || partes[idx - 1]!.linha !== f.linha;
+                    const doItem = partes.filter((x) => x.linha === f.linha);
+                    const numeroDaParte = doItem.findIndex((x) => x.chave === f.chave) + 1;
+                    const sufixo = doItem.length > 1 ? ` (parte ${numeroDaParte})` : '';
+                    const abat = abatimentos.get(f.chave);
                     return (
                       <tr
-                        key={l.sell_line_id}
-                        className={`border-b border-[var(--border-2)] align-top ${rs === 'nao_entra' ? 'text-[var(--text-dim)]' : ''}`}
+                        key={f.chave}
+                        className={`${primeira ? 'border-t border-[var(--border-2)]' : 'border-t border-dashed border-[var(--border-2)]'} align-top ${rs === 'nao_entra' ? 'text-[var(--text-dim)]' : ''}`}
                         data-contract="linha"
                         data-resolucao={rs}
+                        data-parte={numeroDaParte}
                       >
                         <td className="px-2.5 py-2">
-                          <strong className="block break-words">{l.produto}</strong>
-                          <span className="text-xs text-muted-foreground">
-                            {l.sku ? `${l.sku} · ` : ''}
-                            {fmtBRL(l.preco_unitario)} /{l.unidade}
-                          </span>
-                          {l.abatido_unitario > 0 && (
-                            <span className="block text-xs text-[var(--text-dim)]" data-contract="ja-abatido">
-                              já abatido {fmtBRL(l.abatido_unitario)} /{l.unidade} · vale {fmtBRL(preco)}
-                            </span>
-                          )}
-                          {historico && (
-                            <span className="block text-xs text-[var(--text-dim)]" data-contract="ja-voltou">
-                              {historico}
-                            </span>
+                          {primeira ? (
+                            <>
+                              <strong className="block break-words">{l.produto}</strong>
+                              <span className="text-xs text-muted-foreground">
+                                {l.sku ? `${l.sku} · ` : ''}
+                                {fmtBRL(l.preco_unitario)} /{l.unidade}
+                              </span>
+                              {l.abatido_unitario > 0 && (
+                                <span className="block text-xs text-[var(--text-dim)]" data-contract="ja-abatido">
+                                  já abatido {fmtBRL(l.abatido_unitario)} /{l.unidade} · vale {fmtBRL(preco)}
+                                </span>
+                              )}
+                              {historico && (
+                                <span className="block text-xs text-[var(--text-dim)]" data-contract="ja-voltou">
+                                  {historico}
+                                </span>
+                              )}
+                              {l.saldo > 0 && rs !== 'nao_entra' && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="mt-1 h-7 px-2 text-xs"
+                                  onClick={() => dividir(f.linha)}
+                                  aria-label={`Dividir ${l.produto} em mais uma parte`}
+                                  data-contract="dividir"
+                                >
+                                  <Split className="size-3.5" aria-hidden /> Dividir
+                                </Button>
+                              )}
+                            </>
+                          ) : (
+                            <Inline gap={1} className="items-center pl-3 text-xs text-muted-foreground" data-contract="parte">
+                              <span>
+                                ↳ parte {numeroDaParte} de {l.produto}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 w-6 p-0"
+                                onClick={() => remover(f.chave)}
+                                aria-label={`Remover a parte ${numeroDaParte} de ${l.produto}`}
+                                data-contract="remover-parte"
+                              >
+                                <X className="size-3.5" aria-hidden />
+                              </Button>
+                            </Inline>
                           )}
                         </td>
                         <td className="px-2.5 py-2 text-right">
-                          <strong className="font-mono">{fmtQtd(l.saldo)}</strong>
-                          <span className="block text-xs text-muted-foreground">
-                            de {fmtQtd(l.vendida)} · {fmtQtd(l.devolvida)} já dev.
-                          </span>
+                          {primeira && (
+                            <>
+                              <strong className="font-mono">{fmtQtd(l.saldo)}</strong>
+                              <span className="block text-xs text-muted-foreground">
+                                de {fmtQtd(l.vendida)} · {fmtQtd(l.devolvida)} já dev.
+                              </span>
+                            </>
+                          )}
                         </td>
                         <td className="px-2.5 py-2">
                           <Stack gap={1}>
-                            <Select value={rs} onValueChange={(v) => mudar(i, 'resolucao', v)} disabled={l.saldo <= 0}>
-                              <SelectTrigger className="h-[35px] w-36" aria-label={`Resolução de ${l.produto}`} data-contract="resolucao">
+                            <Select value={rs} onValueChange={(v) => mudar(f.chave, 'resolucao', v)} disabled={l.saldo <= 0}>
+                              <SelectTrigger className="h-[35px] w-36" aria-label={`Resolução de ${l.produto}${sufixo}`} data-contract="resolucao">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -608,42 +721,43 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                             <span className="text-[var(--text-dim)]">—</span>
                           ) : rs === 'abater' ? (
                             <Inline gap={1} className="items-center justify-end">
-                              <Label htmlFor={`pct-${l.sell_line_id}`} className="sr-only">
+                              <Label htmlFor={`pct-${f.chave}`} className="sr-only">
                                 Percentual de abatimento de {l.produto}
+                                {sufixo}
                               </Label>
                               <Input
-                                id={`pct-${l.sell_line_id}`}
+                                id={`pct-${f.chave}`}
                                 inputMode="decimal"
                                 className="h-[35px] w-20 text-right font-mono"
                                 value={f.percentual}
-                                aria-invalid={erros[i] ? true : undefined}
-                                onChange={(e) => mudar(i, 'percentual', e.target.value)}
+                                aria-invalid={erros[idx] ? true : undefined}
+                                onChange={(e) => mudar(f.chave, 'percentual', e.target.value)}
                               />
                               <span className="text-[var(--text-dim)]">%</span>
                             </Inline>
                           ) : (
                             <>
-                              <Label htmlFor={`qtd-${l.sell_line_id}`} className="sr-only">
-                                {rs === 'refazer' ? `Quantidade de ${l.produto} a refazer` : `Quantidade de ${l.produto} que volta agora`}
+                              <Label htmlFor={`qtd-${f.chave}`} className="sr-only">
+                                {rs === 'refazer' ? `Quantidade de ${l.produto} a refazer${sufixo}` : `Quantidade de ${l.produto} que volta agora${sufixo}`}
                               </Label>
                               <Input
-                                id={`qtd-${l.sell_line_id}`}
+                                id={`qtd-${f.chave}`}
                                 inputMode="decimal"
                                 className="ml-auto h-[35px] w-24 text-right font-mono"
                                 value={f.quantidade}
                                 placeholder="0"
-                                aria-invalid={erros[i] ? true : undefined}
-                                onChange={(e) => mudar(i, 'quantidade', e.target.value)}
+                                aria-invalid={erros[idx] ? true : undefined}
+                                onChange={(e) => mudar(f.chave, 'quantidade', e.target.value)}
                               />
                             </>
                           )}
-                          {erros[i] && <span className="block text-xs text-destructive">{erros[i]}</span>}
+                          {erros[idx] && <span className="block text-xs text-destructive">{erros[idx]}</span>}
                         </td>
                         <td className="px-2.5 py-2">
                           {rs !== 'nao_entra' && (
                             <Stack gap={1}>
-                              <Select value={f.motivo} onValueChange={(v) => mudar(i, 'motivo', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56" aria-label={`Motivo de ${l.produto}`}>
+                              <Select value={f.motivo} onValueChange={(v) => mudar(f.chave, 'motivo', v)} disabled={l.saldo <= 0}>
+                                <SelectTrigger className="h-[35px] w-56" aria-label={`Motivo de ${l.produto}${sufixo}`}>
                                   <SelectValue placeholder="Motivo" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -655,9 +769,24 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                   ))}
                                 </SelectContent>
                               </Select>
+                              <Select value={f.causa} onValueChange={(v) => mudar(f.chave, 'causa', v)} disabled={l.saldo <= 0}>
+                                <SelectTrigger className="h-[35px] w-56" aria-label={`Causa de ${l.produto}${sufixo}`} data-contract="causa">
+                                  <SelectValue placeholder="Causa (setor)" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value={SEM_CAUSA} disabled>
+                                    Causa (setor responsável)
+                                  </SelectItem>
+                                  {causas.map((c) => (
+                                    <SelectItem key={c.valor} value={c.valor}>
+                                      Causa: {c.rotulo}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                               {rs === 'devolver' ? (
-                                <Select value={f.destino} onValueChange={(v) => mudar(i, 'destino', v)} disabled={l.saldo <= 0}>
-                                  <SelectTrigger className="h-[35px] w-56" aria-label={`Depósito de ${l.produto}`}>
+                                <Select value={f.destino} onValueChange={(v) => mudar(f.chave, 'destino', v)} disabled={l.saldo <= 0}>
+                                  <SelectTrigger className="h-[35px] w-56" aria-label={`Depósito de ${l.produto}${sufixo}`}>
                                     <SelectValue placeholder="Depósito" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -682,10 +811,10 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                               {fmtBRL(q * preco)}
                               <span className="block text-xs text-muted-foreground">referência</span>
                             </>
-                          ) : rs === 'abater' && p > 0 ? (
+                          ) : rs === 'abater' && p > 0 && abat ? (
                             <>
-                              <b>{fmtBRL(valorDoAbatimento(l.saldo, l.preco_unitario, l.abatido_unitario, p))}</b>
-                              <span className="block text-xs text-muted-foreground">de {fmtBRL(baseDoAbatimento(l.saldo, l.preco_unitario, l.abatido_unitario))}</span>
+                              <b>{fmtBRL(abat.valor)}</b>
+                              <span className="block text-xs text-muted-foreground">de {fmtBRL(abat.base)}</span>
                             </>
                           ) : (
                             '—'
@@ -699,6 +828,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   <tr className="text-xs text-muted-foreground">
                     <td colSpan={5} className="px-2.5 py-2" data-contract="contagem">
                       {aDevolver.length} a devolver · {aRefazer.length} a refazer · {aAbater.length} com abatimento
+                      {escolhidos.length > new Set(escolhidos.map((x) => x.f.linha)).size ? ' · item dividido em partes' : ''}
                     </td>
                     <td className="px-2.5 py-2 text-right font-mono font-semibold text-foreground">{fmtBRL(previa.total)}</td>
                   </tr>
@@ -747,7 +877,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   refazer={aRefazer.map((x) => ({ rotulo: x.l.produto, valor: `${fmtQtd(x.q || 0)} ${x.l.unidade}` }))}
                   abater={aAbater.map((x) => ({
                     rotulo: x.l.produto,
-                    valor: `${fmtQtd(x.p || 0)}% · ${fmtBRL(valorDoAbatimento(x.l.saldo, x.l.preco_unitario, x.l.abatido_unitario, x.p))}`,
+                    valor: `${fmtQtd(x.p || 0)}% · ${fmtBRL(x.abat?.valor ?? 0)}`,
                   }))}
                   totalDevolucao={fmtBRL(previa.devolucao)}
                   totalAbatimento={fmtBRL(previa.abatido)}

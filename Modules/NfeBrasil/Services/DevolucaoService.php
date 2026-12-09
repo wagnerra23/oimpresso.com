@@ -647,8 +647,10 @@ class DevolucaoService
                 throw new RuntimeException("Um item abatido na ocorrência {$ocorrencia->numero} não está na NF-e da venda — emita a Nota de Crédito pelo Fiscal.");
             }
             $nItem = $porLinha[$linha];
+            // Onda 4 · partes: duas partes "abater" no mesmo item (motivos/causas diferentes) valem
+            // sobre as MESMAS unidades que ficam com o cliente — soma o valor, não a quantidade.
             $itens[$nItem] = [
-                'quantidade' => ($itens[$nItem]['quantidade'] ?? 0.0) + (float) $a->quantidade,
+                'quantidade' => max($itens[$nItem]['quantidade'] ?? 0.0, (float) $a->quantidade),
                 'valor'      => ($itens[$nItem]['valor'] ?? 0.0) + (float) $a->total,
             ];
             $linhas[] = $linha;

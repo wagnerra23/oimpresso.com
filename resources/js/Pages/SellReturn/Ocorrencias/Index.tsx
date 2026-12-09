@@ -18,6 +18,9 @@
 // Onda 4 (2026-12-08): a gaveta mostra a resolução de cada item (devolver, refazer, abater), o
 // abatimento no valor, a refação (OS de retrabalho e a venda nova em rascunho), a Nota de Crédito e
 // "Gerar documentos pendentes" para o que não saiu na conclusão.
+// Revisão do Wagner (2026-12-09): o item pode vir em PARTES (cada uma com a causa = setor
+// responsável) e a gaveta ganha a aba "Rastro" (RastroDaGaveta): cada efeito → para onde foi →
+// valor, com os links para o título no Financeiro, a NF-e, a Nota de Crédito e a OS.
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
 
 import { useEffect, useState } from 'react';
@@ -34,6 +37,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
+import { Segmented } from '@/Components/ui/segmented';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
@@ -42,6 +46,7 @@ import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { ESTADOS, SITUACAO_PAGAMENTO, buscar, enviar, fmtBRL } from './_components/ocorrencia';
 import { FinanceiroDaGaveta, type FinanceiroGaveta } from './_components/FinanceiroDaGaveta';
 import { RefazerAbaterDaGaveta, type NotaCreditoGaveta, type RefacaoGaveta } from './_components/RefazerAbaterDaGaveta';
+import { RastroDaGaveta, type RastroGaveta } from './_components/RastroDaGaveta';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@index
@@ -83,6 +88,9 @@ interface ItemDetalhe {
   resolucao: 'devolver' | 'refazer' | 'abater';
   percentual: number | null;
   base_abatimento: number | null;
+  // Partes: o mesmo item pode ter várias linhas; a causa é o setor responsável.
+  parte: number;
+  causa: string | null;
 }
 
 interface Detalhe {
@@ -107,6 +115,7 @@ interface Detalhe {
   devolucao_venda: DevolucaoVenda | null;
   nfe: NfeOcorrencia | null;
   financeiro: FinanceiroGaveta;
+  rastro: RastroGaveta;
   acoes: {
     continuar: boolean;
     excluir: boolean;
@@ -497,10 +506,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
   const [cancelando, setCancelando] = useState(false);
   const [motivoCancelamento, setMotivoCancelamento] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [aba, setAba] = useState<'resumo' | 'rastro'>('resumo');
 
   useEffect(() => {
     setCancelando(false);
     setMotivoCancelamento('');
+    setAba('resumo');
   }, [detalhe?.id]);
 
   const imprimir = async (dv: DevolucaoVenda) => {
@@ -550,6 +561,20 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
             </SheetHeader>
 
             <Stack gap={4} className="px-4 text-sm">
+              <Segmented
+                aria-label="Ver resumo ou rastro da ocorrência"
+                value={aba}
+                onValueChange={(v) => v && setAba(v as 'resumo' | 'rastro')}
+                options={[
+                  { value: 'resumo', label: 'Resumo' },
+                  { value: 'rastro', label: 'Rastro' },
+                ]}
+                data-contract="aba-gaveta"
+              />
+              {aba === 'rastro' ? (
+                <RastroDaGaveta rastro={detalhe.rastro} />
+              ) : (
+              <>
               <section aria-labelledby="gav-origem">
                 <h3 id="gav-origem" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Origem</h3>
                 <p>
@@ -574,11 +599,13 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                         <span className="font-mono">{fmtBRL(i.total)}</span>
                       </Inline>
                       <span className="text-xs text-muted-foreground" data-contract="item-resolucao" data-resolucao={i.resolucao}>
+                        {i.parte > 1 ? `Parte ${i.parte} · ` : ''}
                         {i.resolucao === 'abater'
                           ? `Abater ${fmtQtd(i.percentual ?? 0)}% de ${fmtBRL(i.base_abatimento ?? 0)} · ${i.motivo ?? 'sem motivo'} → fica com o cliente`
                           : i.resolucao === 'refazer'
                             ? `Refazer ${fmtQtd(i.quantidade)} ${i.unidade} · ${i.motivo ?? 'sem motivo'} → OS de retrabalho`
                             : `${fmtQtd(i.quantidade)} ${i.unidade} · ${i.motivo ?? 'sem motivo'} → ${i.destino}`}
+                        {i.causa ? ` · causa ${i.causa}` : ''}
                       </span>
                     </li>
                   ))}
@@ -642,6 +669,8 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   )}
                 </ul>
               </section>
+              </>
+              )}
 
               {cancelando && (
                 <Stack gap={1} data-contract="cancelar-motivo">

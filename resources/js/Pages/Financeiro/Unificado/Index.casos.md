@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-09"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -13,6 +13,12 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 > ℹ️ **`last_run` 2026-09-25 → 2026-10-14 (G-6) — tema escuro, thread 03 do playbook `cowork-inbox/tema-escuro`: só COR.**
 > O [#9319](https://github.com/wagnerra23/oimpresso.com/pull/9319) passou as cores da pílula de direção (Receber/Pagar) de `style` inline para classes com par `dark:`, e a borda e a sombra para `currentColor`. No modo claro as cores são as mesmas oklch de antes. Zero handler, prop, rota, cálculo ou copy alterado.
 > **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4 da Devolução · pontos do Wagner): o drawer do título ganha o
+     bloco "Baixa por devolução" (FinSeloDevolucao): a ocorrência (DV-…, link para a gaveta), o motivo
+     e o valor abatido. A baixa feita pela devolução passa a gravar `devolucao_ocorrencia_id` e uma
+     observação legível; baixas antigas não mudam. Nenhum handler de baixa mudou na tela.
+     UC-FUNI-01..04 intactos. Novos: UC-FSELO-01 e 02. -->
 
 # Casos de Uso & Aceite — Financeiro Unificado
 
@@ -383,6 +389,24 @@ Status: 🧪
 **Dado** o mesmo nosso número em outra empresa **Quando** o recebimento desta empresa chega **Então** só o título desta é baixado.
 
 Status: 🧪
+
+---
+
+## Baixa por devolução (onda 4 da Devolução, 2026-12-09)
+
+> O abatimento da devolução continua sendo uma baixa no título da venda, mas agora sabe de onde veio:
+> `fin_titulo_baixas.devolucao_ocorrencia_id` + observação "DV-0012 · abatimento 10% banner · atraso (Comercial)".
+> Só de hoje pra frente: nenhuma baixa antiga é alterada.
+
+## UC-FSELO-01 · A baixa da devolução leva a ocorrência e o título mostra o selo `[V0]` `[must]`
+- **Aceite:** Dado uma venda de 1.600,00 com o título aberto · Quando a ocorrência devolve 3 placas e abate 10% do banner (350,00) · Então o título cai para 1.250,00, a baixa tem `devolucao_ocorrencia_id` da ocorrência e a observação começa por "DV-" · E a lista do Financeiro traz no título `devolucoes` com o número, o link `/vendas/devolucoes?ver=…` e o valor abatido.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FSELO-01`.
+- **Status: 🧪**
+
+## UC-FSELO-02 · Baixa feita fora da devolução não ganha origem `[must]`
+- **Aceite:** Dado uma baixa comum no mesmo título (recebimento no caixa) · Então ela fica sem `devolucao_ocorrencia_id` e o título sem selo · A origem só vale dentro do lote da devolução.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FSELO-02`.
+- **Status: 🧪**
 
 ---
 

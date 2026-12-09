@@ -92,6 +92,18 @@ final class FinanceiroDaDevolucao
         return $trabalho();
     }
 
+    /**
+     * A baixa (ou o estorno) que o Financeiro fizer no fim do lote atual vem desta ocorrência:
+     * grava `devolucao_ocorrencia_id` e a observação legível ("DV-0012 · abatimento 10% Banner ·
+     * atraso (Comercial)"). Fora de um lote, ou sem o módulo Financeiro, não faz nada.
+     */
+    public static function origemDaBaixa(int $ocorrenciaId, string $observacao): void
+    {
+        if (class_exists(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class)) {
+            \Modules\Financeiro\Services\DevolucaoVendaTituloService::origem($ocorrenciaId, $observacao);
+        }
+    }
+
     // ── Situação da venda (tela) ─────────────────────────────────────────────────────────────
 
     /**
