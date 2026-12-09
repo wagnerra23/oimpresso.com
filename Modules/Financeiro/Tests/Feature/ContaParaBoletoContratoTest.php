@@ -57,7 +57,7 @@ beforeEach(function () {
     };
 });
 
-it('US-FIN-087 · empresa só com Banco do Brasil: o boleto sai da conta BB, sem exigir Inter', function () {
+it('UC-FBT-01 · US-FIN-087 · empresa só com Banco do Brasil: o boleto sai da conta BB, sem exigir Inter', function () {
     $caixa = ($this->conta)($this->biz, '000', null);        // menor id, sem credencial
     $bb = ($this->conta)($this->biz, '001', 'bb_api');
 
@@ -67,21 +67,21 @@ it('US-FIN-087 · empresa só com Banco do Brasil: o boleto sai da conta BB, sem
         ->and($escolhida->credencialGateway()?->gateway_key)->toBe('bb_api');
 });
 
-it('US-FIN-087 · com duas contas com credencial, sai a de menor id (regra estável)', function () {
+it('UC-FBT-01 · US-FIN-087 · com duas contas com credencial, sai a de menor id (regra estável)', function () {
     $inter = ($this->conta)($this->biz, '077', 'inter');
     ($this->conta)($this->biz, '001', 'bb_cnab');
 
     expect(ContaBancaria::paraBoleto($this->biz)?->id)->toBe($inter);
 });
 
-it('US-FIN-087 · sem credencial ligada, devolve a 1ª conta ativa e a emissão avisa a credencial ausente', function () {
+it('UC-FBT-02 · US-FIN-087 · sem credencial ligada, devolve a 1ª conta ativa e a emissão avisa a credencial ausente', function () {
     $primeira = ($this->conta)($this->biz, '001', null);
     ($this->conta)($this->biz, '237', null);
 
     expect(ContaBancaria::paraBoleto($this->biz)?->id)->toBe($primeira);
 });
 
-it('US-FIN-087 [T0] a conta com credencial de outra empresa nunca é escolhida', function () {
+it('UC-FBT-03 [T0] US-FIN-087 · a conta com credencial de outra empresa nunca é escolhida', function () {
     ($this->conta)($this->outro, '001', 'bb_api');
 
     expect(ContaBancaria::paraBoleto($this->biz))->toBeNull();

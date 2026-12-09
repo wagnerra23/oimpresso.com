@@ -1435,7 +1435,7 @@ _Próximos PRs:_
 
 **Implementado em:** `Modules/Financeiro/Models/ContaBancaria.php` (`paraBoleto()`, regra única da conta que emite) · `Modules/Financeiro/Http/Controllers/UnificadoController.php` (`emitirBoletoTitulo`) · `Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php` (`reemitir`)
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` · `Modules/Financeiro/Tests/Feature/UnificadoGerarBoletoTest.php` (fiação)
+**Testado em:** `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` (UC-FBT-01..03) · `Modules/Financeiro/Tests/Feature/UnificadoGerarBoletoTest.php` (fiação)
 
 **Origem:** levantamento de 2026-12-09 para ligar o driver `bb_api` (US-PG-014, #12130) às parcelas da Sabor Brasil. O "Gerar boleto" do título e a reemissão da devolução buscavam só conta `banco_codigo = 077`; empresa com Banco do Brasil recebia "sem conta Banco Inter". Medido em produção no mesmo dia, só leitura: nenhuma cobrança com origem `fin_titulo` em empresa nenhuma, e a única credencial de gateway (Inter, empresa dona) não está ligada a conta — nenhum boleto existente depende da regra antiga.
 
