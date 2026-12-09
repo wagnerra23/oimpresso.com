@@ -1102,11 +1102,12 @@ jobs:
           # O step falha se QUALQUER uma falhou.
           rc_principal=0
           rc_painel=0
-          # Shard por arquivo, feito aqui: o `--shard` do Pest com lista de paths
-          # explícita só enxergou 6 "arquivos" de ~470 (medido no run 48243822122).
-          # Os alvos são distribuídos pela posição (i mod 4), o que intercala módulos.
+          # Shard feito aqui: o `--shard` do Pest com lista de paths explícita só
+          # enxergou 6 "arquivos" de ~470 (run 48243822122). Cada MÓDULO fica inteiro
+          # num shard (scripts/tests/shard-alvos.mjs): repartir por arquivo fez 4 UCs
+          # do RepairDashboardContratoTest pularem (run 48246655781).
           pest_shard() {
-            local flags=() alvos=() meus=() i=0
+            local flags=() alvos=() meus=()
             while [ $# -gt 0 ]; do
               case "$1" in
                 --log-junit) flags+=("$1" "$2"); shift 2 ;;
@@ -1114,10 +1115,8 @@ jobs:
                 *) alvos+=("$1"); shift ;;
               esac
             done
-            for a in "${alvos[@]}"; do
-              if [ $(( i % 4 )) -eq $(( SHARD - 1 )) ]; then meus+=("$a"); fi
-              i=$(( i + 1 ))
-            done
+            mapfile -t meus < <(printf '%s\n' "${alvos[@]}" | node scripts/tests/shard-alvos.mjs "$SHARD" 4)
+            [ "${#meus[@]}" -gt 0 ] || { echo "::error::shard $SHARD/4 sem alvos"; return 1; }
             echo "shard $SHARD/4: ${#meus[@]} de ${#alvos[@]} alvos"
             vendor/bin/pest "${flags[@]}" "${meus[@]}"
           }
