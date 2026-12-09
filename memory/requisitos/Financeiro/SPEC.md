@@ -1490,9 +1490,9 @@ _Próximos PRs:_
 > owner: — · priority: p1 · estimate: 4h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (`registrarSemDestino`) · `Modules/Financeiro/Models/PagamentoSemDestino.php` · `Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php`
+**Implementado em:** _parcial_ · `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (`registrarSemDestino`) · `Modules/Financeiro/Models/PagamentoSemDestino.php` · `Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php` · `Modules/Financeiro/Services/PagamentosSemDestinoAbertos.php` · `resources/js/Pages/Financeiro/Cobranca/_components/PagamentosSemDestino.tsx`
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/PagamentoSemDestinoContratoTest.php` (UC-FBT-12..15)
+**Testado em:** `Modules/Financeiro/Tests/Feature/PagamentoSemDestinoContratoTest.php` (UC-FBT-12..15) · `Modules/Financeiro/Tests/Feature/CobrancaPagamentosSemDestinoTest.php` (UC-COB-08)
 
 **Origem:** levantamento da US-FIN-088 (2026-12-09). O boleto pago de título já quitado (dois boletos do mesmo título, depois de uma reemissão), de título cancelado (o cancelamento em lote da Visão Unificada não cancela o boleto no banco) ou de empresa sem conta resolvida entrava no banco e não ficava gravado em lugar nenhum: o listener só fazia `return`. Em produção, no mesmo dia, zero cobranças com origem `fin_titulo`: nada a reprocessar.
 
@@ -1505,8 +1505,10 @@ _PR 1 — registrar:_
 - [x] Aviso repetido não duplica a pendência; o aviso repetido de um boleto que já baixou o título não vira pendência (UC-FBT-12).
 - [x] Tier 0: a pendência nasce no `business_id` da cobrança; título de outra empresa não é tocado (UC-FBT-15, 98 × 99).
 
+_PR 2 — mostrar:_
+- [x] A tela de Cobrança mostra as pendências abertas da empresa (quantidade, total e, ao abrir, data, cliente, título, motivo e valor) para o financeiro decidir; só leitura (UC-COB-08).
+
 _Próximos PRs:_
-- [ ] Tela de Cobrança mostra as pendências abertas (valor, cliente, motivo, data) para o financeiro decidir.
 - [ ] Ações de resolução (devolver, crédito, baixar em outro título), cada uma com a dupla prova de valor.
 - [ ] Cancelar título cancela o boleto vivo no banco (`PaymentGatewayService::cancelar`, como a `ReemissaoBoletoDoTitulo`), por job depois do commit.
 

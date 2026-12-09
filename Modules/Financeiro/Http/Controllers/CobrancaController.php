@@ -15,6 +15,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Financeiro\Models\ContaBancaria;
+use Modules\Financeiro\Services\PagamentosSemDestinoAbertos;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Exceptions\CardDeclinedException;
@@ -89,6 +90,8 @@ class CobrancaController extends Controller
             'cobrancas' => Inertia::defer(fn () => $query->listar($businessId, $filtros)),
             'kpis' => Inertia::defer(fn () => $query->kpis($businessId, $hoje)),
             'funil' => Inertia::defer(fn () => $query->funil($businessId, $hoje)),
+            // US-FIN-089: boleto pago que não teve título aberto para baixar — o financeiro decide.
+            'pagamentosSemDestino' => Inertia::defer(fn () => app(PagamentosSemDestinoAbertos::class)->listar($businessId)),
         ]);
     }
 
