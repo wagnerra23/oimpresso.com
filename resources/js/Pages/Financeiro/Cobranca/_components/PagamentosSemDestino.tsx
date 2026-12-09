@@ -64,7 +64,8 @@ const MOTIVO: Record<string, string> = {
 type Acao = { id: number; tipo: 'baixar' | 'devolver' } | null;
 
 export default function PagamentosSemDestino({ dados, contas = [] }: { dados?: PagamentosSemDestinoProps | null; contas?: Conta[] }) {
-  const [aberto, setAberto] = useState(true);
+  // Recolhido por padrão (decisão [W] 2026-12-09): uma linha com quantidade e total; a lista abre ao clicar.
+  const [aberto, setAberto] = useState(false);
   const [acao, setAcao] = useState<Acao>(null);
   if (!dados || dados.qtd === 0) return null;
 
@@ -79,19 +80,21 @@ export default function PagamentosSemDestino({ dados, contas = [] }: { dados?: P
             </h3>
             <span className="text-[15px] font-semibold tabular-nums text-warning-fg">{brl(dados.total)}</span>
           </Inline>
-          <p className="mt-0.5 text-[12.5px] text-foreground/80">
-            O dinheiro já entrou no banco. Escolha o destino de cada pagamento: baixar em outro título ou devolver ao cliente.
-          </p>
+          {aberto && (
+            <p className="mt-0.5 text-[12.5px] text-foreground/80">
+              O dinheiro já entrou no banco. Escolha o destino de cada pagamento: baixar em outro título ou devolver ao cliente.
+            </p>
+          )}
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setAberto(v => !v)} aria-expanded={aberto}>
+        <Button variant="ghost" size="sm" className="text-[12.5px]" onClick={() => setAberto(v => !v)} aria-expanded={aberto} aria-controls="cob-sem-destino-lista">
           {aberto ? 'Esconder' : 'Ver pagamentos'}
         </Button>
       </Inline>
 
       {aberto && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-[12.5px]">
-            <thead>
+        <div id="cob-sem-destino-lista" className="overflow-x-auto">
+          <table className="w-full text-[12.5px] max-md:block">
+            <thead className="max-md:hidden">
               <tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                 <th className="px-4 py-2 font-medium">Pago em</th>
                 <th className="px-2 py-2 font-medium">Cliente</th>
@@ -101,34 +104,34 @@ export default function PagamentosSemDestino({ dados, contas = [] }: { dados?: P
                 <th className="px-4 py-2 text-right font-medium">Destino</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {dados.itens.map(i => (
                 <Fragment key={i.id}>
-                  <tr className="border-b last:border-b-0">
-                    <td className="px-4 py-2 tabular-nums">{fmtDate(i.paga_em)}</td>
-                    <td className="px-2 py-2">{i.cliente ?? '—'}</td>
-                    <td className="px-2 py-2">
+                  <tr className="border-b last:border-b-0 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3">
+                    <td className="px-4 py-2 tabular-nums max-md:order-3 max-md:p-0 max-md:text-muted-foreground">{fmtDate(i.paga_em)}</td>
+                    <td className="px-2 py-2 max-md:order-1 max-md:p-0 max-md:font-medium">{i.cliente ?? '—'}</td>
+                    <td className="px-2 py-2 max-md:order-4 max-md:justify-self-end max-md:p-0">
                       {i.titulo_href && i.titulo_numero
-                        ? <Link href={i.titulo_href} className="underline underline-offset-2">{i.titulo_numero}</Link>
+                        ? <Link href={i.titulo_href} className="inline-block py-1 underline underline-offset-2">{i.titulo_numero}</Link>
                         : <span className="text-muted-foreground">{i.titulo_numero ?? '—'}</span>}
                     </td>
-                    <td className="px-2 py-2"><Badge variant="neutral">{MOTIVO[i.motivo] ?? i.motivo}</Badge></td>
-                    <td className="whitespace-nowrap px-2 py-2 text-right font-medium tabular-nums">
+                    <td className="px-2 py-2 max-md:order-5 max-md:col-span-2 max-md:p-0"><Badge variant="outline">{MOTIVO[i.motivo] ?? i.motivo}</Badge></td>
+                    <td className="whitespace-nowrap px-2 py-2 text-right font-medium tabular-nums max-md:order-2 max-md:p-0">
                       {brl(i.valor_restante)}
                       {i.valor_restante < i.valor_pago && (
                         <div className="text-[11px] font-normal text-muted-foreground">de {brl(i.valor_pago)} pagos</div>
                       )}
                     </td>
-                    <td className="px-4 py-2">
-                      <Inline gap={2} justify="end">
+                    <td className="px-4 py-2 max-md:order-6 max-md:col-span-2 max-md:p-0 max-md:pt-1">
+                      <Inline wrap gap={2} justify="end" className="max-md:justify-start">
                         <Button variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'baixar' })}>Baixar em outro título</Button>
                         <Button variant="outline" size="xs" onClick={() => setAcao({ id: i.id, tipo: 'devolver' })}>Devolver ao cliente</Button>
                       </Inline>
                     </td>
                   </tr>
                   {acao?.id === i.id && (
-                    <tr className="border-b bg-muted/40">
-                      <td colSpan={6} className="px-4 py-3">
+                    <tr className="border-b bg-muted/40 max-md:block">
+                      <td colSpan={6} className="px-4 py-3 max-md:block">
                         {acao.tipo === 'baixar'
                           ? <PainelBaixar item={i} contas={contas} onFechar={() => setAcao(null)} />
                           : <PainelDevolver item={i} contas={contas} onFechar={() => setAcao(null)} />}
@@ -150,7 +153,7 @@ function SeletorConta({ contas, valor, onChange }: { contas: Conta[]; valor: str
     <Stack gap={1}>
       <Label className="text-[11.5px] text-muted-foreground">Conta em que o dinheiro entrou</Label>
       <Select value={valor} onValueChange={onChange}>
-        <SelectTrigger className="h-8 w-[240px]"><SelectValue placeholder="Escolha a conta" /></SelectTrigger>
+        <SelectTrigger className="h-8 w-full sm:w-[240px]"><SelectValue placeholder="Escolha a conta" /></SelectTrigger>
         <SelectContent>
           {contas.map(c => <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>)}
         </SelectContent>

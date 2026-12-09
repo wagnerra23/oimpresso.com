@@ -68,12 +68,13 @@ sql.append("")
 sql.append("START TRANSACTION;")
 sql.append("")
 
-# Estatus map (Firebird → cobranca enum)
+# Estatus map (Firebird → cobranca enum). Só valores do enum: 'emitida' virava '' no MySQL
+# não-estrito. Espelha Modules/PaymentGateway/Services/StatusDaCobrancaMigrada::deBoletoFirebird.
 STATUS_MAP = {
-    None: 'aguardando',
-    '': 'aguardando',
-    'EMABERTO': 'aguardando',
-    'EM ABERTO': 'aguardando',
+    None: 'emitida',
+    '': 'emitida',
+    'EMABERTO': 'emitida',
+    'EM ABERTO': 'emitida',
     'VENCIDO': 'vencida',
     'EXPIRADO': 'vencida',
 }
@@ -85,7 +86,7 @@ for r in rows:
 
     legacy_id = f"{codemp}-{codped}-{codigo}"
     idem_key = f"wr2-boleto-fb-{legacy_id}"
-    status = STATUS_MAP.get(situacao, 'aguardando')
+    status = STATUS_MAP.get(situacao, 'emitida')
 
     valor_cents = int(round(float(valor or 0) * 100))
 

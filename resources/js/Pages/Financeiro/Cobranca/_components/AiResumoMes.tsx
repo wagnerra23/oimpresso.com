@@ -1,7 +1,7 @@
 // AiResumoMes.tsx — AI panel ✦ Resumir mês (canon KB-9.75 Vendas/Index PR #1064)
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
-import { Btn } from './atoms';
+import { Button } from '@/Components/ui/button';
 import { brl, cn, copiar, DRIVERS, type Cobranca, type CobrancaKpis, type GatewayKey } from '../_lib/cobranca-shared';
 
 interface Props {
@@ -51,7 +51,7 @@ export default function AiResumoMes({ kpis, cobs, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-40 flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label="Resumo IA do mês">
       <div className="absolute inset-0 bg-stone-900/30" />
-      <div className="relative w-[480px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
+      <div className="relative w-full max-w-[480px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-3">
           <span style={{ fontSize: 20, color: 'oklch(0.50 0.18 295)' }}>✦</span>
           <div className="flex-1">
@@ -120,7 +120,7 @@ export default function AiResumoMes({ kpis, cobs, onClose }: Props) {
         <div className="border-t border-stone-200 p-3 bg-stone-50/60 flex items-center gap-2">
           <span className="text-[10.5px] text-stone-500">IA · gerado agora</span>
           <div className="flex-1" />
-          <Btn variant="outline" size="sm" onClick={() => copiar(resumoTexto(), 'Resumo copiado')}>Copiar resumo</Btn>
+          <Button variant="outline" size="sm" onClick={() => copiar(resumoTexto(), 'Resumo copiado')}>Copiar resumo</Button>
         </div>
       </div>
     </div>

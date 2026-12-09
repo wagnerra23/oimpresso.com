@@ -38,12 +38,12 @@ Personas: **Eliana [E]** + **Larissa [Cliente Piloto]**. Tela de acompanhamento 
 
 ## UC-COB-01 — "Quem pagou hoje? O que vence amanhã?"
 Status: 🧪 (`CobrancaControllerTest` — shape `cobrancas/kpis/funil/contas/gateways/filtros` · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`; eixo RENDER em `CobrancaIndexTest` — Browser)
-Quando Eliana abre a tela · Então vê os 4 KPIs (Pago no mês · Vencido · Em aberto · 1 contextual) e a tabela densa por vencimento com pagador, chip composto gateway+tipo, conta destino, nosso nº, valor e status com ícone.
+Quando Eliana abre a tela · Então vê o funil (1ª etapa "Em aberto" com quantidade e valor — o único lugar dela desde 2026-12-09, decisão [W]) e os 3 KPIs (Pago no mês · Vencido · 1 contextual) e a tabela densa por vencimento com pagador, chip composto gateway+tipo, conta destino, nosso nº, valor e status com ícone.
 
 ## UC-COB-02 — Funil de 5 etapas espelha o estado real
 Status: 🧪 (`CobrancaControllerTest` — funil `aberto/lembrete/cobranca_ativa/vencido_5d/protesto` · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`; eixo RENDER + concordância funil×KPI em `CobrancaIndexTest` — Browser)
 As 5 etapas somam as cobranças do período; "Protesto" é derivação de UI (sem job real — Non-Goal declarado).
-Resíduo: nenhum dos dois prova a ARITMÉTICA da soma — o servidor prova o shape, o Browser prova que a etapa "Em aberto" e o KPI homônimo não se contradizem na tela.
+Resíduo: nenhum dos dois prova a ARITMÉTICA da soma — o servidor prova o shape, o Browser prova que "Em aberto" aparece uma vez só, como 1ª etapa do funil, com quantidade.
 
 ## UC-COB-03 — O servidor filtra pela querystring; o cliente restaura a preferência salva
 Status: 🧪 eixo CLIENTE (`tests/js/cobranca-filtros-deeplink.test.tsx` — 8 casos vitest, mordida provada por mutação; **não é ✅ por um motivo declarado, não por falta de prova:** o manifesto G-7 (`scripts/casos-test-results.json`) é alimentado por `casos-results-publish`, que colhe **JUnit das lanes Pest** — vitest não é colhido hoje, então nenhum spec JS consegue carimbar ✅. O `casos-gate` me barrou nisso e ele está certo: colar run id na prosa não conta) · 🧪 eixo SERVIDOR (`CobrancaControllerTest` — filtro por status/tipo/gateway/conta/origem via querystring · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`)
@@ -75,7 +75,7 @@ Abrir a tela não dispara e-mail/WhatsApp, não chama API de gateway e não enxe
 
 ## UC-COB-08 — Boleto pago que não baixou nenhum título aparece para o financeiro decidir
 Status: 🧪 (`CobrancaPagamentosSemDestinoTest` · US-FIN-089)
-Dado um boleto pago cujo título já estava quitado ou cancelado, ou sem conta bancária para a baixa · Quando o financeiro abre a Cobrança · Então vê um aviso "N boletos pagos que não baixaram nenhum título · R$ total" e, ao abrir, cada um com data, cliente, título, motivo e valor; o número do título abre o título na Visão Unificada (sem título, sem link). Só da própria empresa; os já resolvidos não entram; abrir a tela não muda nada. Sem pendência, o aviso não aparece.
+Dado um boleto pago cujo título já estava quitado ou cancelado, ou sem conta bancária para a baixa · Quando o financeiro abre a Cobrança · Então vê um aviso recolhido, de uma linha, "N boletos pagos que não baixaram nenhum título · R$ total" (desde 2026-12-09, decisão [W]); ao clicar em "Ver pagamentos" (`aria-expanded`), vê cada um com data, cliente, título, motivo e valor; o número do título abre o título na Visão Unificada (sem título, sem link). Só da própria empresa; os já resolvidos não entram; abrir a tela não muda nada. Sem pendência, o aviso não aparece.
 
 ## UC-COB-09 — Aplicar o pagamento sem título em outro título a receber
 Status: 🧪 (`PagamentoSemDestinoAcoesContratoTest` · US-FIN-089)
@@ -85,6 +85,10 @@ Dado um boleto pago que não baixou nenhum título · Quando o financeiro escolh
 Status: 🧪 (`PagamentoSemDestinoAcoesContratoTest` · US-FIN-089)
 Dado um boleto pago que não baixou nenhum título · Quando o financeiro escolhe "Devolver ao cliente" · Então o dinheiro que entrou fica registrado (título a receber quitado com baixa na conta da cobrança) e nasce um título a PAGAR ao cliente, aberto, no valor que faltava destinar. Nada sai do banco sozinho: a devolução é paga pelo contas a pagar. A pendência fecha com quem decidiu, quando e o título a pagar. Exige a permissão de baixa do contas a receber.
 
+## UC-COB-11 — Cobrança emitida que venceu há mais de 5 dias conta como vencida
+Status: 🧪 (`CobrancaVencidaPorDataContratoTest` · US-FIN-090)
+Dado uma cobrança emitida cujo vencimento passou há mais de 5 dias e que o banco nunca marcou como vencida (cobrança importada, sem banco ligado) · Quando Eliana abre a tela · Então ela aparece com status Vencida, soma no KPI "Vencido" e em "Vencidos há mais de 5 dias" do funil, sai de "Em aberto", e os filtros Vencidas e Em aberto seguem a mesma regra. Até 5 dias de atraso ela segue em "Cobrança ativa". A regra é só de leitura: nada é gravado, e o status que o banco mandar continua valendo.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -93,6 +97,7 @@ Dado um boleto pago que não baixou nenhum título · Quando o financeiro escolh
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-09 · [CC] Redesenho de forma pelo Design System (meta [W] "premium"): `Button`/`Badge`/`KpiCard`/`EmptyState` no lugar dos átomos locais; layout responsivo com cartões abaixo de 768px; estados vazios com a próxima ação. Sem mudança de dado nem de cálculo. Os UCs não mudam; o texto do vazio com filtro passou de "Nenhuma cobrança encontrada" para "Nenhuma cobrança com esses filtros" e o `tests/js/cobranca-filtros-deeplink.test.tsx` foi reescrito junto (UI-0029). `UC-COB-01` ganhou o caso de 375px no `CobrancaIndexTest`.
 - 2026-12-09 · [CC] `UC-COB-09`/`UC-COB-10` (US-FIN-089 PR 3): ações por linha no aviso — baixar em outro título e devolver ao cliente. A terceira saída (usar como crédito do cliente) espera decisão [W]: o saldo de Adiantamento (`contacts.balance`) existe, mas lançar nele pelo Financeiro mexe em tabela do núcleo.
 - 2026-12-09 · [CC] `UC-COB-08` (US-FIN-089): aviso "boletos pagos sem título aberto" entre o funil e os KPIs, prop adiada `pagamentosSemDestino`. Só leitura; resolver (devolver, crédito, baixar em outro título) é o próximo PR.
 - 2026-09-03 · [CC] **`UC-COB-03` reescrito — a contestação do #6632 fechou com PROVA, e o perdedor foi o contrato.** A hipótese ("o localStorage vence a querystring") **procede**, medida por execução em `tests/js/cobranca-filtros-deeplink.test.tsx` (8 casos, mordida por mutação). `Index.tsx` **não foi tocado**: ele cumpre a linha 45 do charter. **Achado colateral, reportado e não consertado aqui:** o `CobrancaIndexTest` (Browser) do próprio #6632 já executou uma vez — run `33762382505`, 03/09 13:52Z — e falhou **6 de 6** com `RuntimeException: "Nao estabilizou: as 3 linhas de fixture montarem — esperado '3', ultimo '0'"`. O step aparece `success` na API do GitHub porque tem `continue-on-error: true` (`visual-regression.yml:787`). Ou seja: hoje esta tela de DINHEIRO não tem **nenhuma** cobertura de execução verde — o servidor está em quarentena e o Browser está vermelho-mascarado. Consertar o E2E é outro intent.

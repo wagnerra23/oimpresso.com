@@ -267,12 +267,12 @@ function KpiCard({ label, value, sub, tone = 'default', icon, contextual }) {
 // ───────────────────── header padrão Cockpit V2 ─────────────────────
 function Header({ title, breadcrumb, right }) {
   return (
-    <header className="flex items-center gap-4 shrink-0" style={{ padding: '12px 24px', minHeight: 44, background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 shrink-0" style={{ padding: '12px clamp(16px, 4vw, 24px)', minHeight: 44, background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
       <div className="min-w-0 flex-1">
         <div className="tracking-tight whitespace-nowrap" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2, marginBottom: 2, color: 'var(--text)' }}>{title}</div>
         {breadcrumb && <div className="whitespace-nowrap truncate" style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--text-mute)' }}>{breadcrumb}</div>}
       </div>
-      <div className="flex items-center gap-2 shrink-0">{right}</div>
+      <div className="flex flex-wrap items-center gap-2">{right}</div>
     </header>
   );
 }

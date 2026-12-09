@@ -6,7 +6,10 @@ import { toast } from 'sonner';
 import {
   X, ChevronRight, ChevronLeft, Plus, Check, Receipt, QrCode, Zap, CreditCard,
 } from 'lucide-react';
-import { Btn, Field, GatewayTipoChip } from './atoms';
+import { GatewayTipoChip } from './atoms';
+import { Button } from '@/Components/ui/button';
+import { Label } from '@/Components/ui/label';
+import { Stack } from '@/Components/layout';
 import {
   brl, cn, fmtDate, DRIVERS,
   type CobrancaTipo, type Account, type GatewayKey,
@@ -95,7 +98,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-30 flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label="Nova cobrança">
       <div className="absolute inset-0 bg-stone-900/30" />
-      <div className="relative w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
+      <div className="relative w-full max-w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
 
         <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-3">
           <div className="flex-1">
@@ -154,10 +157,10 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
           {step === 2 && (
             <div className="space-y-3">
-              <Field label="Pagador (contato)">
+              <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Pagador (contato)</span>
                 <input value={contato} onChange={e => setContato(e.target.value)} placeholder="busca por nome ou CPF/CNPJ..." autoFocus
                   className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] focus:outline-none focus:border-stone-500" />
-              </Field>
+              </Label></Stack>
               <div className="text-[11px] text-stone-500">Sem integração de contatos ainda — digite o nome livre. Onda 5 ligará no Customer/Contact.</div>
             </div>
           )}
@@ -165,16 +168,16 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
           {step === 3 && (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Valor (R$)">
+                <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Valor (R$)</span>
                   <input value={valor} onChange={e => setValor(e.target.value)} placeholder="0,00"
                     className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono tabular-nums" />
-                </Field>
-                <Field label="Vencimento">
+                </Label></Stack>
+                <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Vencimento</span>
                   <input type="date" value={vencimento} onChange={e => setVencimento(e.target.value)}
                     className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px]" />
-                </Field>
+                </Label></Stack>
               </div>
-              <Field label="Conta destino">
+              <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Conta destino</span>
                 <Select value={String(account)} onValueChange={v => setAccount(parseInt(v, 10))}>
                   <SelectTrigger className="w-full" aria-label="Conta destino">
                     <SelectValue placeholder="— sem conta com gateway ativo —" />
@@ -183,7 +186,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
                     {accounts.filter(a => a.driver).map(a => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
-              </Field>
+              </Label></Stack>
               {tipo === 'pix_recv' && (
                 <div className="bg-violet-50 border border-violet-200 rounded p-3 text-[10.5px] text-violet-900">
                   Mandato PIX Automático precisa ser autorizado pelo pagador no app do banco antes da 1ª cobrança.
@@ -213,18 +216,18 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
         </div>
 
         <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-stone-50/60">
-          {step > 1 && <Btn variant="outline" onClick={() => setStep(s => s - 1)}><ChevronLeft className="h-3 w-3" />Voltar</Btn>}
+          {step > 1 && <Button size="sm" variant="outline" onClick={() => setStep(s => s - 1)}><ChevronLeft className="h-3 w-3" />Voltar</Button>}
           <div className="flex-1" />
-          <Btn variant="outline" onClick={onClose}>Cancelar</Btn>
+          <Button size="sm" variant="outline" onClick={onClose}>Cancelar</Button>
           {!isLast && (
-            <Btn variant="primary" onClick={() => canNext && setStep(s => s + 1)} disabled={!canNext}>
+            <Button size="sm" variant="default" onClick={() => canNext && setStep(s => s + 1)} disabled={!canNext}>
               Avançar<ChevronRight className="h-3 w-3" />
-            </Btn>
+            </Button>
           )}
           {isLast && (
-            <Btn variant="primary" onClick={emitir} disabled={submitting}>
+            <Button size="sm" variant="default" onClick={emitir} disabled={submitting}>
               <Plus className="h-3 w-3" />{submitting ? 'Emitindo…' : 'Emitir cobrança'}
-            </Btn>
+            </Button>
           )}
         </div>
       </div>
