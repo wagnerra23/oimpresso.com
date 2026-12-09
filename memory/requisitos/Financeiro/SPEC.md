@@ -1430,7 +1430,7 @@ _Próximos PRs:_
 
 ### US-FIN-087 · Boleto do título em qualquer banco (fim do Inter fixo) — **P1**
 
-> owner: — · priority: p1 · estimate: 2h · status: review · type: story
+> owner: — · priority: p1 · estimate: 2h · type: story
 > blocked_by: —
 
 **Implementado em:** `Modules/Financeiro/Models/ContaBancaria.php` (`paraBoleto()`, regra única da conta que emite) · `Modules/Financeiro/Http/Controllers/UnificadoController.php` (`emitirBoletoTitulo`) · `Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php` (`reemitir`)
