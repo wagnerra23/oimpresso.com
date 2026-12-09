@@ -14,6 +14,7 @@ use App\Domain\Devolucao\Services\NotaDeCreditoDaOcorrencia;
 use App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda;
 use App\Domain\Devolucao\Services\RazaoDaDevolucao;
 use App\Domain\Devolucao\Services\RefacaoDaDevolucao;
+use App\Domain\Devolucao\Services\RmaDaDevolucao;
 use App\Exceptions\SellReturnExceedsSold;
 use App\Services\Sells\PreviaFinanceiraDevolucao;
 use App\Services\Sells\ValeTrocaException;
@@ -46,6 +47,9 @@ use Inertia\Response as InertiaResponse;
  *   POST   /vendas/devolucoes/{ocorrencia}/reembolso paga ao cliente o que falta (aposenta o modal antigo)
  *   POST   /vendas/devolucoes/{ocorrencia}/boleto/{titulo}  reemite o boleto da parcela abatida
  *   POST   /vendas/devolucoes/{ocorrencia}/documentos refaz os documentos pendentes (onda 4)
+ *
+ * Onda 5 (RMA, 2026-12-09): a gaveta traz o bloco `rma` (itens "Devolver" com o que já foi ao
+ * fabricante e os fornecedores); abrir, enviar e resolver o RMA ficam no DevolucaoRmaController.
  *
  * Onda 3 (financeiro da devolução): ao concluir, a pessoa escolhe o que fazer com o valor
  * (FinanceiroDaDevolucao): abater as parcelas, crédito com validade, vale-troca, parcela a pagar,
@@ -426,6 +430,7 @@ class DevolucaoVendaController extends Controller
             : $this->devolucaoDaVenda($businessId, (int) $o->acumulador_transaction_id, (int) $o->origem_transaction_id);
         $financeiro = $this->financeiroDaGaveta($businessId, (int) $o->id, (int) $o->origem_transaction_id, $devolucaoVenda, $efetivada);
         $aprovacao = app(AprovacaoDaDevolucao::class)->situacao($businessId, $modelo);
+        $rma = $this->rmaDaGaveta($businessId, $modelo);
 
         return [
             'id' => (int) $o->id,
@@ -460,6 +465,8 @@ class DevolucaoVendaController extends Controller
             // Onda 5: alçada (pedido e aprovação) e as opções da inspeção no recebimento.
             'aprovacao' => $aprovacao,
             'inspecao' => $this->inspecaoDaTela($businessId),
+            // Onda 5 · RMA: os itens "Devolver" com o que já foi ao fabricante, e os fornecedores.
+            'rma' => $rma,
             'acoes' => [
                 'vale_troca' => $efetivada && $devolucaoVenda !== null && $devolucaoVenda['a_pagar'] > 0 && $devolucaoVenda['cliente_aceita_vale'],
                 'imprimir' => $devolucaoVenda !== null,
@@ -472,7 +479,31 @@ class DevolucaoVendaController extends Controller
                 'documentos' => $efetivada && (($notaCredito['pendente'] ?? false) || ($refacao['pendente'] ?? false)),
                 // Onda 5: rascunho acima do limite, ainda sem aprovação, e o usuário aprova.
                 'aprovar' => $o->estado === DevolucaoOcorrencia::ESTADO_RASCUNHO && $aprovacao['exige'] && ! $aprovacao['aprovada'] && $aprovacao['pode_aprovar'],
+                // Onda 5: enviar ao fabricante o que ainda não está em RMA (RMA é da empresa: access_sell_return).
+                'rma' => $rma !== null && $rma['pode_abrir'],
             ],
+        ];
+    }
+
+    /**
+     * Onda 5 · bloco "Fabricante (RMA)" da gaveta. Null sem item "Devolver" (ou sem a tabela).
+     * Quem só tem `access_own_sell_return` vê o que foi, mas não abre RMA.
+     *
+     * @return array{itens: list<array<string, mixed>>, pode_abrir: bool, fornecedores: list<array{id:int, nome:string}>}|null
+     */
+    private function rmaDaGaveta(int $businessId, DevolucaoOcorrencia $o): ?array
+    {
+        $servico = app(RmaDaDevolucao::class);
+        $bloco = $servico->daOcorrencia($businessId, $o);
+        if ($bloco === null) {
+            return null;
+        }
+        $pode = $bloco['pode_abrir'] && (bool) auth()->user()?->can('access_sell_return');
+
+        return [
+            'itens' => $bloco['itens'],
+            'pode_abrir' => $pode,
+            'fornecedores' => $pode ? $servico->fornecedores($businessId) : [],
         ];
     }
 

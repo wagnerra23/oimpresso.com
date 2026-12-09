@@ -24,6 +24,8 @@
 // Onda 5 (2026-12-09): aprovação por valor (alçada) do rascunho acima do limite, com "Aprovar
 // devolução" para quem aprova, e o laudo da inspeção de cada item no "Receber mercadoria"
 // (AlcadaEInspecaoDaGaveta).
+// Onda 5 · RMA (2026-12-09, "rma OK"): bloco "Fabricante (RMA)" na gaveta (RmaDaGaveta) — o que já
+// foi ao fabricante e "Enviar ao fabricante" (abre o RMA); link "RMA" no cabeçalho para a lista.
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
 
 import { useEffect, useState } from 'react';
@@ -51,6 +53,7 @@ import { FinanceiroDaGaveta, type FinanceiroGaveta } from './_components/Finance
 import { RefazerAbaterDaGaveta, type NotaCreditoGaveta, type RefacaoGaveta } from './_components/RefazerAbaterDaGaveta';
 import { AprovacaoDaGaveta, InspecaoDaGaveta, type AprovacaoGaveta, type InspecaoGaveta, type LaudoDaGaveta } from './_components/AlcadaEInspecaoDaGaveta';
 import { RastroDaGaveta, type RastroGaveta } from './_components/RastroDaGaveta';
+import { RmaDaGaveta, type RmaDaOcorrencia } from './_components/RmaDaGaveta';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@index
@@ -124,6 +127,8 @@ interface Detalhe {
   rastro: RastroGaveta;
   aprovacao?: AprovacaoGaveta;
   inspecao?: InspecaoGaveta;
+  // Onda 5 · RMA: itens "Devolver" com o que já foi ao fabricante (null sem item que volta).
+  rma?: RmaDaOcorrencia | null;
   acoes: {
     continuar: boolean;
     excluir: boolean;
@@ -134,6 +139,7 @@ interface Detalhe {
     reembolsar: boolean;
     documentos: boolean;
     aprovar?: boolean;
+    rma?: boolean;
   };
 }
 
@@ -692,6 +698,14 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 <SecaoNfe ocorrenciaId={detalhe.id} nfe={detalhe.nfe} onEmitida={() => router.reload({ only: ['abas', 'ocorrencias', 'detalhe'] })} />
               )}
 
+              {detalhe.rma && (
+                <RmaDaGaveta
+                  ocorrenciaId={detalhe.id}
+                  rma={detalhe.rma}
+                  onMudou={() => router.reload({ only: ['detalhe'] })}
+                />
+              )}
+
               <RefazerAbaterDaGaveta
                 ocorrenciaId={detalhe.id}
                 refacao={detalhe.refacao}
@@ -832,6 +846,11 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
           subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
           actions={
             <Inline gap={2}>
+              <Button asChild variant="outline">
+                <Link href="/vendas/devolucoes/rma" title="Envios ao fabricante" data-contract="link-rma">
+                  RMA
+                </Link>
+              </Button>
               {permissions.configurar && (
                 <Button asChild variant="outline">
                   <Link href="/vendas/devolucoes/configuracao">Motivo → depósito</Link>

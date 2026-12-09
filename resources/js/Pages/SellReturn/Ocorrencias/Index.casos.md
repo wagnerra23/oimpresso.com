@@ -5,10 +5,18 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
 last_run: "2026-12-09"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVOC-32 e 33 (aba Rastro), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVOC-34 (refação na OS do setor), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVOC-35 e 36 (aprovar pela gaveta e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVOC-32 e 33 (aba Rastro), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVOC-34 (refação na OS do setor), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVOC-35 e 36 (aprovar pela gaveta e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; onda 5 · RMA (2026-12-09) trouxe UC-DVOC-37 (Fabricante (RMA) na gaveta), teste em DevolucaoRmaOnda5Test"
 ---
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 5 · RMA, decisão do Luiz "rma OK"): a gaveta ganha o bloco
+     "Fabricante (RMA)" (RmaDaGaveta) na ocorrência com item "Devolver": lista o que já foi ao
+     fabricante (RMA-0001, estado, quantidade, link para o RMA) e, com a mercadoria recebida e algo
+     ainda disponível, "Enviar ao fabricante" (fornecedor da empresa + quantidade até o disponível →
+     POST /vendas/devolucoes/rma). A prop `detalhe` ganha `rma` e `acoes.rma`. O cabeçalho ganha o
+     link "RMA" (/vendas/devolucoes/rma). Cancelar a ocorrência com item num RMA não cancelado é
+     recusado (o estoque sairia duas vezes). UC-DVOC-01..36 intactos. Novo: UC-DVOC-37. -->
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 5 · decisão do Luiz "8 pode fazer"): a gaveta ganha o bloco
      "Aprovação" no rascunho acima do limite da empresa (quem pediu e quando; "Aprovar devolução" só
@@ -231,4 +239,10 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 ## UC-DVOC-36 · Receber pela gaveta com o laudo da inspeção `[E0]` `[must]`
 - **Aceite:** Dado a inspeção obrigatória e uma ocorrência aguardando o recebimento de 1 placa (estoque 20) · Quando recebe sem laudo · Então 422 e estoque 20 · Quando o laudo aponta para um item que não é desta ocorrência · Então 422 e estoque 20 · Quando recebe com "Conforme" e a observação "Lacre ok" · Então recebe (20 + 1 = 21) e a gaveta mostra "Inspeção: Conforme · Lacre ok" no item · Avariado vai para Perdas (como no UC-DVREG-25).
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoAlcadaInspecaoOnda5Test.php` — `UC-DVOC-36`. · tela: `tests/js/devolucao-onda5-alcada-inspecao.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVOC-37 · Enviar ao fabricante (RMA) pela gaveta `[E0]` `[T0]` `[must]`
+- **Narrativa:** O atendente recebeu de volta 2 placas com defeito de fábrica. Na gaveta da devolução, o bloco "Fabricante (RMA)" mostra que nada foi ao fabricante; ele clica "Enviar ao fabricante", escolhe o fornecedor e abre o RMA com as 2. Depois a gaveta mostra "RMA-000N · Aberto · 2 un" e não oferece mais o botão.
+- **Aceite:** Dado a DV-x efetivada com 2 P no local L (estoque 22) e o fornecedor F da empresa · Quando abre a gaveta · Então `rma.itens[0]` tem disponível 2, `acoes.rma` ligado e F na lista de fornecedores (o fornecedor de outra empresa não aparece) · Quando abre o RMA de 2 · Então o estoque segue 22, a gaveta mostra o RMA no item (em RMA 2, disponível 0) e `acoes.rma` desligado · Na tela, a quantidade vem com o disponível e acima dele é barrada · Cancelar a DV-x com o item no RMA: 422 citando o RMA (estoque 22).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRmaOnda5Test.php` — `UC-DVOC-37` (e UC-RMA-08 para o cancelamento). · tela: `tests/js/devolucao-onda5-rma.test.tsx` (Vitest).
 - **Status: 🧪**
