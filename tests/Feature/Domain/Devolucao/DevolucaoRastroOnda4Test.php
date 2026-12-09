@@ -713,7 +713,7 @@ it('UC-FAGR-01 [T0] agrupar pela tela: sem permissão 403; parcela de outra empr
     $this->withHeaders(drrJson())->post('/financeiro/unificado/bulk', ['action' => 'agrupar', 'ids' => [$titulo, $pd]])->assertForbidden();
     expect($grupos())->toBe($antes)->and(drrAberto($this, $titulo))->toBe(1600.0);
 
-    $comPermissao = drrUsuario($this->bizId, ['access_sell_return', 'access_all_locations', 'financeiro.titulo.agrupar']);
+    $comPermissao = drrUsuario($this->bizId, ['access_sell_return', 'access_all_locations', 'financeiro.dashboard.view', 'financeiro.titulo.agrupar']);
     drrComo($this, $comPermissao);
 
     // Uma parcela da empresa 99 no pedido: o pedido inteiro é recusado.
@@ -746,7 +746,7 @@ it('UC-FAGR-01 [T0] agrupar pela tela: sem permissão 403; parcela de outra empr
     expect(round((float) $grupo->saldo, 2))->toBe(round(1600.00 - 300.00, 2));
 
     // Desfazer um agrupamento de outra empresa: 404, o grupo do 98 continua ativo.
-    drrComo($this, drrUsuario($this->outroBizId, ['financeiro.titulo.agrupar']));
+    drrComo($this, drrUsuario($this->outroBizId, ['financeiro.dashboard.view', 'financeiro.titulo.agrupar']));
     $this->withHeaders(drrJson())->post("/financeiro/unificado/agrupamentos/{$grupo->id}/desfazer", ['motivo' => 'tentativa'])->assertNotFound();
     expect(DB::table('fin_titulo_agrupamentos')->where('id', $grupo->id)->value('desfeito_em'))->toBeNull();
 });
