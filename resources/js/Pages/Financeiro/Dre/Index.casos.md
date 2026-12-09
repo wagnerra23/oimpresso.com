@@ -84,6 +84,10 @@ Nenhum `business_id` aceito por querystring ([ADR 0093]); GET não muta; export 
 - **[BACKLOG] Export PDF/Excel bate com a tela** — `DreExport`/`pdf/dre.blade.php` devolvem os mesmos números do demonstrativo exibido.
 - **[BACKLOG] Meta de margem 12%** — card inferior compara margem com a meta hardcode F1 (config por tenant é backlog).
 
+## UC-DRE-09 — Devolução em Deduções e parcela de agrupamento fora `[valor]`
+Status: 🧪 (`DevolucaoSetoresOnda4Test` — `tests/Feature/Domain/Devolucao/`, lane Domain · Pest)
+Dado uma venda de 1.500,00 (título no plano 3.1.01.001) e uma devolução de 250,00 com a escolha "abater" · Quando a devolução gera a parcela a pagar e o Financeiro agrupa as duas (parcela nova de 1.250,00) · Então o DRE do mês mostra Receita bruta 1.500,00, (−) Deduções −250,00 e Receita líquida 1.250,00 · A parcela nova do agrupamento (`origem_chave` agrupamento:…) não entra no DRE, no balancete nem no movimento do mês: ela só junta valores que já contaram · A parcela a pagar da devolução nasce no plano de Deduções (linha `deducoes` do de-para, senão o primeiro 3.1.02.* de receita; Lei 6.404 art. 187) — só para as parcelas criadas de 2026-12-09 em diante; nada antigo é reclassificado · Lido como a outra empresa, nada disso aparece.
+
 ## Trilha do tempo
 - 2026-08-17 · [CC] criado no espelho Cowork (leva 1). A tela é `canon_source` do protótipo, tem 2 arquivos de teste e **não tinha `casos.md`**.
 

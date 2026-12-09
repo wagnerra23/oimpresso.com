@@ -4,11 +4,15 @@ irmaos: Destinos.charter.md (lei) · Destinos.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-08"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVDES-04 (validade do crédito do cliente, em meses), teste em DevolucaoFinanceiroOnda3Test"
+last_run: "2026-12-09"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVDES-04 (validade do crédito do cliente, em meses), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-09) trouxe UC-DVDES-05 (prazo da troca por desistência, em dias), teste em DevolucaoSetoresOnda4Test"
 ---
 
 # Casos de Uso & Aceite — Destinos — motivo → depósito
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4): a tela ganha a seção "Prazo da troca" (dias da venda, 1 a
+365, vazio = sem prazo) para a troca por desistência; o PUT aceita `troca_dias`, opcional (null tira o
+prazo). As seções de depósito e crédito não mudam: UC-DVDES-01..04 intactos. Novo: UC-DVDES-05. -->
 
 <!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 3): a tela ganha a seção "Crédito do cliente" com a validade em
 meses (1 a 60, padrão 6) do crédito dado na devolução; o PUT aceita `credito_meses`, opcional. As regras de
@@ -39,4 +43,9 @@ motivo → depósito não mudam: UC-DVDES-01..03 intactos. Novo: UC-DVDES-04. --
 ## UC-DVDES-04 · Validade do crédito do cliente, em meses `[must]`
 - **Aceite:** Dado a empresa sem configuração · Então a tela mostra 6 meses · Quando salva 61 · Então 422 · Quando salva 12 · Então o crédito dado daqui em diante vence em hoje + 12 meses, e a outra empresa segue com 6.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVDES-04`.
+- **Status: 🧪**
+
+## UC-DVDES-05 · Prazo da troca por desistência, em dias `[must]`
+- **Aceite:** Dado a empresa sem configuração · Então o campo vem vazio ("Sem prazo") e a troca não tem prazo · Quando salva 400 · Então 422 · Quando salva 7 · Então as devoluções por desistência concluídas daqui em diante respeitam 7 dias da venda (UC-DVREG-21) e a outra empresa segue sem prazo · Quando apaga o campo e salva · Então volta a não ter prazo · Exige a mesma permissão da tela (business_settings.access).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-21` (salva 7 e confere a outra empresa).
 - **Status: 🧪**

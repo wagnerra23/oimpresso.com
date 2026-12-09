@@ -132,6 +132,7 @@ Estado conferido no `main` em 2026-10-06:
 - **Funções:** micro = dono e caixa · pequena = vendedor e caixa (a ROTA LIVRE tem 3 usuários: Admin, Vendas, Caixa) · média = mais estoquista e gerente de loja · grande = várias lojas, comissão por meta.
 - **Travas e alçadas:** troca fora do prazo e desconto acima da tabela pedem dono (pequena) ou gerente (média e grande). **Venda com data passada nunca bloqueia** (seção 2).
 - **Hoje:** usa os processos padrão do núcleo. Não há processo de fluxo próprio do vestuário.
+- **Troca no balcão (Devolução V3.2 onda 4, 2026-12-09, PR #12132):** a empresa define em *Vendas → Devoluções → Motivo → depósito* o **prazo da troca por desistência**, em dias (vazio = sem prazo). Fora do prazo, a devolução por desistência só é concluída pelo administrador (UC-DVREG-21, UC-DVDES-05); defeito e os outros motivos não têm esse prazo da loja (o CDC só obriga o arrependimento na compra fora da loja, art. 49). Concluída com **vale-troca**, a opção "Abrir a venda da troca ao concluir" leva ao caixa com o cliente já escolhido e o vale como Adiantamento (UC-DVREG-23). Ainda falta: trocar a peça na mesma tela, sem passar pelo caixa (decisão de produto: a tela de venda é a que a empresa 4 usa hoje e não muda).
 
 ### 4.3 Comunicação visual — gráfica rápida / balcão
 
@@ -264,6 +265,7 @@ Livro, revista, embalagem, impresso em tiragem. **Não há módulo nem processo 
 | Garantia | ✅ | ✅ | ✅ | ✅ | existe |
 
 - **Saída do material:** a peça é reservada na aprovação e baixada ao ser aplicada (média e grande, por item). No micro, na entrega ou no faturamento.
+- **Garantia pela devolução (Devolução V3.2 onda 4, 2026-12-09, PR #12132):** quando a venda veio de uma OS da oficina, "Refazer" na devolução abre uma **OS de garantia na própria Oficina**, ligada à original (`garantia_de_id`) e à ocorrência (`devolucao_ocorrencia_id`), com os itens a valor 0, na etapa inicial do fluxo da OS de origem. Garantia: a conclusão gera a venda de 0,00, como toda OS sem valor, e a peça aplicada sai do estoque. Cobrável: o mecânico põe o preço na própria OS, sem venda em rascunho paralela. Cancelar a devolução cancela a OS se ela não andou; depois, recusa (UC-DVREG-22, UC-DVOC-34). Não muda nada nas OS que já existem.
 
 ### 4.9 Assistência técnica / reparo
 
@@ -278,6 +280,8 @@ Livro, revista, embalagem, impresso em tiragem. **Não há módulo nem processo 
 | Teste final | — | ◐ | ✅ | ✅ | **novo** |
 | Aviso de aparelho não retirado | ◐ | ✅ | ✅ | ✅ | **novo**; só aviso, sem descarte automático |
 | Garantia do serviço | ✅ | ✅ | ✅ | ✅ | existe; prazo legal de 90 dias para bem durável (CDC art. 26, II) |
+
+- **Garantia pela devolução (Devolução V3.2 onda 4, 2026-12-09, PR #12132):** venda que veio de uma OS do reparo (`transactions.repair_job_sheet_id`): "Refazer" na devolução abre uma **OS de garantia no Reparo**, ligada à original e à ocorrência, no status inicial da empresa, com o mesmo aparelho e número de série, e os itens só como texto no defeito (nenhuma peça, nenhum estoque). Cancelar a devolução leva a OS ao status de cancelamento da empresa se ela não saiu do status inicial; sem esse status, a OS criada pela devolução é excluída, como na exclusão do próprio módulo (UC-DVREG-22). Envio ao fabricante (RMA) continua **novo**: não há módulo para isso.
 
 ### 4.10 Fabricação sob receita
 
