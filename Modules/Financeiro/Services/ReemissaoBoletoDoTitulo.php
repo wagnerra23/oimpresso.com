@@ -104,19 +104,14 @@ class ReemissaoBoletoDoTitulo
                 return ['ok' => true, 'mensagem' => 'Boleto antigo cancelado. Não há valor a cobrar em boleto.', 'linha_digitavel' => null];
             }
 
-            $conta = ContaBancaria::query()
-                ->withoutGlobalScope(BusinessScopeImpl::class)
-                ->where('business_id', $businessId)
-                ->where('banco_codigo', '077')
-                ->where('ativo_para_boleto', true)
-                ->orderBy('id')
-                ->first();
+            // Qualquer banco: a conta sai da regra única e o driver da credencial dela (2026-12-09).
+            $conta = ContaBancaria::paraBoleto($businessId);
             $contaCore = $conta === null ? null : Account::query()->where('business_id', $businessId)->find($conta->account_id);
             if ($contaCore === null) {
                 $titulo->metadata = $meta;
                 $titulo->save();
 
-                return ['ok' => false, 'mensagem' => 'Boleto antigo cancelado, mas não há conta Banco Inter ativa para emitir o novo.', 'linha_digitavel' => null];
+                return ['ok' => false, 'mensagem' => 'Boleto antigo cancelado, mas não há conta bancária ativa para emitir o novo.', 'linha_digitavel' => null];
             }
 
             $vencimento = $titulo->vencimento->greaterThan(now()) ? $titulo->vencimento : now();
@@ -150,7 +145,7 @@ class ReemissaoBoletoDoTitulo
                 'codigo_barras' => $resultado->codigoBarras,
                 'nosso_numero' => $resultado->nossoNumero,
                 'cobranca_id' => $resultado->cobrancaId,
-                'gateway' => 'inter',
+                'gateway' => $conta->credencialGateway()?->gateway_key,
                 'emitido_em' => now()->toIso8601String(),
                 'reemitido_de' => $antigo?->id,
             ];

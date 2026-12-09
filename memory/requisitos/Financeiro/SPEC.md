@@ -1428,6 +1428,25 @@ _Próximos PRs:_
 
 **Fora desta US (fora do escopo do Financeiro, ficam para o dono):** `app/Http/Controllers/Api/App/FinanceiroLancamentosController.php` (API do app, núcleo) e `Modules/PaymentGateway/Console/Commands/InterImportarRecebimentosCommand.php` repetem a receita e podem passar a usar `LancamentoDeTitulo::criar()`. `Modules/Financeiro/Console/Commands/BridgeExpenseToTitulosCommand.php` grava em lote por `insertOrIgnore` sem evento nem log de atividade; passar pelo serviço mudaria esse comportamento e fica como está. `TituloAutoService::sincronizarDeTransacao` é sincronização (`updateOrCreate`), não criação, e também fica.
 
+### US-FIN-087 · Boleto do título em qualquer banco (fim do Inter fixo) — **P1**
+
+> owner: — · priority: p1 · estimate: 2h · status: review · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/Financeiro/Models/ContaBancaria.php` (`paraBoleto()`, regra única da conta que emite) · `Modules/Financeiro/Http/Controllers/UnificadoController.php` (`emitirBoletoTitulo`) · `Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php` (`reemitir`)
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` · `Modules/Financeiro/Tests/Feature/UnificadoGerarBoletoTest.php` (fiação)
+
+**Origem:** levantamento de 2026-12-09 para ligar o driver `bb_api` (US-PG-014, #12130) às parcelas da Sabor Brasil. O "Gerar boleto" do título e a reemissão da devolução buscavam só conta `banco_codigo = 077`; empresa com Banco do Brasil recebia "sem conta Banco Inter". Medido em produção no mesmo dia, só leitura: nenhuma cobrança com origem `fin_titulo` em empresa nenhuma, e a única credencial de gateway (Inter, empresa dona) não está ligada a conta — nenhum boleto existente depende da regra antiga.
+
+**Aceite:**
+- [x] A conta que emite é a primeira conta ativa para boleto (menor id) com credencial de gateway ligada, em qualquer banco; o driver sai da credencial (`inter`, `bb_api`, `bb_cnab`…).
+- [x] Sem credencial ligada, sai a primeira conta ativa para boleto e a emissão devolve a mensagem de credencial ausente, como antes.
+- [x] Conta e credencial de outra empresa nunca são escolhidas (98 × 99).
+- [x] `metadata.boleto.gateway` grava o driver da credencial, não `inter` fixo; as mensagens deixam de citar o Banco Inter.
+
+**Fora desta US:** `padraoParaCobranca()` (venda, app e link de pagamento) já escolhe a conta por regra estável (menor id com credencial) e não fixa banco; `InterImportarRecebimentosCommand`, `CancelarCobrancaInterJob` e as listas de bancos do RecurringBilling continuam só Inter (outros donos).
+
 ### US-FIN-035 · Repetir lançamento próximo mês + Combobox autocomplete contraparte
 
 > owner: — · sprint: Onda 29 · priority: p2 · estimate: 4h · type: story
