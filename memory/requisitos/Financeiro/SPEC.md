@@ -1465,6 +1465,26 @@ _Próximos PRs:_
 
 **Fora desta US:** `padraoParaCobranca()` (venda, app e link de pagamento) já escolhe a conta por regra estável (menor id com credencial) e não fixa banco; `InterImportarRecebimentosCommand`, `CancelarCobrancaInterJob` e as listas de bancos do RecurringBilling continuam só Inter (outros donos).
 
+### US-FIN-088 · Boleto do título pago baixa o título em qualquer empresa — **P1**
+
+> owner: — · priority: p1 · estimate: 3h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php` (`baixarTituloDoBoleto`, `baixarTituloExistente`)
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/BoletoDoTituloPagoContratoTest.php` (UC-FBT-04, 06..11) · `Modules/Financeiro/Tests/Feature/LinkPagamentoTituloContratoTest.php` (UC-FINPAG-05, reescrito)
+
+**Origem:** decisão [W] 2026-12-09, *"pode ligar para todos clientes"*, no levantamento bb_api (#12130) × Financeiro. Até aqui, fora da empresa dona do SaaS, o boleto pago só baixava o título com link de pagamento e a flag `financeiro.link_pagamento.enabled` ligada; o botão "Gerar boleto" de qualquer outra empresa deixava o título aberto. Medido em produção no mesmo dia, só leitura: nenhuma cobrança com origem `fin_titulo` em empresa nenhuma — nada a reprocessar.
+
+**Aceite:**
+- [x] Cobrança paga com origem `fin_titulo` baixa o próprio título em qualquer empresa, sempre no `business_id` do evento, sem link e sem flag; nenhum título novo nasce (CU-FIN-09).
+- [x] O principal nunca passa do valor em aberto; o pago a mais entra como juros (UC-FBOL-02 já fazia assim no título migrado).
+- [x] Sem conta bancária resolvida não há baixa e o valor em aberto não muda; o título fica marcado `boleto_pago.sem_conta`. Antes o aberto caía sem baixa.
+- [x] Aviso repetido não gera 2ª baixa; título cancelado ou quitado não recebe baixa; cobrança de outra empresa não toca o título (98 × 99).
+- [x] A flag do link passa a governar só a página pública `/pagar/{token}`.
+
+**Fora desta US:** o título PG- da empresa dona (cobrança sem título de origem) continua gravando o pago inteiro como principal; separar juros ali é o mesmo conserto, num PR próprio. Venda, avulsa e mensalidade de outras empresas seguem sem título no Financeiro.
+
 ### US-FIN-035 · Repetir lançamento próximo mês + Combobox autocomplete contraparte
 
 > owner: — · sprint: Onda 29 · priority: p2 · estimate: 4h · type: story

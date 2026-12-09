@@ -5,10 +5,12 @@ irmaos: PagamentoPublico.charter.md (lei) · PagamentoPublico.tsx (código) · .
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o link é o único ponto em que alguém de fora paga um título sem login; o que ele mostra, o valor que cobra e a baixa que gera não podem mudar sem querer.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-09"
 last_run_ci: "pendente — a lane financeiro-pest do #9961 ainda não terminou; Status fica ⬜ até o run"
 related_us: [US-FIN-081]
 ---
+
+> ℹ️ **`last_run` 2026-10-27 → 2026-12-09 (G-6): a tela NÃO mudou de comportamento.** O `PagamentoPublico.tsx` tinha um toque de 2026-10-28 (o próprio PR da US-FIN-081) depois do `last_run` antigo. O que muda em 2026-12-09 é o backend: a baixa do boleto deixou de depender da flag do link (US-FIN-088), e o UC-FINPAG-05 foi reescrito junto com o teste dele. Os demais UCs não foram reexecutados; o bump registra o trio reconciliado nesta data.
 
 # Casos de Uso & Aceite — Pagamento público do título (`/pagar/{token}`)
 
@@ -24,7 +26,7 @@ related_us: [US-FIN-081]
 | UC-FINPAG-02 | token desconhecido e flag desligada dão 404 | must `[T0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
 | UC-FINPAG-03 | uma empresa não gera link de título de outra | must `[T0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
 | UC-FINPAG-04 | pagar com Pix cobra o valor em aberto e não duplica cobrança pagável | must `[V0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
-| UC-FINPAG-05 | o aviso do banco dá baixa pelo valor pago; flag desligada não baixa | must `[V0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
+| UC-FINPAG-05 | o aviso do banco dá baixa pelo valor pago, com a flag ligada ou desligada | must `[V0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
 
 ## UC-FINPAG-01 · Link válido abre a página com o valor em aberto, sem documento, sem indexar · `must`
 - **Persona:** cliente final (sem conta no sistema) abrindo o link que a empresa mandou.
@@ -62,9 +64,9 @@ related_us: [US-FIN-081]
 
 ---
 
-## UC-FINPAG-05 · O aviso do banco dá baixa pelo valor pago; flag desligada não baixa · `must` `[V0]`
+## UC-FINPAG-05 · O aviso do banco dá baixa pelo valor pago, com a flag ligada ou desligada · `must` `[V0]`
 - **Persona:** cliente final (sem conta no sistema) abrindo o link que a empresa mandou.
-- **Aceite:** Dado um título de 150,00 com link · Quando o banco avisa 15000 centavos pagos · Então sai uma baixa de 150,00 em nome de quem gerou o link, o aberto vai a 0,00 e o título fica quitado; Quando avisa 5000 · Então a baixa é 50,00 e o aberto 100,00; Quando a flag está desligada · Então nada muda no título, como antes desta US.
+- **Aceite:** Dado um título de 150,00 com link · Quando o banco avisa 15000 centavos pagos · Então sai uma baixa de 150,00 em nome de quem gerou o link, o aberto vai a 0,00 e o título fica quitado; Quando avisa 5000 · Então a baixa é 50,00 e o aberto 100,00; Quando a flag está desligada · Então a baixa sai do mesmo jeito: a flag governa só a página pública (US-FIN-088, [W] 2026-12-09 "pode ligar para todos clientes"; antes, desligada, nada mudava no título).
 - **Teste:** `Modules/Financeiro/Tests/Feature/LinkPagamentoTituloContratoTest.php` — `UC-FINPAG-05`.
 - **Regressão que defende:** US-FIN-081 (baixa pelo webhook) e o comportamento anterior do listener fora da empresa dona do SaaS.
 - **Status: ⬜** — não verificado: o teste nasce neste PR e o veredito sai da lane `PHP / Pest (Financeiro · MySQL)`.
