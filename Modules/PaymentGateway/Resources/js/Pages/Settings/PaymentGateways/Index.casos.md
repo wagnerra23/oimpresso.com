@@ -5,8 +5,13 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-19"
+last_run: "2026-12-09"
 ---
+
+> ℹ️ **`last_run` 2026-11-19 → 2026-12-09 (G-6), e o que mudou na tela NÃO foi comportamento.**
+> O redesenho da Cobrança ([#12160](https://github.com/wagnerra23/oimpresso.com/pull/12160)) tirou `Btn`/`KpiCard`/`PageHeader`
+> do `_components/atoms` da Cobrança; esta tela importava os três de lá, e eles foram para
+> `_components/atoms-settings.tsx` **sem mudança de código**. Só o caminho do import mudou.
 
 > ℹ️ **`last_run` 2026-09-11 → 2026-10-02 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` no [#8505](https://github.com/wagnerra23/oimpresso.com/pull/8505) foram **3 atributos `data-contract`**

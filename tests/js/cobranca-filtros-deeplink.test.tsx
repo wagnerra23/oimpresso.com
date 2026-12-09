@@ -109,14 +109,14 @@ describe('UC-COB-03 contestado — querystring x localStorage', () => {
   it('CONTROLE POSITIVO: sem localStorage, o deep-link ?status=vencida mostra a linha', () => {
     montar({ status: 'vencida' });
     expect(screen.queryByText(PAGADOR_VENCIDA)).not.toBeNull();
-    expect(screen.queryByText('Nenhuma cobrança encontrada')).toBeNull();
+    expect(screen.queryByText('Nenhuma cobrança com esses filtros')).toBeNull();
   });
 
   it('ACHADO: com localStorage tab="paga", o MESMO deep-link ?status=vencida esvazia a tabela', () => {
     localStorage.setItem(LS_PREFIX + 'tab', JSON.stringify('paga'));
     montar({ status: 'vencida' });
     expect(screen.queryByText(PAGADOR_VENCIDA)).toBeNull();
-    expect(screen.queryByText('Nenhuma cobrança encontrada')).not.toBeNull();
+    expect(screen.queryByText('Nenhuma cobrança com esses filtros')).not.toBeNull();
   });
 
   it('a raiz: lsGet ignora o default (a querystring) quando a chave existe', () => {

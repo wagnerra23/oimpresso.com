@@ -30,12 +30,12 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 
 ## Goals — Features (faz)
 
-- **Funil de cobrança 5 etapas** (Em aberto → Lembrete → Cobrança ativa → Vencidos +5d → Protesto) + chip lateral "mandato(s) cancelado(s)" quando aplicável
-- **4 KPI cards**: Pago no mês (emerald) · Vencido (rose) · Em aberto (default) · 1 contextual (PIX Aut. mandatos / MRR SaaS / próx. janela remessa C6 — alterna)
+- **Funil de cobrança 5 etapas** (Em aberto → Lembrete → Cobrança ativa → Vencidos há mais de 5 dias → Protesto) + chip lateral "mandato(s) cancelado(s)" quando aplicável
+- **3 KPI cards**: Pago no mês (emerald) · Vencido (rose) · 1 contextual (PIX Aut. mandatos / MRR SaaS / próx. janela remessa C6 — alterna)
 - **Tabs filtro status**: Todos / Em aberto / Pagas / Vencidas / Canceladas / Erro
 - **Filtros linha 2**: chips Tipo (Todos/Boleto/PIX/PIX Aut./Cartão) + dropdown Gateway + dropdown Conta destino + chips Origem (Venda/Recorrente/SaaS Oimpresso)
 - **Busca**: cliente · doc · nosso nº · origem — atalho `/`
-- **Tabela densa** (text-[12.5px] tabular-nums): vencimento + relativo · Pagador + doc mascarado + origem · chip composto gateway+tipo · Conta destino · nosso nº · valor · status badge com ícone lucide · ações row hover
+- **Tabela densa** (text-[12.5px] tabular-nums): vencimento + relativo · Pagador + doc mascarado + origem · chip composto gateway+tipo · Conta destino · nosso nº · valor · status em `Badge` do DS com ponto de cor + rótulo · ações row hover
 - **Drawer detalhe condicional por tipo** (520px): boleto (linha digitável + cód barras) · PIX cob (BR Code + QR fake) · PIX recv (mandato BCB) · Cartão (last4 + 3DS)
 - **Sheet "Nova cobrança"** wizard 4 steps (Tipo → Pagador → Valores → Revisar) — dispara `PaymentGatewayContract::emitirX()` (Onda 4 backend)
 - **Sheet "Remessa/Retorno"** CNAB 240 — C6 driver (Onda 5 backlog)
@@ -44,6 +44,7 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 - **KB-9.75 atalhos teclado**: `/` foco busca · `J/K/↓↑` nav rows · `Enter` abre drawer · `Esc` fecha overlays · `?` cheat
 - **Persistência localStorage**: namespace `oimpresso.financeiro.cobranca.*` (tab, tipo, gateway, account, origem)
 - **Boletos pagos que não baixaram título** (US-FIN-089, v2 2026-12-09): aviso entre o funil e os KPIs com quantidade e total dos boletos pagos que não baixaram título (título já quitado, cancelado, inexistente ou empresa sem conta bancária); expande para a lista com data, cliente, título (link para conferir na Visão Unificada), motivo e valor. Título do aviso vale para os 4 motivos: "N boletos pagos que não baixaram nenhum título". Só aparece com pendência; só leitura (UC-COB-08)
+- **Responsiva** (decisão [W] 2026-12-09, meta de nota "premium" ≥ 97,5): abaixo de 768px a lista de cobranças e a lista do aviso viram cartões (a mesma `<tr>`, colunas reordenadas por CSS; conta destino, nosso nº e ação da linha saem do cartão e ficam no detalhe), KPIs em 2 colunas, funil em 2 colunas, busca na largura toda e ações secundárias do cabeçalho só com ícone e nome acessível. O detalhe e as folhas laterais ocupam a largura toda no celular. Substitui o Non-Goal "Mobile responsive — desktop only", que saiu nesta data
 - **Multi-tenant Tier 0** ([ADR 0093](../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)): `Cobranca` global scope via `HasBusinessScope`
 
 ---
@@ -57,7 +58,6 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 - ❌ Export CSV/PDF (botão Exportar UI; backend em backlog Onda 5)
 - ❌ Auto-refresh real-time via Centrifugo (F2; depende webhook Inter LIVE)
 - ❌ Edição inline da cobrança (drawer leva pra rota dedicada de edit)
-- ❌ Mobile responsive (cards stack) — desktop only (Persona Eliana)
 - ❌ Histórico de comentários inline por linha — backlog (P2)
 - ❌ Sort clicável colunas — backlog (P2)
 - ❌ Estorno real botão (UI só; depende driver `refund()` Onda 4 mergeada parcial)
@@ -68,7 +68,10 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 ## UX Targets
 
 - p95 first-paint < 500ms (com `Inertia::defer` em `cobrancas`, `kpis`, `funil`)
-- Cabe em monitor 1280px sem scroll horizontal (Persona Eliana)
+- Cabe em monitor 1280px sem scroll horizontal (Persona Eliana) e em 375px sem rolagem lateral da tela (só a faixa de abas rola por dentro)
+- Componentes do Design System: `Button`, `Badge` (status com ponto), `KpiCard` e `EmptyState` compartilhados; os átomos locais que os reimplementavam saíram em 2026-12-09
+- Estado vazio diz o que fazer: "Nenhuma cobrança ainda" (primeiro uso), "Nenhuma cobrança com esses filtros" com **Limpar filtros**, e "Nenhuma cobrança neste gateway" com **Configurar gateway**
+- Linha da lista abre o detalhe pelo teclado (Tab + Enter/Espaço), além do clique e do J/K
 - 0 erros JS console
 - Tabular nums em TODOS valores monetários
 - Drawer abre em <100ms (lazy via `useState`)
@@ -79,12 +82,12 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 
 ## UX Anti-patterns
 
-- ❌ Status badge sem ícone (canon = ícone lucide + label + cor semântica)
+- ❌ Status só por cor (canon desde 2026-12-09 = `Badge` do DS com ponto + rótulo + cor semântica; antes era ícone lucide, trocado no redesenho pelo DS)
 - ❌ Chip gateway só texto (canon = quadrado colorido sigla + chip tipo)
 - ❌ Botão "Emitir cobrança" sem wizard (T-AP-13 mutação NO-OP)
 - ❌ Drawer modal centralizado (canon = lateral 520px com slide animation)
 - ❌ Atalhos teclado ausentes (canon KB-9.75 = J/K/Esc/?/Enter/`/`)
-- ❌ Filtros estourando 1280px (canon = 2 linhas)
+- ❌ Filtros estourando 1280px (canon desde 2026-12-09 = filtros cabem em 1 linha a 1280 abaixo das abas, Tipo e Origem em `Segmented` do DS; quebram em linhas abaixo de 1280, cada rótulo junto das opções dele)
 
 ---
 

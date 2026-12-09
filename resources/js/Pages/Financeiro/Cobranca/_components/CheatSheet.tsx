@@ -1,6 +1,6 @@
 // CheatSheet.tsx — overlay atalhos teclado (atalho `?`)
 import { useEffect } from 'react';
-import { Btn } from './atoms';
+import { Button } from '@/Components/ui/button';
 
 const ATALHOS = [
   { k: '/',       d: 'Focar busca' },
@@ -26,7 +26,7 @@ export default function CheatSheet({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-40 grid place-items-center p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label="Atalhos do teclado">
       <div className="absolute inset-0 bg-stone-900/40" />
-      <div className="relative w-[460px] bg-white rounded-lg shadow-2xl border border-stone-200 p-5" onClick={e => e.stopPropagation()}>
+      <div className="relative w-full max-w-[460px] bg-white rounded-lg shadow-2xl border border-stone-200 p-5" onClick={e => e.stopPropagation()}>
         <h3 className="text-[14px] font-semibold text-stone-900 mb-3">Atalhos · Cobrança</h3>
         <div className="space-y-1.5 text-[12.5px]">
           {ATALHOS.map(({ k, d }) => (
@@ -36,7 +36,7 @@ export default function CheatSheet({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </div>
-        <Btn variant="outline" className="mt-4 w-full justify-center" onClick={onClose}>Fechar (Esc)</Btn>
+        <Button size="sm" variant="outline" className="mt-4 w-full justify-center" onClick={onClose}>Fechar (Esc)</Button>
       </div>
     </div>
   );
