@@ -207,15 +207,15 @@ function CobrancaPage() {
         <div className="relative w-full sm:w-auto sm:ml-auto">
           <span className="absolute left-2 top-1/2 -translate-y-1/2 text-stone-400">{I.search}</span>
           <input ref={buscaRef} value={busca} onChange={e => setBusca(e.target.value)} placeholder="cliente, doc, nosso nº, origem… (/ pra focar)"
-            className="box-border h-8 sm:h-7 w-full sm:w-[280px] pl-7 pr-7 bg-white border border-stone-300 rounded-md text-[12px] focus:outline-none focus:border-stone-500 focus-visible:ring-2 focus-visible:ring-stone-400" />
-          <kbd className="absolute right-2 top-1/2 -translate-y-1/2 text-[9.5px] font-mono text-stone-400 px-1 border border-stone-200 rounded">/</kbd>
+            className="box-border h-8 sm:h-7 w-full sm:w-[340px] pl-7 pr-7 bg-white border border-stone-300 rounded-md text-[12px] focus:outline-none focus:border-stone-500 focus-visible:ring-2 focus-visible:ring-stone-400" />
+          <kbd className="max-sm:hidden absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-stone-500 px-1 border border-stone-200 rounded">/</kbd>
         </div>
         <Btn variant="ghost">{I.download}Exportar</Btn>
       </div>
 
       {/* LINHA 2 dos filtros: chips TIPO + dropdowns GATEWAY/ACCOUNT + chips ORIGEM */}
       <div className="px-4 md:px-6 pb-3 flex items-center gap-2 flex-wrap">
-        <div className="text-[10px] uppercase tracking-widest font-medium text-stone-400 mr-1">Tipo</div>
+        <div className="text-[11px] uppercase tracking-widest font-medium text-stone-500 mr-1">Tipo</div>
         <div className="inline-flex gap-1">
           {[
             { id:'all',      label:'Todos' },
@@ -245,21 +245,22 @@ function CobrancaPage() {
           {ACCOUNTS.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
 
-        <div className="max-sm:hidden w-px h-5 bg-stone-200 mx-1" />
 
-        <div className="text-[10px] uppercase tracking-widest font-medium text-stone-400 mr-1">Origem</div>
-        <div className="inline-flex gap-1">
-          {[
-            { id:'all',                  label:'Todas' },
-            { id:'sale',                 label:'Venda' },
-            { id:'invoice',              label:'Recorrente' },
-            IS_SAAS_BUSINESS && { id:'subscription_license', label:'SaaS Oimpresso' },
-          ].filter(Boolean).map(o => (
-            <button key={o.id} onClick={() => setOrigemFilter(o.id)} className={cn(
-              "h-6 px-2 rounded text-[11px] font-medium border transition",
-              origemFilter === o.id ? "bg-stone-700 text-white border-stone-700" : "bg-white text-stone-600 border-stone-200 hover:bg-stone-50"
-            )}>{o.label}</button>
-          ))}
+        <div className="inline-flex items-center gap-1">
+          <div className="text-[11px] uppercase tracking-widest font-medium text-stone-500 mr-1">Origem</div>
+          <div className="inline-flex gap-1">
+            {[
+              { id:'all',                  label:'Todas' },
+              { id:'sale',                 label:'Venda' },
+              { id:'invoice',              label:'Recorrente' },
+              IS_SAAS_BUSINESS && { id:'subscription_license', label:'SaaS Oimpresso' },
+            ].filter(Boolean).map(o => (
+              <button key={o.id} onClick={() => setOrigemFilter(o.id)} className={cn(
+                "h-6 px-2 rounded text-[11px] font-medium border transition",
+                origemFilter === o.id ? "bg-stone-700 text-white border-stone-700" : "bg-white text-stone-600 border-stone-200 hover:bg-stone-50"
+              )}>{o.label}</button>
+            ))}
+          </div>
         </div>
       </div>
 

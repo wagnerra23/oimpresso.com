@@ -41,7 +41,7 @@ export function GatewayTipoChip({ gateway, tipo, compact = false }: {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className={cn(
-        'w-4 h-4 rounded-sm grid place-items-center text-white text-[8.5px] font-bold tracking-tight shrink-0',
+        'min-w-5 h-5 px-0.5 rounded-sm grid place-items-center text-white text-[11px] leading-none font-bold tracking-tight shrink-0',
         drv.dot,
       )} title={drv.nome}>{drv.sigla}</span>
       {!compact && (
