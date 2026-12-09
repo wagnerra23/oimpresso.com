@@ -1,4 +1,5 @@
 <?php
+// @covers-us US-FIN-087
 
 declare(strict_types=1);
 
@@ -44,10 +45,12 @@ describe('Gerar Boleto — Controller (emissão título-aware)', function () {
         expect($src)->toContain("Titulo::where('business_id', \$businessId)->findOrFail(\$tituloId)");
     });
 
-    it('resolve conta Banco Inter (077) ativa para boleto', function () {
+    // 2026-12-09: a conta deixou de ser só Banco Inter (077). O comportamento (qual conta sai)
+    // é provado em ContaParaBoletoContratoTest; aqui fica só a fiação.
+    it('resolve a conta ativa para boleto em qualquer banco, sem código fixo', function () {
         $src = file_get_contents(FIN_GB_CONTROLLER);
-        expect($src)->toContain("->where('banco_codigo', '077')");
-        expect($src)->toContain("->where('ativo_para_boleto', true)");
+        expect($src)->toContain('ContaBancaria::paraBoleto($businessId)');
+        expect($src)->not->toContain("->where('banco_codigo', '077')");
     });
 
     it('amarra a cobrança ao título via origem_type=fin_titulo (anti-duplo-recebível)', function () {
