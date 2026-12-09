@@ -505,11 +505,15 @@ it('a11y — zero violação axe CRITICAL com a lista populada', function () {
     $page->assertNoAccessibilityIssues(level: 0);
 });
 
-it('UC-COB-01 · em 375px a lista vira cartões e a tela não passa da largura', function () {
+it('UC-COB-01 · em 375px a lista vira cartões, os botões do cabeçalho têm rótulo e nenhuma aba fica cortada', function () {
     // Redesenho DS 2026-12-09 (meta [W] "premium"): abaixo de 768px a mesma <tr> vira cartão por
     // CSS — o cabeçalho da tabela some e as colunas de conta e nosso nº saem. A medida é da TELA
     // (.fin-cowork), não da página inteira: o shell tem layout próprio no celular e não é
     // deste PR. Os <td> não mudam de ordem, então os probes de 1280/1440 acima seguem valendo.
+    // Decisão [W] 2026-12-09 ("Pode fazer"): a 375 os botões do cabeçalho mostram o rótulo além
+    // do ícone (quebram em 2 linhas) e as abas de status quebram linha em vez de cortar. A única
+    // faixa que pode passar da borda é a sub-nav do Financeiro (`role=tablist`, componente
+    // compartilhado, rola por dentro) — fora do escopo desta tela.
     $page = cobIdxAbrirTela(375, 812);
     cobIdxEsperar($page, COBIDX_JS_LINHAS, '3', 'as 3 linhas de fixture montarem a 375');
 
@@ -519,13 +523,23 @@ it('UC-COB-01 · em 375px a lista vira cartões e a tela não passa da largura',
   if (!tela) return 'TELA-AUSENTE';
   const vw = document.documentElement.clientWidth;
   const fora = [...tela.querySelectorAll('*')]
-    .filter((e) => !e.closest('[data-contract="cob-status"] [aria-label]'))
+    .filter((e) => !e.closest('[role="tablist"]'))
     .filter((e) => e.getBoundingClientRect().right > vw + 1).length;
   const thead = tela.querySelector('[data-contract="cob-lista"] thead');
   const theadVisivel = thead && getComputedStyle(thead).display !== 'none';
-  return 'fora=' + fora + ' thead=' + (theadVisivel ? 'visivel' : 'oculto');
+  const semRotulo = ['Resumir mês', 'Gateways', 'Remessa/Retorno'].filter((nome) => {
+    const b = [...tela.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === nome);
+    if (!b) return true;
+    const span = [...b.querySelectorAll('span')].find((x) => x.textContent.trim() === nome);
+    return !span || span.getBoundingClientRect().width < 8 || getComputedStyle(span).position === 'absolute';
+  });
+  const abas = tela.querySelector('[data-contract="cob-status"] [role="group"]');
+  const cortadas = abas ? [...abas.querySelectorAll('button')]
+    .filter((x) => x.getBoundingClientRect().right > Math.min(vw, abas.getBoundingClientRect().right) + 1).length : -1;
+  return 'fora=' + fora + ' thead=' + (theadVisivel ? 'visivel' : 'oculto')
+    + ' sem-rotulo=' + semRotulo.length + ' abas-cortadas=' + cortadas;
 })()
-JS))->toBe('fora=0 thead=oculto');
+JS))->toBe('fora=0 thead=oculto sem-rotulo=0 abas-cortadas=0');
 
     $page->assertNoConsoleLogs();
 });

@@ -151,10 +151,10 @@ function CobrancaPage() {
         right={<>
           <button onClick={() => setAiOpen(true)} className="pg-ai-btn" title="Resumir cobranças deste mês — IA">
             <span className="pg-ai-glyph">✦</span>
-            <span className="max-sm:sr-only">Resumir mês</span>
+            <span>Resumir mês</span>
           </button>
-          <Btn variant="outline" onClick={() => window.PgGotoRoute && window.PgGotoRoute('payment-gateways')} title="Configurar credenciais Inter, C6, Asaas, BCB Pix Aut. e PesaPal" aria-label="Gateways">{I.settings}<span className="max-sm:sr-only">Gateways</span></Btn>
-          <Btn variant="outline" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">{I.upload}<span className="max-sm:sr-only">Remessa/Retorno</span></Btn>
+          <Btn variant="outline" onClick={() => window.PgGotoRoute && window.PgGotoRoute('payment-gateways')} title="Configurar credenciais Inter, C6, Asaas, BCB Pix Aut. e PesaPal" aria-label="Gateways">{I.settings}<span>Gateways</span></Btn>
+          <Btn variant="outline" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">{I.upload}<span>Remessa/Retorno</span></Btn>
           <Btn variant="primary" onClick={() => setNovaOpen(true)}>{I.plus}Nova cobrança</Btn>
         </>}
       />
@@ -182,7 +182,7 @@ function CobrancaPage() {
 
       {/* FILTROS — linha 1: tabs status + busca + ações · linha 2: chips tipo + dropdowns + chips origem */}
       <div className="px-4 md:px-6 pt-4 pb-2 flex items-center gap-2 flex-wrap">
-        <div className="box-border inline-flex max-w-full overflow-x-auto bg-stone-100/80 rounded-md p-0.5 border border-stone-200">
+        <div className="box-border inline-flex max-w-full overflow-x-auto max-sm:flex-wrap bg-stone-100/80 rounded-md p-0.5 border border-stone-200">
           {[
             { id:'all',       label:'Todos' },
             { id:'emitida',   label:'Em aberto' },

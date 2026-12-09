@@ -242,19 +242,19 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
             sufixo; "Resumir mês", "Gateways" e "Remessa/Retorno" VISÍVEIS ao lado do primário, não mais
             escondidos no ⋯ da sub-nav. Mesmos handlers de antes. */}
         <PageHeader title="Cobrança" subtitle={breadcrumb}>
-          <Inline wrap gap={2} className="sm:ml-auto">
-            <div data-contract="cob-nav"><FinanceiroSubNav active="cobranca" hidePrimary /></div>
+          <Inline wrap gap={2} className="sm:ml-auto max-sm:w-full max-sm:justify-start">
+            <div data-contract="cob-nav" className="max-w-full overflow-x-auto"><FinanceiroSubNav active="cobranca" hidePrimary /></div>
             <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setAiOpen(true)} title="Resumir cobranças deste mês — IA" aria-label="Resumir mês">
               <span aria-hidden="true">✦</span>
-              <span className="max-sm:sr-only">Resumir mês</span>
+              <span>Resumir mês</span>
             </Button>
             <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => router.visit('/settings/payment-gateways')} title="Configurar gateways" aria-label="Gateways">
               <Settings />
-              <span className="max-sm:sr-only">Gateways</span>
+              <span>Gateways</span>
             </Button>
             <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">
               <Upload />
-              <span className="max-sm:sr-only">Remessa/Retorno</span>
+              <span>Remessa/Retorno</span>
             </Button>
             <PageHeaderPrimary label="Nova cobrança" onClick={() => setNovaOpen(true)} />
           </Inline>
@@ -299,7 +299,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
 
       {/* FILTROS linha 1 */}
       <div className="px-4 md:px-6 pt-4 pb-2 flex items-center gap-2 flex-wrap" data-contract="cob-status">
-        <div className="inline-flex max-w-full overflow-x-auto bg-stone-100/80 rounded-md p-0.5 border border-stone-200" aria-label="Filtrar por situação" role="group">
+        <div className="inline-flex max-w-full overflow-x-auto max-sm:flex-wrap bg-stone-100/80 rounded-md p-0.5 border border-stone-200" aria-label="Filtrar por situação" role="group">
           {([
             { id: 'all',       label: 'Todos' },
             { id: 'emitida',   label: 'Em aberto' },
