@@ -1232,6 +1232,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/{ocorrencia}/confirmar', [\App\Http\Controllers\DevolucaoVendaController::class, 'confirmar'])->whereNumber('ocorrencia')->name('confirmar');
         Route::post('/{ocorrencia}/receber', [\App\Http\Controllers\DevolucaoVendaController::class, 'receber'])->whereNumber('ocorrencia')->name('receber');
         Route::post('/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoVendaController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
+        // Onda 5: aprovação por valor (alçada) do rascunho acima do limite da empresa.
+        Route::post('/{ocorrencia}/aprovar', [\App\Http\Controllers\DevolucaoVendaController::class, 'aprovar'])->whereNumber('ocorrencia')->name('aprovar');
         Route::delete('/{ocorrencia}', [\App\Http\Controllers\DevolucaoVendaController::class, 'excluir'])->whereNumber('ocorrencia')->name('excluir');
         // Onda 2: NF-e de devolução por ocorrência (prévia e emissão). Atrás de
         // nfebrasil.devolucao_pela_venda (desligada: 404) e da permissão fiscal.nfe.acoes.

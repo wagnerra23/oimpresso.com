@@ -5,10 +5,20 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
 last_run: "2026-12-09"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVREG-24 e 25 (aprovação por valor e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 5 · decisão do Luiz "8 pode fazer"): (1) aprovação por valor
+     (alçada): com o limite da empresa configurado e a devolução acima dele, quem não aprova vê
+     "passa do limite ... precisa de aprovação", "Concluir" desligado e o botão "Pedir aprovação" (salva
+     o rascunho com o pedido). O rascunho aprovado conclui até o total aprovado; editado para mais,
+     pede de novo. O administrador e quem tem `sell_return.aprovar` concluem direto. O POST concluir
+     recusa com 422 do mesmo jeito. (2) Inspeção no recebimento: com a mercadoria na mão, cada item que
+     volta ganha o laudo (Conforme, Avariado, Sem defeito constatado) e uma observação; Avariado vai
+     para Perdas qualquer que seja o depósito; inspeção obrigatória sem laudo desliga "Concluir" e o
+     servidor recusa. Aguardando o recebimento, o laudo é dado na gaveta. Novos: UC-DVREG-24 e 25. -->
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, comparação com o mercado, PR #12132): (1) prazo da troca por
      desistência: com o prazo da empresa vencido e um item com motivo "Desistência", a tela avisa
@@ -170,4 +180,16 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Narrativa:** na troca, o cliente devolve e leva outra peça na hora. O vale-troca vira saldo dele, e a venda nova abre já com o cliente.
 - **Aceite:** Dado uma devolução com valor, cliente identificado e a escolha "Vale-troca" · Então aparece "Abrir a venda da troca ao concluir", marcado · Quando conclui (sem esperar recebimento) · Então a tela vai para `/pos/create?contact_id={cliente}&origem=devolucao_troca:{ocorrência}` e a venda nova grava a origem · Desmarcado, ou com outra escolha, ou aguardando o recebimento · Então segue o caminho de sempre · A tela de venda (usada pela empresa 4) não muda: só recebe o cliente pela URL, como em US-SELL-080.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-23` (a tela recebe o cliente e o prazo); a venda pré-preenchida já é coberta por US-SELL-080. · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVREG-24 · Aprovação por valor (alçada): acima do limite, pede aprovação `[E0]` `[T0]` `[must]`
+- **Narrativa:** a empresa não quer que um atendente devolva valor alto sozinho. Acima do limite, quem registra pede; o dono, o gerente ou quem tem a permissão de aprovar aprova pela lista.
+- **Aceite:** Dado o limite de 150,00 e a venda de 10 placas a 100,00 (estoque 20) · Quando o usuário comum conclui devolvendo 2 placas (200,00) · Então 422 ("precisa de aprovação") e nada muda (estoque 20, nenhuma ocorrência) · Quando salva o rascunho com "Pedir aprovação" · Então o rascunho guarda quem pediu e quando · O usuário comum não aprova (422); o administrador do 99 não enxerga o rascunho do 98 (404) · Quando o administrador do 98 aprova · Então a aprovação vale até 200,00 · Quando o usuário comum conclui com 3 placas (300,00) · Então 422 · Com 2 placas (200,00) · Então conclui (20 + 2 = 22) · A outra empresa segue sem limite · Na tela: acima do limite, "Concluir" desligado, aviso e "Pedir aprovação"; quem aprova e o rascunho aprovado concluem direto.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoAlcadaInspecaoOnda5Test.php` — `UC-DVREG-24`. · tela: `tests/js/devolucao-onda5-alcada-inspecao.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVREG-25 · Inspeção no recebimento: laudo por item; avariado vai para Perdas `[E0]` `[must]`
+- **Narrativa:** quem recebe a mercadoria confere o estado dela. O que chegou avariado não volta para a venda; o "sem defeito constatado" fica registrado para a conversa com o cliente.
+- **Aceite:** Dado a inspeção obrigatória e a mercadoria na mão · Quando conclui devolvendo 2 placas sem laudo · Então 422 ("a inspeção é obrigatória") e nada muda (estoque 20) · Quando conclui com o laudo "Avariado" e a observação "Chegou rasgado" · Então o item grava a condição, a observação, quem e quando, e vai para Perdas: estoque 20 + 2 − 2 = 20 · A outra empresa segue sem inspeção obrigatória · Na tela: o bloco "Inspeção no recebimento" lista os itens que voltam; obrigatória sem laudo desliga "Concluir"; aguardando o recebimento, o bloco não aparece (o laudo é dado na gaveta); opcional, conclui sem laudo.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoAlcadaInspecaoOnda5Test.php` — `UC-DVREG-25`. · tela: `tests/js/devolucao-onda5-alcada-inspecao.test.tsx` (Vitest).
 - **Status: 🧪**

@@ -21,6 +21,9 @@
 // Revisão do Wagner (2026-12-09): o item pode vir em PARTES (cada uma com a causa = setor
 // responsável) e a gaveta ganha a aba "Rastro" (RastroDaGaveta): cada efeito → para onde foi →
 // valor, com os links para o título no Financeiro, a NF-e, a Nota de Crédito e a OS.
+// Onda 5 (2026-12-09): aprovação por valor (alçada) do rascunho acima do limite, com "Aprovar
+// devolução" para quem aprova, e o laudo da inspeção de cada item no "Receber mercadoria"
+// (AlcadaEInspecaoDaGaveta).
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
 
 import { useEffect, useState } from 'react';
@@ -46,6 +49,7 @@ import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { ESTADOS, SITUACAO_PAGAMENTO, buscar, enviar, fmtBRL } from './_components/ocorrencia';
 import { FinanceiroDaGaveta, type FinanceiroGaveta } from './_components/FinanceiroDaGaveta';
 import { RefazerAbaterDaGaveta, type NotaCreditoGaveta, type RefacaoGaveta } from './_components/RefazerAbaterDaGaveta';
+import { AprovacaoDaGaveta, InspecaoDaGaveta, type AprovacaoGaveta, type InspecaoGaveta, type LaudoDaGaveta } from './_components/AlcadaEInspecaoDaGaveta';
 import { RastroDaGaveta, type RastroGaveta } from './_components/RastroDaGaveta';
 
 // ──────────────────────────────────────────────────────────────
@@ -91,6 +95,8 @@ interface ItemDetalhe {
   // Partes: o mesmo item pode ter várias linhas; a causa é o setor responsável.
   parte: number;
   causa: string | null;
+  // Onda 5: laudo da inspeção no recebimento (nulo sem laudo).
+  inspecao?: { condicao: string; rotulo: string; obs: string | null; em: string | null } | null;
 }
 
 interface Detalhe {
@@ -116,6 +122,8 @@ interface Detalhe {
   nfe: NfeOcorrencia | null;
   financeiro: FinanceiroGaveta;
   rastro: RastroGaveta;
+  aprovacao?: AprovacaoGaveta;
+  inspecao?: InspecaoGaveta;
   acoes: {
     continuar: boolean;
     excluir: boolean;
@@ -125,6 +133,7 @@ interface Detalhe {
     imprimir: boolean;
     reembolsar: boolean;
     documentos: boolean;
+    aprovar?: boolean;
   };
 }
 
@@ -507,12 +516,24 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
   const [motivoCancelamento, setMotivoCancelamento] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [aba, setAba] = useState<'resumo' | 'rastro'>('resumo');
+  // Onda 5: laudos da inspeção, por item, enviados com "Receber mercadoria".
+  const [laudos, setLaudos] = useState<Record<number, LaudoDaGaveta>>({});
 
   useEffect(() => {
     setCancelando(false);
     setMotivoCancelamento('');
     setAba('resumo');
+    setLaudos({});
   }, [detalhe?.id]);
+
+  const itensQueVoltam = (detalhe?.itens ?? []).filter((i) => i.resolucao === 'devolver').map((i) => ({ id: i.id, produto: i.produto }));
+  const faltaLaudo = !!detalhe?.inspecao?.obrigatoria && itensQueVoltam.some((i) => !laudos[i.id]?.condicao);
+  const laudosDoPedido = () =>
+    Object.fromEntries(
+      Object.entries(laudos)
+        .filter(([, l]) => l.condicao)
+        .map(([id, l]) => [id, { condicao: l.condicao, obs: l.obs.trim() || null }]),
+    );
 
   const imprimir = async (dv: DevolucaoVenda) => {
     try {
@@ -607,6 +628,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                             : `${fmtQtd(i.quantidade)} ${i.unidade} · ${i.motivo ?? 'sem motivo'} → ${i.destino}`}
                         {i.causa ? ` · causa ${i.causa}` : ''}
                       </span>
+                      {i.inspecao && (
+                        <span className="block text-xs text-muted-foreground" data-contract="item-inspecao" data-condicao={i.inspecao.condicao}>
+                          Inspeção: {i.inspecao.rotulo}
+                          {i.inspecao.obs ? ` · ${i.inspecao.obs}` : ''}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -633,6 +660,24 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 </dl>
                 </Grid>
               </section>
+
+              {detalhe.aprovacao && (
+                <AprovacaoDaGaveta
+                  aprovacao={detalhe.aprovacao}
+                  podeAprovar={!!detalhe.acoes.aprovar}
+                  enviando={enviando}
+                  onAprovar={() => agir(`/vendas/devolucoes/${detalhe.id}/aprovar`, 'POST')}
+                />
+              )}
+
+              {detalhe.acoes.receber && detalhe.inspecao && (
+                <InspecaoDaGaveta
+                  inspecao={detalhe.inspecao}
+                  itens={itensQueVoltam}
+                  laudos={laudos}
+                  onChange={(id, laudo) => setLaudos((x) => ({ ...x, [id]: laudo }))}
+                />
+              )}
 
               {detalhe.devolucao_venda && <SecaoDevolucaoDaVenda dv={detalhe.devolucao_venda} />}
 
@@ -697,7 +742,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 </Button>
               )}
               {detalhe.acoes.receber && (
-                <Button disabled={enviando} onClick={() => agir(`/vendas/devolucoes/${detalhe.id}/receber`, 'POST')}>
+                <Button
+                  disabled={enviando || faltaLaudo}
+                  title={faltaLaudo ? 'A inspeção é obrigatória: dê o laudo de cada item.' : undefined}
+                  onClick={() => agir(`/vendas/devolucoes/${detalhe.id}/receber`, 'POST', { inspecao: laudosDoPedido() })}
+                  data-contract="receber"
+                >
                   Receber mercadoria
                 </Button>
               )}

@@ -7,7 +7,9 @@ namespace App\Http\Controllers;
 use App\Domain\Devolucao\Models\DevolucaoMotivoDestino;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
+use App\Domain\Devolucao\Services\AprovacaoDaDevolucao;
 use App\Domain\Devolucao\Services\FinanceiroDaDevolucao;
+use App\Domain\Devolucao\Services\InspecaoDaDevolucao;
 use App\Domain\Devolucao\Services\NotaDeCreditoDaOcorrencia;
 use App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda;
 use App\Domain\Devolucao\Services\RazaoDaDevolucao;
@@ -404,6 +406,13 @@ class DevolucaoVendaController extends Controller
                     // Partes: o mesmo item pode ter várias linhas, cada uma com a causa (setor).
                     'parte' => (int) ($i->parte ?? 1),
                     'causa' => isset($i->causa) ? (DevolucaoOcorrenciaItem::CAUSAS[$i->causa] ?? (string) $i->causa) : null,
+                    // Onda 5: laudo da inspeção no recebimento (nulo sem laudo).
+                    'inspecao' => isset($i->inspecao_condicao) ? [
+                        'condicao' => (string) $i->inspecao_condicao,
+                        'rotulo' => InspecaoDaDevolucao::CONDICOES[$i->inspecao_condicao] ?? (string) $i->inspecao_condicao,
+                        'obs' => $i->inspecao_obs ?? null,
+                        'em' => isset($i->inspecionado_em) ? (string) $i->inspecionado_em : null,
+                    ] : null,
                 ];
             })
             ->all();
@@ -416,6 +425,7 @@ class DevolucaoVendaController extends Controller
             ? null
             : $this->devolucaoDaVenda($businessId, (int) $o->acumulador_transaction_id, (int) $o->origem_transaction_id);
         $financeiro = $this->financeiroDaGaveta($businessId, (int) $o->id, (int) $o->origem_transaction_id, $devolucaoVenda, $efetivada);
+        $aprovacao = app(AprovacaoDaDevolucao::class)->situacao($businessId, $modelo);
 
         return [
             'id' => (int) $o->id,
@@ -447,6 +457,9 @@ class DevolucaoVendaController extends Controller
             'financeiro' => $financeiro,
             // Aba "Rastro": cada efeito → para onde foi → valor, com links; baixas e totais por causa.
             'rastro' => $this->razao->rastro($businessId, $modelo),
+            // Onda 5: alçada (pedido e aprovação) e as opções da inspeção no recebimento.
+            'aprovacao' => $aprovacao,
+            'inspecao' => $this->inspecaoDaTela($businessId),
             'acoes' => [
                 'vale_troca' => $efetivada && $devolucaoVenda !== null && $devolucaoVenda['a_pagar'] > 0 && $devolucaoVenda['cliente_aceita_vale'],
                 'imprimir' => $devolucaoVenda !== null,
@@ -457,6 +470,8 @@ class DevolucaoVendaController extends Controller
                 'reembolsar' => $efetivada && $financeiro['a_pagar_ao_cliente'] > 0 && (bool) auth()->user()?->can('sell.payments'),
                 // Onda 4: Nota de Crédito ou OS/venda da refação que não saíram na conclusão.
                 'documentos' => $efetivada && (($notaCredito['pendente'] ?? false) || ($refacao['pendente'] ?? false)),
+                // Onda 5: rascunho acima do limite, ainda sem aprovação, e o usuário aprova.
+                'aprovar' => $o->estado === DevolucaoOcorrencia::ESTADO_RASCUNHO && $aprovacao['exige'] && ! $aprovacao['aprovada'] && $aprovacao['pode_aprovar'],
             ],
         ];
     }
@@ -563,6 +578,12 @@ class DevolucaoVendaController extends Controller
                 'motivos_com_prazo' => \App\Domain\Devolucao\Services\PrazoDaTroca::MOTIVOS_COM_PRAZO,
                 'contact_id' => $origem->contact_id === null ? null : (int) $origem->contact_id,
             ],
+            // Onda 5: aprovação por valor (alçada) e inspeção no recebimento do balcão.
+            'aprovacao' => app(AprovacaoDaDevolucao::class)->situacao(
+                $businessId,
+                $rascunho === null ? null : DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->find($rascunho['id'])
+            ),
+            'inspecao' => $this->inspecaoDaTela($businessId),
             // Revisão do Wagner: a causa (setor responsável) de cada parte, separada do motivo.
             'causas' => array_map(fn ($valor, $rotulo) => ['valor' => $valor, 'rotulo' => $rotulo], array_keys(DevolucaoOcorrenciaItem::CAUSAS), DevolucaoOcorrenciaItem::CAUSAS),
         ]);
@@ -808,18 +829,24 @@ class DevolucaoVendaController extends Controller
         $origem = $this->vendaDoUsuario($businessId, $venda);
         $dados = $this->validarPedido($request);
 
-        return $this->responder(function () use ($businessId, $origem, $dados) {
-            if ($dados['rascunho_id'] !== null) {
-                $this->rascunhoDaVenda($businessId, $dados['rascunho_id'], (int) $origem->id);
+        // Onda 5: "Pedir aprovação" salva o rascunho e marca o pedido para quem aprova.
+        $pedirAprovacao = $request->boolean('pedir_aprovacao');
 
-                return $this->ocorrencias->atualizarRascunho($businessId, $dados['rascunho_id'], $dados['itens'], $dados['opcoes']);
-            }
+        return $this->responder(function () use ($businessId, $origem, $dados, $pedirAprovacao) {
+            return DB::transaction(function () use ($businessId, $origem, $dados, $pedirAprovacao) {
+                if ($dados['rascunho_id'] !== null) {
+                    $this->rascunhoDaVenda($businessId, $dados['rascunho_id'], (int) $origem->id);
+                    $o = $this->ocorrencias->atualizarRascunho($businessId, $dados['rascunho_id'], $dados['itens'], $dados['opcoes']);
+                } else {
+                    $o = $this->ocorrencias->criarRascunho($businessId, (int) $origem->id, $dados['itens'], $dados['opcoes'] + [
+                        'canal' => DevolucaoOcorrencia::CANAL_TELA,
+                        'created_by' => (int) auth()->id(),
+                    ]);
+                }
 
-            return $this->ocorrencias->criarRascunho($businessId, (int) $origem->id, $dados['itens'], $dados['opcoes'] + [
-                'canal' => DevolucaoOcorrencia::CANAL_TELA,
-                'created_by' => (int) auth()->id(),
-            ]);
-        }, 'Rascunho salvo.');
+                return $pedirAprovacao ? app(AprovacaoDaDevolucao::class)->pedir($businessId, $o, (int) auth()->id()) : $o;
+            });
+        }, $pedirAprovacao ? 'Rascunho salvo; aprovação pedida.' : 'Rascunho salvo.');
     }
 
     /**
@@ -843,11 +870,14 @@ class DevolucaoVendaController extends Controller
         // Onda 3: com a escolha do financeiro, o vale antigo ("vale_troca") não é mais usado.
         $valeTroca = $valeTroca && $dados['escolha'] === null;
 
-        $resposta = $this->responder(function () use ($businessId, $origem, $dados, $receberAgora) {
+        // Onda 5: laudo da inspeção por linha da venda (só vale com a mercadoria na mão).
+        $laudos = $receberAgora ? $this->laudosDoPedido($request) : [];
+
+        $resposta = $this->responder(function () use ($businessId, $origem, $dados, $receberAgora, $laudos) {
             // Prazo da troca por desistência (2026-12-09): fora dele, só o administrador conclui.
             app(\App\Domain\Devolucao\Services\PrazoDaTroca::class)->conferir($businessId, $origem, $dados['itens']);
 
-            return DB::transaction(function () use ($businessId, $origem, $dados, $receberAgora) {
+            return DB::transaction(function () use ($businessId, $origem, $dados, $receberAgora, $laudos) {
                 if ($dados['rascunho_id'] !== null) {
                     $this->rascunhoDaVenda($businessId, $dados['rascunho_id'], (int) $origem->id);
                     $ocorrencia = $this->ocorrencias->atualizarRascunho($businessId, $dados['rascunho_id'], $dados['itens'], $dados['opcoes']);
@@ -858,9 +888,18 @@ class DevolucaoVendaController extends Controller
                     ]);
                 }
                 $this->financeiro->guardarEscolha($businessId, $ocorrencia, $dados['escolha']);
+                // Onda 5 · alçada: acima do limite, sem aprovação e sem poder aprovar, nada é gravado.
+                app(AprovacaoDaDevolucao::class)->conferir($businessId, $ocorrencia->refresh());
                 $ocorrencia = $this->ocorrencias->confirmar($businessId, (int) $ocorrencia->id);
+                if (! $receberAgora) {
+                    return $ocorrencia;
+                }
+                // Onda 5 · inspeção: o laudo é gravado antes de o estoque andar (Avariado vai para Perdas).
+                $inspecao = app(InspecaoDaDevolucao::class);
+                $inspecao->registrarPorLinha($businessId, $ocorrencia, $laudos, (int) auth()->id());
+                $inspecao->conferirCompleta($businessId, $ocorrencia);
 
-                return $receberAgora ? $this->ocorrencias->receber($businessId, (int) $ocorrencia->id) : $ocorrencia;
+                return $this->ocorrencias->receber($businessId, (int) $ocorrencia->id);
             });
         }, $receberAgora ? 'Devolução registrada.' : 'Devolução confirmada; aguardando o recebimento.');
 
@@ -1336,7 +1375,12 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
         $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
 
-        return $this->responder(fn () => $this->ocorrencias->confirmar($businessId, $ocorrencia), 'Devolução confirmada; aguardando o recebimento.');
+        return $this->responder(function () use ($businessId, $ocorrencia) {
+            // Onda 5 · alçada, como no concluir.
+            app(AprovacaoDaDevolucao::class)->conferir($businessId, $this->modelo($businessId, $ocorrencia));
+
+            return $this->ocorrencias->confirmar($businessId, $ocorrencia);
+        }, 'Devolução confirmada; aguardando o recebimento.');
     }
 
     public function receber(Request $request, int $ocorrencia): JsonResponse
@@ -1345,7 +1389,22 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
         $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
 
-        $resposta = $this->responder(fn () => $this->ocorrencias->receber($businessId, $ocorrencia), 'Mercadoria recebida; devolução concluída.');
+        // Onda 5 · inspeção: o laudo de cada item, por id do item, antes de o estoque andar.
+        $laudos = $this->laudosDoPedido($request);
+        $resposta = $this->responder(function () use ($businessId, $ocorrencia, $laudos) {
+            return DB::transaction(function () use ($businessId, $ocorrencia, $laudos) {
+                $inspecao = app(InspecaoDaDevolucao::class);
+                $modelo = $this->modelo($businessId, $ocorrencia);
+                if ($modelo->estado !== DevolucaoOcorrencia::ESTADO_AGUARDANDO_RECEBIMENTO) {
+                    // O serviço recusa com a mensagem certa; o laudo não é gravado fora do recebimento.
+                    return $this->ocorrencias->receber($businessId, $ocorrencia);
+                }
+                $inspecao->registrar($businessId, $modelo, $laudos, (int) auth()->id());
+                $inspecao->conferirCompleta($businessId, $modelo);
+
+                return $this->ocorrencias->receber($businessId, $ocorrencia);
+            });
+        }, 'Mercadoria recebida; devolução concluída.');
         if ($resposta->getStatusCode() !== 200) {
             return $resposta;
         }
@@ -1354,6 +1413,56 @@ class DevolucaoVendaController extends Controller
         $dados['documentos'] = $this->gerarDocumentos($businessId, $ocorrencia, null);
 
         return response()->json($dados);
+    }
+
+    /** Onda 5 · aprova o rascunho acima do limite (só o administrador ou quem tem `sell_return.aprovar`). */
+    public function aprovar(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        return $this->responder(
+            fn () => app(AprovacaoDaDevolucao::class)->aprovar($businessId, $this->modelo($businessId, $ocorrencia), (int) auth()->id()),
+            'Devolução aprovada: quem registrou já pode concluir.'
+        );
+    }
+
+    private function modelo(int $businessId, int $id): DevolucaoOcorrencia
+    {
+        return DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->findOrFail($id);
+    }
+
+    /**
+     * O laudo da inspeção que veio no pedido: `inspecao[<id>] = {condicao, obs}`. No concluir o id é
+     * o da linha da venda; no receber, o do item da ocorrência.
+     *
+     * @return array<int, array{condicao: string, obs: ?string}>
+     */
+    private function laudosDoPedido(Request $request): array
+    {
+        $v = $request->validate([
+            'inspecao' => ['nullable', 'array'],
+            'inspecao.*.condicao' => ['required', 'string', 'in:' . implode(',', array_keys(InspecaoDaDevolucao::CONDICOES))],
+            'inspecao.*.obs' => ['nullable', 'string', 'max:255'],
+        ]);
+        $laudos = [];
+        foreach ((array) ($v['inspecao'] ?? []) as $id => $laudo) {
+            if ((int) $id > 0) {
+                $laudos[(int) $id] = ['condicao' => (string) $laudo['condicao'], 'obs' => isset($laudo['obs']) ? (string) $laudo['obs'] : null];
+            }
+        }
+
+        return $laudos;
+    }
+
+    /** @return array{obrigatoria: bool, condicoes: array<int, array{valor: string, rotulo: string}>} */
+    private function inspecaoDaTela(int $businessId): array
+    {
+        return [
+            'obrigatoria' => app(InspecaoDaDevolucao::class)->obrigatoria($businessId),
+            'condicoes' => array_map(fn ($valor, $rotulo) => ['valor' => $valor, 'rotulo' => $rotulo], array_keys(InspecaoDaDevolucao::CONDICOES), InspecaoDaDevolucao::CONDICOES),
+        ];
     }
 
     public function cancelar(Request $request, int $ocorrencia): JsonResponse
