@@ -1,4 +1,5 @@
 <?php
+// @covers-us US-FIN-087
 
 declare(strict_types=1);
 
