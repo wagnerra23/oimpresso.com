@@ -69,7 +69,7 @@ last_run: "2026-09-02"
 - **Aceite:** Dada a prop compartilhada `shell.voz_do_cliente` · Então ela é verdadeira só quando a rota
   `voz-do-cliente.sinal.store` existe, a empresa tem `vozdocliente_module` no pacote e o usuário pode relatar
   (`vozdocliente.reportar` ou superadmin) · Quando é falsa (ou a leitura do pacote falha) · Então nenhuma tela
-  mostra o botão. Com topbar, ele fica à direita da barra; em tela com `hideTopbar`, flutua ao lado do Tweaks.
+  mostra o botão. Com topbar, ele fica à direita da barra; em tela com `hideTopbar`, flutua no canto inferior direito.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-05`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-05`.
 - **Regressão que defende:** botão que leva a 403, ou botão em empresa que não contratou o módulo.
 
