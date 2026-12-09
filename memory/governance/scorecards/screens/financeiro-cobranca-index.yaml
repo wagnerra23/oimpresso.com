@@ -2,28 +2,29 @@
 # screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
 # A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
 # Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
-# Regrade 2026-12-09 veio da TELA RENDERIZADA (HEAD b3a39a7871; detalhe re-fotografado pelo agente com drawer.cjs; harness Vite com o CSS do app,
+# Regrade 2026-12-09 veio da TELA RENDERIZADA (HEAD e3a753ec7b; detalhe re-fotografado pelo agente com drawer.cjs; harness Vite com o CSS do app,
 # Playwright 1280/375 + detalhe aberto nos dois tamanhos, axe-core wcag2a/aa/21a/21aa, contagens via JS,
 # foco medido com Playwright), não de leitura de código.
 # Ponderação: coluna Kamila de framework-15-dimensoes.md (financeiro.primary em personas-por-modulo.yml;
 # "eliana" é o vocabulário deste scorecard) = 30, + peso 1 na dim 16 (sem peso canon; mesma escolha de
-# sells-createv3) ⇒ denominador 31. Soma ponderada 2988 / 31 = 96,3871 (o ratchet lê inteiro: 96).
-# Sensibilidade: dim 16 com peso 2 ⇒ 3084 / 32 = 96,3750.
+# sells-createv3) ⇒ denominador 31. Soma ponderada 2992 / 31 = 96,5161 (o ratchet lê inteiro: 96).
+# Sensibilidade: dim 16 com peso 2 ⇒ 3088 / 32 = 96,5000.
 screen: Financeiro/Cobranca/Index
 path: resources/js/Pages/Financeiro/Cobranca/Index.tsx
 archetype: list
 persona: eliana
 nota: 96
-nota_exata: 96.3871
+nota_exata: 96.5161
 nivel: "Champion"
 baseline_anterior: 95   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
 source: regrade-ds-responsivo-2026-12-09
 graded_at: "2026-12-09"
-resumo: "HEAD b3a39a7871, renderizada a 1280 e 375 com o detalhe aberto: axe 0, 0 alvos <24px, 0 textos <11px, sem rolagem lateral; plural certo, datas e funil por extenso ('em 11 dias', 'Vencidos há mais de 5 dias'); Tipo e Origem no Segmented do DS; valor do detalhe a 16px e '#1' sem repetir; foco volta à linha ao fechar com Esc. Filtros de volta a 1 linha a 1280 (44px, 1200 de 1232px). 'Em aberto' só no funil (decisão [W]; KPIs viraram 3 cartões). Não chega a 97,5: a lista começa em ~745px de 900 a 1280 (2 linhas acima da dobra), detalhe sem ações (sem rota, B6), átomos locais de badge/chip, '(/ pra focar)' fixado no contrato, ações do cabeçalho só ícone no celular. Não verificado: NVDA, dark mode, perf com dados reais, Browser test no CI."
-dimensoes: { density: 96, discoverability: 95, speed_to_task: 97, error_recovery: 96, cognitive_load: 97, aesthetic_usability: 97, affordance: 97, brand_confidence: 97, mobile_fit: 95, a11y_wcag: 97, i18n_ptbr: 97, performance_perceived: 95, information_hierarchy: 97, microcopy: 96, internal_consistency: 96, preflight_conformance: 96 }
+resumo: "HEAD e3a753ec7b, renderizada a 1280 e 375 com o detalhe aberto: axe 0, 0 alvos <24px, 0 textos <11px, sem rolagem lateral; plural certo, datas e funil por extenso ('em 11 dias', 'Vencidos há mais de 5 dias'); Tipo e Origem no Segmented do DS; valor do detalhe a 16px e '#1' sem repetir; foco volta à linha ao fechar com Esc. Filtros de volta a 1 linha a 1280 (44px, 1200 de 1232px). 'Em aberto' só no funil (decisão [W]; KPIs viraram 3 cartões). Aviso de pagamentos sem destino abre recolhido (decisão [W]): a lista começa em 561px a 1280. Não chega a 97,5: detalhe sem ações (sem rota, B6), átomos locais de badge/chip, '(/ pra focar)' fixado no contrato, ações do cabeçalho só ícone no celular. Não verificado: NVDA, dark mode, perf com dados reais, Browser test no CI."
+dimensoes: { density: 97, discoverability: 95, speed_to_task: 97, error_recovery: 96, cognitive_load: 97, aesthetic_usability: 97, affordance: 97, brand_confidence: 97, mobile_fit: 96, a11y_wcag: 97, i18n_ptbr: 97, performance_perceived: 95, information_hierarchy: 97, microcopy: 96, internal_consistency: 96, preflight_conformance: 96 }
 evidencias:
   cognitive_load: "depois-1280.png e depois-375.png (HEAD b3a39a7871): 'Em aberto' só como 1ª etapa do funil, KPIs com 3 cartões; probe UC-COB-02 devolve SO-NO-FUNIL:1"
+  density: "depois-1280.png (HEAD e3a753ec7b): aviso recolhido em 1 linha (58px), lista começa em 561px e as 3 linhas cabem sem rolar a 1280x900"
   speed_to_task: "drawer-1280.png / drawer-375.png (detalhe aberto pela linha) + medida: linha abre com Tab+Enter"
   aesthetic_usability: "drawer-1280.png e drawer-375.png re-fotografados no HEAD 701f007982 (sem rótulo vazio, sem recuo, sem '#1' duplicado)"
   affordance: "medida: alvos <24px 0 a 1280 e a 375 (HEAD 701f007982); Tipo/Origem em Segmented do DS em depois-1280.png"
@@ -34,13 +35,13 @@ evidencias:
 gaps:
   - dim: "Error-recovery"
     best_of_class: "Stripe (detalhe do pagamento com ações: reenviar, cancelar, 2ª via)"
-    fix: "Detalhe não tem ação nenhuma (drawer-1280.png). Fica assim até existir rota (B6 botões honestos)"
+    fix: "Detalhe não tem ação nenhuma (drawer-1280.png). Fica assim até existir rota (B6 botões honestos). Desde e3a753ec7b o aviso de pagamentos sem destino abre recolhido (decisão [W]): a explicação e as ações 'Baixar em outro título'/'Devolver ao cliente' ficam a 1 clique em 'Ver pagamentos' (aviso-aberto-1280.png); o aviso segue âmbar com quantidade e total na linha recolhida (depois-1280.png), então o sinal não some"
     esforco: alto
     origin: regrade-ds-responsivo-2026-12-09
   - dim: "Density"
     best_of_class: "Linear (filtros num único toolbar; o excedente vai para 'Filtros +N')"
-    fix: "Filtros cabem em 1 linha a 1280 (depois-1280.png, HEAD 4fdf751087), mas com folga de 32px (1200 de 1232): um rótulo mais longo no dropdown de gateway ou de conta destino derruba ORIGEM para a 2ª linha. E tirar o KPI repetido (b3a39a7871) não devolveu altura: a faixa de KPIs tem a mesma altura, e a lista — o objeto principal da Eliana — começa em ~745px de 900 a 1280, com 2 linhas visíveis acima da dobra (depois-1280.png, com o aviso de pagamentos sem destino aberto)"
-    esforco: medio
+    fix: "Resolvido o principal: com o aviso recolhido (e3a753ec7b) a lista começa em 561px a 1280 e as 3 linhas cabem sem rolar (depois-1280.png). Resta a folga de 32px dos filtros numa linha (1200 de 1232): um rótulo mais longo no dropdown de gateway ou de conta destino derruba ORIGEM para a 2ª linha"
+    esforco: baixo
     origin: regrade-ds-responsivo-2026-12-09
   - dim: "Microcopy / i18n-PT-BR"
     best_of_class: "Linear (sem abreviação nem jargão; etapa vazia diz o que significa)"
@@ -49,7 +50,7 @@ gaps:
     origin: regrade-ds-responsivo-2026-12-09
   - dim: "Mobile-fit / Discoverability"
     best_of_class: "Linear mobile (ações secundárias num menu 'Mais' com rótulo; abas que cabem ou viram select)"
-    fix: "A 375 as ações do cabeçalho seguem só ícone (depois-375.png) e as abas Canceladas/Erro ficam fora da vista na faixa rolável"
+    fix: "A 375 o aviso recolhido e os KPIs (2 + contextual na linha inteira) cabem na primeira tela (depois-375.png, e3a753ec7b), mas as ações do cabeçalho seguem só ícone e as abas Canceladas/Erro ficam fora da vista na faixa rolável"
     esforco: medio
     origin: regrade-ds-responsivo-2026-12-09
   - dim: "Internal-consistency"
