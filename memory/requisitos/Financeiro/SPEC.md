@@ -2389,3 +2389,22 @@ _PR 1 — motor + flag:_
 
 _PR 2 — tela:_
 - [ ] Cadastro de regras (criar, editar, desligar) e botão "Aplicar regras" na Conciliação, com a regra que casou visível na linha.
+
+### US-FIN-090 · Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1**
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/PaymentGateway/Repositories/CobrancaQuery.php` (`vencidas`, `abertas`, `shape`) · `Modules/Financeiro/Http/Controllers/CobrancaController.php`
+
+**Testado em:** `Modules/PaymentGateway/Tests/Feature/CobrancaVencidaPorDataContratoTest.php` (UC-COB-11)
+
+**Origem:** smoke em produção depois do #12162 (2026-12-09). Corrigido o status vazio, 1.968 cobranças importadas ficaram `emitida`, várias vencidas há meses, e o funil e o KPI "Vencido" só contavam as que o banco marcou. Decisão [W]: "Sim, calcular".
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): muda os totais exibidos de "Vencido" e "Em aberto"; nenhum valor gravado muda.
+
+**Aceite:**
+- [x] Emitida com vencimento há mais de 5 dias conta como vencida no KPI "Vencido", no funil "Vencidos há mais de 5 dias", no status da lista e no filtro Vencidas; sai de "Em aberto" (UC-COB-11).
+- [x] Até 5 dias de atraso segue em "Cobrança ativa" e em "Em aberto" (UC-COB-11, borda de 5 dias exatos).
+- [x] Só leitura: o status gravado não muda (UC-COB-11).
+- [x] Tier 0: cobrança de outra empresa não entra (UC-COB-11, 98 × 99).

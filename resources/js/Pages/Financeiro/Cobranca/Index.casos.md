@@ -85,6 +85,10 @@ Dado um boleto pago que não baixou nenhum título · Quando o financeiro escolh
 Status: 🧪 (`PagamentoSemDestinoAcoesContratoTest` · US-FIN-089)
 Dado um boleto pago que não baixou nenhum título · Quando o financeiro escolhe "Devolver ao cliente" · Então o dinheiro que entrou fica registrado (título a receber quitado com baixa na conta da cobrança) e nasce um título a PAGAR ao cliente, aberto, no valor que faltava destinar. Nada sai do banco sozinho: a devolução é paga pelo contas a pagar. A pendência fecha com quem decidiu, quando e o título a pagar. Exige a permissão de baixa do contas a receber.
 
+## UC-COB-11 — Cobrança emitida que venceu há mais de 5 dias conta como vencida
+Status: 🧪 (`CobrancaVencidaPorDataContratoTest` · US-FIN-090)
+Dado uma cobrança emitida cujo vencimento passou há mais de 5 dias e que o banco nunca marcou como vencida (cobrança importada, sem banco ligado) · Quando Eliana abre a tela · Então ela aparece com status Vencida, soma no KPI "Vencido" e em "Vencidos há mais de 5 dias" do funil, sai de "Em aberto", e os filtros Vencidas e Em aberto seguem a mesma regra. Até 5 dias de atraso ela segue em "Cobrança ativa". A regra é só de leitura: nada é gravado, e o status que o banco mandar continua valendo.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.

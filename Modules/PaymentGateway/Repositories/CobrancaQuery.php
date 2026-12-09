@@ -26,22 +26,31 @@ use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 class CobrancaQuery
 {
     /**
+     * Dias depois do vencimento em que uma cobrança emitida ainda é "cobrança ativa" (funil).
+     * Passado isso, ela CONTA como vencida na tela, mesmo sem o banco ter mandado `vencida`:
+     * cobrança importada não tem banco ligado, e o status dela nunca muda sozinho ([W] 2026-12-09).
+     * Só a leitura deriva — nada é gravado, então o status que o banco mandar continua valendo.
+     */
+    public const DIAS_ATE_VENCIDA = 5;
+
+    /**
      * Lista cobranças filtradas + shape pro frontend.
      *
      * @param  array<string, mixed>  $filtros
      * @return array<int, array<string, mixed>>
      */
-    public function listar(int $businessId, array $filtros = []): array
+    public function listar(int $businessId, array $filtros = [], ?CarbonImmutable $hoje = null): array
     {
+        $hoje ??= CarbonImmutable::today();
         $query = Cobranca::query()
             ->where('business_id', $businessId)
             ->with(['credential:id,gateway_key,ambiente,conta_bancaria_id,nome_display'])
             ->orderByDesc('id')
             ->limit(100);
 
-        $this->aplicarFiltros($query, $filtros);
+        $this->aplicarFiltros($query, $filtros, $hoje);
 
-        return $query->get()->map(fn (Cobranca $c) => $this->shape($c))->all();
+        return $query->get()->map(fn (Cobranca $c) => $this->shape($c, $hoje))->all();
     }
 
     /**
@@ -61,15 +70,11 @@ class CobrancaQuery
             ->selectRaw('COUNT(*) as qtd, COALESCE(SUM(valor_centavos), 0) as valor_centavos')
             ->first();
 
-        $vencido = Cobranca::query()
-            ->where('business_id', $businessId)
-            ->where('status', 'vencida')
+        $vencido = $this->vencidas(Cobranca::query()->where('business_id', $businessId), $hoje)
             ->selectRaw('COUNT(*) as qtd, COALESCE(SUM(valor_centavos), 0) as valor_centavos')
             ->first();
 
-        $aberto = Cobranca::query()
-            ->where('business_id', $businessId)
-            ->where('status', 'emitida')
+        $aberto = $this->abertas(Cobranca::query()->where('business_id', $businessId), $hoje)
             ->selectRaw('COUNT(*) as qtd, COALESCE(SUM(valor_centavos), 0) as valor_centavos')
             ->first();
 
@@ -103,9 +108,7 @@ class CobrancaQuery
      */
     public function funil(int $businessId, CarbonImmutable $hoje): array
     {
-        $aberto = Cobranca::query()
-            ->where('business_id', $businessId)
-            ->where('status', 'emitida')
+        $aberto = $this->abertas(Cobranca::query()->where('business_id', $businessId), $hoje)
             ->selectRaw('COUNT(*) as qtd, COALESCE(SUM(valor_centavos), 0) as valor_centavos')
             ->first();
 
@@ -122,10 +125,8 @@ class CobrancaQuery
             ->where('vencimento', '>=', $hoje->subDays(5)->toDateString())
             ->count();
 
-        $vencidoMais5d = Cobranca::query()
-            ->where('business_id', $businessId)
-            ->where('status', 'vencida')
-            ->where('vencimento', '<', $hoje->subDays(5)->toDateString())
+        $vencidoMais5d = $this->vencidas(Cobranca::query()->where('business_id', $businessId), $hoje)
+            ->where('vencimento', '<', $this->limiteVencida($hoje))
             ->selectRaw('COUNT(*) as qtd, COALESCE(SUM(valor_centavos), 0) as valor_centavos')
             ->first();
 
@@ -169,10 +170,14 @@ class CobrancaQuery
      * @param  Builder<Cobranca>  $query
      * @param  array<string, mixed>  $filtros
      */
-    private function aplicarFiltros(Builder $query, array $filtros): void
+    private function aplicarFiltros(Builder $query, array $filtros, CarbonImmutable $hoje): void
     {
         if (! empty($filtros['status'])) {
-            $query->where('status', $filtros['status']);
+            match ($filtros['status']) {
+                'vencida' => $this->vencidas($query, $hoje),
+                'emitida' => $this->abertas($query, $hoje),
+                default => $query->where('status', $filtros['status']),
+            };
         }
         if (! empty($filtros['tipo'])) {
             if ($filtros['tipo'] === 'pix') {
@@ -206,12 +211,16 @@ class CobrancaQuery
      *
      * @return array<string, mixed>
      */
-    private function shape(Cobranca $c): array
+    private function shape(Cobranca $c, CarbonImmutable $hoje): array
     {
+        $venceuHaMais = $c->status === 'emitida'
+            && $c->vencimento !== null
+            && $c->vencimento->toDateString() < $this->limiteVencida($hoje);
+
         return [
             'id' => $c->id,
             'tipo' => $c->tipo,
-            'status' => $c->status,
+            'status' => $venceuHaMais ? 'vencida' : $c->status,
             'gateway' => $c->credential?->gateway_key,
             'account_id' => $c->credential?->conta_bancaria_id,
             'contato' => $c->payer_name,
@@ -238,6 +247,40 @@ class CobrancaQuery
             'erro_msg' => null,
             'cancelamento_motivo' => null,
         ];
+    }
+
+    /** Data a partir da qual (exclusive) uma cobrança emitida conta como vencida. */
+    private function limiteVencida(CarbonImmutable $hoje): string
+    {
+        return $hoje->subDays(self::DIAS_ATE_VENCIDA)->toDateString();
+    }
+
+    /**
+     * Vencida = o banco disse `vencida`, ou está emitida e venceu há mais de DIAS_ATE_VENCIDA dias.
+     *
+     * @param  Builder<Cobranca>  $q
+     * @return Builder<Cobranca>
+     */
+    private function vencidas(Builder $q, CarbonImmutable $hoje): Builder
+    {
+        $limite = $this->limiteVencida($hoje);
+
+        return $q->where(fn (Builder $w) => $w->where('status', 'vencida')
+            ->orWhere(fn (Builder $e) => $e->where('status', 'emitida')->where('vencimento', '<', $limite)));
+    }
+
+    /**
+     * Em aberto = emitida que ainda não passou de DIAS_ATE_VENCIDA dias do vencimento.
+     *
+     * @param  Builder<Cobranca>  $q
+     * @return Builder<Cobranca>
+     */
+    private function abertas(Builder $q, CarbonImmutable $hoje): Builder
+    {
+        $limite = $this->limiteVencida($hoje);
+
+        return $q->where('status', 'emitida')
+            ->where(fn (Builder $w) => $w->whereNull('vencimento')->orWhere('vencimento', '>=', $limite));
     }
 
     private function origemLabel(Cobranca $c): ?string
