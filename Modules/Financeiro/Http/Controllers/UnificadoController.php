@@ -826,7 +826,7 @@ class UnificadoController extends Controller
     /**
      * POST /financeiro/unificado/{tituloId}/boleto
      *
-     * Gera boleto registrado (Banco Inter) PRA UM TÍTULO QUE JÁ EXISTE — direto
+     * Gera boleto registrado PRA UM TÍTULO QUE JÁ EXISTE — direto
      * do drawer da Visão Unificada, sem ir pra /financeiro/cobranca. Reaproveita
      * o MESMO motor real do PaymentGateway que o CobrancaController::store usa
      * ($gateway->for($coreAccount)->emitirBoleto()), que está LIVE em prod biz=1.
@@ -836,9 +836,11 @@ class UnificadoController extends Controller
      * OnCobrancaPagaCreateFinanceiroTitulo dá BAIXA neste título — em vez de
      * criar um título novo (PG-xxx), o que contaria o recebível em dobro.
      *
-     * Pré-condição: conta Banco Inter (banco_codigo 077) ativa para boleto, com
-     * credencial PaymentGateway configurada em /settings/payment-gateways. Sem
-     * isso, o gateway lança CredentialMisconfiguredException (tratada abaixo).
+     * Pré-condição: conta ativa para boleto, em qualquer banco, com credencial
+     * PaymentGateway ligada (/settings/payment-gateways). A conta sai de
+     * ContaBancaria::paraBoleto() e o driver (inter, bb_api, bb_cnab…) da
+     * credencial dela — até 2026-12-09 era só Banco Inter (077) fixo. Sem
+     * credencial, o gateway lança CredentialMisconfiguredException (tratada abaixo).
      */
     public function emitirBoletoTitulo(Request $request, int $tituloId, PaymentGatewayContract $gateway): RedirectResponse
     {
@@ -860,14 +862,10 @@ class UnificadoController extends Controller
             return back()->with('success', 'Boleto já emitido: '.$metadata['boleto']['linha_digitavel']);
         }
 
-        // Conta Banco Inter (077) ativa para boleto neste business.
-        $conta = ContaBancaria::where('business_id', $businessId)
-            ->where('banco_codigo', '077')
-            ->where('ativo_para_boleto', true)
-            ->orderBy('id')
-            ->first();
+        // Conta ativa para boleto neste business, em qualquer banco (o driver vem da credencial).
+        $conta = ContaBancaria::paraBoleto($businessId);
         if (! $conta) {
-            return back()->with('error', 'Sem conta Banco Inter ativa para boleto. Configure a credencial em /settings/payment-gateways.');
+            return back()->with('error', 'Sem conta bancária ativa para boleto. Configure a credencial em /settings/payment-gateways.');
         }
 
         $coreAccount = Account::query()->find($conta->account_id);
@@ -913,11 +911,11 @@ class UnificadoController extends Controller
             // DriverNotSupportedException não chega aqui (Inter suporta boleto); se
             // chegar via for(), cai no catch Throwable abaixo. Catch específico
             // removido pra não regredir o ratchet PHPStan (dead catch).
-            return back()->with('error', 'Credencial Inter não configurada para boleto: '.$e->getMessage());
+            return back()->with('error', 'Credencial do banco não configurada para boleto: '.$e->getMessage());
         } catch (InvalidPayerException $e) {
             return back()->with('error', 'Pagador inválido (CPF/CNPJ/endereço incompletos): '.$e->getMessage());
         } catch (GatewayUnavailableException $e) {
-            return back()->with('error', 'Banco Inter indisponível agora: '.$e->getMessage());
+            return back()->with('error', 'Banco indisponível agora: '.$e->getMessage());
         } catch (PaymentGatewayException | Throwable $e) {
             report($e);
             return back()->with('error', 'Falha ao gerar boleto. Detalhe registrado no log.');
@@ -930,13 +928,13 @@ class UnificadoController extends Controller
                 'codigo_barras'   => $result->codigoBarras,
                 'nosso_numero'    => $result->nossoNumero,
                 'cobranca_id'     => $result->cobrancaId,
-                'gateway'         => 'inter',
+                'gateway'         => $conta->credencialGateway()?->gateway_key,
                 'emitido_em'      => now()->toIso8601String(),
             ],
         ]);
         $titulo->save();
 
-        return back()->with('success', 'Boleto Inter gerado: '.($result->linhaDigitavel ?: $result->nossoNumero));
+        return back()->with('success', 'Boleto gerado: '.($result->linhaDigitavel ?: $result->nossoNumero));
     }
 
     /**
