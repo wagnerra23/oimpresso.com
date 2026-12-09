@@ -142,7 +142,7 @@ it('UC-FBT-08 · pago com juros: principal é o aberto e o excedente entra como 
 it('UC-FBT-09 · sem conta bancária resolvida, nada é baixado e o valor em aberto não muda', function () {
     DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->update(['ativo_para_boleto' => false]);
     $credSemConta = (int) DB::table('payment_gateway_credentials')->insertGetId([
-        'business_id' => $this->biz, 'gateway_key' => 'bb_api', 'ambiente' => 'sandbox', 'ativo' => true,
+        'business_id' => $this->biz, 'gateway_key' => 'bb_api', 'ambiente' => 'production', 'ativo' => true, // UNIQUE biz+gateway+ambiente
         'nome_display' => 'BB sem conta', 'config_json' => '{}', 'created_at' => now(), 'updated_at' => now(),
     ]);
     $titulo = ($this->novoTitulo)($this->biz);
