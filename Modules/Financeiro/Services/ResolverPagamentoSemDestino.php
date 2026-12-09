@@ -206,7 +206,8 @@ final class ResolverPagamentoSemDestino
 
     private function fechar(PagamentoSemDestino $pendencia, int $sobraCentavos, string $resolucao, int $destinoTituloId, int $baixaId, int $userId): void
     {
-        $pendencia->valor_restante = $sobraCentavos / 100;
+        // Centavos inteiros → texto com 2 casas: a coluna é decimal e o model tipa string; o valor gravado não muda.
+        $pendencia->valor_restante = number_format($sobraCentavos / 100, 2, '.', '');
         $pendencia->destino_titulo_id = $destinoTituloId;
         $pendencia->destino_baixa_id = $baixaId;
         $pendencia->resolucao = $resolucao;
