@@ -815,7 +815,7 @@ class DevolucaoVendaController extends Controller
         $origem = $this->vendaDoUsuario($businessId, $venda);
         $dados = $this->validarPedido($request);
         // Onda 4: sem item "Devolver" não há mercadoria a esperar; a ocorrência efetiva na hora.
-        $temDevolver = collect($dados['itens'])->contains(fn (array $i) => ($i['resolucao'] ?? DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER) === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER);
+        $temDevolver = collect($dados['itens'])->contains(fn (array $i) => $i['resolucao'] === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER);
         $receberAgora = ! $temDevolver || $request->boolean('receber_agora', true);
         // O vale só existe para o que entrou no acumulado: sem a mercadoria, nada a creditar.
         $valeTroca = $receberAgora && $request->boolean('vale_troca');

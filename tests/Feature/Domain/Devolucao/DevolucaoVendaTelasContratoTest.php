@@ -311,7 +311,7 @@ it('UC-DVOC-05 a gaveta traz itens com motivo e destino e as ações do estado',
         ->and((float) $detalhe['itens'][0]['quantidade'])->toBe(2.0)
         ->and($detalhe['itens'][0]['motivo'])->toBe('Defeito de fabricação')
         ->and($detalhe['itens'][0]['destino_tipo'])->toBe('estoque')
-        ->and($detalhe['acoes'])->toBe(['vale_troca' => false, 'imprimir' => false, 'continuar' => false, 'excluir' => false, 'receber' => true, 'cancelar' => true, 'reembolsar' => false])
+        ->and($detalhe['acoes'])->toBe(['vale_troca' => false, 'imprimir' => false, 'continuar' => false, 'excluir' => false, 'receber' => true, 'cancelar' => true, 'reembolsar' => false, 'documentos' => false])
         // Aguardando o recebimento ainda não entrou no acumulado: sem devolução da venda na gaveta.
         ->and($detalhe['devolucao_venda'])->toBeNull();
 });

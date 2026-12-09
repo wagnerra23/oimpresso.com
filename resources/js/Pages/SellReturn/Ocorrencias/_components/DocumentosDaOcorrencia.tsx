@@ -3,7 +3,7 @@
 // emissão. Só mostra; quem decide e emite é o servidor (DevolucaoVendaController@concluir).
 
 import type { ReactNode } from 'react';
-import { Grid, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { Selo } from '../../_components/secao';
 
 export interface LinhaDoDocumento {
@@ -15,22 +15,24 @@ function CartaoDocumento({ titulo, sub, linhas, rodape, vazio, selo }: { titulo:
   const gera = linhas.length > 0;
   return (
     <div className="min-w-0 rounded-md border border-[var(--border)] p-3" data-contract="documento" data-gera={gera ? 'sim' : 'nao'}>
-      <div className="flex items-center justify-between gap-2">
+      <Inline justify="between" gap={2}>
         <strong className="text-[13px]">{titulo}</strong>
         <Selo tom={gera ? 'info' : 'primary'}>{gera ? selo : 'não gera'}</Selo>
-      </div>
+      </Inline>
       <span className="block text-xs text-muted-foreground">{sub}</span>
       {gera ? (
         <>
           <ul className="mt-2 space-y-0.5 text-xs">
             {linhas.map((l, i) => (
-              <li key={`${l.rotulo}-${i}`} className="flex justify-between gap-2">
-                <span className="min-w-0 break-words">{l.rotulo}</span>
-                <b className="whitespace-nowrap font-mono">{l.valor}</b>
-              </li>
+              <Inline asChild key={`${l.rotulo}-${i}`} justify="between" align="start" gap={2}>
+                <li>
+                  <span className="min-w-0 break-words">{l.rotulo}</span>
+                  <b className="whitespace-nowrap font-mono">{l.valor}</b>
+                </li>
+              </Inline>
             ))}
           </ul>
-          <div className="mt-2 flex flex-col gap-0.5 border-t border-[var(--border-2)] pt-2 text-xs text-muted-foreground">{rodape}</div>
+          <Stack gap={1} className="mt-2 border-t border-[var(--border-2)] pt-2 text-xs text-muted-foreground">{rodape}</Stack>
         </>
       ) : (
         <p className="mt-2 text-xs text-muted-foreground">{vazio}</p>

@@ -4,12 +4,14 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-09"
 last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
 
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4): os cartões de documentos (DocumentosDaOcorrencia) passam a usar
+     Inline/Stack em vez de flex solto (catraca de layout, ADR 0253); nada muda no comportamento. -->
 <!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 4): a tabela ganha a coluna "Resolução" (Não entra, Devolver,
 Refazer, Abater) e "Qtd. ou %"; o botão "Devolver todo o saldo" vira "Marcar todos" (Devolver · Refazer ·
 Abater · Limpar) e o "Devolver" mantém o data-contract `devolver-tudo`. Item sem resolução não vai ao

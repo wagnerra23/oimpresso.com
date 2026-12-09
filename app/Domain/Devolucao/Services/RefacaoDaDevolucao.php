@@ -217,7 +217,7 @@ final class RefacaoDaDevolucao
      * essa soma (sem desconto nem frete).
      *
      * @param  \Illuminate\Database\Eloquent\Collection<int, DevolucaoOcorrenciaItem>  $itens
-     * @param  \Illuminate\Support\Collection<int|string, object>  $linhas
+     * @param  \Illuminate\Support\Collection<int|string, \stdClass>  $linhas
      */
     private function vendaEmRascunho(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, $itens, $linhas, int $userId): int
     {
@@ -227,9 +227,7 @@ final class RefacaoDaDevolucao
             $chave = (int) $linha->product_id . ':' . (int) $linha->variation_id;
             $qtd = round((float) $item->quantidade, 4);
             $centavos = (int) round($qtd * (float) $linha->unit_price_inc_tax * 100);
-            if (! isset($porProduto[$chave])) {
-                $porProduto[$chave] = ['linha' => $linha, 'quantidade' => 0.0, 'centavos' => 0];
-            }
+            $porProduto[$chave] ??= ['linha' => $linha, 'quantidade' => 0.0, 'centavos' => 0];
             $porProduto[$chave]['quantidade'] = round($porProduto[$chave]['quantidade'] + $qtd, 4);
             $porProduto[$chave]['centavos'] += $centavos;
         }
