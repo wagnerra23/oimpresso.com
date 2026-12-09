@@ -386,6 +386,55 @@ Status: 🧪
 
 ---
 
+## Boleto gerado do título, pago no banco (US-FIN-088, 2026-12-09)
+
+> **Âncora:** CU-FIN-09 do SDD ("boleto do título não duplica o recebível") + decisão [W] 2026-12-09,
+> *"pode ligar para todos clientes"*: a baixa automática vale em qualquer empresa, não só na dona do
+> SaaS nem só com link de pagamento. Escolha do banco que emite: US-FIN-087 (#12153). Rastro da baixa
+> até a cobrança: US-FIN-086 (#12152). VALOR: regra mestre. Recebido = principal + juros − desconto,
+> conferido à mão e pela soma gravada.
+> Prova: `Modules/Financeiro/Tests/Feature/BoletoDoTituloPagoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-04 · Boleto do título pago quita o mesmo título, em qualquer empresa `[V0]` `[must]`
+**Dado** um título de 150,00 numa empresa que não é a dona, sem link de pagamento **Quando** o banco avisa o
+boleto pago com 150,00 **Então** o título fica quitado com uma baixa de 150,00 na conta da credencial e nenhum título novo nasce.
+
+Status: 🧪
+
+## UC-FBT-06 · Aviso repetido do banco não gera segunda baixa `[V0]` `[must]`
+**Dado** o boleto já baixado **Quando** o banco avisa de novo **Então** continua uma baixa só.
+
+Status: 🧪
+
+## UC-FBT-07 · Pago a menor baixa o que entrou `[V0]` `[must]`
+**Dado** o título de 150,00 **Quando** o cliente pagou 50,00 **Então** a baixa é 50,00 e ficam 100,00 em aberto.
+
+Status: 🧪
+
+## UC-FBT-08 · Pago com juros `[V0]` `[must]`
+**Dado** o título de 150,00 **Quando** o cliente pagou 153,50 depois do vencimento **Então** a baixa é 150,00 de
+principal + 3,50 de juros, e o título quita. Antes, os 153,50 entravam inteiros como principal.
+
+Status: 🧪
+
+## UC-FBT-09 · Sem conta bancária, nada baixa e o aberto não muda `[V0]` `[must]`
+**Dado** uma empresa sem conta ligada à credencial nem conta ativa para boleto **Quando** o banco avisa o pagamento
+**Então** não sai baixa, o título segue com 150,00 em aberto e fica marcado para conferir. Antes, o aberto caía sem baixa.
+
+Status: 🧪
+
+## UC-FBT-10 · Cobrança de uma empresa não baixa título de outra `[T0]` `[must]`
+**Dado** uma cobrança da empresa 99 apontando para um título da 98 **Quando** o aviso chega **Então** o título da 98 não muda.
+
+Status: 🧪
+
+## UC-FBT-11 · Título cancelado ou quitado não recebe baixa `[must]`
+**Dado** um título cancelado e outro já quitado **Quando** chega o aviso de boleto pago **Então** nenhum recebe baixa.
+
+Status: 🧪
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.

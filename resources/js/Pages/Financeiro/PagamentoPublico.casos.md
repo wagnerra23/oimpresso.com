@@ -24,7 +24,7 @@ related_us: [US-FIN-081]
 | UC-FINPAG-02 | token desconhecido e flag desligada dão 404 | must `[T0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
 | UC-FINPAG-03 | uma empresa não gera link de título de outra | must `[T0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
 | UC-FINPAG-04 | pagar com Pix cobra o valor em aberto e não duplica cobrança pagável | must `[V0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
-| UC-FINPAG-05 | o aviso do banco dá baixa pelo valor pago; flag desligada não baixa | must `[V0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
+| UC-FINPAG-05 | o aviso do banco dá baixa pelo valor pago, com a flag ligada ou desligada | must `[V0]` | US-FIN-081 | `LinkPagamentoTituloContratoTest` |
 
 ## UC-FINPAG-01 · Link válido abre a página com o valor em aberto, sem documento, sem indexar · `must`
 - **Persona:** cliente final (sem conta no sistema) abrindo o link que a empresa mandou.
@@ -62,9 +62,9 @@ related_us: [US-FIN-081]
 
 ---
 
-## UC-FINPAG-05 · O aviso do banco dá baixa pelo valor pago; flag desligada não baixa · `must` `[V0]`
+## UC-FINPAG-05 · O aviso do banco dá baixa pelo valor pago, com a flag ligada ou desligada · `must` `[V0]`
 - **Persona:** cliente final (sem conta no sistema) abrindo o link que a empresa mandou.
-- **Aceite:** Dado um título de 150,00 com link · Quando o banco avisa 15000 centavos pagos · Então sai uma baixa de 150,00 em nome de quem gerou o link, o aberto vai a 0,00 e o título fica quitado; Quando avisa 5000 · Então a baixa é 50,00 e o aberto 100,00; Quando a flag está desligada · Então nada muda no título, como antes desta US.
+- **Aceite:** Dado um título de 150,00 com link · Quando o banco avisa 15000 centavos pagos · Então sai uma baixa de 150,00 em nome de quem gerou o link, o aberto vai a 0,00 e o título fica quitado; Quando avisa 5000 · Então a baixa é 50,00 e o aberto 100,00; Quando a flag está desligada · Então a baixa sai do mesmo jeito: a flag governa só a página pública (US-FIN-088, [W] 2026-12-09 "pode ligar para todos clientes"; antes, desligada, nada mudava no título).
 - **Teste:** `Modules/Financeiro/Tests/Feature/LinkPagamentoTituloContratoTest.php` — `UC-FINPAG-05`.
 - **Regressão que defende:** US-FIN-081 (baixa pelo webhook) e o comportamento anterior do listener fora da empresa dona do SaaS.
 - **Status: ⬜** — não verificado: o teste nasce neste PR e o veredito sai da lane `PHP / Pest (Financeiro · MySQL)`.

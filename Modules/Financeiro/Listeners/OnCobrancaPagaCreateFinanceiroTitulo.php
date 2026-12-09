@@ -49,11 +49,12 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
     public function handle(CobrancaPaga $event): void
     {
         if ($event->businessId !== (int) config('app.saas_owner_business_id')) {
-            // US-FIN-081: fora da empresa dona do SaaS, só o título que tem link de pagamento recebe
-            // baixa — e só com a flag ligada. Desligada, nada muda em relação a antes.
-            $this->baixarTituloComLink($event);
+            // US-FIN-088 (2026-12-09, [W] "pode ligar para todos clientes"): fora da empresa dona, o
+            // boleto gerado a partir de um título baixa esse título em qualquer empresa, sem exigir
+            // link nem flag. Venda, avulsa e mensalidade seguem fora (lá o Financeiro não cria título).
+            $this->baixarTituloDoBoleto($event);
 
-            return; // Onda 5 dogfooding processa só o business dono (SaaS)
+            return;
         }
 
         $biz = $event->businessId;
@@ -171,21 +172,21 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
     }
 
     /**
-     * US-FIN-081 — baixa fora da empresa dona do SaaS, restrita ao título que tem link de pagamento.
+     * US-FIN-088 — baixa fora da empresa dona do SaaS: o título que gerou o boleto (botão "Gerar
+     * boleto" ou link de pagamento, US-FIN-081), em qualquer empresa.
      *
-     * Só com `financeiro.link_pagamento.enabled`; a cobrança é conferida pelo business_id do evento
-     * e precisa ter nascido do próprio título. O resto é o mesmo caminho da empresa dona.
+     * A cobrança é conferida pelo business_id do evento e precisa ter nascido do próprio título.
+     * A flag `financeiro.link_pagamento.enabled` governa só a página pública, não esta baixa.
      */
-    private function baixarTituloComLink(CobrancaPaga $event): void
+    private function baixarTituloDoBoleto(CobrancaPaga $event): void
     {
-        if (! LinkDePagamentoDoTitulo::ligado() || $event->origemType !== 'fin_titulo' || ! $event->origemId) {
+        if ($event->origemType !== 'fin_titulo' || ! $event->origemId) {
             return;
         }
         $biz = $event->businessId;
         // SUPERADMIN: webhook roda sem sessão; a cobrança é lida pelo id E pelo business_id do evento.
         $cobranca = Cobranca::withoutGlobalScopes()->where('business_id', $biz)->find($event->cobrancaId);
-        if (! $cobranca || $cobranca->origem_type !== 'fin_titulo' || (int) $cobranca->origem_id !== $event->origemId
-            || ! LinkDePagamentoDoTitulo::temLink($biz, $event->origemId)) {
+        if (! $cobranca || $cobranca->origem_type !== 'fin_titulo' || (int) $cobranca->origem_id !== $event->origemId) {
             return;
         }
         // created_by é NOT NULL: a baixa fica em nome de quem gerou o link (senão, o 1º usuário da empresa).
@@ -193,7 +194,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
             ->whereNotNull('created_by')->orderByDesc('id')->value('created_by')
             ?? DB::table('users')->where('business_id', $biz)->orderBy('id')->value('id'));
         if ($autor <= 0) {
-            Log::warning('[link-pagamento][financeiro] título não baixado: empresa sem usuário', ['cobranca_id' => $event->cobrancaId]);
+            Log::warning('[boleto-titulo][financeiro] título não baixado: empresa sem usuário', ['cobranca_id' => $event->cobrancaId]);
 
             return;
         }
@@ -235,33 +236,50 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
         }
 
         $contaBancariaId = $this->resolveContaBancaria($cobranca, $biz);
-        $pagoCentavos = (int) ($cobranca->valor_pago_centavos ?? $cobranca->valor_centavos);
-        $valorPago = $pagoCentavos / 100;
         $pagaEm = $event->pagaEm;
+        if (! $contaBancariaId) {
+            // US-FIN-088: sem conta resolvida não há baixa, e o título não muda de valor. Antes o
+            // valor em aberto caía sem nenhuma baixa registrada (o dinheiro sumia do relatório).
+            $titulo->metadata = array_merge($titulo->metadata ?? [], [
+                'boleto_pago' => ['cobranca_id' => $event->cobrancaId, 'paga_em' => $pagaEm->format('Y-m-d'), 'sem_conta' => true],
+            ]);
+            $titulo->save();
+            Log::warning('[boleto-drawer][financeiro] Título NÃO baixado (conta bancária não resolvida)', [
+                'cobranca_id' => $event->cobrancaId,
+                'titulo_id'   => $titulo->id,
+            ]);
+
+            return;
+        }
+
+        // Tudo em centavos. Recebido = principal + juros − desconto (regra do valor_baixa, ver acima).
+        $abertoCentavos = (int) round(((float) $titulo->valor_aberto) * 100);
+        $pagoCentavos = (int) ($cobranca->valor_pago_centavos ?? $cobranca->valor_centavos);
         // P-086: desconto de pontualidade só entra se o pagamento chegou até a data limite.
-        $desconto = $this->descontoReconhecido($cobranca, (int) round(((float) $titulo->valor_aberto) * 100), $pagoCentavos, $pagaEm) / 100;
+        $descontoCentavos = $this->descontoReconhecido($cobranca, $abertoCentavos, $pagoCentavos, $pagaEm);
+        // US-FIN-088: o principal nunca passa do aberto; o que o cliente pagou a mais é juros
+        // (boleto pago depois do vencimento), como no título migrado (UC-FBOL-02).
+        $principalCentavos = min($abertoCentavos, $pagoCentavos + $descontoCentavos);
+        $jurosCentavos = $pagoCentavos + $descontoCentavos - $principalCentavos;
 
-        DB::transaction(function () use ($titulo, $contaBancariaId, $valorPago, $desconto, $pagaEm, $event, $cobranca, $idemKey, $biz, $autor): void {
-            if ($contaBancariaId) {
-                TituloBaixa::create([
-                    'business_id'       => $biz,
-                    'titulo_id'         => $titulo->id,
-                    'conta_bancaria_id' => $contaBancariaId,
-                    'valor_baixa'       => round($valorPago + $desconto, 2), // principal; desconto à parte (ver acima)
-                    'juros'             => 0,
-                    'multa'             => 0,
-                    'desconto'          => $desconto,
-                    'data_baixa'        => $pagaEm->format('Y-m-d'),
-                    'meio_pagamento'    => $this->mapMeioPagamento($cobranca->tipo, $cobranca->forma_pagamento),
-                    'idempotency_key'   => $idemKey,
-                    'observacoes'       => 'Auto-baixa boleto drawer · cobrança #' . $event->cobrancaId,
-                    'created_by'        => $autor,
-                ]);
-            }
+        DB::transaction(function () use ($titulo, $contaBancariaId, $abertoCentavos, $principalCentavos, $jurosCentavos, $descontoCentavos, $pagaEm, $event, $cobranca, $idemKey, $biz, $autor): void {
+            TituloBaixa::create([
+                'business_id'       => $biz,
+                'titulo_id'         => $titulo->id,
+                'conta_bancaria_id' => $contaBancariaId,
+                'valor_baixa'       => $principalCentavos / 100,
+                'juros'             => $jurosCentavos / 100,
+                'multa'             => 0,
+                'desconto'          => $descontoCentavos / 100,
+                'data_baixa'        => $pagaEm->format('Y-m-d'),
+                'meio_pagamento'    => $this->mapMeioPagamento($cobranca->tipo, $cobranca->forma_pagamento),
+                'idempotency_key'   => $idemKey,
+                'observacoes'       => 'Auto-baixa boleto drawer · cobrança #' . $event->cobrancaId,
+                'created_by'        => $autor,
+            ]);
 
-            $novoAberto = round(((float) $titulo->valor_aberto) - $valorPago - ($contaBancariaId ? $desconto : 0), 2);
-            $titulo->valor_aberto = max(0, $novoAberto);
-            if ($contaBancariaId && $titulo->valor_aberto <= 0.001) {
+            $titulo->valor_aberto = ($abertoCentavos - $principalCentavos) / 100;
+            if ($abertoCentavos - $principalCentavos === 0) {
                 $titulo->status = 'quitado';
             }
             $titulo->metadata = array_merge($titulo->metadata ?? [], [
@@ -272,13 +290,6 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
             ]);
             $titulo->save();
         });
-
-        if (!$contaBancariaId) {
-            Log::warning('[boleto-drawer][financeiro] Título NÃO baixado (conta bancária não resolvida)', [
-                'cobranca_id' => $event->cobrancaId,
-                'titulo_id'   => $titulo->id,
-            ]);
-        }
     }
 
     /**
