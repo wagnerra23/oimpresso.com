@@ -46,7 +46,7 @@
     },
     {
       "screen": "Associacoes",
-      "note": "46 arquivo(s)",
+      "note": "48 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -79,7 +79,7 @@
     },
     {
       "screen": "Cliente",
-      "note": "42 arquivo(s)",
+      "note": "43 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -211,7 +211,7 @@
     },
     {
       "screen": "EducacaoFisica",
-      "note": "3 arquivo(s)",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -310,7 +310,7 @@
     },
     {
       "screen": "Juridico",
-      "note": "22 arquivo(s)",
+      "note": "23 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -332,7 +332,7 @@
     },
     {
       "screen": "LinhaCuidado",
-      "note": "6 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -365,7 +365,7 @@
     },
     {
       "screen": "Medicina",
-      "note": "3 arquivo(s)",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -398,7 +398,7 @@
     },
     {
       "screen": "Nutricao",
-      "note": "3 arquivo(s)",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -464,7 +464,7 @@
     },
     {
       "screen": "Psicologia",
-      "note": "3 arquivo(s)",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -574,7 +574,7 @@
     },
     {
       "screen": "SellReturn",
-      "note": "7 arquivo(s)",
+      "note": "10 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -585,7 +585,7 @@
     },
     {
       "screen": "Sells",
-      "note": "101 arquivo(s)",
+      "note": "102 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -596,7 +596,7 @@
     },
     {
       "screen": "ServicoSocial",
-      "note": "7 arquivo(s)",
+      "note": "9 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -884,8 +884,8 @@
   "progressPct": 71,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "8e75db9dd4",
-  "generatedAt": "2026-12-07T23:10:55.053Z",
+  "measuredAgainstSha": "33f2a00a76",
+  "generatedAt": "2026-12-08T21:32:21.427Z",
   "treeGuard": {
     "pass": true,
     "violations": 0

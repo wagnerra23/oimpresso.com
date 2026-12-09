@@ -1411,6 +1411,27 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Worker da fila `juridico-ocr` (2026-12-08): drena o LerProvaPorOcr, a leitura das provas do
+        // escritório (US-JURIDICO-016). Antes o job ia para `default`, que só é drenada com
+        // `queue.backlog_worker_enabled` ligado: com o OCR ligado em config e o gate desligado, a prova
+        // ficava `pendente` para sempre, sem erro. NAO gated, mesma razão de `backups` e `sales-import`:
+        // só recebe job despachado por ação humana e não está na lista do `jobs:purge-represados`.
+        //
+        // --timeout=120 casa com o $timeout do job. Ele passa do retry_after=90 da conexão database, mas
+        // aqui não há segundo processo para reservar o job em curso: withoutOverlapping(4) cobre 55s +
+        // 120s de um job em andamento, então o tick seguinte não sobe outro worker. --tries=1 casa com o
+        // $tries do job: reler é ação do advogado, nunca retry automático com o documento.
+        $schedule->command('queue:work database --queue=juridico-ocr --max-time=55 --timeout=120 --tries=1')
+            ->everyMinute()
+            ->withoutOverlapping(4)
+            ->environments(['live'])
+            ->runInBackground()
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule queue:work juridico-ocr FALHOU — leitura de prova do escritório pode ficar parada na jobs table'
+                );
+            });
+
         // Worker da fila `nfse` (auditoria NFSe, 2026-11-17): drena o EmitirNfseJob, que o
         // NfseEmissaoService despacha com ->onQueue('nfse'). Em leitura de producao de
         // 2026-11-17 nenhum dos queue:work acima lia esta fila: a primeira emissao real

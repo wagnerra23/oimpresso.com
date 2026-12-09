@@ -3,7 +3,7 @@
 declare(strict_types=1);
 // @covers-us US-JURIDICO-020
 // @covers-us US-JURIDICO-021
-// Cobre UC-ESCPLA-00..02 (EscritorioPlano.casos.md), UC-ESCEQP-00..02 (EscritorioEquipe.casos.md)
+// Cobre UC-ESCPLA-00..03 (EscritorioPlano.casos.md), UC-ESCEQP-00..02 (EscritorioEquipe.casos.md)
 // e UC-ESCAUD-00..03 (EscritorioAuditoria.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -118,6 +118,39 @@ it('UC-ESCPLA-02 · o menu mostra Plano, Equipe e Auditoria no grupo Sistema só
     expect(jrGesMenu())->not->toContain('Plano e cobrança')
         ->and(jrGesMenu())->not->toContain('Equipe e acessos')
         ->and(jrGesMenu())->not->toContain('Auditoria');
+});
+
+it('UC-ESCPLA-03 · fim da assinatura do escritório: lê e não grava; sem assinatura anterior, nem lê', function () {
+    // Nenhum pacote ativo nas duas empresas; a 98 teve o AdvPerícia e a assinatura acabou ontem.
+    J::pacotes([$this->b98, $this->b99], []);
+    $pacote = jrGesPacote('Plano fixture AdvPericia vencido', true);
+    Subscription::create([
+        'business_id' => $this->b98, 'package_id' => $pacote->id, 'paid_via' => 'offline', 'payment_transaction_id' => 'FIXTURE-JR-VENCIDA',
+        'start_date' => now()->subDays(31)->toDateString(), 'end_date' => now()->subDay()->toDateString(), 'trial_end_date' => null,
+        'status' => 'approved', 'package_price' => 0, 'created_id' => 1,
+        'package_details' => ['name' => $pacote->name, 'user_count' => 3, JUR::PACOTE_ESCRITORIO => '1'],
+    ]);
+    $acesso = app(JUR::class);
+    expect($acesso->escritorioSomenteLeitura($this->b98))->toBeTrue()
+        ->and($acesso->escritorioSomenteLeitura($this->b99))->toBeFalse();
+
+    $antes = Caso::withoutGlobalScopes()->where('business_id', $this->b98)->count(); // SUPERADMIN: contagem do fixture.
+    J::como($this, $this->adv);
+    $this->get('/juridico/escritorio')->assertOk();
+    // Escrita volta 403 com o aviso (com o pacote ativo, o mesmo POST vazio daria erro de validação, não 403).
+    $this->postJson('/juridico/escritorio/casos', [])->assertForbidden()->assertJson(['message' => JUR::AVISO_SOMENTE_LEITURA]);
+    $this->post('/juridico/escritorio/casos', [], ['X-Inertia' => 'true'])
+        ->assertStatus(303)
+        ->assertSessionHas('status', fn ($st) => $st['success'] === 0 && $st['msg'] === JUR::AVISO_SOMENTE_LEITURA);
+    expect(Caso::withoutGlobalScopes()->where('business_id', $this->b98)->count())->toBe($antes); // SUPERADMIN: nada gravado.
+
+    // A 99 nunca teve o AdvPerícia: nem lê.
+    J::como($this, $this->adv99);
+    $this->get('/juridico/escritorio')->assertForbidden();
+
+    // Com o pacote da associação ativo a empresa mudou de modo: o escritório não volta a abrir.
+    J::pacotes([$this->b98], [JUR::PACOTE]);
+    expect(app(JUR::class)->escritorioSomenteLeitura($this->b98))->toBeFalse();
 });
 
 it('UC-ESCEQP-00 · a equipe lista as pessoas da empresa com papel, acesso ao Jurídico e OAB; a 99 não aparece', function () {

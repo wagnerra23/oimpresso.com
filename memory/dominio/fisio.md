@@ -41,11 +41,11 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0437-modulo-fisio-ve
   Fibromialgia (etapa 07, P-03, 2026-11-11): `acr2016` (critérios ACR 2016, WPI + SSS, versão
   FSQ-Brasil), `fiqr` (FIQR-Br), `pgic` (impressão global de mudança) e `sentar_levantar_30s` (teste de
   desempenho, registrado pelo profissional). Estar no enum não libera: só aparecem e aceitam resposta se
-  estiverem em `config('fisio.instrumentos_liberados')`, desligado em produção até a licença (P-01). A
+  estiverem em `config('fisio.instrumentos_liberados')`, desligado em produção até um PR ligar a chave (P-01; licenças obtidas, decisão [W] 2026-12-08). A
   versão do instrumento fica em `instrument_version`. O resultado dos critérios ACR é informação para o
   profissional, nunca diagnóstico automático (ADR 0437 §5).
   Kit de fibromialgia (US-FISIO-080, ADR 0461, 2026-12-01): `tsk` (Escala Tampa de Cinesiofobia,
-  TSK-17; atrás de `fisio.instrumentos_liberados` até a licença), `tc6` (teste de caminhada de 6
+  TSK-17; atrás de `fisio.instrumentos_liberados` até um PR ligar a chave), `tc6` (teste de caminhada de 6
   minutos, metros) e `tug` (Timed Up and Go, segundos) — os dois últimos são testes de desempenho
   medidos pelo profissional, sem texto de questionário.
 - **Decisão de progressão** (`fisio_progression_decisions`, US-FISIO-082): a regra de dor só sugere

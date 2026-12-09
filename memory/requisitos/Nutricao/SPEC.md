@@ -74,9 +74,9 @@ related_adrs:
 
 ### US-NUT-003 · Recordatório 24h e plano calculado com a TACO — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial em 2026-12-08. Feito: recordatório 24h e plano alimentar por refeição, alimento e porção com o CRN carimbado (`Modules/Nutricao/Entities/Recordatorio.php`, `Modules/Nutricao/Entities/PlanoAlimentar.php`, `Modules/Nutricao/Http/Controllers/PlanoAlimentarController.php`, `resources/js/Pages/Nutricao/_components/PlanoAlimentar.tsx`), testado em `Modules/Nutricao/Tests/Feature/NutricaoPlanoAlimentarContratoTest.php` (UC-NUTP-08). Falta: o cálculo pela TACO e o teste contra valores conhecidos da base — **bloqueado** até os termos de reuso comercial serem conferidos (`nutricao.taco_liberada = false` no config do módulo; nenhuma tabela da TACO embutida).
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 4 · ADR 0461
+> owner: — · priority: p0 · status: blocked · type: story · fase: MVP · lote: 4 · ADR 0461
 
 **Objetivo:** montar o plano alimentar calculado com a base TACO.
 
@@ -113,9 +113,13 @@ related_adrs:
 
 ### US-NUT-006 · Termo de telenutrição e prescrição de suplementos com ICP-Brasil — **P1**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p1 · status: done · done_at: 2026-12-08 · type: story · fase: MVP · lote: 4 · ADR 0461
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 4 · ADR 0461
+**Implementado em:** `Modules/Nutricao/Database/Migrations/2026_12_08_000002_create_nut_telenutricao_suplementos.php` · `Modules/Nutricao/Entities/TermoTelenutricao.php` · `Modules/Nutricao/Entities/PrescricaoSuplemento.php` · `Modules/Nutricao/Services/PrescricaoAssinavel.php` (alvo `nutricao-suplemento`) · `Modules/Nutricao/Http/Controllers/TelenutricaoController.php` · `Modules/Nutricao/Config/config.php` (`termo_telenutricao`) · `resources/js/Pages/Nutricao/_components/Telenutricao.tsx`
+
+**Testado em:** `Modules/Nutricao/Tests/Feature/NutricaoTelenutricaoContratoTest.php`
+
+**Casos:** `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-09). O aceite fica registrado por versão do texto; travar a teleconsulta da agenda sem termo depende da agenda do Fisio, que é onde a modalidade `teleconsulta` mora.
 
 **Objetivo:** assinar o termo de telenutrição antes do 1º atendimento e prescrever suplementos com ICP-Brasil.
 
@@ -134,7 +138,7 @@ related_adrs:
 **Objetivo:** usar a TBCA dentro do software, com licença.
 
 **DoD:**
-- licença paga confirmada antes [a conferir].
+- licença paga confirmada antes [feito: licença obtida, decisão [W] 2026-12-08].
 
 ### US-NUT-008 · Protocolo low-FODMAP em 3 fases — **P2**
 

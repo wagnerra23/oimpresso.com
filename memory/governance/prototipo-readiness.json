@@ -458,6 +458,16 @@
       ]
     },
     {
+      "tela": "LinhaCuidado/Dossie",
+      "arquivo": "resources/js/Pages/LinhaCuidado/Dossie.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "LinhaCuidado/Plano",
       "arquivo": "resources/js/Pages/LinhaCuidado/Plano.tsx",
       "modulo": "core",
@@ -1268,6 +1278,16 @@
       ]
     },
     {
+      "tela": "Fisio/Pacientes/Show",
+      "arquivo": "Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show.tsx",
+      "modulo": "Fisio",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/fisio/Evolucao.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Fisio/Painel",
       "arquivo": "Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx",
       "modulo": "Fisio",
@@ -1553,5 +1573,5 @@
       ]
     }
   ],
-  "total": 249
+  "total": 251
 }

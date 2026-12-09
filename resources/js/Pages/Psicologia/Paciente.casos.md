@@ -5,9 +5,9 @@ irmaos: Paciente.charter.md (lei) · Paciente.tsx (tela)
 tecnica: Caso de uso = narrativa do psicólogo e da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: registro psicológico lido por quem não é o autor quebra a Res. CFP 001/2009 e o Código de Ética; texto em claro no banco vaza em backup; resumo automático para a equipe vaza o sigilo sem decisão do psicólogo; prontuário apagado quebra a guarda de 5 anos.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-08"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar PsicologiaSigiloContratoTest e PsicologiaProntuarioContratoTest."
-related_us: [US-PSI-001, US-PSI-002, US-PSI-003]
+related_us: [US-PSI-001, US-PSI-002, US-PSI-003, US-PSI-004, US-PSI-005]
 ---
 
 # Casos de Uso & Aceite — Prontuário psicológico (`/psicologia/planos/{id}`)
@@ -26,6 +26,8 @@ related_us: [US-PSI-001, US-PSI-002, US-PSI-003]
 | UC-PSIP-04 | evolução para a equipe só com confirmação e só com o texto digitado; o LinhaCuidado lê só ela | must | `PsicologiaSigiloContratoTest` |
 | UC-PSIP-05 | sem exclusão nem alteração (Model e banco); retificação preserva o original; guarda de 5 anos | must | `PsicologiaProntuarioContratoTest` |
 | UC-PSIP-06 | exportação para o paciente com identificação, CRP e registros do autor, sem cache, no log | must | `PsicologiaProntuarioContratoTest` |
+| UC-PSIP-07 | escalas PHQ-9/GAD-7/PCS com escore calculado no servidor e gráfico; item 9 do PHQ-9 positivo avisa só o autor; HADS fora sem licença | must | `PsicologiaEscalasContratoTest` |
+| UC-PSIP-08 | documentos da Res. CFP 06/2019 com modelo próprio; declaração sem sintoma, diagnóstico nem CID; cifrado; só o autor abre e assina com ICP-Brasil | must | `PsicologiaDocumentosContratoTest` |
 
 ---
 
@@ -60,13 +62,26 @@ related_us: [US-PSI-001, US-PSI-002, US-PSI-003]
 - **Teste:** `PsicologiaProntuarioContratoTest` — `UC-PSIP-06`.
 - **Status: 🧪**
 
+## UC-PSIP-07 · Escalas com gráfico e alerta só para o autor · `must`
+- **Âncora:** SPEC US-PSI-004 (DoD: item 9 do PHQ-9 avisa só o psicólogo; HADS só com licença; nada do SATEPSI).
+- **Aceite:** Dado o psicólogo da equipe · Quando aplica o PHQ-9 com 9 itens de 0 a 3 · Então a aplicação é gravada com o escore somado pelo servidor (o escore enviado no formulário é ignorado), as respostas não aparecem em claro no banco, e o prontuário devolve o ponto no gráfico da escala. Número errado de itens, ponto acima do máximo ou escala desconhecida → erro e nada gravado. Com o item 9 acima de zero · Então a aplicação marca alerta, o log grava `alerta_risco`, e só o autor recebe o alerta: a colega autorizada vê o escore sem o alerta, e o administrador e a 99 recebem 404. O HADS é recusado enquanto a licença não for confirmada. Alterar ou apagar a aplicação lança erro.
+- **Teste:** `PsicologiaEscalasContratoTest` — `UC-PSIP-07`.
+- **Status: 🧪**
+
+## UC-PSIP-08 · Documentos da Res. CFP 06/2019 assinados com ICP-Brasil · `must`
+- **Âncora:** SPEC US-PSI-005 (DoD: declaração com trava contra citar sintomas; o modelo de atestado médico não é reaproveitado).
+- **Aceite:** Dado o psicólogo da equipe · Quando emite uma declaração que cita sintoma ou CID · Então erro e nada é gravado; tipo fora da resolução (ex.: atestado médico) também é recusado. Declaração só com comparecimento e horário, e atestado psicológico citando o estado psicológico · Então os dois são gravados com o CRP carimbado, o conteúdo cifrado no banco, `documento_emitido` no log, e sem alteração nem exclusão. O documento a assinar é o modelo do Psicologia (`psicologia.declaracao`, Res. CFP 06/2019, CRP), e a assinatura ICP-Brasil pela rota única fica válida. A colega da mesma equipe, o administrador e a 99 não veem nem baixam o documento (404).
+- **Teste:** `PsicologiaDocumentosContratoTest` — `UC-PSIP-08`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Mostrar as evoluções publicadas na tela do plano do LinhaCuidado, depois do consentimento LGPD (US-LC-006).
-- **[BACKLOG]** Escalas com gráfico; item 9 do PHQ-9 positivo alerta só o psicólogo (US-PSI-004).
-- **[BACKLOG]** Declaração com trava contra citar sintomas, atestado psicológico, relatório e relatório multiprofissional com ICP-Brasil (US-PSI-005).
+- **[BACKLOG]** Laudo psicológico e parecer da Res. CFP 06/2019 (US-PSI-005, depois).
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] tela nasce do PT-03 com as US-PSI-001/002/003 (lote 3 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-08 · [CC] UC-PSIP-07 escalas (US-PSI-004).
+- 2026-12-08 · [CC] UC-PSIP-08 documentos da Res. CFP 06/2019 (US-PSI-005).

@@ -217,7 +217,7 @@ on:
       # US-LC-001/002/004 — LinhaCuidado (FK, escopo 98×99 e trigger só-inclusão do log exigem MySQL).
       - 'Modules/LinhaCuidado/**'
       - 'resources/js/Pages/LinhaCuidado/**'
-      # US-PSI-001/002/003 — Psicologia (sigilo do registro privado, escopo 98×99 e triggers só-inclusão exigem MySQL).
+      # US-PSI-001/002/003/004 — Psicologia (sigilo do registro privado, escopo 98×99 e triggers só-inclusão exigem MySQL).
       - 'Modules/Psicologia/**'
       - 'resources/js/Pages/Psicologia/**'
       # US-SS-001/002/003 — ServicoSocial (FK, escopo 98×99, sigilo CFESS e triggers só-inclusão exigem MySQL).
@@ -255,7 +255,7 @@ on:
       # US-NUT-001/002/005 — Nutricao (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
       - 'Modules/Nutricao/**'
       - 'resources/js/Pages/Nutricao/**'
-      # US-EF-001/002/003 — EducacaoFisica (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
+      # US-EF-001/002/003/004 — EducacaoFisica (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/EducacaoFisica/**'
       - 'resources/js/Pages/EducacaoFisica/**'
       # US-TO-001/002/003 — TerapiaOcupacional (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
@@ -277,9 +277,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Sharding (2026-12-09): a lane levava até 46 min num job só. Agora 4 shards em
+  # paralelo, cada um com o próprio MySQL, e o job `pest-merge` (que mantém o nome
+  # antigo da lane) junta os JUnit e faz o sumário + --check-assertions.
   pest:
-    name: PHP / Pest (Verticais · MySQL)
+    name: PHP / Pest (Verticais · MySQL) · shard ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    outputs:
+      vert: ${{ steps.changes.outputs.vert }}
 
     services:
       mysql:
@@ -789,6 +798,13 @@ jobs:
         # Fisio/FisioEvolucaoTest (US-FISIO-010): painel e evolução da 98 sem paciente da 99, menu e
         # rota /fisio só com pacote + fisio.access, aba Evolução (UC-FPS-21). Inteiros e verdes.
         #
+        # ENTRAM 2026-12-08 — 10 arquivos da Fisio que nenhuma lane rodava (test-lane-coverage os
+        # listava como órfãos): FisioTenantIsolationTest e FisioSegundaCamadaTenantTest (isolamento
+        # entre empresas), FisioAlertaCheckinReenvio, FisioNavegacao, FisioPainelPrescrever, FisioPlanos,
+        # FisioPreAnamneseModelo, FisioQuestionarioPedido e os Unit QuestionariosReferencia e
+        # TranscricaoNormalizacao. Entram pelo veredito do CI no PR que os adiciona; arquivo que vier
+        # vermelho sai e vira dívida declarada aqui, como manda a catraca.
+        #
         # ENTRA 2026-10-18 — Fisio/FisioPainelTest (US-FISIO-010), numa invocação PRÓPRIA que exclui
         # SÓ o UC-FPN-05: ele monta o check-in pela rota pública do portal (F::portalPronto →
         # PortalTokenService), que é a US-FISIO-007 e ainda não existe. A asserção não foi tocada; o
@@ -1075,6 +1091,10 @@ jobs:
           DB_DATABASE: oimpresso_test
           DB_USERNAME: root
           DB_PASSWORD: root
+          # Via env, não `${{ }}` no script: o run deste step passa de 21.000
+          # caracteres, e expressão dentro dele estoura o limite do Actions
+          # ("Exceeded max expression length") e invalida o workflow inteiro.
+          SHARD: ${{ matrix.shard }}
         run: |
           mkdir -p test-results
           # As duas chamadas rodam SEMPRE. O shell padrão é `bash -e`: sem isto, a 1ª
@@ -1082,7 +1102,25 @@ jobs:
           # O step falha se QUALQUER uma falhou.
           rc_principal=0
           rc_painel=0
-          vendor/bin/pest --no-coverage \
+          # Shard feito aqui: o `--shard` do Pest com lista de paths explícita só
+          # enxergou 6 "arquivos" de ~470 (run 48243822122). Cada MÓDULO fica inteiro
+          # num shard (scripts/tests/shard-alvos.mjs): repartir por arquivo fez 4 UCs
+          # do RepairDashboardContratoTest pularem (run 48246655781).
+          pest_shard() {
+            local flags=() alvos=() meus=()
+            while [ $# -gt 0 ]; do
+              case "$1" in
+                --log-junit) flags+=("$1" "$2"); shift 2 ;;
+                -*) flags+=("$1"); shift ;;
+                *) alvos+=("$1"); shift ;;
+              esac
+            done
+            mapfile -t meus < <(printf '%s\n' "${alvos[@]}" | node scripts/tests/shard-alvos.mjs "$SHARD" 4)
+            [ "${#meus[@]}" -gt 0 ] || { echo "::error::shard $SHARD/4 sem alvos"; return 1; }
+            echo "shard $SHARD/4: ${#meus[@]} de ${#alvos[@]} alvos"
+            vendor/bin/pest "${flags[@]}" "${meus[@]}"
+          }
+          pest_shard --no-coverage \
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacaoTabelaDoParceiroContratoTest.php \
@@ -1246,10 +1284,13 @@ jobs:
             Modules/Direitos/Tests/Feature/DireitosSecaoDoDossieContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaBateriaContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaTurmasContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
+            Modules/Fisio/Tests/Feature/FisioAlertaCheckinReenvioTest.php \
             Modules/Fisio/Tests/Feature/FisioAssistentePesquisaTest.php \
             Modules/Fisio/Tests/Feature/FisioBibliotecaFavoritosTest.php \
             Modules/Fisio/Tests/Feature/FisioBibliotecaMidiaTest.php \
@@ -1289,6 +1330,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioModuloContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioModuloVisibilidadeTest.php \
             Modules/Fisio/Tests/Feature/FisioMultiTenantTest.php \
+            Modules/Fisio/Tests/Feature/FisioNavegacaoTest.php \
             Modules/Fisio/Tests/Feature/FisioOnboardingTest.php \
             Modules/Fisio/Tests/Feature/FisioPacienteContatoTest.php \
             Modules/Fisio/Tests/Feature/FisioPacienteCrudTest.php \
@@ -1299,7 +1341,9 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioPacoteTelaTest.php \
             Modules/Fisio/Tests/Feature/FisioPacoteVendaTest.php \
             Modules/Fisio/Tests/Feature/FisioPainelEnviosFalhosTest.php \
+            Modules/Fisio/Tests/Feature/FisioPainelPrescreverTest.php \
             Modules/Fisio/Tests/Feature/FisioPesquisaTelaTest.php \
+            Modules/Fisio/Tests/Feature/FisioPlanosTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalAcessoTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalAgendaTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalAparelhoTest.php \
@@ -1311,6 +1355,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioPortalRitmoTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalSegurancaClinicaTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalSemLoginTest.php \
+            Modules/Fisio/Tests/Feature/FisioPreAnamneseModeloTest.php \
             Modules/Fisio/Tests/Feature/FisioPreAnamneseTest.php \
             Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php \
             Modules/Fisio/Tests/Feature/FisioProgramaEditorTest.php \
@@ -1319,10 +1364,13 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioProntuarioPdfTest.php \
             Modules/Fisio/Tests/Feature/FisioProntuarioTest.php \
             Modules/Fisio/Tests/Feature/FisioProtocolosTelaTest.php \
+            Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php \
             Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php \
             Modules/Fisio/Tests/Feature/FisioRecepcaoComparecimentoTest.php \
             Modules/Fisio/Tests/Feature/FisioRelatorioAssociacaoTest.php \
+            Modules/Fisio/Tests/Feature/FisioSegundaCamadaTenantTest.php \
             Modules/Fisio/Tests/Feature/FisioSemVereditoAcrTest.php \
+            Modules/Fisio/Tests/Feature/FisioTenantIsolationTest.php \
             Modules/Fisio/Tests/Feature/FisioTranscricaoDocumentoTest.php \
             Modules/Fisio/Tests/Feature/FisioWhatsappJobTest.php \
             Modules/Fisio/Tests/Unit/AdesaoCalculatorTest.php \
@@ -1342,11 +1390,14 @@ jobs:
             Modules/Fisio/Tests/Unit/ModelosDeDocumentoCamposTest.php \
             Modules/Fisio/Tests/Unit/NivelCalculatorTest.php \
             Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php \
+            Modules/Fisio/Tests/Unit/QuestionariosReferenciaTest.php \
             Modules/Fisio/Tests/Unit/RegraProgressaoTest.php \
             Modules/Fisio/Tests/Unit/Resolucao619Test.php \
             Modules/Fisio/Tests/Unit/SequenciaCalculatorTest.php \
+            Modules/Fisio/Tests/Unit/TranscricaoNormalizacaoTest.php \
             Modules/Fisio/Tests/Unit/XpDoDiaCalculatorTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/DossieContratoTest.php \
+            Modules/Juridico/Tests/Feature/Escritorio/EncerramentoContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/GestaoContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/LacunasContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/ProvasOcrContratoTest.php \
@@ -1371,8 +1422,13 @@ jobs:
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoDossieContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEvolucaoPublicadaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoInstrumentosContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoMuralContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPainelEvolucaoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPlanosTelaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoTrilhaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/NotaPrivadaContinuaIlegivelContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ProfissionalFluxoCompletoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php \
@@ -1388,9 +1444,14 @@ jobs:
             Modules/Marketplaces/Tests/Feature/MarketplacesPedidosTelaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPipelineFsmContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesRenovacaoTokenContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaAtestadoVerificacaoContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaEsquemaContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaExamesEncaminhamentoContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaIndexTelaContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaLaudoContratoTest.php \
             Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaPublicacaoNaEquipeContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaReceitaMemedContratoTest.php \
             Modules/Medicina/Tests/Unit/MedicinaQuestionariosTest.php \
             Modules/NucleoPaciente/Tests/Feature/AcessoRevisorContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
@@ -1411,7 +1472,9 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/PacienteComumN2ContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoPlanoAlimentarContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoTelenutricaoContratoTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \
             Modules/Producao/Tests/Feature/ConservacaoCustoMaterialOsTest.php \
             Modules/Producao/Tests/Feature/ProducaoAguardandoMaterialContratoTest.php \
@@ -1452,6 +1515,8 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoSituacaoDaOrdemContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoVendaExigeOsProntaContratoTest.php \
+            Modules/Psicologia/Tests/Feature/PsicologiaDocumentosContratoTest.php \
+            Modules/Psicologia/Tests/Feature/PsicologiaEscalasContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaProntuarioContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaSigiloContratoTest.php \
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
@@ -1524,36 +1589,81 @@ jobs:
             tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php \
             tests/Feature/VivaFibro/SomenteLeituraRotasContratoTest.php \
             --colors=always || rc_principal=$?
-          vendor/bin/pest --no-coverage \
-            --log-junit test-results/pest-verticais-junit-fisio-painel.xml \
-            Modules/Fisio/Tests/Feature/FisioPainelTest.php \
-            --colors=always || rc_painel=$?
+          # O FisioPainelTest é um arquivo só: roda apenas no shard 1.
+          if [ "$SHARD" = "1" ]; then
+            vendor/bin/pest --no-coverage \
+              --log-junit test-results/pest-verticais-junit-fisio-painel.xml \
+              Modules/Fisio/Tests/Feature/FisioPainelTest.php \
+              --colors=always || rc_painel=$?
+          fi
           echo "Pest principal: exit $rc_principal / Pest FisioPainel: exit $rc_painel"
           [ "$rc_principal" -eq 0 ] && [ "$rc_painel" -eq 0 ]
 
-      # O sumário conta `assertions` POR ARQUIVO — é o discriminador que separa
-      # "passou" de "pulou" (LC-13). Lê os DOIS JUnit. Sem `|| true`: XML ausente,
-      # vazio ou incoerente reprova (exit 1/2 do junit-summary). Guardado pela mesma
-      # condição do Pest — no skip-as-pass não há XML e o step não roda.
-      - name: Sumario JUnit por arquivo (junit-summary.mjs)
+      # Cada shard publica o próprio JUnit FORA de test-results/ (o junit-lanes casa
+      # o artifact pelo path do --log-junit; só o artifact juntado do pest-merge deve
+      # casar). O sumário e o --check-assertions rodam no pest-merge, sobre a junção.
+      - name: Upload JUnit do shard
         if: ${{ !cancelled() && steps.changes.outputs.vert == 'true' }}
         run: |
+          mkdir -p shard-out
+          cp test-results/pest-verticais-junit*.xml shard-out/ 2>/dev/null || true
+
+      - name: Publicar JUnit do shard
+        if: ${{ !cancelled() && steps.changes.outputs.vert == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: verticais-shard-${{ matrix.shard }}
+          path: shard-out/
+          retention-days: 1
+          if-no-files-found: ignore
+
+  pest-merge:
+    name: PHP / Pest (Verticais · MySQL)
+    runs-on: ubuntu-latest
+    needs: pest
+    if: ${{ always() }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip-as-pass (nada dos verticais mudou)
+        if: needs.pest.outputs.vert != 'true' && needs.pest.result == 'success'
+        run: echo "✅ Sem mudanças nos verticais — skip-as-pass (required-ready, ADR 0271 onda 2)."
+
+      - name: Baixar JUnit dos shards
+        if: needs.pest.outputs.vert == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: verticais-shard-*
+          path: shards
+
+      # Sem `|| true`: shard sem XML, XML vazio ou incoerente reprova (LC-13).
+      - name: Juntar JUnit + sumário por arquivo (junit-summary.mjs)
+        if: needs.pest.outputs.vert == 'true'
+        run: |
+          mkdir -p test-results
+          node scripts/tests/junit-merge.mjs test-results/pest-verticais-junit.xml shards/verticais-shard-*/pest-verticais-junit.xml
+          node scripts/tests/junit-merge.mjs test-results/pest-verticais-junit-fisio-painel.xml shards/verticais-shard-1/pest-verticais-junit-fisio-painel.xml
           node scripts/tests/junit-summary.mjs test-results/pest-verticais-junit.xml --out test-results/pest-verticais-junit-summary.json
           node scripts/tests/junit-summary.mjs test-results/pest-verticais-junit-fisio-painel.xml --out test-results/pest-verticais-junit-fisio-painel-summary.json
 
-      # --check-assertions (LC-13), como nas outras lanes Pest: suíte com 0 assertions
-      # (tudo pulado) reprova. Sem always(): se o Pest já falhou, a lane já está vermelha.
       - name: Suite provou algo? (--check-assertions · LC-13)
-        if: steps.changes.outputs.vert == 'true'
+        if: needs.pest.outputs.vert == 'true'
         run: |
           GITHUB_STEP_SUMMARY= node scripts/tests/junit-summary.mjs test-results/pest-verticais-junit.xml --check-assertions > /dev/null
           GITHUB_STEP_SUMMARY= node scripts/tests/junit-summary.mjs test-results/pest-verticais-junit-fisio-painel.xml --check-assertions > /dev/null
 
       - name: Upload JUnit (Verticais · MySQL)
-        if: ${{ !cancelled() && steps.changes.outputs.vert == 'true' }}
+        if: ${{ !cancelled() && needs.pest.outputs.vert == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: pest-verticais-junit
           path: test-results/pest-verticais-junit*.*
           retention-days: 14
           if-no-files-found: ignore
+
+      # A lane só fica verde se TODOS os shards passaram.
+      - name: Resultado dos shards
+        if: always()
+        run: |
+          echo "shards: ${{ needs.pest.result }}"
+          [ "${{ needs.pest.result }}" = "success" ]

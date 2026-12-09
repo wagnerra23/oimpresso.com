@@ -48,7 +48,7 @@ Denominadores: **392 vendas** (352 ativas, 40 canceladas ou excluídas) e **4.03
 | Duplicar venda | 25 registros de duplicação no log em 12 meses, o último em 2026-03-06 (108 desde sempre) | em uso; o log de telas só vai até 2026-05-15 |
 | Boleto emitido | **Banco do Brasil 118** linhas de boleto em 117 títulos, todas com juros e multa, 55 com desconto, último em 2026-10-26 · **Inter 46** (46 títulos), último em 2026-08-11 (conta hoje inativa) | hoje só BB |
 | Baixa | 45 pelo arquivo de retorno CNAB (2026-09-15 a 2026-10-14) · 18 à mão (até 2026-02-09) | de fevereiro a setembro ninguém baixou |
-| A receber em aberto | 591 parcelas abertas · **561 vencidas até 26/10** · **553 vencidas há mais de 30 dias**, de **112 clientes**; **514 há mais de 90 dias**, de 110 clientes (o corte decidido) (por ano de vencimento: 2019 46 · 2020 47 · 2021 10 · 2022 39 · 2023 74 · 2024 65 · 2025 110 · 2026 162); 369 das 553 têm nosso número (`BOLETO_NOSSO_NR`) e 337 têm linha em `BOLETOS` | provavelmente boa parte é pagamento que ele esqueceu de baixar (§4) |
+| A receber em aberto | 591 parcelas abertas · **561 vencidas até 26/10** · **553 vencidas há mais de 30 dias**, de **112 clientes** (por ano de vencimento: 2019 46 · 2020 47 · 2021 10 · 2022 39 · 2023 74 · 2024 65 · 2025 110 · 2026 162); 369 das 553 têm nosso número (`BOLETO_NOSSO_NR`) e 337 têm linha em `BOLETOS` | provavelmente boa parte é pagamento que ele esqueceu de baixar (§4) |
 | Estoque | das 352 vendas ativas, **286 movimentaram estoque** (3.449 movimentos de saída) e 66 não (47 com status "ATIVO CRIADO", 19 com status "ATIVO") · 392 de entrada por cancelamento (itens de 34 vendas) · **12 balanços, um por mês** (24 registros, 2025-10-31 a 2026-09-30) | a venda baixa o estoque; ele confere todo mês |
 | Cadastro | 25 clientes e 106 produtos alterados | mantém o cadastro |
 | Fora de uso | manifesto e entrada de NF-e (2023) · contas a pagar (1 título em 12 meses) · caixa (última abertura em 2018-08-21) · produção · NFC-e · carta de correção | não precisa para a virada |
@@ -105,20 +105,21 @@ tabela, prazo, % de comissão) está nos casos acima.
 | CU-22 | Baixa pelo arquivo de retorno do banco | UC-BBC-03 (retorno do BB, só no teste) · UC-PGCNAB-01..07, 10 (`CnabRetorno.casos.md`, fixture Bradesco) | `Modules/PaymentGateway/Tests/Feature/BoletoBbCnabPontaAPontaTest.php` · `CnabRetornoProcessorTest.php` · `tests/Feature/PaymentGateway/CnabRetornoUploadContratoTest.php` (UC-PGCNAB-10) | ✅ (UC-PGCNAB-08 e 09 são de navegador e não têm veredito no manifesto) | ? |
 | CU-23 | Boleto pago no banco baixa o título migrado, sem criar outro | UC-FBOL-01..06 (`Financeiro/Unificado/Index.casos.md`) | `Modules/PaymentGateway/Tests/Feature/BaixaBoletoMigradoContratoTest.php` | 🟡 prova o recebimento do Inter; o BB depende do CU-21 ou do CU-22 | 🟡 títulos migrados sem `cliente_id`: o casamento por pagador não acontece |
 | CU-24 | Baixa manual de um título, sem perder valor | UC-FUNI-01..04 (`Financeiro/Unificado/Index.casos.md`): parcial com split, acima do aberto quita só o aberto, cancelado recusa baixa (o UC fala em quitado ou cancelado; o teste só exercita o cancelado), conta bancária de outra empresa recusada | `Modules/Financeiro/Tests/Feature/BaixaConservacaoValorContratoTest.php` | ✅ | ? |
-| CU-25 | **Parcelas esquecidas ficam para a revisão dele** (§4) | nenhum | — | ❌ | ❌ |
+| CU-25 | ~~Parcelas esquecidas ficam para a revisão dele~~ (§4) | nenhum | — | descartado: decisão [W] 2026-12-08, as parcelas migram como estão | — |
 
-**Resumo da coluna Capacidade (CI), 26 casos: ✅ 10 · 🟡 11 · ❌ 5.**
+**Resumo da coluna Capacidade (CI), 26 casos: ✅ 10 · 🟡 11 · ❌ 4 · descartado 1.**
 - ✅ CU-01, 05, 07, 08, 10, 13, 15, 16, 22, 24
 - 🟡 CU-02, 03, 04, 06, 11, 12, 17, 19, 20, 23, 26
-- ❌ CU-09, 14, 18, 21, 25
+- ❌ CU-09, 14, 18, 21
+- descartado: CU-25
 
 **Travam a virada:**
 - **CU-21** — boleto BB pela API (o driver não existe); a baixa pela API também entra nele, o CU-22 prova só
   a baixa pelo arquivo de retorno.
 - **CU-14** — primeira nota autorizada; fecha na homologação, junto com o CU-04 (2.822 itens CSOSN 500,
   valor): a nota de homologação com cliente contribuinte da mesma UF prova se o ST fica zero.
-- **CU-25** — títulos para revisão (regra do [W] de 2026-12-08), que depende de outro bloqueio: **os
-  títulos migrados sem `cliente_id`** (o mesmo impede o CU-23 de casar pagamento por pagador).
+- **Títulos migrados sem `cliente_id`** — impede o CU-23 de casar pagamento por pagador (conserto do
+  importador no #12114). O CU-25 (títulos para revisão) saiu da lista: descartado pelo [W] em 2026-12-08.
 - **CU-18** — o plano (`02-plano-migracao.md`) trata o P-155 como trava das Etapas 3 e 4; o §6 mostra que
   isso só vale se a empresa 4 seguir emitindo. Fica como trava condicional até o Ricardo responder.
 - Na 199: as pendências da coluna "Na 199" do CU-01, 02, 04, 06, 11, 12, 13, 17, 18, 20 e 23, que o plano
@@ -189,12 +190,16 @@ não emite item sem CFOP ou CST (não medido aqui). A decisão de emitir assim �
 olha o desenho: a marca guarda a prova de que a empresa sabia da divergência, e isso tem efeito para o
 cliente e para a WR.
 
-## 4. Parcelas esquecidas ficam para revisão (CU-25)
+## 4. Parcelas esquecidas ficam para revisão (CU-25) — DESCARTADO
+
+> **Decisão [W] 2026-12-08:** as parcelas migram do jeito que estão, sem marca, sem revisão e sem nenhuma
+> alteração nossa. O P-259 fica registrado como descartado e o PR que o implementava (#12115) foi fechado
+> sem merge. O texto abaixo é o registro da medição e da proposta, mantido como histórico.
 
 **O que o [W] disse (2026-12-08):** o financeiro deve ter parcelas que ele esqueceu de baixar. Essas têm
 de ficar para a revisão do Camargo.
 
-**O que o banco mostra:** 553 parcelas a receber em aberto vencidas há mais de 30 dias, de 112 clientes (514 há mais de 90 dias, de 110 clientes, no corte decidido pelo [W] em 08/12),
+**O que o banco mostra:** 553 parcelas a receber em aberto vencidas há mais de 30 dias, de 112 clientes,
 de 2019 a 2026. O Delphi não tem outra prova de pagamento além da baixa: retorno bancário só de setembro
 a outubro de 2026, conciliação vazia, caixa sem abertura desde 2018-08-21. Pela data de pagamento gravada, nenhuma
 parcela tem pagamento depois de 2026-02-09 e antes de 2026-09-15 (as 45 de setembro e outubro entraram por um retorno
@@ -213,7 +218,7 @@ número, sem juros e sem desconto) ela pega **43 das 553** (o mesmo número com 
 
 **Pedido novo P-259** (tela `Financeiro/Unificado/Index`, marca valor, cliente Sabor Brasil):
 
-> **Dado** uma parcela a receber migrada do Delphi, em aberto e vencida há mais de 90 dias **na data do
+> **Dado** uma parcela a receber migrada do Delphi, em aberto e vencida há mais de 30 dias **na data do
 > corte da migração** · **Quando** a migração grava o título · **Então** ele entra em aberto, marcado
 > "a revisar (migrado)", fora da régua de cobrança e do aviso de atraso ao cliente, e aparece num filtro
 > próprio do Financeiro, agrupado por cliente · **Quando** o dono baixa, cancela ou confirma que segue
@@ -224,7 +229,7 @@ A marca nova **substitui** a `is_write_off_candidate`: o importador passa a grav
 critério do corte e deixa de gravar a antiga, que hoje ninguém lê. Duas marcas com sentido parecido seriam a
 máquina paralela que o §3 evita.
 
-Testes que nascem com ele (corte de 90 dias, decisão [W] 2026-12-08): 91 dias vencida no corte é marcada, 90 e 89 não (o corte é a data da migração);
+Testes que nascem com ele (corte de 30 dias, decisão [W] 2026-12-08): 31 dias vencida no corte é marcada, 30 e 29 não (o corte é a data da migração);
 o filtro mostra só as marcadas; um título marcado com vencimento numa data de etapa da régua não é cobrado, e o controle sem a marca na mesma data é (a régua só olha vencimento em data de etapa, então título antigo sem esse controle passaria por vácuo); baixar tira a marca e grava o autor; o
 tenant 98 não vê as de outra empresa. Depende de os títulos migrados terem cliente.
 
@@ -233,7 +238,7 @@ tenant 98 não vê as de outra empresa. Depende de os títulos migrados terem cl
 | # | Pergunta | Bloqueia |
 |---|---|---|
 | 1 | A tributação não aprovada é (A) o tempero como substituído, (B) o tipo 16, (B) o tipo 18, ou mais de um? E a 199 deve ser marcada como substituta (toda nota de tempero sai com aviso)? | CU-19, CU-04 |
-| 2 | ~~O corte da revisão é "vencida há mais de 30 dias na data da migração"?~~ Respondida pelo [W] em 2026-12-08: **90 dias**. | CU-25 |
+| 2 | ~~O corte da revisão é "vencida há mais de 30 dias na data da migração"?~~ Não se aplica mais: o [W] descartou a revisão em 2026-12-08 (o corte chegou a ir de 30 para 90 dias e voltar no mesmo dia). | CU-25 |
 | 3 | Qual configuração da D-11 a 199 usa (libera a comissão quando o cliente paga cada parcela, como no Delphi)? | CU-06 |
 | 4 | Empresa 4 em Regime Normal: o tempero sai 5405 + CST 10 sem ST (como hoje, e como o UC-NFIM-05 trava) ou com ST (como o UC-VST-06)? Pergunta para o contador | CU-26 |
 
@@ -286,7 +291,7 @@ momento da comissão (D-11, 04/11).
 ## 7. Próximos passos
 
 1. Registrar os dois pedidos (CU-19 §3 e CU-25 §4) com `npm run casos:novo`, no `main` atualizado.
-2. Construir CU-21 (driver da API do BB, US-PG-014) e CU-25, um PR cada, com os testes listados,
+2. Construir CU-21 (driver da API do BB, US-PG-014) num PR próprio (o CU-25 foi descartado), com os testes listados,
    dupla prova e aprovação [W] antes do merge (regra mestre de valor). CU-19 depois da resposta do §5.
 3. No **P-153** (já com o Sabor Brasil e já com o CSOSN 500 no "Fazer"): acrescentar o **teste** de que o
    CSOSN 500 para contribuinte da mesma UF não recalcula ST. Registrar UC-BBC-01..04 e UC-DESC-01..07 no

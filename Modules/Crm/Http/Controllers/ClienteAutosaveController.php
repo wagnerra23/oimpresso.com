@@ -163,6 +163,21 @@ class ClienteAutosaveController extends Controller
         if (Schema::hasColumn('contacts', 'is_customer')) {
             $dados['is_customer'] = in_array($type, ['customer', 'both'], true) ? 1 : 0;
             $dados['is_supplier'] = in_array($type, ['supplier', 'both'], true) ? 1 : 0;
+
+            // UC-CIDX-45 — "Novo funcionário", "Novo representante" e "Novo cadastro" (Outros)
+            // mandam `papel`: o rascunho nasce com esse papel, não como cliente. Antes nascia
+            // `is_customer=1` e caía na aba Clientes, fora da aba onde foi criado. O `type` segue
+            // `customer` (o UPOS não tem tipo para esses papéis; permissão customer.*, ADR 0188).
+            $flagDoPapel = match ((string) $request->input('papel', '')) {
+                'employee' => 'is_employee',
+                'representative' => 'is_representative',
+                'other' => 'is_other',
+                default => null,
+            };
+            if ($type === 'customer' && $flagDoPapel !== null && Schema::hasColumn('contacts', $flagDoPapel)) {
+                $dados['is_customer'] = 0;
+                $dados[$flagDoPapel] = 1;
+            }
         }
 
         $contact = Contact::create($dados);
@@ -566,6 +581,21 @@ class ClienteAutosaveController extends Controller
                     'is_customer' => ['Contato precisa ter pelo menos 1 papel ativo (Cliente, Fornecedor, Funcionario, Representante ou Outros).'],
                 ],
             ], 422);
+        }
+
+        // UC-CIDX-43 — o `type` acompanha os papéis de cliente e fornecedor. A aba Fornecedores lê
+        // `is_supplier`, mas a busca de fornecedor da compra (`Contact::scopeOnlySuppliers`) e o
+        // resto do UPOS leem `type` (supplier|both) — "type permanece authoritative" (ADR 0188).
+        // Marcar "Fornecedor" aqui mudava só a flag, e o fornecedor seguia fora da compra (ROTA
+        // LIVRE, 2026-12-08). Sem papel de cliente nem de fornecedor, o `type` fica como está.
+        $tipoPelosPapeis = match (true) {
+            $finalFlags['is_customer'] === 1 && $finalFlags['is_supplier'] === 1 => 'both',
+            $finalFlags['is_supplier'] === 1 => 'supplier',
+            $finalFlags['is_customer'] === 1 => 'customer',
+            default => null,
+        };
+        if ($tipoPelosPapeis !== null && $tipoPelosPapeis !== (string) $contact->type) {
+            $data['type'] = $tipoPelosPapeis;
         }
 
         return $this->updateAndRespond($contact, $data);

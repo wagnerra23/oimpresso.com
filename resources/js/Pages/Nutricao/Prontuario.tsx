@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /nutricao/planos/{id}
 //   module: Nutricao
-//   stories: US-NUT-001, US-NUT-002, US-NUT-005 (UC-NUTP-01..05)
+//   stories: US-NUT-001, US-NUT-002, US-NUT-003, US-NUT-005, US-NUT-006 (UC-NUTP-01..05, UC-NUTP-08, UC-NUTP-09)
 //   permissao: nutricao.access + nutricionista ativo na equipe do plano · escrever exige perfil CRN completo
 //
 // Prontuário nutricional (PT-03 · Res. CFN 594/2017 · ADR 0461 D4): anamnese, diagnóstico
@@ -16,7 +16,7 @@ import Chart from '@/Components/shared/Chart';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
-import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
+import { DossieCartao, DossieFaixa, DossieQuemVe, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -38,6 +38,8 @@ import {
   type RegistroProntuario,
   type TipoRegistro,
 } from './_components/tipos';
+import { PlanoAlimentarNutricao, type PlanoAlimentarVigente, type Recordatorio } from './_components/PlanoAlimentar';
+import { TelenutricaoNutricao, type PrescricaoSuplemento, type TermoTelenutricao } from './_components/Telenutricao';
 
 interface Props {
   plano: PlanoNutricao;
@@ -45,6 +47,11 @@ interface Props {
   tipos: TipoRegistro[];
   registros: RegistroProntuario[];
   medidas: Medida[];
+  recordatorios: Recordatorio[];
+  plano_alimentar: PlanoAlimentarVigente | null;
+  taco_liberada: boolean;
+  termo_telenutricao: TermoTelenutricao;
+  suplementos: PrescricaoSuplemento[];
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -217,7 +224,7 @@ function Cabecalho({ titulo, id, children }: { titulo: string; id: string; child
     </Inline>
   );
 }
-export default function Prontuario({ plano, perfil, tipos, registros, medidas }: Props) {
+export default function Prontuario({ plano, perfil, tipos, registros, medidas, recordatorios, plano_alimentar, taco_liberada, termo_telenutricao, suplementos }: Props) {
   const [aberto, setAberto] = useState<'registro' | 'medida' | null>(null);
   const [retifica, setRetifica] = useState<RegistroProntuario | null>(null);
   const [assinando, setAssinando] = useState<RegistroProntuario | null>(null);
@@ -255,6 +262,7 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
         subtitle={`Prontuário nutricional · ${plano.linha} · basal em ${dataBR(plano.inicio)}`}
         actions={
           <Inline gap={2} align="center">
+            <DossieQuemVe texto="Prontuário nutricional · nutricionistas da equipe" />
             <Button variant="outline" asChild><Link href="/nutricao"><ArrowLeft className="size-4" aria-hidden="true" /> Pacientes</Link></Button>
             {perfil.pode_escrever && (
               <>
@@ -327,6 +335,20 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
                   </div>
                 </>
               )}
+            </section>
+          </Stack>
+
+          <Stack gap={3} className={CARTAO} data-contract="nut-plano-alimentar" aria-labelledby="nut-plano-alim-titulo" asChild>
+            <section>
+              <Cabecalho titulo="Plano alimentar e recordatório 24h" id="nut-plano-alim-titulo" />
+              <PlanoAlimentarNutricao planoId={plano.id} plano={plano_alimentar} recordatorios={recordatorios} podeEscrever={perfil.pode_escrever} tacoLiberada={taco_liberada} />
+            </section>
+          </Stack>
+
+          <Stack gap={3} className={CARTAO} data-contract="nut-telenutricao" aria-labelledby="nut-tele-titulo" asChild>
+            <section>
+              <Cabecalho titulo="Telenutrição e suplementos" id="nut-tele-titulo" />
+              <TelenutricaoNutricao planoId={plano.id} termo={termo_telenutricao} prescricoes={suplementos} podeEscrever={perfil.pode_escrever} />
             </section>
           </Stack>
 

@@ -92,6 +92,7 @@ import PlacasMainTab from './_drawer/PlacasMainTab';
 // Wave G — listagem turbinada (avatar HSL hash + Pills semânticos).
 import { Avatar as ClienteAvatar } from './_components/Avatar';
 import { ActiveChip } from './_components/ActiveChip';
+import { tipoDoRascunho } from './_drawer/tipo-do-rascunho';
 import { TipoPill, TagChip, FrescorPill, SaldoCell } from './_components/Pills';
 // PTDP Onda 2 — KPI strip clicável (5 cards-filtro · substitui 4 KpiCard estáticos).
 import {
@@ -698,7 +699,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
     setCreatingDraft(true);
     try {
       const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
-      const draftType = activeType === 'fornecedor' ? 'supplier' : 'customer';
+      const draftType = tipoDoRascunho(activeType);
       const r = await fetch('/cliente/draft', {
         method: 'POST',
         headers: {
@@ -707,7 +708,9 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
           'X-CSRF-TOKEN': csrf,
           'X-Requested-With': 'XMLHttpRequest',
         },
-        body: JSON.stringify({ type: draftType }),
+        // UC-CIDX-45 — `papel` faz o rascunho das abas Funcionários/Representantes/Outros
+        // nascer no papel da aba (o servidor ignora nas demais).
+        body: JSON.stringify({ type: draftType, papel: activeType }),
       });
       if (!r.ok) {
          

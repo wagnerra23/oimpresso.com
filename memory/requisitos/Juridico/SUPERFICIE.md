@@ -14,9 +14,9 @@ module: Juridico
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Juridico/**` + `resources/js/Pages/Juridico/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 184 arquivos em 18 papéis.
+**Total mapeado:** 188 arquivos em 18 papéis.
 
-## Controllers — 16
+## Controllers — 17
 
 - [AutorizacoesController.php](../../../Modules/Juridico/Http/Controllers/AutorizacoesController.php)
 - [CalculoController.php](../../../Modules/Juridico/Http/Controllers/CalculoController.php)
@@ -26,6 +26,7 @@ module: Juridico
 - [DocumentosController.php](../../../Modules/Juridico/Http/Controllers/DocumentosController.php)
 - [EscritorioController.php](../../../Modules/Juridico/Http/Controllers/EscritorioController.php)
 - [EscritorioDossieController.php](../../../Modules/Juridico/Http/Controllers/EscritorioDossieController.php)
+- [EscritorioEncerramentoController.php](../../../Modules/Juridico/Http/Controllers/EscritorioEncerramentoController.php)
 - [EscritorioGestaoController.php](../../../Modules/Juridico/Http/Controllers/EscritorioGestaoController.php)
 - [EscritorioProvasController.php](../../../Modules/Juridico/Http/Controllers/EscritorioProvasController.php)
 - [EscritorioQuesitosController.php](../../../Modules/Juridico/Http/Controllers/EscritorioQuesitosController.php)
@@ -39,7 +40,7 @@ module: Juridico
 
 - [JuridicoLiberado.php](../../../Modules/Juridico/Http/Middleware/JuridicoLiberado.php)
 
-## Services — 45
+## Services — 46
 
 - [AcoesDoCaso.php](../../../Modules/Juridico/Services/AcoesDoCaso.php)
 - [AgendaDaAssociacao.php](../../../Modules/Juridico/Services/AgendaDaAssociacao.php)
@@ -63,6 +64,7 @@ module: Juridico
 - [GeradorDoDossie.php](../../../Modules/Juridico/Services/Dossie/GeradorDoDossie.php)
 - [MontadorDoDossie.php](../../../Modules/Juridico/Services/Dossie/MontadorDoDossie.php)
 - [DossieDoCaso.php](../../../Modules/Juridico/Services/DossieDoCaso.php)
+- [EncerramentoDoCaso.php](../../../Modules/Juridico/Services/Encerramento/EncerramentoDoCaso.php)
 - [ExportacaoParaCalculo.php](../../../Modules/Juridico/Services/ExportacaoParaCalculo.php)
 - [JuridicoAcesso.php](../../../Modules/Juridico/Services/JuridicoAcesso.php)
 - [LacunasDoCaso.php](../../../Modules/Juridico/Services/Lacunas/LacunasDoCaso.php)
@@ -169,9 +171,10 @@ module: Juridico
 - [MeuAdvogado.tsx](../../../resources/js/Pages/Juridico/Public/MeuAdvogado.tsx)
 - [Relatorio.tsx](../../../resources/js/Pages/Juridico/Relatorio.tsx)
 
-## Componentes / apoio de tela — 5
+## Componentes / apoio de tela — 6
 
 - [AcoesDoCaso.tsx](../../../resources/js/Pages/Juridico/_components/AcoesDoCaso.tsx)
+- [EncerramentoDoCaso.tsx](../../../resources/js/Pages/Juridico/_components/EncerramentoDoCaso.tsx)
 - [LacunasDoCaso.tsx](../../../resources/js/Pages/Juridico/_components/LacunasDoCaso.tsx)
 - [LinhaDoTempo.tsx](../../../resources/js/Pages/Juridico/_components/LinhaDoTempo.tsx)
 - [MatrizDoCaso.tsx](../../../resources/js/Pages/Juridico/_components/MatrizDoCaso.tsx)
@@ -211,10 +214,10 @@ module: Juridico
 - [MeuAdvogado.casos.md](../../../resources/js/Pages/Juridico/Public/MeuAdvogado.casos.md)
 - [Relatorio.casos.md](../../../resources/js/Pages/Juridico/Relatorio.casos.md)
 
-## Testes (Pest) — 24
+## Testes (Pest) — 25
 
 - 10 em [Modules/Juridico/Tests/Feature/](../../../Modules/Juridico/Tests/Feature)
-- 6 em [Modules/Juridico/Tests/Feature/Escritorio/](../../../Modules/Juridico/Tests/Feature/Escritorio)
+- 7 em [Modules/Juridico/Tests/Feature/Escritorio/](../../../Modules/Juridico/Tests/Feature/Escritorio)
 - 3 em [Modules/Juridico/Tests/Support/](../../../Modules/Juridico/Tests/Support)
 - 5 em [Modules/Juridico/Tests/Unit/Calculo/](../../../Modules/Juridico/Tests/Unit/Calculo)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

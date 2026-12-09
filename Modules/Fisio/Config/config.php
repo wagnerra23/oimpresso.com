@@ -63,14 +63,16 @@ return [
      * Questionários de fibromialgia liberados nesta instalação (etapa 07, P-03; ADR 0437 §8).
      * Sem licença confirmada o instrumento não entra: ele está no enum do banco, mas só aparece
      * na ficha e só aceita resposta se o código estiver nesta lista. Ligado em local, staging e
-     * testes (para testar antes de levar à Anvisa) e vazio em qualquer outro ambiente — produção
-     * é `live`. A lista é de quem LIGA: ambiente desconhecido fica desligado. O FIQR exige
-     * licença da Mapi Research Trust para uso comercial; a TSK, licença a conferir. Liberar em produção = PR nesta chave,
-     * depois de a licença ser confirmada (P-01).
+     * testes (para testar antes de levar à Anvisa). Em qualquer outro ambiente — produção é
+     * `live` — entram só os instrumentos com licença comercial obtida: FIQR (Mapi Research Trust)
+     * e TSK-17, decisão [W] 2026-12-08. O ACR 2016 NUNCA entra fora de teste: é dispositivo
+     * médico e só volta depois da notificação na Anvisa (ADR 0458 · US-DFIB-014). PGIC e
+     * sentar-levantar seguem desligados em produção até alguém registrar a licença ou a dispensa.
+     * A lista é de quem LIGA: ambiente desconhecido fica só com os licenciados.
      */
     'instrumentos_liberados' => in_array(config('app.env'), ['local', 'staging', 'testing'], true)
-        ? ['acr2016', 'fiqr', 'pgic', 'sentar_levantar_30s', 'tsk'] // TSK: licença a conferir (US-FISIO-080)
-        : [],
+        ? ['acr2016', 'fiqr', 'pgic', 'sentar_levantar_30s', 'tsk']
+        : ['fiqr', 'tsk'],
 
     /*
      * Versão vigente de cada consentimento (fisio_consents, ADR 0437 §7). Consentimento

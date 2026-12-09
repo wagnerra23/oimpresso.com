@@ -46,7 +46,7 @@ class DataController extends Controller
         if (! $acesso->liberado($user, $biz)) {
             return;
         }
-        if ($acesso->escritorioAtivo((int) $biz)) {
+        if ($acesso->escritorioLeitura((int) $biz)) {
             $this->menuDoEscritorio();
 
             return;

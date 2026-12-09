@@ -41,7 +41,7 @@ it('US-DFIB-014 · em produção o ACR 2016 não está na ficha e não grava', f
     config(['app.env' => 'production']);
     $liberados = (require module_path('Fisio', 'Config/config.php'))['instrumentos_liberados'];
     config(['app.env' => $env]);
-    expect($liberados)->toBe([]);
+    expect($liberados)->not->toContain('acr2016');
 
     config(['fisio.instrumentos_liberados' => $liberados]);
     $instrumentos = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'instrumentos');

@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **496** arquivos · **481** números únicos · máx **0492**
-- **ADRs ATIVOS (lifecycle ativo): 448** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 417 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 448 · substituido 28 · arquivado 20
+- **497** arquivos · **482** números únicos · máx **0492**
+- **ADRs ATIVOS (lifecycle ativo): 449** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 420 · proposto 35 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 449 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (496)
+## Todas as ADRs (497)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -508,7 +508,7 @@ _(nenhuma)_
 | 0462 | aceito | ativo | decision | Sidebar ganha os grupos SAÚDE e REDE logo após COMERCIAL, declarados pelo DataCo |
 | 0463 | aceito | ativo | decision | Associações: cada associação é uma empresa, controladora dos dados das associada |
 | 0464 | aceito | ativo | decision | Associações: cada associação é uma empresa; a rede vê só o agregado, e nome só c |
-| 0465 | proposto | ativo | decision | Devolução de venda: várias ocorrências parciais por venda, numa tabela própria,  |
+| 0465 | aceito | ativo | decision | Devolução de venda: várias ocorrências parciais por venda, numa tabela própria,  |
 | 0466 | aceito | ativo | decision | O paciente comum passa a ser do NucleoPaciente: cadastro único da saúde, ficha d |
 | 0467 | proposto | ativo | decision | Origem de cada dado (médico, equipe, paciente, manual) e relatório impresso para |
 | 0468 | proposto | ativo | decision | AdvPerícia: o módulo Jurídico atende escritórios como empresa própria, recebendo |
@@ -525,7 +525,7 @@ _(nenhuma)_
 | 0479 | proposto | ativo | decision | Usabilidade dos três públicos: espaço da clínica por nível, busca de pessoas, ap |
 | 0480 | aceito | ativo | decision | Revoga a trava de >10 arquivos em memory/requisitos (ledger GT-G5): refutar lote |
 | 0481 | proposto | ativo | decision | /check-mobile fora dos espaços, só número completo e nomes só para quem vê conta |
-| 0482 | proposto | ativo | decision | Regras contábeis dos relatórios: cada valor lançado cai num lugar definido, e má |
+| 0482 | aceito | ativo | decision | Regras contábeis dos relatórios: cada valor lançado cai num lugar definido, e má |
 | 0483 | aceito | ativo | decision | Aula ao vivo em grupo para o associado, pela teleconsulta do Fisio e paga pela m |
 | 0484 | aceito | ativo | decision | App do associado: programa \"Entender a dor\" em grupo com psicóloga e \"Avisar  |
 | 0485 | aceito | ativo | decision | Mapa dos módulos da plataforma de fibromialgia e dor crônica, um dono por concei |
@@ -534,4 +534,5 @@ _(nenhuma)_
 | 0488 | aceito | ativo | decision | O associado entra pelo app do paciente do núcleo, com um link só; a área da asso |
 | 0489 | aceito | ativo | decision | Cálculo previdenciário próprio no Jurídico: tempo, regras da EC 103 e RMI estima |
 | 0490 | proposto | ativo | decision | Regras por ramo dos relatórios: roupas e OS (emenda 0482) |
+| 0491 | aceito | ativo | decision | Carteira CIPF: o laudo faz parte do associado e vale para qualquer associação da |
 | 0492 | aceito | ativo | decision | Boot de sessão importa proibicoes-essencial.md: as lápides §5 entram só como índ |

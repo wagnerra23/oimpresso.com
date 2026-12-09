@@ -181,7 +181,6 @@ Modules/Financeiro/Tests/Feature/BoletoMockEmissaoTest.php  # 3 skipped (0 asser
 #      07 D7 título manual fora do L&P · 08 D16 L&P ≠ DRE      → onda 3
 #    A trava 09 fica fora junto (quarentena é por arquivo); o isolamento da DRE
 #    segue coberto por DreControllerTest/DreBalancoBalanceteTest, que rodam.
-Modules/Financeiro/Tests/Feature/ConservacaoDreTitulosTest.php  # 8 failed, 1 passed — PROVA DE PERDA ADR 0482 (run 47344563177)
 
 # ═════════════════════════════════════════════════════════════════════════
 # SAÍRAM DA QUARENTENA em 2026-08-02 (a lista deve encolher — cabeçalho)

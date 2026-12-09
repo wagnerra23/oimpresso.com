@@ -314,8 +314,10 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 ### US-ASSOC-023 · Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1**
 
-> owner: wagner · priority: p1 · estimate: 24h · status: planned · type: story
+> owner: wagner · priority: p1 · estimate: 24h · status: doing · type: story
 > blocked_by: US-ASSOC-006
+
+**Andamento (2026-12-08):** fases 1 a 4 no main: #11831 (peças do dossiê no plano de cuidado), #11832 (Medicina e Psicologia), #11837 (Nutrição e Educação física), #11842 (Terapia ocupacional) e #11861 (Serviço social). Falta do DoD, por leitura de código em 2026-12-04: abas com contagem, cabeçalho do paciente com "quem vê", agenda, gráfico e registro rápido no bloco largo, e a nota visual. O dossiê do paciente (`LinhaCuidado/Dossie.tsx`) é o mais distante.
 
 **Meta:** cada profissional abre o paciente e se acha num lugar só — o que é dele, o que a equipe liberou e o que falta — sem caçar em 7 módulos.
 

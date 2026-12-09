@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1216 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1209 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -38,23 +38,22 @@
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
-| [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`NucleoPaciente`](#nucleopaciente) | 11 | 0 | 0 | 0 | 10 |
-| [`Associacoes`](#associacoes) | 10 | 2 | 4 | 0 | 2 |
+| [`Associacoes`](#associacoes) | 10 | 3 | 4 | 0 | 2 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
-| [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
+| [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
+| [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
-| [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
@@ -64,6 +63,7 @@
 | [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
 | [`Juridico`](#juridico) | 5 | 0 | 0 | 0 | 5 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
+| [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
@@ -1269,27 +1269,6 @@
 - **US-NFSE-023** — Definir o prazo de guarda das notas fiscais (NFS-e e NF-e) de cada empresa cliente _(`p2` · @eliana)_
 - **US-NFSE-011** — Testes Pest end-to-end
 
-## LinhaCuidado
-
-
-### todo
-
-- **US-LC-003** — Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas — **P0** _(`p0`)_
-- **US-LC-005** — Painel de evolução e linha do tempo da equipe — **P0** _(`p0`)_
-- **US-LC-006** — Evolução publicada e consentimento LGPD — **P0** _(`p0`)_
-- **US-LC-007** — Mural de discussão de caso — **P1** _(`p1`)_
-- **US-LC-009** — Trilha educativa de neurociência da dor — **P1** _(`p1`)_
-
-### backlog
-
-- **US-LC-008** — Painel da carteira com alerta de abandono — **P2** _(`p2`)_
-- **US-LC-010** — Grupos com presença — **P2** _(`p2`)_
-- **US-LC-011** — Teleconsulta da linha de cuidado — **P2** _(`p2`)_
-- **US-LC-012** — Painel do gestor para as equipes de reabilitação do SUS — **P2** _(`p2`)_
-- **US-LC-013** — Envio do Registro de Atendimento Clínico à RNDS — **P2** _(`p2`)_
-- **US-LC-014** — Programa ACT próprio de 12 semanas — **P2** _(`p2`)_
-- **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2** _(`p2`)_
-
 ## PontoWr2
 
 
@@ -1390,6 +1369,7 @@
 ### doing
 
 - **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-046** — Aulas em grupo pelo Premium e tela do Plano da associação — **P2** _(`p2` · @wagner)_
 
 ### review
@@ -1407,7 +1387,6 @@
 ### planned
 
 - **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
 
 ## Cms
 
@@ -1462,21 +1441,6 @@
 - **US-CRM-085** — Export de portabilidade do titular (registro completo CSV/JSON) — LGPD Art. 18 V
 - **US-CRM-091** — Mapa de clientes: trocar o iframe hardcoded por provedor tokenizado
 
-## Nutricao
-
-
-### todo
-
-- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
-- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
-- **US-NUT-006** — Termo de telenutrição e prescrição de suplementos com ICP-Brasil — **P1**
-- **US-NUT-007** — TBCA licenciada — **P2**
-- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
-- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
-- **US-NUT-010** — Importação de bioimpedância — **P2**
-- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
-- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
-
 ## TaskRegistry
 
 
@@ -1508,6 +1472,37 @@
 - **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
 - **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
 - **US-KB-008** — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
+
+## LinhaCuidado
+
+
+### todo
+
+- **US-LC-019** — App do paciente da linha: instrumentos comuns e trilha de dor — **P1** _(`p1`)_
+
+### backlog
+
+- **US-LC-008** — Painel da carteira com alerta de abandono — **P2** _(`p2`)_
+- **US-LC-010** — Grupos com presença — **P2** _(`p2`)_
+- **US-LC-011** — Teleconsulta da linha de cuidado — **P2** _(`p2`)_
+- **US-LC-012** — Painel do gestor para as equipes de reabilitação do SUS — **P2** _(`p2`)_
+- **US-LC-013** — Envio do Registro de Atendimento Clínico à RNDS — **P2** _(`p2`)_
+- **US-LC-014** — Programa ACT próprio de 12 semanas — **P2** _(`p2`)_
+- **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2** _(`p2`)_
+
+## Nutricao
+
+
+### todo
+
+- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
+- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
+- **US-NUT-007** — TBCA licenciada — **P2**
+- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
+- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
+- **US-NUT-010** — Importação de bioimpedância — **P2**
+- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
+- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
 
 ## Woocommerce
 
@@ -1548,19 +1543,6 @@
 - **US-EVOL-005** — Subagent CC `evolucao.md`
 - **US-EVOL-006** — Tier-2 autonomia: comentar PR
 - **US-EVOL-007** — Tier-3 autonomia: PR-draft autônomo
-
-## Psicologia
-
-
-### todo
-
-- **US-PSI-004** — Escalas com gráfico e alerta restrito — **P0**
-- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
-- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
-- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
-- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
-- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
-- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
 
 ## TeamMcp
 
@@ -1669,6 +1651,17 @@
 - **US-AI-003** — Visualizar grafo de permissões
 - **US-AI-004** — Auditoria temporal por subject
 - **US-AI-005** — Chat IA contextual nas telas (rota corrente)
+
+## Psicologia
+
+
+### todo
+
+- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
+- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
+- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
+- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
+- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
 
 ## Relatorios
 

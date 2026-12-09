@@ -49,6 +49,7 @@ final class CamposEmClaro
 
     private const ESTRUT = 'CID, escores e respostas de questionário';
 
+
     /**
      * Em claro no banco: grupo => [tabela.coluna => rótulo simples]. Alimenta o §5 do RIPD.
      *
@@ -102,19 +103,26 @@ final class CamposEmClaro
             'med_medicamentos.nome' => self::REMEDIO,
             'med_medicamentos.posologia' => self::REMEDIO,
         ],
-        'Nutrição' => ['nut_antropometrias.observacao' => 'a observação de uma medida do corpo'],
+        'Nutrição' => [
+            'nut_antropometrias.observacao' => 'a observação de uma medida do corpo',
+        ],
         'Terapia Ocupacional' => [
             'to_pacing_registros.nota' => 'a nota do registro diário de energia',
             'to_pacing_cotas.orientacao' => 'a orientação da cota de energia',
             'to_aplicacoes.detalhe' => 'o detalhe da aplicação de um instrumento',
             'to_termos.texto' => 'o texto do termo de telessaúde',
         ],
-        'Educação Física' => ['ef_passagens.restricoes' => 'as restrições anotadas na passagem de cuidado'],
+        'Educação Física' => [
+            'ef_passagens.restricoes' => 'as restrições anotadas na passagem de cuidado',
+        ],
         'Serviço Social' => [
             'ss_transferencias.motivo' => 'o motivo de uma transferência',
             'ss_laudo_secoes.dados_modulo' => 'os dados de outros módulos copiados numa seção do laudo',
         ],
-        'Plano de cuidado' => ['lc_metas.descricao' => 'a descrição das metas', 'lc_planos.titulo' => 'o título do plano de cuidado'],
+        'Plano de cuidado' => [
+            'lc_metas.descricao' => 'a descrição das metas',
+            'lc_planos.titulo' => 'o título do plano de cuidado',
+        ],
         'Núcleo do paciente' => [
             'np_recebimentos.pacote' => self::NP,
             'np_envios.recursos' => self::NP,
@@ -144,6 +152,9 @@ final class CamposEmClaro
             'to_aplicacoes.respostas' => self::ESTRUT,
             'ss_laudos.conclusao_respostas' => self::ESTRUT,
             'np_diario.respostas' => 'as respostas do diário do dia (opções fechadas: sono, cansaço, humor, o que ajudou)',
+            'lc_respostas.respostas' => self::ESTRUT,
+            'lc_evolucoes.escores' => self::ESTRUT,
+            'ss_encaminhamentos.respostas' => 'as respostas (sim/não) da triagem do encaminhamento à rede',
         ],
     ];
     private const CERT = 'Fisioterapia — o certificado digital do profissional e a senha dele';
@@ -170,6 +181,11 @@ final class CamposEmClaro
         'jr_pedidos_lacuna.texto' => [\Modules\Juridico\Services\Lacunas\PedidoDaLacuna::class, 'texto', 'Jurídico — o rascunho da leitura das provas, a justificativa das sugestões da matriz e o texto dos pedidos das lacunas'],
         'fisio_professional_certificates.pfx' => [\Modules\Fisio\Entities\CertificadoProfissional::class, 'pfx', self::CERT],
         'fisio_professional_certificates.senha' => [\Modules\Fisio\Entities\CertificadoProfissional::class, 'senha', self::CERT],
+        'psi_documentos.conteudo' => [\Modules\Psicologia\Entities\Documento::class, 'conteudo', 'Psicologia — os documentos emitidos e as respostas das escalas (chave por empresa)'],
+        'psi_escalas.respostas' => [\Modules\Psicologia\Entities\Escala::class, 'respostas', 'Psicologia — os documentos emitidos e as respostas das escalas (chave por empresa)'],
+        'ss_encaminhamentos.retorno' => [\Modules\ServicoSocial\Entities\Encaminhamento::class, 'retorno', 'Serviço Social — o retorno dos encaminhamentos à rede'],
+        'ss_fichas_socioeconomicas.codigo_familiar' => [\Modules\ServicoSocial\Entities\FichaSocioeconomica::class, 'codigo_familiar', 'Serviço Social — o código familiar do CadÚnico e a observação da ficha socioeconômica'],
+        'ss_fichas_socioeconomicas.observacao' => [\Modules\ServicoSocial\Entities\FichaSocioeconomica::class, 'observacao', 'Serviço Social — o código familiar do CadÚnico e a observação da ficha socioeconômica'],
     ];
 
     /**
@@ -199,6 +215,7 @@ final class CamposEmClaro
         'ss_rascunhos_ia.fontes' => 'rótulos do que a IA leu para o rascunho, sem o dado',
         'np_importacoes.resumo' => 'contagem de registros por tipo da importação, sem o conteúdo',
         'to_termos.texto_hash' => 'hash do texto do termo',
+        'nut_termos_telenutricao.texto_hash' => 'hash do texto do termo',
         'np_consentimentos.texto_versao' => 'versão do texto do consentimento',
         'np_consentimentos.texto_sha256' => 'hash do texto do consentimento',
         'jr_cnis.texto_hash' => 'hash do extrato',

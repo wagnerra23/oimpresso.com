@@ -48,6 +48,69 @@ class Contact extends Authenticatable
      */
     protected $guarded = ['id'];
 
+    /** Papéis de cliente e fornecedor que cada `type` do UPOS representa (ADR 0188). */
+    private const PAPEIS_DO_TIPO = [
+        'customer' => ['is_customer' => 1, 'is_supplier' => 0],
+        'supplier' => ['is_customer' => 0, 'is_supplier' => 1],
+        'both' => ['is_customer' => 1, 'is_supplier' => 1],
+    ];
+
+    private const FLAGS_DE_PAPEL = ['is_customer', 'is_supplier', 'is_employee', 'is_representative', 'is_other'];
+
+    private static ?bool $temFlagsDePapel = null;
+
+    /**
+     * UC-CIDX-44 — `type` e os papéis andam juntos em qualquer caminho de cadastro.
+     *
+     * A busca da compra e da venda lê `type` (scopeOnlySuppliers / scopeOnlyCustomers); as abas
+     * da tela de Clientes leem `is_customer` / `is_supplier` (PessoaEscopo::papel). Só o rascunho
+     * da tela nova e o app gravavam os dois. O cadastro rápido da compra e da venda
+     * (ContactController::store), a edição antiga (ContactController::update), a API do
+     * Connector, o WooCommerce e a importação de vendas gravavam só `type`: o fornecedor
+     * aparecia na compra e sumia da aba Fornecedores, e trocar o tipo na edição antiga deixava a
+     * aba no papel velho.
+     *
+     * Ao criar sem nenhum papel marcado, os papéis saem do `type`. Ao trocar o `type` sem mexer
+     * nos papéis de cliente/fornecedor no mesmo salvamento, eles acompanham. Quem grava os
+     * papéis de propósito (rascunho, Papéis, app) não é tocado. `lead` e outros tipos ficam
+     * como estão; funcionário, representante e outros nunca são alterados aqui.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Contact $contact): void {
+            $papeis = self::PAPEIS_DO_TIPO[(string) $contact->type] ?? null;
+            if ($papeis === null || ! self::temFlagsDePapel()) {
+                return;
+            }
+            foreach (self::FLAGS_DE_PAPEL as $flag) {
+                if (! empty($contact->getAttribute($flag))) {
+                    return;
+                }
+            }
+            foreach ($papeis as $flag => $valor) {
+                $contact->setAttribute($flag, $valor);
+            }
+        });
+
+        static::updating(function (Contact $contact): void {
+            if (! $contact->isDirty('type') || $contact->isDirty(['is_customer', 'is_supplier'])) {
+                return;
+            }
+            $papeis = self::PAPEIS_DO_TIPO[(string) $contact->type] ?? null;
+            if ($papeis === null || ! self::temFlagsDePapel()) {
+                return;
+            }
+            foreach ($papeis as $flag => $valor) {
+                $contact->setAttribute($flag, $valor);
+            }
+        });
+    }
+
+    private static function temFlagsDePapel(): bool
+    {
+        return self::$temFlagsDePapel ??= \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'is_customer');
+    }
+
     /**
      * The attributes that should be cast to native types.
      *
