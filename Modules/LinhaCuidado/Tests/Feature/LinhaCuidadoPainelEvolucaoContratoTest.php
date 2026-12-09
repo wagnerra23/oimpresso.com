@@ -67,16 +67,18 @@ it('UC-LCP-12 · gráfico único com FIQR, PGIC e EVA por marco na mesma escala 
 
     $this->get($this->url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->where('instrumentos.serie', fn ($s) => collect($s)->pluck('codigo')->all() === ['fiqr', 'pgic', 'eva'])
+        // A página viaja em JSON, que tem um tipo numérico só: sem JSON_PRESERVE_ZERO_FRACTION o
+        // 50.0 do serviço chega como 50 (int). Compara o valor como número, não o tipo do PHP.
         // FIQR 50 na escala 0–100 → 50%.
         ->where('instrumentos.serie.0.pontos.0.marco', 'basal')
-        ->where('instrumentos.serie.0.pontos.0.percentual', 50.0)
+        ->where('instrumentos.serie.0.pontos.0.percentual', fn ($v) => (float) $v === 50.0)
         // PGIC 6 na escala 1–7 → (6-1)/6 = 83,3%.
         ->where('instrumentos.serie.1.pontos.0.percentual', 83.3)
         // EVA: basal 8 (80%) antes do marco de 8 semanas 4 (40%).
         ->where('instrumentos.serie.2.pontos.0.marco', 'basal')
-        ->where('instrumentos.serie.2.pontos.0.percentual', 80.0)
+        ->where('instrumentos.serie.2.pontos.0.percentual', fn ($v) => (float) $v === 80.0)
         ->where('instrumentos.serie.2.pontos.1.marco', 's8')
-        ->where('instrumentos.serie.2.pontos.1.escore', 4.0)
+        ->where('instrumentos.serie.2.pontos.1.escore', fn ($v) => (float) $v === 4.0)
         // Linha do tempo: 1 publicação; registrar instrumento e abrir o plano não entram nela.
         ->has('compartilhar.evolucoes', 1)
         ->where('compartilhar.evolucoes.0.origem', 'medicina'));

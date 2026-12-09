@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1209 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1213 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -11,7 +11,7 @@
 | [`Jana`](#jana) | 84 | 2 | 0 | 0 | 82 |
 | [`Whatsapp`](#whatsapp) | 78 | 0 | 0 | 0 | 78 |
 | [`Sells`](#sells) | 74 | 6 | 0 | 0 | 68 |
-| [`Financeiro`](#financeiro) | 57 | 6 | 1 | 0 | 50 |
+| [`Financeiro`](#financeiro) | 61 | 6 | 1 | 0 | 54 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
@@ -43,7 +43,7 @@
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`NucleoPaciente`](#nucleopaciente) | 11 | 0 | 0 | 0 | 10 |
-| [`Associacoes`](#associacoes) | 10 | 2 | 4 | 0 | 2 |
+| [`Associacoes`](#associacoes) | 10 | 3 | 4 | 0 | 2 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
@@ -373,6 +373,10 @@
 - **US-FIN-060** — Reabilitar acesso OpenAI gpt-4o do BoletoOcrService (403 silencioso em prod) _(`p1`)_
 - **US-FIN-079** — Pagar o título a pagar pelo banco (boleto e Pix), com aprovação e baixa automática — **P1** _(`p1`)_
 - **US-FIN-082** — Portal do cliente: títulos em aberto, segunda via, histórico e pagamento _(`p1`)_
+- **US-FIN-086** — Rastro da baixa automática até a cobrança que pagou — **P1** _(`p1`)_
+- **US-FIN-087** — Boleto do título em qualquer banco (fim do Inter fixo) — **P1** _(`p1`)_
+- **US-FIN-088** — Boleto do título pago baixa o título em qualquer empresa — **P1** _(`p1`)_
+- **US-FIN-089** — Boleto pago sem título aberto vira pendência visível — **P1** _(`p1`)_
 - **US-FIN-018** — Boletos — Sheet Remessa/Retorno CNAB upload + processing _(`p2` · @wagner)_
 - **US-FIN-019** — Boletos — Drawer timeline cronológica rica via activity_log Spatie _(`p2` · @wagner)_
 - **US-FIN-020** — Boletos — Jobs automáticos cobrança (lembrete + ativa + protesto) _(`p2` · @wagner)_
@@ -1369,6 +1373,7 @@
 ### doing
 
 - **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-046** — Aulas em grupo pelo Premium e tela do Plano da associação — **P2** _(`p2` · @wagner)_
 
 ### review
@@ -1386,7 +1391,6 @@
 ### planned
 
 - **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
 
 ## Cms
 

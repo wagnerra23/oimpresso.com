@@ -243,6 +243,18 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 
 ---
 
+## Rastro da baixa automática (US-FIN-086, 2026-12-09)
+
+> Prova: `Modules/Financeiro/Tests/Feature/BaixaRastroCobrancaContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-05 · A baixa automática guarda a cobrança que pagou `[V0]` `[must]`
+**Dado** um título de 150,00 pago por boleto, ou uma cobrança avulsa paga na empresa dona **Quando** o banco avisa
+**Então** a baixa de 150,00 grava o `cobranca_id`, e o log de atividade da baixa também. Baixa manual fica sem cobrança.
+
+Status: 🧪
+
+---
+
 ## Contrato do DDA (US-FIN-078)
 
 > Derivam da **US-FIN-078** (`memory/requisitos/Financeiro/SPEC.md`): boleto emitido contra o CNPJ
@@ -341,6 +353,31 @@ Status: 🧪
 
 ---
 
+## De qual banco sai o boleto do título (US-FIN-087, 2026-12-09)
+
+> **Âncora:** levantamento bb_api (#12130) × Financeiro: o "Gerar boleto" e a reemissão só aceitavam conta do
+> Banco Inter (077). A conta que emite sai de `ContaBancaria::paraBoleto()`, o driver da credencial dela.
+> Prova: `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-01 · O boleto sai da conta com credencial, em qualquer banco `[must]`
+**Dado** uma empresa com conta Caixa sem credencial e conta BB com credencial `bb_api` **Quando** gera o boleto do título
+**Então** sai pela conta BB, sem exigir Inter. Com duas contas com credencial, sai a de menor id (regra estável).
+
+Status: 🧪
+
+## UC-FBT-02 · Sem credencial ligada, a emissão avisa `[must]`
+**Dado** contas ativas para boleto sem credencial **Quando** gera o boleto **Então** a 1ª conta é escolhida e a emissão
+devolve "credencial do banco não configurada", sem emitir.
+
+Status: 🧪
+
+## UC-FBT-03 · Conta de outra empresa nunca é escolhida `[T0]` `[must]`
+**Dado** só a empresa 99 com conta e credencial **Quando** a 98 gera o boleto **Então** nenhuma conta é escolhida.
+
+Status: 🧪
+
+---
+
 ## Boleto pago no banco baixa o título migrado (Sabor Brasil, 2026-11-04)
 
 > **Âncora:** pedido [F] 2026-11-04 — *"o Ricardo esquece de baixar alguns boletos; o financeiro não pode
@@ -381,6 +418,90 @@ Status: 🧪
 
 ## UC-FBOL-06 · Título de outra empresa não é baixado `[T0]` `[must]`
 **Dado** o mesmo nosso número em outra empresa **Quando** o recebimento desta empresa chega **Então** só o título desta é baixado.
+
+Status: 🧪
+
+---
+
+## Boleto gerado do título, pago no banco (US-FIN-088, 2026-12-09)
+
+> **Âncora:** CU-FIN-09 do SDD ("boleto do título não duplica o recebível") + decisão [W] 2026-12-09,
+> *"pode ligar para todos clientes"*: a baixa automática vale em qualquer empresa, não só na dona do
+> SaaS nem só com link de pagamento. Escolha do banco que emite: US-FIN-087 (#12153). Rastro da baixa
+> até a cobrança: US-FIN-086 (#12152). VALOR: regra mestre. Recebido = principal + juros − desconto,
+> conferido à mão e pela soma gravada.
+> Prova: `Modules/Financeiro/Tests/Feature/BoletoDoTituloPagoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-04 · Boleto do título pago quita o mesmo título, em qualquer empresa `[V0]` `[must]`
+**Dado** um título de 150,00 numa empresa que não é a dona, sem link de pagamento **Quando** o banco avisa o
+boleto pago com 150,00 **Então** o título fica quitado com uma baixa de 150,00 na conta da credencial e nenhum título novo nasce.
+
+Status: 🧪
+
+## UC-FBT-06 · Aviso repetido do banco não gera segunda baixa `[V0]` `[must]`
+**Dado** o boleto já baixado **Quando** o banco avisa de novo **Então** continua uma baixa só.
+
+Status: 🧪
+
+## UC-FBT-07 · Pago a menor baixa o que entrou `[V0]` `[must]`
+**Dado** o título de 150,00 **Quando** o cliente pagou 50,00 **Então** a baixa é 50,00 e ficam 100,00 em aberto.
+
+Status: 🧪
+
+## UC-FBT-08 · Pago com juros `[V0]` `[must]`
+**Dado** o título de 150,00 **Quando** o cliente pagou 153,50 depois do vencimento **Então** a baixa é 150,00 de
+principal + 3,50 de juros, e o título quita. Antes, os 153,50 entravam inteiros como principal.
+
+Status: 🧪
+
+## UC-FBT-09 · Sem conta bancária, nada baixa e o aberto não muda `[V0]` `[must]`
+**Dado** uma empresa sem conta ligada à credencial nem conta ativa para boleto **Quando** o banco avisa o pagamento
+**Então** não sai baixa, o título segue com 150,00 em aberto e fica marcado para conferir. Antes, o aberto caía sem baixa.
+
+Status: 🧪
+
+## UC-FBT-10 · Cobrança de uma empresa não baixa título de outra `[T0]` `[must]`
+**Dado** uma cobrança da empresa 99 apontando para um título da 98 **Quando** o aviso chega **Então** o título da 98 não muda.
+
+Status: 🧪
+
+## UC-FBT-11 · Título cancelado ou quitado não recebe baixa `[must]`
+**Dado** um título cancelado e outro já quitado **Quando** chega o aviso de boleto pago **Então** nenhum recebe baixa.
+
+Status: 🧪
+
+---
+
+## Boleto pago sem título aberto vira pendência (US-FIN-089, 2026-12-09)
+
+> **Âncora:** CU-FIN-09 do SDD (o boleto do título não duplica o recebível) + o lado que ele deixava
+> mudo: quando não há o que baixar, o dinheiro entrou e nada ficava gravado. A pendência fica em
+> `fin_pagamentos_sem_destino`; não baixa, não cria título, não muda o aberto. Quem decide o destino
+> (devolver, crédito, baixar em outro título) é o financeiro. VALOR: regra mestre.
+> Prova: `Modules/Financeiro/Tests/Feature/PagamentoSemDestinoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-12 · Segundo boleto pago de título já quitado vira pendência `[V0]` `[must]`
+**Dado** um título de 150,00 com dois boletos (reemissão), o primeiro já pago e baixado **Quando** o banco avisa o
+segundo pago com 150,00 **Então** não sai segunda baixa, nenhum título nasce, e fica uma pendência de 150,00
+"título já quitado". O aviso repetido não duplica a pendência; o aviso repetido do primeiro boleto não cria pendência.
+
+Status: 🧪
+
+## UC-FBT-13 · Boleto pago de título cancelado vira pendência `[V0]` `[must]`
+**Dado** um título cancelado cujo boleto seguiu vivo no banco **Quando** o cliente paga 150,00 **Então** o título
+segue cancelado, sem baixa, e fica uma pendência de 150,00 "título cancelado".
+
+Status: 🧪
+
+## UC-FBT-14 · Sem conta bancária, o pagamento vira pendência `[V0]` `[must]`
+**Dado** uma empresa sem conta resolvida para a baixa **Quando** o banco avisa 150,00 pago **Então** o título segue
+com 150,00 em aberto e fica uma pendência de 150,00 "sem conta bancária". Antes, só uma marca no título que nenhuma tela lia.
+
+Status: 🧪
+
+## UC-FBT-15 · Pendência fica na empresa da cobrança, nunca na do título alheio `[T0]` `[must]`
+**Dado** uma cobrança da empresa 99 apontando para um título da 98 **Quando** o aviso chega **Então** a pendência
+nasce só na 99, sem título, "título não encontrado"; a 98 não ganha pendência nem baixa.
 
 Status: 🧪
 

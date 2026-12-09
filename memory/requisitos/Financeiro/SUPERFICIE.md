@@ -14,9 +14,9 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 464 arquivos em 22 papéis.
+**Total mapeado:** 484 arquivos em 22 papéis.
 
-## Controllers — 27
+## Controllers — 28
 
 - [AdvisorAuthController.php](../../../Modules/Financeiro/Http/Controllers/Advisor/AdvisorAuthController.php)
 - [AdvisorPortalController.php](../../../Modules/Financeiro/Http/Controllers/Advisor/AdvisorPortalController.php)
@@ -41,6 +41,7 @@ module: Financeiro
 - [FluxoController.php](../../../Modules/Financeiro/Http/Controllers/FluxoController.php)
 - [ImpostosController.php](../../../Modules/Financeiro/Http/Controllers/ImpostosController.php)
 - [InstallController.php](../../../Modules/Financeiro/Http/Controllers/InstallController.php)
+- [PagamentoSemDestinoController.php](../../../Modules/Financeiro/Http/Controllers/PagamentoSemDestinoController.php)
 - [PlanoContaController.php](../../../Modules/Financeiro/Http/Controllers/PlanoContaController.php)
 - [PagamentoPublicoController.php](../../../Modules/Financeiro/Http/Controllers/Public/PagamentoPublicoController.php)
 - [RelatoriosController.php](../../../Modules/Financeiro/Http/Controllers/RelatoriosController.php)
@@ -63,11 +64,13 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 29
+## Services — 35
 
 - [InterPagadorBanco.php](../../../Modules/Financeiro/Services/Banking/InterPagadorBanco.php)
 - [BoletoOcrService.php](../../../Modules/Financeiro/Services/BoletoOcrService.php)
+- [CobrancaNoFinanceiro.php](../../../Modules/Financeiro/Services/CobrancaNoFinanceiro.php)
 - [RegrasConciliacaoService.php](../../../Modules/Financeiro/Services/Conciliacao/RegrasConciliacaoService.php)
+- [ContaAClassificar.php](../../../Modules/Financeiro/Services/ContaAClassificar.php)
 - [CusteioRkwService.php](../../../Modules/Financeiro/Services/CusteioRkwService.php)
 - [DdaService.php](../../../Modules/Financeiro/Services/DdaService.php)
 - [DevolucaoVendaTituloService.php](../../../Modules/Financeiro/Services/DevolucaoVendaTituloService.php)
@@ -85,10 +88,14 @@ module: Financeiro
 - [LinkDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/LinkDePagamentoDoTitulo.php)
 - [MeioDePagarDoTitulo.php](../../../Modules/Financeiro/Services/MeioDePagarDoTitulo.php)
 - [PagamentoBancoService.php](../../../Modules/Financeiro/Services/PagamentoBancoService.php)
+- [PagamentoSemDestinoRecusado.php](../../../Modules/Financeiro/Services/PagamentoSemDestinoRecusado.php)
+- [PagamentosSemDestinoAbertos.php](../../../Modules/Financeiro/Services/PagamentosSemDestinoAbertos.php)
 - [ParcelaDeDevolucaoAPagar.php](../../../Modules/Financeiro/Services/ParcelaDeDevolucaoAPagar.php)
 - [RateioService.php](../../../Modules/Financeiro/Services/RateioService.php)
 - [ReemissaoBoletoDoTitulo.php](../../../Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php)
+- [RegrasDreDaEmpresa.php](../../../Modules/Financeiro/Services/RegrasDreDaEmpresa.php)
 - [ReguaCobrancaConfig.php](../../../Modules/Financeiro/Services/ReguaCobrancaConfig.php)
+- [ResolverPagamentoSemDestino.php](../../../Modules/Financeiro/Services/ResolverPagamentoSemDestino.php)
 - [RetencaoNfseTituloService.php](../../../Modules/Financeiro/Services/RetencaoNfseTituloService.php)
 - [SimuladorRegrasDre.php](../../../Modules/Financeiro/Services/Simulacao/SimuladorRegrasDre.php)
 - [TituloAutoService.php](../../../Modules/Financeiro/Services/TituloAutoService.php)
@@ -99,7 +106,7 @@ module: Financeiro
 
 - [CnabDirectStrategy.php](../../../Modules/Financeiro/Strategies/CnabDirectStrategy.php)
 
-## Models / Entities — 24
+## Models / Entities — 25
 
 - [AccountsLegacyMap.php](../../../Modules/Financeiro/Models/AccountsLegacyMap.php)
 - [Advisor.php](../../../Modules/Financeiro/Models/Advisor.php)
@@ -119,6 +126,7 @@ module: Financeiro
 - [DdaBoleto.php](../../../Modules/Financeiro/Models/DdaBoleto.php)
 - [ExtratoLancamento.php](../../../Modules/Financeiro/Models/ExtratoLancamento.php)
 - [PagamentoBanco.php](../../../Modules/Financeiro/Models/PagamentoBanco.php)
+- [PagamentoSemDestino.php](../../../Modules/Financeiro/Models/PagamentoSemDestino.php)
 - [PlanoConta.php](../../../Modules/Financeiro/Models/PlanoConta.php)
 - [Titulo.php](../../../Modules/Financeiro/Models/Titulo.php)
 - [TituloAnexo.php](../../../Modules/Financeiro/Models/TituloAnexo.php)
@@ -147,8 +155,9 @@ module: Financeiro
 - [OnTituloCriadoLog.php](../../../Modules/Financeiro/Listeners/OnTituloCriadoLog.php)
 - [ProcessAsaasPixWebhookListener.php](../../../Modules/Financeiro/Listeners/ProcessAsaasPixWebhookListener.php)
 
-## Console / Commands — 19
+## Console / Commands — 20
 
+- [AplicarRegraD2Command.php](../../../Modules/Financeiro/Console/Commands/AplicarRegraD2Command.php)
 - [BackfillExtratoOfxCommand.php](../../../Modules/Financeiro/Console/Commands/BackfillExtratoOfxCommand.php)
 - [BackfillPlanoContaCommand.php](../../../Modules/Financeiro/Console/Commands/BackfillPlanoContaCommand.php)
 - [BridgeExpenseToTitulosCommand.php](../../../Modules/Financeiro/Console/Commands/BridgeExpenseToTitulosCommand.php)
@@ -179,7 +188,7 @@ module: Financeiro
 - [api.php](../../../Modules/Financeiro/Routes/api.php)
 - [web.php](../../../Modules/Financeiro/Routes/web.php)
 
-## Migrations (schema) — 40
+## Migrations (schema) — 43
 
 - [2026_04_24_140001_create_fin_planos_conta_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140001_create_fin_planos_conta_table.php)
 - [2026_04_24_140002_create_fin_categorias_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140002_create_fin_categorias_table.php)
@@ -221,6 +230,9 @@ module: Financeiro
 - [2026_10_27_120001_create_fin_titulo_rateios_table.php](../../../Modules/Financeiro/Database/Migrations/2026_10_27_120001_create_fin_titulo_rateios_table.php)
 - [2026_10_27_130000_create_fin_pagamentos_banco_table.php](../../../Modules/Financeiro/Database/Migrations/2026_10_27_130000_create_fin_pagamentos_banco_table.php)
 - [2026_12_01_100100_add_origem_chave_to_fin_titulos.php](../../../Modules/Financeiro/Database/Migrations/2026_12_01_100100_add_origem_chave_to_fin_titulos.php)
+- [2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_100000_add_cobranca_id_to_fin_titulo_baixas.php)
+- [2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php)
+- [2026_12_09_140000_add_resolucao_to_fin_pagamentos_sem_destino.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_140000_add_resolucao_to_fin_pagamentos_sem_destino.php)
 
 ## Seeders — 3
 
@@ -266,13 +278,14 @@ module: Financeiro
 - [Index.tsx](../../../resources/js/Pages/Financeiro/Unificado/Index.tsx)
 - [Novo.tsx](../../../resources/js/Pages/Financeiro/Unificado/Novo.tsx)
 
-## Componentes / apoio de tela — 41
+## Componentes / apoio de tela — 42
 
 - [CategoriaSheet.tsx](../../../resources/js/Pages/Financeiro/Categorias/components/CategoriaSheet.tsx)
 - [AiResumoMes.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/AiResumoMes.tsx)
 - [CheatSheet.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/CheatSheet.tsx)
 - [DrawerCobranca.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx)
 - [FunnelStrip.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/FunnelStrip.tsx)
+- [PagamentosSemDestino.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/PagamentosSemDestino.tsx)
 - [SheetNovaCobranca.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/SheetNovaCobranca.tsx)
 - [SheetRemessaRetorno.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/SheetRemessaRetorno.tsx)
 - [atoms.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/atoms.tsx)
@@ -364,9 +377,9 @@ module: Financeiro
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Index.casos.md)
 - [Novo.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.casos.md)
 
-## Testes (Pest) — 124
+## Testes (Pest) — 131
 
-- 117 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
+- 124 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
 - 2 em [Modules/Financeiro/Tests/Feature/Advisor/](../../../Modules/Financeiro/Tests/Feature/Advisor)
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

@@ -765,6 +765,66 @@ it('UC-FDEV-18 UC-DVOC-28 a parcela abatida com boleto fica marcada; o botão ca
     expect(dfoAbertos($this, [$p2]))->toBe([$p2 => 10.0]);
 });
 
+it('UC-FDEV-18 [T0] reemitir com conta Inter: o boleto novo sai com o valor aberto e a chave "-r" conta só as cobranças do título nesta empresa', function () {
+    dfoExigeFinanceiro();
+    if (! Schema::hasTable('cobrancas') || ! Schema::hasTable('fin_contas_bancarias')
+        || ! interface_exists(\Modules\PaymentGateway\Contracts\PaymentGatewayContract::class)) {
+        $this->markTestSkipped('PaymentGateway ausente nesta lane.');
+    }
+    dfoVendaAPrazo($this);
+    $p2 = dfoParcela($this, 2, 3, 15.00, 60);
+    DB::table('fin_titulos')->where('id', $p2)->update(['valor_aberto' => 10.00]);
+
+    $conta = (int) DB::table('accounts')->insertGetId([
+        'business_id' => $this->bizId, 'name' => 'DFO Inter ' . uniqid(), 'account_number' => '077',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    // US-FIN-087: a conta sai de ContaBancaria::paraBoleto() (1ª ativa da empresa, qualquer banco),
+    // não mais do filtro 077. Só a conta deste teste fica ativa, para o seed do 98 não concorrer.
+    DB::table('fin_contas_bancarias')->where('business_id', $this->bizId)->update(['ativo_para_boleto' => false]);
+    DB::table('fin_contas_bancarias')->insert([
+        'business_id' => $this->bizId, 'account_id' => $conta, 'banco_codigo' => '077', 'agencia' => '0001',
+        'carteira' => '112', 'beneficiario_documento' => '00.000.000/0000-00', // pii-allowlist — fixture
+        'beneficiario_razao_social' => 'Teste', 'ativo_para_boleto' => true,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $cobranca = fn (int $biz, string $status) => (int) DB::table('cobrancas')->insertGetId([
+        'business_id' => $biz, 'tipo' => 'boleto', 'status' => $status, 'valor_centavos' => 1500,
+        'vencimento' => Carbon::today()->addDays(60)->toDateString(), 'descricao' => 'Parcela 2',
+        'idempotency_key' => 'dfo-' . uniqid(), 'origem_type' => 'fin_titulo', 'origem_id' => $p2,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $cobranca($this->bizId, 'cancelada');            // 1ª emissão, já cancelada
+    $antigo = $cobranca($this->bizId, 'emitida');    // 2ª emissão, a pagável
+    // Outra empresa com o MESMO origem_id (ids de tabelas diferentes colidem): não pode contar.
+    $cobranca($this->outroBizId, 'emitida');
+
+    $capturado = null;
+    $this->mock(\Modules\PaymentGateway\Contracts\PaymentGatewayContract::class, function ($m) use (&$capturado, $antigo) {
+        $m->shouldReceive('cancelar')->once()->withArgs(fn ($c) => (int) $c->id === $antigo);
+        $m->shouldReceive('for')->once()->andReturnSelf();
+        $m->shouldReceive('emitirBoleto')->once()->andReturnUsing(function ($input) use (&$capturado) {
+            $capturado = $input;
+
+            return new \Modules\PaymentGateway\Dto\CobrancaEmitidaResult(
+                cobrancaId: 0, gatewayExternalId: 'x', tipo: 'boleto', emitidaEm: new \DateTimeImmutable(),
+                linhaDigitavel: '0000', nossoNumero: '1',
+            );
+        });
+    });
+
+    $r = app(\Modules\Financeiro\Services\ReemissaoBoletoDoTitulo::class)->reemitir($this->bizId, $p2);
+
+    expect($r['ok'])->toBeTrue()
+        ->and($capturado)->not->toBeNull()
+        ->and($capturado->idempotencyKey)->toBe("fintitulo-{$p2}-r3")
+        ->and($capturado->valorCentavos)->toBe(1000)
+        ->and($capturado->businessId)->toBe($this->bizId);
+    $meta = json_decode((string) DB::table('fin_titulos')->where('id', $p2)->value('metadata'), true);
+    expect((int) $meta['boleto']['reemitido_de'])->toBe($antigo);
+});
+
 // ── Tier 0 ──────────────────────────────────────────────────────────────────────────────────
 
 it('UC-FDEV-19 [T0] reembolso e boleto de outra empresa são 404; a escolha do 98 não toca o 99', function () {

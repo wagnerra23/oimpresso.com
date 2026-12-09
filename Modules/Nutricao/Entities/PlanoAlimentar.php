@@ -2,6 +2,8 @@
 
 namespace Modules\Nutricao\Entities;
 
+use App\Casts\CifradoEmRepouso;
+use App\Casts\CifradoEmRepousoJson;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
@@ -33,7 +35,7 @@ class PlanoAlimentar extends Model
 
     protected $fillable = ['business_id', 'plano_id', 'paciente_id', 'vigente_desde', 'refeicoes', 'orientacao', 'autor_id', 'crn_registro', 'crn_uf'];
 
-    protected $casts = ['plano_id' => 'integer', 'paciente_id' => 'integer', 'autor_id' => 'integer', 'vigente_desde' => 'date', 'refeicoes' => 'array'];
+    protected $casts = ['plano_id' => 'integer', 'paciente_id' => 'integer', 'autor_id' => 'integer', 'vigente_desde' => 'date', 'refeicoes' => CifradoEmRepousoJson::class, 'orientacao' => CifradoEmRepouso::class];
 
     /** O plano vigente hoje para um plano de cuidado (o mais recente que já começou), ou null. */
     public static function vigenteDoPlano(int $planoId): ?self

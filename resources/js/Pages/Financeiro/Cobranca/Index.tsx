@@ -18,10 +18,14 @@ import {
   useCallback, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import {
-  Search, Plus, Upload, Copy, Settings, Webhook,
-  Check, AlertCircle, Receipt, Zap, Building,
+  Search, Plus, Upload, Copy, Settings, FilterX,
 } from 'lucide-react';
-import { Btn, StatusBadge, GatewayTipoChip, OrigemChip, KpiCard} from './_components/atoms';
+import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './_components/atoms';
+import { Button } from '@/Components/ui/button';
+import { Segmented } from '@/Components/ui/segmented';
+import KpiCard from '@/Components/shared/KpiCard';
+import EmptyState from '@/Components/shared/EmptyState';
+import { Inline } from '@/Components/layout';
 import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import {
@@ -33,6 +37,7 @@ import SheetNovaCobranca from './_components/SheetNovaCobranca';
 import SheetRemessaRetorno from './_components/SheetRemessaRetorno';
 import CheatSheet from './_components/CheatSheet';
 import AiResumoMes from './_components/AiResumoMes';
+import PagamentosSemDestino, { type PagamentosSemDestinoProps } from './_components/PagamentosSemDestino';
 import {
   brl, brlNoSign, cn, fmtDate, fmtDateRel, piiMask, lsGet, lsSet, copiar,
   DRIVERS, TIPOS, ORIGENS,
@@ -49,6 +54,7 @@ interface Props {
   filtros: CobrancaFiltros;
   isSaasBusiness: boolean;
   today: string;
+  pagamentosSemDestino?: PagamentosSemDestinoProps;
 }
 
 const KPI_FALLBACK: CobrancaKpis = {
@@ -61,23 +67,28 @@ const KPI_FALLBACK: CobrancaKpis = {
 
 const FUNIL_FALLBACK: CobrancaFunil = {
   aberto: { qtd: 0, valor: 0 },
-  lembrete: { qtd: 0, desc: '3d antes do vcto' },
-  cobranca_ativa: { qtd: 0, desc: '1-5d após vcto' },
+  lembrete: { qtd: 0, desc: '3 dias antes do vencimento' },
+  cobranca_ativa: { qtd: 0, desc: '1 a 5 dias após o vencimento' },
   vencido_5d: { qtd: 0, valor: 0 },
-  protesto: { qtd: 0, desc: '30d+ (Onda 5)' },
+  protesto: { qtd: 0, desc: '30 dias ou mais' },
   mandatos_cancelados: 0,
 };
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 // "2026-09-23" → "Setembro 2026" (só lê a string; sem Date, sem fuso).
+/** "1 cobrança" · "3 cobranças": o número com o substantivo no singular ou no plural. */
+function qtdTexto(n: number, um: string, varios: string): string {
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
 function mesAnoDe(iso: string): string {
   const [ano, mes] = iso.split('-');
   const nome = MESES[Number(mes) - 1] ?? '';
   return nome ? `${nome.charAt(0).toUpperCase()}${nome.slice(1)} ${ano}` : iso;
 }
 
-function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today }: Props) {
+function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today, pagamentosSemDestino }: Props) {
   // Hotfix Inertia::defer first paint: kpis/funil podem ser undefined até resolver.
   kpis = kpis ?? KPI_FALLBACK;
   funil = funil ?? FUNIL_FALLBACK;
@@ -134,6 +145,16 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       return true;
     });
   }, [cobrancas, tabStatus, tipoMatch, gatewayFilter, accountFilter, origemFilter, busca, dateFrom, dateTo]);
+
+  // Estado vazio que diz o que fazer: quando há filtro ligado, o próprio vazio oferece limpar.
+  // Só mexe em estado de tela (os mesmos setters dos filtros), nunca em dado.
+  const filtrosAtivos = tabStatus !== 'all' || tipoFilter !== 'all' || gatewayFilter !== 'all'
+    || accountFilter !== 'all' || origemFilter !== 'all' || !!busca || !!dateFrom || !!dateTo;
+  const limparFiltros = useCallback(() => {
+    setTabStatusLs('all'); setTipoFilterLs('all'); setGatewayFilterLs('all');
+    setAccountFilterLs('all'); setOrigemFilterLs('all');
+    setBusca(''); setDateFrom(''); setDateTo('');
+  }, [setTabStatusLs, setTipoFilterLs, setGatewayFilterLs, setAccountFilterLs, setOrigemFilterLs]);
 
   const statusCounts = useMemo(() => {
     const list = cobrancas ?? [];
@@ -200,10 +221,10 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
   // KPI #4 contextual
   const kpiContextual = useMemo(() => {
     if (tipoFilter === 'pix_recv') {
-      return { label: 'Mandatos ativos', value: kpis.mandatos_ativos, sub: 'contratos PIX Automático vigentes', tone: 'violet' as const, icon: <Zap className="h-3 w-3" /> };
+      return { label: 'Mandatos ativos', value: kpis.mandatos_ativos, sub: 'contratos PIX Automático vigentes', icon: 'zap' };
     }
     if (origemFilter === 'subscription_license') {
-      return { label: 'MRR cobrado este mês', value: brl(kpis.mrr_pago), sub: 'tenants pagos', tone: 'fuchsia' as const, icon: <Building className="h-3 w-3" /> };
+      return { label: 'MRR cobrado este mês', value: brl(kpis.mrr_pago), sub: 'tenants pagos', icon: 'building' };
     }
     return null;
   }, [tipoFilter, origemFilter, kpis]);
@@ -221,57 +242,64 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
             sufixo; "Resumir mês", "Gateways" e "Remessa/Retorno" VISÍVEIS ao lado do primário, não mais
             escondidos no ⋯ da sub-nav. Mesmos handlers de antes. */}
         <PageHeader title="Cobrança" subtitle={breadcrumb}>
-          <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-            <div data-contract="cob-nav"><FinanceiroSubNav active="cobranca" hidePrimary /></div>
-            <Btn variant="outline" onClick={() => setAiOpen(true)} title="Resumir cobranças deste mês — IA">
+          <Inline wrap gap={2} className="sm:ml-auto max-sm:w-full max-sm:justify-start">
+            <div data-contract="cob-nav" className="max-w-full overflow-x-auto"><FinanceiroSubNav active="cobranca" hidePrimary /></div>
+            <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setAiOpen(true)} title="Resumir cobranças deste mês — IA" aria-label="Resumir mês">
               <span aria-hidden="true">✦</span>
-              Resumir mês
-            </Btn>
-            <Btn variant="outline" onClick={() => router.visit('/settings/payment-gateways')} title="Configurar gateways">
-              <Settings size={13} />
-              Gateways
-            </Btn>
-            <Btn variant="outline" onClick={() => setRemessaOpen(true)}>
-              <Upload size={13} />
-              Remessa/Retorno
-            </Btn>
+              <span>Resumir mês</span>
+            </Button>
+            <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => router.visit('/settings/payment-gateways')} title="Configurar gateways" aria-label="Gateways">
+              <Settings />
+              <span>Gateways</span>
+            </Button>
+            <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setRemessaOpen(true)} aria-label="Remessa/Retorno">
+              <Upload />
+              <span>Remessa/Retorno</span>
+            </Button>
             <PageHeaderPrimary label="Nova cobrança" onClick={() => setNovaOpen(true)} />
-          </div>
+          </Inline>
         </PageHeader>
       </div>
 
       {/* FUNIL */}
-      <div className="px-6 pt-5" data-contract="cob-funil">
+      <div className="px-4 md:px-6 pt-5" data-contract="cob-funil">
         <Deferred data="funil" fallback={<div className="h-[100px] bg-white border border-stone-200 rounded-md pg-skel" />}>
           <FunnelStrip funil={funil ?? FUNIL_FALLBACK} mesAno={mesAno} />
         </Deferred>
       </div>
 
+      {/* US-FIN-089: boleto pago que não baixou nenhum título — só aparece quando há pendência */}
+      <Deferred data="pagamentosSemDestino" fallback={null}>
+        {pagamentosSemDestino && pagamentosSemDestino.qtd > 0 ? (
+          <div className="px-4 md:px-6 pt-4">
+            <PagamentosSemDestino dados={pagamentosSemDestino} contas={accounts} />
+          </div>
+        ) : null}
+      </Deferred>
+
       {/* KPIs: 3 fixos + 1 contextual */}
-      <div className="px-6 pt-4 grid grid-cols-4 gap-3" data-contract="cob-kpis">
-        <Deferred data="kpis" fallback={<KpiSkeleton count={4} />}>
-          <KpiCard tone="emerald" label="Pago no mês" value={brl(kpis.pago_mes.valor)}
-            sub={`${kpis.pago_mes.qtd} liquidações${kpis.pago_mes.qtd > 0 ? ` · ticket ${brl(kpis.pago_mes.valor / kpis.pago_mes.qtd)}` : ''}`}
-            icon={<Check className="h-3 w-3" />} />
-          <KpiCard tone="rose" label="Vencido" value={brl(kpis.vencido.valor)}
-            sub={`${kpis.vencido.qtd} cobranças`}
-            icon={<AlertCircle className="h-3 w-3" />} />
-          <KpiCard label="Em aberto" value={brl(kpis.aberto.valor)}
-            sub={`${kpis.aberto.qtd} cobranças`}
-            icon={<Receipt className="h-3 w-3" />} />
+      {/* "Em aberto" mora só no funil (1ª etapa, com quantidade e valor) — decisão [W] 2026-12-09. */}
+      <div className="px-4 md:px-6 pt-4 grid grid-cols-2 lg:grid-cols-3 gap-3" data-contract="cob-kpis">
+        <Deferred data="kpis" fallback={<KpiSkeleton count={3} />}>
+          <KpiCard size="compact" tone="success" className="[&_.text-muted-foreground]:text-foreground/75" label="Pago no mês" value={brl(kpis.pago_mes.valor)}
+            description={`${qtdTexto(kpis.pago_mes.qtd, 'liquidação', 'liquidações')}${kpis.pago_mes.qtd > 0 ? ` · ticket ${brl(kpis.pago_mes.valor / kpis.pago_mes.qtd)}` : ''}`}
+            icon="check" />
+          <KpiCard size="compact" tone="danger" className="[&_.text-destructive]:text-destructive-fg [&_.text-muted-foreground]:text-foreground/75" label="Vencido" value={brl(kpis.vencido.valor)}
+            description={qtdTexto(kpis.vencido.qtd, 'cobrança', 'cobranças')}
+            icon="alert-circle" />
           {kpiContextual ? (
-            <KpiCard tone={kpiContextual.tone} label={kpiContextual.label} value={kpiContextual.value} sub={kpiContextual.sub} icon={kpiContextual.icon} contextual />
+            <KpiCard size="compact" tone="info" className="max-lg:col-span-2" label={kpiContextual.label} value={kpiContextual.value} description={kpiContextual.sub} icon={kpiContextual.icon} />
           ) : (
-            <KpiCard tone="dark" label="Próx. janela remessa" value="hoje 18:30"
-              sub="C6 CNAB diário"
-              icon={<Webhook className="h-3 w-3" />} />
+            <KpiCard size="compact" variant="feature" className="max-lg:col-span-2" label="Próx. janela remessa" value="hoje 18:30"
+              description="C6 CNAB diário"
+              icon="webhook" />
           )}
         </Deferred>
       </div>
 
       {/* FILTROS linha 1 */}
-      <div className="px-6 pt-4 pb-2 flex items-center gap-2 flex-wrap" data-contract="cob-status">
-        <div className="inline-flex bg-stone-100/80 rounded-md p-0.5 border border-stone-200">
+      <div className="px-4 md:px-6 pt-4 pb-2 flex items-center gap-2 flex-wrap" data-contract="cob-status">
+        <div className="inline-flex max-w-full overflow-x-auto max-sm:flex-wrap bg-stone-100/80 rounded-md p-0.5 border border-stone-200" aria-label="Filtrar por situação" role="group">
           {([
             { id: 'all',       label: 'Todos' },
             { id: 'emitida',   label: 'Em aberto' },
@@ -280,14 +308,14 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
             { id: 'cancelada', label: 'Canceladas' },
             { id: 'erro',      label: 'Erro' },
           ] as const).map(t => (
-            <button key={t.id} onClick={() => setTabStatusLs(t.id)} className={cn(
-              'h-7 px-3 rounded text-[12px] flex items-center gap-1.5 transition tabular-nums',
+            <button key={t.id} type="button" aria-pressed={tabStatus === t.id} onClick={() => setTabStatusLs(t.id)} className={cn(
+              'h-7 px-3 rounded text-[12px] flex shrink-0 items-center gap-1.5 transition tabular-nums',
               tabStatus === t.id ? 'bg-white shadow-sm font-medium text-stone-900' : 'text-stone-600 hover:text-stone-800',
             )}>
               <span>{t.label}</span>
               <span className={cn(
-                'text-[10px] tabular-nums px-1 rounded',
-                tabStatus === t.id ? 'bg-stone-200 text-stone-700' : 'text-stone-400',
+                'text-[11px] tabular-nums px-1 rounded',
+                tabStatus === t.id ? 'bg-stone-200 text-stone-700' : 'text-muted-foreground',
               )}>
                 {statusCounts[t.id] ?? 0}
               </span>
@@ -295,13 +323,13 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
           ))}
         </div>
 
-        <div className="ml-auto relative">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 text-stone-400 h-3.5 w-3.5" />
+        <div className="relative w-full sm:w-auto sm:ml-auto">
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground h-3.5 w-3.5" aria-hidden="true" />
           <input ref={buscaRef} value={busca} onChange={e => setBusca(e.target.value)}
             placeholder="cliente, doc, nosso nº, origem… (/ pra focar)"
-            className="h-7 w-[280px] pl-7 pr-7 bg-white border border-stone-300 rounded-md text-[12px] focus:outline-none focus:border-stone-500 focus-visible:ring-2 focus-visible:ring-stone-400"
+            className="h-8 sm:h-7 w-full sm:w-[340px] pl-7 pr-7 bg-white border border-stone-300 rounded-md text-[12px] focus:outline-none focus:border-stone-500 focus-visible:ring-2 focus-visible:ring-stone-400"
             aria-label="Buscar cobranças" />
-          <kbd className="absolute right-2 top-1/2 -translate-y-1/2 text-[9.5px] font-mono text-stone-400 px-1 border border-stone-200 rounded">/</kbd>
+          <kbd className="max-sm:hidden absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-muted-foreground px-1 border border-stone-200 rounded" aria-hidden="true">/</kbd>
         </div>
         {/* B6 "botões honestos" (2026-05-31): "Exportar" REMOVIDO — não existe
             rota de export de cobranças no CobrancaController/web.php. Reentra
@@ -309,24 +337,18 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
       </div>
 
       {/* FILTROS linha 2 */}
-      <div className="px-6 pb-3 flex items-center gap-2 flex-wrap" data-contract="cob-filtros">
-        <div className="text-[10px] uppercase tracking-widest font-medium text-stone-400 mr-1">Tipo</div>
-        <div className="inline-flex gap-1">
-          {([
-            { id: 'all',      label: 'Todos' },
-            { id: 'boleto',   label: 'Boleto' },
-            { id: 'pix',      label: 'PIX' },
-            { id: 'pix_recv', label: 'PIX Aut.' },
-            { id: 'card',     label: 'Cartão' },
-          ] as const).map(t => (
-            <button key={t.id} onClick={() => setTipoFilterLs(t.id)} className={cn(
-              'h-6 px-2 rounded text-[11px] font-medium border transition',
-              tipoFilter === t.id ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50',
-            )}>{t.label}</button>
-          ))}
-        </div>
+      <div className="px-4 md:px-6 pb-3 flex items-center gap-2 flex-wrap" data-contract="cob-filtros">
+        <div className="text-[11px] uppercase tracking-widest font-medium text-muted-foreground mr-1" id="cob-filtro-tipo">Tipo</div>
+        <Segmented aria-labelledby="cob-filtro-tipo" className="max-w-full overflow-x-auto [&>button]:px-2.5!" value={tipoFilter} onValueChange={setTipoFilterLs}
+          options={[
+            { value: 'all',      label: 'Todos' },
+            { value: 'boleto',   label: 'Boleto' },
+            { value: 'pix',      label: 'PIX' },
+            { value: 'pix_recv', label: 'PIX Aut.' },
+            { value: 'card',     label: 'Cartão' },
+          ]} />
 
-        <div className="w-px h-5 bg-stone-200 mx-1" />
+        <div className="max-sm:hidden w-px h-5 bg-stone-200 mx-1" aria-hidden="true" />
 
         <Select value={gatewayFilter} onValueChange={v => setGatewayFilterLs(v)}>
           <SelectTrigger variant="shadcn" size="sm" className="text-[11.5px]" aria-label="Filtrar por gateway">
@@ -338,11 +360,11 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
           </SelectContent>
         </Select>
 
-        <div className="w-px h-5 bg-stone-200 mx-1" />
+        <div className="max-sm:hidden w-px h-5 bg-stone-200 mx-1" aria-hidden="true" />
 
         {/* F3b (2026-06-29 · [W]) — intervalo de vencimento (client-side, igual aos demais filtros desta tela). */}
         <div className="inline-flex items-center gap-1" role="group" aria-label="Filtrar por vencimento">
-          <span className="text-[10px] uppercase tracking-widest font-medium text-muted-foreground mr-0.5">Vence</span>
+          <span className="text-[11px] uppercase tracking-widest font-medium text-muted-foreground mr-0.5">Vence</span>
           <input
             type="date"
             value={dateFrom}
@@ -366,7 +388,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
             <button
               type="button"
               onClick={() => { setDateFrom(''); setDateTo(''); }}
-              className="h-7 w-6 grid place-items-center text-muted-foreground hover:text-foreground"
+              className="h-7 w-7 grid place-items-center text-muted-foreground hover:text-foreground"
               title="Limpar intervalo de vencimento"
               aria-label="Limpar intervalo de vencimento"
             >
@@ -385,34 +407,30 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
           </SelectContent>
         </Select>
 
-        <div className="w-px h-5 bg-stone-200 mx-1" />
-
-        <div className="text-[10px] uppercase tracking-widest font-medium text-stone-400 mr-1">Origem</div>
-        <div className="inline-flex gap-1">
-          {([
-            { id: 'all',     label: 'Todas' },
-            { id: 'sale',    label: 'Venda' },
-            { id: 'invoice', label: 'Recorrente' },
-            isSaasBusiness ? { id: 'subscription_license', label: 'SaaS Oimpresso' } : null,
-          ].filter((x): x is NonNullable<typeof x> => x !== null)).map(o => (
-            <button key={o.id} onClick={() => setOrigemFilterLs(o.id)} className={cn(
-              'h-6 px-2 rounded text-[11px] font-medium border transition',
-              origemFilter === o.id ? 'bg-stone-700 text-white border-stone-700' : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50',
-            )}>{o.label}</button>
-          ))}
-        </div>
+        <Inline gap={1} align="center">
+          <div className="text-[11px] uppercase tracking-widest font-medium text-muted-foreground mr-1" id="cob-filtro-origem">Origem</div>
+          <Segmented aria-labelledby="cob-filtro-origem" className="[&>button]:px-2.5!" value={origemFilter} onValueChange={setOrigemFilterLs}
+            options={[
+              { value: 'all',     label: 'Todas' },
+              { value: 'sale',    label: 'Venda' },
+              { value: 'invoice', label: 'Recorrente' },
+              ...(isSaasBusiness ? [{ value: 'subscription_license', label: 'SaaS Oimpresso' }] : []),
+            ]} />
+        </Inline>
       </div>
 
       {/* TABELA */}
-      <div className="px-6 pb-6 flex-1 overflow-auto" data-contract="cob-lista">
+      <div className="px-4 md:px-6 pb-6 flex-1 md:overflow-auto" data-contract="cob-lista">
         <Deferred data="cobrancas" fallback={<TableSkeleton />}>
           <div className="bg-white border border-stone-200 rounded-md overflow-hidden">
-            <table className="w-full text-[12.5px] tabular-nums">
-              <thead>
-                <tr className="text-[10px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/60">
+            {/* Abaixo de 768px a tabela vira lista de cartões: a mesma <tr>, com as colunas reordenadas por
+                CSS — a ordem dos <td> não muda, e é dela que os testes de navegador leem. */}
+            <table className="w-full text-[12.5px] tabular-nums max-md:block">
+              <thead className="max-md:hidden">
+                <tr className="text-[11px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/60">
                   <th className="pl-5 pr-2 py-2 text-left font-medium w-[100px]">Vencimento</th>
                   <th className="px-2 py-2 text-left font-medium">Pagador / Origem</th>
-                  <th className="px-2 py-2 text-left font-medium w-[110px]">Tipo · Gateway</th>
+                  <th className="px-2 py-2 text-left font-medium w-[110px] whitespace-nowrap">Tipo · Gateway</th>
                   <th className="px-2 py-2 text-left font-medium w-[180px]">Conta destino</th>
                   <th className="px-2 py-2 text-left font-medium w-[120px]">Nosso nº</th>
                   <th className="px-2 py-2 text-right font-medium w-[110px]">Valor</th>
@@ -420,69 +438,77 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
                   <th className="pl-2 pr-5 py-2 text-right font-medium w-[100px]"></th>
                 </tr>
               </thead>
-              <tbody>
-                {filtered.length === 0 && <EmptyRow setNovaOpen={() => setNovaOpen(true)} cause={gatewayFilter !== 'all' ? 'gateway' : 'filter'} />}
+              <tbody className="max-md:block">
+                {filtered.length === 0 && (
+                  <EmptyRow
+                    setNovaOpen={() => setNovaOpen(true)}
+                    cause={(cobrancas ?? []).length === 0 ? 'vazio' : gatewayFilter !== 'all' ? 'gateway' : 'filter'}
+                    limpar={filtrosAtivos ? limparFiltros : undefined}
+                  />
+                )}
                 {filtered.map((c, idx) => {
                   const acct = accounts.find(a => a.id === c.account_id);
                   const overdue = c.vencimento < today && c.status === 'emitida';
                   const isFocus = idx === focusIdx;
                   return (
-                    <tr key={c.id} onClick={() => setDrawer(c)} className={cn(
-                      'border-b border-stone-100 hover:bg-stone-50/60 cursor-pointer',
+                    <tr key={c.id} onClick={() => setDrawer(c)} tabIndex={0}
+                      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setDrawer(c); } }}
+                      className={cn(
+                      'border-b border-stone-100 hover:bg-stone-50/60 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3',
                       isFocus && 'bg-primary/5 ring-1 ring-inset ring-primary/30',
                     )}>
-                      <td className="pl-5 pr-2 py-2.5 text-stone-700">
+                      <td className="pl-5 pr-2 py-2.5 text-stone-700 max-md:order-3 max-md:p-0">
                         <div className="font-medium">{fmtDate(c.vencimento)}</div>
-                        <div className={cn('text-[10.5px]', overdue ? 'text-destructive' : 'text-stone-400')}>
+                        <div className={cn('text-[11px]', overdue ? 'text-destructive' : 'text-muted-foreground')}>
                           {overdue
                             ? `${Math.round((new Date(today).getTime() - new Date(c.vencimento).getTime()) / 86400000)}d atraso`
                             : fmtDateRel(c.vencimento, today)}
                         </div>
                       </td>
-                      <td className="px-2 py-2.5">
+                      <td className="px-2 py-2.5 max-md:order-1 max-md:min-w-0 max-md:p-0">
                         <div className="font-medium text-stone-900 truncate max-w-[300px]">{c.contato}</div>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          {c.contato_doc && <span className="text-[10.5px] text-stone-400 font-mono">{piiMask(c.contato_doc)}</span>}
-                          {c.origem_type && <span className="text-stone-300 text-[10px]">·</span>}
+                        <Inline wrap gap={1} className="mt-0.5">
+                          {c.contato_doc && <span className="text-[11px] text-muted-foreground font-mono">{piiMask(c.contato_doc)}</span>}
+                          {c.contato_doc && c.origem_type && ORIGENS[c.origem_type as OrigemType] && <span className="text-muted-foreground text-[11px]" aria-hidden="true">·</span>}
                           {c.origem_type && <OrigemChip tipo={c.origem_type as OrigemType} label={c.origem_label?.replace(/^[^·]+·\s*/, '') || ORIGENS[c.origem_type as OrigemType]?.label} />}
-                        </div>
+                        </Inline>
                       </td>
-                      <td className="px-2 py-2.5"><GatewayTipoChip gateway={c.gateway} tipo={c.tipo} /></td>
-                      <td className="px-2 py-2.5 text-stone-600">
-                        <div className="text-[11.5px] truncate">{acct?.name || <span className="text-stone-400">—</span>}</div>
-                        {acct?.banco && <div className="text-[10px] text-stone-400">{acct.banco}{acct.agencia ? ` · Ag ${acct.agencia}` : ''}</div>}
+                      <td className="px-2 py-2.5 max-md:order-5 max-md:p-0"><GatewayTipoChip gateway={c.gateway} tipo={c.tipo} /></td>
+                      <td className="px-2 py-2.5 text-stone-600 max-md:hidden">
+                        <div className="text-[11.5px] truncate">{acct?.name || <span className="text-muted-foreground">—</span>}</div>
+                        {acct?.banco && <div className="text-[11px] text-muted-foreground">{acct.banco}{acct.agencia ? ` · Ag ${acct.agencia}` : ''}</div>}
                       </td>
-                      <td className="px-2 py-2.5 font-mono text-[11px] text-stone-600 truncate">
+                      <td className="px-2 py-2.5 font-mono text-[11px] text-stone-600 truncate max-md:hidden">
                         {c.nosso_numero || (
                           c.tipo === 'pix_recv' ? <span className="text-stone-400">mandato #{c.id}</span>
                             : c.tipo?.startsWith('pix') ? <span className="text-stone-400">cob_{c.id}</span>
                             : <span className="text-stone-400">—</span>
                         )}
                       </td>
-                      <td className="px-2 py-2.5 text-right font-semibold tabular-nums">{brlNoSign(c.valor)}</td>
-                      <td className="px-2 py-2.5">
-                        <StatusBadge status={c.status} />
+                      <td className="px-2 py-2.5 text-right font-semibold tabular-nums max-md:order-2 max-md:p-0">{brlNoSign(c.valor)}</td>
+                      <td className="px-2 py-2.5 max-md:order-4 max-md:justify-self-end max-md:p-0">
+                        <CobrancaStatusBadge status={c.status} />
                         {c.tipo === 'pix_recv' && c.status === 'emitida' && (
-                          <div className="text-[10px] text-violet-700 mt-0.5">mandato ativo</div>
+                          <div className="text-[11px] text-violet-700 mt-0.5">mandato ativo</div>
                         )}
                       </td>
-                      <td className="pl-2 pr-5 py-2.5 text-right" onClick={e => e.stopPropagation()}>
+                      <td className="pl-2 pr-5 py-2.5 text-right max-md:hidden" onClick={e => e.stopPropagation()}>
                         <div className="pg-row-actions inline-flex items-center gap-0.5">
                           {/* B6 "botões honestos" (2026-05-31): só "Copiar identificador"
                               fica (ação real via clipboard). "Baixar PDF" e "Mais ações"
                               REMOVIDOS — não há rota de PDF nem menu de ações backed. */}
-                          <button
-                            type="button"
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
                             title="Copiar identificador"
-                            className="pg-action-btn"
                             aria-label="Copiar identificador"
                             onClick={() => copiar(
                               c.nosso_numero || c.linha_digitavel || c.pix_emv,
                               'Identificador copiado',
                             )}
                           >
-                            <Copy className="h-3 w-3" />
-                          </button>
+                            <Copy />
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -522,27 +548,38 @@ function TableSkeleton() {
   );
 }
 
-function EmptyRow({ setNovaOpen, cause }: { setNovaOpen: () => void; cause: 'gateway' | 'filter' }) {
+function EmptyRow({ setNovaOpen, cause, limpar }: {
+  setNovaOpen: () => void;
+  cause: 'vazio' | 'gateway' | 'filter';
+  limpar?: () => void;
+}) {
+  const texto = {
+    vazio:   { titulo: 'Nenhuma cobrança ainda', desc: 'Emita a primeira cobrança: boleto, PIX ou cartão, ligada a uma venda ou recorrência.' },
+    gateway: { titulo: 'Nenhuma cobrança neste gateway', desc: 'Talvez este gateway não tenha credencial ativa. Confira a configuração ou limpe o filtro.' },
+    filter:  { titulo: 'Nenhuma cobrança com esses filtros', desc: 'Limpe os filtros para ver todas as cobranças, ou crie uma nova.' },
+  }[cause];
   return (
-    <tr>
-      <td colSpan={8} className="py-12 text-center">
-        <div className="inline-flex flex-col items-center gap-3">
-          <Receipt className="h-6 w-6 text-stone-400" />
-          <div>
-            <div className="text-[13px] font-medium text-stone-700">Nenhuma cobrança encontrada</div>
-            <div className="text-[11.5px] text-stone-500 mt-0.5">
-              {cause === 'gateway' ? 'Talvez este gateway não tenha credencial ativa.' : 'Tente outro filtro ou crie uma nova cobrança.'}
-            </div>
-          </div>
-          <div className="flex gap-2 mt-1">
-            {cause === 'gateway' && (
-              <Btn variant="outline" onClick={() => router.visit('/settings/payment-gateways')}>
-                <Settings className="h-3 w-3" />Configurar gateway
-              </Btn>
-            )}
-            <Btn variant="primary" onClick={setNovaOpen}><Plus className="h-3 w-3" />Nova cobrança</Btn>
-          </div>
-        </div>
+    <tr className="max-md:block">
+      <td colSpan={8} className="max-md:block">
+        <EmptyState
+          icon={cause === 'vazio' ? 'receipt' : 'search-x'}
+          variant={cause === 'vazio' ? 'default' : 'search'}
+          title={texto.titulo}
+          description={texto.desc}
+          action={(
+            <Inline wrap gap={2} justify="center">
+              {limpar && (
+                <Button variant="outline" size="sm" onClick={limpar}><FilterX />Limpar filtros</Button>
+              )}
+              {cause === 'gateway' && (
+                <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => router.visit('/settings/payment-gateways')}>
+                  <Settings />Configurar gateway
+                </Button>
+              )}
+              <Button size="sm" onClick={setNovaOpen}><Plus />Nova cobrança</Button>
+            </Inline>
+          )}
+        />
       </td>
     </tr>
   );

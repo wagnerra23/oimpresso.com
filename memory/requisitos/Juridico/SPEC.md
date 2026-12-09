@@ -5,7 +5,7 @@ version: "0.2.0"
 last_updated: "2026-12-04"
 owners: [W]
 status: ativo
-status_nota: "Lote J1 entregue: US-JURIDICO-001 a 008 e 011; Premium 010 e 012 entregues, 009 (cálculo próprio) em construção; lote J2 (AdvPerícia, escritórios) planejado: US-JURIDICO-013 a 021"
+status_nota: "Lote J1 entregue: US-JURIDICO-001 a 008 e 011; Premium 010 e 012 entregues, 009 (cálculo próprio) em construção; lote J2 (AdvPerícia, escritórios) entregue: US-JURIDICO-013 a 021"
 type: spec
 scope: "Jurídico (ferramenta do advogado da associação)"
 pii: false

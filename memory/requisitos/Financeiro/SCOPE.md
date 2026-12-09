@@ -32,6 +32,7 @@ contains:
   - "ImpostosController — F2 PR-2 2026-06-10 tela /financeiro/impostos (DAS estimado ≈6% regime caixa + guias lançadas + calendário + NF↔título; Lançar a pagar cria título payable idempotente; estimativa visual — apuração oficial no módulo Fiscal)"
   - "InstallController"
   - "PlanoContaController — Onda 18 tela /plano-contas dedicada + Fluxo fallback sem conta"
+  - "PagamentoSemDestinoController — US-FIN-089 PR 3 (2026-12-09): destino do boleto pago sem título aberto, a partir do aviso da Cobrança (lista de títulos, baixar em outro título, devolver ao cliente)"
   - "RelatoriosController"
   - "UnificadoController"
   - "ReguaCobrancaJob + comando financeiro:regua-cobranca — US-FIN-071 · UC-FLX-29 régua de cobrança do título vencido (e-mail D+1/D+5/D+15 com opt-in LGPD, histórico idempotente em fin_titulo_lembretes, tarefa na última etapa pelo contrato AgendaDeTarefas de app/Contracts/Crm, implementado no Crm); desligada por padrão em business.common_settings"

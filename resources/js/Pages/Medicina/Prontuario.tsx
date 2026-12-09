@@ -17,7 +17,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
-import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
+import { DossieCartao, DossieFaixa, DossieQuemVe, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import Chart from '@/Components/shared/Chart';
 import PublicarNaEquipe from './_components/PublicarNaEquipe';
 import DocumentosMedicos, { type DocumentoMedico, type OpcoesDocumento } from './_components/DocumentosMedicos';
@@ -362,6 +362,7 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
         subtitle={`Prontuário médico · ${plano.titulo} · basal em ${fmtDataBr(plano.inicio)}`}
         actions={
           <Inline gap={2} align="center">
+            <DossieQuemVe texto="Prontuário médico · médicos e leitura autorizada" />
             <Button variant="outline" asChild><Link href="/medicina"><ArrowLeft className="size-4" aria-hidden="true" /> Pacientes</Link></Button>
             {permissoes.escrever && <Button onClick={() => setGaveta({ tipo: 'consulta' })}><Plus className="size-4" aria-hidden="true" /> Nova consulta</Button>}
           </Inline>

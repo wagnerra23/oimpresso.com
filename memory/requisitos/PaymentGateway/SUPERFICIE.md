@@ -14,7 +14,7 @@ module: PaymentGateway
 >
 > **O que isto é:** o inventário completo das raízes `Modules/PaymentGateway/**` + `resources/js/Pages/PaymentGateway/**` + `resources/js/Pages/Settings/**` (namespaces Inertia `PaymentGateway`, `Settings`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `PaymentGateway` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 182 arquivos em 16 papéis.
+**Total mapeado:** 185 arquivos em 16 papéis.
 
 ## Controllers — 14
 
@@ -33,7 +33,7 @@ module: PaymentGateway
 - [SicoobApiWebhookController.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/SicoobApiWebhookController.php)
 - [WebhookProcessor.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/WebhookProcessor.php)
 
-## Services — 32
+## Services — 33
 
 - [BaixaDeBoletoMigrado.php](../../../Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php)
 - [CnabBoletoAdapter.php](../../../Modules/PaymentGateway/Services/Cnab/CnabBoletoAdapter.php)
@@ -63,6 +63,7 @@ module: PaymentGateway
 - [JurosMultaCarteira.php](../../../Modules/PaymentGateway/Services/JurosMultaCarteira.php)
 - [PaymentGatewayService.php](../../../Modules/PaymentGateway/Services/PaymentGatewayService.php)
 - [ReconciliarCobrancaService.php](../../../Modules/PaymentGateway/Services/ReconciliarCobrancaService.php)
+- [StatusDaCobrancaMigrada.php](../../../Modules/PaymentGateway/Services/StatusDaCobrancaMigrada.php)
 - [SimuladorTefDriver.php](../../../Modules/PaymentGateway/Services/Tef/SimuladorTefDriver.php)
 - [TefService.php](../../../Modules/PaymentGateway/Services/Tef/TefService.php)
 - [CobrancaWebhookResolver.php](../../../Modules/PaymentGateway/Services/Webhook/CobrancaWebhookResolver.php)
@@ -95,8 +96,9 @@ module: PaymentGateway
 - [RecorrenciaPixAtualizada.php](../../../Modules/PaymentGateway/Events/RecorrenciaPixAtualizada.php)
 - [LancarPagamentoDaCobrancaNaVenda.php](../../../Modules/PaymentGateway/Listeners/LancarPagamentoDaCobrancaNaVenda.php)
 
-## Console / Commands — 7
+## Console / Commands — 8
 
+- [CorrigirStatusVazioCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/CorrigirStatusVazioCobrancasCommand.php)
 - [EmitTrialExpiredCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php)
 - [InterImportarRecebimentosCommand.php](../../../Modules/PaymentGateway/Console/Commands/InterImportarRecebimentosCommand.php)
 - [InterReconcilePixCommand.php](../../../Modules/PaymentGateway/Console/Commands/InterReconcilePixCommand.php)
@@ -158,9 +160,9 @@ module: PaymentGateway
 - [CnabRetorno.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.casos.md)
 - [Index.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/Index.casos.md)
 
-## Testes (Pest) — 57
+## Testes (Pest) — 58
 
-- 50 em [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
+- 51 em [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
 - 1 em [Modules/PaymentGateway/Tests/Feature/Cnab/Drivers/](../../../Modules/PaymentGateway/Tests/Feature/Cnab/Drivers)
 - 6 em [Modules/PaymentGateway/Tests/Feature/Settings/](../../../Modules/PaymentGateway/Tests/Feature/Settings)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

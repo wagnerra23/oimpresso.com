@@ -21,6 +21,7 @@ contains:
   - "EscritorioQuesitosController — catálogo de quesitos, sugestão da IA na matriz e pedidos das lacunas (US-JURIDICO-017/018)"
   - "EscritorioDossieController — prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
   - "EscritorioGestaoController — plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
+  - "EscritorioEncerramentoController — encerrar o caso com resultado e exportar o caso inteiro em .zip, sem apagar nada; EncerramentoDoCaso (US-JURIDICO-021)"
 not_contains:
   - "Revisões e cálculo de atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)"
   - "Dossiê, pedidos, documentos do associado e simulador LC 142 → Direitos (lidos pelo Model do dono)"

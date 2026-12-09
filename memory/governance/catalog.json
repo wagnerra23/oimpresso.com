@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1369,
-    "edges": 1863,
+    "nodes": 1371,
+    "edges": 1865,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 177,
-      "component": 847,
+      "component": 849,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 856,
+      "hasComponent": 858,
       "dependsOn": 236,
       "delegatesTo": 188,
       "migratesTo": 1,
@@ -4427,6 +4427,13 @@
       "desc": ""
     },
     {
+      "id": "component:Financeiro/PagamentoSemDestinoController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "PagamentoSemDestinoController",
+      "desc": "US-FIN-089 PR 3 (2026-12-09): destino do boleto pago sem título aberto, a partir do aviso da Cobrança (lista de títulos, baixar em outro título, devolver ao cliente)"
+    },
+    {
       "id": "component:Financeiro/PlanoContaController",
       "type": "component",
       "module": "Financeiro",
@@ -5594,6 +5601,13 @@
       "module": "Juridico",
       "name": "EscritorioDossieController",
       "desc": "prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
+    },
+    {
+      "id": "component:Juridico/EscritorioEncerramentoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioEncerramentoController",
+      "desc": "encerrar o caso com resultado e exportar o caso inteiro em .zip, sem apagar nada; EncerramentoDoCaso (US-JURIDICO-021)"
     },
     {
       "id": "component:Juridico/EscritorioGestaoController",
@@ -15009,6 +15023,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/PagamentoSemDestinoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/PlanoContaController",
       "type": "hasComponent",
       "source": "contains"
@@ -17575,6 +17595,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/EscritorioDossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioEncerramentoController",
       "type": "hasComponent",
       "source": "contains"
     },

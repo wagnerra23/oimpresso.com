@@ -137,10 +137,10 @@ class CobrancaQuery
 
         return [
             'aberto'         => ['qtd' => (int) $aberto->qtd, 'valor' => $this->centavos($aberto->valor_centavos)],
-            'lembrete'       => ['qtd' => (int) $lembrete, 'desc' => '3d antes do vcto'],
-            'cobranca_ativa' => ['qtd' => (int) $cobrancaAtiva, 'desc' => '1-5d após vcto'],
+            'lembrete'       => ['qtd' => (int) $lembrete, 'desc' => '3 dias antes do vencimento'],
+            'cobranca_ativa' => ['qtd' => (int) $cobrancaAtiva, 'desc' => '1 a 5 dias após o vencimento'],
             'vencido_5d'     => ['qtd' => (int) $vencidoMais5d->qtd, 'valor' => $this->centavos($vencidoMais5d->valor_centavos)],
-            'protesto'       => ['qtd' => 0, 'desc' => '30d+ (Onda 5)'],
+            'protesto'       => ['qtd' => 0, 'desc' => '30 dias ou mais'],
             'mandatos_cancelados' => $mandatosCancelados,
         ];
     }

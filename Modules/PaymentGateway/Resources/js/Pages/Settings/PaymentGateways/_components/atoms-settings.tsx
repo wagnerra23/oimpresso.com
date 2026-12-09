@@ -1,5 +1,5 @@
 // atoms-settings.tsx — DriverChip · HealthBadge · Toggle · FileField
-import { type ReactNode } from 'react';
+import { type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { Upload } from 'lucide-react';
 import { DRIVERS, cn, type GatewayKey } from '../_lib/gateway-shared';
 import { HEALTH_STYLES, type HealthStatus } from '../_lib/gateway-shared';
@@ -92,5 +92,108 @@ export function Field({ label, children }: { label: string; children: ReactNode 
       <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium mb-1">{label}</div>
       {children}
     </label>
+  );
+}
+
+// ── Vieram de Pages/Financeiro/Cobranca/_components/atoms.tsx (2026-12-09) ──
+// A Cobrança trocou estes átomos pelos do Design System e os removeu de lá. Esta tela importava
+// os três atravessando módulo; eles foram trazidos para cá IGUAIS, para esta tela não mudar de
+// forma no mesmo PR. Migrar esta tela para Button/KpiCard/PageHeader do DS é trabalho dela.
+
+interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'default' | 'outline' | 'ghost' | 'primary' | 'danger';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+}
+
+export function Btn({ variant = 'default', size = 'sm', className, children, ...rest }: BtnProps) {
+  const sizes = {
+    xs: 'h-6 px-2 text-[11.5px]',
+    sm: 'h-7 px-2.5 text-[12px]',
+    md: 'h-8 px-3 text-[12.5px]',
+    lg: 'h-9 px-4 text-[13px]',
+  };
+  const variants = {
+    default: 'bg-stone-900 text-white hover:bg-stone-800',
+    outline: 'bg-white border border-stone-300 text-stone-800 hover:bg-stone-50',
+    ghost:   'text-stone-600 hover:bg-stone-100',
+    primary: 'bg-orange-500 text-white hover:bg-orange-600',
+    danger:  'text-destructive hover:bg-destructive-soft',
+  };
+  return (
+    <button
+      {...rest}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-md font-medium transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-2',
+        sizes[size], variants[variant], className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+interface KpiCardProps {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  tone?: 'default' | 'dark' | 'emerald' | 'rose' | 'fuchsia' | 'violet';
+  icon?: ReactNode;
+  contextual?: boolean;
+}
+
+export function KpiCard({ label, value, sub, tone = 'default', icon, contextual }: KpiCardProps) {
+  const tones = {
+    default: 'bg-white border-stone-200',
+    dark:    'bg-stone-900 text-white border-stone-900',
+    emerald: 'bg-white border-stone-200',
+    rose:    'bg-white border-stone-200',
+    fuchsia: 'bg-fuchsia-50 border-fuchsia-200',
+    violet:  'bg-violet-50 border-violet-200',
+  };
+  const valueTone = {
+    default: 'text-stone-900',
+    dark:    'text-white',
+    emerald: 'text-emerald-700',
+    rose:    'text-rose-700',
+    fuchsia: 'text-fuchsia-700',
+    violet:  'text-violet-700',
+  };
+  return (
+    <div className={cn('rounded-md border p-3.5 flex flex-col gap-1 relative', tones[tone])}>
+      {contextual && (
+        <span className="absolute top-2 right-2 text-[9px] uppercase tracking-widest font-medium text-stone-400">contextual</span>
+      )}
+      <div className="flex items-center gap-1.5">
+        {icon && <span className={tone === 'dark' ? 'text-stone-400' : 'text-stone-400'}>{icon}</span>}
+        <div className={cn(
+          'text-[10px] uppercase tracking-widest font-medium',
+          tone === 'dark' ? 'text-stone-400' : 'text-stone-500',
+        )}>{label}</div>
+      </div>
+      <div className={cn(
+        'text-[20px] font-semibold tabular-nums tracking-tight',
+        valueTone[tone] || 'text-stone-900',
+      )}>{value}</div>
+      {sub && <div className={cn(
+        'text-[11px] tabular-nums',
+        tone === 'dark' ? 'text-stone-400' : 'text-stone-500',
+      )}>{sub}</div>}
+    </div>
+  );
+}
+
+export function PageHeader({ title, breadcrumb, right }: {
+  title: string;
+  breadcrumb?: ReactNode;
+  right?: ReactNode;
+}) {
+  return (
+    <header className="h-12 px-6 bg-white border-b border-stone-200 flex items-center gap-4 shrink-0">
+      <div className="min-w-0 flex-1 flex items-baseline gap-3">
+        <div className="text-[15px] font-semibold tracking-tight whitespace-nowrap">{title}</div>
+        <div className="text-[11.5px] text-stone-500 whitespace-nowrap truncate">{breadcrumb}</div>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">{right}</div>
+    </header>
   );
 }

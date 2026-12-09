@@ -22,7 +22,7 @@ class TituloBaixa extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['valor_baixa', 'data_baixa', 'meio_pagamento', 'titulo_id', 'conta_bancaria_id', 'estorno_de_id'])
+            ->logOnly(['valor_baixa', 'data_baixa', 'meio_pagamento', 'titulo_id', 'conta_bancaria_id', 'estorno_de_id', 'cobranca_id'])
             ->dontSubmitEmptyLogs()
             ->useLogName('financeiro.baixa');
     }
@@ -36,6 +36,8 @@ class TituloBaixa extends Model
         'valor_baixa', 'juros', 'multa', 'desconto',
         'data_baixa', 'meio_pagamento',
         'idempotency_key', 'transaction_payment_id', 'estorno_de_id',
+        // US-FIN-086: cobrança (PaymentGateway) cujo pagamento gerou esta baixa. NULL na baixa manual.
+        'cobranca_id',
         'observacoes', 'created_by',
     ];
 

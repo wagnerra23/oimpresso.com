@@ -17,12 +17,10 @@
     "Governance>Whatsapp",
     "NfeBrasil>Arquivos",
     "NfeBrasil>RecurringBilling",
-    "Officeimpresso>Superadmin",
     "OficinaAuto>Arquivos",
     "PaymentGateway>Superadmin",
     "RecurringBilling>Financeiro",
     "Repair>Arquivos",
-    "Superadmin>PaymentGateway",
     "VozDoCliente>Superadmin",
     "Whatsapp>Arquivos"
   ],

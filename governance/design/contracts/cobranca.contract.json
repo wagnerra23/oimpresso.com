@@ -7,7 +7,7 @@
     { "id": "cob-cabecalho", "copy": ["Cobrança", "Resumir mês", "Gateways", "Remessa/Retorno", "Nova cobrança"] },
     { "id": "cob-nav", "copy": [] },
     { "id": "cob-funil", "copy": [] },
-    { "id": "cob-kpis", "copy": ["Pago no mês", "Vencido", "Em aberto", "Próx. janela remessa"] },
+    { "id": "cob-kpis", "copy": ["Pago no mês", "Vencido", "Próx. janela remessa"] },
     { "id": "cob-status", "copy": ["Todos", "Pagas", "Vencidas", "Canceladas", "Erro", "cliente, doc, nosso nº, origem… (/ pra focar)"] },
     { "id": "cob-filtros", "copy": ["Tipo", "Boleto", "Cartão", "Todos gateways", "Todas contas destino", "Origem", "Recorrente"] },
     { "id": "cob-lista", "copy": ["Vencimento", "Pagador / Origem", "Tipo · Gateway", "Conta destino", "Nosso nº", "Valor", "Status"] }

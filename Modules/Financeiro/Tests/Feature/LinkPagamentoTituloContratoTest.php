@@ -1,5 +1,6 @@
 <?php
 // @covers-us US-FIN-081
+// @covers-us US-FIN-088
 
 declare(strict_types=1);
 
@@ -179,11 +180,14 @@ it('UC-FINPAG-05 · pagamento parcial abate só o que entrou', function () {
     expect((float) DB::table('fin_titulo_baixas')->where('titulo_id', $this->titulo->id)->sum('valor_baixa'))->toBe(50.0);
 });
 
-it('UC-FINPAG-05 · flag desligada: o webhook não baixa título fora da empresa dona, como antes', function () {
+// US-FIN-088 (2026-12-09): a flag passou a governar só a página pública. O caso antigo afirmava
+// "desligada, não baixa" e foi reescrito — pela regra de precedência, o teste que fixava o
+// comportamento anterior é o perdedor.
+it('UC-FINPAG-05 · flag desligada: o aviso do banco baixa o título do mesmo jeito', function () {
     config(['financeiro.link_pagamento.enabled' => false]);
     $depois = ($this->pagoPeloBanco)(15000);
 
-    expect($depois->status)->toBe('aberto')
-        ->and(number_format((float) $depois->valor_aberto, 2, '.', ''))->toBe('150.00');
-    expect(DB::table('fin_titulo_baixas')->where('titulo_id', $this->titulo->id)->exists())->toBeFalse();
+    expect($depois->status)->toBe('quitado')
+        ->and(number_format((float) $depois->valor_aberto, 2, '.', ''))->toBe('0.00');
+    expect((float) DB::table('fin_titulo_baixas')->where('titulo_id', $this->titulo->id)->sum('valor_baixa'))->toBe(150.0);
 });

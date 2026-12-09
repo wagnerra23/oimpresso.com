@@ -15,7 +15,7 @@ import { ArrowLeft, Lock, PenLine, Plus, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
-import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
+import { DossieCartao, DossieFaixa, DossieQuemVe, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -134,7 +134,12 @@ export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, m
       <PageHeader
         title={plano.paciente}
         subtitle={`Serviço social · ${plano.titulo}${perfil ? ` · ${perfil.cress}` : ''}`}
-        actions={<Button variant="outline" asChild><Link href="/servico-social"><ArrowLeft className="size-4" aria-hidden="true" /> Serviço social</Link></Button>}
+        actions={
+          <Inline gap={2} align="center">
+            <DossieQuemVe texto="Caso social · sigiloso, assistentes sociais do caso" />
+            <Button variant="outline" asChild><Link href="/servico-social"><ArrowLeft className="size-4" aria-hidden="true" /> Serviço social</Link></Button>
+          </Inline>
+        }
       />
       <Grid gap={4} className="p-4 lg:grid-cols-[1fr_1fr]">
         <Stack gap={4} data-contract="detalhe">

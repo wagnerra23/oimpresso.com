@@ -3,7 +3,7 @@ slug: 0465-devolucao-varias-ocorrencias-por-venda-acumulado-unico
 number: 465
 title: "Devolução de venda: várias ocorrências parciais por venda, numa tabela própria, com o acumulado único em quantity_returned e no sell_return"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision
