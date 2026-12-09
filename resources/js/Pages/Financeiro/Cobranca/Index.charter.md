@@ -44,6 +44,7 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 - **KB-9.75 atalhos teclado**: `/` foco busca · `J/K/↓↑` nav rows · `Enter` abre drawer · `Esc` fecha overlays · `?` cheat
 - **Persistência localStorage**: namespace `oimpresso.financeiro.cobranca.*` (tab, tipo, gateway, account, origem)
 - **Boletos pagos que não baixaram título** (US-FIN-089, v2 2026-12-09): aviso entre o funil e os KPIs com quantidade e total dos boletos pagos que não baixaram título (título já quitado, cancelado, inexistente ou empresa sem conta bancária); expande para a lista com data, cliente, título (link para conferir na Visão Unificada), motivo e valor. Título do aviso vale para os 4 motivos: "N boletos pagos que não baixaram nenhum título". Só aparece com pendência; só leitura (UC-COB-08)
+- **Responsiva** (decisão [W] 2026-12-09, meta de nota "premium" ≥ 97,5): abaixo de 768px a lista de cobranças e a lista do aviso viram cartões (a mesma `<tr>`, colunas reordenadas por CSS; conta destino, nosso nº e ação da linha saem do cartão e ficam no detalhe), KPIs em 2 colunas, funil em 2 colunas, busca na largura toda e ações secundárias do cabeçalho só com ícone e nome acessível. O detalhe e as folhas laterais ocupam a largura toda no celular. Substitui o Non-Goal "Mobile responsive — desktop only", que saiu nesta data
 - **Multi-tenant Tier 0** ([ADR 0093](../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)): `Cobranca` global scope via `HasBusinessScope`
 
 ---
@@ -57,7 +58,6 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 - ❌ Export CSV/PDF (botão Exportar UI; backend em backlog Onda 5)
 - ❌ Auto-refresh real-time via Centrifugo (F2; depende webhook Inter LIVE)
 - ❌ Edição inline da cobrança (drawer leva pra rota dedicada de edit)
-- ❌ Mobile responsive (cards stack) — desktop only (Persona Eliana)
 - ❌ Histórico de comentários inline por linha — backlog (P2)
 - ❌ Sort clicável colunas — backlog (P2)
 - ❌ Estorno real botão (UI só; depende driver `refund()` Onda 4 mergeada parcial)
@@ -68,7 +68,10 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 ## UX Targets
 
 - p95 first-paint < 500ms (com `Inertia::defer` em `cobrancas`, `kpis`, `funil`)
-- Cabe em monitor 1280px sem scroll horizontal (Persona Eliana)
+- Cabe em monitor 1280px sem scroll horizontal (Persona Eliana) e em 375px sem rolagem lateral da tela (só a faixa de abas rola por dentro)
+- Componentes do Design System: `Button`, `Badge` (status com ponto), `KpiCard` e `EmptyState` compartilhados; os átomos locais que os reimplementavam saíram em 2026-12-09
+- Estado vazio diz o que fazer: "Nenhuma cobrança ainda" (primeiro uso), "Nenhuma cobrança com esses filtros" com **Limpar filtros**, e "Nenhuma cobrança neste gateway" com **Configurar gateway**
+- Linha da lista abre o detalhe pelo teclado (Tab + Enter/Espaço), além do clique e do J/K
 - 0 erros JS console
 - Tabular nums em TODOS valores monetários
 - Drawer abre em <100ms (lazy via `useState`)

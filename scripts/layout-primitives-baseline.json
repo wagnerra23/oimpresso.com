@@ -174,6 +174,7 @@
     "resources/js/Pages/Financeiro/Cobranca/_components/CheatSheet.tsx": 1,
     "resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx": 16,
     "resources/js/Pages/Financeiro/Cobranca/_components/FunnelStrip.tsx": 2,
+    "resources/js/Pages/Financeiro/Cobranca/_components/PagamentosSemDestino.tsx": 1,
     "resources/js/Pages/Financeiro/Cobranca/_components/SheetNovaCobranca.tsx": 10,
     "resources/js/Pages/Financeiro/Cobranca/_components/SheetRemessaRetorno.tsx": 6,
     "resources/js/Pages/Financeiro/Cobranca/Index.tsx": 8,

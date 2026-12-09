@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import {
   X, Copy, ShieldCheck, AlertCircle,
 } from 'lucide-react';
-import { Btn, StatusBadge, GatewayTipoChip, OrigemChip } from './atoms';
+import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './atoms';
+import { Button } from '@/Components/ui/button';
 import {
   brl, cn, copiar, fmtDate, fmtDateRel, piiMask, DRIVERS, ORIGENS,
   type Cobranca, type Account,
@@ -40,7 +41,7 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
   return (
     <div className="fixed inset-0 z-30 flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Cobrança ${cob.id}`}>
       <div className="absolute inset-0 bg-stone-900/20" />
-      <div ref={drawerRef} className="relative w-[520px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
+      <div ref={drawerRef} className="relative w-full max-w-[520px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
 
         <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-2">
           <div className="min-w-0 flex-1">
@@ -51,7 +52,7 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
             <div className="text-[15px] font-semibold mt-1 truncate">{cob.contato}</div>
             <div className="text-[11px] text-stone-500 font-mono mt-0.5">{piiMask(cob.contato_doc)}</div>
           </div>
-          <StatusBadge status={cob.status} />
+          <CobrancaStatusBadge status={cob.status} />
           <button onClick={onClose} className="w-7 h-7 rounded hover:bg-stone-100 inline-grid place-items-center text-stone-500" aria-label="Fechar (Esc)">
             <X className="h-3.5 w-3.5" />
           </button>
@@ -123,9 +124,9 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
             PaymentGateway\Cobranca desta tela). Reentram quando o endpoint existir. */}
         {cob.tipo?.startsWith('pix') && cob.tipo !== 'pix_recv' && cob.pix_emv && (
           <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-white">
-            <Btn variant="outline" onClick={() => copiar(cob.pix_emv, 'BR Code copiado')}>
+            <Button size="sm" variant="outline" onClick={() => copiar(cob.pix_emv, 'BR Code copiado')}>
               <Copy className="h-3 w-3" />Copiar BR Code
-            </Btn>
+            </Button>
           </div>
         )}
       </div>
@@ -157,7 +158,7 @@ function SectionBoleto({ cob }: { cob: Cobranca }) {
           <div className="text-[10px] uppercase tracking-widest text-stone-500 mb-1 font-medium">Linha digitável</div>
           <div className="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded px-2.5 py-2">
             <div className="font-mono text-[11.5px] flex-1 break-all">{cob.linha_digitavel}</div>
-            <Btn variant="outline" size="xs" aria-label="Copiar linha digitável" onClick={() => copiar(cob.linha_digitavel, 'Linha digitável copiada')}><Copy className="h-3 w-3" /></Btn>
+            <Button variant="outline" size="icon-xs" aria-label="Copiar linha digitável" onClick={() => copiar(cob.linha_digitavel, 'Linha digitável copiada')}><Copy /></Button>
           </div>
         </div>
       )}
@@ -191,7 +192,7 @@ function SectionPix({ cob }: { cob: Cobranca }) {
             <div className="text-[11px] text-stone-400 italic">BR Code não disponível</div>
           )}
           {cob.pix_emv && (
-            <Btn variant="outline" size="xs" className="mt-2" onClick={() => copiar(cob.pix_emv, 'BR Code copiado')}><Copy className="h-3 w-3" />Copiar BR Code</Btn>
+            <Button variant="outline" size="xs" className="mt-2" onClick={() => copiar(cob.pix_emv, 'BR Code copiado')}><Copy className="h-3 w-3" />Copiar BR Code</Button>
           )}
         </div>
       </div>

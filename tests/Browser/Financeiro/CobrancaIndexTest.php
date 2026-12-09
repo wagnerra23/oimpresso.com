@@ -509,3 +509,28 @@ it('a11y — zero violação axe CRITICAL com a lista populada', function () {
 
     $page->assertNoAccessibilityIssues(level: 0);
 });
+
+it('UC-COB-01 · em 375px a lista vira cartões e a tela não passa da largura', function () {
+    // Redesenho DS 2026-12-09 (meta [W] "premium"): abaixo de 768px a mesma <tr> vira cartão por
+    // CSS — o cabeçalho da tabela some e as colunas de conta e nosso nº saem. A medida é da TELA
+    // (.fin-cowork), não da página inteira: o shell tem layout próprio no celular e não é
+    // deste PR. Os <td> não mudam de ordem, então os probes de 1280/1440 acima seguem valendo.
+    $page = cobIdxAbrirTela(375, 812);
+    cobIdxEsperar($page, COBIDX_JS_LINHAS, '3', 'as 3 linhas de fixture montarem a 375');
+
+    expect($page->script(<<<'JS'
+(() => {
+  const tela = document.querySelector('.fin-cowork');
+  if (!tela) return 'TELA-AUSENTE';
+  const vw = document.documentElement.clientWidth;
+  const fora = [...tela.querySelectorAll('*')]
+    .filter((e) => !e.closest('[data-contract="cob-status"] [aria-label]'))
+    .filter((e) => e.getBoundingClientRect().right > vw + 1).length;
+  const thead = tela.querySelector('[data-contract="cob-lista"] thead');
+  const theadVisivel = thead && getComputedStyle(thead).display !== 'none';
+  return 'fora=' + fora + ' thead=' + (theadVisivel ? 'visivel' : 'oculto');
+})()
+JS))->toBe('fora=0 thead=oculto');
+
+    $page->assertNoConsoleLogs();
+});

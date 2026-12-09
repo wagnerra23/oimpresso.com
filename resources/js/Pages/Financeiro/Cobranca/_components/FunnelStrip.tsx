@@ -5,7 +5,7 @@ import { brl, cn, type CobrancaFunil } from '../_lib/cobranca-shared';
 export default function FunnelStrip({ funil, mesAno }: { funil: CobrancaFunil; mesAno?: string }) {
   return (
     <div className="border border-stone-200 bg-white rounded-md overflow-hidden">
-      <div className="px-3.5 py-1.5 text-[10px] uppercase tracking-widest font-medium text-stone-500 border-b border-stone-100 flex items-center justify-between">
+      <div className="px-3.5 py-1.5 text-[11px] uppercase tracking-widest font-medium text-stone-500 border-b border-stone-100 flex items-center justify-between">
         <span>Funil de cobrança · {mesAno ? mesAno.toLowerCase() : 'mês corrente'}</span>
         {funil.mandatos_cancelados > 0 && (
           <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded border bg-destructive-soft text-destructive-fg border-destructive/20">
@@ -14,7 +14,7 @@ export default function FunnelStrip({ funil, mesAno }: { funil: CobrancaFunil; m
           </span>
         )}
       </div>
-      <div className="flex">
+      <div className="flex flex-wrap">
         {[
           { l: 'Em aberto',        v: funil.aberto.qtd,         vv: funil.aberto.valor ? brl(funil.aberto.valor) : (funil.aberto.desc || '—'), active: true },
           { l: '→ Lembrete',       v: funil.lembrete.qtd,       vv: funil.lembrete.desc || '3d antes do vcto' },
@@ -23,18 +23,18 @@ export default function FunnelStrip({ funil, mesAno }: { funil: CobrancaFunil; m
           { l: '→ Protesto',       v: funil.protesto.qtd,       vv: funil.protesto.desc || '30d+' },
         ].map((s, i) => (
           <div key={i} className={cn(
-            'flex-1 px-4 py-3 border-r border-stone-100 last:border-r-0',
+            'grow basis-[40%] sm:basis-0 px-4 py-3 border-r border-b sm:border-b-0 border-stone-100 last:border-r-0',
             s.active && 'bg-primary/5',
             s.alert && 'bg-destructive/5',
           )}>
             <div className={cn(
-              'text-[10.5px] font-medium',
+              'text-[11px] font-medium',
               s.alert ? 'text-destructive' : s.active ? 'text-primary' : 'text-stone-500',
             )}>{s.l}</div>
             <div className="text-[18px] font-semibold tabular-nums tracking-tight mt-1">{s.v}</div>
             <div className={cn(
-              'text-[10.5px] tabular-nums mt-0.5',
-              s.alert ? 'text-destructive' : 'text-stone-400',
+              'text-[11px] tabular-nums mt-0.5',
+              s.alert ? 'text-destructive' : 'text-muted-foreground',
             )}>{s.vv}</div>
           </div>
         ))}
