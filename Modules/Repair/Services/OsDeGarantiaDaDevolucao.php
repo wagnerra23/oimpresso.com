@@ -158,9 +158,9 @@ final class OsDeGarantiaDaDevolucao
      *
      * Como cancela: o status legado da oficina não tem "cancelado" fixo (cada empresa cadastra os
      * seus), então a OS vai para o status da empresa cujo nome tem "cancel" e que não conclui a OS
-     * (concluir dispara a venda da OS no `JobSheetObserver`). Se a empresa não tem esse status, a OS,
-     * que nasceu da devolução e não teve trabalho nenhum, sai como no "excluir" da oficina
-     * (`JobSheetController::destroy`); o `activity_log` guarda o registro da exclusão.
+     * (concluir dispara a venda da OS no `JobSheetObserver`). Se a empresa não tem esse status, o
+     * cancelamento é RECUSADO: nada é excluído, e a devolução só se cancela depois que a empresa cadastra
+     * um status de cancelamento (decisão do Luiz, PR #12169, 2026-12-09).
      */
     public function cancelar(int $businessId, int $id): void
     {
@@ -200,16 +200,13 @@ final class OsDeGarantiaDaDevolucao
                 throw new RuntimeException("A OS {$numero} já tem venda ligada: cancele a venda e a OS na oficina antes de cancelar a devolução.");
             }
 
-            if ($cancelado !== null) {
-                $os->status_id = $cancelado;
-                $os->save();
-
-                return;
+            if ($cancelado === null) {
+                // Decisão do Luiz (PR #12169): sem status de cancelamento, recusa; nunca exclui a OS.
+                throw new RuntimeException("A OS {$numero} não pode ser cancelada: a assistência técnica desta empresa não tem um status de cancelamento. Cadastre um status \"Cancelado\" (que não conclua a OS) em Assistência técnica → Configurações e cancele a devolução de novo.");
             }
 
-            // Sem status de cancelamento na empresa: sai como no "excluir" da oficina.
-            $os->media()->delete();
-            $os->delete();
+            $os->status_id = $cancelado;
+            $os->save();
         });
     }
 

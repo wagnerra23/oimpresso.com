@@ -236,6 +236,32 @@ it('recusa cancelar a OS de garantia depois que ela saiu do status inicial', fun
         ->and((int) DB::table('repair_job_sheets')->where('id', $id)->value('status_id'))->toBe($a['andamento']);
 });
 
+it('sem status de cancelamento na empresa, recusa cancelar e não exclui a OS (decisão do Luiz, PR #12169)', function () {
+    $a = osGarantiaArranjo();
+    $servico = app(OsDeGarantiaDaDevolucao::class);
+    $id = $servico->abrir($a['biz'], osGarantiaPedido($a));
+    $antes = DB::table('repair_job_sheets')->where('id', $id)->first();
+
+    // A empresa fica sem nenhum status de cancelamento (desfeito no rollback do teste).
+    DB::table('repair_statuses')->where('business_id', $a['biz'])->whereRaw("LOWER(name) LIKE '%cancel%'")
+        ->update(['name' => 'Encerrado TEST garantia']);
+
+    $erro = null;
+    try {
+        $servico->cancelar($a['biz'], $id);
+    } catch (RuntimeException $e) {
+        $erro = $e;
+    }
+
+    expect($erro)->toBeInstanceOf(RuntimeException::class)
+        ->and($erro->getMessage())->toContain('não tem um status de cancelamento');
+    // A OS segue lá, igual: mesmo status, mesmo número.
+    $depois = DB::table('repair_job_sheets')->where('id', $id)->first();
+    expect($depois)->not->toBeNull()
+        ->and((int) $depois->status_id)->toBe((int) $antes->status_id)
+        ->and((string) $depois->job_sheet_no)->toBe((string) $antes->job_sheet_no);
+});
+
 it('Tier 0: não cancela OS de garantia pela empresa errada', function () {
     $a = osGarantiaArranjo();
     $servico = app(OsDeGarantiaDaDevolucao::class);

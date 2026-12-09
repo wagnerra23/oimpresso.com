@@ -281,7 +281,7 @@ Livro, revista, embalagem, impresso em tiragem. **Não há módulo nem processo 
 | Aviso de aparelho não retirado | ◐ | ✅ | ✅ | ✅ | **novo**; só aviso, sem descarte automático |
 | Garantia do serviço | ✅ | ✅ | ✅ | ✅ | existe; prazo legal de 90 dias para bem durável (CDC art. 26, II) |
 
-- **Garantia pela devolução (Devolução V3.2 onda 4, 2026-12-09, PR #12132):** venda que veio de uma OS do reparo (`transactions.repair_job_sheet_id`): "Refazer" na devolução abre uma **OS de garantia no Reparo**, ligada à original e à ocorrência, no status inicial da empresa, com o mesmo aparelho e número de série, e os itens só como texto no defeito (nenhuma peça, nenhum estoque). Cancelar a devolução leva a OS ao status de cancelamento da empresa se ela não saiu do status inicial; sem esse status, a OS criada pela devolução é excluída, como na exclusão do próprio módulo (UC-DVREG-22). Envio ao fabricante (RMA) continua **novo**: não há módulo para isso.
+- **Garantia pela devolução (Devolução V3.2 onda 4, 2026-12-09, PR #12132):** venda que veio de uma OS do reparo (`transactions.repair_job_sheet_id`): "Refazer" na devolução abre uma **OS de garantia no Reparo**, ligada à original e à ocorrência, no status inicial da empresa, com o mesmo aparelho e número de série, e os itens só como texto no defeito (nenhuma peça, nenhum estoque). Cancelar a devolução leva a OS ao status de cancelamento da empresa se ela não saiu do status inicial; sem esse status, o cancelamento da devolução é **recusado** e nada é excluído: a empresa cadastra um status "Cancelado" e cancela de novo (decisão do Luiz, PR #12169) (UC-DVREG-22). Envio ao fabricante (RMA) continua **novo**: não há módulo para isso.
 
 ### 4.10 Fabricação sob receita
 
