@@ -249,7 +249,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
         </Deferred>
       </div>
 
-      {/* US-FIN-089: boleto pago sem título aberto — só aparece quando há pendência */}
+      {/* US-FIN-089: boleto pago que não baixou nenhum título — só aparece quando há pendência */}
       <Deferred data="pagamentosSemDestino" fallback={null}>
         {pagamentosSemDestino && pagamentosSemDestino.qtd > 0 ? (
           <div className="px-6 pt-4">

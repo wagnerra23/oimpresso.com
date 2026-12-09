@@ -43,7 +43,7 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 - **Cheat sheet** overlay `?` — atalhos teclado documentados
 - **KB-9.75 atalhos teclado**: `/` foco busca · `J/K/↓↑` nav rows · `Enter` abre drawer · `Esc` fecha overlays · `?` cheat
 - **Persistência localStorage**: namespace `oimpresso.financeiro.cobranca.*` (tab, tipo, gateway, account, origem)
-- **Boletos pagos sem título aberto** (US-FIN-089, v2 2026-12-09): aviso entre o funil e os KPIs com quantidade e total dos boletos pagos que não baixaram título (título já quitado, cancelado, inexistente ou empresa sem conta bancária); expande para a lista com data, cliente, título, motivo e valor. Só aparece com pendência; só leitura (UC-COB-08)
+- **Boletos pagos que não baixaram título** (US-FIN-089, v2 2026-12-09): aviso entre o funil e os KPIs com quantidade e total dos boletos pagos que não baixaram título (título já quitado, cancelado, inexistente ou empresa sem conta bancária); expande para a lista com data, cliente, título (link para conferir na Visão Unificada), motivo e valor. Título do aviso vale para os 4 motivos: "N boletos pagos que não baixaram nenhum título". Só aparece com pendência; só leitura (UC-COB-08)
 - **Multi-tenant Tier 0** ([ADR 0093](../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)): `Cobranca` global scope via `HasBusinessScope`
 
 ---

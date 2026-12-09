@@ -37,12 +37,14 @@ final class PagamentosSemDestinoAbertos
             ->orderByDesc('p.paga_em')->orderByDesc('p.id')
             ->limit(self::LIMITE)
             ->get(['p.id', 'p.cobranca_id', 'p.titulo_id', 'p.motivo', 'p.valor_pago', 'p.paga_em',
-                'c.payer_name', 't.numero as titulo_numero', 't.cliente_descricao'])
+                'c.payer_name', 't.numero as titulo_numero', 't.cliente_descricao', 't.vencimento as titulo_vencimento',
+                't.status as titulo_status'])
             ->map(fn ($r) => [
                 'id'            => (int) $r->id,
                 'cobranca_id'   => (int) $r->cobranca_id,
                 'titulo_id'     => $r->titulo_id !== null ? (int) $r->titulo_id : null,
                 'titulo_numero' => $r->titulo_numero,
+                'titulo_href'   => self::hrefDoTitulo($r),
                 'cliente'       => $r->payer_name ?? $r->cliente_descricao,
                 'motivo'        => $r->motivo,
                 'valor_pago'    => round((float) $r->valor_pago, 2),
@@ -52,5 +54,24 @@ final class PagamentosSemDestinoAbertos
             ->all();
 
         return ['qtd' => $qtd, 'total' => $totalCentavos / 100, 'itens' => $itens];
+    }
+
+    /**
+     * Link para conferir o título na Visão Unificada, com os filtros que ela já aceita: busca pelo
+     * número e o intervalo no vencimento dele (o período padrão é o mês corrente e esconderia
+     * título de outro mês). Cancelado só aparece em Arquivados. Sem título, sem link.
+     */
+    private static function hrefDoTitulo(object $r): ?string
+    {
+        if ($r->titulo_numero === null || $r->titulo_vencimento === null) {
+            return null;
+        }
+        $venc = substr((string) $r->titulo_vencimento, 0, 10);
+        $q = ['busca' => $r->titulo_numero, 'data_campo' => 'vencimento', 'data_inicio' => $venc, 'data_fim' => $venc];
+        if ($r->titulo_status === 'cancelado') {
+            $q['arquivados'] = 1;
+        }
+
+        return '/financeiro/unificado?' . http_build_query($q);
     }
 }

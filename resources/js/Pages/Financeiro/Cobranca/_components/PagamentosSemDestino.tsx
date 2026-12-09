@@ -3,6 +3,7 @@
 // Só leitura. Não renderiza nada quando não há pendência.
 
 import { useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { brl, fmtDate } from '../_lib/cobranca-shared';
@@ -12,6 +13,7 @@ export interface PagamentoSemDestinoItem {
   cobranca_id: number;
   titulo_id: number | null;
   titulo_numero: string | null;
+  titulo_href: string | null;
   cliente: string | null;
   motivo: 'titulo_quitado' | 'titulo_cancelado' | 'titulo_nao_encontrado' | 'sem_conta' | string;
   valor_pago: number;
@@ -39,7 +41,7 @@ export default function PagamentosSemDestino({ dados }: { dados?: PagamentosSemD
     <Alert data-contract="cob-sem-destino">
       <AlertCircle />
       <AlertTitle>
-        {dados.qtd === 1 ? '1 boleto pago sem título aberto' : `${dados.qtd} boletos pagos sem título aberto`}
+        {dados.qtd === 1 ? '1 boleto pago que não baixou nenhum título' : `${dados.qtd} boletos pagos que não baixaram nenhum título`}
         {' · '}
         <span className="tabular-nums">{brl(dados.total)}</span>
       </AlertTitle>
@@ -64,7 +66,11 @@ export default function PagamentosSemDestino({ dados }: { dados?: PagamentosSemD
                 <tr key={i.id} className="border-t">
                   <td className="py-1 pr-3">{fmtDate(i.paga_em)}</td>
                   <td className="py-1 pr-3">{i.cliente ?? '—'}</td>
-                  <td className="py-1 pr-3">{i.titulo_numero ?? '—'}</td>
+                  <td className="py-1 pr-3">
+                    {i.titulo_href && i.titulo_numero
+                      ? <Link href={i.titulo_href} className="underline underline-offset-2">{i.titulo_numero}</Link>
+                      : (i.titulo_numero ?? '—')}
+                  </td>
                   <td className="py-1 pr-3">{MOTIVO[i.motivo] ?? i.motivo}</td>
                   <td className="py-1 text-right tabular-nums">{brl(i.valor_pago)}</td>
                 </tr>

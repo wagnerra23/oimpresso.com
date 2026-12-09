@@ -73,9 +73,9 @@ Re-entrega do mesmo webhook não duplica baixa nem título.
 Status: 🧪 (`CobrancaControllerTest` — global scope + GET não muta · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`)
 Abrir a tela não dispara e-mail/WhatsApp, não chama API de gateway e não enxerga outro business ([ADR 0093]). Redirect 301 de `/financeiro/boletos` preservado.
 
-## UC-COB-08 — Boleto pago sem título aberto aparece para o financeiro decidir
+## UC-COB-08 — Boleto pago que não baixou nenhum título aparece para o financeiro decidir
 Status: 🧪 (`CobrancaPagamentosSemDestinoTest` · US-FIN-089)
-Dado um boleto pago cujo título já estava quitado ou cancelado, ou sem conta bancária para a baixa · Quando o financeiro abre a Cobrança · Então vê um aviso com a quantidade e o total desses pagamentos e, ao abrir, cada um com data, cliente, título, motivo e valor. Só da própria empresa; os já resolvidos não entram; abrir a tela não muda nada. Sem pendência, o aviso não aparece.
+Dado um boleto pago cujo título já estava quitado ou cancelado, ou sem conta bancária para a baixa · Quando o financeiro abre a Cobrança · Então vê um aviso "N boletos pagos que não baixaram nenhum título · R$ total" e, ao abrir, cada um com data, cliente, título, motivo e valor; o número do título abre o título na Visão Unificada (sem título, sem link). Só da própria empresa; os já resolvidos não entram; abrir a tela não muda nada. Sem pendência, o aviso não aparece.
 
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
