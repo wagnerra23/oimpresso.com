@@ -65,7 +65,10 @@ final class NotaDeCreditoDaOcorrencia
     }
 
     /**
-     * A Nota de Crédito que vale para a ocorrência (autorizada ou a caminho), se houver.
+     * A Nota de Crédito que vale para a ocorrência (autorizada ou a caminho), se houver. Lê o
+     * banco a cada chamada: depois de `emitir` a resposta muda.
+     *
+     * @phpstan-impure
      *
      * @return array{id:int, numero:string, serie:string, status:string, chave:?string}|null
      */

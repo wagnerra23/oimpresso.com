@@ -1702,9 +1702,9 @@ class UnificadoController extends Controller
                 'resumo' => '',
                 'link' => '/vendas/devolucoes?ver='.$id,
             ];
-            $selos[$id]['valor'] = round($selos[$id]['valor'] + (float) $b->valor_baixa, 2);
+            $selos[$id]['valor'] = round($selos[$id]['valor'] + (float) $b->getAttribute('valor_baixa'), 2);
             if ($selos[$id]['resumo'] === '' && $b->getAttribute('estorno_de_id') === null) {
-                $selos[$id]['resumo'] = (string) $b->observacoes;
+                $selos[$id]['resumo'] = (string) $b->getAttribute('observacoes');
             }
         }
 
