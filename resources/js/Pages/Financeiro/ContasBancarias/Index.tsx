@@ -21,7 +21,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { ConfigurarBoletoSheet } from './components/ConfigurarBoletoSheet';
 import { ContaSheet, type ContaCadastro, type TipoConta } from './components/ContaSheet';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';
 
@@ -108,15 +108,11 @@ function Index({ accounts, bancos_suportados, situacao, tipos_conta }: Props) {
               <a href="/settings/payment-gateways" className="underline underline-offset-2">Gateways de Pagamento</a>.
             </>
           }
+          below={<FinanceiroAbas active="contas-bancarias" extraOverflowItems={[
+                { key: 'gateways', label: 'Gateways', icon: <Settings size={13} />, onClick: () => { window.location.href = '/settings/payment-gateways'; }, title: 'Credenciais API gateways de pagamento' },
+              ]} />}
         >
           <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-            <FinanceiroSubNav
-              active="contas-bancarias"
-              hidePrimary
-              extraOverflowItems={[
-                { key: 'gateways', label: 'Gateways', icon: <Settings size={13} />, onClick: () => { window.location.href = '/settings/payment-gateways'; }, title: 'Credenciais API gateways de pagamento' },
-              ]}
-            />
             <Button variant="default" size="sm" onClick={() => setCadastro(null)}>
               <Plus size={13} /> Nova conta
             </Button>

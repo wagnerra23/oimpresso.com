@@ -114,3 +114,29 @@ describe('FINANCEIRO_SUBNAV_GHOSTS — barra unificada fiel ao protótipo (ADR 0
     expect(new Set(keys).size).toBe(keys.length);
   });
 });
+
+// Barra em linha própria (FinanceiroAbas): quantas abas cabem antes do `⋯ Mais`.
+// Bug (medido em prod 2026-12-09 a 1280px): com 8 abas fixas a barra tinha 1082px num espaço
+// de 965 — "Impostos e obrigações" e o `⋯` ficavam FORA da tela. A conta abaixo é a que
+// decide quantas entram; ela FALHA se voltar a mandar mais abas do que cabem.
+import { abasVisiveis } from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+
+describe('abasVisiveis — barra do Financeiro cabe no espaço', () => {
+  it('a 1280px (965px de barra): 7 abas fixas + ⋯ — Impostos vai pro ⋯', () => {
+    expect(abasVisiveis(965, false)).toBe(7);
+  });
+
+  it('tela larga: as 8 do protótipo', () => {
+    expect(abasVisiveis(1400, false)).toBe(8);
+  });
+
+  it('tela secundária ganha um slot a mais no fim, sem empurrar as fixas que cabem', () => {
+    expect(abasVisiveis(1400, true)).toBe(9); // 8 fixas + a secundária
+    expect(abasVisiveis(965, true)).toBe(7); // 6 fixas + a secundária
+  });
+
+  it('nunca esconde a aba ativa, mesmo sem espaço', () => {
+    expect(abasVisiveis(0, false)).toBe(1);
+    expect(abasVisiveis(0, true)).toBe(1);
+  });
+});

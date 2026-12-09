@@ -10,7 +10,7 @@ import { useState, FormEvent, ReactNode } from 'react';
 import { UserPlus } from 'lucide-react';
 
 import { PageHeader } from '@/Components/PageHeader';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -91,7 +91,6 @@ function Contador({ accesses }: Props) {
       <PageHeader
         title="Contador Parceiro"
         subtitle="Adicione o contador da sua empresa pra ele acompanhar relatórios e visão unificada num portal próprio. Zero credenciais compartilhadas. Revogue a qualquer momento."
-        subnav={<FinanceiroSubNav active="contador" hidePrimary />}
         actions={
           !showForm && (
             <Button onClick={() => setShowForm(true)}>
@@ -100,6 +99,7 @@ function Contador({ accesses }: Props) {
             </Button>
           )
         }
+        below={<FinanceiroAbas active="contador" />}
       />
 
       {flash.success && (

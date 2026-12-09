@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/Components/ui/textarea';
 import { CreditCard, AlertTriangle, CheckCircle2, Circle, Hourglass } from 'lucide-react';
 import { toast } from 'sonner';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 
 interface Titulo {
@@ -175,9 +175,9 @@ function Index({ titulos, contas_bancarias, filtros }: Props) {
           title="Contas a Pagar"
           suffix=" · Títulos"
           subtitle={<>Compras, despesas, contratos</>}
+          below={<FinanceiroAbas active="contas-pagar" />}
         >
           <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-            <FinanceiroSubNav active="contas-pagar" hidePrimary />
             <PageHeaderPrimary
               label="Novo pagamento"
               onClick={() => router.visit('/financeiro/unificado/novo?kind=payable')}

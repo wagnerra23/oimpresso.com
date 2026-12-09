@@ -16,7 +16,7 @@ import { Input } from '@/Components/ui/input';
 import { Badge } from '@/Components/ui/badge';
 import { Download } from 'lucide-react';
 // Onda 14 — PageHeader removido (canon os-page-h direto)
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader } from '@/Components/PageHeader';
 
 type TabId = 'fluxo' | 'resumo';
@@ -99,16 +99,10 @@ function FinanceiroRelatorios({ filters, fluxo, resumo }: Props) {
         title="Relatórios"
         suffix=" · Financeiro"
         subtitle={<>DRE gerencial, fluxo de caixa projetado vs realizado e resumo do período</>}
-      >
-        <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-          <FinanceiroSubNav
-            active="relatorios"
-            hidePrimary
-            extraOverflowItems={[
+        below={<FinanceiroAbas active="relatorios" extraOverflowItems={[
               { key: 'export-csv', label: 'Exportar CSV', icon: <Download size={13} />, onClick: () => { window.open(csvHref, '_blank', 'noopener,noreferrer'); }, title: 'Exportar relatório do período em CSV' },
-            ]}
-          />
-        </div>
+            ]} />}
+      >
       </PageHeader>
 
       {/* Filtros de período */}

@@ -18,7 +18,7 @@ import { type ReactNode } from 'react';
 import { Calendar, Check, FileText, Receipt } from 'lucide-react';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 
 type GuiaStatus = 'a_vencer' | 'paga' | 'atrasada';
 
@@ -114,9 +114,9 @@ function FinanceiroImpostos({ kpis, guias, calendario, sem_nf, receita_recebida,
         title="Financeiro"
         suffix=" · Impostos e obrigações"
         subtitle={<>{periodLabel}{businessName ? ` · ${businessName}` : ''} · estimativa Simples Nacional</>}
+        below={<FinanceiroAbas active="impostos" />}
       >
         <Inline gap={1} className="flex-shrink-0 gap-1.5 ml-auto">
-          <FinanceiroSubNav active="impostos" hidePrimary />
           {/* FIN-3: primário "Novo título" = protótipo e DRE/Fluxo/Dashboard (só navega). */}
           <PageHeaderPrimary
             label="Novo título"

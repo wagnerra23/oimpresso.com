@@ -35,7 +35,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { PageHeader } from '@/Components/PageHeader';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
 import { FinPillFrescor } from './_components/FinPillFrescor';
@@ -1647,11 +1647,8 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
       {/* Smoke dark 2026-07-07 [W]: linha do subnav em cor CHEIA do token (proto
           ph-nav border-bottom: 1px var(--border), financeiro.css:1823) — o /60
           praticamente sumia no dark. */}
-      <div className="mt-1 border-b border-border">
-        <FinanceiroSubNav
+      <FinanceiroAbas
           active="unificado"
-          hidePrimary
-          maxVisible={8}
           extraOverflowItems={[
             { key: 'buscar',     label: 'Buscar (⌘K)',     icon: <Search size={13} />,      onClick: () => setPaletteOpen(true) },
             { key: 'resumir',    label: 'Resumir mês',     icon: <Sparkles size={13} />,    onClick: () => setResumoOpen(true),                                  title: 'Resumo executivo do mês (narrativa compute-based · Onda 9 v1)' },
@@ -1661,7 +1658,6 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             { key: 'exportar',   label: 'Exportar XLSX/PDF',icon: <Download size={13} />,   onClick: () => setPaletteOpen(true),                                 title: 'Exportar lançamentos do período' },
           ]}
         />
-      </div>
 
       <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} />
 

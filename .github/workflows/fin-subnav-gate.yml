@@ -18,6 +18,7 @@ on:
     types: [opened, reopened, ready_for_review]
     paths:
       - 'resources/js/Pages/Financeiro/_shared/FinanceiroSubNav.tsx'
+      - 'resources/js/Pages/Financeiro/_shared/FinanceiroAbas.tsx'
       - 'resources/js/Pages/Financeiro/_shared/financeiroMenu.ts'
       - 'tests/financeiroSubNav.spec.ts'
       - '.github/workflows/fin-subnav-gate.yml'
@@ -25,6 +26,7 @@ on:
     branches: [main]
     paths:
       - 'resources/js/Pages/Financeiro/_shared/FinanceiroSubNav.tsx'
+      - 'resources/js/Pages/Financeiro/_shared/FinanceiroAbas.tsx'
       - 'resources/js/Pages/Financeiro/_shared/financeiroMenu.ts'
       - 'tests/financeiroSubNav.spec.ts'
 

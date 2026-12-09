@@ -29,7 +29,7 @@ import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import NovaDespesaSheet, { type OpcoesNova } from './_components/NovaDespesaSheet';
 
 export interface Despesa {
@@ -153,9 +153,10 @@ function FinanceiroDespesasIndex({ filtros, opcoes, despesas, pode }: Props) {
   return (
     <div className="fin-curadoria">
       <div data-contract="cabecalho">
-        <PageHeader title="Despesas" subtitle={<>Lançamentos de despesa e estorno, com o que falta pagar</>}>
+        <PageHeader title="Despesas" subtitle={<>Lançamentos de despesa e estorno, com o que falta pagar</>}
+          below={<FinanceiroAbas active="despesas" />}
+        >
           <Inline className="ml-auto flex-shrink-0">
-            <FinanceiroSubNav active="despesas" hidePrimary />
             {pode.add && opcoes && <PageHeaderPrimary label="Nova despesa" onClick={() => setNova(true)} />}
           </Inline>
         </PageHeader>
