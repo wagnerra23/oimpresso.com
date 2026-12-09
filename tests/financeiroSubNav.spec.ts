@@ -119,7 +119,7 @@ describe('FINANCEIRO_SUBNAV_GHOSTS — barra unificada fiel ao protótipo (ADR 0
 // Bug (medido em prod 2026-12-09 a 1280px): com 8 abas fixas a barra tinha 1082px num espaço
 // de 965 — "Impostos e obrigações" e o `⋯` ficavam FORA da tela. A conta abaixo é a que
 // decide quantas entram; ela FALHA se voltar a mandar mais abas do que cabem.
-import { abasVisiveis } from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import { financeiroAbasQueCabem as abasVisiveis } from '@/Pages/Financeiro/_shared/financeiroMenu';
 
 describe('abasVisiveis — barra do Financeiro cabe no espaço', () => {
   it('a 1280px (965px de barra): 7 abas fixas + ⋯ — Impostos vai pro ⋯', () => {

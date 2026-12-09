@@ -15,7 +15,7 @@
 //   - tela secundária (Caixa, Extrato, Contabilidade…) ocupa um slot a mais no fim, e só
 //     tira uma aba fixa do lugar quando não há espaço pra ela;
 //   - largura das abas: medida em produção (ícone + rótulo, text-sm) e guardada abaixo.
-//     Se o rótulo ou o estilo da aba mudar, re-meça — o custo de errar pra menos é o `⋯`
+//     (a conta e as larguras vivem em `financeiroMenu.ts`). Se o rótulo ou o estilo da aba mudar, re-meça — o custo de errar pra menos é o `⋯`
 //     sair da tela de novo.
 //
 // A borda usa o token cheio (`border-border`) pelo mesmo motivo da Unificada: o /60
@@ -23,39 +23,12 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import FinanceiroSubNav, { type FinanceiroSubNavProps } from './FinanceiroSubNav';
-import { FINANCEIRO_SUBNAV_GHOSTS } from './financeiroMenu';
-
-/** Abas do protótipo (financeiro-page.jsx): as 8 primeiras de FINANCEIRO_SUBNAV_GHOSTS. */
-const ABAS_FIXAS = 8;
-/** Largura de cada aba fixa em px, na ordem — medida em produção 2026-12-09. */
-const LARGURA_FIXAS = [110, 103, 115, 130, 114, 142, 140, 180];
-/** Aba secundária (rótulo até ~22 caracteres, ex. "Categorias de despesa"). */
-const LARGURA_SECUNDARIA = 190;
-const GAP = 2;
-const LARGURA_MAIS = 32;
-/** Espaço da barra a 1280px com a sidebar aberta — usado antes da 1ª medição. */
-const LARGURA_1280 = 965;
-
-/** Quantas abas mostrar antes do `⋯`, dado o espaço disponível. Exportada pro teste. */
-export function abasVisiveis(largura: number, secundaria: boolean): number {
-  const extra = secundaria ? LARGURA_SECUNDARIA + GAP : 0;
-  let usado = LARGURA_MAIS;
-  let cabem = 0;
-  for (let i = 0; i < ABAS_FIXAS; i++) {
-    const w = LARGURA_FIXAS[i] ?? 0;
-    if (usado + w + GAP + extra > largura) break;
-    usado += w + GAP;
-    cabem++;
-  }
-  // `PageHeaderTabs` põe a aba ativa de fora no ÚLTIMO slot visível: com tela secundária,
-  // um slot a mais é o dela. Mínimo 1 pra nunca esconder a aba ativa.
-  return Math.max(1, secundaria ? cabem + 1 : cabem);
-}
+import { FINANCEIRO_SUBNAV_GHOSTS, FIN_ABAS_FIXAS, FIN_LARGURA_BARRA_1280, financeiroAbasQueCabem } from './financeiroMenu';
 
 export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<FinanceiroSubNavProps, 'active' | 'extraOverflowItems'>) {
   const ref = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState<number | null>(null);
-  const secundaria = FINANCEIRO_SUBNAV_GHOSTS.findIndex((g) => g.key === active) >= ABAS_FIXAS;
+  const secundaria = FINANCEIRO_SUBNAV_GHOSTS.findIndex((g) => g.key === active) >= FIN_ABAS_FIXAS;
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -67,7 +40,7 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
     return () => ro.disconnect();
   }, []);
 
-  const visiveis = abasVisiveis(largura || LARGURA_1280, secundaria);
+  const visiveis = financeiroAbasQueCabem(largura || FIN_LARGURA_BARRA_1280, secundaria);
 
   return (
     <div ref={ref} className="mt-1 border-b border-border">
