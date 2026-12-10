@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Financeiro\Http\Requests\UpsertContaBancariaRequest;
 use Modules\Financeiro\Models\ContaBancaria;
-use Modules\Financeiro\Strategies\CnabDirectStrategy;
+use Modules\Financeiro\Support\BancosBoleto;
 
 /**
  * Tela /financeiro/contas-bancarias.
@@ -61,7 +61,7 @@ class ContaBancariaController extends Controller
         // objeto {0:..., 2:..., 5:...} (chaves não-sequenciais), e React quebra
         // com `bancos_suportados.join is not a function` (detectado 2026-05-10).
         $bancosSuportados = array_values(array_unique(array_merge(
-            array_keys(CnabDirectStrategy::BANCO_MAP),
+            BancosBoleto::CODIGOS,
             self::GATEWAY_ONLY_BANKS,
         )));
 

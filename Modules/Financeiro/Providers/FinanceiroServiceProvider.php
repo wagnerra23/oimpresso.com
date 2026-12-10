@@ -101,14 +101,6 @@ class FinanceiroServiceProvider extends ServiceProvider
     {
         $this->app->register(RouteServiceProvider::class);
 
-        // Default BoletoStrategy: CnabDirectStrategy via lib eduardokum/laravel-boleto.
-        // Sobrescrever via container binding em testes ou para usar GatewayStrategy
-        // (futura — ADR ARQ-0003).
-        $this->app->bind(
-            \Modules\Financeiro\Contracts\BoletoStrategy::class,
-            \Modules\Financeiro\Strategies\CnabDirectStrategy::class
-        );
-
         // US-FIN-079 — banco que paga título a pagar. Só é chamado por PagamentoBancoService,
         // atrás de FINANCEIRO_PAGAMENTO_BANCO_ENABLED e da aprovação do usuário.
         $this->app->bind(

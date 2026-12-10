@@ -5751,12 +5751,6 @@ parameters:
 			path: Modules/Financeiro/Services/TituloAutoService.php
 
 		-
-			message: '#^PHPDoc tag @var with type Eduardokum\\LaravelBoleto\\Boleto\\AbstractBoleto is not subtype of native type Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Ailos\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Bancoob\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Banrisul\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Bb\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Bnb\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Bradesco\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Btg\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\C6\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Caixa\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Cresol\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Delbank\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Fibra\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Hsbc\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Inter\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Itau\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Ourinvest\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Pine\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Rendimento\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Santander\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Sicredi\|Eduardokum\\LaravelBoleto\\Boleto\\Banco\\Unicred\.$#'
-			identifier: varTag.nativeType
-			count: 1
-			path: Modules/Financeiro/Strategies/CnabDirectStrategy.php
-
-		-
 			message: '#^Method Modules\\NfeBrasil\\Services\\Manifestacao\\ManifestacaoService\:\:cienciar\(\) invoked with 2 parameters, 1 required\.$#'
 			identifier: arguments.count
 			count: 1

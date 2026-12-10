@@ -85,8 +85,8 @@ class BoletoRemessa extends Model
     /**
      * Accessor — Arquivo PDF do boleto via backbone Modules/Arquivos (ADR 0123).
      *
-     * Sprint 4 US-RB-044 (NFe-de-boleto-pago): TituloService gera PDF dinamicamente
-     * via lib laravel-boleto. Após geração, chama $boleto->attachArquivo($pdfFile,
+     * Sprint 4 US-RB-044 (NFe-de-boleto-pago): a emissão antiga (TituloService, removida em
+     * 2026-12-10; a tabela tinha 0 linhas em produção) gerava o PDF via lib laravel-boleto e chamava $boleto->attachArquivo($pdfFile,
      * ['context' => 'fin-boleto-pdf']) ALÉM de salvar pdf_path coluna legacy
      * (double-write durante transição).
      *

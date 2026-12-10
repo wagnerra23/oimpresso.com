@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 497 arquivos em 22 papéis.
+**Total mapeado:** 494 arquivos em 21 papéis.
 
 ## Controllers — 26
 
@@ -62,7 +62,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 38
+## Services — 37
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [InterPagadorBanco.php](../../../Modules/Financeiro/Services/Banking/InterPagadorBanco.php)
@@ -100,12 +100,7 @@ module: Financeiro
 - [SimuladorRegraRecebido.php](../../../Modules/Financeiro/Services/Simulacao/SimuladorRegraRecebido.php)
 - [SimuladorRegrasDre.php](../../../Modules/Financeiro/Services/Simulacao/SimuladorRegrasDre.php)
 - [TituloAutoService.php](../../../Modules/Financeiro/Services/TituloAutoService.php)
-- [TituloService.php](../../../Modules/Financeiro/Services/TituloService.php)
 - [UnificadoService.php](../../../Modules/Financeiro/Services/UnificadoService.php)
-
-## Strategies — 1
-
-- [CnabDirectStrategy.php](../../../Modules/Financeiro/Strategies/CnabDirectStrategy.php)
 
 ## Models / Entities — 25
 
@@ -381,9 +376,9 @@ module: Financeiro
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Index.casos.md)
 - [Novo.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.casos.md)
 
-## Testes (Pest) — 137
+## Testes (Pest) — 136
 
-- 130 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
+- 129 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
 - 2 em [Modules/Financeiro/Tests/Feature/Advisor/](../../../Modules/Financeiro/Tests/Feature/Advisor)
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
@@ -392,7 +387,6 @@ module: Financeiro
 
 - [.gitkeep](../../../Modules/Financeiro/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Console/.gitkeep)
-- [BoletoStrategy.php](../../../Modules/Financeiro/Contracts/BoletoStrategy.php)
 - [CriaTituloAReceber.php](../../../Modules/Financeiro/Contracts/CriaTituloAReceber.php)
 - [FonteDda.php](../../../Modules/Financeiro/Contracts/FonteDda.php)
 - [PagadorBanco.php](../../../Modules/Financeiro/Contracts/PagadorBanco.php)
@@ -418,6 +412,7 @@ module: Financeiro
 - [topnav.php](../../../Modules/Financeiro/Resources/menus/topnav.php)
 - [.gitkeep](../../../Modules/Financeiro/Resources/views/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Routes/.gitkeep)
+- [BancosBoleto.php](../../../Modules/Financeiro/Support/BancosBoleto.php)
 - [.gitkeep](../../../Modules/Financeiro/Tests/Feature/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Tests/Unit/.gitkeep)
 - [composer.json](../../../Modules/Financeiro/composer.json)
