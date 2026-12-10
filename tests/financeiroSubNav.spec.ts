@@ -97,7 +97,8 @@ describe('pickFinanceiroEntry — regressão ADR 0180 split (não cair sempre no
 // diz o assunto (Caixa · Financeiro · Banco), a barra mostra as abas do assunto da tela e a
 // configuração fica no botão "Configurar".
 import {
-  ABAS_BANCO, ABAS_FINANCEIRO, CONFIGURAR_FINANCEIRO, abasDaBarra, assuntoDe, configurarDaBarra, ehConfiguracao,
+  ABAS_BANCO, ABAS_FINANCEIRO, CONFIGURAR_FINANCEIRO, abaDaTela, abasDaBarra, assuntoDe, configurarDaBarra,
+  ehConfiguracao, telasDoGrupo,
   financeiroAbasQueCabem as abasVisiveis, larguraAba,
 } from '@/Pages/Financeiro/_shared/financeiroMenu';
 
@@ -142,9 +143,9 @@ describe('catálogo — cada tela num assunto só', () => {
 });
 
 describe('abasDaBarra — as abas do assunto da tela', () => {
-  it('Financeiro: operar e analisar, na ordem', () => {
+  it('Financeiro: operar e analisar, na ordem, com Fluxo/DRE/Resumo numa aba só (ADR 0494)', () => {
     expect(keys(abasDaBarra(TUDO, 'unificado'))).toEqual([
-      'unificado', 'cobranca', 'fluxo', 'dre', 'relatorios', 'impostos', 'exportacao-contabil',
+      'unificado', 'cobranca', 'grupo-relatorios', 'impostos', 'exportacao-contabil',
     ]);
   });
 
@@ -171,8 +172,8 @@ describe('abasDaBarra — as abas do assunto da tela', () => {
 
   it('permissão: só as abas que o servidor mandou, mais a aberta', () => {
     const soRelatorios: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: ['dre', 'relatorios', 'exportacao-contabil'].map(g) }];
-    expect(keys(abasDaBarra(soRelatorios, 'dre'))).toEqual(['dre', 'relatorios', 'exportacao-contabil']);
-    expect(keys(abasDaBarra([{ label: 'Financeiro', group: 'financas', ghosts: [] }], 'fluxo'))).toEqual(['fluxo']);
+    expect(keys(abasDaBarra(soRelatorios, 'dre'))).toEqual(['grupo-relatorios', 'exportacao-contabil']);
+    expect(keys(abasDaBarra([{ label: 'Financeiro', group: 'financas', ghosts: [] }], 'fluxo'))).toEqual(['grupo-relatorios']);
   });
 
   it('ghost de outro módulo com a mesma key não libera aba do Financeiro', () => {
@@ -185,8 +186,8 @@ describe('abasDaBarra — as abas do assunto da tela', () => {
 });
 
 describe('configurarDaBarra — o botão "Configurar"', () => {
-  it('no Financeiro: Plano de contas, Categorias, Gateway e Contador', () => {
-    expect(keys(configurarDaBarra(TUDO, 'fluxo'))).toEqual(['plano-contas', 'categorias', 'gateway', 'contador']);
+  it('no Financeiro: Plano de contas, Categorias (as duas num item só), Gateway e Contador', () => {
+    expect(keys(configurarDaBarra(TUDO, 'fluxo'))).toEqual(['plano-contas', 'grupo-categorias', 'gateway', 'contador']);
   });
 
   it('no Banco e no Caixa: sem botão', () => {
@@ -197,6 +198,42 @@ describe('configurarDaBarra — o botão "Configurar"', () => {
   it('só o que a pessoa abre (o servidor tira o resto)', () => {
     const semContador: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: ['unificado', 'plano-contas'].map(g) }];
     expect(keys(configurarDaBarra(semContador, 'unificado'))).toEqual(['plano-contas']);
+  });
+});
+
+// ADR 0494 ([W] 2026-12-10): grupos — uma aba (ou item do Configurar) que junta telas do mesmo tema.
+describe('grupos — Relatórios e Categorias', () => {
+  it('cada tela do grupo marca a aba do grupo; tela solta marca ela mesma', () => {
+    for (const k of ['fluxo', 'dre', 'relatorios']) expect(abaDaTela(k)).toBe('grupo-relatorios');
+    for (const k of ['categorias', 'categorias-despesa']) expect(abaDaTela(k)).toBe('grupo-categorias');
+    expect(abaDaTela('unificado')).toBe('unificado');
+  });
+
+  it('a aba Relatórios leva à primeira tela que a pessoa abre', () => {
+    const rel = (menu: FinMenuEntry[]) => abasDaBarra(menu, 'unificado').find((x) => x.key === 'grupo-relatorios');
+    expect(rel(TUDO)?.href).toBe('/fluxo');
+    const semFluxo: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: ['unificado', 'dre', 'relatorios'].map(g) }];
+    expect(rel(semFluxo)?.href).toBe('/dre');
+    const nenhuma: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: [g('unificado')] }];
+    expect(rel(nenhuma)).toBeUndefined();
+  });
+
+  it('segunda linha: as telas do grupo que a pessoa abre', () => {
+    expect(keys(telasDoGrupo(TUDO, 'dre'))).toEqual(['fluxo', 'dre', 'relatorios']);
+    expect(telasDoGrupo(TUDO, 'unificado')).toEqual([]);
+    const soDre: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: [g('dre')] }];
+    expect(telasDoGrupo(soDre, 'dre')).toEqual([]); // uma tela só: nada a escolher
+  });
+
+  it('Categorias: as de despesa só com a flag (o servidor manda)', () => {
+    expect(telasDoGrupo(TUDO, 'categorias')).toEqual([]);
+    const comDespesa = [...TUDO, { label: 'Financeiro', group: 'financas', ghosts: [g('categorias-despesa')] }];
+    expect(keys(telasDoGrupo(comDespesa, 'categorias'))).toEqual(['categorias', 'categorias-despesa']);
+  });
+
+  it('tela de categoria: o Configurar fica marcado e a barra mostra o item Categorias no fim', () => {
+    expect(ehConfiguracao('categorias-despesa')).toBe(true);
+    expect(keys(abasDaBarra(TUDO, 'categorias')).at(-1)).toBe('grupo-categorias');
   });
 });
 
