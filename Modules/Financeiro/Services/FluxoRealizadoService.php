@@ -202,4 +202,96 @@ class FluxoRealizadoService
             'meses' => $mesesArray,
         ];
     }
+
+    /**
+     * Recebido (tipo receber) ou pago (tipo pagar) num período, pela MESMA seleção de baixas da aba
+     * Realizado do Fluxo de Caixa (`buscarInternal`, acima). É a candidata a regra única do
+     * "recebido/pago no período" que [W] aprovou PREPARAR em 2026-12-10 — nenhuma tela usa este
+     * método ainda: trocar o cálculo de uma tela é mudança de VALOR exibido e só acontece depois do
+     * antes → depois (`financeiro:simular-regra-recebido`) e da aprovação humana.
+     *
+     * Por que mora aqui e não num service novo: este é o dono da regra (constante MEIO_SEM_CAIXA, o
+     * par baixa estornada + estorno, título deletado). Um service paralelo seria a segunda cópia da
+     * regra que esta unificação existe para acabar. `buscarInternal` NÃO foi reescrito para usar
+     * `baixasRealizadas()` neste passo, de propósito: a tela não muda de comportamento enquanto [W]
+     * não aprova, e a igualdade mês a mês entre os dois caminhos é provada por teste
+     * (BaixasRealizadasRegraUnicaTest) — no PR que aplicar a regra, os dois passam a ser um só.
+     *
+     * A decomposição sai da MESMA seleção: `principal` = SUM(valor_baixa) é o número do Realizado;
+     * `total_com_encargos` = principal + juros + multa − desconto é o que as telas que mostram o
+     * "valor real pago" (paridade WR Comercial, Eliana 2026-06-07) continuariam podendo mostrar.
+     *
+     * `$excluirCancelados`: a regra do Realizado hoje tira só o título DELETADO (deleted_at), não o
+     * de status `cancelado`. O parâmetro existe só para a simulação mostrar as duas leituras; o
+     * padrão (false) é a regra como ela está em produção.
+     *
+     * Multi-tenant Tier 0: business_id explícito nas duas tabelas e no estorno (roda fora de sessão).
+     *
+     * @param  'receber'|'pagar'  $tipo
+     * @return array{tipo: string, inicio: string, fim: string, qtd: int, principal: float, juros: float,
+     *               multa: float, desconto: float, total_com_encargos: float}
+     */
+    public function realizadoNoPeriodo(int $businessId, string $inicio, string $fim, string $tipo, bool $excluirCancelados = false): array
+    {
+        if (! in_array($tipo, ['receber', 'pagar'], true)) {
+            throw new \InvalidArgumentException("tipo deve ser receber ou pagar, veio {$tipo}");
+        }
+
+        $q = $this->baixasRealizadas($businessId, $inicio, $fim)->where('t.tipo', $tipo);
+        if ($excluirCancelados) {
+            $q->where('t.status', '!=', 'cancelado');
+        }
+
+        $agg = $q->selectRaw(
+            'COUNT(*) as qtd, COALESCE(SUM(fin_titulo_baixas.valor_baixa), 0) as principal, '
+            .'COALESCE(SUM(fin_titulo_baixas.juros), 0) as juros, COALESCE(SUM(fin_titulo_baixas.multa), 0) as multa, '
+            .'COALESCE(SUM(fin_titulo_baixas.desconto), 0) as desconto'
+        )->toBase()->first();
+
+        $principal = (float) ($agg->principal ?? 0);
+        $juros = (float) ($agg->juros ?? 0);
+        $multa = (float) ($agg->multa ?? 0);
+        $desconto = (float) ($agg->desconto ?? 0);
+
+        return [
+            'tipo' => $tipo,
+            'inicio' => $inicio,
+            'fim' => $fim,
+            'qtd' => (int) ($agg->qtd ?? 0),
+            'principal' => round($principal, 2),
+            'juros' => round($juros, 2),
+            'multa' => round($multa, 2),
+            'desconto' => round($desconto, 2),
+            'total_com_encargos' => round($principal + $juros + $multa - $desconto, 2),
+        ];
+    }
+
+    /**
+     * A seleção de baixas do Realizado, sem agregação — mesmos filtros de `buscarInternal`
+     * (linhas 107-129): data_baixa no período, sem a linha do estorno, sem a baixa que foi
+     * estornada, sem compensação, sem título deletado. Sem alias na tabela do model pelo mesmo
+     * motivo do 500 documentado em `buscarInternal`.
+     */
+    private function baixasRealizadas(int $businessId, string $inicio, string $fim): \Illuminate\Database\Eloquent\Builder
+    {
+        return TituloBaixa::query()
+            ->join('fin_titulos as t', function ($join) use ($businessId) {
+                $join->on('t.id', '=', 'fin_titulo_baixas.titulo_id')
+                     ->where('t.business_id', '=', $businessId);
+            })
+            ->where('fin_titulo_baixas.business_id', $businessId)
+            ->whereBetween('fin_titulo_baixas.data_baixa', [$inicio, $fim])
+            ->whereNull('fin_titulo_baixas.estorno_de_id')
+            ->whereNotExists(function ($q) use ($businessId) {
+                $q->select(DB::raw(1))
+                  ->from('fin_titulo_baixas as e')
+                  ->whereColumn('e.estorno_de_id', 'fin_titulo_baixas.id')
+                  ->where('e.business_id', $businessId);
+            })
+            ->where(function ($q) {
+                $q->whereNull('fin_titulo_baixas.meio_pagamento')
+                  ->orWhere('fin_titulo_baixas.meio_pagamento', '!=', self::MEIO_SEM_CAIXA);
+            })
+            ->whereNull('t.deleted_at');
+    }
 }

@@ -140,6 +140,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\IssRetidoAjusteCommand::class,
                 // ADR 0482 D-G6 — simulação (só --dry-run) das regras D4, D2 e D3 na DRE, por mês.
                 \Modules\Financeiro\Console\Commands\SimularRegrasDreCommand::class,
+                // 2026-12-10 — antes → depois (só leitura) do recebido/pago no período: cálculos atuais × regra única.
+                \Modules\Financeiro\Console\Commands\SimularRegraRecebidoCommand::class,
                 // ADR 0482 D2 — liga por empresa e regulariza (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\AplicarRegraD2Command::class,
                 // Wave 17 D9.c — Health check do módulo (governance v3 saturação 66→81).
