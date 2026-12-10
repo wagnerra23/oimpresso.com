@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-10"
 ---
+
+> ℹ️ **`last_run` 2026-12-08 → 2026-12-10 (G-6): linha acima das abas.** A faixa do título ganhou a linha de
+> baixo (`border-b` com `var(--border)`), a mesma que a Fabricação tem entre o cabeçalho e as abas, como no
+> `PageHeader` do protótipo. Nenhum UC cita a borda do cabeçalho; comportamento, abas e contagens não mudaram.
 
 > ℹ️ **`last_run` 2026-12-02 → 2026-12-04 (G-6): duas correções de forma pedidas sobre o protótipo.** Na lista, a
 > caixa da tabela ganha 14px de folga abaixo da linha da barra de filtros (`mt-[14px]`, o `padding-top` do

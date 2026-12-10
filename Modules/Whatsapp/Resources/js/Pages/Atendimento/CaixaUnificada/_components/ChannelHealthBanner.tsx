@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { router } from '@inertiajs/react';
 import { PlugZap, RefreshCw, WifiOff, X } from 'lucide-react';
@@ -8,6 +8,7 @@ import { cn } from '@/Lib/utils';
 
 import type { AccountItem, ChannelCatalogItem, UnhealthyChannel } from './helpers';
 import ReconnectModal from './ReconnectModal';
+import { canaisVisiveis, podarReconectados } from './reconnectState';
 
 /**
  * ChannelHealthBanner — banner "canal caiu — reconectar" no topo da LISTA da Caixa.
@@ -68,14 +69,54 @@ interface Props {
   canManageChannels?: boolean;
 }
 
-export default function ChannelHealthBanner({ channels, accounts = [], catalog = [], canManageChannels = false }: Props) {
+export default function ChannelHealthBanner({ channels: recebidos, accounts = [], catalog = [], canManageChannels = false }: Props) {
   const [dismissed, setDismissed] = useState(false);
   const [reconnectCh, setReconnectCh] = useState<UnhealthyChannel | null>(null);
-  if (dismissed || !channels || channels.length === 0) return null;
+  // UC-CXU-25 — canais que o modal viu voltar: saem da faixa na hora, sem esperar a recarga.
+  const [reconectados, setReconectados] = useState<Set<number>>(() => new Set());
+  useEffect(() => {
+    setReconectados((prev) => (prev.size === 0 ? prev : podarReconectados(prev, recebidos ?? [])));
+  }, [recebidos]);
+  const channels = canaisVisiveis(recebidos ?? [], reconectados);
+  // O modal fica sempre na MESMA posição da árvore (irmão da faixa): se a faixa sai e ele
+  // muda de lugar, o React o remonta e o "Canal reconectado!" vira um novo connect.
+  const modal = reconnectCh && (
+    <ReconnectModal
+      channelId={reconnectCh.id}
+      channelType={reconnectCh.type}
+      label={reconnectCh.label}
+      handle={accounts.find((a) => a.id === reconnectCh.id)?.handle ?? null}
+      onClose={() => setReconnectCh(null)}
+      onReconnected={() => setReconectados((prev) => new Set(prev).add(reconnectCh.id))}
+    />
+  );
+  return (
+    <>
+      {dismissed || channels.length === 0 ? null : (
+        <Faixa
+          channels={channels}
+          countById={new Map(accounts.map((a) => [a.id, a.count]))}
+          shortByType={new Map(catalog.map((c) => [c.id, c.short]))}
+          onDismiss={() => setDismissed(true)}
+          onReconnect={(c) => (canManageChannels ? setReconnectCh(c) : router.visit(route('atendimento.channels.show', c.id)))}
+        />
+      )}
+      {modal}
+    </>
+  );
+}
+
+interface FaixaProps {
+  channels: UnhealthyChannel[];
+  countById: Map<number, number>;
+  shortByType: Map<string, string>;
+  onDismiss: () => void;
+  onReconnect: (c: UnhealthyChannel) => void;
+}
+
+function Faixa({ channels, countById, shortByType, onDismiss, onReconnect: reconnect }: FaixaProps) {
 
   // Enriquecimento (count + short) a partir do que a lista já tem em mãos.
-  const countById = new Map(accounts.map((a) => [a.id, a.count]));
-  const shortByType = new Map(catalog.map((c) => [c.id, c.short]));
   const nameOf = (ch: UnhealthyChannel) => shortByType.get(ch.type) ?? providerName(ch.type);
   const countOf = (ch: UnhealthyChannel) => countById.get(ch.id) ?? 0;
 
@@ -87,11 +128,6 @@ export default function ChannelHealthBanner({ channels, accounts = [], catalog =
       : 'bg-warning-soft text-warning-fg border-warning/40';
   const iconWrap = worst === 'err' ? 'bg-destructive/15' : 'bg-warning/20';
 
-  // QR in-place pra quem pode gerenciar canal; fallback navega pra a página (paridade anterior).
-  const reconnect = (c: UnhealthyChannel) => {
-    if (canManageChannels) setReconnectCh(c);
-    else router.visit(route('atendimento.channels.show', c.id));
-  };
   const c0 = channels[0]!;
   const c0Count = countOf(c0);
   const totalConvs = channels.reduce((sum, c) => sum + countOf(c), 0);
@@ -136,7 +172,7 @@ export default function ChannelHealthBanner({ channels, accounts = [], catalog =
         </div>
         <button
           type="button"
-          onClick={() => setDismissed(true)}
+          onClick={onDismiss}
           className="grid place-items-center h-5 w-5 shrink-0 rounded opacity-60 hover:opacity-100"
           title="Dispensar até a próxima verificação"
           aria-label="Dispensar aviso"
@@ -198,15 +234,6 @@ export default function ChannelHealthBanner({ channels, accounts = [], catalog =
             );
           })}
         </Stack>
-      )}
-      {reconnectCh && (
-        <ReconnectModal
-          channelId={reconnectCh.id}
-          channelType={reconnectCh.type}
-          label={reconnectCh.label}
-          handle={accounts.find((a) => a.id === reconnectCh.id)?.handle ?? null}
-          onClose={() => setReconnectCh(null)}
-        />
       )}
     </Stack>
   );

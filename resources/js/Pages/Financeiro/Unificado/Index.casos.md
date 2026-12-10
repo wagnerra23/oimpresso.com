@@ -132,6 +132,7 @@ Status: 🧪
 | UC-FUNI-08 | /financeiro/contas-pagar abre a aba A pagar | must | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
 | UC-FUNI-09 | Título a receber com retenção da NFS-e mostra bruto, retido e líquido | must | US-FIN-072 · pedido [W] 2026-12-10 | `UnificadoReceberContratoTest` | 🧪 |
 | UC-FUNI-10 | Lembretes de cobrança na aba A receber, só da empresa | must `[T0]` | US-FIN-071 · pedido [W] 2026-12-10 | `UnificadoReceberContratoTest` | 🧪 |
+| UC-FUNI-11 | Gavetas de título (criar, editar, baixar, ler boleto) acessíveis por teclado e leitor de tela | must | QA de tela 2026-12-10 · PT-02 R4/R6/R9 | `financeiro-unificado-gavetas.test.tsx` | 🧪 |
 | UC-PAGBAN-01 | Desligado, nada vai ao banco | must | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-02 | Valor confirmado diferente do aberto não envia | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-03 | Pedir não baixa; a trilha guarda quem, quanto e para onde | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
@@ -354,6 +355,22 @@ O título não muda (só exibição, a conta é a de `RetencaoNfseTituloService:
 **Quando** quem vê contas a receber abre "Lembretes de cobrança" no `⋯` (recarrega só `lembretes`)
 **Então** a carga normal não calcula o painel; o recarregar traz o estado da régua e o lembrete da empresa,
 nunca o da outra; quem só vê contas a pagar recebe `lembretes` nulo.
+- **Status: 🧪**
+
+## UC-FUNI-11 · Gavetas de título acessíveis por teclado e leitor de tela `[must]`
+**Dado** a gaveta de criar, editar, baixar ou ler boleto aberta
+**Quando** a pessoa navega por teclado ou com leitor de tela, ou o servidor devolve erro num campo
+**Então** o diálogo tem nome e descrição ligados; todo rótulo aponta para o seu campo; o erro aparece junto
+do campo com `role="alert"` e o campo fica `aria-invalid`, ligado ao erro por `aria-describedby`; erro sem
+campo na gaveta aparece num aviso; enquanto salva, o envio fica desligado e diz "Salvando…"; Esc fecha; a
+baixa sem conta bancária desliga o envio e oferece o link para cadastrar; a leitura de boleto só aceita
+imagem (o servidor recusa PDF). O título da baixa segue o `<h2>` "Receber/Pagar lançamento" que o coletor de
+usabilidade lê.
+- **Teste:** `tests/js/financeiro-unificado-gavetas.test.tsx` (componentes reais, vitest). Mordida medida em
+  2026-12-10: com as quatro gavetas de antes, 8 dos 10 casos ficam vermelhos; os 2 que passam (Esc e
+  "Salvando…") já funcionavam e ficam como guarda.
+- **Não prova:** valor (os payloads não mudaram e são do Pest: `UnificadoStoreTest`,
+  `UnificadoBaixaDialogGuardTest`, `BaixaConservacaoValorContratoTest`), leitor de tela real, render a 1280.
 - **Status: 🧪**
 
 ### Regras do contas a receber (vindas da tela Contas a Receber, aposentada em 2026-12-10)
@@ -1156,6 +1173,15 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-10 · [W+C] UC-FCAN-01..06: título com pagamento não se cancela (decisão [W] "Sim, siga"). O cancelar em lote
   pula o título com baixa ativa e diz quantos pulou e por quê; lote só com pagos vira erro de validação. A confirmação
   da tela desabilita o Cancelar com a explicação. UC-F04 segue valendo (o quitado continua pulado).
+- 2026-12-10 · [CC] QA das gavetas (UC-FUNI-11): criar, editar, baixar e ler boleto passam a usar o cabeçalho
+  do DS (o `os-drawer-head` era escopado em `.fin-cowork` e não alcançava o portal), rótulo + erro anunciado por
+  campo (`FinCampo`), rodapé fixo com um botão primário e spinner, tokens no lugar de `oklch` e `stone-*`,
+  texto sem jargão. A gaveta de editar põe valor e vencimento logo após a descrição, como a de criar. Nova
+  entrada `?novo=receber|pagar` abre a gaveta de criar (destino do hub `/financeiro/unificado/novo`, UC-NOV-01).
+  Na própria Index: o "!" de anomalia na aba IA ganha texto para leitor de tela (antes só `title`), o campo
+  "Motivo da rejeição" ganha rótulo, e três cores cruas viram token (`--color-destructive-fg`,
+  `--color-warning-fg`, `--color-info-fg`).
+  Nenhum cálculo, máscara, parsing ou payload mudou; UC-FUNI-01..10 intocados.
 - 2026-12-10 · [W+C] UC-FUNI-09/10: a aba A receber ganha "Lembretes de cobrança" no `⋯` e Bruto · Retido ·
   Líquido na gaveta (vindos da Contas a Receber). Os outros UCs não mudam: o resto da tela é o mesmo.
 - 2026-10-30 · [W+C] Decisões pendentes D-13, D-14, D-15, D-16, D-17, D-18 do documento "Casos de uso por tela", para casos marcados como decisão do [W] que não tinham pergunta.

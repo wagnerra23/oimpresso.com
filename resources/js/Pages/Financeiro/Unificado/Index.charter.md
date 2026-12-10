@@ -77,6 +77,8 @@ Tela única de **fluxo financeiro do mês** que mistura **Pagar / Pagas / Recebe
   - **TituloCreateSheet** reusa `PlanoContaCombobox` da Onda 24. Drawer abre via DropdownMenu existente "+ Novo título" → "Novo recebimento" (verde 145) ou "Novo pagamento" (rose 25), com `tipo` pré-fixado e não editável (Opção A do design: usuário escolhe tipo ANTES do form).
   - **POST `/financeiro/unificado`** → `UnificadoController::store(StoreTituloRequest)`. Numero sequencial business-isolado (`R-NNNNN` ou `P-NNNNN`) gerado com `lockForUpdate` (R-FIN-002 idempotência).
   - **Substitui stub `/unificado/novo`** — remove Non-Goal #1 do charter v6 ("Form unificado de novo lançamento inline").
+  - **Entrada por URL `?novo=receber|pagar`** (2026-12-10, QA de tela): abre a mesma gaveta já no tipo e tira o parâmetro da URL (recarregar não reabre). É o destino dos cartões do hub `/unificado/novo` (UC-NOV-01), que antes levavam a rotas removidas.
+  - **Gavetas de título (criar · editar · baixar · ler boleto)** seguem o PT-02 (2026-12-10, UC-FUNI-11): cabeçalho do DS com título e descrição ligados, rótulo + erro anunciado por campo (`_components/FinCampo`), rodapé fixo com um primário e spinner, só tokens. Payloads e cálculos intocados.
   - **Defesa em profundidade**: `StoreTituloRequest::assertPlanoCoerente()` revalida tipo↔plano_conta.tipo no backend (anti tampering — mesmo padrão da Onda 24).
   - **Multi-tenant Tier 0** (ADR 0093): `business_id` da session, nunca do payload. Pest cross-tenant rejeita 422.
   - **origem='manual'**, `valor_aberto=valor_total`, `status='aberto'`, `created_by=user.id`, `competencia_mes=Y-m`.

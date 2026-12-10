@@ -169,6 +169,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/CentrifugoPublishTest.php \
             Modules/Whatsapp/Tests/Feature/CentrifugoTokenIssuerTest.php \
             Modules/Whatsapp/Tests/Feature/ChannelDisplayIdentifierIndexTest.php \
+            Modules/Whatsapp/Tests/Feature/ChannelStatusConvergeSaudeContratoTest.php \
             Modules/Whatsapp/Tests/Feature/DanfePorWhatsappContratoTest.php \
             Modules/Whatsapp/Tests/Feature/EmployeePerformanceDiasAtivosTest.php \
             Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php \
@@ -197,6 +198,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/WhatsmeowReconcilerTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowSessionStatusParseTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowSubscribeLoggedOutTest.php \
+            Modules/Whatsapp/Tests/Feature/WhatsmeowWebhookSegredoTest.php \
             --colors=always
 
       - name: Sumario JUnit (prova de EXECUÇÃO — skip sai exit 0, leia assertions)
