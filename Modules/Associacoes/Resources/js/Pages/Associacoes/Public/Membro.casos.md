@@ -446,6 +446,12 @@ Na tela de descontos (`/associacoes/m/{token}/descontos`, trio em `DaAssociacao.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` — `UC-AMB-71`.
 - **Status: 🧪**
 
+## UC-AMB-78 · Procurar exame ou consulta nos descontos · `must`
+- **Aceite:** Dado um parceiro com centenas de serviços · Quando o associado digita no campo "Procurar exame ou consulta" · Então a lista mostra só os serviços que batem, ainda agrupados por parceiro. Acento e maiúscula não importam, a busca casa pelo começo de cada palavra e exige todas as palavras, e entende as siglas da clínica (ressonância acha RM, ultrassom acha US, raio x acha RX, tomografia acha TC). Sem resultado, aparece "Nada encontrado".
+- **US:** US-ASSOC-051.
+- **Teste:** `tests/js/associacoes-busca-descontos.test.ts` — `UC-AMB-78`.
+- **Status: 🧪**
+
 ## Pagar a mensalidade (falta da US-ASSOC-024)
 
 No bloco "Minha mensalidade" da área (`/associacoes/m/{token}`), com o mesmo link + PIN. Âncora: a falta registrada na US-ASSOC-024 ("o link PIX do portal") e o link de pagamento do Financeiro (US-FIN-081), que passou a existir. A área não calcula valor: a página do Financeiro cobra o saldo do título como está gravado.

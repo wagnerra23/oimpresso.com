@@ -100,7 +100,9 @@ it('UC-ASSOC-00 · o menu Associações aparece com pacote e permissão e leva �
     expect($rotas)->toContain('/associacoes/associadas')
         // [W] 2026-12-03 ("pode colocar no menu"): Importar e Lembretes ganharam aba.
         ->toContain('/associacoes/associados/importar')
-        ->toContain('/associacoes/mensalidades/lembretes');
+        ->toContain('/associacoes/mensalidades/lembretes')
+        // [W] 2026-12-10 ("pode resolver"): Para o associado (parceiros, vouchers, aulas) ganhou aba.
+        ->toContain('/associacoes/para-o-associado');
     $this->get('/associacoes/lista')->assertOk();
 
     // Controle negativo: mesma empresa, usuário sem associacoes.access → sem menu e 403.
