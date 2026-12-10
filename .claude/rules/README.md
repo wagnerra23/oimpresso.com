@@ -1,3 +1,7 @@
+---
+paths:
+  - ".claude/rules/**"
+---
 # `.claude/rules/` — instruções path-scoped do oimpresso
 
 > **Feature Anthropic 2026** ([docs](https://code.claude.com/docs/en/memory#organize-rules-with-claude/rules/)) — markdown files com frontmatter `paths:` que **só carregam quando Claude lê arquivos matchando o glob**. Mesma prioridade de `CLAUDE.md`, escopo cirúrgico.
