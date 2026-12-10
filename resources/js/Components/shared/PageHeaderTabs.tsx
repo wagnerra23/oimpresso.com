@@ -12,7 +12,7 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import { SIDEBAR_GROUP_HUE } from '@/Components/cockpit/shared';
 import { cn } from '@/Lib/utils';
-import { Grid } from '@/Components/layout';
+import { Grid, Inline } from '@/Components/layout';
 
 /**
  * PageHeaderTabs — slot action canônico do PageHeader (ADR 0180, 2026-05-21).
@@ -303,7 +303,7 @@ export default function PageHeaderTabs({
           aria-required-children (axe CRITICAL medido na sub-nav do Financeiro, 2026-12-09).
           O par tablist + Mais divide a linha; o tablist encolhe e rola, o Mais fica visível. */}
       {visibleGhosts.length > 0 && (
-        <div className="flex items-center gap-0.5 min-w-0">
+        <Inline gap={0} className="gap-0.5 min-w-0">
           <div
             ref={tablistRef}
             role="tablist"
@@ -470,7 +470,7 @@ export default function PageHeaderTabs({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-        </div>
+        </Inline>
       )}
     </div>
   );
