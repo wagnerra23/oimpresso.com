@@ -176,7 +176,7 @@ describe('gravação no tenant 98', function () {
         expect((int) $conv->unread_count)->toBe(2);
     });
 
-    it('conversa que só existe no histórico nasce sem não-lida', function () {
+    it('conversa que só existe no histórico nasce resolvida e sem não-lida', function () {
         $chatNovo = '5548988880'.random_int(100, 999).'@s.whatsapp.net';
         $evento = ($this->evento)('HS-NOVA-'.Str::random(8), Carbon::parse('2026-11-07 15:00:00'));
         $evento['Info']['Chat'] = $evento['Info']['SenderAlt'] = $chatNovo;
@@ -186,6 +186,27 @@ describe('gravação no tenant 98', function () {
             ->where('channel_id', $this->canal->id)->where('customer_external_id', $chatNovo)->first();
         expect($conv)->not->toBeNull();
         expect((int) $conv->unread_count)->toBe(0);
+        expect($conv->status)->toBe('resolved');
+    });
+
+    it('no tempo real a conversa nova segue nascendo aberta', function () {
+        $chatNovo = '5548977770'.random_int(100, 999).'@s.whatsapp.net';
+        $evento = ($this->evento)('LIVE-'.Str::random(8), Carbon::parse('2026-12-10 11:00:00'));
+        $evento['Info']['Chat'] = $evento['Info']['SenderAlt'] = $chatNovo;
+        $this->mock(CentrifugoPublisher::class)->shouldReceive('publish'); // tempo real publica
+        (new \Modules\Whatsapp\Jobs\ProcessIncomingWebhookJob((int) $this->biz->id, 'whatsmeow',
+            ['instanceName' => $this->instancia, 'event' => $evento, 'provider' => 'whatsmeow']))->handle();
+
+        $conv = DB::table('conversations')->where('business_id', $this->biz->id)
+            ->where('channel_id', $this->canal->id)->where('customer_external_id', $chatNovo)->first();
+        expect($conv->status)->toBe('open');
+        expect((int) $conv->unread_count)->toBe(1);
+    });
+
+    it('conversa que já existe não muda de status com o histórico', function () {
+        ($this->rodar)([($this->evento)('HS-ST-'.Str::random(8), Carbon::parse('2026-12-11 12:00:00'))]);
+
+        expect(DB::table('conversations')->find($this->conversa)->status)->toBe('open');
     });
 
     it('rodar o mesmo lote de novo não duplica (re-pareamento reenvia tudo)', function () {

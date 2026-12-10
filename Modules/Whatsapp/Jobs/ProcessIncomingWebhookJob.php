@@ -243,7 +243,9 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                 'customer_external_id' => $externalId,
                 'phone_e164' => $phoneE164,
                 'contact_name' => $contactName,
-                'status' => 'open',
+                // Histórico: conversa que só existe no passado nasce resolvida — não enche a fila
+                // de abertas; mensagem nova do cliente traz ela de volta ao topo (decisão [W] 2026-12-10).
+                'status' => $this->historico ? \Modules\Whatsapp\Entities\Conversation::STATUS_RESOLVED : 'open',
                 'unread_count' => ($fromMe || $this->historico) ? 0 : 1, // outbound/histórico não conta como não-lida
                 'last_inbound_at' => $fromMe ? null : $sentAt,
                 'last_message_at' => $sentAt,
