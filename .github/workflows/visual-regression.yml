@@ -688,6 +688,19 @@ jobs:
         id: e2e-fluxo
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Financeiro/FluxoIndexTest.php
+
+      # ── E2E DE RENDER — Financeiro/ContasBancarias e Financeiro/Categorias (NASCE ADVISORY) ─
+      # Buraco medido em 2026-12-10: nenhum teste Browser citava as duas telas. Desde o QA desse
+      # dia a lista das duas chega por `Inertia::defer`; o step prova que ela pinta, axe CRITICAL
+      # na lista e com o painel de cadastro aberto, e Esc fechando o painel. READ-ONLY: não salva
+      # nada (dado bancário é REGRA MESTRE). ANTES do Cobranca, que escreve fixture.
+      # ADVISORY no nascimento: Pest Browser é CI/CT-100 only e não rodou antes do PR. Promoção =
+      # remover o `continue-on-error` depois de 2 verdes que EXECUTARAM; é flip [W].
+      - name: E2E de render · Financeiro/Contas e Categorias (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-contas-categorias
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Financeiro/ContasCategoriasRenderTest.php
       # ── E2E DE RENDER POR TELA — Financeiro/Cobranca (NASCE ADVISORY) ────────────────
       # Mesmo buraco, mesma forma do step acima. Medido em 2026-09-03 por `node
       # scripts/qa/screen-coverage-map.mjs --screen Financeiro/Cobranca/Index`: trio ✓ ·
