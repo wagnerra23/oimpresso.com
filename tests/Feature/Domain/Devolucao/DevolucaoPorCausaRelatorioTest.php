@@ -113,6 +113,9 @@ function dcaComo(object $test, User $user): void
 /** A página (sem o relatório, que é deferido). */
 function dcaPagina(object $t, string $query = ''): array
 {
+    // withHeaders acumula entre requisições: sem limpar, o cabeçalho de recarga parcial do
+    // dcaRelatorio anterior ia junto e a página voltava só com o relatório.
+    $t->flushHeaders();
     $r = $t->withHeaders([
         'X-Inertia' => 'true',
         'X-Inertia-Version' => dcaVersao(),
@@ -126,6 +129,7 @@ function dcaPagina(object $t, string $query = ''): array
 /** O relatório deferido, como o `<Deferred>` da tela pede. */
 function dcaRelatorio(object $t, string $query = ''): array
 {
+    $t->flushHeaders();
     $r = $t->withHeaders([
         'X-Inertia' => 'true',
         'X-Inertia-Version' => dcaVersao(),
@@ -326,12 +330,14 @@ it('UC-DVCAU-03 [V0] período: DV-b no mês passado sai do mês atual e volta no
     expect(dcaQuadro($rel)['efetivadas']['TOTAL'])->toBe([2, 325.0, 50.0, 375.0])
         ->and($rel['meses'])->toHaveCount(2);
     [$mesPassado, $mesAtual] = $rel['meses'];
+    // No JSON 25.0 chega como 25: compara como número, igual ao dcaQuadro.
+    $mes = fn (array $c): array => [(int) $c['ocorrencias'], (float) $c['valor']];
     expect($mesPassado['mes'])->toBe($passado->format('Y-m'))
-        ->and($mesPassado['por_causa']['transporte'])->toBe(['ocorrencias' => 1, 'valor' => 25.0])
-        ->and($mesPassado['total'])->toBe(['ocorrencias' => 1, 'valor' => 25.0])
-        ->and($mesAtual['por_causa']['producao'])->toBe(['ocorrencias' => 1, 'valor' => 300.0])
-        ->and($mesAtual['por_causa']['comercial'])->toBe(['ocorrencias' => 1, 'valor' => 50.0])
-        ->and($mesAtual['total'])->toBe(['ocorrencias' => 1, 'valor' => 350.0]);
+        ->and($mes($mesPassado['por_causa']['transporte']))->toBe([1, 25.0])
+        ->and($mes($mesPassado['total']))->toBe([1, 25.0])
+        ->and($mes($mesAtual['por_causa']['producao']))->toBe([1, 300.0])
+        ->and($mes($mesAtual['por_causa']['comercial']))->toBe([1, 50.0])
+        ->and($mes($mesAtual['total']))->toBe([1, 350.0]);
 
     // Período invertido é desvirado (mesmo resultado).
     $invertido = dcaPagina($this, "?inicio={$ate}&fim={$de}")['props']['filtros'];
