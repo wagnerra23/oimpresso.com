@@ -5,14 +5,15 @@
  *
  * O Pest (DevolucaoFinanceiroOnda3Test, UC-FDEV-08..10, 18, 20..24) prova o servidor: agrupa no
  * recebimento, trava com boleto, quitada bloqueia, escolha antiga segue à mão, 98 × 99. Aqui é o
- * que o operador vê antes de concluir: "o cliente vai pagar X, vence em dd/mm", o aviso do boleto e
- * a regra pura (a mesma de FinanceiroDaDevolucao::parcelasParaAgrupar).
+ * que o operador vê antes de concluir: o que fica a receber da parcela escolhida no "abater"
+ * (decisão 8, UC-MM-03) e quando vence, o aviso do boleto e a regra pura (a mesma de
+ * FinanceiroDaDevolucao::agruparSozinho).
  *
- * CONTA À MÃO · P1 300,00 (vence 2027-01-09) + P2 200,00 (2027-02-09) · abater 50,00:
- *   só P1 (300,00 cobre 50,00) → 300,00 − 50,00 = 250,00 a receber, vence 09/01.
+ * CONTA À MÃO · P1 300,00 (vence 2027-01-09) + P2 200,00 (2027-02-09) · abater 50,00 da P1:
+ *   300,00 − 50,00 = 250,00 a receber, vence 09/01. Da P2: 200,00 − 50,00 = 150,00, vence 09/02.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 
 import { EscolhaFinanceira, type ParcelaDaVenda, type SituacaoFinanceira } from '@/Pages/SellReturn/Ocorrencias/_components/EscolhaFinanceira';
 import { previaDoAgrupamento } from '@/Pages/SellReturn/Ocorrencias/_components/regrasDaEscolha';
@@ -43,11 +44,11 @@ function situacao(parcelas: ParcelaDaVenda[]): SituacaoFinanceira {
   };
 }
 
-function renderizar(parcelas: ParcelaDaVenda[], valor: number) {
+function renderizar(parcelas: ParcelaDaVenda[], valor: number, escolhida: number | null) {
   render(
     <EscolhaFinanceira
       situacao={situacao(parcelas)}
-      escolha={{ opcao: 'abater', forma: 'acerto', vencimento: '', autorizacao: '' }}
+      escolha={{ opcao: 'abater', forma: 'acerto', vencimento: '', autorizacao: '', parcela: escolhida }}
       onChange={() => {}}
       valor={valor}
       receberAgora
@@ -57,52 +58,58 @@ function renderizar(parcelas: ParcelaDaVenda[], valor: number) {
 }
 
 describe('UC-DVREG-26 regra da prévia (a mesma do servidor)', () => {
-  it('UC-DVREG-26 pega da parcela que vence antes até cobrir o valor; a quitada fica de fora', () => {
-    const quitada = parcela({ titulo_id: 9, numero: 'R-0000', vencimento: '2026-12-01', aberto: 0 });
-    // Fora de ordem de propósito: a regra ordena pelo vencimento.
-    const ps = [P2, quitada, P1];
-    expect(previaDoAgrupamento(ps, 50, '2026-12-10')).toEqual({ numeros: ['R-0001'], saldo: 250, vencimento: '2027-01-09', comBoleto: [] });
-    expect(previaDoAgrupamento(ps, 300, '2026-12-10')).toEqual({ numeros: ['R-0001'], saldo: 0, vencimento: null, comBoleto: [] });
-    expect(previaDoAgrupamento(ps, 350, '2026-12-10')?.numeros).toEqual(['R-0001', 'R-0002']);
-    // 300,00 + 200,00 − 600,00 = −100,00: a loja paga ao cliente, vence hoje.
-    expect(previaDoAgrupamento(ps, 600, '2026-12-10')).toEqual({ numeros: ['R-0001', 'R-0002'], saldo: -100, vencimento: '2026-12-10', comBoleto: [] });
-    expect(previaDoAgrupamento([quitada], 50, '2026-12-10')).toBeNull();
+  it('UC-DVREG-26 aberto da parcela escolhida − valor, vencendo com ela', () => {
+    expect(previaDoAgrupamento(P1, 50, '2026-12-10')).toEqual({ numero: 'R-0001', aberto: 300, saldo: 250, vencimento: '2027-01-09', comBoleto: false });
+    expect(previaDoAgrupamento(P2, 50, '2026-12-10')).toEqual({ numero: 'R-0002', aberto: 200, saldo: 150, vencimento: '2027-02-09', comBoleto: false });
+    expect(previaDoAgrupamento(P1, 300, '2026-12-10')?.vencimento).toBeNull();
+    // 300,00 − 350,00 = −50,00: a loja paga ao cliente, com o vencimento da parcela (a parcela a pagar vence com ela).
+    expect(previaDoAgrupamento(P1, 350, '2026-12-10')).toMatchObject({ saldo: -50, vencimento: '2027-01-09' });
+    // Parcela vencida: a parcela a pagar nunca vence antes de hoje.
+    expect(previaDoAgrupamento({ ...P1, vencimento: '2026-11-30' }, 350, '2026-12-10')?.vencimento).toBe('2026-12-10');
+    expect(previaDoAgrupamento({ ...P1, aberto: 0 }, 50, '2026-12-10')).toBeNull();
+    expect(previaDoAgrupamento(undefined, 50, '2026-12-10')).toBeNull();
   });
 
-  it('UC-DVREG-26 só conta o boleto das parcelas que entram no agrupamento', () => {
-    const p2ComBoleto = { ...P2, boleto: true };
-    expect(previaDoAgrupamento([P1, p2ComBoleto], 50, '2026-12-10')?.comBoleto).toEqual([]);
-    expect(previaDoAgrupamento([{ ...P1, boleto: true }, P2], 50, '2026-12-10')?.comBoleto).toEqual(['R-0001']);
+  it('UC-DVREG-26 o boleto que conta é o da parcela escolhida', () => {
+    expect(previaDoAgrupamento(P1, 50, '2026-12-10')?.comBoleto).toBe(false);
+    expect(previaDoAgrupamento({ ...P1, boleto: true }, 50, '2026-12-10')?.comBoleto).toBe(true);
   });
 });
 
 describe('UC-DVREG-26 prévia na tela de registro (bloco Financeiro)', () => {
-  it('UC-DVREG-26 parcela em aberto: "o cliente vai pagar 250,00, vence em 09/01"', () => {
-    const texto = renderizar([P1, P2], 50);
-    expect(texto).toMatch(/Parcela R-0001: o cliente vai pagar .*250,00, vence em 09\/01\./);
-    expect(texto).toContain('agrupada com a parcela da venda');
+  it('UC-DVREG-26 parcela escolhida em aberto: fica 250,00 a receber, vence em 09/01', () => {
+    const texto = renderizar([P1, P2], 50, 11);
+    expect(texto).toMatch(/Ao receber, agrupada com a parcela R-0001 \(.*300,00\): fica .*250,00 a receber, vence em 09\/01\./);
+    expect(texto).toContain('agrupada com a parcela escolhida');
     expect(texto).not.toMatch(/boleto/);
+    cleanup();
+    expect(renderizar([P1, P2], 50, 12)).toMatch(/agrupada com a parcela R-0002 \(.*200,00\): fica .*150,00 a receber, vence em 09\/02\./);
   });
 
-  it('UC-DVREG-26 boleto registrado no banco: avisa e não promete o agrupamento', () => {
-    const texto = renderizar([{ ...P1, boleto: true }, P2], 50);
-    expect(texto).toContain('a parcela R-0001 tem boleto registrado no banco, então não agrupa sozinho');
+  it('UC-DVREG-26 boleto registrado no banco na parcela escolhida: avisa e não promete o agrupamento', () => {
+    const texto = renderizar([{ ...P1, boleto: true }, P2], 50, 11);
+    expect(texto).toContain('A parcela R-0001 tem boleto registrado no banco, então não agrupa sozinho');
     expect(texto).toContain('O Financeiro agrupa depois de cancelar o boleto');
-    expect(texto).not.toMatch(/o cliente vai pagar/);
+    expect(texto).not.toMatch(/a receber/);
+    cleanup();
+    // Boleto em outra parcela não trava.
+    expect(renderizar([P1, { ...P2, boleto: true }], 50, 11)).not.toMatch(/boleto/);
   });
 
-  it('UC-DVREG-26 sobra a pagar ao cliente: vence hoje', () => {
+  it('UC-DVREG-26 sobra a pagar ao cliente: vence com a parcela, nunca antes de hoje', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
-    const texto = renderizar([parcela({ titulo_id: 21, numero: 'R-0009', vencimento: '2027-01-09', aberto: 30 })], 50);
-    expect(texto).toMatch(/Parcela R-0009: a loja vai pagar .*20,00 ao cliente, vence em 10\/12\./);
+    const vencida = parcela({ titulo_id: 21, numero: 'R-0009', vencimento: '2026-11-30', aberto: 30 });
+    expect(renderizar([vencida], 50, 21)).toMatch(/agrupada com a parcela R-0009 \(.*30,00\): sobra .*20,00 a pagar ao cliente, vence em 10\/12\./);
   });
 
   it('UC-DVREG-26 valor igual ao aberto: a parcela fica quitada', () => {
-    expect(renderizar([P1], 300)).toContain('Parcela R-0001: fica quitada, o cliente não paga mais nada por ela.');
+    expect(renderizar([P1], 300, 11)).toContain('agrupada com a parcela R-0001');
+    cleanup();
+    expect(renderizar([P1], 300, 11)).toContain('fica quitada, o cliente não paga mais nada por ela.');
   });
 
   it('UC-DVREG-26 venda sem parcela em aberto: nada a agrupar', () => {
-    expect(renderizar([{ ...P1, aberto: 0 }], 50)).toContain('Não há parcela em aberto para agrupar.');
+    expect(renderizar([{ ...P1, aberto: 0 }], 50, null)).toContain('Não há parcela em aberto para agrupar.');
   });
 });

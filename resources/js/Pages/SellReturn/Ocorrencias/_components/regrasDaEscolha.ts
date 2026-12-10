@@ -3,41 +3,37 @@
 
 import type { Escolha, ParcelaDaVenda, SituacaoFinanceira } from './EscolhaFinanceira';
 
+/** Parcelas a receber com saldo, na ordem do servidor (do vencimento mais próximo ao último). */
+export function parcelasEmAberto(s: SituacaoFinanceira): ParcelaDaVenda[] {
+  return s.parcelas.filter((p) => p.aberto > 0.005);
+}
+
 /** Prévia do agrupamento automático do "abater" (decisão 4, 2026-12-10). */
 export interface PreviaDoAgrupamento {
-  numeros: string[];
+  numero: string;
+  aberto: number;
   /** + o cliente paga · − a loja paga ao cliente · 0 nada a pagar. */
   saldo: number;
   /** Vencimento da parcela nova (null sem parcela nova). */
   vencimento: string | null;
-  /** Parcelas com boleto registrado no banco: não agrupa sozinho (fica para o Financeiro). */
-  comBoleto: string[];
+  /** Boleto registrado no banco: não agrupa sozinho (fica para o Financeiro). */
+  comBoleto: boolean;
 }
 
 /**
- * As parcelas em aberto, da que vence antes para a última, até cobrir o valor da devolução —
- * a mesma regra de FinanceiroDaDevolucao::parcelasParaAgrupar. O vencimento da parcela nova é o da
- * parcela original mais próxima; se sobra a pagar ao cliente, vence hoje (a parcela a pagar da
- * devolução vence hoje). Sem parcela em aberto: null.
+ * O agrupamento que o recebimento faz sozinho com a parcela escolhida no "abater" (decisão 8) —
+ * a mesma regra de FinanceiroDaDevolucao::agruparSozinho: aberto da parcela − valor, vencendo com
+ * a parcela (a parcela a pagar da devolução vence com ela, nunca antes de hoje). Sem parcela: null.
  */
-export function previaDoAgrupamento(parcelas: ParcelaDaVenda[], valor: number, hoje: string): PreviaDoAgrupamento | null {
-  const abertas = parcelas
-    .filter((p) => p.aberto > 0.005)
-    .sort((a, b) => (a.vencimento === b.vencimento ? a.titulo_id - b.titulo_id : a.vencimento < b.vencimento ? -1 : 1));
-  const escolhidas: ParcelaDaVenda[] = [];
-  let soma = 0;
-  for (const p of abertas) {
-    if (soma >= valor - 0.005) break;
-    escolhidas.push(p);
-    soma = Math.round((soma + p.aberto) * 100) / 100;
-  }
-  if (escolhidas.length === 0) return null;
-  const saldo = Math.round((soma - valor) * 100) / 100;
+export function previaDoAgrupamento(parcela: ParcelaDaVenda | undefined, valor: number, hoje: string): PreviaDoAgrupamento | null {
+  if (!parcela || parcela.aberto <= 0.005) return null;
+  const saldo = Math.round((parcela.aberto - valor) * 100) / 100;
   return {
-    numeros: escolhidas.map((p) => p.numero),
+    numero: parcela.numero,
+    aberto: parcela.aberto,
     saldo,
-    vencimento: saldo > 0.005 ? escolhidas[0].vencimento : saldo < -0.005 ? hoje : null,
-    comBoleto: escolhidas.filter((p) => p.boleto).map((p) => p.numero),
+    vencimento: saldo > 0.005 ? parcela.vencimento : saldo < -0.005 ? (parcela.vencimento > hoje ? parcela.vencimento : hoje) : null,
+    comBoleto: parcela.boleto,
   };
 }
 
@@ -49,9 +45,12 @@ export function escolhaCompleta(e: Escolha): boolean {
   return true;
 }
 
-/** Escolha inicial: a primeira opção liberada pelo servidor, vencimento em 7 dias. */
+/**
+ * Escolha inicial: a primeira opção liberada pelo servidor, vencimento em 7 dias e, para o
+ * "abater", a próxima parcela em aberto (decisão 8, 2026-12-10).
+ */
 export function escolhaInicial(s: SituacaoFinanceira): Escolha {
   const em7 = new Date();
   em7.setDate(em7.getDate() + 7);
-  return { opcao: s.padrao, forma: s.sem_nota ? 'acerto' : 'pix', vencimento: em7.toISOString().slice(0, 10), autorizacao: '' };
+  return { opcao: s.padrao, forma: s.sem_nota ? 'acerto' : 'pix', vencimento: em7.toISOString().slice(0, 10), autorizacao: '', parcela: parcelasEmAberto(s)[0]?.titulo_id ?? null };
 }

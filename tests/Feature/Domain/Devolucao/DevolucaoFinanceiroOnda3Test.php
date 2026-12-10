@@ -60,13 +60,14 @@ use Tests\Support\EstoqueFixture;
  *
  *   UC-FDEV-08 · V a prazo em 3 parcelas abertas: P1 20,00 (vence em 30 dias) · P2 15,00 (60) ·
  *     P3 15,00 (90) = 50,00. "Abater" 20,00 (decisão 4, 2026-12-10):
- *       parcela a pagar PD 20,00 (compensação, vence hoje) · a devolução fica paga pela PD: 20,00
- *       "other" PD-DV-x · agrupa sozinho P1 (a mais próxima, 20,00 cobre 20,00) + PD:
+ *       parcela a pagar PD 20,00 (compensação, vence com P1 — decisão 8) · a devolução fica paga pela PD: 20,00
+ *       "other" PD-DV-x · agrupa sozinho P1 (a escolhida: a próxima em aberto) + PD:
  *       +20,00 − 20,00 = 0,00 → sem parcela nova · P1 0 · PD 0 · P2 15 · P3 15 não mexem
  *       o cliente deve 15,00 (P2) + 15,00 (P3) = 30,00 = 50,00 − 20,00
  *   UC-FDEV-09 · V com 35,00 pagos no caixa e 15,00 numa parcela P 15,00. "Abater" 20,00:
  *       PD 20,00 · sem crédito: saldo 0,00 · agrupa sozinho P + PD:
- *       +15,00 − 20,00 = −5,00 → parcela nova a pagar 5,00 ao cliente, vence hoje · P 0 · PD 0
+ *       +15,00 − 20,00 = −5,00 → parcela nova a pagar 5,00 ao cliente, vencendo com P (30 dias,
+ *       decisão 8: a PD vence com a parcela escolhida) · P 0 · PD 0
  *   UC-FDEV-10 · prazo de edição 30 dias, venda de 40 dias atrás → caixa fechado: o abater SEGUE
  *       liberado · PD 20,00 · agrupa sozinho P1 + PD: +25,00 − 20,00 = +5,00 a receber, vencendo
  *       com P1 · P1 0 · P2 25,00 intacta · a receber P2 25,00 + G 5,00 = 30,00 · estoque 7
@@ -426,15 +427,16 @@ it('UC-FDEV-08 UC-DVREG-12 UC-DVREG-26 [V0][E0] abater 20,00 gera parcela a paga
 
     $oc = dfoConcluir($this, 2, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
 
-    // A nota de entrada vira a parcela a pagar de 20,00, data de hoje, ligada à ocorrência.
+    // A nota de entrada vira a parcela a pagar de 20,00, ligada à ocorrência. Decisão 8
+    // (2026-12-10, UC-MM-03): vence com a próxima parcela em aberto (P1, 30 dias) e agrupa com ela.
     $pd = dfoParcelaAPagar($this, (int) $oc['id']);
     expect($pd)->not->toBeNull()
         ->and($pd->tipo)->toBe('pagar')
         ->and((int) $pd->cliente_id)->toBe($this->cliente)
         ->and(round((float) $pd->valor_total, 2))->toBe(20.0)
         ->and((string) $pd->forma_pagamento)->toBe('compensacao')
-        ->and((string) $pd->vencimento)->toBe(Carbon::today()->toDateString());
-    // Decisão 4: agrupa sozinho P1 (a mais próxima, cobre os 20,00) + PD: +20,00 − 20,00 = 0,00,
+        ->and((string) $pd->vencimento)->toBe(Carbon::today()->addDays(30)->toDateString());
+    // Decisão 4: agrupa sozinho P1 (a escolhida) + PD: +20,00 − 20,00 = 0,00,
     // sem parcela nova. Os valores de sempre ficam (valor_total); o aberto vai a 0 pela compensação.
     $g = dfoGrupo($this, (int) $pd->id);
     expect($g)->not->toBeNull()
@@ -452,6 +454,7 @@ it('UC-FDEV-08 UC-DVREG-12 UC-DVREG-26 [V0][E0] abater 20,00 gera parcela a paga
     expect($o->financeiro_opcao)->toBe('abater')
         ->and($o->financeiro_dados['modelo'])->toBe('agrupar')
         ->and($o->financeiro_dados['agrupar_sozinho'])->toBeTrue()
+        ->and((int) $o->financeiro_dados['parcela_titulo_id'])->toBe($p1)
         ->and($o->financeiro_dados['agrupado_em'])->toBe($g['numero'])
         ->and($o->financeiro_dados['agrupar_com'])->toBe([(string) DB::table('fin_titulos')->where('id', $p1)->value('numero')])
         ->and((int) $o->financeiro_titulo_id)->toBe((int) $pd->id);
@@ -463,7 +466,7 @@ it('UC-FDEV-08 UC-DVREG-12 UC-DVREG-26 [V0][E0] abater 20,00 gera parcela a paga
     expect(dfoRetrato($this))->toBe($this->depois);
 });
 
-it('UC-FDEV-09 UC-DVREG-26 [V0] abater mais que o aberto: parcela a pagar do valor inteiro; agrupada sozinha, sobra 5,00 a pagar ao cliente, vencendo hoje', function () {
+it('UC-FDEV-09 UC-DVREG-26 [V0] abater mais que o aberto: parcela a pagar do valor inteiro; agrupada sozinha, sobra 5,00 a pagar ao cliente, vencendo com P', function () {
     dfoExigeAgrupamento();
     dfoVendaAPrazo($this);
     $p = dfoParcela($this, 1, 1, 15.00, 30);
@@ -476,14 +479,15 @@ it('UC-FDEV-09 UC-DVREG-26 [V0] abater mais que o aberto: parcela a pagar do val
         ->and(dfoSaldo($this))->toBe('0.0000')
         ->and(dfoCredito($this, (int) $oc['id']))->toBeNull();
 
-    // Agrupada sozinha P + PD: +15,00 − 20,00 = −5,00 → parcela nova a pagar 5,00, vence hoje.
+    // Agrupada sozinha P + PD: +15,00 − 20,00 = −5,00 → parcela nova a pagar 5,00, vencendo com P
+    // (a PD vence com a parcela escolhida — decisão 8).
     $g = dfoGrupo($this, (int) $pd->id);
     $novo = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('id', $g['titulo_id'])->first();
     expect($g['saldo'])->toBe(-5.0)
         ->and($novo->tipo)->toBe('pagar')
         ->and(round((float) $novo->valor_total, 2))->toBe(5.0)
         ->and(round(15.00 - 20.00, 2))->toBe(-1 * round((float) $novo->valor_total, 2))
-        ->and((string) $novo->vencimento)->toBe(Carbon::today()->toDateString())
+        ->and((string) $novo->vencimento)->toBe(Carbon::today()->addDays(30)->toDateString())
         ->and(dfoAbertos($this, [$p, (int) $pd->id]))->toBe([$p => 0.0, (int) $pd->id => 0.0]);
     expect(dfoRetrato($this))->toBe($this->depois);
 });
@@ -975,16 +979,7 @@ it('UC-FDEV-20 UC-DVREG-26 [V0][E0] parcela em aberto: agrupa sozinho P1 30,00 �
     $p2 = dfoParcela($this, 2, 2, 20.00, 60);
     $n1 = (string) DB::table('fin_titulos')->where('id', $p1)->value('numero');
 
-    // A regra (a mesma da prévia da tela): da que vence antes, até cobrir o valor.
-    $regra = fn (float $v) => \App\Domain\Devolucao\Services\FinanceiroDaDevolucao::parcelasParaAgrupar([
-        ['titulo_id' => 7, 'numero' => 'B', 'vencimento' => '2027-02-10', 'aberto' => 20.0, 'boleto' => false],
-        ['titulo_id' => 5, 'numero' => 'A', 'vencimento' => '2027-01-10', 'aberto' => 30.0, 'boleto' => true],
-        ['titulo_id' => 3, 'numero' => 'Q', 'vencimento' => '2026-12-01', 'aberto' => 0.0, 'boleto' => false],
-    ], $v);
-    expect($regra(20.0))->toBe(['ids' => [5], 'numeros' => ['A'], 'com_boleto' => ['A']])
-        ->and($regra(30.0)['ids'])->toBe([5])
-        ->and($regra(35.0)['ids'])->toBe([5, 7])
-        ->and($regra(99.0)['numeros'])->toBe(['A', 'B']);
+    // Sem escolher, o abatimento sai da próxima parcela em aberto (P1 — decisão 8) e agrupa com ela.
 
     $oc = dfoConcluir($this, 2, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
 
