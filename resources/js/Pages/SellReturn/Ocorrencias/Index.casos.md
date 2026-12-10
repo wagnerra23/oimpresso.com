@@ -11,8 +11,9 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe U
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
 
 <!-- REVALIDAÇÃO 2026-12-10 (G-6, relatório por causa): o cabeçalho ganha o botão "Por causa"
-     (/vendas/devolucoes/por-causa, tela nova SellReturn/PorCausa, só leitura). Nada mais muda na
-     lista nem na gaveta: props e ações iguais. UC-DVOC-01..37 intactos. Novo: UC-DVOC-38. -->
+     (/vendas/devolucoes/por-causa, tela nova SellReturn/PorCausa, só leitura). Esse botão é a
+     mudança desta tela, coberta pelo UC-DVOC-38 novo. Fora dele, a tabela e a gaveta não mudam:
+     mesmas props e mesmas ações. UC-DVOC-01..37 intactos. -->
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 5 · RMA, decisão do Luiz "rma OK"): a gaveta ganha o bloco
      "Fabricante (RMA)" (RmaDaGaveta) na ocorrência com item "Devolver": lista o que já foi ao
