@@ -26,7 +26,9 @@
 // (AlcadaEInspecaoDaGaveta).
 // Onda 5 · RMA (2026-12-09, "rma OK"): bloco "Fabricante (RMA)" na gaveta (RmaDaGaveta) — o que já
 // foi ao fabricante e "Enviar ao fabricante" (abre o RMA); link "RMA" no cabeçalho para a lista.
-// Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
+// Relatório por causa (2026-12-10): botão "Por causa" no cabeçalho leva a /vendas/devolucoes/por-causa
+// (SellReturn/PorCausa/Index, só leitura: período × causa, ocorrências e valor).
+// Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · RUNBOOK-devolucoes-ocorrencias · ADR 0465 · ADR 0093
 
 import { useEffect, useState } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -846,6 +848,11 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
           subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
           actions={
             <Inline gap={2}>
+              <Button asChild variant="outline">
+                <Link href="/vendas/devolucoes/por-causa" title="Relatório das devoluções por causa, no período" data-contract="link-por-causa">
+                  Por causa
+                </Link>
+              </Button>
               <Button asChild variant="outline">
                 <Link href="/vendas/devolucoes/rma" title="Envios ao fabricante" data-contract="link-rma">
                   RMA
