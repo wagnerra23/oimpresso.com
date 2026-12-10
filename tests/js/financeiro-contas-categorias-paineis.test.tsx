@@ -61,7 +61,7 @@ afterEach(() => {
 const CONTA = {
   id: 7, name: 'Banco Teste PJ', account_number: '12345', account_type_id: null, note: null, account_details: [],
   complemento_id: 3, banco_codigo: '001', agencia: '0001', agencia_dv: '9', conta_dv: '1', carteira: '17',
-  convenio: '1234567', codigo_cedente: null, beneficiario_documento: '00.000.000/0001-00',
+  convenio: '1234567', codigo_cedente: null, beneficiario_documento: '[REDACTED]',
   beneficiario_razao_social: 'Empresa Teste', beneficiario_logradouro: null, beneficiario_bairro: null,
   beneficiario_cidade: null, beneficiario_uf: 'SC', beneficiario_cep: null, ativo_para_boleto: true,
   tipo_conta: null, metadata: null, tipo: null, subtipo: null, saldo_texto: '0,00', encerrada: false,

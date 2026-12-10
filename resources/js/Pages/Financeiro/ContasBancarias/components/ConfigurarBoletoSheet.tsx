@@ -242,7 +242,7 @@ export function ConfigurarBoletoSheet({ account, bancosSuportados, retornoFoco, 
 
               <Grid cols={1} gap={4} className="sm:grid-cols-2">
                 <Campo id="beneficiario_documento" rotulo="CNPJ" obrigatorio erro={erros.beneficiario_documento}>
-                  <Input placeholder="00.000.000/0000-00" inputMode="numeric" {...texto('beneficiario_documento')} />
+                  <Input placeholder="CNPJ do beneficiário" inputMode="numeric" {...texto('beneficiario_documento')} />
                 </Campo>
                 <Campo id="beneficiario_razao_social" rotulo="Razão social" obrigatorio erro={erros.beneficiario_razao_social}>
                   <Input {...texto('beneficiario_razao_social')} />
