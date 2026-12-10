@@ -23,11 +23,16 @@ import { render, screen, cleanup, fireEvent, within } from '@testing-library/rea
 const routerMock = vi.hoisted(() => ({
   visit: vi.fn(), post: vi.fn(), reload: vi.fn(), get: vi.fn(), delete: vi.fn(),
 }));
+// Props adiadas (Inertia::defer) que o teste considera já chegadas; fora daqui o <Deferred> mostra o fallback.
+const deferredPresente = vi.hoisted(() => new Set<string>(['categorias']));
 
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: any) => <div>{children}</div> }));
 vi.mock('@inertiajs/react', () => ({
   router: routerMock,
   usePage: () => ({ props: {} }),
+  // Categorias usa <Deferred> (Inertia::defer): aqui a prop já vem, então mostra os filhos;
+  // sem a prop, o fallback (esqueleto) — o mesmo contrato do componente real.
+  Deferred: ({ data, fallback, children }: any) => (deferredPresente.has(data) ? children : fallback),
 }));
 vi.mock('@/Pages/Financeiro/_shared/FinanceiroSubNav', () => ({ default: () => null }));
 vi.mock('@/Components/PageHeader', () => ({
@@ -207,5 +212,24 @@ describe('UC-CAT-06 · Categorias — busca e filtro de tipo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Excluir categoria' }));
     expect(routerMock.delete).toHaveBeenCalledTimes(1);
     expect(routerMock.delete.mock.calls[0][0]).toBe('/financeiro/categorias/1');
+  });
+});
+
+describe('UC-CAT-07 · Categorias — lista adiada (Inertia::defer) com esqueleto', () => {
+  afterEach(() => { deferredPresente.add('categorias'); });
+
+  it('UC-CAT-07 · enquanto a lista não chega, mostra esqueleto e "Carregando", nunca "Nenhuma categoria"', () => {
+    deferredPresente.delete('categorias');
+    render(<CategoriasPage categorias={undefined} planos_conta={undefined} />);
+    expect(screen.getByText('Carregando categorias…')).toBeTruthy();
+    expect(screen.queryByText('Nenhuma categoria cadastrada ainda.')).toBeNull();
+    expect(screen.getByRole('table').getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('UC-CAT-07 · lista vazia que chegou mostra o estado vazio com a ação de criar', () => {
+    render(<CategoriasPage categorias={[]} planos_conta={[]} />);
+    expect(screen.getByText('Nenhuma categoria cadastrada ainda.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Criar a primeira categoria' })).toBeTruthy();
+    expect(screen.getByRole('table').getAttribute('aria-busy')).toBeNull();
   });
 });

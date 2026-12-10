@@ -2,26 +2,50 @@
 # screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
 # A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
 # Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Regrade 2026-12-10 veio da TELA RENDERIZADA num harness Vite com o CSS do app (storage/app/qa-harness,
+# fora do git): Playwright 1280 e 375, axe-core wcag2a/aa/21aa na lista, no esqueleto, no vazio e com cada
+# painel aberto, foco medido (preso, Esc, devolvido), erro do servidor simulado. O harness NÃO tem AppShell
+# nem sub-nav do Financeiro e roda com dado fictício: produção não foi medida (sem smoke, sem dado real).
+# Ponderação: coluna Kamila de framework-15-dimensoes.md (= 30) + peso 1 na dim 16 ⇒ denominador 31,
+# a mesma escolha do financeiro-cobranca-index.yaml.
 screen: Financeiro/Categorias/Index
 path: resources/js/Pages/Financeiro/Categorias/Index.tsx
 archetype: list
 persona: eliana
-nota: 79
+nota: 89
+nota_exata: 89.8065
 nivel: "Advanced"
-baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-ux-financeiro-2026-12-06
-graded_at: "2026-12-06"
-resumo: "Lote UX 2026-12 (75→79): tipo e status com Badge do DS (sai emerald/rose/slate cru); busca pelo nome + filtro Receita/Despesa com contagem e 'Limpar filtros' (UC-CAT-06); nome clicável abre a edição; botões de ícone com nome acessível; confirm() vira AlertDialog que explica soft delete e sugere inativar; toggle/excluir travam só a linha e o toast diz o que fazer; estado vazio com 'Criar a primeira categoria'. Fica abaixo de 90: tabela hand-roll fora do DataTable/PT-01, classes legacy fin-curadoria/vendas-aplus e charter ainda draft."
-dimensoes: { density: 78, discoverability: 80, speed_to_task: 82, error_recovery: 80, cognitive_load: 78, aesthetic_usability: 78, affordance: 82, brand_confidence: 78, mobile_fit: 74, a11y_wcag: 82, i18n_ptbr: 84, performance_perceived: 74, information_hierarchy: 78, microcopy: 82, internal_consistency: 78, preflight_conformance: 80 }
+source: regrade-qa-financeiro-2026-12-10
+graded_at: "2026-12-10"
+resumo: "QA 2026-12-10 (79→89), com o painel CategoriaSheet (Nova/Editar categoria) e o AlertDialog de excluir avaliados. Lista e planos por Inertia::defer com esqueleto e 'Carregando categorias…' (UC-CAT-07); sai da ilha fin-curadoria/vendas-aplus/fin-cowork para os tokens do tema; a lupa da busca deixava o texto por baixo (o pl-8 perdia para o .cw-input) e agora não; 'Ambos' e 'Inativa' em Badge outline (o neutral falha contraste no axe); abaixo de 768px tipo, plano e situação vão para sob o nome. Painel: título com o nome na edição, rótulo ligado, erro junto do campo e anunciado, cada cor sugerida com nome e aria-pressed, 'Salvando…', foco devolvido ao botão que abriu (UC-CAT-08). Nada mudou no que é salvo. Abaixo de 97,5: contraste do Button do DS, tabela à mão, charter ainda draft, produção não medida."
+dimensoes: { density: 88, discoverability: 90, speed_to_task: 91, error_recovery: 90, cognitive_load: 90, aesthetic_usability: 88, affordance: 91, brand_confidence: 88, mobile_fit: 92, a11y_wcag: 91, i18n_ptbr: 93, performance_perceived: 88, information_hierarchy: 89, microcopy: 91, internal_consistency: 86, preflight_conformance: 88 }
+nao_medido: "produção (smoke biz=1, dado real, LCP), leitor de tela real (NVDA), Pest no CT 100 (os testes de contrato e o Browser novo não rodaram antes do PR)"
+evidencias:
+  performance_perceived: "categorias-carregando-1280.png: esqueleto com 'Carregando categorias…' e aria-busy; CategoriaCrudTest UC-CAT-04 lê a lista pelo partial reload"
+  mobile_fit: "categorias-lista-375.png: sem rolagem horizontal, editar/inativar/excluir à vista, tipo e situação sob o nome"
+  a11y_wcag: "sonda.mjs: 0 violações axe na lista, esqueleto, vazio e com o painel aberto a 1280 e 375"
+  affordance: "sonda.mjs: foco preso no painel; Esc fecha; foco devolvido a #categoria-editar-1, 'Nova categoria' e #categoria-excluir-4"
+  aesthetic_usability: "categorias-lista-1280.png: lupa e placeholder sem sobreposição (antes o ícone cobria o texto)"
 gaps:
+  - dim: "A11y-WCAG"
+    best_of_class: "GitHub Primer (contraste de botão conferido por estado, hover incluso)"
+    fix: "Na sonda desta tela o axe deu 0 a 1280 e 375; o mesmo Button default do DS falha no hover (4,02:1, #f8fafc sobre #876cc5) no painel de boleto da tela irmã, e no tema escuro o primário dá 2,74:1 e o Segmented inativo 2,24:1 aqui (sonda-dark.mjs). É do DS compartilhado: pedido separado ao dono do DS. NVDA/VoiceOver não foram rodados."
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10
   - dim: "Internal-consistency"
-    best_of_class: "Bling: DataTable compartilhada"
-    fix: "Tabela hand-roll em vez de PT-01/DataTable padrão"
+    best_of_class: "Cobranca (DataTable/PT-01 com densidade e ordenação do DS)"
+    fix: "Tabela ainda escrita à mão (thead/tbody próprios), sem ordenação nem densidade do DataTable; troca é refator de tela com gate visual [W]"
     esforco: medio
-    origin: regrade-ux-financeiro-2026-12-06
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Performance-perceived"
+    best_of_class: "Cobranca (defer + skeleton medidos em produção)"
+    fix: "Inertia::defer + esqueleto feitos e medidos no harness; NÃO medido em produção (sem smoke biz=1, sem dado real, sem LCP). Fica conservador até o smoke."
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10
   - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4: wrappers canônicos"
-    fix: "classes legacy fin-curadoria/vendas-aplus/fin-cowork; charter draft aguardando [W]"
-    esforco: medio
-    origin: regrade-ux-financeiro-2026-12-06
+    best_of_class: "Cobranca (charter live)"
+    fix: "Charter segue status draft; promover a live é decisão [W]"
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10
