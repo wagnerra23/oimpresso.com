@@ -5,7 +5,7 @@ irmaos: DaAssociacao.charter.md (lei) · DaAssociacao.tsx (tela) · Membro.casos
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: a rota é pública na internet e a pessoa tem fibromialgia (dado sensível, LGPD art. 11); sem PIN e sem token assinado é vazamento entre empresas.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-10"
 last_run_ci: "_pendente_ — o trio nasce com a onda D. O veredito entra quando a lane verticais-pest rodar AssociadoExtrasDoAppContratoTest."
 related_us: [US-ASSOC-044, US-ASSOC-045, US-ASSOC-046, US-ASSOC-048]
 ---
@@ -51,3 +51,4 @@ related_us: [US-ASSOC-044, US-ASSOC-045, US-ASSOC-046, US-ASSOC-048]
 - 2026-12-04 · [CC] trio nasce com a onda D.
 - 2026-12-08 · [CC] voucher dos parceiros (US-ASSOC-048): UC-AMEXT-03.
 - 2026-12-08 · [CC] uso do voucher (US-ASSOC-049): UC-AMEXT-04.
+- 2026-12-10 · [CC] busca na lista de descontos (US-ASSOC-051): casos revalidados; o UC da busca no app é o UC-AMB-78 em Membro.casos.md.

@@ -17,7 +17,9 @@ import { useState, type ReactNode } from 'react';
 import { ArrowLeft, CalendarDays, Check, ClipboardList, Info, MapPin, Printer, Ticket, Users } from 'lucide-react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
 import { porParceiro } from '../_components/porParceiro';
+import { buscarDescontos } from '../_components/buscaDescontos';
 
 interface Desconto { id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null; exige_aprovacao: boolean; como_usar: string; pelo_sus: string | null; coleta: { quando: string; local: string } | null }
 interface Voucher { id: number; parceiro: string; servico: string; tipo: string; situacao: 'liberado' | 'vencido' | 'pendente' | 'recusado' | 'usado'; valido_ate: string | null; motivo_recusa: string | null; codigo_uso: string | null; usado_em: string | null; pedido_em: string | null }
@@ -102,6 +104,8 @@ function Descontos({ token, aviso, lista, inicial }: { token: string; aviso: str
   const [vouchers, setVouchers] = useState(inicial);
   const [pedindo, setPedindo] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [busca, setBusca] = useState('');
+  const achados = buscarDescontos(lista, busca);
   const pedir = async (d: Desconto) => {
     setPedindo(d.id);
     setErro(null);
@@ -115,7 +119,15 @@ function Descontos({ token, aviso, lista, inicial }: { token: string; aviso: str
       <Inline gap={2} align="start" className="rounded-lg bg-muted p-3"><Info className="mt-1 size-5 shrink-0" aria-hidden /><p>{aviso}</p></Inline>
       {erro && <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">{erro}</p>}
       <MeusVouchers token={token} lista={vouchers} />
-      {porParceiro(lista).map((g) => (
+      {lista.length > 0 && (
+        <Stack gap={1}>
+          <label htmlFor="busca-descontos" className="text-lg font-semibold">Procurar exame ou consulta</label>
+          <Input id="busca-descontos" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: reumatologia, ressonância"
+            className="min-h-12 text-lg" data-contract="busca-descontos" />
+          {busca.trim() !== '' && <span className="text-muted-foreground" aria-live="polite">{achados.length === 0 ? `Nada encontrado para "${busca.trim()}".` : `${achados.length} ${achados.length === 1 ? 'resultado' : 'resultados'}`}</span>}
+        </Stack>
+      )}
+      {porParceiro(achados).map((g) => (
         <Stack key={g.parceiro} gap={3} data-contract="grupo-parceiro">
           <h2 className="text-xl font-semibold">{g.parceiro}</h2>
           <ul className="contents">
