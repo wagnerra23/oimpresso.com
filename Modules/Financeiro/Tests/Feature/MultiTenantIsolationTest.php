@@ -145,7 +145,6 @@ it('UC-CTB-04 · d1 todas models financeiro usam business scope', function () {
         \Modules\Financeiro\Models\ContaBancaria::class,
         \Modules\Financeiro\Models\PlanoConta::class,
         \Modules\Financeiro\Models\Categoria::class,
-        \Modules\Financeiro\Models\BoletoRemessa::class,
         \Modules\Financeiro\Models\ExtratoLancamento::class,
         \Modules\Financeiro\Models\AccountsLegacyMap::class,
     ];
@@ -173,7 +172,6 @@ it('d7 models sensiveis tem logs activity', function () {
         \Modules\Financeiro\Models\CaixaMovimento::class,
         \Modules\Financeiro\Models\ContaBancaria::class,
         \Modules\Financeiro\Models\PlanoConta::class,
-        \Modules\Financeiro\Models\BoletoRemessa::class,
         \Modules\Financeiro\Models\Categoria::class,         // Wave 17 D7
         \Modules\Financeiro\Models\ExtratoLancamento::class, // Wave 17 D7
     ];

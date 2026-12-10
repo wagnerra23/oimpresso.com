@@ -102,14 +102,13 @@ module: Financeiro
 - [TituloAutoService.php](../../../Modules/Financeiro/Services/TituloAutoService.php)
 - [UnificadoService.php](../../../Modules/Financeiro/Services/UnificadoService.php)
 
-## Models / Entities — 25
+## Models / Entities — 24
 
 - [AccountsLegacyMap.php](../../../Modules/Financeiro/Models/AccountsLegacyMap.php)
 - [Advisor.php](../../../Modules/Financeiro/Models/Advisor.php)
 - [AdvisorBusinessAccess.php](../../../Modules/Financeiro/Models/AdvisorBusinessAccess.php)
 - [AiUsageLog.php](../../../Modules/Financeiro/Models/AiUsageLog.php)
 - [BankStatementLine.php](../../../Modules/Financeiro/Models/BankStatementLine.php)
-- [BoletoRemessa.php](../../../Modules/Financeiro/Models/BoletoRemessa.php)
 - [CaixaMovimento.php](../../../Modules/Financeiro/Models/CaixaMovimento.php)
 - [Categoria.php](../../../Modules/Financeiro/Models/Categoria.php)
 - [CentroCusto.php](../../../Modules/Financeiro/Models/CentroCusto.php)
@@ -185,7 +184,7 @@ module: Financeiro
 - [api.php](../../../Modules/Financeiro/Routes/api.php)
 - [web.php](../../../Modules/Financeiro/Routes/web.php)
 
-## Migrations (schema) — 45
+## Migrations (schema) — 46
 
 - [2026_04_24_140001_create_fin_planos_conta_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140001_create_fin_planos_conta_table.php)
 - [2026_04_24_140002_create_fin_categorias_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140002_create_fin_categorias_table.php)
@@ -232,6 +231,7 @@ module: Financeiro
 - [2026_12_09_100200_create_fin_titulo_agrupamentos.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_100200_create_fin_titulo_agrupamentos.php)
 - [2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php)
 - [2026_12_09_140000_add_resolucao_to_fin_pagamentos_sem_destino.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_140000_add_resolucao_to_fin_pagamentos_sem_destino.php)
+- [2026_12_10_120000_drop_fin_boleto_remessas.php](../../../Modules/Financeiro/Database/Migrations/2026_12_10_120000_drop_fin_boleto_remessas.php)
 
 ## Seeders — 3
 
