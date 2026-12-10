@@ -299,132 +299,137 @@ export default function PageHeaderTabs({
       )}
 
       {/* ── Ghost tabs ARIA tablist ── */}
+      {/* O ⋯ Mais fica FORA do tablist: dentro dele, um <button> sem role=tab quebra a regra
+          aria-required-children (axe CRITICAL medido na sub-nav do Financeiro, 2026-12-09).
+          O par tablist + Mais divide a linha; o tablist encolhe e rola, o Mais fica visível. */}
       {visibleGhosts.length > 0 && (
-        <div
-          ref={tablistRef}
-          role="tablist"
-          aria-label="Visão da página"
-          className={cn(
-            'flex items-center gap-0.5 min-w-0',
-            // Mobile: scroll-x snap quando ghosts não cabem (ADR 0180 mobile-aware)
-            scrollable ? 'overflow-x-auto relative' : 'overflow-x-auto md:overflow-visible',
-            'snap-x snap-mandatory md:snap-none',
-            '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-          )}
-        >
-          {visibleGhosts.map((ghost, idx) => {
-            const isActive = ghost.key === activeGhostKey;
-            return (
-              <Link
-                key={ghost.key}
-                href={ghost.href}
-                role="tab"
-                aria-selected={isActive}
-                tabIndex={isActive ? 0 : -1}
-                onKeyDown={(e) => onKeyDownTab(e, idx)}
-                onClick={(e) => {
-                  if (onGhostChange) {
-                    e.preventDefault();
-                    onGhostChange(ghost.key);
-                    return;
-                  }
-                  // O `<Link>` só deixa de interceptar quando o clique já veio com defaultPrevented
-                  // (`shouldIntercept` do @inertiajs/core). Clique com Ctrl/Cmd/Shift ou botão do
-                  // meio o Inertia já não intercepta: o navegador abre a aba nova sozinho.
-                  if (ghost.recarrega && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-                    e.preventDefault();
-                    window.location.assign(ghost.href);
-                  }
-                }}
-                className={cn(
-                  // Até 2026-09-23 o `inline-flex` só entrava com `icon`/`badge`, para não mexer
-                  // na altura de toda tela (revisão coordenador 2026-07-10). A decisão D-PH-0923
-                  // (aba 36px) mexe DE PROPÓSITO: agora a caixa é sempre `TAB_BOX`, e o gap só
-                  // entra quando há ícone ou contador a espaçar.
-                  TAB_BOX,
-                  ghost.icon || ghost.badge != null ? 'gap-1.5' : '',
-                  // Fiel ao protótipo `.cli-moduletopnav-tab`: slim, RETO (sem border-radius)
-                  // e `-mb-px` pra o underline da aba ativa colar/sobrepor a linha da base.
-                  TAB_DENSITY[density].base,
-                  'whitespace-nowrap snap-start -mb-px',
-                  'transition-colors border-b-2 border-transparent',
-                  tomPrototipo ? 'hover:bg-accent hover:text-[var(--text)]' : 'hover:bg-accent hover:text-accent-foreground',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  // Fidelidade ao protótipo cadastro (`clientes-page.css` `.cli-moduletopnav-tab.active`)
-                  // [W] 2026-07-14: aba ATIVA = texto foreground (var(--text) do protótipo, branco)
-                  // + peso 600 + underline roxo `--accent` — o MESMO valor do botão
-                  // PageHeaderPrimary (ADR 0190). NÃO `text-primary`/`border-b-primary`: o
-                  // token `--primary` resolve pra oklch(0.70 …) e destoava do botão (2 roxos no
-                  // header). `hue` segue só pro botão primary colorido (out of scope).
-                  isActive
-                    ? cn('text-foreground font-semibold', tomPrototipo && 'text-[var(--text)]')
-                    : TAB_DENSITY[density].inactive,
-                )}
-                style={
-                  isActive
-                    ? {
-                        // Fiel ao protótipo `.cli-moduletopnav-tab.active` (clientes-page.css):
-                        // underline `var(--accent)` + pill `color-mix(--accent-soft 50%)`. Os tokens
-                        // vivem na camada gerada do `.cockpit` (AppShellV2 embrulha todo o app —
-                        // _generated-cockpit-{light,dark}.css). Antes eram literais hardcodados
-                        // oklch(0.55 0.15 295); bindados no token pra o dark fluir de UM lugar só —
-                        // `--accent-soft` escurece no dark (0.95→0.32) e o pill fica legível.
-                        // Light idêntico p/ underline (var(--accent)==0.55 0.15 295); pill segue o
-                        // protótipo (accent-soft 50%). Harness claro+escuro com tokens reais em [W].
-                        borderBottomColor: 'var(--accent)',
-                        backgroundColor: activeFill ? 'color-mix(in oklch, var(--accent-soft) 50%, transparent)' : undefined,
-                      }
-                    : undefined
-                }
-              >
-                {ghost.icon && (
-                  <Icon
-                    name={ghost.icon}
-                    size={13}
-                    className="shrink-0"
-                    // ícone roxo na aba ativa (`.cli-moduletopnav-tab.active svg{color:var(--accent)}`)
-                    style={isActive ? { color: 'var(--accent)' } : undefined}
-                    aria-hidden
-                  />
-                )}
-                {ghost.label}
-                {ghost.badge != null && (
-                  <span
-                    className={cn(
-                      'ml-1.5 inline-block rounded-full px-1.5 min-w-[18px] text-center text-[10.5px] leading-[1.4] font-semibold tabular-nums',
-                      // `.cli-moduletopnav-n` do protótipo de tela tem `padding: 1px 6px`; o `TabBar` do DS,
-                      // `0 6px`. Sem o 1px o contador sai 2px mais baixo que no protótipo (14,7 × 16,7px).
-                      // Só com `tone="prototype"`, como o fundo `--border-2` abaixo: as outras telas seguem o DS.
-                      tomPrototipo && 'py-px',
-                    )}
-                    // Pill do contador. Autoridade do token = componente `TabBar` do DS
-                    // (`components/TabBar/TabBar.jsx`, ramo `t.count != null`): ativo
-                    // `--accent`/`--accent-fg`, inativo `--bg-2`/`--text-dim`.
-                    // Divergencia conhecida, resolvida a favor do DS: o proto de TELA
-                    // `.cli-moduletopnav-n` (clientes-page.css:114) escreve `--border-2` no fundo
-                    // inativo. Os dois arquivos foram lidos em 2026-09-04; o componente do DS manda
-                    // sobre o CSS de uma tela. Se um dia o DS mudar, este ramo o segue.
-                    // Historico: o ramo INATIVO nasceu no #4281 (2026-07-14) com os literais
-                    // oklch(0.32 0.01 240)/oklch(0.70 0.01 240) — a resolucao DARK congelada, que
-                    // no LIGHT saia quase preta (L 0.32) sobre tela clara. Bindado em token em
-                    // 2026-09-04. (O `primary` acima segue com literal oklch por hue dinamico —
-                    // fora do escopo; aqui o alvo e so o pill do contador.)
-                    style={
-                      isActive
-                        ? { backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }
-                        : { backgroundColor: tomPrototipo ? 'var(--border-2)' : 'var(--bg-2)', color: 'var(--text-dim)' }
+        <div className="flex items-center gap-0.5 min-w-0">
+          <div
+            ref={tablistRef}
+            role="tablist"
+            aria-label="Visão da página"
+            className={cn(
+              'flex items-center gap-0.5 min-w-0',
+              // Mobile: scroll-x snap quando ghosts não cabem (ADR 0180 mobile-aware)
+              scrollable ? 'overflow-x-auto relative' : 'overflow-x-auto md:overflow-visible',
+              'snap-x snap-mandatory md:snap-none',
+              '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            )}
+          >
+            {visibleGhosts.map((ghost, idx) => {
+              const isActive = ghost.key === activeGhostKey;
+              return (
+                <Link
+                  key={ghost.key}
+                  href={ghost.href}
+                  role="tab"
+                  aria-selected={isActive}
+                  tabIndex={isActive ? 0 : -1}
+                  onKeyDown={(e) => onKeyDownTab(e, idx)}
+                  onClick={(e) => {
+                    if (onGhostChange) {
+                      e.preventDefault();
+                      onGhostChange(ghost.key);
+                      return;
                     }
-                  >
-                    {/* Número com ponto de milhar, como o título ao lado ("13.428", não "13428"
-                        — medição de Contatos 2026-11-25, A-11). Texto passa como veio. */}
-                    {typeof ghost.badge === 'number' ? ghost.badge.toLocaleString('pt-BR') : ghost.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+                    // O `<Link>` só deixa de interceptar quando o clique já veio com defaultPrevented
+                    // (`shouldIntercept` do @inertiajs/core). Clique com Ctrl/Cmd/Shift ou botão do
+                    // meio o Inertia já não intercepta: o navegador abre a aba nova sozinho.
+                    if (ghost.recarrega && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      window.location.assign(ghost.href);
+                    }
+                  }}
+                  className={cn(
+                    // Até 2026-09-23 o `inline-flex` só entrava com `icon`/`badge`, para não mexer
+                    // na altura de toda tela (revisão coordenador 2026-07-10). A decisão D-PH-0923
+                    // (aba 36px) mexe DE PROPÓSITO: agora a caixa é sempre `TAB_BOX`, e o gap só
+                    // entra quando há ícone ou contador a espaçar.
+                    TAB_BOX,
+                    ghost.icon || ghost.badge != null ? 'gap-1.5' : '',
+                    // Fiel ao protótipo `.cli-moduletopnav-tab`: slim, RETO (sem border-radius)
+                    // e `-mb-px` pra o underline da aba ativa colar/sobrepor a linha da base.
+                    TAB_DENSITY[density].base,
+                    'whitespace-nowrap snap-start -mb-px',
+                    'transition-colors border-b-2 border-transparent',
+                    tomPrototipo ? 'hover:bg-accent hover:text-[var(--text)]' : 'hover:bg-accent hover:text-accent-foreground',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    // Fidelidade ao protótipo cadastro (`clientes-page.css` `.cli-moduletopnav-tab.active`)
+                    // [W] 2026-07-14: aba ATIVA = texto foreground (var(--text) do protótipo, branco)
+                    // + peso 600 + underline roxo `--accent` — o MESMO valor do botão
+                    // PageHeaderPrimary (ADR 0190). NÃO `text-primary`/`border-b-primary`: o
+                    // token `--primary` resolve pra oklch(0.70 …) e destoava do botão (2 roxos no
+                    // header). `hue` segue só pro botão primary colorido (out of scope).
+                    isActive
+                      ? cn('text-foreground font-semibold', tomPrototipo && 'text-[var(--text)]')
+                      : TAB_DENSITY[density].inactive,
+                  )}
+                  style={
+                    isActive
+                      ? {
+                          // Fiel ao protótipo `.cli-moduletopnav-tab.active` (clientes-page.css):
+                          // underline `var(--accent)` + pill `color-mix(--accent-soft 50%)`. Os tokens
+                          // vivem na camada gerada do `.cockpit` (AppShellV2 embrulha todo o app —
+                          // _generated-cockpit-{light,dark}.css). Antes eram literais hardcodados
+                          // oklch(0.55 0.15 295); bindados no token pra o dark fluir de UM lugar só —
+                          // `--accent-soft` escurece no dark (0.95→0.32) e o pill fica legível.
+                          // Light idêntico p/ underline (var(--accent)==0.55 0.15 295); pill segue o
+                          // protótipo (accent-soft 50%). Harness claro+escuro com tokens reais em [W].
+                          borderBottomColor: 'var(--accent)',
+                          backgroundColor: activeFill ? 'color-mix(in oklch, var(--accent-soft) 50%, transparent)' : undefined,
+                        }
+                      : undefined
+                  }
+                >
+                  {ghost.icon && (
+                    <Icon
+                      name={ghost.icon}
+                      size={13}
+                      className="shrink-0"
+                      // ícone roxo na aba ativa (`.cli-moduletopnav-tab.active svg{color:var(--accent)}`)
+                      style={isActive ? { color: 'var(--accent)' } : undefined}
+                      aria-hidden
+                    />
+                  )}
+                  {ghost.label}
+                  {ghost.badge != null && (
+                    <span
+                      className={cn(
+                        'ml-1.5 inline-block rounded-full px-1.5 min-w-[18px] text-center text-[10.5px] leading-[1.4] font-semibold tabular-nums',
+                        // `.cli-moduletopnav-n` do protótipo de tela tem `padding: 1px 6px`; o `TabBar` do DS,
+                        // `0 6px`. Sem o 1px o contador sai 2px mais baixo que no protótipo (14,7 × 16,7px).
+                        // Só com `tone="prototype"`, como o fundo `--border-2` abaixo: as outras telas seguem o DS.
+                        tomPrototipo && 'py-px',
+                      )}
+                      // Pill do contador. Autoridade do token = componente `TabBar` do DS
+                      // (`components/TabBar/TabBar.jsx`, ramo `t.count != null`): ativo
+                      // `--accent`/`--accent-fg`, inativo `--bg-2`/`--text-dim`.
+                      // Divergencia conhecida, resolvida a favor do DS: o proto de TELA
+                      // `.cli-moduletopnav-n` (clientes-page.css:114) escreve `--border-2` no fundo
+                      // inativo. Os dois arquivos foram lidos em 2026-09-04; o componente do DS manda
+                      // sobre o CSS de uma tela. Se um dia o DS mudar, este ramo o segue.
+                      // Historico: o ramo INATIVO nasceu no #4281 (2026-07-14) com os literais
+                      // oklch(0.32 0.01 240)/oklch(0.70 0.01 240) — a resolucao DARK congelada, que
+                      // no LIGHT saia quase preta (L 0.32) sobre tela clara. Bindado em token em
+                      // 2026-09-04. (O `primary` acima segue com literal oklch por hue dinamico —
+                      // fora do escopo; aqui o alvo e so o pill do contador.)
+                      style={
+                        isActive
+                          ? { backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }
+                          : { backgroundColor: tomPrototipo ? 'var(--border-2)' : 'var(--bg-2)', color: 'var(--text-dim)' }
+                      }
+                    >
+                      {/* Número com ponto de milhar, como o título ao lado ("13.428", não "13428"
+                          — medição de Contatos 2026-11-25, A-11). Texto passa como veio. */}
+                      {typeof ghost.badge === 'number' ? ghost.badge.toLocaleString('pt-BR') : ghost.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
 
-          {/* ── Overflow ⋯ Mais (ghosts excedentes + ações extras) ── */}
+          {/* ── Overflow ⋯ Mais (ghosts excedentes + ações extras) — irmão do tablist ── */}
           {(overflowGhosts.length > 0 || extraOverflowItems.length > 0) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
