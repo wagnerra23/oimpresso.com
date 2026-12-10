@@ -28,9 +28,9 @@
         "by_state": {
           "sem_campo": 86,
           "placeholder": 7,
-          "pendente": 586,
+          "pendente": 587,
           "parcial": 162,
-          "anchored_ok": 670,
+          "anchored_ok": 669,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
@@ -41,7 +41,7 @@
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
         "req_sem_aceite_total": 201,
-        "req_sem_covering_test_total": 329,
+        "req_sem_covering_test_total": 328,
         "req_teste_vermelho_total": 0,
         "req_sem_lane_total": 17,
         "behavior_known": false,
