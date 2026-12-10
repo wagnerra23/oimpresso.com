@@ -288,7 +288,7 @@ function ProjetadoView({
   const resumoGrafico =
     dias.length === 0
       ? 'Sem dias para projetar.'
-      : `Saldo previsto ao fim de cada dia, de ${dias[0].data_label} a ${dias[dias.length - 1].data_label}. ` +
+      : `Saldo previsto ao fim de cada dia, de ${dias[0]!.data_label} a ${dias[dias.length - 1]!.data_label}. ` +
         `Menor saldo: ${brl(pior_dia.saldo)} em ${pior_dia.data_label}. ` +
         (diasAbaixo === 0
           ? `Nenhum dia abaixo da margem mínima de ${brl(margem_minima)}.`
