@@ -62,8 +62,6 @@ export const ABAS_FINANCEIRO: PageHeaderGhost[] = [
   aba('dre', 'DRE', '/financeiro/dre', 'file'),
   aba('relatorios', 'Relatórios', '/financeiro/relatorios', 'file'),
   aba('impostos', 'Impostos e obrigações', '/financeiro/impostos', 'receipt'),
-  // Some quando a Receber for redirecionada para a aba "A receber" da Unificada.
-  aba('contas-receber', 'Contas a Receber', '/financeiro/contas-receber'),
   // Só vem do servidor com a flag `useV2FinanceiroDespesas` ligada (sem ela, /expenses redireciona).
   aba('despesas', 'Despesas', '/expenses'),
   aba('exportacao-contabil', 'Contabilidade', '/financeiro/exportacao-contabil'),

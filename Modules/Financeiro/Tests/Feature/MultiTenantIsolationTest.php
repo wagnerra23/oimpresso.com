@@ -30,15 +30,10 @@ it('dashboard responde sem 500', function () {
     );
 });
 
-it('contas receber legacy redireciona pra dashboard', function () {
+it('contas receber legacy redireciona pra aba A receber da Unificada', function () {
     $this->actAsAdmin();
-    $response = $this->inertiaGet('/financeiro/contas-receber');
 
-    $this->assertContains(
-        $response->status(),
-        [200, 301, 302, 409],
-        'Rota legada /financeiro/contas-receber não respondeu corretamente'
-    );
+    $this->get('/financeiro/contas-receber')->assertRedirect('/financeiro/unificado?lente=receber');
 });
 
 it('contas pagar legacy redireciona pra aba A pagar da Unificada', function () {
@@ -226,7 +221,6 @@ it('d8 form requests novos existem e validam', function () {
 it('d9 controllers principais tem otel span', function () {
     $controllersComSpan = [
         'DashboardController.php' => "OtelHelper::spanBiz('financeiro.dashboard",
-        'ContaReceberController.php' => "OtelHelper::spanBiz('financeiro.boleto.emitir'",
         // Wave 17 D9 renomeou o span 'financeiro.fluxo.projetar' → '.render'
         // (FluxoController::index agrega projetado+realizado num só span de
         // render). A observability continua presente; só o nome mudou.

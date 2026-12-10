@@ -11,7 +11,6 @@ use Modules\Financeiro\Http\Controllers\CategoriaController;
 use Modules\Financeiro\Http\Controllers\CobrancaController;
 use Modules\Financeiro\Http\Controllers\ConciliacaoController;
 use Modules\Financeiro\Http\Controllers\ContaBancariaController;
-use Modules\Financeiro\Http\Controllers\ContaReceberController;
 use Modules\Financeiro\Http\Controllers\DreController;
 use Modules\Financeiro\Http\Controllers\ExportacaoContabilController;
 use Modules\Financeiro\Http\Controllers\ExtratoController;
@@ -182,11 +181,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('posto')
             ->name('custeio-rkw.aplicar');
 
-        // Contas a receber (lista + emitir boleto)
-        Route::get('/contas-receber', [ContaReceberController::class, 'index'])->name('contas-receber.index');
-        Route::post('/contas-receber/{tituloId}/boleto', [ContaReceberController::class, 'emitirBoleto'])
-            ->whereNumber('tituloId')
-            ->name('contas-receber.emitir-boleto');
+        // Contas a Receber virou a aba "A receber" da Visão unificada ([W] 2026-12-10). Lembretes e
+        // bruto/retido/líquido foram antes (UC-FUNI-09/10). O "Emitir boleto" por CNAB desta tela saiu:
+        // medido 0 linhas em fin_boleto_remessas em produção; a Unificada emite pelo gateway.
+        Route::redirect('/contas-receber', '/financeiro/unificado?lente=receber')->name('contas-receber.index');
 
         // Boletos legacy — sidebar agora aponta pra /cobranca (F3 PaymentGateway UI).
         // GET /boletos → 301 redirect pra /financeiro/cobranca (substitui Inertia
