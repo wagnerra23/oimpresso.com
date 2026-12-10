@@ -1,4 +1,4 @@
-// FxShell.tsx — wrapper das 7 páginas do módulo Fiscal
+// FxShell.tsx — wrapper das 8 páginas do módulo Fiscal
 // Port do design fiscal-page.jsx §6 FxShell (sub-nav horizontal + footer cheats)
 // ⌘K palette habilitada em PR #7 Wave (US-FISCAL-015) — busca cross-fiscal.
 
@@ -54,7 +54,7 @@ export default function FxShell({
   counts = {},
   children,
 }: FxShellProps) {
-  // Atalhos 1-7 pra navegar entre sub-páginas (placeholder pra # → noop)
+  // Atalhos 1-8 pra navegar entre sub-páginas (placeholder pra # → noop)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
