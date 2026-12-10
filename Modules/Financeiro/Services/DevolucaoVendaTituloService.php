@@ -49,6 +49,14 @@ use Modules\Financeiro\Models\TituloBaixa;
  *   leva a mesma origem.
  * - Fora de um lote (tela antiga, observer direto) nada muda: origem NULL e o texto de sempre. As
  *   baixas antigas não são tocadas.
+ *
+ * Devolução sem escolha · regra do Luiz (2026-12-10, "seguir caminho do Luiz"):
+ * - Devolução NOVA (gravada a partir de `financeiro.devolucao_a_pagar_desde`, e que nunca abateu)
+ *   não abate mais a parcela da venda: o devido vira parcela A PAGAR ao cliente
+ *   (DevolucaoSemEscolhaAPagar), a mesma regra da tela nova com "abater". Venda em aberto: o
+ *   Financeiro agrupa (300,00 − 50,00 = 250,00). Venda quitada: o Financeiro paga ou compensa.
+ * - Devolução ANTIGA (gravada antes, ou que já tem baixa de abatimento) segue abatendo, por
+ *   diferença, exatamente como antes. Nada é reprocessado.
  */
 class DevolucaoVendaTituloService
 {
@@ -119,6 +127,9 @@ class DevolucaoVendaTituloService
                         ->find($id);
                     $atual === null ? $servico->estornarSeExistir($devolucao) : $servico->sincronizar($atual);
                 }
+            } catch (\DomainException $e) {
+                // Parcela a pagar já paga ou agrupada: quem pediu (cancelar, reembolsar) recebe a recusa.
+                throw new \App\Exceptions\SellReturnExceedsSold($e->getMessage());
             } finally {
                 self::$origem = null;
             }
@@ -161,6 +172,26 @@ class DevolucaoVendaTituloService
     {
         if (! self::ehDevolucao($devolucao) || empty($devolucao->return_parent_id)) {
             return null;
+        }
+
+        if ($this->segueParcelaAPagar($devolucao)) {
+            // Regra do Luiz (2026-12-10): não abate; o devido vira parcela a pagar ao cliente.
+            // Tier 0: só com a venda na MESMA empresa da devolução (dado torto não gera parcela).
+            $vendaDaEmpresa = DB::table('transactions')
+                ->where('business_id', (int) $devolucao->business_id)
+                ->where('id', (int) $devolucao->return_parent_id)
+                ->where('type', 'sell')
+                ->exists();
+            if (! $vendaDaEmpresa) {
+                return null;
+            }
+
+            return DB::transaction(function () use ($devolucao) {
+                app(DevolucaoSemEscolhaAPagar::class)
+                    ->sincronizar($devolucao, $this->devido($devolucao), self::$origem, $this->titulosDaVenda($devolucao, false));
+
+                return null;
+            });
         }
 
         return DB::transaction(function () use ($devolucao) {
@@ -248,9 +279,64 @@ class DevolucaoVendaTituloService
                 $estorno = $this->estornar($ativa, $devolucao, 'devolução excluída');
                 $this->recalcular((int) $ativa->titulo_id);
             }
+            // Regra de 2026-12-10: a parcela a pagar ainda livre é cancelada junto.
+            app(DevolucaoSemEscolhaAPagar::class)->cancelarTodos($devolucao, 'devolução excluída');
 
             return $estorno;
         });
+    }
+
+    /**
+     * A devolução segue a regra de 2026-12-10 (parcela a pagar) ou abate como antes?
+     *
+     * - Ainda não gravada (prévia, id 0): regra nova a partir da data.
+     * - Já abateu alguma vez (tem baixa de abatimento, mesmo estornada): abate como antes.
+     * - Gravada antes de `financeiro.devolucao_a_pagar_desde`: abate como antes.
+     * - Senão: regra nova.
+     */
+    public function segueParcelaAPagar(Transaction $devolucao): bool
+    {
+        if (empty($devolucao->id)) {
+            // Ainda não gravada: será gravada agora.
+            return Carbon::now(config('app.timezone'))->greaterThanOrEqualTo(self::aPagarDesde());
+        }
+        $businessId = (int) $devolucao->business_id;
+        // SUPERADMIN: Observer sem session — baixas da devolução pelo business_id dela
+        $jaAbateu = TituloBaixa::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $businessId)
+            ->where('meio_pagamento', self::MEIO)
+            ->where(fn ($q) => $this->dasChaves($q, $devolucao))
+            ->exists();
+        if ($jaAbateu) {
+            return false;
+        }
+
+        $criada = $devolucao->getAttribute('created_at');
+        if ($criada === null) {
+            // Devolução montada em memória a partir do id (prévia): a data é a gravada.
+            $criada = DB::table('transactions')->where('business_id', $businessId)->where('id', $devolucao->id)->value('created_at');
+        }
+        if ($criada === null) {
+            return Carbon::now(config('app.timezone'))->greaterThanOrEqualTo(self::aPagarDesde());
+        }
+
+        return Carbon::parse($criada, config('app.timezone'))->greaterThanOrEqualTo(self::aPagarDesde());
+    }
+
+    /** Desde quando a devolução sem escolha vira parcela a pagar (config, padrão 2026-12-10). */
+    public static function aPagarDesde(): Carbon
+    {
+        return Carbon::parse((string) config('financeiro.devolucao_a_pagar_desde', '2026-12-10'), config('app.timezone'))->startOfDay();
+    }
+
+    /**
+     * O que desta devolução já está preso no Financeiro como parcela a pagar (paga ou agrupada):
+     * a gaveta não reembolsa isso de novo.
+     */
+    public function aPagarTravado(Transaction $devolucao): float
+    {
+        return empty($devolucao->id) ? 0.0 : app(DevolucaoSemEscolhaAPagar::class)->travado($devolucao);
     }
 
     /**
@@ -284,13 +370,45 @@ class DevolucaoVendaTituloService
      * Prévia do abatimento (só leitura): o que esta devolução, como está em memória, abateria e em
      * quais parcelas. Usada pela prévia financeira do registro e pela escolha "Abater".
      *
-     * @return array{tem_titulo:bool, em_aberto_na_venda:float, ja_abatido:float, abate:float, parcelas:list<array{titulo_id:int, numero:string, vencimento:string, valor:float, aberto:float, abate:float, depois:float, boleto:bool}>}
+     * `regra`: 'abater' (devolução antiga, abate como antes) ou 'a_pagar' (regra de 2026-12-10: não
+     * abate, e `a_pagar` é a parcela a pagar ao cliente que a gravação lança).
+     *
+     * @return array{tem_titulo:bool, em_aberto_na_venda:float, ja_abatido:float, abate:float, parcelas:list<array{titulo_id:int, numero:string, vencimento:string, valor:float, aberto:float, abate:float, depois:float, boleto:bool}>, regra:string, a_pagar:float}
      */
     public function previa(Transaction $devolucao): array
     {
         $titulos = $this->titulosDaVenda($devolucao, false);
+        // Regra de 2026-12-10: devolução nova não abate; o devido vira parcela a pagar ao cliente.
+        $aPagar = $this->segueParcelaAPagar($devolucao);
+        $regra = $aPagar ? ['regra' => 'a_pagar', 'a_pagar' => round($this->devido($devolucao), 2)] : ['regra' => 'abater', 'a_pagar' => 0.0];
         if ($titulos->isEmpty()) {
-            return ['tem_titulo' => false, 'em_aberto_na_venda' => 0.0, 'ja_abatido' => 0.0, 'abate' => 0.0, 'parcelas' => []];
+            return ['tem_titulo' => false, 'em_aberto_na_venda' => 0.0, 'ja_abatido' => 0.0, 'abate' => 0.0, 'parcelas' => []] + $regra;
+        }
+        if ($aPagar) {
+            $parcelas = [];
+            $emAberto = 0.0;
+            foreach ($titulos as $titulo) {
+                $aberto = round((float) $titulo->valor_aberto, 2);
+                $emAberto += $aberto;
+                $parcelas[] = [
+                    'titulo_id' => (int) $titulo->id,
+                    'numero' => (string) $titulo->numero,
+                    'vencimento' => $titulo->vencimento->toDateString(),
+                    'valor' => round((float) $titulo->valor_total, 2),
+                    'aberto' => $aberto,
+                    'abate' => 0.0,
+                    'depois' => $aberto,
+                    'boleto' => $this->boletos->temBoletoPagavel($titulo),
+                ];
+            }
+
+            return [
+                'tem_titulo' => true,
+                'em_aberto_na_venda' => round($emAberto, 2),
+                'ja_abatido' => 0.0,
+                'abate' => 0.0,
+                'parcelas' => array_reverse($parcelas),
+            ] + $regra;
         }
 
         $ativas = $this->baixasAtivas($devolucao);
@@ -329,7 +447,7 @@ class DevolucaoVendaTituloService
             'ja_abatido' => $jaAbatido,
             'abate' => $alvo,
             'parcelas' => array_reverse($parcelas),
-        ];
+        ] + $regra;
     }
 
     /** O título principal da venda (sem parcela). Mantido para o comando antigo e quem lê um só. */
