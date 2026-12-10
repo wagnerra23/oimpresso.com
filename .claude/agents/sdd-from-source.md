@@ -10,18 +10,6 @@ description: |
 
   Devolve ao [W] os artefatos preenchidos + veredito dos gates + as âncoras propostas pro SPEC. NÃO commita, NÃO abre PR, NÃO promove gate, NÃO reabre o formato do SDD (é o do Produto). Testes rodam no CT100, não local.
 
-  <example>
-  Context: [W] quer destravar o SDD do Produto — Edit.tsx existe (charter draft) mas SEM casos.md.
-  user: "/sdd-from-source Produto/Edit"
-  assistant: "Spawn sdd-from-source — Camada 1 lê Edit.tsx + ProductController@update + ProductUtil::updateProduct + edit.blade.php + ANTI-REGRESSAO-cadastro-produto-legacy (Office Comercial); Camada 2 gera Produto/Edit.casos.md (UC derivado do §6 CU-PROD, não do .tsx) + propõe `**Implementado em:**` no SPEC; Camada 3 roda casos-gate + anchor-lint e devolve o veredito por US."
-  </example>
-
-  <example>
-  Context: módulo gigante (Financeiro) com telas sem SDD/casos, arquivos grandes.
-  user: "documenta o fluxo real de Financeiro/Conciliacao analisando o código, Blade e o legado"
-  assistant: "Spawn sdd-from-source Financeiro/Conciliacao — triangula as 3 fontes, preenche o §5/§6 do SDD do módulo (não abre paralelo), gera o casos.md e devolve o veredito. Onde faltar fonte, PERGUNTA — não inventa."
-  </example>
-
   NÃO usar pra: criar a tela do zero (use `criar-tela.mjs`/`mwart-process`); benchmark de mercado/nota (use `capterra-senior`); decodificar pedido cru ambíguo (use `wagner-understand`); bug tático numa tela (Edit direto). Diferença: este agent DERIVA o SDD/casos das 3 fontes de código e CONFERE por gate — não pesquisa web, não dá nota.
 model: opus
 color: green
@@ -263,3 +251,19 @@ node scripts/qa/screen-coverage-map.mjs                # ou: npm run screen-cove
 - [ADR 0352](../../memory/decisions/0352-errata-0351-venue-distiller-citacao-taxonomia.md) errata (venue + citações) · [ADR 0256](../../memory/decisions/0256-knowledge-survival-meia-vida-catraca-sentinela.md) derivado>escrito
 - [how-trabalhar §ordem de fonte](../../memory/how-trabalhar.md) · [proibicoes §5 + §Precedência](../../memory/proibicoes.md)
 - Formato-alvo do SDD: [Produto](../../memory/requisitos/Produto/SDD-tela-cadastro-produto-v1.0.md) (não reabrir)
+
+## Exemplos de acionamento
+
+> Movidos do `description` do frontmatter em 2026-12-10 (P3 do diagnóstico do contexto de boot): a listagem de agents entra inteira em toda sessão, e os exemplos somavam ~4,7k tokens. Os gatilhos literais seguem na description.
+
+<example>
+Context: [W] quer destravar o SDD do Produto — Edit.tsx existe (charter draft) mas SEM casos.md.
+user: "/sdd-from-source Produto/Edit"
+assistant: "Spawn sdd-from-source — Camada 1 lê Edit.tsx + ProductController@update + ProductUtil::updateProduct + edit.blade.php + ANTI-REGRESSAO-cadastro-produto-legacy (Office Comercial); Camada 2 gera Produto/Edit.casos.md (UC derivado do §6 CU-PROD, não do .tsx) + propõe `**Implementado em:**` no SPEC; Camada 3 roda casos-gate + anchor-lint e devolve o veredito por US."
+</example>
+
+<example>
+Context: módulo gigante (Financeiro) com telas sem SDD/casos, arquivos grandes.
+user: "documenta o fluxo real de Financeiro/Conciliacao analisando o código, Blade e o legado"
+assistant: "Spawn sdd-from-source Financeiro/Conciliacao — triangula as 3 fontes, preenche o §5/§6 do SDD do módulo (não abre paralelo), gera o casos.md e devolve o veredito. Onde faltar fonte, PERGUNTA — não inventa."
+</example>
