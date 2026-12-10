@@ -51,6 +51,16 @@ use Modules\Whatsapp\Entities\WhatsappBusinessPhone;
  */
 class WhatsmeowDriver implements DriverInterface
 {
+    /**
+     * Eventos que o WuzAPI repassa pro webhook — lista ÚNICA (provision, connect, resubscribe).
+     *
+     * `HistorySync` (2026-12-10): ao (re)parear, o celular reenvia o histórico das conversas.
+     * Sem assinar, o WuzAPI só guardava localmente e o oimpresso ficava com o buraco da
+     * queda (04/11→10/12/2026: 36 dias, ~8 mil msgs só no daemon). Persistido por
+     * `PersistWhatsmeowHistorySyncJob`.
+     */
+    public const EVENTOS_ASSINADOS = ['Message', 'ReadReceipt', 'Connected', 'Disconnected', 'LoggedOut', 'HistorySync'];
+
     public function sendTemplate(
         WhatsappBusinessConfig|WhatsappBusinessPhone $config,
         string $to,
@@ -269,7 +279,7 @@ class WhatsmeowDriver implements DriverInterface
                 // se o tipo estiver assinado. Sem ele, logout remoto some → channel_health
                 // fica healthy eternamente (raiz do falso "fora do ar", ADR 0286). O app já
                 // roteia LoggedOut → handleDisconnected (WhatsmeowWebhookController).
-                'events' => 'Message,ReadReceipt,Connected,Disconnected,LoggedOut',
+                'events' => implode(',', self::EVENTOS_ASSINADOS),
             ]);
 
         if (! $response->successful()) {
@@ -314,7 +324,7 @@ class WhatsmeowDriver implements DriverInterface
             // POST /session/connect (gera/refresh QR)
             $connectResponse = $this->client($userToken)
                 ->post('/session/connect', [
-                    'Subscribe' => ['Message', 'ReadReceipt', 'Connected', 'Disconnected', 'LoggedOut'],
+                    'Subscribe' => self::EVENTOS_ASSINADOS,
                     'Immediate' => false,
                 ]);
 
@@ -392,7 +402,7 @@ class WhatsmeowDriver implements DriverInterface
         $response = $this->client($userToken)->post('/webhook', [
             'webhookurl' => $webhookUrl,
             // Mesma lista canon de provisionSession/connect (inclui LoggedOut).
-            'events' => ['Message', 'ReadReceipt', 'Connected', 'Disconnected', 'LoggedOut'],
+            'events' => self::EVENTOS_ASSINADOS,
         ]);
 
         return ['ok' => $response->successful(), 'status' => $response->status()];

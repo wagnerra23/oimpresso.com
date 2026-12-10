@@ -91,6 +91,11 @@ class WhatsmeowWebhookController extends Controller
         // Substitui payload pelo unwrapped pra downstream
         $payload = $unwrapped;
 
+        // Histórico reenviado pelo celular ao (re)parear → enfileira em pedaços (2026-12-10)
+        if ($event === 'HistorySync') {
+            return $this->handleHistorySync($businessId, $channel, $instanceName, $payload);
+        }
+
         // Eventos de mensagem/status → enfileira processamento assíncrono
         if (in_array($event, ['Message', 'ReadReceipt'], true)) {
             // Filter Tier 0 — drop NON-conversação ANTES do dispatch.
@@ -171,6 +176,45 @@ class WhatsmeowWebhookController extends Controller
             'QRCode', 'QR' => $this->handleQrUpdated($channel, $payload),
             default => $this->handleUnknown($channel, $event, $payload),
         };
+    }
+
+    /**
+     * HistorySync: o celular reenvia o histórico ao (re)parear — lotes de milhares de msgs.
+     * Converte pro formato do evento `Message` e enfileira em pedaços de 200 na fila de
+     * histórico; responde na hora pro daemon não estourar timeout nem retentar.
+     */
+    private function handleHistorySync(int $businessId, ?Channel $channel, string $instanceName, array $payload): JsonResponse
+    {
+        if ($channel === null) {
+            Log::warning('whatsapp.webhook.whatsmeow.history_sync_sem_canal', [
+                'business_id' => $businessId,
+                'instance_name' => $instanceName,
+            ]);
+
+            return response()->json(['ok' => true, 'note' => 'no_channel'], 200);
+        }
+
+        $eventos = \Modules\Whatsapp\Services\Webhook\WhatsmeowHistorySync::paraEventos($payload);
+        $pedacos = array_chunk($eventos, \Modules\Whatsapp\Jobs\PersistWhatsmeowHistorySyncJob::TAMANHO_DO_PEDACO);
+        foreach ($pedacos as $pedaco) {
+            \Modules\Whatsapp\Jobs\PersistWhatsmeowHistorySyncJob::dispatch(
+                (int) $channel->business_id,
+                (int) $channel->id,
+                $instanceName !== '' ? $instanceName : $channel->whatsmeowUserName(),
+                $pedaco,
+            );
+        }
+
+        Log::channel('single')->info('[whatsapp.whatsmeow.history-sync] lote enfileirado', [
+            'metric_name' => 'whatsapp_history_chunk_queued',
+            'provider' => 'whatsmeow',
+            'business_id' => (int) $channel->business_id,
+            'channel_id' => (int) $channel->id,
+            'messages_count' => count($eventos),
+            'jobs' => count($pedacos),
+        ]);
+
+        return response()->json(['ok' => true, 'queued' => count($eventos)], 202);
     }
 
     /**

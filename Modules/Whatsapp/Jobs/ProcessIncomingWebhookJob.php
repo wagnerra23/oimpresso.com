@@ -57,6 +57,10 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
         public readonly string $provider, // meta_cloud|zapi|baileys
         public readonly array $payload,
         public readonly ?int $whatsappBusinessPhoneId = null,
+        // Mensagem vinda do HistorySync (reenvio do celular ao reparear), não do tempo real:
+        // não soma não-lida, não publica realtime, não volta a "última mensagem" da conversa
+        // pra uma data antiga e marca `is_history_sync` (o bot de menu ignora).
+        public readonly bool $historico = false,
     ) {
         $this->onQueue(config('whatsapp.queue', 'whatsapp'));
     }
@@ -194,6 +198,9 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
         // nosso próprio composer) entra como outbound/sent/human; senão inbound.
         $fromMe = (bool) ($msg['from_me'] ?? false);
         $direction = $fromMe ? 'outbound' : 'inbound';
+        if ($this->historico) {
+            $msg['raw'] = ['is_history_sync' => true] + (array) ($msg['raw'] ?? []);
+        }
         // E1 · ADR 0478: eco "enviado por mim" de mensagem sigilosa (PIN) do sistema — corpo
         // mascarado e sem o payload bruto.
         if ($fromMe && ($mascarado = \Modules\Whatsapp\Services\Notify\EcoSigiloso::mascarar((int) $this->businessId, isset($msg['body']) ? (string) $msg['body'] : null)) !== null) {
@@ -237,7 +244,7 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
                 'phone_e164' => $phoneE164,
                 'contact_name' => $contactName,
                 'status' => 'open',
-                'unread_count' => $fromMe ? 0 : 1, // outbound não conta como não-lida
+                'unread_count' => ($fromMe || $this->historico) ? 0 : 1, // outbound/histórico não conta como não-lida
                 'last_inbound_at' => $fromMe ? null : $sentAt,
                 'last_message_at' => $sentAt,
                 'last_message_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),
@@ -292,33 +299,49 @@ class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Qu
         // Frontend (CaixaUnificada/Index.tsx) escuta message.received E message.sent;
         // ambos só disparam router.reload() (direção vem do DB recarregado).
         $eventType = $fromMe ? 'message.sent' : 'message.received';
-        try {
-            app(\Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher::class)->publish(
-                "omnichannel:business:{$this->businessId}",
-                [
-                    'type' => $eventType,
-                    'channel_id' => $channel->id,
+        // Histórico: a Caixa não recarrega a cada uma das milhares de msgs do lote.
+        if (! $this->historico) {
+            try {
+                app(\Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher::class)->publish(
+                    "omnichannel:business:{$this->businessId}",
+                    [
+                        'type' => $eventType,
+                        'channel_id' => $channel->id,
+                        'conversation_id' => $convId,
+                        'phone_e164' => $phoneE164,
+                        'contact_name' => $contactName,
+                        'body_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),
+                    ]
+                );
+                Log::info('whatsapp.centrifugo.publish.success', [
+                    'business_id' => $this->businessId,
+                    'channel_centrifugo' => "omnichannel:business:{$this->businessId}",
                     'conversation_id' => $convId,
-                    'phone_e164' => $phoneE164,
-                    'contact_name' => $contactName,
-                    'body_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),
-                ]
-            );
-            Log::info('whatsapp.centrifugo.publish.success', [
-                'business_id' => $this->businessId,
-                'channel_centrifugo' => "omnichannel:business:{$this->businessId}",
-                'conversation_id' => $convId,
-                'event_type' => $eventType,
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('whatsmeow.centrifugo.publish_failed', [
-                'error' => $e->getMessage(),
-                'business_id' => $this->businessId,
-                'conversation_id' => $convId,
-            ]);
+                    'event_type' => $eventType,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('whatsmeow.centrifugo.publish_failed', [
+                    'error' => $e->getMessage(),
+                    'business_id' => $this->businessId,
+                    'conversation_id' => $convId,
+                ]);
+            }
         }
 
-        if ($conversation !== null) {
+        $maisAntigaQueAUltima = $conversation !== null && $conversation->last_message_at !== null
+            && $sentAt->lt(\Illuminate\Support\Carbon::parse($conversation->last_message_at, $sentAt->getTimezone()));
+        if ($conversation !== null && $this->historico && $maisAntigaQueAUltima) {
+            // histórico mais antigo que a última msg: só grava a mensagem, a conversa fica como está
+        } elseif ($conversation !== null && $this->historico) {
+            $convUpdate = [
+                'last_message_at' => $sentAt,
+                'last_message_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),
+                'last_message_direction' => $direction,
+                'updated_at' => $now,
+            ];
+            $convUpdate[$fromMe ? 'last_outbound_at' : 'last_inbound_at'] = $sentAt;
+            \DB::table('conversations')->where('id', $convId)->update($convUpdate);
+        } elseif ($conversation !== null) {
             $convUpdate = [
                 'last_message_at' => $sentAt,
                 'last_message_preview' => mb_substr((string) ($msg['body'] ?? ''), 0, 200),

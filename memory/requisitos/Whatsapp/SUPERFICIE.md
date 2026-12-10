@@ -14,7 +14,7 @@ module: Whatsapp
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Whatsapp/**` + `resources/js/Pages/Whatsapp/**` + `resources/js/Pages/Atendimento/**` (namespaces Inertia `Whatsapp`, `Atendimento`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Whatsapp` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 480 arquivos em 20 papéis.
+**Total mapeado:** 483 arquivos em 20 papéis.
 
 ## Controllers — 26
 
@@ -63,7 +63,7 @@ module: Whatsapp
 - [VerifyWhatsmeowSignature.php](../../../Modules/Whatsapp/Http/Middleware/VerifyWhatsmeowSignature.php)
 - [VerifyZapiSignature.php](../../../Modules/Whatsapp/Http/Middleware/VerifyZapiSignature.php)
 
-## Services — 60
+## Services — 61
 
 - [AudioTranscriber.php](../../../Modules/Whatsapp/Services/Audio/Contracts/AudioTranscriber.php)
 - [WhisperTranscriber.php](../../../Modules/Whatsapp/Services/Audio/WhisperTranscriber.php)
@@ -124,6 +124,7 @@ module: Whatsapp
 - [SlaEnforcer.php](../../../Modules/Whatsapp/Services/Sla/SlaEnforcer.php)
 - [MessagePersister.php](../../../Modules/Whatsapp/Services/Webhook/MessagePersister.php)
 - [WebhookSignatureChecker.php](../../../Modules/Whatsapp/Services/Webhook/WebhookSignatureChecker.php)
+- [WhatsmeowHistorySync.php](../../../Modules/Whatsapp/Services/Webhook/WhatsmeowHistorySync.php)
 - [WhatsmeowReconciler.php](../../../Modules/Whatsapp/Services/WhatsmeowReconciler.php)
 
 ## Models / Entities — 25
@@ -163,7 +164,7 @@ module: Whatsapp
 - [MessageObserver.php](../../../Modules/Whatsapp/Observers/MessageObserver.php)
 - [WhatsappMessageObserver.php](../../../Modules/Whatsapp/Observers/WhatsappMessageObserver.php)
 
-## Jobs — 21
+## Jobs — 22
 
 - [BackfillLidConversationsJob.php](../../../Modules/Whatsapp/Jobs/BackfillLidConversationsJob.php)
 - [DeleteBaileysInstanceJob.php](../../../Modules/Whatsapp/Jobs/DeleteBaileysInstanceJob.php)
@@ -176,6 +177,7 @@ module: Whatsapp
 - [NotificarClienteCancelamentoJob.php](../../../Modules/Whatsapp/Jobs/NotificarClienteCancelamentoJob.php)
 - [PersistContactsFromHistorySyncJob.php](../../../Modules/Whatsapp/Jobs/PersistContactsFromHistorySyncJob.php)
 - [PersistHistorySyncBatchJob.php](../../../Modules/Whatsapp/Jobs/PersistHistorySyncBatchJob.php)
+- [PersistWhatsmeowHistorySyncJob.php](../../../Modules/Whatsapp/Jobs/PersistWhatsmeowHistorySyncJob.php)
 - [ProcessIncomingWebhookJob.php](../../../Modules/Whatsapp/Jobs/ProcessIncomingWebhookJob.php)
 - [ProcessRemindersJob.php](../../../Modules/Whatsapp/Jobs/ProcessRemindersJob.php)
 - [RebuildCustomerMemoryJob.php](../../../Modules/Whatsapp/Jobs/RebuildCustomerMemoryJob.php)
@@ -393,9 +395,9 @@ module: Whatsapp
 - [Settings.casos.md](../../../resources/js/Pages/Whatsapp/Settings.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Whatsapp/Templates/Index.casos.md)
 
-## Testes (Pest) — 137
+## Testes (Pest) — 138
 
-- 137 em [Modules/Whatsapp/Tests/Feature/](../../../Modules/Whatsapp/Tests/Feature)
+- 138 em [Modules/Whatsapp/Tests/Feature/](../../../Modules/Whatsapp/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 20
