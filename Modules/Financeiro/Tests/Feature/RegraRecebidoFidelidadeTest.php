@@ -113,15 +113,32 @@ function rrfReplicas(object $t): array
     return $out;
 }
 
-function rrfGet(object $t, string $url): array
+/**
+ * Lê as props da tela como o browser lê. Prop em `Inertia::defer` não vem na 1ª carga: com
+ * `$parcial` (componente + props), faz o partial reload que o browser faz em seguida.
+ *
+ * @param  array{0: string, 1: string}|null  $parcial
+ */
+function rrfGet(object $t, string $url, ?array $parcial = null): array
 {
-    $resp = $t->actingAs($t->user)->get($url);
+    $req = $t->actingAs($t->user);
+    if ($parcial !== null) {
+        $manifest = public_path('build-inertia/manifest.json');
+        $req = $req->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => file_exists($manifest) ? md5_file($manifest) : '1',
+            'X-Inertia-Partial-Component' => $parcial[0],
+            'X-Inertia-Partial-Data' => $parcial[1],
+            'Accept' => 'text/html',
+        ]);
+    }
+    $resp = $req->get($url);
     if (in_array($resp->status(), [403, 404], true)) {
         test()->markTestSkipped("Gate do módulo bloqueia {$url} neste env ({$resp->status()}).");
     }
     $resp->assertOk();
 
-    return $resp->viewData('page')['props'];
+    return $parcial !== null ? $resp->json('props') : $resp->viewData('page')['props'];
 }
 
 it('as réplicas B, C, D e E dão a conta à mão do cenário (o "antes" de cada tela)', function () {
@@ -151,7 +168,7 @@ it('as réplicas B, C, D e E dão a conta à mão do cenário (o "antes" de cada
 it('réplicas B e C = o que /financeiro/relatorios devolve hoje', function () {
     rrfCenario($this);
     $r = rrfReplicas($this);
-    $props = rrfGet($this, '/financeiro/relatorios?data_de='.RRF_MES.'-01&data_ate='.RRF_MES.'-31');
+    $props = rrfGet($this, '/financeiro/relatorios?data_de='.RRF_MES.'-01&data_ate='.RRF_MES.'-31', ['Financeiro/Relatorios/Index', 'fluxo,resumo']);
 
     expect((float) $props['fluxo']['totais']['realizado_receber'])->toEqualWithDelta($r['B_receber']['valor'], 0.005)
         ->and((float) $props['fluxo']['totais']['realizado_pagar'])->toEqualWithDelta($r['B_pagar']['valor'], 0.005)
