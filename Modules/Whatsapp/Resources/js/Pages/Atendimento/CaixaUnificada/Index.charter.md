@@ -268,6 +268,11 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 - ❌ **Polling sem `visibilityState` check** — drena bateria.
 - ❌ **Re-buscar `conversations` no thread switch** — só thread+messages
   no `only:[]` (lição perf D-14).
+- ❌ **Recarga de fundo passar por cima da troca de conversa** — `router.reload`
+  é assíncrono no Inertia 3 e, na mesma página, não é cancelado pelo `router.get`
+  da troca; chegava depois e devolvia a tela à conversa anterior (medido em
+  produção 2026-12-10: abriu em 1296ms, voltou em 1374ms). A troca cancela as
+  recargas em voo e o polling/Centrifugo esperam ela terminar (UC-CXU-24).
 - ❌ **Eager `paginate()` no Controller** — `Inertia::defer()` em TODAS
   props caras (Tier 0 IRREVOGÁVEL ADR 2026-05-15).
 - ❌ **Substituir `/atendimento/inbox`** antes de Wagner aprovar SCREENSHOT
@@ -380,6 +385,7 @@ Após Wagner aprovar canary 7d:
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 2026-12-10 | Claude Code [C] (queixa [W]: "fica carregando e atualiza por completo" ao trocar de contato) | **Troca de conversa não é mais desfeita pelo polling (UC-CXU-24).** Medido em produção (biz=1): a troca já era parcial (`only:[thread,messages,customerContext]`), mas a recarga automática de 5s (1,2–3,6s cada, quase sempre em voo) chegava depois e reaplicava a URL e a thread antigas. Guarda `_components/trocaDeConversa.ts` cancela as recargas assíncronas em voo ao trocar e segura polling/Centrifugo até a troca terminar; a conversa clicada fica destacada na hora. ⚠️ UX Target "switch p95 < 300ms" segue **não atingido**: a troca leva ~1,2–1,3s e o piso é da plataforma (qualquer requisição Inertia autenticada medida em ~1,0–1,1s, inclusive `/home` só com `marca`), não desta tela. |
 | 2026-10-26 | Claude Code [C] (frente CRM/WhatsApp, [W] destravou a fase 2) | **Broadcast fase 2 — "Salvar e disparar" + cancelar** (US-WA-322 motor anti-ban · US-WA-323 botão/endpoints). Non-Goal do disparo em massa riscado com data; seguem Non-Goal o template HSM e o retry por destinatário. Botão ligado só com `WHATSAPP_BROADCAST_DISPARO_ENABLED` (padrão desligado). Novo `UC-CXU-19` no casos. Charter v24. |
 | 2026-08-24 | Claude Code [C] (frente 4 — pendências de charter) | **Trio fechado: nasce o `Index.casos.md`.** A tela era a única do módulo com `.tsx` + charter e **sem** contrato executável. 16 UCs (`UC-CXU-01..16`) derivados DESTE charter (Goals · Non-Goals · Tier 0 · Anti-hooks) e das US do SPEC — **não** do `.tsx` (§5 2026-06-05, teste tautológico). Cada UC citado pelo TÍTULO de um teste (G-2 alcançável pelo manifesto, conforme recomenda o `casos:report`); os ids `R-WA-CAIXA-UNIF-*` foram **preservados** nos títulos, então nenhuma referência externa quebra. Medido: `casos:check` 110→109 violações, UCs declarados 703→719 (+16), **órfãos 12→12** (nenhum novo), metadata/STALE/G-7 = 0; os 3 modos do CI verdes. **Achado registrado:** rodar esta suíte no CT 100 em MySQL dá `16 skipped (0 assertions)` — a suíte é da lane **sqlite** (`ci-sqlite-pest.list:110`), onde dá `16 passed (129 assertions)`; a tabela abaixo trocou o `✅` atemporal por essa medição datada (LC-13 · LC-10). Charter v21. |
 | 2026-06-19 | Claude Code [CL] (rebase de #2964 · direção [W] "qualquer conta pode ver") | **Banner de saúde business-wide.** `buildUnhealthyChannelsPayload` perde o filtro ACL-de-canal (assinatura cai pra `(int $businessId)`): o alerta "seu WhatsApp caiu" aparece pra QUALQUER conta com `whatsapp.access`, não só admin `view-all-phones` — o business pode não ter grants de canal e ninguém via o banner. Tier 0 preservado por `business_id`. Pest renomeado `R-WA-CAIXA-UNIF-014 (health) → 015` (business-wide; resolve a colisão com o `014 media_inbound_24h` pré-existente no main). A parte "probe detecta provision_pending" do #2964 original foi **descartada**: o main já cobre via ADR 0287 (`decideAction` com guard `healthBefore==healthy` + supressão por inbound recente) — superior. Charter v19. |
