@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-10"
 ---
 
 > ℹ️ **`last_run` 2026-10-14 → 2026-10-21 (G-6) — aba Custeio (US-FIN-070, [#9716](https://github.com/wagnerra23/oimpresso.com/pull/9716)).**
@@ -60,8 +60,8 @@ Dado dedução/custo/despesa (valor negativo) · Quando a coluna % RL calcula ·
 Status: 🧪 (`DreControllerTest` — coluna prev + Δ%)
 Cada linha traz o valor de M-1 e o Δ% com tom semântico (positivo/negativo). Histórico > M-1 é Non-Goal.
 
-## [BACKLOG] Períodos não entregues não mentem
-Status: ⬜ sem prova — período Trim/Ano/12m desabilitado — comportamento visual sem asserção. Vira `UC-DRE-04` quando existir teste citando o id (G-2).
+## UC-DRE-04 — Períodos não entregues não mentem
+Status: 🧪 (`tests/Browser/Financeiro/DreIndexTest.php` — grupo "Período": Mês ativo; Trimestre/Ano/12m desativados com "em breve" no nome acessível)
 Só **Mês** funciona; os outros ficam desabilitados, nunca renderizando número inventado.
 
 ## UC-DRE-05 — Balanço patrimonial gerencial fecha a equação
@@ -73,12 +73,16 @@ Status: 🧪 (`DreBalancoBalanceteTest` — totais débito/crédito)
 Aba **Balancete**: contas do plano com saldo ≠ 0, indentadas por nível, com D/C e total geral; contas sem movimento não aparecem.
 
 ## UC-DRE-07 — Troca de aba só re-busca a aba
-Status: 🧪 (`DreBalancoBalanceteTest` — partial reload `only: ['aba','balanco','balancete']`)
-Trocar de aba não re-carrega o demonstrativo inteiro (D-14).
+Status: 🧪 (`DreBalancoBalanceteTest` — partial reload `only: ['aba','balanco','balancete']`; `DreControllerTest` — demonstrativo em `Inertia::defer`)
+Trocar de aba não re-carrega o demonstrativo inteiro (D-14). Desde 2026-12-10 o demonstrativo (meta, linhas, margem, top categorias) chega por `Inertia::defer`: a resposta inicial não roda o `montar()`, a tela mostra o esqueleto e o demonstrativo vem numa 2ª request. A troca de aba segue sem pedir essas 4 props, e mantém o mês (`?anchor`) na URL.
 
 ## UC-DRE-08 — Tier 0 e read-only
 Status: 🧪 (`DreControllerTest` — business_id da session, nunca do query param)
 Nenhum `business_id` aceito por querystring ([ADR 0093]); GET não muta; export PDF/Excel não recalcula valor.
+
+## UC-DRE-10 — Ver outro mês sem sair da tela
+Status: 🧪 (`tests/Browser/Financeiro/DreIndexTest.php` — "Ver o mês anterior" troca `?anchor` e os links de PDF/Excel exportam o mesmo mês)
+Dado o Demonstrativo de um mês · Quando a Eliana clica na seta de mês anterior · Então a tela mostra o mês anterior (`?anchor=YYYY-MM`, já aceito pelo controller e coberto no UC-DRE-03), comparado com o mês antes dele · e PDF, Excel e CSV exportam esse mesmo mês, não o corrente · A seta de mês seguinte fica desativada no mês atual, e "Voltar ao mês atual" aparece fora dele · Mês sem lançamento nos dois meses mostra o aviso com "Ver <mês anterior>" e "Lançar título". Nenhum valor é recalculado na tela: o mês só muda o parâmetro que o `DreService::montar()` já recebia.
 
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export PDF/Excel bate com a tela** — `DreExport`/`pdf/dre.blade.php` devolvem os mesmos números do demonstrativo exibido.
@@ -95,6 +99,14 @@ Dado uma venda de 1.500,00 (título no plano 3.1.01.001) e uma devolução de 25
   para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+
+- 2026-12-10 · [CC] QA da tela (regrade, meta 97,5): demonstrativo em `Inertia::defer` com esqueleto
+  (UC-DRE-07 ganha a prova do defer); navegação de mês com export do mesmo mês (UC-DRE-10, novo);
+  UC-DRE-04 sai do backlog com prova no Browser test; tabela com legenda e cabeçalhos de linha/coluna;
+  números em pt-BR ("-1.234,00", "12,5%"; antes "- 1.234,00" e "12.5%"); Δ "—" quando o mês anterior
+  é zero; aviso de plano de contas no Alert do DS, apontando para `/financeiro/plano-contas`
+  (antes `/financeiro/categorias`). Valores e cálculo intocados. Testes alterados/criados não rodados
+  (CT 100/CI only).
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md

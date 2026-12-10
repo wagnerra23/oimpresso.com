@@ -11,7 +11,8 @@ use Modules\Financeiro\Models\Titulo;
  * Cobertura:
  *  - alias /financeiro/dashboard responde 301 -> /financeiro
  *  - GET /financeiro/relatorios sem login -> 302 pra login
- *  - GET /financeiro/relatorios com admin -> 200 + props (dre|fluxo|resumo|filters)
+ *  - GET /financeiro/relatorios com admin -> 200; 1ª carga traz só filters e ADIA fluxo/resumo
+ *    (Inertia::defer, UC-REL-07); o partial reload pedindo fluxo/resumo traz os dados
  *  - filtros data_de/data_ate aplicam e mantêm no payload
  *  - export CSV retorna text/csv 200
  *
@@ -22,6 +23,26 @@ use Modules\Financeiro\Models\Titulo;
 
 /** Prefixo dos títulos que estes casos criam (o afterEach apaga por ele). */
 const REL_NUMERO_TEST = 'REL_TEST_';
+
+/**
+ * `fluxo` e `resumo` são deferidos no Controller: a 1ª carga não os traz. Este é o pedido
+ * que o browser faz em seguida (e o que o filtro de período faz com `only:`) — partial
+ * reload nomeando as props, que as resolve na mesma resposta.
+ */
+function relatoriosPedidoParcial($tc, array $query = [], string $props = 'filters,fluxo,resumo')
+{
+    $url = '/financeiro/relatorios' . ($query ? '?' . http_build_query($query) : '');
+    $manifestPath = public_path('build-inertia/manifest.json');
+    $version = file_exists($manifestPath) ? md5_file($manifestPath) : '1';
+
+    return $tc->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $version,
+        'X-Inertia-Partial-Component' => 'Financeiro/Relatorios/Index',
+        'X-Inertia-Partial-Data' => $props,
+        'Accept' => 'text/html',
+    ])->get($url);
+}
 
 uses(FinanceiroTestCase::class);
 
@@ -85,7 +106,7 @@ it('relatorios com admin responde 200', function () {
 it('UC-REL-01 + UC-REL-02 + UC-REL-05 · props trazem fluxo e resumo, sem a DRE', function () {
     $this->actAsAdmin();
 
-    $response = $this->inertiaGet('/financeiro/relatorios');
+    $response = relatoriosPedidoParcial($this);
     $payload = json_decode($response->getContent(), true);
 
     $this->assertIsArray($payload, 'Resposta Inertia JSON inválida.');
@@ -116,7 +137,7 @@ it('UC-REL-01 + UC-REL-02 + UC-REL-05 · props trazem fluxo e resumo, sem a DRE'
 it('UC-REL-03 · filtro de período chega ao payload', function () {
     $this->actAsAdmin();
 
-    $response = $this->inertiaGet('/financeiro/relatorios', [
+    $response = relatoriosPedidoParcial($this, [
         'data_de'  => '2026-01-01',
         'data_ate' => '2026-01-31',
     ]);
@@ -198,7 +219,7 @@ it('UC-REL-06 · fluxo soma só a empresa logada e o GET não escreve', function
 
     $antes = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->count();
 
-    $response = $this->inertiaGet('/financeiro/relatorios', [
+    $response = relatoriosPedidoParcial($this, [
         'data_de'  => '2026-02-09',
         'data_ate' => '2026-02-15',
     ]);
@@ -216,4 +237,26 @@ it('UC-REL-06 · fluxo soma só a empresa logada e o GET não escreve', function
 
     $this->assertSame($antes, Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->count(), 'GET /relatorios não pode escrever.');
 
+});
+
+/**
+ * UC-REL-07 — a 1ª carga não espera as queries do período: o cabeçalho, o filtro e as abas
+ * saem na hora e `fluxo`/`resumo` vêm deferidos, cada um no seu grupo (pedidos em paralelo).
+ * Mutação que morde: trocar `Inertia::defer(...)` por chamada direta põe as duas chaves em
+ * `props` e tira de `deferredProps` — os dois asserts abaixo caem.
+ */
+it('UC-REL-07 · primeira carga adia fluxo e resumo (Inertia::defer)', function () {
+    $this->actAsAdmin();
+
+    $response = $this->inertiaGet('/financeiro/relatorios');
+    $payload = json_decode($response->getContent(), true);
+
+    $this->assertIsArray($payload, 'Resposta Inertia JSON inválida.');
+    $this->assertArrayHasKey('filters', $payload['props']);
+    $this->assertArrayNotHasKey('fluxo', $payload['props'], 'fluxo deveria vir deferido, não na 1ª carga.');
+    $this->assertArrayNotHasKey('resumo', $payload['props'], 'resumo deveria vir deferido, não na 1ª carga.');
+
+    $diferidas = collect($payload['deferredProps'] ?? [])->flatten()->all();
+    $this->assertContains('fluxo', $diferidas);
+    $this->assertContains('resumo', $diferidas);
 });
