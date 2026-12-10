@@ -4,11 +4,15 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-09"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVOC-32 e 33 (aba Rastro), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVOC-34 (refação na OS do setor), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVOC-35 e 36 (aprovar pela gaveta e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; onda 5 · RMA (2026-12-09) trouxe UC-DVOC-37 (Fabricante (RMA) na gaveta), teste em DevolucaoRmaOnda5Test"
+last_run: "2026-12-10"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVOC-32 e 33 (aba Rastro), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVOC-34 (refação na OS do setor), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVOC-35 e 36 (aprovar pela gaveta e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; onda 5 · RMA (2026-12-09) trouxe UC-DVOC-37 (Fabricante (RMA) na gaveta), teste em DevolucaoRmaOnda5Test; relatório por causa (2026-12-10) trouxe UC-DVOC-38 (botão \"Por causa\" no cabeçalho), teste em DevolucaoPorCausaRelatorioTest"
 ---
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-10 (G-6, relatório por causa): o cabeçalho ganha o botão "Por causa"
+     (/vendas/devolucoes/por-causa, tela nova SellReturn/PorCausa, só leitura). Nada mais muda na
+     lista nem na gaveta: props e ações iguais. UC-DVOC-01..37 intactos. Novo: UC-DVOC-38. -->
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 5 · RMA, decisão do Luiz "rma OK"): a gaveta ganha o bloco
      "Fabricante (RMA)" (RmaDaGaveta) na ocorrência com item "Devolver": lista o que já foi ao
@@ -245,4 +249,10 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 - **Narrativa:** O atendente recebeu de volta 2 placas com defeito de fábrica. Na gaveta da devolução, o bloco "Fabricante (RMA)" mostra que nada foi ao fabricante; ele clica "Enviar ao fabricante", escolhe o fornecedor e abre o RMA com as 2. Depois a gaveta mostra "RMA-000N · Aberto · 2 un" e não oferece mais o botão.
 - **Aceite:** Dado a DV-x efetivada com 2 P no local L (estoque 22) e o fornecedor F da empresa · Quando abre a gaveta · Então `rma.itens[0]` tem disponível 2, `acoes.rma` ligado e F na lista de fornecedores (o fornecedor de outra empresa não aparece) · Quando abre o RMA de 2 · Então o estoque segue 22, a gaveta mostra o RMA no item (em RMA 2, disponível 0) e `acoes.rma` desligado · Na tela, a quantidade vem com o disponível e acima dele é barrada · Cancelar a DV-x com o item no RMA: 422 citando o RMA (estoque 22).
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRmaOnda5Test.php` — `UC-DVOC-37` (e UC-RMA-08 para o cancelamento). · tela: `tests/js/devolucao-onda5-rma.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVOC-38 · Abrir o relatório por causa pela lista `[should]`
+- **Narrativa:** O gerente está na lista de devoluções e quer ver o mês inteiro por causa (Produção, Arte, Comercial, Transporte, Cliente). Clica "Por causa" no cabeçalho e cai no relatório do mês atual.
+- **Aceite:** Dado a lista de devoluções · Quando olha o cabeçalho · Então o botão "Por causa" leva a `/vendas/devolucoes/por-causa` · Quando abre essa rota com a mesma permissão da lista · Então 200 com o relatório do mês (casos em `SellReturn/PorCausa/Index.casos.md`).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoPorCausaRelatorioTest.php` — `UC-DVOC-38`. · tela: `tests/js/devolucao-por-causa.test.tsx` — `UC-DVOC-38`.
 - **Status: 🧪**

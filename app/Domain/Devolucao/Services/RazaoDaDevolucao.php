@@ -340,7 +340,103 @@ final class RazaoDaDevolucao
         ];
     }
 
+    /**
+     * As partes de várias ocorrências de uma vez, para o relatório por causa (só leitura). A mesma
+     * regra do rastro: do razão, quando a ocorrência tem lançamentos que valem; senão, lidas dos
+     * itens, sem gravar (ocorrência anterior ao razão, ou ainda aguardando o recebimento). O custo
+     * é o da OS de retrabalho da parte (o mesmo da aba Rastro). Ocorrência com todos os lançamentos
+     * estornados (cancelada) não tem parte. Poucas consultas para todas (não uma por ocorrência).
+     *
+     * @param  iterable<DevolucaoOcorrencia>  $ocorrencias  já conferidas contra a empresa
+     * @return array<int, list<array{causa:?string, efeito:string, valor:float, custo:float}>> ocorrencia_id => partes
+     */
+    public function partesPorOcorrencia(int $businessId, iterable $ocorrencias): array
+    {
+        $porId = [];
+        foreach ($ocorrencias as $o) {
+            if ((int) $o->business_id === $businessId) {
+                $porId[(int) $o->id] = $o;
+            }
+        }
+        if ($porId === []) {
+            return [];
+        }
+
+        $itens = [];
+        $lancamentos = [];
+        foreach (array_chunk(array_keys($porId), 500) as $lote) {
+            DevolucaoOcorrenciaItem::withoutGlobalScope(ScopeByBusiness::class)
+                ->where('business_id', $businessId)
+                ->whereIn('ocorrencia_id', $lote)
+                ->orderBy('id')
+                ->get()
+                ->each(function (DevolucaoOcorrenciaItem $i) use (&$itens) {
+                    $itens[(int) $i->ocorrencia_id][(int) $i->id] = $i;
+                });
+            if ($this->disponivel()) {
+                DB::table('devolucao_lancamentos')
+                    ->where('business_id', $businessId)
+                    ->whereIn('ocorrencia_id', $lote)
+                    ->orderBy('id')
+                    ->get(['id', 'ocorrencia_id', 'ocorrencia_item_id', 'efeito', 'causa', 'valor', 'documento_id', 'estorno_de_id'])
+                    ->each(function ($l) use (&$lancamentos) {
+                        $lancamentos[(int) $l->ocorrencia_id][] = $l;
+                    });
+            }
+        }
+
+        $custos = [];
+        $saida = [];
+        foreach ($porId as $id => $ocorrencia) {
+            $doItem = $itens[$id] ?? [];
+            $todas = collect($lancamentos[$id] ?? []);
+            $partes = [];
+            if ($todas->isNotEmpty()) {
+                $estornadas = $todas->whereNotNull('estorno_de_id')->pluck('estorno_de_id')->map(fn ($x) => (int) $x)->all();
+                foreach ($todas->whereNull('estorno_de_id') as $l) {
+                    if (in_array((int) $l->id, $estornadas, true)) {
+                        continue;
+                    }
+                    $item = $l->ocorrencia_item_id === null ? null : ($doItem[(int) $l->ocorrencia_item_id] ?? null);
+                    $partes[] = $this->parteDoRelatorio($businessId, (string) $l->efeito, $l->causa, (float) $l->valor, $item?->ordem_id ?? $l->documento_id, $custos);
+                }
+            } else {
+                $valores = $this->valoresDasPartes($ocorrencia, collect(array_values($doItem)));
+                foreach ($doItem as $itemId => $item) {
+                    $partes[] = $this->parteDoRelatorio($businessId, $this->efeitoDo($item, $ocorrencia), $item->getAttribute('causa'), $valores[$itemId] ?? 0.0, $item->ordem_id, $custos);
+                }
+            }
+            $saida[$id] = $partes;
+        }
+
+        return $saida;
+    }
+
     // ── Peças ────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Uma parte do relatório. Custo só para retrabalho e refação com OS (como o rastro), lido uma
+     * vez por OS.
+     *
+     * @param  array<int, float>  $custos  memória das OS já lidas
+     * @return array{causa:?string, efeito:string, valor:float, custo:float}
+     */
+    private function parteDoRelatorio(int $businessId, string $efeito, mixed $causa, float $valor, mixed $ordemId, array &$custos): array
+    {
+        $custo = 0.0;
+        if ($ordemId !== null && in_array($efeito, [self::EFEITO_RETRABALHO, self::EFEITO_REFACAO_COBRAVEL], true)) {
+            $ordem = (int) $ordemId;
+            $custos[$ordem] ??= (float) ($this->custoDaOs($businessId, $ordem)['valor'] ?? 0.0);
+            $custo = $custos[$ordem];
+        }
+
+        return [
+            'causa' => $causa === null || $causa === '' ? null : (string) $causa,
+            'efeito' => $efeito,
+            'valor' => round($valor, 2),
+            'custo' => round($custo, 2),
+        ];
+    }
 
     private function efeitoDo(DevolucaoOcorrenciaItem $item, DevolucaoOcorrencia $ocorrencia): string
     {

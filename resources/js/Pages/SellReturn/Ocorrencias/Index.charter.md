@@ -5,6 +5,7 @@ owner: wagner
 status: draft
 last_validated: "2026-12-08"
 parent_module: Sells
+runbook: memory/requisitos/Sells/RUNBOOK-devolucoes-ocorrencias.md
 related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 alcance:
   rota: /vendas/devolucoes
@@ -43,6 +44,7 @@ Ver as devoluções de venda por estado e agir em cada uma sem sair da lista.
 - G10 Aba "Anteriores": as devoluções gravadas antes das ocorrências (o `sell_return` sem ocorrência), lidas como estão no banco, sem recalcular, só para consulta e impressão. Não grava nada (decisão do [F], 2026-12-04).
 - G11 Bloco "Financeiro" (onda 3, `FinanceiroDaGaveta`): o que a escolha da ocorrência gravou (crédito com validade e uso, parcela a pagar, estorno com a autorização, abatimento e sobra), as parcelas da venda com "Reemitir boleto" quando a devolução mudou o valor de uma parcela com boleto, e o reembolso ao cliente (valor até o que falta pagar, forma, data e conta; exige `sell.payments`). Substitui o modal antigo "Pagar devolução" do contato.
 - G12 Bloco "Fabricante (RMA)" (onda 5, `RmaDaGaveta`): o que dos itens "Devolver" já foi ao fabricante e "Enviar ao fabricante" (fornecedor + quantidade até o disponível; só com access_sell_return). O RMA segue na tela `/vendas/devolucoes/rma` (link "RMA" no cabeçalho).
+- G13 Botão "Por causa" no cabeçalho: leva ao relatório só de leitura `/vendas/devolucoes/por-causa` (período × causa, ocorrências e valor; charter próprio em `SellReturn/PorCausa/Index.charter.md`).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
