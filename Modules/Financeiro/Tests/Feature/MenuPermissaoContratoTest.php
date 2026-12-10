@@ -88,7 +88,8 @@ function fmenuHrefs(object $test): array
     // A entrada do sidebar vem com url() (absoluta) e as abas com caminho; compara só o caminho.
     $hrefs = array_map(fn ($h) => (string) (parse_url($h, PHP_URL_PATH) ?? $h), $hrefs);
 
-    return array_values(array_filter($hrefs, fn ($h) => str_contains($h, '/financeiro/') || str_contains($h, '/settings/payment-gateways')));
+    return array_values(array_filter($hrefs, fn ($h) => str_contains($h, '/financeiro/') || str_contains($h, '/settings/payment-gateways')
+        || str_starts_with($h, '/expense')));
 }
 
 it('só com a permissão do contador, o menu mostra só o contador', function () {
@@ -133,6 +134,38 @@ it('todo link que o menu mostra abre sem 403', function () {
     foreach (array_unique(fmenuHrefs($this)) as $href) {
         expect($this->get($href)->status())->not->toBe(403, "o menu mostrou {$href}, que dá 403");
     }
+});
+
+// Despesas e Categorias de despesa só têm tela no Financeiro com a flag `useV2FinanceiroDespesas`.
+// Desligada, /expenses redireciona pra Unificada e a aba "Despesas" da barra levava a outra tela
+// (medido em prod 2026-12-10). A barra (financeiroMenu.ts `abasDaBarra`) só mostra o que vem aqui.
+it('flag de Despesas desligada: o menu não manda Despesas nem Categorias de despesa', function () {
+    config(['feature-flags.forced_on' => '']);
+    fmenuEntrar($this, ['all_expense.access', 'expense.add']);
+
+    $hrefs = fmenuHrefs($this);
+
+    expect($hrefs)->toContain('/financeiro/categorias')
+        ->and($hrefs)->not->toContain('/expenses')
+        ->and($hrefs)->not->toContain('/expense-categories');
+});
+
+it('flag de Despesas ligada: o menu manda as duas, só pra quem tem a permissão da tela', function () {
+    config(['feature-flags.forced_on' => 'useV2FinanceiroDespesas']);
+
+    fmenuEntrar($this, ['all_expense.access', 'expense.add']);
+    $hrefs = fmenuHrefs($this);
+    expect($hrefs)->toContain('/expenses')->and($hrefs)->toContain('/expense-categories');
+});
+
+it('flag de Despesas ligada, sem permissão de despesa: nenhuma das duas', function () {
+    config(['feature-flags.forced_on' => 'useV2FinanceiroDespesas']);
+
+    fmenuEntrar($this, ['financeiro.dashboard.view']);
+    $hrefs = fmenuHrefs($this);
+    expect($hrefs)->toContain('/financeiro/unificado')
+        ->and($hrefs)->not->toContain('/expenses')
+        ->and($hrefs)->not->toContain('/expense-categories');
 });
 
 it('o log do login do contador não carrega o e-mail', function () {

@@ -93,12 +93,15 @@ describe('pickFinanceiroEntry — regressão ADR 0180 split (não cair sempre no
 });
 
 describe('FINANCEIRO_SUBNAV_GHOSTS — barra unificada fiel ao protótipo (ADR 0313)', () => {
-  it('7 abas fixas na ordem do protótipo; Assinaturas fora da barra ([W] 2026-12-10)', () => {
+  it('7 abas fixas na ordem do protótipo; Assinaturas e Gateway fora da barra ([W] 2026-12-10)', () => {
     expect(FINANCEIRO_SUBNAV_GHOSTS.slice(0, 7).map((g) => g.key)).toEqual([
       'unificado', 'cobranca', 'fluxo',
       'conciliacao', 'dre', 'plano-contas', 'impostos',
     ]);
     expect(FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.key)).not.toContain('recurring-billing');
+    // Gateway abre /settings/payment-gateways (módulo PaymentGateway, sem a barra do Financeiro).
+    expect(FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.key)).not.toContain('gateway');
+    expect(FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.href)).not.toContain('/settings/payment-gateways');
     expect(FINANCEIRO_SUBNAV_GHOSTS[0]?.label).toBe('Financeiro');
     expect(FINANCEIRO_SUBNAV_GHOSTS.find((g) => g.key === 'dre')?.label).toBe('DRE / Relatórios');
   });
@@ -106,7 +109,7 @@ describe('FINANCEIRO_SUBNAV_GHOSTS — barra unificada fiel ao protótipo (ADR 0
   it('não perde destinos legacy — vão pro overflow ⋯ (nada some)', () => {
     const keys = FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.key);
     expect(keys).toEqual(
-      expect.arrayContaining(['contas-pagar', 'contas-receber', 'categorias', 'extrato', 'contador', 'gateway']),
+      expect.arrayContaining(['contas-pagar', 'contas-receber', 'categorias', 'extrato', 'contador', 'relatorios']),
     );
   });
 
@@ -140,5 +143,59 @@ describe('abasVisiveis — barra do Financeiro cabe no espaço', () => {
   it('nunca esconde a aba ativa, mesmo sem espaço', () => {
     expect(abasVisiveis(0, false)).toBe(1);
     expect(abasVisiveis(0, true)).toBe(1);
+  });
+});
+
+// Abas que dependem do menu do servidor (flag `useV2FinanceiroDespesas`) e Relatórios ao lado
+// de "DRE / Relatórios". Bugs medidos em prod 2026-12-10 (biz=1, flag desligada): "Despesas"
+// no ⋯ levava pra Unificada com a aba Financeiro marcada; e quem clicava em "DRE / Relatórios"
+// caía na DRE, com os relatórios do período escondidos no ⋯.
+import { abasDaBarra, financeiroAbaExtra } from '@/Pages/Financeiro/_shared/financeiroMenu';
+
+describe('abasDaBarra — o que a barra mostra pra este menu e esta tela', () => {
+  const comDespesas: FinMenuEntry[] = [
+    ...MENU,
+    { label: 'Financeiro', group: 'financas', ghosts: [
+      { key: 'despesas', label: 'Despesas', href: '/expenses' },
+      { key: 'categorias-despesa', label: 'Categorias de despesa', href: '/expense-categories' },
+    ] },
+  ];
+
+  it('flag desligada (servidor não manda): Despesas e Categorias de despesa saem', () => {
+    const keys = abasDaBarra(MENU, 'unificado').map((g) => g.key);
+    expect(keys).not.toContain('despesas');
+    expect(keys).not.toContain('categorias-despesa');
+    expect(keys).toContain('categorias'); // o destino do redirect segue na barra
+  });
+
+  it('flag ligada (servidor manda): as duas entram', () => {
+    const keys = abasDaBarra(comDespesas, 'unificado').map((g) => g.key);
+    expect(keys).toEqual(expect.arrayContaining(['despesas', 'categorias-despesa']));
+  });
+
+  it('fora da DRE, as 7 fixas seguem na ordem do protótipo', () => {
+    expect(abasDaBarra(MENU, 'fluxo').slice(0, 7).map((g) => g.key)).toEqual([
+      'unificado', 'cobranca', 'fluxo', 'conciliacao', 'dre', 'plano-contas', 'impostos',
+    ]);
+  });
+
+  it('em DRE e em Relatórios, Relatórios vem logo depois de "DRE / Relatórios"', () => {
+    for (const active of ['dre', 'relatorios']) {
+      const keys = abasDaBarra(MENU, active).map((g) => g.key);
+      expect(keys.slice(4, 6)).toEqual(['dre', 'relatorios']);
+      expect(keys.filter((k) => k === 'relatorios')).toHaveLength(1);
+    }
+  });
+
+  it('DRE e Relatórios ganham o slot extra; as outras fixas não', () => {
+    expect(financeiroAbaExtra('dre')).toBe(true);
+    expect(financeiroAbaExtra('relatorios')).toBe(true);
+    expect(financeiroAbaExtra('caixa')).toBe(true);
+    expect(financeiroAbaExtra('fluxo')).toBe(false);
+  });
+
+  it('a 1280px na DRE: Relatórios aparece na barra', () => {
+    const visiveis = abasVisiveis(965, financeiroAbaExtra('dre'));
+    expect(abasDaBarra(MENU, 'dre').slice(0, visiveis).map((g) => g.key)).toContain('relatorios');
   });
 });

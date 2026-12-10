@@ -13,7 +13,8 @@
 //   - as 7 abas fixas entram da esquerda pra direita enquanto couberem; o resto
 //     vai pro `⋯`, que fica sempre visível;
 //   - tela secundária (Caixa, Extrato, Contabilidade…) ocupa um slot a mais no fim, e só
-//     tira uma aba fixa do lugar quando não há espaço pra ela;
+//     tira uma aba fixa do lugar quando não há espaço pra ela; na DRE o slot é o de
+//     Relatórios (`financeiroAbaExtra`);
 //   - largura das abas: medida em produção (ícone + rótulo, text-sm) e guardada abaixo.
 //     (a conta e as larguras vivem em `financeiroMenu.ts`). Se o rótulo ou o estilo da aba mudar, re-meça — o custo de errar pra menos é o `⋯`
 //     sair da tela de novo.
@@ -23,12 +24,12 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import FinanceiroSubNav, { type FinanceiroSubNavProps } from './FinanceiroSubNav';
-import { FINANCEIRO_SUBNAV_GHOSTS, FIN_ABAS_FIXAS, FIN_LARGURA_BARRA_1280, financeiroAbasQueCabem } from './financeiroMenu';
+import { FIN_LARGURA_BARRA_1280, financeiroAbaExtra, financeiroAbasQueCabem } from './financeiroMenu';
 
 export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<FinanceiroSubNavProps, 'active' | 'extraOverflowItems'>) {
   const ref = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState<number | null>(null);
-  const secundaria = FINANCEIRO_SUBNAV_GHOSTS.findIndex((g) => g.key === active) >= FIN_ABAS_FIXAS;
+  const secundaria = financeiroAbaExtra(active);
 
   useLayoutEffect(() => {
     const el = ref.current;

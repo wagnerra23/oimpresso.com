@@ -48,15 +48,19 @@ export function pickFinanceiroEntry(
  * (preservado) e `pickFinanceiroEntry` continua resolvendo a entry ativa só pra
  * escolher o PRIMARY contextual por página.
  *
- * Ordem = protótipo (7 primeiras). "Assinaturas" (/recurring-billing) saiu da barra por
- * decisão [W] 2026-12-10 ("Assinatura deve sair, só ela"): é outro módulo, com header e abas
- * próprios, e segue na sidebar (Cobrança Recorrente). O restante são O restante são
- * destinos legacy que vão pro overflow `⋯` — nada se perde (Contas a Pagar/
- * Receber, Categorias, Caixa, Extrato, etc).
+ * Ordem = protótipo (7 primeiras). O restante vai pro overflow `⋯` — Contas a Pagar/
+ * Receber, Categorias, Caixa, Extrato etc.
+ *
+ * Saíram da barra as abas que abrem tela de OUTRO módulo, com header e abas próprios
+ * (a barra do Financeiro sumia ao clicar): "Assinaturas" (/recurring-billing, [W]
+ * 2026-12-10) e "Gateway" (/settings/payment-gateways, [W] 2026-12-10). As duas seguem
+ * na sidebar, e o Gateway também no botão "Gateways" da Cobrança.
  */
 // Ícones por aba (fidelidade proto [W] 2026-07-10 — mandato "zerar diferenças"):
-// espelham o MENU do protótipo (prototipo-ui/cowork/Wagner/data.jsx:40-55 — cash/receipt/
-// refresh/chart/doc/folder) traduzidos pro nome lucide (opt-in via PageHeaderGhost.icon).
+// espelham o MENU do protótipo (prototipo-ui/cowork/Wagner/data.jsx:116-121) traduzidos
+// pro nome lucide (opt-in via PageHeaderGhost.icon). Conciliação e DRE dividem `doc` e
+// Cobrança e Impostos dividem `receipt` porque o protótipo faz assim: trocar é decisão
+// de forma, e a forma é do protótipo (UI-0029).
 export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
   { key: 'unificado',         label: 'Financeiro',            href: '/financeiro/unificado',    icon: 'banknote' },
   { key: 'cobranca',          label: 'Cobrança',              href: '/financeiro/cobranca',     icon: 'receipt' },
@@ -65,7 +69,8 @@ export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
   { key: 'dre',               label: 'DRE / Relatórios',      href: '/financeiro/dre',          icon: 'file' },
   { key: 'plano-contas',      label: 'Plano de contas',       href: '/financeiro/plano-contas', icon: 'folder' },
   { key: 'impostos',          label: 'Impostos e obrigações', href: '/financeiro/impostos',     icon: 'receipt' },
-  // — abaixo NÃO estão no protótipo: overflow `⋯` (maxVisible=8), nada se perde —
+  // — abaixo NÃO estão no protótipo: vão pro overflow `⋯` (quantas cabem: FinanceiroAbas).
+  // Em DRE e em Relatórios, Relatórios sobe pra depois de "DRE / Relatórios" (`abasDaBarra`) —
   { key: 'contas-pagar',      label: 'Contas a Pagar',        href: '/financeiro/contas-pagar' },
   { key: 'contas-receber',    label: 'Contas a Receber',      href: '/financeiro/contas-receber' },
   { key: 'relatorios',        label: 'Relatórios',            href: '/financeiro/relatorios' },
@@ -77,8 +82,46 @@ export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
   { key: 'extrato',           label: 'Extrato',               href: '/financeiro/extrato' },
   { key: 'contas-bancarias',  label: 'Contas Bancárias',      href: '/financeiro/contas-bancarias' },
   { key: 'contador',          label: 'Contador',              href: '/financeiro/configuracoes/contador' },
-  { key: 'gateway',           label: 'Gateway',               href: '/settings/payment-gateways' },
 ];
+
+/**
+ * Abas que só têm tela no Financeiro com a flag `useV2FinanceiroDespesas` ligada. Desligada,
+ * /expenses e /expense-categories redirecionam pra Unificada e pra Categorias, e a aba
+ * levaria a outra tela. O servidor (Financeiro DataController) só manda essas keys no menu
+ * quando a flag está ligada e a pessoa tem a permissão; a barra segue o que ele mandar.
+ */
+const DEPENDEM_DO_MENU = new Set(['despesas', 'categorias-despesa']);
+
+/** Telas da aba "DRE / Relatórios": nelas, Relatórios vai pra barra logo depois da DRE. */
+const FAMILIA_DRE = new Set(['dre', 'relatorios']);
+
+/**
+ * As abas da barra pra este menu e esta tela:
+ *  - tira as de `DEPENDEM_DO_MENU` que o servidor não mandou;
+ *  - em DRE e em Relatórios, põe Relatórios logo depois de "DRE / Relatórios", pra quem
+ *    procura relatório achar ao lado da aba que tem o nome.
+ */
+export function abasDaBarra(menu: FinMenuEntry[] | undefined, active: string): PageHeaderGhost[] {
+  const doServidor = new Set(
+    (menu ?? []).flatMap((m) => (m.ghosts ?? []).map((g) => g.key)),
+  );
+  const abas = FINANCEIRO_SUBNAV_GHOSTS.filter((g) => !DEPENDEM_DO_MENU.has(g.key) || doServidor.has(g.key));
+  if (!FAMILIA_DRE.has(active)) return abas;
+  const relatorios = abas.find((g) => g.key === 'relatorios');
+  if (!relatorios) return abas;
+  const semRelatorios = abas.filter((g) => g !== relatorios);
+  const posDre = semRelatorios.findIndex((g) => g.key === 'dre') + 1;
+  return [...semRelatorios.slice(0, posDre), relatorios, ...semRelatorios.slice(posDre)];
+}
+
+/**
+ * A barra ganha um slot a mais? Sim pra tela fora das 7 fixas (o slot é dela) e pra DRE, onde o
+ * slot é de Relatórios: a aba fixa se chama "DRE / Relatórios" (rótulo do protótipo), mas os
+ * relatórios do período moram em /financeiro/relatorios (ver `abasDaBarra`).
+ */
+export function financeiroAbaExtra(active: string): boolean {
+  return FAMILIA_DRE.has(active) || FINANCEIRO_SUBNAV_GHOSTS.findIndex((g) => g.key === active) >= FIN_ABAS_FIXAS;
+}
 
 // ── Barra em linha própria (FinanceiroAbas): quantas abas cabem antes do `⋯ Mais` ──
 // Medido em produção 2026-12-09 a 1280px — ver o cabeçalho de FinanceiroAbas.tsx.

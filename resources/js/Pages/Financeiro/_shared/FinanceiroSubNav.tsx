@@ -17,7 +17,7 @@
 
 import { usePage } from '@inertiajs/react';
 import PageHeaderTabs, { type PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
-import { pickFinanceiroEntry, FINANCEIRO_SUBNAV_GHOSTS, type FinMenuEntry } from './financeiroMenu';
+import { pickFinanceiroEntry, abasDaBarra, type FinMenuEntry } from './financeiroMenu';
 
 export interface FinanceiroSubNavProps {
   active: string;
@@ -26,11 +26,9 @@ export interface FinanceiroSubNavProps {
   /** Quando true, omite primary (renderiza só ghosts + overflow). Caller renderiza primary separado à direita. */
   hidePrimary?: boolean;
   /**
-   * Abas visíveis antes do overflow `⋯`. Default 5 = cabe INLINE na faixa do
-   * PageHeader (título + lente + primary) sem espremer o título. A Unificada
-   * renderiza a subnav em LINHA PRÓPRIA full-width (ADR 0313) e passa 8 pra
-   * mostrar todas as abas do protótipo. As demais telas (subnav inline) ficam
-   * no default 5 até migrarem pra linha-própria.
+   * Abas visíveis antes do overflow `⋯`. Toda tela do Financeiro usa a barra em linha
+   * própria (`FinanceiroAbas`), que calcula quantas cabem e passa aqui. O default 5 é
+   * só pra quem renderizar a subnav direto, na linha do título.
    */
   maxVisible?: number;
 }
@@ -53,7 +51,7 @@ export default function FinanceiroSubNav({ active, extraOverflowItems, hidePrima
   return (
     <PageHeaderTabs
       primary={hidePrimary ? undefined : finItem.primary}
-      ghosts={FINANCEIRO_SUBNAV_GHOSTS}
+      ghosts={abasDaBarra(sharedShell?.menu, active)}
       activeGhostKey={active}
       group="financas"
       maxVisible={maxVisible}

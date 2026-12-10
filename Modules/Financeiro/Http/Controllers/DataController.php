@@ -2,6 +2,7 @@
 
 namespace Modules\Financeiro\Http\Controllers;
 
+use App\Services\FeatureFlagService;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
 use Menu;
@@ -133,6 +134,14 @@ class DataController extends Controller
             ['key' => 'contador',      'label' => 'Contador',       'href' => '/financeiro/configuracoes/contador', 'can' => 'financeiro.advisor.grant'],
             // US-FIN-077 — arquivo de lançamentos para o sistema do contador.
             ['key' => 'exportacao-contabil', 'label' => 'Contabilidade', 'href' => '/financeiro/exportacao-contabil', 'can' => 'financeiro.relatorios.view'],
+            // Despesas e Categorias de despesa só têm tela no Financeiro com a flag ligada
+            // (US-MWART-015/016). Desligada, /expenses e /expense-categories redirecionam
+            // para a Unificada e para Categorias (RedirectLegacyFinanceiro), e a aba levaria
+            // a outra tela. A barra do Financeiro (financeiroMenu.ts) só as mostra se vierem aqui.
+            ...($this->despesasNoFinanceiro() ? [
+                ['key' => 'despesas',           'label' => 'Despesas',              'href' => '/expenses',           'can' => ['all_expense.access', 'view_own_expense']],
+                ['key' => 'categorias-despesa', 'label' => 'Categorias de despesa', 'href' => '/expense-categories', 'can' => ['expense.add', 'expense.edit']],
+            ] : []),
         ]);
 
         // Wagner 2026-05-26 direção canon: grupo FINANÇAS agora tem 4 entries
@@ -236,8 +245,25 @@ class DataController extends Controller
      */
     private function abasVisiveis(callable $pode, array $abas): array
     {
-        $visiveis = array_filter($abas, fn (array $aba): bool => $pode($aba['can']));
+        // `can` aceita uma permissão ou uma lista (basta uma delas), como no controller da tela.
+        $visiveis = array_filter($abas, function (array $aba) use ($pode): bool {
+            foreach ((array) $aba['can'] as $permissao) {
+                if ($pode($permissao)) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
 
         return array_values(array_map(fn (array $aba): array => array_diff_key($aba, ['can' => true]), $visiveis));
+    }
+
+    /** Mesma flag que ExpenseController e RedirectLegacyFinanceiro consultam. */
+    private function despesasNoFinanceiro(): bool
+    {
+        $business_id = (int) (session('user.business_id') ?? auth()->user()?->business_id);
+
+        return app(FeatureFlagService::class)->isOn('useV2FinanceiroDespesas', ['business_id' => $business_id]);
     }
 }
