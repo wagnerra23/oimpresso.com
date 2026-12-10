@@ -7,7 +7,7 @@
 //   GET  atendimento.channels.status  → { state }  (poll 3s até 'connected')
 // O QR é o PNG REAL rasterizado pelo daemon — não a matriz fake do protótipo.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Loader2, RefreshCw, ScanLine, ShieldAlert } from 'lucide-react';
 import {
@@ -91,13 +91,26 @@ export default function ReconnectModal({ channelId, channelType, label, handle, 
         });
         const data = await r.json();
         setState(data.state);
-        if (isSessionActive(data)) {
-          setTimeout(() => { onReconnected?.(); router.reload({ only: ['unhealthyChannels', 'conversations'] }); onClose(); }, 1500);
-        }
       } catch { /* engole — próximo tick tenta de novo */ }
     }, 3000);
     return () => clearInterval(t);
-  }, [channelId, isQR, connected, onClose, onReconnected]);
+  }, [channelId, isQR, connected]);
+
+  // 3) sessão ativa — venha do `connect` ("já pareado") ou do poll do `status` —
+  // avisa a faixa e recarrega a saúde AGORA, não só ao fechar pelo poll. Antes, o
+  // caminho "já pareado" mostrava "Canal reconectado!" e nunca recarregava, e a faixa
+  // fixa ficava na tela (UC-CXU-25, [W] 2026-12-10). Fecha sozinho em 1,5s.
+  const onReconnectedRef = useRef(onReconnected);
+  const onCloseRef = useRef(onClose);
+  onReconnectedRef.current = onReconnected;
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    if (!isQR || !connected) return;
+    onReconnectedRef.current?.();
+    router.reload({ only: ['unhealthyChannels', 'availableAccounts'] });
+    const t = setTimeout(() => onCloseRef.current(), 1500);
+    return () => clearTimeout(t);
+  }, [isQR, connected]);
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>

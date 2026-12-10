@@ -14,9 +14,9 @@ use Modules\Financeiro\Models\TituloBaixa;
 /**
  * Relatórios gerenciais do Financeiro (US-FIN-014b).
  *
- * Entrega 2 visões em uma tela com tabs:
- *   1) Fluxo de Caixa Projetado vs Realizado (semana/mês)
- *   2) Resumo do Mês (KPIs)
+ * Tela "Resumo do período" (grupo Relatórios da navegação). Entrega 2 visões com abas:
+ *   1) Previsto × realizado — fluxo de caixa por semana
+ *   2) Posição e vencidos — KPIs do período + posição de hoje
  *
  * DRE foi extraída pra DreController + DreService (`/financeiro/dre`) em
  * 2026-05-20 (PR D wave reaplicação canon — Q8b Wagner aprovou). Ver
@@ -41,10 +41,16 @@ class RelatoriosController extends Controller
         $businessId = (int) session('user.business_id');
         $filters = $this->parseFilters($request);
 
+        // Inertia::defer DEFAULT em props caras (RUNBOOK-inertia-defer-pattern): fluxo e
+        // resumo fazem as queries de títulos/baixas do período e não seguram o 1º paint —
+        // o cabeçalho, o filtro e as abas aparecem na hora, e cada painel chega no seu
+        // próprio grupo (pedidos em paralelo). O filtro de período (partial reload
+        // `only: ['filters','fluxo','resumo']`) pede os dois pelo nome e os recebe na
+        // mesma resposta. Cálculo intocado: as closures chamam os mesmos métodos.
         return Inertia::render('Financeiro/Relatorios/Index', [
             'filters'  => $filters,
-            'fluxo'    => $this->montarFluxo($businessId, $filters),
-            'resumo'   => $this->montarResumo($businessId, $filters),
+            'fluxo'    => Inertia::defer(fn () => $this->montarFluxo($businessId, $filters), 'fluxo'),
+            'resumo'   => Inertia::defer(fn () => $this->montarResumo($businessId, $filters), 'resumo'),
         ]);
     }
 

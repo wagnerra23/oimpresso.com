@@ -774,8 +774,10 @@ class ChannelsController extends Controller
             $snap = $r->json();
             $state = $snap['state'] ?? 'unknown';
 
-            // Atualiza channel.status quando conectado
-            if ($state === 'connected' && $channel->status !== 'active') {
+            // Atualiza channel.status quando conectado. A saúde converge também com o
+            // canal já `active`: senão a faixa "reconectar" da Caixa seguia acesa até o
+            // probe de 3min (UC-CXU-25, [W] 2026-12-10).
+            if ($state === 'connected' && ($channel->status !== 'active' || $channel->channel_health !== 'healthy')) {
                 $channel->status = 'active';
                 $channel->channel_health = 'healthy';
                 $channel->last_health_check_at = now();
@@ -832,7 +834,8 @@ class ChannelsController extends Controller
                 default => 'disconnected',
             };
 
-            if ($state === 'connected' && $channel->status !== 'active') {
+            // Mesma convergência do ramo Baileys (UC-CXU-25).
+            if ($state === 'connected' && ($channel->status !== 'active' || $channel->channel_health !== 'healthy')) {
                 $channel->status = 'active';
                 $channel->channel_health = 'healthy';
                 $channel->last_health_check_at = now();
