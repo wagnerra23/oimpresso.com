@@ -165,7 +165,7 @@ export default function Contabilidade({ competencia: competenciaInicial }: Props
 
   return (
     <AppShellV2 title="Contabilidade" breadcrumbItems={[{ label: 'Financeiro' }, { label: 'Contabilidade' }]}>
-      <div className="p-6 max-w-6xl mx-auto">
+      <div className="p-6">
         <Stack gap={4}>
           <PageHeader title="Contabilidade" subtitle={<>Leve os lançamentos do mês para o sistema do seu contador.</>}
             below={<FinanceiroAbas active="exportacao-contabil" />}

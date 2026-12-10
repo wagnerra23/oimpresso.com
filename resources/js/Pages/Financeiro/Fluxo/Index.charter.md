@@ -38,10 +38,10 @@ Mostrar **fluxo de caixa em duas óticas** (Projetado dia-a-dia próximos 35d + 
 ## Goals — Features (faz)
 
 ### Comum (header + navegação)
-- Pill segmented control no topo: "Projetado · próx 35 dias" | "Realizado · últ 12 meses" — pattern consistente com `Cobranca/Index.tsx`
+- Controle segmentado do DS (`Components/ui/segmented`, o mesmo de Tipo/Origem da `Cobranca/Index.tsx`) no topo: "Projetado · próximos 35 dias" | "Realizado · últimos 12 meses" — setas do teclado trocam a opção
 - URL preserva tab via `?tab=projetado|realizado` (deep-link funciona)
 - Tab inválido cai pra default `projetado` (clamp defensivo no Controller)
-- Subtítulo do header muda conforme tab ("Projeção 35 dias" vs "Realizado · últ 12 meses")
+- Subtítulo do header muda conforme tab ("Projeção de 35 dias" vs "Realizado nos últimos 12 meses")
 
 ### Tab Projetado (US-FIN-014, default)
 - 4 KPI cards: **Saldo hoje** (soma `ContaBancaria.saldo_cached`), **Projeção 30 dias** (com delta vs hoje + tone emerald/rose), **Pior dia previsto** (tone amber), **Margem mínima** (R$ [redacted Tier 0] hardcode F1)
@@ -53,21 +53,24 @@ Mostrar **fluxo de caixa em duas óticas** (Projetado dia-a-dia próximos 35d + 
   - `var(--text-mute)` (futuro)
   - `!bg-[var(--warn)]` (qualquer dia abaixo da margem mínima — alerta visual; mesma condição e mesmo `!important`)
 - Hover na barra: tooltip com `data_label · saldo_acumulado` no tom escuro `.fin-ink` do protótipo
+- Eixo do valor à esquerda (topo e base da escala) e legenda com as 4 cores que as barras usam de fato (dias anteriores · hoje · próximos dias · abaixo da margem)
+- Alternativa em texto (WCAG 1.1.1): o gráfico é `role="img"` com resumo (período, menor saldo e quantos dias ficam abaixo da margem) e "Ver os N dias em tabela" abre os mesmos dias numa tabela (entradas, saídas, saldo ao fim do dia, situação)
 - Tabela "Próximos eventos" (7 dias adiante) com colunas: data | seta ↓/↑ (kind) | descrição | contraparte | categoria | valor | saldo acumulado
 - Setas `↓ emerald` (recebimento) / `↑ rose` (pagamento) com fundo colorido
 - Valor com sinal `+`/`−` formatado BRL com `tabular-nums`
 - Histórico -2d aparece como parte da timeline (Q4 aprovado: contexto recente)
-- Empty state na tabela quando não há eventos próximos: "Nenhum evento programado nos próximos 7 dias."
+- Empty state na tabela quando não há eventos próximos: "Nenhum evento programado nos próximos 7 dias.", com saída para a Visão unificada ("Ver contas a receber e a pagar")
+- Sem conta bancária: aviso (`Alert` do DS, tom de atenção) com o botão "Cadastrar conta bancária"
 
 ### Tab Realizado (US-FIN-014c, Fase 3 — 2026-05-21)
-- 4 KPI cards: **Saldo 12M** (entradas - saídas do período, tone emerald/rose), **Entradas** (verde), **Saídas** (rosa), **Baixas registradas** (contagem)
+- 4 KPI cards: **Saldo em 12 meses** (entradas - saídas do período, tone emerald/rose), **Entradas** (verde), **Saídas** (rosa), **Baixas registradas** (contagem)
 - Gráfico de barras gemelhas por mês (entradas verde × saídas rosa lado-a-lado, 12 colunas)
 - Mês atual destacado com tom mais escuro (`bg-emerald-600` / `bg-rose-600`)
 - Hover na barra: tooltip com `mes_label · saldo do mês`
 - Tabela "Detalhe por mês" com colunas: mês | entradas | saídas | saldo | qtd baixas
 - Linha total no rodapé com SUM agregado dos 12 meses (preserva invariante contábil)
 - Mês atual recebe label "atual" + bg sutil + font-semibold
-- Empty state: "Nenhuma baixa registrada nos últimos N meses."
+- Empty state: "Nenhuma baixa registrada nos últimos N meses.", com saída para a Visão unificada
 - Query agregada `fin_titulo_baixas` × `fin_titulos` GROUP BY YEAR-MONTH × tipo (receber/pagar)
 - Ignora estornos (`estorno_de_id IS NULL`) — consistente com FluxoCaixaService histórico
 - Janela default 12 meses; `?meses=N` aceita 1..36 (clamp defensivo)
@@ -76,6 +79,7 @@ Mostrar **fluxo de caixa em duas óticas** (Projetado dia-a-dia próximos 35d + 
 - Multi-tenant Tier 0: `Titulo`, `TituloBaixa`, `ContaBancaria` filtrados por `business_id` global scope ([ADR 0093](../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md))
 - Read-only: nenhuma mutação (sem botão de marcar baixa, sem editar, sem excluir)
 - Lazy load: tab Projetado NÃO carrega payload Realizado (perf — evita query mensal custosa quando não vai exibir)
+- `Inertia::defer` (desde 2026-12-10): as 6 props da projeção vão no grupo `projetado` e o Realizado no grupo `realizado`; o 1º paint traz header + abas + esqueleto e os dados chegam na 2ª request. A troca de aba pede `only: ['tab','realizado']`, que resolve a prop deferida na hora
 
 ---
 
@@ -216,3 +220,4 @@ it('totais.saldo = totais.entradas - totais.saidas (invariante contábil)')
 |---|---|---|
 | 2026-05-14 | Wagner [W] + Claude Code [CL] | F3 entregue — Service + Controller + Page + Pest + charter + route + topnav. Pre-flight `LICOES_F3_FINANCEIRO_REJEITADO.md` aplicado literalmente (Models reais, `session('user.business_id')`, middleware stack canon, `shape*()` helper, `whereNull('deleted_at')`, sem mock `rand()`, sem mutação NO-OP). Q1-Q4 aprovadas [W] 2026-05-14. |
 | 2026-05-21 | Wagner [W] + Claude Code [CL] | **Fase 3 deprecação legacy** — adiciona tab "Realizado" (US-FIN-014c) pra absorver Cash Flow legacy do core (já redirecionado por PR #1283). `FluxoRealizadoService` novo agrega `fin_titulo_baixas` × `fin_titulos` por YYYY-MM. URL preserva tab via `?tab=projetado|realizado`. Janela 12M default + clamp `?meses=N` 1..36. Lazy load payload Realizado (perf). 10 testes Pest novos cobrindo shape, clamp, multi-tenant Tier 0, invariante contábil, read-only. Comportamento Projetado preservado 100% (props raiz inalteradas). |
+| 2026-12-10 | [W+C] (QA de tela) | Só apresentação, carregamento, acessibilidade e texto — nenhum cálculo mudou. Props das duas abas em `Inertia::defer` + esqueleto (`<Deferred>`); aviso "sem conta" vira `Alert` do DS; abas no `Segmented` do DS; gráfico com `role="img"` + resumo + tabela dos dias; eixo do valor; legenda corrigida (anunciava entrada/saída que o gráfico não desenha); estados vazios com saída; tabelas com cabeçalho para leitor de tela; textos a ≥11px e sem abreviação ("últ", "12M"). Testes de contrato passam a carregar as props deferidas; E2E de render novo em `tests/Browser/Financeiro/FluxoIndexTest.php`. |
