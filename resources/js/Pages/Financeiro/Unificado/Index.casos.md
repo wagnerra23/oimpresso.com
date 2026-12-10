@@ -130,6 +130,8 @@ Status: 🧪
 | UC-FUNI-06 | Quem só vê contas a pagar não lê nem baixa título a receber | must `[T0]` | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
 | UC-FUNI-07 | Quem vê os dois tipos tem as três abas, como antes | must | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
 | UC-FUNI-08 | /financeiro/contas-pagar abre a aba A pagar | must | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
+| UC-FUNI-09 | Título a receber com retenção da NFS-e mostra bruto, retido e líquido | must | US-FIN-072 · pedido [W] 2026-12-10 | `UnificadoReceberContratoTest` | 🧪 |
+| UC-FUNI-10 | Lembretes de cobrança na aba A receber, só da empresa | must `[T0]` | US-FIN-071 · pedido [W] 2026-12-10 | `UnificadoReceberContratoTest` | 🧪 |
 | UC-PAGBAN-01 | Desligado, nada vai ao banco | must | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-02 | Valor confirmado diferente do aberto não envia | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-03 | Pedir não baixa; a trilha guarda quem, quanto e para onde | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
@@ -326,6 +328,26 @@ gravar baixa.
 **Dado** a tela antiga de Contas a Pagar
 **Quando** alguém abre `/financeiro/contas-pagar`
 **Então** recebe redirect para `/financeiro/unificado?lente=pagar`.
+- **Status: 🧪**
+
+### Vindos da Contas a Receber (antes do redirect dela, [W] 2026-12-10)
+
+> Prova: `Modules/Financeiro/Tests/Feature/UnificadoReceberContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FUNI-09 · Título a receber com retenção da NFS-e mostra bruto, retido e líquido `[must]`
+**Dado** um título a receber de 1.000,00 com retenção lançada de 150,00 na autorização da NFS-e, um sem
+retenção e um com a retenção estornada
+**Quando** a pessoa abre a aba A receber
+**Então** o primeiro traz `retencao` = bruto 1.000,00 · retido 150,00 · líquido 850,00, e a gaveta mostra
+as três linhas na seção Fiscal; os outros dois trazem `retencao` nulo e a gaveta segue com a estimativa.
+O título não muda (só exibição, a conta é a de `RetencaoNfseTituloService::valoresDoTitulo`).
+- **Status: 🧪**
+
+## UC-FUNI-10 · Lembretes de cobrança na aba A receber, só da empresa `[T0]` `[must]`
+**Dado** um lembrete da régua num título da empresa e outro num título de outra empresa
+**Quando** quem vê contas a receber abre "Lembretes de cobrança" no `⋯` (recarrega só `lembretes`)
+**Então** a carga normal não calcula o painel; o recarregar traz o estado da régua e o lembrete da empresa,
+nunca o da outra; quem só vê contas a pagar recebe `lembretes` nulo.
 - **Status: 🧪**
 
 ---

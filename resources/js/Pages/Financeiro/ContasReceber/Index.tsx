@@ -6,12 +6,11 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Receipt, AlertTriangle, CheckCircle2, Circle, Hourglass, BellRing, HandCoins } from 'lucide-react';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import { Inline } from '@/Components/layout';
 import { toast } from 'sonner';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { linkReceberNoUnificado } from './_lib/link-receber';
+import LembretesPainel, { type Lembretes } from '@/Pages/Financeiro/_shared/LembretesPainel';
 
 interface BoletoInfo {
   id: number;
@@ -38,41 +37,12 @@ interface Titulo {
   boleto: BoletoInfo | null;
 }
 
-interface Lembrete {
-  id: number;
-  titulo_id: number;
-  numero: string;
-  cliente: string | null;
-  vencimento: string | null;
-  etapa_dias: number;
-  fase: 'antes' | 'apos';
-  canal: string;
-  status: 'enviado' | 'nao_enviado';
-  motivo: string | null;
-  tarefa: boolean;
-  quando: string;
-}
-
-interface Lembretes {
-  regua: { ativo: boolean; dias: number[]; dias_antes: number[] };
-  itens: Lembrete[];
-}
-
 interface Props {
   titulos: Titulo[];
   filtros: { status: string | null; vence_em: string | null };
   /** Inertia::optional — só chega quando o painel abre (reload com only: ['lembretes']). */
   lembretes?: Lembretes;
 }
-
-// Motivos gravados pelo ReguaCobrancaJob quando o lembrete não sai.
-const MOTIVOS: Record<string, string> = {
-  opt_out_email: 'Cliente recusou e-mail',
-  sem_email: 'Cliente sem e-mail',
-  sem_contato: 'Título sem cliente',
-  falha_envio: 'Falha no envio',
-  pendente: 'Em processamento',
-};
 
 const STATUS_LABELS: Record<string, { label: string; color: string; icon: typeof Circle }> = {
   aberto: { label: 'Aberto', color: 'bg-blue-100 text-blue-900 dark:bg-blue-900/30 dark:text-blue-200', icon: Circle },
@@ -99,62 +69,6 @@ function StatusPill({ status }: { status: Titulo['status'] }) {
     <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded ${cfg.color}`}>
       <Icon className="h-3 w-3" /> {cfg.label}
     </span>
-  );
-}
-
-function formatDateTime(v: string) {
-  const [data, hora = ''] = v.split(' ');
-  return `${formatDate(data ?? null)} ${hora.slice(0, 5)}`.trim();
-}
-
-/** Lembretes da régua de cobrança (US-FIN-071): o que saiu, o que não saiu e por quê. */
-function LembretesPainel({ aberto, onFechar, lembretes }: { aberto: boolean; onFechar: () => void; lembretes?: Lembretes }) {
-  const regua = lembretes?.regua;
-  return (
-    <Sheet open={aberto} onOpenChange={(v) => !v && onFechar()}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto" data-contract="lembretes-painel">
-        <SheetHeader>
-          <SheetTitle>Lembretes de cobrança</SheetTitle>
-          <SheetDescription>
-            {!regua
-              ? 'Carregando…'
-              : regua.ativo
-                ? `Régua ligada: e-mail ${[...regua.dias_antes.map((d) => `D-${d}`), ...regua.dias.map((d) => `D+${d}`)].join(', ')}.`
-                : 'Régua desligada: nenhum lembrete sai até ligar.'}{' '}
-            {regua && (
-              <a href="/business/settings" className="underline">Configurar</a>
-            )}
-          </SheetDescription>
-        </SheetHeader>
-        <div className="px-4 pb-4">
-          {lembretes && lembretes.itens.length === 0 && (
-            <p className="text-sm text-muted-foreground py-6 text-center">Nenhum lembrete registrado.</p>
-          )}
-          <ul className="divide-y">
-            {lembretes?.itens.map((l) => (
-              <li key={l.id} className="py-3 text-sm" data-contract="lembrete">
-                <Inline align="baseline" justify="between">
-                  <span className="font-medium">{l.cliente ?? '(sem cliente)'}</span>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(l.quando)}</span>
-                </Inline>
-                <div className="text-xs text-muted-foreground">
-                  Título <span className="font-mono">{l.numero}</span> · {l.fase === 'antes' ? 'vence' : 'venceu'} {formatDate(l.vencimento)} · D{l.fase === 'antes' ? '-' : '+'}{l.etapa_dias} · {l.canal === 'email' ? 'e-mail' : l.canal}
-                </div>
-                <div className="text-xs mt-1">
-                  {l.status === 'enviado'
-                    ? <span className="text-success-fg">Enviado</span>
-                    : <span className="text-warning-fg">Não enviado: {MOTIVOS[l.motivo ?? ''] ?? l.motivo ?? '—'}</span>}
-                  {l.tarefa && <span className="text-muted-foreground"> · tarefa criada para o vendedor</span>}
-                </div>
-              </li>
-            ))}
-          </ul>
-          {lembretes && lembretes.itens.length >= 100 && (
-            <p className="text-xs text-muted-foreground pt-2">Mostrando os 100 mais recentes.</p>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
   );
 }
 
