@@ -139,15 +139,29 @@ class SubscriptionRepository
                     'cartaoSalvo:id,business_id,ultimos_4,bandeira,status',
                 ]);
 
-            if (! empty($filtros['status_visual']) && $filtros['status_visual'] !== 'all') {
-                $q = match ($filtros['status_visual']) {
-                    'em_dia'     => $q->whereIn('status', ['active', 'trialing']),
-                    'retentando' => $q->where('status', 'past_due'),
-                    'falhou'     => $q->where('status', 'past_due'),
-                    'pausada'    => $q->where('status', 'paused'),
-                    'cancelada'  => $q->where('status', 'canceled'),
-                    default      => $q,
-                };
+            // Filtro em linha (2026-12-10 [W]): status visual MULTI-SELECT (CSV ou array) — OR
+            // entre os marcados, igual aos chips do Financeiro. 'all'/vazio = sem filtro.
+            // Retentando × Falharam saem do mesmo `past_due`; a fronteira é a do presenter
+            // (`deriveVisualStatus`): última fatura com tentativa >= 3 = falhou.
+            $statusVisuais = self::listaStatusVisual($filtros['status_visual'] ?? null);
+            if ($statusVisuais !== []) {
+                $q->where(function (Builder $w) use ($statusVisuais) {
+                    foreach ($statusVisuais as $sv) {
+                        match ($sv) {
+                            'em_dia'     => $w->orWhereIn('status', ['active', 'trialing']),
+                            'retentando' => $w->orWhere(fn (Builder $x) => $x->where('status', 'past_due')->whereRaw('NOT ' . self::SQL_FALHOU)),
+                            'falhou'     => $w->orWhere(fn (Builder $x) => $x->where('status', 'past_due')->whereRaw(self::SQL_FALHOU)),
+                            'pausada'    => $w->orWhere('status', 'paused'),
+                            'cancelada'  => $w->orWhere('status', 'canceled'),
+                        };
+                    }
+                });
+            }
+
+            // Filtro por plano (2026-12-10 [W]) — a coluna "Plano" era só exibição.
+            $planId = (int) ($filtros['plan_id'] ?? 0);
+            if ($planId > 0) {
+                $q->where('plan_id', $planId);
             }
 
             if (! empty($filtros['when']) && $filtros['when'] !== 'any') {
@@ -223,6 +237,31 @@ class SubscriptionRepository
     /**
      * Builder base — escopo explícito por business_id (defesa em profundidade).
      */
+    /**
+     * Última fatura da assinatura com tentativa de cobrança >= 3 — mesma regra do
+     * `SubscriptionIndexPresenter::deriveVisualStatus` (latestOfMany = maior id).
+     */
+    private const SQL_FALHOU = 'EXISTS (SELECT 1 FROM rb_charge_attempts ca WHERE ca.attempt_n >= 3 AND ca.invoice_id = '
+        . '(SELECT MAX(i.id) FROM rb_invoices i WHERE i.subscription_id = rb_subscriptions.id))';
+
+    private const STATUS_VISUAIS = ['em_dia', 'retentando', 'falhou', 'pausada', 'cancelada'];
+
+    /**
+     * Normaliza o filtro de status visual: aceita CSV ("retentando,falhou"), array ou
+     * 'all'. Descarta valor fora do vocabulário (nunca chega ao SQL).
+     *
+     * @return list<string>
+     */
+    public static function listaStatusVisual(mixed $valor): array
+    {
+        $itens = is_array($valor) ? $valor : explode(',', (string) $valor);
+
+        return array_values(array_unique(array_filter(
+            array_map(fn ($v) => trim((string) $v), $itens),
+            fn ($v) => in_array($v, self::STATUS_VISUAIS, true),
+        )));
+    }
+
     private function base(int $businessId): Builder
     {
         return Subscription::query()->where('business_id', $businessId);

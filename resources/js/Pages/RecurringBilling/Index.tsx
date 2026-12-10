@@ -5,7 +5,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Stack, Inline } from '@/Components/layout'; // F3b — layout via primitivos (ADR 0253)
+import { Inline } from '@/Components/layout'; // F3b — layout via primitivos (ADR 0253)
 import Chart from '@/Components/shared/Chart'; // R2/R4 — gráfico é do shared, não hand-roll
 // Onda 12/13/18 v9,75 — sub-components Cowork refinos
 import TroubleshooterOverlay from './_components/TroubleshooterOverlay';
@@ -17,6 +17,8 @@ import JanaPanel from './_components/JanaPanel';
 import PixAutomaticoBloco, { type PixAutoStatus } from './_components/PixAutomaticoBloco';
 import CartaoRecorrenteBloco, { type CartaoRecorrente } from './_components/CartaoRecorrenteBloco';
 import { printSubDetail, installPrintStyles } from './_components/printExtractStyles';
+import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
+import { Segmented } from '@/Components/ui/segmented';
 import {
   Banknote,
   CreditCard,
@@ -65,7 +67,9 @@ type FiscalType = 'nfe' | 'nfse' | 'none';
 type Tab = 'assinaturas' | 'planos' | 'faturas' | 'configuracoes';
 
 interface Filters {
+  /** CSV de status visuais marcados ("retentando,falhou"); vazio = todos. */
   status_visual: string;
+  plan_id?: number;
   when: string;
   busca: string;
   // F3b (2026-06-29) — preset "Personalizado": intervalo custom de próxima cobrança.
@@ -86,6 +90,8 @@ interface Kpis {
   active_count: number;
   paused_count: number;
   total_ltv: number;
+  /** Contagem por status visual pros chips do filtro (carteira inteira). */
+  status_counts?: Record<VisualStatus, number>;
 }
 
 interface SubRow {
@@ -142,6 +148,9 @@ interface PageProps {
   plans?: PlanRow[];
   openCreate?: boolean;
 }
+
+// Filtro por plano: shadcn Select proíbe SelectItem value="" — sentinel pro "todos".
+const ALL_PLANS = '__todos__';
 
 // ────────────────────────────────────────────────────────────────
 // HELPERS
@@ -371,7 +380,11 @@ export default function RecurringBillingIndex(props: PageProps) {
   const [showCreate, setShowCreate] = useState<boolean>(props.openCreate ?? false);
   // Onda 24 v9,75 — drawer Editar cobrança (valor/ciclo/forma → PUT).
   const [editSub, setEditSub] = useState<SubRow | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string>(filters.status_visual || 'all');
+  // Filtro em linha (2026-12-10 [W]): status multi-select, igual aos chips do Financeiro.
+  const [statusFilter, setStatusFilter] = useState<VisualStatus[]>(
+    (filters.status_visual || '').split(',').filter(Boolean) as VisualStatus[],
+  );
+  const [planFilter, setPlanFilter] = useState<number>(filters.plan_id || 0);
   // Onda 13/14/18 v9,75 — overlays modal state
   const [showCheatsheet, setShowCheatsheet] = useState(false);
   const [showPresentation, setShowPresentation] = useState(false);
@@ -399,11 +412,12 @@ export default function RecurringBillingIndex(props: PageProps) {
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Reload server-side on filter change (Inertia partial reload — só re-fetch subscriptions+kpis)
-  function applyFilters(next: Partial<{ status: string; when: string; q: string; from: string; to: string }>) {
+  function applyFilters(next: Partial<{ status: VisualStatus[]; plan: number; when: string; q: string; from: string; to: string }>) {
     const nextWhen = next.when ?? whenFilter;
     router.reload({
       data: {
-        status: next.status ?? statusFilter,
+        status: (next.status ?? statusFilter).join(','),
+        plan_id: (next.plan ?? planFilter) || '',
         when: nextWhen,
         q: next.q ?? search,
         // F3b — intervalo só vai quando o preset é "Personalizado"; senão limpa.
@@ -493,14 +507,19 @@ export default function RecurringBillingIndex(props: PageProps) {
   ];
 
   // ── Filtros status
-  const STATUS_FILTERS: Array<{ key: string; label: string; dot: string }> = [
-    { key: 'all', label: 'Todas', dot: 'bg-stone-300' },
-    { key: 'em_dia', label: 'Em dia', dot: 'bg-emerald-500' },
-    { key: 'retentando', label: 'Retentando', dot: 'bg-amber-500' },
-    { key: 'falhou', label: 'Falharam', dot: 'bg-rose-500' },
-    { key: 'pausada', label: 'Pausadas', dot: 'bg-stone-400' },
-    { key: 'cancelada', label: 'Canceladas', dot: 'bg-stone-300' },
+  // Chips multi-select (nenhum marcado = todas). Tom = cor semântica do status.
+  const STATUS_FILTERS: Array<{ key: VisualStatus; label: string; tom: ChipTom }> = [
+    { key: 'em_dia', label: 'Em dia', tom: 'success' },
+    { key: 'retentando', label: 'Retentando', tom: 'warning' },
+    { key: 'falhou', label: 'Falharam', tom: 'destructive' },
+    { key: 'pausada', label: 'Pausadas', tom: 'muted' },
+    { key: 'cancelada', label: 'Canceladas', tom: 'muted' },
   ];
+  const toggleStatus = (k: VisualStatus) => {
+    const next = statusFilter.includes(k) ? statusFilter.filter((x) => x !== k) : [...statusFilter, k];
+    setStatusFilter(next);
+    applyFilters({ status: next });
+  };
 
   return (
     <>
@@ -586,162 +605,128 @@ export default function RecurringBillingIndex(props: PageProps) {
             Planos/Faturas/Configurações navegam via router.visit pras Pages reais
             (Ondas 6/7/8), então `tab` é sempre 'assinaturas' nesta página. */}
         {tab === 'assinaturas' && (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[220px_1fr_340px]">
-            {/* COL 1 · FILTROS */}
-            <aside data-contract="filtros" className="rounded-lg bg-card p-3 shadow-sm ring-1 ring-border">
-              <button
-                type="button"
-                onClick={() => setOnlyPinned((p) => !p)}
-                className={`mb-3 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium transition ${
-                  onlyPinned
-                    ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
-                    : 'text-foreground hover:bg-muted'
-                }`}
-              >
-                <Star size={14} className={onlyPinned ? 'fill-amber-500 text-amber-500' : ''} />
-                <span className="flex-1 text-left">
-                  {onlyPinned ? 'Mostrando favoritos' : 'Mostrar só favoritos'}
-                </span>
-                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] tabular-nums">
-                  {subsData.filter((s) => s.is_pinned).length}
-                </span>
-              </button>
-
-              <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <>
+          {/* ── FILTRO EM LINHA (2026-12-10 [W]: "em linha, igual ao financeiro") ──
+              Era uma coluna de 220px à esquerda. Agora são duas linhas acima da lista,
+              na mesma anatomia do Financeiro Unificado: linha 1 = data (segmentado) +
+              resumo do recorte; linha 2 = chips de status multi-select + favoritos +
+              plano + busca. */}
+          <div data-contract="filtros" className="mb-3 rounded-lg bg-card p-2.5 shadow-sm ring-1 ring-border">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
                 Próxima cobrança
-              </div>
-              <ul className="mt-1">
-                {WHEN_FILTERS.map((f) => (
-                  <li
-                    key={f.key}
-                    onClick={() => {
-                      setWhenFilter(f.key);
-                      applyFilters({ when: f.key });
-                    }}
-                    className={`flex cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-sm transition ${
-                      whenFilter === f.key
-                        ? 'bg-primary/10 font-medium text-primary'
-                        : 'text-foreground hover:bg-muted'
-                    }`}
-                  >
-                    <span>{f.label}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {/* F3b (2026-06-29 · [W]) — preset "Personalizado": intervalo custom de
-                  próxima cobrança (server-side via applyFilters, igual aos presets).
-                  Layout via primitivos Stack/Inline (ADR 0253) + token DS — sem flex/stone crus. */}
+              </span>
+              <Segmented
+                value={whenFilter}
+                onValueChange={(v) => {
+                  setWhenFilter(v);
+                  applyFilters({ when: v });
+                }}
+                options={WHEN_FILTERS.map((f) => ({ value: f.key, label: f.label }))}
+                aria-label="Próxima cobrança"
+              />
+              {/* F3b (2026-06-29 · [W]) — "Personalizado" revela o intervalo na própria linha. */}
               {whenFilter === 'custom' && (
-                <Stack gap={2} className="mt-2 rounded-lg border border-input bg-card p-2">
-                  <Inline gap={2} justify="between">
-                    <span className="text-[12px] text-muted-foreground">De</span>
-                    <Input
-                      type="date"
-                      value={customFrom}
-                      max={customTo || undefined}
-                      onChange={(e) => { setCustomFrom(e.target.value); applyFilters({ when: 'custom', from: e.target.value }); }}
-                      className="w-auto"
-                      aria-label="Próxima cobrança de"
-                    />
-                  </Inline>
-                  <Inline gap={2} justify="between">
-                    <span className="text-[12px] text-muted-foreground">Até</span>
-                    <Input
-                      type="date"
-                      value={customTo}
-                      min={customFrom || undefined}
-                      onChange={(e) => { setCustomTo(e.target.value); applyFilters({ when: 'custom', to: e.target.value }); }}
-                      className="w-auto"
-                      aria-label="Próxima cobrança até"
-                    />
-                  </Inline>
-                </Stack>
+                <Inline gap={2}>
+                  <span className="text-[12px] text-muted-foreground">De</span>
+                  <Input
+                    type="date"
+                    value={customFrom}
+                    max={customTo || undefined}
+                    onChange={(e) => { setCustomFrom(e.target.value); applyFilters({ when: 'custom', from: e.target.value }); }}
+                    className="h-7 w-auto"
+                    aria-label="Próxima cobrança de"
+                  />
+                  <span className="text-[12px] text-muted-foreground">até</span>
+                  <Input
+                    type="date"
+                    value={customTo}
+                    min={customFrom || undefined}
+                    onChange={(e) => { setCustomTo(e.target.value); applyFilters({ when: 'custom', to: e.target.value }); }}
+                    className="h-7 w-auto"
+                    aria-label="Próxima cobrança até"
+                  />
+                </Inline>
               )}
-
-              <div className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Status
+              <div className="ml-auto whitespace-nowrap text-[12px] text-muted-foreground tabular-nums">
+                {filtered.length} de {subscriptions?.meta.total ?? subsData.length} · MRR filtrado{' '}
+                <span className="font-mono font-semibold text-foreground">{BRL(filteredMrr)}</span>
               </div>
-              <ul className="mt-1">
-                {STATUS_FILTERS.map((f) => (
-                  <li
-                    key={f.key}
-                    onClick={() => {
-                      setStatusFilter(f.key);
-                      applyFilters({ status: f.key });
-                    }}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition ${
-                      statusFilter === f.key
-                        ? 'bg-primary/10 font-medium text-primary'
-                        : 'text-foreground hover:bg-muted'
-                    }`}
-                  >
-                    <span className={`h-2 w-2 rounded-full ${f.dot}`} />
-                    <span className="flex-1">{f.label}</span>
-                  </li>
-                ))}
-              </ul>
+            </div>
 
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <div role="group" aria-label="Filtrar por situação" className="flex flex-wrap items-center gap-1.5">
+                {STATUS_FILTERS.map((f) => (
+                  <FiltroChip
+                    key={f.key}
+                    label={f.label}
+                    tom={f.tom}
+                    on={statusFilter.includes(f.key)}
+                    count={kpis?.status_counts?.[f.key]}
+                    onClick={() => toggleStatus(f.key)}
+                  />
+                ))}
+              </div>
+              <FiltroSep />
+              <FiltroChip
+                caixa={false}
+                tom="warning"
+                on={onlyPinned}
+                onClick={() => setOnlyPinned((p) => !p)}
+                icon={<Star size={12} aria-hidden className={onlyPinned ? 'fill-current' : ''} />}
+                label="Favoritos"
+                count={subsData.filter((s) => s.is_pinned).length}
+                title="Mostrar só as assinaturas marcadas com estrela (atalho B marca a selecionada)"
+              />
               {plans && plans.length > 0 && (
                 <>
-                  <div className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Plano
-                  </div>
-                  <ul className="mt-1 space-y-1">
-                    {plans.map((p) => {
-                      const n = subsData.filter((s) => s.plan_id === p.id && s.status !== 'cancelada').length;
-                      return (
-                        <li key={p.id} className="rounded-lg px-2 py-1.5 text-xs text-foreground">
-                          <div className="font-medium">{p.name}</div>
-                          <div className="text-muted-foreground tabular-nums">
-                            {BRL(p.price)} · {n} ativ.
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <FiltroSep />
+                  <Select
+                    value={String(planFilter || ALL_PLANS)}
+                    onValueChange={(v) => {
+                      const id = v === ALL_PLANS ? 0 : Number(v);
+                      setPlanFilter(id);
+                      applyFilters({ plan: id });
+                    }}
+                  >
+                    <SelectTrigger variant="shadcn" size="sm" className="max-w-[240px] text-[12px]" aria-label="Plano">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL_PLANS}>Todos os planos</SelectItem>
+                      {plans.map((p) => (
+                        <SelectItem key={p.id} value={String(p.id)}>
+                          {p.name} · {BRL(p.price)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </>
               )}
-
-              <div className="mt-4 border-t border-border pt-3">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  MRR filtrado
-                </div>
-                <div className="mt-1 font-mono text-base font-bold text-foreground tabular-nums">
-                  {BRL(filteredMrr)}
-                </div>
-                <div className="text-[11px] text-muted-foreground">
-                  {filtered.filter((s) => s.status !== 'cancelada').length} ativ. de {subsData.length}
-                </div>
+              <div className="relative ml-auto w-full min-w-[160px] max-w-[280px] sm:w-auto sm:flex-1">
+                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  ref={searchRef}
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') applyFilters({ q: search });
+                  }}
+                  placeholder="Buscar (/) — cliente, CNPJ"
+                  className="cw-input-icon-left cw-input-icon-right h-7"
+                  aria-label="Buscar assinaturas"
+                />
+                <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded bg-card px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground ring-1 ring-border">
+                  /
+                </kbd>
               </div>
-            </aside>
+            </div>
+          </div>
 
-            {/* COL 2 · LISTA */}
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_340px]">
+            {/* COL 1 · LISTA */}
             <section data-contract="lista" className="overflow-hidden rounded-lg bg-card shadow-sm ring-1 ring-border">
-              <div className="flex items-center gap-2 border-b border-border p-2.5">
-                <div className="relative flex-1">
-                  <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    ref={searchRef}
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') applyFilters({ q: search });
-                    }}
-                    placeholder="Buscar (/) — cliente, CNPJ, OS"
-                    className="cw-input-icon-left cw-input-icon-right"
-                    aria-label="Buscar assinaturas"
-                  />
-                  <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded bg-card px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground ring-1 ring-border">
-                    /
-                  </kbd>
-                </div>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {filtered.length} / {subsData.length}
-                </span>
-              </div>
-
               <Deferred data="subscriptions" fallback={<ListSkeleton />}>
                 <div className="max-h-[calc(100vh-360px)] overflow-y-auto">
                   {filtered.length === 0 && (
@@ -807,7 +792,7 @@ export default function RecurringBillingIndex(props: PageProps) {
               </Deferred>
             </section>
 
-            {/* COL 3 · DETAIL DRAWER */}
+            {/* COL 2 · DETAIL DRAWER */}
             <aside className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
               {!active && (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -817,6 +802,7 @@ export default function RecurringBillingIndex(props: PageProps) {
               {active && <DetailDrawer sub={active} onTrouble={setTrouble} onEdit={setEditSub} />}
             </aside>
           </div>
+          </>
         )}
       </div>
 
