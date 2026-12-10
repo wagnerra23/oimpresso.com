@@ -106,16 +106,8 @@
      Relative ancora qualquer absolute descendant DENTRO do scroller. */
   position: relative;
 }
-/* Filho direto com `mx-auto` (wrapper `max-w-* mx-auto` das telas internas): num
-   flex em coluna, margem auto anula o stretch e o filho fica com a largura do
-   CONTEÚDO, não da tela. Medido 2026-12-10 em /financeiro/exportacao-contabil: o
-   wrapper ficava em 1017px em qualquer largura — scroll horizontal da página em
-   1280 (main-body 1005) e em 1024 (749), ilha estreita em 1920/2560. Com 100% ele
-   ocupa a largura disponível, o `max-w-*` segue como teto e o `overflow-x-auto`
-   da tabela volta a agir. Em `@layer base` para um `w-*` explícito da tela vencer. */
-@layer base {
-  .cockpit .main-body > .mx-auto { width: 100%; }
-}
+/* Wrapper `max-w-* mx-auto`: no flex em coluna a margem auto anula o stretch e ele ficava com a largura do conteúdo (1017px fixos em /financeiro/exportacao-contabil, scroll horizontal em 1280 — medido 2026-12-10, PR #12209). Layer base: `w-*` explícito vence. */
+@layer base { .cockpit .main-body > .mx-auto { width: 100%; } }
 
 /* ────────────────── Topbar ────────────────── */.cockpit .topbar {
   height: 44px;
