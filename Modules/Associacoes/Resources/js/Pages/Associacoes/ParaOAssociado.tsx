@@ -11,7 +11,6 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { PageHeader } from '@/Components/PageHeader';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -22,6 +21,7 @@ import { Label } from '@/Components/ui/label';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
+import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { primeiroErro } from './_components/ConfirmarAcao';
 import { ErroDaAcao } from './_components/ErroDaAcao';
@@ -319,7 +319,7 @@ export default function ParaOAssociado(props: Props) {
   return (
     <div data-screen-label="Associação · Para o associado">
       <div data-contract="cabecalho">
-        <PageHeader title="Para o associado" subtitle="Descontos com parceiros, vouchers e aulas em grupo que aparecem no app" />
+        <AssociacaoHeader active="para-o-associado" title="Para o associado" subtitle="Descontos com parceiros, vouchers e aulas em grupo que aparecem no app" />
       </div>
       <Stack gap={4} className="p-4">
         <Deferred data="vouchers_pendentes" fallback={<Skeleton className="h-16 w-full" />}>

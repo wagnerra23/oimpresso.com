@@ -16,6 +16,10 @@
 // Banco) e, no Financeiro, o botão "Configurar" à direita leva a Plano de contas, Categorias,
 // Gateway e Contador. O Caixa não tem barra.
 //
+// GRUPOS (ADR 0494, [W] 2026-12-10): a aba "Relatórios" junta Fluxo de caixa, DRE e Resumo do
+// período; o item "Categorias" do Configurar junta as financeiras e as de despesa. Numa tela de
+// grupo, uma segunda linha abaixo da barra leva às outras telas dele (`telasDoGrupo`).
+//
 // A borda usa o token cheio (`border-border`) pelo mesmo motivo da Unificada: o /60
 // sumia no tema escuro (smoke [W] 2026-07-07).
 
@@ -30,8 +34,8 @@ import {
 import { cn } from '@/Lib/utils';
 import FinanceiroSubNav, { type FinanceiroSubNavProps } from './FinanceiroSubNav';
 import {
-  FIN_LARGURA_BARRA_1280, LARGURA_CONFIGURAR, abasDaBarra, configurarDaBarra, ehConfiguracao, financeiroAbasQueCabem,
-  type FinMenuEntry,
+  FIN_LARGURA_BARRA_1280, LARGURA_CONFIGURAR, abaDaTela, abasDaBarra, configurarDaBarra, ehConfiguracao,
+  financeiroAbasQueCabem, telasDoGrupo, type FinMenuEntry,
 } from './financeiroMenu';
 
 export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<FinanceiroSubNavProps, 'active' | 'extraOverflowItems'>) {
@@ -54,10 +58,13 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
   const reservado = configurar.length > 0 ? LARGURA_CONFIGURAR : 0;
   const visiveis = financeiroAbasQueCabem(largura || FIN_LARGURA_BARRA_1280, abas, active, reservado);
   const emConfiguracao = ehConfiguracao(active);
+  const doGrupo = telasDoGrupo(menu, active);
+  const grupo = abas.concat(configurar).find((g) => g.key === abaDaTela(active));
 
   if (abas.length === 0 && configurar.length === 0) return null;
 
   return (
+    <>
     <Inline ref={ref} gap={2} align="end" className="mt-1 border-b border-border">
       <div className="min-w-0 flex-1">
         <FinanceiroSubNav active={active} hidePrimary maxVisible={visiveis} extraOverflowItems={extraOverflowItems} />
@@ -83,7 +90,7 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
           <DropdownMenuContent align="end" className="min-w-52">
             {configurar.map((g) => (
               <DropdownMenuItem key={g.key} asChild>
-                <Link href={g.href} aria-current={g.key === active ? 'page' : undefined}>
+                <Link href={g.href} aria-current={g.key === abaDaTela(active) ? 'page' : undefined}>
                   {g.icon && <Icon name={g.icon} size={13} className="mr-2 shrink-0" aria-hidden />}
                   {g.label}
                 </Link>
@@ -93,5 +100,29 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
         </DropdownMenu>
       )}
     </Inline>
+    {doGrupo.length > 0 && (
+      <nav aria-label={grupo ? `Telas de ${grupo.label}` : 'Telas do grupo'}>
+        <Inline gap={1} className="mt-2">
+          {doGrupo.map((t) => {
+            const atual = t.key === active;
+            return (
+              <Link
+                key={t.key}
+                href={t.href}
+                aria-current={atual ? 'page' : undefined}
+                className={cn(
+                  'inline-flex items-center rounded-md px-2.5 py-1 text-sm',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  atual ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                )}
+              >
+                {t.label}
+              </Link>
+            );
+          })}
+        </Inline>
+      </nav>
+    )}
+    </>
   );
 }

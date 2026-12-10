@@ -109,12 +109,12 @@ class DataController extends Controller
         // Cada aba declara a permissão que a tela exige. A entrada só existe se sobrar aba,
         // e aponta para a primeira que a pessoa abre: o menu não mostra link que dá 403.
         // [W] 2026-12-10 — a sidebar diz o assunto e as abas são as visões dele:
-        //   Caixa      a gaveta do PDV, sem abas (é outra coisa que finanças da empresa);
+        //   Caixa do PDV  a gaveta do PDV, sem abas (é outra coisa que finanças da empresa);
         //   Banco      o que o banco diz e o casamento com o sistema;
         //   Financeiro operar e analisar, mais a configuração, que a barra põe no menu
         //              "Configurar" (CONFIG_KEYS em financeiroMenu.ts), fora das abas.
         $caixa = $this->abasVisiveis($pode, [
-            ['key' => 'caixa', 'label' => 'Caixa', 'href' => '/financeiro/caixa', 'can' => 'view_cash_register'],
+            ['key' => 'caixa', 'label' => 'Caixa do PDV', 'href' => '/financeiro/caixa', 'can' => 'view_cash_register'],
         ]);
         $banco = $this->abasVisiveis($pode, [
             ['key' => 'extrato',          'label' => 'Extrato',          'href' => '/financeiro/extrato',          'can' => 'financeiro.extrato.view'],
@@ -162,7 +162,9 @@ class DataController extends Controller
                 if ($caixa !== []) {
                     $menu->url(
                         url($caixa[0]['href']),
-                        'Caixa',
+                        // "do PDV": sem isso, "Caixa" confundia com o Fluxo de caixa e com a aba
+                        // "Caixa" da Unificada ([W] 2026-12-10, ADR 0494).
+                        'Caixa do PDV',
                         array_filter([
                             'icon'     => 'fa fas fa-cash-register',
                             'style'    => 'background-color:' . $background_color,

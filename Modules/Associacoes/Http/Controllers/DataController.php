@@ -72,6 +72,8 @@ class DataController extends Controller
                 ['key' => 'lembretes',    'label' => 'Lembretes',              'href' => '/associacoes/mensalidades/lembretes', 'icon' => 'bell'],
                 // US-ASSOC-035/036 (canvas AssocAtividades · AssocRelatorios): ordem das abas do canvas.
                 ['key' => 'atividades',   'label' => 'Atividades',             'href' => '/associacoes/atividades',   'icon' => 'calendar-days'],
+                // [W] 2026-12-10 ("pode resolver"): a tela dos parceiros, vouchers e aulas só abria pelo endereço.
+                ['key' => 'para-o-associado', 'label' => 'Para o associado', 'href' => '/associacoes/para-o-associado', 'icon' => 'receipt'],
                 ['key' => 'assembleias',  'label' => 'Assembleias',            'href' => '/associacoes/assembleias',  'icon' => 'calendar-check'],
                 ['key' => 'documentos',   'label' => 'Documentos e diretoria', 'href' => '/associacoes/documentos',   'icon' => 'folder-open'],
                 ['key' => 'dossie',       'label' => 'Dossiê',                 'href' => '/associacoes/dossie',       'icon' => 'book-open'],
