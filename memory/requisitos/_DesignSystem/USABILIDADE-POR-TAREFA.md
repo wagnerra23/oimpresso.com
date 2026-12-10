@@ -88,14 +88,14 @@ Recibo: run [`47699864526`](https://github.com/wagnerra23/oimpresso.com/actions/
 
 | Tarefa | Nota atual | Meta | Falta | Cliques (meta) | Tempo máquina | Tendência (últimas 5) |
 |---|---|---|---|---|---|---|
-| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 5,3 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
-| T2 | **9,75** | 9,75 | ✓ | 3 (2) | 1 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
-| T3 | **6,75** | 9,75 | 3 | 21 (16) | 13,2 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
-| T4 | **9** | 9,75 | 0,75 | 6 (4) | 1,6 s | → 9 → 9 → 9 → 9 → 9 |
-| T5 | **9** | 9,75 | 0,75 | 5 (3) | 8,7 s | → 9 → 9 → 9 → 9 → 9 |
-| T6 | **9** | 9,75 | 0,75 | 3 (1) | 10,3 s | → 9 → 9 → 9 → 9 → 9 |
+| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 5,6 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
+| T2 | **9,75** | 9,75 | ✓ | 3 (2) | 1,5 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T3 | **6,75** | 9,75 | 3 | 21 (16) | 17,3 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
+| T4 | **9** | 9,75 | 0,75 | 6 (4) | 2,2 s | → 9 → 9 → 9 → 9 → 9 |
+| T5 | **9** | 9,75 | 0,75 | 5 (3) | 9,3 s | → 9 → 9 → 9 → 9 → 9 |
+| T6 | **9** | 9,75 | 0,75 | 3 (1) | 10,4 s | → 9 → 9 → 9 → 9 → 9 |
 
-Última execução registrada: 2026-12-08T21:40:48Z · `9d0f61deef` · run 48167915872 (push) · 43 execução(ões) na série. Distância somada até 9,75: 5,5.
+Última execução registrada: 2026-12-09T23:41:50Z · `8b25192ee4` · run 48432904804 (schedule) · 60 execução(ões) na série. Distância somada até 9,75: 5,5.
 
 Série completa: [`governance/usabilidade-historico.json`](../../../governance/usabilidade-historico.json). Atualizada todo dia pelo workflow `usabilidade-historico-publish.yml` com as execuções do `e2e-gate` no `main` (push e agendamento).
 
