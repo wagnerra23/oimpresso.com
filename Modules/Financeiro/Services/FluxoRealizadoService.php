@@ -26,7 +26,9 @@ use Modules\Financeiro\Models\TituloBaixa;
  * Multi-tenant Tier 0 (ADR 0093 IRREVOGÁVEL):
  *   - business_id explícito em TODAS queries (defesa em profundidade)
  *   - TituloBaixa usa BusinessScope global scope; ainda assim explicitamos
- *   - Estornos ignorados (estorno_de_id IS NULL) — preserva ledger style
+ *   - Estornos ignorados (estorno_de_id IS NULL) — preserva ledger style; a baixa estornada
+ *     sai junto (2026-12-09), senão o valor desfeito continuava no realizado
+ *   - Baixa por compensação fica de fora (2026-12-09): não entrou nem saiu dinheiro
  *
  * Decisões Fase 3 (Wagner aprovou 2026-05-21):
  *   - Janela = 12 meses (hardcode F3; opt-in via ?meses=N range 1..36)
@@ -36,6 +38,9 @@ use Modules\Financeiro\Models\TituloBaixa;
  */
 class FluxoRealizadoService
 {
+    /** Meio de baixa que não movimenta caixa: o encontro de contas (compensação). */
+    public const MEIO_SEM_CAIXA = 'compensacao';
+
     /**
      * Busca movimentações realizadas agrupadas por mês.
      *
@@ -107,6 +112,20 @@ class FluxoRealizadoService
             ->where('fin_titulo_baixas.business_id', $businessId)
             ->whereBetween('fin_titulo_baixas.data_baixa', [$inicio->toDateString(), $fim->toDateString()])
             ->whereNull('fin_titulo_baixas.estorno_de_id')
+            // 2026-12-09 (Devolução onda 4): baixa estornada também sai — antes só o estorno saía e
+            // a baixa original seguia contando, então desfazer um agrupamento não tirava o valor.
+            // Some da conta junto com o seu estorno: nenhum dos dois é dinheiro que ficou.
+            ->whereNotExists(function ($q) use ($businessId) {
+                $q->select(DB::raw(1))
+                  ->from('fin_titulo_baixas as e')
+                  ->whereColumn('e.estorno_de_id', 'fin_titulo_baixas.id')
+                  ->where('e.business_id', $businessId);
+            })
+            // Compensação (agrupamento, abatimento da devolução) é encontro de contas, sem dinheiro.
+            ->where(function ($q) {
+                $q->whereNull('fin_titulo_baixas.meio_pagamento')
+                  ->orWhere('fin_titulo_baixas.meio_pagamento', '!=', self::MEIO_SEM_CAIXA);
+            })
             ->whereNull('t.deleted_at')
             ->select([
                 DB::raw('YEAR(fin_titulo_baixas.data_baixa) as ano'),

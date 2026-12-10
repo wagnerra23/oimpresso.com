@@ -44,6 +44,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $refacao_tipo
  * @property string|null $refacao_motivo
  * @property int|null $refacao_venda_id
+ * @property string|null $refacao_os_modulo oficina | reparo: a refação abriu OS no módulo do setor (2026-12-09)
+ * @property int|null $refacao_os_id a OS nova no módulo do setor
  */
 class DevolucaoOcorrencia extends Model
 {

@@ -39,6 +39,9 @@ class AgrupamentoDeTitulos
 {
     public const MEIO = 'compensacao';
 
+    /** `origem_chave` da parcela nova: `agrupamento:{id}` (o DRE a deixa de fora). */
+    public const PREFIXO_CHAVE = 'agrupamento:';
+
     private const EPS = 0.005;
 
     public function __construct(
@@ -163,7 +166,7 @@ class AgrupamentoDeTitulos
                     'plano_conta_id' => $referencia?->plano_conta_id,
                     'categoria_id' => $referencia?->categoria_id,
                     'origem' => 'manual',
-                    'origem_chave' => 'agrupamento:'.$agrupamentoId,
+                    'origem_chave' => self::PREFIXO_CHAVE.$agrupamentoId,
                     'observacoes' => "Agrupamento {$numero}: {$composicao}",
                     'metadata' => [
                         'descricao' => "Agrupamento {$numero}",

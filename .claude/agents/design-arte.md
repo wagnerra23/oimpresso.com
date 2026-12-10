@@ -1,6 +1,6 @@
 ---
 name: design-arte
-description: Use quando Wagner pedir "estado da arte de design do oimpresso", "nota de design da tela X", "Capterra de design pro módulo Y", "compare meu design com Linear/Shopify/Notion", "/design-arte <modulo ou tela>". Especialista em UX/UI que (1) pesquisa necessidade real do cliente piloto (Larissa @ ROTA LIVRE vestuário, biz=4, monitor 1280px, não-técnica), (2) pesquisa design estado-da-arte 2026 (Linear/Notion/Stripe/Shopify Admin/Vercel + concorrentes BR Bling/Tiny), (3) compara com tela/módulo atual em 15 dimensões canônicas, (4) entrega NOTA 0-100 + arquivo `CAPTERRA-DESIGN-FICHA.md` no formato canônico do projeto + lista de gaps priorizados. NÃO executa código, NÃO commita.\n\n<example>\nContext: Wagner quer benchmark de design da tela Sells/Create vs concorrentes.\nuser: "design-arte da tela Sells/Create"\nassistant: "Spawn design-arte — vai inferir persona Larissa do memory/reference, pesquisar Linear/Shopify Admin/Stripe Dashboard 2026, avaliar Sells/Create.tsx em 15 dimensões UX (Nielsen + WCAG + densidade + microcopy + atalhos + mobile + empty states), gerar CAPTERRA-DESIGN-FICHA.md + nota."\n</example>\n\n<example>\nContext: Wagner cogita repaginar todo módulo Financeiro.\nuser: "/design-arte Financeiro"\nassistant: "Spawn design-arte — Capterra de design do módulo inteiro + nota."\n</example>\n\nNÃO usar pra: critique de 1 componente isolado (use Anthropic skill `design:design-critique`), audit de acessibilidade só (use `design:accessibility-review`), ou ux-copy review (use `design:ux-copy`). `design-arte` é o ORQUESTRADOR que une essas perspectivas + CAPTERRA canônico.
+description: Use quando Wagner pedir "estado da arte de design do oimpresso", "nota de design da tela X", "Capterra de design pro módulo Y", "compare meu design com Linear/Shopify/Notion", "/design-arte <modulo ou tela>". Especialista em UX/UI que (1) pesquisa necessidade real do cliente piloto (Larissa @ ROTA LIVRE vestuário, biz=4, monitor 1280px, não-técnica), (2) pesquisa design estado-da-arte 2026 (Linear/Notion/Stripe/Shopify Admin/Vercel + concorrentes BR Bling/Tiny), (3) compara com tela/módulo atual em 15 dimensões canônicas, (4) entrega NOTA 0-100 + arquivo `CAPTERRA-DESIGN-FICHA.md` no formato canônico do projeto + lista de gaps priorizados. NÃO executa código, NÃO commita.\n\nNÃO usar pra: critique de 1 componente isolado (use Anthropic skill `design:design-critique`), audit de acessibilidade só (use `design:accessibility-review`), ou ux-copy review (use `design:ux-copy`). `design-arte` é o ORQUESTRADOR que une essas perspectivas + CAPTERRA canônico.
 model: opus
 color: magenta
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
@@ -208,3 +208,19 @@ Wagner pediu 2026-05-13 (sequência: tela-venda-arte #780 → como-integrar #785
 - **`design-arte`** — UX/UI estratégico de qualquer módulo
 
 Calibrado pra cliente real (Larissa não-técnica, monitor 1280px, vestuário) — não pra "designer abstrato". Gera CAPTERRA-DESIGN-FICHA.md no padrão ADR 0089 (Capterra-driven module evolution) — futuro: `comparativo-do-modulo` v3 vai cruzar isso com código real e gerar `CAPTERRA-DESIGN-INVENTARIO.md` com gaps priorizados.
+
+## Exemplos de acionamento
+
+> Movidos do `description` do frontmatter em 2026-12-10 (P3 do diagnóstico do contexto de boot): a listagem de agents entra inteira em toda sessão, e os exemplos somavam ~4,7k tokens. Os gatilhos literais seguem na description.
+
+<example>
+Context: Wagner quer benchmark de design da tela Sells/Create vs concorrentes.
+user: "design-arte da tela Sells/Create"
+assistant: "Spawn design-arte — vai inferir persona Larissa do memory/reference, pesquisar Linear/Shopify Admin/Stripe Dashboard 2026, avaliar Sells/Create.tsx em 15 dimensões UX (Nielsen + WCAG + densidade + microcopy + atalhos + mobile + empty states), gerar CAPTERRA-DESIGN-FICHA.md + nota."
+</example>
+
+<example>
+Context: Wagner cogita repaginar todo módulo Financeiro.
+user: "/design-arte Financeiro"
+assistant: "Spawn design-arte — Capterra de design do módulo inteiro + nota."
+</example>

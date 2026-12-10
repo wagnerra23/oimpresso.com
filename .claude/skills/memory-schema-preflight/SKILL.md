@@ -1,6 +1,7 @@
 ---
 name: memory-schema-preflight
-description: ATIVAR ANTES de Write/Edit em `memory/requisitos/**/SPEC.md`, `memory/requisitos/**/RUNBOOK*.md`, `memory/requisitos/**/BRIEFING.md`, `memory/decisions/*.md`, `memory/sessions/*.md`, `memory/handoffs/*.md`, `memory/reference/*.md`, `resources/js/Pages/**/*.charter.md`, OU antes de `git commit` que tocar esses paths. Carrega regras de schema canônico extraídas de `scripts/memory-schemas/*.schema.json` (status enum estrito, version como string quoted, dates como string quoted, related_adrs como list de slugs `^[0-9]{4}-[a-z0-9-]+$`, owner RUNBOOK enum letras únicas `W/F/M/L/E`, `status` enum BRIEFING, `type`/`authority` enum reference, seções obrigatórias por tipo) e roda validator local antes de commit pra zerar o loop CI fail (~10min/iteração). Cobre também o campo anchor `**Implementado em:**` + key opcional `anchor_format` do fluxo novo de SPEC (ADR 0273, lint `anchor-lint.mjs` — REQUIRED no CI desde 2026-07-01, context `anchor-lint ADR 0273`) e as famílias BRIEFING + reference fiadas em GRACE (warn-only) na matriz do memory-schema-gate (proposal estrutura-canon-memoria Fase 0). Origem 2026-05-25 — 4 PRs (#1568/#1569/#1570/#1579) bloqueados em memory-schema-gate por erros previsíveis.
+description: >
+  ATIVAR ANTES de Write/Edit em `memory/requisitos/**/SPEC.md`, `RUNBOOK*.md`, `BRIEFING.md`, `memory/decisions/*.md`, `memory/sessions/*.md`, `memory/handoffs/*.md`, `memory/reference/*.md`, `resources/js/Pages/**/*.charter.md`, OU antes de `git commit` que tocar esses paths. Carrega as regras de `scripts/memory-schemas/*.schema.json` (enums, version e datas entre aspas, related_adrs como slug, âncora `**Implementado em:**` do anchor-lint) e roda o validator local antes do commit.
 tier: B
 trigger: description-matching
 parent_adr: 0094
@@ -394,3 +395,9 @@ Reds não-required que viram CRUFT permanente (append-only proíbe fix-forward d
 | todos | datas | SEMPRE string quoted `"2026-06-11"` | — |
 
 **Regra de ouro:** handoff é append-only DEPOIS do merge — validar é ANTES do push ou nunca. O gate roda só em arquivos changed, então o red é 1× por PR, mas fica pra sempre no histórico do PR.
+
+## Description original (movida do frontmatter em 2026-12-10)
+
+> Texto integral da `description` até 2026-12-10, movido para cá quando ela foi encurtada (P6 do diagnóstico `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`): a listagem de skills tem orçamento, e descriptions longas empurravam as outras para fora. Os gatilhos literais seguem na description.
+
+ATIVAR ANTES de Write/Edit em `memory/requisitos/**/SPEC.md`, `memory/requisitos/**/RUNBOOK*.md`, `memory/requisitos/**/BRIEFING.md`, `memory/decisions/*.md`, `memory/sessions/*.md`, `memory/handoffs/*.md`, `memory/reference/*.md`, `resources/js/Pages/**/*.charter.md`, OU antes de `git commit` que tocar esses paths. Carrega regras de schema canônico extraídas de `scripts/memory-schemas/*.schema.json` (status enum estrito, version como string quoted, dates como string quoted, related_adrs como list de slugs `^[0-9]{4}-[a-z0-9-]+$`, owner RUNBOOK enum letras únicas `W/F/M/L/E`, `status` enum BRIEFING, `type`/`authority` enum reference, seções obrigatórias por tipo) e roda validator local antes de commit pra zerar o loop CI fail (~10min/iteração). Cobre também o campo anchor `**Implementado em:**` + key opcional `anchor_format` do fluxo novo de SPEC (ADR 0273, lint `anchor-lint.mjs` — REQUIRED no CI desde 2026-07-01, context `anchor-lint ADR 0273`) e as famílias BRIEFING + reference fiadas em GRACE (warn-only) na matriz do memory-schema-gate (proposal estrutura-canon-memoria Fase 0). Origem 2026-05-25 — 4 PRs (#1568/#1569/#1570/#1579) bloqueados em memory-schema-gate por erros previsíveis.
