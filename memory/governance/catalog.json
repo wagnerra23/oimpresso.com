@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1371,
-    "edges": 1865,
+    "nodes": 1372,
+    "edges": 1866,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 177,
+      "adr": 178,
       "component": 849,
       "api": 126
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 188,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 91,
+      "supersedesPartially": 92,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1291,6 +1291,13 @@
       "type": "adr",
       "num": "0492",
       "slug": "0492-proibicoes-boot-sem-limites-das-lapides",
+      "exists": true
+    },
+    {
+      "id": "adr:0493",
+      "type": "adr",
+      "num": "0493",
+      "slug": "0493-financeiro-abas-por-assunto",
       "exists": true
     },
     {
@@ -11702,6 +11709,12 @@
     {
       "from": "adr:0492",
       "to": "adr:0376",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0493",
+      "to": "adr:0313",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },
