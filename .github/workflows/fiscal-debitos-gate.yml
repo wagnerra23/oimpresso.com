@@ -49,6 +49,10 @@ on:
       - 'resources/js/Pages/Fiscal/_components/DecisaoPendente.tsx'
       - 'resources/js/Pages/Fiscal/_components/FxShell.tsx'
       - 'tests/js/fiscal-debitos-conhecidos.test.tsx'
+      - 'tests/js/fiscal-subnav-tabbar.test.tsx'
+      - 'resources/js/Pages/Fiscal/_lib/paginas-fiscais.tsx'
+      - 'resources/js/Pages/Manufacturing/_components/FabricacaoAbas.tsx'
+      - 'resources/js/Components/shared/PageHeaderTabs.tsx'
       - 'tests/js/setup.ts'
       - '.github/workflows/fiscal-debitos-gate.yml'
   push:
@@ -74,6 +78,10 @@ on:
       - 'resources/js/Pages/Fiscal/_components/DecisaoPendente.tsx'
       - 'resources/js/Pages/Fiscal/_components/FxShell.tsx'
       - 'tests/js/fiscal-debitos-conhecidos.test.tsx'
+      - 'tests/js/fiscal-subnav-tabbar.test.tsx'
+      - 'resources/js/Pages/Fiscal/_lib/paginas-fiscais.tsx'
+      - 'resources/js/Pages/Manufacturing/_components/FabricacaoAbas.tsx'
+      - 'resources/js/Components/shared/PageHeaderTabs.tsx'
       - 'tests/js/setup.ts'
       - '.github/workflows/fiscal-debitos-gate.yml'
 
@@ -116,6 +124,11 @@ jobs:
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-fiscal-debitos-junit.xml
+
+      # [F] 2026-12-10: a barra de abas do Fiscal segue o modelo da Fabricação. O teste compara
+      # as classes das abas dos dois módulos — se uma barra voltar a ter desenho próprio, reprova.
+      - name: a barra de abas do Fiscal é a da Fabricação (vitest/jsdom)
+        run: npx vitest run tests/js/fiscal-subnav-tabbar.test.tsx
 
       # `!cancelled()` (não `success()`): o veredito de um run VERMELHO é justamente o que o
       # G-7 precisa registrar — `Status: ✅` com teste vermelho é a mentira que ele existe
