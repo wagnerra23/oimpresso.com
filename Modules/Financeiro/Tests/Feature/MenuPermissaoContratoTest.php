@@ -141,7 +141,8 @@ it('todo link que o menu mostra abre sem 403', function () {
 // (medido em prod 2026-12-10). A barra (financeiroMenu.ts `abasDaBarra`) só mostra o que vem aqui.
 it('flag de Despesas desligada: o menu não manda Despesas nem Categorias de despesa', function () {
     config(['feature-flags.forced_on' => '']);
-    fmenuEntrar($this, ['all_expense.access', 'expense.add']);
+    // dashboard.view = a permissão da aba Categorias (o destino do redirect de /expense-categories).
+    fmenuEntrar($this, ['all_expense.access', 'expense.add', 'financeiro.dashboard.view']);
 
     $hrefs = fmenuHrefs($this);
 
