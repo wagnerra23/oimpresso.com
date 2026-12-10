@@ -3,7 +3,7 @@
 <!-- ds:worklist:start (auto · npm run ds:report -- --write) -->
 ## Status da fila — placar de execução (auto)
 
-> Gerado por `npm run ds:report -- --write` · 2026-12-08 21:32 UTC · **total `ds/*` = 896** · fila 2/10 ✅.
+> Gerado por `npm run ds:report -- --write` · 2026-12-10 00:18 UTC · **total `ds/*` = 871** · fila 2/10 ✅.
 > Derivado do `ds/*` real por módulo: **✅ = 0 (concluído)** · **☐ = pendente**. `[CC]` lê isto (Sync now) pra saber o que `[CL]` JÁ executou e o que falta — sem regerar o já-feito.
 
 | # | Módulo (fila) | `ds/*` | Status |
@@ -16,10 +16,10 @@
 | 6 | Admin | 0 | ✅ concluído |
 | 7 | Whatsapp | 83 | ☐ pendente |
 | 8 | Settings | 0 | ✅ concluído |
-| 9 | Financeiro | 292 | ☐ pendente |
+| 9 | Financeiro | 256 | ☐ pendente |
 | 10 | Cliente | 27 | ☐ pendente |
 
-**Fora da fila (pendentes · ordem por contagem):** PaymentGateway (178) · Produto (52) · governance (28) · Forja (21) · Fiscal (19) · Ponto (16) · Compras (10) · kb (9) · StockTransfer (3) · Modules (2) · NfeBrasil (2) · StockAdjustment (2) · Superadmin (1) · Home (1) · Jana (1) · Nfse (1) · Site (1)
+**Fora da fila (pendentes · ordem por contagem):** PaymentGateway (189) · Produto (52) · governance (28) · Forja (21) · Fiscal (19) · Ponto (16) · Compras (10) · kb (9) · StockTransfer (3) · Modules (2) · NfeBrasil (2) · StockAdjustment (2) · Superadmin (1) · Home (1) · Jana (1) · Nfse (1) · Site (1)
 
 **Próximo da fila:** Sells (47)
 <!-- ds:worklist:end -->
