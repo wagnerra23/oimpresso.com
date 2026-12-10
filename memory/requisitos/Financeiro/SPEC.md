@@ -2149,6 +2149,12 @@ Follow-up das PRs #3712 (régua) + #3718 (deprecação charters). Decisão [W] 2
 
 **Cuidados Tier 0:** business_id scope intacto; smoke prod pós-deploy (R1); ROTA LIVRE biz=4 usa Unificado — validar que a lente deep-link funciona. NÃO tocar cálculo.
 
+**Definition of Done:**
+- [x] `GET /financeiro/contas-receber` redireciona para `/financeiro/unificado?lente=receber` e `GET /financeiro/contas-pagar` para `?lente=pagar` (`MultiTenantIsolationTest`)
+- [x] A aba da Unificada fica travada pela permissão de quem só vê um lado (`UnificadoLentePermissaoContratoTest`)
+- [x] O que só a Contas a Receber tinha (lembretes, bruto/retido/líquido) está na aba A receber antes do redirect (UC-FUNI-09/10)
+- [x] Trio das duas telas removido; abas "Contas a Receber/Pagar" fora da barra e do topnav
+
 ### US-FIN-065 · Elevar tela Unificado/Novo a ≥70 (form unificado real de cobrança)
 
 > owner: — · priority: p2 · status: todo · type: story

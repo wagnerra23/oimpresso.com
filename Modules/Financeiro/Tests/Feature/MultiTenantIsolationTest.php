@@ -15,6 +15,8 @@ use Modules\Financeiro\Models\PlanoConta;
  *   Então só vê registros com business_id = A
  *
  * Baseline de testes Sub-Onda 1A.
+ *
+ * @covers-us US-FIN-064 (redirects de contas-receber e contas-pagar para a Unificada)
  */
 
 uses(FinanceiroTestCase::class);
