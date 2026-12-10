@@ -228,7 +228,7 @@ export default function SellsCaixaIndex() {
             )}
           </div>
         </header>
-        <AbasVendas ativa="caixa" />
+        <AbasVendas ativa="caixa" linhaInferior />
 
         {/* KPIs hero */}
         <div className="os-kpis">

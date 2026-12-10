@@ -1944,7 +1944,7 @@
 .sells-cowork .os-head-r { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .sells-cowork .os-kpis {
   display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));
-  gap:10px; padding:0 24px 14px;
+  gap:10px; padding:14px 24px 14px; /* 14px em cima: respiro abaixo da barra AbasVendas, como o .mfg-kpis da Fabricação */
 }
 .sells-cowork .os-kpi {
   background:#fff; border:1px solid var(--border, oklch(0.93 0.01 250));
