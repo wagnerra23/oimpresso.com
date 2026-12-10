@@ -11,7 +11,6 @@ use Modules\Financeiro\Http\Controllers\CategoriaController;
 use Modules\Financeiro\Http\Controllers\CobrancaController;
 use Modules\Financeiro\Http\Controllers\ConciliacaoController;
 use Modules\Financeiro\Http\Controllers\ContaBancariaController;
-use Modules\Financeiro\Http\Controllers\ContaPagarController;
 use Modules\Financeiro\Http\Controllers\ContaReceberController;
 use Modules\Financeiro\Http\Controllers\DreController;
 use Modules\Financeiro\Http\Controllers\ExportacaoContabilController;
@@ -220,11 +219,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::post('/cobranca/cartao', [CobrancaController::class, 'storeCartao'])
             ->name('cobranca.cartao');
 
-        // Contas a pagar (lista + registrar baixa)
-        Route::get('/contas-pagar', [ContaPagarController::class, 'index'])->name('contas-pagar.index');
-        Route::post('/contas-pagar/{tituloId}/pagar', [ContaPagarController::class, 'pagar'])
-            ->whereNumber('tituloId')
-            ->name('contas-pagar.pagar');
+        // Contas a pagar virou a aba "A pagar" da Visão unificada ([W] 2026-12-10). A tela
+        // antiga e a baixa própria saíram; a baixa é a da Unificada (POST /unificado/{id}/baixar).
+        Route::redirect('/contas-pagar', '/financeiro/unificado?lente=pagar')->name('contas-pagar.index');
 
         // Contas bancarias — cadastro de complemento de boleto (ADR TECH-0003)
         Route::get('/contas-bancarias', [ContaBancariaController::class, 'index'])->name('contas-bancarias.index');

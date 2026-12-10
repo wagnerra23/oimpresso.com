@@ -234,6 +234,8 @@ interface Props {
   planosConta: PlanoConta[];
   periodLabel: string;
   businessName: string;
+  /** Abas que a permissão libera ([W] 2026-12-10): quem só vê um tipo fica preso nele. */
+  lentesPermitidas?: LenteId[];
 }
 
 // ---------- Helpers ----------
@@ -888,7 +890,11 @@ function FinKVCategoriaInline({ selected, categorias }: { selected: Lancamento; 
   );
 }
 
-function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { kpis: Kpi; lancamentos: Lancamento[]; onKpiSelect: (lente: LenteId, lifecycle: LifecycleId[]) => void; periodLabel: string; lenteAtiva: LenteId }) {
+function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva, permitidas = ['caixa', 'receber', 'pagar'] }: { kpis: Kpi; lancamentos: Lancamento[]; onKpiSelect: (lente: LenteId, lifecycle: LifecycleId[]) => void; periodLabel: string; lenteAtiva: LenteId; permitidas?: LenteId[] }) {
+  // Cartão de um tipo só aparece para quem vê aquele tipo; o saldo previsto soma os dois.
+  const verCaixa = permitidas.includes('caixa');
+  const verReceber = permitidas.includes('receber');
+  const verPagar = permitidas.includes('pagar');
   // Inventário por região 2026-07-07 (fila P1) — 3 affordances do protótipo que faltavam:
   // anel de lente ativa (fin-stat-on, financeiro-page.jsx:398), hover de elevação
   // (fin-boletos.css:65) e dot entrada/saída no label (Caso 08, fin-boletos.css:77).
@@ -979,7 +985,7 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { k
 
   return (
     <div className="fin-stats" data-contract="kpis">
-      <button type="button" className={`fin-stat fin-stat-hero ${kpiHover}${kpiOn('caixa')}`} onClick={() => onKpiSelect('caixa', ['ar', 'ap'])} aria-label="Filtrar abertos (a receber + a pagar)">
+      {verCaixa && <button type="button" className={`fin-stat fin-stat-hero ${kpiHover}${kpiOn('caixa')}`} onClick={() => onKpiSelect('caixa', ['ar', 'ap'])} aria-label="Filtrar abertos (a receber + a pagar)">
         {/* FX-2 (print 06-11): mês do hero vinha hardcoded "maio"; agora usa periodLabel
             (MESMA fonte do subtítulo da página — fonte única, sem drift de período). */}
         <small>
@@ -994,8 +1000,9 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { k
           <b className="mono">{brl(kpis.recebido.valor - kpis.pago.valor)}</b> realizado · <span className={pendente >= 0 ? 'fin-num-pos' : 'fin-num-neg'}>{brl(pendente)}</span> pendente
         </span>
         <FinSparkline tone={kpis.saldo_previsto >= 0 ? 'pos' : 'neg'} points={sparkPoints} />
-      </button>
+      </button>}
 
+      {verReceber && <>
       <button type="button" className={`fin-stat ${kpiSurface} ${kpiHover}${kpiOn('receber')}`} onClick={() => onKpiSelect('receber', ['re'])} aria-label="Filtrar recebidas (lente A receber)">
         <small><Dot tone="in" />Recebido</small>
         <b className="fin-num-pos">{brl(kpis.recebido.valor)}<DeltaBadge pct={kpis.delta_pct?.recebido} valor={kpis.recebido.valor} /></b>
@@ -1012,7 +1019,9 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { k
             : <>{kpis.a_receber.qtd} títulos</>}
         </span>
       </button>
+      </>}
 
+      {verPagar && <>
       <button type="button" className={`fin-stat ${kpiSurface} ${kpiHover}${kpiOn('pagar')}`} onClick={() => onKpiSelect('pagar', ['pa'])} aria-label="Filtrar pagas (lente A pagar)">
         <small><Dot tone="out" />Pago</small>
         <b className="fin-num-neg">{brl(kpis.pago.valor)}<DeltaBadge pct={kpis.delta_pct?.pago} valor={kpis.pago.valor} /></b>
@@ -1031,6 +1040,7 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { k
             : <>{kpis.a_pagar.qtd} títulos</>}
         </span>
       </button>
+      </>}
     </div>
   );
 }
@@ -1256,7 +1266,8 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, comme
 // ---------- Página principal ----------
 // (FinanceiroSubNav extraído pra `_shared/FinanceiroSubNav.tsx` 2026-05-21 — ADR 0180 Fase 5 propagação)
 
-function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName }: Props) {
+function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas }: Props) {
+  const lentesVisiveis: LenteId[] = lentesPermitidas ?? ['caixa', 'receber', 'pagar'];
   // US-FIN-028 (Onda 22) — gate Spatie pra aprovar/rejeitar.
   // HOTFIX 2026-05-20: shared `auth.can` vem do HandleInertiaRequests.share como
   // OBJETO `Record<string, boolean>` (não array de strings — vide app/Http/Middleware/
@@ -1563,12 +1574,13 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               do filtro grosso; chips lifecycle refinam DENTRO da lente. Pattern visual =
               pill segmented do Fluxo/Index.tsx (TabSwitcher), consistência declarada no
               charter do Fluxo. Deep-link ?lente= clamp caixa. */}
-          <div
+          {/* Só uma aba liberada pela permissão = nada a escolher: o seletor some. */}
+          {lentesVisiveis.length > 1 && <div
             className="inline-flex shrink-0 bg-muted rounded-md p-0.5 border border-border"
             role="group"
             aria-label="Lente do fluxo (camada 1 do filtro)"
           >
-            {FIN_LENTES.map((l) => (
+            {FIN_LENTES.filter((l) => lentesVisiveis.includes(l.id)).map((l) => (
               <button
                 key={l.id}
                 type="button"
@@ -1588,7 +1600,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                 {l.label}
               </button>
             ))}
-          </div>
+          </div>}
           {/* Primary "+ Novo título" — canto direito, roxo do canon var(--accent)
               (ADR 0190 — .os-btn.primary universal roxo 295, supersede hue 145 financas ADR 0182).
               Wagner 2026-05-21: Unificado é caso especial — mostra ambos receivable+
@@ -1659,7 +1671,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
           ]}
         />
 
-      <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} />
+      <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} permitidas={lentesVisiveis} />
 
       {/* Onda 12 (2026-05-19) — FinMonthDigest REMOVIDO (não-canon).
           Wagner pediu paridade 100% com canon REAL (/cowork-preview/Oimpresso ERP - Chat.html),

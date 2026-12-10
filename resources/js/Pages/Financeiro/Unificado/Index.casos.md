@@ -126,6 +126,10 @@ Status: 🧪
 | UC-FUNI-02 | Baixa acima do aberto quita exatamente o aberto | must `[V0]` | `CU-FIN-03` + `US-FIN-003` | `BaixaConservacaoValorContratoTest` | 🧪 |
 | UC-FUNI-03 | Quitado/cancelado recusa baixa | must | `CU-FIN-04` + `US-FIN-003` | `BaixaConservacaoValorContratoTest` | 🧪 |
 | UC-FUNI-04 | Conta de outro business recusada | must `[T0]` | `CU-FIN-05` + ADR 0093 | `BaixaConservacaoValorContratoTest` | 🧪 |
+| UC-FUNI-05 | Quem só vê contas a receber fica preso na aba A receber | must `[T0]` | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
+| UC-FUNI-06 | Quem só vê contas a pagar não lê nem baixa título a receber | must `[T0]` | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
+| UC-FUNI-07 | Quem vê os dois tipos tem as três abas, como antes | must | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
+| UC-FUNI-08 | /financeiro/contas-pagar abre a aba A pagar | must | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
 | UC-PAGBAN-01 | Desligado, nada vai ao banco | must | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-02 | Valor confirmado diferente do aberto não envia | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-03 | Pedir não baixa; a trilha guarda quem, quanto e para onde | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
@@ -286,6 +290,42 @@ Status: 🧪
 - **Aceite:** Dado `conta_bancaria_id` que pertence a **outro** business · Quando a baixa é submetida · Então a operação é recusada **fail-closed**: zero `fin_titulo_baixas`, `valor_aberto` e `status` intactos.
 - **Teste:** `BaixaConservacaoValorContratoTest` ("UC-FUNI-04 · Tier 0: conta bancária de outro business é recusada") — precisa de 2 businesses semeados (a lane semeia biz=1 + biz=2).
 - **Regressão que defende:** dinheiro de um tenant caindo na conta de outro.
+- **Status: 🧪**
+
+---
+
+## A aba vem da permissão (pedido [W] 2026-12-10)
+
+> Contas a Pagar virou a aba **A pagar** desta tela (redirect), e a baixa própria dela saiu.
+> [W]: *"não pode ter escolha para ver tudo"*, decidido **pela permissão**: ver contas a receber →
+> aba A receber; ver contas a pagar → aba A pagar; **Caixa** (tudo) só para quem vê os dois. Quem
+> tem o painel do Financeiro sem nenhuma das duas segue vendo tudo, como antes.
+> Prova: `Modules/Financeiro/Tests/Feature/UnificadoLentePermissaoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FUNI-05 · Quem só vê contas a receber fica preso na aba A receber `[T0]` `[must]`
+**Dado** uma pessoa com `financeiro.contas_receber.view` e sem `contas_pagar.view`, e um título de cada tipo
+**Quando** ela abre a tela pedindo `?lente=pagar` (ou Caixa)
+**Então** a lente volta para `receber`, a lista só traz o título a receber, os cartões de A pagar, Pago e
+saldo previsto chegam zerados e as abas liberadas são só `['receber']`.
+- **Status: 🧪**
+
+## UC-FUNI-06 · Quem só vê contas a pagar não lê nem baixa título a receber `[T0]` `[must]`
+**Dado** uma pessoa com `contas_pagar.view` + `contas_pagar.pagar`, sem o painel do Financeiro
+**Quando** ela abre a tela, dá baixa no título a pagar, e tenta ler os comentários ou dar baixa no título a receber
+**Então** a tela abre na aba A pagar, a baixa do título a pagar passa, e o título a receber devolve 403 sem
+gravar baixa.
+- **Status: 🧪**
+
+## UC-FUNI-07 · Quem vê os dois tipos tem as três abas, como antes `[must]`
+**Dado** uma pessoa com as duas permissões de ver
+**Quando** ela abre a tela sem lente
+**Então** a lente é `caixa`, a lista traz os dois tipos e as abas liberadas são Caixa, A receber e A pagar.
+- **Status: 🧪**
+
+## UC-FUNI-08 · /financeiro/contas-pagar abre a aba A pagar `[must]`
+**Dado** a tela antiga de Contas a Pagar
+**Quando** alguém abre `/financeiro/contas-pagar`
+**Então** recebe redirect para `/financeiro/unificado?lente=pagar`.
 - **Status: 🧪**
 
 ---

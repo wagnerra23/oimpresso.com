@@ -106,10 +106,14 @@ describe('FINANCEIRO_SUBNAV_GHOSTS — barra unificada fiel ao protótipo (ADR 0
     expect(FINANCEIRO_SUBNAV_GHOSTS.find((g) => g.key === 'dre')?.label).toBe('DRE / Relatórios');
   });
 
+  it('Contas a Pagar saiu da barra: virou a aba A pagar da Lançamentos ([W] 2026-12-10)', () => {
+    expect(FINANCEIRO_SUBNAV_GHOSTS.some((g) => g.key === 'contas-pagar')).toBe(false);
+  });
+
   it('não perde destinos legacy — vão pro overflow ⋯ (nada some)', () => {
     const keys = FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.key);
     expect(keys).toEqual(
-      expect.arrayContaining(['contas-pagar', 'contas-receber', 'categorias', 'extrato', 'contador', 'relatorios']),
+      expect.arrayContaining(['contas-receber', 'categorias', 'extrato', 'contador', 'relatorios']),
     );
   });
 

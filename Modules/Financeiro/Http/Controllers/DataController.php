@@ -121,8 +121,8 @@ class DataController extends Controller
             ['key' => 'gateway',        'label' => 'Gateway',          'href' => '/settings/payment-gateways', 'can' => 'financeiro.dashboard.view'],
         ]);
         $hub = $this->abasVisiveis($pode, [
-            ['key' => 'unificado',     'label' => 'Lançamentos',    'href' => '/financeiro/unificado',    'can' => 'financeiro.dashboard.view'],
-            ['key' => 'contas-pagar',  'label' => 'Contas a Pagar', 'href' => '/financeiro/contas-pagar', 'can' => 'financeiro.contas_pagar.view'],
+            // A Unificada abre também para quem só vê contas a receber ou a pagar (presa na aba dele).
+            ['key' => 'unificado',     'label' => 'Lançamentos',    'href' => '/financeiro/unificado',    'can' => ['financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_pagar.view']],
             ['key' => 'fluxo',         'label' => 'Fluxo de Caixa', 'href' => '/financeiro/fluxo',        'can' => 'financeiro.dashboard.view'],
             ['key' => 'dre',           'label' => 'DRE',            'href' => '/financeiro/dre',          'can' => 'financeiro.relatorios.view'],
             ['key' => 'relatorios',    'label' => 'Relatórios',     'href' => '/financeiro/relatorios',   'can' => 'financeiro.relatorios.view'],

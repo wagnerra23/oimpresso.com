@@ -41,15 +41,10 @@ it('contas receber legacy redireciona pra dashboard', function () {
     );
 });
 
-it('contas pagar legacy redireciona pra dashboard', function () {
+it('contas pagar legacy redireciona pra aba A pagar da Unificada', function () {
     $this->actAsAdmin();
-    $response = $this->inertiaGet('/financeiro/contas-pagar');
 
-    $this->assertContains(
-        $response->status(),
-        [200, 301, 302, 409],
-        'Rota legada /financeiro/contas-pagar não respondeu corretamente'
-    );
+    $this->get('/financeiro/contas-pagar')->assertRedirect('/financeiro/unificado?lente=pagar');
 });
 
 it('business scope isola planos conta cross tenant', function () {

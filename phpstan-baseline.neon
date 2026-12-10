@@ -5354,18 +5354,6 @@ parameters:
 			path: Modules/Financeiro/Http/Controllers/CobrancaController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: Modules/Financeiro/Http/Controllers/ContaPagarController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Modules\\Financeiro\\Models\\ContaBancaria\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: Modules/Financeiro/Http/Controllers/ContaPagarController.php
-
-		-
 			message: '''
 				#^PHPDoc tag @return has invalid value \(JsonResponse\{
 				  business\: array\{ id\: int, name\: string \},

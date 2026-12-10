@@ -114,7 +114,7 @@ final class CatalogoProcessos
         'pagar' => [
             'Aprovar' => ['parcial', 'UnificadoController@aprovar (POST /financeiro/unificado/{id}/aprovar) aprova de verdade, mas o único filtro é a permissão financeiro.titulo.aprovar: não existe alçada por valor.'],
             'Agendar no banco' => ['nao', 'Não existe estado Agendado (o título só tem aberto, parcial, quitado e cancelado), nem envio de pagamento ao banco, nem conferência de saldo projetado.'],
-            'Retorno do banco' => ['nao', 'O retorno automático do banco só cria título a receber. Para conta a pagar só há a baixa manual (ContaPagarController@pagar), que não cria pagamento na compra: a compra não fica paga.'],
+            'Retorno do banco' => ['nao', 'O retorno automático do banco só cria título a receber. Para conta a pagar só há a baixa manual (UnificadoController@baixar), que não cria pagamento na compra: a compra não fica paga.'],
             'Conciliar' => ['parcial', 'ConciliacaoController@match marca a linha do extrato como conciliada, ligada ao título; o título não ganha estado Conciliado e a sugestão automática só procura títulos ainda em aberto.'],
         ],
         // Compra = núcleo UltimatePOS (purchase_requisition, purchase_order, purchase): não há estado Cancelado nem Conferido.
