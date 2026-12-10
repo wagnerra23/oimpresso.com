@@ -73,7 +73,7 @@ describe('Anti-regressão hardcode biz=N — IRREVOGÁVEL Wagner 2026-05-18', fu
 });
 
 describe('Sidebar FINANÇAS canon — 4 entries flat (Wagner 2026-05-26)', function () {
-    it('Financeiro DataController publica 3 entries top-level (Caixa · Financeiro · Banco)', function () {
+    it('Financeiro DataController publica 3 entries top-level (Caixa do PDV · Financeiro · Banco)', function () {
         $src = file_get_contents(ROOT . '/Modules/Financeiro/Http/Controllers/DataController.php');
         // 3 URLs primary distintos (4ª entrada Cobrança Recorrente vem do RecurringBilling)
         // Desde a auditoria 2026-11-05 (D14) cada entrada aponta para o primeiro link que a pessoa
@@ -81,7 +81,7 @@ describe('Sidebar FINANÇAS canon — 4 entries flat (Wagner 2026-05-26)', funct
         expect($src)->toContain("url(\$caixa[0]['href'])");
         expect($src)->toContain("url(\$banco[0]['href'])");
         expect($src)->toContain("url(\$hub[0]['href'])");
-        expect($src)->toMatch("/\['key' => 'caixa',\s+'label' => 'Caixa',\s+'href' => '\/financeiro\/caixa'/");
+        expect($src)->toMatch("/\['key' => 'caixa',\s+'label' => 'Caixa do PDV',\s+'href' => '\/financeiro\/caixa'/");
         // [W] 2026-12-10: Cobrança virou aba do Financeiro; Banco ganhou entrada própria.
         expect($src)->toMatch("/\['key' => 'cobranca',\s+'label' => 'Cobrança',\s+'href' => '\/financeiro\/cobranca'/");
         expect($src)->toMatch("/\['key' => 'extrato',\s+'label' => 'Extrato',\s+'href' => '\/financeiro\/extrato'/");
@@ -91,7 +91,7 @@ describe('Sidebar FINANÇAS canon — 4 entries flat (Wagner 2026-05-26)', funct
         expect($src)->toContain('->order(85.20)');
         expect($src)->toContain('->order(85.30)');
         // Labels canon
-        expect($src)->toContain("'Caixa'");
+        expect($src)->toContain("'Caixa do PDV'");
         expect($src)->toContain("'Banco'");
         // Gateway é GHOST do Financeiro (botão Configurar) — não entry separada
         expect($src)->toContain("'key' => 'gateway'");

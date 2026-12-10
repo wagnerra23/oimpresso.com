@@ -349,8 +349,9 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // Alias 'Financeiro' mantido pra label resolvido do __('financeiro::module_label').
     // [W] 2026-12-10: Cobrança virou aba do Financeiro e entrou "Banco" (Extrato · Conciliação ·
     // Contas bancárias). 'Cobrança' fica na lista pra empresa com cache de menu antigo.
-    items: ['Caixa', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
-    ordem: ['Caixa', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
+    // ADR 0494: a entrada virou "Caixa do PDV"; 'Caixa' fica pelo mesmo motivo (cache antigo).
+    items: ['Caixa do PDV', 'Caixa', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
+    ordem: ['Caixa do PDV', 'Caixa', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
   },
   {
     key: 'fiscal',
