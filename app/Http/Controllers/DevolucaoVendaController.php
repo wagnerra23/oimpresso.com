@@ -1549,6 +1549,8 @@ class DevolucaoVendaController extends Controller
             'financeiro.forma' => ['nullable', 'string', 'in:' . implode(',', array_keys(FinanceiroDaDevolucao::FORMAS_PARCELA))],
             'financeiro.vencimento' => ['nullable', 'date_format:Y-m-d'],
             'financeiro.autorizacao' => ['nullable', 'string', 'max:60'],
+            // Decisão 8: de qual parcela a receber sai o "abater" (padrão: a próxima em aberto).
+            'financeiro.parcela_titulo_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
         // permitted_locations() devolve 'all' ou a lista de ids (o docblock dele diz só "string").
@@ -1601,6 +1603,7 @@ class DevolucaoVendaController extends Controller
                 'forma' => isset($v['financeiro']['forma']) ? (string) $v['financeiro']['forma'] : null,
                 'vencimento' => isset($v['financeiro']['vencimento']) ? (string) $v['financeiro']['vencimento'] : null,
                 'autorizacao' => isset($v['financeiro']['autorizacao']) ? (string) $v['financeiro']['autorizacao'] : null,
+                'parcela_titulo_id' => isset($v['financeiro']['parcela_titulo_id']) ? (int) $v['financeiro']['parcela_titulo_id'] : null,
             ],
         ];
     }
