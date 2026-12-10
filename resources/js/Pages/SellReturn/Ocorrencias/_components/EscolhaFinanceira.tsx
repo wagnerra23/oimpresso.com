@@ -16,6 +16,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { fmtBRL } from './ocorrencia';
+import { previaDoAgrupamento } from './regrasDaEscolha';
 
 export type OpcaoFinanceira = 'abater' | 'credito' | 'vale' | 'parcela' | 'estorno' | 'cobrar';
 
@@ -90,14 +91,22 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, stri
         `${s.prazo.aberto ? '' : 'O caixa da venda continua fechado; a devolução entra no Financeiro de hoje. '}Forma: ${forma.toLowerCase()}.`,
       ];
     case 'abater': {
-      // 2026-12-09: a parcela da venda não muda; o Financeiro agrupa as duas (+aberto − valor).
-      const saldo = s.em_aberto - valor;
-      return [
-        `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada. A parcela da venda não muda.`,
-        saldo >= -0.005
-          ? `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): fica ${fmtBRL(saldo)} a receber.`
-          : `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): sobra ${fmtBRL(-saldo)} a pagar ao cliente.`,
-      ];
+      // Decisão 4 (2026-12-10): ao concluir, a parcela a pagar já sai agrupada com a parcela a
+      // receber mais próxima (+aberto − valor), menos quando ela tem boleto registrado no banco.
+      const primeira = `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada, agrupada com a parcela da venda.`;
+      const p = previaDoAgrupamento(s.parcelas, valor, hojeIso());
+      if (!p) return [primeira, 'Não há parcela em aberto para agrupar.'];
+      const parcelas = `${p.numeros.length > 1 ? 'Parcelas' : 'Parcela'} ${p.numeros.join(', ')}`;
+      if (p.comBoleto.length > 0) {
+        return [
+          primeira,
+          `${parcelas}: a parcela ${p.comBoleto.join(', ')} tem boleto registrado no banco, então não agrupa sozinho. O Financeiro agrupa depois de cancelar o boleto, senão o boleto antigo continua pagável.`,
+        ];
+      }
+      const ddmm = (d: string | null) => (d ? fmtData(d).slice(0, 5) : '—');
+      if (p.saldo > 0.005) return [primeira, `${parcelas}: o cliente vai pagar ${fmtBRL(p.saldo)}, vence em ${ddmm(p.vencimento)}.`];
+      if (p.saldo < -0.005) return [primeira, `${parcelas}: a loja vai pagar ${fmtBRL(-p.saldo)} ao cliente, vence em ${ddmm(p.vencimento)}.`];
+      return [primeira, `${parcelas}: fica quitada, o cliente não paga mais nada por ela.`];
     }
     default:
       return ['Escolha o que fazer com o valor.', ''];

@@ -47,10 +47,10 @@ use Illuminate\Support\Facades\Schema;
  * (AgrupamentoDeTitulos: +300,00 − 50,00 = +250,00). As ocorrências "abater" anteriores (baixa
  * automática, `financeiro_dados.modelo` ausente) continuam como foram gravadas.
  *
- * Decisão 4 (2026-12-10): com `agrupar_sozinho` (a tela mostrou a prévia), o recebimento já agrupa
- * a parcela a pagar com as parcelas a receber mais próximas (`agruparSozinho`). Com boleto
- * registrado no banco, não agrupa: fica `agrupamento_pendente` para o Financeiro. Sem o campo
- * (API, ocorrência gravada antes), o Financeiro agrupa à mão, como antes.
+ * Decisão 4 (2026-12-10): o "abater" escolhido a partir de agora leva `agrupar_sozinho`, e o
+ * recebimento já agrupa a parcela a pagar com as parcelas a receber mais próximas
+ * (`agruparSozinho`); a tela mostra a prévia antes. Com boleto registrado no banco, não agrupa: fica
+ * `agrupamento_pendente` para o Financeiro. Escolha gravada antes (sem o campo) segue à mão.
  *
  * Ocorrência sem escolha (antes da onda 3, API do Connector, caminho antigo): nada aqui roda e o
  * Financeiro abate o devido, como sempre. Dado antigo não muda.
@@ -187,6 +187,9 @@ final class FinanceiroDaDevolucao
             return;
         }
         $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
+        if ($escolha['opcao'] === DevolucaoOcorrencia::FIN_ABATER) {
+            $escolha['agrupar_sozinho'] = true; // decisão 4: só escolha nova; a gravada antes segue à mão
+        }
         $dados = $this->conferir($businessId, $venda, $ocorrencia, $escolha);
 
         $ocorrencia->financeiro_opcao = (string) $escolha['opcao'];
@@ -246,7 +249,7 @@ final class FinanceiroDaDevolucao
             $dados += ['meses' => $situacao['credito']['meses']];
         }
         if ($opcao === DevolucaoOcorrencia::FIN_ABATER && ! empty($escolha['agrupar_sozinho'])) {
-            $dados['agrupar_sozinho'] = true; // decisão 4: a tela mostrou a prévia; agrupa no recebimento
+            $dados['agrupar_sozinho'] = true; // decisão 4: agrupa no recebimento
         }
 
         return $dados;
