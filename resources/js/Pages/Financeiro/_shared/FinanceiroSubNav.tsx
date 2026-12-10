@@ -38,20 +38,19 @@ export default function FinanceiroSubNav({ active, extraOverflowItems, hidePrima
 
   const finItem = pickFinanceiroEntry(sharedShell?.menu, active);
 
-  if (!finItem?.ghosts?.length) return null;
+  const abas = abasDaBarra(sharedShell?.menu, active);
+  if (!finItem?.ghosts?.length || abas.length === 0) return null;
 
-  // ADR 0313 (fidelidade protótipo Cowork [W] 2026-06-29, supersede_partial 0180):
-  // a barra de abas agora é UNIFICADA (FINANCEIRO_SUBNAV_GHOSTS) — toda tela do
-  // Financeiro mostra a MESMA barra do protótipo, não mais os ghosts da entry ativa.
-  // `pickFinanceiroEntry` segue resolvendo a entry ativa só pro PRIMARY contextual
-  // por página (Novo título / Nova cobrança / Abrir caixa) e como gate de permissão
-  // (sem entry FINANÇAS → finItem undefined → null acima).
+  // Abas por assunto ([W] 2026-12-10, supersede a barra única da ADR 0313): a barra mostra as
+  // abas do assunto da tela (Financeiro ou Banco) — ver `abasDaBarra`. O Caixa não tem barra.
+  // `pickFinanceiroEntry` resolve a entry ativa pro PRIMARY contextual por página
+  // (Novo título / Abrir caixa) e como gate de permissão (sem entry FINANÇAS → null acima).
   // ADR 0180 Fase 5 tweak2: primary pode renderizar SEPARADO pelo caller
   // (`hidePrimary=true`); ações features-específicas entram no overflow `⋯`.
   return (
     <PageHeaderTabs
       primary={hidePrimary ? undefined : finItem.primary}
-      ghosts={abasDaBarra(sharedShell?.menu, active)}
+      ghosts={abas}
       activeGhostKey={active}
       group="financas"
       maxVisible={maxVisible}

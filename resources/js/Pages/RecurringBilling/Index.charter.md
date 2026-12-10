@@ -39,10 +39,13 @@ Listar assinaturas recorrentes (plano + cliente + próxima cobrança + status pa
 - **Cartão recorrente** (US-RB-011 · b5 [W] 2026-11-19 "Entra"): bloco no drawer, depois do Pix Automático, só em assinatura no cartão e só com `RB_SALVAR_CARTAO` ligada. Flag desligada → a prop `cartao_recorrente` vem `null` e o bloco **não aparece** (mesma regra do Pix Automático). Com cartão salvo → "`<bandeira>` final `<últimos 4>`"; sem → texto de que o cartão fica salvo no 1º pagamento no cartão. Nunca o token. Forma: `CartaoRecorrenteCard` do protótipo; a lista de tentativas fica para quando a régua de cartão (US-RB-013) existir.
 - Header `Cobrança recorrente` + subtitle mono `N ATIVAS · MRR R$ X · CHURN Y%` + CTA `+ Nova assinatura`. Abaixo do título, a faixa de navegação das 4 vistas (Assinaturas · Planos · Faturas · Configurações), sem contador, derivada dos `ghosts` do sidebar (`_components/RecurringBillingSubNav.tsx`) — forma do protótipo `ph-nav` desde 2026-11-23; antes eram abas com contador à direita do título
 - 4 KPI cards: MRR (hero dark + sparkline derivada) · Churn mês · Próxima cobrança · Retentado falhos
-- 3-col body sub-tab Assinaturas:
-  - Coluna 1 filtros (~220px): toggle favoritos + Próxima cobrança (qualquer/hoje/amanhã/semana/30d) + Status (todas/em_dia/retentando/falhou/pausada/cancelada) + Plano + MRR filtrado
-  - Coluna 2 lista (flex 1): search `/` + linha com Avatar hueFor + nome + plano + RecStatusBadge + método ícone + valor
-  - Coluna 3 drawer (~340px): header + card próxima cobrança destacado + KV grid (Plano/Ciclo/Desde/Pagas/Falhas/LTV/Contato/OS) + nota pinada + FiscalBlock (NFe/NFS-e + canais envio + Reenviar stub) + ações stub (Editar plano / Pausar) + timeline append-only
+- Filtro em linha, acima da lista (2026-12-10 [W]: "em linha, igual ao financeiro"; antes era a coluna de 220px à esquerda), na anatomia do Financeiro Unificado:
+  - Linha 1: "Próxima cobrança" segmentado (Qualquer/Hoje/Amanhã/Esta semana/Próx. 30 dias/Personalizado; Personalizado revela De/até na linha) + à direita "N de T · MRR filtrado R$ X"
+  - Linha 2: chips de situação multi-select com contagem (Em dia/Retentando/Falharam/Pausadas/Canceladas; nenhum marcado = todas; contagem de `kpis.status_counts`) · Favoritos (toggle) · Plano (select "Todos os planos", filtra `plan_id`) · busca `/` à direita
+  - Query: `status=<csv>&plan_id=<id>&when=&q=&from=&to=`; Retentando × Falharam separados na consulta pela mesma regra do rótulo (UC-RBSUB-10)
+- 2-col body sub-tab Assinaturas:
+  - Coluna 1 lista (flex 1): linha com Avatar hueFor + nome + plano + RecStatusBadge + método ícone + valor
+  - Coluna 2 drawer (~340px): header + card próxima cobrança destacado + KV grid (Plano/Ciclo/Desde/Pagas/Falhas/LTV/Contato/OS) + nota pinada + FiscalBlock (NFe/NFS-e + canais envio + Reenviar stub) + ações stub (Editar plano / Pausar) + timeline append-only
 - Mapeamento status Cowork = derivado:
   - `em_dia` ← DB `status IN (active, trialing)` + zero overdue invoices
   - `retentando` ← DB `status=past_due` + last_charge_attempts < 3

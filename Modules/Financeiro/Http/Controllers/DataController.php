@@ -108,59 +108,58 @@ class DataController extends Controller
 
         // Cada aba declara a permissão que a tela exige. A entrada só existe se sobrar aba,
         // e aponta para a primeira que a pessoa abre: o menu não mostra link que dá 403.
+        // [W] 2026-12-10 — a sidebar diz o assunto e as abas são as visões dele:
+        //   Caixa      a gaveta do PDV, sem abas (é outra coisa que finanças da empresa);
+        //   Banco      o que o banco diz e o casamento com o sistema;
+        //   Financeiro operar e analisar, mais a configuração, que a barra põe no menu
+        //              "Configurar" (CONFIG_KEYS em financeiroMenu.ts), fora das abas.
         $caixa = $this->abasVisiveis($pode, [
-            ['key' => 'caixa',            'label' => 'Caixa',            'href' => '/financeiro/caixa',            'can' => 'view_cash_register'],
-            ['key' => 'conciliacao',      'label' => 'Conciliação',      'href' => '/financeiro/conciliacao',      'can' => 'financeiro.conciliacao.manage'],
-            ['key' => 'contas-bancarias', 'label' => 'Contas Bancárias', 'href' => '/financeiro/contas-bancarias', 'can' => 'financeiro.contas_bancarias.manage'],
-            ['key' => 'extrato',          'label' => 'Extrato',          'href' => '/financeiro/extrato',          'can' => 'financeiro.extrato.view'],
+            ['key' => 'caixa', 'label' => 'Caixa', 'href' => '/financeiro/caixa', 'can' => 'view_cash_register'],
         ]);
-        $cobranca = $this->abasVisiveis($pode, [
-            ['key' => 'cobranca',       'label' => 'Cobrança',         'href' => '/financeiro/cobranca',       'can' => 'financeiro.dashboard.view'],
-            ['key' => 'contas-receber', 'label' => 'Contas a Receber', 'href' => '/financeiro/contas-receber', 'can' => 'financeiro.contas_receber.view'],
-            // A tela do gateway só exige login; fica junto de quem já opera a cobrança.
-            ['key' => 'gateway',        'label' => 'Gateway',          'href' => '/settings/payment-gateways', 'can' => 'financeiro.dashboard.view'],
+        $banco = $this->abasVisiveis($pode, [
+            ['key' => 'extrato',          'label' => 'Extrato',          'href' => '/financeiro/extrato',          'can' => 'financeiro.extrato.view'],
+            ['key' => 'conciliacao',      'label' => 'Conciliação',      'href' => '/financeiro/conciliacao',      'can' => 'financeiro.conciliacao.manage'],
+            ['key' => 'contas-bancarias', 'label' => 'Contas bancárias', 'href' => '/financeiro/contas-bancarias', 'can' => 'financeiro.contas_bancarias.manage'],
         ]);
         $hub = $this->abasVisiveis($pode, [
             // A Unificada abre também para quem só vê contas a receber ou a pagar (presa na aba dele).
             ['key' => 'unificado',     'label' => 'Lançamentos',    'href' => '/financeiro/unificado',    'can' => ['financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_pagar.view']],
-            ['key' => 'fluxo',         'label' => 'Fluxo de Caixa', 'href' => '/financeiro/fluxo',        'can' => 'financeiro.dashboard.view'],
+            ['key' => 'cobranca',       'label' => 'Cobrança',         'href' => '/financeiro/cobranca',       'can' => 'financeiro.dashboard.view'],
+            ['key' => 'contas-receber', 'label' => 'Contas a Receber', 'href' => '/financeiro/contas-receber', 'can' => 'financeiro.contas_receber.view'],
+            // Despesas só tem tela no Financeiro com a flag ligada (US-MWART-015/016). Desligada,
+            // /expenses redireciona para a Unificada (RedirectLegacyFinanceiro) e a aba levaria a outra tela.
+            ...($this->despesasNoFinanceiro() ? [
+                ['key' => 'despesas', 'label' => 'Despesas', 'href' => '/expenses', 'can' => ['all_expense.access', 'view_own_expense']],
+            ] : []),
+            ['key' => 'fluxo',         'label' => 'Fluxo de caixa', 'href' => '/financeiro/fluxo',        'can' => 'financeiro.dashboard.view'],
             ['key' => 'dre',           'label' => 'DRE',            'href' => '/financeiro/dre',          'can' => 'financeiro.relatorios.view'],
             ['key' => 'relatorios',    'label' => 'Relatórios',     'href' => '/financeiro/relatorios',   'can' => 'financeiro.relatorios.view'],
             // F2 PR-2 (2026-06-10) — Impostos & obrigações (estimativa Simples; oficial = Fiscal).
-            ['key' => 'impostos',      'label' => 'Impostos',       'href' => '/financeiro/impostos',     'can' => 'financeiro.dashboard.view'],
-            // Dashboard deprecado 2026-06-06 (Wagner não usa) — landing = Unificada.
-            ['key' => 'plano-contas',  'label' => 'Plano de Contas', 'href' => '/financeiro/plano-contas', 'can' => 'financeiro.dashboard.view'],
-            ['key' => 'categorias',    'label' => 'Categorias',     'href' => '/financeiro/categorias',   'can' => 'financeiro.dashboard.view'],
-            ['key' => 'contador',      'label' => 'Contador',       'href' => '/financeiro/configuracoes/contador', 'can' => 'financeiro.advisor.grant'],
+            ['key' => 'impostos',      'label' => 'Impostos e obrigações', 'href' => '/financeiro/impostos', 'can' => 'financeiro.dashboard.view'],
             // US-FIN-077 — arquivo de lançamentos para o sistema do contador.
             ['key' => 'exportacao-contabil', 'label' => 'Contabilidade', 'href' => '/financeiro/exportacao-contabil', 'can' => 'financeiro.relatorios.view'],
-            // Despesas e Categorias de despesa só têm tela no Financeiro com a flag ligada
-            // (US-MWART-015/016). Desligada, /expenses e /expense-categories redirecionam
-            // para a Unificada e para Categorias (RedirectLegacyFinanceiro), e a aba levaria
-            // a outra tela. A barra do Financeiro (financeiroMenu.ts) só as mostra se vierem aqui.
+            // Configuração: vai para o menu "Configurar" da barra, não para as abas.
+            ['key' => 'plano-contas',  'label' => 'Plano de contas', 'href' => '/financeiro/plano-contas', 'can' => 'financeiro.dashboard.view'],
+            ['key' => 'categorias',    'label' => 'Categorias',     'href' => '/financeiro/categorias',   'can' => 'financeiro.dashboard.view'],
             ...($this->despesasNoFinanceiro() ? [
-                ['key' => 'despesas',           'label' => 'Despesas',              'href' => '/expenses',           'can' => ['all_expense.access', 'view_own_expense']],
                 ['key' => 'categorias-despesa', 'label' => 'Categorias de despesa', 'href' => '/expense-categories', 'can' => ['expense.add', 'expense.edit']],
             ] : []),
+            // A tela do gateway só exige login; fica junto de quem já opera a cobrança.
+            ['key' => 'gateway',       'label' => 'Gateway de pagamento', 'href' => '/settings/payment-gateways', 'can' => 'financeiro.dashboard.view'],
+            ['key' => 'contador',      'label' => 'Contador',       'href' => '/financeiro/configuracoes/contador', 'can' => 'financeiro.advisor.grant'],
         ]);
 
-        // Wagner 2026-05-26 direção canon: grupo FINANÇAS agora tem 4 entries
-        // FLAT no sidebar — substitui 1 entry "Financeiro" com 13 ghosts.
-        // Espelha PR #1541 (Fiscal flat) e PR #1547 (Governança removida).
-        //
-        //   sidebar FINANÇAS
-        //     ├── Caixa             /financeiro/caixa            (order 85.00)
-        //     ├── Cobrança          /financeiro/cobranca         (order 85.10) — Gateway vira GHOST aqui
-        //     ├── Financeiro (hub)  /financeiro/unificado        (order 85.20)
-        //     └── Cobrança Recorrente /recurring-billing         (order 86.00 — RecurringBilling DataController)
-        //
-        // Gateway de Pagamento NÃO é mais entry própria do sidebar (PaymentGateway
-        // DataController deixou de chamar Menu::modify). Vive como ghost da
-        // Cobrança — fica acessível via PageHeader em /financeiro/cobranca.
+        // Sidebar FINANÇAS ([W] 2026-12-10; antes, 2026-05-26: Caixa · Cobrança · Financeiro):
+        //     ├── Caixa             /financeiro/caixa        (85.00) — sem abas
+        //     ├── Financeiro        /financeiro/unificado    (85.20) — Cobrança entrou aqui como aba
+        //     ├── Banco             /financeiro/extrato      (85.30)
+        //     └── Cobrança Recorrente /recurring-billing     (86.00 — RecurringBilling DataController)
+        // Gateway de Pagamento segue sem entrada própria (PaymentGateway DataController não
+        // chama Menu::modify): fica no "Configurar" do Financeiro e no botão da Cobrança.
         Menu::modify(
             'admin-sidebar-menu',
-            function ($menu) use ($background_color, $seg2, $caixa, $cobranca, $hub, $pode) {
-                // ENTRY 1 — Caixa (operação Larissa diária: abrir/fechar caixa).
+            function ($menu) use ($background_color, $seg2, $caixa, $banco, $hub, $pode) {
+                // ENTRY 1 — Caixa (a gaveta do PDV: abrir/fechar caixa). Sem abas.
                 if ($caixa !== []) {
                     $menu->url(
                         url($caixa[0]['href']),
@@ -177,33 +176,26 @@ class DataController extends Controller
                                 'shortcut' => 'N',
                                 'acao'     => 'navegar', // só leva à tela: sem o "+" de criação ([W] 2026-09-29)
                             ] : null,
+                            // Uma aba só: a barra não aparece (financeiroMenu.ts esconde barra de 1 aba).
                             'ghosts'   => $caixa,
                         ], fn ($v) => $v !== null)
                     )->order(85.00);
                 }
 
-                // ENTRY 2 — Cobrança (emitir boleto/pix/cartão). Gateway de
-                // Pagamento é GHOST aqui (PR #1577+ Wagner 2026-05-26).
-                if ($cobranca !== []) {
-                    $cobrancaAtiva = in_array($seg2, ['cobranca', 'contas-receber', 'boletos'])
-                        || (request()->segment(1) === 'settings' && $seg2 === 'payment-gateways');
+                // ENTRY 2 — Banco: o extrato, a conciliação com os títulos e as contas.
+                if ($banco !== []) {
                     $menu->url(
-                        url($cobranca[0]['href']),
-                        'Cobrança',
-                        array_filter([
-                            'icon'     => 'fa fas fa-file-invoice-dollar',
+                        url($banco[0]['href']),
+                        'Banco',
+                        [ // sem `primary`, nada pode vir nulo: dispensa o array_filter das outras entradas
+                            'icon'     => 'fa fas fa-building-columns',
                             'style'    => 'background-color:' . $background_color,
-                            'active'   => $cobrancaAtiva,
+                            'active'   => in_array($seg2, ['extrato', 'conciliacao', 'contas-bancarias'], true),
                             'group'    => 'financas',
                             'shortcut' => 'G B',
-                            'primary'  => $pode('financeiro.dashboard.view') ? [
-                                'label'    => 'Nova cobrança',
-                                'href'     => '/financeiro/cobranca',
-                                'shortcut' => 'N',
-                            ] : null,
-                            'ghosts'   => $cobranca,
-                        ], fn ($v) => $v !== null)
-                    )->order(85.10);
+                            'ghosts'   => $banco,
+                        ]
+                    )->order(85.30);
                 }
 
                 // ENTRY 3 — Financeiro (hub geral). Mantém label do lang module_label
@@ -213,7 +205,8 @@ class DataController extends Controller
                     $financeiroAtiva = in_array($seg2, [
                         'unificado','lancamentos','contas-pagar','fluxo','dre','plano-contas',
                         'categorias','dashboard','configuracoes','relatorios','exportacao-contabil',
-                    ]);
+                        'cobranca','contas-receber','boletos','impostos',
+                    ]) || (request()->segment(1) === 'settings' && $seg2 === 'payment-gateways');
                     $menu->url(
                         url($hub[0]['href']),
                         __('financeiro::financeiro.module_label'),
