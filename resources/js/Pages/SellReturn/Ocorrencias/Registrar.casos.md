@@ -5,10 +5,18 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
 last_run: "2026-12-10"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVREG-24 e 25 (aprovação por valor e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVREG-24 e 25 (aprovação por valor e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; decisão 4 do Luiz (2026-12-10) mudou o caminho sem escolha financeira do UC-DVREG-14 (parcela a pagar em vez de abater a parcela da venda), teste em Modules/Financeiro/Tests/Feature/DevolucaoSemEscolhaAPagarContratoTest; decisão 8 do Luiz (2026-12-10) trouxe UC-MM-03 (de qual parcela sai o abatimento; a próxima em aberto vem marcada), teste em DevolucaoAbaterParcelaEscolhidaTest"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-10 (G-6, decisão 4 do Luiz "seguir caminho do Luiz"): a devolução feita SEM
+     escolha financeira (API do Connector, tela antiga, ocorrência sem o bloco Financeiro) passa a
+     seguir a mesma regra do "abater": a parcela da venda NÃO muda e nasce uma parcela A PAGAR ao
+     cliente (compensar no próximo acerto, data de hoje), que o Financeiro agrupa com a da venda
+     (300,00 − 50,00 = 250,00). Venda quitada: a mesma parcela a pagar. Vale para devolução gravada a
+     partir de 2026-12-10 (`financeiro.devolucao_a_pagar_desde`); as gravadas antes seguem abatendo a
+     parcela da venda como sempre, sem reprocessar. Nada muda na tela. UC-DVREG-14 muda. -->
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 5 · decisão do Luiz "8 pode fazer"): (1) aprovação por valor
      (alçada): com o limite da empresa configurado e a devolução acima dele, quem não aprova vê
@@ -130,8 +138,8 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Status: 🧪**
 
 ## UC-DVREG-14 · Abater: percentual sobre o que o item ainda vale `[V0]` `[must]`
-- **Aceite:** Dado 10 placas a 100,00 (venda sem NF-e) · Quando abate 20% · Então o abatimento é 200,00, o estoque não muda e o título da venda cai 200,00 (caminho sem escolha financeira; com a escolha "abater", o título não muda e nasce a parcela a pagar: UC-DVREG-12) · Quando depois devolve 3 · Então a devolução vale 240,00 (3 × 80,00) · Dado um banner de 500,00 · Quando abate 40% (200,00) e depois mais 10% · Então o segundo vale 30,00 (10% de 300,00) · Percentual 0 ou acima de 100 é recusado · Item com devolução aguardando o recebimento não abate.
-- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-14`.
+- **Aceite:** Dado 10 placas a 100,00 (venda sem NF-e) · Quando abate 20% · Então o abatimento é 200,00, o estoque não muda, o título da venda não muda e nasce a parcela a pagar de 200,00 ao cliente (caminho sem escolha financeira, regra do Luiz de 2026-12-10; devolução gravada antes disso segue abatendo o título da venda; com a escolha "abater" é o mesmo resultado: UC-DVREG-12) · Quando depois devolve 3 · Então a devolução vale 240,00 (3 × 80,00) · Dado um banner de 500,00 · Quando abate 40% (200,00) e depois mais 10% · Então o segundo vale 30,00 (10% de 300,00) · Percentual 0 ou acima de 100 é recusado · Item com devolução aguardando o recebimento não abate.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-14` · `Modules/Financeiro/Tests/Feature/DevolucaoSemEscolhaAPagarContratoTest.php` — `UC-DVREG-14` (parcela em aberto, quitada, antiga intocada, isolamento 98 × 99).
 - **Status: 🧪**
 
 ## UC-DVREG-15 · Refazer abre a OS de retrabalho; cobrável cria a venda em rascunho `[E0]` `[must]`
