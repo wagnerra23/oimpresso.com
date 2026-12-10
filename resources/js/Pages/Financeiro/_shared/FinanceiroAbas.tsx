@@ -13,7 +13,8 @@
 //   - as 7 abas fixas entram da esquerda pra direita enquanto couberem; o resto
 //     vai pro `⋯`, que fica sempre visível;
 //   - tela secundária (Caixa, Extrato, Contabilidade…) ocupa um slot a mais no fim, e só
-//     tira uma aba fixa do lugar quando não há espaço pra ela;
+//     tira uma aba fixa do lugar quando não há espaço pra ela; na DRE o slot é o de
+//     Relatórios (`financeiroAbaExtra`);
 //   - largura das abas: medida em produção (ícone + rótulo, text-sm) e guardada abaixo.
 //     (a conta e as larguras vivem em `financeiroMenu.ts`). Se o rótulo ou o estilo da aba mudar, re-meça — o custo de errar pra menos é o `⋯`
 //     sair da tela de novo.
@@ -21,14 +22,18 @@
 // A borda usa o token cheio (`border-border`) pelo mesmo motivo da Unificada: o /60
 // sumia no tema escuro (smoke [W] 2026-07-07).
 
+import { usePage } from '@inertiajs/react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import FinanceiroSubNav, { type FinanceiroSubNavProps } from './FinanceiroSubNav';
-import { FINANCEIRO_SUBNAV_GHOSTS, FIN_ABAS_FIXAS, FIN_LARGURA_BARRA_1280, financeiroAbasQueCabem } from './financeiroMenu';
+import {
+  FIN_ABAS_FIXAS, FIN_LARGURA_BARRA_1280, FINANCEIRO_SUBNAV_GHOSTS, abasDaBarra, financeiroAbaExtra, financeiroAbasQueCabem,
+  type FinMenuEntry,
+} from './financeiroMenu';
 
 export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<FinanceiroSubNavProps, 'active' | 'extraOverflowItems'>) {
   const ref = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState<number | null>(null);
-  const secundaria = FINANCEIRO_SUBNAV_GHOSTS.findIndex((g) => g.key === active) >= FIN_ABAS_FIXAS;
+  const secundaria = financeiroAbaExtra(active);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -40,7 +45,12 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
     return () => ro.disconnect();
   }, []);
 
-  const visiveis = financeiroAbasQueCabem(largura || FIN_LARGURA_BARRA_1280, secundaria);
+  // As fixas que esta pessoa tem (sem permissão, algumas saem — `abasDaBarra`): a conta usa a
+  // largura das que de fato aparecem.
+  const menu = (usePage().props as { shell?: { menu?: FinMenuEntry[] } }).shell?.menu;
+  const keysFixas = new Set(FINANCEIRO_SUBNAV_GHOSTS.slice(0, FIN_ABAS_FIXAS).map((g) => g.key));
+  const fixas = abasDaBarra(menu, active).map((g) => g.key).filter((k) => keysFixas.has(k));
+  const visiveis = financeiroAbasQueCabem(largura || FIN_LARGURA_BARRA_1280, secundaria, fixas);
 
   return (
     <div ref={ref} className="mt-1 border-b border-border">
