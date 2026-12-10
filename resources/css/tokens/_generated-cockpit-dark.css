@@ -29,7 +29,7 @@
   --text-dim: oklch(0.72 0.005 90);
   --text-mute: oklch(0.67 0.005 90);
   --ink: oklch(0.32 0.014 80);
-  --ink-fg: #ffffff;
+  --ink-fg: oklch(1 0 0);
   --ink-mute: oklch(0.75 0.012 80);
   --accent: oklch(0.70 0.15 295);
   --accent-2: oklch(0.76 0.15 295);

@@ -6,10 +6,10 @@
 
 **Adicionados**
 - `--ink` [cockpit-light] = `oklch(0.24 0.012 80)`
-- `--ink-fg` [cockpit-light] = `#ffffff`
+- `--ink-fg` [cockpit-light] = `oklch(1 0 0)`
 - `--ink-mute` [cockpit-light] = `oklch(0.75 0.012 80)`
 - `--ink` [cockpit-dark] = `oklch(0.32 0.014 80)`
-- `--ink-fg` [cockpit-dark] = `#ffffff`
+- `--ink-fg` [cockpit-dark] = `oklch(1 0 0)`
 - `--ink-mute` [cockpit-dark] = `oklch(0.75 0.012 80)`
 
 ## v1.7.0 — 2026-10-02  (MINOR)
