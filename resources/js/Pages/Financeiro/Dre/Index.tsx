@@ -270,7 +270,7 @@ function CelulaDelta({ l, padY, extra, invertida }: { l: Linha; padY: string; ex
   // e "0%" ao lado de um valor novo dizia "não mudou". Mostra "—" e explica no title.
   const semBase = l.prev === 0;
   const cor = invertida
-    ? 'text-[var(--surface)]'
+    ? 'text-white'
     : semBase || l.delta_pct === 0
       ? 'text-[var(--text-dim)]'
       : l.delta_pct > 0
@@ -530,37 +530,41 @@ function Demonstrativo({
                   // subtotal
                   const positive = l.v >= 0;
                   // Linha final destacada (Resultado operacional): .fin-ink do protótipo
-                  // (financeiro.css:777-778) é a cor de tinta do tema; o token vigente é --text,
-                  // com --surface por cima. Até 2026-12-10 eram dois oklch literais.
+                  // (financeiro.css:777-778), faixa de tinta ESCURA nos dois temas. Não usar
+                  // --text/--surface: no escuro eles invertem e a faixa vira superfície clara
+                  // (a catraca tema-escuro reprovou em 2026-12-10). Os literais saem quando o
+                  // token --ink (#12215) estiver no main.
                   const inv = !!l.highlight;
                   return (
                     <tr
                       key={i}
                       className={`border-y-2 border-[var(--border)] ${
-                        inv ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--bg-2)]'
+                        inv
+                          ? 'bg-[oklch(0.24_0.012_80)] dark:bg-[oklch(0.32_0.014_80)] text-white'
+                          : 'bg-[var(--bg-2)]'
                       }`}
                     >
                       <th
                         scope="row"
-                        className={`pl-6 pr-2 py-2.5 text-left font-mono font-semibold ${inv ? 'text-[var(--surface)]' : ''}`}
+                        className={`pl-6 pr-2 py-2.5 text-left font-mono font-semibold ${inv ? 'text-white' : ''}`}
                       >
                         {l.label}
                       </th>
                       <td
                         className={`px-2 py-2.5 text-right font-bold text-[length:var(--fs-4)] ${
-                          inv ? 'text-[var(--surface)]' : positive ? 'text-[var(--pos)]' : 'text-[var(--neg)]'
+                          inv ? 'text-white' : positive ? 'text-[var(--pos)]' : 'text-[var(--neg)]'
                         }`}
                       >
                         {valor(l.v)}
                       </td>
                       <td
                         className={`px-2 py-2.5 text-right font-medium ${
-                          inv ? 'text-[var(--surface)]' : 'text-[var(--text-dim)]'
+                          inv ? 'text-white' : 'text-[var(--text-dim)]'
                         }`}
                       >
                         {pct(l.pct_rl)}
                       </td>
-                      <td className={`px-2 py-2.5 text-right ${inv ? 'text-[var(--surface)]' : 'text-[var(--text-dim)]'}`}>
+                      <td className={`px-2 py-2.5 text-right ${inv ? 'text-white' : 'text-[var(--text-dim)]'}`}>
                         {valor(l.prev)}
                       </td>
                       <CelulaDelta l={l} padY="py-2.5" extra="font-semibold" invertida={inv} />
