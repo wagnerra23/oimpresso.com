@@ -48,7 +48,7 @@ class SimuladorRegraRecebido
             ->get();
 
         // A tela manda tudo que não é 'receber' para "pagar" (RelatoriosController.php:179).
-        $doTipo = $rows->filter(fn ($b) => ($b->tipo === 'receber') === ($tipo === 'receber'));
+        $doTipo = $rows->filter(fn ($b) => ($b->getAttribute('tipo') === 'receber') === ($tipo === 'receber'));
 
         return [
             'valor' => round((float) $doTipo->sum(fn ($b) => (float) $b->valor_baixa), 2),
