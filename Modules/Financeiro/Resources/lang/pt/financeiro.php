@@ -20,7 +20,7 @@ return [
     'permissao_contas_pagar_pagar' => 'Financeiro: pagar contas a pagar',
     'permissao_contas_pagar_pagar_banco' => 'Financeiro: pagar contas pelo banco (boleto e Pix)',
     'permissao_titulo_aprovar' => 'Financeiro: aprovar/rejeitar títulos pendentes (workflow)',
-    'permissao_titulo_agrupar' => 'Financeiro: agrupar parcelas do mesmo cliente (ex.: venda + devolução)',
+    'permissao_titulo_agrupar' => 'Financeiro: agrupar parcelas do mesmo cliente (ex.: venda + devolução) — quem baixa contas a receber já agrupa',
     'permissao_caixa_view' => 'Financeiro: ver caixa e fluxo',
     'permissao_contas_bancarias_manage' => 'Financeiro: gerenciar contas bancárias',
     'permissao_conciliacao_manage' => 'Financeiro: conciliação bancária',
