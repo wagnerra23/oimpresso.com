@@ -198,7 +198,7 @@ final class FinanceiroDaDevolucao
     }
 
     /**
-     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null}  $escolha
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, agrupar_sozinho?:bool}  $escolha
      * @return array<string, mixed>
      */
     private function conferir(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, array $escolha): array
