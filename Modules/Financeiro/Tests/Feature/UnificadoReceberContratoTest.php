@@ -115,5 +115,8 @@ it('UC-FUNI-10 · lembretes de cobrança: só no recarregar, só da empresa, só
     expect($titulos)->not->toContain($alheio);
 
     $pagar = $this->usuarioComPermissoes(['financeiro.contas_pagar.view'], \App\Business::findOrFail($this->biz));
-    expect(furcAbrir($this, $pagar, 'lembretes')['lembretes'] ?? 'ausente')->toBeNull();
+    // Nulo ou ausente, o que importa é não vir nenhum lembrete (`??` já trata null como ausente).
+    $soPagar = furcAbrir($this, $pagar, 'lembretes');
+    expect($soPagar['lembretes'] ?? null)->toBeNull();
+    expect(data_get($soPagar, 'lembretes.itens'))->toBeNull();
 });
