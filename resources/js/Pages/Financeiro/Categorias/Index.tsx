@@ -1,11 +1,13 @@
 // @memcofre tela=/financeiro/categorias module=Financeiro
+//
+// `categorias` e `planos_conta` chegam por Inertia::defer: undefined no 1º render, com esqueleto na tabela.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router } from '@inertiajs/react';
+import { Deferred, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/Components/ui/button';
-import { Card, CardContent } from '@/Components/ui/card';
 import { Badge } from '@/Components/ui/badge';
+import { Skeleton } from '@/Components/ui/skeleton';
 import { Input } from '@/Components/ui/input';
 import { Segmented } from '@/Components/ui/segmented';
 import {
@@ -37,16 +39,39 @@ interface PlanoConta {
 }
 
 interface Props {
-  categorias: Categoria[];
-  planos_conta: PlanoConta[];
+  /** Inertia::defer — undefined até a lista chegar. */
+  categorias?: Categoria[];
+  /** Inertia::defer — undefined até chegar. */
+  planos_conta?: PlanoConta[];
 }
 
 // UX 2026-12: tipo com as variantes semânticas do Badge do DS (sai emerald/rose/slate cru).
-const TIPO_LABELS: Record<Categoria['tipo'], { label: string; variant: 'success' | 'danger' | 'neutral' }> = {
+const TIPO_LABELS: Record<Categoria['tipo'], { label: string; variant: 'success' | 'danger' | 'outline' }> = {
   receita: { label: 'Receita', variant: 'success' },
   despesa: { label: 'Despesa', variant: 'danger' },
-  ambos: { label: 'Ambos', variant: 'neutral' },
+  ambos: { label: 'Ambos', variant: 'outline' },
 };
+
+const idNome = (id: number) => `categoria-nome-${id}`;
+const idEditar = (id: number) => `categoria-editar-${id}`;
+const idExcluir = (id: number) => `categoria-excluir-${id}`;
+
+function LinhasEsqueleto() {
+  return (
+    <tbody aria-hidden="true">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <tr key={i} className="border-t">
+          <td className="px-4 py-3"><Skeleton className="h-5 w-5" /></td>
+          <td className="px-4 py-3"><Skeleton className="h-4 w-28 md:w-36" /></td>
+          <td className="px-4 py-3 hidden md:table-cell"><Skeleton className="h-5 w-16 rounded-full" /></td>
+          <td className="px-4 py-3 hidden md:table-cell"><Skeleton className="h-4 w-40" /></td>
+          <td className="px-4 py-3 hidden md:table-cell"><Skeleton className="h-5 w-14 rounded-full" /></td>
+          <td className="px-4 py-3"><Skeleton className="ml-auto h-8 w-24" /></td>
+        </tr>
+      ))}
+    </tbody>
+  );
+}
 
 function Index({ categorias, planos_conta }: Props) {
   const [editing, setEditing] = useState<Categoria | null>(null);
@@ -55,15 +80,25 @@ function Index({ categorias, planos_conta }: Props) {
   const [busca, setBusca] = useState('');
   const [tipo, setTipo] = useState<FiltroTipo>('todos');
   const [ocupadoId, setOcupadoId] = useState<number | null>(null);
+  // Elemento que recebe o foco quando o painel/diálogo fecha (o botão que o abriu); null = o Radix decide.
+  const [retorno, setRetorno] = useState<string | null>(null);
 
-  const visiveis = useMemo(() => filtrarCategorias(categorias, busca, tipo), [categorias, busca, tipo]);
+  const lista = useMemo(() => categorias ?? [], [categorias]);
+  const visiveis = useMemo(() => filtrarCategorias(lista, busca, tipo), [lista, busca, tipo]);
   const filtrando = busca.trim() !== '' || tipo !== 'todos';
 
   const planoLabel = (id: number | null) => {
-    if (!id) return '—';
-    const p = planos_conta.find((x) => x.id === id);
-    return p ? `${p.codigo} ${p.nome}` : '—';
+    if (!id) return 'Sem vínculo';
+    const p = (planos_conta ?? []).find((x) => x.id === id);
+    return p ? `${p.codigo} ${p.nome}` : 'Plano inativo';
   };
+
+  const editar = (c: Categoria, origem: string) => { setRetorno(origem); setEditing(c); };
+  const novaCategoria = (origem = 'categorias-nova') => { setRetorno(origem); setCreating(true); };
+
+  const contagem = categorias === undefined
+    ? 'Carregando categorias…'
+    : `${filtrando ? `${visiveis.length} de ${lista.length}` : lista.length} ${lista.length === 1 ? 'categoria' : 'categorias'}`;
 
   const toggleAtivo = (c: Categoria) => {
     setOcupadoId(c.id);
@@ -88,20 +123,18 @@ function Index({ categorias, planos_conta }: Props) {
 
   return (
     <>
-      {/* Onda 12.8 (2026-05-19) — header canon paridade Unificado: os-page-h
-          + os-btn primary. Aplicado em telas do Financeiro pra consistência
-          visual depois do bundle copy canon (PR 1164). */}
-      <div className="fin-curadoria vendas-aplus p-6 max-w-5xl mx-auto space-y-6">
-        {/* Wave 4 (2026-05-25): migrado pra <PageHeader> canon v3.8 */}
+      {/* QA 2026-12-10: sai da ilha legacy fin-curadoria/vendas-aplus/fin-cowork (mesmo passo que
+          Contas bancárias deu em 2026-07-20) — layout e cor pelos tokens do tema global. */}
+      <div className="p-6 max-w-5xl mx-auto space-y-4">
         <PageHeader
           title="Categorias"
           suffix=" · Tags livres"
-          subtitle={<>Complementam o plano de contas (que é fixo/contábil) — organizam lançamentos pra relatórios</>}
+          subtitle={<>Etiquetas para separar lançamentos nos relatórios. Complementam o plano de contas, que é fixo e contábil.</>}
           below={<FinanceiroAbas active="categorias" />}
         >
-          <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-            <PageHeaderPrimary label="Nova categoria" onClick={() => setCreating(true)} />
-          </div>
+          <Inline id="categorias-nova" className="flex-shrink-0 ml-auto">
+            <PageHeaderPrimary label="Nova categoria" onClick={() => novaCategoria()} />
+          </Inline>
         </PageHeader>
 
         <div className="rounded-md border bg-card">
@@ -115,48 +148,47 @@ function Index({ categorias, planos_conta }: Props) {
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar categoria"
-                className="w-60 pl-8"
+                className="w-60 cw-input-icon-left"
               />
             </div>
             <Segmented
               aria-label="Tipo da categoria"
               value={tipo}
-              onValueChange={(v) => setTipo(v as FiltroTipo)}
+              onValueChange={(v) => { if (v) setTipo(v as FiltroTipo); }}
               options={[
                 { value: 'todos', label: 'Todas' },
                 { value: 'receita', label: 'Receita' },
                 { value: 'despesa', label: 'Despesa' },
               ]}
             />
-            <span className="ml-auto text-sm text-muted-foreground" aria-live="polite">
-              {filtrando ? `${visiveis.length} de ${categorias.length}` : categorias.length}{' '}
-              {categorias.length === 1 ? 'categoria' : 'categorias'}
-            </span>
+            <span className="ml-auto text-sm text-muted-foreground" aria-live="polite">{contagem}</span>
           </Inline>
-          <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Categorias do Financeiro</caption>
+          {/* relative: o texto sr-only (absoluto) fica preso aqui e não alarga a página a 375px (medido). */}
+          <div className="relative overflow-x-auto">
+          <table className="w-full text-sm" aria-busy={categorias === undefined || undefined}>
+            <caption className="sr-only">Categorias do Financeiro: cor, nome, tipo, plano de contas e situação</caption>
             <thead className="bg-muted/50">
-              <tr className="text-left">
+              <tr className="text-left text-xs text-muted-foreground">
                 <th scope="col" className="px-4 py-2 font-medium w-10"><span className="sr-only">Cor</span></th>
                 <th scope="col" className="px-4 py-2 font-medium">Nome</th>
-                <th scope="col" className="px-4 py-2 font-medium">Tipo</th>
-                <th scope="col" className="px-4 py-2 font-medium">Plano de contas</th>
-                <th scope="col" className="px-4 py-2 font-medium">Status</th>
-                <th scope="col" className="px-4 py-2 font-medium text-right">Ações</th>
+                <th scope="col" className="px-4 py-2 font-medium hidden md:table-cell">Tipo</th>
+                <th scope="col" className="px-4 py-2 font-medium hidden md:table-cell">Plano de contas</th>
+                <th scope="col" className="px-4 py-2 font-medium hidden md:table-cell">Situação</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right"><span className="sr-only">Ações</span></th>
               </tr>
             </thead>
+            <Deferred data="categorias" fallback={<LinhasEsqueleto />}>
             <tbody>
-              {categorias.length === 0 && (
+              {categorias?.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
                     <p className="m-0">Nenhuma categoria cadastrada ainda.</p>
-                    <p className="text-xs mt-1 mb-3">Crie tags como "Marketing" ou "Frete" para separar lançamentos nos relatórios.</p>
-                    <Button size="sm" onClick={() => setCreating(true)}>Criar a primeira categoria</Button>
+                    <p className="text-xs mt-1 mb-3">Crie etiquetas como "Marketing" ou "Frete" para separar lançamentos nos relatórios.</p>
+                    <Button id="categorias-primeira" size="sm" onClick={() => novaCategoria('categorias-primeira')}>Criar a primeira categoria</Button>
                   </td>
                 </tr>
               )}
-              {categorias.length > 0 && visiveis.length === 0 && (
+              {lista.length > 0 && visiveis.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                     <p className="m-0 mb-3">Nenhuma categoria com esse filtro.</p>
@@ -167,12 +199,12 @@ function Index({ categorias, planos_conta }: Props) {
                 </tr>
               )}
               {visiveis.map((c) => {
-                const tipo = TIPO_LABELS[c.tipo];
+                const t = TIPO_LABELS[c.tipo];
                 return (
                   <tr key={c.id} className="border-t hover:bg-muted/30">
                     <td className="px-4 py-3">
                       <span
-                        className="inline-block w-5 h-5 rounded border"
+                        className="inline-block w-5 h-5 rounded border align-middle"
                         style={{ backgroundColor: c.cor ?? 'transparent' }}
                         title={c.cor ?? 'Sem cor'}
                         role="img"
@@ -182,28 +214,35 @@ function Index({ categorias, planos_conta }: Props) {
                     <td className="px-4 py-3 font-medium">
                       <button
                         type="button"
-                        className="text-left hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                        onClick={() => setEditing(c)}
+                        id={idNome(c.id)}
+                        className="min-h-6 text-left hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                        onClick={() => editar(c, idNome(c.id))}
                       >
                         {c.nome}
                       </button>
+                      {/* Abaixo de 768px tipo, plano e situação saem das colunas (ações ficam à vista) e vêm para cá. */}
+                      <div className="md:hidden text-xs font-normal text-muted-foreground">{planoLabel(c.plano_conta_id)}</div>
+                      <Inline wrap gap={1} className="md:hidden mt-1 font-normal">
+                        <Badge variant={t.variant}>{t.label}</Badge>
+                        {c.ativo ? <Badge variant="success" dot>Ativa</Badge> : <Badge variant="outline" dot>Inativa</Badge>}
+                      </Inline>
                     </td>
-                    <td className="px-4 py-3">
-                      <Badge variant={tipo.variant}>{tipo.label}</Badge>
+                    <td className="px-4 py-3 hidden md:table-cell">
+                      <Badge variant={t.variant}>{t.label}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td className={`px-4 py-3 hidden md:table-cell ${c.plano_conta_id ? '' : 'text-muted-foreground'}`}>
                       {planoLabel(c.plano_conta_id)}
                     </td>
-                    <td className="px-4 py-3">
-                      {c.ativo ? <Badge variant="success">Ativa</Badge> : <Badge variant="neutral">Inativa</Badge>}
+                    <td className="px-4 py-3 hidden md:table-cell">
+                      {c.ativo ? <Badge variant="success" dot>Ativa</Badge> : <Badge variant="outline" dot>Inativa</Badge>}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Inline justify="end" gap={1}>
-                        <Button size="sm" variant="ghost" onClick={() => setEditing(c)} title="Editar" aria-label={`Editar ${c.nome}`}>
+                        <Button size="icon" variant="ghost" id={idEditar(c.id)} onClick={() => editar(c, idEditar(c.id))} title="Editar" aria-label={`Editar ${c.nome}`}>
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         <Button
-                          size="sm"
+                          size="icon"
                           variant="ghost"
                           onClick={() => toggleAtivo(c)}
                           disabled={ocupadoId === c.id}
@@ -213,9 +252,10 @@ function Index({ categorias, planos_conta }: Props) {
                           {c.ativo ? <PowerOff className="h-4 w-4" aria-hidden="true" /> : <Power className="h-4 w-4" aria-hidden="true" />}
                         </Button>
                         <Button
-                          size="sm"
+                          size="icon"
                           variant="ghost"
-                          onClick={() => setAExcluir(c)}
+                          id={idExcluir(c.id)}
+                          onClick={() => { setRetorno(idExcluir(c.id)); setAExcluir(c); }}
                           disabled={ocupadoId === c.id}
                           title="Excluir"
                           aria-label={`Excluir ${c.nome}`}
@@ -229,29 +269,21 @@ function Index({ categorias, planos_conta }: Props) {
                 );
               })}
             </tbody>
+            </Deferred>
           </table>
           </div>
+          <p className="text-xs text-muted-foreground px-4 py-2.5 border-t m-0">
+            O plano de contas é a estrutura contábil fixa (ex.: 3.1.01 Receita de Vendas); a categoria é uma etiqueta
+            livre e pode apontar para um plano. Categoria inativa some da escolha nos lançamentos novos e continua nos antigos.
+          </p>
         </div>
-
-        <Card>
-          <CardContent className="pt-6 text-sm text-muted-foreground space-y-2">
-            <p>
-              <strong>Diferença vs plano de contas:</strong> o plano é estrutura contábil fixa
-              (ex: 3.1.01 Receita de Vendas). Categorias são tags livres que você cria conforme
-              precisar pra relatórios e filtros — pode até vincular opcionalmente a um plano.
-            </p>
-            <p>
-              Categorias inativadas ficam ocultas em selects de novos lançamentos, mas seguem
-              vinculadas a registros antigos.
-            </p>
-          </CardContent>
-        </Card>
       </div>
 
       {(editing || creating) && (
         <CategoriaSheet
           categoria={editing}
-          planosConta={planos_conta}
+          planosConta={planos_conta ?? []}
+          retornoFoco={retorno}
           onClose={() => {
             setEditing(null);
             setCreating(false);
@@ -260,7 +292,11 @@ function Index({ categorias, planos_conta }: Props) {
       )}
 
       <AlertDialog open={aExcluir !== null} onOpenChange={(o) => { if (!o) setAExcluir(null); }}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={(e) => {
+          // Cancelado, o foco volta ao botão Excluir; se a linha já saiu da lista, vai para a busca.
+          const alvo = (retorno && document.getElementById(retorno)) || document.getElementById('categorias-busca');
+          if (alvo) { e.preventDefault(); alvo.focus(); }
+        }}>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir a categoria "{aExcluir?.nome}"?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -282,7 +318,7 @@ function Index({ categorias, planos_conta }: Props) {
 
 Index.layout = (page: React.ReactNode) => (
   <AppShellV2 title="Categorias · Financeiro" breadcrumbItems={[{ label: 'Financeiro' }, { label: 'Categorias' }]}>
-    <div className="fin-cowork">{page}</div>
+    {page}
   </AppShellV2>
 );
 export default Index;

@@ -236,7 +236,11 @@ it('UC-CAT-04 · destroy faz soft delete', function () {
     $this->assertNull($found, 'Soft-deleted não deveria voltar em find().');
 
     // Index não lista após delete
-    $response = $this->inertiaGet('/financeiro/categorias');
+    // `categorias` é adiada (Inertia::defer): lida pelo partial reload, como o navegador faz. A chave
+    // tem de vir — senão o "não contém" abaixo passaria sem medir nada.
+    $response = $this->inertiaDeferredGet('/financeiro/categorias', 'Financeiro/Categorias/Index', ['categorias']);
+    $response->assertStatus(200);
+    $this->assertArrayHasKey('categorias', json_decode($response->getContent(), true)['props'] ?? []);
     $nomes = $this->extractCategoriaNomes($response);
     $this->assertNotContains('TEST_CATEGORIA_DEL', $nomes);
 
