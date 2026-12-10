@@ -176,6 +176,18 @@ describe('gravação no tenant 98', function () {
         expect((int) $conv->unread_count)->toBe(2);
     });
 
+    it('conversa que só existe no histórico nasce sem não-lida', function () {
+        $chatNovo = '5548988880'.random_int(100, 999).'@s.whatsapp.net';
+        $evento = ($this->evento)('HS-NOVA-'.Str::random(8), Carbon::parse('2026-11-07 15:00:00'));
+        $evento['Info']['Chat'] = $evento['Info']['SenderAlt'] = $chatNovo;
+        ($this->rodar)([$evento]);
+
+        $conv = DB::table('conversations')->where('business_id', $this->biz->id)
+            ->where('channel_id', $this->canal->id)->where('customer_external_id', $chatNovo)->first();
+        expect($conv)->not->toBeNull();
+        expect((int) $conv->unread_count)->toBe(0);
+    });
+
     it('rodar o mesmo lote de novo não duplica (re-pareamento reenvia tudo)', function () {
         $lote = [
             ($this->evento)('HS-DUP-A-'.Str::random(6), Carbon::parse('2026-11-06 08:00:00')),
