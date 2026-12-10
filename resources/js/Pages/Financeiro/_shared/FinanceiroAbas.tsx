@@ -23,6 +23,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { ChevronDown, Settings } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '@/Components/Icon';
+import { Inline } from '@/Components/layout';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
@@ -57,7 +58,7 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
   if (abas.length === 0 && configurar.length === 0) return null;
 
   return (
-    <div ref={ref} className="mt-1 flex items-end gap-2 border-b border-border">
+    <Inline ref={ref} gap={2} align="end" className="mt-1 border-b border-border">
       <div className="min-w-0 flex-1">
         <FinanceiroSubNav active={active} hidePrimary maxVisible={visiveis} extraOverflowItems={extraOverflowItems} />
       </div>
@@ -91,6 +92,6 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-    </div>
+    </Inline>
   );
 }
