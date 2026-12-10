@@ -1226,6 +1226,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/rma/{rma}/enviar', [\App\Http\Controllers\DevolucaoRmaController::class, 'enviar'])->whereNumber('rma')->name('rma.enviar');
         Route::post('/rma/{rma}/resolver', [\App\Http\Controllers\DevolucaoRmaController::class, 'resolver'])->whereNumber('rma')->name('rma.resolver');
         Route::post('/rma/{rma}/cancelar', [\App\Http\Controllers\DevolucaoRmaController::class, 'cancelar'])->whereNumber('rma')->name('rma.cancelar');
+        // Relatório por causa (setor responsável), só leitura: período × causa, ocorrências e valor.
+        Route::get('/por-causa', [\App\Http\Controllers\DevolucaoPorCausaController::class, 'index'])->name('por_causa');
         Route::get('/venda/{venda}', [\App\Http\Controllers\DevolucaoVendaController::class, 'registrar'])->whereNumber('venda')->name('registrar');
         Route::post('/venda/{venda}/rascunho', [\App\Http\Controllers\DevolucaoVendaController::class, 'salvarRascunho'])->whereNumber('venda')->name('rascunho');
         Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->name('concluir');
