@@ -2,24 +2,24 @@
 ---
 status: parcial
 cycle: CYCLE-08
-window: "2026-05-31..2026-12-07"
-generated: "2026-12-07"
+window: "2026-05-31..2026-12-09"
+generated: "2026-12-10"
 ---
 
 # Shipped log (PARCIAL) · CYCLE-08
 
 > ⚠️ **PARCIAL** — janela ainda aberta. Regenerar ao fechar o cycle.
-> **Rótulo honesto:** lista o que foi **mergeado em `main`** em `2026-05-31..2026-12-07` (BRT). Merge ≠ deploy ≠ funciona em produção.
+> **Rótulo honesto:** lista o que foi **mergeado em `main`** em `2026-05-31..2026-12-09` (BRT). Merge ≠ deploy ≠ funciona em produção.
 > Fonte: REST por sub-janela de dia (sem teto da Search API) + API `/commits` pra push-direto + revert reconciliado. **Não** depende de `Refs: US-XXX`.
 > 🚀 = no ar (mergeado ≤ deploy de produção) · ⏳ = mergeado, aguardando deploy (G8, via /api/mcp/version, por data). Limite: área = scope do título (G5 paths-por-PR fora por custo).
 
 ## Contagem
 
-- **9334 PRs** mergeados em `main` · 4855 de produto · 4479 de manutenção (docs/chore/test/ci/build)
+- **9423 PRs** mergeados em `main` · 4904 de produto · 4519 de manutenção (docs/chore/test/ci/build)
 - **37 entregas push-direto** (commits sem objeto-PR — invisíveis a query de PR)
 - **5 revert reconciliado** (par riscado — entrega líquida zero)
-- **1066 tocam Design System**
-- 🚀 **Deploy de produção:** `6f350e3b4` (2026-12-07T18:33:37-03:00) · **9334** no ar · **0** mergeados **aguardando deploy**
+- **1070 tocam Design System**
+- 🚀 **Deploy de produção:** `8b25192ee` (2026-12-09T18:48:58-03:00) · **9423** no ar · **0** mergeados **aguardando deploy**
 
 ## Reconciliação — merge ≠ entrega
 
@@ -73,7 +73,7 @@ generated: "2026-12-07"
 
 ## Por área (PRs mergeados)
 
-### governance — 609 (+1166 manutenção)
+### governance — 609 (+1181 manutenção)
 - fix: guard automático de base STALE vs origin/main + PROTOCOL §10.4 Passo 0 (#2033) 🚀
 - feat: G4 retorno automático §10.2 — design_return_skipped + workflow pós-merge (#2064) 🚀
 - feat: governanca:scorecard — placar [CC]×Jana mecanizado (graduação de lições) (#2151) 🚀
@@ -939,7 +939,7 @@ generated: "2026-12-07"
 - fix: valida empresa do pedido na tool lgpd-esquecer-titular (#10923) 🚀
 - fix: invocador dos evals repõe o corpus antes de medir (#11291) 🚀
 
-### financeiro — 193 (+78 manutenção)
+### financeiro — 203 (+80 manutenção)
 - fix: agingBucket usa diffInDays absoluto (Carbon 3 signed) (#2050) 🚀
 - feat: Fase 1 ADR 0236 — conciliação lê extrato API (+ dedupe OFX) (#2060) 🚀
 - feat: Fase 2 ADR 0236 — backfill OFX→extrato canônico (código, sem exec prod) (#2068) 🚀
@@ -1133,6 +1133,16 @@ generated: "2026-12-07"
 - fix: botão principal clareia no tema escuro na Visão unificada e na gaveta [M+C] (#11897) 🚀
 - fix: botões da gaveta deixam de ficar brancos no tema escuro [M+C] (#11912) 🚀
 - feat: usabilidade de Caixa, Extrato e Categorias — atalhos, confirmação no DS e estados úteis (#12021) 🚀
+- feat: simulação das regras D4, D2 e D3 na DRE, por mês e por empresa [M+C] (#12057) 🚀
+- feat: ADR 0482 D4+D2 por empresa e devolução travada (lane Domain obrigatória) [W+C] (#12125) 🚀
+- feat: baixa automática grava a cobrança que pagou [W+C] (#12152) 🚀
+- feat: boleto do título sai de qualquer banco, sem Inter fixo [W+C] (#12153) 🚀
+- feat: boleto do título pago baixa o título em qualquer empresa [W+C] (#12154) 🚀
+- feat: boleto pago sem título aberto vira pendência (US-FIN-089 PR 1) (#12156) 🚀
+- feat: Cobrança mostra boletos pagos sem título aberto (US-FIN-089 PR 2) (#12157) 🚀
+- feat: baixar em outro título e devolver o boleto pago sem título, aviso no DS (#12159) 🚀
+- feat: Cobrança no Design System e responsiva [C] (#12160) 🚀
+- fix: mesma barra de abas em todas as telas, cabendo a 1280px [W+C] (#12170) 🚀
 
 ### produto — 187 (+84 manutenção)
 - feat: aba Preço especial — F1 + charter v2→v3 (8 cortes de [F]) (#4403) 🚀
@@ -1323,7 +1333,7 @@ generated: "2026-12-07"
 - fix: nome do produto quebra de verdade na lista [W+C] (#11992) 🚀
 - fix: em janela baixa o painel de filtros da lista nasce recolhido [W+C] (#12035) 🚀
 
-### sells — 144 (+33 manutenção)
+### sells — 145 (+33 manutenção)
 - feat: navegação por teclado no dropdown de produto + 1ª infra de teste de componente (#2029) 🚀
 - feat: endereço de entrega 1ª classe consome contact_addresses (US-CRM-078 PR2) (#2104) 🚀 — ⚠️ REVERTIDO por #2107 (líquido 0)
 - feat: CTA "Enviar pra faturamento" source-agnostic (gap balcão · Passo-0 Dani) (#2146) 🚀
@@ -1468,6 +1478,7 @@ generated: "2026-12-07"
 - feat: usabilidade das listas e da venda — estados PT-01, ordenação, atalhos e confirmações do DS (#12027) 🚀
 - feat: venda e lista de vendas rumo a 97,5 — pagar o restante com 1 clique, gaveta e tabela acessíveis (#12051) 🚀
 - fix: arredonda restante a 2 casas ao adicionar pagamento (#12054) 🚀
+- fix: venda a prazo em dias não dá mais 500 ao salvar [W+C] (#12167) 🚀
 
 ### ponto — 115 (+49 manutenção)
 - refactor: cor/raio cru -> token DS nos cards do dashboard (ds/* 11 -> 6) [CC] (#3397) 🚀
@@ -1586,7 +1597,7 @@ generated: "2026-12-07"
 - feat: exportação para a folha — Horas Extras, Banco de Horas e Atrasos/Faltas (US-PONTO-019) [C] (#9845) 🚀
 - feat: REP-P sem cadastro deixa de parecer quebrado + vazio do Espelho e aviso de leitura nas Configurações (#12025) 🚀
 
-### fisio — 105 (+22 manutenção)
+### fisio — 106 (+23 manutenção)
 - feat: migrations, models e append-only — US-FISIO-003 [CC] (#9537) 🚀
 - feat: pacientes e prontuário — US-FISIO-005 (#9546) 🚀
 - feat: questionários de uso livre na ficha — US-FISIO-011 (parcial) (#9550) 🚀
@@ -1692,6 +1703,7 @@ generated: "2026-12-07"
 - feat: portal do paciente no padrão premium do protótipo — US-FISIO-074 (lote F) (#11688) 🚀
 - feat: lote 6 da fibromialgia — kit T0/T4/T12, CIF, progressão pela dor e Res. 619 (US-FISIO-080..083 · ADR 0461) (#11723) 🚀
 - feat: documentos da clínica — comparecimento, receituário, atestado, exames, encaminhamento (lote G · US-FISIO-085..090) (#11696) 🚀
+- feat: libera FIQR e TSK em produção com a licença obtida [W+C] (#12119) 🚀
 
 ### design — 100 (+130 manutenção)
 - design: 37 telas <70 → ≥70 (US-TR-309..314) + XSS sanitize Cms (#2037) 🚀
@@ -1988,6 +2000,91 @@ generated: "2026-12-07"
 - feat: sem "Emitir" no Fiscal — NF-e e NFC-e só pelas vendas [M+C] (#11882) 🚀
 - feat: Apuração do DAS no menu do Fiscal [W] (#11934) 🚀
 
+### nfebrasil — 83 (+32 manutenção)
+- fix: reconcilia dead_tests do SPEC (refs de teste reais · ADR 0303) (#3312) 🚀
+- feat: IBS/CBS camada de cálculo no MotorTributarioService (US-FISCAL-021 PR-B) [CC] (#3771) 🚀
+- feat: feature flag reforma_tributaria_modo + seleção schema PL_010 (US-FISCAL-021 PR-C) [CC] (#3774) 🚀
+- feat: serializa grupo UB IBS/CBS no XML (US-FISCAL-021 PR-D) [CC] (#3778) 🚀
+- fix: guard Schema::hasTable no ReformaSchemaModoTest — desbloqueia lane sqlite [CC] (#3911) 🚀
+- fix: inutilização usa hasRole — `fiscal.inutilizar` é ROLE, não permissão (#5361) 🚀
+- fix: a manifestacao DF-e nunca chegou a SEFAZ — 3 defeitos empilhados no motor [C] (#6748) 🚀
+- fix: apagar regra tributária exige nfe.tributacao.manage (UC-NFRF-04) (#8828) 🚀
+- feat: aceita CNPJ alfanumérico no cadastro e no XML do destinatário [CL] (#8831) 🚀
+- feat: Fator R calcula o anexo III/V e avisa ao cruzar 28% [CL] (#8824) 🚀
+- feat: configurar pelo certificado — leitura, sugestão e aplicar exige NCM [CL] (#8829) 🚀
+- feat: motor calcula ICMS-ST pela MVA, FCP e DIFAL — thread 06 [CL] (#8874) 🚀
+- fix: regra tributária grava os 5 campos de IBS/CBS — thread 04 [CL] (#8889) 🚀
+- fix: declara EmpresaFiscalLookupController no SCOPE.md [CL] (#8910) 🚀
+- feat: configurar pelo certificado — drawer de 4 passos na Tributação — thread 22 [CL] (#8903) · `DS` 🚀
+- feat: seção Reforma tributária no RegraForm — thread 05 [CL] (#8923) 🚀
+- feat: operação fiscal + vigência nas regras — thread 07 [CL] (#8941) 🚀
+- fix: seção Reforma alinha com as grades de 3 e 4 colunas do form — thread 05 [CL] (#8968) 🚀
+- feat: simulador read-only na Tributação — thread 08 [CL] (#8973) 🚀
+- feat: tabela ICMS/FCP por UF curada — thread 09 [CL] (#8974) 🚀
+- feat: sugestões da Jana na tributação — thread 10 [CL] (#8997) 🚀
+- feat: revisão do contador por versão de regra — thread 15a [CL] (#9003) 🚀
+- feat: link de revisão do contador com código por e-mail — thread 15b [CL] (#9015) 🚀
+- fix: TributacaoControllerTest cria business_locations no SQLite [M+C] (#9073) 🚀
+- feat: retenções PIS/COFINS/CSLL na NFS-e — thread 23 Fiscal [CL] (#9188) 🚀
+- feat: saúde fiscal lista o que vira rejeição — thread 14 PR-a [CL] (#9271) 🚀
+- feat: card de Saúde fiscal no topo da Tributação — thread 14 PR-b [CL] (#9279) 🚀
+- feat: devolução copia base e alíquotas da nota de origem — thread 20 [W] [CL] (#9355) 🚀
+- feat: fechamento do mês para o contador — 10 conferências no link — thread 28 [W] [CL] (#9356) 🚀
+- feat: bloqueio de NCM padrão devolve a saída de 1 clique — thread 16 [CL] (#9359) 🚀
+- feat: benefício fiscal na regra — base reduzida e cBenef no item, thread 25 [W] [CL] (#9365) 🚀
+- feat: filial emite com a própria UF, emitente e série — thread 26 [W] [CL] (#9380) 🚀
+- feat: natureza ICMS × ISS por produto e DIFAL do Simples por UF — thread 29 [W] [CL] (#9387) 🚀
+- feat: contingência com dhCont/xJust e retransmissão agendada (UC-FLX-32) (#9629) 🚀
+- feat: separa a venda em parte NF-e e parte NFS-e pela natureza do item (US-NFE-069 · UC-FLX-27) (#9659) 🚀
+- feat: NF-e da mercadoria + NFS-e do serviço na mesma venda (US-NFE-069 · UC-FLX-27) [W+C] (#9727) 🚀
+- fix: frete inteiro em vFrete e desconto em vDesc no XML da NF-e (R-NFE-025) [W+C] (#9738) 🚀
+- fix: item do regime normal sai com base e alíquotas em percentual (R-NFE-040) [W+C] (#9861) 🚀
+- fix: config da SEFAZ leva o CSC da empresa nas chaves que a sped-nfe lê (R-NFE-045) [W+C] (#9915) 🚀
+- feat: IBS/CBS automático para todo emissor do regime normal — ADR 0442, emenda 0321 [W+C] (#9901) 🚀
+- fix: busca de DF-e usa o CNPJ que a empresa tem e a falha vira alarme no cockpit (R-NFE-041/042) [W+C] (#9873) 🚀
+- feat: NF-e interestadual da venda — destinatário, DIFAL, ICMS-ST (na nota e na venda) e destinatário/CFOP de marketplace (US-NFE-072) [W+C] (#9828) 🚀
+- feat: XML do mês vai ao contador, uma vez por competência (R-NFE-038) [W+C] (#9847) 🚀
+- feat: um leitor só para o XML da NF-e de compra, por NSU ou upload (US-NFE-076) [C] (#10024) 🚀
+- fix: manifestação, DF-e e inutilização usam o ambiente da empresa (#10405) 🚀
+- fix: XML, DANFE e DF-e fora da pasta pública (#10692) 🚀
+- fix: XML autorizado guardado com o protocolo (#10696) 🚀
+- fix: inutilização não sobrescreve nota autorizada ou cancelada (#10701) 🚀
+- fix: Detalhes da venda abre a nota certa em NF-e e NFC-e (#10702) 🚀
+- fix: consulta a SEFAZ antes de liberar número em duplicidade (#10698) 🚀
+- fix: emitir NF-e exige nfebrasil.emit.manage (lote 3.1) (#10722) 🚀
+- fix: permissão nas ações fiscais que só exigiam login (lote 3.2) (#10728) 🚀
+- fix: toda nota autorizada avisa o sistema (lote 1.1, N4-09) (#10723) 🚀
+- fix: uma emissão por venda de cada vez (lote 1.2, N4-16) (#10725) 🚀
+- fix: CC-e usa ambiente, UF e CNPJ das fontes do emitente (lote 1.4, N4-14) (#10731) 🚀
+- fix: DF-e espera 1 h após 137 e trata o 656 (lote 1.3, N4-05) (#10729) 🚀
+- fix: certificado A1 só de nfe_certificados, sem fallback legado (lote 1.5 · ADR 0449 proposta) (#10733) 🚀
+- fix: rotas de /nfe-brasil exigem o pacote fiscal_module (lote 3.3) (#10732) 🚀
+- feat: tela das naturezas de operação na Tributação (onda 3b) [F+C] (#10896) 🚀
+- feat: o motor calcula pela natureza criada na tela (onda 4) [F+C] (#10919) 🚀
+- feat: natureza de operação escolhida ao emitir a NF-e (onda 5a) [F+C] (#10934) 🚀
+- feat: IBS/CBS por ano na configuração, com 2027 e 2028 [F+C] (#11000) 🚀
+- feat: IPI da natureza da tela no XML da NF-e [F+C] (#11001) 🚀
+- feat: PIS/COFINS sem o ICMS na base pela natureza da tela [F+C] (#11002) 🚀
+- fix: upload de certificado A1 aceita .pfx no formato antigo (RC2-40) (#11142) 🚀
+- feat: lista de naturezas na forma do protótipo [F+C] (#11174) 🚀
+- feat: "Como fica no lançamento" nas naturezas de operação [F+C] (#11175) 🚀
+- feat: editor da natureza em 7 passos, na forma do protótipo [F+C] (#11264) 🚀
+- fix: naturezas iguais ao protótipo nos pontos medidos em produção [F+C] (#11286) 🚀
+- fix: upload do certificado A1 aceita .pfx e não corta espaço da senha (#11316) 🚀
+- feat: importar nota de referência na natureza nova [F+C] (#11319) 🚀
+- fix: busca e manifestação de DF-e passam o modelo 55 como int (#11401) 🚀
+- fix: lote do Importar CSV sai da sessão do usuário (UC-NFIM-15) [W+C] (#11449) 🚀
+- feat: recusa regra tributária com a chave de outra já cadastrada (UC-NFRF-10) [W+C] (#11419) 🚀
+- fix: resumo do Importar CSV chega à tela; 5 MB, codificação, separador e confirmação (UC-NFIM-10..13) [W+C] (#11432) 🚀
+- fix: reimportar CSV não duplica e muda a versão vigente da regra (UC-NFIM-08/09) [W+C] (#11424) 🚀
+- fix: abrir as telas de regra e de import por CSV pede nfe.tributacao.manage (UC-NFRF-11 · UC-NFIM-14) [W+C] (#11448) 🚀
+- fix: textos da natureza nova iguais ao protótipo [W+C] (#11472) 🚀
+- fix: lateral e prévia dizem que a alíquota do IPI vem da regra do NCM [W+C] (#11478) 🚀
+- fix: natureza nova trava até escolher como preencher, como o protótipo [W+C] (#11476) 🚀
+- fix: trocar o regime na regra tributária já salva no 1º clique (UC-NFRF-12) [W+C] (#11471) 🚀
+- fix: rodapé de "Como fica no lançamento" igual ao protótipo [W+C] (#11486) 🚀
+- fix: alíquota criada pela regra fiscal grava em percentual, não decimal [M+C] (#11988) 🚀
+
 ### prototipo — 83 (+21 manutenção)
 - fix: completa o SSOT na main (squash da #3259 entrou prematuro) (#3262) 🚀
 - fix: Fase 0.0 de sanidade de checkout + baseline Perfil (#3332) 🚀
@@ -2073,90 +2170,6 @@ generated: "2026-12-07"
 - feat: app do associado segue as respostas de 04/12 (ADR 0487) [CC] (#11949) 🚀
 - feat: app único do associado, cartão da associação e autorizações juntas (ADR 0488) [CC] (#11961) 🚀
 
-### nfebrasil — 82 (+32 manutenção)
-- fix: reconcilia dead_tests do SPEC (refs de teste reais · ADR 0303) (#3312) 🚀
-- feat: IBS/CBS camada de cálculo no MotorTributarioService (US-FISCAL-021 PR-B) [CC] (#3771) 🚀
-- feat: feature flag reforma_tributaria_modo + seleção schema PL_010 (US-FISCAL-021 PR-C) [CC] (#3774) 🚀
-- feat: serializa grupo UB IBS/CBS no XML (US-FISCAL-021 PR-D) [CC] (#3778) 🚀
-- fix: guard Schema::hasTable no ReformaSchemaModoTest — desbloqueia lane sqlite [CC] (#3911) 🚀
-- fix: inutilização usa hasRole — `fiscal.inutilizar` é ROLE, não permissão (#5361) 🚀
-- fix: a manifestacao DF-e nunca chegou a SEFAZ — 3 defeitos empilhados no motor [C] (#6748) 🚀
-- fix: apagar regra tributária exige nfe.tributacao.manage (UC-NFRF-04) (#8828) 🚀
-- feat: aceita CNPJ alfanumérico no cadastro e no XML do destinatário [CL] (#8831) 🚀
-- feat: Fator R calcula o anexo III/V e avisa ao cruzar 28% [CL] (#8824) 🚀
-- feat: configurar pelo certificado — leitura, sugestão e aplicar exige NCM [CL] (#8829) 🚀
-- feat: motor calcula ICMS-ST pela MVA, FCP e DIFAL — thread 06 [CL] (#8874) 🚀
-- fix: regra tributária grava os 5 campos de IBS/CBS — thread 04 [CL] (#8889) 🚀
-- fix: declara EmpresaFiscalLookupController no SCOPE.md [CL] (#8910) 🚀
-- feat: configurar pelo certificado — drawer de 4 passos na Tributação — thread 22 [CL] (#8903) · `DS` 🚀
-- feat: seção Reforma tributária no RegraForm — thread 05 [CL] (#8923) 🚀
-- feat: operação fiscal + vigência nas regras — thread 07 [CL] (#8941) 🚀
-- fix: seção Reforma alinha com as grades de 3 e 4 colunas do form — thread 05 [CL] (#8968) 🚀
-- feat: simulador read-only na Tributação — thread 08 [CL] (#8973) 🚀
-- feat: tabela ICMS/FCP por UF curada — thread 09 [CL] (#8974) 🚀
-- feat: sugestões da Jana na tributação — thread 10 [CL] (#8997) 🚀
-- feat: revisão do contador por versão de regra — thread 15a [CL] (#9003) 🚀
-- feat: link de revisão do contador com código por e-mail — thread 15b [CL] (#9015) 🚀
-- fix: TributacaoControllerTest cria business_locations no SQLite [M+C] (#9073) 🚀
-- feat: retenções PIS/COFINS/CSLL na NFS-e — thread 23 Fiscal [CL] (#9188) 🚀
-- feat: saúde fiscal lista o que vira rejeição — thread 14 PR-a [CL] (#9271) 🚀
-- feat: card de Saúde fiscal no topo da Tributação — thread 14 PR-b [CL] (#9279) 🚀
-- feat: devolução copia base e alíquotas da nota de origem — thread 20 [W] [CL] (#9355) 🚀
-- feat: fechamento do mês para o contador — 10 conferências no link — thread 28 [W] [CL] (#9356) 🚀
-- feat: bloqueio de NCM padrão devolve a saída de 1 clique — thread 16 [CL] (#9359) 🚀
-- feat: benefício fiscal na regra — base reduzida e cBenef no item, thread 25 [W] [CL] (#9365) 🚀
-- feat: filial emite com a própria UF, emitente e série — thread 26 [W] [CL] (#9380) 🚀
-- feat: natureza ICMS × ISS por produto e DIFAL do Simples por UF — thread 29 [W] [CL] (#9387) 🚀
-- feat: contingência com dhCont/xJust e retransmissão agendada (UC-FLX-32) (#9629) 🚀
-- feat: separa a venda em parte NF-e e parte NFS-e pela natureza do item (US-NFE-069 · UC-FLX-27) (#9659) 🚀
-- feat: NF-e da mercadoria + NFS-e do serviço na mesma venda (US-NFE-069 · UC-FLX-27) [W+C] (#9727) 🚀
-- fix: frete inteiro em vFrete e desconto em vDesc no XML da NF-e (R-NFE-025) [W+C] (#9738) 🚀
-- fix: item do regime normal sai com base e alíquotas em percentual (R-NFE-040) [W+C] (#9861) 🚀
-- fix: config da SEFAZ leva o CSC da empresa nas chaves que a sped-nfe lê (R-NFE-045) [W+C] (#9915) 🚀
-- feat: IBS/CBS automático para todo emissor do regime normal — ADR 0442, emenda 0321 [W+C] (#9901) 🚀
-- fix: busca de DF-e usa o CNPJ que a empresa tem e a falha vira alarme no cockpit (R-NFE-041/042) [W+C] (#9873) 🚀
-- feat: NF-e interestadual da venda — destinatário, DIFAL, ICMS-ST (na nota e na venda) e destinatário/CFOP de marketplace (US-NFE-072) [W+C] (#9828) 🚀
-- feat: XML do mês vai ao contador, uma vez por competência (R-NFE-038) [W+C] (#9847) 🚀
-- feat: um leitor só para o XML da NF-e de compra, por NSU ou upload (US-NFE-076) [C] (#10024) 🚀
-- fix: manifestação, DF-e e inutilização usam o ambiente da empresa (#10405) 🚀
-- fix: XML, DANFE e DF-e fora da pasta pública (#10692) 🚀
-- fix: XML autorizado guardado com o protocolo (#10696) 🚀
-- fix: inutilização não sobrescreve nota autorizada ou cancelada (#10701) 🚀
-- fix: Detalhes da venda abre a nota certa em NF-e e NFC-e (#10702) 🚀
-- fix: consulta a SEFAZ antes de liberar número em duplicidade (#10698) 🚀
-- fix: emitir NF-e exige nfebrasil.emit.manage (lote 3.1) (#10722) 🚀
-- fix: permissão nas ações fiscais que só exigiam login (lote 3.2) (#10728) 🚀
-- fix: toda nota autorizada avisa o sistema (lote 1.1, N4-09) (#10723) 🚀
-- fix: uma emissão por venda de cada vez (lote 1.2, N4-16) (#10725) 🚀
-- fix: CC-e usa ambiente, UF e CNPJ das fontes do emitente (lote 1.4, N4-14) (#10731) 🚀
-- fix: DF-e espera 1 h após 137 e trata o 656 (lote 1.3, N4-05) (#10729) 🚀
-- fix: certificado A1 só de nfe_certificados, sem fallback legado (lote 1.5 · ADR 0449 proposta) (#10733) 🚀
-- fix: rotas de /nfe-brasil exigem o pacote fiscal_module (lote 3.3) (#10732) 🚀
-- feat: tela das naturezas de operação na Tributação (onda 3b) [F+C] (#10896) 🚀
-- feat: o motor calcula pela natureza criada na tela (onda 4) [F+C] (#10919) 🚀
-- feat: natureza de operação escolhida ao emitir a NF-e (onda 5a) [F+C] (#10934) 🚀
-- feat: IBS/CBS por ano na configuração, com 2027 e 2028 [F+C] (#11000) 🚀
-- feat: IPI da natureza da tela no XML da NF-e [F+C] (#11001) 🚀
-- feat: PIS/COFINS sem o ICMS na base pela natureza da tela [F+C] (#11002) 🚀
-- fix: upload de certificado A1 aceita .pfx no formato antigo (RC2-40) (#11142) 🚀
-- feat: lista de naturezas na forma do protótipo [F+C] (#11174) 🚀
-- feat: "Como fica no lançamento" nas naturezas de operação [F+C] (#11175) 🚀
-- feat: editor da natureza em 7 passos, na forma do protótipo [F+C] (#11264) 🚀
-- fix: naturezas iguais ao protótipo nos pontos medidos em produção [F+C] (#11286) 🚀
-- fix: upload do certificado A1 aceita .pfx e não corta espaço da senha (#11316) 🚀
-- feat: importar nota de referência na natureza nova [F+C] (#11319) 🚀
-- fix: busca e manifestação de DF-e passam o modelo 55 como int (#11401) 🚀
-- fix: lote do Importar CSV sai da sessão do usuário (UC-NFIM-15) [W+C] (#11449) 🚀
-- feat: recusa regra tributária com a chave de outra já cadastrada (UC-NFRF-10) [W+C] (#11419) 🚀
-- fix: resumo do Importar CSV chega à tela; 5 MB, codificação, separador e confirmação (UC-NFIM-10..13) [W+C] (#11432) 🚀
-- fix: reimportar CSV não duplica e muda a versão vigente da regra (UC-NFIM-08/09) [W+C] (#11424) 🚀
-- fix: abrir as telas de regra e de import por CSV pede nfe.tributacao.manage (UC-NFRF-11 · UC-NFIM-14) [W+C] (#11448) 🚀
-- fix: textos da natureza nova iguais ao protótipo [W+C] (#11472) 🚀
-- fix: lateral e prévia dizem que a alíquota do IPI vem da regra do NCM [W+C] (#11478) 🚀
-- fix: natureza nova trava até escolher como preencher, como o protótipo [W+C] (#11476) 🚀
-- fix: trocar o regime na regra tributária já salva no 1º clique (UC-NFRF-12) [W+C] (#11471) 🚀
-- fix: rodapé de "Como fica no lançamento" igual ao protótipo [W+C] (#11486) 🚀
-
 ### ci — 81 (+26 manutenção)
 - feat: stylelint ratchet anti-drift CSS (fecha G5 · ADR 0209) (#2054) 🚀
 - fix: quick-sync robusto — composer dump-autoload + ssh-keyscan não-fatal [M] (#2162) 🚀
@@ -2240,6 +2253,83 @@ generated: "2026-12-07"
 - fix: runner ct100-leve compacta os packs do .git antes que o tmpfs encha [W+C] (#11436) 🚀
 - fix: parar vaga ct100-leve não derruba mais job entregue no mesmo segundo [W+C] (#11447) 🚀
 
+### cliente — 75 (+27 manutenção)
+- feat: chip "anexos" no header do drawer ao lado de placas (#2082) · `DS` 🚀
+- feat: carrega anexos existentes no painel Documentos do drawer (#2086) · `DS` 🚀
+- feat: habilita enviar/excluir anexos no drawer (era read-only) (#2088) · `DS` 🚀
+- fix: chip "anexos" reflete contagem viva (não somava após upload) (#2092) 🚀
+- feat: múltiplos endereços por contato — PR1 backend (US-CRM-078) (#2095) 🚀
+- feat: CRUD endereços do contato — backend (US-CRM-078, ex-#2096) (#2100) 🚀
+- feat: endereço de entrega no cadastro de cliente (#2114) 🚀
+- feat: lista de endereços estruturados no drawer (US-CRM-078 fase 2) (#2118) · `DS` 🚀
+- fix: /cliente?type=other caía em Clientes — whitelist da rota faltava 'other' (ADR 0246) (#2297) 🚀
+- fix: consolida menu ⋮ da linha no drawer 760 (remove Blade legacy) (#2420) · `DS` 🚀
+- feat: excluir contato pelo menu ⋮ da listagem (soft delete + confirmação) (#2422) 🚀
+- feat: duplo-clique na linha de venda abre a venda (#2445) 🚀
+- fix: abrir a venda via Inertia (Sells/Show estilizada, não partial cru) (#2451) 🚀
+- fix: demais links de venda abrem via Inertia (Sells/Show estilizada) (#2455) 🚀
+- feat: abas Pagamentos/Pontos/Assinaturas carregam no drawer (self-fetch) (#2458) · `DS` 🚀
+- fix: KPIs do placar Cliente reais server-side (fim do número sem prova) (#2622) 🚀
+- fix: paginação server-side funcionando + FAB não cobre o pager (#2623) 🚀
+- fix: subtítulo não duplica o nome (P1) (#2624) 🚀
+- fix: sort server-side — default Recentes + cabeçalho funciona (P1b) (#2625) 🚀
+- fix: P3 — header do drawer não encavala o X + cor tokenizada (#2626) · `DS` 🚀
+- feat: tela-linda slice 1 — Pills.tsx tokeniza ESTADO, preserva CATEGORIA (#2655) · `DS` 🚀
+- feat: tela-linda slice 2 — 9 componentes limpo-semânticos → tokens (#2660) · `DS` 🚀
+- fix: status-dot compara EN canon (active/inactive) — corrige cor sempre vermelha (#2665) 🚀
+- fix: lupa da busca não encavala + Auditoria entra em Operações (#2685) 🚀
+- fix: encaixa atalhos de teclado no rodapé (remove FAB flutuante) (#2778) 🚀
+- refactor: cor de status crua → token semântico DS (18 → 0) (#3387) 🚀
+- feat: Import — drag-and-drop que a UI já prometia + teclado no dropzone [C] (#5937) 🚀
+- fix: o veredito que mandava NÃO aplicar o protótipo era de junho e media artefato morto [C] (#6294) 🚀
+- feat: o Mapa sai do Google e vai pro OSM — Onda 3 da paridade, a 1ª mudança que o cliente VÊ [C] (#6303) 🚀
+- feat: Cliente/Create aceita destino e campos de lead (thread Crm/06, PR 1) [CL] (#8648) 🚀
+- feat: Grupos de cliente em Inertia — thread 03 [CL] (#8722) 🚀
+- feat: Cliente/Edit parametrizado para editar lead [CL] (#8755) 🚀
+- feat: contrato cliente-index derivado do alvo — thread 01 [CL] (#9238) 🚀
+- feat: /contacts?type=X redireciona para /cliente?type=X — thread 04 [CL] (#9239) 🚀
+- feat: lista segue o protótipo — foto na célula Cliente e coluna Última OS — thread 02 [CL] (#9414) 🚀
+- refactor: apaga a casca Blade da lista de contatos — thread 04 [CL] (#9411) 🚀
+- fix: ClienteUltimaOsTest pede a versão do Inertia ao middleware [CL] (#9419) 🚀
+- fix: extrato e envio por e-mail recusam contato de outra empresa (Tier 0) (#9975) 🚀
+- refactor: cutover F5 — mapa, importação, cadastro, edição e extrato só em React (#10007) 🚀
+- feat: tabela de preço no próprio cliente, além do grupo (P-087) (#10183) 🚀
+- feat: sinal mínimo por cliente para liberar a produção (P-025) (#10189) 🚀
+- fix: busca de cliente da venda casa cada palavra em separado [F] (#10719) 🚀
+- fix: extrato por e-mail, desconto e anotação da gaveta mostram a recusa do servidor [F] (#10854) 🚀
+- fix: excluir exige "Remover cliente", conta todos os vínculos e a ficha mostra a recusa [F] (#10933) 🚀
+- feat: filtro Excluídos e Restaurar na lista de clientes [F] (#10945) 🚀
+- fix: anexos e extrato exigem ver clientes; ativar/desativar aplica o estado pedido [F] (#10955) 🚀
+- fix: desconto no extrato grava de verdade e exige discount.manage [F+C] (#11076) 🚀
+- fix: ficha respeita "só os próprios" pelo número e remove 8 rotas sem permissão (#11109) 🚀
+- fix: endereços de entrega mostram quando o servidor recusa (#11110) 🚀
+- fix: cadastro e edição em página inteira não ficam mais em branco [F+C] (#11305) 🚀
+- feat: lista de clientes no desenho do protótipo — linha, título e KPIs [F+C] (#11306) 🚀
+- fix: gaveta de 760px monta dentro do .cockpit e recebe a fonte e os tokens do DS [F+C] (#11307) 🚀
+- feat: barra de filtros da lista no desenho do protótipo — busca primeiro, Grupo e contador total [F+C] (#11309) 🚀
+- feat: menus da lista no desenho do protótipo — Mapa de clientes e Ativar/Desativar cadastro [F+C] (#11310) 🚀
+- fix: Contatos — tipo PF/PJ na gaveta, textos em português e KPIs no tema escuro (onda A · 2/2) (#11492) 🚀
+- fix: gaveta de Contatos — Pessoas carrega, e-mail legado sem falso erro, abas em paralelo (onda A · 1/2) (#11491) 🚀
+- fix: "Com saldo" conta quem tem saldo a receber, não só os vencidos (A-15) [C] (#11523) 🚀
+- feat: Classificação alinhada e endereço da nota fiscal como cartão Principal [F+C] (#11644) 🚀
+- fix: lista de Contatos com a forma do protótipo — tabela, filtros, busca, nome e KPIs [M+C] (#11745) 🚀
+- fix: cantos da tabela em 8px e bloco do nome até 260px, para caber em 1280px [M+C] (#11748) 🚀
+- fix: gaveta de Contatos com o véu, a sombra, o nome e as abas do protótipo [M+C] (#11769) 🚀
+- feat: topo da gaveta de Contatos no desenho do protótipo — selo do cadastro, documento, cidade e atalhos [M+C] (#11778) 🚀
+- fix: blocos da gaveta colados e abas na margem do topo, como o protótipo [M+C] (#11792) 🚀
+- fix: aba Identificação da gaveta como o protótipo, com Inscrição municipal [M+C] (#11803) 🚀
+- fix: aba Contato da gaveta como o protótipo — ordem, canal em lista e dica embaixo [M+C] (#11805) 🚀
+- fix: formulários da aba Endereço no desenho do protótipo [M+C] (#11809) 🚀
+- fix: tema escuro de Contatos igual ao protótipo — textos, tabela, aba ativa e gaveta [M+C] (#11802) 🚀
+- fix: aba Classificação da gaveta — Segmento em lista e rótulos como o protótipo [M+C] (#11806) 🚀
+- fix: aba Comercial da gaveta na ordem e na forma do protótipo [M+C] (#11808) 🚀
+- fix: sub-abas de Operações na horizontal, como o protótipo [M+C] (#11811) 🚀
+- fix: folga de 14px acima da tabela e destaque roxo no endereço da nota fiscal [C] (#11956) 🚀
+- fix: exportar, anexos e ações respeitam permissão do papel e "só os próprios" (#12036) 🚀
+- fix: fornecedor cadastrado aparece na compra e na aba Fornecedores [W+C] (#12126) 🚀
+- fix: papel e tipo andam juntos em todo caminho de cadastro [W+C] (#12133) 🚀
+- feat: comando que alinha tipo e papéis dos cadastros antigos [W+C] (#12139) 🚀
+
 ### producao — 75 (+22 manutenção)
 - feat: PCP sai do feature-wish — ADR 0431 e esqueleto do Modules/Producao [CL] (#9440) 🚀
 - feat: fundo do PCP 1/3 — 6 tabelas pcp_* e triggers append-only [CL] (#9451) 🚀
@@ -2316,80 +2406,6 @@ generated: "2026-12-07"
 - feat: Linha do tempo abre a Ficha da OS no painel lateral [M+C] (#11091) 🚀
 - feat: /producao/ordens/{id} leva ao Quadro com a Ficha aberta [M+C] (#11108) 🚀
 - feat: Lucro por OS ganha o total do período [M+C] (#12056) 🚀
-
-### cliente — 72 (+26 manutenção)
-- feat: chip "anexos" no header do drawer ao lado de placas (#2082) · `DS` 🚀
-- feat: carrega anexos existentes no painel Documentos do drawer (#2086) · `DS` 🚀
-- feat: habilita enviar/excluir anexos no drawer (era read-only) (#2088) · `DS` 🚀
-- fix: chip "anexos" reflete contagem viva (não somava após upload) (#2092) 🚀
-- feat: múltiplos endereços por contato — PR1 backend (US-CRM-078) (#2095) 🚀
-- feat: CRUD endereços do contato — backend (US-CRM-078, ex-#2096) (#2100) 🚀
-- feat: endereço de entrega no cadastro de cliente (#2114) 🚀
-- feat: lista de endereços estruturados no drawer (US-CRM-078 fase 2) (#2118) · `DS` 🚀
-- fix: /cliente?type=other caía em Clientes — whitelist da rota faltava 'other' (ADR 0246) (#2297) 🚀
-- fix: consolida menu ⋮ da linha no drawer 760 (remove Blade legacy) (#2420) · `DS` 🚀
-- feat: excluir contato pelo menu ⋮ da listagem (soft delete + confirmação) (#2422) 🚀
-- feat: duplo-clique na linha de venda abre a venda (#2445) 🚀
-- fix: abrir a venda via Inertia (Sells/Show estilizada, não partial cru) (#2451) 🚀
-- fix: demais links de venda abrem via Inertia (Sells/Show estilizada) (#2455) 🚀
-- feat: abas Pagamentos/Pontos/Assinaturas carregam no drawer (self-fetch) (#2458) · `DS` 🚀
-- fix: KPIs do placar Cliente reais server-side (fim do número sem prova) (#2622) 🚀
-- fix: paginação server-side funcionando + FAB não cobre o pager (#2623) 🚀
-- fix: subtítulo não duplica o nome (P1) (#2624) 🚀
-- fix: sort server-side — default Recentes + cabeçalho funciona (P1b) (#2625) 🚀
-- fix: P3 — header do drawer não encavala o X + cor tokenizada (#2626) · `DS` 🚀
-- feat: tela-linda slice 1 — Pills.tsx tokeniza ESTADO, preserva CATEGORIA (#2655) · `DS` 🚀
-- feat: tela-linda slice 2 — 9 componentes limpo-semânticos → tokens (#2660) · `DS` 🚀
-- fix: status-dot compara EN canon (active/inactive) — corrige cor sempre vermelha (#2665) 🚀
-- fix: lupa da busca não encavala + Auditoria entra em Operações (#2685) 🚀
-- fix: encaixa atalhos de teclado no rodapé (remove FAB flutuante) (#2778) 🚀
-- refactor: cor de status crua → token semântico DS (18 → 0) (#3387) 🚀
-- feat: Import — drag-and-drop que a UI já prometia + teclado no dropzone [C] (#5937) 🚀
-- fix: o veredito que mandava NÃO aplicar o protótipo era de junho e media artefato morto [C] (#6294) 🚀
-- feat: o Mapa sai do Google e vai pro OSM — Onda 3 da paridade, a 1ª mudança que o cliente VÊ [C] (#6303) 🚀
-- feat: Cliente/Create aceita destino e campos de lead (thread Crm/06, PR 1) [CL] (#8648) 🚀
-- feat: Grupos de cliente em Inertia — thread 03 [CL] (#8722) 🚀
-- feat: Cliente/Edit parametrizado para editar lead [CL] (#8755) 🚀
-- feat: contrato cliente-index derivado do alvo — thread 01 [CL] (#9238) 🚀
-- feat: /contacts?type=X redireciona para /cliente?type=X — thread 04 [CL] (#9239) 🚀
-- feat: lista segue o protótipo — foto na célula Cliente e coluna Última OS — thread 02 [CL] (#9414) 🚀
-- refactor: apaga a casca Blade da lista de contatos — thread 04 [CL] (#9411) 🚀
-- fix: ClienteUltimaOsTest pede a versão do Inertia ao middleware [CL] (#9419) 🚀
-- fix: extrato e envio por e-mail recusam contato de outra empresa (Tier 0) (#9975) 🚀
-- refactor: cutover F5 — mapa, importação, cadastro, edição e extrato só em React (#10007) 🚀
-- feat: tabela de preço no próprio cliente, além do grupo (P-087) (#10183) 🚀
-- feat: sinal mínimo por cliente para liberar a produção (P-025) (#10189) 🚀
-- fix: busca de cliente da venda casa cada palavra em separado [F] (#10719) 🚀
-- fix: extrato por e-mail, desconto e anotação da gaveta mostram a recusa do servidor [F] (#10854) 🚀
-- fix: excluir exige "Remover cliente", conta todos os vínculos e a ficha mostra a recusa [F] (#10933) 🚀
-- feat: filtro Excluídos e Restaurar na lista de clientes [F] (#10945) 🚀
-- fix: anexos e extrato exigem ver clientes; ativar/desativar aplica o estado pedido [F] (#10955) 🚀
-- fix: desconto no extrato grava de verdade e exige discount.manage [F+C] (#11076) 🚀
-- fix: ficha respeita "só os próprios" pelo número e remove 8 rotas sem permissão (#11109) 🚀
-- fix: endereços de entrega mostram quando o servidor recusa (#11110) 🚀
-- fix: cadastro e edição em página inteira não ficam mais em branco [F+C] (#11305) 🚀
-- feat: lista de clientes no desenho do protótipo — linha, título e KPIs [F+C] (#11306) 🚀
-- fix: gaveta de 760px monta dentro do .cockpit e recebe a fonte e os tokens do DS [F+C] (#11307) 🚀
-- feat: barra de filtros da lista no desenho do protótipo — busca primeiro, Grupo e contador total [F+C] (#11309) 🚀
-- feat: menus da lista no desenho do protótipo — Mapa de clientes e Ativar/Desativar cadastro [F+C] (#11310) 🚀
-- fix: Contatos — tipo PF/PJ na gaveta, textos em português e KPIs no tema escuro (onda A · 2/2) (#11492) 🚀
-- fix: gaveta de Contatos — Pessoas carrega, e-mail legado sem falso erro, abas em paralelo (onda A · 1/2) (#11491) 🚀
-- fix: "Com saldo" conta quem tem saldo a receber, não só os vencidos (A-15) [C] (#11523) 🚀
-- feat: Classificação alinhada e endereço da nota fiscal como cartão Principal [F+C] (#11644) 🚀
-- fix: lista de Contatos com a forma do protótipo — tabela, filtros, busca, nome e KPIs [M+C] (#11745) 🚀
-- fix: cantos da tabela em 8px e bloco do nome até 260px, para caber em 1280px [M+C] (#11748) 🚀
-- fix: gaveta de Contatos com o véu, a sombra, o nome e as abas do protótipo [M+C] (#11769) 🚀
-- feat: topo da gaveta de Contatos no desenho do protótipo — selo do cadastro, documento, cidade e atalhos [M+C] (#11778) 🚀
-- fix: blocos da gaveta colados e abas na margem do topo, como o protótipo [M+C] (#11792) 🚀
-- fix: aba Identificação da gaveta como o protótipo, com Inscrição municipal [M+C] (#11803) 🚀
-- fix: aba Contato da gaveta como o protótipo — ordem, canal em lista e dica embaixo [M+C] (#11805) 🚀
-- fix: formulários da aba Endereço no desenho do protótipo [M+C] (#11809) 🚀
-- fix: tema escuro de Contatos igual ao protótipo — textos, tabela, aba ativa e gaveta [M+C] (#11802) 🚀
-- fix: aba Classificação da gaveta — Segmento em lista e rótulos como o protótipo [M+C] (#11806) 🚀
-- fix: aba Comercial da gaveta na ordem e na forma do protótipo [M+C] (#11808) 🚀
-- fix: sub-abas de Operações na horizontal, como o protótipo [M+C] (#11811) 🚀
-- fix: folga de 14px acima da tabela e destaque roxo no endereço da nota fiscal [C] (#11956) 🚀
-- fix: exportar, anexos e ações respeitam permissão do papel e "só os próprios" (#12036) 🚀
 
 ### forja — 71 (+36 manutenção)
 - fix: fusão real — Jana não rouba /team-mcp/* (follow-up adversário) (#2855) · `DS` 🚀
@@ -2888,7 +2904,7 @@ generated: "2026-12-07"
 - feat: Modelo de proposta em React, onda 1 [F+C] (#11570) 🚀
 - fix: Leads e Acompanhamento iguais ao protótipo + "Etapa do funil" [F+C] (#11630) 🚀
 
-### relatorios — 49 (+10 manutenção)
+### relatorios — 49 (+11 manutenção)
 - feat: Compras e vendas em Inertia atrás de ?tela=nova — thread 07 [CL] (#8926) 🚀
 - fix: filtros de Compras e vendas com a largura certa — thread 07 [CL] (#8961) 🚀
 - fix: filtros da Comissão por vendedor com a largura certa [CL] (#8963) 🚀
@@ -3033,6 +3049,51 @@ generated: "2026-12-07"
 - fix: desativar e excluir empresa/pacote só por POST/DELETE; resources sem métodos inexistentes [C] (#11034) 🚀
 - fix: excluir empresa só desativa, não apaga dados (B5) [C] (#11123) 🚀
 
+### associacoes — 43 (+9 manutenção)
+- feat: esqueleto do módulo + camada de dados da rede (US-ASSOC-001) [W+C] (#10878) 🚀
+- feat: associações e documentos com pendência de ata da diretoria (US-ASSOC-002, onda 3) [W+C] (#10883) 🚀
+- feat: associadas e consentimentos (US-ASSOC-003, onda 4) (#10882) 🚀
+- feat: painel da rede em /associacoes (US-ASSOC-004, onda 5) (#10881) 🚀
+- feat: comando associacoes:semear-rede — associações-membro iniciais [C] (#10891) 🚀
+- feat: área da associada no app por link + PIN (US-ASSOC-005) (#10880) 🚀
+- fix: UC-ASSOC-01 lia a lista numa cópia da arrow fn (#11066) 🚀
+- feat: prontidão para as oportunidades no painel da rede (#11684) 🚀
+- feat: US-ASSOC-003 fechada — autorizações por finalidade na tela (lote A1) (#11703) 🚀
+- feat: painel e área da associada fechados - botão Área na tela de associadas (lote A2) (#11711) 🚀
+- feat: dossiê privado da rede, biblioteca de leis, mapeamento e preços do VivaFibro [W+C] (#11766) 🚀
+- feat: empresa própria da associação (US-ASSOC-016) (#11784) 🚀
+- fix: vazios do mapeamento com o mesmo traço (#11788) 🚀
+- feat: cobrança dos planos VivaFibro (US-ASSOC-018) (#11794) 🚀
+- fix: texto do card de cobrança do dossiê (#11797) 🚀
+- feat: pedido da carteirinha em 6 etapas (US-ASSOC-019) (#11786) 🚀
+- feat: importar no dossiê os documentos já entregues pelas associações [W+C] (#11795) 🚀
+- feat: cada associação é uma empresa; a rede vê só o agregado (lote T1 · ADR 0464 · US-ASSOC-006) [W+C] (#11772) 🚀
+- feat: dossiê do paciente com acesso em duas camadas (US-ASSOC-020) (#11816) 🚀
+- feat: portal do associado — carteirinha digital, laudo, direitos e avisos por WhatsApp (C2 · US-ASSOC-027) (#11836) 🚀
+- feat: Lote 2 — Entidades da plataforma, Dossiê da entidade e gestão da associação completa [W+C] (#11846) 🚀
+- fix: tela Entidades em branco (Tooltip sem provider) [W+C] (#11854) 🚀
+- fix: filtros do /associacoes/mapa alinhados [W+C] (#11856) 🚀
+- feat: experiência da associação — espaço, Início, importar e ficha única (PR U1 · ADR 0475) (#11844) 🚀
+- fix: 13 falhas da lane Verticais, ata em PDF, dossiê sem 'não divulgar' na impressão e CNPJ desde certo [W+C] (#11857) 🚀
+- fix: main volta a verde na lane Verticais — cache velho de acesso e testes atrasados (#11849) 🚀
+- fix: painel da plataforma sem (s) e colunas separadas [W+C] (#11862) 🚀
+- fix: painel da plataforma — coluna Plano com respiro e traço dos vazios em cinza [W+C] (#11864) 🚀
+- fix: painel da plataforma — respiro entre Planos ativos e Plano [W+C] (#11865) 🚀
+- feat: plataforma (empresa 1) com acesso geral às associadas e ao dossiê, com registro (#11867) 🚀
+- fix: link do cartaz do cadastro numa linha só [W+C] (#11889) 🚀
+- feat: layout premium na área do associado [W+C] (#11920) 🚀
+- fix: cobrança VivaFibro lê e grava rb_* pelo RecurringBilling (ADR 0485 D5) (#11924) 🚀
+- feat: Minha aposentadoria no app do associado (LC 142 sobre o CNIS) [CC] (#11938) 🚀
+- feat: associada vira paciente do núcleo e recebe o link do app (US-NP-017 passo a) [CC] (#11960) 🚀
+- feat: cartão da associação no início do app do paciente (US-NP-017 passo b) [CC] (#11962) 🚀
+- feat: telas da associada abrem pelo link do app do paciente (US-NP-017 passo b) [CC] (#11963) 🚀
+- fix: caso duplicado UC-AMB-20 → "Minha aposentadoria" vira UC-AMB-23 (#11983) 🚀
+- feat: gestão — motor de documentos e processos, direitos, laudo, negativas, presença, gabinete, pesquisa, descontos, aulas, LGPD (#11995) 🚀
+- feat: confirmação no diálogo do DS, erro de ação visível e a11y em 13 telas (#12026) 🚀
+- feat: voucher dos parceiros pedido pelo associado (US-ASSOC-048) (#12066) 🚀
+- feat: Pagar a mensalidade pela área do associado (US-ASSOC-024) (#12079) 🚀
+- feat: lote voucher dos parceiros, uso, tabela em lote e agrupamento (US-ASSOC-049/050/051) (#12106) 🚀
+
 ### arquivos — 42 (+26 manutenção)
 - fix: audita signed_url_consumed (enum) + conserta detector anti-scraping [CC] (#3658) 🚀
 - refactor: resgata o CuradorStatsReader do Modules/Admin [C] (#5046) 🚀
@@ -3164,48 +3225,6 @@ generated: "2026-12-07"
 - fix: aprovação pública — PIN atômico no banco, contato por empresa, "enviado" honesto (lote 2.2) (#10412) 🚀
 - fix: aprovação pública mostra itens e total depois do PIN, sem notas internas antes (lote 2.1) (#10448) 🚀
 - fix: aviso da aprovação pública chega à tela e some a faixa vazia (#10672) 🚀
-
-### associacoes — 40 (+8 manutenção)
-- feat: esqueleto do módulo + camada de dados da rede (US-ASSOC-001) [W+C] (#10878) 🚀
-- feat: associações e documentos com pendência de ata da diretoria (US-ASSOC-002, onda 3) [W+C] (#10883) 🚀
-- feat: associadas e consentimentos (US-ASSOC-003, onda 4) (#10882) 🚀
-- feat: painel da rede em /associacoes (US-ASSOC-004, onda 5) (#10881) 🚀
-- feat: comando associacoes:semear-rede — associações-membro iniciais [C] (#10891) 🚀
-- feat: área da associada no app por link + PIN (US-ASSOC-005) (#10880) 🚀
-- fix: UC-ASSOC-01 lia a lista numa cópia da arrow fn (#11066) 🚀
-- feat: prontidão para as oportunidades no painel da rede (#11684) 🚀
-- feat: US-ASSOC-003 fechada — autorizações por finalidade na tela (lote A1) (#11703) 🚀
-- feat: painel e área da associada fechados - botão Área na tela de associadas (lote A2) (#11711) 🚀
-- feat: dossiê privado da rede, biblioteca de leis, mapeamento e preços do VivaFibro [W+C] (#11766) 🚀
-- feat: empresa própria da associação (US-ASSOC-016) (#11784) 🚀
-- fix: vazios do mapeamento com o mesmo traço (#11788) 🚀
-- feat: cobrança dos planos VivaFibro (US-ASSOC-018) (#11794) 🚀
-- fix: texto do card de cobrança do dossiê (#11797) 🚀
-- feat: pedido da carteirinha em 6 etapas (US-ASSOC-019) (#11786) 🚀
-- feat: importar no dossiê os documentos já entregues pelas associações [W+C] (#11795) 🚀
-- feat: cada associação é uma empresa; a rede vê só o agregado (lote T1 · ADR 0464 · US-ASSOC-006) [W+C] (#11772) 🚀
-- feat: dossiê do paciente com acesso em duas camadas (US-ASSOC-020) (#11816) 🚀
-- feat: portal do associado — carteirinha digital, laudo, direitos e avisos por WhatsApp (C2 · US-ASSOC-027) (#11836) 🚀
-- feat: Lote 2 — Entidades da plataforma, Dossiê da entidade e gestão da associação completa [W+C] (#11846) 🚀
-- fix: tela Entidades em branco (Tooltip sem provider) [W+C] (#11854) 🚀
-- fix: filtros do /associacoes/mapa alinhados [W+C] (#11856) 🚀
-- feat: experiência da associação — espaço, Início, importar e ficha única (PR U1 · ADR 0475) (#11844) 🚀
-- fix: 13 falhas da lane Verticais, ata em PDF, dossiê sem 'não divulgar' na impressão e CNPJ desde certo [W+C] (#11857) 🚀
-- fix: main volta a verde na lane Verticais — cache velho de acesso e testes atrasados (#11849) 🚀
-- fix: painel da plataforma sem (s) e colunas separadas [W+C] (#11862) 🚀
-- fix: painel da plataforma — coluna Plano com respiro e traço dos vazios em cinza [W+C] (#11864) 🚀
-- fix: painel da plataforma — respiro entre Planos ativos e Plano [W+C] (#11865) 🚀
-- feat: plataforma (empresa 1) com acesso geral às associadas e ao dossiê, com registro (#11867) 🚀
-- fix: link do cartaz do cadastro numa linha só [W+C] (#11889) 🚀
-- feat: layout premium na área do associado [W+C] (#11920) 🚀
-- fix: cobrança VivaFibro lê e grava rb_* pelo RecurringBilling (ADR 0485 D5) (#11924) 🚀
-- feat: Minha aposentadoria no app do associado (LC 142 sobre o CNIS) [CC] (#11938) 🚀
-- feat: associada vira paciente do núcleo e recebe o link do app (US-NP-017 passo a) [CC] (#11960) 🚀
-- feat: cartão da associação no início do app do paciente (US-NP-017 passo b) [CC] (#11962) 🚀
-- feat: telas da associada abrem pelo link do app do paciente (US-NP-017 passo b) [CC] (#11963) 🚀
-- fix: caso duplicado UC-AMB-20 → "Minha aposentadoria" vira UC-AMB-23 (#11983) 🚀
-- feat: gestão — motor de documentos e processos, direitos, laudo, negativas, presença, gabinete, pesquisa, descontos, aulas, LGPD (#11995) 🚀
-- feat: confirmação no diálogo do DS, erro de ação visível e a11y em 13 telas (#12026) 🚀
 
 ### recurringbilling — 40 (+16 manutenção)
 - feat: re-skin DS v6 — stone+roxo canon (charter Cobrança Recorrente) (#2212) · `DS` 🚀
@@ -3368,6 +3387,44 @@ generated: "2026-12-07"
 - feat: SDD + contratos de RecurringBilling — chip da Onda 5 (#4914) 🚀
 - feat: SDD + contratos de NfeBrasil — chip da Onda 5 (#4913) 🚀
 
+### site — 36 (+3 manutenção)
+- feat: política de privacidade pública do app oimpresso (ERP + ponto) em /privacidade (#8437) 🚀
+- feat: política de privacidade declara os registros de falhas do app (ADR 0429) [W] (#8972) 🚀
+- feat: página da Uniafibro em uniafibro.com.br [W+C] (#10856) 🚀
+- feat: página da Uniafibro completa — história da Giselli Cunha, fibromialgia e direitos [W+C] (#10860) 🚀
+- feat: Uniafibro — cuidado em equipe, a rede, app e perguntas frequentes (#10861) 🚀
+- feat: política de privacidade do Portal do Paciente e do app Uniafibro em /fisio/privacidade [W+C] (#10864) 🚀
+- fix: Uniafibro usa o nome do estatuto — União das Associações de Fibromiálgicos de Santa Catarina [W+C] (#10865) 🚀
+- feat: Uniafibro mostra que está em formação até o registro [W+C] (#10867) 🚀
+- fix: Uniafibro — revisão de conteúdo antes da divulgação [CC] (#10869) 🚀
+- fix: "Ajuda" do topo e do rodapé leva ao Fale conosco, não a um 404 (#10901) 🚀
+- fix: menu do celular no topo do site — Preços, Ajuda e Contato alcançáveis (#10913) 🚀
+- feat: Uniafibro — hub /direitos com páginas em Markdown, PDF e busca (Onda A 1/5) [W+C] (#10908) 🚀
+- feat: Uniafibro — Lei federal e Lei estadual SC em /direitos (Onda A 2/5) [W+C] (#10912) 🚀
+- feat: Uniafibro — INSS e Trabalho (CLT) em /direitos, IR sem isenção (Onda A 3/5) [W+C] (#10914) 🚀
+- feat: Uniafibro — Como pedir cada benefício em /direitos (Onda A 4/5) [W+C] (#10915) 🚀
+- feat: Uniafibro — 4 guias práticos em /direitos (Onda A 5/5) [W+C] (#10916) 🚀
+- feat: Instagrams da Uniafibro e do Homens de Fibro SC no Contato [W] (#11323) 🚀
+- feat: associações da rede com região e Instagram no site da Uniafibro [W] (#11327) 🚀
+- feat: uniafibro /direitos ganha 5 guias de documentos e modelos para baixar (#11631) 🚀
+- feat: publica as primeiras notícias e o primeiro evento da rede Uniafibro (#11690) 🚀
+- feat: notícias das 7 associações da rede Uniafibro (#11693) 🚀
+- feat: completa as páginas das 7 associações da rede (#11697) 🚀
+- feat: manual do laudo para baixar e historia de cada associacao na pagina dela (#11734) 🚀
+- feat: manual do laudo versao 2 (relatorio do fisioterapeuta com a CIF) (#11746) 🚀
+- feat: vivafibro.com.br como domínio principal (uniafibro → 301) (#11729) 🚀
+- feat: dois sites — uniafibro.com.br institucional, vivafibro.com.br comercial (#11751) 🚀
+- feat: landing comercial da VivaFibro (#11758) 🚀
+- fix: links do menu da VivaFibro com 44px de altura para toque [W+C] (#11783) 🚀
+- feat: entrada com a marca VivaFibro (US-ASSOC-017) (#11785) 🚀
+- fix: link do app do paciente abre no vivafibro.com.br em vez de voltar ao início (#12002) 🚀
+- fix: telas do app no vivafibro.com.br carregam o JS do próprio site (tela em branco) (#12004) 🚀
+- feat: sistema com a marca VivaFibro em app.vivafibro.com.br [W+C] (#12108) 🚀
+- fix: política de privacidade do app com o nome VivaFibro (#12110) 🚀
+- feat: pelo app.vivafibro.com.br só os módulos da VivaFibro [W+C] (#12111) 🚀
+- fix: recorte VivaFibro também tira as telas de ERP do sistema base [W+C] (#12120) 🚀
+- fix: app.vivafibro.com.br/ vai ao login, não à home do oimpresso [W+C] (#12117) 🚀
+
 ### fabricacao — 35 (+19 manutenção)
 - design: protótipo do Felipe — correções da tela, menu Aparência e sincronia com o Wagner [F+C] (#7991) 🚀
 - design: espelho do Wagner recebe a versão do Felipe [W+C] (#8052) 🚀
@@ -3506,39 +3563,6 @@ generated: "2026-12-07"
 - fix: declara no charter o destino de 6 protótipos órfãos — 26→19 [C] (#6195) · `DS` 🚀
 - fix: --atualizar preserva chave extra por PARTE no map.json [C] (#6915) · `DS` 🚀
 - fix: restaura 11 recibos _saida apagados pelo #7224 [C] (#7842) · `DS` 🚀
-
-### site — 31 (+3 manutenção)
-- feat: política de privacidade pública do app oimpresso (ERP + ponto) em /privacidade (#8437) 🚀
-- feat: política de privacidade declara os registros de falhas do app (ADR 0429) [W] (#8972) 🚀
-- feat: página da Uniafibro em uniafibro.com.br [W+C] (#10856) 🚀
-- feat: página da Uniafibro completa — história da Giselli Cunha, fibromialgia e direitos [W+C] (#10860) 🚀
-- feat: Uniafibro — cuidado em equipe, a rede, app e perguntas frequentes (#10861) 🚀
-- feat: política de privacidade do Portal do Paciente e do app Uniafibro em /fisio/privacidade [W+C] (#10864) 🚀
-- fix: Uniafibro usa o nome do estatuto — União das Associações de Fibromiálgicos de Santa Catarina [W+C] (#10865) 🚀
-- feat: Uniafibro mostra que está em formação até o registro [W+C] (#10867) 🚀
-- fix: Uniafibro — revisão de conteúdo antes da divulgação [CC] (#10869) 🚀
-- fix: "Ajuda" do topo e do rodapé leva ao Fale conosco, não a um 404 (#10901) 🚀
-- fix: menu do celular no topo do site — Preços, Ajuda e Contato alcançáveis (#10913) 🚀
-- feat: Uniafibro — hub /direitos com páginas em Markdown, PDF e busca (Onda A 1/5) [W+C] (#10908) 🚀
-- feat: Uniafibro — Lei federal e Lei estadual SC em /direitos (Onda A 2/5) [W+C] (#10912) 🚀
-- feat: Uniafibro — INSS e Trabalho (CLT) em /direitos, IR sem isenção (Onda A 3/5) [W+C] (#10914) 🚀
-- feat: Uniafibro — Como pedir cada benefício em /direitos (Onda A 4/5) [W+C] (#10915) 🚀
-- feat: Uniafibro — 4 guias práticos em /direitos (Onda A 5/5) [W+C] (#10916) 🚀
-- feat: Instagrams da Uniafibro e do Homens de Fibro SC no Contato [W] (#11323) 🚀
-- feat: associações da rede com região e Instagram no site da Uniafibro [W] (#11327) 🚀
-- feat: uniafibro /direitos ganha 5 guias de documentos e modelos para baixar (#11631) 🚀
-- feat: publica as primeiras notícias e o primeiro evento da rede Uniafibro (#11690) 🚀
-- feat: notícias das 7 associações da rede Uniafibro (#11693) 🚀
-- feat: completa as páginas das 7 associações da rede (#11697) 🚀
-- feat: manual do laudo para baixar e historia de cada associacao na pagina dela (#11734) 🚀
-- feat: manual do laudo versao 2 (relatorio do fisioterapeuta com a CIF) (#11746) 🚀
-- feat: vivafibro.com.br como domínio principal (uniafibro → 301) (#11729) 🚀
-- feat: dois sites — uniafibro.com.br institucional, vivafibro.com.br comercial (#11751) 🚀
-- feat: landing comercial da VivaFibro (#11758) 🚀
-- fix: links do menu da VivaFibro com 44px de altura para toque [W+C] (#11783) 🚀
-- feat: entrada com a marca VivaFibro (US-ASSOC-017) (#11785) 🚀
-- fix: link do app do paciente abre no vivafibro.com.br em vez de voltar ao início (#12002) 🚀
-- fix: telas do app no vivafibro.com.br carregam o JS do próprio site (tela em branco) (#12004) 🚀
 
 ### deploy — 29 (+8 manutenção)
 - fix: forçar invalidação OPcache pra novas mudanças entrarem em prod (#2288) 🚀
@@ -3687,6 +3711,34 @@ generated: "2026-12-07"
 - design: Movimentação e telas ligadas seguem o DS [W+C] (#11952) 🚀
 - fix: ajuste, vencido e transferência só na empresa da sessão; estoque pelo preço de venda respeita locais [M+C] (#11958) 🚀
 
+### payment-gateway — 26 (+29 manutenção)
+- feat: InterDriver registerWebhook + artisan command [E] (#2155) 🚀
+- feat: reconciliacao por polling PIX Inter (fallback do webhook) (#2158) 🚀
+- feat: cert mTLS base64 inline + testes Inter polling (delta #2158) (#2164) 🚀
+- feat: import recebimentos Inter -> Financeiro (US-PG-008) (#2177) 🚀
+- feat: cron diario import recebimentos Inter (US-PG-008) (#2179) 🚀
+- fix: config_json json→longtext alinha schema ao cast (US-GOV-018 frente B) (#2636) 🚀
+- fix: mata ghost-scheduled retry-orphan-webhooks (schedule dormente flag-off) (#3364) 🚀
+- feat: destrava linkage cobranca_id no webhook genérico (US-PG-008) — flag OFF (#3371) 🚀
+- fix: $queue redeclarada colide com trait Queueable e é FATAL na carga [C] (#5987) 🚀
+- feat: contrato de tela da lista de gateways [CL] (#8505) 🚀
+- feat: retorno do banco grava o pagamento da venda e libera a OS (US-PCP-025) (#9715) 🚀
+- fix: marcarPaga trava a cobrança e não redispara CobrancaPaga (PG 2.1) (#11190) 🚀
+- fix: retorno CNAB liquida com lock e ENTRADA não reabre cobrança paga (PG 2.2) (#11195) 🚀
+- fix: exige business_settings.access nas telas de gateway (#11200) 🚀
+- fix: certificado mTLS do Inter só da pasta da própria credencial (#11201) 🚀
+- fix: TEF só aceita loja da empresa da sessão (#11211) 🚀
+- fix: retry só em método idempotente ou com chave de idempotência (PG 2.4) (#11215) 🚀
+- fix: replay de webhook órfão marca a cobrança e não confunde estorno com pago (PG 2.5) (#11224) 🚀
+- fix: agenda worker da fila paymentgateway (#11248) 🚀
+- fix: trilha de webhooks e CNAB só cresce; credencial usada é desativada (#11236) 🚀
+- fix: import Inter registra o valor recebido e o autor da empresa (PG 2.6) (#11234) 🚀
+- fix: id de webhook compõe a cobrança com evento e situação (PG 2.3) (#11208) 🚀
+- fix: teste da trilha de auditoria volta a subir a aplicação [F+C] (#11290) 🚀
+- fix: cópia das credenciais do RB decifra o segredo e não liga a conta (#11356) 🚀
+- fix: cobranças com status vazio — fonte corrigida + reparo com simulação [C] (#12162) 🚀
+- feat: driver do Banco do Brasil pela API Cobrança v2 [W+C] (#12130) 🚀
+
 ### sells-v3 — 26 (+5 manutenção)
 - fix: a preferência de colunas não chegava no grid [C] (#6313) 🚀
 - feat: o fechamento passa a MOSTRAR as parcelas geradas [C] (#6349) 🚀
@@ -3715,7 +3767,7 @@ generated: "2026-12-07"
 - feat: entrega grava transportadora, veículo, volumes, remessa e endereço [W+C] (#11443) 🚀
 - fix: lançamento leva funcionário, local e impressão à linha da venda [C] (#11531) 🚀
 
-### docs — 25 (+11 manutenção)
+### docs — 25 (+12 manutenção)
 - fix: corrige 5 links internos quebrados (slug + profundidade) (#3147) 🚀
 - fix: corrige 12 links decisions/ com slug defasado em 5 SPECs (#3152) 🚀
 - feat: porta única e guardião contra duplicatas (#4672) 🚀
@@ -3741,6 +3793,32 @@ generated: "2026-12-07"
 - feat: briefing entra no acervo de /documentacao [W] (#5295) 🚀
 - fix: escopo do acervo deriva de TIPOS_DOC, nunca digitado (#5297) 🚀
 - fix: reaponta 6 refs de código do stub Copiloto pra verdade viva em Jana [C] (#5596) 🚀
+
+### comunicacao-visual — 24 (+13 manutenção)
+- fix: charter reflete a tela real + refinos R2/R3/R6 [C] (#7854) 🚀
+- fix: prévia do total espelha o servidor — round por item, sem clamp (R4) [C] (#7868) 🚀
+- fix: o catálogo de materiais chega à calculadora (R1, UC-CV-07) [C] (#7870) 🚀
+- refactor: remove CalcularOrcamentoRequest órfã com contrato divergente (R5) [C] (#7872) 🚀
+- feat: item do orçamento guarda o custo do material no dia (US-COMVIS-019) (#9611) 🚀
+- feat: orçamento guarda o custo da hora de máquina do dia (UC-FLX-33) (#9625) 🚀
+- feat: orçamento aprovado vira OS sem redigitar (US-COMVIS-020 · UC-FLX-01) (#9643) 🚀
+- feat: agenda da equipe de instalação com bloqueio sem janela (US-COMVIS-007 · UC-FLX-21) (#9661) 🚀
+- feat: pós-cálculo da OS — custo orçado × real e margem (US-COMVIS-005) (#9994) 🚀
+- fix: troca CNPJ real do ROADMAP pelo fictício canônico [C] (#10667) 🚀
+- fix: recusa SVG no anexo do orçamento [C] (#10685) 🚀
+- fix: API de apontamento com permissão, sem PII e escopada por empresa [C] (#10704) 🚀
+- feat: comprovante da instalação com foto e assinatura (API) [M+C] (#11124) 🚀
+- feat: tela do instalador com foto antes e depois [M+C] (#11128) 🚀
+- feat: assinatura do cliente e Concluir na tela do instalador [M+C] (#11129) 🚀
+- feat: protocolo da instalação em PDF [M+C] (#11170) 🚀
+- feat: botão "Baixar protocolo" na instalação concluída [M+C] (#11252) 🚀
+- feat: link público assinado do protocolo da instalação [M+C] (#11253) 🚀
+- feat: ao concluir, o cliente recebe o protocolo por WhatsApp [M+C] (#11256) 🚀
+- feat: cadastro dos tipos de instalação com os itens de verificação (API) (#11289) 🚀
+- feat: OS concluída vira uma venda do core (flag desligada) (#12020) 🚀
+- feat: materiais, cliente no orçamento e fechar a OS (#12023) 🚀
+- feat: prazo prometido, produtos do faturamento e casos reais da Extreme (#12050) · `DS` 🚀
+- fix: máquinas da gráfica fictícia pelo contrato da Produção [M+C] (#12046) 🚀
 
 ### nfe — 24 (+3 manutenção)
 - fix: retry pós-falha não viola nfe_emissoes_biz_tx_unique (#2120) 🚀
@@ -3768,32 +3846,6 @@ generated: "2026-12-07"
 - feat: tela da regra mostra e edita o CST de PIS/COFINS (R-NFE-025b · UC-NFRF-09) (#10879) 🚀
 - fix: destinatário lê o indicador de IE gravado pelo drawer [W+C] (#11509) · `DS` 🚀
 
-### payment-gateway — 24 (+29 manutenção)
-- feat: InterDriver registerWebhook + artisan command [E] (#2155) 🚀
-- feat: reconciliacao por polling PIX Inter (fallback do webhook) (#2158) 🚀
-- feat: cert mTLS base64 inline + testes Inter polling (delta #2158) (#2164) 🚀
-- feat: import recebimentos Inter -> Financeiro (US-PG-008) (#2177) 🚀
-- feat: cron diario import recebimentos Inter (US-PG-008) (#2179) 🚀
-- fix: config_json json→longtext alinha schema ao cast (US-GOV-018 frente B) (#2636) 🚀
-- fix: mata ghost-scheduled retry-orphan-webhooks (schedule dormente flag-off) (#3364) 🚀
-- feat: destrava linkage cobranca_id no webhook genérico (US-PG-008) — flag OFF (#3371) 🚀
-- fix: $queue redeclarada colide com trait Queueable e é FATAL na carga [C] (#5987) 🚀
-- feat: contrato de tela da lista de gateways [CL] (#8505) 🚀
-- feat: retorno do banco grava o pagamento da venda e libera a OS (US-PCP-025) (#9715) 🚀
-- fix: marcarPaga trava a cobrança e não redispara CobrancaPaga (PG 2.1) (#11190) 🚀
-- fix: retorno CNAB liquida com lock e ENTRADA não reabre cobrança paga (PG 2.2) (#11195) 🚀
-- fix: exige business_settings.access nas telas de gateway (#11200) 🚀
-- fix: certificado mTLS do Inter só da pasta da própria credencial (#11201) 🚀
-- fix: TEF só aceita loja da empresa da sessão (#11211) 🚀
-- fix: retry só em método idempotente ou com chave de idempotência (PG 2.4) (#11215) 🚀
-- fix: replay de webhook órfão marca a cobrança e não confunde estorno com pago (PG 2.5) (#11224) 🚀
-- fix: agenda worker da fila paymentgateway (#11248) 🚀
-- fix: trilha de webhooks e CNAB só cresce; credencial usada é desativada (#11236) 🚀
-- fix: import Inter registra o valor recebido e o autor da empresa (PG 2.6) (#11234) 🚀
-- fix: id de webhook compõe a cobrança com evento e situação (PG 2.3) (#11208) 🚀
-- fix: teste da trilha de auditoria volta a subir a aplicação [F+C] (#11290) 🚀
-- fix: cópia das credenciais do RB decifra o segredo e não liga a conta (#11356) 🚀
-
 ### qa — 24 (+4 manutenção)
 - feat: especialista de tela + catraca de cobertura sustentável (proposta) (#2215) 🚀
 - feat: screen-grade enforcement — seed 222 scorecards + catraca anti-regressão (#2223) 🚀
@@ -3819,31 +3871,6 @@ generated: "2026-12-07"
 - fix: prototipo-readiness troca o ponto do slug por hífen (kb/Index.v2) [C] (#7751) 🚀
 - fix: screen-grades-ratchet mede o que o PR mudou vs merge-base, não a ponta (#7775) 🚀
 - fix: screen:files acha RUNBOOK/visual-comparison na pasta que o charter declara [C] (#10492) 🚀
-
-### comunicacao-visual — 23 (+13 manutenção)
-- fix: charter reflete a tela real + refinos R2/R3/R6 [C] (#7854) 🚀
-- fix: prévia do total espelha o servidor — round por item, sem clamp (R4) [C] (#7868) 🚀
-- fix: o catálogo de materiais chega à calculadora (R1, UC-CV-07) [C] (#7870) 🚀
-- refactor: remove CalcularOrcamentoRequest órfã com contrato divergente (R5) [C] (#7872) 🚀
-- feat: item do orçamento guarda o custo do material no dia (US-COMVIS-019) (#9611) 🚀
-- feat: orçamento guarda o custo da hora de máquina do dia (UC-FLX-33) (#9625) 🚀
-- feat: orçamento aprovado vira OS sem redigitar (US-COMVIS-020 · UC-FLX-01) (#9643) 🚀
-- feat: agenda da equipe de instalação com bloqueio sem janela (US-COMVIS-007 · UC-FLX-21) (#9661) 🚀
-- feat: pós-cálculo da OS — custo orçado × real e margem (US-COMVIS-005) (#9994) 🚀
-- fix: troca CNPJ real do ROADMAP pelo fictício canônico [C] (#10667) 🚀
-- fix: recusa SVG no anexo do orçamento [C] (#10685) 🚀
-- fix: API de apontamento com permissão, sem PII e escopada por empresa [C] (#10704) 🚀
-- feat: comprovante da instalação com foto e assinatura (API) [M+C] (#11124) 🚀
-- feat: tela do instalador com foto antes e depois [M+C] (#11128) 🚀
-- feat: assinatura do cliente e Concluir na tela do instalador [M+C] (#11129) 🚀
-- feat: protocolo da instalação em PDF [M+C] (#11170) 🚀
-- feat: botão "Baixar protocolo" na instalação concluída [M+C] (#11252) 🚀
-- feat: link público assinado do protocolo da instalação [M+C] (#11253) 🚀
-- feat: ao concluir, o cliente recebe o protocolo por WhatsApp [M+C] (#11256) 🚀
-- feat: cadastro dos tipos de instalação com os itens de verificação (API) (#11289) 🚀
-- feat: OS concluída vira uma venda do core (flag desligada) (#12020) 🚀
-- feat: materiais, cliente no orçamento e fechar a OS (#12023) 🚀
-- feat: prazo prometido, produtos do faturamento e casos reais da Extreme (#12050) · `DS` 🚀
 
 ### nfse — 23 (+18 manutenção)
 - fix: ambiente de emissão resolvido por-business (cutover fiscal biz=164) (#2147) 🚀
@@ -3959,6 +3986,27 @@ generated: "2026-12-07"
 - outros: governança: elimina tolerância multi-tenant ao tocar Model (#7601) 🚀
 - outros: design-sync: handoff 40 + alvo medido do drawer do Financeiro (thread 00) [C] (#7969) · `DS` 🚀
 
+### vendas — 19 (+3 manutenção)
+- feat: importação de vendas vai para a fila acima do limite — thread 05, PR 1 de 2 [CL] (#8516) 🚀
+- feat: reverter lote importado tudo-ou-nada com retrato no log (D3 · opção 2) [CL] (#8542) 🚀
+- feat: Importação de vendas em React — ImportSales/{Index,Preview} — thread 05, PR 2 de 2 [CL] (#8520) 🚀
+- feat: Caixa mostra movimentos do turno aberto (thread 07, PR 1 leitura) [CL] (#8631) 🚀
+- feat: Caixa ganha conferencia fisica do turno (thread 07, PR 2) [CL] (#8633) 🚀
+- fix: placa do total e superfícies claras no tema escuro — thread 03 PR-a [CL] (#8919) 🚀
+- fix: linha branca no hover e no foco do /sells no tema escuro — tema-escuro 03 [CL] (#8971) 🚀
+- design: referência da Venda V3 passa a ser a cópia do [W] [CL] (#9000) 🚀
+- feat: cotações entram na chave de cutover mwart.vendas_cotacoes [CL] (#9152) 🚀
+- feat: orçamento guarda o custo do dia em cada linha (US-SELL-067) (#9609) 🚀
+- feat: orçamento aberto mostra se o custo mudou (US-SELL-068) (#9612) 🚀
+- feat: orçamento abaixo da margem mínima só vira venda com aprovação (US-SELL-069) (#9614) 🚀
+- design: menu Ações com Excluir na lista de rascunhos do protótipo [M+C] (#9800) 🚀
+- feat: venda offline grava uma vez só — chave por venda, atrás de flag (US-SELL-054) (#10011) 🚀
+- feat: maquininha no caixa — camada TEF independente da adquirente (US-SELL-075) (#9993) 🚀
+- feat: cupom por código com regra de acúmulo — servidor, atrás de flag (US-SELL-076 parcial) [W+C] (#9990) 🚀
+- design: Venda V3 no protótipo — FSM real, cadastro completo, edição e regras de produção [W+C] (#10206) 🚀
+- feat: excluir rascunho pela lista + coluna Valor [F] (#10736) 🚀
+- fix: crédito do cliente aparece como crédito e já preenche o Adiantamento [W+C] (#11972) 🚀
+
 ### cockpit — 18 (+4 manutenção)
 - fix: o --accent-soft inline matava o par escuro em runtime [C] (#6306) 🚀
 - feat: sidebar consome ghosts e atalho `G X` que o backend já declarava [C] (#6444) · `DS` 🚀
@@ -3998,26 +4046,6 @@ generated: "2026-12-07"
 - fix: 18 asserts negados não asseriam nada — 9 deles de vazamento Tier 0 [C] (#7693) 🚀
 - fix: zera cache estático de colunas do Eloquent — flaky do FetchTemplatesTest [CL] (#8355) 🚀
 - fix: username único no SuporteLogContratoTest [CL] (#8883) 🚀
-
-### vendas — 18 (+3 manutenção)
-- feat: importação de vendas vai para a fila acima do limite — thread 05, PR 1 de 2 [CL] (#8516) 🚀
-- feat: reverter lote importado tudo-ou-nada com retrato no log (D3 · opção 2) [CL] (#8542) 🚀
-- feat: Importação de vendas em React — ImportSales/{Index,Preview} — thread 05, PR 2 de 2 [CL] (#8520) 🚀
-- feat: Caixa mostra movimentos do turno aberto (thread 07, PR 1 leitura) [CL] (#8631) 🚀
-- feat: Caixa ganha conferencia fisica do turno (thread 07, PR 2) [CL] (#8633) 🚀
-- fix: placa do total e superfícies claras no tema escuro — thread 03 PR-a [CL] (#8919) 🚀
-- fix: linha branca no hover e no foco do /sells no tema escuro — tema-escuro 03 [CL] (#8971) 🚀
-- design: referência da Venda V3 passa a ser a cópia do [W] [CL] (#9000) 🚀
-- feat: cotações entram na chave de cutover mwart.vendas_cotacoes [CL] (#9152) 🚀
-- feat: orçamento guarda o custo do dia em cada linha (US-SELL-067) (#9609) 🚀
-- feat: orçamento aberto mostra se o custo mudou (US-SELL-068) (#9612) 🚀
-- feat: orçamento abaixo da margem mínima só vira venda com aprovação (US-SELL-069) (#9614) 🚀
-- design: menu Ações com Excluir na lista de rascunhos do protótipo [M+C] (#9800) 🚀
-- feat: venda offline grava uma vez só — chave por venda, atrás de flag (US-SELL-054) (#10011) 🚀
-- feat: maquininha no caixa — camada TEF independente da adquirente (US-SELL-075) (#9993) 🚀
-- feat: cupom por código com regra de acúmulo — servidor, atrás de flag (US-SELL-076 parcial) [W+C] (#9990) 🚀
-- design: Venda V3 no protótipo — FSM real, cadastro completo, edição e regras de produção [W+C] (#10206) 🚀
-- feat: excluir rascunho pela lista + coluna Valor [F] (#10736) 🚀
 
 ### vestuario — 18 (+11 manutenção)
 - fix: cria DataController com entry de sidebar (etiquetas) (#2673) · `DS` 🚀
@@ -4197,6 +4225,21 @@ generated: "2026-12-07"
 - fix: fixture do RepairFsmAction cria sale_processes.dominio/modelo (#9601) 🚀
 - fix: dois testes de hoje deixavam o main vermelho (UC-PCV-07 e UC-FLX-24) [W+C] (#9758) 🚀
 
+### devolucao — 13 (+1 manutenção)
+- fix: ícone amarelo da Conferência mais vivo [W+C] (#11503) 🚀
+- fix: ícone da Conferência mistura em oklab, sem virar oliva [W+C] (#11514) 🚀
+- fix: onda 0 — base segura da devolução de venda e de compra [F+C] (#11776) 🚀
+- feat: onda 1 passo 1 — tabelas, models e backfill das ocorrências [F+C] (#11789) 🚀
+- feat: onda 1 passo 2 — serviço de ocorrências e addSellReturn como adaptador [F+C] (#11799) 🚀
+- feat: onda 1 passo 2b — destino em outro local e em perdas [F+C] (#11873) 🚀
+- feat: onda 1 passo 3 — telas das ocorrências de devolução de venda [F+C] (#11879) 🚀
+- feat: onda 1 passo 4 — menu sem recarregar, telas antigas saem, cinco funções nas ocorrências [F+C] (#11899) 🚀
+- fix: cancelar devolução com vale-troca somava o vale de novo no saldo do cliente [W+C] (#11967) 🚀
+- feat: aba "Anteriores" mostra as devoluções antigas só para consulta [F+C] (#11974) 🚀
+- feat: onda 2 — NF-e de devolução por ocorrência com fiscal completo [F+C] (#11991) 🚀
+- feat: onda 3 — financeiro da devolução por ocorrência [F+C] (#12067) 🚀
+- feat: onda 4 — refazer e abater por item [F+C] (#12132) 🚀
+
 ### infra — 13 (+30 manutenção)
 - feat: cowork-inbox write-path de código com review-gate (Onda D-core) (#2876) 🚀
 - fix: self-update.sh sincroniza cópia do nightly fullsuite — mata drift de 13d que segurou o P07 coverage [CC] (#3587) 🚀
@@ -4334,6 +4377,19 @@ generated: "2026-12-07"
 - fix: salvar pela tela React aceita a data do datetime-local [C] (#7919) 🚀
 - fix: pedido de compra so soma em linha da propria empresa [C] (#10709) 🚀
 
+### shell — 11
+- feat: sidebar vira drawer flutuante no mobile (≤768px) (#2887) · `DS` 🚀
+- fix: main-body position:relative — elimina o branco infinito no fim das telas do cockpit [CC] (#3915) · `DS` 🚀
+- fix: subnav tab ativo roxo universal (não hue-por-grupo verde 145) [CC] (#3921) · `DS` 🚀
+- fix: D-2 da ADR 0340 — o modo `auto` deixa de colapsar em direções opostas [CC] (#4386) · `DS` 🚀
+- feat: sidebar vira rail automaticamente em viewport estreita (<=1280) [C] (#6578) · `DS` 🚀
+- feat: Forja vira item do grupo PLATAFORMA no sidebar, como no protótipo [C] (#7038) · `DS` 🚀
+- fix: Aparência com as 2 opções do protótipo e o ✓ seguindo a escolha [C] (#7864) · `DS` 🚀
+- fix: Sair pede confirmação inline antes de encerrar a sessão [C] (#7867) · `DS` 🚀
+- fix: Central de ajuda leva à documentação, não às configurações [W+C] (#10292) · `DS` 🚀
+- fix: só um item ativo por grupo na sidebar — Profissionais não acende Linha de cuidado junto (#11851) · `DS` 🚀
+- fix: remove o painel "Tweaks" que aparecia como texto solto no canto [W+C] (#12168) · `DS` 🚀
+
 ### contrato-de-tela — 10 (+2 manutenção)
 - feat: catraca semântica + hardening (anti backdoor-de-prosa) + base do eixo escopo/verdict (ADR 0286 §5) (#2986) · `DS` 🚀
 - fix: (A) claim honesta (menção≠handling) + 3 fixes do 2º painel adversarial (#2992) · `DS` 🚀
@@ -4346,17 +4402,17 @@ generated: "2026-12-07"
 - fix: copy só conta se estiver no código, não em comentário [CL] (#8539) · `DS` 🚀
 - fix: --omission só promete as saídas que lê [CL] (#8788) · `DS` 🚀
 
-### devolucao — 10 (+1 manutenção)
-- fix: ícone amarelo da Conferência mais vivo [W+C] (#11503) 🚀
-- fix: ícone da Conferência mistura em oklab, sem virar oliva [W+C] (#11514) 🚀
-- fix: onda 0 — base segura da devolução de venda e de compra [F+C] (#11776) 🚀
-- feat: onda 1 passo 1 — tabelas, models e backfill das ocorrências [F+C] (#11789) 🚀
-- feat: onda 1 passo 2 — serviço de ocorrências e addSellReturn como adaptador [F+C] (#11799) 🚀
-- feat: onda 1 passo 2b — destino em outro local e em perdas [F+C] (#11873) 🚀
-- feat: onda 1 passo 3 — telas das ocorrências de devolução de venda [F+C] (#11879) 🚀
-- feat: onda 1 passo 4 — menu sem recarregar, telas antigas saem, cinco funções nas ocorrências [F+C] (#11899) 🚀
-- fix: cancelar devolução com vale-troca somava o vale de novo no saldo do cliente [W+C] (#11967) 🚀
-- feat: aba "Anteriores" mostra as devoluções antigas só para consulta [F+C] (#11974) 🚀
+### juridico — 10 (+2 manutenção)
+- feat: lote J1 — módulo Jurídico do advogado da associação: casos autorizados pelo associado, consentimento revogável, CNIS e exportação, procuração ICP-Brasil, prazos e simulador LC 142 (US-JURIDICO-001..006 · ADR 0461) (#11759) · `DS` 🚀
+- feat: lote J2 AdvPerícia — SPEC, ADR 0468 e protótipo de 18 telas (#11814) 🚀
+- fix: prova nasce pendente; isolamento da linha de cuidado lê o contrato de models globais (#11834) 🚀
+- feat: J2-A — casos do escritório (US-014), matriz de quesitos e provas (#11840) · `DS` 🚀
+- feat: liga a leitura das provas por OCR (#11919) 🚀
+- feat: fecha o J1 + peças e agenda — app do associado, aviso de prazo, relatório (US-JURIDICO-007/008/010/011/012) (#11936) 🚀
+- feat: cálculo previdenciário próprio — tempo, regras da EC 103 e RMI estimada (US-JURIDICO-009) (#11940) 🚀
+- feat: relatório com mínimo 5 e aviso de prazo também na véspera [W+C] (#11975) 🚀
+- fix: sugestão da IA na matriz só chama provedor que não treina com o conteúdo (#12129) 🚀
+- feat: encerrar e exportar o caso do escritório (US-JURIDICO-021) (#12134) 🚀
 
 ### mcp — 10 (+2 manutenção)
 - feat: D1 — mcp_work_leases, lease de coordenação anti-vazamento (ADR 0278) (#2781) 🚀
@@ -4394,17 +4450,17 @@ generated: "2026-12-07"
 - fix: Modificadores com as larguras de coluna do protótipo (#10276) 🚀
 - fix: KPIs de Cozinha, Mesas e Reservas no tamanho do protótipo (19px) (#10280) 🚀
 
-### shell — 10
-- feat: sidebar vira drawer flutuante no mobile (≤768px) (#2887) · `DS` 🚀
-- fix: main-body position:relative — elimina o branco infinito no fim das telas do cockpit [CC] (#3915) · `DS` 🚀
-- fix: subnav tab ativo roxo universal (não hue-por-grupo verde 145) [CC] (#3921) · `DS` 🚀
-- fix: D-2 da ADR 0340 — o modo `auto` deixa de colapsar em direções opostas [CC] (#4386) · `DS` 🚀
-- feat: sidebar vira rail automaticamente em viewport estreita (<=1280) [C] (#6578) · `DS` 🚀
-- feat: Forja vira item do grupo PLATAFORMA no sidebar, como no protótipo [C] (#7038) · `DS` 🚀
-- fix: Aparência com as 2 opções do protótipo e o ✓ seguindo a escolha [C] (#7864) · `DS` 🚀
-- fix: Sair pede confirmação inline antes de encerrar a sessão [C] (#7867) · `DS` 🚀
-- fix: Central de ajuda leva à documentação, não às configurações [W+C] (#10292) · `DS` 🚀
-- fix: só um item ativo por grupo na sidebar — Profissionais não acende Linha de cuidado junto (#11851) · `DS` 🚀
+### saude — 10 (+2 manutenção)
+- feat: peças do dossiê da equipe no plano de cuidado (US-ASSOC-023 · fase 1) (#11831) 🚀
+- feat: dossiê da Medicina e da Psicologia no padrão único (US-ASSOC-023 · fase 2) (#11832) 🚀
+- feat: dossiê da Nutrição e da Educação física no padrão único (US-ASSOC-023 · fase 3) (#11837) 🚀
+- feat: dossiê da Terapia ocupacional no padrão único (US-ASSOC-023 · fase 3b) (#11842) 🚀
+- feat: dossiê do Serviço social e trilha da carteirinha no padrão único (US-ASSOC-023 · fase 4) (#11861) 🚀
+- fix: abas do Fisio voltam, cor da SAÚDE, Clinica fora da SAÚDE e ordem do grupo [W+C] (#11902) 🚀
+- refactor: um dossiê do paciente, o do LinhaCuidado (ADR 0485 D2) (#11923) 🚀
+- feat: selo "quem vê" no cabeçalho dos dossiês das profissões (#12137) 🚀
+- fix: 14 falhas da lane Pest Verticais · MySQL no main (#12140) 🚀
+- feat: cifrar em repouso o texto clínico que ficava em claro (12 colunas) (#12141) 🚀
 
 ### dashboard — 9 (+3 manutenção)
 - feat: Onda 3 — abas de grade + drawer na Visão geral (US-DASH-005) (#6385) · `DS` 🚀
@@ -4416,6 +4472,17 @@ generated: "2026-12-07"
 - fix: a Visão geral fica responsiva de verdade e mostra as 8 abas [C] (#6698) 🚀
 - fix: a coluna "Situação" para de mostrar "Ordered/Packed/Shipped" em inglês [C] (#6701) 🚀
 - feat: painel de Pendencias na Visao geral — o numero vem do mesmo linhas() da grade [C] (#6763) 🚀
+
+### nucleopaciente — 9
+- feat: paciente comum no núcleo — np_pacientes + cópia do Fisio com o mesmo id (N2 · ADR 0466) (#11930) 🚀
+- feat: app do paciente etapa 1 no núcleo (ADR 0485 D4) (#11932) 🚀
+- feat: app do paciente etapa 2 — /paciente/{token}, consentimentos e agenda (ADR 0485 D4) (#11937) 🚀
+- feat: "Históricos recebidos" no menu da SAÚDE (UC-NPR-08) (#11947) 🚀
+- feat: lista Pacientes da SAÚDE com o alcance do Dossiê (US-NP-017) (#11946) 🚀
+- fix: lista Pacientes com celular mascarado e colunas de largura fixa [W+C] (#11984) 🚀
+- feat: texto de revogação e guarda antes de autorizar o envio (US-NP-006) (#12077) 🚀
+- feat: lembrete no horário que a pessoa escolhe (US-ASSOC-047) (#12084) 🚀
+- feat: acesso do revisor das lojas com link de validade longa (#12109) 🚀
 
 ### oficina-auto — 9
 - feat: check-in de entrada na OS (combustível + avarias) (#2136) 🚀
@@ -4459,16 +4526,6 @@ generated: "2026-12-07"
 - feat: uma barra só no app + Carteira direto na carteirinha (#12005) 🚀
 - feat: app instalável com a marca VivaFibro (#12006) 🚀
 - feat: entrada /paciente para o app VivaFibro da Play (#12007) 🚀
-
-### juridico — 8 (+1 manutenção)
-- feat: lote J1 — módulo Jurídico do advogado da associação: casos autorizados pelo associado, consentimento revogável, CNIS e exportação, procuração ICP-Brasil, prazos e simulador LC 142 (US-JURIDICO-001..006 · ADR 0461) (#11759) · `DS` 🚀
-- feat: lote J2 AdvPerícia — SPEC, ADR 0468 e protótipo de 18 telas (#11814) 🚀
-- fix: prova nasce pendente; isolamento da linha de cuidado lê o contrato de models globais (#11834) 🚀
-- feat: J2-A — casos do escritório (US-014), matriz de quesitos e provas (#11840) · `DS` 🚀
-- feat: liga a leitura das provas por OCR (#11919) 🚀
-- feat: fecha o J1 + peças e agenda — app do associado, aviso de prazo, relatório (US-JURIDICO-007/008/010/011/012) (#11936) 🚀
-- feat: cálculo previdenciário próprio — tempo, regras da EC 103 e RMI estimada (US-JURIDICO-009) (#11940) 🚀
-- feat: relatório com mínimo 5 e aviso de prazo também na véspera [W+C] (#11975) 🚀
 
 ### modulos — 8 (+4 manutenção)
 - fix: a tela para de mentir sobre o estado do módulo (P1+P2) [C] (#5956) 🚀
@@ -4516,15 +4573,6 @@ generated: "2026-12-07"
 - fix: viewPayment() só abre pagamento da própria empresa (Tier 0) (#9383) 🚀
 - fix: modal de edição de pagamento não move mais a hora ao salvar [CL] (#9392) 🚀
 - fix: modais de adicionar pagamento não gravam mais a hora deslocada [CL] (#9394) 🚀
-
-### saude — 7 (+1 manutenção)
-- feat: peças do dossiê da equipe no plano de cuidado (US-ASSOC-023 · fase 1) (#11831) 🚀
-- feat: dossiê da Medicina e da Psicologia no padrão único (US-ASSOC-023 · fase 2) (#11832) 🚀
-- feat: dossiê da Nutrição e da Educação física no padrão único (US-ASSOC-023 · fase 3) (#11837) 🚀
-- feat: dossiê da Terapia ocupacional no padrão único (US-ASSOC-023 · fase 3b) (#11842) 🚀
-- feat: dossiê do Serviço social e trilha da carteirinha no padrão único (US-ASSOC-023 · fase 4) (#11861) 🚀
-- fix: abas do Fisio voltam, cor da SAÚDE, Clinica fora da SAÚDE e ordem do grupo [W+C] (#11902) 🚀
-- refactor: um dossiê do paciente, o do LinhaCuidado (ADR 0485 D2) (#11923) 🚀
 
 ### screen-smoke — 7 (+2 manutenção)
 - feat: comando provision-tenant conta fake biz=99 (dry-run default) [CC] (#4329) 🚀
@@ -4617,7 +4665,7 @@ generated: "2026-12-07"
 - fix: corrige regras do Simples e completa estados na Tributação [C] (#10694) 🚀
 - fix: NFS-e sem Emitir, com filtros de status e sem SEFAZ [M+C] (#11815) 🚀
 
-### handoff — 6 (+370 manutenção)
+### handoff — 6 (+371 manutenção)
 - feat: catraca de integridade do handoff (fila ↔ prompts) — gate advisory (#2865) 🚀
 - feat: + C3 (cabeçalho fundido) na catraca de integridade do handoff (#2869) 🚀
 - feat: publisher Cowork→repo — fecha o 1º hop zero-paste (ADR 0285) (#2929) 🚀
@@ -4641,14 +4689,6 @@ generated: "2026-12-07"
 - fix: produto do Delphi leva NCM e origem; modo --so-fiscal (Sabor Brasil) (#10876) 🚀
 - feat: contatos pelo cadastro PESSOAS do Delphi, inclusive sem CPF/CNPJ (Sabor Brasil) [F+C] (#11297) 🚀
 
-### nucleopaciente — 6
-- feat: paciente comum no núcleo — np_pacientes + cópia do Fisio com o mesmo id (N2 · ADR 0466) (#11930) 🚀
-- feat: app do paciente etapa 1 no núcleo (ADR 0485 D4) (#11932) 🚀
-- feat: app do paciente etapa 2 — /paciente/{token}, consentimentos e agenda (ADR 0485 D4) (#11937) 🚀
-- feat: "Históricos recebidos" no menu da SAÚDE (UC-NPR-08) (#11947) 🚀
-- feat: lista Pacientes da SAÚDE com o alcance do Dossiê (US-NP-017) (#11946) 🚀
-- fix: lista Pacientes com celular mascarado e colunas de largura fixa [W+C] (#11984) 🚀
-
 ### permissoes — 6 (+2 manutenção)
 - fix: alinha o código ao `jana.*` que o banco já usa desde maio (#4853) 🚀
 - fix: a família INTEIRA `copiloto.mcp.*` + a máquina que impede a 4ª volta [CC] (#4928) 🚀
@@ -4664,6 +4704,22 @@ generated: "2026-12-07"
 - fix: devolução volta a ter as cores do protótipo V3 [W+C] (#11460) 🚀
 - fix: devolução segue o espaçamento, a fonte e a cor do protótipo V3.2 [M+C] (#11702) 🚀
 - fix: botão principal e cabeçalho da devolução seguem o DS [M+C] (#11716) 🚀
+
+### skills — 6 (+10 manutenção)
+- fix: corrige drift de path Modules/Copiloto → Modules/Jana (3 skills) (#3063) 🚀
+- feat: reguas-do-sistema — método canônico de medir o IA OS contra o mercado [CC] (#4050) 🚀
+- feat: pre-decisao-git-first — resolve dúvida factual no git antes de interromper o Wagner [M+C] (#5068) 🚀
+- fix: receita de bucket dependia de `jq`, que NÃO existe no ambiente + LC-13 11→12 [C] (#5633) 🚀
+- feat: triagem-tickets-dev — triagem em lote com economia de tokens (#11554) 🚀
+- feat: doc-projeto-abas — padrão de documento de projeto em abas [W] (#12092) 🚀
+
+### vivafibro — 6
+- feat: Manual nº 2 – tratamento pelo SUS e remédio (#11755) 🚀
+- feat: U2 usabilidade para os três públicos (U2-01..U2-08) [W+C] (#11863) 🚀
+- feat: E1 encantar e vender — cadastro em 30 s, laudo que se monta, agenda em 3 toques, edital e prontuário FHIR/PDF (ADR 0478) (#11852) 🚀
+- feat: C1 vender sozinho — cadastro, cobrança, contratos LGPD e cifra do dado de saúde (#11839) 🚀
+- fix: caixas de aceite do cadastro sem quadrado preto (#11898) 🚀
+- feat: Psicologia, Nutrição e Educação física juntas (US-PSI-004/005, NUT-003/006, EF-004/005) (#12105) 🚀
 
 ### acessos — 5
 - feat: cadastro de comissionado MARCA o usuário que já existe, em vez de abrir 2ª linha [C] (#6069) 🚀
@@ -4763,26 +4819,12 @@ generated: "2026-12-07"
 - fix: frontmatter do log de visreg usa date/topic — o gate acusou os 2 required [C] (#6648) 🚀
 - fix: acrescenta `## TL;DR` — o check required exige seção no CORPO (#7354) 🚀
 
-### skills — 5 (+10 manutenção)
-- fix: corrige drift de path Modules/Copiloto → Modules/Jana (3 skills) (#3063) 🚀
-- feat: reguas-do-sistema — método canônico de medir o IA OS contra o mercado [CC] (#4050) 🚀
-- feat: pre-decisao-git-first — resolve dúvida factual no git antes de interromper o Wagner [M+C] (#5068) 🚀
-- fix: receita de bucket dependia de `jq`, que NÃO existe no ambiente + LC-13 11→12 [C] (#5633) 🚀
-- feat: triagem-tickets-dev — triagem em lote com economia de tokens (#11554) 🚀
-
 ### spreadsheet — 5
 - feat: lista de planilhas em React atrás de flag OFF [CL] (#9161) 🚀
 - fix: editor só abre e grava planilha que o usuário pode ver (#10016) 🚀
 - fix: só o dono compartilha, e só com gente do negócio (#10083) 🚀
 - feat: nova pasta, mover, compartilhar e excluir na lista React (#10084) 🚀
 - feat: editor de planilha em React (criar e abrir) (#10033) 🚀
-
-### vivafibro — 5
-- feat: Manual nº 2 – tratamento pelo SUS e remédio (#11755) 🚀
-- feat: U2 usabilidade para os três públicos (U2-01..U2-08) [W+C] (#11863) 🚀
-- feat: E1 encantar e vender — cadastro em 30 s, laudo que se monta, agenda em 3 toques, edital e prontuário FHIR/PDF (ADR 0478) (#11852) 🚀
-- feat: C1 vender sozinho — cadastro, cobrança, contratos LGPD e cifra do dado de saúde (#11839) 🚀
-- fix: caixas de aceite do cadastro sem quadrado preto (#11898) 🚀
 
 ### woocommerce — 5 (+3 manutenção)
 - fix: sync agendado 2x — boot() chamava o registrador duas vezes [C] (#7075) 🚀
@@ -4881,7 +4923,7 @@ generated: "2026-12-07"
 - feat: profissionais em várias associações, conselho conferido e assinatura ICP-Brasil (C3 · ADR 0472) [W+C] (#11838) 🚀
 - refactor: conta única do FIQR no LinhaCuidado; Fisio chama o serviço (ADR 0485 D3) (#11921) 🚀
 
-### matriz — 4 (+132 manutenção)
+### matriz — 4 (+134 manutenção)
 - feat: painel do sistema gerado (system-map.mjs) — índice derivado anti-drift (#4150) 🚀
 - feat: system-map gera COMECE-AQUI.md — onboarding que não apodrece (#4169) 🚀
 - fix: system-map se mantém via auto-PR (commit-back direto era rejeitado por GH013) (#4177) 🚀
@@ -4922,6 +4964,11 @@ generated: "2026-12-07"
 - diag: L5 curl probe TEMPORÁRIO (não mergear) — caça o CHROME_INTERSTITIAL (#3286) · `DS` 🚀
 - fix: L5 mede de verdade — APP_URL alinhado ao serve + remove DIAG temp (#3287) · `DS` 🚀
 - fix: gate cego em todo PR desde #3933 (mode step auto-ref) + L2 segue advisory com flake documentado [CC] (#4088) · `DS` 🚀
+
+### agents — 3
+- fix: 9 agents nao carregavam por frontmatter YAML invalido (#5168) 🚀
+- feat: documentacao-sistema — especialista de escopo travado (#5205) 🚀
+- feat: doc-projeto — mantém Índice, Manual, O que falta e Changelog [W+C] (#12100) 🚀
 
 ### app — 3 (+1 manutenção)
 - feat: anexos da OS no app — GET/POST /api/app/os/{id}/arquivos (P2, PR 09) [C] (#9446) 🚀
@@ -4983,6 +5030,11 @@ generated: "2026-12-07"
 - feat: turnos cedem ao Ponto — thread 12, emenda 2026-09-29 da ADR 0014 [C] (#8202) 🚀
 - feat: sub-tela Metas de venda no menu do HRM [W+C] (#10529) 🚀
 
+### migracao — 3 (+3 manutenção)
+- fix: status WR INATIVO* → cancelado (precedência sobre datapagto) [M] (#2174) 🚀
+- feat: tabela de preço leva o % do Delphi como percentage [W+C] (#10163) 🚀
+- fix: título migrado acha o cliente pela mesma chave do contato [W+C] (#12114) 🚀
+
 ### otel — 3
 - fix: provider compatível com SDK atual + Pest provando o boot (T1.b) (#2074) 🚀
 - fix: session guard + uses(TestCase) nos Settings tests — RC-4+RC-5 SDD floor (#2711) 🚀
@@ -5042,10 +5094,6 @@ generated: "2026-12-07"
 - feat: módulo Voz do Cliente — canal de sinal dentro do login [C] (#4917) 🚀
 - feat: comando pra habilitar o módulo num business [C] (#4931) 🚀
 - feat: caixa em React atrás da flag useV2VozDoClienteCaixa (OFF) — modulos-faltantes 03 [CL] (#9160) 🚀
-
-### agents — 2
-- fix: 9 agents nao carregavam por frontmatter YAML invalido (#5168) 🚀
-- feat: documentacao-sistema — especialista de escopo travado (#5205) 🚀
 
 ### amendment — 2
 - constitution: v1.2.0 — Artigo 4 ganha LGPD Art. 20 + reconcilia charter_adr 0079→0094 [W][CC] (#5459) 🚀
@@ -5142,10 +5190,6 @@ generated: "2026-12-07"
 ### menus — 2
 - feat: liga telas do CRM e abre abas em Compras, CRM e Assistência [F+C] (#11569) 🚀
 - feat: abas Modelo de proposta, Marketplace B2B e Fontes e estágios no CRM; Departamentos e Cargos no RH [M+C] (#11637) 🚀
-
-### migracao — 2 (+3 manutenção)
-- fix: status WR INATIVO* → cancelado (precedência sobre datapagto) [M] (#2174) 🚀
-- feat: tabela de preço leva o % do Delphi como percentage [W+C] (#10163) 🚀
 
 ### nfe-brasil — 2 (+1 manutenção)
 - fix: Tributacao/Index guarda regras deferida — first render crashava [CC] (#3870) 🚀
@@ -5255,6 +5299,9 @@ generated: "2026-12-07"
 ### casos-guard — 1
 - fix: regex enxerga UC-IMP/UC-FORJA (35 UCs invisiveis ao gate) + rebaseline honesto (#3250) · `DS` 🚀
 
+### cobranca — 1
+- feat: emitida vencida há mais de 5 dias conta como vencida [W+C] (#12163) 🚀
+
 ### comissionado — 1
 - fix: excluir agente com venda vinculada passa a ser bloqueado [C] (#5970) 🚀
 
@@ -5360,6 +5407,9 @@ generated: "2026-12-07"
 ### foundations — 1
 - feat: §TEMPERO na fundação — sombras/ease/atmosfera + atmosfera no shell (FA-1) (#2569) 🚀
 
+### fsm,oficina — 1
+- fix: main volta a passar na lane de Vendas depois do #12049 [W+C] (#12072) 🚀
+
 ### fuso — 1
 - fix: o fuso de um negócio para de vazar para o resto do job [C] (#5960) 🚀
 
@@ -5375,7 +5425,7 @@ generated: "2026-12-07"
 ### growthbook — 1
 - fix: default do host admin deriva de GROWTHBOOK_API_HOST (evita 404 do frontend) (#2108) 🚀
 
-### guia — 1 (+4 manutenção)
+### guia — 1 (+5 manutenção)
 - fix: B8.2 dizia 91 hooks — 42 daqueles são os testes dos hooks (#5832) 🚀
 
 ### hrm,oficina — 1
@@ -5419,6 +5469,9 @@ generated: "2026-12-07"
 
 ### linha-cuidado — 1
 - fix: Dossiê do paciente dava 500 (dossie_visto no log) [W+C] (#11845) 🚀
+
+### linhacuidado,medicina — 1
+- feat: lote das US todo da linha de cuidado e do médico [W+C] (#12107) 🚀
 
 ### main — 1
 - fix: RESTAURA codebase apagado pelo squash do #2413 🚨 (#2415) 🚀
@@ -5567,6 +5620,9 @@ generated: "2026-12-07"
 ### sales-order — 1
 - feat: Pedido de venda vira Page React (SalesOrder/Index) [CL] (#8486) 🚀
 
+### saude,juridico — 1
+- fix: testes da Fisio na lane, fila do OCR e só leitura do escritório (#12131) 🚀
+
 ### schedule — 1
 - fix: worker da fila rb_webhooks do RecurringBilling (#11230) 🚀
 
@@ -5594,6 +5650,9 @@ generated: "2026-12-07"
 ### servicosocial — 1
 - feat: lote 5 — laudo biopsicossocial conjunto em seções, sigilo CFESS e estudo/parecer social (US-SS-001/002/003 · ADR 0461) (#11725) 🚀
 
+### servicosocial,direitos — 1
+- feat: lembretes, exportação do dossiê, encaminhamentos e ficha CadÚnico (US-DIREITOS-008/009, US-SS-004/005) (#12104) 🚀
+
 ### sessions — 1 (+36 manutenção)
 - fix: quota o date do session log SDD (#4762) 🚀
 
@@ -5603,7 +5662,7 @@ generated: "2026-12-07"
 ### sistema — 1 (+5 manutenção)
 - fix: ativa as três Configurações conforme D-CFG-LIGAR (#9112) 🚀
 
-### smoke — 1 (+1 manutenção)
+### smoke — 1 (+3 manutenção)
 - feat: harness de aceitação do veredito-ledger (`npm run smoke:veredito`) (#3001) 🚀
 
 ### spec — 1 (+7 manutenção)
@@ -5674,7 +5733,7 @@ generated: "2026-12-07"
 
 ### accounting — 0 (+2 manutenção)
 
-### adr — 0 (+136 manutenção)
+### adr — 0 (+141 manutenção)
 
 ### adr-0296 — 0 (+1 manutenção)
 
@@ -5776,6 +5835,8 @@ generated: "2026-12-07"
 
 ### financeiro-pest — 0 (+1 manutenção)
 
+### financeiro,estoque — 0 (+1 manutenção)
+
 ### financeiro,recurringbilling — 0 (+1 manutenção)
 
 ### financeiro+protocolo — 0 (+1 manutenção)
@@ -5848,6 +5909,8 @@ generated: "2026-12-07"
 
 ### pesquisa-concorrentes — 0 (+1 manutenção)
 
+### pest — 0 (+1 manutenção)
+
 ### plataforma-dor-cronica — 0 (+1 manutenção)
 
 ### playbook — 0 (+19 manutenção)
@@ -5888,7 +5951,7 @@ generated: "2026-12-07"
 
 ### runbook — 0 (+1 manutenção)
 
-### sabor-brasil — 0 (+3 manutenção)
+### sabor-brasil — 0 (+6 manutenção)
 
 ### screen-review — 0 (+1 manutenção)
 
