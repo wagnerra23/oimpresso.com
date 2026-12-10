@@ -195,6 +195,9 @@ jobs:
       - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
         run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 
+      - name: Comportamento React — Caixa Unificada, troca de conversa x atualização automática (UC-CXU-24)
+        run: npx vitest run tests/js/caixa-unificada-troca-conversa.test.ts
+
       - name: Comportamento React — Nova compra, Sugerir pela curva
         run: npx vitest run tests/js/purchase-sugerir-curva.test.tsx
 

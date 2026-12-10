@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-10"
 ---
+
+> ⚠️ **`last_run` 2026-10-27 → 2026-12-10 (G-6) — mudou comportamento.** A troca de conversa passa a cancelar as recargas
+> automáticas em voo e a segurar o polling/Centrifugo até terminar (UC-CXU-24, novo); a conversa clicada fica destacada na hora.
+> Só o UC-CXU-24 foi executado (vitest local, 3 passed; os dois mutantes da guarda deixam o teste vermelho).
 
 > ℹ️ **`last_run` 2026-10-26 → 2026-10-27 (G-6).** O toque em `Index.tsx` é o do [#9863](https://github.com/wagnerra23/oimpresso.com/pull/9863)
 > ("Salvar e disparar" + cancelar campanha), mergeado com data de commit 2026-10-27 — o comportamento é o do UC-CXU-19, que nasceu
@@ -243,6 +247,15 @@ last_run: "2026-10-27"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/RecebimentoOmnicanalContratoTest.php` — os 5 casos `UC-CXU-20 · US-WA-329 · …` (lane MySQL `whatsapp-pest.yml`, tenant 98 × 99).
 - **Regressão que defende:** criar caixa paralela por canal (ADR 0135 descartou tabelas por canal) e o vazamento de e-mail entre empresas pelo `provider_message_id` único no banco inteiro.
 - **Status: ⬜** — CT 100 fora do ar em 2026-10-27; o veredito vem da lane MySQL do CI.
+
+---
+
+## UC-CXU-24 · Trocar de conversa não é desfeito pela atualização automática
+- **Persona:** atendente com a fila cheia, clicando de um cliente para o outro.
+- **Aceite:** Dado uma atualização automática (polling 5s ou Centrifugo) em voo · Quando clico em outra conversa · Então essa atualização é cancelada, nenhuma nova sai até a conversa clicada abrir, e a tela fica na conversa clicada; Dado que clico numa segunda conversa antes da primeira abrir · Então a atualização automática continua segurada até a segunda abrir.
+- **Teste:** `tests/js/caixa-unificada-troca-conversa.test.ts` — `UC-CXU-24 · troca interrompida por outra não libera o polling no meio da segunda` (+ os 2 casos irmãos do arquivo).
+- **Regressão que defende:** queixa [W] 2026-12-10 ("fica carregando e atualiza por completo"). Medido em produção (biz=1): clique em t=0, conversa nova aberta em 1296ms e devolvida à anterior em 1374ms, porque o `router.reload` do Inertia 3 é assíncrono e, na mesma página, não é cancelado pela troca.
+- **Status: 🧪** — vitest local 2026-12-10: 3 passed; sem o `cancelAll` ou sem a checagem de troca mais recente, 1 failed.
 
 ---
 
