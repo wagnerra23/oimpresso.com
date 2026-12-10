@@ -234,9 +234,6 @@ jobs:
       - name: Caixinha (Checkbox) igual à do DS
         run: npx vitest run tests/js/checkbox-igual-ds.test.tsx
 
-      - name: Contas a Receber — "Receber" abre o título na Visão Unificada (UC-CRBX-01)
-        run: npx vitest run tests/js/contas-receber-link-unificado.test.tsx
-
       - name: Cliente — "Novo cliente" abre no último tipo de pessoa (UC-CIDX-41)
         run: npx vitest run tests/js/cliente-novo-ultimo-tipo.test.tsx
 

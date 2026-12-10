@@ -47,7 +47,7 @@ owner: wagner
 **Quero** ver todos os títulos a receber em aberto, com filtro por aging e por cliente
 **Para** decidir quem ligar primeiro pra cobrar e quanto entra esta semana
 
-**Implementado em:** `resources/js/Pages/Financeiro/ContasReceber/Index.tsx` · verificado@09767fc (2026-06-13)
+**Implementado em:** `resources/js/Pages/Financeiro/Unificado/Index.tsx` · `Modules/Financeiro/Http/Controllers/UnificadoController.php` — aba A receber (a tela Contas a Receber virou redirect para ela em 2026-12-10)
 
 **Definition of Done:**
 - [ ] Rota acessível apenas com `financeiro.contas_receber.view` (`403` caso contrário)
@@ -2132,10 +2132,10 @@ Refs: ROADMAP-SDD (sweep do mês) · handoff 2026-06-21-1250
 
 ### US-FIN-064 · Redirect ContasReceber/ContasPagar → Unificado (deprecação)
 
-> owner: — · priority: p2 · estimate: 4h · status: todo · type: story
+> owner: — · priority: p2 · estimate: 4h · status: done · type: story
 > blocked_by: —
 
-**Implementado em:** _pendente_ — US `todo`: redirect CR/CP -> Unificado ainda nao aplicado (telas seguem servidas).
+**Implementado em:** `Modules/Financeiro/Routes/web.php` (redirects `contas-receber.index` e `contas-pagar.index` para a Unificada com a lente; telas removidas em 2026-12-10)
 
 Follow-up das PRs #3712 (régua) + #3718 (deprecação charters). Decisão [W] 2026-07-03: as telas standalone /financeiro/contas-receber e /financeiro/contas-pagar são superadas pelo Unificado (lentes A receber/A pagar + FinBaixaSheet + emitirBoletoTitulo Banco Inter). Charters já em status: deprecated.
 
@@ -2148,6 +2148,12 @@ Follow-up das PRs #3712 (régua) + #3718 (deprecação charters). Decisão [W] 2
 - Atualizar os testes `test_contas_{receber,pagar}_legacy_*` (MultiTenantIsolationTest) pra asseverar o redirect 30x → /unificado.
 
 **Cuidados Tier 0:** business_id scope intacto; smoke prod pós-deploy (R1); ROTA LIVRE biz=4 usa Unificado — validar que a lente deep-link funciona. NÃO tocar cálculo.
+
+**Definition of Done:**
+- [x] `GET /financeiro/contas-receber` redireciona para `/financeiro/unificado?lente=receber` e `GET /financeiro/contas-pagar` para `?lente=pagar` (`MultiTenantIsolationTest`)
+- [x] A aba da Unificada fica travada pela permissão de quem só vê um lado (`UnificadoLentePermissaoContratoTest`)
+- [x] O que só a Contas a Receber tinha (lembretes, bruto/retido/líquido) está na aba A receber antes do redirect (UC-FUNI-09/10)
+- [x] Trio das duas telas removido; abas "Contas a Receber/Pagar" fora da barra e do topnav
 
 ### US-FIN-065 · Elevar tela Unificado/Novo a ≥70 (form unificado real de cobrança)
 

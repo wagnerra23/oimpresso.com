@@ -61,8 +61,6 @@ function permRotasCasos(): array
         'contas-bancarias.upsert' => ['POST', "/financeiro/contas-bancarias/{$id}", 'financeiro.contas_bancarias.manage', false],
         'extrato.selecionar'      => ['GET', '/financeiro/extrato', 'financeiro.extrato.view', false],
         'extrato.index'           => ['GET', "/financeiro/extrato/{$id}", 'financeiro.extrato.view', true],
-        'contas-receber.index'    => ['GET', '/financeiro/contas-receber', 'financeiro.contas_receber.view', true],
-        'contas-receber.boleto'   => ['POST', "/financeiro/contas-receber/{$id}/boleto", 'financeiro.contas_receber.create', false],
     ];
 }
 

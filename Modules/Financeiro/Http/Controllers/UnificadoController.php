@@ -22,7 +22,9 @@ use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Models\TituloComment;
 use Modules\Financeiro\Services\BoletoOcrService;
+use Modules\Financeiro\Services\LembretesCobrancaService;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
+use Modules\Financeiro\Services\RetencaoNfseTituloService;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
 use App\Account;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
@@ -364,6 +366,11 @@ class UnificadoController extends Controller
             // (closure D-14: agregado por business, não muda com filtro — pula no partial)
             'agingBreakdown' => fn () => $this->agingBreakdown($businessId, $tipos),
             'lentesPermitidas' => count($tipos) === 2 ? ['caixa', 'receber', 'pagar'] : $tipos,
+            // US-FIN-071 — lembretes da régua de cobrança: só calcula quando o painel abre
+            // (reload com only: ['lembretes']) e só pra quem vê contas a receber.
+            'lembretes' => Inertia::optional(fn () => in_array('receber', $tipos, true)
+                ? app(LembretesCobrancaService::class)->doBusiness((int) $businessId)
+                : null),
             'periodLabel' => $periodLabel,
             'businessName' => $businessName,
         ]);
@@ -1950,6 +1957,10 @@ class UnificadoController extends Controller
             // metadata.boleto após emissão via PaymentGateway (InterDriver). Null
             // até o título ter um boleto emitido.
             'boleto' => $metadata['boleto'] ?? null,
+            // US-FIN-072 — bruto / retido (NFS-e) / líquido do título a receber com retenção.
+            // Só exibição: os valores vêm de RetencaoNfseTituloService::valoresDoTitulo (a mesma
+            // conta da Contas a Receber), em centavos → reais. Null quando não há retenção.
+            'retencao' => $this->retencaoDoTitulo($t, $metadata),
             // Devolução V3.2 onda 4: de qual ocorrência (DV-xxxx) veio cada baixa de devolução.
             'devolucoes' => $this->selosDeDevolucao($t, $devolucoes),
             // 2026-12-09: parcela a pagar gerada por uma devolução (a nota de entrada) e o
@@ -1957,6 +1968,23 @@ class UnificadoController extends Controller
             'devolucao_parcela' => $this->parcelaDeDevolucao($t, $metadata),
             'agrupamento' => $agrupamentos[(int) $t->id] ?? null,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     * @return array{bruto: float, retido: float, liquido: float}|null
+     */
+    private function retencaoDoTitulo(Titulo $t, array $metadata): ?array
+    {
+        if ($t->tipo !== 'receber' || ! is_array($metadata['retencao_nfse'] ?? null)) {
+            return null;
+        }
+        $v = app(RetencaoNfseTituloService::class)->valoresDoTitulo($t->valor_total, $metadata);
+        if ($v['retido'] <= 0) {
+            return null;
+        }
+
+        return ['bruto' => $v['bruto'] / 100, 'retido' => $v['retido'] / 100, 'liquido' => $v['liquido'] / 100];
     }
 
     /**

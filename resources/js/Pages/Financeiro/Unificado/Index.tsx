@@ -17,7 +17,7 @@ import React, { useState, useMemo, useCallback, useEffect, type ReactNode } from
 // Onda 12 (2026-05-19) — paridade 100% canon REAL (/cowork-preview/Oimpresso ERP - Chat.html):
 // emoji → lucide-react nos 8 botões + Download icon adicional + remoção FinMonthDigest
 // (não-canon) + summary numérica footer + KPI hero dark.
-import { Search, Plus, Sparkles, CheckSquare, Check, Play, Printer, RefreshCw, FolderOpen, Download, ChevronDown, TrendingUp, TrendingDown, Camera, Landmark, Eye, FileText, Percent, Link2, ShoppingBag, Wrench, Package, Receipt, Send, Archive, type LucideIcon } from 'lucide-react';
+import { Search, Plus, Sparkles, CheckSquare, Check, Play, Printer, RefreshCw, FolderOpen, Download, ChevronDown, TrendingUp, TrendingDown, Camera, Landmark, Eye, FileText, Percent, Link2, ShoppingBag, Wrench, Package, Receipt, Send, Archive, BellRing, type LucideIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +36,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sh
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { PageHeader } from '@/Components/PageHeader';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import LembretesPainel, { type Lembretes } from '@/Pages/Financeiro/_shared/LembretesPainel';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
 import { FinPillFrescor } from './_components/FinPillFrescor';
@@ -144,6 +145,8 @@ interface Lancamento {
     gateway: string;
     emitido_em: string;
   } | null;
+  /** US-FIN-072 — bruto/retido (NFS-e)/líquido; null quando o título não tem retenção. */
+  retencao?: { bruto: number; retido: number; liquido: number } | null;
 }
 
 interface Kpi {
@@ -236,6 +239,8 @@ interface Props {
   businessName: string;
   /** Abas que a permissão libera ([W] 2026-12-10): quem só vê um tipo fica preso nele. */
   lentesPermitidas?: LenteId[];
+  /** US-FIN-071 — Inertia::optional: só chega quando o painel abre (reload `only: ['lembretes']`). */
+  lembretes?: Lembretes | null;
 }
 
 // ---------- Helpers ----------
@@ -1266,7 +1271,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, comme
 // ---------- Página principal ----------
 // (FinanceiroSubNav extraído pra `_shared/FinanceiroSubNav.tsx` 2026-05-21 — ADR 0180 Fase 5 propagação)
 
-function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas }: Props) {
+function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes }: Props) {
   const lentesVisiveis: LenteId[] = lentesPermitidas ?? ['caixa', 'receber', 'pagar'];
   // US-FIN-028 (Onda 22) — gate Spatie pra aprovar/rejeitar.
   // HOTFIX 2026-05-20: shared `auth.can` vem do HandleInertiaRequests.share como
@@ -1389,6 +1394,8 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   const [createTipo, setCreateTipo] = useState<'receber' | 'pagar' | null>(null);
   // US-FIN-029 (Onda 23) — Sheet OCR boleto.
   const [ocrSheetOpen, setOcrSheetOpen] = useState(false);
+  // US-FIN-071 — painel "Lembretes de cobrança" (veio da Contas a Receber, [W] 2026-12-10).
+  const [lembretesOpen, setLembretesOpen] = useState(false);
   // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano). Botões
   // "Recebi/Paguei" abrem este sheet; espaço/bulk seguem baixa instantânea.
   const [baixaId, setBaixaId] = useState<number | null>(null);
@@ -1668,6 +1675,10 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             { key: 'apresentar', label: 'Apresentar',      icon: <Play size={13} />,        onClick: () => setPresentOpen(true),                                 title: 'Modo apresentação fullscreen (Esc fecha · 1/2/3 muda vista)' },
             { key: 'imprimir',   label: favs.count > 0 ? `Imprimir (${favs.count}★)` : 'Imprimir', icon: <Printer size={13} />, onClick: () => { setTranscriptOnlyFavs(false); setTranscriptOpen(true); }, title: 'Folha jurídica imprimível' },
             { key: 'exportar',   label: 'Exportar XLSX/PDF',icon: <Download size={13} />,   onClick: () => setPaletteOpen(true),                                 title: 'Exportar lançamentos do período' },
+            // US-FIN-071 — só pra quem vê contas a receber (a aba A receber existe).
+            ...(lentesVisiveis.includes('receber') ? [
+              { key: 'lembretes', label: 'Lembretes de cobrança', icon: <BellRing size={13} />, onClick: () => { setLembretesOpen(true); router.reload({ only: ['lembretes'] }); }, title: 'O que a régua de cobrança mandou e o que não saiu' },
+            ] : []),
           ]}
         />
 
@@ -2528,7 +2539,19 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                             <div className="text-[13px] text-foreground font-medium">Simples Nacional</div>
                           </div>
                         </Grid>
-                        {isIn && (
+                        {/* US-FIN-072 — retenção REAL lançada na autorização da NFS-e: bruto,
+                            retido e líquido do servidor (mesma conta da Contas a Receber). */}
+                        {isIn && selected.retencao && (
+                          <div className="mt-1.5 border-t border-border/60" data-contract="retencao-nfse">
+                            {([['Bruto', selected.retencao.bruto], ['Retido na NFS-e', -selected.retencao.retido], ['Líquido', selected.retencao.liquido]] as const).map(([rot, v], i) => (
+                              <Inline key={rot} align="baseline" justify="between" gap={0} className={'py-[5px]' + (i < 2 ? ' border-b border-border/60' : '')}>
+                                <span className="text-[12.5px] text-muted-foreground">{rot}</span>
+                                <span className={'text-[12.5px] font-mono tabular-nums ' + (i === 2 ? 'font-semibold' : 'font-medium')}>{brl(v)}</span>
+                              </Inline>
+                            ))}
+                          </div>
+                        )}
+                        {isIn && !selected.retencao && (
                           <div className="mt-1.5 border-t border-border/60">
                             <Inline align="baseline" justify="between" gap={0} className="py-[5px] border-b border-border/60">
                               <span className="text-[12.5px] text-muted-foreground">ISS retido · 5%</span>
@@ -3147,6 +3170,8 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
         />
       )}
 
+      {/* US-FIN-071 — Lembretes de cobrança (aba A receber, ⋯). */}
+      <LembretesPainel aberto={lembretesOpen} onFechar={() => setLembretesOpen(false)} lembretes={lembretes ?? undefined} />
       {/* US-FIN-029 (Onda 23) — Sheet OCR boleto KILLER */}
       <FinOcrBoletoSheet
         open={ocrSheetOpen}

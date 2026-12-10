@@ -14,9 +14,9 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 488 arquivos em 22 papéis.
+**Total mapeado:** 485 arquivos em 22 papéis.
 
-## Controllers — 27
+## Controllers — 26
 
 - [AdvisorAuthController.php](../../../Modules/Financeiro/Http/Controllers/Advisor/AdvisorAuthController.php)
 - [AdvisorPortalController.php](../../../Modules/Financeiro/Http/Controllers/Advisor/AdvisorPortalController.php)
@@ -28,7 +28,6 @@ module: Financeiro
 - [CobrancaController.php](../../../Modules/Financeiro/Http/Controllers/CobrancaController.php)
 - [ConciliacaoController.php](../../../Modules/Financeiro/Http/Controllers/ConciliacaoController.php)
 - [ContaBancariaController.php](../../../Modules/Financeiro/Http/Controllers/ContaBancariaController.php)
-- [ContaReceberController.php](../../../Modules/Financeiro/Http/Controllers/ContaReceberController.php)
 - [CoworkSidebarController.php](../../../Modules/Financeiro/Http/Controllers/CoworkSidebarController.php)
 - [CusteioRkwController.php](../../../Modules/Financeiro/Http/Controllers/CusteioRkwController.php)
 - [DashboardController.php](../../../Modules/Financeiro/Http/Controllers/DashboardController.php)
@@ -63,7 +62,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 36
+## Services — 37
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [InterPagadorBanco.php](../../../Modules/Financeiro/Services/Banking/InterPagadorBanco.php)
@@ -84,6 +83,7 @@ module: Financeiro
 - [PluggyBankSyncService.php](../../../Modules/Financeiro/Services/Integrations/PluggyBankSyncService.php)
 - [PluggyClient.php](../../../Modules/Financeiro/Services/Integrations/PluggyClient.php)
 - [LancamentoDeTitulo.php](../../../Modules/Financeiro/Services/LancamentoDeTitulo.php)
+- [LembretesCobrancaService.php](../../../Modules/Financeiro/Services/LembretesCobrancaService.php)
 - [LinhaDigitavelValidator.php](../../../Modules/Financeiro/Services/LinhaDigitavelValidator.php)
 - [LinkDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/LinkDePagamentoDoTitulo.php)
 - [MeioDePagarDoTitulo.php](../../../Modules/Financeiro/Services/MeioDePagarDoTitulo.php)
@@ -253,7 +253,7 @@ module: Financeiro
 - [master.blade.php](../../../Modules/Financeiro/Resources/views/layouts/master.blade.php)
 - [dre.blade.php](../../../Modules/Financeiro/Resources/views/pdf/dre.blade.php)
 
-## Telas (Inertia/React) — 23
+## Telas (Inertia/React) — 22
 
 - [Dashboard.tsx](../../../resources/js/Pages/Financeiro/Advisor/Dashboard.tsx)
 - [Login.tsx](../../../resources/js/Pages/Financeiro/Advisor/Login.tsx)
@@ -266,7 +266,6 @@ module: Financeiro
 - [Contador.tsx](../../../resources/js/Pages/Financeiro/Configuracoes/Contador.tsx)
 - [Contabilidade.tsx](../../../resources/js/Pages/Financeiro/Contabilidade.tsx)
 - [Index.tsx](../../../resources/js/Pages/Financeiro/ContasBancarias/Index.tsx)
-- [Index.tsx](../../../resources/js/Pages/Financeiro/ContasReceber/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Financeiro/Dashboard/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Financeiro/Despesas/Index.tsx)
 - [Index.tsx](../../../resources/js/Pages/Financeiro/Dre/Index.tsx)
@@ -279,7 +278,7 @@ module: Financeiro
 - [Index.tsx](../../../resources/js/Pages/Financeiro/Unificado/Index.tsx)
 - [Novo.tsx](../../../resources/js/Pages/Financeiro/Unificado/Novo.tsx)
 
-## Componentes / apoio de tela — 45
+## Componentes / apoio de tela — 46
 
 - [CategoriaSheet.tsx](../../../resources/js/Pages/Financeiro/Categorias/components/CategoriaSheet.tsx)
 - [AiResumoMes.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/AiResumoMes.tsx)
@@ -326,8 +325,9 @@ module: Financeiro
 - [FinStatStrip.tsx](../../../resources/js/Pages/Financeiro/_shared/FinStatStrip.tsx)
 - [FinanceiroAbas.tsx](../../../resources/js/Pages/Financeiro/_shared/FinanceiroAbas.tsx)
 - [FinanceiroSubNav.tsx](../../../resources/js/Pages/Financeiro/_shared/FinanceiroSubNav.tsx)
+- [LembretesPainel.tsx](../../../resources/js/Pages/Financeiro/_shared/LembretesPainel.tsx)
 
-## Charters (lei da tela) — 23
+## Charters (lei da tela) — 22
 
 - [Dashboard.charter.md](../../../resources/js/Pages/Financeiro/Advisor/Dashboard.charter.md)
 - [Login.charter.md](../../../resources/js/Pages/Financeiro/Advisor/Login.charter.md)
@@ -340,7 +340,6 @@ module: Financeiro
 - [Contador.charter.md](../../../resources/js/Pages/Financeiro/Configuracoes/Contador.charter.md)
 - [Contabilidade.charter.md](../../../resources/js/Pages/Financeiro/Contabilidade.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Financeiro/ContasBancarias/Index.charter.md)
-- [Index.charter.md](../../../resources/js/Pages/Financeiro/ContasReceber/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Financeiro/Dashboard/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Financeiro/Despesas/Index.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Financeiro/Dre/Index.charter.md)
@@ -353,7 +352,7 @@ module: Financeiro
 - [Index.charter.md](../../../resources/js/Pages/Financeiro/Unificado/Index.charter.md)
 - [Novo.charter.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.charter.md)
 
-## Casos (contrato UC) — 23
+## Casos (contrato UC) — 22
 
 - [Dashboard.casos.md](../../../resources/js/Pages/Financeiro/Advisor/Dashboard.casos.md)
 - [Login.casos.md](../../../resources/js/Pages/Financeiro/Advisor/Login.casos.md)
@@ -366,7 +365,6 @@ module: Financeiro
 - [Contador.casos.md](../../../resources/js/Pages/Financeiro/Configuracoes/Contador.casos.md)
 - [Contabilidade.casos.md](../../../resources/js/Pages/Financeiro/Contabilidade.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/ContasBancarias/Index.casos.md)
-- [Index.casos.md](../../../resources/js/Pages/Financeiro/ContasReceber/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Dashboard/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Despesas/Index.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Dre/Index.casos.md)
@@ -386,7 +384,7 @@ module: Financeiro
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 52
+## Demais arquivos (manifestos, docs, assets e misc) — 51
 
 - [.gitkeep](../../../Modules/Financeiro/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Console/.gitkeep)
@@ -423,7 +421,6 @@ module: Financeiro
 - [SCOPE.md](../../../memory/requisitos/Financeiro/SCOPE.md)
 - [filtro.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/filtro.ts)
 - [cobranca-shared.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-shared.ts)
-- [link-receber.ts](../../../resources/js/Pages/Financeiro/ContasReceber/_lib/link-receber.ts)
 - [total-envio.ts](../../../resources/js/Pages/Financeiro/Despesas/_lib/total-envio.ts)
 - [periodo.ts](../../../resources/js/Pages/Financeiro/Extrato/_lib/periodo.ts)
 - [Index.review.md](../../../resources/js/Pages/Financeiro/Unificado/Index.review.md)
