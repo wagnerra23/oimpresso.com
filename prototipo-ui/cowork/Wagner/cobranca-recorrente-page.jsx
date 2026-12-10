@@ -624,13 +624,17 @@
     const iso = field === "inicio" ? s.since : s.nextAt;
     return iso ? new Date(iso + "T12:00") : null;
   };
+  // Filtro em linha (2026-12-10 [W]: "em linha, igual ao financeiro"): chips multi-select
+  // com cor do status; nenhum marcado = todas.
   const ST_FILTROS = [
-  { key: "todas", label: "Todas" },
-  { key: "em_dia", label: "Em dia" },
-  { key: "retentando", label: "Retentando" },
-  { key: "falhou", label: "Falhou" },
-  { key: "pausada", label: "Pausada" },
-  { key: "cancelada", label: "Cancelada" }];
+  { key: "em_dia", label: "Em dia", cor: "var(--pos)" },
+  { key: "retentando", label: "Retentando", cor: "var(--warn)" },
+  { key: "falhou", label: "Falharam", cor: "var(--neg)" },
+  { key: "pausada", label: "Pausadas", cor: "var(--text-mute)" },
+  { key: "cancelada", label: "Canceladas", cor: "var(--text-mute)" }];
+  const ST_CHIP = (on, cor) => ({ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", fontSize: 12.5, fontWeight: on ? 600 : 500, borderRadius: 6, cursor: "pointer", border: "1px solid " + (on ? cor : "var(--border)"), background: on ? "color-mix(in oklch, " + cor + " 12%, var(--surface))" : "var(--surface)", color: on ? "var(--text)" : "var(--text-dim)" });
+  const ST_BOX = (on, cor) => ({ width: 14, height: 14, borderRadius: 3, border: "1.5px solid " + (on ? cor : "var(--text-mute)"), background: on ? cor : "transparent", display: "inline-grid", placeItems: "center", color: "white", fontSize: 10, lineHeight: 1 });
+  const SEP = <span aria-hidden style={{ width: 1, height: 20, background: "var(--border)", margin: "0 4px" }} />;
 
   const DT_FILTROS = [
   { key: "any", label: "Qualquer data" },
@@ -658,7 +662,7 @@
     const [editId, setEditId] = useState(null);
     const [favs, setFavs] = useState(() => new Set(SUBS.filter((s) => s.fav).map((s) => s.id)));
     const [soFavs, setSoFavs] = useState(false);
-    const [st, setSt] = useState("todas");
+    const [st, setSt] = useState([]);
     const [planoF, setPlanoF] = useState(null);
     const [dt, setDt] = useState("any");
     const [de, setDe] = useState("");
@@ -673,7 +677,7 @@
       const win = window.finPeriodWindow ? window.finPeriodWindow(periodMode, anchor) : null;
       return SUBS.filter((s) => {
         if (t && !(s.client + " " + s.cnpj + " " + s.plan + " " + s.id + " " + (s.os || "")).toLowerCase().includes(t)) return false;
-        if (st !== "todas" && s.status !== st) return false;
+        if (st.length && !st.includes(s.status)) return false;
         if (soFavs && !favs.has(s.id)) return false;
         if (planoF && s.plan !== planoF) return false;
         if (!passaData(s, dt, de, ate)) return false;
@@ -691,11 +695,11 @@
     const open = rows.find((s) => s.id === openId) || null;
     const editing = SUBS.find((s) => s.id === editId) || null;
     const toggleFav = (id) => setFavs((p) => {const n = new Set(p);n.has(id) ? n.delete(id) : n.add(id);return n;});
-    const ativosAll = SUBS.filter(COBRANDO);
     const ativosF = rows.filter(COBRANDO);
     const mrrF = ativosF.reduce((a, s) => a + monthly(s), 0);
     const porPlano = PLANOS_BASE.filter((p) => p.ativo).map((p) => ({ ...p, n: assinCount(p.name) }));
-    const vazioTotal = q.trim() === "" && st === "todas" && !soFavs && !planoF && dt === "any";
+    const vazioTotal = q.trim() === "" && st.length === 0 && !soFavs && !planoF && dt === "any";
+    const toggleSt = (k) => setSt((p) => p.includes(k) ? p.filter((x) => x !== k) : [...p, k]);
     return (
       <>
         <KpiStrip subs={SUBS} />
@@ -703,57 +707,52 @@
         period={periodMode} setPeriod={setPeriodMode}
         anchor={anchor} setAnchor={setAnchor}
         count={rows.length} fields={PB_FIELDS} countLabel="assinaturas" />}
-        <div style={{ display: "grid", gridTemplateColumns: "220px minmax(0,1fr)", gap: 0, alignItems: "start" }}>
-          <aside className="cr-card" style={{ margin: "16px 0 24px 24px", background: "var(--surface)", display: "flex", flexDirection: "column", gap: 14 }} aria-label="Filtros">
-            <button type="button" aria-pressed={soFavs} style={{ ...CHIP(soFavs), borderRadius: 7, justifyContent: "space-between" }} onClick={() => setSoFavs((v) => !v)}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{soFavs ? <I.starFill size={13} /> : <I.star size={13} />} {soFavs ? "Mostrando favoritos" : "Mostrar só favoritos"}</span>
-              <span style={MONO}>{favs.size}</span>
+        {/* FILTRO EM LINHA (2026-12-10 [W]) — era a coluna de 220px à esquerda. Duas linhas
+            acima da lista, na anatomia do Financeiro Unificado. */}
+        <div className="cr-card" style={{ margin: "16px 24px 0", background: "var(--surface)", display: "grid", gap: 8 }} aria-label="Filtros">
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <span className="cr-blk-label">Próxima cobrança</span>
+            <div role="group" aria-label="Próxima cobrança" style={{ display: "inline-flex", padding: 2, gap: 2, borderRadius: 6, background: "var(--bg-2)", border: "1px solid var(--border)" }}>
+              {DT_FILTROS.map((f) => <button key={f.key} type="button" aria-pressed={dt === f.key} onClick={() => setDt(f.key)} style={{ height: 24, padding: "0 8px", fontSize: 12.5, borderRadius: 4, border: "none", cursor: "pointer", background: dt === f.key ? "var(--surface)" : "transparent", boxShadow: dt === f.key ? "0 1px 2px rgba(0,0,0,.06)" : "none", color: dt === f.key ? "var(--text)" : "var(--text-dim)", fontWeight: dt === f.key ? 600 : 500 }}>{f.label}</button>)}
+            </div>
+            {dt === "custom" &&
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-mute)" }}>
+                De <input style={{ ...FIELD, width: "auto" }} type="date" value={de} onChange={(e) => setDe(e.target.value)} aria-label="Próxima cobrança de" />
+                até <input style={{ ...FIELD, width: "auto" }} type="date" value={ate} onChange={(e) => setAte(e.target.value)} aria-label="Próxima cobrança até" />
+              </span>
+            }
+            <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--text-mute)", fontVariantNumeric: "tabular-nums" }}>
+              {rows.length} de {SUBS.length} · MRR filtrado <b style={{ color: "var(--text)" }}>{BRL(mrrF)}</b>
+            </span>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+            <div role="group" aria-label="Filtrar por situação" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {ST_FILTROS.map((f) => {
+                const on = st.includes(f.key);
+                const n = SUBS.filter((s) => s.status === f.key).length;
+                return <button key={f.key} type="button" aria-pressed={on} onClick={() => toggleSt(f.key)} style={ST_CHIP(on, f.cor)}>
+                  <span aria-hidden style={ST_BOX(on, f.cor)}>{on ? "✓" : ""}</span>{f.label}<span style={MONO}>{n}</span>
+                </button>;
+              })}
+            </div>
+            {SEP}
+            <button type="button" aria-pressed={soFavs} style={ST_CHIP(soFavs, "var(--warn)")} onClick={() => setSoFavs((v) => !v)}>
+              {soFavs ? <I.starFill size={12} /> : <I.star size={12} />} Favoritos <span style={MONO}>{favs.size}</span>
             </button>
-            <div>
-              <div className="cr-blk-label" style={{ marginBottom: 6 }}>Status</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                {ST_FILTROS.map((f) => {
-                  const n = f.key === "todas" ? SUBS.length : SUBS.filter((s) => s.status === f.key).length;
-                  return <button key={f.key} type="button" aria-pressed={st === f.key} onClick={() => setSt(f.key)} style={{ display: "flex", justifyContent: "space-between", padding: "5px 8px", fontSize: 12.5, borderRadius: 6, border: "none", cursor: "pointer", background: st === f.key ? "var(--accent-soft)" : "transparent", color: st === f.key ? "var(--accent)" : "var(--text-dim)", fontWeight: st === f.key ? 600 : 400 }}><span>{f.label}</span><span style={MONO}>{n}</span></button>;
-                })}
-              </div>
+            {SEP}
+            <select style={{ ...FIELD, width: "auto", maxWidth: 240 }} value={planoF || ""} onChange={(e) => setPlanoF(e.target.value || null)} aria-label="Plano">
+              <option value="">Todos os planos</option>
+              {porPlano.map((p) => <option key={p.id} value={p.name}>{p.name} · {BRL(p.valor)}</option>)}
+            </select>
+            <div className="cr-search" style={{ marginLeft: "auto", minWidth: 160, maxWidth: 280, flex: 1 }}>
+              <I.search size={14} style={{ color: "var(--text-mute)" }} />
+              <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar (/) — cliente, CNPJ" aria-label="Buscar assinaturas" />
+              <kbd>/</kbd>
             </div>
-            <div>
-              <div className="cr-blk-label" style={{ marginBottom: 6 }}>Próxima cobrança</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                {DT_FILTROS.map((f) => <button key={f.key} type="button" aria-pressed={dt === f.key} onClick={() => setDt(f.key)} style={{ textAlign: "left", padding: "5px 8px", fontSize: 12.5, borderRadius: 6, border: "none", cursor: "pointer", background: dt === f.key ? "var(--accent-soft)" : "transparent", color: dt === f.key ? "var(--accent)" : "var(--text-dim)", fontWeight: dt === f.key ? 600 : 400 }}>{f.label}</button>)}
-              </div>
-              {dt === "custom" &&
-              <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
-                  <Field label="De"><input style={FIELD} type="date" value={de} onChange={(e) => setDe(e.target.value)} aria-label="Próxima cobrança de" /></Field>
-                  <Field label="Até"><input style={FIELD} type="date" value={ate} onChange={(e) => setAte(e.target.value)} aria-label="Próxima cobrança até" /></Field>
-                </div>
-              }
-            </div>
-            <div>
-              <div className="cr-blk-label" style={{ marginBottom: 6 }}>Por plano</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                {porPlano.map((p) => <button key={p.id} type="button" aria-pressed={planoF === p.name} onClick={() => setPlanoF(planoF === p.name ? null : p.name)} style={{ textAlign: "left", padding: "5px 8px", borderRadius: 6, border: "none", cursor: "pointer", background: planoF === p.name ? "var(--accent-soft)" : "transparent", color: planoF === p.name ? "var(--accent)" : "var(--text-dim)" }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 500 }}>{p.name}</div>
-                  <div style={{ fontSize: 11, color: "var(--text-mute)" }}>{BRL(p.valor)} · {p.n} {p.n === 1 ? "ativa" : "ativas"}</div>
-                </button>)}
-              </div>
-            </div>
-            <div style={{ borderTop: "1px solid var(--border)", paddingTop: 10 }}>
-              <div className="cr-blk-label">MRR filtrado</div>
-              <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>{BRL(mrrF)}</div>
-              <div style={{ fontSize: 11, color: "var(--text-mute)" }}>{ativosF.length} cobrando de {ativosAll.length}</div>
-            </div>
-          </aside>
+          </div>
+        </div>
+        <div>
           <div className="cr-list-wrap">
-            <div className="cr-list-head">
-              <div className="cr-search">
-                <I.search size={14} style={{ color: "var(--text-mute)" }} />
-                <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar (/) — cliente, CNPJ, OS" aria-label="Buscar assinaturas" />
-                <kbd>/</kbd>
-              </div>
-              <span className="cr-list-count">{rows.length} de {SUBS.length}</span>
-            </div>
             {rows.length === 0 ?
             <div style={{ padding: 40, textAlign: "center" }}>
                 <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-dim)" }}>Nada por aqui.</div>

@@ -50,7 +50,10 @@ class RecurringBillingController extends Controller
         $this->exigirPermissao('recurringbilling.access');
         $businessId = (int) session('user.business_id');
         $filters = [
-            'status_visual' => $request->string('status', 'all')->toString(),
+            // Filtro em linha (2026-12-10 [W]): status visual multi-select em CSV
+            // ("retentando,falhou"); vazio = todas. Normalizado no repositório.
+            'status_visual' => implode(',', SubscriptionRepository::listaStatusVisual($request->string('status', '')->toString())),
+            'plan_id'       => max(0, $request->integer('plan_id')),
             'when'          => $request->string('when', 'any')->toString(),
             'busca'         => $request->string('q', '')->toString(),
             // F3b (2026-06-29) — preset "Personalizado": intervalo custom de próxima cobrança.
