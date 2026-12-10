@@ -35,9 +35,27 @@ describe('FinanceiroAbas — abas por assunto', () => {
   it('no Financeiro: as abas de operar e analisar, sem banco nem configuração', () => {
     render(<FinanceiroAbas active="fluxo" />);
     const abas = rotulos();
-    expect(abas).toEqual(expect.arrayContaining(['Lançamentos', 'Cobrança', 'Fluxo de caixa', 'DRE']));
-    for (const fora of ['Extrato', 'Conciliação', 'Plano de contas', 'Contador', 'Caixa']) expect(abas).not.toContain(fora);
+    expect(abas).toEqual(expect.arrayContaining(['Lançamentos', 'Cobrança', 'Relatórios']));
+    for (const fora of ['Extrato', 'Conciliação', 'Plano de contas', 'Contador', 'Caixa', 'Fluxo de caixa', 'DRE']) {
+      expect(abas).not.toContain(fora);
+    }
     expect(screen.getByRole('button', { name: /Configurar/ })).toBeTruthy();
+  });
+
+  // ADR 0494: Fluxo de caixa, DRE e Resumo do período viraram a aba "Relatórios", com uma segunda linha.
+  it('em DRE: a aba Relatórios marcada e a segunda linha com as três telas', () => {
+    render(<FinanceiroAbas active="dre" />);
+    const rel = screen.getAllByRole('tab').find((a) => a.textContent?.trim() === 'Relatórios');
+    expect(rel?.getAttribute('aria-selected')).toBe('true');
+    const nav = screen.getByRole('navigation', { name: 'Telas de Relatórios' });
+    const links = Array.from(nav.querySelectorAll('a'));
+    expect(links.map((a) => a.textContent)).toEqual(['Fluxo de caixa', 'DRE', 'Resumo do período']);
+    expect(links.find((a) => a.textContent === 'DRE')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('fora de grupo: sem segunda linha', () => {
+    render(<FinanceiroAbas active="unificado" />);
+    expect(screen.queryByRole('navigation', { name: /Telas de/ })).toBeNull();
   });
 
   it('no Banco: Extrato, Conciliação e Contas bancárias, sem o Configurar', () => {

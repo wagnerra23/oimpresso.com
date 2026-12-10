@@ -112,7 +112,8 @@ const MENU = [
     ]},
   ]},
   { group: "FINANÇAS", items: [
-    { id: "venda-caixa", icon: "cash", label: "Caixa" },
+    // [W] 2026-12-10 (ADR 0494): "Caixa do PDV" — "Caixa" sozinho confundia com o Fluxo de caixa.
+    { id: "venda-caixa", icon: "cash", label: "Caixa do PDV" },
     // [W] 2026-12-10: Cobrança virou aba do Financeiro; Banco ganhou entrada própria.
     { id: "financeiro", icon: "cash",    label: "Financeiro", ghosts: [
       { id: "cobranca",    icon: "receipt", label: "Cobrança" },
@@ -631,12 +632,18 @@ const ORIGIN_COLORS = {
 // ADR 0313). Fonte: resources/js/Pages/Financeiro/_shared/financeiroMenu.ts (ABAS_FINANCEIRO,
 // ABAS_BANCO, CONFIGURAR_FINANCEIRO). A sidebar diz o assunto (Caixa · Financeiro · Banco); a
 // barra mostra as abas do assunto da tela; a configuração fica no "Configurar". Caixa sem barra.
+// ADR 0494 ([W] 2026-12-10): Fluxo de caixa, DRE e Resumo do período viram a aba "Relatórios";
+// numa tela do grupo, uma segunda linha (FIN_SUBNAV_RELATORIOS) leva às outras.
+const FIN_SUBNAV_RELATORIOS = [
+  { id: "fin-fluxo",   label: "Fluxo de caixa" },
+  { id: "fin-dre",     label: "DRE" },
+  { id: "relatorios",  label: "Resumo do período" },
+];
 const FIN_SUBNAV = [
   { id: "financeiro",  icon: "cash",    label: "Lançamentos" },
   { id: "cobranca",    icon: "receipt", label: "Cobrança" },
-  { id: "fin-fluxo",   icon: "chart",   label: "Fluxo de caixa" },
-  { id: "fin-dre",     icon: "doc",     label: "DRE" },
-  { id: "relatorios",  icon: "doc",     label: "Relatórios" },
+  { id: "fin-despesas",icon: "receipt", label: "Despesas" },
+  { id: "fin-fluxo",   icon: "chart",   label: "Relatórios", grupo: FIN_SUBNAV_RELATORIOS.map((t) => t.id) },
   { id: "fin-impostos",icon: "receipt", label: "Impostos e obrigações" },
   { id: "fin-contabil",icon: "book",    label: "Contabilidade" },
 ];
@@ -648,7 +655,8 @@ const FIN_SUBNAV_BANCO = [
 // Botão "Configurar" do Financeiro. `route` só onde o Cowork tem tela.
 const FIN_SUBNAV_OVERFLOW = [
   { label: "Plano de contas",      path: "/financeiro/plano-contas", route: "fin-pcontas" },
-  { label: "Categorias",           path: "/financeiro/categorias" },
+  // As financeiras e as de despesa num item só; dentro, a segunda linha alterna (ADR 0494).
+  { label: "Categorias",           path: "/financeiro/categorias · /expense-categories", route: "fin-categorias" },
   { label: "Gateway de pagamento", path: "/settings/payment-gateways", route: "payment-gateways" },
   { label: "Contador",             path: "/financeiro/configuracoes/contador" },
 ];
@@ -668,4 +676,4 @@ const GROUP_META = {
   "PLATAFORMA":{ icon:"folder",  label:"Plataforma", hue: null, key:"plataforma", desc:"Forja" },
 };
 
-window.MOCK = { COMPANIES, NFE_CERT, MENU, MENU_FLAT, USER_MENU, MENU_SHORTCUTS, SHORTCUT_TO_ROUTE, SUPERADMIN_MENU, FOOTER_LINKS, SIDEBAR_COUNTS, SIDEBAR_PAPEIS, ROUTE_STATE, ROUTE_STATE_LABEL, CONV, ROUTINES, TASKS, ORIGIN_COLORS, GROUP_META, FIN_SUBNAV, FIN_SUBNAV_BANCO, FIN_SUBNAV_OVERFLOW };
+window.MOCK = { COMPANIES, NFE_CERT, MENU, MENU_FLAT, USER_MENU, MENU_SHORTCUTS, SHORTCUT_TO_ROUTE, SUPERADMIN_MENU, FOOTER_LINKS, SIDEBAR_COUNTS, SIDEBAR_PAPEIS, ROUTE_STATE, ROUTE_STATE_LABEL, CONV, ROUTINES, TASKS, ORIGIN_COLORS, GROUP_META, FIN_SUBNAV, FIN_SUBNAV_BANCO, FIN_SUBNAV_OVERFLOW, FIN_SUBNAV_RELATORIOS };

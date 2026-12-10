@@ -366,11 +366,17 @@ function PageHeaderNav({ route }) {
     if (hubItem?.id === "venda-caixa") return null;
     const banco = hubItem?.id === "fin-extrato";
     const abas = banco ? MOCK.FIN_SUBNAV_BANCO || [] : MOCK.FIN_SUBNAV;
+    // ADR 0494: aba de grupo (Relatórios) fica marcada em qualquer tela dele, e a segunda linha
+    // leva às outras telas do grupo.
+    const doGrupo = (t) => route === t.id || (t.grupo || []).indexOf(route) >= 0;
+    const grupoAberto = abas.find((t) => t.grupo && doGrupo(t));
+    const segunda = grupoAberto ? (MOCK.FIN_SUBNAV_RELATORIOS || []) : [];
     return (
+      <>
       <nav className="ph-nav ph-nav--fin" aria-label={banco ? "Banco" : "Financeiro"}>
         {abas.map((t) => {
           const Icon = I[t.icon];
-          const isActive = route === t.id;
+          const isActive = doGrupo(t);
           return (
             <button key={t.id} className={"topbar-tab" + (isActive ? " active" : "")}
             onClick={() => go(t.id)}
@@ -380,7 +386,20 @@ function PageHeaderNav({ route }) {
 
         })}
         {!banco && <FinNavOverflow go={go} />}
-      </nav>);
+      </nav>
+      {segunda.length > 0 &&
+      <nav className="ph-nav ph-nav--fin-2" aria-label={`Telas de ${grupoAberto.label}`}
+      style={{ gap: 4, paddingTop: 8 }}>
+        {segunda.map((t) =>
+        <button key={t.id} className={"topbar-tab topbar-tab--ghost" + (route === t.id ? " active" : "")}
+        aria-current={route === t.id ? "page" : undefined}
+        onClick={() => go(t.id)}
+        style={route === t.id ? { borderBottomColor: onBorder, color: onColor } : { opacity: 0.66 }}>
+              <span>{t.label}</span>
+            </button>
+        )}
+      </nav>}
+      </>);
 
   }
   return (
