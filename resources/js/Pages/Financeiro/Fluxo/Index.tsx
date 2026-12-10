@@ -14,11 +14,17 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Card } from '@/Components/ui/card';
-import { router } from '@inertiajs/react';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Button } from '@/Components/ui/button';
+import { Segmented } from '@/Components/ui/segmented';
+import { Skeleton } from '@/Components/ui/skeleton';
+import EmptyState from '@/Components/shared/EmptyState';
+import { Deferred, Link, router } from '@inertiajs/react';
+import { TriangleAlert } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
-import { Stack } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 
 // FIN-2 (2026-09-23): forma do TelaFluxo / FinFluxoRealizado do protótipo
 // (financeiro-telas-extras.jsx:49-220 · financeiro-relatorios.jsx). Medido na FIN-0a e de
@@ -44,9 +50,12 @@ function KpiFaixa({ itens }: { itens: KpiItem[] }) {
       <Stack gap={0} className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] overflow-hidden sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]">
         {itens.map((k) => (
           <div key={k.rotulo} className={`flex-1 px-5 py-4 ${k.escuro ? FIN_INK : ''}`}>
+            {/* QA 2026-12-10: rótulo a 11,5px (era 10,5 — abaixo do piso de 11px) e, no cartão
+                escuro, branco a 75% em vez de --text-mute (cinza 0,555 sobre fundo 0,24 dava
+                contraste ~3:1, abaixo do AA para texto pequeno). */}
             <div
-              className={`text-[length:var(--fs-1)] uppercase tracking-widest font-medium ${
-                k.escuro ? 'text-[var(--text-mute)]' : 'text-[var(--text-dim)]'
+              className={`text-[length:var(--fs-2)] uppercase tracking-wider font-medium ${
+                k.escuro ? 'text-white/75' : 'text-[var(--text-dim)]'
               }`}
             >
               {k.rotulo}
@@ -60,7 +69,7 @@ function KpiFaixa({ itens }: { itens: KpiItem[] }) {
             </div>
             <div
               className={`mt-2 text-[length:var(--fs-2)] ${
-                k.escuro ? 'text-[var(--text-mute)]' : 'text-[var(--text-dim)]'
+                k.escuro ? 'text-white/75' : 'text-[var(--text-dim)]'
               }`}
             >
               {k.dica}
@@ -136,13 +145,19 @@ const brl = (v: number) =>
 
 const brlNoSign = (v: number) => brl(Math.abs(v)).replace('R$', '').trim();
 
+// Texto visível só para leitor de tela (padrão do Tailwind).
+const SR = 'sr-only';
+
+const PROJETADO_PROPS = ['saldo_hoje', 'saldo_30d', 'pior_dia', 'margem_minima', 'conta', 'dias'];
+
 function TabSwitcher({ tab }: { tab: TabAtiva }) {
-  // Fase 3 — pill segmented control consistente com Cobranca/Index.tsx pattern.
-  // router.visit preserva scroll + replace na URL (?tab=X) pra deep-link funcionar.
-  const trocaTab = (alvo: TabAtiva) => {
-    if (alvo === tab) return;
+  // Segmented do DS (o mesmo controle de Tipo/Origem da Cobrança). QA 2026-12-10: era um
+  // par de <button aria-pressed> artesanal; o Segmented dá setas do teclado (roving focus)
+  // e o estado selecionado anunciado pelo Radix. URL segue com ?tab=X (deep-link).
+  const trocaTab = (alvo: string) => {
+    if (alvo === tab || (alvo !== 'projetado' && alvo !== 'realizado')) return;
     // D-14: partial reload — troca de tab só re-busca tab/realizado
-    // (projeção 35d saldo_hoje/dias/etc são closures no controller, pulam no partial).
+    // (as 6 props da projeção já chegaram pelo defer e não são pedidas de novo).
     router.visit(`/financeiro/fluxo?tab=${alvo}`, {
       preserveScroll: true,
       replace: true,
@@ -151,41 +166,99 @@ function TabSwitcher({ tab }: { tab: TabAtiva }) {
   };
 
   const items: { id: TabAtiva; label: string; hint: string }[] = [
-    { id: 'projetado', label: 'Projetado', hint: 'próx 35 dias' },
-    { id: 'realizado', label: 'Realizado', hint: 'últ 12 meses' },
+    { id: 'projetado', label: 'Projetado', hint: 'próximos 35 dias' },
+    { id: 'realizado', label: 'Realizado', hint: 'últimos 12 meses' },
   ];
 
   return (
     <div className="px-6 pt-3 pb-1">
-      <div className="inline-flex bg-[var(--bg-2)] rounded-md p-0.5 border border-[var(--border)]">
-        {items.map((it) => (
-          <button
-            key={it.id}
-            type="button"
-            onClick={() => trocaTab(it.id)}
-            className={
-              'h-8 px-4 rounded text-[length:var(--fs-3)] flex items-center gap-2 transition tabular-nums ' +
-              (tab === it.id
-                ? 'bg-[var(--surface)] shadow-sm font-medium text-[var(--text)]'
-                : 'text-[var(--text-dim)] hover:text-[var(--text)]')
-            }
-            aria-pressed={tab === it.id}
-          >
-            <span>{it.label}</span>
-            <span
-              className={
-                'text-[length:var(--fs-1)] uppercase tracking-wider ' +
-                (tab === it.id ? 'text-[var(--text-dim)]' : 'text-[var(--text-mute)]')
-              }
-            >
-              {it.hint}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Segmented
+        aria-label="Visão do fluxo de caixa"
+        value={tab}
+        onValueChange={trocaTab}
+        options={items.map((it) => ({
+          value: it.id,
+          label: (
+            <Inline asChild gap={2}>
+              <span>
+                <span>{it.label}</span>
+                <span className="text-[length:var(--fs-2)] text-[var(--text-dim)]">{it.hint}</span>
+              </span>
+            </Inline>
+          ),
+        }))}
+      />
     </div>
   );
 }
+
+/** Esqueleto da aba Projetado: mesma geometria da tela (faixa de KPIs, gráfico, eventos). */
+function ProjetadoSkeleton() {
+  return (
+    <div role="status" aria-live="polite">
+      <span className={SR}>Carregando a projeção do caixa…</span>
+      <div className="px-6 pt-4">
+        <Skeleton className="h-[108px] w-full rounded-[11px]" />
+      </div>
+      <Card className="mx-6 mt-4 p-5">
+        <Skeleton className="h-4 w-64" />
+        <Skeleton className="mt-4 h-[220px] w-full" />
+      </Card>
+      <Card className="mx-6 mt-4 mb-4 p-5">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="mt-4 h-24 w-full" />
+      </Card>
+    </div>
+  );
+}
+
+/** Esqueleto da aba Realizado. */
+function RealizadoSkeleton() {
+  return (
+    <div role="status" aria-live="polite">
+      <span className={SR}>Carregando as movimentações realizadas…</span>
+      <div className="px-6 pt-4">
+        <Skeleton className="h-[108px] w-full rounded-[11px]" />
+      </div>
+      <Card className="mx-6 mt-4 p-5">
+        <Skeleton className="h-4 w-64" />
+        <Skeleton className="mt-4 h-[200px] w-full" />
+      </Card>
+      <Card className="mx-6 mt-4 mb-4 p-5">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="mt-4 h-40 w-full" />
+      </Card>
+    </div>
+  );
+}
+
+/** Ação de saída dos estados vazios: os títulos vivem na Visão unificada. */
+function AbrirTitulos({ rotulo }: { rotulo: string }) {
+  return (
+    <Button asChild size="sm" variant="outline">
+      <Link href="/financeiro/unificado">{rotulo}</Link>
+    </Button>
+  );
+}
+
+function Legenda({ itens }: { itens: { rotulo: string; amostra: ReactNode }[] }) {
+  return (
+    <Inline asChild wrap justify="end" className="gap-x-3 gap-y-1 text-[length:var(--fs-2)] text-[var(--text-dim)]">
+      <ul>
+        {itens.map((it) => (
+          <Inline asChild key={it.rotulo} className="gap-1.5">
+            <li>
+              {it.amostra}
+              {it.rotulo}
+            </li>
+          </Inline>
+        ))}
+      </ul>
+    </Inline>
+  );
+}
+
+const amostra = (cls: string) => <span aria-hidden="true" className={`size-2.5 rounded-sm ${cls}`} />;
 
 function ProjetadoView({
   saldo_hoje,
@@ -207,24 +280,36 @@ function ProjetadoView({
   const limitTopPct = (1 - (margem_minima - minSaldo) / range) * 100;
 
   const proxEventos = dias.filter((d) => !d.is_past && d.eventos.length > 0).slice(0, 7);
+  const qtdEventos = proxEventos.reduce((s, d) => s + d.eventos.length, 0);
+
+  // Resumo do gráfico para leitor de tela (QA 2026-12-10). Só lê o que já está nas props
+  // e na mesma condição de cor das barras (`saldo_acumulado < margem_minima`): nenhuma conta nova.
+  const diasAbaixo = dias.filter((d) => d.saldo_acumulado < margem_minima).length;
+  const resumoGrafico =
+    dias.length === 0
+      ? 'Sem dias para projetar.'
+      : `Saldo previsto ao fim de cada dia, de ${dias[0].data_label} a ${dias[dias.length - 1].data_label}. ` +
+        `Menor saldo: ${brl(pior_dia.saldo)} em ${pior_dia.data_label}. ` +
+        (diasAbaixo === 0
+          ? `Nenhum dia abaixo da margem mínima de ${brl(margem_minima)}.`
+          : `${diasAbaixo} ${diasAbaixo === 1 ? 'dia fica' : 'dias ficam'} abaixo da margem mínima de ${brl(margem_minima)}.`);
 
   return (
     <>
-      {/* Onda 18 (2026-05-19) #47 — Fallback friendly quando biz sem ContaBancaria. */}
+      {/* Onda 18 (2026-05-19) #47 — biz sem ContaBancaria. QA 2026-12-10: Alert do DS no lugar
+          da caixa com style inline e do símbolo de informação; alinhado às margens dos cartões (px-6). */}
       {conta === 'Sem conta cadastrada' && (
-        <div style={{
-          background: 'var(--color-warning-soft)',
-          border: '1px solid color-mix(in oklch, var(--color-warning) 40%, transparent)',
-          borderRadius: 8,
-          padding: '12px 16px',
-          marginBottom: 16,
-          fontSize: 13,
-          color: 'var(--color-foreground)',
-        }}>
-          ⓘ Nenhuma conta bancária cadastrada — Fluxo de caixa precisa de saldo inicial pra projetar.{' '}
-          <a href="/financeiro/contas-bancarias" style={{ textDecoration: 'underline', fontWeight: 600 }}>
-            Cadastrar conta agora →
-          </a>
+        <div className="px-6 pt-4">
+          <Alert className="border-warning/30 bg-warning-soft text-foreground">
+            <TriangleAlert />
+            <AlertTitle>Nenhuma conta bancária cadastrada</AlertTitle>
+            <AlertDescription className="text-foreground/80">
+              <p>Sem o saldo de uma conta, a projeção abaixo começa do zero.</p>
+              <Button asChild size="sm" variant="outline" className="mt-1">
+                <Link href="/financeiro/contas-bancarias">Cadastrar conta bancária</Link>
+              </Button>
+            </AlertDescription>
+          </Alert>
         </div>
       )}
 
@@ -239,7 +324,7 @@ function ProjetadoView({
             tom: saldo_30d >= saldo_hoje ? 'text-[var(--pos)]' : 'text-[var(--neg)]',
             dica: (
               <>
-                {saldo_30d >= saldo_hoje ? 'alta' : 'queda'} de {brl(Math.abs(saldo_30d - saldo_hoje))} vs hoje
+                {saldo_30d >= saldo_hoje ? 'alta' : 'queda'} de {brl(Math.abs(saldo_30d - saldo_hoje))} em relação a hoje
               </>
             ),
           },
@@ -247,90 +332,169 @@ function ProjetadoView({
             rotulo: 'Pior dia previsto',
             valor: brl(pior_dia.saldo),
             tom: 'text-[var(--warn)]',
-            dica: pior_dia.data_label,
+            dica: <>em {pior_dia.data_label}</>,
           },
-          { rotulo: 'Margem mínima', valor: brl(margem_minima), dica: 'limite definido' },
+          { rotulo: 'Margem mínima', valor: brl(margem_minima), dica: 'abaixo dela o dia fica em alerta' },
         ]}
       />
 
       <Card className="mx-6 mt-4 p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <div className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium">Saldo projetado · próximos 35 dias</div>
-            {/* Texto da produção mantido: as barras desenham o SALDO acumulado. O protótipo diz
-                "movimento líquido do dia" e calcula `moveBar` sem desenhar — pedido de correção
+        <Inline align="start" justify="between" gap={4} className="mb-3">
+          <div className="min-w-0">
+            <h2 className="text-[length:var(--fs-2)] uppercase tracking-wider text-[var(--text-dim)] font-medium">
+              Saldo projetado · próximos 35 dias
+            </h2>
+            {/* Texto da produção mantido no sentido: as barras desenham o SALDO acumulado. O protótipo
+                diz "movimento líquido do dia" e calcula `moveBar` sem desenhar — pedido de correção
                 ao Design em CODE_NOTES.prompt-cowork-financeiro-2026-09-23.md (item 2). */}
-            <div className="text-[length:var(--fs-4)] font-semibold mt-0.5">linha laranja = limite mínimo · barras = saldo acumulado</div>
+            <p className="text-[length:var(--fs-4)] font-semibold mt-0.5">
+              Cada barra é o saldo ao fim do dia; a linha tracejada é a margem mínima
+            </p>
           </div>
-          <div className="flex items-center gap-3 text-[length:var(--fs-2)] text-[var(--text-dim)]">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[var(--accent)]" /> saldo
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[var(--pos)]" /> entrada
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[var(--neg)]" /> saída
-            </span>
-          </div>
-        </div>
+          {/* QA 2026-12-10: a legenda anunciava "entrada" e "saída", que este gráfico não desenha.
+              Agora lista as 4 cores que as barras usam de fato. */}
+          <Legenda
+            itens={[
+              { rotulo: 'dias anteriores', amostra: amostra('bg-[var(--border)]') },
+              { rotulo: 'hoje', amostra: amostra('bg-[var(--accent)]') },
+              { rotulo: 'próximos dias', amostra: amostra('bg-[var(--text-mute)]') },
+              { rotulo: 'abaixo da margem', amostra: amostra('bg-[var(--warn)]') },
+            ]}
+          />
+        </Inline>
 
-        <div className="relative h-[220px] border-b border-[var(--border)] mt-2">
-          <div className="absolute left-0 right-0 border-t border-dashed border-[var(--warn)]" style={{ top: `${limitTopPct}%` }}>
-            <span className="absolute -top-4 right-0 text-[length:var(--fs-1)] text-[var(--warn)] font-medium bg-[var(--surface)] px-1">
-              {brl(margem_minima)} mínimo
-            </span>
+        <Inline align="stretch" className="mt-2">
+          {/* Eixo do valor: topo e base da escala (os mesmos maxSaldo/minSaldo que dimensionam as barras). */}
+          <div
+            aria-hidden="true"
+            className="w-24 shrink-0 h-[220px] flex flex-col justify-between text-right text-[length:var(--fs-2)] text-[var(--text-dim)] tabular-nums"
+          >
+            <span>{brl(maxSaldo)}</span>
+            <span>{brl(minSaldo)}</span>
           </div>
-          <div className="absolute inset-0 flex items-end gap-px">
-            {dias.map((d) => {
-              const h = ((d.saldo_acumulado - minSaldo) / range) * 100;
-              const baixo = d.saldo_acumulado < margem_minima;
-              return (
-                <div key={d.data} className="flex-1 h-full flex flex-col justify-end relative group">
-                  <div
-                    className={`w-full ${
-                      d.is_past ? 'bg-[var(--border)]' : d.is_today ? 'bg-[var(--accent)]' : 'bg-[var(--text-mute)]'
-                    } ${baixo ? '!bg-[var(--warn)]' : ''}`}
-                    style={{ height: `${h}%` }}
-                  />
-                  {d.eventos.length > 0 && (
-                    <div className={`hidden group-hover:block absolute -top-14 left-1/2 -translate-x-1/2 z-10 ${FIN_INK} text-[length:var(--fs-1)] rounded px-2 py-1 whitespace-nowrap tabular-nums`}>
-                      {d.data_label} · {brl(d.saldo_acumulado)}
+
+          <div className="flex-1 min-w-0">
+            <div
+              role="img"
+              aria-label={resumoGrafico}
+              className="relative h-[220px] border-y border-[var(--border)]"
+            >
+              <div className="absolute left-0 right-0 border-t border-dashed border-[var(--warn)]" style={{ top: `${limitTopPct}%` }}>
+                <span className="absolute -top-5 right-0 text-[length:var(--fs-2)] text-warning-fg font-medium bg-[var(--surface)] px-1">
+                  {brl(margem_minima)} mínimo
+                </span>
+              </div>
+              <div className="absolute inset-0 flex items-end gap-px">
+                {dias.map((d) => {
+                  const h = ((d.saldo_acumulado - minSaldo) / range) * 100;
+                  const baixo = d.saldo_acumulado < margem_minima;
+                  return (
+                    <div key={d.data} className="flex-1 h-full flex flex-col justify-end relative group">
+                      <div
+                        className={`w-full ${
+                          d.is_past ? 'bg-[var(--border)]' : d.is_today ? 'bg-[var(--accent)]' : 'bg-[var(--text-mute)]'
+                        } ${baixo ? '!bg-[var(--warn)]' : ''}`}
+                        style={{ height: `${h}%` }}
+                      />
+                      {d.eventos.length > 0 && (
+                        <div className={`hidden group-hover:block absolute -top-14 left-1/2 -translate-x-1/2 z-10 ${FIN_INK} text-[length:var(--fs-2)] rounded px-2 py-1 whitespace-nowrap tabular-nums`}>
+                          {d.data_label} · {brl(d.saldo_acumulado)}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex gap-px mt-1.5 text-[length:var(--fs-1)] text-[var(--text-dim)] tabular-nums">
-          {dias.map((d, i) => (
-            <div key={d.data} className={`flex-1 text-center ${d.is_today ? 'font-bold text-[var(--text)]' : ''}`}>
-              {i % 5 === 0 || d.is_today ? d.data_label : ''}
+                  );
+                })}
+              </div>
             </div>
-          ))}
-        </div>
+
+            <div aria-hidden="true" className="flex gap-px mt-1.5 text-[length:var(--fs-2)] text-[var(--text-dim)] tabular-nums">
+              {dias.map((d, i) => (
+                <div key={d.data} className={`flex-1 text-center whitespace-nowrap ${d.is_today ? 'font-bold text-[var(--text)]' : ''}`}>
+                  {i % 5 === 0 || d.is_today ? d.data_label : ''}
+                </div>
+              ))}
+            </div>
+          </div>
+        </Inline>
+
+        {/* Alternativa em texto do gráfico (WCAG 1.1.1): os mesmos dias numa tabela, recolhida
+            por padrão para não alongar a tela. Valores vêm prontos das props. */}
+        <details className="mt-3 text-[length:var(--fs-3)]">
+          <summary className="cursor-pointer w-fit rounded text-[var(--text-dim)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
+            Ver os {dias.length} dias em tabela
+          </summary>
+          <div className="mt-2 max-h-[320px] overflow-y-auto rounded-md border border-[var(--border)]">
+            <table className="w-full tabular-nums">
+              <caption className={SR}>Saldo projetado dia a dia</caption>
+              <thead className="sticky top-0 bg-[var(--bg-2)] text-[length:var(--fs-2)] uppercase tracking-wider text-[var(--text-dim)]">
+                <tr>
+                  <th scope="col" className="pl-4 pr-3 py-2 text-left font-medium">Dia</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Entradas</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Saídas</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Saldo ao fim do dia</th>
+                  <th scope="col" className="pr-4 py-2 text-left font-medium">Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dias.map((d) => (
+                  <tr key={d.data} className="border-t border-[var(--border-2)]">
+                    <th scope="row" className="pl-4 pr-3 py-1.5 text-left font-normal text-[var(--text)]">
+                      {d.data_label}
+                    </th>
+                    <td className="px-3 py-1.5 text-right text-[var(--text)]">{brl(d.entradas)}</td>
+                    <td className="px-3 py-1.5 text-right text-[var(--text)]">{brl(d.saidas)}</td>
+                    <td className="px-3 py-1.5 text-right font-medium text-[var(--text)]">{brl(d.saldo_acumulado)}</td>
+                    <td className="pr-4 py-1.5 text-[var(--text-dim)]">
+                      {[
+                        d.is_today ? 'hoje' : d.is_past ? 'já passou' : null,
+                        d.saldo_acumulado < margem_minima ? 'abaixo da margem' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       </Card>
 
       <Card className="mx-6 mt-4 mb-4 overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-3">
           <div className="min-w-0">
-            <div className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium whitespace-nowrap">
+            <h2 className="text-[length:var(--fs-2)] uppercase tracking-wider text-[var(--text-dim)] font-medium whitespace-nowrap">
               Próximos eventos
-            </div>
-            <div className="text-[length:var(--fs-4)] font-semibold mt-0.5 whitespace-nowrap">7 dias adiante</div>
+            </h2>
+            <p className="text-[length:var(--fs-4)] font-semibold mt-0.5 whitespace-nowrap">Nos próximos 7 dias</p>
           </div>
           <div className="ml-auto text-[length:var(--fs-2)] text-[var(--text-dim)] whitespace-nowrap shrink-0">
-            {proxEventos.reduce((s, d) => s + d.eventos.length, 0)} lançamentos
+            {qtdEventos} {qtdEventos === 1 ? 'lançamento' : 'lançamentos'}
           </div>
         </div>
         {proxEventos.length === 0 ? (
-          <div className="px-6 py-8 text-center text-[length:var(--fs-3)] text-[var(--text-dim)]">
-            Nenhum evento programado nos próximos 7 dias.
-          </div>
+          <EmptyState
+            icon="calendar-check"
+            className="py-8"
+            title="Nenhum evento programado nos próximos 7 dias."
+            description="Títulos a receber e a pagar que vencem nesta semana aparecem aqui."
+            action={<AbrirTitulos rotulo="Ver contas a receber e a pagar" />}
+          />
         ) : (
-          <table className="w-full text-[length:var(--fs-3)] tabular-nums">
+          <table className="w-full table-fixed text-[length:var(--fs-3)] tabular-nums">
+            <caption className={SR}>Recebimentos e pagamentos dos próximos 7 dias</caption>
+            {/* Cabeçalho só para leitor de tela: o visual segue o protótipo (sem thead visível). */}
+            <thead className={SR}>
+              <tr>
+                <th scope="col">Dia</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Descrição</th>
+                <th scope="col">Contraparte</th>
+                <th scope="col">Categoria</th>
+                <th scope="col">Valor</th>
+                <th scope="col">Saldo ao fim do dia</th>
+              </tr>
+            </thead>
             <tbody>
               {proxEventos.flatMap((d) =>
                 d.eventos.map((ev, j) => (
@@ -340,26 +504,28 @@ function ProjetadoView({
                       j === 0 ? 'border-t-2 border-t-[var(--border-2)]' : ''
                     }`}
                   >
-                    <td className="pl-6 pr-3 py-2 w-[110px] text-[var(--text)]">{j === 0 ? d.data_label : ''}</td>
-                    <td className="px-2 py-2">
+                    <td className="pl-6 pr-3 py-2 w-[110px] text-[var(--text)]">
+                      {j === 0 ? d.data_label : <span className={SR}>{d.data_label}</span>}
+                    </td>
+                    <td className="px-2 py-2 w-[38px]">
                       <span
-                        className={`inline-grid place-items-center rounded ${
+                        className={`inline-grid place-items-center rounded size-[22px] ${
                           ev.kind === 'receivable' ? 'bg-success-soft text-success-fg' : 'bg-destructive-soft text-destructive-fg'
                         }`}
-                        style={{ width: 22, height: 22 }}
                       >
-                        {ev.kind === 'receivable' ? '↓' : '↑'}
+                        <span aria-hidden="true">{ev.kind === 'receivable' ? '↓' : '↑'}</span>
+                        <span className={SR}>{ev.kind === 'receivable' ? 'Recebimento' : 'Pagamento'}</span>
                       </span>
                     </td>
-                    <td className="px-2 py-2 font-medium text-[var(--text)] truncate">{ev.descricao}</td>
-                    <td className="px-2 py-2 text-[var(--text-dim)]">{ev.contraparte}</td>
-                    <td className="px-2 py-2 text-[var(--text-dim)]">{ev.categoria}</td>
-                    <td className="pr-6 py-2 text-right font-medium">
+                    <td className="px-2 py-2 font-medium text-[var(--text)] truncate" title={ev.descricao}>{ev.descricao}</td>
+                    <td className="px-2 py-2 text-[var(--text-dim)] truncate" title={ev.contraparte}>{ev.contraparte}</td>
+                    <td className="px-2 py-2 text-[var(--text-dim)] truncate" title={ev.categoria}>{ev.categoria}</td>
+                    <td className="pr-6 py-2 w-[130px] text-right font-medium">
                       <span className={ev.kind === 'receivable' ? 'text-[var(--pos)]' : 'text-[var(--text)]'}>
                         {ev.kind === 'receivable' ? '+' : '−'} {brlNoSign(ev.valor)}
                       </span>
                     </td>
-                    <td className="pr-6 py-2 text-right text-[var(--text)] font-medium w-[120px]">
+                    <td className="pr-6 py-2 text-right text-[var(--text)] font-medium w-[130px]">
                       {j === d.eventos.length - 1 ? brl(d.saldo_acumulado) : ''}
                     </td>
                   </tr>
@@ -376,23 +542,22 @@ function ProjetadoView({
 function RealizadoView({ realizado }: { realizado: Realizado | null | undefined }) {
   // Hook ANTES do early return (Rules of Hooks). meses default [] pra evitar
   // spread em undefined; Math.max([], 1) = 1 (safe).
-  const meses = realizado?.meses ?? [];
+  const meses = useMemo(() => realizado?.meses ?? [], [realizado]);
   const maxAbs = useMemo(
     () => Math.max(...meses.map((m) => Math.max(m.entradas, m.saidas)), 1),
     [meses],
   );
 
-  // Defensiva: tab=realizado deve sempre trazer payload, mas se Inertia partial
-  // reload pular, renderiza skeleton-like empty state.
+  // O <Deferred> do pai só monta esta view com o payload pronto; null aqui só acontece se o
+  // servidor mandar nulo com tab=realizado (não deveria). Mostra o esqueleto em vez de quebrar.
   if (!realizado) {
-    return (
-      <Card className="mx-6 mt-4 mb-4 p-8 text-center text-[length:var(--fs-3)] text-[var(--text-dim)]">
-        Carregando movimentações realizadas…
-      </Card>
-    );
+    return <RealizadoSkeleton />;
   }
 
   const { totais, meta } = realizado;
+  const temMovimento = meses.some((m) => m.entradas > 0 || m.saidas > 0);
+  const periodo = `${meses[0]?.mes_label ?? ''} a ${meses[meses.length - 1]?.mes_label ?? ''}`;
+  const janela = `${meta.meses_janela} ${meta.meses_janela === 1 ? 'mês' : 'meses'}`;
 
   return (
     <>
@@ -400,15 +565,11 @@ function RealizadoView({ realizado }: { realizado: Realizado | null | undefined 
       <KpiFaixa
         itens={[
           {
-            rotulo: `Saldo ${meta.meses_janela}M`,
+            rotulo: `Saldo em ${janela}`,
             escuro: true,
             valor: brl(totais.saldo),
             tom: totais.saldo >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]',
-            dica: (
-              <>
-                {meses[0]?.mes_label} → {meses[meses.length - 1]?.mes_label}
-              </>
-            ),
+            dica: <>de {periodo}</>,
           },
           { rotulo: 'Entradas', valor: brl(totais.entradas), tom: 'text-[var(--pos)]', dica: 'recebimentos confirmados' },
           { rotulo: 'Saídas', valor: brl(totais.saidas), tom: 'text-[var(--neg)]', dica: 'pagamentos confirmados' },
@@ -416,92 +577,111 @@ function RealizadoView({ realizado }: { realizado: Realizado | null | undefined 
         ]}
       />
 
-      {/* Gráfico de barras gemelhas por mês (entradas vs saídas lado-a-lado) */}
+      {/* Gráfico de barras gêmeas por mês (entradas vs saídas lado a lado) */}
       <Card className="mx-6 mt-4 p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <div className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium">
-              Movimentações realizadas · últimos {meta.meses_janela} meses
-            </div>
-            <div className="text-[length:var(--fs-4)] font-semibold mt-0.5">
-              barra verde = entradas · barra rosa = saídas (escala R$)
-            </div>
+        <Inline align="start" justify="between" gap={4} className="mb-3">
+          <div className="min-w-0">
+            <h2 className="text-[length:var(--fs-2)] uppercase tracking-wider text-[var(--text-dim)] font-medium">
+              Movimentações realizadas · últimos {janela}
+            </h2>
+            <p className="text-[length:var(--fs-4)] font-semibold mt-0.5">
+              Entradas e saídas confirmadas de cada mês, lado a lado
+            </p>
           </div>
-          <div className="flex items-center gap-3 text-[length:var(--fs-2)] text-[var(--text-dim)]">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[var(--pos)]" /> entradas
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[var(--neg)]" /> saídas
-            </span>
+          <Legenda
+            itens={[
+              { rotulo: 'entradas', amostra: amostra('bg-[var(--pos)]') },
+              { rotulo: 'saídas', amostra: amostra('bg-[var(--neg)]') },
+            ]}
+          />
+        </Inline>
+
+        <Inline align="stretch" className="mt-2">
+          <div
+            aria-hidden="true"
+            className="w-24 shrink-0 h-[200px] flex flex-col justify-between text-right text-[length:var(--fs-2)] text-[var(--text-dim)] tabular-nums"
+          >
+            <span>{temMovimento ? brl(maxAbs) : ''}</span>
+            <span>{brl(0)}</span>
           </div>
-        </div>
 
-        <div className="relative h-[200px] border-b border-[var(--border)] mt-2 flex items-end gap-1">
-          {meses.map((m) => {
-            const hEnt = (m.entradas / maxAbs) * 100;
-            const hSai = (m.saidas / maxAbs) * 100;
-            return (
-              <div key={m.mes} className="flex-1 h-full flex items-end gap-0.5 relative group">
-                <div
-                  className={`flex-1 bg-[var(--pos)] ${m.is_current ? '' : 'opacity-80'}`}
-                  style={{ height: `${hEnt}%` }}
-                  title={`${m.mes_label}: entradas ${brl(m.entradas)}`}
-                />
-                <div
-                  className={`flex-1 bg-[var(--neg)] ${m.is_current ? '' : 'opacity-80'}`}
-                  style={{ height: `${hSai}%` }}
-                  title={`${m.mes_label}: saídas ${brl(m.saidas)}`}
-                />
-                <div className={`hidden group-hover:block absolute -top-16 left-1/2 -translate-x-1/2 z-10 ${FIN_INK} text-[length:var(--fs-1)] rounded px-2 py-1 whitespace-nowrap tabular-nums`}>
-                  {m.mes_label} · saldo {brl(m.saldo)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="flex gap-1 mt-1.5 text-[length:var(--fs-1)] text-[var(--text-dim)] tabular-nums">
-          {meses.map((m) => (
+          <div className="flex-1 min-w-0">
             <div
-              key={m.mes}
-              className={`flex-1 text-center ${m.is_current ? 'font-bold text-[var(--text)]' : ''}`}
+              role="img"
+              aria-label={`Entradas e saídas confirmadas por mês, de ${periodo}. Os valores de cada mês estão na tabela "Detalhe por mês", logo abaixo.`}
+              className="relative h-[200px] border-y border-[var(--border)] flex items-end gap-1"
             >
-              {m.mes_label}
+              {meses.map((m) => {
+                const hEnt = (m.entradas / maxAbs) * 100;
+                const hSai = (m.saidas / maxAbs) * 100;
+                return (
+                  <div key={m.mes} className="flex-1 h-full flex items-end gap-0.5 relative group">
+                    <div
+                      className={`flex-1 bg-[var(--pos)] ${m.is_current ? '' : 'opacity-80'}`}
+                      style={{ height: `${hEnt}%` }}
+                      title={`${m.mes_label}: entradas ${brl(m.entradas)}`}
+                    />
+                    <div
+                      className={`flex-1 bg-[var(--neg)] ${m.is_current ? '' : 'opacity-80'}`}
+                      style={{ height: `${hSai}%` }}
+                      title={`${m.mes_label}: saídas ${brl(m.saidas)}`}
+                    />
+                    <div className={`hidden group-hover:block absolute -top-16 left-1/2 -translate-x-1/2 z-10 ${FIN_INK} text-[length:var(--fs-2)] rounded px-2 py-1 whitespace-nowrap tabular-nums`}>
+                      {m.mes_label} · saldo {brl(m.saldo)}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          ))}
-        </div>
+
+            <div aria-hidden="true" className="flex gap-1 mt-1.5 text-[length:var(--fs-2)] text-[var(--text-dim)] tabular-nums">
+              {meses.map((m) => (
+                <div
+                  key={m.mes}
+                  className={`flex-1 text-center whitespace-nowrap ${m.is_current ? 'font-bold text-[var(--text)]' : ''}`}
+                >
+                  {m.mes_label}
+                </div>
+              ))}
+            </div>
+          </div>
+        </Inline>
       </Card>
 
       {/* Tabela detalhada mês × entradas × saídas × saldo */}
       <Card className="mx-6 mt-4 mb-4 overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-3">
           <div className="min-w-0">
-            <div className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium whitespace-nowrap">
+            <h2 className="text-[length:var(--fs-2)] uppercase tracking-wider text-[var(--text-dim)] font-medium whitespace-nowrap">
               Detalhe por mês
-            </div>
-            <div className="text-[length:var(--fs-4)] font-semibold mt-0.5 whitespace-nowrap">
+            </h2>
+            <p className="text-[length:var(--fs-4)] font-semibold mt-0.5 whitespace-nowrap">
               {meses.length} {meses.length === 1 ? 'mês' : 'meses'}
-            </div>
+            </p>
           </div>
           <div className="ml-auto text-[length:var(--fs-2)] text-[var(--text-dim)] whitespace-nowrap shrink-0">
-            {totais.qtd_baixas} {totais.qtd_baixas === 1 ? 'baixa' : 'baixas'} registradas
+            {totais.qtd_baixas} {totais.qtd_baixas === 1 ? 'baixa registrada' : 'baixas registradas'}
           </div>
         </div>
 
         {totais.qtd_baixas === 0 ? (
-          <div className="px-6 py-8 text-center text-[length:var(--fs-3)] text-[var(--text-dim)]">
-            Nenhuma baixa registrada nos últimos {meta.meses_janela} meses.
-          </div>
+          <EmptyState
+            icon="receipt"
+            className="py-8"
+            title={`Nenhuma baixa registrada nos últimos ${janela}.`}
+            description="Quando um título for recebido ou pago, o valor entra aqui no mês da baixa."
+            action={<AbrirTitulos rotulo="Ver contas a receber e a pagar" />}
+          />
         ) : (
           <table className="w-full text-[length:var(--fs-3)] tabular-nums">
+            <caption className={SR}>Entradas, saídas e saldo de cada mês, com o total do período</caption>
             <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--bg-2)] text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)]">
-                <th className="pl-6 pr-3 py-2 text-left font-medium">Mês</th>
-                <th className="px-3 py-2 text-right font-medium">Entradas</th>
-                <th className="px-3 py-2 text-right font-medium">Saídas</th>
-                <th className="px-3 py-2 text-right font-medium">Saldo</th>
-                <th className="pr-6 py-2 text-right font-medium">Baixas</th>
+              <tr className="border-b border-[var(--border)] bg-[var(--bg-2)] text-[length:var(--fs-2)] uppercase tracking-wider text-[var(--text-dim)]">
+                <th scope="col" className="pl-6 pr-3 py-2 text-left font-medium">Mês</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Entradas</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Saídas</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Saldo</th>
+                <th scope="col" className="pr-6 py-2 text-right font-medium">Baixas</th>
               </tr>
             </thead>
             <tbody>
@@ -512,12 +692,12 @@ function RealizadoView({ realizado }: { realizado: Realizado | null | undefined 
                     m.is_current ? 'bg-[var(--bg-2)]' : ''
                   }`}
                 >
-                  <td className={`pl-6 pr-3 py-2 ${m.is_current ? 'font-semibold text-[var(--text)]' : 'text-[var(--text)]'}`}>
+                  <th scope="row" className={`pl-6 pr-3 py-2 text-left text-[var(--text)] ${m.is_current ? 'font-semibold' : 'font-normal'}`}>
                     {m.mes_label}
                     {m.is_current && (
-                      <span className="ml-2 text-[length:var(--fs-1)] uppercase tracking-wider text-[var(--text-dim)]">atual</span>
+                      <span className="ml-2 text-[length:var(--fs-2)] uppercase tracking-wider text-[var(--text-dim)]">atual</span>
                     )}
-                  </td>
+                  </th>
                   <td className="px-3 py-2 text-right text-[var(--pos)] font-medium">
                     {m.entradas > 0 ? '+ ' + brlNoSign(m.entradas) : '—'}
                   </td>
@@ -534,8 +714,10 @@ function RealizadoView({ realizado }: { realizado: Realizado | null | undefined 
                   <td className="pr-6 py-2 text-right text-[var(--text-dim)]">{m.qtd_baixas}</td>
                 </tr>
               ))}
+            </tbody>
+            <tfoot>
               <tr className="border-t-2 border-t-[var(--border)] bg-[var(--bg-2)] font-semibold">
-                <td className="pl-6 pr-3 py-2 text-[var(--text)]">Total {meta.meses_janela}M</td>
+                <th scope="row" className="pl-6 pr-3 py-2 text-left text-[var(--text)]">Total de {janela}</th>
                 <td className="px-3 py-2 text-right text-[var(--pos)]">+ {brlNoSign(totais.entradas)}</td>
                 <td className="px-3 py-2 text-right text-[var(--neg)]">− {brlNoSign(totais.saidas)}</td>
                 <td
@@ -547,7 +729,7 @@ function RealizadoView({ realizado }: { realizado: Realizado | null | undefined 
                 </td>
                 <td className="pr-6 py-2 text-right text-[var(--text)]">{totais.qtd_baixas}</td>
               </tr>
-            </tbody>
+            </tfoot>
           </table>
         )}
       </Card>
@@ -558,18 +740,19 @@ function RealizadoView({ realizado }: { realizado: Realizado | null | undefined 
 function FinanceiroFluxo(props: Props) {
   const tab: TabAtiva = props.tab ?? 'projetado';
 
+  const mesesJanela = props.realizado?.meta.meses_janela ?? 12;
   const headerSub =
     tab === 'realizado'
-      ? `Realizado · últ ${props.realizado?.meta.meses_janela ?? 12} meses`
-      : 'Projeção 35 dias';
+      ? `Realizado nos últimos ${mesesJanela} ${mesesJanela === 1 ? 'mês' : 'meses'}`
+      : 'Projeção de 35 dias';
 
   return (
     <div className="fin-curadoria vendas-aplus">
       {/* Onda 12.8 (2026-05-19) — header canon paridade Unificado */}
       {/* Wave 4 (2026-05-25): migrado pra <PageHeader> canon v3.8 */}
       {/* FIN-2: título "Financeiro · Fluxo de caixa" = protótipo (medido na FIN-0a) e igual ao
-          padrão do DRE. A indicação da aba, que o charter exige no header ("Projeção 35 dias" vs
-          "Realizado · últ 12 meses"), passa para o subtítulo. Primário "Novo título" = protótipo e
+          padrão do DRE. A indicação da aba, que o charter exige no header ("Projeção de 35 dias" vs
+          "Realizado nos últimos 12 meses"), passa para o subtítulo. Primário "Novo título" = protótipo e
           DRE/Dashboard: só navega para /financeiro/unificado/novo — a tela segue read-only
           (Non-Goal do charter: "mutações via /financeiro/unificado"). */}
       <PageHeader
@@ -579,8 +762,8 @@ function FinanceiroFluxo(props: Props) {
           <>
             {headerSub} ·{' '}
             {tab === 'realizado'
-              ? 'Entradas e saídas confirmadas, agrupadas por mês'
-              : 'Saldo, entradas e saídas dia-a-dia'}
+              ? 'entradas e saídas confirmadas, por mês'
+              : 'saldo, entradas e saídas dia a dia'}
           </>
         }
         below={<FinanceiroAbas active="fluxo" />}
@@ -595,17 +778,24 @@ function FinanceiroFluxo(props: Props) {
 
       <TabSwitcher tab={tab} />
 
+      {/* QA 2026-12-10: as props das duas abas são Inertia::defer no controller (regra Tier 0
+          de props caras). O 1º paint traz header e abas; o esqueleto ocupa o lugar dos dados
+          até a 2ª request voltar. */}
       {tab === 'projetado' ? (
-        <ProjetadoView
-          saldo_hoje={props.saldo_hoje}
-          saldo_30d={props.saldo_30d}
-          pior_dia={props.pior_dia}
-          margem_minima={props.margem_minima}
-          conta={props.conta}
-          dias={props.dias}
-        />
+        <Deferred data={PROJETADO_PROPS} fallback={<ProjetadoSkeleton />}>
+          <ProjetadoView
+            saldo_hoje={props.saldo_hoje}
+            saldo_30d={props.saldo_30d}
+            pior_dia={props.pior_dia}
+            margem_minima={props.margem_minima}
+            conta={props.conta}
+            dias={props.dias}
+          />
+        </Deferred>
       ) : (
-        <RealizadoView realizado={props.realizado ?? null} />
+        <Deferred data="realizado" fallback={<RealizadoSkeleton />}>
+          <RealizadoView realizado={props.realizado ?? null} />
+        </Deferred>
       )}
     </div>
   );
