@@ -5496,24 +5496,6 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$business_id\.$#'
 			identifier: property.notFound
 			count: 1
-			path: Modules/Financeiro/Models/BoletoRemessa.php
-
-		-
-			message: '#^Call to function method_exists\(\) with \$this\(Modules\\Financeiro\\Models\\BoletoRemessa\) and ''arquivos'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: Modules/Financeiro/Models/BoletoRemessa.php
-
-		-
-			message: '#^Method Modules\\Financeiro\\Models\\BoletoRemessa\:\:getPdfArquivoAttribute\(\) should return Modules\\Arquivos\\Entities\\Arquivo\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: Modules/Financeiro/Models/BoletoRemessa.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$business_id\.$#'
-			identifier: property.notFound
-			count: 1
 			path: Modules/Financeiro/Models/CaixaMovimento.php
 
 		-

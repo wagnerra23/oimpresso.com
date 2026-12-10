@@ -178,9 +178,8 @@ Backbone único que armazena, classifica, audit-loga e serve qualquer arquivo da
 
 > Bucket CMS `feature_image` + Financeiro `fin_boleto_remessas.pdf_path` já têm backfill na migration `2026_05_10_000020_backfill_consumers_arquivos.php`. As US abaixo cobrem a adoção completa (trait + read-path) de cada consumer.
 
-### US-ARQ-023 · Migrar `Modules/Financeiro/FinBoletoRemessa` (PDFs boleto gerados — volume razoável, baixo cliente-facing) `p1`
-**Implementado em:** `Modules/Financeiro/Models/BoletoRemessa.php` · `BoletoRemessa::getPdfArquivoAttribute` · `Modules/Arquivos/Database/Migrations/2026_05_10_000020_backfill_consumers_arquivos.php` · `Modules/Arquivos/Tests/Feature/BackfillConsumersTest.php` · verificado@580be57 (2026-11-16) — `BoletoRemessa` adota o trait `HasArquivos` (L21) + accessor de leitura via relação `getPdfArquivoAttribute` (L95, `sub_destination=fin-boleto-pdf`) + backfill do `pdf_path` legado; double-write intencional (ADR 0123 Sprint 4) enquanto consumidores externos do `pdf_path` não migram
-**Aceite:** o PDF do boleto vira arquivo `fin-boleto-pdf` com MIME `application/pdf` na empresa da remessa, sem duplicar ao rodar 2× (`BackfillConsumersTest`); `pdf_arquivo` devolve `null` sem arquivo (`ConsumersTraitTest`).
+### ~~US-ARQ-023 · Migrar `Modules/Financeiro/FinBoletoRemessa` (PDFs boleto gerados — volume razoável, baixo cliente-facing)~~ `cancelada`
+**Implementado em:** _pendente_ — **US CANCELADA em 2026-12-10.** A origem deixou de existir: `fin_boleto_remessas` era da emissão antiga de boleto do Financeiro (`CnabDirectStrategy`), removida no #12228; medido em produção, **0 linhas**, então não havia PDF a migrar. O model `BoletoRemessa` e a tabela saíram (migration `2026_12_10_120000_drop_fin_boleto_remessas`, que recusa apagar se houver linha ou arquivo apontando para ela). O PDF do boleto vivo é do PaymentGateway (`cobrancas.boleto_pdf_url`, ADR 0456). A migration de backfill `2026_05_10_000020` continua e pula esse braço quando a tabela não existe.
 
 ### US-ARQ-024 · Migrar `Modules/Ponto/Importacao` (arquivos folha eSocial — médio risco compliance) `p1`
 **Implementado em:** _pendente_ — sem backfill nem adoção de trait para `ponto_importacoes.arquivo_path`
