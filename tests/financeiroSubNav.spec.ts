@@ -93,11 +93,12 @@ describe('pickFinanceiroEntry — regressão ADR 0180 split (não cair sempre no
 });
 
 describe('FINANCEIRO_SUBNAV_GHOSTS — barra unificada fiel ao protótipo (ADR 0313)', () => {
-  it('8 primeiras abas = ordem exata do protótipo Cowork aprovado por [W]', () => {
-    expect(FINANCEIRO_SUBNAV_GHOSTS.slice(0, 8).map((g) => g.key)).toEqual([
-      'unificado', 'cobranca', 'recurring-billing', 'fluxo',
+  it('7 abas fixas na ordem do protótipo; Assinaturas fora da barra ([W] 2026-12-10)', () => {
+    expect(FINANCEIRO_SUBNAV_GHOSTS.slice(0, 7).map((g) => g.key)).toEqual([
+      'unificado', 'cobranca', 'fluxo',
       'conciliacao', 'dre', 'plano-contas', 'impostos',
     ]);
+    expect(FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.key)).not.toContain('recurring-billing');
     expect(FINANCEIRO_SUBNAV_GHOSTS[0]?.label).toBe('Financeiro');
     expect(FINANCEIRO_SUBNAV_GHOSTS.find((g) => g.key === 'dre')?.label).toBe('DRE / Relatórios');
   });
@@ -122,17 +123,18 @@ describe('FINANCEIRO_SUBNAV_GHOSTS — barra unificada fiel ao protótipo (ADR 0
 import { financeiroAbasQueCabem as abasVisiveis } from '@/Pages/Financeiro/_shared/financeiroMenu';
 
 describe('abasVisiveis — barra do Financeiro cabe no espaço', () => {
-  it('a 1280px (965px de barra): 7 abas fixas + ⋯ — Impostos vai pro ⋯', () => {
+  it('a 1280px (965px de barra): as 7 abas fixas cabem, com o ⋯', () => {
     expect(abasVisiveis(965, false)).toBe(7);
+    expect(abasVisiveis(850, false)).toBe(6); // aperta: Impostos vai pro ⋯
   });
 
-  it('tela larga: as 8 do protótipo', () => {
-    expect(abasVisiveis(1400, false)).toBe(8);
+  it('tela larga: as 7 fixas', () => {
+    expect(abasVisiveis(1400, false)).toBe(7);
   });
 
   it('tela secundária ganha um slot a mais no fim, sem empurrar as fixas que cabem', () => {
-    expect(abasVisiveis(1400, true)).toBe(9); // 8 fixas + a secundária
-    expect(abasVisiveis(965, true)).toBe(7); // 6 fixas + a secundária
+    expect(abasVisiveis(1400, true)).toBe(8); // 7 fixas + a secundária
+    expect(abasVisiveis(965, true)).toBe(6); // 5 fixas + a secundária (Plano de contas e Impostos vão pro ⋯)
   });
 
   it('nunca esconde a aba ativa, mesmo sem espaço', () => {

@@ -10,7 +10,7 @@
 // QUANTAS ABAS: as que CABEM, não 8 fixas. Medido em 2026-12-09 a 1280px: a Unificada
 // com 8 fixas tinha a barra a 1082px num espaço de 965 — "Impostos e obrigações" terminava
 // em 1328px e o `⋯ Mais` em 1362, FORA da tela (o shell corta o excedente). A regra:
-//   - as 8 abas do protótipo entram da esquerda pra direita enquanto couberem; o resto
+//   - as 7 abas fixas entram da esquerda pra direita enquanto couberem; o resto
 //     vai pro `⋯`, que fica sempre visível;
 //   - tela secundária (Caixa, Extrato, Contabilidade…) ocupa um slot a mais no fim, e só
 //     tira uma aba fixa do lugar quando não há espaço pra ela;
