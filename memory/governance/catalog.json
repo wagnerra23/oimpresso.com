@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1372,
-    "edges": 1866,
+    "nodes": 1370,
+    "edges": 1864,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 178,
-      "component": 849,
+      "component": 847,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 858,
+      "hasComponent": 856,
       "dependsOn": 236,
       "delegatesTo": 188,
       "migratesTo": 1,
@@ -4336,20 +4336,6 @@
       "desc": ""
     },
     {
-      "id": "component:Financeiro/ContaPagarController",
-      "type": "component",
-      "module": "Financeiro",
-      "name": "ContaPagarController",
-      "desc": ""
-    },
-    {
-      "id": "component:Financeiro/ContaReceberController",
-      "type": "component",
-      "module": "Financeiro",
-      "name": "ContaReceberController",
-      "desc": ""
-    },
-    {
       "id": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "component",
       "module": "Financeiro",
@@ -4494,7 +4480,7 @@
       "type": "component",
       "module": "Financeiro",
       "name": "UnificadoController",
-      "desc": ""
+      "desc": "tela Unificada /financeiro/unificado; atende as abas A pagar e A receber (ContaPagarController e ContaReceberController removidos nos PRs #12185 e #12187, as rotas antigas redirecionam para cá) e trava a aba pela permissão financeiro.contas_pagar.view / financeiro.contas_receber.view"
     },
     {
       "id": "component:Fiscal/AcoesController",
@@ -14947,18 +14933,6 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/ContaBancariaController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Financeiro",
-      "to": "component:Financeiro/ContaPagarController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Financeiro",
-      "to": "component:Financeiro/ContaReceberController",
       "type": "hasComponent",
       "source": "contains"
     },
