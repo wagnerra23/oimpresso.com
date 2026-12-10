@@ -21,7 +21,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/Components/
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 import { totalParaEnvio } from '@/Pages/Financeiro/Despesas/_lib/total-envio';
-import { devolverFoco } from '../_lib/bancos';
+import { focoAoFechar } from '../_lib/bancos';
 
 export interface TipoConta {
   id: number;
@@ -116,7 +116,7 @@ export function ContaSheet({ conta, tipos, retornoFoco, retornoReserva, onClose 
 
   return (
     <Sheet open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <SheetContent side="right" className="w-full sm:max-w-[480px] gap-0 p-0" onCloseAutoFocus={devolverFoco(retornoFoco, retornoReserva)}>
+      <SheetContent side="right" className="w-full sm:max-w-[480px] gap-0 p-0" onCloseAutoFocus={focoAoFechar(retornoFoco, retornoReserva)}>
         <Stack asChild gap={0} className="h-full min-h-0">
           <form onSubmit={salvar} noValidate aria-busy={form.processing || undefined}>
           <header className="px-5 py-4 pr-12 border-b">

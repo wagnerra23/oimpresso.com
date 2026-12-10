@@ -18,7 +18,7 @@ import { FieldError, RequiredMark } from '@/Components/ui/field-state';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { toast } from 'sonner';
 import { Building2, Landmark } from 'lucide-react';
-import { BANCO_NOMES, devolverFoco } from '../_lib/bancos';
+import { BANCO_NOMES, focoAoFechar } from '../_lib/bancos';
 import { Grid, Inline, Stack } from '@/Components/layout';
 
 interface Account {
@@ -160,7 +160,7 @@ export function ConfigurarBoletoSheet({ account, bancosSuportados, retornoFoco, 
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full sm:max-w-3xl gap-0 p-0" onCloseAutoFocus={devolverFoco(retornoFoco)}>
+      <SheetContent className="w-full sm:max-w-3xl gap-0 p-0" onCloseAutoFocus={focoAoFechar(retornoFoco)}>
         <Stack asChild gap={0} className="h-full min-h-0">
         <form onSubmit={submit} noValidate aria-busy={form.processing || undefined}>
           <header className="px-6 py-4 pr-12 border-b">

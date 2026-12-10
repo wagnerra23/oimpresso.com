@@ -37,7 +37,7 @@ export function nomeBanco(codigo: string): string {
  * menu (que já saiu do DOM) ou ao que estava focado ao montar — medido: o foco caía no <body>.
  * Se o id for de um contêiner (ex.: a zona do botão "Nova conta"), foca o primeiro botão dentro dele.
  */
-export function devolverFoco(id: string | null | undefined, reserva?: string) {
+export function focoAoFechar(id: string | null | undefined, reserva?: string) {
   return (e: Event) => {
     const achar = (i?: string | null) => {
       const el = i ? document.getElementById(i) : null;

@@ -25,7 +25,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { ConfigurarBoletoSheet } from './components/ConfigurarBoletoSheet';
 import { ContaSheet, type ContaCadastro, type TipoConta } from './components/ContaSheet';
-import { devolverFoco, nomeBanco } from './_lib/bancos';
+import { focoAoFechar, nomeBanco } from './_lib/bancos';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';
@@ -267,7 +267,7 @@ function Index({ accounts, bancos_suportados, situacao, tipos_conta }: Props) {
       )}
 
       <AlertDialog open={encerrar !== null} onOpenChange={(o) => { if (!o) setEncerrar(null); }}>
-        <AlertDialogContent onCloseAutoFocus={devolverFoco(retorno)}>
+        <AlertDialogContent onCloseAutoFocus={focoAoFechar(retorno)}>
           <AlertDialogHeader>
             <AlertDialogTitle>Encerrar a conta {encerrar?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
