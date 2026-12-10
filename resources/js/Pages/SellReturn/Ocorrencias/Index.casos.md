@@ -5,10 +5,16 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
 last_run: "2026-12-09"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVOC-32 e 33 (aba Rastro), teste em DevolucaoRastroOnda4Test"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVOC-32 e 33 (aba Rastro), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVOC-34 (refação na OS do setor), teste em DevolucaoSetoresOnda4Test"
 ---
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, comparação com o mercado, PR #12132): na gaveta, a Refação de uma
+     venda que veio de OS da Oficina ou da Assistência técnica mostra "OS de garantia na Oficina"
+     (número, situação e link para a OS) no lugar da OS de retrabalho da Produção e da venda em
+     rascunho; o subtítulo cobrável diz "na própria OS". Cancelar a ocorrência cancela essa OS se ela
+     não andou. Novo: UC-DVOC-34. UC-DVOC-07 ganha a ressalva da parcela agrupada. -->
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, decisão do Luiz no PR #12132): no bloco Financeiro da gaveta, a
      escolha "abater" mostra a parcela a pagar que a devolução gerou e, depois que o Financeiro agrupa,
@@ -71,7 +77,7 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 - **Status: 🧪**
 
 ## UC-DVOC-07 · Cancelar exige motivo e desfaz tudo `[V0]` `[E0]` `[must]`
-- **Aceite:** Dado uma ocorrência concluída de 2 un · Quando cancela sem motivo · Então 422 · Quando cancela com motivo · Então estado cancelada e estoque, devolvido e sell_return voltam exatamente ao antes.
+- **Aceite:** Dado uma ocorrência concluída de 2 un · Quando cancela sem motivo · Então 422 · Quando cancela com motivo · Então estado cancelada e estoque, devolvido e sell_return voltam exatamente ao antes · Com a parcela a pagar da devolução já agrupada no Financeiro, recusa até o Financeiro desfazer o grupo.
 - **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVOC-07`.
 - **Status: 🧪**
 
@@ -203,4 +209,9 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 ## UC-DVOC-33 · Rastro de outra empresa: 404 `[T0]` `[must]`
 - **Aceite:** Dado uma ocorrência do tenant 99 · Quando o tenant 98 abre `?ver=` com o id dela · Então não recebe o detalhe nem o rastro, e o razão do 98 não ganha linha do 99.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVOC-33`.
+- **Status: 🧪**
+
+## UC-DVOC-34 · Refação na OS do setor: a gaveta mostra a OS de garantia `[E0]` `[must]`
+- **Aceite:** Dado uma ocorrência de venda que veio de OS da Oficina, com 1 item refeito em garantia · Quando abre a gaveta · Então a Refação mostra "OS de garantia na Oficina", o número (OS-000NN), a situação (etapa) e o link `/oficina-auto/ordens-servico/{id}`; não lista OS da Produção nem venda em rascunho, e "Gerar documentos pendentes" não pede a OS de novo · Na Assistência técnica, o mesmo com o número da OS do reparo.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-22` (a gaveta lê o mesmo `resumo` da refação). · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
 - **Status: 🧪**

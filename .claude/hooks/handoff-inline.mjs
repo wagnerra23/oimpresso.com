@@ -23,6 +23,12 @@
 // O teste antigo não pegava porque afirmava o MECANISMO ('pega as últimas 40'), não a
 // CAPACIDADE ('mostra o handoff mais recente'). Há caso de regressão pra isso agora.
 //
+// ── POR QUE 8 ENTRADAS CORTADAS, e não 40 linhas (medido 2026-12-10) ───────
+// Com 40 linhas inteiras a saída chegou a 11.386 B. Acima do limite do app ela não entra:
+// vira preview de 2 KB + caminho de arquivo, e o modelo recebe ~1/5 do conteúdo. Agora
+// saem as ENTRADAS (linhas '- ') mais recentes, cada uma cortada em MAX_CHARS, mais o
+// ponteiro pro índice completo. Diagnóstico: memory/sessions/2026-12-10-diagnostico-contexto-boot.md (P5).
+//
 // Selftest: node .claude/hooks/handoff-inline.mjs --selftest
 
 import { spawnSync } from 'node:child_process';
@@ -31,6 +37,8 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const HANDOFF = 'memory/08-handoff.md';
 const TOPO = 40;
+const ENTRADAS = 8;
+const MAX_CHARS = 200;
 
 /** primeiras n linhas de um texto, tolerante a CRLF e BOM inicial.
   * O índice é mais-recente-no-topo, então 'primeiras' = 'mais recentes'. */
@@ -42,12 +50,23 @@ export function topLines(text, n = TOPO) {
   return linhas.slice(0, n).join('\n');
 }
 
+/** as n primeiras ENTRADAS do índice (linhas que começam com '- '), cada uma cortada
+  * em max chars. O índice é mais-recente-no-topo, então 'primeiras' = 'mais recentes'. */
+export function topEntries(text, n = ENTRADAS, max = MAX_CHARS) {
+  const semBom = String(text).replace(/^﻿/, '');
+  return semBom.split(/\r?\n/)
+    .filter((l) => l.startsWith('- '))
+    .slice(0, n)
+    .map((l) => (l.length > max ? l.slice(0, max - 1) + '…' : l))
+    .join('\n');
+}
+
 /** monta o texto de saída — recebe o conteúdo do handoff (ou null se ausente). */
 export function buildOutput(handoffText) {
   const partes = [];
   if (handoffText != null) {
-    partes.push(`=== ${HANDOFF} (topo — ${TOPO} linhas mais recentes) ===`);
-    partes.push(topLines(handoffText));
+    partes.push(`=== ${HANDOFF} (${ENTRADAS} handoffs mais recentes; índice completo no arquivo) ===`);
+    partes.push(topEntries(handoffText));
     partes.push('');
   }
   partes.push('=== Estado vivo de tasks/cycles ===');

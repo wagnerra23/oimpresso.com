@@ -3988,7 +3988,8 @@ class TransactionUtil extends Util
                             ->where('t.business_id', $business_id)
                             ->where('t.type', 'sell')
                             ->where('t.status', 'final')
-                            ->select(DB::raw('SUM( (transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price ) as final_total'));
+                            // Devolução onda 4 (2026-12-09): o abatimento também sai da base da comissão.
+                            ->select(DB::raw('SUM( (transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('transaction_sell_lines', 't').' ) as final_total'));
 
         //Check for permitted locations of a user
         $permitted_locations = auth()->user()->permitted_locations();

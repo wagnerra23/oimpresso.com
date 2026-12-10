@@ -48,6 +48,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property \Illuminate\Support\Carbon|null $approval_decided_at    F3 OS-V2-3 — decisão do cliente
  * @property string|null  $approval_decision  F3 OS-V2-3 — approved | declined | null
  * @property string|null  $notes
+ * @property int|null     $garantia_de_id           Devolução V3.2 onda 4 — OS original (garantia/retrabalho)
+ * @property int|null     $devolucao_ocorrencia_id  Devolução V3.2 onda 4 — ocorrência que abriu a OS
+ * @property string|null  $retrabalho_tipo          Devolução V3.2 onda 4 — garantia | cobravel
+ * @property string|null  $retrabalho_motivo        Devolução V3.2 onda 4 — motivo da refação
  *
  * @property-read bool    $is_overdue       Accessor — sempre false (locação erradicada, ADR 0265; atraso de reparo vive no Controller via expected_completion)
  * @property-read int     $dias_locacao     Accessor — dias decorridos desde entered_at
@@ -89,6 +93,10 @@ class ServiceOrder extends Model
         'approval_decided_at',   // F3 OS-V2-3 — decisão do cliente (approved/declined)
         'approval_decision',     // F3 OS-V2-3 — approved | declined | null
         'notes',
+        'garantia_de_id',          // Devolução V3.2 onda 4 — OS original desta OS de garantia/retrabalho
+        'devolucao_ocorrencia_id', // Devolução V3.2 onda 4 — ocorrência que abriu a OS (uma por ocorrência)
+        'retrabalho_tipo',         // Devolução V3.2 onda 4 — garantia | cobravel
+        'retrabalho_motivo',       // Devolução V3.2 onda 4 — motivo da refação
     ];
 
     protected $casts = [
@@ -107,6 +115,8 @@ class ServiceOrder extends Model
         'delivered_at'          => 'datetime',
         'approval_requested_at' => 'datetime', // F3 OS-V2-3
         'approval_decided_at'   => 'datetime', // F3 OS-V2-3
+        'garantia_de_id'          => 'integer', // Devolução V3.2 onda 4
+        'devolucao_ocorrencia_id' => 'integer', // Devolução V3.2 onda 4
     ];
 
     // ------------------------------------------------------------------
@@ -161,6 +171,15 @@ class ServiceOrder extends Model
     public function items(): HasMany
     {
         return $this->hasMany(ServiceOrderItem::class, 'service_order_id');
+    }
+
+    /**
+     * OS original de que esta é a garantia/retrabalho (Devolução V3.2 onda 4). Null na OS comum.
+     * Mesma empresa por construção (OsDeGarantiaDaDevolucao valida a origem no business).
+     */
+    public function garantiaDe(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'garantia_de_id');
     }
 
     /**

@@ -1,6 +1,6 @@
 ---
 name: coordenador-paralelo
-description: Use quando Wagner pedir "coordene em paralelo X", "decompor em waves", "spawne N agents pra Y", "faça em paralelo sem invadir outras áreas", OU quando o problema admite decomposição em áreas isoladas executáveis paralelamente (ex: implementar N US do mesmo módulo, migrar N telas, paralelizar entregas Sprint). Recebe problema → research curta + inventário local + decomposição em áreas isoladas Tier 0 → spawn N sub-agents general-purpose paralelos com restrições rígidas → consolida outputs no parent → entrega plano executável + N artefatos. NÃO executa git ops, NÃO commita, NÃO cria PR — Wagner aprova consolidação manual.\n\n<example>\nContext: Wagner aprovou 4 US P0 de OficinaAuto (importer Firebird + FSM ServiceOrder + WhatsApp aprovação + Cleanup tools) e quer execução paralela.\nuser: "Coordene em paralelo a entrega das US-OFICINA-002, 003, 006, 014"\nassistant: "Spawn coordenador-paralelo — vai decompor em 4 waves isoladas (cada US numa área distinta sem overlap), spawnar 4 sub-agents general-purpose com restrições Tier 0 multi-tenant + 'comparar e não duplicar', consolidar."\n</example>\n\n<example>\nContext: Wagner quer migrar 5 telas Blade pra Inertia em paralelo.\nuser: "Faça em paralelo: migrar Index, Create, Edit, Show, Print do Modules/Crm sem invadir outras áreas"\nassistant: "Spawn coordenador-paralelo — 5 waves isoladas por tela (cada agent toca só 1 par Controller+Page), prompt inclui Tier 0 multi-tenant e regra MWART canônica ADR 0104."\n</example>\n\nNÃO usar pra: problemas que não admitem decomposição (1 feature monolítica), debugging (use ultrareview), pesquisa pura (use estado-da-arte), ou execução sequencial obrigatória.
+description: Use quando Wagner pedir "coordene em paralelo X", "decompor em waves", "spawne N agents pra Y", "faça em paralelo sem invadir outras áreas", OU quando o problema admite decomposição em áreas isoladas executáveis paralelamente (ex: implementar N US do mesmo módulo, migrar N telas, paralelizar entregas Sprint). Recebe problema → research curta + inventário local + decomposição em áreas isoladas Tier 0 → spawn N sub-agents general-purpose paralelos com restrições rígidas → consolida outputs no parent → entrega plano executável + N artefatos. NÃO executa git ops, NÃO commita, NÃO cria PR — Wagner aprova consolidação manual.\n\nNÃO usar pra: problemas que não admitem decomposição (1 feature monolítica), debugging (use ultrareview), pesquisa pura (use estado-da-arte), ou execução sequencial obrigatória.
 model: opus
 color: green
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Agent, Bash
@@ -139,3 +139,19 @@ Pattern empírico validado:
 - **Omnichannel** (2026-05-11): spawn em worktree filha **MANUAL** = morreram. Lição: NÃO crie worktree na mão. **Use `isolation:"worktree"` nativo** (harness-managed · G2 2026-06-23) — é OUTRO mecanismo, não o que morreu. O antigo same-worktree (default anterior) colidia no baseline compartilhado (#2495). Validar isolation na 1ª execução real antes de declarar o pattern estável.
 
 Você é a formalização desse pattern. Falha = degrada confiança nele.
+
+## Exemplos de acionamento
+
+> Movidos do `description` do frontmatter em 2026-12-10 (P3 do diagnóstico do contexto de boot): a listagem de agents entra inteira em toda sessão, e os exemplos somavam ~4,7k tokens. Os gatilhos literais seguem na description.
+
+<example>
+Context: Wagner aprovou 4 US P0 de OficinaAuto (importer Firebird + FSM ServiceOrder + WhatsApp aprovação + Cleanup tools) e quer execução paralela.
+user: "Coordene em paralelo a entrega das US-OFICINA-002, 003, 006, 014"
+assistant: "Spawn coordenador-paralelo — vai decompor em 4 waves isoladas (cada US numa área distinta sem overlap), spawnar 4 sub-agents general-purpose com restrições Tier 0 multi-tenant + 'comparar e não duplicar', consolidar."
+</example>
+
+<example>
+Context: Wagner quer migrar 5 telas Blade pra Inertia em paralelo.
+user: "Faça em paralelo: migrar Index, Create, Edit, Show, Print do Modules/Crm sem invadir outras áreas"
+assistant: "Spawn coordenador-paralelo — 5 waves isoladas por tela (cada agent toca só 1 par Controller+Page), prompt inclui Tier 0 multi-tenant e regra MWART canônica ADR 0104."
+</example>

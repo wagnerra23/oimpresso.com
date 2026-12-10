@@ -554,9 +554,14 @@ class DevolucaoVendaController extends Controller
                 : null,
             // Onda 4: como esta venda abate (nota, financeiro ou bloqueado) e se a refação está ligada.
             'abatimento' => $this->notaDeCredito->situacao($businessId, (int) $origem->id),
-            'refacao' => [
-                'disponivel' => $this->refacao->disponivel(),
+            'refacao' => $this->refacao->situacaoDaVenda($businessId, (int) $origem->id) + [
                 'motivos' => DevolucaoOcorrencia::MOTIVOS_REFACAO,
+            ],
+            // Troca no balcão (2026-12-09): o prazo da troca por desistência e o cliente para a venda
+            // nova da troca (o vale vira saldo que o caixa aceita).
+            'troca' => app(\App\Domain\Devolucao\Services\PrazoDaTroca::class)->situacao($businessId, $origem) + [
+                'motivos_com_prazo' => \App\Domain\Devolucao\Services\PrazoDaTroca::MOTIVOS_COM_PRAZO,
+                'contact_id' => $origem->contact_id === null ? null : (int) $origem->contact_id,
             ],
             // Revisão do Wagner: a causa (setor responsável) de cada parte, separada do motivo.
             'causas' => array_map(fn ($valor, $rotulo) => ['valor' => $valor, 'rotulo' => $rotulo], array_keys(DevolucaoOcorrenciaItem::CAUSAS), DevolucaoOcorrenciaItem::CAUSAS),
@@ -839,6 +844,9 @@ class DevolucaoVendaController extends Controller
         $valeTroca = $valeTroca && $dados['escolha'] === null;
 
         $resposta = $this->responder(function () use ($businessId, $origem, $dados, $receberAgora) {
+            // Prazo da troca por desistência (2026-12-09): fora dele, só o administrador conclui.
+            app(\App\Domain\Devolucao\Services\PrazoDaTroca::class)->conferir($businessId, $origem, $dados['itens']);
+
             return DB::transaction(function () use ($businessId, $origem, $dados, $receberAgora) {
                 if ($dados['rascunho_id'] !== null) {
                     $this->rascunhoDaVenda($businessId, $dados['rascunho_id'], (int) $origem->id);
