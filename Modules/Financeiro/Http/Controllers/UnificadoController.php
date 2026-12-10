@@ -533,7 +533,9 @@ class UnificadoController extends Controller
      *    instantâneos") — mesmos efeitos da baixar() legacy sem body (TituloBaixa
      *    + valor_aberto=0 + status=quitado), pulando quitados/cancelados.
      *  - cancelar = status='cancelado' append-only (Non-Goal do charter: NUNCA
-     *    delete) só em título aberto/parcial; quitado é pulado (estorno é outro fluxo).
+     *    delete) só em título aberto/parcial SEM baixa ativa; quitado é pulado (estorno
+     *    é outro fluxo) e título com pagamento também (decisão [W] 2026-12-10: estorna
+     *    antes). Lote só com títulos pagos = 422 com a explicação.
      *  - Audit trail: 1 Activity por lote com {action, ids, count, total} (AC US-FIN-031).
      */
     public function bulk(Request $request): RedirectResponse|\Symfony\Component\HttpFoundation\StreamedResponse
@@ -634,19 +636,46 @@ class UnificadoController extends Controller
             case 'cancelar': {
                 // Append-only: status='cancelado', NUNCA delete (Non-Goal charter +
                 // Titulo::delete() lança DomainException). Quitado/cancelado é pulado.
-                $elegiveis = $titulos->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true));
+                // Decisão [W] 2026-12-10: título com pagamento (baixa ativa) também é
+                // pulado — estorna o pagamento antes de cancelar. Sem isso o dinheiro
+                // que entrou ficava num título cancelado e recebido/pago divergia.
+                $comBaixa = Titulo::idsComBaixaAtiva($businessId, $titulos->pluck('id')->map(fn ($id) => (int) $id)->all());
+                $livres = $titulos->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true));
+                $elegiveis = $livres->filter(fn (Titulo $t) => ! in_array((int) $t->id, $comBaixa, true));
+                $puladosPagamento = $livres->count() - $elegiveis->count();
+                if ($elegiveis->isEmpty() && $puladosPagamento > 0) {
+                    throw ValidationException::withMessages([
+                        'ids' => $puladosPagamento === 1
+                            ? Titulo::MSG_CANCELAR_COM_BAIXA
+                            : "Os $puladosPagamento títulos têm pagamento registrado. Estorne os pagamentos antes de cancelar.",
+                    ]);
+                }
                 $total = (float) $elegiveis->sum(fn (Titulo $t) => (float) $t->valor_aberto);
                 $count = 0;
                 if ($elegiveis->isNotEmpty()) {
+                    // A trava se repete no UPDATE: baixa gravada entre a leitura e a escrita
+                    // não deixa o título ser cancelado com pagamento.
                     $count = Titulo::where('business_id', $businessId)
                         ->whereIn('id', $elegiveis->pluck('id')->all())
+                        ->whereNotIn('status', ['quitado', 'cancelado'])
+                        ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as b')
+                            ->where('b.business_id', $businessId)
+                            ->whereColumn('b.titulo_id', 'fin_titulos.id')
+                            ->whereNull('b.estorno_de_id')
+                            ->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')
+                                ->where('e.business_id', $businessId)
+                                ->whereColumn('e.estorno_de_id', 'b.id')))
                         ->update(['status' => 'cancelado', 'updated_by' => $request->user()->id]);
                 }
                 $auditar($count, $total);
-                $pulados = count($ids) - $count;
+                $puladosStatus = count($ids) - $livres->count();
                 $msg = "$count títulos cancelados em lote (R$ ".number_format($total, 2, ',', '.').').';
-                if ($pulados > 0) {
-                    $msg .= " $pulados pulados (já quitados/cancelados).";
+                if ($puladosPagamento > 0) {
+                    $msg .= " $puladosPagamento pulado".($puladosPagamento === 1 ? '' : 's')
+                        .' por ter pagamento registrado (estorne o pagamento antes de cancelar).';
+                }
+                if ($puladosStatus > 0) {
+                    $msg .= " $puladosStatus pulados (já quitados/cancelados).";
                 }
 
                 return back()->with('success', $msg);
@@ -1951,6 +1980,9 @@ class UnificadoController extends Controller
             'conferido_at' => $t->conferido_at?->toIso8601String(),
             'conferido_user_nome' => $conferidoNome,
             'valor_mutavel' => ! in_array($t->status, ['quitado', 'cancelado'], true),
+            // Decisão [W] 2026-12-10: título com pagamento ativo não se cancela (estorna antes).
+            // Só exibição — a trava real é no servidor (`bulk` action=cancelar).
+            'tem_baixa_ativa' => $this->temBaixaAtiva($t),
             // Onda 21 #55 — Workflow aprovação (nullable: títulos sem fluxo)
             'aprovacao_status' => $t->aprovacao_status ?? null,
             // Gerar Boleto no drawer (2026-06-08) — linha digitável persistida em
@@ -1968,6 +2000,25 @@ class UnificadoController extends Controller
             'devolucao_parcela' => $this->parcelaDeDevolucao($t, $metadata),
             'agrupamento' => $agrupamentos[(int) $t->id] ?? null,
         ];
+    }
+
+    /**
+     * Baixa ativa pelas baixas já carregadas: não é estorno e nenhum estorno aponta para ela
+     * (mesma noção de `Titulo::idsComBaixaAtiva`, sem query a mais por linha).
+     */
+    private function temBaixaAtiva(Titulo $t): bool
+    {
+        if (! $t->relationLoaded('baixas')) {
+            return false;
+        }
+        $estornadas = $t->baixas
+            ->map(fn ($b) => $b->getAttribute('estorno_de_id'))
+            ->filter(fn ($id) => $id !== null)
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return $t->baixas->contains(fn ($b) => $b->getAttribute('estorno_de_id') === null
+            && ! in_array((int) $b->getKey(), $estornadas, true));
     }
 
     /**

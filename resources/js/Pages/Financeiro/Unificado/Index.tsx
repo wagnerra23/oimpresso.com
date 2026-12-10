@@ -44,6 +44,7 @@ import { FinPillContaIndefinida } from './_components/FinPillContaIndefinida';
 import { FinSeloDevolucao, type SeloDevolucao } from './_components/FinSeloDevolucao';
 // 2026-12-09 (PR #12132): agrupar parcelas (a receber da venda + a pagar da devolução).
 import { FinAgruparSheet, FinAgrupamentoDoTitulo, type AgrupamentoDoTitulo, type ParcelaDeDevolucao } from './_components/FinAgrupamento';
+import { FinCancelarLoteSheet } from './_components/FinCancelarLoteSheet';
 import { FinConferidoToggle, FinConferidoBadge, useFinConferido, type UseFinConferidoApi } from './_components/FinConferidoToggle';
 import { FinCommentsThread, FinCommentsBadge, useFinComments, type UseFinCommentsApi } from './_components/FinCommentsThread';
 import { FinAuditTrail } from './_components/FinAuditTrail';
@@ -135,6 +136,8 @@ interface Lancamento {
   conferido_at: string | null;
   conferido_user_nome: string | null;
   valor_mutavel: boolean;
+  // Decisão [W] 2026-12-10: com pagamento ativo não se cancela (estorna antes) — UC-FCAN-05.
+  tem_baixa_ativa?: boolean;
   // Onda 21 (2026-05-19) #55 — Workflow aprovação pra títulos a pagar.
   aprovacao_status: 'pendente' | 'aprovado' | 'rejeitado' | null;
   // Gerar Boleto no drawer (2026-06-08) — linha digitável após emissão Inter.
@@ -3045,47 +3048,13 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
           onConfirmar={(vencimento) => submitBulk('agrupar', { vencimento }, () => setBulkAgruparOpen(false))}
         />
       )}
-      <Sheet open={bulkCancelOpen} onOpenChange={(o) => !o && setBulkCancelOpen(false)}>
-        <SheetContent side="right" className="fin-cowork w-[440px] sm:max-w-[440px]">
-          <SheetHeader>
-            <SheetTitle>Cancelar títulos em lote</SheetTitle>
-          </SheetHeader>
-          {(() => {
-            const selecionados = lancamentos.filter((l) => selectedRows.has(l.id));
-            const elegiveis = selecionados.filter((l) => l.status !== 'recebido' && l.status !== 'pago');
-            const totalCancel = elegiveis.reduce((s, l) => s + (l.valor_aberto ?? l.valor ?? 0), 0);
-            const pulados = selecionados.length - elegiveis.length;
-            return (
-              <div className="px-1 py-4 space-y-4">
-                <div className="text-sm text-foreground">
-                  Você está cancelando <b>{elegiveis.length}</b> título{elegiveis.length === 1 ? '' : 's'} totalizando <b>{brl(totalCancel)}</b>.
-                </div>
-                {pulados > 0 && (
-                  <div className="text-[12px] text-muted-foreground">
-                    {pulados} selecionado{pulados === 1 ? '' : 's'} já liquidado{pulados === 1 ? '' : 's'} — será{pulados === 1 ? '' : 'ão'} pulado{pulados === 1 ? '' : 's'} (estorno é outro fluxo).
-                  </div>
-                )}
-                <div className="text-[12px] text-muted-foreground">
-                  O cancelamento é registrado como status (append-only) — o título sai da lista e dos KPIs, e fica visível no filtro Arquivados.
-                </div>
-                <Inline gap={2} className="pt-2 border-t border-border">
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={elegiveis.length === 0}
-                    onClick={() => submitBulk('cancelar', {}, () => setBulkCancelOpen(false))}
-                  >
-                    Cancelar {elegiveis.length} título{elegiveis.length === 1 ? '' : 's'}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => setBulkCancelOpen(false)}>
-                    Voltar
-                  </Button>
-                </Inline>
-              </div>
-            );
-          })()}
-        </SheetContent>
-      </Sheet>
+      <FinCancelarLoteSheet
+        open={bulkCancelOpen}
+        onClose={() => setBulkCancelOpen(false)}
+        selecionados={lancamentos.filter((l) => selectedRows.has(l.id))}
+        onConfirmar={() => submitBulk('cancelar', {}, () => setBulkCancelOpen(false))}
+        brl={brl}
+      />
       <FinPresentationMode
         open={presentOpen}
         onClose={() => setPresentOpen(false)}

@@ -157,6 +157,12 @@ Status: 🧪
 | UC-FJV-01 | D2 desligada: venda a prazo recebida termina com título cancelado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-02 | D2 ligada: venda a prazo recebida termina com título quitado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
 | UC-FJV-03 | Pagamento parcial deixa o título parcial com o aberto certo | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FCAN-01 | Título sem pagamento cancela | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
+| UC-FCAN-02 | Título com pagamento ativo não cancela | must `[V0]` | `CU-FIN-07` + `US-FIN-031` · decisão [W] 2026-12-10 | `CancelarTituloComBaixaContratoTest` | 🧪 |
+| UC-FCAN-03 | Pagamento estornado libera o cancelamento | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
+| UC-FCAN-04 | Lote misto cancela só os livres e diz quantos pulou e por quê | must `[V0]` | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
+| UC-FCAN-05 | Na tela, Cancelar desabilitado com a explicação | must | `US-FIN-031` · decisão [W] 2026-12-10 | `financeiro-cancelar-com-pagamento.test.tsx` | 🧪 |
+| UC-FCAN-06 | A trava lê só a empresa do usuário | must `[T0]` | `CU-FIN-07` + ADR 0093 | `CancelarTituloComBaixaContratoTest` | 🧪 |
 
 > ⚠️ Os ids legados `UC-F0N` **não casam** com a régua estrita do `requisitos-status.mjs`
 > (`UC-[A-Z0-9]{2,10}-\d{2,3}` exige o 2º hífen). Por isso esta tabela os cita **nominalmente**
@@ -890,6 +896,57 @@ Status: 🧪
 
 ---
 
+## Cancelar título com pagamento (decisão [W] 2026-12-10)
+
+> **Âncora:** `CU-FIN-07` + `US-FIN-031` (cancelar em lote, UC-F04) e a decisão do [W] de 2026-12-10
+> ("Sim, siga"): **título com pagamento registrado não se cancela; estorna o pagamento antes**. Antes,
+> o cancelar em lote cancelava título `parcial` com a baixa valendo: o dinheiro que entrou ficava num
+> título cancelado e o recebido/pago divergia entre telas (esta tela tira do KPI a baixa de título
+> cancelado). "Pagamento ativo" é a mesma noção do resto do módulo: baixa que não é estorno e que
+> nenhum estorno aponta (`Titulo::idsComBaixaAtiva`). O app já recusava excluir com pagamento
+> (`FinanceiroLancamentoAcoesController::excluir`). VALOR: nenhum valor muda; só o status deixa de mudar.
+> Prova: `Modules/Financeiro/Tests/Feature/CancelarTituloComBaixaContratoTest.php` (tenant 98 × 99,
+> lane Financeiro · MySQL) e `tests/js/financeiro-cancelar-com-pagamento.test.tsx` (vitest).
+
+## UC-FCAN-01 · Título sem pagamento cancela `[must]`
+**Dado** um título aberto sem baixa **Quando** o cancelar em lote roda **Então** ele fica `cancelado` (append-only).
+
+Status: 🧪
+
+## UC-FCAN-02 · Título com pagamento ativo não cancela `[V0]` `[must]`
+**Dado** um título parcial com uma baixa valendo **Quando** o cancelar em lote roda só com ele **Então** a resposta é
+erro de validação "Este título tem pagamento registrado. Estorne o pagamento antes de cancelar." e o título segue
+`parcial`, com o mesmo aberto.
+
+Status: 🧪
+
+## UC-FCAN-03 · Pagamento estornado libera o cancelamento `[must]`
+**Dado** um título cuja baixa tem o estorno lançado **Quando** o cancelar em lote roda **Então** ele cancela.
+
+Status: 🧪
+
+## UC-FCAN-04 · Lote misto cancela só os livres e diz quantos pulou e por quê `[V0]` `[must]`
+**Dado** um lote com um título livre, um com pagamento e um quitado **Quando** o cancelar em lote roda **Então** só o
+livre cancela, a mensagem diz "1 pulado por ter pagamento registrado (estorne o pagamento antes de cancelar)" e
+"1 pulados (já quitados/cancelados)", e a confirmação na tela já mostra "Cancelar 1 título" com a contagem dos
+que têm pagamento. Nada cancela pela metade em silêncio.
+
+Status: 🧪
+
+## UC-FCAN-05 · Na tela, só títulos com pagamento → Cancelar desabilitado com a explicação `[must]`
+**Dado** a seleção só com títulos que têm pagamento **Quando** a confirmação do cancelar em lote abre **Então** o
+botão Cancelar fica desabilitado e a explicação aparece no texto e no `title` do botão.
+
+Status: 🧪
+
+## UC-FCAN-06 · A trava lê só a empresa do usuário `[T0]` `[must]`
+**Dado** um título com pagamento na empresa 99 **Quando** a 98 consulta a trava ou manda esse id no lote **Então** a
+98 não enxerga a baixa da 99, e o lote com o id alheio é recusado inteiro (422), sem mudar nenhum dos dois.
+
+Status: 🧪
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
@@ -1096,6 +1153,9 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 
+- 2026-12-10 · [W+C] UC-FCAN-01..06: título com pagamento não se cancela (decisão [W] "Sim, siga"). O cancelar em lote
+  pula o título com baixa ativa e diz quantos pulou e por quê; lote só com pagos vira erro de validação. A confirmação
+  da tela desabilita o Cancelar com a explicação. UC-F04 segue valendo (o quitado continua pulado).
 - 2026-12-10 · [W+C] UC-FUNI-09/10: a aba A receber ganha "Lembretes de cobrança" no `⋯` e Bruto · Retido ·
   Líquido na gaveta (vindos da Contas a Receber). Os outros UCs não mudam: o resto da tela é o mesmo.
 - 2026-10-30 · [W+C] Decisões pendentes D-13, D-14, D-15, D-16, D-17, D-18 do documento "Casos de uso por tela", para casos marcados como decisão do [W] que não tinham pergunta.
