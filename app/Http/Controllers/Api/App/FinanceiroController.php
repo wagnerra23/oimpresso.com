@@ -69,7 +69,24 @@ class FinanceiroController extends Controller
     private const VENDA_EM = '(SELECT DATE(v.transaction_date) FROM transactions v WHERE v.id = t.origem_id'
         . " AND v.business_id = t.business_id AND t.origem = 'venda')";
 
+    /**
+     * Cobranças do PaymentGateway que pertencem ao título: a gerada pelo próprio título (`fin_titulo`,
+     * o "Gerar boleto" da Visão Unificada) e, em título de venda, a da venda de origem (`sale`).
+     * Mesma ligação de `Modules\Financeiro\Services\MeioDePagarDoTitulo`. Sem filtro de status:
+     * o nosso número de um boleto pago ou vencido continua sendo o nosso número dele.
+     * Até 2026-12-10 isto lia `fin_boleto_remessas`, a emissão antiga do Financeiro, que tem 0 linhas
+     * em produção: o app recebia `nosso_numero` sempre nulo e o filtro nunca achava nada.
+     */
+    private const COBRANCA_DO_TITULO = 'cb.business_id = t.business_id AND cb.nosso_numero IS NOT NULL'
+        . " AND ((cb.origem_type = 'fin_titulo' AND cb.origem_id = t.id)"
+        . " OR (t.origem = 'venda' AND cb.origem_type = 'sale' AND cb.origem_id = t.origem_id))";
+
+    private const NOSSO_NUMERO = '(SELECT cb.nosso_numero FROM cobrancas cb WHERE ' . self::COBRANCA_DO_TITULO
+        . ' ORDER BY cb.id DESC LIMIT 1)';
+
     private static ?bool $temRecorrencia = null;
+
+    private static ?bool $temCobrancas = null;
 
     public function __construct(private ModuleUtil $moduleUtil)
     {
@@ -340,11 +357,14 @@ class FinanceiroController extends Controller
 
         if ($f['nosso_numero'] !== null) {
             $nosso = '%' . $f['nosso_numero'] . '%';
-            $q->whereExists(fn (Builder $e) => $e->from('fin_boleto_remessas as r')
-                ->whereColumn('r.titulo_id', 't.id')
-                ->where('r.business_id', $bizId)
-                ->whereNull('r.deleted_at')
-                ->where('r.nosso_numero', 'like', $nosso));
+            if ($this->temCobrancas()) {
+                $q->whereExists(fn (Builder $e) => $e->from('cobrancas as cb')
+                    ->where('cb.business_id', $bizId)
+                    ->whereRaw(self::COBRANCA_DO_TITULO)
+                    ->where('cb.nosso_numero', 'like', $nosso));
+            } else {
+                $q->whereRaw('1 = 0');
+            }
         }
 
         if ($f['valor_min'] !== null) {
@@ -391,6 +411,11 @@ class FinanceiroController extends Controller
     private function temRecorrencia(): bool
     {
         return self::$temRecorrencia ??= Schema::hasTable('rb_invoices');
+    }
+
+    private function temCobrancas(): bool
+    {
+        return self::$temCobrancas ??= Schema::hasTable('cobrancas');
     }
 
     /** Junta as baixas ativas do título (`b`): `pago` = soma, `pago_em` = a última. Dá `valor` e `pago_em` da linha. */
@@ -440,8 +465,7 @@ class FinanceiroController extends Controller
                 DB::raw("COALESCE(NULLIF(t.cliente_descricao, ''), c.name) as parte"),
                 DB::raw(self::FORMA . ' as forma_pagamento'),
                 DB::raw(self::CONTA . ' as conta_id'),
-                DB::raw('(SELECT r.nosso_numero FROM fin_boleto_remessas r WHERE r.titulo_id = t.id'
-                    . ' AND r.business_id = t.business_id AND r.deleted_at IS NULL ORDER BY r.id DESC LIMIT 1) as nosso_numero'),
+                DB::raw(($this->temCobrancas() ? self::NOSSO_NUMERO : 'NULL') . ' as nosso_numero'),
                 DB::raw(self::VENDA_EM . ' as venda_em'),
                 DB::raw(($this->temRecorrencia() ? self::CONTRATO : 'NULL') . ' as contrato'),
             ]);
