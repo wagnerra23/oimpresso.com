@@ -17,7 +17,7 @@
 
 import { usePage } from '@inertiajs/react';
 import PageHeaderTabs, { type PageHeaderOverflowItem } from '@/Components/shared/PageHeaderTabs';
-import { pickFinanceiroEntry, abasDaBarra, type FinMenuEntry } from './financeiroMenu';
+import { pickFinanceiroEntry, abaDaTela, abasDaBarra, type FinMenuEntry } from './financeiroMenu';
 
 export interface FinanceiroSubNavProps {
   active: string;
@@ -51,7 +51,8 @@ export default function FinanceiroSubNav({ active, extraOverflowItems, hidePrima
     <PageHeaderTabs
       primary={hidePrimary ? undefined : finItem.primary}
       ghosts={abas}
-      activeGhostKey={active}
+      // Tela de grupo (DRE, Categorias de despesa…) marca a aba do grupo (ADR 0494).
+      activeGhostKey={abaDaTela(active)}
       group="financas"
       maxVisible={maxVisible}
       extraOverflowItems={extraOverflowItems}
