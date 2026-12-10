@@ -84,6 +84,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   // Financeiro · Cobrança Recorrente). Gateway de Pagamento virou ghost da
   // Cobrança — removido como entry, mantém ícone aqui pra ghost render.
   caixa: Banknote,
+  'caixa do pdv': Banknote, // ADR 0494: o rótulo da entrada mudou; sem isto o ícone vira '#'
   banco: Landmark,
   'cobrança': HandCoins,
   cobranca: HandCoins,
