@@ -48,7 +48,7 @@
 | jana-recall-flow | B | — | sim | Use ao tocar Modules/Jana/Services/Memoria/, ContextSnapshotService, recall hybrid (Meilisearch + HyDE + reranker), M… |
 | mcp-first | B | intent | sim | ATIVAR antes de Read/Glob/Grep em memory/, ler ADR/session/spec do projeto, buscar conhecimento canônico do oimpresso… |
 | memory-first-secret-search | A | — | sim | BLOQUEADOR Tier A — ATIVAR ANTES de qualquer busca por token / API key / password / SSH key / credential / secret. Sk… |
-| memory-schema-preflight | B | — | sim | ATIVAR ANTES de Write/Edit em `memory/requisitos/**/SPEC.md`, `memory/requisitos/**/RUNBOOK*.md`, `memory/requisitos/… |
+| memory-schema-preflight | B | — | sim | ATIVAR ANTES de Write/Edit em `memory/requisitos/**/SPEC.md`, `RUNBOOK*.md`, `BRIEFING.md`, `memory/decisions/*.md`, … |
 | memory-sync | B | — | sim | ATIVAR após criar/editar arquivo em memory/, atualizar SPEC.md/TEAM.md, salvar ADR/session log, ou usar trigger "salv… |
 | meta-skill-roi-erp-autonomo | C | — | sim | ATIVAR ao criar skill nova, usar `skill:scaffold`, discutir se uma ideia merece virar skill, ou perguntar "isso vira … |
 | migracao-blade-react | B | — | sim | ATIVAR quando user pedir "migrar tela X", "migrar Blade pra React", "substituir o layout React pelo Claude Design", "… |
@@ -57,7 +57,7 @@
 | module-completeness-audit | B | — | sim | ATIVAR antes de marcar US como `done` (`tasks-update task_id:US-XXX-NNN status:done` ou `tasks-update from:review to:… |
 | module-grades-gate | C | — | **false (dormente)** | ⚰️ APOSENTADA (ADR 0399, 2026-09-15) — NÃO ATIVAR: o gate, o baseline e o comando `module:grade` foram deletados; apl… |
 | multi-tenant-patterns | A | — | sim | Use ao criar ou alterar Eloquent Model, Controller, Service, Job, Command ou Migration que toca dados de negócio (qua… |
-| mwart-comparative | B | path | sim | Use SEMPRE antes de codar Page Inertia em migração MWART (Blade→React) no oimpresso. Skill Tier B auto-trigger V4 que… |
+| mwart-comparative | B | path | sim | Use SEMPRE antes de codar Page Inertia em migração MWART (Blade→React). Ativa quando user pede "migrar tela X pra MWA… |
 | mwart-process | B | path | sim | Use SEMPRE que o trabalho envolva migrar tela Blade legacy → Inertia/React no oimpresso (MWART). Carrega o processo c… |
 | mwart-quality | B | — | sim | Use ANTES de criar/editar tela MWART (Module Web App React Transition Blade→Inertia/React) no oimpresso. Ativa quando… |
 | officeimpresso-financial-snapshot | B | — | sim | ATIVAR quando user pedir "analisar receita do cliente X", "snapshot financeiro de {cliente OfficeImpresso}", "compara… |
@@ -65,7 +65,7 @@
 | oimpresso-cc-watcher-setup | C | — | sim | Configura o watcher local do Claude Code que sincroniza ~/.claude/projects/*.jsonl com o MCP server do oimpresso (cc-… |
 | oimpresso-stack | C | — | sim | Use ao iniciar trabalho no oimpresso ou ao entrar num módulo novo. Carrega o primer da stack canônica (Laravel 13.6, … |
 | oimpresso-team-onboarding | C | — | sim | Configura ou valida acesso ao MCP server da empresa oimpresso (Wagner/Felipe/Maiara/Luiz/Eliana). Ativa quando dev no… |
-| pageheader-canon | B | — | sim | ATIVAR quando agente vai aplicar o PageHeader canon (ADR 0180/0182/0189/0190) em módulo novo — user pede "aplicar pag… |
+| pageheader-canon | B | — | sim | ATIVAR ao aplicar o PageHeader canon (ADR 0180/0182/0189/0190) num módulo — user pede "aplicar pageheader canon no mó… |
 | personas-resolve | B | — | sim | BLOQUEADOR Tier A — ATIVAR ANTES de qualquer Edit/Write/MultiEdit em arquivos de `resources/js/Pages/**/*.tsx` ou cri… |
 | pr-ui-judge-manual | C | — | sim | Use quando Wagner pedir "avaliar PR <número> contra Constituição UI v2", "rodar judge no PR X", "review semântico do … |
 | pre-adr-introspect | B | — | sim | ATIVAR ANTES de qualquer Write em `memory/decisions/NNNN-*.md` (ADR nova) OU antes de propor schema novo (`database/m… |
@@ -80,7 +80,7 @@
 | sdd-avaliar | C | — | sim | Use ANTES de promover qualquer gate SDD a required (calendário ADR 0275), AO FECHAR cada onda do programa SDD (Semana… |
 | session-start-check | B | session_start | sim | ATIVAR depois do brief-first em toda sessão. Chama tool MCP whats-active pra detectar se outra sessão Claude do time … |
 | sidebar-menu-arch | B | — | sim | Reconhecer, auditar e modificar a arquitetura do sidebar do AppShellV2 — DataController por módulo + agrupamento visu… |
-| smoke-prod-evidence | B | — | sim | ATIVAR antes de declarar "funcionando", "smoke OK", "deploy ok", "está rodando" no oimpresso. Trigger por (a) user pe… |
+| smoke-prod-evidence | B | — | sim | ATIVAR antes de declarar "funcionando", "smoke OK", "deploy ok", "está rodando". Trigger: user pergunta "está funcion… |
 | tela-smoke-pos-merge | B | — | sim | ATIVAR após PR mergeado que toca resources/js/Pages/**/*.tsx OU quando Wagner pedir "smoke a tela X", "validar tela X… |
 | ticket-triage | B | — | sim | ATIVAR quando user pedir "analise esse ticket", "triage", "vale a pena atender X?", "qual a prioridade", "esse client… |
 | triagem-tickets-dev | B | on_demand | sim | ATIVAR quando o usuário colar uma LISTA de tickets/pendências de desenvolvimento (várias telas ou módulos de uma vez)… |
