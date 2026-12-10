@@ -120,15 +120,15 @@ owner: wagner
 ### US-FIN-004 · Listar Contas a Pagar com vencimento próximo
 
 > **Área:** ContasPagar
-> **Rota:** `GET /financeiro/contas-pagar`
-> **Controller/ação:** `ContaPagarController@index`
+> **Rota:** `GET /financeiro/unificado?lente=pagar` (`/financeiro/contas-pagar` redireciona para cá desde 2026-12-10)
+> **Controller/ação:** `UnificadoController@index`
 > **Permissão Spatie:** `financeiro.contas_pagar.view`
 
 **Como** Larissa-financeiro
 **Quero** ver fornecedores a pagar com filtro "vence nos próximos 7 dias", "vencidos", "agendados"
 **Para** evitar juros por esquecimento e priorizar pagamentos críticos (ex: fornecedor que corta material)
 
-**Implementado em:** `resources/js/Pages/Financeiro/ContasPagar/Index.tsx` · verificado@09767fc (2026-06-13)
+**Implementado em:** `resources/js/Pages/Financeiro/Unificado/Index.tsx` (aba A pagar) · a tela própria saiu em 2026-12-10 ([W]: redirecionar)
 
 **Definition of Done:**
 - [ ] Mesmo padrão US-FIN-001, ajustado para `tipo=pagar`

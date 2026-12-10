@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-CP-01 (resources/js/Pages/Financeiro/ContasPagar/Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -10,13 +9,12 @@ use Illuminate\Support\Facades\Schema;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * UC-CP-01 — a conta bancária da baixa tem de ser da empresa da sessão; idem o cliente da cobrança.
+ * Tier 0 — o cliente da cobrança tem de ser da empresa da sessão (`CobrancaController::store/storeCartao`
+ * gravava `contact_id` sem filtro de empresa). Auditoria Financeiro 2026-11-05, lote 0, PR 0.2.
  *
- * Antes do conserto, `ContaPagarController::pagar()` validava `exists:fin_contas_bancarias,id`
- * sem filtro de empresa e gravava o id em `fin_titulo_baixas`: a empresa 98 dava baixa num
- * título dela apontando a conta bancária da 99. O mesmo valia para `contact_id` em
- * `CobrancaController::store/storeCartao` (gravado na cobrança). Auditoria Financeiro
- * 2026-11-05, lote 0, PR 0.2.
+ * Este arquivo também cobria o UC-CP-01 (conta bancária alheia na baixa de Contas a Pagar). A tela e a
+ * baixa própria dela saíram em 2026-12-10 (redirect para a Visão Unificada); a mesma regra na baixa
+ * da Unificada é o UC-FUNI-04 (`BaixaConservacaoValorContratoTest`).
  *
  * Tenant 98 (seededTenant) contra o 99 (ADR 0358). Nunca biz=4 nem biz=1.
  * ⚠️ Skip em SQLite: leia as assertions, não "0 failed" (LC-13).
@@ -25,7 +23,7 @@ beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'mysql') {
         $this->markTestSkipped('Requer MySQL (schema fin_* + UltimatePOS).');
     }
-    foreach (['fin_titulos', 'fin_titulo_baixas', 'fin_contas_bancarias', 'accounts', 'contacts'] as $t) {
+    foreach (['fin_contas_bancarias', 'accounts', 'contacts'] as $t) {
         if (! Schema::hasTable($t)) {
             $this->markTestSkipped("Tabela {$t} ausente — financeiro:install pendente.");
         }
@@ -34,7 +32,7 @@ beforeEach(function () {
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
     $this->user = $this->usuarioComPermissoes([
-        'financeiro.contas_pagar.pagar', 'financeiro.dashboard.view',
+        'financeiro.dashboard.view',
     ]);
 
     session([
@@ -59,17 +57,6 @@ function cp12Conta(int $biz): int
     ]);
 }
 
-function cp12Titulo(int $biz, int $userId): int
-{
-    return (int) DB::table('fin_titulos')->insertGetId([
-        'business_id' => $biz, 'numero' => 'CP12-'.substr(uniqid(), -8), 'tipo' => 'pagar',
-        'status' => 'aberto', 'cliente_descricao' => 'PEST CP12', 'valor_total' => 100.00,
-        'valor_aberto' => 100.00, 'emissao' => '2031-06-01', 'vencimento' => '2031-06-10',
-        'competencia_mes' => '2031-06', 'origem' => 'manual', 'created_by' => $userId,
-        'created_at' => now(), 'updated_at' => now(),
-    ]);
-}
-
 function cp12Contato(int $biz, int $userId): int
 {
     return (int) DB::table('contacts')->insertGetId([
@@ -77,46 +64,6 @@ function cp12Contato(int $biz, int $userId): int
         'contact_id' => 'CP12-'.uniqid(), 'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
     ]);
 }
-
-function cp12Pagar($test, int $tituloId, int $contaId)
-{
-    return $test->actingAs($test->user)
-        ->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class)
-        ->from('/financeiro/contas-pagar')
-        ->post("/financeiro/contas-pagar/{$tituloId}/pagar", [
-            'conta_bancaria_id' => $contaId,
-            'valor_baixa'       => 40.00,
-            'data_baixa'        => '2031-06-10',
-            'meio_pagamento'    => 'pix',
-        ]);
-}
-
-it('UC-CP-01 · baixa com conta bancária de outra empresa é recusada e não grava baixa nem mexe no título [T0]', function () {
-    $titulo = cp12Titulo($this->b98, $this->user->id);
-    $contaAlheia = cp12Conta($this->b99);
-
-    $resp = cp12Pagar($this, $titulo, $contaAlheia);
-
-    $resp->assertSessionHasErrors('conta_bancaria_id');
-    expect(DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->count())->toBe(0);
-    $t = DB::table('fin_titulos')->where('id', $titulo)->first();
-    expect((float) $t->valor_aberto)->toBe(100.0);
-    expect($t->status)->toBe('aberto');
-
-    // Controle positivo: mesma baixa com a conta da PRÓPRIA empresa passa.
-    // Valor por dois caminhos: 100,00 − 40,00 = 60,00 (à mão) e 100,00 − soma das baixas gravadas.
-    $contaPropria = cp12Conta($this->b98);
-    $ok = cp12Pagar($this, $titulo, $contaPropria);
-
-    $ok->assertSessionHasNoErrors();
-    $baixas = DB::table('fin_titulo_baixas')->where('titulo_id', $titulo)->get();
-    expect($baixas)->toHaveCount(1);
-    expect((int) $baixas[0]->conta_bancaria_id)->toBe($contaPropria);
-    $t2 = DB::table('fin_titulos')->where('id', $titulo)->first();
-    expect((float) $t2->valor_aberto)->toBe(60.0);
-    expect(round(100.0 - (float) $baixas->sum('valor_baixa'), 2))->toBe((float) $t2->valor_aberto);
-    expect($t2->status)->toBe('parcial');
-});
 
 it('Tier 0 · cobrança com cliente de outra empresa é recusada na validação (CobrancaController)', function () {
     $conta = cp12Conta($this->b98);

@@ -58,6 +58,6 @@ it('rota autenticada do Financeiro continua exigindo token CSRF (controle)', fun
     expect(fn () => csrfPost($uri))->toThrow(TokenMismatchException::class);
 })->with([
     'conciliação' => '/financeiro/conciliacao/1/match',
-    'baixa de contas a pagar' => '/financeiro/contas-pagar/1/pagar',
+    'baixa da Unificada' => '/financeiro/unificado/1/baixar',
     'prefixo parecido sem barra' => '/webhooksx/inter/1',
 ]);

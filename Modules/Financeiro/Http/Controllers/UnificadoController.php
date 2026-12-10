@@ -47,7 +47,7 @@ use Throwable;
  *  - BankAccount     -> ContaBancaria
  *  - kind            -> tipo (receber|pagar) mapeado pra receivable|payable no shape
  *  - status          -> derivado de Titulo.status + vencimento (recebido|pago|atrasado|vencendo|aberto)
- *  - BaixaService    -> lógica inline (mesmo padrão de ContaPagarController::pagar)
+ *  - BaixaService    -> lógica inline
  */
 class UnificadoController extends Controller
 {
@@ -55,7 +55,43 @@ class UnificadoController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
-        $this->middleware('can:financeiro.dashboard.view');
+        // A lista, a baixa e a leitura do título também abrem para quem só pode ver
+        // contas a receber ou contas a pagar (redirect das telas antigas, [W] 2026-12-10).
+        // Nesses métodos a trava é por tipo: tiposVisiveis() + autorizarTitulo().
+        $this->middleware('can:financeiro.dashboard.view')
+            ->except(['index', 'baixar', 'comments', 'auditTrail', 'listarAnexos', 'baixarAnexo']);
+    }
+
+    /**
+     * Os tipos de título que a pessoa pode ver ([W] 2026-12-10: a aba vem da permissão).
+     * Ver contas a receber → 'receber'; ver contas a pagar → 'pagar'. Quem tem o painel
+     * do Financeiro sem nenhuma das duas segue vendo tudo, como antes.
+     *
+     * @return list<'receber'|'pagar'>
+     */
+    private function tiposVisiveis(Request $request): array
+    {
+        $u = $request->user();
+        $tipos = [];
+        if ($u?->can('financeiro.contas_receber.view')) {
+            $tipos[] = 'receber';
+        }
+        if ($u?->can('financeiro.contas_pagar.view')) {
+            $tipos[] = 'pagar';
+        }
+        if ($tipos === [] && $u?->can('financeiro.dashboard.view')) {
+            $tipos = ['receber', 'pagar'];
+        }
+
+        return $tipos;
+    }
+
+    /** 403 quando o título é de um tipo que a pessoa não pode ver. */
+    private function autorizarTitulo(Request $request, ?Titulo $titulo): void
+    {
+        if ($titulo && ! in_array((string) $titulo->tipo, $this->tiposVisiveis($request), true)) {
+            abort(403);
+        }
     }
 
     public function index(Request $request): Response|\Illuminate\Http\Response
@@ -65,7 +101,14 @@ class UnificadoController extends Controller
         $hoje = now()->toDateString();
         $vencendoLimite = now()->addDays(7)->toDateString();
 
+        $tipos = $this->tiposVisiveis($request);
+        abort_if($tipos === [], 403);
+
         $filters = $this->parseFilters($request);
+        // Quem só vê um tipo fica preso na aba dele; "Caixa" (tudo) é só de quem vê os dois.
+        if (count($tipos) === 1) {
+            $filters['lente'] = $tipos[0];
+        }
         $this->ensureVisregFlowTitulo($request, $businessId);
         [$start, $end] = $this->parsePeriodo($filters['periodo']);
         // Paridade filtros WR (2026-06-03): intervalo explícito sobrepõe o período preset.
@@ -79,6 +122,7 @@ class UnificadoController extends Controller
         // ───────────────── Tabela ─────────────────
         $q = Titulo::query()
             ->where('business_id', $businessId)
+            ->whereIn('tipo', $tipos)
             ->whereNull('deleted_at')
             ->with([
                 'categoria:id,nome',
@@ -269,7 +313,7 @@ class UnificadoController extends Controller
         // Paridade filtros WR (2026-06-03): cards usam o MESMO data_campo da tabela
         // (antes vencimento fixo) — RECEBIDO/A RECEBER/PAGO/A PAGAR ficam consistentes
         // com a lista filtrada.
-        $kpis = $this->kpis($businessId, $start, $end, $filters['data_campo']);
+        $kpis = $this->kpisSoDosTipos($this->kpis($businessId, $start, $end, $filters['data_campo']), $tipos);
 
         // ───────────────── Listas pra filtros (LAZY — D-14) ─────────────────
         // 2026-07-06 [W] "reload da página inteira é o antipadrão, não pode em tela
@@ -318,7 +362,8 @@ class UnificadoController extends Controller
             'planosConta' => $planosConta,
             // PR E (2026-05-25) US-FIN-022 — aging breakdown pra chips de filtro
             // (closure D-14: agregado por business, não muda com filtro — pula no partial)
-            'agingBreakdown' => fn () => $this->agingBreakdown($businessId),
+            'agingBreakdown' => fn () => $this->agingBreakdown($businessId, $tipos),
+            'lentesPermitidas' => count($tipos) === 2 ? ['caixa', 'receber', 'pagar'] : $tipos,
             'periodLabel' => $periodLabel,
             'businessName' => $businessName,
         ]);
@@ -719,13 +764,22 @@ class UnificadoController extends Controller
     /**
      * POST /financeiro/unificado/{id}/baixar
      * 1-clique: marca como recebido/pago com data=hoje, conta=primeira ativa do tenant.
-     * Lógica inline (mesmo padrão de ContaPagarController::pagar).
+     * Lógica inline.
      */
     public function baixar(Request $request, int $id): RedirectResponse
     {
         $businessId = (int) session('user.business_id');
 
         $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $this->autorizarTitulo($request, $titulo);
+        // Quem não tem o painel precisa da permissão de baixa do tipo (a mesma que as
+        // telas antigas de Contas a Receber/Pagar pediam).
+        $user = $request->user();
+        abort_unless(
+            $user->can('financeiro.dashboard.view')
+            || $user->can($titulo->tipo === 'receber' ? 'financeiro.contas_receber.baixar' : 'financeiro.contas_pagar.pagar'),
+            403
+        );
 
         if ($titulo->status === 'quitado' || $titulo->status === 'cancelado') {
             return back()->with('error', 'Titulo ja '.$titulo->status.'. Nao pode receber baixa.');
@@ -1004,7 +1058,7 @@ class UnificadoController extends Controller
      * Response shape (espelha contrato JSX FinCommentsThread):
      *   { comments: [{ id, body, author, when, user_id }], total }
      */
-    public function comments(int $tituloId): JsonResponse
+    public function comments(Request $request, int $tituloId): JsonResponse
     {
         $businessId = (int) session('user.business_id');
 
@@ -1012,6 +1066,7 @@ class UnificadoController extends Controller
         // (defesa-em-profundidade contra IDOR — BusinessScope já filtra, mas
         // sem o título a UI nem deveria estar mostrando o drawer).
         $titulo = Titulo::where('business_id', $businessId)->find($tituloId);
+        $this->autorizarTitulo($request, $titulo);
         if (! $titulo) {
             return response()->json(['comments' => [], 'total' => 0], 404);
         }
@@ -1105,11 +1160,12 @@ class UnificadoController extends Controller
      * Diff inferido das properties.old / properties.attributes (Spatie LogsActivity
      * com logOnly + logOnlyDirty popula essas chaves).
      */
-    public function auditTrail(int $tituloId): JsonResponse
+    public function auditTrail(Request $request, int $tituloId): JsonResponse
     {
         $businessId = (int) session('user.business_id');
 
         $titulo = Titulo::where('business_id', $businessId)->find($tituloId);
+        $this->autorizarTitulo($request, $titulo);
         if (! $titulo) {
             return response()->json(['entries' => [], 'total' => 0], 404);
         }
@@ -1534,10 +1590,12 @@ class UnificadoController extends Controller
      *
      * Multi-tenant Tier 0: scope business_id obrigatório.
      */
-    private function agingBreakdown(int $businessId): array
+    /** @param list<'receber'|'pagar'> $tipos */
+    private function agingBreakdown(int $businessId, array $tipos = ['receber', 'pagar']): array
     {
         $hoje = now()->toDateString();
         $base = Titulo::where('business_id', $businessId)
+            ->whereIn('tipo', $tipos)
             ->whereIn('status', ['aberto', 'parcial'])
             ->where('vencimento', '<', $hoje);
 
@@ -1555,6 +1613,28 @@ class UnificadoController extends Controller
             'gt90'  => (clone $base)->whereBetween('vencimento', $bucketRange(90, 179))->count(),
             'gt180' => (clone $base)->whereBetween('vencimento', $bucketRange(180, 99999))->count(),
         ];
+    }
+
+    /**
+     * Zera os indicadores do tipo que a pessoa não vê, e o saldo previsto (que soma os
+     * dois lados e o saldo das contas). A tela também esconde esses cartões.
+     *
+     * @param list<'receber'|'pagar'> $tipos
+     */
+    private function kpisSoDosTipos(array $kpis, array $tipos): array
+    {
+        if (count($tipos) === 2) {
+            return $kpis;
+        }
+        $esconder = in_array('receber', $tipos, true) ? ['pago', 'a_pagar'] : ['recebido', 'a_receber'];
+        foreach ($esconder as $k) {
+            $kpis[$k] = ['valor' => 0.0, 'qtd' => 0];
+            $kpis['delta_pct'][$k] = null;
+        }
+        $kpis['saldo_previsto'] = 0.0;
+        $kpis['delta_pct']['saldo_previsto'] = null;
+
+        return $kpis;
     }
 
     private function kpis(int $businessId, Carbon $start, Carbon $end, string $campo = 'vencimento'): array
@@ -1979,9 +2059,10 @@ class UnificadoController extends Controller
      * Listar anexos de um título.
      * GET /financeiro/unificado/{id}/anexos
      */
-    public function listarAnexos(int $id): JsonResponse
+    public function listarAnexos(Request $request, int $id): JsonResponse
     {
         $businessId = (int) session('user.business_id');
+        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($id));
 
         $anexos = \Modules\Financeiro\Models\TituloAnexo::query()
             ->where('business_id', $businessId)
@@ -2049,6 +2130,7 @@ class UnificadoController extends Controller
     public function baixarAnexo(Request $request, int $id, int $anexoId)
     {
         $businessId = (int) session('user.business_id');
+        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($id));
 
         $anexo = \Modules\Financeiro\Models\TituloAnexo::query()
             ->where('business_id', $businessId)

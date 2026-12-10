@@ -71,7 +71,6 @@ export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
   { key: 'impostos',          label: 'Impostos e obrigações', href: '/financeiro/impostos',     icon: 'receipt' },
   // — abaixo NÃO estão no protótipo: vão pro overflow `⋯` (quantas cabem: FinanceiroAbas).
   // Em DRE e em Relatórios, Relatórios sobe pra depois de "DRE / Relatórios" (`abasDaBarra`) —
-  { key: 'contas-pagar',      label: 'Contas a Pagar',        href: '/financeiro/contas-pagar' },
   { key: 'contas-receber',    label: 'Contas a Receber',      href: '/financeiro/contas-receber' },
   { key: 'relatorios',        label: 'Relatórios',            href: '/financeiro/relatorios' },
   { key: 'categorias',        label: 'Categorias',            href: '/financeiro/categorias' },
