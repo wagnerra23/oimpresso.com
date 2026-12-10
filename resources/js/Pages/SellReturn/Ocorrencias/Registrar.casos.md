@@ -4,11 +4,18 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-09"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVREG-24 e 25 (aprovação por valor e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test"
+last_run: "2026-12-10"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVREG-24 e 25 (aprovação por valor e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; decisão 4 do Luiz (2026-12-10) trouxe UC-DVREG-26 (o abater agrupa sozinho, com a prévia na tela), teste em DevolucaoFinanceiroOnda3Test e tests/js/devolucao-agrupa-sozinho.test.tsx"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-10 (G-6, decisão 4 do Luiz, aprovada em 2026-12-10): no bloco Financeiro,
+     "Abater" passa a mostrar a prévia do agrupamento que o recebimento faz sozinho — "Parcela X: o
+     cliente vai pagar 250,00, vence em dd/mm" (vencimento da parcela original mais próxima; sobra a
+     pagar ao cliente vence hoje; valor igual ao aberto: "fica quitada"). Parcela com boleto
+     registrado no banco: aviso de que não agrupa sozinho e fica para o Financeiro. Mudou só o texto
+     do efeito (EscolhaFinanceira.tsx); o pedido enviado é o mesmo. UC-DVREG-12 muda; novo: UC-DVREG-26. -->
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 5 · decisão do Luiz "8 pode fazer"): (1) aprovação por valor
      (alçada): com o limite da empresa configurado e a devolução acima dele, quem não aprova vê
@@ -120,7 +127,7 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Status: 🧪**
 
 ## UC-DVREG-12 · O que fazer com o valor da devolução (onda 3) `[V0]` `[E0]` `[must]`
-- **Aceite:** Dado a venda a prazo em 3 parcelas abertas (20,00 · 15,00 · 15,00) · Quando abre o registro · Então o bloco Financeiro lista as parcelas, oferece "Abater: parcela a pagar agrupada com a da venda" já marcado, crédito com validade, vale-troca, parcela a pagar, "Cobrar normalmente" (só venda sem nota) e o estorno (só venda no cartão) · Quando conclui 2 un abatendo · Então as parcelas da venda NÃO mudam (20,00 · 15,00 · 15,00), nasce a parcela a pagar de 20,00 ligada à ocorrência e o estoque vai 5 → 7 · Dado o caixa fechado (venda fora do prazo de edição) · Então o abater continua liberado, porque a parcela da venda não muda (decisão do Luiz, 2026-12-09).
+- **Aceite:** Dado a venda a prazo em 3 parcelas abertas (20,00 · 15,00 · 15,00) · Quando abre o registro · Então o bloco Financeiro lista as parcelas, oferece "Abater: parcela a pagar agrupada com a da venda" já marcado, crédito com validade, vale-troca, parcela a pagar, "Cobrar normalmente" (só venda sem nota) e o estorno (só venda no cartão) · Quando conclui 2 un abatendo · Então nasce a parcela a pagar de 20,00 ligada à ocorrência, agrupada sozinha com a parcela mais próxima (20,00 − 20,00 = 0,00: P1 fica quitada pelo agrupamento, 15,00 · 15,00 não mudam; valor_total de cada uma segue o de sempre) e o estoque vai 5 → 7 · Dado o caixa fechado (venda fora do prazo de edição) · Então o abater continua liberado, porque o valor da parcela da venda não muda (decisões do Luiz, 2026-12-09 e 2026-12-10; ver UC-DVREG-26).
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVREG-12` (com UC-FDEV-08..16).
 - **Status: 🧪**
 
@@ -192,4 +199,10 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Narrativa:** quem recebe a mercadoria confere o estado dela. O que chegou avariado não volta para a venda; o "sem defeito constatado" fica registrado para a conversa com o cliente.
 - **Aceite:** Dado a inspeção obrigatória e a mercadoria na mão · Quando conclui devolvendo 2 placas sem laudo · Então 422 ("a inspeção é obrigatória") e nada muda (estoque 20) · Quando conclui com o laudo "Avariado" e a observação "Chegou rasgado" · Então o item grava a condição, a observação, quem e quando, e vai para Perdas: estoque 20 + 2 − 2 = 20 · A outra empresa segue sem inspeção obrigatória · Na tela: o bloco "Inspeção no recebimento" lista os itens que voltam; obrigatória sem laudo desliga "Concluir"; aguardando o recebimento, o bloco não aparece (o laudo é dado na gaveta); opcional, conclui sem laudo.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoAlcadaInspecaoOnda5Test.php` — `UC-DVREG-25`. · tela: `tests/js/devolucao-onda5-alcada-inspecao.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVREG-26 · Abater agrupa sozinho a parcela a pagar com a parcela a receber `[V0]` `[E0]` `[T0]` `[must]`
+- **Narrativa:** o Luiz não quer que o Financeiro precise juntar à mão a parcela a pagar da devolução com a parcela a receber da venda. Quem registra vê antes quanto o cliente vai pagar; o boleto já registrado no banco não pode continuar pagável com o valor velho.
+- **Aceite:** Dado a venda a prazo com P1 30,00 (vence em 30 dias) e P2 20,00 (60 dias) · Quando conclui 2 un (20,00) abatendo · Então a parcela a pagar de 20,00 sai agrupada sozinha com P1 (a mais próxima, que cobre o valor): parcela nova de 30,00 − 20,00 = 10,00 a receber, vencendo com P1; P2 não muda; o cliente deve 20,00 + 10,00 = 30,00 = 50,00 − 20,00 · Se o valor passa do aberto da mais próxima, entram as seguintes, na ordem do vencimento; sobra a pagar ao cliente vence hoje · Dado P1 com boleto registrado no banco · Então não agrupa sozinho: a ocorrência guarda o aviso "boleto registrado no banco" e o Financeiro agrupa depois de cancelar o boleto (UC-COB-08) · Venda quitada: "Abater" segue bloqueado ("Não há parcela em aberto.") e nada muda · Escolha gravada antes de 2026-12-10 (sem `agrupar_sozinho`) segue à mão; nada gravado muda · O agrupamento do 98 só junta parcelas do 98; nada do 99 muda · Na tela: antes de concluir, o efeito mostra "Parcela X: o cliente vai pagar 10,00, vence em dd/mm", ou o aviso do boleto.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVREG-26` (com UC-FDEV-08..10, 18, 20..24). · tela: `tests/js/devolucao-agrupa-sozinho.test.tsx` (Vitest).
 - **Status: 🧪**
