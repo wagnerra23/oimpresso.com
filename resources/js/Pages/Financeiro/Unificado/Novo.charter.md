@@ -28,14 +28,14 @@ Ponto de entrada pra registrar um novo lançamento no Financeiro: o usuário esc
 ---
 
 ## Goals — Features (faz)
-- Mostra 2 cards de opção (receber/pagar) com ícone, título e descrição, cada um `<Link>` pra a rota de criação correspondente.
+- Mostra 2 cards de opção (receber/pagar) com ícone, título e descrição, cada um `<Link>` pra `/financeiro/unificado?novo=receber|pagar`, que abre a gaveta de criar da Visão unificada no tipo escolhido (UC-NOV-01). _(Até 2026-12-10 linkavam `/contas-receber/novo` e `/contas-pagar/novo`, que deixaram de existir e davam 404.)_
 - Header canon `PageHeader` (shared) + `FinanceiroAbas` (active `unificado`; barra em linha própria, envolve o `FinanceiroSubNav`).
 
 ---
 
 ## Non-Goals — Features (NÃO faz)
 - ❌ NÃO altera cálculo, valor, saldo, baixa ou estoque — é só navegação; nenhum dado é escrito nesta tela.
-- ❌ NÃO tem formulário próprio nem submit — apenas encaminha pros formulários `/contas-receber/novo` e `/contas-pagar/novo`.
+- ❌ NÃO tem formulário próprio nem submit — apenas encaminha pra gaveta de criar da Visão unificada.
 - ❌ NÃO usa a prop `tipos?` (chega opcional do Controller mas não é renderizada) — inferência pendente Wagner.
 - ❌ NÃO cruza dados entre businesses — não faz query; a criação real (nas telas destino) escopa por `business_id` (session, nunca do payload — ADR 0093).
 
