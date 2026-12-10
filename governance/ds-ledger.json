@@ -233,7 +233,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "72 arquivo(s)",
+      "note": "76 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -574,7 +574,7 @@
     },
     {
       "screen": "SellReturn",
-      "note": "10 arquivo(s)",
+      "note": "14 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -884,8 +884,8 @@
   "progressPct": 71,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "33f2a00a76",
-  "generatedAt": "2026-12-08T21:32:21.427Z",
+  "measuredAgainstSha": "680ce37184",
+  "generatedAt": "2026-12-10T00:18:37.299Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
