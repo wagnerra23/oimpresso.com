@@ -716,6 +716,18 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Financeiro/CobrancaIndexTest.php
 
+      # ── E2E DE RENDER POR TELA — Financeiro/Dre (NASCE ADVISORY) ─────────────────────
+      # `screen-coverage-map --screen Financeiro/Dre/Index` (2026-12-10): `e2e (Browser) ✗`.
+      # Cobre o <Deferred> do demonstrativo, a semântica da tabela, a navegação de mês com o
+      # export acompanhando (UC-DRE-10) e axe CRITICAL. Não semeia nada e não lê valor.
+      # ADVISORY no nascimento (ADR 0261/0275): não pôde ser executado antes do PR. Promoção a
+      # ENFORCING = remover o `continue-on-error` após 2 verdes que EXECUTARAM.
+      - name: E2E de render · Financeiro/Dre (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-dre
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Financeiro/DreIndexTest.php
+
       # ── E2E DE RENDER POR TELA — Manufacturing/Recipes (NASCE ADVISORY) ─────────────
       # Buraco medido em 2026-09-03 no `memory/governance/screen-coverage-baseline.json`
       # (gravado 2026-08-31): `Manufacturing: {total:1, charter:1, scorecard:1, e2e:0,
@@ -1060,6 +1072,7 @@ jobs:
           A_CONCILIACAO: ${{ steps.e2e-conciliacao.outcome }}
           A_CAIXA: ${{ steps.e2e-caixa.outcome }}
           A_COBRANCA: ${{ steps.e2e-cobranca.outcome }}
+          A_DRE: ${{ steps.e2e-dre.outcome }}
           A_RECIPES: ${{ steps.e2e-recipes.outcome }}
           A_VISAO_GERAL: ${{ steps.e2e-visao-geral.outcome }}
           A_REPAIR_PRODUCAO: ${{ steps.e2e-repair-producao.outcome }}
@@ -1115,6 +1128,7 @@ jobs:
           registrar "E2E de render · Financeiro/Conciliacao" "$A_CONCILIACAO"
           registrar "E2E de render · Financeiro/Caixa" "$A_CAIXA"
           registrar "E2E de render · Financeiro/Cobranca" "$A_COBRANCA"
+          registrar "E2E de render · Financeiro/Dre" "$A_DRE"
           registrar "E2E de render · Manufacturing/Recipes" "$A_RECIPES"
           registrar "E2E de render · Home/Visao geral" "$A_VISAO_GERAL"
           registrar "E2E de render · Repair/ProducaoOficina" "$A_REPAIR_PRODUCAO"
