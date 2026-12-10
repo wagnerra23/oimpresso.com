@@ -31,11 +31,10 @@ use Tests\Support\EstoqueFixture;
  *   devolver 1 un = 1 × 10,00 = 10,00 · estoque 5 + 1 = 6 · "abater"
  *
  *   padrão (próxima em aberto = P2): PD 10,00 a pagar, vence em 30 dias, agrupar com [P2]
- *     P2 20,00 e P3 20,00 não mexem (a receber segue 40,00)
- *     Financeiro agrupa P2 + PD: +20,00 − 10,00 = +10,00 → G 10,00 a receber, vence em 30 dias
+ *     decisão 4 (UC-DVREG-26): o recebimento já agrupa P2 + PD sozinho: +20,00 − 10,00 = +10,00 → G 10,00 a receber, vence em 30 dias
  *     o cliente deve P3 20,00 + G 10,00 = 30,00 = 40,00 − 10,00
- *   troca para P3: PD 10,00 vence em 60 dias, agrupar com [P3]
- *     agrupa P3 + PD: +20,00 − 10,00 = +10,00 → G 10,00 vence em 60 dias · deve P2 20 + G 10 = 30,00
+ *   troca para P3: PD 10,00 vence em 60 dias, agrupa sozinho com P3
+ *     P3 + PD: +20,00 − 10,00 = +10,00 → G 10,00 vence em 60 dias · deve P2 20 + G 10 = 30,00
  *   P1 (quitada) escolhida: 422, nada gravado (estoque 5, sem PD, sem sell_return)
  *   parcela da empresa 99 ou de outra venda do 98 escolhida: 422, nada gravado, a do 99 intacta
  *
@@ -210,7 +209,7 @@ beforeEach(function () {
         ->and(EstoqueFixture::currentStock($this->p, 0, $this->loc))->toBe(5.0);
 });
 
-it('UC-MM-03 [V0] sem escolher, o abatimento sai da próxima parcela em aberto (P2): PD 10,00 vence com P2 e agrupa só com ela; P2 + PD = 10,00 a receber', function () {
+it('UC-MM-03 UC-DVREG-26 [V0] sem escolher, o abatimento sai da próxima parcela em aberto (P2): PD 10,00 vence com P2 e agrupa sozinha só com ela; P2 + PD = 10,00 a receber', function () {
     $oc = dapConcluir($this, null)->assertOk()->json('ocorrencia');
 
     $pd = dapParcelaAPagar($this, (int) $oc['id']);
@@ -221,14 +220,14 @@ it('UC-MM-03 [V0] sem escolher, o abatimento sai da próxima parcela em aberto (
     $o = DevolucaoOcorrencia::withoutGlobalScopes()->findOrFail($oc['id']);
     expect((int) $o->financeiro_dados['parcela_titulo_id'])->toBe($this->p2)
         ->and($o->financeiro_dados['agrupar_com'])->toBe([dapNumero($this, $this->p2)]);
-    // A parcela da venda não muda: a receber 40,00 (P2 20 + P3 20), estoque 5 + 1 = 6.
-    expect(dapAbertos($this->bizId, [$this->p1, $this->p2, $this->p3]))->toBe([$this->p1 => 0.0, $this->p2 => 20.0, $this->p3 => 20.0])
-        ->and(dapAReceber($this))->toBe(40.0)
-        ->and(EstoqueFixture::currentStock($this->p, 0, $this->loc))->toBe(6.0);
-
-    // O Financeiro agrupa P2 + PD: +20,00 − 10,00 = +10,00, vencendo com P2.
-    $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->agrupar($this->bizId, [$this->p2, (int) $pd->id], (int) $this->usuario->id);
-    expect($g['saldo'])->toBe(10.0);
+    // Estoque 5 + 1 = 6. Decisão 4 (UC-DVREG-26): o recebimento já agrupa P2 + PD sozinho:
+    // +20,00 − 10,00 = +10,00, vencendo com P2. P3 não muda.
+    expect(EstoqueFixture::currentStock($this->p, 0, $this->loc))->toBe(6.0);
+    $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->doTitulo($this->bizId, (int) $pd->id);
+    expect($g)->not->toBeNull()
+        ->and($g['saldo'])->toBe(10.0)
+        ->and($o->financeiro_dados['agrupado_em'])->toBe($g['numero'])
+        ->and(dapAbertos($this->bizId, [$this->p1, $this->p2, $this->p3]))->toBe([$this->p1 => 0.0, $this->p2 => 0.0, $this->p3 => 20.0]);
     $novo = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('id', $g['titulo_id'])->first();
     expect($novo->tipo)->toBe('receber')
         ->and(round((float) $novo->valor_aberto, 2))->toBe(10.0)
@@ -237,7 +236,7 @@ it('UC-MM-03 [V0] sem escolher, o abatimento sai da próxima parcela em aberto (
     expect(round(dapAReceber($this) + (float) $novo->valor_aberto, 2))->toBe(round(40.00 - 10.00, 2));
 });
 
-it('UC-MM-03 [V0] trocar para P3: PD 10,00 vence com P3 (60 dias) e agrupa só com P3; P2 fica como está', function () {
+it('UC-MM-03 UC-DVREG-26 [V0] trocar para P3: PD 10,00 vence com P3 (60 dias) e agrupa só com P3; P2 fica como está', function () {
     $oc = dapConcluir($this, $this->p3)->assertOk()->json('ocorrencia');
 
     $pd = dapParcelaAPagar($this, (int) $oc['id']);
@@ -247,8 +246,11 @@ it('UC-MM-03 [V0] trocar para P3: PD 10,00 vence com P3 (60 dias) e agrupa só c
     expect((int) $o->financeiro_dados['parcela_titulo_id'])->toBe($this->p3)
         ->and($o->financeiro_dados['agrupar_com'])->toBe([dapNumero($this, $this->p3)]);
 
-    $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->agrupar($this->bizId, [$this->p3, (int) $pd->id], (int) $this->usuario->id);
-    expect($g['saldo'])->toBe(10.0);
+    // Decisão 4 (UC-DVREG-26): agrupada sozinha com P3 no recebimento.
+    $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->doTitulo($this->bizId, (int) $pd->id);
+    expect($g)->not->toBeNull()
+        ->and($g['saldo'])->toBe(10.0)
+        ->and(dapAbertos($this->bizId, [$this->p3]))->toBe([$this->p3 => 0.0]);
     $novo = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('id', $g['titulo_id'])->first();
     expect((string) $novo->vencimento)->toBe(Carbon::today()->addDays(60)->toDateString())
         ->and(dapAbertos($this->bizId, [$this->p2]))->toBe([$this->p2 => 20.0]);
@@ -300,7 +302,7 @@ it('UC-MM-03 "abater" gravado antes da decisão 8 (sem parcela escolhida) segue 
     $oc = dapConcluir($this, null, ['receber_agora' => false])->assertOk()->json('ocorrencia');
     // Simula a ocorrência gravada antes: a escolha sem a parcela.
     $dados = (array) DevolucaoOcorrencia::withoutGlobalScopes()->findOrFail($oc['id'])->financeiro_dados;
-    unset($dados['parcela_titulo_id'], $dados['parcela_numero'], $dados['parcela_vencimento']);
+    unset($dados['parcela_titulo_id'], $dados['parcela_numero'], $dados['parcela_vencimento'], $dados['agrupar_sozinho']);
     DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->where('id', $oc['id'])->update(['financeiro_dados' => json_encode($dados)]);
 
     $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])

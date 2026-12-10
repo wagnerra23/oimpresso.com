@@ -36,7 +36,7 @@ use Tests\Support\EstoqueFixture;
  *     título a receber T 1.500,00 no plano 3.1.01.001 (Receita de vendas), competência do mês
  *
  *   UC-DRE-09 · devolver 2 P (200,00) + abater 10% B (50,00) com a escolha "abater":
- *     parcela a pagar PD 250,00 no plano 3.1.02.001 (Devoluções) · agrupar T + PD → G 1.250,00
+ *     parcela a pagar PD 250,00 no plano 3.1.02.001 (Devoluções) · agrupa sozinho T + PD → G 1.250,00
  *     DRE do mês:          ANTES (sem a regra)      DEPOIS
  *       receita bruta      1.500,00 + 1.250,00      1.500,00   (G fica de fora)
  *       (−) deduções       0,00 (PD em "a classificar")  −250,00
@@ -258,7 +258,8 @@ it('UC-DRE-09 [V0] devolução em Deduções e parcela do agrupamento fora: 1.50
     $plano = DB::table('fin_planos_conta')->where('business_id', $this->bizId)->where('id', $pd->plano_conta_id)->first();
     expect($plano->dre_linha === 'deducoes' || ($plano->dre_linha === null && str_starts_with((string) $plano->codigo, '3.1.02.')))->toBeTrue();
 
-    $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->agrupar($this->bizId, [$titulo, (int) $pd->id], (int) $this->usuario->id);
+    // Decisão 4 (2026-12-10): o recebimento já agrupou T + PD sozinho.
+    $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->doTitulo($this->bizId, (int) $pd->id);
     expect($g['saldo'])->toBe(1250.0);
 
     $dre = app(\Modules\Financeiro\Services\DreService::class)->montar($this->bizId, 'mes', Carbon::today()->format('Y-m'));
@@ -286,7 +287,8 @@ it('UC-FLXR-01 [V0][T0] realizado conta só dinheiro: compensação fora, baixa 
     $oc = dstConcluir($this, [dstDevolver($this->linhaP, 2), dstAbater($this->linhaB, 10)], ['financeiro' => ['opcao' => 'abater']])
         ->assertOk()->json('ocorrencia');
     $pd = (int) DB::table('fin_titulos')->where('business_id', $this->bizId)->where('origem_chave', 'devolucao_venda:' . $oc['id'])->value('id');
-    $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->agrupar($this->bizId, [$titulo, $pd], (int) $this->usuario->id);
+    // Decisão 4 (2026-12-10): o recebimento já agrupou T + PD sozinho.
+    $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->doTitulo($this->bizId, $pd);
     // O cliente paga G em dinheiro.
     dstBaixa($this->bizId, (int) $g['titulo_id'], 1250.00, 'dinheiro', (int) $this->usuario->id);
     // Uma baixa de 100,00 em dinheiro, estornada (−100,00).

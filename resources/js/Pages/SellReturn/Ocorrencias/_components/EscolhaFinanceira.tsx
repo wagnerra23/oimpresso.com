@@ -16,7 +16,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { fmtBRL } from './ocorrencia';
-import { parcelasEmAberto } from './regrasDaEscolha';
+import { parcelasEmAberto, previaDoAgrupamento } from './regrasDaEscolha';
 
 export type OpcaoFinanceira = 'abater' | 'credito' | 'vale' | 'parcela' | 'estorno' | 'cobrar';
 
@@ -93,18 +93,23 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, stri
         `${s.prazo.aberto ? '' : 'O caixa da venda continua fechado; a devolução entra no Financeiro de hoje. '}Forma: ${forma.toLowerCase()}.`,
       ];
     case 'abater': {
-      // 2026-12-09: a parcela da venda não muda; o Financeiro agrupa as duas (+aberto − valor).
-      // Decisão 8: agrupa com a parcela escolhida e vence com ela.
-      const p = parcelasEmAberto(s).find((x) => x.titulo_id === e.parcela);
-      const aberto = p ? p.aberto : s.em_aberto;
-      const com = p ? `a parcela ${p.numero} (${fmtBRL(p.aberto)}, vence ${fmtData(p.vencimento)})` : `o que está em aberto (${fmtBRL(s.em_aberto)})`;
-      const saldo = aberto - valor;
-      return [
-        `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada. A parcela da venda não muda.`,
-        saldo >= -0.005
-          ? `No Financeiro, agrupada com ${com}: fica ${fmtBRL(saldo)} a receber.`
-          : `No Financeiro, agrupada com ${com}: sobra ${fmtBRL(-saldo)} a pagar ao cliente.`,
-      ];
+      // Decisão 8: o abatimento sai da parcela escolhida. Decisão 4 (2026-12-10): ao concluir, a
+      // parcela a pagar já sai agrupada com ela (+aberto − valor), vencendo com ela; com boleto
+      // registrado no banco, não agrupa sozinho (fica para o Financeiro).
+      const primeira = `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada, agrupada com a parcela escolhida.`;
+      const p = previaDoAgrupamento(parcelasEmAberto(s).find((x) => x.titulo_id === e.parcela), valor, hojeIso());
+      if (!p) return [primeira, 'Não há parcela em aberto para agrupar.'];
+      if (p.comBoleto) {
+        return [
+          primeira,
+          `A parcela ${p.numero} tem boleto registrado no banco, então não agrupa sozinho. O Financeiro agrupa depois de cancelar o boleto, senão o boleto antigo continua pagável.`,
+        ];
+      }
+      const com = `Ao receber, agrupada com a parcela ${p.numero} (${fmtBRL(p.aberto)})`;
+      const vence = p.vencimento ? `, vence em ${fmtData(p.vencimento).slice(0, 5)}` : '';
+      if (p.saldo > 0.005) return [primeira, `${com}: fica ${fmtBRL(p.saldo)} a receber${vence}.`];
+      if (p.saldo < -0.005) return [primeira, `${com}: sobra ${fmtBRL(-p.saldo)} a pagar ao cliente${vence}.`];
+      return [primeira, `${com}: fica quitada, o cliente não paga mais nada por ela.`];
     }
     default:
       return ['Escolha o que fazer com o valor.', ''];

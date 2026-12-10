@@ -8,6 +8,35 @@ export function parcelasEmAberto(s: SituacaoFinanceira): ParcelaDaVenda[] {
   return s.parcelas.filter((p) => p.aberto > 0.005);
 }
 
+/** Prévia do agrupamento automático do "abater" (decisão 4, 2026-12-10). */
+export interface PreviaDoAgrupamento {
+  numero: string;
+  aberto: number;
+  /** + o cliente paga · − a loja paga ao cliente · 0 nada a pagar. */
+  saldo: number;
+  /** Vencimento da parcela nova (null sem parcela nova). */
+  vencimento: string | null;
+  /** Boleto registrado no banco: não agrupa sozinho (fica para o Financeiro). */
+  comBoleto: boolean;
+}
+
+/**
+ * O agrupamento que o recebimento faz sozinho com a parcela escolhida no "abater" (decisão 8) —
+ * a mesma regra de FinanceiroDaDevolucao::agruparSozinho: aberto da parcela − valor, vencendo com
+ * a parcela (a parcela a pagar da devolução vence com ela, nunca antes de hoje). Sem parcela: null.
+ */
+export function previaDoAgrupamento(parcela: ParcelaDaVenda | undefined, valor: number, hoje: string): PreviaDoAgrupamento | null {
+  if (!parcela || parcela.aberto <= 0.005) return null;
+  const saldo = Math.round((parcela.aberto - valor) * 100) / 100;
+  return {
+    numero: parcela.numero,
+    aberto: parcela.aberto,
+    saldo,
+    vencimento: saldo > 0.005 ? parcela.vencimento : saldo < -0.005 ? (parcela.vencimento > hoje ? parcela.vencimento : hoje) : null,
+    comBoleto: parcela.boleto,
+  };
+}
+
 /** A escolha está completa para enviar? (Parcela pede vencimento; estorno pede autorização.) */
 export function escolhaCompleta(e: Escolha): boolean {
   if (!e.opcao) return false;

@@ -47,6 +47,11 @@ use Illuminate\Support\Facades\Schema;
  * (AgrupamentoDeTitulos: +300,00 − 50,00 = +250,00). As ocorrências "abater" anteriores (baixa
  * automática, `financeiro_dados.modelo` ausente) continuam como foram gravadas.
  *
+ * Decisão 4 (2026-12-10): o "abater" escolhido a partir de agora leva `agrupar_sozinho`, e o
+ * recebimento já agrupa a parcela a pagar com a parcela a receber escolhida (decisão 8)
+ * (`agruparSozinho`); a tela mostra a prévia antes. Com boleto registrado no banco, não agrupa: fica
+ * `agrupamento_pendente` para o Financeiro. Escolha gravada antes (sem o campo) segue à mão.
+ *
  * Ocorrência sem escolha (antes da onda 3, API do Connector, caminho antigo): nada aqui roda. Desde
  * 2026-12-10 (decisão do Luiz, "seguir caminho do Luiz") o Financeiro NÃO abate mais a parcela da
  * venda nesse caminho: o devido vira parcela a pagar ao cliente (DevolucaoSemEscolhaAPagar), como o
@@ -185,6 +190,9 @@ final class FinanceiroDaDevolucao
             return;
         }
         $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
+        if ($escolha['opcao'] === DevolucaoOcorrencia::FIN_ABATER) {
+            $escolha['agrupar_sozinho'] = true; // decisão 4: só escolha nova; a gravada antes segue à mão
+        }
         $dados = $this->conferir($businessId, $venda, $ocorrencia, $escolha, true);
 
         $ocorrencia->financeiro_opcao = (string) $escolha['opcao'];
@@ -193,7 +201,7 @@ final class FinanceiroDaDevolucao
     }
 
     /**
-     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null}  $escolha
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null, agrupar_sozinho?:bool}  $escolha
      * @return array<string, mixed>
      */
     private function conferir(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, array $escolha, bool $nova = false): array
@@ -248,6 +256,9 @@ final class FinanceiroDaDevolucao
         if ($opcao === DevolucaoOcorrencia::FIN_ABATER && ($nova || array_key_exists('parcela_titulo_id', $escolha))) {
             $dados += $this->parcelaDoAbatimento($situacao['parcelas'], $escolha['parcela_titulo_id'] ?? null, $nova);
         }
+        if ($opcao === DevolucaoOcorrencia::FIN_ABATER && ! empty($escolha['agrupar_sozinho'])) {
+            $dados['agrupar_sozinho'] = true; // decisão 4: agrupa no recebimento
+        }
 
         return $dados;
     }
@@ -293,6 +304,9 @@ final class FinanceiroDaDevolucao
                         fn (array $p) => $p['numero'],
                         array_filter($this->parcelas($businessId, $venda), fn (array $p) => $p['aberto'] > self::EPS)
                     ));
+                    if (! empty($dados['agrupar_sozinho'])) {
+                        $dados = $this->agruparSozinho($businessId, $venda, $titulo['id'], $dados, $userId) + $dados;
+                    }
                     $pagamentoId = $this->pagar($businessId, $acumulador, $valor, 'other', self::PREFIXOS[DevolucaoOcorrencia::FIN_PARCELA] . $numero,
                         "Devolução {$numero}: parcela a pagar {$titulo['numero']} para agrupar com a parcela da venda no Financeiro", $userId);
                     break;
@@ -730,6 +744,45 @@ final class FinanceiroDaDevolucao
         ]);
 
         return ['id' => (int) $titulo->id, 'numero' => (string) $titulo->numero];
+    }
+
+    /**
+     * Decisão 4 (2026-12-10): agrupa a parcela a pagar da devolução com a parcela a receber
+     * escolhida no "abater" (decisão 8: `parcela_titulo_id`, conferida de novo no recebimento) —
+     * o mesmo AgrupamentoDeTitulos do botão Agrupar do Financeiro. A parcela nova vence com a
+     * parcela escolhida. Trava: parcela com boleto registrado no banco não agrupa sozinha (o boleto
+     * antigo continuaria pagável — UC-COB-08); fica para o Financeiro. A prévia da tela é a mesma
+     * regra (`previaDoAgrupamento`, regrasDaEscolha.ts).
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array{agrupado_em?:string, agrupamento_pendente?:string}
+     */
+    private function agruparSozinho(int $businessId, Transaction $venda, int $tituloAPagarId, array $dados, int $userId): array
+    {
+        if (! class_exists(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class) || ! \Modules\Financeiro\Services\AgrupamentoDeTitulos::disponivel()) {
+            return ['agrupamento_pendente' => 'O agrupamento automático não está instalado: o Financeiro agrupa.'];
+        }
+        $parcela = null;
+        foreach ($this->parcelas($businessId, $venda) as $p) {
+            if (isset($dados['parcela_titulo_id']) && $p['titulo_id'] === (int) $dados['parcela_titulo_id'] && $p['aberto'] > self::EPS) {
+                $parcela = $p;
+            }
+        }
+        if ($parcela === null) {
+            return ['agrupamento_pendente' => 'Não há parcela em aberto para agrupar.'];
+        }
+        if (! empty($parcela['boleto'])) {
+            return ['agrupamento_pendente' => 'A parcela ' . $parcela['numero']
+                . ' tem boleto registrado no banco: o Financeiro agrupa depois de cancelar o boleto.'];
+        }
+        try {
+            $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+                ->agrupar($businessId, [(int) $parcela['titulo_id'], $tituloAPagarId], $userId);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return ['agrupamento_pendente' => $e->getMessage()];
+        }
+
+        return ['agrupado_em' => (string) $g['numero']];
     }
 
     /**
