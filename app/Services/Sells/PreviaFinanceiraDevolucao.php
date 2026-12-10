@@ -105,7 +105,7 @@ class PreviaFinanceiraDevolucao
             // Onda 3: todas as parcelas da venda, da última para a primeira (DevolucaoVendaTituloService::previa).
             $p = $servico->previa($simulada);
             // 2026-12-10 (regra do Luiz): devolução nova não abate; o devido vira parcela a pagar.
-            $aPagar = ($p['regra'] ?? 'abater') === 'a_pagar';
+            $aPagar = $p['regra'] === 'a_pagar';
             $regra = ['regra' => $aPagar ? 'a_pagar' : 'abater', 'a_pagar' => $aPagar ? round($devido, 2) : 0.0];
             if (! $p['tem_titulo']) {
                 return ['tem_titulo' => false, 'em_aberto_na_venda' => 0.0, 'ja_abatido' => 0.0, 'abate' => 0.0, 'credito' => $aPagar ? 0.0 : round($devido, 2), 'parcelas' => []] + $regra;
