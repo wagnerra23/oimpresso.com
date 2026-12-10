@@ -187,14 +187,14 @@ class DataController extends Controller
                     $menu->url(
                         url($banco[0]['href']),
                         'Banco',
-                        array_filter([
+                        [ // sem `primary`, nada pode vir nulo: dispensa o array_filter das outras entradas
                             'icon'     => 'fa fas fa-building-columns',
                             'style'    => 'background-color:' . $background_color,
                             'active'   => in_array($seg2, ['extrato', 'conciliacao', 'contas-bancarias'], true),
                             'group'    => 'financas',
                             'shortcut' => 'G B',
                             'ghosts'   => $banco,
-                        ], fn ($v) => $v !== null)
+                        ]
                     )->order(85.30);
                 }
 
