@@ -174,7 +174,7 @@ final class FinanceiroDaDevolucao
      * Confere a escolha contra a venda e o valor da ocorrência e a guarda nela. Aplicada no
      * recebimento (`aplicar`). `$escolha` null: ocorrência sem escolha (Financeiro como sempre).
      *
-     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null}|null  $escolha
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null}|null  $escolha
      */
     public function guardarEscolha(int $businessId, DevolucaoOcorrencia $ocorrencia, ?array $escolha): void
     {
@@ -182,7 +182,7 @@ final class FinanceiroDaDevolucao
             return;
         }
         $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
-        $dados = $this->conferir($businessId, $venda, $ocorrencia, $escolha);
+        $dados = $this->conferir($businessId, $venda, $ocorrencia, $escolha, true);
 
         $ocorrencia->financeiro_opcao = (string) $escolha['opcao'];
         $ocorrencia->financeiro_dados = $dados;
@@ -193,7 +193,7 @@ final class FinanceiroDaDevolucao
      * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null}  $escolha
      * @return array<string, mixed>
      */
-    private function conferir(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, array $escolha): array
+    private function conferir(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, array $escolha, bool $nova = false): array
     {
         $opcao = (string) ($escolha['opcao'] ?? '');
         $valor = round((float) $ocorrencia->total, 2);
@@ -240,6 +240,11 @@ final class FinanceiroDaDevolucao
         if ($opcao === DevolucaoOcorrencia::FIN_CREDITO) {
             $dados += ['meses' => $situacao['credito']['meses']];
         }
+        // Decisão 8 (2026-12-10): o abatimento agrupa com UMA parcela, escolhida. Só devolução nova
+        // (ou já gravada com a escolha); "abater" gravado antes segue como foi gravado.
+        if ($opcao === DevolucaoOcorrencia::FIN_ABATER && ($nova || array_key_exists('parcela_titulo_id', $escolha))) {
+            $dados += $this->parcelaDoAbatimento($situacao['parcelas'], $escolha['parcela_titulo_id'] ?? null, $nova);
+        }
 
         return $dados;
     }
@@ -272,12 +277,16 @@ final class FinanceiroDaDevolucao
                     // 2026-12-09: parcela a pagar ("compensar no próximo acerto", data de hoje) para o
                     // Financeiro agrupar com a parcela da venda. O pagamento PD- na devolução zera o
                     // devido: o Financeiro não dá baixa automática em parcela nenhuma.
+                    // Decisão 8: com a parcela escolhida, a parcela a pagar vence com ela (nunca antes
+                    // de hoje) e agrupa só com ela.
+                    $escolhida = isset($dados['parcela_titulo_id']);
+                    $hoje = Carbon::today()->toDateString();
                     $titulo = $this->lancarParcela($businessId, $ocorrencia, $venda, $valor,
-                        ['forma' => 'acerto', 'vencimento' => Carbon::today()->toDateString()], $userId);
+                        ['forma' => 'acerto', 'vencimento' => $escolhida ? max($hoje, (string) $dados['parcela_vencimento']) : $hoje], $userId);
                     $tituloId = $titulo['id'];
                     $dados['modelo'] = 'agrupar';
                     $dados['titulo_numero'] = $titulo['numero'];
-                    $dados['agrupar_com'] = array_values(array_map(
+                    $dados['agrupar_com'] = $escolhida ? [(string) $dados['parcela_numero']] : array_values(array_map(
                         fn (array $p) => $p['numero'],
                         array_filter($this->parcelas($businessId, $venda), fn (array $p) => $p['aberto'] > self::EPS)
                     ));
@@ -516,6 +525,38 @@ final class FinanceiroDaDevolucao
     }
 
     // ── Peças ────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Decisão 8 (Luiz, 2026-12-10, venda/obra em várias parcelas): de qual parcela a receber sai o
+     * abatimento. Sem escolha, a próxima em aberto (a de vencimento mais próximo). Só parcelas desta
+     * venda e desta empresa (`parcelas()`), com saldo. Ao registrar (`$estrita`), parcela que não
+     * está em aberto nesta venda é recusada; ao efetivar, se ela foi paga no meio, vai a próxima.
+     *
+     * @param  list<array{titulo_id:int, numero:string, vencimento:string, aberto:float}>  $parcelas
+     * @return array{parcela_titulo_id:int, parcela_numero:string, parcela_vencimento:string}
+     */
+    private function parcelaDoAbatimento(array $parcelas, mixed $tituloId, bool $estrita): array
+    {
+        $abertas = array_values(array_filter($parcelas, fn (array $p) => $p['aberto'] > self::EPS));
+        $escolhida = $abertas[0] ?? null;
+        if ($tituloId !== null && $tituloId !== '') {
+            $achada = null;
+            foreach ($abertas as $p) {
+                if ($p['titulo_id'] === (int) $tituloId) {
+                    $achada = $p;
+                }
+            }
+            if ($achada === null && $estrita) {
+                throw new SellReturnExceedsSold('A parcela escolhida não está em aberto nesta venda.');
+            }
+            $escolhida = $achada ?? $escolhida;
+        }
+        if ($escolhida === null) {
+            throw new SellReturnExceedsSold('Não há parcela em aberto.');
+        }
+
+        return ['parcela_titulo_id' => $escolhida['titulo_id'], 'parcela_numero' => $escolhida['numero'], 'parcela_vencimento' => $escolhida['vencimento']];
+    }
 
     /** @return array{valor:string, rotulo:string, descricao:string, bloqueio:?string} */
     private function opcao(string $valor, string $descricao, ?string $bloqueio): array

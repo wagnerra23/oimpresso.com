@@ -16,6 +16,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { fmtBRL } from './ocorrencia';
+import { parcelasEmAberto } from './regrasDaEscolha';
 
 export type OpcaoFinanceira = 'abater' | 'credito' | 'vale' | 'parcela' | 'estorno' | 'cobrar';
 
@@ -59,6 +60,8 @@ export interface Escolha {
   forma: string;
   vencimento: string;
   autorizacao: string;
+  /** "Abater": de qual parcela a receber sai o abatimento (decisão 8). O servidor confere. */
+  parcela: number | null;
 }
 
 interface Props {
@@ -91,12 +94,16 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, stri
       ];
     case 'abater': {
       // 2026-12-09: a parcela da venda não muda; o Financeiro agrupa as duas (+aberto − valor).
-      const saldo = s.em_aberto - valor;
+      // Decisão 8: agrupa com a parcela escolhida e vence com ela.
+      const p = parcelasEmAberto(s).find((x) => x.titulo_id === e.parcela);
+      const aberto = p ? p.aberto : s.em_aberto;
+      const com = p ? `a parcela ${p.numero} (${fmtBRL(p.aberto)}, vence ${fmtData(p.vencimento)})` : `o que está em aberto (${fmtBRL(s.em_aberto)})`;
+      const saldo = aberto - valor;
       return [
         `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada. A parcela da venda não muda.`,
         saldo >= -0.005
-          ? `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): fica ${fmtBRL(saldo)} a receber.`
-          : `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): sobra ${fmtBRL(-saldo)} a pagar ao cliente.`,
+          ? `No Financeiro, agrupada com ${com}: fica ${fmtBRL(saldo)} a receber.`
+          : `No Financeiro, agrupada com ${com}: sobra ${fmtBRL(-saldo)} a pagar ao cliente.`,
       ];
     }
     default:
@@ -109,6 +116,7 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
   const pagas = s.parcelas.filter((p) => p.aberto <= 0.005).length;
   const situacaoTitulo = s.parcelas.length === 0 ? null : pagas === s.parcelas.length ? 'Pago' : pagas > 0 ? 'Parcial' : 'Em aberto';
   const [ef1, ef2] = efeito(s, escolha, valor);
+  const abertas = parcelasEmAberto(s);
 
   return (
     <Stack gap={3} className="text-sm" data-contract="escolha-financeira">
@@ -173,6 +181,24 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
             </Select>
           </Stack>
         </Inline>
+      )}
+
+      {escolha.opcao === 'abater' && abertas.length > 0 && (
+        <Stack gap={1} className="ml-6" data-contract="abater-parcela">
+          <Label className="text-xs">Abater da parcela</Label>
+          <Select value={escolha.parcela === null ? undefined : String(escolha.parcela)} onValueChange={(v) => mudar({ parcela: Number(v) })}>
+            <SelectTrigger className="h-[35px] w-80" aria-label="Parcela de onde sai o abatimento">
+              <SelectValue placeholder="Escolha a parcela" />
+            </SelectTrigger>
+            <SelectContent>
+              {abertas.map((p) => (
+                <SelectItem key={p.titulo_id} value={String(p.titulo_id)}>
+                  {`${p.numero} · vence ${fmtData(p.vencimento)} · ${fmtBRL(p.aberto)}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Stack>
       )}
 
       {escolha.opcao === 'estorno' && (
