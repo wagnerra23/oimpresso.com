@@ -229,8 +229,19 @@ describe('abasDaBarra — o que a barra mostra pra este menu e esta tela', () =>
   });
 
   it('ghost de outro módulo com a mesma key não libera aba do Financeiro', () => {
-    const outro: FinMenuEntry[] = [{ label: 'Vendas', group: 'vendas', ghosts: [{ key: 'impostos', label: 'Impostos', href: '/x' }] }];
+    const outro: FinMenuEntry[] = [
+      { label: 'Financeiro', group: 'financas', ghosts: [{ key: 'unificado', label: 'Lançamentos', href: '/financeiro/unificado' }] },
+      { label: 'Vendas', group: 'vendas', ghosts: [{ key: 'impostos', label: 'Impostos', href: '/x' }] },
+    ];
     expect(abasDaBarra(outro, 'unificado').map((g) => g.key)).toEqual(['unificado']);
+  });
+
+  it('sem nenhuma entrada do Financeiro no menu, a barra fica inteira (não some)', () => {
+    // Caso do tenant do E2E (sem o grupo Finanças na sidebar): o filtro tirava tudo e a
+    // barra sumia — o T7 não achava a aba (CI do #12184, 2026-12-10).
+    const vendas: FinMenuEntry[] = [{ label: 'Vendas', group: 'vendas', ghosts: [] }];
+    expect(abasDaBarra(vendas, 'unificado')).toEqual(FINANCEIRO_SUBNAV_GHOSTS);
+    expect(abasDaBarra(undefined, 'dre').map((g) => g.key)).toContain('relatorios');
   });
 
   it('conta de largura usa só as fixas que a pessoa tem', () => {
