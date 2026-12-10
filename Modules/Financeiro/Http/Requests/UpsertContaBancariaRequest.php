@@ -3,7 +3,7 @@
 namespace Modules\Financeiro\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Modules\Financeiro\Strategies\CnabDirectStrategy;
+use Modules\Financeiro\Support\BancosBoleto;
 
 class UpsertContaBancariaRequest extends FormRequest
 {
@@ -19,7 +19,7 @@ class UpsertContaBancariaRequest extends FormRequest
 
     public function rules(): array
     {
-        $bancosCnab    = array_keys(CnabDirectStrategy::BANCO_MAP);
+        $bancosCnab    = BancosBoleto::CODIGOS;
         $bancosPermit  = array_merge($bancosCnab, self::GATEWAY_ONLY);
         $isGatewayOnly = in_array($this->input('banco_codigo'), self::GATEWAY_ONLY, true);
 

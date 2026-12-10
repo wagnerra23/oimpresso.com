@@ -144,7 +144,6 @@ Modules/Financeiro/Tests/Feature/TituloAutoServiceExpenseTest.php  # 2 failed, 5
 # D) SKIP TOTAL — 'passa' com ZERO assertions, logo não prova nada (1)
 #    exit 0 sem assertar é o verde-por-não-execução. Fica fora até alguém
 #    decidir se o skip-guard é legítimo ou se o teste deve rodar de fato.
-Modules/Financeiro/Tests/Feature/BoletoMockEmissaoTest.php  # 3 skipped (0 assertions)
 
 # ─────────────────────────────────────────────────────────────────────────
 # E) FLAKE POR DEPENDÊNCIA DE ORDEM — passa isolado, falha conforme o sorteio (1)

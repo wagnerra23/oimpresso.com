@@ -17,7 +17,7 @@ declare(strict_types=1);
  * run-set da lane `financeiro-pest` reproduzido com o mesmo `comm -23` do workflow (árvore
  * 83 · quarentena 23 · RODANDO 60) diz quem roda; (c) `scripts/casos-test-results.json` diz
  * o que o manifesto G-7 carimbou. Resultado: `CobrancaControllerTest` (UC-COB-01/02/03/07)
- * e `BoletoMockEmissaoTest` (UC-COB-05) estão em `.github/financeiro-pest-quarantine.list`
+ * está em `.github/financeiro-pest-quarantine.list` (o `BoletoMockEmissaoTest`, UC-COB-05, saiu em 2026-12-10)
  * — o manifesto tem SÓ `UC-COB-04` e `UC-COB-06`. **2 de 7 execução-backed.** Ou seja:
  * enquanto a quarentena não cair, ESTE arquivo é a única cobertura desta tela de DINHEIRO
  * que de fato executa numa lane de PR. Sair da quarentena exige consertar os 4 vermelhos

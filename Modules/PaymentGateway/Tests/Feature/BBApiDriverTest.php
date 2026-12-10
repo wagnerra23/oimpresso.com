@@ -99,7 +99,7 @@ it('recusa convênio que não tem 7 dígitos', function () {
     app(BBApiDriver::class)->emitirBoleto(bbApiInput(), bbApiCred(config: ['convenio' => '123456']));
 })->throws(CredentialMisconfiguredException::class, '7 dígitos');
 
-it('registra o boleto com valor, juros, multa e desconto iguais aos do boleto da lib CNAB', function () {
+it('UC-COB-05 · registra o boleto com valor, juros, multa e desconto iguais aos do boleto da lib CNAB', function () {
     Http::fake([
         'oauth.hm.bb.com.br/*' => Http::response(['access_token' => 'tok-98', 'expires_in' => 600]),
         'api.hm.bb.com.br/*'   => Http::response([

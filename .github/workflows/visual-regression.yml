@@ -719,8 +719,8 @@ jobs:
       # servidor × cliente × `Inertia::defer`; o veredito sai do probe, não desta prosa.
       #
       # O que SEGUE valendo da redação original: `CobrancaControllerTest` (UC-COB-01/02/03/07)
-      # e o `BoletoMockEmissaoTest` (UC-COB-05) estão em
-      # `.github/financeiro-pest-quarantine.list`, e o `scripts/casos-test-results.json` tem
+      # está em `.github/financeiro-pest-quarantine.list` (o `BoletoMockEmissaoTest`, UC-COB-05, saiu
+      # em 2026-12-10 e o UC passou a ser provado pelo `BBApiDriverTest`), e o `scripts/casos-test-results.json` tem
       # só `UC-COB-04`/`UC-COB-06` — 2 de 7 UC com prova de execução. Enquanto a quarentena
       # não cair, este step é a única cobertura desta tela que EXECUTA numa lane de PR. Razão
       # a mais pra ele não ficar mudo.

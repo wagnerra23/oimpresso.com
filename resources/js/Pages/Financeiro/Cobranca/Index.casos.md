@@ -62,7 +62,9 @@ Status: 🧪 (`OnCobrancaPagaCreateFinanceiroTituloTest`)
 Dado cobrança emitida · Quando o gateway confirma o pagamento · Então nasce/quita o título correspondente no Financeiro com a **forma realizada** (read-only na Unificada).
 
 ## UC-COB-05 — Boleto/PIX emitido tem artefato conferível no drawer
-Status: 🧪 (`BoletoMockEmissaoTest` — emissão mock 21 bancos)
+Status: 🧪 (`BBApiDriverTest` — o banco devolve linha digitável e código de barras, e o PDF só sai se o código de barras bate com o calculado)
+
+> 2026-12-10: a prova era o `BoletoMockEmissaoTest`, que testava a emissão antiga do Financeiro (`CnabDirectStrategy`). Essa emissão não tinha chamador e foi removida; ele estava em quarentena, com 0 asserções. A prova passa a ser a emissão viva, do PaymentGateway.
 Boleto mostra linha digitável + código de barras; PIX mostra BR Code; cartão mostra last4 — cada tipo com seu drawer condicional.
 
 ## UC-COB-06 — Webhook do banco é idempotente
