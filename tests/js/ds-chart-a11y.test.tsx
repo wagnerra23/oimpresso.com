@@ -37,7 +37,8 @@ async function violacoesGraves(container: HTMLElement) {
 /** Gradiente tem id aleatório (`cg` + 6 chars) nos dois componentes. */
 const normaliza = (html: string) => html.replace(/cg[0-9a-z]{1,8}/g, 'cgID');
 
-const fmtBRL = (v: number) => `R$ ${v}`;
+// Formato neutro (unidades), não moeda: valor monetário não vai para o git (regra Tier 0, brl-scan).
+const fmtUn = (v: number) => `${v} un`;
 
 // ───────────────────────────── 1. props ausentes = markup de antes ─────────────────────────────
 
@@ -59,7 +60,7 @@ const VARIANTES: Array<Partial<ChartProps>> = [
   { type: 'line' },
   { type: 'bar' },
   { type: 'bar', highlightLast: true },
-  { type: 'area', height: 220, color: 'var(--pos)', strokeWidth: 3, formatValue: fmtBRL },
+  { type: 'area', height: 220, color: 'var(--pos)', strokeWidth: 3, formatValue: fmtUn },
 ];
 
 describe('Chart — sem as props novas o markup é o de origin/main', () => {
@@ -108,7 +109,7 @@ const MESES: ChartDatum[] = [
 
 function montarTeclado(extra: Partial<ChartProps> = {}) {
   const r = render(
-    <Chart type="bar" data={MESES} keyboard ariaLabel="Saldo por mês" formatValue={fmtBRL} {...extra} />,
+    <Chart type="bar" data={MESES} keyboard ariaLabel="Saldo por mês" formatValue={fmtUn} {...extra} />,
   );
   const grupo = r.container.querySelector<HTMLElement>('[role="group"]');
   const vivo = r.container.querySelector<HTMLElement>('[aria-live="polite"]');
@@ -138,26 +139,26 @@ describe('Chart — navegação por teclado (keyboard)', () => {
     expect(vivo.textContent).toBe('');
 
     act(() => grupo.focus());
-    expect(vivo.textContent).toBe('Jan: R$ 10 (1 de 4)');
+    expect(vivo.textContent).toBe('Jan: 10 un (1 de 4)');
     // tooltip visual igual ao do hover
-    expect(container.textContent).toContain('Jan · R$ 10');
+    expect(container.textContent).toContain('Jan · 10 un');
 
     tecla(grupo, 'ArrowRight');
-    expect(vivo.textContent).toBe('Fev: R$ 25 (2 de 4)');
-    expect(container.textContent).toContain('Fev · R$ 25');
+    expect(vivo.textContent).toBe('Fev: 25 un (2 de 4)');
+    expect(container.textContent).toContain('Fev · 25 un');
 
     tecla(grupo, 'End');
-    expect(vivo.textContent).toBe('Abr: R$ 40 (4 de 4)');
+    expect(vivo.textContent).toBe('Abr: 40 un (4 de 4)');
     tecla(grupo, 'ArrowRight'); // não passa do último
-    expect(vivo.textContent).toBe('Abr: R$ 40 (4 de 4)');
+    expect(vivo.textContent).toBe('Abr: 40 un (4 de 4)');
 
     tecla(grupo, 'ArrowLeft');
-    expect(vivo.textContent).toBe('Mar: R$ 5 (3 de 4)');
+    expect(vivo.textContent).toBe('Mar: 5 un (3 de 4)');
 
     tecla(grupo, 'Home');
-    expect(vivo.textContent).toBe('Jan: R$ 10 (1 de 4)');
+    expect(vivo.textContent).toBe('Jan: 10 un (1 de 4)');
     tecla(grupo, 'ArrowLeft'); // não passa do primeiro
-    expect(vivo.textContent).toBe('Jan: R$ 10 (1 de 4)');
+    expect(vivo.textContent).toBe('Jan: 10 un (1 de 4)');
   });
 
   it('as setas impedem o scroll da página; outras teclas passam', () => {
@@ -198,7 +199,7 @@ describe('Chart — navegação por teclado (keyboard)', () => {
   it('highlightLast: o foco começa no último ponto', () => {
     const { grupo, vivo } = montarTeclado({ highlightLast: true });
     act(() => grupo.focus());
-    expect(vivo.textContent).toBe('Abr: R$ 40 (4 de 4)');
+    expect(vivo.textContent).toBe('Abr: 40 un (4 de 4)');
   });
 
   it('linha: as setas movem o marcador (circle) junto', () => {
@@ -231,11 +232,11 @@ describe('Chart — grade e eixo de valor', () => {
   });
 
   it('axis: rótulos pelo formatValue, ocultos do leitor de tela, na cor de texto', () => {
-    const { container } = render(<Chart type="bar" data={DADOS} axis formatValue={fmtBRL} />);
+    const { container } = render(<Chart type="bar" data={DADOS} axis formatValue={fmtUn} />);
     const eixo = container.querySelector('[data-chart-axis]');
     expect(eixo?.getAttribute('aria-hidden')).toBe('true');
     const rotulos = Array.from(eixo!.querySelectorAll('span')).map((s) => s.textContent);
-    expect(rotulos).toEqual(['R$ 0', 'R$ 10', 'R$ 20', 'R$ 30', 'R$ 40']);
+    expect(rotulos).toEqual(['0 un', '10 un', '20 un', '30 un', '40 un']);
     for (const s of Array.from(eixo!.querySelectorAll<HTMLElement>('span'))) {
       expect(s.style.color).toBe('var(--text-dim)');
     }
@@ -245,14 +246,14 @@ describe('Chart — grade e eixo de valor', () => {
 
   it('referenceLines: linha tracejada em token, e o domínio cresce para caber nela', () => {
     const { container } = render(
-      <Chart type="bar" data={DADOS} referenceLines={[{ value: 100, label: 'R$ 100 mínimo' }]} />,
+      <Chart type="bar" data={DADOS} referenceLines={[{ value: 100, label: '100 un mínimo' }]} />,
     );
     const ref = container.querySelector('[data-chart-ref]');
     expect(ref?.getAttribute('stroke')).toBe('var(--warn)');
     expect(ref?.getAttribute('stroke-dasharray')).toBe('4 3');
     // 100 virou o máximo do domínio → topo útil
     expect(Number(ref?.getAttribute('y1'))).toBeCloseTo(6, 5);
-    expect(container.textContent).toContain('R$ 100 mínimo');
+    expect(container.textContent).toContain('100 un mínimo');
   });
 });
 
@@ -390,7 +391,7 @@ describe('Chart — axe (serious/critical)', () => {
         colorAt={(_i, v) => (v < 15 ? 'var(--warn)' : undefined)}
         legend={[{ label: 'abaixo do mínimo', color: 'var(--warn)' }]}
         summary="Saldo por mês, de Jan a Abr. Março fica abaixo do mínimo."
-        formatValue={fmtBRL}
+        formatValue={fmtUn}
       />,
     );
     expect(await violacoesGraves(container)).toEqual([]);
