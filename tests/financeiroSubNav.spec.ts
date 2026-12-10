@@ -106,7 +106,7 @@ const g = (key: string) => ({ key, label: key, href: `/${key}` });
 const TUDO: FinMenuEntry[] = [
   { label: 'Caixa', group: 'financas', ghosts: [g('caixa')] },
   { label: 'Financeiro', group: 'financas', ghosts: [
-    'unificado', 'cobranca', 'contas-receber', 'fluxo', 'dre', 'relatorios', 'impostos', 'exportacao-contabil',
+    'unificado', 'cobranca', 'fluxo', 'dre', 'relatorios', 'impostos', 'exportacao-contabil',
     'plano-contas', 'categorias', 'gateway', 'contador',
   ].map(g) },
   { label: 'Banco', group: 'financas', ghosts: ['extrato', 'conciliacao', 'contas-bancarias'].map(g) },
@@ -124,10 +124,11 @@ describe('catálogo — cada tela num assunto só', () => {
     for (const k of [...keys(CONFIGURAR_FINANCEIRO), ...keys(ABAS_BANCO), 'caixa']) expect(fin).not.toContain(k);
   });
 
-  it('sem telas de outro módulo com barra própria nem a tela de Contas a Pagar', () => {
+  it('sem telas de outro módulo com barra própria nem as telas de Contas a Pagar e a Receber', () => {
     const todas = keys(FINANCEIRO_SUBNAV_GHOSTS);
     expect(todas).not.toContain('recurring-billing');
     expect(todas).not.toContain('contas-pagar');
+    expect(todas).not.toContain('contas-receber');
   });
 
   it('assunto de cada tela', () => {
@@ -143,7 +144,7 @@ describe('catálogo — cada tela num assunto só', () => {
 describe('abasDaBarra — as abas do assunto da tela', () => {
   it('Financeiro: operar e analisar, na ordem', () => {
     expect(keys(abasDaBarra(TUDO, 'unificado'))).toEqual([
-      'unificado', 'cobranca', 'fluxo', 'dre', 'relatorios', 'impostos', 'contas-receber', 'exportacao-contabil',
+      'unificado', 'cobranca', 'fluxo', 'dre', 'relatorios', 'impostos', 'exportacao-contabil',
     ]);
   });
 

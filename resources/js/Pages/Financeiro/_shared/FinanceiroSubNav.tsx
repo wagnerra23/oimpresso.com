@@ -7,7 +7,7 @@
 // ghost tabs ARIA tablist abaixo do header `os-page-h` custom da tela.
 //
 // Active prop = key do ghost atual (ex 'unificado' em Unificado/Index.tsx,
-// 'contas-receber' em ContasReceber/Index.tsx, etc). Fallback: nada renderiza
+// 'dre' em Dre/Index.tsx, etc). Fallback: nada renderiza
 // se shell.menu não tem entry "Financeiro" com ghosts (ex usuário sem permissão
 // financeiro.access ou Modules/Financeiro desinstalado).
 //

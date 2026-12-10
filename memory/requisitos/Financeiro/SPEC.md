@@ -47,7 +47,7 @@ owner: wagner
 **Quero** ver todos os títulos a receber em aberto, com filtro por aging e por cliente
 **Para** decidir quem ligar primeiro pra cobrar e quanto entra esta semana
 
-**Implementado em:** `resources/js/Pages/Financeiro/ContasReceber/Index.tsx` · verificado@09767fc (2026-06-13)
+**Implementado em:** `resources/js/Pages/Financeiro/Unificado/Index.tsx` · `Modules/Financeiro/Http/Controllers/UnificadoController.php` — aba A receber (a tela Contas a Receber virou redirect para ela em 2026-12-10)
 
 **Definition of Done:**
 - [ ] Rota acessível apenas com `financeiro.contas_receber.view` (`403` caso contrário)
@@ -2132,10 +2132,10 @@ Refs: ROADMAP-SDD (sweep do mês) · handoff 2026-06-21-1250
 
 ### US-FIN-064 · Redirect ContasReceber/ContasPagar → Unificado (deprecação)
 
-> owner: — · priority: p2 · estimate: 4h · status: todo · type: story
+> owner: — · priority: p2 · estimate: 4h · status: done · type: story
 > blocked_by: —
 
-**Implementado em:** _pendente_ — US `todo`: redirect CR/CP -> Unificado ainda nao aplicado (telas seguem servidas).
+**Implementado em:** `Modules/Financeiro/Routes/web.php` (redirects `contas-receber.index` e `contas-pagar.index` para a Unificada com a lente; telas removidas em 2026-12-10)
 
 Follow-up das PRs #3712 (régua) + #3718 (deprecação charters). Decisão [W] 2026-07-03: as telas standalone /financeiro/contas-receber e /financeiro/contas-pagar são superadas pelo Unificado (lentes A receber/A pagar + FinBaixaSheet + emitirBoletoTitulo Banco Inter). Charters já em status: deprecated.
 

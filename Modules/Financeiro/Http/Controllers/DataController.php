@@ -125,7 +125,6 @@ class DataController extends Controller
             // A Unificada abre também para quem só vê contas a receber ou a pagar (presa na aba dele).
             ['key' => 'unificado',     'label' => 'Lançamentos',    'href' => '/financeiro/unificado',    'can' => ['financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_pagar.view']],
             ['key' => 'cobranca',       'label' => 'Cobrança',         'href' => '/financeiro/cobranca',       'can' => 'financeiro.dashboard.view'],
-            ['key' => 'contas-receber', 'label' => 'Contas a Receber', 'href' => '/financeiro/contas-receber', 'can' => 'financeiro.contas_receber.view'],
             // Despesas só tem tela no Financeiro com a flag ligada (US-MWART-015/016). Desligada,
             // /expenses redireciona para a Unificada (RedirectLegacyFinanceiro) e a aba levaria a outra tela.
             ...($this->despesasNoFinanceiro() ? [
