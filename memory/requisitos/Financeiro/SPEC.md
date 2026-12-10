@@ -285,12 +285,12 @@ owner: wagner
 
 ### US-FIN-010 · Emitir boleto bancário (CNAB ou via gateway)
 
-> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
-
 > **Área:** Boleto
 > **Rota:** `POST /financeiro/contas-receber/{titulo}/boleto`
 > **Controller/ação:** `BoletoController@emitir`
 > **Permissão Spatie:** `financeiro.boletos.emitir`
+
+> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
 
 **Como** Larissa-financeiro
 **Quero** gerar boleto pra título a receber em 1 clique e mandar pro cliente por e-mail/WhatsApp
@@ -893,10 +893,10 @@ Sheet lateral em `/financeiro/boletos` pra emitir N boletos de uma vez a partir 
 
 ### US-FIN-018 · Boletos — Sheet Remessa/Retorno CNAB upload + processing
 
-> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
-
 > owner: wagner · priority: p2 · estimate: 16h · type: story
 > blocked_by: —
+
+> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
 
 **Implementado em:** _parcial_ · `resources/js/Pages/Financeiro/Cobranca/_components/SheetRemessaRetorno.tsx` · verificado@dd3ed7c (2026-07-01) — Sheet UI existe mas roda com dados MOCK (F3 UI-only); backend CnabDirectStrategy (gerarRemessa e processarRetorno) + upload e parse do .RET ainda pendentes.
 
@@ -919,10 +919,10 @@ Sheet lateral pra upload de arquivo de Remessa CNAB (.REM) + processamento de ar
 
 ### US-FIN-019 · Boletos — Drawer timeline cronológica rica via activity_log Spatie
 
-> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
-
 > owner: wagner · priority: p2 · estimate: 4h · status: todo · type: story
 > blocked_by: —
+
+> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
 
 **Implementado em:** _pendente_ — endpoint `GET /financeiro/boletos/{id}/timeline` + seção "Linha do tempo" no drawer nunca construídos.
 
@@ -942,10 +942,10 @@ Adicionar timeline cronológica no drawer detalhe do `/financeiro/boletos` mostr
 
 ### US-FIN-020 · Boletos — Jobs automáticos cobrança (lembrete + ativa + protesto)
 
-> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
-
 > owner: wagner · priority: p2 · estimate: 12h · status: todo · type: story
 > blocked_by: US-FIN-017 + Modules/Whatsapp omnichannel canal preferido
+
+> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
 
 **Implementado em:** _pendente_ — jobs `SendLembreteCobrancaJob`/`EscalateCobrancaAtivaJob`/`ProtestoJob` + tabela `cobranca_eventos` nunca construídos; funil de cobrança segue UI-only derivado de status.
 
