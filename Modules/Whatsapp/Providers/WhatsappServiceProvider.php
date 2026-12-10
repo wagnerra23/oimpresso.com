@@ -38,6 +38,7 @@ use Modules\Whatsapp\Console\Commands\ScanMediaDriftCommand;
 use Modules\Whatsapp\Console\Commands\SlaScanCommand;
 use Modules\Whatsapp\Console\Commands\WebhookCanaryCommand;
 use Modules\Whatsapp\Console\Commands\WhatsmeowHealthProbeCommand;
+use Modules\Whatsapp\Console\Commands\WhatsmeowImportarHistoricoCommand;
 use Modules\Whatsapp\Console\Commands\WhatsmeowResubscribeEventsCommand;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Entities\WhatsappMessage;
@@ -122,6 +123,7 @@ class WhatsappServiceProvider extends ServiceProvider
                 MetricsAggregateCommand::class,         // US-WA-021/041 — snapshot diário métricas (CYCLE-07 PR-3)
                 ChannelsReconcilerCommand::class,       // 2026-05-13 — auto-fix drift channels↔daemon (cron 5min)
                 WhatsmeowHealthProbeCommand::class,      // US-WA-308 — detecta queda sessão whatsmeow (cron 3min, incidente 2026-06-18)
+                WhatsmeowImportarHistoricoCommand::class, // importa o histórico que ficou só no WuzAPI (incidente 2026-12-10)
                 WhatsmeowResubscribeEventsCommand::class, // Fase B — re-assina LoggedOut em canais já provisionados (one-off, mecanismo D)
                 ChannelHealthSnapshotCommand::class,    // ADR 0288 — snapshot channel_health + alerta canal-down > N min (cron 5min, observabilidade)
                 ChannelResetCommand::class,             // 2026-05-13 — reset 1-comando channel travado

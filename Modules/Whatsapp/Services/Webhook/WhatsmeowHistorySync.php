@@ -44,7 +44,7 @@ final class WhatsmeowHistorySync
                 $key = $web['key'] ?? [];
                 $id = (string) ($key['ID'] ?? $key['id'] ?? '');
                 $conteudo = (array) ($web['message'] ?? []);
-                if ($id === '' || array_diff(array_keys($conteudo), self::SEM_CONTEUDO) === []) {
+                if ($id === '' || ! self::temConteudo($conteudo)) {
                     continue;
                 }
                 $fromMe = ($key['fromMe'] ?? false) === true;
@@ -70,7 +70,14 @@ final class WhatsmeowHistorySync
         return $eventos;
     }
 
-    private static function ehConversa(string $jid): bool
+    /** Mensagem com algo além de aviso de protocolo, reação ou chave de grupo. */
+    public static function temConteudo(array $message): bool
+    {
+        return array_diff(array_keys($message), self::SEM_CONTEUDO) !== [];
+    }
+
+    /** Conversa 1:1 — grupo, status, lista de transmissão e canal ficam de fora (igual ao tempo real). */
+    public static function ehConversa(string $jid): bool
     {
         return ! str_starts_with($jid, 'status@')
             && ! str_contains($jid, '@g.us')
