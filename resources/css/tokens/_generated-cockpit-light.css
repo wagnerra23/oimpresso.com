@@ -30,6 +30,9 @@
   --text: oklch(0.22 0.01 80);
   --text-dim: oklch(0.50 0.01 80);
   --text-mute: oklch(0.555 0.01 80);
+  --ink: oklch(0.24 0.012 80);
+  --ink-fg: oklch(1 0 0);
+  --ink-mute: oklch(0.75 0.012 80);
   --accent: oklch(0.55 0.15 295);
   --accent-2: oklch(0.62 0.15 295);
   --accent-soft: oklch(0.95 0.04 295);

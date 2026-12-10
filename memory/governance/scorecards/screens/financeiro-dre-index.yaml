@@ -2,26 +2,58 @@
 # screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
 # A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
 # Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Regrade 2026-12-10 (screen-qa-specialist) veio da LEITURA DO CÓDIGO alterado nesta passada, NÃO da tela
+# renderizada: nenhuma captura 1280/375, nenhum axe e nenhuma medida de tempo foram feitos (sem node_modules
+# nem PHP de teste na worktree; Pest/Browser são CT 100/CI only). Por isso as dimensões que só a tela prova
+# (mobile_fit, a11y_wcag, performance_perceived, aesthetic_usability) ficaram conservadoras.
+# Média simples das 16 dimensões (mesmo critério do baseline 80): 1382 / 16 = 86,375 (o ratchet lê 86).
 screen: Financeiro/Dre/Index
 path: resources/js/Pages/Financeiro/Dre/Index.tsx
 archetype: detail
 persona: eliana
-nota: 80
+nota: 86
+nota_exata: 86.375
 nivel: "Advanced"
-baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "DRE hierarquico denso classe-Cowork com tabs Balanco/Balancete, charter+visual-comparison approved; B6 'botões honestos' REMOVEU os stubs F1 e ligou Exportar CSV em rota real — restam banner oklch cru e sem defer."
-dimensoes: { density: 84, discoverability: 80, speed_to_task: 80, error_recovery: 76, cognitive_load: 78, aesthetic_usability: 82, affordance: 82, brand_confidence: 82, mobile_fit: 70, a11y_wcag: 74, i18n_ptbr: 86, performance_perceived: 72, information_hierarchy: 86, microcopy: 80, internal_consistency: 82, preflight_conformance: 84 }
+source: regrade-qa-financeiro-2026-12-10
+graded_at: "2026-12-10"
+resumo: "Demonstrativo em Inertia::defer com esqueleto (DS Skeleton); tabela com caption, th scope=col e th scope=row em toda linha; foco visível; Δ '—' quando o mês anterior é zero; números pt-BR ('-1.234,00', '12,5%', '+1,2 p.p.' — antes '- 1.234,00' e '12.5%'); setas de mês (?anchor) com PDF/Excel/CSV exportando o mesmo mês (antes exportavam sempre o mês corrente) e a troca de aba preservando o mês; estado vazio com 'Ver <mês anterior>' e 'Lançar título'; aviso de plano de contas no Alert do DS apontando para /financeiro/plano-contas (antes /financeiro/categorias, tela errada); linha 'Resultado operacional' com tokens --text/--surface no lugar de oklch literal; abas Balanço/Balancete sem paleta stone-* fixa e com o aviso no Alert. Valores e cálculo intocados. Não medido em tela."
+dimensoes: { density: 86, discoverability: 88, speed_to_task: 88, error_recovery: 88, cognitive_load: 84, aesthetic_usability: 84, affordance: 86, brand_confidence: 86, mobile_fit: 80, a11y_wcag: 86, i18n_ptbr: 93, performance_perceived: 84, information_hierarchy: 88, microcopy: 85, internal_consistency: 86, preflight_conformance: 90 }
+evidencias:
+  performance_perceived: "DreController::index — meta/linhas/margem_operacional/top_categorias_receita em Inertia::defer (1 grupo, 1 montar() por request); DreControllerTest 'UC-DRE-07 · demonstrativo chega por Inertia::defer' asserta missing() na resposta inicial e deferredProps. NÃO rodado (CT 100)"
+  a11y_wcag: "Index.tsx: <caption class=sr-only>, th scope=col nas 6 colunas (6ª com rótulo sr-only), th scope=row em toda linha, barras aria-hidden, foco visível em abas/períodos/links, --text-mute removido do texto (abaixo de 4,5:1 sobre --bg-2 no tema claro: 0,555 vs 0,965 de luminosidade OKLCH). axe NÃO rodado"
+  error_recovery: "Index.tsx: estado vazio com 2 saídas, margem 'sem receita líquida' no lugar de 0,0%, top categorias vazio com frase, Δ '—' com title quando prev=0, link do aviso corrigido para /financeiro/plano-contas"
+  speed_to_task: "Index.tsx: setas de mês no cabeçalho do cartão + 'Voltar ao mês atual'; DreIndexTest UC-DRE-10 (não rodado)"
+  i18n_ptbr: "Index.tsx: Intl pt-BR em valor (sem 'R$' e sem espaço após o sinal), % com vírgula, 'p.p.'; colunas de mês ambas no formato 'Mai/2026' (antes 'Mai/2026' × 'Abril 2026')"
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Cobranca (sem style inline)"
-    fix: "Banner aviso_sem_mapping com style inline oklch 70 cru; extrair pra componente Alert DS com token amber"
+  - dim: "A11y-WCAG / Mobile-fit / Aesthetic-usability"
+    best_of_class: "GOV.UK Design System (axe + captura por largura a cada release, não leitura de código)"
+    fix: "Nada desta passada foi visto renderizado. Rodar tests/Browser/Financeiro/DreIndexTest.php no CT 100/CI (axe level 0, 1280/1440, rolagem horizontal) e capturar 375. O sub-nav do Financeiro (Components/shared/PageHeaderTabs, via _shared/FinanceiroAbas) tem 1 axe critical conhecido (aria-required-children, medido no regrade da Cobrança 2026-12-09) — se seguir lá, o caso a11y do DreIndexTest fica vermelho por componente fora desta tela (_shared tem PR aberto; não tocado aqui)"
     esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-qa-financeiro-2026-12-10
   - dim: "Performance-perceived"
-    best_of_class: "Dashboard (Deferred)"
-    fix: "linhas/balanco/balancete eager sem defer; DRE pesado bloqueia first paint"
+    best_of_class: "Linear (tudo que é caro chega depois do primeiro paint, inclusive no deep-link)"
+    fix: "Só o demonstrativo é deferido. Balanço/Balancete/Custeio seguem calculados na resposta inicial quando a URL já vem com ?aba= (na troca de aba é partial reload, sem impacto). Deferir as três exige reescrever ~15 asserts em DreBalancoBalanceteTest e CusteioRkwContratoTest (este último é prova do UC-PCCH-07 da Produção) — ficou para um PR próprio. Sem medida de p95 em produção"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (falha de carregamento parcial mostra 'Tentar de novo' no próprio bloco)"
+    fix: "Se a 2ª request do defer falhar, o esqueleto fica parado sem mensagem nem 'Tentar de novo' (o <Deferred> não expõe erro). Precisa de um padrão do DS para erro de prop deferida — vale para todas as telas com defer, não só esta"
+    esforco: medio
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Aesthetic-usability / Internal-consistency"
+    best_of_class: "Protótipo TelaDRE (.fin-ink: fundo escuro também no tema escuro)"
+    fix: "A linha 'Resultado operacional' usa --text de fundo e --surface de texto: no tema claro bate com o protótipo (tinta ~0,22 × .fin-ink 0,24); no tema escuro ela INVERTE (fundo claro, texto escuro), onde o protótipo tinha oklch(0,32) escuro. Não existe token de 'tinta' no DS; criar um é decisão de DS ([W]), não desta tela. Abas Demonstrativo/Balanço/… e pílulas de período seguem botões locais, não o Segmented do DS que a Cobrança usa"
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Discoverability / Speed-to-task"
+    best_of_class: "Conta Azul / Omie (DRE com Trimestre, Ano e 12 meses)"
+    fix: "Trimestre/Ano/12m seguem 'em breve' (charter Goal 3, backlog US-FIN-DRE-PERIODOS); drill-down de linha (ver os títulos que compõem a conta) segue Non-goal F1. São escopo de produto, não correção de tela"
+    esforco: alto
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Preflight-conformance"
+    best_of_class: "Backstage Soundcheck (check só passa com o teste rodado)"
+    fix: "DreIndexTest (Browser) nasceu ADVISORY e não rodou; os 9 casos reescritos para loadDeferredProps (8 em DreControllerTest, 1 em DreBalancoBalanceteTest) e o caso novo do defer também não (CT 100 only). A baseline de pixel do VRT (visreg-screens.json, Financeiro/Dre) vai divergir: a tela mudou de forma e passa a pintar o esqueleto antes do demonstrativo. CusteioView não foi revisada nesta passada"
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10

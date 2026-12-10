@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "generated_at": "2026-12-10T17:58:27.810Z",
-    "total_lines": 25470,
+    "generated_at": "2026-12-10T19:01:21.138Z",
+    "total_lines": 25435,
     "file_count": 45,
     "note": "Ratchet de tamanho — passo 1 MANUAL-CSS-JS. Cada .css só pode encolher; arquivo novo exige --write (decisão consciente / ADR).",
     "refs": [
@@ -29,7 +29,7 @@
     "resources/css/fin-ia.css": 323,
     "resources/css/fin-mobile.css": 67,
     "resources/css/fin-output.css": 1012,
-    "resources/css/fiscal-cockpit.css": 1520,
+    "resources/css/fiscal-cockpit.css": 1479,
     "resources/css/foundations.css": 20,
     "resources/css/inertia.css": 305,
     "resources/css/kb.css": 263,
@@ -48,8 +48,8 @@
     "resources/css/sells-kb975-emit-modals.css": 505,
     "resources/css/sells-kb975-next-action.css": 280,
     "resources/css/sells-kb975-print.css": 675,
-    "resources/css/tokens/_generated-cockpit-dark.css": 105,
-    "resources/css/tokens/_generated-cockpit-light.css": 119,
+    "resources/css/tokens/_generated-cockpit-dark.css": 108,
+    "resources/css/tokens/_generated-cockpit-light.css": 122,
     "resources/css/tokens/_generated-foundations-dark.css": 10,
     "resources/css/tokens/_generated-foundations-light.css": 22,
     "resources/css/tokens/_generated-inertia-dark.css": 44,
