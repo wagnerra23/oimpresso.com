@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-10"
 ---
 
 # Casos de Uso & Aceite — Contas a Receber
@@ -305,6 +305,9 @@ de cada parte faturada, pedidos em 2026-10-23, estão em `../Unificado/Index.cas
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-10 · [W+C] revalidado (bump `last_run`): o painel de lembretes virou o componente compartilhado
+  `_shared/LembretesPainel` (o mesmo da aba A receber da Unificada) e a consulta foi para `LembretesCobrancaService`.
+  Mesmo conteúdo e mesma consulta; UC-CRREG-08 segue provado por `ReguaCobrancaContratoTest`.
 - 2026-12-07 · [W+C] UC-CRBX-01: link "Receber" em cada título aberto ou parcial, que abre o mesmo título na
   Visão Unificada (onde o "Recebi" já existe). Comportamento novo em `Index.tsx`; `last_run` 2026-10-26 → 2026-12-07 (G-6).
   Os UCs antigos não foram reexecutados (nenhum mudou: colunas, filtros, boleto e lembretes intactos).
