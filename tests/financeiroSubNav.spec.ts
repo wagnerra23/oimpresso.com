@@ -153,8 +153,18 @@ describe('abasVisiveis — barra do Financeiro cabe no espaço', () => {
 import { abasDaBarra, financeiroAbaExtra } from '@/Pages/Financeiro/_shared/financeiroMenu';
 
 describe('abasDaBarra — o que a barra mostra pra este menu e esta tela', () => {
-  const comDespesas: FinMenuEntry[] = [
+  // Menu de quem tem todas as permissões do Financeiro (o que o DataController manda hoje).
+  const TUDO: FinMenuEntry[] = [
     ...MENU,
+    { label: 'Financeiro', group: 'financas', ghosts: [
+      { key: 'relatorios', label: 'Relatórios', href: '/financeiro/relatorios' },
+      { key: 'categorias', label: 'Categorias', href: '/financeiro/categorias' },
+      { key: 'contador', label: 'Contador', href: '/financeiro/configuracoes/contador' },
+      { key: 'exportacao-contabil', label: 'Contabilidade', href: '/financeiro/exportacao-contabil' },
+    ] },
+  ];
+  const comDespesas: FinMenuEntry[] = [
+    ...TUDO,
     { label: 'Financeiro', group: 'financas', ghosts: [
       { key: 'despesas', label: 'Despesas', href: '/expenses' },
       { key: 'categorias-despesa', label: 'Categorias de despesa', href: '/expense-categories' },
@@ -162,7 +172,7 @@ describe('abasDaBarra — o que a barra mostra pra este menu e esta tela', () =>
   ];
 
   it('flag desligada (servidor não manda): Despesas e Categorias de despesa saem', () => {
-    const keys = abasDaBarra(MENU, 'unificado').map((g) => g.key);
+    const keys = abasDaBarra(TUDO, 'unificado').map((g) => g.key);
     expect(keys).not.toContain('despesas');
     expect(keys).not.toContain('categorias-despesa');
     expect(keys).toContain('categorias'); // o destino do redirect segue na barra
@@ -174,14 +184,14 @@ describe('abasDaBarra — o que a barra mostra pra este menu e esta tela', () =>
   });
 
   it('fora da DRE, as 7 fixas seguem na ordem do protótipo', () => {
-    expect(abasDaBarra(MENU, 'fluxo').slice(0, 7).map((g) => g.key)).toEqual([
+    expect(abasDaBarra(TUDO, 'fluxo').slice(0, 7).map((g) => g.key)).toEqual([
       'unificado', 'cobranca', 'fluxo', 'conciliacao', 'dre', 'plano-contas', 'impostos',
     ]);
   });
 
   it('em DRE e em Relatórios, Relatórios vem logo depois de "DRE / Relatórios"', () => {
     for (const active of ['dre', 'relatorios']) {
-      const keys = abasDaBarra(MENU, active).map((g) => g.key);
+      const keys = abasDaBarra(TUDO, active).map((g) => g.key);
       expect(keys.slice(4, 6)).toEqual(['dre', 'relatorios']);
       expect(keys.filter((k) => k === 'relatorios')).toHaveLength(1);
     }
@@ -196,6 +206,32 @@ describe('abasDaBarra — o que a barra mostra pra este menu e esta tela', () =>
 
   it('a 1280px na DRE: Relatórios aparece na barra', () => {
     const visiveis = abasVisiveis(965, financeiroAbaExtra('dre'));
-    expect(abasDaBarra(MENU, 'dre').slice(0, visiveis).map((g) => g.key)).toContain('relatorios');
+    expect(abasDaBarra(TUDO, 'dre').slice(0, visiveis).map((g) => g.key)).toContain('relatorios');
+  });
+
+  // Permissão: o DataController só manda as abas que a pessoa abre (as outras dariam 403).
+  // A barra mostrava as 19 pra todo mundo.
+  it('só com relatórios: a barra mostra DRE, Relatórios e Contabilidade, sem as contas', () => {
+    const soRelatorios: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: [
+      { key: 'dre', label: 'DRE', href: '/financeiro/dre' },
+      { key: 'relatorios', label: 'Relatórios', href: '/financeiro/relatorios' },
+      { key: 'exportacao-contabil', label: 'Contabilidade', href: '/financeiro/exportacao-contabil' },
+    ] }];
+    expect(abasDaBarra(soRelatorios, 'dre').map((g) => g.key)).toEqual(['dre', 'relatorios', 'exportacao-contabil']);
+  });
+
+  it('a aba da tela aberta fica, mesmo se o menu não a mandou', () => {
+    expect(abasDaBarra([{ label: 'Financeiro', group: 'financas', ghosts: [] }], 'caixa').map((g) => g.key)).toEqual(['caixa']);
+  });
+
+  it('ghost de outro módulo com a mesma key não libera aba do Financeiro', () => {
+    const outro: FinMenuEntry[] = [{ label: 'Vendas', group: 'vendas', ghosts: [{ key: 'impostos', label: 'Impostos', href: '/x' }] }];
+    expect(abasDaBarra(outro, 'unificado').map((g) => g.key)).toEqual(['unificado']);
+  });
+
+  it('conta de largura usa só as fixas que a pessoa tem', () => {
+    // só DRE de fixa: cabe, e o slot da DRE (Relatórios) entra junto
+    expect(abasVisiveis(965, true, ['dre'])).toBe(2);
+    expect(abasVisiveis(965, false, ['unificado', 'fluxo'])).toBe(2);
   });
 });

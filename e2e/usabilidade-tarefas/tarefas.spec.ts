@@ -498,3 +498,47 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
 
   await finalizar(m);
 });
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// T7 — barra de abas do Financeiro. Quem procura "os relatórios do período" lê a aba "DRE /
+// Relatórios" (rótulo do protótipo) e espera achá-los dali. Até 2026-12-10 a aba abria só a DRE e
+// os relatórios (/financeiro/relatorios: DRE gerencial, fluxo projetado × realizado, resumo) ficavam
+// no `⋯`. Fonte: Relatorios/Index.charter.md + análise da barra medida em prod (PR #12184).
+test('T7 · Larissa · abrir os relatórios do período a partir da Visão unificada (Financeiro)', async ({ page }) => {
+  const m = new Medidor(page, 'T7', 'Abrir os relatórios do período a partir da Visão unificada');
+  await entrar(page, '/financeiro/unificado');
+  const barra = page.getByRole('tablist', { name: 'Visão da página' });
+  await expect(barra.getByRole('tab', { name: /DRE \/ Relat/ })).toBeVisible({ timeout: 20_000 });
+  m.iniciar();
+
+  await m.passo('clicar na aba DRE / Relatórios', async () => {
+    await m.clicar(barra.getByRole('tab', { name: /DRE \/ Relat/ }));
+    await expect(page).toHaveURL(/\/financeiro\/dre/, { timeout: 20_000 });
+  });
+
+  await m.passo('achar Relatórios a partir da DRE', async () => {
+    const aba = barra.getByRole('tab', { name: /^Relat[óo]rios$/ });
+    if (await apareceu(aba, 5_000)) {
+      await m.clicar(aba);
+    } else {
+      m.defeito('T7: a aba "DRE / Relatórios" abre só a DRE e não mostra Relatórios na barra — fica escondido no ⋯.');
+      const mais = page.getByRole('button', { name: /^Mais \d+ op/ });
+      if (await apareceu(mais, 3_000)) {
+        await m.clicar(mais);
+        await m.clicar(page.getByRole('menuitem', { name: /^Relat[óo]rios$/ }));
+      } else {
+        await m.contorno('/financeiro/relatorios', 'sem caminho na tela da DRE para os relatórios do período');
+      }
+    }
+    await expect(page).toHaveURL(/\/financeiro\/relatorios/, { timeout: 20_000 });
+  });
+
+  await m.passo('a tela de relatórios abre com a barra do Financeiro', async () => {
+    await expect(page.getByRole('heading', { name: /Relat[óo]rios/ }).first()).toBeVisible({ timeout: 20_000 });
+    if (!(await apareceu(barra.getByRole('tab', { name: /DRE \/ Relat/ }), 5_000))) {
+      m.defeito('T7: a tela de relatórios abriu sem a barra de abas do Financeiro.');
+    }
+  });
+
+  await finalizar(m);
+});

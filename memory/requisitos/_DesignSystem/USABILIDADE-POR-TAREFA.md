@@ -47,7 +47,7 @@ last_reviewed: "2026-12-07"
 
 O aviso de cookies do 1º acesso é fechado **antes** de contar (aparece uma vez por navegador).
 
-## 2. As 6 tarefas (fonte de cada uma)
+## 2. As tarefas (fonte de cada uma)
 
 | # | Persona / cliente | Tarefa | Fonte |
 |---|---|---|---|
@@ -57,6 +57,7 @@ O aviso de cookies do 1º acesso é fechado **antes** de contar (aparece uma vez
 | T4 | Gráfica (Extreme, comunicação visual) | orçamento de banner 3×1 m em lona com ilhós e link de aceite para o cliente | `ComunicacaoVisual/Index.casos.md` UC-CV-10/11 + US-COMVIS-023 |
 | T5 | Balcão | cadastro de cliente novo com CPF e endereço pelo CEP | `Cliente/Index.charter.md` (drawer "Novo cliente") |
 | T6 | Balcão | consultar uma venda e reimprimir o recibo | `Sells/Index.casos.md` |
+| T7 | Larissa | a partir da Visão unificada, abrir os relatórios do período (aba "DRE / Relatórios") | `Financeiro/Relatorios/Index.charter.md`; barra medida em prod 2026-12-10 (PR #12184) |
 
 ## 3. Resultados medidos no CI
 

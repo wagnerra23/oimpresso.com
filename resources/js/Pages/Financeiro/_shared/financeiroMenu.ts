@@ -84,28 +84,28 @@ export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
   { key: 'contador',          label: 'Contador',              href: '/financeiro/configuracoes/contador' },
 ];
 
-/**
- * Abas que só têm tela no Financeiro com a flag `useV2FinanceiroDespesas` ligada. Desligada,
- * /expenses e /expense-categories redirecionam pra Unificada e pra Categorias, e a aba
- * levaria a outra tela. O servidor (Financeiro DataController) só manda essas keys no menu
- * quando a flag está ligada e a pessoa tem a permissão; a barra segue o que ele mandar.
- */
-const DEPENDEM_DO_MENU = new Set(['despesas', 'categorias-despesa']);
-
 /** Telas da aba "DRE / Relatórios": nelas, Relatórios vai pra barra logo depois da DRE. */
 const FAMILIA_DRE = new Set(['dre', 'relatorios']);
 
+/** Entries do grupo FINANÇAS no menu do servidor (o mesmo filtro de `pickFinanceiroEntry`). */
+function entriesFinancas(menu: FinMenuEntry[] | undefined): FinMenuEntry[] {
+  return (menu ?? []).filter(
+    (m) => m.group === 'fin-op' || m.group === 'financas' || m.label?.toLowerCase() === 'financeiro',
+  );
+}
+
 /**
  * As abas da barra pra este menu e esta tela:
- *  - tira as de `DEPENDEM_DO_MENU` que o servidor não mandou;
- *  - em DRE e em Relatórios, põe Relatórios logo depois de "DRE / Relatórios", pra quem
+ *  - só as que o servidor mandou no menu do Financeiro. O `DataController` do Financeiro tira
+ *    as que dariam 403 (cada aba declara a permissão da tela) e as de Despesas quando a flag
+ *    `useV2FinanceiroDespesas` está desligada (aí /expenses redireciona pra outra tela). A aba
+ *    da tela aberta fica sempre: quem está nela pode abri-la;
+ *  - em DRE e em Relatórios, Relatórios vai logo depois de "DRE / Relatórios", pra quem
  *    procura relatório achar ao lado da aba que tem o nome.
  */
 export function abasDaBarra(menu: FinMenuEntry[] | undefined, active: string): PageHeaderGhost[] {
-  const doServidor = new Set(
-    (menu ?? []).flatMap((m) => (m.ghosts ?? []).map((g) => g.key)),
-  );
-  const abas = FINANCEIRO_SUBNAV_GHOSTS.filter((g) => !DEPENDEM_DO_MENU.has(g.key) || doServidor.has(g.key));
+  const doServidor = new Set(entriesFinancas(menu).flatMap((m) => (m.ghosts ?? []).map((g) => g.key)));
+  const abas = FINANCEIRO_SUBNAV_GHOSTS.filter((g) => g.key === active || doServidor.has(g.key));
   if (!FAMILIA_DRE.has(active)) return abas;
   const relatorios = abas.find((g) => g.key === 'relatorios');
   if (!relatorios) return abas;
@@ -120,15 +120,19 @@ export function abasDaBarra(menu: FinMenuEntry[] | undefined, active: string): P
  * relatórios do período moram em /financeiro/relatorios (ver `abasDaBarra`).
  */
 export function financeiroAbaExtra(active: string): boolean {
-  return FAMILIA_DRE.has(active) || FINANCEIRO_SUBNAV_GHOSTS.findIndex((g) => g.key === active) >= FIN_ABAS_FIXAS;
+  return FAMILIA_DRE.has(active) || !KEYS_FIXAS.includes(active);
 }
 
 // ── Barra em linha própria (FinanceiroAbas): quantas abas cabem antes do `⋯ Mais` ──
 // Medido em produção 2026-12-09 a 1280px — ver o cabeçalho de FinanceiroAbas.tsx.
 /** Abas fixas da barra: as 7 primeiras de FINANCEIRO_SUBNAV_GHOSTS. */
 export const FIN_ABAS_FIXAS = 7;
-/** Largura de cada aba fixa em px, na ordem — medida em produção 2026-12-09. */
-const LARGURA_FIXAS = [110, 103, 130, 114, 142, 140, 180];
+/** Largura de cada aba fixa em px (ícone + rótulo, text-sm) — medida em produção 2026-12-09. */
+const LARGURA_FIXA: Record<string, number> = {
+  unificado: 110, cobranca: 103, fluxo: 130, conciliacao: 114, dre: 142, 'plano-contas': 140, impostos: 180,
+};
+/** Keys das 7 abas fixas, na ordem do protótipo. */
+const KEYS_FIXAS = FINANCEIRO_SUBNAV_GHOSTS.slice(0, 7).map((g) => g.key);
 /** Aba secundária (rótulo até ~22 caracteres, ex. "Categorias de despesa"). */
 const LARGURA_SECUNDARIA = 190;
 const GAP = 2;
@@ -136,13 +140,17 @@ const LARGURA_MAIS = 32;
 /** Espaço da barra a 1280px com a sidebar aberta — usado antes da 1ª medição. */
 export const FIN_LARGURA_BARRA_1280 = 965;
 
-/** Quantas abas mostrar antes do `⋯`, dado o espaço disponível. Usada pelo `FinanceiroAbas` (mora aqui e não no .tsx: módulo de componente só exporta componente). */
-export function financeiroAbasQueCabem(largura: number, secundaria: boolean): number {
+/**
+ * Quantas abas mostrar antes do `⋯`, dado o espaço disponível. `fixas` = keys das abas fixas
+ * que a barra tem pra esta pessoa (sem permissão, algumas saem: ver `abasDaBarra`).
+ * Usada pelo `FinanceiroAbas` (mora aqui e não no .tsx: módulo de componente só exporta componente).
+ */
+export function financeiroAbasQueCabem(largura: number, secundaria: boolean, fixas: string[] = KEYS_FIXAS): number {
   const extra = secundaria ? LARGURA_SECUNDARIA + GAP : 0;
   let usado = LARGURA_MAIS;
   let cabem = 0;
-  for (let i = 0; i < FIN_ABAS_FIXAS; i++) {
-    const w = LARGURA_FIXAS[i] ?? 0;
+  for (const key of fixas.filter((k) => k in LARGURA_FIXA)) {
+    const w = LARGURA_FIXA[key] ?? 0;
     if (usado + w + GAP + extra > largura) break;
     usado += w + GAP;
     cabem++;

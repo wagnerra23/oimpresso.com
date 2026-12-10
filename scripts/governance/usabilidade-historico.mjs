@@ -30,9 +30,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const TAREFAS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'];
-/** Menor caminho com fonte (doc §3): T1 = JTBD da Larissa; nas demais, o mínimo lógico. */
-export const META_CLIQUES = { T1: 5, T2: 2, T3: 16, T4: 4, T5: 3, T6: 1 };
+export const TAREFAS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+/** Menor caminho com fonte (doc §3): T1 = JTBD da Larissa; nas demais, o mínimo lógico (T7 = a aba
+ *  "DRE / Relatórios" + a escolha entre DRE e Relatórios). */
+export const META_CLIQUES = { T1: 5, T2: 2, T3: 16, T4: 4, T5: 3, T6: 1, T7: 2 };
 export const META_NOTA = 9.75;
 export const QUEDA_MAX = 0.25;
 export const DOC_PADRAO = 'memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md';

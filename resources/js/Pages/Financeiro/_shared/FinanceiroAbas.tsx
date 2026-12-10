@@ -22,9 +22,13 @@
 // A borda usa o token cheio (`border-border`) pelo mesmo motivo da Unificada: o /60
 // sumia no tema escuro (smoke [W] 2026-07-07).
 
+import { usePage } from '@inertiajs/react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import FinanceiroSubNav, { type FinanceiroSubNavProps } from './FinanceiroSubNav';
-import { FIN_LARGURA_BARRA_1280, financeiroAbaExtra, financeiroAbasQueCabem } from './financeiroMenu';
+import {
+  FIN_ABAS_FIXAS, FIN_LARGURA_BARRA_1280, FINANCEIRO_SUBNAV_GHOSTS, abasDaBarra, financeiroAbaExtra, financeiroAbasQueCabem,
+  type FinMenuEntry,
+} from './financeiroMenu';
 
 export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<FinanceiroSubNavProps, 'active' | 'extraOverflowItems'>) {
   const ref = useRef<HTMLDivElement>(null);
@@ -41,7 +45,12 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
     return () => ro.disconnect();
   }, []);
 
-  const visiveis = financeiroAbasQueCabem(largura || FIN_LARGURA_BARRA_1280, secundaria);
+  // As fixas que esta pessoa tem (sem permissão, algumas saem — `abasDaBarra`): a conta usa a
+  // largura das que de fato aparecem.
+  const menu = (usePage().props as { shell?: { menu?: FinMenuEntry[] } }).shell?.menu;
+  const keysFixas = new Set(FINANCEIRO_SUBNAV_GHOSTS.slice(0, FIN_ABAS_FIXAS).map((g) => g.key));
+  const fixas = abasDaBarra(menu, active).map((g) => g.key).filter((k) => keysFixas.has(k));
+  const visiveis = financeiroAbasQueCabem(largura || FIN_LARGURA_BARRA_1280, secundaria, fixas);
 
   return (
     <div ref={ref} className="mt-1 border-b border-border">
