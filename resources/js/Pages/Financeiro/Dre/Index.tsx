@@ -21,6 +21,7 @@
 // tudo que aparece vem pronto do DreService; aqui só muda a apresentação.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { Grid, Inline } from '@/Components/layout';
 import { Deferred, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { AlertTriangle, ChevronLeft, ChevronRight, Download } from 'lucide-react';
@@ -147,7 +148,7 @@ function mesAtualYm(): string {
 }
 
 function somarMes(ym: string, n: number): string {
-  const [y, m] = ym.split('-').map(Number);
+  const [y = 0, m = 1] = ym.split('-').map(Number);
   const d = new Date(y, m - 1 + n, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
@@ -234,30 +235,30 @@ function DemonstrativoSkeleton() {
       <span className="sr-only">Carregando o demonstrativo do mês…</span>
       <div className="px-6 pt-4" aria-hidden="true">
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] overflow-hidden">
-          <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-3">
+          <Inline gap={3} className="px-5 py-3 border-b border-[var(--border)]">
             <div className="space-y-1.5">
               <Skeleton className="h-3 w-40" />
               <Skeleton className="h-5 w-28" />
             </div>
             <Skeleton className="ml-auto h-7 w-56" />
-          </div>
+          </Inline>
           <div className="divide-y divide-[var(--border-2)]">
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-4 pl-6 pr-6 py-2">
+              <Inline key={i} gap={4} className="pl-6 pr-6 py-2">
                 <Skeleton className="h-3.5" style={{ width: `${140 + ((i * 37) % 120)}px` }} />
                 <Skeleton className="ml-auto h-3.5 w-24" />
                 <Skeleton className="h-3.5 w-12" />
                 <Skeleton className="h-3.5 w-24" />
                 <Skeleton className="h-3.5 w-10" />
-              </div>
+              </Inline>
             ))}
           </div>
         </div>
       </div>
-      <div className="px-6 mt-4 mb-4 grid grid-cols-1 lg:grid-cols-2 gap-4" aria-hidden="true">
+      <Grid cols={1} gap={4} className="px-6 mt-4 mb-4 lg:grid-cols-2" aria-hidden="true">
         <Skeleton className="h-[148px] rounded-[11px]" />
         <Skeleton className="h-[148px] rounded-[11px]" />
-      </div>
+      </Grid>
     </div>
   );
 }
@@ -347,8 +348,8 @@ function Demonstrativo({
           --text-3/4=--text-mute. Só className — valores e formatadores intactos. */}
       <section className="px-6 pt-4" aria-labelledby="dre-titulo">
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] overflow-hidden">
-          <div className="px-5 py-3 border-b border-[var(--border)] flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="min-w-0 flex items-center gap-1">
+          <Inline wrap className="px-5 py-3 border-b border-[var(--border)] gap-x-3 gap-y-2">
+            <Inline gap={1} className="min-w-0">
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -388,8 +389,8 @@ function Demonstrativo({
                   Voltar ao mês atual
                 </button>
               )}
-            </div>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
+            </Inline>
+            <Inline gap={2} wrap className="ml-auto">
               {/* Pill toggle Mês/Trimestre/Ano/12m — só Mês funcional F1 (Q4). */}
               <div
                 role="group"
@@ -432,8 +433,8 @@ function Demonstrativo({
               >
                 <Download size={13} aria-hidden="true" /> Excel
               </a>
-            </div>
-          </div>
+            </Inline>
+          </Inline>
 
           {semMovimento && !meta.aviso_sem_mapping && (
             <div
