@@ -564,6 +564,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             forma: escolha.opcao === 'parcela' ? escolha.forma : null,
             vencimento: escolha.opcao === 'parcela' ? escolha.vencimento : null,
             autorizacao: escolha.opcao === 'estorno' ? escolha.autorizacao.trim() : null,
+            parcela_titulo_id: escolha.opcao === 'abater' ? escolha.parcela : null,
           }
         : null,
       emitir_nfe: temDevolver && receberEfetivo && emitirNfe && (nfe?.disponivel ?? false),

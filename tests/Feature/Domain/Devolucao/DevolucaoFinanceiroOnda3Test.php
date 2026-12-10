@@ -53,7 +53,7 @@ use Tests\Support\EstoqueFixture;
  *
  *   UC-FDEV-08 · V a prazo em 3 parcelas abertas: P1 20,00 (vence em 30 dias) · P2 15,00 (60) ·
  *     P3 15,00 (90) = 50,00. "Abater" 20,00 (2026-12-09):
- *       parcela a pagar PD 20,00 (compensação, vence hoje) · P1 20 · P2 15 · P3 15 NÃO mexem
+ *       parcela a pagar PD 20,00 (compensação, vence com P1 — decisão 8) · P1 20 · P2 15 · P3 15 NÃO mexem
  *       a receber da venda 50,00 (igual) · a devolução fica paga pela PD: 20,00 "other" PD-DV-x
  *       Financeiro agrupa P1 + P2 + PD: +20,00 + 15,00 − 20,00 = +15,00 → parcela nova G a receber
  *       15,00, vencendo com P1 (30 dias) · P1 0 · P2 0 · PD 0 · P3 15
@@ -411,7 +411,8 @@ it('UC-FDEV-08 UC-DVREG-12 [V0][E0] abater 20,00 gera parcela a pagar 20,00; as 
     expect(dfoAbertos($this, [$p1, $p2, $p3]))->toBe([$p1 => 20.0, $p2 => 15.0, $p3 => 15.0])
         ->and(dfoAReceberDaVenda($this))->toBe(50.0)
         ->and(DB::table('fin_titulo_baixas')->whereIn('titulo_id', [$p1, $p2, $p3])->count())->toBe(0);
-    // A nota de entrada vira a parcela a pagar de 20,00, data de hoje, ligada à ocorrência.
+    // A nota de entrada vira a parcela a pagar de 20,00, ligada à ocorrência. Decisão 8
+    // (2026-12-10, UC-MM-03): vence com a próxima parcela em aberto (P1, 30 dias) e agrupa com ela.
     $pd = dfoParcelaAPagar($this, (int) $oc['id']);
     expect($pd)->not->toBeNull()
         ->and($pd->tipo)->toBe('pagar')
@@ -419,7 +420,7 @@ it('UC-FDEV-08 UC-DVREG-12 [V0][E0] abater 20,00 gera parcela a pagar 20,00; as 
         ->and(round((float) $pd->valor_total, 2))->toBe(20.0)
         ->and(round((float) $pd->valor_aberto, 2))->toBe(20.0)
         ->and((string) $pd->forma_pagamento)->toBe('compensacao')
-        ->and((string) $pd->vencimento)->toBe(Carbon::today()->toDateString());
+        ->and((string) $pd->vencimento)->toBe(Carbon::today()->addDays(30)->toDateString());
     expect(dfoPagamentos($this))->toBe([['other', 20.0, 'PD-' . $oc['numero']]])
         ->and(dfoSaldo($this))->toBe('0.0000')
         ->and(dfoCredito($this, (int) $oc['id']))->toBeNull();
@@ -427,7 +428,8 @@ it('UC-FDEV-08 UC-DVREG-12 [V0][E0] abater 20,00 gera parcela a pagar 20,00; as 
     expect($o->financeiro_opcao)->toBe('abater')
         ->and($o->financeiro_dados['modelo'])->toBe('agrupar')
         ->and((int) $o->financeiro_titulo_id)->toBe((int) $pd->id)
-        ->and(count($o->financeiro_dados['agrupar_com']))->toBe(3);
+        ->and((int) $o->financeiro_dados['parcela_titulo_id'])->toBe($p1)
+        ->and(count($o->financeiro_dados['agrupar_com']))->toBe(1);
     $d = dfoDetalhe($this, (int) $oc['id']);
     expect($d['financeiro']['escolha']['modelo'])->toBe('agrupar')
         ->and($d['financeiro']['escolha']['agrupamento'])->toBeNull()
