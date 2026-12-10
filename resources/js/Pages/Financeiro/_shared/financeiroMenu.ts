@@ -100,18 +100,12 @@ function entriesFinancas(menu: FinMenuEntry[] | undefined): FinMenuEntry[] {
  *    as que dariam 403 (cada aba declara a permissão da tela) e as de Despesas quando a flag
  *    `useV2FinanceiroDespesas` está desligada (aí /expenses redireciona pra outra tela). A aba
  *    da tela aberta fica sempre: quem está nela pode abri-la;
- *  - sem nenhuma entrada do Financeiro no menu (empresa sem o grupo na sidebar, como o tenant
- *    do E2E), a barra fica com a lista inteira, como era antes do filtro: o filtro só tira o que
- *    o servidor disse que não abre, nunca a barra toda;
  *  - em DRE e em Relatórios, Relatórios vai logo depois de "DRE / Relatórios", pra quem
  *    procura relatório achar ao lado da aba que tem o nome.
  */
 export function abasDaBarra(menu: FinMenuEntry[] | undefined, active: string): PageHeaderGhost[] {
-  const entradas = entriesFinancas(menu);
-  const doServidor = new Set(entradas.flatMap((m) => (m.ghosts ?? []).map((g) => g.key)));
-  const abas = entradas.length === 0
-    ? [...FINANCEIRO_SUBNAV_GHOSTS]
-    : FINANCEIRO_SUBNAV_GHOSTS.filter((g) => g.key === active || doServidor.has(g.key));
+  const doServidor = new Set(entriesFinancas(menu).flatMap((m) => (m.ghosts ?? []).map((g) => g.key)));
+  const abas = FINANCEIRO_SUBNAV_GHOSTS.filter((g) => g.key === active || doServidor.has(g.key));
   if (!FAMILIA_DRE.has(active)) return abas;
   const relatorios = abas.find((g) => g.key === 'relatorios');
   if (!relatorios) return abas;
