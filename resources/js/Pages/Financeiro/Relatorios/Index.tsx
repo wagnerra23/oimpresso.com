@@ -68,7 +68,7 @@ interface Props {
 }
 
 /** As duas visões da tela. Os ids (`fluxo`/`resumo`) são também o `tipo` do export CSV. */
-export const ABAS_RESUMO_PERIODO: { id: TabId; label: string }[] = [
+const ABAS_RESUMO_PERIODO: { id: TabId; label: string }[] = [
   { id: 'fluxo', label: 'Previsto × realizado' },
   { id: 'resumo', label: 'Posição e vencidos' },
 ];
@@ -100,7 +100,7 @@ function ultimos4Meses(): Filters {
  * de qualquer vencimento, então o intervalo vai de 2000 até hoje — sem ele a lista abriria
  * no mês atual e esconderia os atrasados antigos que o cartão está contando.
  */
-export function hrefVencidos(lente: 'receber' | 'pagar', hoje: Date = new Date()): string {
+function hrefVencidos(lente: 'receber' | 'pagar', hoje: Date = new Date()): string {
   const qs = new URLSearchParams({
     lente,
     overdue: '1',
