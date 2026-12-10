@@ -197,6 +197,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/WhatsmeowReconcilerTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowSessionStatusParseTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowSubscribeLoggedOutTest.php \
+            Modules/Whatsapp/Tests/Feature/WhatsmeowWebhookSegredoTest.php \
             --colors=always
 
       - name: Sumario JUnit (prova de EXECUÇÃO — skip sai exit 0, leia assertions)
