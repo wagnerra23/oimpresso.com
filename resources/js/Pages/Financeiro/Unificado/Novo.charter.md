@@ -8,6 +8,7 @@ status: draft
 last_validated: "2026-07-11"
 parent_module: Financeiro
 related_adrs: [114, 101, 93]
+related_us: [US-FIN-002, US-FIN-005]
 tier: C
 charter_version: 1
 ---
