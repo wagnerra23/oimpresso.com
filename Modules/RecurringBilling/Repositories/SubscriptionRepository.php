@@ -153,6 +153,8 @@ class SubscriptionRepository
                             'falhou'     => $w->orWhere(fn (Builder $x) => $x->where('status', 'past_due')->whereRaw(self::SQL_FALHOU)),
                             'pausada'    => $w->orWhere('status', 'paused'),
                             'cancelada'  => $w->orWhere('status', 'canceled'),
+                            // listaStatusVisual já filtrou o vocabulário; o braço só fecha o match.
+                            default      => $w,
                         };
                     }
                 });
