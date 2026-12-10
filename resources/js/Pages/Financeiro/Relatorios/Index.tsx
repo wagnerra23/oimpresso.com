@@ -20,6 +20,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import { Download, Info } from 'lucide-react';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader } from '@/Components/PageHeader';
+import { Inline } from '@/Components/layout';
 
 type TabId = 'fluxo' | 'resumo';
 
@@ -223,14 +224,14 @@ function FinanceiroRelatorios({ filters, fluxo, resumo }: Props) {
                 aria-describedby={datasInvertidas ? idAvisoDatas : undefined}
               />
             </div>
-            <div className="flex gap-2">
+            <Inline gap={2}>
               <Button type="submit" size="sm" disabled={carregando || datasVazias}>
                 {carregando ? 'Atualizando…' : 'Aplicar'}
               </Button>
               <Button type="button" size="sm" variant="ghost" disabled={carregando} onClick={usarUltimos4Meses}>
                 Últimos 4 meses
               </Button>
-            </div>
+            </Inline>
           </form>
           {datasInvertidas && (
             <p id={idAvisoDatas} className="mt-2 text-xs text-muted-foreground">
@@ -412,14 +413,14 @@ export function FluxoPanel({ fluxo, onUltimos4Meses }: { fluxo: Fluxo; onUltimos
               title="Nenhum movimento neste período"
               description="Não há títulos vencendo nem baixas entre as datas escolhidas. Amplie o período ou confira os lançamentos."
               action={
-                <div className="flex flex-wrap justify-center gap-2">
+                <Inline gap={2} wrap justify="center">
                   {onUltimos4Meses && (
                     <Button size="sm" variant="outline" onClick={onUltimos4Meses}>Ver os últimos 4 meses</Button>
                   )}
                   <Button asChild size="sm" variant="ghost">
                     <Link href="/financeiro/unificado">Abrir contas a receber e a pagar</Link>
                   </Button>
-                </div>
+                </Inline>
               }
             />
           ) : (
