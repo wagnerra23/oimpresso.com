@@ -115,3 +115,24 @@ $ hooks SessionStart (stdout bytes): brief-fetch-curl 2534 · handoff-inline 831
 $ descriptions: agents 28 itens 47103 chars (19 com <example>) · skills 77 itens 49167 chars
 $ UserPromptSubmit: só design-agente-ativa imprime (1057 B num prompt de tela; 0 B num prompt neutro)
 ```
+
+## 6. Aplicado (mesmo dia): medido antes → depois
+
+[W] aprovou P5, P7, P3, P2, P4 e P6 ("Sim, itens 1 a 6"). P1 e P8–P12 ficaram de fora. Um PR por proposta (o P3 em duas partes, pelo teto de 300 linhas), cada um a partir de `origin/main`:
+
+| P | PR | O que mudou | Antes → depois (chars) | ~Tokens/sessão |
+|---|---|---|---:|---:|
+| P5 | [#12177](https://github.com/wagnerra23/oimpresso.com/pull/12177) | `handoff-inline`: 8 entradas cortadas + ponteiro | 8.314 → 1.916 B | −1.600 |
+| P7 | [#12178](https://github.com/wagnerra23/oimpresso.com/pull/12178) | `.claude/rules/README.md` ganha `paths:` | 2.983 → 0 | −745 |
+| P3a | [#12179](https://github.com/wagnerra23/oimpresso.com/pull/12179) | `<example>` de 10 agents vão para o corpo | 22.004 → 11.319 | −2.670 |
+| P3b | [#12180](https://github.com/wagnerra23/oimpresso.com/pull/12180) | idem, 9 agents | 19.682 → 11.474 | −2.050 |
+| P2 | [#12181](https://github.com/wagnerra23/oimpresso.com/pull/12181) | 3 bullets longos de "Ambiente" encurtados, histórico movido | `essencial` 101.101 → 95.023 | −1.520 |
+| P4 | [#12182](https://github.com/wagnerra23/oimpresso.com/pull/12182) | `how-trabalhar.md` sai do `@import`, vira resumo | 30.829 → 15.426 | −3.850 |
+| P6 | [#12183](https://github.com/wagnerra23/oimpresso.com/pull/12183) | 10 descriptions de skill encurtadas | 10.611 → 4.690 | −1.480 (teto: o app aplica orçamento) |
+| | | **Total** | | **~13.900** |
+
+**Onde a estimativa errou:**
+- **P3:** estimei ~8,5k e medi ~4,7k. Só os exemplos saíram; o resto da description ficou.
+- **P2:** estimei ~3,5k e medi ~1,5k. Fiz só os 3 bullets com documento de destino claro. Os outros 7 (append-only, MWART, BRL, smoke de UI, `gh pr checks`, `Inertia::defer`, BOM) não têm `feedback-*.md` próprio para receber o histórico; ficam como follow-up.
+
+**Resultado:** a parte controlável do boot cai de ~65k para ~51k tokens (−21%). P1 sozinho cortaria mais ~9,4k, mas reabre a ADR 0492 e ficou com o [W].
