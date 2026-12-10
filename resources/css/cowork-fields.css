@@ -34,7 +34,9 @@
   /* DS v4 — accent ROXO dos campos cowork (era 220 azul). Canon ADR 0190 hue 295.
      Aplica em foco de input (.cw-input:focus), .cw-btn-primary e .cw-switch. */
   --cw-accent:       oklch(0.55 0.15 295);
-  --cw-accent-2:     oklch(0.62 0.15 295);  /* accent hover (mais claro) */
+  /* accent hover. No claro ESCURECE (o texto é branco): era 0.62, mais claro, e o
+     .cw-btn-primary:hover dava 3,85:1. Em 0.50 dá 6,39:1 (AA) — 2026-12-10. */
+  --cw-accent-2:     oklch(0.50 0.15 295);
   --cw-accent-soft:  oklch(0.95 0.04 295);
   --cw-accent-fg:    oklch(1 0 0);  /* tinta sobre o accent (.cw-btn-primary, chip ativo) */
   --cw-error:        oklch(0.65 0.18 25);
@@ -44,7 +46,12 @@
   --cw-ok-soft:      oklch(0.94 0.06 145);
 }
 
-/* Dark mode — APENAS via classe .dark (canon do Inertia/shadcn no oimpresso).
+/* Dark mode — via classe .dark OU [data-theme="dark"] (ADR 0281, o mesmo par de
+ * seletores dos _generated-*-dark.css). Até 2026-12-10 era só `.dark`: com o
+ * `data-theme="dark"` no .cockpit e sem `.dark` no <html>, o texto do cockpit já era o
+ * escuro (--text-dim 0.72) e o fundo cowork seguia o claro (--cw-bg-2 0.965) — aba
+ * inativa do Segmented a 2,24:1. O alias `.cockpit { --cw-* }` abaixo segue vencendo
+ * no próprio elemento .cockpit (mesma especificidade, declarado depois).
  *
  * NÃO usar @media (prefers-color-scheme: dark): o resto do app (sidebar,
  * tabela, header) só respeita a classe .dark no <html>. Se usássemos
@@ -53,7 +60,8 @@
  * #1699: Wagner em Windows dark mode viu drawer com campos pretos sobre
  * fundo light (mismatch).
  */
-.dark {
+.dark,
+[data-theme="dark"] {
   --cw-bg:           oklch(0.16 0.003 240);
   --cw-bg-2:         oklch(0.19 0.006 240);
   --cw-surface:      oklch(0.26 0.008 240);
