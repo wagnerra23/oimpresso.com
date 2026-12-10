@@ -192,6 +192,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/WhatsmeowAuthHeaderTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowHealthProbeDecisionTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowHistorySyncTest.php \
+            Modules/Whatsapp/Tests/Feature/WhatsmeowImportarHistoricoCommandTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowInboundTimezoneTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowReconcilerTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowSessionStatusParseTest.php \

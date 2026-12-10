@@ -14,7 +14,7 @@ module: Whatsapp
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Whatsapp/**` + `resources/js/Pages/Whatsapp/**` + `resources/js/Pages/Atendimento/**` (namespaces Inertia `Whatsapp`, `Atendimento`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Whatsapp` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 483 arquivos em 20 papéis.
+**Total mapeado:** 485 arquivos em 20 papéis.
 
 ## Controllers — 26
 
@@ -208,7 +208,7 @@ module: Whatsapp
 - [ResponderMenuDeAtendimento.php](../../../Modules/Whatsapp/Listeners/ResponderMenuDeAtendimento.php)
 - [TouchCustomerMemoryOnMessage.php](../../../Modules/Whatsapp/Listeners/TouchCustomerMemoryOnMessage.php)
 
-## Console / Commands — 34
+## Console / Commands — 35
 
 - [AuditChannelAccessCommand.php](../../../Modules/Whatsapp/Console/Commands/AuditChannelAccessCommand.php)
 - [AutoLinkConversationContactsCommand.php](../../../Modules/Whatsapp/Console/Commands/AutoLinkConversationContactsCommand.php)
@@ -243,6 +243,7 @@ module: Whatsapp
 - [WhatsappAuthStateDriftCheckCommand.php](../../../Modules/Whatsapp/Console/Commands/WhatsappAuthStateDriftCheckCommand.php)
 - [WhatsappObservabilityHealthCommand.php](../../../Modules/Whatsapp/Console/Commands/WhatsappObservabilityHealthCommand.php)
 - [WhatsmeowHealthProbeCommand.php](../../../Modules/Whatsapp/Console/Commands/WhatsmeowHealthProbeCommand.php)
+- [WhatsmeowImportarHistoricoCommand.php](../../../Modules/Whatsapp/Console/Commands/WhatsmeowImportarHistoricoCommand.php)
 - [WhatsmeowResubscribeEventsCommand.php](../../../Modules/Whatsapp/Console/Commands/WhatsmeowResubscribeEventsCommand.php)
 
 ## Providers — 2
@@ -395,9 +396,9 @@ module: Whatsapp
 - [Settings.casos.md](../../../resources/js/Pages/Whatsapp/Settings.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Whatsapp/Templates/Index.casos.md)
 
-## Testes (Pest) — 138
+## Testes (Pest) — 139
 
-- 138 em [Modules/Whatsapp/Tests/Feature/](../../../Modules/Whatsapp/Tests/Feature)
+- 139 em [Modules/Whatsapp/Tests/Feature/](../../../Modules/Whatsapp/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 20
