@@ -5,10 +5,19 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
 last_run: "2026-12-09"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, comparação com o mercado, PR #12132): (1) prazo da troca por
+     desistência: com o prazo da empresa vencido e um item com motivo "Desistência", a tela avisa
+     ("Troca fora do prazo") e só o administrador conclui; o POST concluir recusa com 422 para os
+     outros. Defeito e os demais motivos não têm esse prazo. (2) Venda que veio de OS da Oficina ou da
+     Assistência técnica: o aviso da refação diz que abre a OS de garantia lá, ligada à original, e o
+     "Cobrável" vira "cobra na própria OS" (sem venda em rascunho). (3) Com valor e a escolha "vale",
+     a opção "Abrir a venda da troca ao concluir" leva para a tela de venda com o cliente; o vale
+     entra como Adiantamento. Novos: UC-DVREG-21..23. UC-DVREG-14 ganha a ressalva da escolha. -->
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, decisão do Luiz no PR #12132): "Abater" no bloco Financeiro não
      abate mais a parcela da venda. A nota de entrada gera uma parcela A PAGAR ao cliente (compensar no
@@ -111,7 +120,7 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 - **Status: 🧪**
 
 ## UC-DVREG-14 · Abater: percentual sobre o que o item ainda vale `[V0]` `[must]`
-- **Aceite:** Dado 10 placas a 100,00 (venda sem NF-e) · Quando abate 20% · Então o abatimento é 200,00, o estoque não muda e o título da venda cai 200,00 · Quando depois devolve 3 · Então a devolução vale 240,00 (3 × 80,00) · Dado um banner de 500,00 · Quando abate 40% (200,00) e depois mais 10% · Então o segundo vale 30,00 (10% de 300,00) · Percentual 0 ou acima de 100 é recusado · Item com devolução aguardando o recebimento não abate.
+- **Aceite:** Dado 10 placas a 100,00 (venda sem NF-e) · Quando abate 20% · Então o abatimento é 200,00, o estoque não muda e o título da venda cai 200,00 (caminho sem escolha financeira; com a escolha "abater", o título não muda e nasce a parcela a pagar: UC-DVREG-12) · Quando depois devolve 3 · Então a devolução vale 240,00 (3 × 80,00) · Dado um banner de 500,00 · Quando abate 40% (200,00) e depois mais 10% · Então o segundo vale 30,00 (10% de 300,00) · Percentual 0 ou acima de 100 é recusado · Item com devolução aguardando o recebimento não abate.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVREG-14`.
 - **Status: 🧪**
 
@@ -143,4 +152,22 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 ## UC-DVREG-20 · Razão de lançamentos: cada efeito com a sua conta; cancelar estorna `[V0]` `[must]`
 - **Aceite:** Dado uma ocorrência efetivada com devolução, abatimento e refação em garantia · Então o razão tem uma linha por parte (devolução → devolucao_vendas, abatimento → abatimento_concedido, garantia → perda_qualidade com valor 0) com motivo e causa, e a soma do que abate do cliente é igual ao total da ocorrência · Receber de novo não duplica · Quando cancela · Então cada linha ganha o estorno (valor negativo, ligado à original) e o saldo do razão volta a zero.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVREG-20`.
+- **Status: 🧪**
+
+## UC-DVREG-21 · Prazo da troca por desistência; fora dele só o administrador `[E0]` `[must]`
+- **Narrativa:** a loja de roupa aceita troca por desistência até 7 dias da venda (a regra é dela; o CDC só obriga o arrependimento na compra fora da loja). Defeito não tem esse prazo da loja.
+- **Aceite:** Dado o prazo de 7 dias na configuração e uma venda de 10 dias atrás · Quando o usuário comum conclui devolvendo 1 placa com motivo Desistência · Então 422 ("vale até 7 dias da venda, e esta venda tem 10") e nada muda (estoque 20, nenhuma ocorrência) · Quando o motivo é Defeito · Então conclui (estoque 20 + 1 = 21) · Quando o administrador da empresa conclui a desistência · Então conclui (21 + 1 = 22) · A tela mostra o aviso "Troca fora do prazo" e desliga "Concluir" para quem não é administrador · A outra empresa segue sem prazo.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-21`. · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVREG-22 · Refazer em venda de OS da Oficina ou da Assistência abre a OS de garantia lá `[E0]` `[T0]` `[must]`
+- **Narrativa:** a oficina mecânica e a assistência técnica não usam a Produção; o retrabalho é uma OS nova no próprio módulo, ligada à OS original (garantia do serviço).
+- **Aceite:** Dado a venda V gerada pela OS O da Oficina · Quando abre o registro · Então a refação diz "abre uma OS de garantia na Oficina" · Quando conclui refazendo 1 banner em garantia · Então nasce uma OS na Oficina com `garantia_de_id` = O e `devolucao_ocorrencia_id` = a ocorrência, os itens com valor 0, na etapa inicial; a ocorrência guarda `refacao_os_modulo` = oficina e o id; nenhuma OS da Produção · Cobrável · Então não nasce venda em rascunho (cobra na própria OS) · Cancelar a ocorrência com a OS ainda na etapa inicial cancela a OS; depois que ela andou, recusa · Na Assistência técnica sem status de cancelamento cadastrado, recusa e nada é excluído (decisão do Luiz, PR #12169) · Lida como a empresa 99, a venda do 98 não tem setor · A Assistência técnica (Repair) segue o mesmo contrato pela `repair_job_sheet_id` da venda.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-22`; contrato dos módulos em `Modules/OficinaAuto/Tests/Feature/OsDeGarantiaDaDevolucaoContratoTest.php` e `Modules/Repair/Tests/Feature/OsDeGarantiaDaDevolucaoTest.php`. · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVREG-23 · Troca no balcão: abrir a venda da troca ao concluir `[must]`
+- **Narrativa:** na troca, o cliente devolve e leva outra peça na hora. O vale-troca vira saldo dele, e a venda nova abre já com o cliente.
+- **Aceite:** Dado uma devolução com valor, cliente identificado e a escolha "Vale-troca" · Então aparece "Abrir a venda da troca ao concluir", marcado · Quando conclui (sem esperar recebimento) · Então a tela vai para `/pos/create?contact_id={cliente}&origem=devolucao_troca:{ocorrência}` e a venda nova grava a origem · Desmarcado, ou com outra escolha, ou aguardando o recebimento · Então segue o caminho de sempre · A tela de venda (usada pela empresa 4) não muda: só recebe o cliente pela URL, como em US-SELL-080.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-23` (a tela recebe o cliente e o prazo); a venda pré-preenchida já é coberta por US-SELL-080. · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
 - **Status: 🧪**

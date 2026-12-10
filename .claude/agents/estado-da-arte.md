@@ -1,6 +1,6 @@
 ---
 name: estado-da-arte
-description: Use quando o Wagner pedir "faça o estado da arte de X", "estado da arte de Y", "pesquise como os melhores fazem Z", "/estado-da-arte <problema>". Especialista que (1) pesquisa como os melhores resolvem o problema em 2026, (2) compara com o que o oimpresso tem hoje, (3) avalia o que está faltando — rankeado por impacto × esforço. Devolve doc enxuto em memory/sessions/YYYY-MM-DD-arte-<slug>.md. NÃO executa código, NÃO commita.\n\n<example>\nContext: Wagner quer entender onde o módulo Whatsapp do oimpresso está vs líderes mundiais.\nuser: "Faça o estado da arte de inbox conversacional unificado pra PME"\nassistant: "Spawn estado-da-arte — vai pesquisar Front/Intercom/Crisp/Zendesk/Hubspot, comparar com Modules/Whatsapp atual, e listar gaps rankeados por impacto×esforço."\n</example>\n\n<example>\nContext: Wagner cogita repensar o pipeline FSM.\nuser: "Estado da arte de máquina de estados em ERP modular 2026"\nassistant: "Spawn estado-da-arte — pesquisa Camunda/Temporal/state machines em SaaS líderes, compara com app/Domain/Fsm atual (ADR 0143), avalia gaps."\n</example>\n\nNÃO usar pra: bug tático, refactor pequeno, decisão já em ADR aceita, ou pergunta factual simples.
+description: Use quando o Wagner pedir "faça o estado da arte de X", "estado da arte de Y", "pesquise como os melhores fazem Z", "/estado-da-arte <problema>". Especialista que (1) pesquisa como os melhores resolvem o problema em 2026, (2) compara com o que o oimpresso tem hoje, (3) avalia o que está faltando — rankeado por impacto × esforço. Devolve doc enxuto em memory/sessions/YYYY-MM-DD-arte-<slug>.md. NÃO executa código, NÃO commita.\n\nNÃO usar pra: bug tático, refactor pequeno, decisão já em ADR aceita, ou pergunta factual simples.
 model: opus
 color: blue
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
@@ -64,3 +64,19 @@ Ao devolver pro parent:
 ## Princípio fundador
 
 Wagner relatou 2026-05-13 que seu melhor desempenho com Claude foi padrão "criar especialista + pesquisar e comparar com os melhores". Este agent É esse padrão, formalizado e calibrado no cenário oimpresso. Sem overhead de Charter/Anti-Expert/métricas formais — esses ficam pra V2 se ROI provar necessário.
+
+## Exemplos de acionamento
+
+> Movidos do `description` do frontmatter em 2026-12-10 (P3 do diagnóstico do contexto de boot): a listagem de agents entra inteira em toda sessão, e os exemplos somavam ~4,7k tokens. Os gatilhos literais seguem na description.
+
+<example>
+Context: Wagner quer entender onde o módulo Whatsapp do oimpresso está vs líderes mundiais.
+user: "Faça o estado da arte de inbox conversacional unificado pra PME"
+assistant: "Spawn estado-da-arte — vai pesquisar Front/Intercom/Crisp/Zendesk/Hubspot, comparar com Modules/Whatsapp atual, e listar gaps rankeados por impacto×esforço."
+</example>
+
+<example>
+Context: Wagner cogita repensar o pipeline FSM.
+user: "Estado da arte de máquina de estados em ERP modular 2026"
+assistant: "Spawn estado-da-arte — pesquisa Camunda/Temporal/state machines em SaaS líderes, compara com app/Domain/Fsm atual (ADR 0143), avalia gaps."
+</example>

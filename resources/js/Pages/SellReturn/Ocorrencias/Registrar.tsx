@@ -167,8 +167,20 @@ interface Props {
   nfe: NfeDaVenda | null;
   financeiro: SituacaoFinanceira;
   abatimento: AbatimentoDaVenda;
-  refacao: { disponivel: boolean; motivos: string[] };
+  /** `setor`: a venda veio de OS da Oficina ou do Reparo, e a refação abre a OS de garantia lá. */
+  refacao: { disponivel: boolean; motivos: string[]; setor?: string | null };
   causas: { valor: string; rotulo: string }[];
+  /** Troca no balcão (onda 4): prazo da troca por desistência e o cliente da venda nova da troca. */
+  troca?: TrocaDaVenda;
+}
+
+interface TrocaDaVenda {
+  dias: number | null;
+  dias_da_venda: number;
+  vencido: boolean;
+  pode_fora_do_prazo: boolean;
+  motivos_com_prazo: string[];
+  contact_id: number | null;
 }
 
 interface OcorrenciaSalva {
@@ -223,7 +235,7 @@ function jaVoltou(l: Linha): string | null {
 
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
 
-export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao, causas }: Props) {
+export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao, causas, troca }: Props) {
   const localDaVenda = `loc:${venda.location_id}`;
   const destinoDoMotivo = (codigo: string): string => {
     const m = motivos.find((x) => x.codigo === codigo);
@@ -459,7 +471,13 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   }, [pedidoDaPrevia, venda.id]);
   // Dupla prova à vista: o total da tela e o do servidor têm de bater.
   const totalDivergente = previaFin !== null && Math.abs(previaFin.ocorrencia_total - previa.total) > 0.005;
-  const podeConcluir = valido && (!temValor || escolhaCompleta(escolha));
+  // Prazo da troca: só a desistência respeita; fora do prazo, só o administrador conclui.
+  const foraDoPrazo = !!troca?.vencido && escolhidos.some((x) => troca.motivos_com_prazo.includes(x.f.motivo));
+  const barradoPeloPrazo = foraDoPrazo && !troca?.pode_fora_do_prazo;
+  const podeConcluir = valido && (!temValor || escolhaCompleta(escolha)) && !barradoPeloPrazo;
+  // Troca no balcão: concluída com vale-troca, a venda nova abre com o cliente (o vale é saldo dele).
+  const podeAbrirTroca = temValor && escolha.opcao === 'vale' && !!troca?.contact_id && venda.cliente_aceita_vale;
+  const [abrirTroca, setAbrirTroca] = useState(true);
 
   const totalSaldo = venda.linhas.reduce((s, l) => s + l.saldo, 0);
 
@@ -518,6 +536,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
       else toast.error(`A ocorrência foi salva, mas: ${doc.mensagem}`);
     }
     const fila = lerFila(window.location.search);
+    if (podeAbrirTroca && abrirTroca && troca?.contact_id && oc.estado !== 'aguardando_recebimento') {
+      toast.info('Agora a venda da troca: o vale já é saldo do cliente.');
+      router.visit(`/pos/create?contact_id=${troca.contact_id}&origem=devolucao_troca:${oc.id}`);
+      return;
+    }
     if (fila.length) {
       toast.info(`Agora a venda seguinte — faltam ${fila.length}.`);
       router.visit(urlDoRegistro(fila));
@@ -845,7 +868,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                     onValueChange={(v) => setRefacaoTipo(v as 'garantia' | 'cobravel')}
                     options={[
                       { value: 'garantia', label: 'Garantia · sem cobrança' },
-                      { value: 'cobravel', label: 'Cobrável · venda nova' },
+                      { value: 'cobravel', label: refacao.setor ? 'Cobrável · na própria OS' : 'Cobrável · venda nova' },
                     ]}
                   />
                   {refacaoTipo === '' && <span className="text-xs text-destructive">Escolha garantia ou cobrável.</span>}
@@ -915,9 +938,17 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
               )}
               {aRefazer.length > 0 && refacaoTipo !== '' && (
                 <AvisoConferencia tom="info" icone={<Info />} titulo={refacaoTipo === 'garantia' ? 'Refação em garantia.' : 'Refação cobrável.'}>
-                  {refacaoTipo === 'garantia'
-                    ? 'Os insumos baixam quando a OS produzir; o custo entra como perda de qualidade.'
-                    : `Os itens refeitos viram uma venda em rascunho ligada à venda #${venda.numero}; estoque e financeiro só mexem quando ela for finalizada.`}
+                  {refacao.setor
+                    ? `A venda veio de uma OS da ${refacao.setor}: a refação abre uma OS de garantia lá, ligada à original${refacaoTipo === 'cobravel' ? ', e é cobrada pela própria OS' : ''}.`
+                    : refacaoTipo === 'garantia'
+                      ? 'Os insumos baixam quando a OS produzir; o custo entra como perda de qualidade.'
+                      : `Os itens refeitos viram uma venda em rascunho ligada à venda #${venda.numero}; estoque e financeiro só mexem quando ela for finalizada.`}
+                </AvisoConferencia>
+              )}
+              {foraDoPrazo && troca && (
+                <AvisoConferencia tom={barradoPeloPrazo ? 'destructive' : 'warning'} icone={<TriangleAlert />} titulo="Troca fora do prazo.">
+                  {`A troca por desistência vale até ${troca.dias} dias da venda, e esta tem ${troca.dias_da_venda}. `}
+                  {barradoPeloPrazo ? 'Só o administrador da empresa conclui.' : 'Você é administrador: pode concluir assim mesmo.'}
                 </AvisoConferencia>
               )}
               {aDevolver.some((x) => x.f.destino === PERDA) && (
@@ -1038,7 +1069,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
               {!valido && <span className="text-muted-foreground">Escolha a resolução dos itens para ver o efeito no Financeiro.</span>}
               {valido && !temValor ? (
                 <span className="text-muted-foreground" data-contract="sem-valor">
-                  Só refação: nada sai da venda.{refacaoTipo === 'cobravel' ? ' A refação cobrável vira uma venda nova em rascunho.' : ''}
+                  Só refação: nada sai da venda.{refacaoTipo === 'cobravel' ? (refacao.setor ? ' A refação cobrável é cobrada pela OS de garantia.' : ' A refação cobrável vira uma venda nova em rascunho.') : ''}
                 </span>
               ) : (
                 <EscolhaFinanceira
@@ -1071,6 +1102,15 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   Nenhum item volta: concluir já registra o abatimento e a refação.
                 </span>
               )
+            )}
+            {podeAbrirTroca && (
+              <Inline gap={2} className="items-start text-sm" data-contract="abrir-troca">
+                <Checkbox id="abrir-troca" checked={abrirTroca} onCheckedChange={(v) => setAbrirTroca(v === true)} />
+                <Stack gap={0}>
+                  <Label htmlFor="abrir-troca">Abrir a venda da troca ao concluir</Label>
+                  <span className="text-xs text-muted-foreground">A tela de venda abre com o cliente; o vale entra como Adiantamento no pagamento.</span>
+                </Stack>
+              </Inline>
             )}
             {nfe && temDevolver && (
               <Inline gap={2} className="items-start text-sm" data-contract="emitir-nfe">
@@ -1106,6 +1146,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             </Button>
             {!valido && escolhidos.length > 0 && (
               <span className="text-xs text-destructive">{refacaoCompleta ? 'Corrija os pontos marcados nos itens.' : 'Escolha o tipo e o motivo da refação.'}</span>
+            )}
+            {barradoPeloPrazo && (
+              <span className="text-xs text-destructive" data-contract="fora-do-prazo">
+                Troca fora do prazo: só o administrador conclui.
+              </span>
             )}
             {valido && temValor && !escolhaCompleta(escolha) && (
               <span className="text-xs text-destructive" data-contract="escolha-incompleta">

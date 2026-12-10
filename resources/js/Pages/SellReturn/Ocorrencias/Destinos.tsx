@@ -35,6 +35,8 @@ interface Props {
   locais: { id: number; nome: string }[];
   /** Validade, em meses, do crédito do cliente dado na devolução (onda 3). */
   credito_meses: number;
+  /** Prazo, em dias da venda, da troca por desistência; null = sem prazo (onda 4). */
+  troca_dias: number | null;
 }
 
 const LOCAL_DA_VENDA = 'venda';
@@ -43,14 +45,19 @@ const PERDA = 'perda';
 const valorDe = (m: Motivo): string =>
   m.destino_tipo === 'perda' ? PERDA : m.destino_location_id ? `loc:${m.destino_location_id}` : LOCAL_DA_VENDA;
 
-export default function OcorrenciaDestinos({ motivos, locais, credito_meses }: Props) {
+export default function OcorrenciaDestinos({ motivos, locais, credito_meses, troca_dias }: Props) {
   const [valores, setValores] = useState<Record<string, string>>(() => Object.fromEntries(motivos.map((m) => [m.codigo, valorDe(m)])));
   const [meses, setMeses] = useState(String(credito_meses));
   const [mesesSalvos, setMesesSalvos] = useState(credito_meses);
   const [salvando, setSalvando] = useState(false);
   const mesesNum = Number(meses);
   const mesesOk = Number.isInteger(mesesNum) && mesesNum >= 1 && mesesNum <= 60;
-  const mudou = motivos.some((m) => valores[m.codigo] !== valorDe(m)) || (mesesOk && mesesNum !== mesesSalvos);
+  const [prazo, setPrazo] = useState(troca_dias === null ? '' : String(troca_dias));
+  const [prazoSalvo, setPrazoSalvo] = useState<number | null>(troca_dias);
+  const prazoNum = prazo.trim() === '' ? null : Number(prazo);
+  const prazoOk = prazoNum === null || (Number.isInteger(prazoNum) && prazoNum >= 1 && prazoNum <= 365);
+  const mudou =
+    motivos.some((m) => valores[m.codigo] !== valorDe(m)) || (mesesOk && mesesNum !== mesesSalvos) || (prazoOk && prazoNum !== prazoSalvo);
 
   const salvar = async () => {
     setSalvando(true);
@@ -62,7 +69,11 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses }: P
         destino_location_id: v.startsWith('loc:') ? Number(v.slice(4)) : null,
       };
     });
-    const r = await enviar<{ motivos: Motivo[]; credito_meses: number }>('/vendas/devolucoes/configuracao', 'PUT', { regras, credito_meses: mesesNum });
+    const r = await enviar<{ motivos: Motivo[]; credito_meses: number; troca_dias: number | null }>('/vendas/devolucoes/configuracao', 'PUT', {
+      regras,
+      credito_meses: mesesNum,
+      troca_dias: prazoNum,
+    });
     setSalvando(false);
     if (!r.ok || !r.dados) {
       toast.error(r.mensagem);
@@ -71,6 +82,8 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses }: P
     setValores(Object.fromEntries(r.dados.motivos.map((m) => [m.codigo, valorDe(m)])));
     setMesesSalvos(r.dados.credito_meses);
     setMeses(String(r.dados.credito_meses));
+    setPrazoSalvo(r.dados.troca_dias);
+    setPrazo(r.dados.troca_dias === null ? '' : String(r.dados.troca_dias));
     toast.success(r.mensagem);
   };
 
@@ -150,8 +163,32 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses }: P
           </Stack>
         </SecaoDevolucao>
         </div>
+        <div className="mt-4">
+          <SecaoDevolucao
+            data-contract="prazo-troca"
+            titulo="Prazo da troca"
+            sub="Até quantos dias da venda a loja aceita troca por desistência. Defeito e os outros motivos não têm este prazo. Fora dele, só o administrador conclui."
+          >
+            <Stack gap={1}>
+              <Label htmlFor="troca-dias">Prazo da troca por desistência (dias)</Label>
+              <Input
+                id="troca-dias"
+                type="number"
+                min={1}
+                max={365}
+                step={1}
+                placeholder="Sem prazo"
+                className="h-[35px] w-32"
+                value={prazo}
+                onChange={(e) => setPrazo(e.target.value)}
+                aria-invalid={!prazoOk}
+              />
+              {!prazoOk && <span className="text-xs text-destructive">Informe de 1 a 365 dias, ou deixe vazio para não ter prazo.</span>}
+            </Stack>
+          </SecaoDevolucao>
+        </div>
         <Inline justify="end" gap={2} className="mt-3">
-          <Button onClick={salvar} disabled={!mudou || !mesesOk || salvando} data-contract="salvar">
+          <Button onClick={salvar} disabled={!mudou || !mesesOk || !prazoOk || salvando} data-contract="salvar">
             Salvar destinos
           </Button>
         </Inline>

@@ -70,6 +70,10 @@ class ParcelaDeDevolucaoAPagar
             'valor_total' => $pedido['valor'],
             'vencimento' => $pedido['vencimento'],
             'forma_pagamento' => self::FORMAS[$pedido['forma']],
+            // 2026-12-09: a devolução de venda é dedução da receita (Lei 6.404, art. 187), não despesa —
+            // o título cai em "(−) Deduções" no DRE. Sem a conta no plano da empresa, segue a regra de
+            // antes (o Titulo põe a conta "a classificar").
+            'plano_conta_id' => $this->contaDeDeducao($businessId),
             'origem' => 'manual',
             'origem_chave' => self::chave($pedido['ocorrencia_id']),
             'observacoes' => "Devolução {$pedido['numero']}: valor a pagar ao cliente",
@@ -81,6 +85,24 @@ class ParcelaDeDevolucaoAPagar
             'created_by' => $pedido['criado_por'],
             'updated_by' => $pedido['criado_por'],
         ]);
+    }
+
+    /**
+     * Conta "(−) Devoluções e Cancelamentos" da empresa: a que o de-para manda para Deduções
+     * (`dre_linha = deducoes`) ou, sem de-para, a analítica do grupo `3.1.02.` (PlanoContasBrSeeder).
+     */
+    public function contaDeDeducao(int $businessId): ?int
+    {
+        $base = fn () => DB::table('fin_planos_conta')
+            ->where('business_id', $businessId)
+            ->whereNull('deleted_at')
+            ->where('ativo', true)
+            ->where('aceita_lancamento', true);
+
+        $id = $base()->where('dre_linha', 'deducoes')->orderBy('codigo')->value('id')
+            ?? $base()->whereNull('dre_linha')->where('tipo', 'receita')->where('codigo', 'like', '3.1.02.%')->orderBy('codigo')->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     public function daOcorrencia(int $businessId, int $ocorrenciaId): ?Titulo

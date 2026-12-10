@@ -390,7 +390,8 @@ class RelatoriosController extends Controller
             ->join('transaction_sell_lines as tsl', 'tsl.transaction_id', '=', 't.id')
             ->whereBetween(DB::raw('date(t.transaction_date)'), $periodo)
             ->groupBy('t.commission_agent')
-            ->selectRaw('t.commission_agent as agente, SUM((tsl.quantity - tsl.quantity_returned) * tsl.unit_price) as total')
+            // Devolução onda 4 (2026-12-09): o abatimento sai da base, como em TransactionUtil::getTotalSellCommission.
+            ->selectRaw('t.commission_agent as agente, SUM((tsl.quantity - tsl.quantity_returned) * tsl.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('tsl', 't').') as total')
             ->pluck('total', 'agente');
         $recebido = $vendas()
             ->join('transaction_payments as tp', 'tp.transaction_id', '=', 't.id')
