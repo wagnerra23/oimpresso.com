@@ -2,7 +2,7 @@
 title: "RUNBOOK — Inertia::defer pattern (SPA-feel default cross-módulo)"
 owner: W
 status: ativo
-last_validated: "2026-06-08"
+last_validated: "2026-12-10"
 ---
 
 # RUNBOOK — Inertia::defer pattern (SPA-feel default cross-módulo)
@@ -195,6 +195,51 @@ export default function FooIndex({ conversations, stats, tab, businessId }: Prop
 - **Dashboard charts**: rect skeleton + texto "Carregando gráfico…"
 - **Dropdown topbar (ChannelSelector etc)**: span 24×5 inline animate-pulse
 
+### 4.4 Quando o carregamento adiado falha
+
+O `<Deferred>` cru mostra o `fallback` enquanto a prop está `undefined`. Se a segunda requisição (a que traz as props adiadas) falha (500, 503 do deploy, rede caída), a prop nunca chega e o **esqueleto fica parado para sempre**, sem mensagem e sem saída. Isso trava a nota de recuperação de erro de toda tela que usa defer.
+
+**Regra (forward-only):** tela **nova**, ou bloco adiado **novo** numa tela existente, usa [`DeferredComErro`](../../../resources/js/Components/shared/DeferredComErro.tsx) no lugar do `<Deferred>`. As telas que já usam `<Deferred>` migram quando forem tocadas por outro motivo, uma por PR. Não há backfill em massa.
+
+```tsx
+import DeferredComErro from '@/Components/shared/DeferredComErro';
+
+<DeferredComErro data="dre" fallback={<Skeleton className="h-64 w-full" />}>
+  <TabelaDre linhas={dre!} />
+</DeferredComErro>
+
+// Várias props e título próprio (opcional):
+<DeferredComErro
+  data={['entradas', 'saidas']}
+  fallback={<GraficoSkeleton />}
+  titulo="Não foi possível carregar o fluxo de caixa."
+>
+  {({ reloading }) => <GraficoFluxo className={reloading ? 'opacity-50' : ''} />}
+</DeferredComErro>
+```
+
+| Prop | Tipo | O que é |
+|---|---|---|
+| `data` | `string \| string[]` | As mesmas chaves do `<Deferred>` |
+| `fallback` | `ReactNode` | O esqueleto. Aparece também enquanto "Tentar de novo" está em voo |
+| `children` | `ReactNode \| ({ reloading }) => ReactNode` | O conteúdo, como no `<Deferred>` |
+| `titulo` | `string` (opcional) | Padrão: "Não foi possível carregar esta parte." |
+| `className` | `string` (opcional) | Vai para o `Alert` do estado de erro |
+
+**O que ele faz:**
+
+- **Detecta a falha** pelo dado, não pelo relógio: uma visita que pediu estas props (`only`) terminou (evento `finish`) e alguma continua `undefined`. Conexão lenta nunca vira erro, porque sem `finish` não há veredito. Visita cancelada ou interrompida (o usuário navegou, outro reload substituiu) não conta como falha.
+- **Mostra o erro** com o `Alert` do DS (variante `destructive`, `role="alert"`): "Não foi possível carregar esta parte." + "Nada foi perdido. Tente de novo; se continuar, avise o suporte." + botão **Tentar de novo**.
+- **"Tentar de novo"** chama `router.reload({ only: [...as chaves] })`, com `onHttpException`/`onNetworkError` devolvendo `false` para o diálogo de erro do Inertia não abrir por cima. Enquanto tenta, volta o `fallback` (com `aria-busy`).
+- **Cala o modal do Inertia** (`dialog#inertia-error-dialog`) só enquanto uma carga deste bloco está em voo: `httpException` e `networkError` são eventos canceláveis, mas o `detail` não diz qual visita falhou, então o cancelamento vale só entre o `start` e o `finish` da carga deste bloco.
+- **Foco:** o primeiro erro não move o foco (o `role="alert"` anuncia). Se a nova tentativa também falhar, o foco volta ao botão, mas só quando está "perdido" no `body`; nunca tira o foco de onde o usuário o pôs.
+
+**Por que não o `rescue` do Inertia:** a documentação v3 ("Deferred Props → Error Handling") oferece `Inertia::defer(fn, rescue: true)` no servidor + prop `rescue` no `<Deferred>`. O adapter instalado (`inertiajs/inertia-laravel` v3.0.6, `composer.lock`) não tem o parâmetro `rescue`, e sem ele o cliente nunca entra no estado de resgate. Se um dia o adapter ganhar o parâmetro, o `DeferredComErro` continua valendo (ele não depende do servidor).
+
+**Tela com estado de erro próprio** (desenho de protótipo diferente do `Alert`) usa o hook `useFalhaDeferida(chaves)` de `@/Components/shared/useFalhaDeferida` (arquivo separado do componente, por causa do Fast Refresh), que devolve `{ falhou, tentarDeNovo, tentando }`. A lógica nasceu no Patrimônio (`Pages/Patrimonio/_shared/falhaDeferida.ts`, UC-PAT-13 e irmãos, medida em produção em 2026-11-06) e foi promovida ao DS; o arquivo do Patrimônio só reexporta o hook do DS.
+
+**Teste:** [`tests/js/deferred-com-erro.test.tsx`](../../../tests/js/deferred-com-erro.test.tsx).
+
 ## 5. Comportamento por path de partial reload
 
 | Path | `only:[]` | Defer closures que executam | Defer closures que pulam | Eager |
@@ -263,6 +308,7 @@ Use este checklist em PRs que aplicam o pattern:
 - [ ] Props caras viram `Inertia::defer(fn () => $this->buildXxxPayload(...))`
 - [ ] Método `buildXxxPayload(...)` extraído como `protected function`
 - [ ] Props eager preservadas (§2.2): filters, IDs, config, tokens
+- [ ] Bloco `<Deferred>` NOVO usa `DeferredComErro` (§4.4), para a falha da carga não deixar o esqueleto parado
 - [ ] Frontend `Props` interface: defer props viram `?:` opcional
 - [ ] Frontend wraps em `<Deferred>` com fallback skeleton apropriado
 - [ ] Skeleton fallback usa tokens canon (`bg-muted/40`, `animate-pulse`)
@@ -280,7 +326,8 @@ Use este checklist em PRs que aplicam o pattern:
 
 ## 11. Refs / fontes
 
-- Inertia v3 deferred props docs: https://inertiajs.com/deferred-props
+- Inertia v3 deferred props docs: https://laravel.com/inertia/docs/v3/data-props/deferred-props (seção "Error Handling": `rescue`)
+- Inertia v3 events docs: https://laravel.com/inertia/docs/v3/advanced/events (`start`, `finish`, `httpException`, `networkError`; "Canceling Events")
 - [memory/decisions/0110-cockpit-pattern-v2-ativacao.md](../../decisions/0110-cockpit-pattern-v2-ativacao.md) — Cockpit V2 canon
 - [memory/proibicoes.md](../../proibicoes.md) §Sempre fazer — regra Tier 0 derivada deste RUNBOOK
 - skill `inertia-defer-default` Tier B — auto-trigger antes de Edit em qualquer Controller `Inertia::render(...)`

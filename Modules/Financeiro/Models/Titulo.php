@@ -139,6 +139,44 @@ class Titulo extends Model
         return $this->hasMany(TituloRateio::class, 'titulo_id');
     }
 
+    /** Mensagem única de "não cancela com pagamento" (decisão [W] 2026-12-10). */
+    public const MSG_CANCELAR_COM_BAIXA = 'Este título tem pagamento registrado. Estorne o pagamento antes de cancelar.';
+
+    /**
+     * Ids, dentre os pedidos, que têm baixa ATIVA — a mesma noção do resto do módulo
+     * (`DevolucaoVendaTituloService::baixasAtivas`, `TituloAutoService::baixaAtivaPorTp`,
+     * `FinanceiroLancamentoAcoesController::baixasAtivas`): baixa que não é estorno
+     * (`estorno_de_id` nulo) e que nenhum estorno aponta.
+     *
+     * Decisão [W] 2026-12-10: título com baixa ativa não se cancela; estorna primeiro.
+     * Sem isso o dinheiro que entrou fica num título cancelado e os totais de recebido/pago
+     * divergem entre telas (a Visão Unificada tira as baixas de cancelado do KPI).
+     *
+     * Tier 0: sempre filtrado pelo business_id recebido.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public static function idsComBaixaAtiva(int $businessId, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return \Illuminate\Support\Facades\DB::table('fin_titulo_baixas as b')
+            ->where('b.business_id', $businessId)
+            ->whereIn('b.titulo_id', $ids)
+            ->whereNull('b.estorno_de_id')
+            ->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')
+                ->where('e.business_id', $businessId)
+                ->whereColumn('e.estorno_de_id', 'b.id'))
+            ->distinct()
+            ->pluck('b.titulo_id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
     /**
      * NÃO permite hard delete; status='cancelado' é a forma correta.
      */
