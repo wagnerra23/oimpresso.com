@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 10 |
-| UC declarados | 209 |
-| UC com teste que os cita | 203 |
+| UC declarados | 211 |
+| UC com teste que os cita | 205 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -120,6 +120,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FCKP-23 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-24 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-25 | Cockpit | 🧪 aguarda veredito da lane |
+| UC-FCKP-26 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FDAS-01 | Das | 🧪 aguarda veredito da lane |
 | UC-FDAS-02 | Das | 🧪 aguarda veredito da lane |
 | UC-FDAS-03 | Das | 🧪 aguarda veredito da lane |
@@ -153,6 +154,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FEVT-09 | Eventos | 🧪 aguarda veredito da lane |
 | UC-FEVT-10 | Eventos | 🧪 aguarda veredito da lane |
 | UC-FEVT-11 | Eventos | 🧪 aguarda veredito da lane |
+| UC-FEVT-12 | Eventos | 🧪 aguarda veredito da lane |
 | UC-FLX-26 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FLX-27 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FLX-31 | Nfse | 🧪 aguarda veredito da lane |
