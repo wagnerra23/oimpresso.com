@@ -17,7 +17,7 @@ charter_version: 1
 
 > **Status:** draft criado em 2026-07-11 no lote de cobertura de charters. Wagner aprova **Non-Goals + Anti-hooks** ANTES de virar `status: live`.
 >
-> **Stub (não é capacidade viva de formulário):** o Controller declara explicitamente "Stub — formulário unificado ainda não implementado; oferece picker receber/pagar e redireciona". A Page é só um hub de 2 cards que linkam pra `/financeiro/contas-receber/novo` e `/financeiro/contas-pagar/novo`. Por isso `tier: C` e PT silencioso — NÃO há `useForm`/`<form>` (declarar PT-02 seria count-pump).
+> **Stub (não é capacidade viva de formulário):** o Controller declara explicitamente "Stub — formulário unificado ainda não implementado; oferece picker receber/pagar e redireciona". A Page é só um hub de 2 cards que linkam pra `/financeiro/unificado?novo=receber` e `/financeiro/unificado?novo=pagar`, que abrem a gaveta de criar da Visão unificada (UC-NOV-01; até 2026-12-10 apontavam para `/financeiro/contas-receber/novo` e `/financeiro/contas-pagar/novo`, removidas em #12185 e #12187). Por isso `tier: C` e PT silencioso — NÃO há `useForm`/`<form>` (declarar PT-02 seria count-pump).
 >
 > Backend: `Modules/Financeiro/Http/Controllers/UnificadoController@novo` (rota `financeiro.unificado.novo`, grupo `web/auth/language/timezone/AdminSidebarMenu`).
 
