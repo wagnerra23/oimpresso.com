@@ -48,7 +48,9 @@ export function pickFinanceiroEntry(
  * (preservado) e `pickFinanceiroEntry` continua resolvendo a entry ativa só pra
  * escolher o PRIMARY contextual por página.
  *
- * Ordem = protótipo (8 primeiras, visíveis com maxVisible=8). O restante são
+ * Ordem = protótipo (7 primeiras). "Assinaturas" (/recurring-billing) saiu da barra por
+ * decisão [W] 2026-12-10 ("Assinatura deve sair, só ela"): é outro módulo, com header e abas
+ * próprios, e segue na sidebar (Cobrança Recorrente). O restante são O restante são
  * destinos legacy que vão pro overflow `⋯` — nada se perde (Contas a Pagar/
  * Receber, Categorias, Caixa, Extrato, etc).
  */
@@ -58,7 +60,6 @@ export function pickFinanceiroEntry(
 export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
   { key: 'unificado',         label: 'Financeiro',            href: '/financeiro/unificado',    icon: 'banknote' },
   { key: 'cobranca',          label: 'Cobrança',              href: '/financeiro/cobranca',     icon: 'receipt' },
-  { key: 'recurring-billing', label: 'Assinaturas',           href: '/recurring-billing',       icon: 'refresh-cw' },
   { key: 'fluxo',             label: 'Fluxo de caixa',        href: '/financeiro/fluxo',        icon: 'chart-column-increasing' },
   { key: 'conciliacao',       label: 'Conciliação',           href: '/financeiro/conciliacao',  icon: 'file' },
   { key: 'dre',               label: 'DRE / Relatórios',      href: '/financeiro/dre',          icon: 'file' },
@@ -81,10 +82,10 @@ export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
 
 // ── Barra em linha própria (FinanceiroAbas): quantas abas cabem antes do `⋯ Mais` ──
 // Medido em produção 2026-12-09 a 1280px — ver o cabeçalho de FinanceiroAbas.tsx.
-/** Abas do protótipo (financeiro-page.jsx): as 8 primeiras de FINANCEIRO_SUBNAV_GHOSTS. */
-export const FIN_ABAS_FIXAS = 8;
+/** Abas fixas da barra: as 7 primeiras de FINANCEIRO_SUBNAV_GHOSTS. */
+export const FIN_ABAS_FIXAS = 7;
 /** Largura de cada aba fixa em px, na ordem — medida em produção 2026-12-09. */
-const LARGURA_FIXAS = [110, 103, 115, 130, 114, 142, 140, 180];
+const LARGURA_FIXAS = [110, 103, 130, 114, 142, 140, 180];
 /** Aba secundária (rótulo até ~22 caracteres, ex. "Categorias de despesa"). */
 const LARGURA_SECUNDARIA = 190;
 const GAP = 2;
