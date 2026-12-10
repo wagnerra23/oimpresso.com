@@ -54,4 +54,13 @@ return [
         'enabled' => env('FINANCEIRO_LINK_PAGAMENTO_ENABLED', false),
         'dias_validade' => 30,
     ],
+
+    /**
+     * Devolução de venda sem escolha financeira (API, tela antiga) — decisão do Luiz, 2026-12-10.
+     *
+     * A devolução gravada a partir desta data (e que nunca abateu) não abate mais a parcela a
+     * receber da venda: o devido vira parcela A PAGAR ao cliente (DevolucaoSemEscolhaAPagar). As
+     * gravadas antes seguem abatendo como foram gravadas — nada é reprocessado.
+     */
+    'devolucao_a_pagar_desde' => env('FINANCEIRO_DEVOLUCAO_A_PAGAR_DESDE', '2026-12-10'),
 ];

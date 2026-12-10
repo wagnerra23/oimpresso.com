@@ -21,6 +21,9 @@ use Modules\Financeiro\Services\DevolucaoVendaTituloService;
  * - Vale-troca: o vale é um pagamento na devolução, e devolução paga ao cliente não abate
  *   (UC-FDEV-04). A venda segue devida pelo aberto de antes.
  *
+ * - Regra de 2026-12-10 (Luiz): devolução nova sem escolha não abate; `regra = a_pagar` e
+ *   `a_pagar` é a parcela a pagar ao cliente que a gravação lança (o crédito vira 0,00).
+ *
  * Tier 0: a venda é lida no business da sessão; de outra empresa → null (404).
  */
 class PreviaFinanceiraDevolucao
@@ -62,7 +65,7 @@ class PreviaFinanceiraDevolucao
      * registro de ocorrências (ADR 0465, onda 1, passo 4), que calcula o total da ocorrência pelo
      * serviço OcorrenciaDevolucaoVenda e soma ao que a venda já devolveu.
      *
-     * @return array{total:float, ja_pago_ao_cliente:float, devido_ao_cliente:float, financeiro:?array{tem_titulo:bool, em_aberto_na_venda:float, ja_abatido:float, abate:float, credito:float, parcelas:list<array<string, mixed>>}}
+     * @return array{total:float, ja_pago_ao_cliente:float, devido_ao_cliente:float, financeiro:?array{tem_titulo:bool, em_aberto_na_venda:float, ja_abatido:float, abate:float, credito:float, parcelas:list<array<string, mixed>>, regra:string, a_pagar:float}}
      */
     public function paraTotal(int $businessId, int $vendaId, float $total): array
     {
@@ -101,8 +104,11 @@ class PreviaFinanceiraDevolucao
         return DB::transaction(function () use ($servico, $simulada, $devido) {
             // Onda 3: todas as parcelas da venda, da última para a primeira (DevolucaoVendaTituloService::previa).
             $p = $servico->previa($simulada);
+            // 2026-12-10 (regra do Luiz): devolução nova não abate; o devido vira parcela a pagar.
+            $aPagar = ($p['regra'] ?? 'abater') === 'a_pagar';
+            $regra = ['regra' => $aPagar ? 'a_pagar' : 'abater', 'a_pagar' => $aPagar ? round($devido, 2) : 0.0];
             if (! $p['tem_titulo']) {
-                return ['tem_titulo' => false, 'em_aberto_na_venda' => 0.0, 'ja_abatido' => 0.0, 'abate' => 0.0, 'credito' => round($devido, 2), 'parcelas' => []];
+                return ['tem_titulo' => false, 'em_aberto_na_venda' => 0.0, 'ja_abatido' => 0.0, 'abate' => 0.0, 'credito' => $aPagar ? 0.0 : round($devido, 2), 'parcelas' => []] + $regra;
             }
 
             return [
@@ -110,9 +116,9 @@ class PreviaFinanceiraDevolucao
                 'em_aberto_na_venda' => $p['em_aberto_na_venda'],
                 'ja_abatido' => $p['ja_abatido'],
                 'abate' => $p['abate'],
-                'credito' => round(max(0.0, $devido - $p['abate']), 2),
+                'credito' => $aPagar ? 0.0 : round(max(0.0, $devido - $p['abate']), 2),
                 'parcelas' => $p['parcelas'],
-            ];
+            ] + $regra;
         });
     }
 }

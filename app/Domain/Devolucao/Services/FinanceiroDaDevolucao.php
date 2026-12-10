@@ -47,8 +47,11 @@ use Illuminate\Support\Facades\Schema;
  * (AgrupamentoDeTitulos: +300,00 − 50,00 = +250,00). As ocorrências "abater" anteriores (baixa
  * automática, `financeiro_dados.modelo` ausente) continuam como foram gravadas.
  *
- * Ocorrência sem escolha (antes da onda 3, API do Connector, caminho antigo): nada aqui roda e o
- * Financeiro abate o devido, como sempre. Dado antigo não muda.
+ * Ocorrência sem escolha (antes da onda 3, API do Connector, caminho antigo): nada aqui roda. Desde
+ * 2026-12-10 (decisão do Luiz, "seguir caminho do Luiz") o Financeiro NÃO abate mais a parcela da
+ * venda nesse caminho: o devido vira parcela a pagar ao cliente (DevolucaoSemEscolhaAPagar), como o
+ * "abater" daqui. Venda quitada: a mesma parcela, que o Financeiro paga ou compensa. Devolução
+ * gravada antes (ou que já abateu) segue abatendo como foi gravada — dado antigo não muda.
  *
  * Tier 0 (ADR 0093): `business_id` explícito em toda leitura e escrita.
  */
@@ -418,11 +421,13 @@ final class FinanceiroDaDevolucao
 
     /**
      * O que a loja ainda deve ao cliente nesta devolução: devido (total − pagamentos) menos o que
-     * já está abatido nas parcelas da venda.
+     * já está abatido nas parcelas da venda e menos a parcela a pagar (regra de 2026-12-10) já paga
+     * ou agrupada no Financeiro. A parcela ainda livre pode ser reembolsada aqui: o Financeiro a
+     * cancela sozinho no fim do lote.
      */
     public function aPagarAoCliente(int $businessId, Transaction $devolucao): float
     {
-        return round(max(0.0, $this->devidoDaDevolucao($businessId, $devolucao) - $this->abatidoAgora($devolucao)), 2);
+        return round(max(0.0, $this->devidoDaDevolucao($businessId, $devolucao) - $this->abatidoAgora($devolucao) - $this->aPagarTravado($devolucao)), 2);
     }
 
     // ── Gaveta ───────────────────────────────────────────────────────────────────────────────
@@ -616,6 +621,16 @@ final class FinanceiroDaDevolucao
 
         return round((float) app(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class)
             ->baixasAtivas($devolucao)->sum(fn ($b) => (float) $b->valor_baixa), 2);
+    }
+
+    /** Parcela a pagar desta devolução (regra de 2026-12-10) já paga ou agrupada no Financeiro. */
+    private function aPagarTravado(Transaction $devolucao): float
+    {
+        if (! class_exists(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class) || ! Schema::hasTable('fin_titulos')) {
+            return 0.0;
+        }
+
+        return round((float) app(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class)->aPagarTravado($devolucao), 2);
     }
 
     private function devolucaoEmMemoria(int $businessId, int $vendaId): Transaction

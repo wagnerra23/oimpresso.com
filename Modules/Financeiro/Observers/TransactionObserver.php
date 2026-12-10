@@ -26,6 +26,9 @@ use Modules\Financeiro\Services\TituloAutoService;
  * 2026-11-03: type='sell_return' abate o título da venda devolvida
  * (DevolucaoVendaTituloService — decisão [W] "Abater o título aberto").
  *
+ * 2026-12-10 (decisão do Luiz): a devolução NOVA sem escolha não abate mais — o devido vira parcela
+ * a pagar ao cliente (DevolucaoSemEscolhaAPagar). As antigas seguem abatendo.
+ *
  * 2026-12-08 (Devolução V3.2, onda 3): dentro de `DevolucaoVendaTituloService::emLote()` a
  * devolução só é anotada e o abate roda uma vez no fim, com o acumulado e o pagamento da escolha
  * (crédito, parcela a pagar...) já gravados.
