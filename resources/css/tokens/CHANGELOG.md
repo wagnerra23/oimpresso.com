@@ -2,6 +2,11 @@
 
 > Gerado por `ds-token-version.mjs` a partir da superfície dos `_generated-*.css`. Semver: MAJOR=remoção · MINOR=adição/valor.
 
+## v1.9.0 — 2026-12-10  (MINOR)
+
+**Valor alterado**
+- `--color-muted-foreground` [light]: `oklch(0.55 0.012 90)` → `oklch(0.535 0.012 90)`
+
 ## v1.8.0 — 2026-12-10  (MINOR)
 
 **Adicionados**
