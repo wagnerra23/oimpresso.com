@@ -4,7 +4,7 @@
 //   status: live
 //   stories: US-FIN-014a, US-FIN-014d (balanco), US-FIN-014e (balancete), US-FIN-070 (custeio)
 //   adrs: ui/0114, 0093, 0104, 0107, 0109
-//   tests: Modules/Financeiro/Tests/Feature/DreControllerTest, DreBalancoBalanceteTest
+//   tests: Modules/Financeiro/Tests/Feature/DreControllerTest, DreBalancoBalanceteTest, tests/Browser/Financeiro/DreIndexTest
 //
 // Canon: prototipo-ui/cowork/Wagner/financeiro-telas-extras.jsx (TelaDRE linha 361-483)
 // Visual-comparison: memory/requisitos/Financeiro/dre-visual-comparison.md (status: approved 2026-05-20)
@@ -13,11 +13,21 @@
 // Fase 4 deprecação legacy (2026-05-21): tabs Balanço + Balancete absorvem
 // telas legacy `/account/balance-sheet` e `/account/trial-balance` (redirects
 // 301 via PR #1283). Versão GERENCIAL — banner obrigatório.
+//
+// QA 2026-12-10 (regrade): demonstrativo chega por `Inertia::defer` (skeleton no lugar),
+// tabela com semântica de tabela (caption, th scope), números no formato pt-BR,
+// navegação entre meses (?anchor=YYYY-MM, já aceito pelo controller), estado vazio
+// com saída e aviso de plano de contas no Alert do DS. Nenhum valor é recalculado:
+// tudo que aparece vem pronto do DreService; aqui só muda a apresentação.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router } from '@inertiajs/react';
+import { Grid, Inline } from '@/Components/layout';
+import { Deferred, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { Download } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Button } from '@/Components/ui/button';
+import { Skeleton } from '@/Components/ui/skeleton';
 import { BalancoView, type BalancoData } from './_components/BalancoView';
 import { BalanceteView, type BalanceteData } from './_components/BalanceteView';
 import { CusteioView, type CusteioData } from './_components/CusteioView';
@@ -62,24 +72,39 @@ type Linha = LinhaH | LinhaI | LinhaSubtotal;
 // US-FIN-070 (2026-10-21): + Custeio (RKW e ponto de equilíbrio), só leitura.
 type AbaAtiva = 'demonstrativo' | 'balanco' | 'balancete' | 'custeio';
 
-// ---------- Props vindas do DreController (PR B) ----------
+interface Meta {
+  periodo_label: string;       // ex "Maio 2026"
+  periodo_label_prev: string;  // ex "Abril 2026"
+  anchor_mes?: string;         // ex "2026-05"
+  prev_mes?: string;           // ex "2026-04"
+  base_rl: number;             // Receita Líquida (=100% denominador)
+  business_name: string;       // ex "Empresa Teste"
+  aviso_sem_mapping: boolean;  // aviso se categorias sem hierarquia
+}
+
+interface MargemOperacional {
+  atual_pct: number;
+  meta_pct: number;            // 12.0 hardcode F1 (US-FIN-DRE-META backlog config tenant)
+  prev_pct: number;
+  delta_pp: number;
+}
+
+interface TopCategoria {
+  label: string;
+  valor: number;
+  pct: number;
+}
+
+// ---------- Props vindas do DreController ----------
+// meta/linhas/margem_operacional/top_categorias_receita chegam por Inertia::defer
+// (2ª request depois do primeiro paint) — por isso opcionais aqui; só são lidas
+// dentro do <Deferred>, quando já chegaram.
 
 interface Props {
-  meta: {
-    periodo_label: string;       // ex "Maio 2026"
-    periodo_label_prev: string;  // ex "Abr/2026"
-    base_rl: number;             // Receita Líquida (=100% denominador)
-    business_name: string;       // ex "ROTA LIVRE"
-    aviso_sem_mapping: boolean;  // banner amber se categorias sem hierarquia
-  };
-  linhas: Linha[];
-  margem_operacional: {
-    atual_pct: number;
-    meta_pct: number;            // 12.0 hardcode F1 (US-FIN-DRE-META backlog config tenant)
-    prev_pct: number;
-    delta_pp: number;
-  };
-  top_categorias_receita: { label: string; valor: number; pct: number }[];
+  meta?: Meta;
+  linhas?: Linha[];
+  margem_operacional?: MargemOperacional;
+  top_categorias_receita?: TopCategoria[];
   // Fase 4 — opcionais (só preenche tab ativa)
   aba?: AbaAtiva;
   balanco?: BalancoData | null;
@@ -87,24 +112,62 @@ interface Props {
   custeio?: CusteioData | null;
 }
 
-// ---------- Helpers ----------
+// ---------- Helpers de APRESENTAÇÃO (nenhum recalcula valor) ----------
 
-const brl = (v: number): string =>
-  new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-    minimumFractionDigits: 2,
-  }).format(v ?? 0);
+const fmtMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 });
+const fmtValor = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtPct1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmtPct0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const fmtDelta = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0, signDisplay: 'exceptZero' });
+const fmtPp = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 
-const brlNoSign = (v: number): string => brl(v).replace('R$', '').trim();
+const brl = (v: number): string => fmtMoeda.format(v ?? 0);
 
-// Extrai "Mai" + "2026" de "Maio 2026" (label do mês corrente)
-// Usado pro cabeçalho da coluna do mês atual.
+// Valor sem o símbolo da moeda (a legenda da tabela diz "em reais"). Até 2026-12-10 era
+// `brl(v).replace('R$','')`, que deixava "- 1.234,00" (espaço entre o sinal e o número)
+// em todo valor negativo — deduções, custos e despesas.
+const valor = (v: number): string => fmtValor.format(v ?? 0);
+
+// "12,5%" — vírgula decimal (pt-BR). Antes `toFixed(1)` mostrava "12.5%".
+const pct = (v: number): string => `${fmtPct1.format(v ?? 0)}%`;
+
+const FOCO =
+  'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-1';
+
+// Extrai "Mai/2026" de "Maio 2026" — cabeçalho das duas colunas de mês.
 function shortMesAno(periodoLabel: string): string {
   const parts = periodoLabel.split(' ');
   const mes = parts[0]?.slice(0, 3) ?? '';
   const ano = parts[1]?.slice(-4) ?? '';
   return `${mes}/${ano}`;
+}
+
+function mesAtualYm(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function somarMes(ym: string, n: number): string {
+  const [y = 0, m = 1] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Parâmetros da URL atual que valem para toda a tela (mês e período). */
+function paramsDaUrl(): URLSearchParams {
+  const atual = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const p = new URLSearchParams();
+  for (const k of ['anchor', 'periodo']) {
+    const v = atual.get(k);
+    if (v) p.set(k, v);
+  }
+  return p;
+}
+
+/** URL de exportação do MESMO mês que está na tela (antes ignorava o ?anchor). */
+function urlExport(tipo: 'pdf' | 'xlsx' | 'csv', anchorMes?: string): string {
+  // Só o mês: F1 só tem período "mes", e o href entra no render (a URL do browser não).
+  return `/financeiro/dre/export-${tipo}${anchorMes ? `?anchor=${encodeURIComponent(anchorMes)}` : ''}`;
 }
 
 // ---------- Tab Switcher ----------
@@ -114,9 +177,12 @@ function TabSwitcher({ aba }: { aba: AbaAtiva }) {
   // router.visit preserva scroll + replace na URL (?aba=X) pra deep-link funcionar.
   const trocaAba = (alvo: AbaAtiva) => {
     if (alvo === aba) return;
-    // D-14: partial reload — troca de aba só re-busca aba/balanco/balancete
-    // (demonstrativo meta/linhas/margem são closures no controller, pulam no partial).
-    router.visit(`/financeiro/dre?aba=${alvo}`, {
+    // D-14: partial reload — troca de aba só re-busca aba/balanco/balancete/custeio
+    // (o demonstrativo é deferido e não é pedido de novo). O mês (?anchor) e o período
+    // seguem na URL: antes a troca de aba os perdia e o Balancete voltava ao mês corrente.
+    const p = paramsDaUrl();
+    p.set('aba', alvo);
+    router.visit(`/financeiro/dre?${p.toString()}`, {
       preserveScroll: true,
       replace: true,
       only: ['aba', 'balanco', 'balancete', 'custeio'],
@@ -131,7 +197,7 @@ function TabSwitcher({ aba }: { aba: AbaAtiva }) {
   ];
 
   return (
-    <div className="px-6 pt-3 pb-1">
+    <nav aria-label="Visões do relatório" className="px-6 pt-3 pb-1 max-w-full overflow-x-auto">
       {/* FIN-1 (2026-09-23): paleta fixa → tokens do tema (mesmo mapa do card abaixo). */}
       <div className="inline-flex bg-[var(--bg-2)] rounded-md p-0.5 border border-[var(--border)]">
         {items.map((it) => (
@@ -140,26 +206,463 @@ function TabSwitcher({ aba }: { aba: AbaAtiva }) {
             type="button"
             onClick={() => trocaAba(it.id)}
             className={
-              'h-8 px-4 rounded text-[length:var(--fs-3)] flex items-center gap-2 transition tabular-nums ' +
+              `h-8 px-4 rounded text-[length:var(--fs-3)] flex items-center gap-2 transition tabular-nums whitespace-nowrap ${FOCO} ` +
               (aba === it.id
                 ? 'bg-[var(--surface)] shadow-sm font-medium text-[var(--text)]'
                 : 'text-[var(--text-dim)] hover:text-[var(--text)]')
             }
-            aria-pressed={aba === it.id}
+            aria-current={aba === it.id ? 'page' : undefined}
           >
             <span>{it.label}</span>
             <span
-              className={
-                'text-[length:var(--fs-1)] uppercase tracking-wider ' +
-                (aba === it.id ? 'text-[var(--text-dim)]' : 'text-[var(--text-mute)]')
-              }
+              // Era --text-mute no inativo, abaixo de 4,5:1 sobre --bg-2; agora --text-dim nos dois.
+              className="hidden sm:inline text-[length:var(--fs-1)] uppercase tracking-wider text-[var(--text-dim)]"
             >
               {it.hint}
             </span>
           </button>
         ))}
       </div>
+    </nav>
+  );
+}
+
+// ---------- Skeleton do demonstrativo (enquanto o Inertia::defer chega) ----------
+
+function DemonstrativoSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-live="polite">
+      <span className="sr-only">Carregando o demonstrativo do mês…</span>
+      <div className="px-6 pt-4" aria-hidden="true">
+        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] overflow-hidden">
+          <Inline gap={3} className="px-5 py-3 border-b border-[var(--border)]">
+            <div className="space-y-1.5">
+              <Skeleton className="h-3 w-40" />
+              <Skeleton className="h-5 w-28" />
+            </div>
+            <Skeleton className="ml-auto h-7 w-56" />
+          </Inline>
+          <div className="divide-y divide-[var(--border-2)]">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <Inline key={i} gap={4} className="pl-6 pr-6 py-2">
+                <Skeleton className="h-3.5" style={{ width: `${140 + ((i * 37) % 120)}px` }} />
+                <Skeleton className="ml-auto h-3.5 w-24" />
+                <Skeleton className="h-3.5 w-12" />
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="h-3.5 w-10" />
+              </Inline>
+            ))}
+          </div>
+        </div>
+      </div>
+      <Grid cols={1} gap={4} className="px-6 mt-4 mb-4 lg:grid-cols-2" aria-hidden="true">
+        <Skeleton className="h-[148px] rounded-[11px]" />
+        <Skeleton className="h-[148px] rounded-[11px]" />
+      </Grid>
     </div>
+  );
+}
+
+// ---------- Célula Δ (variação sobre o mês anterior) ----------
+
+function CelulaDelta({ l, padY, extra, invertida }: { l: Linha; padY: string; extra?: string; invertida?: boolean }) {
+  // Sem valor no mês anterior não há base de comparação: o backend devolve 0 nesse caso,
+  // e "0%" ao lado de um valor novo dizia "não mudou". Mostra "—" e explica no title.
+  const semBase = l.prev === 0;
+  const cor = invertida
+    ? 'text-white'
+    : semBase || l.delta_pct === 0
+      ? 'text-[var(--text-dim)]'
+      : l.delta_pct > 0
+        ? 'text-[var(--pos)]'
+        : 'text-[var(--neg)]';
+  return (
+    <td className={`px-2 ${padY} text-right ${cor} ${extra ?? ''}`} title={semBase ? 'Sem valor no mês anterior' : undefined}>
+      {semBase ? (
+        <>
+          <span aria-hidden="true">—</span>
+          <span className="sr-only">sem base no mês anterior</span>
+        </>
+      ) : (
+        `${fmtDelta.format(l.delta_pct)}%`
+      )}
+    </td>
+  );
+}
+
+// ---------- Demonstrativo (render só depois que o defer chegou) ----------
+
+function Demonstrativo({
+  meta,
+  linhas,
+  margem_operacional,
+  top_categorias_receita,
+}: {
+  meta: Meta;
+  linhas: Linha[];
+  margem_operacional: MargemOperacional;
+  top_categorias_receita: TopCategoria[];
+}) {
+  // F1: só "mes" funcional. Demais opções renderizam disabled com tooltip
+  // "Em breve" (Q4 do visual-comparison; backlog US-FIN-DRE-PERIODOS).
+  const [periodoTab] = useState<'mes' | 'trimestre' | 'ano' | '12m'>('mes');
+
+  const anchor = meta.anchor_mes ?? mesAtualYm();
+  const hoje = mesAtualYm();
+  const noMesAtual = anchor >= hoje;
+  const irParaMes = (ym: string) =>
+    router.get('/financeiro/dre', ym === hoje ? {} : { anchor: ym }, { preserveScroll: true });
+
+  const semMovimento = linhas.length > 0 && linhas.every((l) => l.v === 0 && l.prev === 0);
+  const semReceita = meta.base_rl === 0;
+  const colAtual = shortMesAno(meta.periodo_label);
+  const colPrev = shortMesAno(meta.periodo_label_prev);
+
+  return (
+    <>
+      {meta.aviso_sem_mapping && (
+        <div className="px-6 pt-4">
+          <Alert role="status" className="border-warning/40 bg-warning-soft text-foreground [&>svg]:text-warning-fg">
+            <AlertTriangle />
+            <AlertTitle className="line-clamp-none">A DRE não reconhece as contas deste plano</AlertTitle>
+            <AlertDescription className="text-foreground/80">
+              <p>
+                As categorias não usam os códigos hierárquicos da DRE (1.1.x, 2.1.x etc.), então os valores
+                aparecem zerados. Ajuste os códigos no plano de contas e volte aqui.
+              </p>
+              <a
+                href="/financeiro/plano-contas"
+                className={`font-semibold text-foreground underline underline-offset-2 rounded-sm ${FOCO}`}
+              >
+                Abrir o plano de contas
+              </a>
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
+
+      {/* Card grande — Demonstração de Resultado hierárquica.
+          FIN-1 (2026-09-23): paleta fixa stone-* / bg-white trocada pelos tokens do tema, espelhando
+          TelaDRE (financeiro-telas-extras.jsx:455-530). Apelidos do protótipo (styles.css:6269-6274) →
+          nome vigente na produção: --sunken=--bg-2 · --hairline=--border-2 · --text-2=--text-dim ·
+          --text-3/4=--text-mute. Só className — valores e formatadores intactos. */}
+      <section className="px-6 pt-4" aria-labelledby="dre-titulo">
+        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] overflow-hidden">
+          <Inline wrap className="px-5 py-3 border-b border-[var(--border)] gap-x-3 gap-y-2">
+            <Inline gap={1} className="min-w-0">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => irParaMes(somarMes(anchor, -1))}
+                aria-label={`Ver ${meta.periodo_label_prev}`}
+                title="Mês anterior"
+              >
+                <ChevronLeft />
+              </Button>
+              <div className="min-w-0 px-1">
+                <h2
+                  id="dre-titulo"
+                  className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium whitespace-nowrap"
+                >
+                  Demonstração de Resultado
+                </h2>
+                <div className="text-[length:var(--fs-5)] font-semibold mt-0.5 whitespace-nowrap">
+                  {meta.periodo_label}
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => irParaMes(somarMes(anchor, 1))}
+                disabled={noMesAtual}
+                aria-label="Ver o mês seguinte"
+                title={noMesAtual ? 'Este é o mês atual' : 'Mês seguinte'}
+              >
+                <ChevronRight />
+              </Button>
+              {!noMesAtual && (
+                <button
+                  type="button"
+                  onClick={() => irParaMes(hoje)}
+                  className={`ml-1 text-[length:var(--fs-2)] text-[var(--text)] underline underline-offset-2 rounded-sm whitespace-nowrap ${FOCO}`}
+                >
+                  Voltar ao mês atual
+                </button>
+              )}
+            </Inline>
+            <Inline gap={2} wrap className="ml-auto">
+              {/* Pill toggle Mês/Trimestre/Ano/12m — só Mês funcional F1 (Q4). */}
+              <div
+                role="group"
+                aria-label="Período"
+                className="inline-flex bg-[var(--bg-2)] rounded-md p-0.5 border border-[var(--border)]"
+              >
+                {(['Mês', 'Trimestre', 'Ano', '12m'] as const).map((p) => {
+                  const ativo = p === 'Mês' && periodoTab === 'mes';
+                  const disabled = p !== 'Mês';
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={ativo}
+                      aria-label={disabled ? `${p === '12m' ? '12m (12 meses)' : p}, em breve` : undefined}
+                      title={disabled ? 'Em breve' : undefined}
+                      className={`h-7 px-3 rounded text-[length:var(--fs-3)] ${FOCO} ${
+                        ativo
+                          ? 'bg-[var(--surface)] shadow-sm font-medium text-[var(--text)]'
+                          : 'text-[var(--text-dim)]'
+                      } ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    >
+                      {p}
+                    </button>
+                  );
+                })}
+              </div>
+              <a
+                href={urlExport('pdf', meta.anchor_mes)}
+                aria-label={`Baixar a DRE de ${meta.periodo_label} em PDF`}
+                className={`h-[30px] px-3 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] text-[length:var(--fs-3)] font-medium text-[var(--text-dim)] hover:bg-[var(--bg-2)] hover:text-[var(--text)] hover:border-[var(--text-mute)] inline-flex items-center gap-1.5 whitespace-nowrap ${FOCO}`}
+              >
+                <Download size={13} aria-hidden="true" /> PDF
+              </a>
+              <a
+                href={urlExport('xlsx', meta.anchor_mes)}
+                aria-label={`Baixar a DRE de ${meta.periodo_label} em Excel`}
+                className={`h-[30px] px-3 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] text-[length:var(--fs-3)] font-medium text-[var(--text-dim)] hover:bg-[var(--bg-2)] hover:text-[var(--text)] hover:border-[var(--text-mute)] inline-flex items-center gap-1.5 whitespace-nowrap ${FOCO}`}
+              >
+                <Download size={13} aria-hidden="true" /> Excel
+              </a>
+            </Inline>
+          </Inline>
+
+          {semMovimento && !meta.aviso_sem_mapping && (
+            <div
+              role="status"
+              className="px-5 py-3 border-b border-[var(--border)] bg-[var(--bg-2)] flex flex-wrap items-center gap-x-3 gap-y-2 text-[length:var(--fs-3)]"
+            >
+              <span className="text-[var(--text)]">
+                Nenhum título com competência em {meta.periodo_label.toLowerCase()} nem em{' '}
+                {meta.periodo_label_prev.toLowerCase()}.
+              </span>
+              <span className="ml-auto flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => irParaMes(somarMes(anchor, -1))}>
+                  Ver {meta.periodo_label_prev.toLowerCase()}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => router.visit('/financeiro/unificado/novo')}>
+                  Lançar título
+                </Button>
+              </span>
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-[length:var(--fs-3)] tabular-nums">
+              <caption className="sr-only">
+                Demonstração de resultado de {meta.periodo_label}, comparada com {meta.periodo_label_prev}.
+                Valores em reais. % RL é a participação sobre a receita líquida.
+              </caption>
+              <thead>
+                <tr className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] border-b border-[var(--border)] bg-[var(--bg-2)]">
+                  <th scope="col" className="pl-6 pr-2 py-2 text-left font-medium">Conta</th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium w-[140px]">
+                    {colAtual}
+                  </th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium w-[100px]">
+                    <abbr title="Percentual sobre a receita líquida" className="no-underline">% RL</abbr>
+                  </th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium w-[140px]">
+                    {colPrev}
+                  </th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium w-[80px]">
+                    <span aria-hidden="true" title="Variação sobre o mês anterior">Δ</span>
+                    <span className="sr-only">Variação sobre o mês anterior</span>
+                  </th>
+                  <th scope="col" className="pl-2 pr-6 py-2 w-[160px]">
+                    <span className="sr-only">Participação (gráfico)</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {linhas.map((l, i) => {
+                  if (l.type === 'h') {
+                    return (
+                      <tr key={i} className="border-b border-[var(--border-2)]">
+                        <th scope="row" className="pl-6 pr-2 py-2 text-left font-mono font-medium text-[var(--text)]">
+                          {l.label}
+                        </th>
+                        <td className="px-2 py-2 text-right font-semibold">{valor(l.v)}</td>
+                        <td className="px-2 py-2 text-right text-[var(--text-dim)]">{pct(l.pct_rl)}</td>
+                        <td className="px-2 py-2 text-right text-[var(--text-dim)]">{valor(l.prev)}</td>
+                        <CelulaDelta l={l} padY="py-2" />
+                        <td className="pl-2 pr-6" aria-hidden="true"></td>
+                      </tr>
+                    );
+                  }
+                  if (l.type === 'i') {
+                    const positive = l.v >= 0;
+                    return (
+                      <tr key={i} className="border-b border-[var(--border-2)] hover:bg-[var(--bg-2)]">
+                        <th
+                          scope="row"
+                          className="pl-6 pr-2 py-1.5 text-left font-mono font-normal text-[var(--text-dim)]"
+                          style={{ paddingLeft: 24 + l.indent * 16 }}
+                        >
+                          {l.label}
+                        </th>
+                        <td className="px-2 py-1.5 text-right text-[var(--text)]">{valor(l.v)}</td>
+                        <td className="px-2 py-1.5 text-right text-[var(--text-dim)]">{pct(l.pct_rl)}</td>
+                        <td className="px-2 py-1.5 text-right text-[var(--text-dim)]">{valor(l.prev)}</td>
+                        <CelulaDelta l={l} padY="py-1.5" extra="text-[length:var(--fs-2)]" />
+                        <td className="pl-2 pr-6 py-1.5" aria-hidden="true">
+                          <div className="h-1 bg-[var(--bg-2)] rounded-full overflow-hidden">
+                            <div
+                              className={`h-full ${positive ? 'bg-[var(--pos)]' : 'bg-[var(--neg)]'}`}
+                              style={{
+                                width: `${Math.min(100, Math.abs(l.pct_rl) * 3)}%`,
+                              }}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
+                  // subtotal
+                  const positive = l.v >= 0;
+                  // Linha final destacada (Resultado operacional): .fin-ink do protótipo
+                  // (financeiro.css:777-778), faixa de tinta ESCURA nos dois temas. Não usar
+                  // --text/--surface: no escuro eles invertem e a faixa vira superfície clara
+                  // (a catraca tema-escuro reprovou em 2026-12-10). Os literais saem quando o
+                  // token --ink (#12215) estiver no main.
+                  const inv = !!l.highlight;
+                  return (
+                    <tr
+                      key={i}
+                      className={`border-y-2 border-[var(--border)] ${
+                        inv
+                          ? 'bg-[oklch(0.24_0.012_80)] dark:bg-[oklch(0.32_0.014_80)] text-white'
+                          : 'bg-[var(--bg-2)]'
+                      }`}
+                    >
+                      <th
+                        scope="row"
+                        className={`pl-6 pr-2 py-2.5 text-left font-mono font-semibold ${inv ? 'text-white' : ''}`}
+                      >
+                        {l.label}
+                      </th>
+                      <td
+                        className={`px-2 py-2.5 text-right font-bold text-[length:var(--fs-4)] ${
+                          inv ? 'text-white' : positive ? 'text-[var(--pos)]' : 'text-[var(--neg)]'
+                        }`}
+                      >
+                        {valor(l.v)}
+                      </td>
+                      <td
+                        className={`px-2 py-2.5 text-right font-medium ${
+                          inv ? 'text-white' : 'text-[var(--text-dim)]'
+                        }`}
+                      >
+                        {pct(l.pct_rl)}
+                      </td>
+                      <td className={`px-2 py-2.5 text-right ${inv ? 'text-white' : 'text-[var(--text-dim)]'}`}>
+                        {valor(l.prev)}
+                      </td>
+                      <CelulaDelta l={l} padY="py-2.5" extra="font-semibold" invertida={inv} />
+                      <td className="pl-2 pr-6" aria-hidden="true"></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Bottom grid — Margem operacional + Top categorias receita (1 coluna abaixo de 1024px) */}
+      <div className="px-6 mt-4 mb-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section
+          aria-labelledby="dre-margem"
+          className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] p-5"
+        >
+          <h2 id="dre-margem" className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium">
+            Margem operacional
+          </h2>
+          {semReceita ? (
+            <p className="mt-2 text-[length:var(--fs-3)] text-[var(--text-dim)]">
+              Sem receita líquida em {meta.periodo_label.toLowerCase()}: não há margem para calcular.
+            </p>
+          ) : (
+            <>
+              <div className="mt-1 text-[length:var(--fs-8)] font-semibold tracking-tight tabular-nums">
+                {pct(margem_operacional.atual_pct)}
+              </div>
+              <div className="mt-2 text-[length:var(--fs-2)] text-[var(--text-dim)]">
+                vs <span className="tabular-nums">{pct(margem_operacional.prev_pct)}</span> em{' '}
+                {meta.periodo_label_prev.toLowerCase()} ·{' '}
+                <span
+                  className={`font-medium ${
+                    margem_operacional.delta_pp >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]'
+                  }`}
+                >
+                  {fmtPp.format(margem_operacional.delta_pp)} p.p.
+                </span>
+              </div>
+              <div
+                className="mt-4 h-2 bg-[var(--bg-2)] rounded-full overflow-hidden"
+                role="img"
+                aria-label={`Margem de ${pct(margem_operacional.atual_pct)} para uma meta de ${fmtPct0.format(margem_operacional.meta_pct)}%`}
+              >
+                <div
+                  className="h-full bg-[var(--accent)]"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, margem_operacional.atual_pct))}%`,
+                  }}
+                />
+              </div>
+              <div className="mt-1.5 flex justify-between text-[length:var(--fs-1)] text-[var(--text-dim)]" aria-hidden="true">
+                <span>0%</span>
+                <span>meta {fmtPct0.format(margem_operacional.meta_pct)}%</span>
+                <span>100%</span>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="dre-top"
+          className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] p-5"
+        >
+          <h2 id="dre-top" className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium">
+            Top categorias receita · {meta.periodo_label.toLowerCase()}
+          </h2>
+          {top_categorias_receita.length === 0 ? (
+            <p className="mt-3 text-[length:var(--fs-3)] text-[var(--text-dim)]">
+              Nenhuma receita operacional lançada em {meta.periodo_label.toLowerCase()}.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2.5">
+              {top_categorias_receita.map((c) => (
+                <li key={c.label}>
+                  <div className="flex items-baseline justify-between gap-3 text-[length:var(--fs-3)]">
+                    <span className="text-[var(--text)] min-w-0 truncate" title={c.label}>{c.label}</span>
+                    <span className="tabular-nums font-medium whitespace-nowrap">
+                      {brl(c.valor)}{' '}
+                      <span className="text-[var(--text-dim)]">· {fmtPct0.format(c.pct)}%</span>
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1 bg-[var(--bg-2)] rounded-full overflow-hidden" aria-hidden="true">
+                    <div
+                      className="h-full bg-[var(--pos)]"
+                      style={{ width: `${Math.max(0, Math.min(100, c.pct))}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
   );
 }
 
@@ -175,16 +678,10 @@ function FinanceiroDre({
   balancete,
   custeio,
 }: Props) {
-  // F1: só "mes" funcional. Demais opções renderizam disabled com tooltip
-  // "Em breve" (Q4 do visual-comparison; backlog US-FIN-DRE-PERIODOS).
-  const [periodoTab] = useState<'mes' | 'trimestre' | 'ano' | '12m'>('mes');
   const abaAtiva: AbaAtiva = aba ?? 'demonstrativo';
 
   return (
     <div className="fin-curadoria vendas-aplus">
-      {/* Topnav contextual módulo — copy-paste inline do bloco `os-page-h` de
-          Unificado/Index.tsx:956-1043, adaptando handlers DRE-specific.
-          Extração `<FinModuleTopnav>` shared = backlog US-FIN-TOPNAV-COMPONENT (Q8a). */}
       {/* Wave 4 (2026-05-25): migrado pra <PageHeader> canon v3.8 */}
       <PageHeader
         title="Financeiro"
@@ -198,31 +695,31 @@ function FinanceiroDre({
                 ? 'Custeio e ponto de equilíbrio'
                 : 'DRE / Relatórios')
         }
-        subtitle={<>{meta.periodo_label} · {meta.business_name} · caixa unificado</>}
+        subtitle={
+          meta ? (
+            <>{meta.periodo_label} · {meta.business_name} · caixa unificado</>
+          ) : (
+            <span className="text-[var(--text-dim)]">Carregando o período…</span>
+          )
+        }
         below={<FinanceiroAbas active="dre" extraOverflowItems={[
               // B6 "botões honestos" (2026-05-31): só permanece a ação que tem
-              // capacidade real AGORA. Os stubs F1 (Buscar ⌘K / Resumir mês /
-              // Fechamento / Apresentar) foram REMOVIDOS do render — não há
-              // backend/handler ainda (roadmap vive no charter, não em botão
-              // morto). Reentram quando a capacidade existir.
+              // capacidade real AGORA. Reentram quando a capacidade existir.
               {
                 key: 'exportar-csv',
                 label: 'Exportar CSV',
                 icon: <Download size={13} />,
                 onClick: () => {
                   // Rota real GET /financeiro/dre/export-csv (DreController::exportCsv,
-                  // StreamedResponse BOM UTF-8). PDF + Excel já têm âncoras inline no card.
-                  window.location.href = '/financeiro/dre/export-csv';
+                  // StreamedResponse BOM UTF-8), do mesmo mês que está na tela.
+                  window.location.href = urlExport('csv', meta?.anchor_mes);
                 },
                 title: 'Baixar DRE em CSV (Excel BR)',
               },
             ]} />}
       >
         <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-          {/* ADR 0180 Fase 5 refine — botões features → ⋯ Mais; primary `Novo título` separado */}
-          {/* FIN-1 (2026-09-23): rótulo "Novo título" = protótipo (TelaDRE / financeiro-page.jsx:224)
-              e o mesmo do Financeiro/Dashboard, que já aponta pro mesmo destino. Medido na FIN-0a
-              (dre-visual-comparison.md). Só o rótulo muda; destino e comportamento iguais. */}
+          {/* FIN-1 (2026-09-23): rótulo "Novo título" = protótipo (TelaDRE / financeiro-page.jsx:224). */}
           <PageHeaderPrimary
             label="Novo título"
             onClick={() => router.visit('/financeiro/unificado/novo')}
@@ -237,304 +734,17 @@ function FinanceiroDre({
       {abaAtiva === 'custeio' && <CusteioView custeio={custeio ?? null} />}
 
       {abaAtiva === 'demonstrativo' && (
-        <>
-      {meta.aviso_sem_mapping && (
-        <div
-          style={{
-            background: 'var(--color-warning-soft)',
-            border: '1px solid color-mix(in oklch, var(--color-warning) 40%, transparent)',
-            borderRadius: 8,
-            padding: '12px 16px',
-            margin: '16px 24px',
-            fontSize: 13,
-            color: 'var(--color-foreground)',
-          }}
+        <Deferred
+          data={['meta', 'linhas', 'margem_operacional', 'top_categorias_receita']}
+          fallback={<DemonstrativoSkeleton />}
         >
-          ⓘ Categorias não mapeadas hierarquicamente (codigo 1.1.x, 2.1.x, etc) —
-          DRE mostra valores zerados.{' '}
-          <a
-            href="/financeiro/categorias"
-            style={{ textDecoration: 'underline', fontWeight: 600 }}
-          >
-            Configurar plano de contas →
-          </a>
-        </div>
-      )}
-
-      {/* Card grande — Demonstração de Resultado hierárquica.
-          FIN-1 (2026-09-23): paleta fixa stone-* / bg-white trocada pelos tokens do tema, espelhando
-          TelaDRE (financeiro-telas-extras.jsx:455-530). Medido na FIN-0a: o cartão saía BRANCO no
-          tema escuro. Apelidos do protótipo (styles.css:6269-6274) → nome vigente na produção:
-          --sunken=--bg-2 · --hairline=--border-2 · --text-2=--text-dim · --text-3/4=--text-mute.
-          `.fin-card`/`.fin-sysbtn`/`.fin-ink` não existem no CSS da produção: reproduzidos com
-          utilitários (financeiro.css:777-783 e :1903-1910). Só className — valores e formatadores intactos. */}
-      <div className="px-6 pt-4">
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] overflow-hidden">
-          <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-3">
-            <div className="min-w-0">
-              <div className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium whitespace-nowrap">
-                Demonstração de Resultado
-              </div>
-              <div className="text-[length:var(--fs-5)] font-semibold mt-0.5 whitespace-nowrap">
-                {meta.periodo_label}
-              </div>
-            </div>
-            <div className="ml-auto flex items-center gap-2">
-              {/* Pill toggle Mês/Trimestre/Ano/12m — só Mês funcional F1 (Q4). */}
-              <div className="inline-flex bg-[var(--bg-2)] rounded-md p-0.5 border border-[var(--border)]">
-                {(['Mês', 'Trimestre', 'Ano', '12m'] as const).map((p) => {
-                  const ativo = p === 'Mês' && periodoTab === 'mes';
-                  const disabled = p !== 'Mês';
-                  return (
-                    <button
-                      key={p}
-                      type="button"
-                      disabled={disabled}
-                      title={disabled ? 'Em breve' : undefined}
-                      className={`h-7 px-3 rounded text-[length:var(--fs-3)] ${
-                        ativo
-                          ? 'bg-[var(--surface)] shadow-sm font-medium text-[var(--text)]'
-                          : 'text-[var(--text-dim)]'
-                      } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    >
-                      {p}
-                    </button>
-                  );
-                })}
-              </div>
-              <a
-                href="/financeiro/dre/export-pdf"
-                className="h-[30px] px-3 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] text-[length:var(--fs-3)] font-medium text-[var(--text-dim)] hover:bg-[var(--bg-2)] hover:text-[var(--text)] hover:border-[var(--text-mute)] inline-flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <Download size={13} aria-hidden="true" /> PDF
-              </a>
-              <a
-                href="/financeiro/dre/export-xlsx"
-                className="h-[30px] px-3 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] text-[length:var(--fs-3)] font-medium text-[var(--text-dim)] hover:bg-[var(--bg-2)] hover:text-[var(--text)] hover:border-[var(--text-mute)] inline-flex items-center gap-1.5 whitespace-nowrap"
-              >
-                Excel
-              </a>
-            </div>
-          </div>
-
-          <table className="w-full text-[length:var(--fs-3)] tabular-nums">
-            <thead>
-              <tr className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] border-b border-[var(--border)] bg-[var(--bg-2)]">
-                <th className="pl-6 pr-2 py-2 text-left font-medium">Conta</th>
-                <th className="px-2 py-2 text-right font-medium w-[140px]">
-                  {shortMesAno(meta.periodo_label)}
-                </th>
-                <th className="px-2 py-2 text-right font-medium w-[100px]">% RL</th>
-                <th className="px-2 py-2 text-right font-medium w-[140px]">
-                  {meta.periodo_label_prev}
-                </th>
-                <th className="px-2 py-2 text-right font-medium w-[80px]">Δ</th>
-                <th className="pl-2 pr-6 py-2 w-[160px]"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {linhas.map((l, i) => {
-                if (l.type === 'h') {
-                  return (
-                    <tr key={i} className="border-b border-[var(--border-2)]">
-                      <td className="pl-6 pr-2 py-2 font-mono font-medium text-[var(--text)]">
-                        {l.label}
-                      </td>
-                      <td className="px-2 py-2 text-right font-semibold">
-                        {brlNoSign(l.v)}
-                      </td>
-                      <td className="px-2 py-2 text-right text-[var(--text-dim)]">
-                        {l.pct_rl.toFixed(1)}%
-                      </td>
-                      <td className="px-2 py-2 text-right text-[var(--text-dim)]">
-                        {brlNoSign(l.prev)}
-                      </td>
-                      <td
-                        className={`px-2 py-2 text-right ${
-                          l.delta_pct > 0
-                            ? 'text-[var(--pos)]'
-                            : l.delta_pct < 0
-                              ? 'text-[var(--neg)]'
-                              : 'text-[var(--text-mute)]'
-                        }`}
-                      >
-                        {l.delta_pct > 0 ? '+' : ''}
-                        {l.delta_pct.toFixed(0)}%
-                      </td>
-                      <td className="pl-2 pr-6"></td>
-                    </tr>
-                  );
-                }
-                if (l.type === 'i') {
-                  const positive = l.v >= 0;
-                  return (
-                    <tr key={i} className="border-b border-[var(--border-2)] row-hover">
-                      <td
-                        className="pl-6 pr-2 py-1.5 font-mono text-[var(--text-dim)]"
-                        style={{ paddingLeft: 24 + l.indent * 16 }}
-                      >
-                        {l.label}
-                      </td>
-                      <td className="px-2 py-1.5 text-right text-[var(--text)]">
-                        {brlNoSign(l.v)}
-                      </td>
-                      <td className="px-2 py-1.5 text-right text-[var(--text-mute)]">
-                        {l.pct_rl.toFixed(1)}%
-                      </td>
-                      <td className="px-2 py-1.5 text-right text-[var(--text-mute)]">
-                        {brlNoSign(l.prev)}
-                      </td>
-                      <td
-                        className={`px-2 py-1.5 text-right text-[length:var(--fs-2)] ${
-                          l.delta_pct > 0
-                            ? 'text-[var(--pos)]'
-                            : l.delta_pct < 0
-                              ? 'text-[var(--neg)]'
-                              : 'text-[var(--text-mute)]'
-                        }`}
-                      >
-                        {l.delta_pct > 0 ? '+' : ''}
-                        {l.delta_pct.toFixed(0)}%
-                      </td>
-                      <td className="pl-2 pr-6 py-1.5">
-                        <div className="h-1 bg-[var(--bg-2)] rounded-full overflow-hidden">
-                          <div
-                            className={`h-full ${positive ? 'bg-[var(--pos)]' : 'bg-[var(--neg)]'}`}
-                            style={{
-                              width: `${Math.min(100, Math.abs(l.pct_rl) * 3)}%`,
-                            }}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                }
-                // subtotal
-                const positive = l.v >= 0;
-                return (
-                  <tr
-                    key={i}
-                    className={`border-y-2 border-[var(--border)] ${
-                      // .fin-ink do protótipo (financeiro.css:777-778): não há token equivalente
-                      // na produção, então os dois valores vêm literais, com a variante do tema escuro.
-                      l.highlight
-                        ? 'bg-[oklch(0.24_0.012_80)] dark:bg-[oklch(0.32_0.014_80)] text-white'
-                        : 'bg-[var(--bg-2)]'
-                    }`}
-                  >
-                    <td
-                      className={`pl-6 pr-2 py-2.5 font-mono font-semibold ${l.highlight ? 'text-white' : ''}`}
-                    >
-                      {l.label}
-                    </td>
-                    <td
-                      className={`px-2 py-2.5 text-right font-bold text-[length:var(--fs-4)] ${
-                        l.highlight
-                          ? 'text-white'
-                          : positive
-                            ? 'text-[var(--pos)]'
-                            : 'text-[var(--neg)]'
-                      }`}
-                    >
-                      {brlNoSign(l.v)}
-                    </td>
-                    <td
-                      className={`px-2 py-2.5 text-right font-medium ${
-                        l.highlight ? 'text-[var(--text-mute)]' : 'text-[var(--text-dim)]'
-                      }`}
-                    >
-                      {l.pct_rl.toFixed(1)}%
-                    </td>
-                    <td
-                      className={`px-2 py-2.5 text-right ${
-                        l.highlight ? 'text-[var(--text-mute)]' : 'text-[var(--text-dim)]'
-                      }`}
-                    >
-                      {brlNoSign(l.prev)}
-                    </td>
-                    <td
-                      className={`px-2 py-2.5 text-right font-semibold ${
-                        l.delta_pct > 0
-                          ? 'text-[var(--pos)]'
-                          : l.delta_pct < 0
-                            ? 'text-[var(--neg)]'
-                            : ''
-                      }`}
-                    >
-                      {l.delta_pct > 0 ? '+' : ''}
-                      {l.delta_pct.toFixed(0)}%
-                    </td>
-                    <td className="pl-2 pr-6"></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Bottom grid 2-col — Margem operacional + Top categorias receita */}
-      <div className="px-6 mt-4 mb-4 grid grid-cols-2 gap-4">
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] p-5">
-          <div className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium">
-            Margem operacional
-          </div>
-          <div className="mt-1 text-[length:var(--fs-8)] font-semibold tracking-tight tabular-nums">
-            {margem_operacional.atual_pct.toFixed(1)}%
-          </div>
-          <div className="mt-2 text-[length:var(--fs-2)] text-[var(--text-dim)]">
-            vs <span className="tabular-nums">{margem_operacional.prev_pct.toFixed(1)}%</span>{' '}
-            em {meta.periodo_label_prev.toLowerCase()} ·{' '}
-            <span
-              className={`font-medium ${
-                margem_operacional.delta_pp >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]'
-              }`}
-            >
-              {margem_operacional.delta_pp >= 0 ? '+' : ''}
-              {margem_operacional.delta_pp.toFixed(1)}pp
-            </span>
-          </div>
-          <div className="mt-4 h-2 bg-[var(--bg-2)] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[var(--accent)]"
-              style={{
-                width: `${Math.max(0, Math.min(100, margem_operacional.atual_pct))}%`,
-              }}
-            />
-          </div>
-          <div className="mt-1.5 flex justify-between text-[length:var(--fs-1)] text-[var(--text-mute)]">
-            <span>0%</span>
-            <span>meta {margem_operacional.meta_pct.toFixed(0)}%</span>
-            <span>100%</span>
-          </div>
-        </div>
-
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[11px] shadow-[var(--sh-1)] p-5">
-          <div className="text-[length:var(--fs-1)] uppercase tracking-widest text-[var(--text-dim)] font-medium">
-            Top categorias receita · {meta.periodo_label.toLowerCase()}
-          </div>
-          <div className="mt-3 space-y-2.5">
-            {top_categorias_receita.map((c) => (
-              <div key={c.label}>
-                <div className="flex items-baseline justify-between text-[length:var(--fs-3)]">
-                  <span className="text-[var(--text)]">{c.label}</span>
-                  <span className="tabular-nums font-medium">
-                    {brl(c.valor)}{' '}
-                    <span className="text-[var(--text-mute)]">· {c.pct.toFixed(0)}%</span>
-                  </span>
-                </div>
-                <div className="mt-1 h-1 bg-[var(--bg-2)] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[var(--pos)]"
-                    style={{ width: `${c.pct}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-        </>
+          <Demonstrativo
+            meta={meta as Meta}
+            linhas={linhas ?? []}
+            margem_operacional={margem_operacional as MargemOperacional}
+            top_categorias_receita={top_categorias_receita ?? []}
+          />
+        </Deferred>
       )}
     </div>
   );
