@@ -60,6 +60,10 @@ Quando `?tab` é inválida · Então renderiza Projetado; e com `tab=projetado` 
 Status: 🧪 (`FluxoControllerTest` + `FluxoRealizadoControllerTest` — business_id scope · GET não muta)
 Nenhuma query enxerga outro `business_id` ([ADR 0093]) e um GET em `/financeiro/fluxo` (qualquer aba) não escreve nada.
 
+## UC-FLXR-01 — Realizado conta só dinheiro que entrou ou saiu `[valor]`
+Status: 🧪 (`DevolucaoSetoresOnda4Test` — `tests/Feature/Domain/Devolucao/`, lane Domain · Pest)
+Dado uma venda de 1.500,00 agrupada com a devolução de 250,00 (as duas quitadas por compensação) e o cliente pagando a parcela nova de 1.250,00 em dinheiro · Então o Realizado do mês soma +1.250,00 nas entradas e 0,00 nas saídas · Baixa com meio `compensacao` não é dinheiro e fica fora · Uma baixa de 100,00 que foi estornada (−100,00) sai junto com o estorno (antes a original ficava e só o estorno saía) · A baixa de outra empresa não aparece · Vale também para o histórico do Fluxo projetado · Só leitura: nenhum lançamento muda.
+
 ## Backlog de casos (sem id — entram quando tiverem teste)
 - **[BACKLOG] Empty state dos próximos eventos** — sem eventos em 7 dias, a tabela mostra "Nenhum evento programado nos próximos 7 dias." (hoje sem asserção).
 - **[BACKLOG] Tooltip de barra** — hover exibe `data · saldo acumulado` (visual, sem prova).
