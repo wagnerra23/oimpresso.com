@@ -8,12 +8,12 @@
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { FinCancelarLoteSheet } from '@/Pages/Financeiro/Unificado/_components/FinCancelarLoteSheet';
 import {
-  FinCancelarLoteSheet,
   MSG_CANCELAR_COM_PAGAMENTO,
   separarParaCancelar,
   type LancamentoParaCancelar,
-} from '@/Pages/Financeiro/Unificado/_components/FinCancelarLoteSheet';
+} from '@/Pages/Financeiro/Unificado/_lib/cancelar-lote';
 
 afterEach(cleanup);
 

@@ -11,33 +11,11 @@ import { Button } from '@/Components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Inline } from '@/Components/layout';
 
-export const MSG_CANCELAR_COM_PAGAMENTO = 'Este título tem pagamento registrado. Estorne o pagamento antes de cancelar.';
-
-export interface LancamentoParaCancelar {
-  id: number;
-  status: string;
-  valor: number;
-  valor_aberto: number | null;
-  tem_baixa_ativa?: boolean;
-}
-
-export interface SeparacaoCancelamento<T extends LancamentoParaCancelar> {
-  elegiveis: T[];
-  comPagamento: T[];
-  liquidados: T[];
-  total: number;
-}
-
-/** Mesma separação do servidor: liquidado é pulado; com pagamento ativo também. */
-export function separarParaCancelar<T extends LancamentoParaCancelar>(selecionados: T[]): SeparacaoCancelamento<T> {
-  const liquidados = selecionados.filter((l) => l.status === 'recebido' || l.status === 'pago');
-  const resto = selecionados.filter((l) => l.status !== 'recebido' && l.status !== 'pago');
-  const comPagamento = resto.filter((l) => l.tem_baixa_ativa === true);
-  const elegiveis = resto.filter((l) => l.tem_baixa_ativa !== true);
-  const total = elegiveis.reduce((s, l) => s + (l.valor_aberto ?? l.valor ?? 0), 0);
-
-  return { elegiveis, comPagamento, liquidados, total };
-}
+import {
+  MSG_CANCELAR_COM_PAGAMENTO,
+  separarParaCancelar,
+  type LancamentoParaCancelar,
+} from '../_lib/cancelar-lote';
 
 const plural = (n: number, um: string, varios: string) => (n === 1 ? um : varios);
 
