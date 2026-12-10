@@ -236,7 +236,7 @@ import DeferredComErro from '@/Components/shared/DeferredComErro';
 
 **Por que não o `rescue` do Inertia:** a documentação v3 ("Deferred Props → Error Handling") oferece `Inertia::defer(fn, rescue: true)` no servidor + prop `rescue` no `<Deferred>`. O adapter instalado (`inertiajs/inertia-laravel` v3.0.6, `composer.lock`) não tem o parâmetro `rescue`, e sem ele o cliente nunca entra no estado de resgate. Se um dia o adapter ganhar o parâmetro, o `DeferredComErro` continua valendo (ele não depende do servidor).
 
-**Tela com estado de erro próprio** (desenho de protótipo diferente do `Alert`) usa o hook `useFalhaDeferida(chaves)` exportado do mesmo arquivo, que devolve `{ falhou, tentarDeNovo, tentando }`. A lógica nasceu no Patrimônio (`Pages/Patrimonio/_shared/falhaDeferida.ts`, UC-PAT-13 e irmãos, medida em produção em 2026-11-06) e foi promovida ao DS; a cópia do Patrimônio passa a importar daqui quando aquelas telas forem tocadas.
+**Tela com estado de erro próprio** (desenho de protótipo diferente do `Alert`) usa o hook `useFalhaDeferida(chaves)` de `@/Components/shared/useFalhaDeferida` (arquivo separado do componente, por causa do Fast Refresh), que devolve `{ falhou, tentarDeNovo, tentando }`. A lógica nasceu no Patrimônio (`Pages/Patrimonio/_shared/falhaDeferida.ts`, UC-PAT-13 e irmãos, medida em produção em 2026-11-06) e foi promovida ao DS; o arquivo do Patrimônio só reexporta o hook do DS.
 
 **Teste:** [`tests/js/deferred-com-erro.test.tsx`](../../../tests/js/deferred-com-erro.test.tsx).
 

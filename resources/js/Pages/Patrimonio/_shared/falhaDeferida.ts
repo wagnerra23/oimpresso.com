@@ -9,4 +9,4 @@
 // interrompida não conta como falha; se a prop chega por outro caminho, o erro some; e ao clicar
 // em "Tentar de novo" o esqueleto volta enquanto a nova tentativa corre.
 
-export { useFalhaDeferida, type FalhaDeferida } from '@/Components/shared/DeferredComErro';
+export { useFalhaDeferida, type FalhaDeferida } from '@/Components/shared/useFalhaDeferida';
