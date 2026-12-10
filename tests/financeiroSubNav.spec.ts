@@ -92,150 +92,141 @@ describe('pickFinanceiroEntry — regressão ADR 0180 split (não cair sempre no
   });
 });
 
-describe('FINANCEIRO_SUBNAV_GHOSTS — barra unificada fiel ao protótipo (ADR 0313)', () => {
-  it('7 abas fixas na ordem do protótipo; Assinaturas e Gateway fora da barra ([W] 2026-12-10)', () => {
-    expect(FINANCEIRO_SUBNAV_GHOSTS.slice(0, 7).map((g) => g.key)).toEqual([
-      'unificado', 'cobranca', 'fluxo',
-      'conciliacao', 'dre', 'plano-contas', 'impostos',
-    ]);
-    expect(FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.key)).not.toContain('recurring-billing');
-    // Gateway abre /settings/payment-gateways (módulo PaymentGateway, sem a barra do Financeiro).
-    expect(FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.key)).not.toContain('gateway');
-    expect(FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.href)).not.toContain('/settings/payment-gateways');
-    expect(FINANCEIRO_SUBNAV_GHOSTS[0]?.label).toBe('Financeiro');
-    expect(FINANCEIRO_SUBNAV_GHOSTS.find((g) => g.key === 'dre')?.label).toBe('DRE / Relatórios');
+// ── Abas por assunto ([W] 2026-12-10) ──
+// A barra única do protótipo misturava operar, analisar, o banco e configurar. Agora a sidebar
+// diz o assunto (Caixa · Financeiro · Banco), a barra mostra as abas do assunto da tela e a
+// configuração fica no botão "Configurar".
+import {
+  ABAS_BANCO, ABAS_FINANCEIRO, CONFIGURAR_FINANCEIRO, abasDaBarra, assuntoDe, configurarDaBarra, ehConfiguracao,
+  financeiroAbasQueCabem as abasVisiveis, larguraAba,
+} from '@/Pages/Financeiro/_shared/financeiroMenu';
+
+const g = (key: string) => ({ key, label: key, href: `/${key}` });
+// O que o DataController manda pra quem tem todas as permissões (flag de Despesas desligada).
+const TUDO: FinMenuEntry[] = [
+  { label: 'Caixa', group: 'financas', ghosts: [g('caixa')] },
+  { label: 'Financeiro', group: 'financas', ghosts: [
+    'unificado', 'cobranca', 'contas-receber', 'fluxo', 'dre', 'relatorios', 'impostos', 'exportacao-contabil',
+    'plano-contas', 'categorias', 'gateway', 'contador',
+  ].map(g) },
+  { label: 'Banco', group: 'financas', ghosts: ['extrato', 'conciliacao', 'contas-bancarias'].map(g) },
+];
+const keys = (l: { key: string }[]) => l.map((x) => x.key);
+
+describe('catálogo — cada tela num assunto só', () => {
+  it('nenhuma key repetida entre Financeiro, Banco e Configurar', () => {
+    const todas = keys(FINANCEIRO_SUBNAV_GHOSTS);
+    expect(new Set(todas).size).toBe(todas.length);
   });
 
-  it('Contas a Pagar saiu da barra: virou a aba A pagar da Lançamentos ([W] 2026-12-10)', () => {
-    expect(FINANCEIRO_SUBNAV_GHOSTS.some((g) => g.key === 'contas-pagar')).toBe(false);
+  it('configuração e banco fora das abas do Financeiro', () => {
+    const fin = keys(ABAS_FINANCEIRO);
+    for (const k of [...keys(CONFIGURAR_FINANCEIRO), ...keys(ABAS_BANCO), 'caixa']) expect(fin).not.toContain(k);
   });
 
-  it('não perde destinos legacy — vão pro overflow ⋯ (nada some)', () => {
-    const keys = FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.key);
-    expect(keys).toEqual(
-      expect.arrayContaining(['contas-receber', 'categorias', 'extrato', 'contador', 'relatorios']),
-    );
+  it('sem telas de outro módulo com barra própria nem a tela de Contas a Pagar', () => {
+    const todas = keys(FINANCEIRO_SUBNAV_GHOSTS);
+    expect(todas).not.toContain('recurring-billing');
+    expect(todas).not.toContain('contas-pagar');
   });
 
-  it('keys únicas (sem aba duplicada)', () => {
-    const keys = FINANCEIRO_SUBNAV_GHOSTS.map((g) => g.key);
-    expect(new Set(keys).size).toBe(keys.length);
-  });
-});
-
-// Barra em linha própria (FinanceiroAbas): quantas abas cabem antes do `⋯ Mais`.
-// Bug (medido em prod 2026-12-09 a 1280px): com 8 abas fixas a barra tinha 1082px num espaço
-// de 965 — "Impostos e obrigações" e o `⋯` ficavam FORA da tela. A conta abaixo é a que
-// decide quantas entram; ela FALHA se voltar a mandar mais abas do que cabem.
-import { financeiroAbasQueCabem as abasVisiveis } from '@/Pages/Financeiro/_shared/financeiroMenu';
-
-describe('abasVisiveis — barra do Financeiro cabe no espaço', () => {
-  it('a 1280px (965px de barra): as 7 abas fixas cabem, com o ⋯', () => {
-    expect(abasVisiveis(965, false)).toBe(7);
-    expect(abasVisiveis(850, false)).toBe(6); // aperta: Impostos vai pro ⋯
-  });
-
-  it('tela larga: as 7 fixas', () => {
-    expect(abasVisiveis(1400, false)).toBe(7);
-  });
-
-  it('tela secundária ganha um slot a mais no fim, sem empurrar as fixas que cabem', () => {
-    expect(abasVisiveis(1400, true)).toBe(8); // 7 fixas + a secundária
-    expect(abasVisiveis(965, true)).toBe(6); // 5 fixas + a secundária (Plano de contas e Impostos vão pro ⋯)
-  });
-
-  it('nunca esconde a aba ativa, mesmo sem espaço', () => {
-    expect(abasVisiveis(0, false)).toBe(1);
-    expect(abasVisiveis(0, true)).toBe(1);
+  it('assunto de cada tela', () => {
+    expect(assuntoDe('caixa')).toBe('caixa');
+    expect(assuntoDe('extrato')).toBe('banco');
+    expect(assuntoDe('conciliacao')).toBe('banco');
+    expect(assuntoDe('dre')).toBe('financeiro');
+    expect(assuntoDe('plano-contas')).toBe('financeiro');
+    expect(assuntoDe('xpto')).toBe('financeiro');
   });
 });
 
-// Abas que dependem do menu do servidor (flag `useV2FinanceiroDespesas`) e Relatórios ao lado
-// de "DRE / Relatórios". Bugs medidos em prod 2026-12-10 (biz=1, flag desligada): "Despesas"
-// no ⋯ levava pra Unificada com a aba Financeiro marcada; e quem clicava em "DRE / Relatórios"
-// caía na DRE, com os relatórios do período escondidos no ⋯.
-import { abasDaBarra, financeiroAbaExtra } from '@/Pages/Financeiro/_shared/financeiroMenu';
-
-describe('abasDaBarra — o que a barra mostra pra este menu e esta tela', () => {
-  // Menu de quem tem todas as permissões do Financeiro (o que o DataController manda hoje).
-  const TUDO: FinMenuEntry[] = [
-    ...MENU,
-    { label: 'Financeiro', group: 'financas', ghosts: [
-      { key: 'relatorios', label: 'Relatórios', href: '/financeiro/relatorios' },
-      { key: 'categorias', label: 'Categorias', href: '/financeiro/categorias' },
-      { key: 'contador', label: 'Contador', href: '/financeiro/configuracoes/contador' },
-      { key: 'exportacao-contabil', label: 'Contabilidade', href: '/financeiro/exportacao-contabil' },
-    ] },
-  ];
-  const comDespesas: FinMenuEntry[] = [
-    ...TUDO,
-    { label: 'Financeiro', group: 'financas', ghosts: [
-      { key: 'despesas', label: 'Despesas', href: '/expenses' },
-      { key: 'categorias-despesa', label: 'Categorias de despesa', href: '/expense-categories' },
-    ] },
-  ];
-
-  it('flag desligada (servidor não manda): Despesas e Categorias de despesa saem', () => {
-    const keys = abasDaBarra(TUDO, 'unificado').map((g) => g.key);
-    expect(keys).not.toContain('despesas');
-    expect(keys).not.toContain('categorias-despesa');
-    expect(keys).toContain('categorias'); // o destino do redirect segue na barra
-  });
-
-  it('flag ligada (servidor manda): as duas entram', () => {
-    const keys = abasDaBarra(comDespesas, 'unificado').map((g) => g.key);
-    expect(keys).toEqual(expect.arrayContaining(['despesas', 'categorias-despesa']));
-  });
-
-  it('fora da DRE, as 7 fixas seguem na ordem do protótipo', () => {
-    expect(abasDaBarra(TUDO, 'fluxo').slice(0, 7).map((g) => g.key)).toEqual([
-      'unificado', 'cobranca', 'fluxo', 'conciliacao', 'dre', 'plano-contas', 'impostos',
+describe('abasDaBarra — as abas do assunto da tela', () => {
+  it('Financeiro: operar e analisar, na ordem', () => {
+    expect(keys(abasDaBarra(TUDO, 'unificado'))).toEqual([
+      'unificado', 'cobranca', 'fluxo', 'dre', 'relatorios', 'impostos', 'contas-receber', 'exportacao-contabil',
     ]);
   });
 
-  it('em DRE e em Relatórios, Relatórios vem logo depois de "DRE / Relatórios"', () => {
-    for (const active of ['dre', 'relatorios']) {
-      const keys = abasDaBarra(TUDO, active).map((g) => g.key);
-      expect(keys.slice(4, 6)).toEqual(['dre', 'relatorios']);
-      expect(keys.filter((k) => k === 'relatorios')).toHaveLength(1);
-    }
+  it('Banco: Extrato, Conciliação e Contas bancárias, e só elas', () => {
+    expect(keys(abasDaBarra(TUDO, 'conciliacao'))).toEqual(['extrato', 'conciliacao', 'contas-bancarias']);
   });
 
-  it('DRE e Relatórios ganham o slot extra; as outras fixas não', () => {
-    expect(financeiroAbaExtra('dre')).toBe(true);
-    expect(financeiroAbaExtra('relatorios')).toBe(true);
-    expect(financeiroAbaExtra('caixa')).toBe(true);
-    expect(financeiroAbaExtra('fluxo')).toBe(false);
+  it('Caixa: sem barra', () => {
+    expect(abasDaBarra(TUDO, 'caixa')).toEqual([]);
   });
 
-  it('a 1280px na DRE: Relatórios aparece na barra', () => {
-    const visiveis = abasVisiveis(965, financeiroAbaExtra('dre'));
-    expect(abasDaBarra(TUDO, 'dre').slice(0, visiveis).map((g) => g.key)).toContain('relatorios');
+  it('tela de configuração: barra do Financeiro com a tela aberta no fim', () => {
+    const k = keys(abasDaBarra(TUDO, 'plano-contas'));
+    expect(k[0]).toBe('unificado');
+    expect(k.at(-1)).toBe('plano-contas');
+    expect(k.filter((x) => ehConfiguracao(x))).toEqual(['plano-contas']);
   });
 
-  // Permissão: o DataController só manda as abas que a pessoa abre (as outras dariam 403).
-  // A barra mostrava as 19 pra todo mundo.
-  it('só com relatórios: a barra mostra DRE, Relatórios e Contabilidade, sem as contas', () => {
-    const soRelatorios: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: [
-      { key: 'dre', label: 'DRE', href: '/financeiro/dre' },
-      { key: 'relatorios', label: 'Relatórios', href: '/financeiro/relatorios' },
-      { key: 'exportacao-contabil', label: 'Contabilidade', href: '/financeiro/exportacao-contabil' },
-    ] }];
-    expect(abasDaBarra(soRelatorios, 'dre').map((g) => g.key)).toEqual(['dre', 'relatorios', 'exportacao-contabil']);
+  it('Despesas só com a flag (o servidor manda a aba)', () => {
+    expect(keys(abasDaBarra(TUDO, 'unificado'))).not.toContain('despesas');
+    const comDespesas = [...TUDO, { label: 'Financeiro', group: 'financas', ghosts: [g('despesas')] }];
+    expect(keys(abasDaBarra(comDespesas, 'unificado'))).toContain('despesas');
   });
 
-  it('a aba da tela aberta fica, mesmo se o menu não a mandou', () => {
-    expect(abasDaBarra([{ label: 'Financeiro', group: 'financas', ghosts: [] }], 'caixa').map((g) => g.key)).toEqual(['caixa']);
+  it('permissão: só as abas que o servidor mandou, mais a aberta', () => {
+    const soRelatorios: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: ['dre', 'relatorios', 'exportacao-contabil'].map(g) }];
+    expect(keys(abasDaBarra(soRelatorios, 'dre'))).toEqual(['dre', 'relatorios', 'exportacao-contabil']);
+    expect(keys(abasDaBarra([{ label: 'Financeiro', group: 'financas', ghosts: [] }], 'fluxo'))).toEqual(['fluxo']);
   });
 
   it('ghost de outro módulo com a mesma key não libera aba do Financeiro', () => {
-    const outro: FinMenuEntry[] = [{ label: 'Vendas', group: 'vendas', ghosts: [{ key: 'impostos', label: 'Impostos', href: '/x' }] }];
-    expect(abasDaBarra(outro, 'unificado').map((g) => g.key)).toEqual(['unificado']);
+    const outro: FinMenuEntry[] = [
+      { label: 'Financeiro', group: 'financas', ghosts: [g('unificado')] },
+      { label: 'Vendas', group: 'vendas', ghosts: [g('impostos')] },
+    ];
+    expect(keys(abasDaBarra(outro, 'unificado'))).toEqual(['unificado']);
+  });
+});
+
+describe('configurarDaBarra — o botão "Configurar"', () => {
+  it('no Financeiro: Plano de contas, Categorias, Gateway e Contador', () => {
+    expect(keys(configurarDaBarra(TUDO, 'fluxo'))).toEqual(['plano-contas', 'categorias', 'gateway', 'contador']);
   });
 
-  it('conta de largura usa só as fixas que a pessoa tem', () => {
-    // só DRE de fixa: cabe, e o slot da DRE (Relatórios) entra junto
-    expect(abasVisiveis(965, true, ['dre'])).toBe(2);
-    expect(abasVisiveis(965, false, ['unificado', 'fluxo'])).toBe(2);
+  it('no Banco e no Caixa: sem botão', () => {
+    expect(configurarDaBarra(TUDO, 'extrato')).toEqual([]);
+    expect(configurarDaBarra(TUDO, 'caixa')).toEqual([]);
+  });
+
+  it('só o que a pessoa abre (o servidor tira o resto)', () => {
+    const semContador: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: ['unificado', 'plano-contas'].map(g) }];
+    expect(keys(configurarDaBarra(semContador, 'unificado'))).toEqual(['plano-contas']);
+  });
+});
+
+// Bug medido em prod 2026-12-09 a 1280px: a barra tinha 1082px num espaço de 965 e o `⋯` saía
+// da tela. A conta decide quantas abas entram; ela FALHA se mandar mais do que cabem.
+describe('financeiroAbasQueCabem — a barra cabe no espaço', () => {
+  const abas = abasDaBarra(TUDO, 'unificado');
+  const largura = (n: number, reservado: number) =>
+    reservado + abas.slice(0, n).reduce((t, x) => t + larguraAba(x) + 2, 0) + (n < abas.length ? 34 : 0);
+
+  it('a estimativa de largura bate com a medida em produção (±10px)', () => {
+    expect(Math.abs(larguraAba({ label: 'Financeiro', icon: 'banknote' }) - 110)).toBeLessThanOrEqual(10);
+    expect(Math.abs(larguraAba({ label: 'Impostos e obrigações', icon: 'receipt' }) - 180)).toBeLessThanOrEqual(10);
+  });
+
+  it('a 1280px (965px) com o Configurar: o que aparece cabe', () => {
+    const n = abasVisiveis(965, abas, 'unificado', 120);
+    expect(n).toBeGreaterThanOrEqual(5);
+    expect(largura(n, 120)).toBeLessThanOrEqual(965);
+  });
+
+  it('tela larga: todas, sem `⋯`', () => {
+    expect(abasVisiveis(2000, abas, 'unificado', 120)).toBe(abas.length);
+  });
+
+  it('Banco cabe inteiro a 1280px', () => {
+    const banco = abasDaBarra(TUDO, 'extrato');
+    expect(abasVisiveis(965, banco, 'extrato')).toBe(3);
+  });
+
+  it('nunca esconde a aba ativa, mesmo sem espaço', () => {
+    expect(abasVisiveis(0, abas, 'unificado')).toBe(1);
   });
 });

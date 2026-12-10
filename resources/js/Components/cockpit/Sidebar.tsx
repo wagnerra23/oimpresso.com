@@ -84,6 +84,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   // Financeiro · Cobrança Recorrente). Gateway de Pagamento virou ghost da
   // Cobrança — removido como entry, mantém ícone aqui pra ghost render.
   caixa: Banknote,
+  banco: Landmark,
   'cobrança': HandCoins,
   cobranca: HandCoins,
   'fluxo de caixa': TrendingUp,
@@ -346,9 +347,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // por 3 entries semanticamente paralelas no DataController do Financeiro,
     // mais "Cobrança Recorrente" que vem do RecurringBilling DataController.
     // Alias 'Financeiro' mantido pra label resolvido do __('financeiro::module_label').
-    items: ['Caixa', 'Cobrança', 'Financeiro', 'Cobrança Recorrente'],
-    // Protótipo `data.jsx` (ago/2026, mais novo que a ordem de 2026-05-26 acima).
-    ordem: ['Caixa', 'Financeiro', 'Cobrança', 'Cobrança Recorrente'],
+    // [W] 2026-12-10: Cobrança virou aba do Financeiro e entrou "Banco" (Extrato · Conciliação ·
+    // Contas bancárias). 'Cobrança' fica na lista pra empresa com cache de menu antigo.
+    items: ['Caixa', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
+    ordem: ['Caixa', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
   },
   {
     key: 'fiscal',

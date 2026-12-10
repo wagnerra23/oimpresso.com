@@ -128,6 +128,33 @@ it('com o caixa, a entrada aparece sem as abas que dariam 403', function () {
         ->and($hrefs)->not->toContain('/financeiro/extrato');
 });
 
+// [W] 2026-12-10: a sidebar diz o assunto. Caixa é a gaveta do PDV, sozinho; Banco junta extrato,
+// conciliação e contas; Cobrança é aba do Financeiro, junto da configuração (botão Configurar).
+it('entradas por assunto: Caixa sozinho, Banco e Financeiro com as abas deles', function () {
+    fmenuEntrar($this, ['view_cash_register', 'financeiro.dashboard.view', 'financeiro.extrato.view',
+        'financeiro.conciliacao.manage', 'financeiro.contas_bancarias.manage']);
+    $resposta = $this->get('/financeiro/configuracoes/contador');
+    $resposta->assertOk();
+
+    // Pelo atalho, não pelo rótulo: o rótulo do Financeiro vem da tradução (module_label) e muda
+    // com o idioma que outro teste deixou na sessão (ordem aleatória).
+    $porAtalho = ['G C' => 'Caixa', 'G F' => 'Financeiro', 'G B' => 'Banco'];
+    $abas = [];
+    foreach ((array) data_get($resposta->viewData('page'), 'props.shell.menu', []) as $item) {
+        $nome = ($item['label'] ?? '') === 'Cobrança' ? 'Cobrança' : ($porAtalho[$item['shortcut'] ?? ''] ?? null);
+        if ($nome !== null) {
+            $abas[$nome] = array_column((array) ($item['ghosts'] ?? []), 'key');
+        }
+    }
+
+    expect($abas)->not->toHaveKey('Cobrança')
+        ->and($abas['Caixa'] ?? null)->toBe(['caixa'])
+        ->and($abas['Banco'] ?? null)->toBe(['extrato', 'conciliacao', 'contas-bancarias'])
+        ->and($abas['Financeiro'] ?? [])->toContain('cobranca')
+        ->and($abas['Financeiro'] ?? [])->toContain('gateway')
+        ->and($abas['Financeiro'] ?? [])->not->toContain('extrato');
+});
+
 it('todo link que o menu mostra abre sem 403', function () {
     fmenuEntrar($this, ['financeiro.relatorios.view', 'financeiro.contas_pagar.view', 'view_cash_register']);
 

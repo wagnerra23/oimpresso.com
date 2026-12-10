@@ -7,33 +7,36 @@
 // e saíam da barra conforme a tela (medido em produção 2026-12-09, 19 telas).
 // Uso: `<PageHeader ... below={<FinanceiroAbas active="x" />}>`.
 //
-// QUANTAS ABAS: as que CABEM, não 8 fixas. Medido em 2026-12-09 a 1280px: a Unificada
-// com 8 fixas tinha a barra a 1082px num espaço de 965 — "Impostos e obrigações" terminava
-// em 1328px e o `⋯ Mais` em 1362, FORA da tela (o shell corta o excedente). A regra:
-//   - as 7 abas fixas entram da esquerda pra direita enquanto couberem; o resto
-//     vai pro `⋯`, que fica sempre visível;
-//   - tela secundária (Caixa, Extrato, Contabilidade…) ocupa um slot a mais no fim, e só
-//     tira uma aba fixa do lugar quando não há espaço pra ela; na DRE o slot é o de
-//     Relatórios (`financeiroAbaExtra`);
-//   - largura das abas: medida em produção (ícone + rótulo, text-sm) e guardada abaixo.
-//     (a conta e as larguras vivem em `financeiroMenu.ts`). Se o rótulo ou o estilo da aba mudar, re-meça — o custo de errar pra menos é o `⋯`
-//     sair da tela de novo.
+// QUANTAS ABAS: as que CABEM. Medido em 2026-12-09 a 1280px: com 8 abas fixas a barra tinha
+// 1082px num espaço de 965 e o `⋯ Mais` saía da tela (o shell corta o excedente). As abas entram
+// da esquerda pra direita enquanto couberem e o resto vai pro `⋯`; a aba aberta de fora toma o
+// último slot. A conta e a largura estimada de cada aba vivem em `financeiroMenu.ts`.
+//
+// ABAS POR ASSUNTO ([W] 2026-12-10): a barra mostra as abas do assunto da tela (Financeiro ou
+// Banco) e, no Financeiro, o botão "Configurar" à direita leva a Plano de contas, Categorias,
+// Gateway e Contador. O Caixa não tem barra.
 //
 // A borda usa o token cheio (`border-border`) pelo mesmo motivo da Unificada: o /60
 // sumia no tema escuro (smoke [W] 2026-07-07).
 
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { ChevronDown, Settings } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { Icon } from '@/Components/Icon';
+import { Inline } from '@/Components/layout';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
+import { cn } from '@/Lib/utils';
 import FinanceiroSubNav, { type FinanceiroSubNavProps } from './FinanceiroSubNav';
 import {
-  FIN_ABAS_FIXAS, FIN_LARGURA_BARRA_1280, FINANCEIRO_SUBNAV_GHOSTS, abasDaBarra, financeiroAbaExtra, financeiroAbasQueCabem,
+  FIN_LARGURA_BARRA_1280, LARGURA_CONFIGURAR, abasDaBarra, configurarDaBarra, ehConfiguracao, financeiroAbasQueCabem,
   type FinMenuEntry,
 } from './financeiroMenu';
 
 export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<FinanceiroSubNavProps, 'active' | 'extraOverflowItems'>) {
   const ref = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState<number | null>(null);
-  const secundaria = financeiroAbaExtra(active);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -45,16 +48,50 @@ export default function FinanceiroAbas({ active, extraOverflowItems }: Pick<Fina
     return () => ro.disconnect();
   }, []);
 
-  // As fixas que esta pessoa tem (sem permissão, algumas saem — `abasDaBarra`): a conta usa a
-  // largura das que de fato aparecem.
   const menu = (usePage().props as { shell?: { menu?: FinMenuEntry[] } }).shell?.menu;
-  const keysFixas = new Set(FINANCEIRO_SUBNAV_GHOSTS.slice(0, FIN_ABAS_FIXAS).map((g) => g.key));
-  const fixas = abasDaBarra(menu, active).map((g) => g.key).filter((k) => keysFixas.has(k));
-  const visiveis = financeiroAbasQueCabem(largura || FIN_LARGURA_BARRA_1280, secundaria, fixas);
+  const abas = abasDaBarra(menu, active);
+  const configurar = configurarDaBarra(menu, active);
+  const reservado = configurar.length > 0 ? LARGURA_CONFIGURAR : 0;
+  const visiveis = financeiroAbasQueCabem(largura || FIN_LARGURA_BARRA_1280, abas, active, reservado);
+  const emConfiguracao = ehConfiguracao(active);
+
+  if (abas.length === 0 && configurar.length === 0) return null;
 
   return (
-    <div ref={ref} className="mt-1 border-b border-border">
-      <FinanceiroSubNav active={active} hidePrimary maxVisible={visiveis} extraOverflowItems={extraOverflowItems} />
-    </div>
+    <Inline ref={ref} gap={2} align="end" className="mt-1 border-b border-border">
+      <div className="min-w-0 flex-1">
+        <FinanceiroSubNav active={active} hidePrimary maxVisible={visiveis} extraOverflowItems={extraOverflowItems} />
+      </div>
+      {configurar.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className={cn(
+                'mb-1 inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm',
+                'hover:bg-accent hover:text-accent-foreground',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                emConfiguracao ? 'font-medium text-foreground' : 'text-muted-foreground',
+              )}
+              aria-current={emConfiguracao ? 'page' : undefined}
+            >
+              <Settings size={14} aria-hidden />
+              Configurar
+              <ChevronDown size={14} aria-hidden />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-52">
+            {configurar.map((g) => (
+              <DropdownMenuItem key={g.key} asChild>
+                <Link href={g.href} aria-current={g.key === active ? 'page' : undefined}>
+                  {g.icon && <Icon name={g.icon} size={13} className="mr-2 shrink-0" aria-hidden />}
+                  {g.label}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </Inline>
   );
 }
