@@ -1006,7 +1006,14 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         {/* Wagner 2026-05-25: BLOCO 1 header padding canon Vendas (referência /sells):
             pt-6 px-6 pb-3.5 (24px topo+lateral · 14px rodapé). Bottom menor pra underline
             da tab ativa casar com border-bottom do card via -mb-px (pattern canon). */}
-        <div className="flex items-center gap-4 pt-6 px-6 pb-3.5 min-h-[60px]">
+        {/* Linha embaixo da faixa do título, acima das abas — a mesma da Fabricação
+            (`.mfg-root .os-page-h{border-bottom:1px solid var(--border)}`). No protótipo
+            (`clientes-page.jsx`) o título é o `PageHeader` do DS, que traz essa linha, e as abas
+            vêm logo depois. Até 2026-12-10 só existia a linha de baixo das abas ([F]). */}
+        <div
+          className="flex items-center gap-4 pt-6 px-6 pb-3.5 min-h-[60px] border-b"
+          style={{ borderBottomColor: 'var(--border)' }}
+        >
           {/* ZONA L · identidade */}
           <div className="flex-1 min-w-0">
             {/* H1 22px peso 600 — o do protótipo (`clientes-page.jsx`, cabeçalho `.os-page-h`),

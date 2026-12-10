@@ -2,31 +2,60 @@
 # screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
 # A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
 # Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Regrade 2026-12-10 (screen-qa, QA das gavetas): a avaliação INCLUI as quatro gavetas que a tela abre
+# (TituloCreateSheet, TituloEditSheet, FinBaixaSheet, FinOcrBoletoSheet). Evidência = código + vitest
+# (tests/js/financeiro-unificado-gavetas.test.tsx, 10 casos, componentes reais, jsdom; mordida medida:
+# 8 de 10 vermelhos com as gavetas de antes). NÃO houve render no navegador nem axe nesta rodada:
+# as dimensões que dependem de ver a tela (estética, mobile, performance, densidade) ficam onde estavam.
+# Nota = média simples das 16 dimensões (mesma regra que reproduz o 92 anterior: 1471/16 = 91,94).
+# Agora 1483/16 = 92,69; o ratchet lê o inteiro.
 screen: Financeiro/Unificado/Index
 path: resources/js/Pages/Financeiro/Unificado/Index.tsx
 archetype: list
 persona: eliana
 nota: 92
+nota_exata: 92.69
 nivel: "Leader"
-baseline_anterior: 90   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 92   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Cockpit financeiro estado-da-arte que evoluiu forte em junho: drawer 3 camadas com lentes + J/K/R/CopyVal/recibo, PageHeader canon v3.8, PeriodBar com presets, Radix Select, fidelidade ao protótipo aprovado e emojis quase zerados (resta ✉ aria-hidden); segue oklch inline em pontos e arquivo monolítico 2784 linhas."
-dimensoes: { density: 96, discoverability: 94, speed_to_task: 96, error_recovery: 92, cognitive_load: 90, aesthetic_usability: 94, affordance: 94, brand_confidence: 94, mobile_fit: 82, a11y_wcag: 88, i18n_ptbr: 96, performance_perceived: 84, information_hierarchy: 95, microcopy: 94, internal_consistency: 92, preflight_conformance: 90 }
+source: regrade-qa-financeiro-2026-12-10
+graded_at: "2026-12-10"
+resumo: "Avaliada com as quatro gavetas que abre (criar, editar, baixar, ler boleto). As gavetas tinham o erro do servidor num <p> mudo, o cabeçalho com classe escopada em .fin-cowork que não alcança o portal (título sem espaço, colado no X), botão primário pintado com oklch inline, stone-*/amber-* crus, '🔒'/'✓'/'📷' no texto, 'BackfillPlanoContaCommand' e 'OpenAI Vision' na microcopy, rodapé que rolava junto com o formulário e, na de boleto, rótulos sem htmlFor e um seletor que aceitava PDF que o servidor recusa. Agora: SheetHeader do DS com título e descrição ligados, FinCampo (Label + aria-invalid + aria-describedby + FieldError role=alert) em todo campo, aviso para erro sem campo, foco no 1º campo com erro, rodapé fixo com um primário e spinner, só tokens, Stack/Inline/Grid no lugar de flex/grid solto (5 arquivos saíram do baseline de layout), editar na mesma ordem de criar, baixa sem conta com link para cadastrar. Na Index: entrada ?novo=receber|pagar abre a gaveta de criar (destino do hub Novo), '!' de anomalia com texto para leitor de tela, 'Motivo da rejeição' rotulado, 3 cores cruas viraram token. Nenhum cálculo, máscara, parsing ou payload mudou. Não chega a 97,5: arquivo de 3.200 linhas sem <Deferred>, mobile não reavaliado, ~16 oklch (a maioria fallback dentro de var()), smoke visual de 2026-12-03 'QUEBRADO / tela branca' ainda sem decisão [W], e nada medido no navegador nesta rodada."
+dimensoes: { density: 96, discoverability: 94, speed_to_task: 96, error_recovery: 95, cognitive_load: 91, aesthetic_usability: 94, affordance: 94, brand_confidence: 94, mobile_fit: 82, a11y_wcag: 91, i18n_ptbr: 96, performance_perceived: 84, information_hierarchy: 95, microcopy: 95, internal_consistency: 94, preflight_conformance: 92 }
+evidencias:
+  error_recovery: "tests/js/financeiro-unificado-gavetas.test.tsx: erro de valor_total vira role=alert ligado ao campo (aria-invalid=true, aria-describedby → *-erro); erro 'tipo' sem campo aparece em aviso; baixa sem conta desliga o envio e mostra link /financeiro/contas-bancarias. focarPrimeiroErro (_lib/focar-erro.ts) no onError das 3 gavetas de formulário — não coberto por teste"
+  a11y_wcag: "mesmo spec: diálogo com aria-labelledby/aria-describedby resolvendo para texto; getByLabelText acha Valor, Vencimento, Observações, Foto do boleto; Esc chama onClose. Sem axe e sem NVDA nesta rodada"
+  internal_consistency: "as 4 gavetas: SheetHeader px-5 pt-5 pb-3 pr-12 + corpo Stack gap 4 + rodapé Inline justify=end com Cancelar à esquerda e primário à direita; ordem de campos de editar = criar (spec: data-campo ed-desc, ed-valor, ed-venc)"
+  preflight_conformance: "node scripts/layout-primitives-guard.mjs sem regressão com 5 entradas removidas do baseline (FinBaixa 4, FinOcr 2, TituloCreate 4, TituloEdit 2, Novo 3 → 0); eslint-baseline e typecheck-baseline sem regressão; spec 'nenhuma gaveta pinta cor crua inline' verde"
+  microcopy: "'Opcional. Sem plano, o título entra como “a classificar”…' no lugar de 'BackfillPlanoContaCommand atribui…'; 'Ler boleto pela foto' sem emoji nem nome do fornecedor de IA; custo em US$ não é mais exibido; 'Usar o valor em aberto (…)' no lugar de 'valor cheio'"
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Shopify Polaris tokens"
-    fix: "Migrar inline oklch hardcoded (11 ocorrencias) e classes fin-num-* pra tokens DS v4 primary roxo (zero hue 145/25/240 cru)"
-    esforco: alto
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "A11y-WCAG"
-    best_of_class: "Linear keyboard map visivel"
-    fix: "Sparkline tooltip via <title> nao e a11y; status so por cor em pills — adicionar texto/aria-live nos baixar"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Performance-perceived"
-    best_of_class: "Dashboard (Deferred + code-split)"
-    fix: "Arquivo monolítico 2784 linhas sem Inertia::defer/<Deferred> nem particionamento em _components; first paint carrega tudo eager"
+    best_of_class: "Linear (lista com code-split por painel; o detalhe carrega sob demanda)"
+    fix: "Index.tsx tem 3.200 linhas e monta tudo no 1º paint; as gavetas já estão em _components mas são importadas estaticamente. Partir em <Deferred>/lazy as 4 gavetas e o drawer de detalhe, e medir LCP com dados reais"
     esforco: alto
     origin: regrade-onda1-2026-07-05
+  - dim: "Mobile-fit"
+    best_of_class: "Stripe Dashboard (tabela vira lista de cartões abaixo de 768px)"
+    fix: "Não reavaliado nesta rodada (sem render). As gavetas de 460px viram w-3/4 abaixo de sm pelo SheetContent; a lista segue sendo o gargalo"
+    esforco: medio
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "Shopify Polaris tokens"
+    fix: "Restam ~16 oklch na Index: a maioria é fallback dentro de var(--pos/--neg/--accent, …), mas a pílula de direção (linha ~1150) pinta oklch cru no tema claro e o primário 'Novo título' usa style inline (fix [W] 2026-07-06). Trocar exige comparar com o protótipo, porque o token success-soft é visivelmente mais claro"
+    esforco: medio
+    origin: screen-grades-baseline-2026-05-30
+  - dim: "A11y-WCAG"
+    best_of_class: "GOV.UK (axe + leitor de tela real por release)"
+    fix: "Rodar axe com as 4 gavetas abertas a 1280 e NVDA no fluxo criar → erro → corrigir → salvar. A pílula de status da linha ainda leva o estado só na cor + texto curto; o sparkline segue com <title>"
+    esforco: medio
+    origin: screen-grades-baseline-2026-05-30
+  - dim: "Aesthetic-usability"
+    best_of_class: "Linear (cabeçalho de painel com respiro fixo e o X fora do texto)"
+    fix: "A correção do cabeçalho das gavetas (os-drawer-head escopado em .fin-cowork, inerte no portal) foi deduzida pela leitura do CSS e do SheetContent, não fotografada. Fotografar as 4 gavetas a 1280 antes e depois e decidir a nota desta dimensão pela imagem. O smoke visual de 2026-12-03 (Index.review.md) registrou 'QUEBRADO · tela branca' e segue pending-wagner"
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Error-recovery (bug de valor, fora do escopo de UI)"
+    best_of_class: "Conta Azul (leitura de boleto que cai direto no formulário normal)"
+    fix: "FinOcrBoletoSheet manda 'valor' e 'contraparte_descricao', mas StoreTituloRequest exige 'valor_total' e lê 'cliente_descricao': o POST volta 'Valor obrigatório.' e a leitura de boleto nunca cria o título. E 'parseFloat(editValor.replace(\",\", \".\"))' lê 1.234,56 como 1.234. Mexe em payload e parsing de valor: REGRA MESTRE, dupla prova + aprovação [W]; não corrigido aqui"
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10
