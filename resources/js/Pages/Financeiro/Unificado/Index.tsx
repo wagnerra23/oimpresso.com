@@ -538,7 +538,7 @@ function RejeitarInline({ tituloId }: { tituloId: number }) {
   const [motivo, setMotivo] = useState('');
   if (!aberto) {
     return (
-      <button type="button" className="os-btn ghost" style={{ color: 'oklch(0.55 0.10 25)' }} onClick={() => setAberto(true)}>
+      <button type="button" className="os-btn ghost" style={{ color: 'var(--color-destructive-fg)' }} onClick={() => setAberto(true)}>
         ✗ Rejeitar
       </button>
     );
@@ -557,10 +557,11 @@ function RejeitarInline({ tituloId }: { tituloId: number }) {
         onChange={(e) => setMotivo(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confirmar(); } if (e.key === 'Escape') setAberto(false); }}
         placeholder="Motivo da rejeição…"
+        aria-label="Motivo da rejeição"
         maxLength={255}
         className="h-7 w-44 rounded border border-border bg-background px-2 text-[12px] focus:outline-none focus:ring-1 focus:ring-destructive/50"
       />
-      <button type="button" className="os-btn ghost" style={{ color: 'oklch(0.55 0.10 25)' }} disabled={!motivo.trim()} onClick={confirmar}>
+      <button type="button" className="os-btn ghost" style={{ color: 'var(--color-destructive-fg)' }} disabled={!motivo.trim()} onClick={confirmar}>
         Confirmar rejeição
       </button>
       <button type="button" className="os-btn ghost" onClick={() => { setAberto(false); setMotivo(''); }}>
@@ -1392,6 +1393,19 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   // Onda 25 (2026-05-25) US-FIN-021 — Insert manual via TituloCreateSheet.
   // `createTipo` controla qual variante abre (receber=verde · pagar=rose).
   const [createTipo, setCreateTipo] = useState<'receber' | 'pagar' | null>(null);
+  // UC-NOV-01 (QA 2026-12-10): `/financeiro/unificado?novo=receber|pagar` chega aqui com a
+  // gaveta de criar já aberta — é para onde o hub `/financeiro/unificado/novo` (e os
+  // "Novo lançamento" das telas irmãs que passam por ele) encaminha. O parâmetro sai da URL
+  // logo depois, para recarregar a página não reabrir a gaveta.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const novo = params.get('novo');
+    if (novo !== 'receber' && novo !== 'pagar') return;
+    setCreateTipo(novo);
+    params.delete('novo');
+    const qs = params.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+  }, []);
   // US-FIN-029 (Onda 23) — Sheet OCR boleto.
   const [ocrSheetOpen, setOcrSheetOpen] = useState(false);
   // US-FIN-071 — painel "Lembretes de cobrança" (veio da Contas a Receber, [W] 2026-12-10).
@@ -2303,9 +2317,11 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       <span
                         className="fin-drawer-tab-ct"
                         title={`Anomalia ${anom.severity}: ticket ${anom.kind === 'high' ? 'acima' : 'abaixo'} da média`}
-                        style={{ background: anom.kind === 'high' ? 'oklch(0.62 0.18 60)' : 'oklch(0.65 0.13 240)', color: 'white' }}
+                        style={{ background: anom.kind === 'high' ? 'var(--color-warning-fg)' : 'var(--color-info-fg)', color: 'white' }}
                       >
-                        !
+                        <span aria-hidden>!</span>
+                        {/* QA 2026-12-10: o `title` não é lido por leitor de tela; o aviso vai em texto. */}
+                        <span className="sr-only">{`Anomalia: valor ${anom.kind === 'high' ? 'acima' : 'abaixo'} da média`}</span>
                       </span>
                     );
                   })()}
