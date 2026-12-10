@@ -26,7 +26,7 @@
 6. (S5+) `decide(domain, intent, payload)` se mudança custosa
 7. Commit conventional + `Refs: SPRINT-N PASSO M` (skill `commit-discipline` Tier A)
 
-**Resumo de [`memory/how-trabalhar.md`](memory/how-trabalhar.md)** — leia o arquivo quando precisar do detalhe (sai do boot desde 2026-12-10, P4 do [diagnóstico de contexto](memory/sessions/2026-12-10-diagnostico-contexto-boot.md)):
+**Resumo de [`memory/how-trabalhar.md`](memory/how-trabalhar.md)** — leia o arquivo quando precisar do detalhe (sai do boot desde 2026-12-10, P4 do diagnóstico de contexto `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`):
 - **MCP antes de filesystem:** `brief-fetch` · `my-work` · `tasks-list`/`tasks-detail` · `decisions-search`/`decisions-fetch` · `sessions-recent` · `memoria-search`.
 - **Mapa de arquivos de uma tela é COMANDO, não arquivo:** `npm run screen-coverage:report` e `npm run casos:report`. Número datado em session log é fóssil: re-rode o comando.
 - **Pedido do [W] chega pelo chat.** Tela nova: `node scripts/governance/criar-tela.mjs`. Pedido que ainda não é UC: `npm run casos:novo`.
