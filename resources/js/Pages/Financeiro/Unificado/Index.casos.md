@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-10"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -858,6 +858,9 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+
+- 2026-12-10 · [W+C] UC-FUNI-09/10: a aba A receber ganha "Lembretes de cobrança" no `⋯` e Bruto · Retido ·
+  Líquido na gaveta (vindos da Contas a Receber). Os outros UCs não mudam: o resto da tela é o mesmo.
 - 2026-10-30 · [W+C] Decisões pendentes D-13, D-14, D-15, D-16, D-17, D-18 do documento "Casos de uso por tela", para casos marcados como decisão do [W] que não tinham pergunta.
 - 2026-10-30 · [W+C] UC-F01 ganha a exceção da bonificação (P-154): venda bonificada não gera título. O teste do UC-F01 não mudou.
 - 2026-10-29 · [W+C] Pedido P-154: UC-FBON-01..05 (bonificação não vira título a receber), provados por `BonificacaoSemTituloContratoTest` na lane financeiro-pest.
