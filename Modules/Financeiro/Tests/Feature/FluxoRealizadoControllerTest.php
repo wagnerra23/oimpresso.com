@@ -78,9 +78,12 @@ it('tab default = projetado (sem query string)', function () {
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Financeiro/Fluxo/Index')
         ->where('tab', 'projetado')
-        // shape Projetado preservado (props originais permanecem na raiz)
-        ->has('saldo_hoje')
-        ->has('dias')
+        // shape Projetado preservado (props originais permanecem na raiz) — desde
+        // 2026-12-10 deferidas no grupo 'projetado' (chegam na 2ª request).
+        ->loadDeferredProps('projetado', fn (AssertableInertia $r) => $r
+            ->has('saldo_hoje')
+            ->has('dias')
+        )
     );
 });
 
@@ -96,6 +99,9 @@ it('UC-FLX-04 · tab=realizado expõe payload canon (meta + totais + meses)', fu
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Financeiro/Fluxo/Index')
         ->where('tab', 'realizado')
+        // Deferido desde 2026-12-10 (grupo 'realizado'): ausente no 1º load, presente na 2ª.
+        ->missing('realizado')
+        ->loadDeferredProps('realizado', fn (AssertableInertia $r) => $r
         ->has('realizado.meta.meses_janela')
         ->has('realizado.meta.primeiro_mes')
         ->has('realizado.meta.ultimo_mes')
@@ -105,6 +111,28 @@ it('UC-FLX-04 · tab=realizado expõe payload canon (meta + totais + meses)', fu
         ->has('realizado.totais.saldo')
         ->has('realizado.totais.qtd_baixas')
         ->has('realizado.meses')
+        )
+    );
+});
+
+it('UC-FLX-04 · troca de aba pelo cliente (partial reload only=tab,realizado) traz o Realizado na hora', function () {
+    $user = fluxoRealizadoBootstrap();
+
+    $response = $this->actingAs($user)->get('/financeiro/fluxo?tab=realizado');
+
+    if (in_array($response->status(), [403, 404], true)) {
+        test()->markTestSkipped('Module gate bloqueia neste env.');
+    }
+
+    // É a request que o TabSwitcher manda (router.visit('/financeiro/fluxo?tab=realizado',
+    // { only: ['tab','realizado'] })): mesma URL, mesmos headers de partial. Prop deferida
+    // pedida por nome num partial é resolvida — se não fosse, a aba ficaria no skeleton
+    // para sempre, porque o partial não reabre a fila de defer.
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->reloadOnly(['tab', 'realizado'], fn (AssertableInertia $r) => $r
+            ->where('tab', 'realizado')
+            ->has('realizado.meses', 12)
+        )
     );
 });
 
@@ -117,10 +145,10 @@ it('tab=realizado retorna exatamente 12 meses por default (janela canon)', funct
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
-    $response->assertInertia(fn (AssertableInertia $page) => $page
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('realizado', fn (AssertableInertia $r) => $r
         ->where('realizado.meta.meses_janela', 12)
         ->has('realizado.meses', 12)
-    );
+    ));
 });
 
 it('cada mes do realizado tem shape esperado (mes, entradas, saidas, saldo, qtd_baixas, is_current)', function () {
@@ -132,7 +160,7 @@ it('cada mes do realizado tem shape esperado (mes, entradas, saidas, saldo, qtd_
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
-    $response->assertInertia(function (AssertableInertia $page) {
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('realizado', function (AssertableInertia $page) {
         $meses = $page->toArray()['props']['realizado']['meses'] ?? [];
         expect($meses)->toBeArray()->not->toBeEmpty();
 
@@ -150,7 +178,7 @@ it('cada mes do realizado tem shape esperado (mes, entradas, saidas, saldo, qtd_
         // Exatamente 1 mes_current = true (o atual)
         $atuais = array_filter($meses, fn ($m) => $m['is_current'] === true);
         expect(count($atuais))->toBe(1, 'deve ter exatamente 1 mes is_current = true');
-    });
+    }));
 });
 
 it('UC-FLX-06 · tab inválido cai pra default projetado', function () {
@@ -175,17 +203,17 @@ it('?meses=N respeita clamp 1..36', function () {
     if (in_array($r1->status(), [403, 404], true)) {
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
-    $r1->assertInertia(fn (AssertableInertia $page) => $page
+    $r1->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('realizado', fn (AssertableInertia $r) => $r
         ->where('realizado.meta.meses_janela', 36)
         ->has('realizado.meses', 36)
-    );
+    ));
 
     // 0 → clamp 1
     $r2 = $this->actingAs($user)->get('/financeiro/fluxo?tab=realizado&meses=0');
-    $r2->assertInertia(fn (AssertableInertia $page) => $page
+    $r2->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('realizado', fn (AssertableInertia $r) => $r
         ->where('realizado.meta.meses_janela', 1)
         ->has('realizado.meses', 1)
-    );
+    ));
 });
 
 it('UC-FLX-07 · Tier 0 IRREVOGÁVEL: realizado respeita business_id (ADR 0093)', function () {
@@ -199,9 +227,9 @@ it('UC-FLX-07 · Tier 0 IRREVOGÁVEL: realizado respeita business_id (ADR 0093)'
     }
 
     // meta.business_id casa com auth biz
-    $response->assertInertia(fn (AssertableInertia $page) => $page
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('realizado', fn (AssertableInertia $r) => $r
         ->where('realizado.meta.business_id', $businessId)
-    );
+    ));
 
     // Defensiva: se totais.qtd_baixas > 0, conferir que TituloBaixa retornadas
     // pertencem ao biz auth (BusinessScope global scope + filtro explícito no
@@ -247,6 +275,9 @@ it('não dispara mutação em GET /fluxo?tab=realizado (read-only puro)', functi
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
+    // O Realizado roda na 2ª request (defer) — sem carregá-la, o caso não exercitaria a query.
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('realizado'));
+
     $baixaCountAfter = TituloBaixa::query()->count();
     expect($baixaCountAfter)->toBe($baixaCountBefore);
 });
@@ -260,7 +291,7 @@ it('totais.saldo = totais.entradas - totais.saidas (invariante contábil)', func
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
-    $response->assertInertia(function (AssertableInertia $page) {
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('realizado', function (AssertableInertia $page) {
         $totais = $page->toArray()['props']['realizado']['totais'] ?? null;
         expect($totais)->not->toBeNull();
         $delta = abs(($totais['entradas'] - $totais['saidas']) - $totais['saldo']);
@@ -272,5 +303,5 @@ it('totais.saldo = totais.entradas - totais.saidas (invariante contábil)', func
         $somaSai = array_sum(array_column($meses, 'saidas'));
         expect(abs($somaEnt - $totais['entradas']))->toBeLessThan(0.01, 'SUM(meses.entradas) != totais.entradas');
         expect(abs($somaSai - $totais['saidas']))->toBeLessThan(0.01, 'SUM(meses.saidas) != totais.saidas');
-    });
+    }));
 });

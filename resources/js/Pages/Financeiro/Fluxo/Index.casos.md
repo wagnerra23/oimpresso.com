@@ -5,8 +5,16 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-10"
 ---
+
+> ℹ️ **`last_run` 2026-12-09 → 2026-12-10 (G-6) — QA de tela: carregamento, acessibilidade e texto; nenhum cálculo.**
+> As props das duas abas passaram a `Inertia::defer` (grupos `projetado` e `realizado`): o 1º load não as traz e a 2ª request
+> traz. Por isso os `it()` de contrato que citam UC-FLX-01/02/03/04/07 foram **reescritos** (não desligados) para carregar as
+> props deferidas (`loadDeferredProps`) e, no UC-FLX-01 e no UC-FLX-04, para provar também que o 1º load vem SEM elas.
+> Entrou um caso novo de UC-FLX-04 que repete a request da troca de aba (`only: tab,realizado`). Comportamento dos UCs
+> igual; textos da tela mudaram ("próximos 35 dias", "Saldo em 12 meses", estados vazios com saída). **Não reexecutado
+> aqui** (Pest só no CT 100): o bump registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **`last_run` 2026-09-23 → 2026-10-14 (G-6) — tema escuro, thread 03 do playbook `cowork-inbox/tema-escuro`: o que mudou na tela foi só COR.**
 > O [#9318](https://github.com/wagnerra23/oimpresso.com/pull/9318) trocou, em `Index.tsx`, as cores inline da caixa de aviso por tokens que
@@ -30,7 +38,7 @@ last_run: "2026-12-09"
 Personas: **Eliana [E]** (posição de caixa em <30s) + **Wagner [W]**. Tela **read-only**: nenhuma mutação.
 
 ## UC-FLX-01 — "Quanto tenho hoje e como fico em 30 dias?"
-Status: 🧪 (`FluxoControllerTest` — shape `saldo_hoje/saldo_30d/pior_dia/margem_minima/conta/dias`)
+Status: 🧪 (`FluxoControllerTest` — shape `saldo_hoje/saldo_30d/pior_dia/margem_minima/conta/dias`, carregado pelo defer · render em `tests/Browser/Financeiro/FluxoIndexTest.php`)
 Dado contas bancárias ativas e títulos abertos · Quando Eliana abre a aba **Projetado** · Então os 4 KPIs mostram Saldo hoje (com o nome da conta principal + "outras N"), Projeção 30 dias com delta vs hoje, Pior dia previsto e Margem mínima.
 **Pronto quando:** `saldo_30d` = saldo de hoje ± o líquido dos títulos da janela e o caption nomeia a conta.
 
@@ -44,7 +52,7 @@ Status: 🧪 (`FluxoControllerTest` — clamp `?dias=N` 7..60, default 35)
 Quando `?dias` vem fora de 7..60 (ou ausente) · Então o servidor clampa e a tela segue coerente com o rótulo do header.
 
 ## UC-FLX-04 — Realizado mostra 12 meses confirmados
-Status: 🧪 (`FluxoRealizadoControllerTest` — payload canon + 12 meses + shape por mês)
+Status: 🧪 (`FluxoRealizadoControllerTest` — payload canon + 12 meses + shape por mês, pelo defer e pelo partial da troca de aba · render em `tests/Browser/Financeiro/FluxoIndexTest.php`)
 Quando Eliana troca pra aba **Realizado** · Então vê Saldo 12M, Entradas, Saídas e Baixas registradas, barras gêmeas entrada×saída por mês (mês atual destacado) e a tabela "Detalhe por mês" com linha total.
 **Pronto quando:** `totais.saldo == totais.entradas - totais.saidas` (invariante contábil) e a série tem exatamente 12 meses.
 
@@ -54,7 +62,7 @@ Dado baixa com `estorno_de_id` preenchido · Quando a aba Realizado agrega · En
 
 ## UC-FLX-06 — Aba inválida cai no default e o Projetado não paga a query do Realizado
 Status: 🧪 (`FluxoRealizadoControllerTest` — tab inválida → projetado; lazy load)
-Quando `?tab` é inválida · Então renderiza Projetado; e com `tab=projetado` o payload `realizado` chega nulo (perf).
+Quando `?tab` é inválida · Então renderiza Projetado; e com `tab=projetado` o payload `realizado` chega nulo (perf). Com `tab=realizado` ele chega pelo defer (2ª request), não no 1º load.
 
 ## UC-FLX-07 — Tier 0 e read-only
 Status: 🧪 (`FluxoControllerTest` + `FluxoRealizadoControllerTest` — business_id scope · GET não muta)
@@ -78,6 +86,10 @@ Lane `financeiro-pest` (MySQL real, CT100): `FluxoControllerTest`, `FluxoRealiza
   para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+
+- 2026-12-10 · [W+C] QA de tela (só apresentação, carregamento, acessibilidade e texto): props em `Inertia::defer` +
+  esqueleto, aviso "sem conta" no `Alert` do DS, abas no `Segmented`, gráfico com alternativa em texto, estados vazios
+  com saída. Testes de contrato reescritos para o defer; E2E de render novo (`FluxoIndexTest`).
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
