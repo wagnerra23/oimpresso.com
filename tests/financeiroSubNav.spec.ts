@@ -211,9 +211,9 @@ describe('grupos — Relatórios e Categorias', () => {
 
   it('a aba Relatórios leva à primeira tela que a pessoa abre', () => {
     const rel = (menu: FinMenuEntry[]) => abasDaBarra(menu, 'unificado').find((x) => x.key === 'grupo-relatorios');
-    expect(rel(TUDO)?.href).toBe('/fluxo');
+    expect(rel(TUDO)?.href).toBe('/financeiro/fluxo'); // o href vem do catálogo, não do mock
     const semFluxo: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: ['unificado', 'dre', 'relatorios'].map(g) }];
-    expect(rel(semFluxo)?.href).toBe('/dre');
+    expect(rel(semFluxo)?.href).toBe('/financeiro/dre');
     const nenhuma: FinMenuEntry[] = [{ label: 'Financeiro', group: 'financas', ghosts: [g('unificado')] }];
     expect(rel(nenhuma)).toBeUndefined();
   });
