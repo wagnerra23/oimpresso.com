@@ -81,6 +81,12 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoDescontosPorParceiroContratoTest.php` — `UC-PARAAS-10`.
 - **Status: 🧪**
 
+## UC-PARAAS-11 · Procurar na lista de parceiros · `must`
+- **Aceite:** Dado a lista de descontos com parceiros · Quando a associação digita em "Procurar serviço ou parceiro" · Então vê só os serviços que batem pelo nome, pelo parceiro ou pelo tipo (consulta/exame), com a contagem "N de M serviços". Mesma regra de acento, começo de palavra e siglas do UC-AMB-78.
+- **US:** US-ASSOC-051.
+- **Teste:** `tests/js/associacoes-busca-descontos.test.ts` — `UC-PARAAS-11`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Coleta em grupo com confirmação de presença pelo associado e lista para o laboratório (UC-AADES-03 do CASOS-APP-ASSOCIADO).
@@ -93,3 +99,4 @@ related_us: [US-ASSOC-044, US-ASSOC-046, US-ASSOC-048]
 - 2026-12-08 · [CC] uso do voucher (US-ASSOC-049): UC-PARAAS-06.
 - 2026-12-08 · [CC] tabela do parceiro colada (US-ASSOC-050): UC-PARAAS-07..09.
 - 2026-12-08 · [CC] descontos agrupados por parceiro (US-ASSOC-051): UC-PARAAS-10.
+- 2026-12-10 · [CC] busca na lista de parceiros (US-ASSOC-051): UC-PARAAS-11.

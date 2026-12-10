@@ -27,6 +27,7 @@ import { primeiroErro } from './_components/ConfirmarAcao';
 import { ErroDaAcao } from './_components/ErroDaAcao';
 import { ColarTabelaDoParceiro } from './_components/ColarTabelaDoParceiro';
 import { porParceiro } from './_components/porParceiro';
+import { buscarDescontos } from './_components/buscaDescontos';
 
 interface Parceiro {
   id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null;
@@ -133,6 +134,8 @@ function FormParceiro({ associacoes, atual, onFim }: { associacoes: Props['assoc
 function Parceiros({ props }: { props: Props }) {
   const [editando, setEditando] = useState<Parceiro | 'novo' | 'tabela' | null>(null);
   const lista = props.parceiros ?? [];
+  const [busca, setBusca] = useState('');
+  const achados = buscarDescontos(lista, busca);
   return (
     <Card className="p-4" data-contract="parceiros">
       <Stack gap={3}>
@@ -152,7 +155,12 @@ function Parceiros({ props }: { props: Props }) {
         {editando !== null && editando !== 'tabela' && <FormParceiro associacoes={props.associacoes} atual={editando === 'novo' ? undefined : editando} onFim={() => setEditando(null)} />}
         {lista.length === 0 ? <Text size="sm" tone="muted">Nenhum parceiro cadastrado.</Text> : (
           <Stack gap={3}>
-            {porParceiro(lista).map((g) => (
+            <Stack gap={1}>
+              <Label htmlFor="pe-busca">Procurar serviço ou parceiro</Label>
+              <Input id="pe-busca" type="search" className="max-w-md" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: reumatologia, RM, Provida" data-contract="busca-parceiros" />
+              {busca.trim() !== '' && <Text size="xs" tone="muted" aria-live="polite">{achados.length === 0 ? `Nada encontrado para "${busca.trim()}".` : `${achados.length} de ${lista.length} serviços`}</Text>}
+            </Stack>
+            {porParceiro(achados).map((g) => (
               <section key={g.parceiro} data-contract="grupo-parceiro">
                 <Text weight="semibold">{g.parceiro} <Text as="span" size="xs" tone="muted">· {g.itens.length} {g.itens.length === 1 ? 'serviço' : 'serviços'}</Text></Text>
                 <ul>
