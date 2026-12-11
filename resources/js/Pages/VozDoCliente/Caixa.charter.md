@@ -37,6 +37,10 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
   mesma ordem da Blade).
 - Contagem por situação + gravidade alta; filtro por situação (Todos / Pendentes / Triados / Fechados).
 - Frescor visível: data e idade do relato.
+- Uma caixa só para as três portas: o botão do sistema (`voz_sinais`) e o feedback do WhatsApp e do formulário por link
+  (`clients_feedbacks`, módulo Whatsapp), com a origem de cada relato — decisão [W] 2026-12-11, "juntar", UC-VOZ-16.
+  O feedback entra **só para leitura**: a triagem dele segue em `/atendimento/feedback`, e as seis situações dele aparecem
+  aqui como pendente (novo), triado (triaged/backlog/in_progress) ou fechado (resolved/closed).
 - **(onda seguinte)** Triagem manual: pendente → US do backlog ou fechado com motivo.
 
 ## Non-Goals

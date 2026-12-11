@@ -5,10 +5,15 @@ namespace Modules\VozDoCliente\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use App\Scopes\ScopeByBusiness;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\VozDoCliente\Entities\Sinal;
 use Modules\VozDoCliente\Http\Requests\StoreSinalRequest;
+use Modules\Whatsapp\Entities\ClientFeedback;
 
 /**
  * SinalController — grava o sinal e mostra a caixa de triagem.
@@ -69,18 +74,67 @@ class SinalController extends Controller
     }
 
     /**
-     * O que a caixa mostra e em que ordem. Colunas qualificadas por causa do join com
-     * `business` (nome da empresa). Ordenação por CASE e não `FIELD()`, que é MySQL-only
-     * e quebraria o SQLite.
+     * A caixa também lê o feedback do WhatsApp e do formulário por link (`clients_feedbacks`,
+     * módulo Whatsapp) — decisão [W] 2026-12-11, "juntar". Só leitura: a triagem desses
+     * relatos segue em /atendimento/feedback. Sem o módulo ou sem a tabela, a caixa mostra
+     * só os relatos do botão.
      */
-    private function consultaDaCaixa(?int $businessId)
+    private function feedbackDisponivel(): bool
     {
-        return $this->base($businessId)
-            ->leftJoin('business', 'business.id', '=', 'voz_sinais.business_id')
-            ->select('voz_sinais.*', 'business.name as empresa_nome')
-            ->orderByRaw("CASE voz_sinais.status WHEN 'pending' THEN 0 WHEN 'triaged' THEN 1 ELSE 2 END")
-            ->orderByDesc('voz_sinais.created_at')
-            ->orderByDesc('voz_sinais.id');
+        return class_exists(ClientFeedback::class) && Schema::hasTable('clients_feedbacks');
+    }
+
+    /** Mesma regra de negócio de base(), para `clients_feedbacks` (SoftDeletes segue valendo). */
+    private function baseFeedback(?int $businessId)
+    {
+        if ($businessId === null) {
+            // SUPERADMIN: caixa única de todas as empresas — decisão [W] 2026-12-11. Só o
+            // index() passa null, e só depois de conferir can('superadmin').
+            return ClientFeedback::withoutGlobalScope(ScopeByBusiness::class);
+        }
+
+        return ClientFeedback::query()->where('clients_feedbacks.business_id', $businessId);
+    }
+
+    /**
+     * As 6 situações do feedback (novo · triaged · backlog · in_progress · resolved · closed)
+     * nas 3 da caixa: novo = pendente; resolvido/fechado = fechado; o resto = triado.
+     */
+    private const SITUACAO_FEEDBACK = "CASE WHEN clients_feedbacks.status = 'novo' THEN 'pending'"
+        . " WHEN clients_feedbacks.status IN ('resolved', 'closed') THEN 'closed' ELSE 'triaged' END";
+
+    /**
+     * O que a caixa mostra e em que ordem: relatos do botão + feedback do WhatsApp/formulário,
+     * num UNION ALL com as mesmas colunas, depois o nome da empresa. Ordenação por CASE e não
+     * `FIELD()`, que é MySQL-only e quebraria o SQLite.
+     */
+    private function consultaDaCaixa(?int $businessId, ?string $situacao)
+    {
+        $relatos = $this->base($businessId)->select([
+            'voz_sinais.id', 'voz_sinais.business_id', 'voz_sinais.canal as origem',
+            'voz_sinais.created_at as quando', 'voz_sinais.autor_nome as autor', 'voz_sinais.texto',
+            'voz_sinais.url_vista as onde', 'voz_sinais.tela', 'voz_sinais.tipo',
+            'voz_sinais.severidade', 'voz_sinais.status', 'voz_sinais.triado_para_us as us',
+        ])->toBase();
+
+        if ($this->feedbackDisponivel()) {
+            $relatos->unionAll($this->baseFeedback($businessId)->select([
+                'clients_feedbacks.id', 'clients_feedbacks.business_id', 'clients_feedbacks.canal as origem',
+                'clients_feedbacks.created_at as quando', 'clients_feedbacks.reporter_name as autor',
+                'clients_feedbacks.literal as texto', 'clients_feedbacks.url_seen as onde',
+                'clients_feedbacks.tela_afetada as tela', DB::raw('NULL as tipo'),
+                'clients_feedbacks.severity_nng as severidade', DB::raw(self::SITUACAO_FEEDBACK . ' as status'),
+                'clients_feedbacks.mcp_task_id as us',
+            ])->toBase());
+        }
+
+        return DB::query()->fromSub($relatos, 'r')
+            ->leftJoin('business', 'business.id', '=', 'r.business_id')
+            ->select('r.*', 'business.name as empresa')
+            ->when($situacao, fn ($q) => $q->where('r.status', $situacao))
+            ->orderByRaw("CASE r.status WHEN 'pending' THEN 0 WHEN 'triaged' THEN 1 ELSE 2 END")
+            ->orderByDesc('r.quando')
+            ->orderByDesc('r.id');
     }
 
     /**
@@ -100,6 +154,16 @@ class SinalController extends Controller
         $alta = $this->base($businessId)
             ->where('severidade', '>=', $limiar)->count();
 
+        if ($this->feedbackDisponivel()) {
+            $doFeedback = $this->baseFeedback($businessId)->toBase()
+                ->selectRaw(self::SITUACAO_FEEDBACK . ' AS situacao, COUNT(*) AS n')
+                ->groupByRaw(self::SITUACAO_FEEDBACK)->pluck('n', 'situacao');
+            $porStatus = collect(self::SITUACOES)->mapWithKeys(fn ($st) => [
+                $st => (int) ($porStatus[$st] ?? 0) + (int) ($doFeedback[$st] ?? 0),
+            ]);
+            $alta += $this->baseFeedback($businessId)->where('severity_nng', '>=', $limiar)->count();
+        }
+
         return Inertia::render('VozDoCliente/Caixa', [
             'filtro' => $situacao,
             'todas_empresas' => $todas,
@@ -111,25 +175,24 @@ class SinalController extends Controller
                 'closed' => (int) ($porStatus[Sinal::STATUS_FECHADO] ?? 0),
                 'alta' => $alta,
             ],
-            'sinais' => Inertia::defer(fn () => $this->consultaDaCaixa($businessId)
-                ->when($situacao, fn ($q) => $q->where('voz_sinais.status', $situacao))
+            'sinais' => Inertia::defer(fn () => $this->consultaDaCaixa($businessId, $situacao)
                 ->paginate(30)->withQueryString()
-                ->through(fn (Sinal $s) => [
-                    'id' => $s->id,
+                ->through(fn ($r) => [
+                    'id' => (int) $r->id,
+                    // sistema (botão "Reclamar ou sugerir") · whatsapp · web_form (formulário por link).
+                    'origem' => $r->origem,
                     // Nome da empresa do relato — a tela só mostra a coluna na caixa de todas.
-                    'empresa' => $s->getAttribute('empresa_nome'),
-                    // getAttribute() e não ->created_at: o docblock de Sinal não declara a coluna, e
-                    // mexer no Model acorda a dívida grandfathered do MultiTenantScopeArchitectureTest.
-                    'quando' => $s->getAttribute('created_at')?->toIso8601String(),
-                    'autor' => $s->autor_nome,
-                    'texto' => $s->texto,
-                    'onde' => $s->url_vista,
-                    // Colunas do botão "Reclamar ou sugerir" (2026-12-02) — nulas nos sinais antigos.
-                    'tela' => $s->getAttribute('tela'),
-                    'tipo' => $s->getAttribute('tipo'),
-                    'severidade' => $s->severidade,
-                    'status' => $s->status,
-                    'us' => $s->triado_para_us,
+                    'empresa' => $r->empresa,
+                    'quando' => $r->quando ? Carbon::parse($r->quando)->toIso8601String() : null,
+                    'autor' => $r->autor,
+                    'texto' => $r->texto,
+                    'onde' => $r->onde,
+                    // Colunas do botão (2026-12-02) — nulas nos sinais antigos e no feedback.
+                    'tela' => $r->tela,
+                    'tipo' => $r->tipo,
+                    'severidade' => $r->severidade === null ? null : (int) $r->severidade,
+                    'status' => $r->status,
+                    'us' => $r->us,
                 ])),
         ]);
     }

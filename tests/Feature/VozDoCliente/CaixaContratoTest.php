@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-INFRA-002
-// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15 (VozDoCliente/Caixa.casos.md).
+// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15, UC-VOZ-16 (VozDoCliente/Caixa.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -167,4 +167,29 @@ test('UC-VOZ-15 superadmin vê a caixa de todas as empresas, com o nome de cada 
     expect($itens->has('relato de outra empresa'))->toBeTrue();
     expect($itens['relato meu']['empresa'])->toBe($this->business->name);
     expect($itens['relato de outra empresa']['empresa'])->toBe($outro->name);
+});
+
+test('UC-VOZ-16 o feedback do WhatsApp entra na caixa, do meu negócio e com a origem', function () {
+    // Sem a tabela do módulo Whatsapp a lane NÃO mediu este caso — falha alto em vez de pular (LC-13).
+    expect(Schema::hasTable('clients_feedbacks'))->toBeTrue();
+
+    vozEntrar($this, ['vozdocliente.triar']);
+    $outro = $this->seededSupportClientTenant();
+    vozSinal($this->business->id, 'relato do botão', 'pending', 3);
+    foreach ([[$this->business->id, 'feedback do whatsapp'], [$outro->id, 'feedback alheio']] as [$biz, $texto]) {
+        DB::table('clients_feedbacks')->insert([
+            'business_id' => $biz, 'canal' => 'whatsapp', 'literal' => $texto, 'reporter_name' => 'Cliente',
+            'severity_nng' => 3, 'status' => 'backlog', 'created_at' => now()->subHour(), 'updated_at' => now()->subHour(),
+        ]);
+    }
+
+    $pagina = vozAbrir($this)->assertOk();
+    expect($pagina->json('props.contagem'))->toMatchArray(['total' => 2, 'pending' => 1, 'triaged' => 1, 'alta' => 1]);
+
+    $lista = vozLista($this)->assertOk();
+    $itens = collect($lista->json('props.sinais.data'))->keyBy('texto');
+    expect($itens->keys()->sort()->values()->all())->toBe(['feedback do whatsapp', 'relato do botão']);
+    expect($itens['feedback do whatsapp'])->toMatchArray(['origem' => 'whatsapp', 'status' => 'triaged', 'autor' => 'Cliente', 'severidade' => 3]);
+    expect($itens['relato do botão']['origem'])->toBe('sistema');
+    expect($lista->getContent())->not->toContain('feedback alheio');
 });

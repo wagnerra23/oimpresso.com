@@ -34,6 +34,8 @@ ninguém sabe dizer de onde veio. O módulo fecha esse buraco na origem.
 | Caixa em React (`VozDoCliente/Caixa`, só leitura + filtro por situação) | entregue (2026-10-13, modulos-faltantes/03); flag ligada para todas em 2026-10-13, única tela desde o F5 de 2026-10-27 |
 | Isolamento cross-tenant Tier 0 | entregue + teste |
 | Caixa de todas as empresas para o superadmin (coluna Empresa) | entregue (2026-12-11, decisão [W] "juntar empresas", UC-VOZ-15); quem só tem `vozdocliente.triar` segue vendo só o próprio negócio |
+| Caixa única: botão + feedback do WhatsApp e do formulário por link (`clients_feedbacks`), com a origem de cada relato | entregue (2026-12-11, decisão [W] "juntar", UC-VOZ-16); o feedback entra só para leitura, a triagem dele segue em `/atendimento/feedback` |
+| Item do sidebar no grupo SISTEMA (antes caía em MAIS) | entregue (2026-12-11) |
 | Roteamento ao módulo dono | não construído |
 | Triagem que vira US | não construído |
 | Contagem no brief diário | não construído |

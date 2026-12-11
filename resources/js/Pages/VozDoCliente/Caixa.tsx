@@ -30,8 +30,13 @@ type Situacao = 'pending' | 'triaged' | 'closed';
 
 const TIPO_ROTULO: Record<string, string> = { problema: 'Problema', sugestao: 'Sugestão', elogio: 'Elogio' };
 
+/** Por onde o relato entrou (UC-VOZ-16): o botão do sistema grava `sistema`; o feedback do módulo Whatsapp, o canal dele. */
+const ORIGEM_ROTULO: Record<string, string> = { sistema: 'Botão', whatsapp: 'WhatsApp', web_form: 'Formulário' };
+
 interface Sinal {
   id: number;
+  /** sistema · whatsapp · web_form — junto com `id` forma a chave da linha (os ids vêm de duas tabelas). */
+  origem: string;
   /** Nome da empresa do relato — a coluna só aparece na caixa de todas as empresas (UC-VOZ-15). */
   empresa?: string | null;
   quando: string | null;
@@ -127,7 +132,12 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
       id: 'quem',
       header: 'Quem',
       meta: { width: 140 },
-      cell: ({ row }) => row.original.autor || <span className="text-muted-foreground">—</span>,
+      cell: ({ row }) => (
+        <Stack gap={0}>
+          <span>{row.original.autor || <span className="text-muted-foreground">—</span>}</span>
+          <small className="text-muted-foreground">{ORIGEM_ROTULO[row.original.origem] ?? row.original.origem}</small>
+        </Stack>
+      ),
     },
     {
       id: 'disse',
@@ -236,7 +246,7 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
                   data={linhas}
                   pagination={sinais}
                   caption="Relatos da Voz do Cliente"
-                  rowKey={(s) => s.id}
+                  rowKey={(s) => `${s.origem}-${s.id}`}
                   rowState={(s) =>
                     s.status === 'pending' && s.severidade !== null && s.severidade >= limiar_alta
                       ? 'urgent'
@@ -251,8 +261,8 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limi
         </div>
 
         <p className="text-xs text-muted-foreground">
-          O relato entra por dentro do sistema e guarda a tela de origem; não abre chamado nem notifica ninguém. A
-          triagem é manual.
+          O relato entra pelo botão do sistema, pelo WhatsApp ou pelo formulário por link; não abre chamado nem notifica
+          ninguém. A triagem é manual.
         </p>
       </div>
     </AppShellV2>

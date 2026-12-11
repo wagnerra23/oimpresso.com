@@ -75,6 +75,15 @@ last_run: "2026-12-02"
 - **Fonte:** decisão [W] 2026-12-11, "juntar empresas".
 - **Status: 🧪**
 
+## UC-VOZ-16 · O feedback do WhatsApp e do formulário entra na caixa
+- **Persona:** quem prioriza o produto.
+- **Aceite:** Dado um relato do botão e um feedback de `clients_feedbacks` (canal `whatsapp`, situação `backlog`) no meu
+  negócio, e um feedback de outro negócio · Quando a caixa abre como quem tem `vozdocliente.triar` · Então `contagem` e
+  `sinais` trazem os dois do meu negócio, o feedback com `origem` `whatsapp` e `status` `triaged` · E o feedback do outro
+  negócio não aparece · A coluna "Quem" mostra a origem (Botão, WhatsApp, Formulário).
+- **Fonte:** decisão [W] 2026-12-11, "juntar".
+- **Status: 🧪**
+
 ## Sem teste ainda
 
 - [BACKLOG] Pendente com gravidade alta tem a trilha `urgent`; fechado aparece atenuado (comportamento só no navegador — E2E).
