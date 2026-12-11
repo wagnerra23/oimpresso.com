@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o salvar é substituição total e mexe em margem e pontos; a tela nova não pode mudar valor gravado nem expor segredo.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-11"
 ---
 
 # Casos de Uso & Aceite — Configuração da empresa
@@ -133,6 +133,9 @@ last_run: "2026-12-03"
 - **Também por WhatsApp (US-FIN-033 · US-RB-059, 2026-12-11):** "Também por WhatsApp" nasce desmarcado · Quando marco
   e salvo · Então o job lê `whatsapp = true` e avisa também pelo canal marcado "atende cobrança" · E a Blade mostra e
   regrava a opção, pelo mesmo motivo do `dias_antes`.
+- **Enviar a cobrança ao emitir (US-RB-060, 2026-12-11):** "Enviar a cobrança ao emitir" nasce desmarcado · Quando marco
+  e salvo · Então `ReguaCobrancaConfig::de()` diz `ao_emitir = true` e o boleto ou Pix emitido vai ao cliente
+  (UC-COBENV) · Independe de ligar os lembretes · E a Blade mostra e regrava a opção.
 - **Status: 🧪**
 
 ## UC-EMP-16 · Vendas: ligar a pesquisa depois da entrega e escolher a nota baixa · `[dado]`
@@ -170,3 +173,4 @@ last_run: "2026-12-03"
 - 2026-10-26 · [C] UC-EMP-17 (aba App das lojas, 18 de 18 abas da Blade). UC-EMP-01..16 sem mudança.
 - 2026-10-27 · [C] UC-EMP-18 (cutover para todas as empresas, [W]). UC-EMP-02 passa a medir a Blade com a flag OFF explícita.
 - 2026-12-03 · [W+C] `last_run` 2026-11-04 → 2026-12-03 por conferência do diff, não por run novo. O único commit na tela depois do `last_run` é o #10342 (merge em 05/11): troca o `PageHeader` + `ConfiguracoesSubNav` pelo `ConfiguracoesCabecalho` comum das 8 telas. Nenhum UC-EMP-01..18 descreve o cabeçalho; as "abas" dos UCs são as do corpo (rail), que não mudaram. A revalidação já tinha sido feita no PR, com a data da véspera do merge.
+- 2026-12-11 · [W+C] `last_run` 2026-12-03 → 2026-12-11 por run novo: a aba Financeiro ganhou "Também por WhatsApp" (lote 1, #12253) e "Enviar a cobrança ao emitir" (lote 2, #12255) na régua de cobrança (UC-EMP-15). UC-EMP-15 e UC-EMP-01 verdes no CT 100 em 2026-12-11 (2 passed, 24 assertions); os demais UCs não tocam essa aba.
