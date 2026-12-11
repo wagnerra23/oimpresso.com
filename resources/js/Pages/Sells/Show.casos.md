@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-11"
 ---
 
 # Casos de Uso & Aceite — Detalhe da venda
