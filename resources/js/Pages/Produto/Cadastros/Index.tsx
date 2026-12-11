@@ -282,9 +282,11 @@ export default function CadastrosIndex({ aba: inicial, can, oficina, variacoes, 
 
           <div data-contract="produto-cadastros-abas">
             {/* Protótipo: CliTabs `wrap`, sem rolagem. O SubNav vem com overflow-x-auto e as abas usam -mb-px,
-                o que vaza 1px pra baixo e liga a barra de rolagem; aqui a fileira quebra linha em vez de rolar. */}
+                o que vaza 1px pra baixo e liga a barra de rolagem; aqui a fileira quebra linha em vez de rolar.
+                Cor das linhas = TabBar do DS: base em --border cheio e aba ativa em --accent cheio. O SubNav aplica
+                60% na base e 70% no realce, o que deixava as duas linhas mais claras que o protótipo. */}
             <SubNav
-              className="flex-wrap overflow-visible"
+              className="flex-wrap overflow-visible border-[color:var(--border)] [&_[aria-selected=true]]:border-[color:var(--accent)]"
               ariaLabel="Cadastros de apoio"
               value={aba}
               onChange={(v) => { setAba(v as AbaViva); setBusca(''); setErro(null); }}
