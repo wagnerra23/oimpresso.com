@@ -62,6 +62,7 @@ class Channel extends Model
                 'bot_enabled', 'channel_health',
                 'channel_health_consecutive_failures',
                 'lgpd_acknowledged_at',
+                'transcreve_audio',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
@@ -108,6 +109,7 @@ class Channel extends Model
         'channel_health', 'channel_health_consecutive_failures',
         'last_health_check_at', 'last_health_message',
         'lgpd_acknowledged_at', 'lgpd_acknowledged_by_user_id',
+        'transcreve_audio', 'transcreve_audio_alterado_em', 'transcreve_audio_alterado_por',
     ];
 
     protected $casts = [
@@ -120,6 +122,8 @@ class Channel extends Model
         'channel_health_consecutive_failures' => 'integer',
         'last_health_check_at' => 'datetime',
         'lgpd_acknowledged_at' => 'datetime',
+        'transcreve_audio' => 'boolean',
+        'transcreve_audio_alterado_em' => 'datetime',
     ];
 
     protected static function booted(): void
