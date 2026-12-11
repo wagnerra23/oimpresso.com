@@ -58,7 +58,8 @@ Para pedir de novo, use o modelo do fim deste documento ("Como pedir esta audito
 
 | # | Lacuna | Evidência | Efeito | Status |
 |---|---|---|---|---|
-| 1 | **Boleto não é cancelado no banco quando a venda é cancelada.** O hub enfileira o job do gateway e logo marca o documento `cancelled`; quando o job roda, vê `cancelled` e não chama o banco | `app/Jobs/EstornarBoletoJob.php:114` (despacha) e :122-123 (marca); `CancelarCobrancaAsaasJob.php:97` (no-op se cancelled) **[conferido]** | o cliente pode pagar boleto de venda cancelada; o dinheiro entra sem destino | sem teste que pegue: `EstornarBoletoJobTest` usa `Bus::fake` (e biz=1) |
+| 1 | **Boleto não é cancelado no banco quando a venda é cancelada.** O cancelamento cancela o título, mas nada cancela a cobrança no PaymentGateway: a cascata só procura boleto em `transaction_documents`, e nenhum código de produção grava documento `boleto_*` ali (só o NfeBrasil registra documentos, e só fiscais). O hub `EstornarBoletoJob` ainda tem a ordem errada (marca `cancelled` antes do job do banco rodar, que então não faz nada), mas é caminho morto hoje | `CancelarVendaCascade.php:179-194`; `CancelamentoDaVenda.php:120-122` (só o título); `TituloAutoService.php:238`; `git grep boleto_asaas` sem escritor fora de testes; hub `EstornarBoletoJob.php:114/122` × `CancelarCobrancaAsaasJob.php:97` **[conferido]** | o cliente pode pagar boleto de venda cancelada; o dinheiro entra num título cancelado | correção em espera de decisão [W]: quem pode cancelar boleto |
+| 1b | **Cancelar boleto avulso usa a permissão de VER.** `POST /api/app/pagamentos/{id}/cancelar` exige só `podeVerPagamentos` (= pode ver o Financeiro); quem vê, cancela no banco. Não grava motivo nem quem cancelou | `PagamentosEscritaController.php:193-207`; `PagamentosController.php:32-35`; `CobrancaDoAppGateway.php:118-131` **[conferido]** | qualquer usuário com acesso de leitura ao Financeiro cancela boleto de cliente | correção em espera de decisão [W] |
 | 2 | **NF-e da fatura recorrente usa a coluna da venda.** `transaction_id = invoice.id`; fatura N e venda N da mesma empresa colidem no UNIQUE e na busca de idempotência | `NfeService.php:167` e :1311 **[conferido]** | fatura sem nota (devolve a nota da venda) ou nota da venda tratada como da fatura | latente: flag `auto_emission_on_invoice_paid` OFF |
 | 3 | **Título duplicado em corrida.** O UNIQUE da origem não vale (parcela NULL) e a busca antes do insert não trava | `create_fin_titulos_table.php:55`; `TituloAutoService.php:123` e :841 **[conferido]** | dois títulos da mesma venda/compra/caixa; recebível em dobro | consulta P1 detecta; sem teste de corrida |
 | 4 | **Cobrança paga sem pagamento na venda.** O listener da venda captura qualquer erro e só loga; a cobrança fica paga e nada reprocessa | `LancarPagamentoDaCobrancaNaVenda.php:52-58` **[conferido]** | venda "a receber" com o dinheiro já no banco | consulta para incluir (ver "Próximos passos") |
@@ -109,7 +110,8 @@ vermelho no `main`, e o conserto de cada um é um PR próprio (com o teste junto
 
 ## Próximos passos (cada um vira PR próprio, com teste que fica vermelho antes do conserto)
 
-1. Boleto no cancelamento: marcar `cancelled` só depois do job do gateway confirmar (lacuna 1).
+1. Boleto no cancelamento (lacunas 1 e 1b): decidir com o [W] quem pode cancelar boleto; depois, cancelar a
+   cobrança aberta da venda/título dentro do cancelamento da venda e exigir permissão própria no cancelamento avulso.
 2. NF-e da fatura: coluna/chave própria da origem em `nfe_emissoes` (lacuna 2) — mexe em
    documento fiscal; decisão [W] antes de ligar a flag.
 3. Título: preencher `origem_chave` também em venda/compra/caixa e travar a busca (lacuna 3) —
