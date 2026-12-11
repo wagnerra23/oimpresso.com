@@ -195,6 +195,9 @@ jobs:
       - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
         run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 
+      - name: Comportamento React — Caixa Unificada, troca de conversa x atualização automática (UC-CXU-24)
+        run: npx vitest run tests/js/caixa-unificada-troca-conversa.test.ts
+
       - name: Comportamento React — Nova compra, Sugerir pela curva
         run: npx vitest run tests/js/purchase-sugerir-curva.test.tsx
 
@@ -230,9 +233,6 @@ jobs:
 
       - name: Caixinha (Checkbox) igual à do DS
         run: npx vitest run tests/js/checkbox-igual-ds.test.tsx
-
-      - name: Contas a Receber — "Receber" abre o título na Visão Unificada (UC-CRBX-01)
-        run: npx vitest run tests/js/contas-receber-link-unificado.test.tsx
 
       - name: Cliente — "Novo cliente" abre no último tipo de pessoa (UC-CIDX-41)
         run: npx vitest run tests/js/cliente-novo-ultimo-tipo.test.tsx

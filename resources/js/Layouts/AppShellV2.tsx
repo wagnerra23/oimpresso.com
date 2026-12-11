@@ -104,7 +104,6 @@ import {
 import { useSidebarShortcut } from '@/Components/cockpit/useSidebarShortcut';
 import { LinkedAppsPanel } from '@/Components/cockpit/LinkedApps';
 import { NfeCertBadge } from '@/Components/cockpit/NfeCertBadge';
-import { TweaksPanel } from '@/Components/cockpit/TweaksPanel';
 import {
   AUTO_RAIL_MQ,
   CockpitShellProps,
@@ -450,16 +449,16 @@ export default function AppShellV2({
   const effectiveActiveConvId = activeConvId ?? internalActiveConv;
   const effectiveOnSelectConv = onSelectConv ?? setInternalActiveConv;
 
-  // ── Tweaks state (vibe / densidade / accent hue)
-  const [tweaksOpen, setTweaksOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem(LS.TW_OPEN) === '1';
-  });
+  // ── Vibe (no menu do usuário) e densidade.
+  // O painel flutuante "Tweaks" saiu em 2026-12-09: era ferramenta do protótipo, o CSS dele
+  // (`.cockpit-tweaks*`) foi apagado em 2026-04-30 (5a7074d93a) e desde então ele aparecia
+  // aberto como texto solto no canto da tela. A vibe já tinha ido pro menu do usuário; a
+  // densidade fica no valor que o navegador já guardou (padrão 50).
   const [vibe, setVibe] = useState<Vibe>(() => {
     if (typeof window === 'undefined') return 'workspace';
     return (localStorage.getItem(LS.TW_VIBE) as Vibe) || 'workspace';
   });
-  const [density, setDensity] = useState<number>(() => {
+  const [density] = useState<number>(() => {
     if (typeof window === 'undefined') return 50;
     const v = Number(localStorage.getItem(LS.TW_DENSITY));
     return isFinite(v) && v > 0 ? v : 50;
@@ -472,8 +471,6 @@ export default function AppShellV2({
     if (effectiveActiveConvId) localStorage.setItem(LS.CONV, effectiveActiveConvId);
   }, [effectiveActiveConvId]);
   useEffect(() => { localStorage.setItem(LS.TW_VIBE, vibe); }, [vibe]);
-  useEffect(() => { localStorage.setItem(LS.TW_DENSITY, String(density)); }, [density]);
-  useEffect(() => { localStorage.setItem(LS.TW_OPEN, tweaksOpen ? '1' : '0'); }, [tweaksOpen]);
 
   // ── CSS vars dinâmicas (só DENSIDADE — UI-0034)
   // Este style inline já reescreveu `--accent`/`--accent-2`/`--accent-soft`/`--bubble-me` a
@@ -764,16 +761,6 @@ export default function AppShellV2({
         {/* COMMAND PALETTE (Cmd+K global — PMG-002, ADR 0100) */}
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
         {espaco && <BuscaPessoas open={buscaOpen} onOpenChange={setBuscaOpen} />}
-
-        {/* TWEAKS PANEL (flutuante, fora do grid) */}
-        <TweaksPanel
-          vibe={vibe}
-          onVibe={setVibe}
-          density={density}
-          onDensity={setDensity}
-          open={tweaksOpen}
-          onToggle={() => setTweaksOpen((v) => !v)}
-        />
       </div>
     </>
   );

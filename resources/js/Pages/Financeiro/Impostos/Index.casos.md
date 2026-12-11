@@ -4,7 +4,7 @@ casos: Impostos & obrigações · /financeiro/impostos
 irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-09-23"
+last_run: "2026-12-09"
 ---
 
 > ℹ️ **`last_run` 2026-06-10 → 2026-09-23 (G-6) — FIN-3: o que mudou na tela foi só FORMA.**
@@ -126,3 +126,8 @@ aparece em `guias` com `status = paga`, mas NÃO entra em `props.calendario` nem
 `kpis.a_recolher`. Âncora: charter Goals "Status: a vencer / paga / atrasada" + KPI só-abertas.
 **Pronto quando:** guia quitada seedada → presente em `guias` (status paga) e ausente de
 `calendario`; `a_recolher` não a inclui.
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.

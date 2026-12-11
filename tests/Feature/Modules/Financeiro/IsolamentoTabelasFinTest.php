@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Financeiro\Models\BoletoRemessa;
 use Modules\Financeiro\Models\CaixaMovimento;
 use Modules\Financeiro\Models\Categoria;
 use Modules\Financeiro\Models\ConciliacaoRegra;
@@ -16,10 +15,10 @@ use Modules\Financeiro\Models\TituloComment;
 uses(DatabaseTransactions::class);
 
 /**
- * Isolamento entre empresas das 6 tabelas fin_* que não tinham prova rodando
+ * Isolamento entre empresas das tabelas fin_* que não tinham prova rodando
  * (auditoria do Financeiro 2026-11-05, D5): fin_titulo_comments,
- * fin_boleto_remessas, fin_caixa_movimentos, fin_categorias,
- * fin_conciliacao_regras e fin_titulo_anexos.
+ * fin_caixa_movimentos, fin_categorias, fin_conciliacao_regras e fin_titulo_anexos.
+ * Eram 6; fin_boleto_remessas saiu em 2026-12-10 (tabela apagada, 0 linhas em produção).
  *
  * Para cada tabela: uma linha na empresa fictícia 98 e outra na 99 (ADR 0358),
  * com o mesmo marcador. Logado em cada empresa, o model enxerga só a própria
@@ -89,12 +88,6 @@ function isoLinha(string $tabela, int $biz, int $uid, string $m): array
         'fin_titulo_comments' => [
             'titulo_id' => isoTitulo($biz, $uid, $m), 'user_id' => $uid, 'body' => $m, 'created_at' => now(),
         ],
-        'fin_boleto_remessas' => [
-            'titulo_id' => isoTitulo($biz, $uid, $m), 'conta_bancaria_id' => 990000 + $biz, 'nosso_numero' => $m,
-            'linha_digitavel' => str_repeat('0', 47), 'codigo_barras' => str_repeat('0', 44), 'valor_total' => 10,
-            'vencimento' => now()->toDateString(), 'strategy' => 'mock', 'idempotency_key' => $m.'-'.$biz,
-            'created_at' => now(), 'updated_at' => now(),
-        ],
         'fin_caixa_movimentos' => [
             'tipo' => 'entrada', 'valor' => 10, 'data' => now()->toDateString(), 'saldo_apos' => 10,
             'descricao' => $m, 'created_by' => $uid, 'created_at' => now(),
@@ -110,7 +103,6 @@ function isoLinha(string $tabela, int $biz, int $uid, string $m): array
 
 dataset('tabelas_fin_sem_prova', [
     'fin_titulo_comments'    => [TituloComment::class, 'fin_titulo_comments', 'body'],
-    'fin_boleto_remessas'    => [BoletoRemessa::class, 'fin_boleto_remessas', 'nosso_numero'],
     'fin_caixa_movimentos'   => [CaixaMovimento::class, 'fin_caixa_movimentos', 'descricao'],
     'fin_categorias'         => [Categoria::class, 'fin_categorias', 'nome'],
     'fin_conciliacao_regras' => [ConciliacaoRegra::class, 'fin_conciliacao_regras', 'nome'],

@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-11-03"
+last_run: "2026-12-09"
 ---
 
 # Casos de Uso & Aceite — Financeiro/Despesas/Index
@@ -69,7 +69,7 @@ last_run: "2026-11-03"
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Chego à tela pelo menu: o dropdown core "Despesas" fica escondido com o Financeiro habilitado (decisão [W] 2026-05-20), e a sub-navegação do Financeiro ainda não tem a aba. O caminho de entrada é decisão antes de ligar a flag.
+- **[BACKLOG]** Chego à tela pelo menu: o dropdown core "Despesas" fica escondido com o Financeiro habilitado (decisão [W] 2026-05-20), e a sub-navegação do Financeiro ainda não tinha a aba. Desde 2026-12-09 (PR #12170) "Despesas" e "Categorias de despesa" aparecem no `⋯` da barra do Financeiro; ligar a flag da tela nova segue decisão [W].
 - **[BACKLOG]** Pagamento (adicionar e ver) direto na tela nova. Hoje o drawer manda para a tela clássica: as rotas de pagamento só devolvem fragmento de modal da Blade, e escrever valor aqui é decisão [W] (regra mestre de VALOR).
 - **[BACKLOG]** Nova despesa: documento anexo, recorrência e linha de pagamento seguem na tela clássica.
 - **[BACKLOG]** Categorias de despesa em React — resto da US-MWART-018.
@@ -81,3 +81,8 @@ last_run: "2026-11-03"
 - 2026-10-14 · [CL] revalidado (bump `last_run`): o `Index.tsx` mudou só em lint e layout (`linhas` em `useMemo`, cabeçalho em `Inline` do DS). Nenhum handler, prop ou texto de UC mudou; UC-DESPES-01..04 seguem provados (run 38473422467); o drawer em `Grid` do DS, UC-DESPES-05 pelo run 38467901444; o cabeçalho com o botão Nova despesa em `Inline` e o `totalParaEnvio` em `_lib/total-envio.ts`, UC-DESPES-06/07 pelo run 38467905171.
 - 2026-11-03 · [W+C] revalidado: o `Index.tsx` mudou só em rótulo de coluna (literais da Blade) e ganhou a coluna "Detalhes de recorrência" (UC-DESPES-08). Total, devido, filtros e ações intactos; UC-DESPES-01..07 sem mudança de aceite.
 - 2026-11-03 · [W+C] UC-DESPES-09: o smoke em produção (empresa 1) mostrou `/expenses` e `/expenses?classico=1` caindo no Financeiro unificado; o redirect da Fase 2 passa a respeitar a flag e o `?classico=1`.
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.

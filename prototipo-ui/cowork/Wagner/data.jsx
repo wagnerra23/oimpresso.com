@@ -112,26 +112,28 @@ const MENU = [
     ]},
   ]},
   { group: "FINANÇAS", items: [
-    { id: "venda-caixa", icon: "cash", label: "Caixa" },
+    // [W] 2026-12-10 (ADR 0494): "Caixa do PDV" — "Caixa" sozinho confundia com o Fluxo de caixa.
+    { id: "venda-caixa", icon: "cash", label: "Caixa do PDV" },
+    // [W] 2026-12-10: Cobrança virou aba do Financeiro; Banco ganhou entrada própria.
     { id: "financeiro", icon: "cash",    label: "Financeiro", ghosts: [
+      { id: "cobranca",    icon: "receipt", label: "Cobrança" },
       { id: "fin-fluxo",   icon: "chart",  label: "Fluxo de caixa" },
-      { id: "fin-concil",  icon: "doc",    label: "Conciliação" },
-      { id: "fin-dre",     icon: "doc",    label: "DRE / Relatórios" },
-      { id: "fin-pcontas", icon: "folder", label: "Plano de contas" },
+      { id: "fin-dre",     icon: "doc",    label: "DRE" },
       { id: "fin-impostos", icon: "receipt", label: "Impostos e obrigações" },
       { id: "fin-receber",  icon: "cash",    label: "Contas a receber" },
       { id: "fin-pagar",    icon: "cash",    label: "Contas a pagar" },
       { id: "fin-despesas", icon: "receipt", label: "Despesas" },
-      { id: "fin-categorias", icon: "folder", label: "Categorias de despesa" },
-      { id: "fin-bancos",   icon: "cash",    label: "Contas bancárias" },
-      { id: "fin-extrato",  icon: "list",    label: "Extrato" },
-      { id: "fin-extrato-ofx", icon: "upload", label: "Importar extrato (OFX)" },
       { id: "fin-dda",       icon: "receipt", label: "Boletos DDA e pagamento" },
       { id: "fin-cc-orcado", icon: "chart",  label: "Centro de custo e orçado" },
       { id: "fin-contabil",  icon: "book",   label: "Contabilidade" },
-    ]},
-    { id: "cobranca",   icon: "receipt", label: "Cobrança", ghosts: [
+      { id: "fin-pcontas", icon: "folder", label: "Plano de contas" },
+      { id: "fin-categorias", icon: "folder", label: "Categorias de despesa" },
       { id: "payment-gateways", icon: "shield", label: "Gateways de Pagamento" },
+    ]},
+    { id: "fin-extrato", icon: "list", label: "Banco", ghosts: [
+      { id: "fin-concil",  icon: "doc",     label: "Conciliação" },
+      { id: "fin-bancos",  icon: "cash",    label: "Contas bancárias" },
+      { id: "fin-extrato-ofx", icon: "upload", label: "Importar extrato (OFX)" },
     ]},
     // Cobrança Recorrente — hub JÁ é a lista de assinaturas; ghosts = só Planos/Faturas/Config.
     { id: "recurring",  icon: "refresh", label: "Cobrança Recorrente", ghosts: [
@@ -626,33 +628,37 @@ const ORIGIN_COLORS = {
   MFG: { bg:"oklch(0.93 0.05 30)",  fg:"oklch(0.40 0.10 30)",  bgD:"oklch(0.30 0.07 30)",  fgD:"oklch(0.85 0.07 30)" },
 };
 
-// ─── FIN_SUBNAV — barra de abas UNIFICADA do Financeiro (puxada do vivo 2026-08-17)
-// Fonte: resources/js/Pages/Financeiro/_shared/financeiroMenu.ts → FINANCEIRO_SUBNAV_GHOSTS
-// (ADR 0313, supersede parcial da 0180: a subnav NÃO é mais os ghosts da entry ativa —
-// toda tela do Financeiro renderiza a MESMA barra; 8 visíveis, resto no overflow ⋯).
-// Ícones = os do vivo (banknote/receipt/refresh-cw/chart/file/file/folder/receipt).
-const FIN_SUBNAV = [
-  { id: "financeiro",  icon: "cash",    label: "Financeiro" },
-  { id: "cobranca",    icon: "receipt", label: "Cobrança" },
-  { id: "recurring",   icon: "refresh", label: "Assinaturas" },
-  { id: "fin-fluxo",   icon: "chart",   label: "Fluxo de caixa" },
-  { id: "fin-concil",  icon: "doc",     label: "Conciliação" },
-  { id: "fin-dre",     icon: "doc",     label: "DRE / Relatórios" },
-  { id: "fin-pcontas", icon: "folder",  label: "Plano de contas" },
-  { id: "fin-impostos",icon: "receipt", label: "Impostos e obrigações" },
+// ─── FIN_SUBNAV — abas do Financeiro por ASSUNTO ([W] 2026-12-10, supersede a barra única da
+// ADR 0313). Fonte: resources/js/Pages/Financeiro/_shared/financeiroMenu.ts (ABAS_FINANCEIRO,
+// ABAS_BANCO, CONFIGURAR_FINANCEIRO). A sidebar diz o assunto (Caixa · Financeiro · Banco); a
+// barra mostra as abas do assunto da tela; a configuração fica no "Configurar". Caixa sem barra.
+// ADR 0494 ([W] 2026-12-10): Fluxo de caixa, DRE e Resumo do período viram a aba "Relatórios";
+// numa tela do grupo, uma segunda linha (FIN_SUBNAV_RELATORIOS) leva às outras.
+const FIN_SUBNAV_RELATORIOS = [
+  { id: "fin-fluxo",   label: "Fluxo de caixa" },
+  { id: "fin-dre",     label: "DRE" },
+  { id: "relatorios",  label: "Resumo do período" },
 ];
-// Destinos legacy do vivo — vão pro ⋯ (nada se perde). `route` só onde o Cowork tem tela.
+const FIN_SUBNAV = [
+  { id: "financeiro",  icon: "cash",    label: "Lançamentos" },
+  { id: "cobranca",    icon: "receipt", label: "Cobrança" },
+  { id: "fin-despesas",icon: "receipt", label: "Despesas" },
+  { id: "fin-fluxo",   icon: "chart",   label: "Relatórios", grupo: FIN_SUBNAV_RELATORIOS.map((t) => t.id) },
+  { id: "fin-impostos",icon: "receipt", label: "Impostos e obrigações" },
+  { id: "fin-contabil",icon: "book",    label: "Contabilidade" },
+];
+const FIN_SUBNAV_BANCO = [
+  { id: "fin-extrato", icon: "list",    label: "Extrato" },
+  { id: "fin-concil",  icon: "doc",     label: "Conciliação" },
+  { id: "fin-bancos",  icon: "cash",    label: "Contas bancárias" },
+];
+// Botão "Configurar" do Financeiro. `route` só onde o Cowork tem tela.
 const FIN_SUBNAV_OVERFLOW = [
-  { label: "Contas a Pagar",    path: "/financeiro/contas-pagar" },
-  { label: "Contas a Receber",  path: "/financeiro/contas-receber" },
-  { label: "Relatórios",        path: "/financeiro/relatorios", route: "relatorios" },
-  { label: "Categorias",        path: "/financeiro/categorias" },
-  { label: "Caixa",             path: "/financeiro/caixa" },
-  { label: "Extrato",           path: "/financeiro/extrato" },
-  { label: "Contas Bancárias",  path: "/financeiro/contas-bancarias" },
-  { label: "Contador",          path: "/financeiro/configuracoes/contador" },
-  { label: "Contabilidade",     path: "/financeiro/contabilidade", route: "fin-contabil" },
-  { label: "Gateway",           path: "/settings/payment-gateways", route: "payment-gateways" },
+  { label: "Plano de contas",      path: "/financeiro/plano-contas", route: "fin-pcontas" },
+  // As financeiras e as de despesa num item só; dentro, a segunda linha alterna (ADR 0494).
+  { label: "Categorias",           path: "/financeiro/categorias · /expense-categories", route: "fin-categorias" },
+  { label: "Gateway de pagamento", path: "/settings/payment-gateways", route: "payment-gateways" },
+  { label: "Contador",             path: "/financeiro/configuracoes/contador" },
 ];
 
 // ─── GROUP_META: ícone/label/descrição/cor de cada grupo ───
@@ -670,4 +676,4 @@ const GROUP_META = {
   "PLATAFORMA":{ icon:"folder",  label:"Plataforma", hue: null, key:"plataforma", desc:"Forja" },
 };
 
-window.MOCK = { COMPANIES, NFE_CERT, MENU, MENU_FLAT, USER_MENU, MENU_SHORTCUTS, SHORTCUT_TO_ROUTE, SUPERADMIN_MENU, FOOTER_LINKS, SIDEBAR_COUNTS, SIDEBAR_PAPEIS, ROUTE_STATE, ROUTE_STATE_LABEL, CONV, ROUTINES, TASKS, ORIGIN_COLORS, GROUP_META, FIN_SUBNAV, FIN_SUBNAV_OVERFLOW };
+window.MOCK = { COMPANIES, NFE_CERT, MENU, MENU_FLAT, USER_MENU, MENU_SHORTCUTS, SHORTCUT_TO_ROUTE, SUPERADMIN_MENU, FOOTER_LINKS, SIDEBAR_COUNTS, SIDEBAR_PAPEIS, ROUTE_STATE, ROUTE_STATE_LABEL, CONV, ROUTINES, TASKS, ORIGIN_COLORS, GROUP_META, FIN_SUBNAV, FIN_SUBNAV_BANCO, FIN_SUBNAV_OVERFLOW, FIN_SUBNAV_RELATORIOS };

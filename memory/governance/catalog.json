@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1371,
-    "edges": 1865,
+    "nodes": 1370,
+    "edges": 1866,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 177,
-      "component": 849,
+      "adr": 178,
+      "component": 847,
       "api": 126
     },
     "by_edge_type": {
@@ -42,12 +42,12 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 858,
-      "dependsOn": 236,
-      "delegatesTo": 188,
+      "hasComponent": 856,
+      "dependsOn": 237,
+      "delegatesTo": 189,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 91,
+      "supersedesPartially": 92,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1291,6 +1291,13 @@
       "type": "adr",
       "num": "0492",
       "slug": "0492-proibicoes-boot-sem-limites-das-lapides",
+      "exists": true
+    },
+    {
+      "id": "adr:0493",
+      "type": "adr",
+      "num": "0493",
+      "slug": "0493-financeiro-abas-por-assunto",
       "exists": true
     },
     {
@@ -4329,20 +4336,6 @@
       "desc": ""
     },
     {
-      "id": "component:Financeiro/ContaPagarController",
-      "type": "component",
-      "module": "Financeiro",
-      "name": "ContaPagarController",
-      "desc": ""
-    },
-    {
-      "id": "component:Financeiro/ContaReceberController",
-      "type": "component",
-      "module": "Financeiro",
-      "name": "ContaReceberController",
-      "desc": ""
-    },
-    {
       "id": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "component",
       "module": "Financeiro",
@@ -4487,7 +4480,7 @@
       "type": "component",
       "module": "Financeiro",
       "name": "UnificadoController",
-      "desc": ""
+      "desc": "tela Unificada /financeiro/unificado; atende as abas A pagar e A receber (ContaPagarController e ContaReceberController removidos nos PRs #12185 e #12187, as rotas antigas redirecionam para cá) e trava a aba pela permissão financeiro.contas_pagar.view / financeiro.contas_receber.view"
     },
     {
       "id": "component:Fiscal/AcoesController",
@@ -11706,6 +11699,12 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0493",
+      "to": "adr:0313",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -14934,18 +14933,6 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/ContaBancariaController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Financeiro",
-      "to": "component:Financeiro/ContaPagarController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Financeiro",
-      "to": "component:Financeiro/ContaReceberController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18761,6 +18748,13 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "module:PaymentGateway",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "module:Fiscal",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -18807,6 +18801,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Schema nfse_emissoes"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "module:PaymentGateway",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
     },
     {
       "from": "module:NfeBrasil",

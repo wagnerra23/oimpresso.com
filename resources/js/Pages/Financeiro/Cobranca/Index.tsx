@@ -26,7 +26,7 @@ import { Segmented } from '@/Components/ui/segmented';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Inline } from '@/Components/layout';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -241,9 +241,12 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
         {/* FIN-5: título e ações como no protótipo (pg-cobranca-page.jsx:148-160) — "Cobrança" sem
             sufixo; "Resumir mês", "Gateways" e "Remessa/Retorno" VISÍVEIS ao lado do primário, não mais
             escondidos no ⋯ da sub-nav. Mesmos handlers de antes. */}
-        <PageHeader title="Cobrança" subtitle={breadcrumb}>
+        <PageHeader
+          title="Cobrança"
+          subtitle={breadcrumb}
+          below={<div data-contract="cob-nav"><FinanceiroAbas active="cobranca" /></div>}
+        >
           <Inline wrap gap={2} className="sm:ml-auto max-sm:w-full max-sm:justify-start">
-            <div data-contract="cob-nav" className="max-w-full overflow-x-auto"><FinanceiroSubNav active="cobranca" hidePrimary /></div>
             <Button variant="outline" size="sm" className="text-[12.5px]" onClick={() => setAiOpen(true)} title="Resumir cobranças deste mês — IA" aria-label="Resumir mês">
               <span aria-hidden="true">✦</span>
               <span>Resumir mês</span>

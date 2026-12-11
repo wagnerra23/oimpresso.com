@@ -11,8 +11,6 @@ use Modules\Financeiro\Http\Controllers\CategoriaController;
 use Modules\Financeiro\Http\Controllers\CobrancaController;
 use Modules\Financeiro\Http\Controllers\ConciliacaoController;
 use Modules\Financeiro\Http\Controllers\ContaBancariaController;
-use Modules\Financeiro\Http\Controllers\ContaPagarController;
-use Modules\Financeiro\Http\Controllers\ContaReceberController;
 use Modules\Financeiro\Http\Controllers\DreController;
 use Modules\Financeiro\Http\Controllers\ExportacaoContabilController;
 use Modules\Financeiro\Http\Controllers\ExtratoController;
@@ -183,11 +181,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('posto')
             ->name('custeio-rkw.aplicar');
 
-        // Contas a receber (lista + emitir boleto)
-        Route::get('/contas-receber', [ContaReceberController::class, 'index'])->name('contas-receber.index');
-        Route::post('/contas-receber/{tituloId}/boleto', [ContaReceberController::class, 'emitirBoleto'])
-            ->whereNumber('tituloId')
-            ->name('contas-receber.emitir-boleto');
+        // Contas a Receber virou a aba "A receber" da Visão unificada ([W] 2026-12-10). Lembretes e
+        // bruto/retido/líquido foram antes (UC-FUNI-09/10). O "Emitir boleto" por CNAB desta tela saiu:
+        // medido 0 linhas em fin_boleto_remessas em produção; a Unificada emite pelo gateway.
+        Route::redirect('/contas-receber', '/financeiro/unificado?lente=receber')->name('contas-receber.index');
 
         // Boletos legacy — sidebar agora aponta pra /cobranca (F3 PaymentGateway UI).
         // GET /boletos → 301 redirect pra /financeiro/cobranca (substitui Inertia
@@ -206,6 +203,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::post('/cobranca/emitir', [CobrancaController::class, 'store'])
             ->name('cobranca.emitir');
 
+        // UC-COB-12 — baixar / reimprimir o PDF do boleto (2ª via) pelo painel da cobrança.
+        Route::get('/cobranca/{id}/boleto', [CobrancaController::class, 'boleto'])
+            ->whereNumber('id')->name('cobranca.boleto');
+
         // US-FIN-089 PR 3 — destino do boleto pago que não baixou nenhum título (aviso da Cobrança).
         Route::get('/cobranca/sem-destino/{id}/titulos', [PagamentoSemDestinoController::class, 'titulos'])
             ->whereNumber('id')->name('cobranca.sem-destino.titulos');
@@ -220,11 +221,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::post('/cobranca/cartao', [CobrancaController::class, 'storeCartao'])
             ->name('cobranca.cartao');
 
-        // Contas a pagar (lista + registrar baixa)
-        Route::get('/contas-pagar', [ContaPagarController::class, 'index'])->name('contas-pagar.index');
-        Route::post('/contas-pagar/{tituloId}/pagar', [ContaPagarController::class, 'pagar'])
-            ->whereNumber('tituloId')
-            ->name('contas-pagar.pagar');
+        // Contas a pagar virou a aba "A pagar" da Visão unificada ([W] 2026-12-10). A tela
+        // antiga e a baixa própria saíram; a baixa é a da Unificada (POST /unificado/{id}/baixar).
+        Route::redirect('/contas-pagar', '/financeiro/unificado?lente=pagar')->name('contas-pagar.index');
 
         // Contas bancarias — cadastro de complemento de boleto (ADR TECH-0003)
         Route::get('/contas-bancarias', [ContaBancariaController::class, 'index'])->name('contas-bancarias.index');

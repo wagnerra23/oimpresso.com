@@ -1,0 +1,410 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada;
+use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Domain\Devolucao\Services\NotaDoFornecedor;
+use App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra;
+use App\PurchaseLine;
+use App\Scopes\ScopeByBusiness;
+use App\Services\FeatureFlagService;
+use App\Transaction;
+use App\Utils\Util;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+
+/**
+ * Compras › Devoluções: criar a devolução ao fornecedor no React (onda 5 do roteiro Devolução V3.2).
+ *
+ *   GET    /purchase-return/nova                    → PurchaseReturn/Registrar (achar a nota)
+ *   GET    /purchase-return/compra/{compra}         → PurchaseReturn/Registrar (itens até o saldo)
+ *   POST   /purchase-return/compra/{compra}/rascunho|concluir|previa
+ *   POST   /purchase-return/compra/{compra}/nota    → liga a NF-e do fornecedor à compra
+ *   GET    /purchase-return/notas?q=                → busca por chave/número (sem q: entradas recentes)
+ *   POST   /purchase-return/notas/xml               → lê o XML (guarda só com a entrada por XML ligada)
+ *   POST   /purchase-return/ocorrencia/{id}/cancelar · DELETE /purchase-return/ocorrencia/{id}
+ *
+ * Atrás da mesma flag da lista React (`useV2ComprasDevolucoes`, PurchaseReturnController::FLAG_V2):
+ * desligada, a tela antiga segue servindo e estas rotas levam para ela. Ligar a flag para todas as
+ * empresas é a decisão 8 do roteiro (Wagner).
+ *
+ * Permissões, as mesmas da tela antiga: criar = `purchase.update` (add/store), cancelar =
+ * `purchase.delete` (destroy). Tier 0: compra e ocorrência da empresa da sessão (404) e num local
+ * permitido ao usuário (403).
+ */
+class DevolucaoCompraController extends Controller
+{
+    public function __construct(
+        private readonly OcorrenciaDevolucaoCompra $ocorrencias,
+        private readonly NotaDoFornecedor $notas,
+    ) {
+    }
+
+    public function nova(Request $request): InertiaResponse|RedirectResponse
+    {
+        $this->exigir('purchase.update');
+        if (! $this->telaLigada($request)) {
+            return redirect('/purchase-return');
+        }
+
+        return Inertia::render('PurchaseReturn/Registrar', [
+            'compra' => null,
+            'nota' => null,
+            'recentes' => Inertia::defer(fn () => $this->notas->recentes($this->empresa($request))),
+            'rascunho' => null,
+            'xml_guardado' => (bool) config('nfebrasil.entrada_xml_enabled'),
+        ]);
+    }
+
+    public function registrar(Request $request, int $compra): InertiaResponse|RedirectResponse
+    {
+        $this->exigir('purchase.update');
+        if (! $this->telaLigada($request)) {
+            return redirect('/purchase-return/add/'.$compra);
+        }
+        $businessId = $this->empresa($request);
+        $origem = $this->compraDoUsuario($businessId, $compra);
+
+        $rascunho = null;
+        $rascunhoId = (int) $request->query('rascunho', 0);
+        if ($rascunhoId > 0) {
+            $rascunho = $this->rascunho($businessId, $rascunhoId, (int) $origem->id);
+        }
+
+        return Inertia::render('PurchaseReturn/Registrar', [
+            'compra' => $this->dadosDaCompra($businessId, $origem),
+            'nota' => $this->notas->daCompra($businessId, (int) $origem->id),
+            'recentes' => null,
+            'rascunho' => $rascunho,
+            'xml_guardado' => (bool) config('nfebrasil.entrada_xml_enabled'),
+        ]);
+    }
+
+    public function salvarRascunho(Request $request, int $compra): JsonResponse
+    {
+        return $this->gravar($request, $compra, false);
+    }
+
+    public function concluir(Request $request, int $compra): JsonResponse
+    {
+        return $this->gravar($request, $compra, true);
+    }
+
+    public function previa(Request $request, int $compra): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $this->exigirTela($request);
+        $businessId = $this->empresa($request);
+        $origem = $this->compraDoUsuario($businessId, $compra);
+        $v = $this->validarItens($request);
+
+        try {
+            $totais = $this->ocorrencias->simular($businessId, (int) $origem->id, $v['itens']);
+        } catch (DevolucaoCompraRecusada $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+        $util = app(Util::class);
+
+        return response()->json(['totais' => $totais + [
+            'antes_imposto_texto' => $util->num_f($totais['total_antes_imposto'], true),
+            'imposto_texto' => $util->num_f($totais['imposto'], true),
+            'total_texto' => $util->num_f($totais['total'], true),
+        ]]);
+    }
+
+    public function vincularNota(Request $request, int $compra): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $this->exigirTela($request);
+        $businessId = $this->empresa($request);
+        $origem = $this->compraDoUsuario($businessId, $compra);
+        $v = $request->validate(['chave' => ['required', 'string', 'max:60']]);
+
+        try {
+            $nota = $this->notas->vincular($businessId, (int) $origem->id, (string) $v['chave']);
+        } catch (DevolucaoCompraRecusada $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['nota' => $nota]);
+    }
+
+    public function buscarNotas(Request $request): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $this->exigirTela($request);
+        $businessId = $this->empresa($request);
+        $q = trim((string) $request->query('q', ''));
+        if ($q === '') {
+            return response()->json(['notas' => $this->notas->recentes($businessId), 'compras' => []]);
+        }
+
+        try {
+            return response()->json($this->notas->buscar($businessId, mb_substr($q, 0, 60)));
+        } catch (DevolucaoCompraRecusada $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+    }
+
+    public function lerXml(Request $request): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $this->exigirTela($request);
+        $businessId = $this->empresa($request);
+        $request->validate(['xml' => ['required', 'file', 'max:2048']]);
+
+        $arquivo = $request->file('xml');
+        $conteudo = $arquivo instanceof \Illuminate\Http\UploadedFile ? (string) file_get_contents($arquivo->getRealPath()) : '';
+        if ($conteudo === '') {
+            return response()->json(['mensagem' => 'O arquivo está vazio.'], 422);
+        }
+
+        try {
+            return response()->json($this->notas->lerXml($businessId, $conteudo));
+        } catch (DevolucaoCompraRecusada $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+    }
+
+    public function cancelar(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigir('purchase.delete');
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        $v = $request->validate(['motivo' => ['required', 'string', 'max:255']]);
+
+        try {
+            $o = $this->ocorrencias->cancelar($businessId, $ocorrencia, (string) $v['motivo']);
+        } catch (DevolucaoCompraRecusada $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['ocorrencia' => $this->resumo($o)]);
+    }
+
+    public function excluir(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        try {
+            $this->ocorrencias->excluirRascunho($businessId, $ocorrencia);
+        } catch (DevolucaoCompraRecusada $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    // ── Peças ──────────────────────────────────────────────────────────────────────────────────
+
+    private function gravar(Request $request, int $compra, bool $concluir): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $this->exigirTela($request);
+        $businessId = $this->empresa($request);
+        $origem = $this->compraDoUsuario($businessId, $compra);
+        $v = $this->validarItens($request);
+        $rascunhoId = isset($v['rascunho_id']) ? (int) $v['rascunho_id'] : null;
+        $opcoes = ['created_by' => (int) auth()->id()];
+        if ($request->exists('motivo_geral')) {
+            $opcoes['motivo_geral'] = $v['motivo_geral'] ?? null;
+        }
+
+        try {
+            $o = $concluir
+                ? $this->ocorrencias->concluir($businessId, (int) $origem->id, $v['itens'], $opcoes, $rascunhoId)
+                : $this->ocorrencias->salvarRascunho($businessId, (int) $origem->id, $v['itens'], $opcoes, $rascunhoId);
+        } catch (DevolucaoCompraRecusada $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['ocorrencia' => $this->resumo($o)]);
+    }
+
+    /** @return array{itens: list<array{purchase_line_id:int, quantidade:mixed}>, motivo_geral?: string|null, rascunho_id?: int|null} */
+    private function validarItens(Request $request): array
+    {
+        $v = $request->validate([
+            'itens' => ['required', 'array', 'min:1', 'max:500'],
+            'itens.*.purchase_line_id' => ['required', 'integer'],
+            'itens.*.quantidade' => ['nullable'],
+            'motivo_geral' => ['nullable', 'string', 'max:191'],
+            'rascunho_id' => ['nullable', 'integer'],
+        ]);
+        $v['itens'] = array_values(array_map(fn ($i) => [
+            'purchase_line_id' => (int) $i['purchase_line_id'],
+            'quantidade' => $i['quantidade'] ?? null,
+        ], $v['itens']));
+
+        return $v;
+    }
+
+    /** @return array{id:int, numero:string, estado:string, total:float} */
+    private function resumo(DevolucaoOcorrencia $o): array
+    {
+        return [
+            'id' => (int) $o->id,
+            'numero' => (string) $o->numero,
+            'estado' => (string) $o->estado,
+            'total' => round((float) $o->total, 2),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function dadosDaCompra(int $businessId, Transaction $compra): array
+    {
+        $saldos = $this->ocorrencias->saldoPorLinha($businessId, (int) $compra->id);
+        $porLinha = $this->ocorrencias->ocorrenciasPorLinha($businessId, (int) $compra->id);
+        $util = app(Util::class);
+        $contato = DB::table('contacts')->where('business_id', $businessId)->where('id', $compra->contact_id)->first(['name', 'supplier_business_name', 'tax_number']);
+        $local = DB::table('business_locations')->where('business_id', $businessId)->where('id', $compra->location_id)->value('name');
+        $imposto = $compra->tax_id === null ? null : DB::table('tax_rates')->where('business_id', $businessId)->where('id', $compra->tax_id)->first(['name', 'amount']);
+
+        $linhas = [];
+        $purchaseLines = PurchaseLine::query()
+            ->join('transactions as t', 't.id', '=', 'purchase_lines.transaction_id')
+            ->where('t.business_id', $businessId)
+            ->where('purchase_lines.transaction_id', $compra->id)
+            ->select('purchase_lines.*')
+            ->orderBy('purchase_lines.id')
+            ->get();
+        foreach ($purchaseLines as $linha) {
+            $produto = DB::table('products as p')
+                ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
+                ->leftJoin('variations as va', function ($j) use ($linha) {
+                    $j->where('va.id', '=', (int) $linha->variation_id);
+                })
+                ->where('p.business_id', $businessId)
+                ->where('p.id', $linha->product_id)
+                ->first(['p.name', 'p.type', 'u.short_name', 'u.allow_decimal', 'va.name as variacao', 'va.sub_sku']);
+
+            $multiplicador = 1.0;
+            $unidade = (string) ($produto->short_name ?? '');
+            $permiteDecimal = (int) ($produto->allow_decimal ?? 1) !== 0;
+            if ($linha->sub_unit_id !== null) {
+                $sub = DB::table('units')->where('id', $linha->sub_unit_id)->first(['short_name', 'allow_decimal', 'base_unit_multiplier']);
+                $multiplicador = (float) ($sub->base_unit_multiplier ?? 1) ?: 1.0;
+                $unidade = (string) ($sub->short_name ?? $unidade);
+                $permiteDecimal = (int) ($sub->allow_decimal ?? 1) !== 0;
+            }
+            $s = $saldos[(int) $linha->id] ?? ['comprado' => 0.0, 'vendido' => 0.0, 'ajustado' => 0.0, 'devolvido' => 0.0, 'saldo' => 0.0];
+            $preco = (float) $linha->purchase_price_inc_tax * $multiplicador;
+
+            $linhas[] = [
+                'purchase_line_id' => (int) $linha->id,
+                'produto' => (string) ($produto->name ?? '').(($produto->type ?? '') === 'variable' && ! empty($produto->variacao) ? ' — '.$produto->variacao : ''),
+                'sku' => $produto->sub_sku ?? null,
+                'unidade' => $unidade,
+                'permite_decimal' => $permiteDecimal,
+                // Na unidade da LINHA (a sub-unidade, quando a compra usou uma), como a pessoa digita.
+                'comprado' => round($s['comprado'] / $multiplicador, 4),
+                'vendido_ajustado' => round(($s['vendido'] + $s['ajustado']) / $multiplicador, 4),
+                'devolvido' => round($s['devolvido'] / $multiplicador, 4),
+                'saldo' => round($s['saldo'] / $multiplicador, 4),
+                'preco' => round($preco, 4),
+                'preco_texto' => $util->num_f($preco, true),
+                'ja_voltou' => array_map(fn ($x) => ['numero' => $x['numero'], 'quantidade' => round($x['quantidade'] / $multiplicador, 4)], $porLinha[(int) $linha->id] ?? []),
+            ];
+        }
+
+        return [
+            'id' => (int) $compra->id,
+            'ref_no' => (string) $compra->ref_no,
+            'data' => $compra->transaction_date ? \Carbon::parse((string) $compra->transaction_date)->format('d/m/Y') : null,
+            'status' => (string) $compra->status,
+            'recebida' => $compra->status === 'received',
+            'fornecedor' => trim((string) (($contato->supplier_business_name ?? '') ?: ($contato->name ?? ''))) ?: null,
+            'cnpj' => $contato->tax_number ?? null,
+            'local' => $local,
+            'imposto' => $imposto === null ? null : ['nome' => (string) $imposto->name, 'aliquota' => (float) $imposto->amount],
+            'linhas' => $linhas,
+            'tem_saldo' => collect($linhas)->contains(fn ($l) => $l['saldo'] > 0.00001),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function rascunho(int $businessId, int $id, int $compraId): array
+    {
+        $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where('area', DevolucaoOcorrencia::AREA_COMPRA)
+            ->where('origem_transaction_id', $compraId)
+            ->where('estado', DevolucaoOcorrencia::ESTADO_RASCUNHO)
+            ->findOrFail($id);
+        $itens = DB::table('devolucao_ocorrencia_itens as i')
+            ->leftJoin('units as u', 'u.id', '=', 'i.sub_unit_id')
+            ->where('i.business_id', $businessId)
+            ->where('i.ocorrencia_id', $o->id)
+            ->orderBy('i.id')
+            ->get(['i.purchase_line_id', 'i.quantidade', 'u.base_unit_multiplier'])
+            ->map(fn ($i) => [
+                'purchase_line_id' => (int) $i->purchase_line_id,
+                'quantidade' => round((float) $i->quantidade / ((float) ($i->base_unit_multiplier ?? 1) ?: 1.0), 4),
+            ])->all();
+
+        return ['id' => (int) $o->id, 'numero' => (string) $o->numero, 'motivo_geral' => $o->motivo_geral, 'itens' => $itens];
+    }
+
+    private function compraDoUsuario(int $businessId, int $compraId): Transaction
+    {
+        $compra = Transaction::where('business_id', $businessId)->where('type', 'purchase')->findOrFail($compraId);
+        $this->exigirLocal($businessId, (int) $compra->location_id);
+
+        return $compra;
+    }
+
+    private function ocorrenciaDoUsuario(int $businessId, int $id): void
+    {
+        $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where('area', DevolucaoOcorrencia::AREA_COMPRA)
+            ->findOrFail($id);
+        $local = Transaction::where('business_id', $businessId)->where('type', 'purchase')->whereKey($o->origem_transaction_id)->value('location_id');
+        if ($local === null) {
+            abort(404);
+        }
+        $this->exigirLocal($businessId, (int) $local);
+    }
+
+    private function exigirLocal(int $businessId, int $localId): void
+    {
+        // permitted_locations() devolve 'all' ou a lista de ids (o docblock dele diz só "string").
+        $permitidos = auth()->user()->permitted_locations($businessId);
+        if ($permitidos !== 'all' && ! in_array($localId, array_map('intval', (array) $permitidos), true)) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+
+    private function exigir(string $permissao): void
+    {
+        if (! auth()->user()->can($permissao)) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+
+    private function exigirTela(Request $request): void
+    {
+        if (! $this->telaLigada($request)) {
+            abort(403, 'A tela nova de devolução de compra está desligada para esta empresa.');
+        }
+    }
+
+    private function telaLigada(Request $request): bool
+    {
+        return app(FeatureFlagService::class)->isOn(PurchaseReturnController::FLAG_V2, ['business_id' => $this->empresa($request)]);
+    }
+
+    private function empresa(Request $request): int
+    {
+        return (int) $request->session()->get('user.business_id');
+    }
+}

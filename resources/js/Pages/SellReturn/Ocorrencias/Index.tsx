@@ -873,7 +873,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
         />
       </div>
 
-      <Grid data-contract="kpis" min="sm" gap={4} className="mt-4">
+      <Grid data-contract="kpis" min="sm" gap={4} className="mt-4 px-6">
         <KpiCard label="Registradas" value={kpis.registradas_mes} description="devoluções no mês" />
         <KpiCard
           label="Em andamento"
@@ -885,7 +885,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
         <KpiCard label="A pagar ao cliente" value={kpis.a_pagar} description="vendas com devolução não paga" />
       </Grid>
 
-      <Inline asChild wrap gap={1} align="end" className="mt-6 border-b border-[var(--border)]">
+      <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">
       <nav aria-label="Filtrar por estado" data-contract="abas">
         {[
           { estado: '', rotulo: 'Todas', n: total },
@@ -910,7 +910,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
       </nav>
       </Inline>
 
-      <div data-contract="lista" className="mt-4">
+      <div data-contract="lista" className="mt-4 px-6 pb-6">
         {vendoAnteriores && (
           <p data-contract="aviso-anteriores" className="mb-3 text-sm text-muted-foreground">
             Devoluções registradas antes desta tela, mostradas como estão gravadas. Aqui é só consulta e

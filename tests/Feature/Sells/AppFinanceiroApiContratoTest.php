@@ -83,6 +83,16 @@ function appFinTitulo(int $biz, int $criador, string $tipo, string $status, floa
     ]);
 }
 
+function appFinCobranca(int $biz, string $origemType, int $origemId, string $nossoNumero): void
+{
+    DB::table('cobrancas')->insert([
+        'business_id' => $biz, 'tipo' => 'boleto', 'status' => 'emitida', 'valor_centavos' => 1200,
+        'vencimento' => '2001-07-02', 'descricao' => 'Boleto APP Fin', 'idempotency_key' => (string) Str::uuid(),
+        'origem_type' => $origemType, 'origem_id' => $origemId, 'nosso_numero' => $nossoNumero,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
 function appFinBaixa(int $biz, int $titulo, int $criador, float $valor, string $data): void
 {
     DB::table('fin_titulo_baixas')->insert([
@@ -396,12 +406,15 @@ it('conta, NF e nosso número; o filtro nunca traz título de outro business e n
     $comConta = appFinTitulo($biz, $eu->id, 'receber', 'aberto', 10.0, 10.0, '2001-07-01',
         ['cliente_descricao' => $m, 'conta_bancaria_id' => $conta, 'metadata' => json_encode(['nfe_numero' => '004512'])]);
     $comBoleto = appFinTitulo($biz, $eu->id, 'receber', 'aberto', 12.0, 12.0, '2001-07-02', ['cliente_descricao' => $m]);
-    DB::table('fin_boleto_remessas')->insert([
-        'business_id' => $biz, 'titulo_id' => $comBoleto, 'conta_bancaria_id' => $conta, 'nosso_numero' => '00077123',
-        'linha_digitavel' => str_repeat('1', 47), 'codigo_barras' => str_repeat('2', 44), 'valor_total' => 12.0,
-        'vencimento' => '2001-07-02', 'strategy' => 'cnab_direct', 'idempotency_key' => (string) Str::uuid(),
-        'created_at' => now(), 'updated_at' => now(),
-    ]);
+    // O boleto do título mora na cobrança do PaymentGateway ("Gerar boleto" da Visão Unificada).
+    appFinCobranca($biz, 'fin_titulo', $comBoleto, '00077123');
+    // Título de venda: o boleto é da venda de origem (origem_type = 'sale').
+    $vendaId = 990000000 + random_int(1, 9999999);
+    $daVenda = appFinTitulo($biz, $eu->id, 'receber', 'aberto', 13.0, 13.0, '2001-07-03',
+        ['cliente_descricao' => $m, 'origem' => 'venda', 'origem_id' => $vendaId]);
+    appFinCobranca($biz, 'sale', $vendaId, '00088456');
+    // A mesma venda e o mesmo nosso número no business 2: não podem contaminar o título daqui.
+    appFinCobranca((int) $this->outro->id, 'sale', $vendaId, '00077999');
     // O mesmo marcador e a mesma NF no business 2: não pode aparecer.
     $alheio = appFinTitulo((int) $this->outro->id, $eu->id, 'receber', 'aberto', 99.0, 99.0, '2001-07-01',
         ['cliente_descricao' => $m, 'metadata' => json_encode(['nfe_numero' => '004512'])]);
@@ -410,12 +423,16 @@ it('conta, NF e nosso número; o filtro nunca traz título de outro business e n
     expect(appFinIds($this, $m, "aba=receber&conta_id={$conta}"))->toBe([$comConta]);
     expect(appFinIds($this, $m, 'aba=receber&nf=4512'))->toBe([$comConta]);
     expect(appFinIds($this, $m, 'aba=receber&nosso_numero=77123'))->toBe([$comBoleto]);
-    expect(appFinIds($this, $m, 'aba=receber'))->toBe([$comConta, $comBoleto]);
+    expect(appFinIds($this, $m, 'aba=receber&nosso_numero=88456'))->toBe([$daVenda]);
+    expect(appFinIds($this, $m, 'aba=receber&nosso_numero=77999'))->toBe([]);
+    expect(appFinIds($this, $m, 'aba=receber'))->toBe([$comConta, $comBoleto, $daVenda]);
     expect(appFinIds($this, $m, 'registro=todos&situacao=a_receber'))->not->toContain($alheio);
 
     $filtrado = $this->getJson('/api/app/financeiro?aba=receber&valor_min=999999&busca=' . urlencode($m))->assertOk();
     expect($filtrado->json('itens'))->toBe([]);
     expect($filtrado->json('resumo'))->toBe($antes);
-    $item = collect($this->getJson('/api/app/financeiro?aba=receber&busca=' . urlencode($m))->json('itens'))->firstWhere('id', $comBoleto);
-    expect($item['nosso_numero'])->toBe('00077123');
+    $itens = collect($this->getJson('/api/app/financeiro?aba=receber&busca=' . urlencode($m))->json('itens'));
+    expect($itens->firstWhere('id', $comBoleto)['nosso_numero'])->toBe('00077123');
+    expect($itens->firstWhere('id', $daVenda)['nosso_numero'])->toBe('00088456');
+    expect($itens->firstWhere('id', $comConta)['nosso_numero'])->toBeNull();
 });

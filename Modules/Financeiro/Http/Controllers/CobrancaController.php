@@ -25,8 +25,11 @@ use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\IdempotencyConflictException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Exceptions\PaymentGatewayException;
+use Modules\PaymentGateway\Http\Controllers\Settings\CobrancaCnabArquivosController;
+use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Repositories\CobrancaQuery;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
 /**
@@ -93,6 +96,45 @@ class CobrancaController extends Controller
             // US-FIN-089: boleto pago que não teve título aberto para baixar — o financeiro decide.
             'pagamentosSemDestino' => Inertia::defer(fn () => app(PagamentosSemDestinoAbertos::class)->listar($businessId)),
         ]);
+    }
+
+    /**
+     * UC-COB-12 — baixar / reimprimir o PDF do boleto (2ª via).
+     *
+     *  - Boleto de gateway (Asaas, Inter…): o banco devolveu `boleto_pdf_url` → redireciona para ela.
+     *  - Boleto por arquivo (CNAB/BB): o PDF está no disco da empresa → reaproveita o download do
+     *    PaymentGateway (`CobrancaCnabArquivosController::boleto`), que confere a pasta `biz-{id}`.
+     *
+     * Permissão: a da tela (`financeiro.dashboard.view`), não a de configurações — quem vê a
+     * cobrança pode reimprimir o boleto dela.
+     *
+     * Multi-tenant Tier 0 (ADR 0093): a cobrança é buscada pela empresa da sessão; de outra
+     * empresa → 404, sem dizer que existe. Só leitura: não chama o banco nem grava nada.
+     */
+    public function boleto(Request $request, int $id): SymfonyResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id', $request->session()->get('business.id', 0));
+
+        $cobranca = Cobranca::query()
+            ->where('business_id', $businessId)
+            ->where('id', $id)
+            ->where('tipo', 'boleto')
+            ->first();
+
+        if ($businessId <= 0 || $cobranca === null) {
+            abort(404);
+        }
+
+        $url = trim((string) $cobranca->boleto_pdf_url);
+        if ($url !== '' && preg_match('#^https://#i', $url) === 1) {
+            return redirect()->away($url);
+        }
+
+        if (trim((string) ($cobranca->payload_gateway['boleto_pdf_path'] ?? '')) !== '') {
+            return app(CobrancaCnabArquivosController::class)->boleto($request, $id);
+        }
+
+        abort(404);
     }
 
     /**

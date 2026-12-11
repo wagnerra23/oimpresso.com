@@ -19,8 +19,6 @@ contains:
   - "CobrancaController — F3 PaymentGateway UI Tela 1 (substitui /financeiro/boletos com escopo expandido boleto+pix+pix_recv+card; ADR 0144 + 0170)"
   - "ConciliacaoController — Onda 19 OFX MVP + scaffold Anexos/Aprovação"
   - "ContaBancariaController"
-  - "ContaPagarController"
-  - "ContaReceberController"
   - "CoworkSidebarController — endpoint JSON Mock Cowork (sidebar real via ShellMenuBuilder + 3 camadas habilitação, sem hardcode business_id; ADR 0093 Tier 0)"
   - "CusteioRkwController + CusteioRkwService — custeio RKW e ponto de equilíbrio do mês (US-FIN-070 · UC-FLX-20): GET só leitura, aplicar o custo-hora sugerido é POST explícito; horas do PCP pelo contrato app/Contracts/Producao/HorasDosPostos.php (comando financeiro:custeio-rkw)"
   - "DashboardController"
@@ -34,7 +32,7 @@ contains:
   - "PlanoContaController — Onda 18 tela /plano-contas dedicada + Fluxo fallback sem conta"
   - "PagamentoSemDestinoController — US-FIN-089 PR 3 (2026-12-09): destino do boleto pago sem título aberto, a partir do aviso da Cobrança (lista de títulos, baixar em outro título, devolver ao cliente)"
   - "RelatoriosController"
-  - "UnificadoController"
+  - "UnificadoController — tela Unificada /financeiro/unificado; atende as abas A pagar e A receber (ContaPagarController e ContaReceberController removidos nos PRs #12185 e #12187, as rotas antigas redirecionam para cá) e trava a aba pela permissão financeiro.contas_pagar.view / financeiro.contas_receber.view"
   - "ReguaCobrancaJob + comando financeiro:regua-cobranca — US-FIN-071 · UC-FLX-29 régua de cobrança do título vencido (e-mail D+1/D+5/D+15 com opt-in LGPD, histórico idempotente em fin_titulo_lembretes, tarefa na última etapa pelo contrato AgendaDeTarefas de app/Contracts/Crm, implementado no Crm); desligada por padrão em business.common_settings"
 not_contains:
   - "Conhecimento canônico (ADRs, sessions) → Modules/KB"

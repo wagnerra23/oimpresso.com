@@ -16,7 +16,7 @@ import { Plus } from 'lucide-react';
  * Token canon ADR 0189 v3.1 + ADR 0190:
  *   bg:     var(--accent) → claro oklch(0.55 0.15 295) · escuro oklch(0.70 0.15 295) ([W] 2026-12-03)
  *   border: o accent 18% mais escuro
- *   text:   oklch(0.99 0 0)       branco
+ *   text:   var(--accent-fg) → claro branco · escuro oklch(0.14 0.02 295) (AA nos 2 temas, 2026-12-10)
  *   height: 32px (h-8) density compact
  *   radius: 6px (rounded-md)
  *   font:   system ui-sans-serif forçado inline (AP16 LEARNINGS)
@@ -59,10 +59,14 @@ export function PageHeaderPrimary({
   'aria-label': ariaLabel,
   'data-testid': dataTestId,
 }: PageHeaderPrimaryProps) {
+  // Hover: o fundo puxa 12% em direção ao `--text` do tema (escurece no claro, clareia no
+  // escuro) — sempre PARA LONGE da tinta. O antigo `hover:opacity-90` deixava a página vazar
+  // e caía a 4,24:1 no claro. Contrato: tests/js/ds-contraste-botoes.test.ts.
   const className =
     'inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[12.5px] font-medium ' +
     'transition-all duration-150 ' +
-    'hover:opacity-90 active:scale-[0.97] ' +
+    'bg-[color:var(--phb-bg)] hover:bg-[color-mix(in_oklch,var(--phb-bg)_88%,var(--text,oklch(0.22_0.01_80)))] ' +
+    'active:scale-[0.97] ' +
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ' +
     'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 disabled:hover:opacity-50';
 
@@ -70,11 +74,13 @@ export function PageHeaderPrimary({
   // no escuro clareia para 0,70, como o botão principal do protótipo (`.os-btn.primary`). Antes era o
   // literal 0,55 nos dois temas, e a mesma tela mostrava dois roxos no escuro (cabeçalho 0,55 × "Salvar"
   // da gaveta 0,70). A borda é o próprio accent 18% mais escuro (no claro dá ~0,45, como antes).
+  // Tinta = `--accent-fg` do tema (2026-12-10): branco no claro, roxo quase preto no escuro.
+  // Era o literal branco nos dois temas — sobre o accent 0,70 do escuro dava 2,73:1.
   const accent = 'var(--accent, oklch(0.55 0.15 295))';
-  const style: React.CSSProperties = {
-    backgroundColor: accent,
+  const style = {
+    '--phb-bg': accent,
     border: `1px solid color-mix(in oklch, ${accent} 82%, black)`,
-    color: 'oklch(0.99 0 0)',
+    color: 'var(--accent-fg, oklch(0.99 0 0))',
     fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
   };
 

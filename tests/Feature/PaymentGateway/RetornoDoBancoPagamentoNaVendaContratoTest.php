@@ -46,6 +46,13 @@ beforeEach(function () {
     $this->pagamentos = fn (int $tx) => TransactionPayment::query()->withoutGlobalScopes()->where('transaction_id', $tx)->get();
 });
 
+it('UC-PCLIB-08 · ligada por padrão desde 2026-12-11 (decisão [W]): sem a variável no .env, a config vem ligada', function () {
+    $cfg = require base_path('Modules/PaymentGateway/Config/config.php');
+
+    expect(getenv('PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA'))->toBeFalse()
+        ->and($cfg['lancar_pagamento_na_venda'])->toBeTrue();
+});
+
 it('UC-PCLIB-08 · com a config desligada o retorno não grava nada na venda', function () {
     config(['paymentgateway.lancar_pagamento_na_venda' => false]);
     $tx = ($this->venda)($this->b98, '1000.00');

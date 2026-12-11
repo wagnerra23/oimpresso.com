@@ -285,3 +285,6 @@ fala em veículo de até R$ 200 mil.
 # mínimo e o limite de 1/4 por pessoa da Lei 8.742/1993). Não é valor de cliente.
 de um salário mínimo (R$ 1.621,00 em 2026), sem ter contribuído.
 Até R$ 405,25 por pessoa (1/4 do salário mínimo em 2026)
+# 2026-12-11 — #12255 (US-RB-060): asserção de formatação no teste do envio ao emitir. Boleto
+# fictício de 123456 centavos (tenant 98); o número prova milhar + vírgula sem float. Não é valor de cliente.
+->and($texto)->toContain('R$ 1.234,56')

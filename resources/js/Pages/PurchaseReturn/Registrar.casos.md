@@ -1,0 +1,76 @@
+---
+casos: Registrar — devolução de compra (ocorrência DC) · /purchase-return/nova · /purchase-return/compra/{compra}
+irmaos: Registrar.charter.md (lei) · Registrar.tsx
+tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
+por_que: estoque e valor da devolução ao fornecedor passam por aqui; o saldo por item, a nota certa e o isolamento por empresa não mudam num refactor visual.
+owner: wagner
+last_run: "2026-12-10"
+last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465 item 11). Veredito dos UCs segue o da lane Domain · Pest (MySQL), teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php."
+---
+
+# Casos de Uso & Aceite — Registrar — devolução de compra
+
+> **Status:** ✅ passa (prova no manifesto G-7) · 🧪 teste cita o UC (veredito do CI) · ⬜ não verificado · ❌ quebrou.
+> Conta à mão de todos os números: docblock do teste (compra de 10 un × 12,50, estoque 50).
+
+## UC-DCREG-01 · Achar a nota pela chave ou pelo número · `[T0]`
+- **Persona:** o comprador com a NF-e do fornecedor na mão (ou o número dela) e mercadoria para devolver.
+- **Aceite:** Dado uma compra com a chave de entrada · Quando busco pela chave (44 dígitos) ou pelo número da nota ·
+  Então a nota aparece com o número, a série e a compra ligada · E a tela de registro da compra mostra a nota · E a
+  chave e o número de uma nota de outra empresa não acham nada.
+- **Status: 🧪**
+
+## UC-DCREG-02 · Ligar a nota à compra lançada à mão · `[T0]`
+- **Aceite:** Dado uma compra sem nota · Quando ligo uma chave cujo CNPJ não é o do fornecedor · Então é recusado e
+  nada é gravado · E com o CNPJ do fornecedor a chave é gravada na compra · E a mesma chave não vai para outra compra
+  · E a compra de outra empresa é 404.
+- **Status: 🧪**
+
+## UC-DCREG-03 · Ler o XML da nota
+- **Aceite:** Dado o XML de uma NF-e emitida para a empresa · Quando importo · Então a tela mostra a nota e as compras
+  do mesmo fornecedor sem nota · E, com a entrada por XML desligada, nada é guardado e vem o aviso · E XML emitido para
+  outro CNPJ é recusado.
+- **Status: 🧪**
+
+## UC-DCREG-04 · Várias devoluções parciais, até o saldo · `[valor]` `[estoque]`
+- **Aceite:** Dado a compra de 10 un × 12,50 e estoque 50 · Quando concluo 3 un e depois 2 un · Então são duas DC
+  (37,50 e 25,00) · E o estoque vai 50 → 47 → 45, o devolvido da linha vai a 5 e a devolução da compra soma 62,50,
+  uma só, no local da compra · E a tela mostra saldo 5 e "já voltou" com as duas DC.
+- **Status: 🧪**
+
+## UC-DCREG-05 · Acima do saldo, o servidor recusa · `[estoque]`
+- **Aceite:** Dado saldo 10 · Quando peço 11 · Então 422 e nada muda · E depois de devolver 3, pedir 8 (saldo 7) é
+  recusado na gravação e na prévia.
+- **Status: 🧪**
+
+## UC-DCREG-06 · Rascunho no servidor, com o mesmo número · `[valor]` `[estoque]`
+- **Aceite:** Dado um rascunho de 4 un · Então o estoque, o devolvido e o valor não mudam e a prévia mostra 50,00 · E
+  salvar de novo com 1 un mantém o número, com 1 item · E `?rascunho=` retoma · E concluir o rascunho mantém o número
+  e tira 1 un do estoque.
+- **Status: 🧪**
+
+## UC-DCREG-07 · A devolução de antes entra na soma · `[valor]` `[estoque]`
+- **Aceite:** Dado uma devolução de 2 un gravada pela tela antiga (25,00) · Quando salvo um rascunho e concluo 3 un pela
+  tela nova · Então a de antes vira uma ocorrência "legado" com os mesmos 2 un e 25,00, sem mexer no estoque · E a
+  devolução da compra fica 62,50, o devolvido 5 e o estoque 45.
+- **Status: 🧪**
+
+## UC-DCREG-08 · Atrás da flag, e só a compra da empresa · `[T0]`
+- **Aceite:** Dado a flag desligada · Quando abro as telas novas · Então voltam para a lista e para o formulário antigos
+  e gravar é 403 · E com a flag ligada o "Devolver" antigo (`/purchase-return/add/{id}`) leva à tela nova, e
+  `?legacy=1` ainda abre o formulário antigo · E a compra de outra empresa é 404 no registro, na gravação e na prévia,
+  e a linha de outra empresa não entra na minha compra.
+- **Status: 🧪**
+
+## UC-DCREG-09 · "Devolver ao fornecedor" só quando dá para devolver
+- **Aceite:** Dado a lista de compras · Então a compra recebida com algum item com saldo traz `pode_devolver` · E,
+  depois de devolver tudo, não traz mais. O menu de /compras e o botão da compra seguem a mesma regra, com
+  `purchase.update` (antes "Reembolso de compra" aparecia sem permissão e sumia depois da primeira devolução).
+- **Status: 🧪**
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+- [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.
+- [BACKLOG] Guardar o XML pela entrada por XML (`nfebrasil.entrada_xml_enabled` ligada) e ligar a nota guardada.
+
+## Trilha do tempo
+- 2026-12-10 · [F+C] criado com a onda 5 do roteiro "Devolução V3.2 em produção".

@@ -3,7 +3,7 @@
 // US-FISCAL-015 — atalho Cmd+K (Mac) / Ctrl+K (Win/Linux) abre modal overlay
 // com:
 //   1. Search input (debounced 200ms, mínimo 2 chars)
-//   2. Navegação rápida (7 sub-páginas — derivado client-side, sempre visível)
+//   2. Navegação rápida (8 sub-páginas — derivado client-side, sempre visível)
 //   3. Notas encontradas (NF-e/NFC-e — top 5 server-side)
 //   4. DF-e encontrados (manifestação — top 5 server-side)
 //
@@ -21,7 +21,7 @@
 // Design inspirado em Linear/Notion/Vercel Cmd+K patterns.
 
 import { router } from '@inertiajs/react';
-import { Archive, FileText, Receipt, RefreshCw, Search, Shield, ShieldAlert, X } from 'lucide-react';
+import { Archive, FileText, Percent, Receipt, RefreshCw, Search, Shield, ShieldAlert, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface NotaResult {
@@ -72,6 +72,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'eventos', label: 'Eventos',         url: '/fiscal/eventos', icon: <RefreshCw size={14} aria-hidden="true"/> },
   { id: 'dfe',     label: 'Manifesto DF-e',  url: '/fiscal/dfe',     icon: <ShieldAlert size={14} aria-hidden="true"/> },
   { id: 'config',  label: 'Certificado',     url: '/fiscal/config',  icon: <Shield size={14} aria-hidden="true"/> },
+  { id: 'tributacao', label: 'Tributação',  url: '/nfe-brasil/tributacao', icon: <Percent size={14} aria-hidden="true"/> },
   { id: 'sped',    label: 'SPED e livros',   url: '/fiscal/sped',    icon: <Archive size={14} aria-hidden="true"/> },
 ];
 

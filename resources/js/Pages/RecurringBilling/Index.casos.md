@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento de cobrar é durável — a assinatura que fatura hoje tem que faturar depois do refactor.
 owner: wagner
-last_run: "2026-12-03"
-last_run_ci: "2026-12-03 (PR #11880, seguimento U2) — a busca de cliente da nova assinatura passa por FiltroDePessoa + LimiteDeBusca: o nome pode vir null para quem acha por CPF/CNPJ/e-mail sem ver clientes (o drawer mostra Cliente encontrado) e o 429 do limite por minuto vira aviso em vez de nenhum cliente. Lane verticais-pest MySQL run 47133924769 no head dc2068f6d1: 2486 passed, 1 falha alheia (UC-ASSOC-05, falha também na main). Nenhum UC deste arquivo asserta o texto do dropdown; Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: as abas com contador a direita do titulo sairam; a navegacao entre as 4 vistas vira a faixa RecurringBillingSubNav abaixo do titulo, derivada dos ghosts do sidebar (mesmos destinos /recurring-billing, /planos, /faturas, /configuracoes). Zero linha de controller, presenter ou query. Nenhum UC asserta as abas; os de status, tenant, drawer, cartao e Pix leem o mesmo payload. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-10-26 (PR #9870, Pix Automatico BCB) — a tela ganhou o bloco Pix Automatico no drawer (PixAutomaticoBloco, so com o recurso ligado), coberto pelo UC-RBPA-14 deste arquivo; MandatoPixAutomaticoContratoTest rodou no CT 100 MySQL no head combinado da pilha (29 passed, 104 assertions, com os testes de webhook, cobranca e driver) e o vitest do bloco deu 6 passed. Os demais UCs nao tocam o drawer de mandato. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-11. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: 2026-08-28 (PR desta sessão) — REVALIDAÇÃO ANALÍTICA, suíte NÃO executada. Por quê: Pest só roda no CT 100 (proibição Ti..."
+last_run: "2026-12-10"
+last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da esquerda e viraram duas linhas acima da lista; situacao multi-select e filtro por plano no servidor, cobertos pelos UC-RBSUB-10/11 novos (FiltroEmLinhaContratoTest na lane recurringbilling-pest MySQL). Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-12-03 (PR #11880, seguimento U2) — a busca de cliente da nova assinatura passa por FiltroDePessoa + LimiteDeBusca: o nome pode vir null para quem acha por CPF/CNPJ/e-mail sem ver clientes (o drawer mostra Cliente encontrado) e o 429 do limite por minuto vira aviso em vez de nenhum cliente. Lane verticais-pest MySQL run 47133924769 no head dc2068f6d1: 2486 passed, 1 falha alheia (UC-ASSOC-05, falha também na main). Nenhum UC deste arquivo asserta o texto do dropdown; Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: as abas com contador a direita do titulo sairam; a navegacao entre as 4 vistas vira a faixa RecurringBillingSubNav abaixo do titulo, derivada dos ghosts do sidebar (mesmos destinos /recurring-billing, /planos, /faturas, /configuracoes). Zero linha de controller, presenter ou query. Nenhum UC asserta as abas; os de status, tenant, drawer, cartao e Pix leem o mesmo payload. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-10-26 (PR #9870, Pix Automatico BCB) — a tela ganhou o bloco Pix Automatico no drawer (PixAutomaticoBloco, so com o recurso ligado), coberto pelo UC-RBPA-14 deste arquivo; MandatoPixAutomaticoContratoTest rodou no CT 100 MySQL no head combinado da pilha (29 passed, 104 assertions, com os testes de webhook, cobranca e driver) e o vitest do bloco deu 6 passed. Os demais UCs nao tocam o drawer de mandato. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-11. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: 2026-08-28 (PR desta sessão) — REVALIDAÇÃO ANALÍTICA, suíte NÃO executada. Por quê: Pest só roda no CT 100 (proibição Ti..."
 ---
 
 > ℹ️ **`last_run` 2026-09-08 → 2026-09-11 (G-6), e o que mudou na tela NÃO foi comportamento.**
@@ -69,6 +69,8 @@ last_run_ci: "2026-12-03 (PR #11880, seguimento U2) — a busca de cliente da no
 | UC-RBSUB-07 | Status visual deriva do estado do banco (5 estados) | must | `CU-RB-14` 1 | `Wave4PresenterIndexTest` | 🧪 |
 | UC-RBSUB-08 | Ciclo de vida completo (criar → pausar → retomar → cancelar) sem vazar tenant | must `[T0]` | `CU-RB-05` · `CU-RB-10` | `CustomerJourneyTest` | 🧪 |
 | UC-RBSUB-09 | Criar assinatura recusa contato de outra empresa ou excluído | must `[T0]` | `CU-RB-02` 1/2 | `Wave21NewSubscriptionTest` | 🧪 |
+| UC-RBSUB-10 | Filtro em linha: situação multi-select, Retentando × Falharam pela regra do rótulo | must | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
+| UC-RBSUB-11 | Filtro por plano não enxerga plano de outra empresa | must `[T0]` | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
 
 > ℹ️ **`last_run` 2026-07-28 → 2026-08-25 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` foi **comentário de ponteiro de design**: a linha citava um
@@ -228,6 +230,38 @@ last_run_ci: "2026-12-03 (PR #11880, seguimento U2) — a busca de cliente da no
 - **Regressão que defende:** `App\Contact` não tem escopo global. Sem o `Rule::exists` filtrado por
   empresa no `StoreAssinaturaRequest`, a assinatura da 98 apontava para o cliente da 99 e a lista da
   98 mostrava nome, documento e telefone dele (auditoria 2026-11-19, achado a1).
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-10 · O filtro de situação marca várias e respeita o rótulo · `must`
+- **Persona:** Wagner quer ver de uma vez tudo que precisa de ação: marca "Retentando" e "Falharam".
+  Pedido [W] 2026-12-10: *"refazer o filtro da cobrança recorrente para ficar em linha, igual ao
+  financeiro"*. Os filtros saíram da coluna da esquerda e viraram duas linhas acima da lista.
+- **Aceite:** Dado assinaturas em dia, retentando (2 tentativas), falhou (3) e pausada · Quando marco
+  um ou mais chips de situação · Então a lista traz a união dos marcados, e "Falharam" traz só quem a
+  linha rotula "Falhou" (última fatura com tentativa ≥ 3, a mesma regra do UC-RBSUB-07). Nenhum chip
+  marcado, ou valor fora do vocabulário na URL, traz todas. A contagem de cada chip sai do mesmo mapa.
+- **Teste:** [`FiltroEmLinhaContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/FiltroEmLinhaContratoTest.php)
+  — os dois casos `UC-RBSUB-10`.
+- **Contrato:** `CU-RB-14` + o mapa de status do `Index.charter.md` §Goals.
+- **Regressão que defende:** antes a consulta mandava "Retentando" e "Falharam" para o mesmo
+  `past_due`, e o chip "Falharam 1" trazia linhas que diziam "Retentando".
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-11 · O filtro por plano não enxerga outra empresa · `must` `[T0]`
+- **Persona:** Wagner filtra a carteira de um plano (ex.: "Sinalização Mensal"). Antes a coluna
+  "Plano" só listava os planos, sem filtrar.
+- **Aceite:** Dado dois planos na empresa 98 e um na 99 · Quando filtro pelo plano A · Então vêm só as
+  assinaturas do plano A, e o filtro combina com a situação. Com o id de um plano da 99 na URL, a lista
+  da 98 vem vazia.
+- **Teste:** [`FiltroEmLinhaContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/FiltroEmLinhaContratoTest.php)
+  — `UC-RBSUB-11`.
+- **Contrato:** `CU-RB-14` + [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Regressão que defende:** filtro por `plan_id` sem o escopo da empresa mostraria assinaturas de
+  outro tenant a quem soubesse o id.
 - **Status: 🧪**
 
 ---

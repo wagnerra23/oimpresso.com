@@ -1,4 +1,4 @@
-// paginas-fiscais.tsx — as 7 sub-páginas do módulo Fiscal (id · rótulo · atalho · rota)
+// paginas-fiscais.tsx — as 8 sub-páginas do módulo Fiscal (id · rótulo · atalho · rota)
 //
 // POR QUE MORA AQUI, E NÃO NO FxShell
 // -----------------------------------
@@ -17,7 +17,7 @@
 // endereço de `botao-fiscal.ts`, `chip-filtro.ts` e `fiscal-helpers.ts`. Extensão
 // `.tsx` porque os ícones da sub-nav são JSX.
 
-import { Archive, FileText, Receipt, RefreshCw, Shield, ShieldAlert } from 'lucide-react';
+import { Archive, FileText, Percent, Receipt, RefreshCw, Shield, ShieldAlert } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 export interface FxPage {
@@ -28,7 +28,7 @@ export interface FxPage {
   url: string;
 }
 
-// 7 sub-páginas do Fiscal — PR #1 só implementa "nfe" (segunda).
+// 8 sub-páginas do Fiscal — PR #1 só implementa "nfe" (segunda).
 // Restantes apontam pra "#" e ficam disabled visualmente até serem entregues.
 // RÓTULOS E ORDEM SEGUEM O PROTÓTIPO (eixo FORMA · ADR UI-0029: protótipo soberano).
 // Fonte: `prototipo-ui/cowork/Wagner/fiscal-page.jsx` → `FX_TABS` — conferido em 2026-09-09
@@ -42,7 +42,9 @@ export interface FxPage {
 //
 // O `short` é renumerado junto com a ordem para manter os dígitos 1-7 contíguos na
 // sequência visual — o listener do FxShell casa por `short`, não por posição, e os
-// casos de uso descrevem "os dígitos 1-7" (não um dígito fixo por tela).
+// casos de uso descrevem "os dígitos 1-8" (não um dígito fixo por tela).
+// A Tributação é a única aba cuja tela mora em outro módulo (`NfeBrasil/Tributacao/Index`,
+// rota `/nfe-brasil/tributacao`); no protótipo ela é a aba entre Certificado e SPED.
 export const FX_PAGES: FxPage[] = [
   { id: 'fiscal',          label: 'Notas fiscais',  icon: <ShieldAlert size={13} aria-hidden="true"/>, short: '1', url: '/fiscal' },
   { id: 'nfe',             label: 'NF-e · NFC-e',   icon: <Receipt size={13} aria-hidden="true"/>,    short: '2', url: '/fiscal/nfe' },
@@ -50,6 +52,7 @@ export const FX_PAGES: FxPage[] = [
   { id: 'fiscal_eventos',  label: 'Eventos',        icon: <RefreshCw size={13} aria-hidden="true"/>,  short: '4', url: '/fiscal/eventos' },
   { id: 'dfe',             label: 'Manifesto DF-e', icon: <ShieldAlert size={13} aria-hidden="true"/>,short: '5', url: '/fiscal/dfe' },
   { id: 'fiscal_config',   label: 'Certificado',    icon: <Shield size={13} aria-hidden="true"/>,     short: '6', url: '/fiscal/config' },
-  { id: 'sped',            label: 'SPED e livros',  icon: <Archive size={13} aria-hidden="true"/>,    short: '7', url: '/fiscal/sped' },
+  { id: 'fiscal_tributacao', label: 'Tributação',   icon: <Percent size={13} aria-hidden="true"/>,    short: '7', url: '/nfe-brasil/tributacao' },
+  { id: 'sped',            label: 'SPED e livros',  icon: <Archive size={13} aria-hidden="true"/>,    short: '8', url: '/fiscal/sped' },
 ];
 

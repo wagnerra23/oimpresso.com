@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-10"
 ---
 
 # Casos de uso — /financeiro/categorias
@@ -40,6 +40,14 @@ Categoria usa `BusinessScope`; nenhuma operação atravessa business ([ADR 0093]
 Status: 🧪 (`tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` — 3 casos `UC-CAT-06 · …`, eixo cliente)
 Quando digita na busca ou escolhe Receita/Despesa · Então a lista mostra só o que casa ("Ambos" entra nos dois lados); sem resultado, "Limpar filtros" traz a lista de volta. Excluir abre o diálogo do DS e só chama o DELETE ao confirmar (sai o `confirm()` nativo).
 
+## UC-CAT-07 — Lista adiada com esqueleto
+Status: 🧪 (`tests/js/financeiro-ux-caixa-extrato-categorias.test.tsx` — 2 casos `UC-CAT-07 · …`, eixo cliente · eixo servidor em `CategoriaCrudTest` UC-CAT-04, que lê a lista pelo partial reload)
+Dado que `categorias` chega por `Inertia::defer` · Enquanto não chega, a tabela mostra esqueleto e "Carregando categorias…", nunca "Nenhuma categoria cadastrada"; quando chega vazia, o estado vazio oferece "Criar a primeira categoria".
+
+## UC-CAT-08 — Painel com título, rótulo ligado e erro anunciado
+Status: 🧪 (`tests/js/financeiro-contas-categorias-paineis.test.tsx` — 2 casos `UC-CAT-08 · …`, eixo cliente)
+O painel Nova/Editar categoria tem título (com o nome na edição) e descrição; o erro do servidor fica junto do campo, com `aria-invalid` + `aria-describedby` para a mensagem (`role=alert`); cada cor sugerida diz o nome e se está escolhida (`aria-pressed`); enquanto salva, "Salvando…" desligado.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Não recategoriza lançamentos ao inativar/excluir** — Anti-hook do charter, hoje sem asserção.
 - **[PENDÊNCIA [W]]** comportamento esperado de categoria vinculada ao ser excluída (o charter deixou a pergunta aberta).
@@ -48,5 +56,11 @@ Quando digita na busca ou escolhe Receita/Despesa · Então a lista mostra só o
 - 2026-08-17 · [CC] criado no espelho Cowork. Existe teste de CRUD; falta os `it()` citarem os ids (G-2).
 - 2026-12-06 · [CC] lote de usabilidade: tipo e status com `Badge` do DS (sai emerald/rose/slate cru), busca + filtro de tipo, nome clicável abre a edição, botões de ícone com nome acessível, diálogo de exclusão do DS (UC-CAT-06) e estado vazio com ação.
 
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
+- 2026-12-10 · [CC] QA de tela: lista e planos por `Inertia::defer` com esqueleto (UC-CAT-07); sai da ilha `fin-curadoria`/`vendas-aplus`/`fin-cowork`; lupa da busca deixa de cobrir o texto (`cw-input-icon-left` — o `pl-8` perdia para o `.cw-input` sem layer); abaixo de 768px o plano vai para sob o nome; painel com `FieldError` ligado, foco no 1º campo com erro e foco devolvido ao botão que abriu (UC-CAT-08). Nada mudou no que é salvo.

@@ -42,9 +42,14 @@ function contasFinConta(int $businessId, int $criadoPor, array $campos = []): in
 
 function contasFinLista($teste, string $situacao = 'ativa'): \Illuminate\Support\Collection
 {
-    $r = $teste->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $teste->versaoInertia, 'X-Requested-With' => 'XMLHttpRequest'])
-        ->get('/financeiro/contas-bancarias?situacao='.$situacao);
+    // `accounts` é adiada (Inertia::defer): pedida como o navegador pede, por partial reload. Sem os
+    // cabeçalhos parciais a prop não vem e os asserts negativos passariam sem medir nada.
+    $r = $teste->withHeaders([
+        'X-Inertia' => 'true', 'X-Inertia-Version' => $teste->versaoInertia, 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Partial-Data' => 'accounts', 'X-Inertia-Partial-Component' => 'Financeiro/ContasBancarias/Index',
+    ])->get('/financeiro/contas-bancarias?situacao='.$situacao);
     $r->assertOk();
+    expect($r->json('props'))->toHaveKey('accounts');
 
     return collect($r->json('props.accounts'))->keyBy('name');
 }

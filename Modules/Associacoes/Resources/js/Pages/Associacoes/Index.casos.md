@@ -33,7 +33,7 @@ related_us: [US-ASSOC-002]
 ---
 
 ## UC-ASSOC-00 · Chego na tela pelo menu · `must`
-- **Aceite:** Dado usuário com `associacoes.access` e a empresa com o pacote · Quando abre o sistema · Então o grupo "Associações" está na sidebar e o item "Associações" leva a `/associacoes/lista` (200). Sem a permissão, o grupo some e a rota responde 403.
+- **Aceite:** Dado usuário com `associacoes.access` e a empresa com o pacote · Quando abre o sistema · Então o grupo "Associações" está na sidebar e o item "Associações" leva a `/associacoes/lista` (200). As abas do item incluem Importar associados, Lembretes e Para o associado (parceiros, vouchers e aulas), que antes só abriam pelo endereço. Sem a permissão, o grupo some e a rota responde 403.
 - **Teste:** `AssociacoesTelaContratoTest` — `UC-ASSOC-00`.
 - **Status: 🧪**
 
@@ -94,3 +94,4 @@ related_us: [US-ASSOC-002]
 ## Trilha do tempo
 - 2026-11-13 · [W+C] trio nascido com a onda 3 da ADR 0451 (charter + casos + teste de contrato 98×99). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-04 · [CC] onda D: busca do contato representante na ficha (UC-ASSOC-09).
+- 2026-12-10 · [CC] aba Para o associado no menu da associação (UC-ASSOC-00).

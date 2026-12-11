@@ -1,0 +1,9 @@
+formulario,tela_oimpresso,situacao,observacao
+TFrmVenda_Base,Sells/Create.tsx,existe,tela de venda; a paridade por caso está em 06-sabor-brasil/04-casos-de-uso.md
+TFrame_Venda_Venda,Sells/Create.tsx,existe,cadastro de venda
+TFrame_ConsuVenda_Venda,Sells/Index.tsx,existe,lista de vendas
+TFrame_Venda_NotaFiscal,Fiscal/Nfe.tsx,existe,NF-e emitida
+TFrame_ConsuPessoas_Todos,Cliente/Index.tsx,existe,lista de clientes e fornecedores
+TConsuProduto_ProdutoSimples,Produto/Index.tsx,existe,lista de produtos
+TFrame_ConsuProduto_Venda,Produto/Index.tsx,existe,consulta de produto na venda
+TFrmNF_Entrada,Compras/Index.tsx,existe,nota de entrada (compra)

@@ -36,7 +36,7 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 - **Filtros linha 2**: chips Tipo (Todos/Boleto/PIX/PIX Aut./Cartão) + dropdown Gateway + dropdown Conta destino + chips Origem (Venda/Recorrente/SaaS Oimpresso)
 - **Busca**: cliente · doc · nosso nº · origem — atalho `/`
 - **Tabela densa** (text-[12.5px] tabular-nums): vencimento + relativo · Pagador + doc mascarado + origem · chip composto gateway+tipo · Conta destino · nosso nº · valor · status em `Badge` do DS com ponto de cor + rótulo · ações row hover
-- **Drawer detalhe condicional por tipo** (520px): boleto (linha digitável + cód barras) · PIX cob (BR Code + QR fake) · PIX recv (mandato BCB) · Cartão (last4 + 3DS)
+- **Drawer detalhe condicional por tipo** (520px): boleto (linha digitável + cód barras + "Baixar PDF / 2ª via" quando há PDF — UC-COB-12) · PIX cob (BR Code + QR fake) · PIX recv (mandato BCB) · Cartão (last4 + 3DS)
 - **Sheet "Nova cobrança"** wizard 4 steps (Tipo → Pagador → Valores → Revisar) — dispara `PaymentGatewayContract::emitirX()` (Onda 4 backend)
 - **Sheet "Remessa/Retorno"** CNAB 240 — C6 driver (Onda 5 backlog)
 - **AI panel ✦ "Resumir mês"** — narrativa MRR + inadimplência + distribuição gateway + insights

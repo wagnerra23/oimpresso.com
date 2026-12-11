@@ -22,6 +22,9 @@ final class DescontosDaAssociacao
     public const AVISO = 'Desconto com parceiros da associação: você paga o parceiro direto, com desconto, mostrando a sua Carteira ou o voucher.';
 
     /** Caminho padrão pelo SUS quando a associação não escreveu um próprio. */
+    /** Teto da lista (app e gestão). A tabela de um parceiro como a Provida passa de 300 linhas; com 300 o fim da lista e os outros parceiros sumiam. */
+    public const MAX_LISTA = 2000;
+
     public const CAMINHO_SUS = 'Peça o exame na sua Unidade Básica de Saúde (UBS): leve o pedido do médico e o cartão do SUS.';
 
     /** @return array<string, mixed> */
@@ -95,7 +98,7 @@ final class DescontosDaAssociacao
             ->where('associacao_id', (int) $a->associacao_id)
             ->where('ativo', true)
             // Por parceiro primeiro: o app mostra a lista agrupada por parceiro (US-ASSOC-051).
-            ->orderBy('parceiro')->orderBy('tipo')->orderBy('exame')->limit(300)->get()
+            ->orderBy('parceiro')->orderBy('tipo')->orderBy('exame')->limit(self::MAX_LISTA)->get()
             ->map(fn (ParceiroExame $p) => [
                 'id' => (int) $p->id,
                 'parceiro' => (string) $p->parceiro,
@@ -118,7 +121,7 @@ final class DescontosDaAssociacao
         return ParceiroExame::query()->where('business_id', $businessId)
             ->whereIn('associacao_id', $associacoes ?: [0])
             // Por parceiro, e dentro dele os ativos antes (US-ASSOC-051).
-            ->orderBy('parceiro')->orderByDesc('ativo')->orderBy('tipo')->orderBy('exame')->limit(300)->get()
+            ->orderBy('parceiro')->orderByDesc('ativo')->orderBy('tipo')->orderBy('exame')->limit(self::MAX_LISTA)->get()
             ->map(fn (ParceiroExame $p) => [
                 'id' => (int) $p->id,
                 'parceiro' => (string) $p->parceiro,

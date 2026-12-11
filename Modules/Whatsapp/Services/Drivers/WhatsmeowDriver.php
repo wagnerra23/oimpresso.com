@@ -51,6 +51,16 @@ use Modules\Whatsapp\Entities\WhatsappBusinessPhone;
  */
 class WhatsmeowDriver implements DriverInterface
 {
+    /**
+     * Eventos que o WuzAPI repassa pro webhook — lista ÚNICA (provision, connect, resubscribe).
+     *
+     * `HistorySync` (2026-12-10): ao (re)parear, o celular reenvia o histórico das conversas.
+     * Sem assinar, o WuzAPI só guardava localmente e o oimpresso ficava com o buraco da
+     * queda (04/11→10/12/2026: 36 dias, ~8 mil msgs só no daemon). Persistido por
+     * `PersistWhatsmeowHistorySyncJob`.
+     */
+    public const EVENTOS_ASSINADOS = ['Message', 'ReadReceipt', 'Connected', 'Disconnected', 'LoggedOut', 'HistorySync'];
+
     public function sendTemplate(
         WhatsappBusinessConfig|WhatsappBusinessPhone $config,
         string $to,
@@ -263,13 +273,13 @@ class WhatsmeowDriver implements DriverInterface
             ->post('/admin/users', [
                 'name' => $userName,
                 'token' => $userToken,
-                'webhook' => $webhookUrl,
+                'webhook' => $this->comSegredoDoWebhook($webhookUrl),
                 // LoggedOut assinado (Fase B · incidente 2026-06-18 / POC WAHA-GOWS Phase 2):
                 // o WuzAPI RECEBE "logged out from another device" mas só repassa o webhook
                 // se o tipo estiver assinado. Sem ele, logout remoto some → channel_health
                 // fica healthy eternamente (raiz do falso "fora do ar", ADR 0286). O app já
                 // roteia LoggedOut → handleDisconnected (WhatsmeowWebhookController).
-                'events' => 'Message,ReadReceipt,Connected,Disconnected,LoggedOut',
+                'events' => implode(',', self::EVENTOS_ASSINADOS),
             ]);
 
         if (! $response->successful()) {
@@ -314,7 +324,7 @@ class WhatsmeowDriver implements DriverInterface
             // POST /session/connect (gera/refresh QR)
             $connectResponse = $this->client($userToken)
                 ->post('/session/connect', [
-                    'Subscribe' => ['Message', 'ReadReceipt', 'Connected', 'Disconnected', 'LoggedOut'],
+                    'Subscribe' => self::EVENTOS_ASSINADOS,
                     'Immediate' => false,
                 ]);
 
@@ -372,7 +382,8 @@ class WhatsmeowDriver implements DriverInterface
      * Para canais já provisionados ANTES da Fase B (events sem LoggedOut). Usa o
      * endpoint `POST /webhook` (UPDATE `users.events` no daemon + refresh do cache)
      * — NÃO reconecta nem re-pareia, zero impacto na sessão viva. Idempotente
-     * (convergente). Mantém a webhook URL atual. Validado em canário 2026-06-18.
+     * (convergente). Reenvia a URL salva COM o segredo `?wh=` (sem ele o app
+     * recusa tudo — incidente 2026-12-10). Validado em canário 2026-06-18.
      *
      * @return array{ok: bool, status?: int, reason?: string}
      */
@@ -390,9 +401,9 @@ class WhatsmeowDriver implements DriverInterface
         }
 
         $response = $this->client($userToken)->post('/webhook', [
-            'webhookurl' => $webhookUrl,
+            'webhookurl' => $this->comSegredoDoWebhook($webhookUrl),
             // Mesma lista canon de provisionSession/connect (inclui LoggedOut).
-            'events' => ['Message', 'ReadReceipt', 'Connected', 'Disconnected', 'LoggedOut'],
+            'events' => self::EVENTOS_ASSINADOS,
         ]);
 
         return ['ok' => $response->successful(), 'status' => $response->status()];
@@ -411,6 +422,28 @@ class WhatsmeowDriver implements DriverInterface
         // Compat — config pode ter sido enriquecida com chaves whatsmeow_*
         // pelo caller (ChannelDriverFactory hidrata config a partir de channel).
         return $config->whatsmeow_user_token ?? null;
+    }
+
+    /**
+     * Põe o segredo `?wh=` na URL que vai para o daemon.
+     *
+     * O daemon não assina nem manda header de auth, então o único jeito de o app
+     * reconhecer o envio é o segredo na URL (VerifyWhatsmeowSignature, incidente
+     * 2026-06-16). O `config_json` guarda a URL sem ele, e o segredo fica só no
+     * .env. Reenviar a URL salva sem acrescentar o segredo derrubou o recebimento
+     * dos canais 11 e 12 em 2026-12-10, ao religar o HistorySync.
+     * Sem segredo configurado, a URL segue igual.
+     */
+    private function comSegredoDoWebhook(string $url): string
+    {
+        $segredo = (string) config('whatsapp.whatsmeow.webhook_url_secret', '');
+        $base = (string) preg_replace('/([?&])wh=[^&]*(&|$)/', '$1', $url);
+        $base = rtrim($base, '?&');
+        if ($segredo === '') {
+            return $base;
+        }
+
+        return $base . (str_contains($base, '?') ? '&' : '?') . 'wh=' . rawurlencode($segredo);
     }
 
     private function resolveUserTokenFromChannel(Channel $channel): ?string

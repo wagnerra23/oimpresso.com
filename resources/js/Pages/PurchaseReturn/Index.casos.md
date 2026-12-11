@@ -5,10 +5,18 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é dinheiro — devolução de outro negócio na tela, ou devido diferente do da Blade, faz cobrar ou pagar errado o fornecedor.
 owner: wagner
-last_run: "2026-12-07"
+last_run: "2026-12-10"
 ---
 
 > ℹ️ **`last_run` 2026-10-13 → 2026-12-07 (G-6): só `className` no `Index.tsx`.** Cartões de resumo e caixa de aviso com o tamanho, as maiúsculas, as cores e os cantos do protótipo `compras-extras.jsx` (decisão [W] 2026-12-07: só aviso e cartões; a tabela compartilhada fica). Nenhum texto, dado ou comportamento mudou; nenhum UC foi reexecutado.
+
+<!-- REVALIDAÇÃO 2026-12-10 (G-6, onda 5 do roteiro Devolução V3.2, "Compras: achar a nota do
+     fornecedor"): o Index.tsx passou a listar as ocorrências DC-xxxx (ADR 0465 item 11) com abas por
+     estado, KPIs, busca e gaveta (itens, nota de entrada, devolução da compra, cancelar/excluir). A
+     lista de antes virou a aba "Por compra", com a MESMA prop `devolucoes` e os mesmos data-contract
+     (devolucoes-aviso, devolucoes-kpis, devolucoes-filtros, devolucoes-table): UC-DEVC-01..05 seguem
+     valendo como estavam. Empresa sem nenhuma ocorrência abre direto em "Por compra". Novos:
+     UC-DEVC-09..11, teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php. -->
 
 # Casos de Uso & Aceite — Devoluções de compra
 
@@ -77,12 +85,40 @@ last_run: "2026-12-07"
 - **Contrato:** regra mestre de valor e estoque. Onda 0 do roteiro "Devolução V3.2 em produção" (2026-12-02).
 - **Status: 🧪**
 
+## UC-DEVC-09 · As devoluções DC por estado, com a gaveta · `[T0]`
+- **Persona:** o comprador que devolveu parte de uma compra e quer ver em que pé está cada devolução.
+- **Aceite:** Dado uma devolução concluída pela tela nova (DC-xxxx) · Quando abro `/purchase-return` · Então a aba
+  "Concluída" conta mais uma · E a linha traz o número, a compra, o fornecedor, a nota de entrada e o valor que o
+  servidor gravou · E `?ver=` abre a gaveta com os itens, a compra, a devolução da compra (total, recebido, a receber)
+  e as ações do estado · E a ocorrência de outra empresa não aparece na lista, não abre na gaveta e cancelar/excluir
+  dela é 404 · E a empresa que só tem devoluções de antes abre direto na aba "Por compra".
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php` (testes `UC-DEVC-09`).
+- **Contrato:** ADR 0465 item 11 · ADR 0093. Onda 5 do roteiro "Devolução V3.2 em produção" (2026-12-10).
+- **Status: 🧪**
+
+## UC-DEVC-10 · Cancelar na gaveta devolve a mercadoria e desfaz o valor · `[valor]` `[estoque]`
+- **Aceite:** Dado a DC de 3 un de uma compra de 10 un × 12,50, estoque 50 → 47 e devolução da compra 37,50 · Quando
+  cancelo com um motivo · Então o estoque volta a 50, o devolvido da linha volta a 0 e a devolução da compra some
+  (soma zero) · E sem motivo é recusado · E cancelar de novo é recusado.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php` (teste `UC-DEVC-10`).
+- **Contrato:** regra mestre de valor e estoque · ADR 0465 (C4).
+- **Status: 🧪**
+
+## UC-DEVC-11 · A tela antiga não mexe em compra que já tem DC · `[estoque]`
+- **Aceite:** Dado uma compra com devolução pela tela nova · Quando a tela antiga tenta gravar (`POST /purchase-return`)
+  ou excluir a devolução da compra · Então nada muda (estoque, devolvido e valor) e a mensagem manda para
+  Compras › Devoluções. A tela antiga reescreve a quantidade devolvida inteira e apagaria as ocorrências.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php` (teste `UC-DEVC-11`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Total devolvido e total devido (rodapé/KPIs) — decisão [W], com dupla prova.
 - [BACKLOG] Registrar pagamento, editar e excluir pela tela nova (PR próprio, regra mestre de valor).
+- [BACKLOG] Cancelar com o fornecedor já tendo pago mais do que a devolução valeria depois: o serviço recusa (C4), falta o teste.
 
 ## Trilha do tempo
 - 2026-10-13 · [CL] criado com a F3 da thread `compras/playbook/08`.
 - 2026-11-05 · [CL] UC-DEVC-06 (lote 0 da auditoria de Compras, PR 0.5).
 - 2026-12-02 · [F+C] UC-DEVC-07 e UC-DEVC-08 (onda 0 do roteiro "Devolução V3.2 em produção").
 - 2026-12-04 · [C] UC-DEVC-07 🧪 → ✅ (teste entrou na lane de Purchase no #11905; 5 pass no manifesto).
+- 2026-12-10 · [F+C] UC-DEVC-09..11 (onda 5 do roteiro "Devolução V3.2": ocorrências DC, abas, gaveta, cancelar).

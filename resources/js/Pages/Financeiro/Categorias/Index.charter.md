@@ -8,6 +8,7 @@ status: draft
 last_validated: "2026-07-11"
 parent_module: Financeiro
 related_adrs: [114, 101, 93]
+related_us: [US-FIN-011]
 tier: B
 charter_version: 1
 ---
@@ -33,7 +34,10 @@ Cadastro leve de categorias financeiras (tags livres com cor) que complementam o
 - Alterna ativo/inativo (POST `/financeiro/categorias/{id}/toggle`, `preserveScroll`).
 - Exclui via soft delete, confirmando num `AlertDialog` do DS (DELETE `/financeiro/categorias/{id}`) — UC-CAT-06.
 - Busca pelo nome e filtro Receita/Despesa na própria lista (client-side, sem nova consulta) — UC-CAT-06.
-- Header canon `<PageHeader>` v3.8 + `FinanceiroSubNav` + botão primário "Nova categoria".
+- Lista e planos de conta por `Inertia::defer`, com esqueleto na tabela (UC-CAT-07).
+- Painel com título, rótulo ligado, erro junto do campo e anunciado, "Salvando…" e foco devolvido ao botão que abriu (UC-CAT-08).
+- Layout pelos tokens do tema global, sem a ilha `fin-curadoria`/`vendas-aplus`/`fin-cowork` (2026-12-10).
+- Header canon `<PageHeader>` v3.8 + `FinanceiroAbas` (barra de abas em linha própria abaixo do título, via `below` do PageHeader; envolve o `FinanceiroSubNav`) + botão primário "Nova categoria".
 
 ---
 

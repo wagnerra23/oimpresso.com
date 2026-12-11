@@ -45,6 +45,11 @@ interface Row {
   amount_paid: number | null;
   /** Contagem de linhas da compra — subselect do ComprasService, não coluna de `transactions`. */
   items_count?: number | null;
+  /**
+   * Onda 5 (Devolução V3.2): linhas com saldo para devolver (comprado − vendido − ajustado − já
+   * devolvido > 0) — subselect do ComprasService. Zero esconde "Devolver ao fornecedor".
+   */
+  linhas_com_saldo?: number | null;
 }
 
 interface RowsPayload {
@@ -368,6 +373,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
                   selectedId={selected_id}
                   onSelect={openDrawerFromRow}
                   onOpenDrawer={openDrawer}
+                  podeDevolver={permissions.update}
                   sortCol={filters.sort}
                   sortDir={filters.dir}
                   onSort={handleSort}
@@ -495,6 +501,7 @@ function TableCompras({
   selectedId,
   onSelect,
   onOpenDrawer,
+  podeDevolver,
   sortCol,
   sortDir,
   onSort,
@@ -504,6 +511,8 @@ function TableCompras({
   selectedId: number | null;
   onSelect: (r: Row) => void;
   onOpenDrawer: (compraId: number, tab?: 'resumo' | 'pagamentos') => void;
+  /** `purchase.update` — a mesma permissão da devolução (PurchaseReturnController::add/store). */
+  podeDevolver: boolean;
   sortCol: string;
   sortDir: 'asc' | 'desc';
   onSort: (col: string) => void;
@@ -615,6 +624,7 @@ function TableCompras({
                       compraId={p.id}
                       status={stageId}
                       paymentStatus={p.payment_status}
+                      podeDevolver={podeDevolver && p.status === 'received' && (p.linhas_com_saldo ?? 0) > 0}
                       onOpenDrawer={onOpenDrawer}
                     />
                   </td>

@@ -124,9 +124,11 @@ function dnfOrigem(object $t, string $mod = '55', string $status = 'autorizada')
     $caminho = 'nfe-brasil/dnf/' . uniqid() . '.xml';
     Storage::disk('nfe_fiscal')->put($caminho, dnfXml($linhas, $mod));
 
+    // Faixa sorteada termina em 993899: UC-DVOC-20 e UC-DVOC-22 gravam 993999 e 993998 fixos
+    // na mesma chave (business, modelo 55, série 1) e colidiam quando o sorteio caía neles.
     return NfeEmissao::create([
         'business_id' => $t->bizId, 'transaction_id' => $t->venda['transaction_id'], 'modelo' => $mod, 'serie' => '1',
-        'numero' => random_int(993000, 993999), 'chave_44' => '42261211222333000181' . $mod . '0010000009871000009870',
+        'numero' => random_int(993000, 993899), 'chave_44' => '42261211222333000181' . $mod . '0010000009871000009870',
         'status' => $status, 'xml_path' => $caminho, 'valor_total' => 50, 'emitido_em' => now()->subDays(2),
     ]);
 }

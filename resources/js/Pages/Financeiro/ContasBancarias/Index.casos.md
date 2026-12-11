@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-03"
+last_run: "2026-12-10"
 ---
 
 # Casos de uso — /financeiro/contas-bancarias
@@ -19,8 +19,8 @@ Tela `live` (CNAB + beneficiário). Credenciais de gateway **não** moram aqui (
 > ⚠️ **Âncora podre encontrada:** o charter cita `FinanceiroContasBancariasCharterTest` em "Métricas vivas", mas **não existe** arquivo com esse nome em `Modules/Financeiro/Tests/` (medido 2026-08-17). As provas reais são `ContaBancariaIndexTest` e `UpsertContaBancariaRequestTest`. Corrigir o charter no mesmo PR.
 
 ## UC-CTB-01 — Listar contas com status honesto
-Status: 🧪 (`Modules/Financeiro/Tests/Feature/ContaBancariaIndexTest.php`)
-Quando abre a tela · Então cada conta mostra beneficiário, carteira e um StatusBadge que diz a verdade: "Faltam dados" · "Inativo" · "Ativo · Cart. X".
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/ContaBancariaIndexTest.php` — desde 2026-12-10 a lista é adiada: o teste confere `accounts` em `deferredProps` e lê a lista pelo partial reload, como o navegador)
+Quando abre a tela · Então cada conta mostra beneficiário, carteira e um badge que diz a verdade: "Faltam dados" · "Boleto desligado" · "Ativo · Carteira X" (os rótulos "Inativo" e "Cart. X" saíram em 2026-12-10; o código já dizia "Sem boleto" desde a v3, e o caso foi corrigido junto).
 
 ## UC-CTB-02 — Configurar boleto valida os dados do beneficiário
 Status: 🧪 (`UpsertContaBancariaRequestTest`)
@@ -131,6 +131,24 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
 - **Aceite:** Dado a carteira Inter com 1% a.m. e 2% · Quando emite · Então a API recebe `mora` TAXAMENSAL 1,00 e `multa` PERCENTUAL 2,00, junto do desconto de pontualidade.
 - **Status: ⬜** — aguardando o CI do PR.
 
+## UC-CTB-16 · Lista adiada, vazio com ação e banco pelo nome
+- **Persona:** financeiro abrindo `/financeiro/contas-bancarias`.
+- **Aceite:** Dado que a lista ainda não chegou (`Inertia::defer`) · Então a tabela mostra esqueleto, a contagem diz "Carregando contas…" e nunca "Nenhuma conta"; Dado que não há conta ativa · Então o vazio explica e oferece "Cadastrar a primeira conta"; sem conta encerrada · "Ver contas ativas" volta ao filtro; Dado uma conta do BB · Então a linha mostra "001 · Banco do Brasil", o boleto em badge e o nome da conta abre a edição.
+- **Teste:** `tests/js/financeiro-contas-categorias-paineis.test.tsx` — 3 casos `UC-CTB-16 · …` (eixo cliente, vitest).
+- **Regressão que defende:** tela em branco/"nenhuma conta" falso enquanto carrega; código de banco cru; vazio sem saída.
+- **Status: 🧪** — vitest não é colhido pelo manifesto G-7 (só JUnit das lanes Pest), por isso não vira ✅.
+
+---
+
+## UC-CTB-17 · Painéis com título, rótulo ligado e erro anunciado
+- **Persona:** financeiro cadastrando conta ou dados de boleto, inclusive por teclado e leitor de tela.
+- **Aceite:** Dado o painel Nova/Editar conta ou Configurar/Editar boleto · Então o diálogo tem título e descrição; cada campo tem rótulo ligado; erro do servidor aparece junto do campo, com `aria-invalid` + `aria-describedby` apontando para a mensagem (`role=alert`); enquanto salva, o botão diz "Salvando…" e fica desligado; o título do boleto acompanha o menu ("Editar boleto" quando já há dados); conta virtual (Asaas 274) esconde agência/carteira e diz por quê. O painel de boleto envia **as mesmas chaves** de antes (nada muda no que se grava).
+- **Teste:** `tests/js/financeiro-contas-categorias-paineis.test.tsx` — 4 casos `UC-CTB-17 · …` (eixo cliente, vitest; mordida provada tirando o `aria-invalid` → 1 falha).
+- **Regressão que defende:** erro solto sem ligação ao campo; payload do boleto mudando por refactor de tela.
+- **Status: 🧪** — mesmo motivo do UC-CTB-16.
+
+---
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Sem side-effect ao abrir** — não testa conectividade de gateway, não emite boleto, não chama driver Inter/Asaas/C6.
 - **[BACKLOG] Pill "Conta indefinida" (US-FIN-038 PR2/3)** — herdar da Unificada quando a baixa não tem conta vinculada.
@@ -160,3 +178,9 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
 - 2026-10-29 · [W+C] Pedido P-157 "Boleto do Banco do Brasil gerado pelo sistema" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
 - 2026-10-29 · [W+C] UC-CTB-12..15: juros e multa da carteira no boleto, Inter e BB (Sabor Brasil, item 4).
 - 2026-11-03 · [W+C] Casos revalidados com a tela única de contas (lista, menu da linha e painel Nova/Editar conta usam os mesmos endpoints de UC-CTB-05..11; nenhum aceite mudou).
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+- 2026-12-10 · [CC] QA de tela: lista e tipos por `Inertia::defer` com esqueleto; vazio com ação; banco pelo nome; badges do DS; abaixo de 768px tipo/banco/boleto vão para sob o nome; painéis com `FieldError` ligado, foco no 1º campo com erro, "Salvando…", foco devolvido ao botão que abriu (medido: caía no `<body>`). UC-CTB-01 corrigido para os rótulos reais; UC-CTB-16/17 novos. Nada mudou no que é salvo nem na validação do servidor.

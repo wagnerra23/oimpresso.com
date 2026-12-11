@@ -39,39 +39,204 @@ export function pickFinanceiroEntry(
   );
 }
 
-/**
- * Subnav UNIFICADA do Financeiro — fidelidade ao protótipo Cowork aprovado por
- * [W] 2026-06-29 (ADR 0313, supersede_partial da 0180). A 0180 acoplava a barra
- * de abas aos ghosts da entry ATIVA do sidebar (cada tela do Financeiro mostrava
- * só as abas da própria entry). Agora TODA tela do Financeiro renderiza a MESMA
- * barra (a do protótipo). O sidebar segue com as 4 entries flat da 0180
- * (preservado) e `pickFinanceiroEntry` continua resolvendo a entry ativa só pra
- * escolher o PRIMARY contextual por página.
+/*
+ * Abas do Financeiro por ASSUNTO ([W] 2026-12-10, "Reorganizar"). Antes (ADR 0313) toda tela
+ * do Financeiro mostrava a mesma barra do protótipo, que misturava operar (Cobrança), analisar
+ * (DRE), o banco (Conciliação) e configurar (Plano de contas). Agora:
+ *   - a sidebar diz o assunto: Caixa do PDV (sem abas) · Financeiro · Banco;
+ *   - a barra mostra as abas do assunto da tela aberta (`abasDaBarra`);
+ *   - a configuração do Financeiro sai das abas e vai para o botão "Configurar" (`configurarDaBarra`).
+ * O servidor (`Modules/Financeiro/Http/Controllers/DataController.php`) manda as mesmas
+ * entradas, sem as abas que dariam 403; aqui fica só a ordem, o rótulo e o ícone de cada aba.
  *
- * Ordem = protótipo (8 primeiras, visíveis com maxVisible=8). O restante são
- * destinos legacy que vão pro overflow `⋯` — nada se perde (Contas a Pagar/
- * Receber, Categorias, Caixa, Extrato, etc).
+ * Ícones: os do protótipo (data.jsx), traduzidos pro nome lucide (PageHeaderGhost.icon).
  */
-// Ícones por aba (fidelidade proto [W] 2026-07-10 — mandato "zerar diferenças"):
-// espelham o MENU do protótipo (prototipo-ui/cowork/Wagner/data.jsx:40-55 — cash/receipt/
-// refresh/chart/doc/folder) traduzidos pro nome lucide (opt-in via PageHeaderGhost.icon).
-export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
-  { key: 'unificado',         label: 'Financeiro',            href: '/financeiro/unificado',    icon: 'banknote' },
-  { key: 'cobranca',          label: 'Cobrança',              href: '/financeiro/cobranca',     icon: 'receipt' },
-  { key: 'recurring-billing', label: 'Assinaturas',           href: '/recurring-billing',       icon: 'refresh-cw' },
-  { key: 'fluxo',             label: 'Fluxo de caixa',        href: '/financeiro/fluxo',        icon: 'chart-column-increasing' },
-  { key: 'conciliacao',       label: 'Conciliação',           href: '/financeiro/conciliacao',  icon: 'file' },
-  { key: 'dre',               label: 'DRE / Relatórios',      href: '/financeiro/dre',          icon: 'file' },
-  { key: 'plano-contas',      label: 'Plano de contas',       href: '/financeiro/plano-contas', icon: 'folder' },
-  { key: 'impostos',          label: 'Impostos e obrigações', href: '/financeiro/impostos',     icon: 'receipt' },
-  // — abaixo NÃO estão no protótipo: overflow `⋯` (maxVisible=8), nada se perde —
-  { key: 'contas-pagar',      label: 'Contas a Pagar',        href: '/financeiro/contas-pagar' },
-  { key: 'contas-receber',    label: 'Contas a Receber',      href: '/financeiro/contas-receber' },
-  { key: 'relatorios',        label: 'Relatórios',            href: '/financeiro/relatorios' },
-  { key: 'categorias',        label: 'Categorias',            href: '/financeiro/categorias' },
-  { key: 'caixa',             label: 'Caixa',                 href: '/financeiro/caixa' },
-  { key: 'extrato',           label: 'Extrato',               href: '/financeiro/extrato' },
-  { key: 'contas-bancarias',  label: 'Contas Bancárias',      href: '/financeiro/contas-bancarias' },
-  { key: 'contador',          label: 'Contador',              href: '/financeiro/configuracoes/contador' },
-  { key: 'gateway',           label: 'Gateway',               href: '/settings/payment-gateways' },
+const aba = (key: string, label: string, href: string, icon?: string): PageHeaderGhost =>
+  icon ? { key, label, href, icon } : { key, label, href };
+
+/*
+ * GRUPOS ([W] 2026-12-10, ADR 0494): uma aba da barra (ou um item do "Configurar") que junta
+ * telas do mesmo tema. Clicar abre a primeira tela do grupo que a pessoa abre; dentro do grupo,
+ * a `FinanceiroAbas` mostra uma segunda linha com as telas dele (`telasDoGrupo`).
+ *   - Relatórios = Fluxo de caixa · DRE · Resumo do período (eram 3 abas e a barra estourava 1280px);
+ *   - Categorias = Financeiras · De despesa (duas tabelas, `fin_categorias` e `expense_categories`,
+ *     uma entrada só no Configurar).
+ * A key do grupo não é de tela: nenhuma página passa `active="grupo-…"`.
+ */
+export const TELAS_RELATORIOS: PageHeaderGhost[] = [
+  aba('fluxo', 'Fluxo de caixa', '/financeiro/fluxo', 'chart-column-increasing'),
+  aba('dre', 'DRE', '/financeiro/dre', 'file'),
+  aba('relatorios', 'Resumo do período', '/financeiro/relatorios', 'file'),
 ];
+
+export const TELAS_CATEGORIAS: PageHeaderGhost[] = [
+  aba('categorias', 'Financeiras', '/financeiro/categorias', 'folder'),
+  // Só vem do servidor com a flag `useV2FinanceiroDespesas` ligada.
+  aba('categorias-despesa', 'De despesa', '/expense-categories', 'folder'),
+];
+
+const GRUPOS: Record<string, PageHeaderGhost[]> = {
+  'grupo-relatorios': TELAS_RELATORIOS,
+  'grupo-categorias': TELAS_CATEGORIAS,
+};
+
+/** Financeiro: operar e analisar. */
+export const ABAS_FINANCEIRO: PageHeaderGhost[] = [
+  aba('unificado', 'Lançamentos', '/financeiro/unificado', 'banknote'),
+  aba('cobranca', 'Cobrança', '/financeiro/cobranca', 'receipt'),
+  // Só vem do servidor com a flag `useV2FinanceiroDespesas` ligada (sem ela, /expenses redireciona).
+  aba('despesas', 'Despesas', '/expenses'),
+  aba('grupo-relatorios', 'Relatórios', '/financeiro/fluxo', 'chart-column-increasing'),
+  aba('impostos', 'Impostos e obrigações', '/financeiro/impostos', 'receipt'),
+  aba('exportacao-contabil', 'Contabilidade', '/financeiro/exportacao-contabil'),
+];
+
+/** Banco: o que o banco diz, o casamento com os títulos e as contas. */
+export const ABAS_BANCO: PageHeaderGhost[] = [
+  aba('extrato', 'Extrato', '/financeiro/extrato', 'list'),
+  aba('conciliacao', 'Conciliação', '/financeiro/conciliacao', 'file'),
+  aba('contas-bancarias', 'Contas bancárias', '/financeiro/contas-bancarias', 'landmark'),
+];
+
+/** Configuração do Financeiro: fica no botão "Configurar", não nas abas. */
+export const CONFIGURAR_FINANCEIRO: PageHeaderGhost[] = [
+  aba('plano-contas', 'Plano de contas', '/financeiro/plano-contas', 'folder'),
+  aba('grupo-categorias', 'Categorias', '/financeiro/categorias', 'folder'),
+  aba('gateway', 'Gateway de pagamento', '/settings/payment-gateways', 'credit-card'),
+  aba('contador', 'Contador', '/financeiro/configuracoes/contador', 'user'),
+];
+
+/** Todas as telas do Financeiro (o Caixa não tem barra: é a gaveta do PDV, sozinho na sidebar). */
+export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
+  ...[...ABAS_FINANCEIRO, ...CONFIGURAR_FINANCEIRO].flatMap((g) => GRUPOS[g.key] ?? [g]),
+  ...ABAS_BANCO,
+  aba('caixa', 'Caixa do PDV', '/financeiro/caixa'),
+];
+
+export type FinanceiroAssunto = 'financeiro' | 'banco' | 'caixa';
+
+const KEYS_BANCO = new Set(ABAS_BANCO.map((g) => g.key));
+const KEYS_CONFIGURAR = new Set(
+  CONFIGURAR_FINANCEIRO.flatMap((g) => (GRUPOS[g.key] ?? [g]).map((t) => t.key)),
+);
+
+/** A key do grupo que contém esta tela, ou a própria key (tela fora de grupo). */
+export function abaDaTela(active: string): string {
+  for (const [grupo, telas] of Object.entries(GRUPOS)) {
+    if (telas.some((t) => t.key === active)) return grupo;
+  }
+  return active;
+}
+
+/**
+ * Item da barra (ou do Configurar) que a pessoa vê. Tela solta: ela mesma, se o servidor a mandou
+ * ou se está aberta. Grupo: aparece se sobra alguma tela dele, e leva à primeira que ela abre.
+ */
+function resolver(g: PageHeaderGhost, doServidor: Set<string>, active: string): PageHeaderGhost | null {
+  const telas = GRUPOS[g.key];
+  if (!telas) return g.key === active || doServidor.has(g.key) ? g : null;
+  const abre = telas.filter((t) => t.key === active || doServidor.has(t.key));
+  return abre[0] ? { ...g, href: abre[0].href } : null;
+}
+
+/**
+ * A segunda linha dentro de um grupo: as telas do grupo da tela aberta que a pessoa abre.
+ * Vazia fora de grupo ou com uma tela só (não há o que escolher).
+ */
+export function telasDoGrupo(menu: FinMenuEntry[] | undefined, active: string): PageHeaderGhost[] {
+  const telas = GRUPOS[abaDaTela(active)];
+  if (!telas) return [];
+  const doServidor = keysDoServidor(menu);
+  const abre = telas.filter((t) => t.key === active || doServidor.has(t.key));
+  return abre.length > 1 ? abre : [];
+}
+
+/** O assunto da tela aberta. Tela que não está em lista nenhuma é do Financeiro. */
+export function assuntoDe(active: string): FinanceiroAssunto {
+  if (active === 'caixa') return 'caixa';
+  return KEYS_BANCO.has(active) ? 'banco' : 'financeiro';
+}
+
+/** Entries do grupo FINANÇAS no menu do servidor (o mesmo filtro de `pickFinanceiroEntry`). */
+function entriesFinancas(menu: FinMenuEntry[] | undefined): FinMenuEntry[] {
+  return (menu ?? []).filter(
+    (m) => m.group === 'fin-op' || m.group === 'financas' || m.label?.toLowerCase() === 'financeiro',
+  );
+}
+
+function keysDoServidor(menu: FinMenuEntry[] | undefined): Set<string> {
+  return new Set(entriesFinancas(menu).flatMap((m) => (m.ghosts ?? []).map((g) => g.key)));
+}
+
+/**
+ * As abas da barra pra este menu e esta tela: as do assunto da tela aberta, só as que o servidor
+ * mandou (ele tira as que dariam 403 e a de Despesas com a flag desligada). A aba aberta fica
+ * sempre: quem está nela pode abri-la. Numa tela de configuração (Plano de contas…), a barra é a
+ * do Financeiro e a tela aberta entra no fim, marcada. O Caixa não tem barra (lista vazia).
+ * Uma tela de grupo (DRE, Categorias de despesa…) aparece pela aba do grupo: marque-a com
+ * `abaDaTela(active)`.
+ */
+export function abasDaBarra(menu: FinMenuEntry[] | undefined, active: string): PageHeaderGhost[] {
+  const assunto = assuntoDe(active);
+  if (assunto === 'caixa') return [];
+  const doServidor = keysDoServidor(menu);
+  const lista = assunto === 'banco' ? ABAS_BANCO : ABAS_FINANCEIRO;
+  const abas = lista.map((g) => resolver(g, doServidor, active)).filter((g): g is PageHeaderGhost => g !== null);
+  const grupoAberto = abaDaTela(active);
+  const config = CONFIGURAR_FINANCEIRO.find((g) => g.key === grupoAberto);
+  const configAberta = config ? resolver(config, doServidor, active) : null;
+  return configAberta ? [...abas, configAberta] : abas;
+}
+
+/** Itens do botão "Configurar": só na barra do Financeiro, e só os que o servidor mandou. */
+export function configurarDaBarra(menu: FinMenuEntry[] | undefined, active: string): PageHeaderGhost[] {
+  if (assuntoDe(active) !== 'financeiro') return [];
+  const doServidor = keysDoServidor(menu);
+  return CONFIGURAR_FINANCEIRO.map((g) => resolver(g, doServidor, '')).filter((g): g is PageHeaderGhost => g !== null);
+}
+
+/** A tela aberta é de configuração? (o botão "Configurar" fica marcado) */
+export function ehConfiguracao(active: string): boolean {
+  return KEYS_CONFIGURAR.has(active);
+}
+
+// ── Barra em linha própria (FinanceiroAbas): quantas abas cabem antes do `⋯ Mais` ──
+// Larguras medidas em produção 2026-12-09 a 1280px (ícone + rótulo, text-sm): "Financeiro"
+// 110px, "Impostos e obrigações" 180px. A estimativa abaixo passa por esses pontos; se o
+// estilo da aba mudar, re-meça — errar pra menos põe o `⋯` fora da tela (bug de 2026-12-09).
+const GAP = 2;
+const LARGURA_MAIS = 32;
+/** Botão "Configurar" à direita da barra (ícone + rótulo). */
+export const LARGURA_CONFIGURAR = 120;
+/** Espaço da barra a 1280px com a sidebar aberta — usado antes da 1ª medição. */
+export const FIN_LARGURA_BARRA_1280 = 965;
+
+/** Largura estimada de uma aba: padding + ícone + ~7,4px por caractere. */
+export function larguraAba(g: Pick<PageHeaderGhost, 'label' | 'icon'>): number {
+  return Math.round((g.icon ? 30 : 12) + 7.4 * g.label.length);
+}
+
+/**
+ * Quantas abas mostrar antes do `⋯`, dado o espaço disponível. `PageHeaderTabs` põe a aba ativa
+ * de fora no ÚLTIMO slot visível; aí a conta reserva a largura dela. Mínimo 1: nunca esconde a ativa.
+ * Usada pelo `FinanceiroAbas` (mora aqui e não no .tsx: módulo de componente só exporta componente).
+ */
+export function financeiroAbasQueCabem(largura: number, abas: PageHeaderGhost[], active: string, reservado = 0): number {
+  const total = abas.reduce((t, g) => t + larguraAba(g) + GAP, reservado);
+  if (total <= largura) return Math.max(1, abas.length);
+  // Sobra aba pro `⋯`: conta com o `⋯` reservado.
+  let usado = reservado + LARGURA_MAIS + GAP;
+  let cabem = 0;
+  for (const g of abas) {
+    const w = larguraAba(g) + GAP;
+    if (usado + w > largura) break;
+    usado += w;
+    cabem++;
+  }
+  const idx = abas.findIndex((g) => g.key === active);
+  const ultimo = abas[cabem - 1];
+  const ativa = abas[idx];
+  // A ativa de fora toma o último slot: tira mais um se a troca estoura o espaço.
+  if (idx >= cabem && ultimo && ativa && usado - larguraAba(ultimo) + larguraAba(ativa) > largura) cabem--;
+  return Math.max(1, cabem);
+}

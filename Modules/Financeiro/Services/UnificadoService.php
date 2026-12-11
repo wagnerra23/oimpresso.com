@@ -19,7 +19,7 @@ use Modules\Financeiro\Models\Titulo;
  * Multi-tenant Tier 0 (ADR 0093): business_id explícito no 1º arg.
  * Models usam BusinessScope global scope (defesa em profundidade).
  *
- * Coexiste com FluxoCaixaService (projeção 35d) e TituloService (boletos);
+ * Coexiste com FluxoCaixaService (projeção 35d);
  * este aqui só serve a tela /financeiro/unificado.
  */
 class UnificadoService

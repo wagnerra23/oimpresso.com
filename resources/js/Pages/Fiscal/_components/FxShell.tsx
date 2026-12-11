@@ -1,4 +1,4 @@
-// FxShell.tsx — wrapper das 7 páginas do módulo Fiscal
+// FxShell.tsx — wrapper das 8 páginas do módulo Fiscal
 // Port do design fiscal-page.jsx §6 FxShell (sub-nav horizontal + footer cheats)
 // ⌘K palette habilitada em PR #7 Wave (US-FISCAL-015) — busca cross-fiscal.
 
@@ -7,6 +7,7 @@ import { type MapaProcedencia } from '../_lib/procedencia';
 import { BotaoProcedencia } from './SeloProcedencia';
 import { FX_PAGES } from '../_lib/paginas-fiscais';
 import { useEffect, type ReactNode } from 'react';
+import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 
 import CmdKPalette from './CmdKPalette';
 import DebitosConhecidos from './DebitosConhecidos';
@@ -54,7 +55,7 @@ export default function FxShell({
   counts = {},
   children,
 }: FxShellProps) {
-  // Atalhos 1-7 pra navegar entre sub-páginas (placeholder pra # → noop)
+  // Atalhos 1-8 pra navegar entre sub-páginas (placeholder pra # → noop)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -108,28 +109,22 @@ export default function FxShell({
         </div>
       </header>
 
-      {/* `data-contract` ancora a subnav no Contrato de Tela (ADR 0286). Antes de 2026-09-09
-          o FxShell não tinha âncora nenhuma, então os 7 rótulos — a copy que [W] pegou
-          divergindo do protótipo — não estavam sob catraca nenhuma. */}
+      {/* A barra de abas é o `PageHeaderTabs` do DS — o mesmo da Fabricação (`FabricacaoAbas`).
+          No protótipo as duas são o `TabBar` do DS (`FxSubnav` → `CliTabs`, adaptador fino do
+          `TabBar`; `manufacturing-page.jsx` → `TabBar`). Até 2026-12-10 o Fiscal desenhava chips
+          próprios (`.fx-subnav-chip`), e a barra saía diferente da Fabricação.
+
+          `data-contract` ancora a subnav no Contrato de Tela (ADR 0286): os rótulos vêm de
+          `FX_PAGES` e são travados por `fiscal-subnav.contract.json`. */}
       <nav className="fx-subnav" aria-label="Páginas do módulo Fiscal" data-contract="fiscal-subnav">
-        {FX_PAGES.map(p => {
-          const active = route === p.id;
-          const disabled = p.url === '#';
-          const n = counts[p.id];
-          return (
-            <button
-              key={p.id}
-              type="button"
-              className={`fx-subnav-chip${active ? ' active' : ''}${disabled ? ' disabled' : ''}`}
-              onClick={() => !disabled && router.visit(p.url)}
-              disabled={disabled}
-              title={disabled ? 'Em PR seguinte' : `Atalho: ${p.short}`}
-            >
-              <span>{p.label}</span>
-              {n != null && n > 0 && <span className="n">{n}</span>}
-            </button>
-          );
-        })}
+        <PageHeaderTabs
+          ghosts={FX_PAGES.filter(p => p.url !== '#').map(p => {
+            const n = counts[p.id];
+            return { key: p.id, label: p.label, href: p.url, badge: n != null && n > 0 ? n : undefined };
+          })}
+          activeGhostKey={route}
+          maxVisible={FX_PAGES.length}
+        />
       </nav>
 
       <div className="fx-body">

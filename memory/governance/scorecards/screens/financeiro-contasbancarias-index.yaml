@@ -2,31 +2,56 @@
 # screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
 # A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
 # Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Regrade 2026-12-10 veio da TELA RENDERIZADA num harness Vite com o CSS do app (storage/app/qa-harness,
+# fora do git): Playwright 1280 e 375, axe-core wcag2a/aa/21aa na lista, no esqueleto, no vazio e com cada
+# painel aberto, foco medido (preso, Esc, devolvido), erro do servidor simulado. O harness NÃO tem AppShell
+# nem sub-nav do Financeiro e roda com dado fictício: produção não foi medida (sem smoke, sem dado real).
+# Ponderação: coluna Kamila de framework-15-dimensoes.md (= 30) + peso 1 na dim 16 ⇒ denominador 31,
+# a mesma escolha do financeiro-cobranca-index.yaml.
 screen: Financeiro/ContasBancarias/Index
 path: resources/js/Pages/Financeiro/ContasBancarias/Index.tsx
 archetype: list
 persona: eliana
-nota: 74
+nota: 89
+nota_exata: 89.8387
 nivel: "Advanced"
 baseline_anterior: 74   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista shadcn limpa com StatusBadge semantico e Sheet de config boleto; sweep #2666 tocou a tela mas o primary 'Nova conta' segue oklch 295 inline (TODO Wave5) e sem defer/skeleton — nota mantida."
-dimensoes: { density: 74, discoverability: 74, speed_to_task: 74, error_recovery: 72, cognitive_load: 78, aesthetic_usability: 76, affordance: 74, brand_confidence: 74, mobile_fit: 70, a11y_wcag: 72, i18n_ptbr: 82, performance_perceived: 68, information_hierarchy: 76, microcopy: 70, internal_consistency: 78, preflight_conformance: 72 }
+source: regrade-qa-financeiro-2026-12-10
+graded_at: "2026-12-10"
+resumo: "QA 2026-12-10 (74→89), com os 3 painéis avaliados: ContaSheet (Nova/Editar conta), ConfigurarBoletoSheet (Configurar/Editar boleto) e o AlertDialog de encerrar. Lista e tipos por Inertia::defer com esqueleto e 'Carregando contas…'; vazio com ação (ativa: 'Cadastrar a primeira conta'; encerrada: 'Ver contas ativas'); banco pelo nome; status do boleto em Badge do DS ('Faltam dados' · 'Boleto desligado' · 'Ativo · Carteira X'); 'Nova conta' pelo PageHeaderPrimary (sai o oklch inline); abaixo de 768px tipo/banco/boleto vão para sob o nome e o saldo fica à vista. Painéis: título e descrição, rótulo ligado em todo campo, erro do servidor junto do campo (role=alert, aria-invalid, aria-describedby), foco no 1º campo com erro, 'Salvando…' desligado, Esc fecha e o foco volta ao botão que abriu (antes caía no body). Nada mudou no que é salvo nem na validação do servidor. Abaixo de 97,5: contraste do Button do DS no hover, tabela à mão, produção não medida."
+dimensoes: { density: 88, discoverability: 90, speed_to_task: 90, error_recovery: 91, cognitive_load: 90, aesthetic_usability: 87, affordance: 91, brand_confidence: 88, mobile_fit: 92, a11y_wcag: 91, i18n_ptbr: 93, performance_perceived: 88, information_hierarchy: 89, microcopy: 91, internal_consistency: 86, preflight_conformance: 89 }
+nao_medido: "produção (smoke biz=1, dado real, LCP), leitor de tela real (NVDA), Pest no CT 100 (os testes de contrato e o Browser novo não rodaram antes do PR)"
+evidencias:
+  performance_perceived: "contas-carregando-1280.png: 5 linhas de esqueleto, contagem 'Carregando contas…', aria-busy na tabela; contrato UC-CTB-01 confere accounts em deferredProps"
+  mobile_fit: "contas-lista-375.png: scrollWidth 375 = clientWidth, 0 alvos <24px, saldo e menu da linha à vista"
+  a11y_wcag: "sonda.mjs: 0 violações axe em lista/esqueleto/vazio/encerrada e nos painéis a 1280 e 375, exceto o hover do Button do DS (1 serious)"
+  error_recovery: "drawer-nova-conta-erro-1280.png: 'Informe o nome da conta.' sob o campo, aria-invalid, foco no campo; toast diz quantos campos"
+  affordance: "sonda.mjs: foco preso nos 3 painéis; Esc fecha; foco devolvido a #contas-nome-1, #contas-acoes-1, 'Nova conta'"
+  microcopy: "'Boleto desligado', 'Ativo · Carteira 17', 'Ag. 0001-9 · Conta 12345-1', 'Emitir boleto por esta conta', 'Salvar dados de boleto'"
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Cobranca (FinanceiroPrimaryButton)"
-    fix: "Primary 'Nova conta' com style inline oklch 295 cru (TODO assumido); trocar pelo FinanceiroPrimaryButton shim"
+  - dim: "A11y-WCAG"
+    best_of_class: "GitHub Primer (contraste de botão conferido por estado, hover incluso)"
+    fix: "Button default do DS no hover dá 4,02:1 (#f8fafc sobre #876cc5) — axe serious no painel de boleto aberto por teclado. É do DS compartilhado: pedido separado ao dono do DS, não se conserta na tela. No tema escuro, o primário dá 2,74:1 e o Segmented inativo 2,24:1 (sonda-dark.mjs) — mesmo dono. NVDA/VoiceOver não foram rodados."
     esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Internal-consistency"
+    best_of_class: "Cobranca (DataTable/PT-01 com densidade e ordenação do DS)"
+    fix: "Tabela ainda escrita à mão (thead/tbody próprios), sem ordenação nem densidade do DataTable; troca é refator de tela com gate visual [W]"
+    esforco: medio
+    origin: regrade-qa-financeiro-2026-12-10
   - dim: "Performance-perceived"
-    best_of_class: "Dashboard (Deferred)"
-    fix: "accounts eager sem defer/skeleton; lista carrega sincrona"
+    best_of_class: "Cobranca (defer + skeleton medidos em produção)"
+    fix: "Inertia::defer + esqueleto feitos e medidos no harness; NÃO medido em produção (sem smoke biz=1, sem dado real, sem LCP). Fica conservador até o smoke."
     esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Microcopy"
-    best_of_class: "Stripe (CTA pra acao)"
-    fix: "Empty state 'Cadastre primeiro no POS' sem link/botao acionavel pro POS"
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Brand-confidence"
+    best_of_class: "Stripe (logo do banco na linha)"
+    fix: "Banco aparece como '001 · Banco do Brasil' em texto; sem marca visual do banco. Ícone de banco é asset novo do DS (decisão [W])"
+    esforco: medio
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "Cobranca (baseline visual em dia)"
+    fix: "A tela está no visreg-screens.json e os pixels mudaram; sob a ADR 0409 o snapshot não é autoridade, mas a captura nova precisa sair no CI deste PR"
     esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-qa-financeiro-2026-12-10

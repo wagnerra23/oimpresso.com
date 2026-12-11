@@ -16,7 +16,7 @@ import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Inline, Stack } from '@/Components/layout';
 import { PageHeader } from '@/Components/PageHeader';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 
 interface ItemDePara {
   origem_tipo: 'conta_bancaria' | 'plano_conta' | 'juros' | 'desconto';
@@ -165,12 +165,11 @@ export default function Contabilidade({ competencia: competenciaInicial }: Props
 
   return (
     <AppShellV2 title="Contabilidade" breadcrumbItems={[{ label: 'Financeiro' }, { label: 'Contabilidade' }]}>
-      <div className="p-6 max-w-6xl mx-auto">
+      <div className="p-6">
         <Stack gap={4}>
-          <PageHeader title="Contabilidade" subtitle={<>Leve os lançamentos do mês para o sistema do seu contador.</>}>
-            <div className="ml-auto">
-              <FinanceiroSubNav active="exportacao-contabil" hidePrimary />
-            </div>
+          <PageHeader title="Contabilidade" subtitle={<>Leve os lançamentos do mês para o sistema do seu contador.</>}
+            below={<FinanceiroAbas active="exportacao-contabil" />}
+          >
           </PageHeader>
 
           <div data-contract="formulario">

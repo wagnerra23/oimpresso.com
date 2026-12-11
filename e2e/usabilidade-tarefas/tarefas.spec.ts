@@ -119,31 +119,13 @@ test('T1 · Larissa · venda de balcão com 3 itens, desconto e pagamento misto 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 test('T2 · Larissa · achar quem deve e dar baixa num recebimento (Financeiro)', async ({ page }) => {
   const m = new Medidor(page, 'T2', 'Achar quem está devendo e dar baixa num recebimento');
+  // Desde 2026-12-10 /financeiro/contas-receber redireciona para a aba A receber da Unificada.
   await entrar(page, '/financeiro/contas-receber');
-  await expect(page.getByRole('heading', { name: /Contas a Receber/i }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\/financeiro\/unificado\?lente=receber/, { timeout: 20_000 });
   m.iniciar();
 
-  await m.passo('achar o devedor em Contas a Receber', async () => {
-    await expect(page.getByText('Marina Fictícia Devedora').first()).toBeVisible({ timeout: 15_000 });
-  });
-
-  await m.passo('procurar a ação de receber na linha', async () => {
-    const linha = page.getByRole('row').filter({ hasText: 'Marina Fictícia Devedora' }).first();
-    // "Receber" é link (leva o título à Visão Unificada) ou botão — os dois servem ao usuário.
-    const receber = linha.getByRole('link', { name: /receb|baixa|quitar/i }).or(linha.getByRole('button', { name: /receb|baixa|quitar/i }));
-    if ((await receber.count()) === 0) {
-      m.achado('T2: Contas a Receber lista o devedor mas não tem ação de receber/baixar na linha — a baixa mora na Visão Unificada.');
-      const link = page.getByRole('link', { name: /Vis[aã]o unificada|Lan[çc]amentos|Unificad/i }).first();
-      if ((await link.count()) > 0 && (await link.isVisible())) {
-        await m.clicar(link);
-      } else {
-        await m.contorno('/financeiro/unificado', 'sem link visível de Contas a Receber para a tela onde se dá baixa');
-      }
-    } else {
-      await m.clicar(receber.first());
-    }
-  });
-
+  // A antiga parada na Contas a Receber (achar o devedor e procurar a ação de receber) sumiu:
+  // o redirect já abre a tela onde mora o "Recebi".
   await m.passo('localizar o título na Visão Unificada', async () => {
     const titulo = page.getByRole('row').filter({ hasText: 'Marina Fictícia Devedora' }).first();
     const filtro = page.getByPlaceholder(/Filtrar nesta lista/i);

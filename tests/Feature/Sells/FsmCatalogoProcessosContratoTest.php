@@ -50,7 +50,6 @@ const FLX_REFS = [
     'OnCobrancaPagaCreateFinanceiroTitulo' => \Modules\Financeiro\Listeners\OnCobrancaPagaCreateFinanceiroTitulo::class,
     'DealPipelineService' => \Modules\Crm\Services\DealPipelineService::class,
     'FunilController' => \Modules\Crm\Http\Controllers\FunilController::class,
-    'ContaPagarController' => \Modules\Financeiro\Http\Controllers\ContaPagarController::class,
     'PurchaseOrderController' => \App\Http\Controllers\PurchaseOrderController::class,
     'SellController' => \App\Http\Controllers\SellController::class,
     'PurchaseRequisitionController' => \App\Http\Controllers\PurchaseRequisitionController::class,

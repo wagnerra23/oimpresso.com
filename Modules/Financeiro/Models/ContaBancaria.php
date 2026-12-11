@@ -74,11 +74,6 @@ class ContaBancaria extends Model
         return $this->hasMany(TituloBaixa::class, 'conta_bancaria_id');
     }
 
-    public function boletoRemessas(): HasMany
-    {
-        return $this->hasMany(BoletoRemessa::class, 'conta_bancaria_id');
-    }
-
     /**
      * Conta "padrão" para emitir cobrança: a primeira conta do business (menor id) que tem
      * credencial de gateway ligada. Não existe coluna de padrão — esta é a regra que a emissão

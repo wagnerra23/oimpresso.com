@@ -47,7 +47,7 @@ owner: wagner
 **Quero** ver todos os títulos a receber em aberto, com filtro por aging e por cliente
 **Para** decidir quem ligar primeiro pra cobrar e quanto entra esta semana
 
-**Implementado em:** `resources/js/Pages/Financeiro/ContasReceber/Index.tsx` · verificado@09767fc (2026-06-13)
+**Implementado em:** `resources/js/Pages/Financeiro/Unificado/Index.tsx` · `Modules/Financeiro/Http/Controllers/UnificadoController.php` — aba A receber (a tela Contas a Receber virou redirect para ela em 2026-12-10)
 
 **Definition of Done:**
 - [ ] Rota acessível apenas com `financeiro.contas_receber.view` (`403` caso contrário)
@@ -120,15 +120,15 @@ owner: wagner
 ### US-FIN-004 · Listar Contas a Pagar com vencimento próximo
 
 > **Área:** ContasPagar
-> **Rota:** `GET /financeiro/contas-pagar`
-> **Controller/ação:** `ContaPagarController@index`
+> **Rota:** `GET /financeiro/unificado?lente=pagar` (`/financeiro/contas-pagar` redireciona para cá desde 2026-12-10)
+> **Controller/ação:** `UnificadoController@index`
 > **Permissão Spatie:** `financeiro.contas_pagar.view`
 
 **Como** Larissa-financeiro
 **Quero** ver fornecedores a pagar com filtro "vence nos próximos 7 dias", "vencidos", "agendados"
 **Para** evitar juros por esquecimento e priorizar pagamentos críticos (ex: fornecedor que corta material)
 
-**Implementado em:** `resources/js/Pages/Financeiro/ContasPagar/Index.tsx` · verificado@09767fc (2026-06-13)
+**Implementado em:** `resources/js/Pages/Financeiro/Unificado/Index.tsx` (aba A pagar) · a tela própria saiu em 2026-12-10 ([W]: redirecionar)
 
 **Definition of Done:**
 - [ ] Mesmo padrão US-FIN-001, ajustado para `tipo=pagar`
@@ -289,6 +289,8 @@ owner: wagner
 > **Rota:** `POST /financeiro/contas-receber/{titulo}/boleto`
 > **Controller/ação:** `BoletoController@emitir`
 > **Permissão Spatie:** `financeiro.boletos.emitir`
+
+> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
 
 **Como** Larissa-financeiro
 **Quero** gerar boleto pra título a receber em 1 clique e mandar pro cliente por e-mail/WhatsApp
@@ -894,6 +896,8 @@ Sheet lateral em `/financeiro/boletos` pra emitir N boletos de uma vez a partir 
 > owner: wagner · priority: p2 · estimate: 16h · type: story
 > blocked_by: —
 
+> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
+
 **Implementado em:** _parcial_ · `resources/js/Pages/Financeiro/Cobranca/_components/SheetRemessaRetorno.tsx` · verificado@dd3ed7c (2026-07-01) — Sheet UI existe mas roda com dados MOCK (F3 UI-only); backend CnabDirectStrategy (gerarRemessa e processarRetorno) + upload e parse do .RET ainda pendentes.
 
 Sheet lateral pra upload de arquivo de Remessa CNAB (.REM) + processamento de arquivo de Retorno CNAB (.RET).
@@ -918,6 +922,8 @@ Sheet lateral pra upload de arquivo de Remessa CNAB (.REM) + processamento de ar
 > owner: wagner · priority: p2 · estimate: 4h · status: todo · type: story
 > blocked_by: —
 
+> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
+
 **Implementado em:** _pendente_ — endpoint `GET /financeiro/boletos/{id}/timeline` + seção "Linha do tempo" no drawer nunca construídos.
 
 Adicionar timeline cronológica no drawer detalhe do `/financeiro/boletos` mostrando todos os eventos do BoletoRemessa (criação → envio → pagamento → cancelamento).
@@ -938,6 +944,8 @@ Adicionar timeline cronológica no drawer detalhe do `/financeiro/boletos` mostr
 
 > owner: wagner · priority: p2 · estimate: 12h · status: todo · type: story
 > blocked_by: US-FIN-017 + Modules/Whatsapp omnichannel canal preferido
+
+> **2026-12-10:** a emissão antiga do Financeiro (`TituloService` → `CnabDirectStrategy`, tabela `fin_boleto_remessas` / model `BoletoRemessa`) foi removida (#12228 e a migration `2026_12_10_120000_drop_fin_boleto_remessas`): não tinha chamador e a tabela tinha 0 linhas em produção. Boleto, remessa/retorno CNAB e o histórico da cobrança moram no PaymentGateway (`cobrancas`, `cnab_retorno_uploads`; ADR 0456). Onde esta US cita `CnabDirectStrategy`, `TituloService` ou `BoletoRemessa`, leia o equivalente no PaymentGateway.
 
 **Implementado em:** _pendente_ — jobs `SendLembreteCobrancaJob`/`EscalateCobrancaAtivaJob`/`ProtestoJob` + tabela `cobranca_eventos` nunca construídos; funil de cobrança segue UI-only derivado de status.
 
@@ -1252,7 +1260,7 @@ Fecha ciclo PaymentGateway Onda 5 dogfooding. InterDriver mTLS cert upload funci
 > owner: — · sprint: Onda 27 · priority: p0 · estimate: 4h · status: doing · type: story
 > blocked_by: —
 
-**Implementado em:** _pendente_ — parcial em 2026-10-26: o aviso por e-mail antes do vencimento entrou no job da régua que já existe (`ReguaCobrancaJob`, config `dias_antes`, coluna `fin_titulo_lembretes.fase`; UC-CRREG-09/10), em vez do comando, da config e da tabela paralelos que o desenho original abaixo previa — seriam um segundo dono do mesmo envio. Campo `dias_antes` na aba Financeiro de `/business/settings` (UC-EMP-15) e meio de pagar na mensagem — Pix copia e cola, linha digitável ou link do boleto da cobrança ainda pagável do título ou da venda de origem (`MeioDePagarDoTitulo`, UC-CRREG-11). Falta WhatsApp (pelo `NotificadorClienteWhatsapp` da frente CRM). A âncora vira path quando a US fechar.
+**Implementado em:** _pendente_ — parcial em 2026-10-26: o aviso por e-mail antes do vencimento entrou no job da régua que já existe (`ReguaCobrancaJob`, config `dias_antes`, coluna `fin_titulo_lembretes.fase`; UC-CRREG-09/10), em vez do comando, da config e da tabela paralelos que o desenho original abaixo previa — seriam um segundo dono do mesmo envio. Campo `dias_antes` na aba Financeiro de `/business/settings` (UC-EMP-15) e meio de pagar na mensagem — Pix copia e cola, linha digitável ou link do boleto da cobrança ainda pagável do título ou da venda de origem (`MeioDePagarDoTitulo`, UC-CRREG-11). WhatsApp em 2026-12-11: opção "Também por WhatsApp" na régua (desligada por padrão), pelo contrato `App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp` (canal marcado "atende cobrança"), com a preferência do cliente em `contacts.canal_cobranca` e um lembrete por canal (UC-CRREG-12..16, `Modules/Financeiro/Tests/Feature/ReguaCobrancaWhatsappContratoTest.php`). Falta a tela de configuração com permissão (gear em /financeiro) do desenho original. A âncora vira path quando a US fechar.
 
 > **2026-10-26 — prioridade P0** pelo levantamento de concorrência de 2026-10-25 (régua só avisava depois do vencimento, e só por e-mail). `dias_antes` nasce **vazio**: negócio com a régua já ligada não passa a mandar aviso novo por efeito de deploy.
 
@@ -2132,10 +2140,10 @@ Refs: ROADMAP-SDD (sweep do mês) · handoff 2026-06-21-1250
 
 ### US-FIN-064 · Redirect ContasReceber/ContasPagar → Unificado (deprecação)
 
-> owner: — · priority: p2 · estimate: 4h · status: todo · type: story
+> owner: — · priority: p2 · estimate: 4h · status: done · type: story
 > blocked_by: —
 
-**Implementado em:** _pendente_ — US `todo`: redirect CR/CP -> Unificado ainda nao aplicado (telas seguem servidas).
+**Implementado em:** `Modules/Financeiro/Routes/web.php` (redirects `contas-receber.index` e `contas-pagar.index` para a Unificada com a lente; telas removidas em 2026-12-10)
 
 Follow-up das PRs #3712 (régua) + #3718 (deprecação charters). Decisão [W] 2026-07-03: as telas standalone /financeiro/contas-receber e /financeiro/contas-pagar são superadas pelo Unificado (lentes A receber/A pagar + FinBaixaSheet + emitirBoletoTitulo Banco Inter). Charters já em status: deprecated.
 
@@ -2148,6 +2156,12 @@ Follow-up das PRs #3712 (régua) + #3718 (deprecação charters). Decisão [W] 2
 - Atualizar os testes `test_contas_{receber,pagar}_legacy_*` (MultiTenantIsolationTest) pra asseverar o redirect 30x → /unificado.
 
 **Cuidados Tier 0:** business_id scope intacto; smoke prod pós-deploy (R1); ROTA LIVRE biz=4 usa Unificado — validar que a lente deep-link funciona. NÃO tocar cálculo.
+
+**Definition of Done:**
+- [x] `GET /financeiro/contas-receber` redireciona para `/financeiro/unificado?lente=receber` e `GET /financeiro/contas-pagar` para `?lente=pagar` (`MultiTenantIsolationTest`)
+- [x] A aba da Unificada fica travada pela permissão de quem só vê um lado (`UnificadoLentePermissaoContratoTest`)
+- [x] O que só a Contas a Receber tinha (lembretes, bruto/retido/líquido) está na aba A receber antes do redirect (UC-FUNI-09/10)
+- [x] Trio das duas telas removido; abas "Contas a Receber/Pagar" fora da barra e do topnav
 
 ### US-FIN-065 · Elevar tela Unificado/Novo a ≥70 (form unificado real de cobrança)
 
@@ -2408,3 +2422,62 @@ _PR 2 — tela:_
 - [x] Até 5 dias de atraso segue em "Cobrança ativa" e em "Em aberto" (UC-COB-11, borda de 5 dias exatos).
 - [x] Só leitura: o status gravado não muda (UC-COB-11).
 - [x] Tier 0: cobrança de outra empresa não entra (UC-COB-11, 98 × 99).
+
+### US-FIN-091 · Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1**
+
+> owner: — · priority: p1 · estimate: 12h · type: story
+> blocked_by: —
+
+**Implementado em:** _pendente_
+
+**Origem:** pedido [W] 2026-12-11, *"Na venda, PDV, faturamento, emissão de notas vai mandar o PDF junto. Crie os casos de uso de como deveria ser e confira"*, depois do botão de 2ª via (UC-COB-12 #12237, UC-FBT-16 #12239). A conferência abaixo foi feita no `main` de 2026-12-11, só leitura.
+
+**Conferência — como está hoje (verificado no código):**
+
+| Momento | Boleto nasce sozinho? | O que vai ao cliente | PDF do boleto junto? |
+|---|---|---|---|
+| Venda finalizada (Sells) | Não — só pelo botão do drawer (`POST /sells/{id}/emitir-cobranca`) | aviso `new_sale` (e-mail/SMS/WhatsApp pelo modelo de notificação); o WhatsApp pela API chama `NotificadorClienteWhatsapp::notificar` **sem anexo** (`app/Utils/NotificationUtil.php`, `enviarWhatsappPelaApi`) | **Não** |
+| PDV | Não | o mesmo aviso `new_sale`; o recibo 80mm só escreve "Boleto" como forma | **Não** |
+| Faturar (ação FSM) | Não | nada — a ação só muda a etapa (`app/Domain/Fsm/Modelos/CatalogoProcessos.php`, "Faturar") | **Não** |
+| NF-e autorizada | Não | e-mail com DANFE + XML (`DanfeNotaFiscalMail::attachments`, ligado por padrão); WhatsApp do DANFE por link, flag desligada | **Não** — os listeners da nota não leem `cobrancas` |
+| NFC-e | Não | e-mail do DANFE, desligado por padrão | **Não** |
+| NFS-e emitida | Não | nada ("Não envia ao tomador", `CatalogoProcessos.php` › nfse) | **Não** |
+| Régua de cobrança (09:00) | — | e-mail com Pix, linha digitável e **link** `Boleto: <url>` (`MeioDePagarDoTitulo::paragrafo`) | só link; boleto **CNAB fica sem link** (o PDF dele está em `payload_gateway.boleto_pdf_path`, que não é lido) |
+
+Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos (boleto, DANFE, Pix)", mas nenhum chamador passa boleto; o `SendBoletoEmailJob` citado em US-RB-ESC2 e na US 003 do RecurringBilling (`RecurringBilling/SPEC.md:782`) não existe em PHP nenhum; o evento `CobrancaEmitida` não é disparado pelos caminhos de venda nem de título; os e-mails do DANFE e do `new_sale` não checam o opt-out LGPD (a régua e o WhatsApp checam).
+
+**Decisões [W] 2026-12-11 (respostas ao levantamento):**
+- **D1 · Sempre que a nota é enviada e a forma é boleto, o boleto vai junto — sem configuração.** [W], na sequência: *"sempre que envia a nota e for boleto vai junto"* (supera a ideia inicial de uma opção por empresa). O envio acontece quando a nota é **autorizada** (e em todo reenvio da nota), não quando a venda é salva. Se o boleto ainda não existe, ele nasce nesse momento.
+- **D2 · Anexo.** O PDF do boleto vai **anexado**, não como link.
+- **D3 · DANFE + XML + boleto anexados, sem link que expira.** O arquivo vai na mensagem; nada depende de um link com prazo. O boleto CNAB vai anexado a partir do arquivo salvo da empresa.
+- **D4 · Proposta (orçamento) não leva nota, XML nem boleto.** Orçamento não é documento fiscal; a nota e o boleto só existem depois da venda.
+
+**Como é no Brasil (pesquisa 2026-12-11):**
+- O XML **tem de ir ao destinatário** logo depois da autorização: o emitente deve *"encaminhar ou disponibilizar download do arquivo da NF-e e seu respectivo Protocolo de Autorização ao destinatário"* (Ajuste SINIEF 07/2005, cláusula sétima, § 7º; em SP, Portaria CAT 162/2008, art. 13, § 6º). A forma (e-mail, download) é combinada entre as partes.
+- Mandar o boleto **no mesmo e-mail** da nota é prática de mercado, ligada por configuração: Omie (no cliente, "gerar boleto ao emitir a NF-e" + enviar boleto junto com DANFE e XML), CIGAM (parâmetro "XML + NF + BOLETO"), Senior (eDocs, "enviar arquivos adicionais/boleto em anexo") e Alterdata NFeasy (escolha dos anexos, envio automático após a autorização).
+- Orçamento/proposta não é documento fiscal: o fluxo é orçamento aprovado → pedido → nota → cobrança.
+
+**Decisão [W] 2026-12-11 sobre o opt-out:**
+- **D5 · O e-mail da nota vai sempre.** [W]: *"Sim, vai sempre"*. O XML é obrigação legal de entrega (Ajuste SINIEF 07/2005, cl. 7ª § 7º), não aviso: o e-mail da nota, com o boleto junto, vai ao e-mail de NF-e do cadastro **mesmo para quem recusou avisos**. O opt-out continua valendo para aviso de venda e régua de cobrança.
+
+**Casos de uso — como deveria ser:**
+- [ ] **CU-BJ-01 · Regra fixa, sem opção** — Não existe configuração para ligar ou desligar: venda (ou parcela) com forma **boleto** ⇒ todo envio da nota leva o boleto. Forma Pix, cartão, dinheiro ou à vista ⇒ a nota vai sem boleto. O **e-mail de NF-e** do cadastro do cliente define para onde a nota vai.
+- [ ] **CU-BJ-02 · NF-e autorizada leva tudo anexado** — Dado uma venda com forma boleto e boleto em aberto · Quando a NF-e é autorizada · Então o cliente recebe **um e-mail** com três anexos — `DANFE.pdf`, `<chave>.xml` e o PDF de cada boleto em aberto da venda — e no corpo o número da nota, o valor e a linha digitável de cada boleto. *Hoje: só DANFE + XML.*
+- [ ] **CU-BJ-03 · Venda no boleto ainda sem boleto** — Dado uma venda com forma boleto em 3 parcelas, sem boleto emitido · Quando a nota é autorizada · Então nascem os 3 boletos (um por parcela, no vencimento da parcela, na conta de boleto da empresa) e vão anexados no mesmo e-mail. Se a empresa não tem conta de boleto ou o banco recusa, a nota vai mesmo assim (DANFE + XML — a entrega do XML é obrigação) e o histórico da venda e o painel da nota mostram "nota enviada sem boleto: <motivo>", com "Reenviar nota e boleto" depois de resolver. Venda à vista, Pix ou cartão nunca gera boleto. *Hoje: o boleto só nasce no botão.*
+- [ ] **CU-BJ-04 · NFS-e** — Dado uma NFS-e emitida de uma venda com forma boleto · Quando é autorizada · Então o tomador recebe o PDF da NFS-e, o XML e o boleto anexados. *Hoje: a NFS-e não é enviada a ninguém.*
+- [ ] **CU-BJ-05 · Boleto CNAB anexado** — Dado um boleto do BB/CNAB, cujo PDF está salvo na pasta da empresa · Quando a nota é enviada · Então o PDF vai como anexo, lido do arquivo da própria empresa. *Hoje: o CNAB nem link tem.*
+- [ ] **CU-BJ-06 · Nada expira** — Nenhum documento da nota ou do boleto vai como link com prazo: o cliente abre o anexo daqui a um ano e ele está lá. O WhatsApp só entra nesta US quando mandar **arquivo** (documento) de verdade (US-WA-032); até lá, o canal da nota com boleto é o e-mail. *Hoje: o DANFE por WhatsApp é um link de 7 dias.*
+- [ ] **CU-BJ-07 · Proposta não leva nada fiscal** — Dado uma proposta/orçamento enviada ao cliente · Quando ela sai · Então não vai nota, XML nem boleto: só a proposta. *Hoje: confere — o envio manual (`NotificationController@send`) só pode anexar o PDF da própria proposta/venda (`attach_pdf`), nunca nota, XML ou boleto.*
+- [ ] **CU-BJ-08 · PDV** — Dado uma venda no PDV com forma boleto · Quando é finalizada · Então o operador imprime o boleto junto do cupom, e o e-mail segue a regra da nota (CU-BJ-02). *Hoje: o recibo só escreve "Boleto".*
+- [ ] **CU-BJ-09 · Faturar não envia sozinho** — A ação Faturar continua só mudando a etapa; quem dispara o envio é a **autorização da nota**. Faturar com emissão da nota no mesmo ato cai no CU-BJ-02.
+- [ ] **CU-BJ-10 · Uma vez só e reenviar** — O envio automático acontece uma vez por nota autorizada; todo reenvio da nota também leva o boleto (D1). O reenvio é manual, por **"Reenviar nota e boleto"** no painel da nota e no drawer do título, ao lado do "PDF / 2ª via" (UC-COB-12, UC-FBT-16).
+- [ ] **CU-BJ-11 · Boleto sem PDF** — Dado um boleto registrado sem PDF · Quando a nota é enviada · Então vão DANFE + XML, a linha digitável no corpo, e o histórico registra "boleto enviado sem PDF". Nunca vai e-mail sem a nota.
+- [ ] **CU-BJ-12 · Tier 0** — Só anexa boleto e nota da empresa da venda (`business_id`); o arquivo CNAB só sai da pasta `biz-{id}` da própria empresa (98 × 99). O e-mail da nota ignora o opt-out de avisos (D5); aviso de venda e régua continuam respeitando.
+
+- [x] **CU-BJ-13 · Recorrência: nota só se o plano estiver marcado** — A recorrência **não cria venda**: cada ciclo é uma **fatura** (`rb_invoices`). [W] 2026-12-11: *"se tiver marcado o envio de nota deveria tirar a nota e enviar"*. Dado a emissão automática ligada · Quando a fatura é paga · Então o campo **Nota fiscal** do plano decide: NF-e → emite a nota da fatura e manda DANFE + XML ao e-mail do cliente da fatura; "Sem nota" → nada; NFS-e → nenhuma NF-e de produto. Fatura avulsa segue emitindo. *Implementado:* `EmitirNFeAoReceberPagamento` (#12244) · teste `RecorrenciaNotaDoPlanoTest` (UC-FNFE-82). Como a nota sai **depois** do pagamento, a fatura recorrente não leva boleto junto (já está pago). *Backlog:* plano NFS-e fora do módulo Associações não tem quem emita a nota.
+
+**Relaciona:** US-FIN-010 (gerar e mandar o boleto), US-FIN-016 (boleto automático ao criar título — bloqueada), US-FIN-033 (régua; WhatsApp pendente), US-WA-032/319/320/321 (WhatsApp de mídia, venda e DANFE), US-RB-ESC2 e a US 003 do RecurringBilling (`RecurringBilling/SPEC.md:782`) (citam `SendBoletoEmailJob`, que não existe).
+
+**Fontes da pesquisa:** [Consulta SEFAZ-SP nº 3/2013](https://www.legisweb.com.br/legislacao/?id=469100) · [Inventti — XML ao destinatário](https://inventti.com.br/nf-e-ao-destinatario) · [Omie — boleto junto com a NF-e](https://ajuda.omie.com.br/pt-BR/articles/498839-como-envio-os-boletos-automaticamente-para-o-cliente-vendas-e-nf-e) · [CIGAM — XML + NF + BOLETO](https://www.cigam.com.br/wiki/index.php/Como_Enviar_o_DANFE_em_formato_PDF_para_o_e-mail_do_cliente%3F) · [Senior — boleto em anexo](https://documentacao.senior.com.br/documentoseletronicos/5.8.16/html_ajuda/documentacaoprocesso/envio-boleto.htm) · [Alterdata NFeasy — envio automático](https://ajuda.alterdata.com.br/nfeasybase/nf-easy/como-configurar-o-envio-automatico-de-e-mail-da-nf-e).
+
+**Fora desta US:** boleto da mensalidade (RecurringBilling); envio de arquivo pelo WhatsApp em si (US-WA-032).

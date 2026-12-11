@@ -74,6 +74,15 @@ last_run: "2026-12-06"
 
 ---
 
+## UC-CNLD-07 · Ligo a transcrição de áudio só neste canal
+- **Persona:** gestor do atendimento que paga pelo uso da transcrição.
+- **Aceite:** Dado dois canais da minha empresa, um ligado e outro desligado · Quando chega um áudio em cada um · Então só o do canal ligado vira texto, gera um registro de uso e aparece no uso do mês do canal; o pacote da empresa (ex.: Fisio) não interfere; ligar o canal de outra empresa dá 404.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/TranscricaoPorCanalContratoTest.php` — `UC-CNLD-07 · US-WA-330 · ...`.
+- **Fonte:** decisão [W] 2026-12-11 ("preciso por canal de atendimento. Cada cliente vai pagar pelo uso"; "não misture os módulos").
+- **Status: 🧪**
+
+---
+
 ## Backlog (prosa, sem UC — não há teste que os cite)
 
 - [BACKLOG] Re-parear (`connect` + poll de `status` a cada 3s) depende do daemon no CT 100 — sem teste de contrato nesta onda.

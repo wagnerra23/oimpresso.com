@@ -17,7 +17,7 @@ import React, { useState, useMemo, useCallback, useEffect, type ReactNode } from
 // Onda 12 (2026-05-19) — paridade 100% canon REAL (/cowork-preview/Oimpresso ERP - Chat.html):
 // emoji → lucide-react nos 8 botões + Download icon adicional + remoção FinMonthDigest
 // (não-canon) + summary numérica footer + KPI hero dark.
-import { Search, Plus, Sparkles, CheckSquare, Check, Play, Printer, RefreshCw, FolderOpen, Download, ChevronDown, TrendingUp, TrendingDown, Camera, Landmark, Eye, FileText, Percent, Link2, ShoppingBag, Wrench, Package, Receipt, Send, Archive, type LucideIcon } from 'lucide-react';
+import { Search, Plus, Sparkles, CheckSquare, Check, Play, Printer, FileDown, RefreshCw, FolderOpen, Download, ChevronDown, TrendingUp, TrendingDown, Camera, Landmark, Eye, FileText, Percent, Link2, ShoppingBag, Wrench, Package, Receipt, Send, Archive, BellRing, type LucideIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,7 +35,8 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { PageHeader } from '@/Components/PageHeader';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
+import LembretesPainel, { type Lembretes } from '@/Pages/Financeiro/_shared/LembretesPainel';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
 import { FinPillFrescor } from './_components/FinPillFrescor';
@@ -43,6 +44,7 @@ import { FinPillContaIndefinida } from './_components/FinPillContaIndefinida';
 import { FinSeloDevolucao, type SeloDevolucao } from './_components/FinSeloDevolucao';
 // 2026-12-09 (PR #12132): agrupar parcelas (a receber da venda + a pagar da devolução).
 import { FinAgruparSheet, FinAgrupamentoDoTitulo, type AgrupamentoDoTitulo, type ParcelaDeDevolucao } from './_components/FinAgrupamento';
+import { FinCancelarLoteSheet } from './_components/FinCancelarLoteSheet';
 import { FinConferidoToggle, FinConferidoBadge, useFinConferido, type UseFinConferidoApi } from './_components/FinConferidoToggle';
 import { FinCommentsThread, FinCommentsBadge, useFinComments, type UseFinCommentsApi } from './_components/FinCommentsThread';
 import { FinAuditTrail } from './_components/FinAuditTrail';
@@ -134,6 +136,8 @@ interface Lancamento {
   conferido_at: string | null;
   conferido_user_nome: string | null;
   valor_mutavel: boolean;
+  // Decisão [W] 2026-12-10: com pagamento ativo não se cancela (estorna antes) — UC-FCAN-05.
+  tem_baixa_ativa?: boolean;
   // Onda 21 (2026-05-19) #55 — Workflow aprovação pra títulos a pagar.
   aprovacao_status: 'pendente' | 'aprovado' | 'rejeitado' | null;
   // Gerar Boleto no drawer (2026-06-08) — linha digitável após emissão Inter.
@@ -143,7 +147,12 @@ interface Lancamento {
     nosso_numero: string | null;
     gateway: string;
     emitido_em: string;
+    /** UC-FIN-BOLETO-PDF: id da cobrança e se há PDF para baixar/reimprimir. */
+    cobranca_id?: number | null;
+    tem_pdf?: boolean;
   } | null;
+  /** US-FIN-072 — bruto/retido (NFS-e)/líquido; null quando o título não tem retenção. */
+  retencao?: { bruto: number; retido: number; liquido: number } | null;
 }
 
 interface Kpi {
@@ -234,6 +243,10 @@ interface Props {
   planosConta: PlanoConta[];
   periodLabel: string;
   businessName: string;
+  /** Abas que a permissão libera ([W] 2026-12-10): quem só vê um tipo fica preso nele. */
+  lentesPermitidas?: LenteId[];
+  /** US-FIN-071 — Inertia::optional: só chega quando o painel abre (reload `only: ['lembretes']`). */
+  lembretes?: Lembretes | null;
 }
 
 // ---------- Helpers ----------
@@ -531,7 +544,7 @@ function RejeitarInline({ tituloId }: { tituloId: number }) {
   const [motivo, setMotivo] = useState('');
   if (!aberto) {
     return (
-      <button type="button" className="os-btn ghost" style={{ color: 'oklch(0.55 0.10 25)' }} onClick={() => setAberto(true)}>
+      <button type="button" className="os-btn ghost" style={{ color: 'var(--color-destructive-fg)' }} onClick={() => setAberto(true)}>
         ✗ Rejeitar
       </button>
     );
@@ -550,10 +563,11 @@ function RejeitarInline({ tituloId }: { tituloId: number }) {
         onChange={(e) => setMotivo(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confirmar(); } if (e.key === 'Escape') setAberto(false); }}
         placeholder="Motivo da rejeição…"
+        aria-label="Motivo da rejeição"
         maxLength={255}
         className="h-7 w-44 rounded border border-border bg-background px-2 text-[12px] focus:outline-none focus:ring-1 focus:ring-destructive/50"
       />
-      <button type="button" className="os-btn ghost" style={{ color: 'oklch(0.55 0.10 25)' }} disabled={!motivo.trim()} onClick={confirmar}>
+      <button type="button" className="os-btn ghost" style={{ color: 'var(--color-destructive-fg)' }} disabled={!motivo.trim()} onClick={confirmar}>
         Confirmar rejeição
       </button>
       <button type="button" className="os-btn ghost" onClick={() => { setAberto(false); setMotivo(''); }}>
@@ -888,7 +902,11 @@ function FinKVCategoriaInline({ selected, categorias }: { selected: Lancamento; 
   );
 }
 
-function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { kpis: Kpi; lancamentos: Lancamento[]; onKpiSelect: (lente: LenteId, lifecycle: LifecycleId[]) => void; periodLabel: string; lenteAtiva: LenteId }) {
+function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva, permitidas = ['caixa', 'receber', 'pagar'] }: { kpis: Kpi; lancamentos: Lancamento[]; onKpiSelect: (lente: LenteId, lifecycle: LifecycleId[]) => void; periodLabel: string; lenteAtiva: LenteId; permitidas?: LenteId[] }) {
+  // Cartão de um tipo só aparece para quem vê aquele tipo; o saldo previsto soma os dois.
+  const verCaixa = permitidas.includes('caixa');
+  const verReceber = permitidas.includes('receber');
+  const verPagar = permitidas.includes('pagar');
   // Inventário por região 2026-07-07 (fila P1) — 3 affordances do protótipo que faltavam:
   // anel de lente ativa (fin-stat-on, financeiro-page.jsx:398), hover de elevação
   // (fin-boletos.css:65) e dot entrada/saída no label (Caso 08, fin-boletos.css:77).
@@ -979,7 +997,7 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { k
 
   return (
     <div className="fin-stats" data-contract="kpis">
-      <button type="button" className={`fin-stat fin-stat-hero ${kpiHover}${kpiOn('caixa')}`} onClick={() => onKpiSelect('caixa', ['ar', 'ap'])} aria-label="Filtrar abertos (a receber + a pagar)">
+      {verCaixa && <button type="button" className={`fin-stat fin-stat-hero ${kpiHover}${kpiOn('caixa')}`} onClick={() => onKpiSelect('caixa', ['ar', 'ap'])} aria-label="Filtrar abertos (a receber + a pagar)">
         {/* FX-2 (print 06-11): mês do hero vinha hardcoded "maio"; agora usa periodLabel
             (MESMA fonte do subtítulo da página — fonte única, sem drift de período). */}
         <small>
@@ -994,8 +1012,9 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { k
           <b className="mono">{brl(kpis.recebido.valor - kpis.pago.valor)}</b> realizado · <span className={pendente >= 0 ? 'fin-num-pos' : 'fin-num-neg'}>{brl(pendente)}</span> pendente
         </span>
         <FinSparkline tone={kpis.saldo_previsto >= 0 ? 'pos' : 'neg'} points={sparkPoints} />
-      </button>
+      </button>}
 
+      {verReceber && <>
       <button type="button" className={`fin-stat ${kpiSurface} ${kpiHover}${kpiOn('receber')}`} onClick={() => onKpiSelect('receber', ['re'])} aria-label="Filtrar recebidas (lente A receber)">
         <small><Dot tone="in" />Recebido</small>
         <b className="fin-num-pos">{brl(kpis.recebido.valor)}<DeltaBadge pct={kpis.delta_pct?.recebido} valor={kpis.recebido.valor} /></b>
@@ -1012,7 +1031,9 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { k
             : <>{kpis.a_receber.qtd} títulos</>}
         </span>
       </button>
+      </>}
 
+      {verPagar && <>
       <button type="button" className={`fin-stat ${kpiSurface} ${kpiHover}${kpiOn('pagar')}`} onClick={() => onKpiSelect('pagar', ['pa'])} aria-label="Filtrar pagas (lente A pagar)">
         <small><Dot tone="out" />Pago</small>
         <b className="fin-num-neg">{brl(kpis.pago.valor)}<DeltaBadge pct={kpis.delta_pct?.pago} valor={kpis.pago.valor} /></b>
@@ -1031,6 +1052,7 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva }: { k
             : <>{kpis.a_pagar.qtd} títulos</>}
         </span>
       </button>
+      </>}
     </div>
   );
 }
@@ -1256,7 +1278,8 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, comme
 // ---------- Página principal ----------
 // (FinanceiroSubNav extraído pra `_shared/FinanceiroSubNav.tsx` 2026-05-21 — ADR 0180 Fase 5 propagação)
 
-function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName }: Props) {
+function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes }: Props) {
+  const lentesVisiveis: LenteId[] = lentesPermitidas ?? ['caixa', 'receber', 'pagar'];
   // US-FIN-028 (Onda 22) — gate Spatie pra aprovar/rejeitar.
   // HOTFIX 2026-05-20: shared `auth.can` vem do HandleInertiaRequests.share como
   // OBJETO `Record<string, boolean>` (não array de strings — vide app/Http/Middleware/
@@ -1376,8 +1399,23 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   // Onda 25 (2026-05-25) US-FIN-021 — Insert manual via TituloCreateSheet.
   // `createTipo` controla qual variante abre (receber=verde · pagar=rose).
   const [createTipo, setCreateTipo] = useState<'receber' | 'pagar' | null>(null);
+  // UC-NOV-01 (QA 2026-12-10): `/financeiro/unificado?novo=receber|pagar` chega aqui com a
+  // gaveta de criar já aberta — é para onde o hub `/financeiro/unificado/novo` (e os
+  // "Novo lançamento" das telas irmãs que passam por ele) encaminha. O parâmetro sai da URL
+  // logo depois, para recarregar a página não reabrir a gaveta.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const novo = params.get('novo');
+    if (novo !== 'receber' && novo !== 'pagar') return;
+    setCreateTipo(novo);
+    params.delete('novo');
+    const qs = params.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+  }, []);
   // US-FIN-029 (Onda 23) — Sheet OCR boleto.
   const [ocrSheetOpen, setOcrSheetOpen] = useState(false);
+  // US-FIN-071 — painel "Lembretes de cobrança" (veio da Contas a Receber, [W] 2026-12-10).
+  const [lembretesOpen, setLembretesOpen] = useState(false);
   // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano). Botões
   // "Recebi/Paguei" abrem este sheet; espaço/bulk seguem baixa instantânea.
   const [baixaId, setBaixaId] = useState<number | null>(null);
@@ -1563,12 +1601,13 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
               do filtro grosso; chips lifecycle refinam DENTRO da lente. Pattern visual =
               pill segmented do Fluxo/Index.tsx (TabSwitcher), consistência declarada no
               charter do Fluxo. Deep-link ?lente= clamp caixa. */}
-          <div
+          {/* Só uma aba liberada pela permissão = nada a escolher: o seletor some. */}
+          {lentesVisiveis.length > 1 && <div
             className="inline-flex shrink-0 bg-muted rounded-md p-0.5 border border-border"
             role="group"
             aria-label="Lente do fluxo (camada 1 do filtro)"
           >
-            {FIN_LENTES.map((l) => (
+            {FIN_LENTES.filter((l) => lentesVisiveis.includes(l.id)).map((l) => (
               <button
                 key={l.id}
                 type="button"
@@ -1588,7 +1627,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                 {l.label}
               </button>
             ))}
-          </div>
+          </div>}
           {/* Primary "+ Novo título" — canto direito, roxo do canon var(--accent)
               (ADR 0190 — .os-btn.primary universal roxo 295, supersede hue 145 financas ADR 0182).
               Wagner 2026-05-21: Unificado é caso especial — mostra ambos receivable+
@@ -1647,11 +1686,8 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
       {/* Smoke dark 2026-07-07 [W]: linha do subnav em cor CHEIA do token (proto
           ph-nav border-bottom: 1px var(--border), financeiro.css:1823) — o /60
           praticamente sumia no dark. */}
-      <div className="mt-1 border-b border-border">
-        <FinanceiroSubNav
+      <FinanceiroAbas
           active="unificado"
-          hidePrimary
-          maxVisible={8}
           extraOverflowItems={[
             { key: 'buscar',     label: 'Buscar (⌘K)',     icon: <Search size={13} />,      onClick: () => setPaletteOpen(true) },
             { key: 'resumir',    label: 'Resumir mês',     icon: <Sparkles size={13} />,    onClick: () => setResumoOpen(true),                                  title: 'Resumo executivo do mês (narrativa compute-based · Onda 9 v1)' },
@@ -1659,11 +1695,14 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
             { key: 'apresentar', label: 'Apresentar',      icon: <Play size={13} />,        onClick: () => setPresentOpen(true),                                 title: 'Modo apresentação fullscreen (Esc fecha · 1/2/3 muda vista)' },
             { key: 'imprimir',   label: favs.count > 0 ? `Imprimir (${favs.count}★)` : 'Imprimir', icon: <Printer size={13} />, onClick: () => { setTranscriptOnlyFavs(false); setTranscriptOpen(true); }, title: 'Folha jurídica imprimível' },
             { key: 'exportar',   label: 'Exportar XLSX/PDF',icon: <Download size={13} />,   onClick: () => setPaletteOpen(true),                                 title: 'Exportar lançamentos do período' },
+            // US-FIN-071 — só pra quem vê contas a receber (a aba A receber existe).
+            ...(lentesVisiveis.includes('receber') ? [
+              { key: 'lembretes', label: 'Lembretes de cobrança', icon: <BellRing size={13} />, onClick: () => { setLembretesOpen(true); router.reload({ only: ['lembretes'] }); }, title: 'O que a régua de cobrança mandou e o que não saiu' },
+            ] : []),
           ]}
         />
-      </div>
 
-      <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} />
+      <KpiBar kpis={kpis} lancamentos={lancamentos} onKpiSelect={(l, lifecycle) => applyLente(l, lifecycle)} periodLabel={periodLabel} lenteAtiva={lente} permitidas={lentesVisiveis} />
 
       {/* Onda 12 (2026-05-19) — FinMonthDigest REMOVIDO (não-canon).
           Wagner pediu paridade 100% com canon REAL (/cowork-preview/Oimpresso ERP - Chat.html),
@@ -2284,9 +2323,11 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       <span
                         className="fin-drawer-tab-ct"
                         title={`Anomalia ${anom.severity}: ticket ${anom.kind === 'high' ? 'acima' : 'abaixo'} da média`}
-                        style={{ background: anom.kind === 'high' ? 'oklch(0.62 0.18 60)' : 'oklch(0.65 0.13 240)', color: 'white' }}
+                        style={{ background: anom.kind === 'high' ? 'var(--color-warning-fg)' : 'var(--color-info-fg)', color: 'white' }}
                       >
-                        !
+                        <span aria-hidden>!</span>
+                        {/* QA 2026-12-10: o `title` não é lido por leitor de tela; o aviso vai em texto. */}
+                        <span className="sr-only">{`Anomalia: valor ${anom.kind === 'high' ? 'acima' : 'abaixo'} da média`}</span>
                       </span>
                     );
                   })()}
@@ -2520,7 +2561,19 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                             <div className="text-[13px] text-foreground font-medium">Simples Nacional</div>
                           </div>
                         </Grid>
-                        {isIn && (
+                        {/* US-FIN-072 — retenção REAL lançada na autorização da NFS-e: bruto,
+                            retido e líquido do servidor (mesma conta da Contas a Receber). */}
+                        {isIn && selected.retencao && (
+                          <div className="mt-1.5 border-t border-border/60" data-contract="retencao-nfse">
+                            {([['Bruto', selected.retencao.bruto], ['Retido na NFS-e', -selected.retencao.retido], ['Líquido', selected.retencao.liquido]] as const).map(([rot, v], i) => (
+                              <Inline key={rot} align="baseline" justify="between" gap={0} className={'py-[5px]' + (i < 2 ? ' border-b border-border/60' : '')}>
+                                <span className="text-[12.5px] text-muted-foreground">{rot}</span>
+                                <span className={'text-[12.5px] font-mono tabular-nums ' + (i === 2 ? 'font-semibold' : 'font-medium')}>{brl(v)}</span>
+                              </Inline>
+                            ))}
+                          </div>
+                        )}
+                        {isIn && !selected.retencao && (
                           <div className="mt-1.5 border-t border-border/60">
                             <Inline align="baseline" justify="between" gap={0} className="py-[5px] border-b border-border/60">
                               <span className="text-[12.5px] text-muted-foreground">ISS retido · 5%</span>
@@ -2680,6 +2733,22 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                     <Printer className="h-4 w-4" aria-hidden />
                     <span className="ml-1">Recibo</span>
                   </Button>
+                  {/* UC-FIN-BOLETO-PDF (2026-12-11) — baixar/reimprimir o PDF do boleto (2ª via) pela
+                      mesma rota da Cobrança (UC-COB-12). Só aparece quando o servidor diz que há PDF. */}
+                  {selected.boleto?.tem_pdf && selected.boleto?.cobranca_id ? (
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" asChild>
+                      <a
+                        href={`/financeiro/cobranca/${selected.boleto.cobranca_id}/boleto`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Baixar PDF do boleto (2ª via)"
+                        data-contract="fin-boleto-pdf"
+                      >
+                        <FileDown className="h-4 w-4" aria-hidden />
+                        <span className="ml-1">PDF / 2ª via</span>
+                      </a>
+                    </Button>
+                  ) : null}
                   {/* Gerar Boleto no drawer (2026-06-08) — emite boleto Inter pro
                       título SEM sair da Visão Unificada. Quando já emitido, vira
                       "Copiar boleto" (linha digitável persistida em metadata). */}
@@ -3014,47 +3083,13 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
           onConfirmar={(vencimento) => submitBulk('agrupar', { vencimento }, () => setBulkAgruparOpen(false))}
         />
       )}
-      <Sheet open={bulkCancelOpen} onOpenChange={(o) => !o && setBulkCancelOpen(false)}>
-        <SheetContent side="right" className="fin-cowork w-[440px] sm:max-w-[440px]">
-          <SheetHeader>
-            <SheetTitle>Cancelar títulos em lote</SheetTitle>
-          </SheetHeader>
-          {(() => {
-            const selecionados = lancamentos.filter((l) => selectedRows.has(l.id));
-            const elegiveis = selecionados.filter((l) => l.status !== 'recebido' && l.status !== 'pago');
-            const totalCancel = elegiveis.reduce((s, l) => s + (l.valor_aberto ?? l.valor ?? 0), 0);
-            const pulados = selecionados.length - elegiveis.length;
-            return (
-              <div className="px-1 py-4 space-y-4">
-                <div className="text-sm text-foreground">
-                  Você está cancelando <b>{elegiveis.length}</b> título{elegiveis.length === 1 ? '' : 's'} totalizando <b>{brl(totalCancel)}</b>.
-                </div>
-                {pulados > 0 && (
-                  <div className="text-[12px] text-muted-foreground">
-                    {pulados} selecionado{pulados === 1 ? '' : 's'} já liquidado{pulados === 1 ? '' : 's'} — será{pulados === 1 ? '' : 'ão'} pulado{pulados === 1 ? '' : 's'} (estorno é outro fluxo).
-                  </div>
-                )}
-                <div className="text-[12px] text-muted-foreground">
-                  O cancelamento é registrado como status (append-only) — o título sai da lista e dos KPIs, e fica visível no filtro Arquivados.
-                </div>
-                <Inline gap={2} className="pt-2 border-t border-border">
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={elegiveis.length === 0}
-                    onClick={() => submitBulk('cancelar', {}, () => setBulkCancelOpen(false))}
-                  >
-                    Cancelar {elegiveis.length} título{elegiveis.length === 1 ? '' : 's'}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => setBulkCancelOpen(false)}>
-                    Voltar
-                  </Button>
-                </Inline>
-              </div>
-            );
-          })()}
-        </SheetContent>
-      </Sheet>
+      <FinCancelarLoteSheet
+        open={bulkCancelOpen}
+        onClose={() => setBulkCancelOpen(false)}
+        selecionados={lancamentos.filter((l) => selectedRows.has(l.id))}
+        onConfirmar={() => submitBulk('cancelar', {}, () => setBulkCancelOpen(false))}
+        brl={brl}
+      />
       <FinPresentationMode
         open={presentOpen}
         onClose={() => setPresentOpen(false)}
@@ -3139,6 +3174,8 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
         />
       )}
 
+      {/* US-FIN-071 — Lembretes de cobrança (aba A receber, ⋯). */}
+      <LembretesPainel aberto={lembretesOpen} onFechar={() => setLembretesOpen(false)} lembretes={lembretes ?? undefined} />
       {/* US-FIN-029 (Onda 23) — Sheet OCR boleto KILLER */}
       <FinOcrBoletoSheet
         open={ocrSheetOpen}
