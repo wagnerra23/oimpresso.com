@@ -11,6 +11,14 @@
     }
   },
   "workflows": {
+    "uc-critico-guard.yml": {
+      "nome": "Casos críticos (aviso) — comentário no PR quando um caso [T0]/[V0]/[E0] é removido, perde a marca, muda o Aceite, ou perde/pula o teste que o cita. Autorização = rótulo uc-critico-W aplicado pela conta do [W] (o workflow confere quem aplicou).",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-01-31",
+      "anchor": "Decisão [W] 2026-12-11 (\"para mudar tem que pedir minha autorização\") + FP medido antes: 30 de 4.655 commits do main em 3 meses, nenhum acidental (memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md). Script scripts/governance/uc-critico-guard.mjs, teste de mordida com 9 cenários e 5 mutantes mortos.",
+      "promote_by_razao": "Required só por decisão [W] depois de algumas semanas de aviso (ADR 0275). Na promoção: tirar o paths: do workflow (required-always-run.mjs) e re-postar a branch protection só via gh api --input com arquivo UTF-8 sem BOM (o nome tem U+00B7 e acento)."
+    },
     "deadlink-gate.yml": {
       "nome": "deadlink-gate (ratchet · integridade referencial) — catraca de integridade referencial doc↔doc: links markdown internos mortos no corpo VIVO (memory/** menos história append-only + *.md da raiz). Ratchet POR ARQUIVO vs governance/deadlink-baseline.json (dívida grandfathered; reprova só quem PIORA). Case-sensitive sempre (paridade Linux). Require-safe (sem paths-filter, roda em todo PR). GENERALIZA o Check V do memory-health (warn num subconjunto front-facing) pro corpus vivo inteiro com mordida — Check V segue como sentinela do subconjunto; este é a catraca do todo.",
       "classe": "gate",
