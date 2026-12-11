@@ -2444,7 +2444,7 @@ _PR 2 — tela:_
 | NFS-e emitida | Não | nada ("Não envia ao tomador", `CatalogoProcessos.php` › nfse) | **Não** |
 | Régua de cobrança (09:00) | — | e-mail com Pix, linha digitável e **link** `Boleto: <url>` (`MeioDePagarDoTitulo::paragrafo`) | só link; boleto **CNAB fica sem link** (o PDF dele está em `payload_gateway.boleto_pdf_path`, que não é lido) |
 
-Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos (boleto, DANFE, Pix)", mas nenhum chamador passa boleto; o `SendBoletoEmailJob` citado em US-RB-ESC2 e US-RECURRINGBILLING-003 não existe em PHP nenhum; o evento `CobrancaEmitida` não é disparado pelos caminhos de venda nem de título; os e-mails do DANFE e do `new_sale` não checam o opt-out LGPD (a régua e o WhatsApp checam).
+Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos (boleto, DANFE, Pix)", mas nenhum chamador passa boleto; o `SendBoletoEmailJob` citado em US-RB-ESC2 e na US 003 do RecurringBilling (`RecurringBilling/SPEC.md:782`) não existe em PHP nenhum; o evento `CobrancaEmitida` não é disparado pelos caminhos de venda nem de título; os e-mails do DANFE e do `new_sale` não checam o opt-out LGPD (a régua e o WhatsApp checam).
 
 **Decisões [W] antes de codar (o QUÊ — não é escolha técnica):**
 - **D1 · O boleto nasce sozinho?** Proposta: sim, quando a forma de pagamento da venda (ou da parcela) é boleto e a empresa tem conta de boleto ativa — um boleto por parcela — atrás de uma opção por empresa, desligada por padrão. Alternativa: continua manual (botão), e só o envio passa a ser automático.
@@ -2463,6 +2463,6 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [ ] **CU-BJ-08 · LGPD e Tier 0** — O envio respeita o opt-out do cliente por canal (e-mail e WhatsApp, `Contact::canReceive*Notification`), inclusive no e-mail do DANFE que hoje não checa. Só anexa boleto da própria empresa (`business_id` da venda); o link do CNAB é assinado, expira e não abre boleto de outra empresa (98 × 99).
 - [ ] **CU-BJ-09 · Reenviar à mão** — No painel da cobrança e no drawer do título, "Enviar ao cliente" reenvia o boleto pelo canal escolhido, ao lado do "PDF / 2ª via" (UC-COB-12, UC-FBT-16).
 
-**Relaciona:** US-FIN-010 (gerar e mandar o boleto, `:296`), US-FIN-016 (boleto automático ao criar título — bloqueada), US-FIN-033 (régua; WhatsApp pendente), US-WA-032/319/320/321 (WhatsApp de mídia, venda e DANFE), US-RB-ESC2 e US-RECURRINGBILLING-003 (citam `SendBoletoEmailJob`, que não existe).
+**Relaciona:** US-FIN-010 (gerar e mandar o boleto, `:296`), US-FIN-016 (boleto automático ao criar título — bloqueada), US-FIN-033 (régua; WhatsApp pendente), US-WA-032/319/320/321 (WhatsApp de mídia, venda e DANFE), US-RB-ESC2 e a US 003 do RecurringBilling (`RecurringBilling/SPEC.md:782`) (citam `SendBoletoEmailJob`, que não existe).
 
 **Fora desta US:** mandar arquivo de verdade pelo WhatsApp (o canal de hoje é só texto — US-WA-032); boleto da mensalidade (RecurringBilling).
