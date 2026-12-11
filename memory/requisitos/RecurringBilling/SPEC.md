@@ -1246,7 +1246,9 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 > owner: — · priority: p1 · estimate: 2h · type: story
 
-**Implementado em:** _pendente_ — parcial em 2026-12-11: coluna `contacts.canal_cobranca` (migration `Modules/Financeiro/Database/Migrations/2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php`) e a régua do Financeiro respeitando a escolha (UC-CRREG-12..16). Falta o campo no cadastro do cliente para o atendente marcar.
+**Implementado em:** `resources/js/Pages/Cliente/_drawer/ContatoTab.tsx` ("Cobrança por", UC-CIDX-47) gravando `contacts.canal_cobranca` (migration `Modules/Financeiro/Database/Migrations/2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php`), lido pela `Modules/Financeiro/Services/CanaisDeCobranca.php` na régua (UC-CRREG-12..16) e no envio ao emitir (UC-COBENV-06). 2026-12-11.
+
+**Testado em:** `tests/Feature/Cliente/ClienteCanalCobrancaTest.php` (UC-CIDX-47)
 
 **Como** atendente
 **Quero** marcar por onde o cliente recebe a cobrança: WhatsApp, e-mail ou os dois
@@ -1254,7 +1256,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 **Aceite:**
 - [x] Campo no cliente com `whatsapp`, `email` ou `ambos`; vazio = `ambos`. Cada canal só sai se o cliente tiver o dado e a empresa tiver o canal ligado.
-- [ ] Editável no cadastro/drawer do cliente; vale a partir do próximo envio.
+- [x] Editável no cadastro/drawer do cliente (aba Contato, "Cobrança por"); vale a partir do próximo envio.
 - [x] Tier 0: o WhatsApp de uma empresa só avisa cliente dela; teste 98 × 99 (UC-CRREG-16).
 
 ### US-RB-060 · Enviar a cobrança ao emitir a fatura

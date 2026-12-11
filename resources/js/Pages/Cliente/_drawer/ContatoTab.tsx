@@ -42,6 +42,8 @@ export interface ContactInfo {
   email_nfe?: string | null;
   site?: string | null;
   canal?: 'whatsapp' | 'email' | 'telefone' | 'presencial' | null;
+  // US-RB-059 — por onde a cobrança (boleto, Pix, lembretes) chega. null = os dois.
+  canal_cobranca?: 'whatsapp' | 'email' | 'ambos' | null;
 }
 
 export interface ContatoTabProps {
@@ -59,6 +61,15 @@ const CANAIS: Array<{ value: CanalValue; label: string }> = [
   { value: 'email', label: 'E-mail' },
   { value: 'telefone', label: 'Telefone' },
   { value: 'presencial', label: 'Presencial' },
+];
+
+type CanalCobrancaValue = 'ambos' | 'whatsapp' | 'email';
+
+// US-RB-059 — quem lê é a régua e o envio ao emitir (`CanaisDeCobranca`, Financeiro).
+const CANAIS_COBRANCA: Array<{ value: CanalCobrancaValue; label: string }> = [
+  { value: 'ambos', label: 'WhatsApp e e-mail' },
+  { value: 'whatsapp', label: 'Só WhatsApp' },
+  { value: 'email', label: 'Só e-mail' },
 ];
 
 function getCsrfToken(): string {
@@ -84,6 +95,7 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
   const [emailNfe, setEmailNfe] = useState<string>(contact.email_nfe ?? '');
   const [site, setSite] = useState<string>(contact.site ?? '');
   const [canal, setCanal] = useState<CanalValue | ''>((contact.canal as CanalValue) ?? '');
+  const [canalCobranca, setCanalCobranca] = useState<CanalCobrancaValue>(contact.canal_cobranca ?? 'ambos');
 
   const [savingField, setSavingField] = useState<string | null>(null);
   const [savedField, setSavedField] = useState<string | null>(null);
@@ -110,6 +122,7 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
     setEmailNfe(contact.email_nfe ?? '');
     setSite(contact.site ?? '');
     setCanal((contact.canal as CanalValue) ?? '');
+    setCanalCobranca(contact.canal_cobranca ?? 'ambos');
     setErrorField(null);
     setSavedField(null);
     setTocados(new Set());
@@ -143,6 +156,7 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
     else if (field === 'email_nfe') setEmailNfe((prev as string) ?? '');
     else if (field === 'site') setSite((prev as string) ?? '');
     else if (field === 'canal') setCanal((prev as CanalValue | '') ?? '');
+    else if (field === 'canal_cobranca') setCanalCobranca((prev as CanalCobrancaValue) ?? 'ambos');
   }, []);
 
   const performSave = useCallback(
@@ -231,6 +245,16 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
       performSave('canal', v, prev);
     },
     [canal, performSave]
+  );
+
+  const handleCanalCobrancaChange = useCallback(
+    (v: CanalCobrancaValue) => {
+      const prev = canalCobranca;
+      if (prev === v) return;
+      setCanalCobranca(v);
+      performSave('canal_cobranca', v, prev);
+    },
+    [canalCobranca, performSave]
   );
 
   const emailErrorVisivel = tocados.has('email') ? emailError : null;
@@ -352,6 +376,35 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
             saving={savingField === 'canal'}
             saved={savedField === 'canal'}
             backendError={errorField?.field === 'canal' ? errorField.message : null}
+          />
+        </div>
+
+        {/* US-RB-059 — por onde vão boleto, Pix e lembretes; a régua cai pro e-mail se o WhatsApp não sair */}
+        <div>
+          <Label variant="shadcn" htmlFor="ct-canal-cobranca" className={rotulo}>
+            Cobrança por
+          </Label>
+          <Select
+            value={canalCobranca}
+            onValueChange={(v) => handleCanalCobrancaChange(v as CanalCobrancaValue)}
+            disabled={disabled}
+          >
+            <SelectTrigger id="ct-canal-cobranca" variant="cowork" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CANAIS_COBRANCA.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldStatus
+            hint="boleto, Pix e lembretes · se o WhatsApp não sair, vai o e-mail"
+            saving={savingField === 'canal_cobranca'}
+            saved={savedField === 'canal_cobranca'}
+            backendError={errorField?.field === 'canal_cobranca' ? errorField.message : null}
           />
         </div>
 

@@ -19,7 +19,7 @@ describe('Cliente · aba Contato como o protótipo', () => {
     const { container } = render(<ContatoTab contact={{ id: 1, name: 'Gráfica Teste' } as never} />);
     const rotulos = [...container.querySelectorAll('label')].map((l) => l.textContent?.trim());
     expect(rotulos).toEqual([
-      'Telefone principal', 'Telefone alternativo', 'Telefone 3', 'Canal preferido',
+      'Telefone principal', 'Telefone alternativo', 'Telefone 3', 'Canal preferido', 'Cobrança por',
       'E-mail', 'E-mail comercial', 'E-mail NF-e', 'Site',
     ]);
   });
@@ -27,7 +27,7 @@ describe('Cliente · aba Contato como o protótipo', () => {
   it('UC-CIDX-31 · Canal preferido é uma lista (não mais botões) e mostra o canal gravado', () => {
     render(<ContatoTab contact={{ id: 2, name: 'Gráfica Teste', canal: 'email' } as never} />);
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
-    const lista = screen.getByRole('combobox');
+    const lista = screen.getAllByRole('combobox').find((el) => el.id === 'ct-canal')!;
     expect(lista.id).toBe('ct-canal');
     expect(lista.textContent).toContain('E-mail');
   });
@@ -37,5 +37,14 @@ describe('Cliente · aba Contato como o protótipo', () => {
     expect(screen.getByText('opcional · recados')).toBeTruthy();
     expect(screen.getByText('opcional · contador')).toBeTruthy();
     expect(screen.queryByText(/\(opcional/)).toBeNull();
+  });
+
+  it('UC-CIDX-47 · "Cobrança por" mostra o canal gravado; sem valor, "WhatsApp e e-mail"', () => {
+    render(<ContatoTab contact={{ id: 4, name: 'Gráfica Teste', canal_cobranca: 'whatsapp' } as never} />);
+    expect(document.getElementById('ct-canal-cobranca')?.textContent).toContain('Só WhatsApp');
+    cleanup();
+    render(<ContatoTab contact={{ id: 5, name: 'Gráfica Teste' } as never} />);
+    expect(document.getElementById('ct-canal-cobranca')?.textContent).toContain('WhatsApp e e-mail');
+    expect(screen.getByText('boleto, Pix e lembretes · se o WhatsApp não sair, vai o e-mail')).toBeTruthy();
   });
 });

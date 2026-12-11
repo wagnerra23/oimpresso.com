@@ -189,6 +189,7 @@ on:
       - 'config/sells.php'
       - 'Modules/NfeBrasil/Services/NfeService.php'  # US-SELL-078 base da nota sem o ST
       - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'  # US-SELL-077 cancelamento devolve estoque
+      - 'Modules/PaymentGateway/Jobs/CancelarCobrancasDaVendaJob.php'  # UC-VCAN-17/18 boleto cai com a venda
       # Sob teste em SellsTravaAposNotaContratoTest (US-SELL-072): contrato e leitores de nota.
       - 'app/Contracts/Fiscal/**'
       - 'Modules/NfeBrasil/Services/NotaDaVendaNfeBrasil.php'
@@ -304,6 +305,7 @@ jobs:
               - 'config/sells.php'
               - 'Modules/NfeBrasil/Services/NfeService.php'  # US-SELL-078 base da nota sem o ST
               - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'  # US-SELL-077 cancelamento devolve estoque
+              - 'Modules/PaymentGateway/Jobs/CancelarCobrancasDaVendaJob.php'  # UC-VCAN-17/18 boleto cai com a venda
               - 'app/Contracts/Fiscal/**'
               - 'Modules/NfeBrasil/Services/NotaDaVendaNfeBrasil.php'
               - 'Modules/NfeBrasil/Services/CancelamentoFiscalNfeBrasil.php'
@@ -635,6 +637,7 @@ jobs:
             tests/Feature/Sells/AppOrcamentoRapidoContratoTest.php \
             tests/Feature/Sells/AppPagamentosApiContratoTest.php \
             tests/Feature/Sells/AppPagamentosEscritaContratoTest.php \
+            tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ContratoTest.php \
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
             tests/Feature/Sells/SellsKitEstoqueContratoTest.php \
@@ -660,6 +663,7 @@ jobs:
             tests/Feature/Sells/AdiantamentoSomaContratoTest.php \
             tests/Feature/Sells/ResgatePontosContratoTest.php \
             tests/Feature/Sells/CancelamentoDaVendaContratoTest.php \
+            tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php \
             tests/Feature/Sells/DescontosContratoTest.php \
             tests/Feature/Sells/SellsPosIndexContratoTest.php \
             tests/Feature/Sells/QuotationConvertTest.php \

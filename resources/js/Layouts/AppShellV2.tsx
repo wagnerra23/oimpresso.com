@@ -590,6 +590,11 @@ export default function AppShellV2({
             <nav className="sb-body" aria-label="Navegação principal" data-contract="sb-corpo">
               <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
             </nav>
+            {/* "Reclamar ou sugerir" fixo no pé da barra (ADR 0105, UC-SHELL-05): o flutuante
+                no canto inferior direito cobria as opções da venda (ROTA LIVRE, 2026-12-11). */}
+            <div style={{ padding: '4px 8px' }} data-contract="sb-reclamar">
+              <ReclamarOuSugerir variante="sidebar" compacto={renderSidebarMode === 'rail'} />
+            </div>
             <SidebarFooter
               nome={user.nome}
               email={user.email}
@@ -716,11 +721,9 @@ export default function AppShellV2({
                então o botão chevron ficava órfão e confundia o usuário com o
                chevron de páginas que têm sidebar própria (ex: Whatsapp UX
                polish round 2 — Wagner 2026-05-11). */}
-            {/* Lado direito: "Reclamar ou sugerir" (ADR 0105 — some sozinho sem o VozDoCliente
-               na empresa; UC-SHELL-05) + toggle LinkedApps. Um só `marginLeft: auto`: dois
-               dividiriam o espaço livre e jogariam o botão pro meio da barra. */}
+            {/* Lado direito: toggle LinkedApps. "Reclamar ou sugerir" mora no pé da barra
+               lateral desde 2026-12-11 (um lugar só, em toda tela). */}
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ReclamarOuSugerir />
               {conversaFoco && (
                 <button
                   className="icon-btn"
@@ -742,8 +745,9 @@ export default function AppShellV2({
             </div>
           </header>
           )}
-          {/* Tela sem topbar (hideTopbar) continua com o botão — flutuante, ao lado do Tweaks. */}
-          {hideTopbar && <ReclamarOuSugerir variante="flutuante" />}
+          {/* Barra lateral escondida (modo `hidden`, desktop): o botão volta como ícone flutuante
+             no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
+          {!isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
 
           <main className="main-body">
             {espaco && (
