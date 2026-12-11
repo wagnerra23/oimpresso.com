@@ -351,7 +351,9 @@ export default function DiscountIndex({ descontos, opcoes: op, formatoData, perm
   return (
     <AppShellV2>
       <Head title="Descontos" />
-      <div className="container mx-auto px-6 py-6 space-y-4">
+      {/* Cabeçalho de ponta a ponta e corpo com o respiro das outras telas de Vendas (sem o
+          `container mx-auto`, que estreitava e centralizava a tela em monitor largo). */}
+      <div>
         <div data-contract="cabecalho">
           <PageHeader
             title="Descontos"
@@ -365,6 +367,7 @@ export default function DiscountIndex({ descontos, opcoes: op, formatoData, perm
           />
         </div>
 
+        <div className="px-6 py-6 space-y-4">
         <Alert data-contract="aviso">
           <AlertTitle>Ver × editar</AlertTitle>
           <AlertDescription>
@@ -409,6 +412,7 @@ export default function DiscountIndex({ descontos, opcoes: op, formatoData, perm
           </Inline>
           {aviso && <p className="px-4 pb-3 text-sm" role="status" aria-live="polite">{aviso}</p>}
         </section>
+        </div>
       </div>
 
       <Sheet open={form !== null} onOpenChange={(aberto) => { if (!aberto) setForm(null); }}>
