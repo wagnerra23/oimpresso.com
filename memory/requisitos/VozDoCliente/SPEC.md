@@ -122,11 +122,10 @@ entregues pela existência deste módulo:
 > owner: — · priority: p1 · estimate: 4h · status: doing · type: story
 > origem: [ADR 0495](../../decisions/0495-chamado-de-suporte-com-ia.md) (proposta) — onda 1
 
-**Implementado em:** `Modules/VozDoCliente/Services/AbrirChamado.php` · `Modules/VozDoCliente/Http/Controllers/SinalController.php`
+**Implementado em:** _pendente_
 
-**Testado em:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` (UC-VOZ-17)
-
-> Fatia entregue: o chamado é o registro de `voz_sinais` e o contrato `AbrirChamado` é a única porta de escrita.
+> Fatia entregue (código em `Modules/VozDoCliente/Services/AbrirChamado.php` e `SinalController::store`, teste
+> `tests/Feature/VozDoCliente/ReclamarContratoTest.php` UC-VOZ-17): o chamado é o registro de `voz_sinais` e o contrato `AbrirChamado` é a única porta de escrita.
 > Falta o histórico de respostas (entra com a IA, US-VOZDOCLIENTE-007).
 
 1. Tabela do chamado no `VozDoCliente` com `business_id` (Tier 0), quem abriu, canal de entrada, texto literal, tela de origem, situação e histórico de respostas.
@@ -138,11 +137,10 @@ entregues pela existência deste módulo:
 > owner: — · priority: p1 · estimate: 3h · status: doing · type: story
 > blocked_by: US-VOZDOCLIENTE-004
 
-**Implementado em:** `app/Http/Middleware/HandleInertiaRequests.php` · `Modules/VozDoCliente/Http/Requests/StoreSinalRequest.php`
+**Implementado em:** _pendente_
 
-**Testado em:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` (UC-SHELL-05, UC-SHELL-08)
-
-> Fatia entregue: critério 1 (botão para todos, sem pacote nem permissão). Do critério 2, o superadmin já vê a
+> Fatia entregue (código em `HandleInertiaRequests::vozDoClienteAtivo` e `StoreSinalRequest::authorize`, teste
+> `ReclamarContratoTest` UC-SHELL-05/08): critério 1 (botão para todos, sem pacote nem permissão). Do critério 2, o superadmin já vê a
 > caixa de todas as empresas (#12238); falta a empresa cliente ver os próprios chamados.
 
 1. O botão "Reclamar ou sugerir" aparece para todo usuário de toda empresa, sem pacote; abrir chamado não é cobrado.
