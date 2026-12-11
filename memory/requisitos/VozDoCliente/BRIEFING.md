@@ -2,7 +2,7 @@
 module: VozDoCliente
 status: em-construcao
 status_nota: "Fundação entregue (entidade + canal autenticado + caixa). Sem uso em produção ainda — nenhum business tem o pacote habilitado."
-updated_at: "2026-10-13"
+updated_at: "2026-12-11"
 owner: W
 ---
 
@@ -33,6 +33,8 @@ ninguém sabe dizer de onde veio. O módulo fecha esse buraco na origem.
 | Caixa de triagem (Blade) | removida no F5 de 2026-10-27 (substituída pela Page) |
 | Caixa em React (`VozDoCliente/Caixa`, só leitura + filtro por situação) | entregue (2026-10-13, modulos-faltantes/03); flag ligada para todas em 2026-10-13, única tela desde o F5 de 2026-10-27 |
 | Isolamento cross-tenant Tier 0 | entregue + teste |
+| Botão "Reclamar ou sugerir" para todo usuário logado, sem pacote nem permissão | entregue (2026-12-11, ADR 0495 onda 1, US-VOZDOCLIENTE-005) |
+| Contrato `AbrirChamado`: única porta de escrita do chamado, empresa explícita | entregue (2026-12-11, US-VOZDOCLIENTE-004); WhatsApp e formulário passam a usar na onda 2 |
 | Roteamento ao módulo dono | não construído |
 | Triagem que vira US | não construído |
 | Contagem no brief diário | não construído |

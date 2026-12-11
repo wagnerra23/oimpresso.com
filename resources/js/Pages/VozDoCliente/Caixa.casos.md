@@ -65,6 +65,16 @@ last_run: "2026-12-02"
 - **Teste:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` — `UC-VOZ-14`.
 - **Status: 🧪**
 
+## UC-VOZ-17 · Outro módulo abre chamado pelo contrato, na empresa certa
+- **Persona:** o WhatsApp ou o formulário por link abrindo chamado de um cliente (ADR 0495).
+- **Aceite:** Dado o contrato `AbrirChamado` chamado com a empresa do cliente, mesmo numa sessão de outra empresa ·
+  Então o chamado é gravado na empresa recebida, com o canal, o texto literal e situação pendente · O mesmo texto na
+  mesma empresa devolve o mesmo chamado; em outra empresa é outro · A caixa da empresa da sessão não o mostra ·
+  Canal, tipo ou empresa inválidos são recusados.
+- **Teste:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` — `UC-VOZ-17`.
+- **Fonte:** ADR 0495 (decisão [W] 2026-12-11, "não misture os módulos"), US-VOZDOCLIENTE-004.
+- **Status: 🧪**
+
 ## Sem teste ainda
 
 - [BACKLOG] Pendente com gravidade alta tem a trilha `urgent`; fechado aparece atenuado (comportamento só no navegador — E2E).

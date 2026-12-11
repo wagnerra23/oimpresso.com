@@ -8,6 +8,7 @@ use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\VozDoCliente\Entities\Sinal;
+use Modules\VozDoCliente\Services\AbrirChamado;
 use Modules\VozDoCliente\Http\Requests\StoreSinalRequest;
 
 /**
@@ -122,35 +123,16 @@ class SinalController extends Controller
         $dados = $request->validated();
         $texto = (string) $dados['texto'];
 
-        // Dedup: mesmo business + mesmo texto = o mesmo sinal. `firstOrCreate`
-        // sobre a unique (business_id, hash_origem) evita que reenvio por
-        // impaciência (clicar duas vezes) vire duas linhas na caixa.
-        //
-        // SEM `withoutGlobalScope` de propósito: o business do scope e o daqui
-        // são o mesmo (ambos da sessão), então o scope é redundante — e furar o
-        // scope sem necessidade é o que a proibição Tier 0 barra.
-        //
-        // `firstOrNew` + `forceFill` (e não `firstOrCreate`): `tipo` e `tela` não estão no
-        // `$fillable` de Sinal, e tocar o Model acorda a dívida grandfathered do
-        // MultiTenantScopeArchitectureTest. O business continua vindo da sessão, explícito.
-        $sinal = Sinal::firstOrNew([
-            'business_id' => $businessId,
-            'hash_origem' => Sinal::hashDe($businessId, $texto),
+        // Toda escrita do chamado passa pelo contrato (ADR 0495): dedup por business + texto, texto
+        // literal, business explícito — aqui, o da sessão.
+        $sinal = app(AbrirChamado::class)->abrir($businessId, 'sistema', $texto, [
+            'user_id'    => auth()->id(),
+            'autor_nome' => auth()->user()->first_name ?? null,
+            'tipo'       => $dados['tipo'] ?? 'problema',
+            'severidade' => $dados['severidade'] ?? null,
+            'url_vista'  => $dados['url_vista'] ?? $request->headers->get('referer'),
+            'tela'       => $dados['tela'] ?? null,
         ]);
-
-        if (! $sinal->exists) {
-            $sinal->forceFill([
-                'user_id'    => auth()->id(),
-                'autor_nome' => auth()->user()->first_name ?? null,
-                'canal'      => 'sistema',
-                'tipo'       => $dados['tipo'] ?? 'problema',
-                'texto'      => $texto,
-                'severidade' => $dados['severidade'] ?? null,
-                'url_vista'  => $dados['url_vista'] ?? $request->headers->get('referer'),
-                'tela'       => $dados['tela'] ?? null,
-                'status'     => Sinal::STATUS_PENDENTE,
-            ])->save();
-        }
 
         // O botão do shell manda por fetch JSON (sem visita Inertia): uma visita recarregaria
         // a tela em que a pessoa estava e poderia perder o que ela digitou ali.
