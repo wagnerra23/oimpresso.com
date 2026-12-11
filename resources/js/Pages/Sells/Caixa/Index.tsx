@@ -288,8 +288,8 @@ export default function SellsCaixaIndex() {
                   <tr>
                     <th>Forma</th>
                     <th>Compensação</th>
-                    <th>Vendas</th>
-                    <th>Total</th>
+                    <th className="vc-num">Vendas</th>
+                    <th className="vc-num">Total</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -536,7 +536,7 @@ function TurnoMovimentos({ turno }: { turno: Turno | null }) {
   }
   return (
     <>
-      <p className="vc-muted">
+      <p className="vc-muted vc-turno-info">
         Turno #{turno.id} · aberto em {turno.abertoEm}
         {turno.local ? ` · ${turno.local}` : ''} · troco inicial {fmtBRL(turno.trocoInicial)}
       </p>
@@ -544,9 +544,9 @@ function TurnoMovimentos({ turno }: { turno: Turno | null }) {
         <thead>
           <tr>
             <th>Forma</th>
-            <th>Vendas</th>
-            <th>Despesas</th>
-            <th>Devoluções</th>
+            <th className="vc-num">Vendas</th>
+            <th className="vc-num">Despesas</th>
+            <th className="vc-num">Devoluções</th>
           </tr>
         </thead>
         <tbody>
@@ -568,17 +568,18 @@ function TurnoMovimentos({ turno }: { turno: Turno | null }) {
           </tr>
         </tfoot>
       </table>
+      <h4 className="vc-sub-h" id="vc-lancamentos">Lançamentos do turno</h4>
       {turno.movimentos.length === 0 ? (
         <p className="vc-empty">Sem movimentos no turno.</p>
       ) : (
-        <table className="vc-pay-table" aria-label="Movimentos do turno">
+        <table className="vc-pay-table" aria-labelledby="vc-lancamentos">
           <thead>
             <tr>
               <th>Hora</th>
               <th>Tipo</th>
               <th>Forma</th>
               <th>Venda</th>
-              <th>Valor</th>
+              <th className="vc-num">Valor</th>
             </tr>
           </thead>
           <tbody>

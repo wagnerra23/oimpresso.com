@@ -1846,13 +1846,27 @@
 .sells-cowork .vc-pay-table th, .sells-cowork .vc-pay-table td {
   padding:9px 16px; text-align:left; border-bottom:1px solid var(--border-2);
 }
+/* Cabeçalho no padrão das listas de Vendas (`.vd-aplus-table thead th`): caixa alta 10,5px/600 .06em
+   sobre `--bg-2`. Cor `--text-dim`, não `--text-mute`: contraste AA em texto de 10px (ADR 0410, a
+   mesma troca do DataTable). Até 2026-12-11 saía em minúsculas, 500, no `--fs-2`. */
 .sells-cowork .vc-pay-table th {
-  font-weight:500; font-size:var(--fs-2); color:var(--text-dim);
-  background:var(--bg-2);
+  font-weight:600; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--text-dim); background:var(--bg-2);
 }
 .sells-cowork .vc-pay-icon { display:inline-block; margin-right:6px; }
 .sells-cowork .vc-num { font-variant-numeric:tabular-nums; text-align:right; }
+/* Valor à direita também DENTRO da tabela: o `text-align:left` de `.vc-pay-table th/td` (0,2,1)
+   ganhava do `.vc-num` (0,2,0) e o dinheiro saía alinhado à esquerda. */
+.sells-cowork .vc-pay-table .vc-num { text-align:right; }
 .sells-cowork .vc-num.strong { font-weight:600; }
+/* Movimentos do caixa: a linha do turno com respiro e um título separando os totais por forma
+   dos lançamentos — sem ele as duas tabelas coladas pareciam uma só com dois cabeçalhos. */
+.sells-cowork .vc-turno-info { margin:0; padding:10px 16px; }
+.sells-cowork .vc-sub-h {
+  margin:0; padding:20px 16px 8px; border-top:1px solid var(--border-2);
+  font-size:var(--fs-2); font-weight:600; text-transform:uppercase; letter-spacing:.04em;
+  color:var(--text-dim);
+}
 .sells-cowork .vc-pay-table tfoot td {
   font-weight:600; background:var(--bg-2);
   border-top:2px solid var(--border); border-bottom:none;
