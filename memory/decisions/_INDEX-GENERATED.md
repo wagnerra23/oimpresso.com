@@ -7,7 +7,7 @@
 ## Resumo
 - **500** arquivos · **485** números únicos · máx **0495**
 - **ADRs ATIVOS (lifecycle ativo): 452** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 422 · proposto 36 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 423 · proposto 35 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 452 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -538,4 +538,4 @@ _(nenhuma)_
 | 0492 | aceito | ativo | decision | Boot de sessão importa proibicoes-essencial.md: as lápides §5 entram só como índ |
 | 0493 | aceito | ativo | decision | Financeiro — abas por assunto: Caixa, Financeiro e Banco na sidebar, configuraçã |
 | 0494 | aceito | ativo | decision | Financeiro — Relatórios e Categorias agrupados, e \"Caixa do PDV\" na sidebar (e |
-| 0495 | proposto | ativo | decision | Chamado de suporte com IA — o cliente sempre pode reclamar, e a IA trata primeir |
+| 0495 | aceito | ativo | decision | Chamado de suporte com IA — o cliente sempre pode reclamar, e a IA trata primeir |
