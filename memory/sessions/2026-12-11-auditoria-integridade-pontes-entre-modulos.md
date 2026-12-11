@@ -139,3 +139,35 @@ vermelho no `main`, e o conserto de cada um é um PR próprio (com o teste junto
 - Consultas: [`2026-12-11-integridade-pontes-reconciliacao.sql`](2026-12-11-integridade-pontes-reconciliacao.sql)
 - Testes: `tests/Feature/PaymentGateway/CobrancaPagaPonteAtomicaContratoTest.php`,
   `tests/Feature/Estoque/ReservaPelaFsmPonteContratoTest.php`
+
+## Trava dos casos críticos: falso-positivo medido antes de instalar
+
+Pedido do [W] (2026-12-11): os casos críticos não podem mudar sem a autorização dele. Proposta: reprovar o
+PR que remova um caso marcado `[T0]`/`[V0]`/`[E0]`, tire a marca, mude o texto do Aceite, ou apague/pule
+o teste que o cita, exceto com o rótulo `uc-critico-W` aplicado pelo próprio [W]. **Nada instalado ainda.**
+
+Medição sobre os 4.655 commits do `main` em `--since=2026-09-11 --first-parent` (a janela pega alguns
+mais antigos por causa da data de commit defasada):
+
+| Regra | Disparos |
+|---|---|
+| R1 caso crítico sumiu do repo | 36 casos |
+| R2 caso perdeu a marca crítica | 0 |
+| R3 Aceite de caso crítico mudou | 35 casos |
+| R4 teste que cita o caso sumiu ou foi pulado | 9 casos |
+| **Commits que disparariam** | **33 de 4.655 (0,7%)** |
+
+- **Erro do detector, a excluir:** 3 commits mexiam só em `prototipo-ui/` (protótipo, não contrato de tela).
+  Sem eles, **30 commits em cerca de 13 semanas, uns 2 por semana.**
+- **Erro do meu medidor, já corrigido:** o pathspec `Modules/*/Tests` não casa arquivos dentro da pasta;
+  a primeira rodada acusou 55 testes sumidos, eram 9.
+- **Nenhum dos 30 parece quebra acidental.** São telas aposentadas que levaram os casos junto
+  (`SellReturn/Add`, `Produto/Unificado`, `Financeiro/ContasPagar`), Aceites ampliados ou reescritos, e
+  pelo menos uma mudança real de segurança num caso `[T0]`: #12238 fez o superadmin ver a caixa de todas
+  as empresas (UC-VOZ-13). Ou seja: a trava não teria pego bug nesta janela; o valor dela é você ver e
+  autorizar a mudança antes, não pegar erro.
+- **Ajuste antes de instalar:** comparar o Aceite com espaços normalizados (houve disparo por diferença
+  só de espaço) e excluir `prototipo-ui/`.
+
+Script da medição: `uc_critico_fp.py` (scratchpad desta sessão, não versionado). Próximo passo, se o [W]
+quiser: instalar como aviso (comentário no PR, sem bloquear) e decidir depois se vira obrigatório.
