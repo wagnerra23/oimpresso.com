@@ -9,6 +9,7 @@ import {
 import { GatewayTipoChip } from './atoms';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
+import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
 import { Stack } from '@/Components/layout';
 import {
   brl, cn, fmtDate, DRIVERS,
@@ -36,7 +37,9 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   const [step, setStep] = useState(1);
   const [tipo, setTipo] = useState<CobrancaTipo | null>(null);
   const [contato, setContato] = useState('');
-  const [valor, setValor] = useState('');
+  // Valor em reais, já convertido pelo campo pt-BR (NumericInputPtBR → parseDecimalPtBR).
+  // Antes era texto com `replace(',', '.')`, que lia "1.234,56" como 1,234 (auditoria de usabilidade 2026-12-11).
+  const [valor, setValor] = useState(0);
   const [vencimento, setVencimento] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
@@ -58,7 +61,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
   const driverPrincipal = driversParaTipo[0];
 
-  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? !!valor && !!vencimento : true;
+  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? valor > 0 && !!vencimento : true;
   const isLast = step === STEPS.length;
 
   /**
@@ -68,7 +71,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   const emitir = async () => {
     if (!tipo || submitting) return;
     setSubmitting(true);
-    const valorCentavos = Math.round(parseFloat(valor.replace(',', '.')) * 100);
+    const valorCentavos = Math.round(valor * 100);
     const payload = {
       tipo,
       valor_centavos: valorCentavos,
@@ -169,8 +172,8 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Valor (R$)</span>
-                  <input value={valor} onChange={e => setValor(e.target.value)} placeholder="0,00"
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono tabular-nums" />
+                  <NumericInputPtBR value={valor} onChange={setValor} placeholder="0,00" aria-label="Valor (R$)"
+                    className="w-full h-8 text-[12.5px] font-mono tabular-nums" />
                 </Label></Stack>
                 <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Vencimento</span>
                   <input type="date" value={vencimento} onChange={e => setVencimento(e.target.value)}
@@ -201,7 +204,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
               <div className="border border-stone-200 rounded-md divide-y divide-stone-100 text-[12.5px]">
                 <Row k="Tipo" v={tipo && driverPrincipal ? <GatewayTipoChip gateway={driverPrincipal} tipo={tipo} /> : '—'} />
                 <Row k="Pagador" v={contato || '—'} />
-                <Row k="Valor" v={<span className="font-semibold tabular-nums">{valor ? brl(parseFloat(valor.replace(',', '.'))) : '—'}</span>} />
+                <Row k="Valor" v={<span className="font-semibold tabular-nums">{valor > 0 ? brl(valor) : '—'}</span>} />
                 <Row k="Vencimento" v={fmtDate(vencimento)} />
                 <Row k="Conta destino" v={accounts.find(a => a.id === account)?.name || '—'} />
                 <Row k="Driver" v={driverPrincipal ? DRIVERS[driverPrincipal].nome : 'auto'} />
