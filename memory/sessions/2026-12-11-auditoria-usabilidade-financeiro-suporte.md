@@ -16,6 +16,14 @@ Pedido do [W]: *"estou olhando mais parte de usabilidade, ou seja não gerar per
 
 Código auditado: `origin/main` em `bb76769ab9`, só leitura. Nada foi editado.
 
+## TL;DR
+
+- As telas novas do Financeiro repetem as dúvidas que mais geram chamado hoje. O maior foco é o
+  ciclo boleto → remessa → retorno → baixa (cerca de 50 das 129 conversas).
+- 34 achados graves: Remessa/Retorno só visual, dados do banco em três lugares, sem "desfazer
+  pagamento", fiado de meses anteriores escondido pelo período padrão, histórico inventado.
+- 5 riscos de valor (Tier 0). O V1 (valor da Nova cobrança) foi corrigido no #12281.
+
 ## 1. Método
 
 | Lado | Fonte | Como |
