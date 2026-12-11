@@ -134,15 +134,37 @@ Não corrigidos. Exigem dupla prova + tabela antes→depois + aprovação [W].
 - Create: máscara de CPF/CNPJ, busca CNPJ preenche endereço; `num_uf` entende "1.234,56" no cadastro.
 - Limite de crédito na venda (quando gravado) bloqueia preservando o carrinho e mostra o limite.
 
+## 9-A. Lente própria: particularidades brasileiras
+
+Pedido do [W] ("Brasil tem particularidades"), avaliado à parte. Coluna "BR?" = o problema só existe
+por regra/costume brasileiro. Conferido por grep no `origin/main`, exceto onde marcado.
+
+| Tema | O que a tela faz | BR? | Sev. | O que o usuário brasileiro esperaria |
+|---|---|---|---|---|
+| CPF × CNPJ, dígito | Máscara e validação local boas nos dois caminhos. No drawer o autosave grava CPF inválido (A7) e grava **com máscara**, então duplicado de cadastro antigo sem máscara passa (A16) | sim | A | colar com ou sem pontos e dar no mesmo; inválido nunca grava; "CPF já cadastrado em Fulano" com link |
+| PF × PJ | Drawer novo abre em Pessoa jurídica (T5); balcão de varejo é quase sempre CPF | sim | M | abrir em PF, ou decidir pelo nº de dígitos digitados (11 = PF, 14 = PJ) |
+| IE / isento / contribuinte / consumidor final | Existem **só no Create/Edit clássico** (`Create.tsx:82-85`); o drawer 760px — o caminho do dia a dia — não tem `indicador_ie`, `contribuinte` nem `consumidor_final` (zero ocorrência em `_drawer/`). E o clássico nasce PF **contribuinte ICMS = sim** (`Create.tsx:85`) | sim | A | escolher "Consumidor final / Contribuinte / Isento" em linguagem simples, padrão consumidor final para PF; é exatamente o tema "erro de IE trava a nota" do suporte (8 conversas) |
+| CEP → endereço, município IBGE | Drawer busca CEP e separa logradouro/número/bairro/cidade/UF. Mas o servidor aceita `city_code` (IBGE, `ClienteAutosaveController.php:356-386`) e a aba Endereço **nunca envia** (zero `city_code` em `EnderecoTab.tsx`), nem o lookup de CEP devolve o código | sim | A | a NF-e exige o código do município; deveria vir do CEP sem a pessoa ver. Sem ele a nota cai em rejeição e vira chamado "erro de município". Create clássico: endereço num campo só e sem busca por CEP para PF (M) |
+| Telefone com DDD / WhatsApp | Drawer usa `maskTel` "(00) 0 0000-0000" e tem canal preferido WhatsApp. Create clássico sem máscara (M) | sim | M | um campo "WhatsApp" com DDD, botão para abrir a conversa; mesmo formato nos dois caminhos |
+| Crediário / fiado e limite | Limite não grava (A1), parse 100× (V1), bloqueio sem efeito na venda (A2), saldo com 3 números e sem "deve/crédito" (A5). "Crediário" só aparece como rótulo de forma de pagamento personalizada (`PaymentsTab.tsx:63`) | sim (fiado/caderneta é costume do varejo BR) | A | "Fiado: deve R$ X · limite R$ Y · disponível R$ Z" no cliente e na venda; venda acima do limite pede senha do dono, não some |
+| LGPD — consentimento | O modelo tem `whatsapp_consent`/`email_consent` (`Contact.php:245-258`) e os envios respeitam, mas **nenhuma tela de Cliente mostra ou edita** o consentimento (zero ocorrência de `consent` em `Pages/Cliente`). CPF/CNPJ chega mascarado na Show (bom) | sim (LGPD Art. 7º, I e Art. 8º) | M | "Aceita receber WhatsApp/e-mail? Sim/Não" no contato, com data; quando o cliente pede para sair, um clique |
+| LGPD — quem vê o quê | Auditoria do cadastro existe (aba Auditoria); visibilidade por permissão segue a Camada 3. Não auditei perfis | sim | — | (não medido) |
+| Nome fantasia × razão social | Drawer: "Razão social" quando PJ e campo fantasia; lookup CNPJ preenche os dois. No Create clássico convivem `supplier_business_name` e `nome_fantasia` (`Create.tsx:65,83`) — dois campos para a mesma ideia | sim | M | mostrar o fantasia na lista e na venda (é como o lojista conhece), a razão social só na nota |
+
+**Leitura:** as particularidades BR mais caras não são de máscara (essa parte está boa no drawer) — são as
+**fiscais escondidas** (IE/consumidor final ausentes no drawer, município IBGE nunca preenchido) e o **fiado**
+(limite que não grava nem bloqueia). As duas fiscais entram na ordem de conserto logo depois do valor.
+
 ## 9. Ordem proposta de conserto (por chamados evitados)
 
 1. **Valor + limite que não grava** (A1 com V1 no mesmo PR; depois V2, V3, V4) — Tier 0, dupla prova.
 2. **Bloqueio de verdade**: venda respeita `bloqueado`, ação Bloquear/Limite e card Limite·Disponível (A2, A3) — tema "liberar cliente".
 3. **Saldo em 1 clique**: extrato carrega, um saldo só, rótulo deve/crédito (A4, A5).
-4. **Documento certo**: CPF inválido não grava, duplicado avisa por dígitos nos dois caminhos (A7, A8, A16) — tema IE/CPF que trava NF.
-5. **Esconder o inventado** (A14, A15) — barato.
-6. **Import honesto** (A11, modelo com CPF/IE, mensagens PT) e mesclar (A9).
-7. Jargão e mensagens (§7), por tela.
+4. **Fiscal BR no drawer**: IE/contribuinte/consumidor final na Identificação e `city_code` IBGE vindo do CEP (§9-A).
+5. **Documento certo**: CPF inválido não grava, duplicado avisa por dígitos nos dois caminhos (A7, A8, A16) — tema IE/CPF que trava NF.
+6. **Esconder o inventado** (A14, A15) — barato.
+7. **Import honesto** (A11, modelo com CPF/IE, mensagens PT) e mesclar (A9).
+8. Jargão e mensagens (§7), por tela.
 
 ## 10. Tarefas a medir no robô de usabilidade
 
