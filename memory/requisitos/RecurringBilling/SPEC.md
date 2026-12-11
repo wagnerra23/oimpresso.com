@@ -1240,20 +1240,22 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 **Escolha do WhatsApp quando a empresa tem mais de um:** é por **empresa**, pela marca `handles_billing` no canal — não por cliente. Não há US nova para isso; as US abaixo só usam o evento `billing`.
 
-### US-RB-059 · Preferência de canal de envio da cobrança no contrato
+**Dono dos lembretes (decisão de implementação, 2026-12-11):** o lembrete antes e depois do vencimento já tem dono — a régua do Financeiro (`Modules/Financeiro/Jobs/ReguaCobrancaJob.php`, US-FIN-033/071), que lê o meio de pagar da cobrança e registra cada envio em `fin_titulo_lembretes`. A fatura recorrente chega lá como título (US-RB-058). Por isso o WhatsApp entrou nessa régua, e a preferência de canal mora no **cliente** (`contacts.canal_cobranca`), não na assinatura: o mesmo cliente tem a mesma preferência para qualquer cobrança. Uma régua paralela no RB seria um segundo dono do mesmo envio.
+
+### US-RB-059 · Preferência de canal de envio da cobrança no cliente
 
 > owner: — · priority: p1 · estimate: 2h · type: story
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial em 2026-12-11: coluna `contacts.canal_cobranca` (migration `Modules/Financeiro/Database/Migrations/2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php`) e a régua do Financeiro respeitando a escolha (UC-CRREG-12..16). Falta o campo no cadastro do cliente para o atendente marcar.
 
-**Como** atendente que cadastra a assinatura
+**Como** atendente
 **Quero** marcar por onde o cliente recebe a cobrança: WhatsApp, e-mail ou os dois
 **Para** respeitar o pedido do cliente sem lembrar de cabeça a cada mês
 
 **Aceite:**
-- [ ] Campo na assinatura com `whatsapp`, `email` ou `ambos`. Padrão: `ambos` — cada canal só sai se o contato tiver o dado (celular / e-mail).
-- [ ] Editável no drawer da assinatura e no cadastro; vale a partir do próximo envio.
-- [ ] Tier 0: assinatura e contato da mesma empresa; teste 98 × 99.
+- [x] Campo no cliente com `whatsapp`, `email` ou `ambos`; vazio = `ambos`. Cada canal só sai se o cliente tiver o dado e a empresa tiver o canal ligado.
+- [ ] Editável no cadastro/drawer do cliente; vale a partir do próximo envio.
+- [x] Tier 0: o WhatsApp de uma empresa só avisa cliente dela; teste 98 × 99 (UC-CRREG-16).
 
 ### US-RB-060 · Enviar a cobrança ao emitir a fatura
 
@@ -1279,7 +1281,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p1 · estimate: 2h · type: story
 > blocked_by: US-RB-060
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial em 2026-12-11: o fallback WhatsApp → e-mail e o registro por canal com motivo valem para os lembretes da régua (UC-CRREG-15). Falta o mesmo no envio ao emitir (US-RB-060) e a marca "cobrança não enviada".
 
 **Como** atendente
 **Quero** ver na fatura o que foi enviado, por qual canal, quando e por que não saiu
@@ -1343,7 +1345,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p2 · estimate: 3h · type: story
 > blocked_by: US-RB-060
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — coberta pela régua do Financeiro: `dias_antes` (US-FIN-033) dá o D-3 e o WhatsApp entrou em 2026-12-11 (UC-CRREG-12..16). D0 = `dias_antes` não aceita 0 hoje; fecha quando a fatura recorrente virar título com `RB_TITULO_NO_FINANCEIRO` ligado (US-RB-058) e o D0 for decidido.
 
 **Como** empresa que cobra mensalidade
 **Quero** lembrete automático em D-3 e D0 pelo canal de preferência

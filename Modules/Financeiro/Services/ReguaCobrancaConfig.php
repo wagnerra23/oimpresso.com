@@ -32,7 +32,11 @@ class ReguaCobrancaConfig
      * vencimento (US-FIN-033) — **vazio por padrão**: negócio que já tem a régua ligada não passa
      * a mandar aviso novo aos clientes por efeito de deploy; ele escolhe os dias.
      *
-     * @return array{ativo: bool, dias: list<int>, dias_antes: list<int>}
+     * `whatsapp` = também avisa por WhatsApp, pelo canal marcado "atende cobrança" (US-FIN-033 ·
+     * US-RB-059). **Desligado por padrão**, pelo mesmo motivo do `dias_antes`. O e-mail segue sempre
+     * ligado com a régua; quem escolhe só um canal é o cliente (`contacts.canal_cobranca`).
+     *
+     * @return array{ativo: bool, dias: list<int>, dias_antes: list<int>, whatsapp: bool}
      */
     public function de(int $businessId): array
     {
@@ -42,6 +46,7 @@ class ReguaCobrancaConfig
             'ativo' => (bool) ($config['ativo'] ?? false),
             'dias' => $this->lista($config['dias'] ?? self::DIAS_PADRAO) ?: self::DIAS_PADRAO,
             'dias_antes' => $this->lista($config['dias_antes'] ?? []),
+            'whatsapp' => filter_var($config['whatsapp'] ?? false, FILTER_VALIDATE_BOOLEAN),
         ];
     }
 
@@ -68,9 +73,9 @@ class ReguaCobrancaConfig
     /**
      * @param  list<int>|null  $dias
      * @param  list<int>|null  $diasAntes
-     * @return array{ativo: bool, dias: list<int>, dias_antes: list<int>}
+     * @return array{ativo: bool, dias: list<int>, dias_antes: list<int>, whatsapp: bool}
      */
-    public function definir(int $businessId, bool $ativo, ?array $dias = null, ?array $diasAntes = null): array
+    public function definir(int $businessId, bool $ativo, ?array $dias = null, ?array $diasAntes = null, ?bool $whatsapp = null): array
     {
         $atual = $this->de($businessId);
         $settings = $this->ler($businessId);
@@ -78,6 +83,7 @@ class ReguaCobrancaConfig
             'ativo' => $ativo,
             'dias' => $dias ?? $atual['dias'],
             'dias_antes' => $diasAntes ?? $atual['dias_antes'],
+            'whatsapp' => $whatsapp ?? $atual['whatsapp'],
         ];
 
         DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($settings)]);

@@ -267,6 +267,8 @@ class WhatsappServiceProvider extends ServiceProvider
 
         // US-WA-319 — aviso automático ao cliente visto de fora do módulo (lembrete da oficina, prova da arte).
         $this->app->bind(\App\Contracts\Atendimento\AvisaClienteWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoClientePeloNotificador::class);
+        // US-FIN-033 · US-RB-059: aviso de cobrança pelo canal marcado "atende cobrança" (`handles_billing`).
+        $this->app->bind(\App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoClientePeloNotificador::class);
         // E1 · ADR 0478: aviso com PIN — a conversa grava o corpo mascarado, o texto real vai só no job cifrado.
         $this->app->bind(\App\Contracts\Atendimento\AvisaClienteWhatsappSigiloso::class, \Modules\Whatsapp\Services\Notify\AvisoAoClientePeloNotificador::class);
         // ADR 0474 D2: convite do paciente ao profissional, para um número que ainda não é contato.

@@ -208,7 +208,7 @@ it('UC-CRREG-08 · Lembretes de cobrança da aba A receber lista os do business,
     // Abrir o painel = reload parcial pedindo só `lembretes`.
     $painel = $chamar($base + ['X-Inertia-Partial-Component' => 'Financeiro/Unificado/Index', 'X-Inertia-Partial-Data' => 'lembretes']);
     expect($painel->status())->toBe(200);
-    expect($painel->json('props.lembretes.regua'))->toBe(['ativo' => true, 'dias' => [1, 5, 15], 'dias_antes' => []]);
+    expect($painel->json('props.lembretes.regua'))->toBe(['ativo' => true, 'dias' => [1, 5, 15], 'dias_antes' => [], 'whatsapp' => false]);
 
     $itens = collect($painel->json('props.lembretes.itens'))->keyBy('titulo_id');
     expect($itens->keys()->sort()->values()->all())->toBe(collect([$enviado, $optOut])->sort()->values()->all());

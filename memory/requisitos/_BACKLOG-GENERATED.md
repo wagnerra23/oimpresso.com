@@ -643,7 +643,7 @@
 - **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
 - **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
 - **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
-- **US-RB-059** — Preferência de canal de envio da cobrança no contrato _(`p1`)_
+- **US-RB-059** — Preferência de canal de envio da cobrança no cliente _(`p1`)_
 - **US-RB-060** — Enviar a cobrança ao emitir a fatura _(`p1`)_
 - **US-RB-061** — Fallback de canal e histórico de envio da fatura _(`p1`)_
 - **US-RB-062** — Reenviar 2ª via ao cliente pelo drawer da fatura _(`p1`)_

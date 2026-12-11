@@ -610,6 +610,47 @@ segundo não traz meio de pagar nenhum, e o terceiro traz a linha digitável da 
 
 Status: 🧪
 
+## UC-CRREG-12 · WhatsApp da régua desligado por padrão: só o e-mail sai · `must`
+
+Fonte: SPEC US-FIN-033 (falta o WhatsApp) + US-RB-059 (pedido [W] 2026-12-11).
+> Prova: `Modules/Financeiro/Tests/Feature/ReguaCobrancaWhatsappContratoTest.php` (lane Financeiro · MySQL).
+**Dado** a régua ligada sem marcar "Também por WhatsApp" e um cliente que prefere WhatsApp **Quando** o job roda
+**Então** só o e-mail sai e o lembrete tem uma linha, `email`: empresa com a régua já ligada não passa a mandar
+WhatsApp por efeito de deploy.
+
+Status: 🧪
+
+## UC-CRREG-13 · Ligado e cliente sem preferência: e-mail e WhatsApp, um registro por canal · `must`
+
+**Dado** "Também por WhatsApp" ligado e um cliente sem `canal_cobranca` **Quando** o job roda duas vezes no dia
+**Então** o lembrete tem uma linha `email` e uma `whatsapp`, as duas `enviado`, e saem um e-mail e um WhatsApp só.
+O WhatsApp vai pelo canal marcado "atende cobrança" (`AvisaClienteCobrancaWhatsapp`, evento `billing`).
+
+Status: 🧪
+
+## UC-CRREG-14 · Cliente que prefere e-mail não recebe WhatsApp · `must`
+
+**Dado** WhatsApp ligado e cliente com `canal_cobranca = email` **Quando** o job roda **Então** só a linha `email`.
+
+Status: 🧪
+
+## UC-CRREG-15 · Quem prefere WhatsApp recebe por ele; se não sair, recebe o e-mail · `must`
+
+Fonte: US-RB-061 (fallback de canal).
+**Dado** WhatsApp ligado e cliente com `canal_cobranca = whatsapp` **Quando** o WhatsApp sai **Então** só a linha
+`whatsapp`, sem e-mail **E quando** o WhatsApp não sai (ex.: `sem_celular`) **Então** a linha `whatsapp` fica
+`nao_enviado` com o motivo e o e-mail sai, registrado com motivo `fallback_whatsapp`.
+
+Status: 🧪
+
+## UC-CRREG-16 · WhatsApp da régua só avisa clientes da própria empresa · `must` Tier 0
+
+**Dado** WhatsApp ligado em A (98) e desligado em B (99), um título de A e um de B vencidos há 15 dias (última etapa)
+**Quando** o job roda nas duas **Então** o WhatsApp só é chamado com a empresa A e o cliente de A, B recebe só e-mail,
+e o título de A tem uma tarefa só (com o Crm ligado), não uma por canal.
+
+Status: 🧪
+
 ---
 
 ## Rastro da baixa automática (US-FIN-086, 2026-12-09)
