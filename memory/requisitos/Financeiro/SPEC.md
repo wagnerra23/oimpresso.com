@@ -2423,10 +2423,10 @@ _PR 2 — tela:_
 - [x] Só leitura: o status gravado não muda (UC-COB-11).
 - [x] Tier 0: cobrança de outra empresa não entra (UC-COB-11, 98 × 99).
 
-### US-FIN-091 · O boleto vai junto com a venda, o PDV, o faturamento e a nota — **P1**
+### US-FIN-091 · Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1**
 
 > owner: — · priority: p1 · estimate: 12h · type: story
-> blocked_by: decisões [W] D1–D4 abaixo
+> blocked_by: decisão D5 (opt-out × obrigação fiscal)
 
 **Implementado em:** _pendente_
 
@@ -2446,23 +2446,36 @@ _PR 2 — tela:_
 
 Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos (boleto, DANFE, Pix)", mas nenhum chamador passa boleto; o `SendBoletoEmailJob` citado em US-RB-ESC2 e na US 003 do RecurringBilling (`RecurringBilling/SPEC.md:782`) não existe em PHP nenhum; o evento `CobrancaEmitida` não é disparado pelos caminhos de venda nem de título; os e-mails do DANFE e do `new_sale` não checam o opt-out LGPD (a régua e o WhatsApp checam).
 
-**Decisões [W] antes de codar (o QUÊ — não é escolha técnica):**
-- **D1 · O boleto nasce sozinho?** Proposta: sim, quando a forma de pagamento da venda (ou da parcela) é boleto e a empresa tem conta de boleto ativa — um boleto por parcela — atrás de uma opção por empresa, desligada por padrão. Alternativa: continua manual (botão), e só o envio passa a ser automático.
-- **D2 · Anexo ou link?** Proposta: no e-mail, o PDF vai **anexado** (como o DANFE); no WhatsApp, vai como **link** (o canal de hoje só manda texto).
-- **D3 · Boleto CNAB (BB e outros por arquivo):** proposta: link assinado que expira em 7 dias (o mesmo prazo do link do DANFE) para quem não está logado.
-- **D4 · Nota e boleto juntos:** proposta: quando a NF-e/NFS-e é autorizada e a venda tem boleto em aberto, **uma mensagem só** com DANFE + XML + boleto; o aviso da venda não manda o boleto de novo.
+**Decisões [W] 2026-12-11 (respostas ao levantamento):**
+- **D1 · Gatilho = a nota.** *"Cliente pede para, ao emitir a nota, mandar já o boleto junto. Pode ter uma configuração para isso?"* → sim: opção por empresa **"Enviar o boleto junto com a nota"**, desligada por padrão. O envio acontece quando a nota é **autorizada**, não quando a venda é salva.
+- **D2 · Anexo.** O PDF do boleto vai **anexado**, não como link.
+- **D3 · DANFE + XML + boleto anexados, sem link que expira.** O arquivo vai na mensagem; nada depende de um link com prazo. O boleto CNAB vai anexado a partir do arquivo salvo da empresa.
+- **D4 · Proposta (orçamento) não leva nota, XML nem boleto.** Orçamento não é documento fiscal; a nota e o boleto só existem depois da venda.
+
+**Como é no Brasil (pesquisa 2026-12-11):**
+- O XML **tem de ir ao destinatário** logo depois da autorização: o emitente deve *"encaminhar ou disponibilizar download do arquivo da NF-e e seu respectivo Protocolo de Autorização ao destinatário"* (Ajuste SINIEF 07/2005, cláusula sétima, § 7º; em SP, Portaria CAT 162/2008, art. 13, § 6º). A forma (e-mail, download) é combinada entre as partes.
+- Mandar o boleto **no mesmo e-mail** da nota é prática de mercado, ligada por configuração: Omie (no cliente, "gerar boleto ao emitir a NF-e" + enviar boleto junto com DANFE e XML), CIGAM (parâmetro "XML + NF + BOLETO"), Senior (eDocs, "enviar arquivos adicionais/boleto em anexo") e Alterdata NFeasy (escolha dos anexos, envio automático após a autorização).
+- Orçamento/proposta não é documento fiscal: o fluxo é orçamento aprovado → pedido → nota → cobrança.
+
+**Decisão [W]/[E] ainda aberta:**
+- **D5 · Opt-out × obrigação fiscal.** O XML é obrigação legal de entrega, não aviso. Proposta: o e-mail da nota (com o boleto junto) vai ao e-mail de NF-e do cadastro mesmo para quem recusou avisos; o opt-out continua valendo para aviso de venda e régua de cobrança. Precisa do aval jurídico da Eliana [E].
 
 **Casos de uso — como deveria ser:**
-- [ ] **CU-BJ-01 · Venda a prazo no boleto** — Dado uma venda finalizada com forma boleto em 3 parcelas, numa empresa com conta de boleto e a opção ligada · Quando a venda é salva · Então nascem 3 boletos (um por parcela, com o vencimento da parcela) e o cliente recebe uma mensagem com os 3 PDFs e as linhas digitáveis. Venda à vista, Pix ou cartão não gera boleto. *Hoje: nada nasce nem vai.*
-- [ ] **CU-BJ-02 · PDV com boleto** — Dado uma venda no PDV com forma boleto · Quando é finalizada · Então o operador vê "Imprimir boleto" ao lado do recibo e o boleto vai ao cliente como no CU-BJ-01. *Hoje: o recibo só escreve "Boleto".*
-- [ ] **CU-BJ-03 · Faturar** — Dado uma venda em "Pronto pra faturar" com boleto ainda não enviado · Quando alguém executa Faturar · Então o boleto vai ao cliente, junto da nota se ela for emitida no mesmo ato (CU-BJ-04). *Hoje: Faturar só muda a etapa.*
-- [ ] **CU-BJ-04 · NF-e autorizada leva o boleto** — Dado uma NF-e autorizada de uma venda com boleto em aberto · Quando sai o e-mail do DANFE · Então ele leva DANFE + XML + PDF do boleto e a linha digitável; no WhatsApp, o link do DANFE e o do boleto. *Hoje: só DANFE + XML.*
-- [ ] **CU-BJ-05 · NFS-e leva o boleto** — Dado uma NFS-e emitida de uma venda com boleto · Quando a nota é autorizada · Então o tomador recebe o PDF da NFS-e e o do boleto. *Hoje: a NFS-e não é enviada a ninguém.*
-- [ ] **CU-BJ-06 · Não manda duas vezes** — Dado venda e nota disparando no mesmo minuto · Quando os dois envios acontecem · Então o mesmo boleto vai uma vez só; reenviar é manual (CU-BJ-09).
-- [ ] **CU-BJ-07 · Boleto sem PDF** — Dado um boleto que o banco registrou sem PDF · Quando o envio acontece · Então vai a linha digitável (e o Pix, se houver) e o histórico da cobrança registra "enviado sem PDF". Nunca envia mensagem vazia.
-- [ ] **CU-BJ-08 · LGPD e Tier 0** — O envio respeita o opt-out do cliente por canal (e-mail e WhatsApp, `Contact::canReceive*Notification`), inclusive no e-mail do DANFE que hoje não checa. Só anexa boleto da própria empresa (`business_id` da venda); o link do CNAB é assinado, expira e não abre boleto de outra empresa (98 × 99).
-- [ ] **CU-BJ-09 · Reenviar à mão** — No painel da cobrança e no drawer do título, "Enviar ao cliente" reenvia o boleto pelo canal escolhido, ao lado do "PDF / 2ª via" (UC-COB-12, UC-FBT-16).
+- [ ] **CU-BJ-01 · Configuração** — Em Configurações da empresa existe **"Enviar o boleto junto com a nota"** (padrão desligado) e **"Gerar o boleto ao emitir a nota quando a forma é boleto"** (padrão desligado). No cadastro do cliente, o **e-mail de NF-e** define para onde a nota vai.
+- [ ] **CU-BJ-02 · NF-e autorizada leva tudo anexado** — Dado a opção ligada e uma venda com boleto em aberto · Quando a NF-e é autorizada · Então o cliente recebe **um e-mail** com três anexos — `DANFE.pdf`, `<chave>.xml` e o PDF de cada boleto em aberto da venda — e no corpo o número da nota, o valor e a linha digitável de cada boleto. *Hoje: só DANFE + XML.*
+- [ ] **CU-BJ-03 · Venda no boleto ainda sem boleto** — Dado uma venda com forma boleto em 3 parcelas, sem boleto emitido, e "Gerar o boleto ao emitir a nota" ligado · Quando a nota é autorizada · Então nascem os 3 boletos (um por parcela, no vencimento da parcela) e vão anexados no mesmo e-mail. Com a opção desligada, vai DANFE + XML e o histórico da venda registra "nota enviada sem boleto". Venda à vista, Pix ou cartão nunca gera boleto. *Hoje: o boleto só nasce no botão.*
+- [ ] **CU-BJ-04 · NFS-e** — Dado uma NFS-e emitida de uma venda com boleto · Quando é autorizada · Então o tomador recebe o PDF da NFS-e, o XML e o boleto anexados. *Hoje: a NFS-e não é enviada a ninguém.*
+- [ ] **CU-BJ-05 · Boleto CNAB anexado** — Dado um boleto do BB/CNAB, cujo PDF está salvo na pasta da empresa · Quando a nota é enviada · Então o PDF vai como anexo, lido do arquivo da própria empresa. *Hoje: o CNAB nem link tem.*
+- [ ] **CU-BJ-06 · Nada expira** — Nenhum documento da nota ou do boleto vai como link com prazo: o cliente abre o anexo daqui a um ano e ele está lá. O WhatsApp só entra nesta US quando mandar **arquivo** (documento) de verdade (US-WA-032); até lá, o canal da nota com boleto é o e-mail. *Hoje: o DANFE por WhatsApp é um link de 7 dias.*
+- [ ] **CU-BJ-07 · Proposta não leva nada fiscal** — Dado uma proposta/orçamento enviada ao cliente · Quando ela sai · Então não vai nota, XML nem boleto: só a proposta. *Hoje: confere — o envio manual (`NotificationController@send`) só pode anexar o PDF da própria proposta/venda (`attach_pdf`), nunca nota, XML ou boleto.*
+- [ ] **CU-BJ-08 · PDV** — Dado uma venda no PDV com forma boleto · Quando é finalizada · Então o operador imprime o boleto junto do cupom, e o e-mail segue a regra da nota (CU-BJ-02). *Hoje: o recibo só escreve "Boleto".*
+- [ ] **CU-BJ-09 · Faturar não envia sozinho** — A ação Faturar continua só mudando a etapa; quem dispara o envio é a **autorização da nota**. Faturar com emissão da nota no mesmo ato cai no CU-BJ-02.
+- [ ] **CU-BJ-10 · Uma vez só e reenviar** — O mesmo boleto vai uma vez por nota; reenvio é manual, por **"Reenviar nota e boleto"** no painel da nota e no drawer do título, ao lado do "PDF / 2ª via" (UC-COB-12, UC-FBT-16).
+- [ ] **CU-BJ-11 · Boleto sem PDF** — Dado um boleto registrado sem PDF · Quando a nota é enviada · Então vão DANFE + XML, a linha digitável no corpo, e o histórico registra "boleto enviado sem PDF". Nunca vai e-mail sem a nota.
+- [ ] **CU-BJ-12 · Tier 0** — Só anexa boleto e nota da empresa da venda (`business_id`); o arquivo CNAB só sai da pasta `biz-{id}` da própria empresa (98 × 99). Opt-out conforme D5.
 
-**Relaciona:** US-FIN-010 (gerar e mandar o boleto, `:296`), US-FIN-016 (boleto automático ao criar título — bloqueada), US-FIN-033 (régua; WhatsApp pendente), US-WA-032/319/320/321 (WhatsApp de mídia, venda e DANFE), US-RB-ESC2 e a US 003 do RecurringBilling (`RecurringBilling/SPEC.md:782`) (citam `SendBoletoEmailJob`, que não existe).
+**Relaciona:** US-FIN-010 (gerar e mandar o boleto), US-FIN-016 (boleto automático ao criar título — bloqueada), US-FIN-033 (régua; WhatsApp pendente), US-WA-032/319/320/321 (WhatsApp de mídia, venda e DANFE), US-RB-ESC2 e a US 003 do RecurringBilling (`RecurringBilling/SPEC.md:782`) (citam `SendBoletoEmailJob`, que não existe).
 
-**Fora desta US:** mandar arquivo de verdade pelo WhatsApp (o canal de hoje é só texto — US-WA-032); boleto da mensalidade (RecurringBilling).
+**Fontes da pesquisa:** [Consulta SEFAZ-SP nº 3/2013](https://www.legisweb.com.br/legislacao/?id=469100) · [Inventti — XML ao destinatário](https://inventti.com.br/nf-e-ao-destinatario) · [Omie — boleto junto com a NF-e](https://ajuda.omie.com.br/pt-BR/articles/498839-como-envio-os-boletos-automaticamente-para-o-cliente-vendas-e-nf-e) · [CIGAM — XML + NF + BOLETO](https://www.cigam.com.br/wiki/index.php/Como_Enviar_o_DANFE_em_formato_PDF_para_o_e-mail_do_cliente%3F) · [Senior — boleto em anexo](https://documentacao.senior.com.br/documentoseletronicos/5.8.16/html_ajuda/documentacaoprocesso/envio-boleto.htm) · [Alterdata NFeasy — envio automático](https://ajuda.alterdata.com.br/nfeasybase/nf-easy/como-configurar-o-envio-automatico-de-e-mail-da-nf-e).
+
+**Fora desta US:** boleto da mensalidade (RecurringBilling); envio de arquivo pelo WhatsApp em si (US-WA-032).
