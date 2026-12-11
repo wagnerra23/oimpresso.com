@@ -302,7 +302,9 @@ class UnificadoController extends Controller
         // 2026-12-09: o agrupamento ativo de cada título da página (origem ou parcela nova).
         $agrupamentos = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
             ->dosTitulos($businessId, $rows->map(fn (Titulo $t) => (int) $t->id)->values()->all());
-        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos));
+        // UC-FIN-BOLETO-PDF: quais boletos da página têm PDF para reimprimir, numa consulta só.
+        $boletosComPdf = app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->comPdf($businessId, $rows->all());
+        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf));
 
         $pagination = [
             'page' => $page,
@@ -1885,7 +1887,7 @@ class UnificadoController extends Controller
      * @param  array<int, string>  $devolucoes  ocorrência de devolução → número (selo da baixa)
      * @param  array<int, array<string, mixed>>  $agrupamentos  título → agrupamento ativo (AgrupamentoDeTitulos::dosTitulos)
      */
-    private function shapeTitulo(Titulo $t, string $hoje, string $vencendoLimite, array $devolucoes = [], array $agrupamentos = []): array
+    private function shapeTitulo(Titulo $t, string $hoje, string $vencendoLimite, array $devolucoes = [], array $agrupamentos = [], array $boletosComPdf = []): array
     {
         $kind = $t->tipo === 'receber' ? 'receivable' : 'payable';
         $status = $this->deriveStatus($t, $hoje, $vencendoLimite);
@@ -1988,7 +1990,7 @@ class UnificadoController extends Controller
             // Gerar Boleto no drawer (2026-06-08) — linha digitável persistida em
             // metadata.boleto após emissão via PaymentGateway (InterDriver). Null
             // até o título ter um boleto emitido.
-            'boleto' => $metadata['boleto'] ?? null,
+            'boleto' => \Modules\Financeiro\Services\BoletoPdfDosTitulos::boletoDoTitulo($metadata, $boletosComPdf),
             // US-FIN-072 — bruto / retido (NFS-e) / líquido do título a receber com retenção.
             // Só exibição: os valores vêm de RetencaoNfseTituloService::valoresDoTitulo (a mesma
             // conta da Contas a Receber), em centavos → reais. Null quando não há retenção.

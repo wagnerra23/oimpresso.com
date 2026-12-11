@@ -17,7 +17,7 @@ import React, { useState, useMemo, useCallback, useEffect, type ReactNode } from
 // Onda 12 (2026-05-19) — paridade 100% canon REAL (/cowork-preview/Oimpresso ERP - Chat.html):
 // emoji → lucide-react nos 8 botões + Download icon adicional + remoção FinMonthDigest
 // (não-canon) + summary numérica footer + KPI hero dark.
-import { Search, Plus, Sparkles, CheckSquare, Check, Play, Printer, RefreshCw, FolderOpen, Download, ChevronDown, TrendingUp, TrendingDown, Camera, Landmark, Eye, FileText, Percent, Link2, ShoppingBag, Wrench, Package, Receipt, Send, Archive, BellRing, type LucideIcon } from 'lucide-react';
+import { Search, Plus, Sparkles, CheckSquare, Check, Play, Printer, FileDown, RefreshCw, FolderOpen, Download, ChevronDown, TrendingUp, TrendingDown, Camera, Landmark, Eye, FileText, Percent, Link2, ShoppingBag, Wrench, Package, Receipt, Send, Archive, BellRing, type LucideIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -147,6 +147,9 @@ interface Lancamento {
     nosso_numero: string | null;
     gateway: string;
     emitido_em: string;
+    /** UC-FIN-BOLETO-PDF: id da cobrança e se há PDF para baixar/reimprimir. */
+    cobranca_id?: number | null;
+    tem_pdf?: boolean;
   } | null;
   /** US-FIN-072 — bruto/retido (NFS-e)/líquido; null quando o título não tem retenção. */
   retencao?: { bruto: number; retido: number; liquido: number } | null;
@@ -2730,6 +2733,22 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                     <Printer className="h-4 w-4" aria-hidden />
                     <span className="ml-1">Recibo</span>
                   </Button>
+                  {/* UC-FIN-BOLETO-PDF (2026-12-11) — baixar/reimprimir o PDF do boleto (2ª via) pela
+                      mesma rota da Cobrança (UC-COB-12). Só aparece quando o servidor diz que há PDF. */}
+                  {selected.boleto?.tem_pdf && selected.boleto?.cobranca_id ? (
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" asChild>
+                      <a
+                        href={`/financeiro/cobranca/${selected.boleto.cobranca_id}/boleto`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Baixar PDF do boleto (2ª via)"
+                        data-contract="fin-boleto-pdf"
+                      >
+                        <FileDown className="h-4 w-4" aria-hidden />
+                        <span className="ml-1">PDF / 2ª via</span>
+                      </a>
+                    </Button>
+                  ) : null}
                   {/* Gerar Boleto no drawer (2026-06-08) — emite boleto Inter pro
                       título SEM sair da Visão Unificada. Quando já emitido, vira
                       "Copiar boleto" (linha digitável persistida em metadata). */}

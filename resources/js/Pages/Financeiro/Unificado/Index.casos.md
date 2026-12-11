@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-11"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -876,6 +876,17 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-FBT-16 · Baixar ou reimprimir o PDF do boleto do título (2ª via) `[T0]` `[must]`
+Pedido [W] 2026-12-11 (*"Sim, coloque"*), depois do mesmo botão na Cobrança (UC-COB-12 em `Financeiro/Cobranca/Index.casos.md`).
+**Dado** um título a receber cujo boleto foi gerado e tem PDF (do banco ou arquivo CNAB) **Quando** Eliana abre o
+título **Então** vê **"PDF / 2ª via"** ao lado de "Copiar boleto", que abre o PDF em nova aba pela rota da Cobrança
+(`GET /financeiro/cobranca/{id}/boleto`), quantas vezes quiser. Boleto sem PDF, PIX, ou `cobranca_id` de outra empresa
+no metadata não ligam o botão. A tela recebe só o id da cobrança e `tem_pdf` — nunca a URL do banco nem o caminho do arquivo.
+Só leitura. Prova: `Modules/Financeiro/Tests/Feature/BoletoPdfDosTitulosContratoTest.php` (lane Financeiro · MySQL);
+o download e o 404 entre empresas são de `CobrancaBoletoPdfContratoTest`.
+
+Status: 🧪
+
 ---
 
 ## Boleto pago sem título aberto vira pendência (US-FIN-089, 2026-12-09)
@@ -1170,6 +1181,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 
+- 2026-12-11 · [CC] UC-FBT-16: botão "PDF / 2ª via" no drawer do título, ao lado de "Copiar boleto", reaproveitando a rota da Cobrança (UC-COB-12). Service `BoletoPdfDosTitulos` decide `tem_pdf` numa consulta por página.
 - 2026-12-10 · [W+C] UC-FCAN-01..06: título com pagamento não se cancela (decisão [W] "Sim, siga"). O cancelar em lote
   pula o título com baixa ativa e diz quantos pulou e por quê; lote só com pagos vira erro de validação. A confirmação
   da tela desabilita o Cancelar com a explicação. UC-F04 segue valendo (o quitado continua pulado).
