@@ -2,7 +2,7 @@
 // @covers-us US-RB-064
 
 declare(strict_types=1);
-// Cobre UC-RBSUB-06 (resources/js/Pages/RecurringBilling/Index.casos.md).
+// Cobre UC-RBSUB-12 (resources/js/Pages/RecurringBilling/Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +52,7 @@ function tfpLinha(int $biz, int $id): array
     return SubscriptionIndexPresenter::toListRow(Subscription::withoutGlobalScopes()->where('business_id', $biz)->findOrFail($id));
 }
 
-it('UC-RBSUB-06 · assinatura em cartão volta para boleto, e a lista mostra boleto', function () {
+it('UC-RBSUB-12 · assinatura em cartão volta para boleto, e a lista mostra boleto', function () {
     $id = tfpAssinatura($this->b98, 'card');
 
     $r = app(AssinaturaCobrancaService::class)->atualizarCobrancaAssinatura($this->b98, $id, ['forma_pagamento' => 'boleto']);
@@ -63,7 +63,7 @@ it('UC-RBSUB-06 · assinatura em cartão volta para boleto, e a lista mostra bol
         ->and(tfpLinha($this->b98, $id)['method'])->toBe('boleto');
 });
 
-it('UC-RBSUB-06 · boleto para Pix grava a coluna e o metadata, sem mexer no valor, e a trilha guarda de → para', function () {
+it('UC-RBSUB-12 · boleto para Pix grava a coluna e o metadata, sem mexer no valor, e a trilha guarda de → para', function () {
     $id = tfpAssinatura($this->b98, 'boleto');
 
     $r = app(AssinaturaCobrancaService::class)->atualizarCobrancaAssinatura($this->b98, $id, ['forma_pagamento' => 'pix']);
@@ -83,7 +83,7 @@ it('UC-RBSUB-06 · boleto para Pix grava a coluna e o metadata, sem mexer no val
         ->and($props['attributes']['payment_method'] ?? null)->toBe('pix');
 });
 
-it('UC-RBSUB-06 · Tier 0: a empresa vizinha não troca a forma da assinatura de outra', function () {
+it('UC-RBSUB-12 · Tier 0: a empresa vizinha não troca a forma da assinatura de outra', function () {
     $id = tfpAssinatura($this->b98, 'boleto');
 
     $r = app(AssinaturaCobrancaService::class)->atualizarCobrancaAssinatura($this->b99, $id, ['forma_pagamento' => 'pix']);

@@ -1334,7 +1334,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 > owner: — · priority: p1 · estimate: 2h · type: story
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial em 2026-12-11: a troca em si já existia (`PUT /recurring-billing/{id}`, campo forma na edição da assinatura), mas gravava só em `metadata` enquanto a lista lê a coluna `payment_method`; `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` passou a gravar as duas e ler a forma atual da coluna (UC-RBSUB-12, `Modules/RecurringBilling/Tests/Feature/TrocaFormaPagamentoContratoTest.php`). Falta a reemissão da fatura em aberto, que depende de a fatura recorrente emitir boleto/Pix comum (hoje o RB só emite Pix Automático) — sem isso, "a próxima fatura sair na nova forma" não tem quem leia a forma.
 
 **Como** atendente
 **Quero** trocar `payment_method` da assinatura quando o cliente pede (ex.: prefere Pix)
@@ -1342,7 +1342,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 **Aceite:**
 - [ ] Vale da próxima fatura em diante; opção de reemitir a fatura em aberto na nova forma, cancelando a cobrança antiga no gateway.
-- [ ] Audit log da troca (quem, quando, de → para).
+- [x] Audit log da troca (quem, quando, de → para): activitylog do `Subscription` (`payment_method` e `metadata->forma_pagamento`, antes e depois).
 
 ⚠️ **REGRA MESTRE — VALOR**: a reemissão não pode mudar o valor da fatura; provar por dois caminhos.
 
