@@ -19,6 +19,8 @@ use Modules\PaymentGateway\Services\PaymentGatewayService;
 
 uses(Tests\TestCase::class);
 
+// @covers-us US-RB-060
+
 /**
  * US-RB-060/061 — a cobrança emitida (boleto ou Pix) vai ao cliente por e-mail e WhatsApp.
  * Contrato: resources/js/Pages/Financeiro/Cobranca/Index.casos.md (UC-COBENV-01..06).
