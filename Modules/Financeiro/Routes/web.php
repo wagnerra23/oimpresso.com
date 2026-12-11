@@ -203,6 +203,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::post('/cobranca/emitir', [CobrancaController::class, 'store'])
             ->name('cobranca.emitir');
 
+        // UC-COB-12 — baixar / reimprimir o PDF do boleto (2ª via) pelo painel da cobrança.
+        Route::get('/cobranca/{id}/boleto', [CobrancaController::class, 'boleto'])
+            ->whereNumber('id')->name('cobranca.boleto');
+
         // US-FIN-089 PR 3 — destino do boleto pago que não baixou nenhum título (aviso da Cobrança).
         Route::get('/cobranca/sem-destino/{id}/titulos', [PagamentoSemDestinoController::class, 'titulos'])
             ->whereNumber('id')->name('cobranca.sem-destino.titulos');

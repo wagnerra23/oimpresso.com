@@ -24,6 +24,8 @@ on:
       - 'resources/js/Pages/Financeiro/Cobranca/Index.tsx'
       - 'resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-shared.ts'
       - 'tests/js/cobranca-filtros-deeplink.test.tsx'
+      - 'resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx'
+      - 'tests/js/cobranca-drawer-boleto-pdf.test.tsx'
       - '.github/workflows/cobranca-filtros-gate.yml'
   push:
     branches: [main]
@@ -31,6 +33,8 @@ on:
       - 'resources/js/Pages/Financeiro/Cobranca/Index.tsx'
       - 'resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-shared.ts'
       - 'tests/js/cobranca-filtros-deeplink.test.tsx'
+      - 'resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx'
+      - 'tests/js/cobranca-drawer-boleto-pdf.test.tsx'
 
 concurrency:
   group: cobranca-filtros-gate-${{ github.ref }}
@@ -49,3 +53,5 @@ jobs:
         run: npm ci
       - name: UC-COB-03 — precedência dos filtros (vitest)
         run: npm run test:cobranca-filtros
+      - name: UC-COB-12 — botão Baixar PDF / 2ª via no painel (vitest)
+        run: npx vitest run tests/js/cobranca-drawer-boleto-pdf.test.tsx

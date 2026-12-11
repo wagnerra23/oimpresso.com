@@ -34,6 +34,8 @@ export interface Cobranca {
   nosso_numero: string | null;
   linha_digitavel: string | null;
   codigo_barras: string | null;
+  /** UC-COB-12: há PDF do boleto para baixar/reimprimir (rota /financeiro/cobranca/{id}/boleto). */
+  tem_boleto_pdf?: boolean;
   pix_emv: string | null;
   pix_qr_code_path: string | null;
   mandato_ciclo: string | null;
