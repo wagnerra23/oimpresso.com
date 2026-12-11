@@ -51,7 +51,7 @@
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
-| [`VozDoCliente`](#vozdocliente) | 8 | 0 | 0 | 0 | 8 |
+| [`VozDoCliente`](#vozdocliente) | 8 | 2 | 0 | 0 | 6 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
@@ -1519,12 +1519,15 @@
 ## VozDoCliente
 
 
+### doing
+
+- **US-VOZDOCLIENTE-004** — O chamado: entidade única e contrato `AbrirChamado` _(`p1`)_
+- **US-VOZDOCLIENTE-005** — Botão para todos, chamado para a nossa fila de suporte _(`p1`)_
+
 ### todo
 
 - **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
 - **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
-- **US-VOZDOCLIENTE-004** — O chamado: entidade única e contrato `AbrirChamado` _(`p1`)_
-- **US-VOZDOCLIENTE-005** — Botão para todos, chamado para a nossa fila de suporte _(`p1`)_
 - **US-VOZDOCLIENTE-006** — WhatsApp e formulário abrem chamado da empresa cliente _(`p1`)_
 - **US-VOZDOCLIENTE-007** — A IA responde dúvida de uso e pergunta "resolveu?" _(`p1`)_
 - **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_

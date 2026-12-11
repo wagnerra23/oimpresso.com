@@ -119,10 +119,14 @@ entregues pela existência deste módulo:
 
 ### US-VOZDOCLIENTE-004 · O chamado: entidade única e contrato `AbrirChamado`
 
-> owner: — · priority: p1 · estimate: 4h · status: todo · type: story
+> owner: — · priority: p1 · estimate: 4h · status: doing · type: story
 > origem: [ADR 0495](../../decisions/0495-chamado-de-suporte-com-ia.md) (proposta) — onda 1
 
 **Implementado em:** _pendente_
+
+> Fatia entregue (código em `Modules/VozDoCliente/Services/AbrirChamado.php` e `SinalController::store`, teste
+> `tests/Feature/VozDoCliente/ReclamarContratoTest.php` UC-VOZ-17): o chamado é o registro de `voz_sinais` e o contrato `AbrirChamado` é a única porta de escrita.
+> Falta o histórico de respostas (entra com a IA, US-VOZDOCLIENTE-007).
 
 1. Tabela do chamado no `VozDoCliente` com `business_id` (Tier 0), quem abriu, canal de entrada, texto literal, tela de origem, situação e histórico de respostas.
 2. Contrato `AbrirChamado` que outro módulo chama para abrir chamado; nenhum outro módulo escreve na tabela, e o `VozDoCliente` não lê tabela de outro módulo.
@@ -130,10 +134,14 @@ entregues pela existência deste módulo:
 
 ### US-VOZDOCLIENTE-005 · Botão para todos, chamado para a nossa fila de suporte
 
-> owner: — · priority: p1 · estimate: 3h · status: todo · type: story
+> owner: — · priority: p1 · estimate: 3h · status: doing · type: story
 > blocked_by: US-VOZDOCLIENTE-004
 
 **Implementado em:** _pendente_
+
+> Fatia entregue (código em `HandleInertiaRequests::vozDoClienteAtivo` e `StoreSinalRequest::authorize`, teste
+> `ReclamarContratoTest` UC-SHELL-05/08): critério 1 (botão para todos, sem pacote nem permissão). Do critério 2, o superadmin já vê a
+> caixa de todas as empresas (#12238); falta a empresa cliente ver os próprios chamados.
 
 1. O botão "Reclamar ou sugerir" aparece para todo usuário de toda empresa, sem pacote; abrir chamado não é cobrado.
 2. A empresa cliente vê os próprios chamados e as respostas; a fila humana é a equipe de suporte (superadmin e a capacidade da ADR 0305), vendo todas as empresas.
