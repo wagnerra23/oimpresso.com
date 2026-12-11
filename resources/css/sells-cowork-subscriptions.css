@@ -92,10 +92,9 @@
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
-.sells-cowork-subscriptions .vd-sub-next.empty {
-  opacity: 0.55;
-  font-style: italic;
-}
+/* Sem próxima fatura (assinatura pausada) a célula mostra só "—", sem chip. A antiga
+   `.vd-sub-next.empty` saiu: `empty` é a classe do estado vazio da página
+   (`.cockpit .empty`, padding 40px + grid) e transformava o chip num bloco grande. */
 
 /* ── Status badge assinatura (ativa emerald / pausada amber) ── */
 .sells-cowork-subscriptions .vd-sub-status {

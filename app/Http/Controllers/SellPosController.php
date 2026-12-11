@@ -2803,6 +2803,14 @@ class SellPosController extends Controller
                     }
                 )
                 ->removeColumn('id')
+                // A Page React (Sells/Subscriptions) lê o id pelo DT_RowId: o `removeColumn('id')`
+                // acima tira o `id` da saída, e sem ele pausar/retomar e o Enter na linha não
+                // sabiam qual assinatura era. As duas colunas cruas abaixo também são dela: o
+                // `transaction_date` sai no formato do business (d/m/Y), que o `Date` do navegador
+                // lê como m/d/Y, e o `recur_interval` sai como texto ("1Mês"), não como número.
+                ->setRowId('id')
+                ->addColumn('transaction_date_iso', fn ($row) => \Carbon::parse($row->transaction_date)->format('Y-m-d'))
+                ->addColumn('recur_interval_num', fn ($row) => (int) $row->recur_interval)
                 ->editColumn('transaction_date', '{{@format_date($transaction_date)}}')
                 ->editColumn('recur_interval', function ($row) {
                     $type = $row->recur_interval == 1 ? Str::singular(__('lang_v1.' . $row->recur_interval_type)) : __('lang_v1.' . $row->recur_interval_type);
