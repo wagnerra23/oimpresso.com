@@ -39,7 +39,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $channel_health_consecutive_failures
  * @property ?\Carbon\CarbonImmutable $lgpd_acknowledged_at
  * @property bool $transcreve_audio  transcrever áudio recebido (US-WA-330, cobrado por uso)
- * @property ?\Carbon\CarbonImmutable $transcreve_audio_alterado_em
+ * @property ?\Illuminate\Support\Carbon $transcreve_audio_alterado_em
  * @property ?int $transcreve_audio_alterado_por
  */
 class Channel extends Model
