@@ -1,7 +1,7 @@
 // DrawerCobranca.tsx — drawer detalhe condicional por tipo (boleto/pix/pix_recv/card) + Timeline
 import { useEffect, useRef } from 'react';
 import {
-  X, Copy, ShieldCheck, AlertCircle,
+  X, Copy, ShieldCheck, AlertCircle, FileDown,
 } from 'lucide-react';
 import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './atoms';
 import { Button } from '@/Components/ui/button';
@@ -127,11 +127,26 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
         </div>
 
         {/* B6 "botões honestos" (2026-05-31): footer só mostra ação real AGORA.
-            "Copiar BR Code" (PIX) → clipboard via copiar(). REMOVIDOS por falta
-            de rota backend: "Baixar PDF" + "Link 2ª via" (sem endpoint boleto-pdf
-            no CobrancaController), "Estornar" (sem rota refund) e "Cancelar"
+            "Copiar BR Code" (PIX) → clipboard via copiar(). "Baixar PDF / 2ª via"
+            voltou em 2026-12-11 (UC-COB-12) com a rota GET /financeiro/cobranca/{id}/boleto,
+            e só aparece quando o servidor diz que há PDF (`tem_boleto_pdf`).
+            Seguem fora por falta de rota: "Estornar" (sem rota refund) e "Cancelar"
             (POST /boletos/{id}/cancelar é pro model legacy BoletoRemessa, não pra
-            PaymentGateway\Cobranca desta tela). Reentram quando o endpoint existir. */}
+            PaymentGateway\Cobranca desta tela). */}
+        {cob.tipo === 'boleto' && cob.tem_boleto_pdf && (
+          <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-white">
+            <Button size="sm" variant="outline" asChild>
+              <a
+                href={`/financeiro/cobranca/${cob.id}/boleto`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-contract="cob-boleto-pdf"
+              >
+                <FileDown className="h-3 w-3" />Baixar PDF / 2ª via
+              </a>
+            </Button>
+          </div>
+        )}
         {cob.tipo?.startsWith('pix') && cob.tipo !== 'pix_recv' && cob.pix_emv && (
           <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-white">
             <Button size="sm" variant="outline" onClick={() => copiar(cob.pix_emv, 'BR Code copiado')}>

@@ -238,6 +238,10 @@ class CobrancaQuery
             'nosso_numero' => $c->nosso_numero,
             'linha_digitavel' => $c->linha_digitavel,
             'codigo_barras' => $c->codigo_barras,
+            // UC-COB-12: só diz SE há PDF para baixar/reimprimir. A URL do banco e o caminho
+            // do arquivo CNAB não vão para o navegador — o botão chama a rota do Financeiro.
+            'tem_boleto_pdf' => $c->tipo === 'boleto'
+                && (trim((string) $c->boleto_pdf_url) !== '' || trim((string) ($c->payload_gateway['boleto_pdf_path'] ?? '')) !== ''),
             'pix_emv' => $c->pix_emv,
             'pix_qr_code_path' => $c->pix_qr_code_path,
             'mandato_ciclo' => null,
