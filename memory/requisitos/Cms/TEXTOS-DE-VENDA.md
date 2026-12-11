@@ -12,6 +12,12 @@ id: requisitos-cms-textos-de-venda
 > [SiteHome.charter](SiteHome.charter.md) G2). Este arquivo é a fonte versionada: muda aqui primeiro,
 > depois cola no CMS. A mensagem de WhatsApp e a proposta são copiadas daqui pelo vendedor.
 >
+> **No site:** os blocos com promessa provada viram página do CMS (`/c/page/Sistema-para-loja-de-roupa`,
+> `/c/page/Sistema-para-comunicação-visual`), criadas pela migration
+> `Modules/Cms/Database/Migrations/2026_12_11_180000_cms_paginas_por_ramo_do_texto_de_venda.php`. No site
+> a chamada leva à página de contato. Mudou o texto aqui, muda a migration (o teste
+> `CmsPaginasRamoMigrationTest` falha se divergirem); página já editada no painel não é sobrescrita.
+>
 > **O texto que sai no documento da venda do cliente** (orçamento, pedido, recibo) não está aqui:
 > está em [FLUXOS-POR-TIPO-E-PORTE §8](../Sells/FLUXOS-POR-TIPO-E-PORTE.md#8-texto-do-documento-ao-cliente).
 

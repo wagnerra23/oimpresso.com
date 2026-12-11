@@ -1178,6 +1178,7 @@ jobs:
             Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php \
             Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
+            Modules/Cms/Tests/Feature/CmsPaginasRamoMigrationTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
