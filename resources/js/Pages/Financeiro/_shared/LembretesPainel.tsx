@@ -21,7 +21,7 @@ export interface Lembrete {
 }
 
 export interface Lembretes {
-  regua: { ativo: boolean; dias: number[]; dias_antes: number[] };
+  regua: { ativo: boolean; dias: number[]; dias_antes: number[]; whatsapp?: boolean };
   itens: Lembrete[];
 }
 
@@ -32,6 +32,12 @@ const MOTIVOS: Record<string, string> = {
   sem_contato: 'Título sem cliente',
   falha_envio: 'Falha no envio',
   pendente: 'Em processamento',
+  // WhatsApp (US-FIN-033 · US-RB-059/061): motivos do contrato AvisaClienteCobrancaWhatsapp.
+  sem_canal: 'Nenhum WhatsApp conectado',
+  sem_consentimento: 'Cliente recusou WhatsApp',
+  sem_celular: 'Cliente sem celular',
+  sem_whatsapp: 'Módulo WhatsApp desligado',
+  fallback_whatsapp: 'Enviado por e-mail porque o WhatsApp não saiu',
 };
 
 function formatDate(v: string | null) {
@@ -57,7 +63,7 @@ export default function LembretesPainel({ aberto, onFechar, lembretes }: { abert
             {!regua
               ? 'Carregando…'
               : regua.ativo
-                ? `Régua ligada: e-mail ${[...regua.dias_antes.map((d) => `D-${d}`), ...regua.dias.map((d) => `D+${d}`)].join(', ')}.`
+                ? `Régua ligada: ${regua.whatsapp ? 'e-mail e WhatsApp' : 'e-mail'} ${[...regua.dias_antes.map((d) => `D-${d}`), ...regua.dias.map((d) => `D+${d}`)].join(', ')}.`
                 : 'Régua desligada: nenhum lembrete sai até ligar.'}{' '}
             {regua && (
               <a href="/business/settings" className="underline">Configurar</a>

@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1370,
-    "edges": 1864,
+    "edges": 1866,
     "by_node_type": {
       "module": 63,
       "table": 156,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 856,
-      "dependsOn": 236,
-      "delegatesTo": 188,
+      "dependsOn": 237,
+      "delegatesTo": 189,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 92,
@@ -18748,6 +18748,13 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "module:PaymentGateway",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "module:Fiscal",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -18794,6 +18801,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Schema nfse_emissoes"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "module:PaymentGateway",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
     },
     {
       "from": "module:NfeBrasil",

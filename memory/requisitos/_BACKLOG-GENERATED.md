@@ -2,25 +2,25 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1213 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1226 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
 | [`Jana`](#jana) | 84 | 2 | 0 | 0 | 82 |
-| [`Whatsapp`](#whatsapp) | 78 | 0 | 0 | 0 | 78 |
+| [`Whatsapp`](#whatsapp) | 79 | 0 | 0 | 0 | 79 |
 | [`Sells`](#sells) | 74 | 6 | 0 | 0 | 68 |
 | [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
+| [`RecurringBilling`](#recurringbilling) | 36 | 0 | 0 | 0 | 36 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 32 | 0 | 0 | 0 | 32 |
 | [`Fiscal`](#fiscal) | 29 | 0 | 0 | 0 | 29 |
-| [`RecurringBilling`](#recurringbilling) | 29 | 0 | 0 | 0 | 29 |
 | [`Crm`](#crm) | 27 | 0 | 0 | 0 | 27 |
 | [`Marketplaces`](#marketplaces) | 27 | 0 | 0 | 0 | 27 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
@@ -51,6 +51,7 @@
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
+| [`VozDoCliente`](#vozdocliente) | 8 | 2 | 0 | 0 | 6 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
@@ -70,7 +71,6 @@
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
-| [`VozDoCliente`](#vozdocliente) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
 | [`AssetManagement`](#assetmanagement) | 2 | 0 | 0 | 0 | 2 |
 | [`Documentacao`](#documentacao) | 2 | 0 | 0 | 0 | 2 |
@@ -258,6 +258,7 @@
 - **US-WA-327** — Tela de configurar o menu do bot por canal
 - **US-WA-328** — Tela de configurar a régua de relacionamento da empresa
 - **US-WA-329** — Instagram Direct, Messenger e e-mail na mesma Caixa Unificada
+- **US-WA-330** — Transcrição de áudio por canal de atendimento, com uso para cobrança
 
 ## Sells
 
@@ -624,6 +625,48 @@
 
 - **US-OFICINA-035** — DVI (Vistoria Digital · Digital Vehicle Inspection) schema + API — **P1** _(`p1`)_
 
+## RecurringBilling
+
+
+### todo
+
+- **US-RB-040** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
+- **US-RB-042** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
+- **US-RB-050** — Inter PJ — PIX cobrança imediata (CYCLE-06 G1 wiring Martinho) _(`p0` · @wagner · sprint cycle-06)_
+- **US-RB-057** — Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispara InvoicePaid _(`p0`)_
+- **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
+- **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
+- **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
+- **US-RB-044** — Listener InvoicePaid em NfeBrasil — emissão automática NFe55 + DANFE + e-mail _(`p1` · @wagner)_
+- **US-RB-049** — Permissions UI: plans.manage, contracts.manage, webhooks.view (US-RB-001..005) _(`p1` · sprint cycle-04)_
+- **US-RB-052** — Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) _(`p1`)_
+- **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
+- **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
+- **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
+- **US-RB-059** — Preferência de canal de envio da cobrança no cliente _(`p1`)_
+- **US-RB-060** — Enviar a cobrança ao emitir a fatura _(`p1`)_
+- **US-RB-061** — Fallback de canal e histórico de envio da fatura _(`p1`)_
+- **US-RB-062** — Reenviar 2ª via ao cliente pelo drawer da fatura _(`p1`)_
+- **US-RB-064** — Trocar a forma de pagamento da assinatura (boleto ↔ Pix) _(`p1`)_
+- **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
+- **US-RB-063** — Mandar a cobrança em aberto pela conversa do WhatsApp _(`p2`)_
+- **US-RB-065** — Lembrete antes e no dia do vencimento _(`p2`)_
+- **US-RB-001** — Cadastrar plano de assinatura
+- **US-RB-002** — Criar contrato (subscription)
+- **US-RB-003** — Gerar faturas em ciclo (job)
+- **US-RB-004** — Cobrar fatura (charge attempt)
+- **US-RB-005** — Cancelar contrato
+- **US-RB-006** — Proração em upgrade/downgrade mid-cycle
+- **US-RB-010** — Cadastrar credencial de gateway
+- **US-RB-011** — Salvar cartão tokenizado de cliente
+- **US-RB-012** — Receber webhook de gateway
+- **US-RB-013** — Smart retry em soft decline
+- **US-RB-020** — Solicitar autorização Pix Automático
+- **US-RB-021** — Cobrar via Pix Automático autorizado
+- **US-RB-030** — Configurar régua de inadimplência
+- **US-RB-031** — Disparar régua quando cobrança falha
+- **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
+
 ## NfeBrasil
 
 
@@ -783,41 +826,6 @@
 - **US-FISCAL-018** — Habilitar cockpit Fiscal Larissa biz=4 + canary 7d smoke
 - **US-FISCAL-019** — Cache Redis 60s KPIs + anti-DOS palette LIKE — ✅ Onda ESTABILIZAR
 - **US-FISCAL-020** — Integrar MotorTributarioService NfeBrasil — elimina 6 hardcodes Tier-0 SPED — ✅ Onda CONSOLIDAR
-
-## RecurringBilling
-
-
-### todo
-
-- **US-RB-040** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
-- **US-RB-042** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
-- **US-RB-050** — Inter PJ — PIX cobrança imediata (CYCLE-06 G1 wiring Martinho) _(`p0` · @wagner · sprint cycle-06)_
-- **US-RB-057** — Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispara InvoicePaid _(`p0`)_
-- **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
-- **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
-- **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
-- **US-RB-044** — Listener InvoicePaid em NfeBrasil — emissão automática NFe55 + DANFE + e-mail _(`p1` · @wagner)_
-- **US-RB-049** — Permissions UI: plans.manage, contracts.manage, webhooks.view (US-RB-001..005) _(`p1` · sprint cycle-04)_
-- **US-RB-052** — Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) _(`p1`)_
-- **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
-- **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
-- **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
-- **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
-- **US-RB-001** — Cadastrar plano de assinatura
-- **US-RB-002** — Criar contrato (subscription)
-- **US-RB-003** — Gerar faturas em ciclo (job)
-- **US-RB-004** — Cobrar fatura (charge attempt)
-- **US-RB-005** — Cancelar contrato
-- **US-RB-006** — Proração em upgrade/downgrade mid-cycle
-- **US-RB-010** — Cadastrar credencial de gateway
-- **US-RB-011** — Salvar cartão tokenizado de cliente
-- **US-RB-012** — Receber webhook de gateway
-- **US-RB-013** — Smart retry em soft decline
-- **US-RB-020** — Solicitar autorização Pix Automático
-- **US-RB-021** — Cobrar via Pix Automático autorizado
-- **US-RB-030** — Configurar régua de inadimplência
-- **US-RB-031** — Disparar régua quando cobrança falha
-- **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
 
 ## Crm
 
@@ -1508,6 +1516,23 @@
 - **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
 - **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
 
+## VozDoCliente
+
+
+### doing
+
+- **US-VOZDOCLIENTE-004** — O chamado: entidade única e contrato `AbrirChamado` _(`p1`)_
+- **US-VOZDOCLIENTE-005** — Botão para todos, chamado para a nossa fila de suporte _(`p1`)_
+
+### todo
+
+- **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
+- **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
+- **US-VOZDOCLIENTE-006** — WhatsApp e formulário abrem chamado da empresa cliente _(`p1`)_
+- **US-VOZDOCLIENTE-007** — A IA responde dúvida de uso e pergunta "resolveu?" _(`p1`)_
+- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
+- **US-VOZDOCLIENTE-008** — A IA diagnostica em só leitura e abre a tarefa de defeito _(`p2`)_
+
 ## Woocommerce
 
 
@@ -1731,15 +1756,6 @@
 - **US-DASH-001** — Soft wrapper Inertia `/home` (F6 entrega 2026-05-21)
 - **US-DASH-002** — Charts ECharts em Inertia (backlog F1→F4 wave)
 - **US-DASH-003** — Widget registry pluggable em React (backlog ADR nova)
-
-## VozDoCliente
-
-
-### todo
-
-- **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
-- **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
-- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
 
 ## ADS
 

@@ -130,6 +130,9 @@ last_run: "2026-12-03"
 - **Aviso antes do vencimento (US-FIN-033, 2026-10-26):** "Dias antes do vencimento" nasce vazio (não avisa antes) ·
   Quando informo "3" e salvo · Então o job lê `dias_antes = [3]` · E a tela antiga mostra e regrava o campo, porque o
   salvar substitui o objeto da régua inteiro (sem o campo na Blade, salvar por ela apagaria o valor).
+- **Também por WhatsApp (US-FIN-033 · US-RB-059, 2026-12-11):** "Também por WhatsApp" nasce desmarcado · Quando marco
+  e salvo · Então o job lê `whatsapp = true` e avisa também pelo canal marcado "atende cobrança" · E a Blade mostra e
+  regrava a opção, pelo mesmo motivo do `dias_antes`.
 - **Status: 🧪**
 
 ## UC-EMP-16 · Vendas: ligar a pesquisa depois da entrega e escolher a nota baixa · `[dado]`

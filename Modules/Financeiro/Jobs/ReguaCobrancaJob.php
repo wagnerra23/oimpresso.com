@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Jobs;
 
 use App\Contact;
+use App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp;
 use App\Contracts\Crm\AgendaDeTarefas;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,15 +29,22 @@ use Modules\Financeiro\Services\ReguaCobrancaConfig;
  *     para cada D da régua (padrão 1/5/15). D+2 não é etapa → nada. Com `dias_antes`
  *     (US-FIN-033, vazio por padrão) também os que vencem EXATAMENTE daqui a D dias — fase
  *     `antes`, só aviso: não cria tarefa;
- *  3. por (título, fase, etapa) grava uma linha em `fin_titulo_lembretes` — o UNIQUE garante um
- *     envio só, mesmo rodando duas vezes no dia;
+ *  3. por (título, fase, etapa, canal) grava uma linha em `fin_titulo_lembretes` — o UNIQUE garante
+ *     um envio só por canal, mesmo rodando duas vezes no dia;
  *  4. envia e-mail se `Contact::canReceiveEmailNotification()`; opt-out / sem e-mail / sem
  *     contato ficam como `nao_enviado` com o motivo (LGPD — proibicoes.md §FSM);
- *  5. na última etapa cria tarefa pelo contrato `App\Contracts\Crm\AgendaDeTarefas` (o Crm grava
+ *  5. com `whatsapp` ligado na régua (US-FIN-033 · US-RB-059, desligado por padrão) também avisa
+ *     por WhatsApp, pelo contrato `AvisaClienteCobrancaWhatsapp` (canal "atende cobrança"; opt-out,
+ *     celular e canal conferidos por quem implementa). A preferência do cliente
+ *     (`contacts.canal_cobranca`: whatsapp | email | ambos; NULL = ambos) escolhe os canais. Quem
+ *     prefere só WhatsApp e não recebeu por ele recebe o e-mail, com motivo `fallback_whatsapp`
+ *     (US-RB-061); quem prefere WhatsApp numa empresa sem WhatsApp na régua recebe o e-mail;
+ *  6. na última etapa cria tarefa pelo contrato `App\Contracts\Crm\AgendaDeTarefas` (o Crm grava
  *     o follow-up) para o vendedor da venda de origem; sem vendedor, para o dono do business.
+ *     Uma tarefa por etapa, não por canal.
  *
- * Fora desta entrega (follow-up no SPEC): WhatsApp, estado "em cobrança" no título, tela de
- * configuração com permissão.
+ * Fora desta entrega (follow-up no SPEC): estado "em cobrança" no título, tela de configuração
+ * com permissão.
  */
 class ReguaCobrancaJob implements ShouldQueue
 {
@@ -81,29 +89,19 @@ class ReguaCobrancaJob implements ShouldQueue
 
         foreach ($titulos as $titulo) {
             [$fase, $etapa] = $etapaPorData[Carbon::parse($titulo->vencimento)->toDateString()];
-            $this->processar($titulo, $fase, $etapa, $fase === 'apos' && $etapa === $ultima);
+            $this->processar($titulo, $fase, $etapa, $fase === 'apos' && $etapa === $ultima, $config['whatsapp']);
         }
     }
 
-    private function processar(object $titulo, string $fase, int $etapa, bool $ultima): void
+    private function processar(object $titulo, string $fase, int $etapa, bool $ultima, bool $whatsappLigado): void
     {
-        $linha = [
-            'business_id' => $this->businessId,
-            'titulo_id' => $titulo->id,
-            'etapa_dias' => $etapa,
-            'canal' => 'email',
-            'status' => 'nao_enviado',
-            'motivo' => 'pendente',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ];
-        if ($fase === 'antes') {
-            $linha['fase'] = 'antes'; // `apos` é o default da coluna (e o único valor antes dela existir)
-        }
-        $inseridos = DB::table('fin_titulo_lembretes')->insertOrIgnore($linha);
-        if ($inseridos === 0) {
-            return; // já processado nesta etapa — idempotência
-        }
+        $temFase = Schema::hasColumn('fin_titulo_lembretes', 'fase');
+        $jaHavia = DB::table('fin_titulo_lembretes')
+            ->where('business_id', $this->businessId)
+            ->where('titulo_id', $titulo->id)
+            ->where('etapa_dias', $etapa)
+            ->when($temFase, fn ($q) => $q->where('fase', $fase))
+            ->exists();
 
         $contato = $titulo->cliente_id
             ? Contact::withoutGlobalScopes() // SUPERADMIN: job sem session; business_id explícito abaixo
@@ -111,24 +109,122 @@ class ReguaCobrancaJob implements ShouldQueue
                 ->find($titulo->cliente_id)
             : null;
 
-        [$status, $motivo] = $this->enviarEmail($titulo, $fase, $etapa, $contato);
+        $corpo = $contato !== null ? $this->corpo($titulo, $fase, $contato) : '';
+        $tarefaFeita = $jaHavia;
+        $whatsappFalhou = false;
 
-        DB::table('fin_titulo_lembretes')
-            ->where('business_id', $this->businessId)
-            ->where('titulo_id', $titulo->id)
-            ->where('etapa_dias', $etapa)
-            ->when(Schema::hasColumn('fin_titulo_lembretes', 'fase'), fn ($q) => $q->where('fase', $fase))
-            ->update([
-                'status' => $status,
-                'motivo' => $motivo,
-                'enviado_em' => $status === 'enviado' ? now() : null,
-                'tarefa_id' => $ultima ? $this->criarTarefa($titulo, $etapa, $contato) : null,
+        foreach ($this->canais($contato, $whatsappLigado) as $canal) {
+            $soSeFalhar = $canal === 'email_se_whatsapp_falhar';
+            $canal = $soSeFalhar ? 'email' : $canal;
+            if ($soSeFalhar && ! $whatsappFalhou) {
+                continue;
+            }
+
+            $linha = [
+                'business_id' => $this->businessId,
+                'titulo_id' => $titulo->id,
+                'etapa_dias' => $etapa,
+                'canal' => $canal,
+                'status' => 'nao_enviado',
+                'motivo' => 'pendente',
+                'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
+            if ($fase === 'antes') {
+                $linha['fase'] = 'antes'; // `apos` é o default da coluna (e o único valor antes dela existir)
+            }
+            if (DB::table('fin_titulo_lembretes')->insertOrIgnore($linha) === 0) {
+                continue; // já processado nesta etapa e canal — idempotência
+            }
+
+            [$status, $motivo] = $canal === 'whatsapp'
+                ? $this->enviarWhatsapp($contato, $corpo)
+                : $this->enviarEmail($titulo, $fase, $etapa, $contato, $corpo);
+            if ($canal === 'whatsapp') {
+                $whatsappFalhou = $status !== 'enviado';
+            } elseif ($soSeFalhar && $status === 'enviado') {
+                $motivo = 'fallback_whatsapp';
+            }
+
+            $tarefa = null;
+            if ($ultima && ! $tarefaFeita) {
+                $tarefa = $this->criarTarefa($titulo, $etapa, $contato);
+                $tarefaFeita = true;
+            }
+
+            DB::table('fin_titulo_lembretes')
+                ->where('business_id', $this->businessId)
+                ->where('titulo_id', $titulo->id)
+                ->where('etapa_dias', $etapa)
+                ->where('canal', $canal)
+                ->when($temFase, fn ($q) => $q->where('fase', $fase))
+                ->update([
+                    'status' => $status,
+                    'motivo' => $motivo,
+                    'enviado_em' => $status === 'enviado' ? now() : null,
+                    'tarefa_id' => $tarefa,
+                    'updated_at' => now(),
+                ]);
+        }
+    }
+
+    /**
+     * Canais do lembrete, na ordem de envio. `email_se_whatsapp_falhar` = o e-mail de reserva de quem
+     * prefere só WhatsApp. Sem contato, só o e-mail (que registra `sem_contato`).
+     *
+     * @return list<string>
+     */
+    private function canais(?Contact $contato, bool $whatsappLigado): array
+    {
+        $preferencia = $contato !== null && Schema::hasColumn('contacts', 'canal_cobranca')
+            ? (string) ($contato->canal_cobranca ?? '')
+            : '';
+
+        if (! $whatsappLigado || $contato === null || $preferencia === 'email') {
+            return ['email'];
+        }
+
+        return $preferencia === 'whatsapp' ? ['whatsapp', 'email_se_whatsapp_falhar'] : ['email', 'whatsapp'];
+    }
+
+    private function corpo(object $titulo, string $fase, Contact $contato): string
+    {
+        $vencimento = Carbon::parse($titulo->vencimento)->format('d/m/Y');
+        $corpo = $fase === 'antes'
+            ? "Olá, {$contato->name}.\n\nO título {$titulo->numero} vence em {$vencimento}. "
+                .'Se já pagou, desconsidere esta mensagem.'
+            : "Olá, {$contato->name}.\n\nO título {$titulo->numero}, vencido em {$vencimento}, "
+                .'segue em aberto. Se já pagou, desconsidere esta mensagem.';
+        $meioDePagar = app(MeioDePagarDoTitulo::class);
+
+        return $corpo.$meioDePagar->paragrafo($meioDePagar->de($this->businessId, $titulo));
     }
 
     /** @return array{0: string, 1: ?string} */
-    private function enviarEmail(object $titulo, string $fase, int $etapa, ?Contact $contato): array
+    private function enviarWhatsapp(?Contact $contato, string $corpo): array
+    {
+        if ($contato === null) {
+            return ['nao_enviado', 'sem_contato'];
+        }
+        if (! app()->bound(AvisaClienteCobrancaWhatsapp::class)) {
+            return ['nao_enviado', 'sem_whatsapp'];
+        }
+
+        try {
+            $r = app(AvisaClienteCobrancaWhatsapp::class)->avisarCobranca($this->businessId, (int) $contato->id, $corpo);
+        } catch (\Throwable $e) {
+            Log::error('[financeiro.regua_cobranca] falha no WhatsApp', [
+                'business_id' => $this->businessId, 'contact_id' => $contato->id, 'error' => $e->getMessage(),
+            ]);
+
+            return ['nao_enviado', 'falha_envio'];
+        }
+
+        return $r['enviado'] ? ['enviado', null] : ['nao_enviado', (string) ($r['motivo'] ?? 'falha_envio')];
+    }
+
+    /** @return array{0: string, 1: ?string} */
+    private function enviarEmail(object $titulo, string $fase, int $etapa, ?Contact $contato, string $corpo): array
     {
         if ($contato === null) {
             return ['nao_enviado', 'sem_contato'];
@@ -140,15 +236,6 @@ class ReguaCobrancaJob implements ShouldQueue
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ['nao_enviado', 'sem_email'];
         }
-
-        $vencimento = Carbon::parse($titulo->vencimento)->format('d/m/Y');
-        $corpo = $fase === 'antes'
-            ? "Olá, {$contato->name}.\n\nO título {$titulo->numero} vence em {$vencimento}. "
-                .'Se já pagou, desconsidere esta mensagem.'
-            : "Olá, {$contato->name}.\n\nO título {$titulo->numero}, vencido em {$vencimento}, "
-                .'segue em aberto. Se já pagou, desconsidere esta mensagem.';
-        $meioDePagar = app(MeioDePagarDoTitulo::class);
-        $corpo .= $meioDePagar->paragrafo($meioDePagar->de($this->businessId, $titulo));
 
         try {
             Mail::to($email)->send(new LembreteCobrancaMail($this->businessId, (int) $titulo->id, $etapa, $corpo, $fase));

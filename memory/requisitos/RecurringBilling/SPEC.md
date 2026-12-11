@@ -5,7 +5,7 @@ slug: recurring-billing-spec
 title: Especificação funcional — RecurringBilling
 type: spec
 version: "1.0"
-last_updated: "2026-11-23"
+last_updated: "2026-12-11"
 owner: wagner
 status: ativo
 ---
@@ -1225,3 +1225,146 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - [ ] Baixa do título quando a fatura é paga (`InvoicePaid`) e cancelamento quando a fatura é cancelada.
 
 **Depende do [W]:** ligar `RB_TITULO_NO_FINANCEIRO` só depois da baixa automática (item aberto acima); ligado antes, a fatura paga pelo gateway deixa o título aberto no contas a receber.
+
+## 10. Envio da cobrança ao cliente — WhatsApp e e-mail (2026-12-11)
+
+**Origem:** pedido do [W] em 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap, tem que escolher o whatzap disponivel se tiver mais que 1 na empresa? cliente que pede em pix, e mandar por email"*.
+
+**O que já existe (medido no `main` em 2026-12-11):**
+- Forma de pagamento por assinatura: `rb_subscriptions.payment_method` (`pix` · `boleto` · `card`; cartão em espera por decisão [W] 2026-10-26).
+- Aviso por WhatsApp sem clique humano: `Modules/Whatsapp/Services/Notify/NotificadorClienteWhatsapp.php` (US-WA-319), evento `billing`. Ele escolhe o canal marcado "atende cobrança" (`channels.handles_billing`, marcável em `Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/Show.tsx`), com fallback no canal de saída padrão; pula canal `disconnected`/`banned`; respeita o opt-out (`Contact::canReceiveWhatsappNotification()`). Anexos vão como link.
+- E-mail de cobrança no Financeiro: `Modules/Financeiro/Mail/LembreteCobrancaMail.php` — candidato a reuso antes de criar outro Mailable.
+- PDF / 2ª via do boleto: UC-COB-12 (#12237) e UC-FBT-16 (#12239).
+
+**O que falta:** nem `Modules/RecurringBilling` nem `Modules/PaymentGateway` chamam o notificador ou mandam e-mail. A fatura é gerada e o cliente não fica sabendo.
+
+**Escolha do WhatsApp quando a empresa tem mais de um:** é por **empresa**, pela marca `handles_billing` no canal — não por cliente. Não há US nova para isso; as US abaixo só usam o evento `billing`.
+
+**Dono dos lembretes (decisão de implementação, 2026-12-11):** o lembrete antes e depois do vencimento já tem dono — a régua do Financeiro (`Modules/Financeiro/Jobs/ReguaCobrancaJob.php`, US-FIN-033/071), que lê o meio de pagar da cobrança e registra cada envio em `fin_titulo_lembretes`. A fatura recorrente chega lá como título (US-RB-058). Por isso o WhatsApp entrou nessa régua, e a preferência de canal mora no **cliente** (`contacts.canal_cobranca`), não na assinatura: o mesmo cliente tem a mesma preferência para qualquer cobrança. Uma régua paralela no RB seria um segundo dono do mesmo envio.
+
+### US-RB-059 · Preferência de canal de envio da cobrança no cliente
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+
+**Implementado em:** _pendente_ — parcial em 2026-12-11: coluna `contacts.canal_cobranca` (migration `Modules/Financeiro/Database/Migrations/2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php`) e a régua do Financeiro respeitando a escolha (UC-CRREG-12..16). Falta o campo no cadastro do cliente para o atendente marcar.
+
+**Como** atendente
+**Quero** marcar por onde o cliente recebe a cobrança: WhatsApp, e-mail ou os dois
+**Para** respeitar o pedido do cliente sem lembrar de cabeça a cada mês
+
+**Aceite:**
+- [x] Campo no cliente com `whatsapp`, `email` ou `ambos`; vazio = `ambos`. Cada canal só sai se o cliente tiver o dado e a empresa tiver o canal ligado.
+- [ ] Editável no cadastro/drawer do cliente; vale a partir do próximo envio.
+- [x] Tier 0: o WhatsApp de uma empresa só avisa cliente dela; teste 98 × 99 (UC-CRREG-16).
+
+### US-RB-060 · Enviar a cobrança ao emitir a fatura
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> blocked_by: US-RB-059
+
+**Implementado em:** _pendente_
+
+**Como** empresa que cobra mensalidade
+**Quero** que, ao emitir a cobrança da fatura, o cliente receba valor, vencimento e o meio de pagar pelo canal de preferência
+**Para** o cliente pagar sem precisar pedir
+
+**Aceite:**
+- [ ] Boleto: mensagem com valor, vencimento, linha digitável e link do PDF (URL assinada/temporária).
+- [ ] Pix: mensagem com valor, vencimento, copia-e-cola e link do QR.
+- [ ] WhatsApp pelo `NotificadorClienteWhatsapp` com evento `billing`; e-mail por Mailable (reusar `LembreteCobrancaMail` se servir).
+- [ ] Envio na fila, nunca dentro da transação da fatura; falha no envio não desfaz a cobrança.
+- [ ] Idempotente: reprocessar a mesma fatura não manda a mesma mensagem duas vezes.
+- [ ] Atrás de flag que nasce `false` (ex.: `RB_ENVIAR_COBRANCA`); ligar é do [W].
+
+### US-RB-061 · Fallback de canal e histórico de envio da fatura
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+> blocked_by: US-RB-060
+
+**Implementado em:** _pendente_ — parcial em 2026-12-11: o fallback WhatsApp → e-mail e o registro por canal com motivo valem para os lembretes da régua (UC-CRREG-15). Falta o mesmo no envio ao emitir (US-RB-060) e a marca "cobrança não enviada".
+
+**Como** atendente
+**Quero** ver na fatura o que foi enviado, por qual canal, quando e por que não saiu
+**Para** responder "não recebi" com o fato e não com palpite
+
+**Aceite:**
+- [ ] Se o WhatsApp não sai (sem canal ativo, sem celular, opt-out — motivo do `ResultadoNotificacao`) e há e-mail, cai para o e-mail.
+- [ ] Cada tentativa vira uma linha de histórico na fatura: canal, data, resultado e motivo. Sem PII no log.
+- [ ] Nenhum canal possível: a fatura fica marcada "cobrança não enviada" para o atendente agir.
+
+### US-RB-062 · Reenviar 2ª via ao cliente pelo drawer da fatura
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+> blocked_by: US-RB-060
+
+**Implementado em:** _pendente_
+
+**Como** atendente
+**Quero** um botão "Enviar ao cliente" no drawer da fatura/cobrança, escolhendo WhatsApp ou e-mail
+**Para** mandar a 2ª via na hora em que o cliente pede
+
+**Aceite:**
+- [ ] Usa o mesmo texto e anexos da US-RB-060; entra no histórico da US-RB-061.
+- [ ] Fatura paga ou cancelada não oferece o botão.
+- [ ] Permissão do atendimento de cobrança; Tier 0 no endpoint.
+
+### US-RB-063 · Mandar a cobrança em aberto pela conversa do WhatsApp
+
+> owner: — · priority: p2 · estimate: 3h · type: story
+> blocked_by: US-RB-062
+
+**Implementado em:** _pendente_
+
+**Como** atendente na Caixa Unificada
+**Quero**, quando o cliente pede "me manda o boleto" na conversa, uma ação que lista as faturas em aberto daquele contato e envia a escolhida na própria conversa
+**Para** não sair da conversa, procurar a fatura e voltar
+
+**Aceite:**
+- [ ] Lista só faturas em aberto do contato da conversa, na empresa da conversa.
+- [ ] Envia pelo mesmo canal da conversa (não pelo `handles_billing`), porque o cliente já está falando por ali.
+- [ ] Registra no histórico da fatura (US-RB-061).
+
+### US-RB-064 · Trocar a forma de pagamento da assinatura (boleto ↔ Pix)
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+
+**Implementado em:** _pendente_
+
+**Como** atendente
+**Quero** trocar `payment_method` da assinatura quando o cliente pede (ex.: prefere Pix)
+**Para** a próxima fatura já sair do jeito que o cliente paga
+
+**Aceite:**
+- [ ] Vale da próxima fatura em diante; opção de reemitir a fatura em aberto na nova forma, cancelando a cobrança antiga no gateway.
+- [ ] Audit log da troca (quem, quando, de → para).
+
+⚠️ **REGRA MESTRE — VALOR**: a reemissão não pode mudar o valor da fatura; provar por dois caminhos.
+
+### US-RB-065 · Lembrete antes e no dia do vencimento
+
+> owner: — · priority: p2 · estimate: 3h · type: story
+> blocked_by: US-RB-060
+
+**Implementado em:** _pendente_ — coberta pela régua do Financeiro: `dias_antes` (US-FIN-033) dá o D-3 e o WhatsApp entrou em 2026-12-11 (UC-CRREG-12..16). D0 = `dias_antes` não aceita 0 hoje; fecha quando a fatura recorrente virar título com `RB_TITULO_NO_FINANCEIRO` ligado (US-RB-058) e o D0 for decidido.
+
+**Como** empresa que cobra mensalidade
+**Quero** lembrete automático em D-3 e D0 pelo canal de preferência
+**Para** reduzir atraso por esquecimento
+
+**Aceite:**
+- [ ] Só para fatura em aberto; fatura paga não recebe lembrete.
+- [ ] Dias configuráveis por empresa. É o primeiro passo da régua (US-RB-030/031), que cuida do depois do vencimento.
+- [ ] Envio agendado pelo parâmetro `$quando` do notificador (anti-ban), em horário comercial.
+
+### Demais casos de cobrança recorrente — onde já estão
+
+| Caso | Onde |
+|---|---|
+| Cobrança após o vencimento (D+1, D+3, D+7) | US-RB-030 / US-RB-031 |
+| Pagou no meio da régua, a régua para | R-RB-011 |
+| Baixa automática pelo aviso do banco | US-RB-057; UC-COB-13 (PR #12248, em voo) |
+| NF ao pagar e envio do DANFE | US-RB-044; `Modules/Whatsapp/Listeners/EnviarDanfePorWhatsapp.php` |
+| Reajuste no aniversário | R-RB-006 |
+| Upgrade/downgrade com proração | US-RB-006 |
+| Cancelar contrato (na hora ou fim do ciclo) | US-RB-005; R-RB-008 |
+| Fatura avulsa fora do ciclo · antecipar/adiar vencimento · multa e juros no boleto/Pix · suspender e reativar por atraso · pausar contrato · acordo de inadimplência · pagamento a menor ou em dobro | sem US ainda — viram US quando houver cliente pedindo (ADR 0105 vale para o agente, não para o [W]) |
