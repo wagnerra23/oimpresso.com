@@ -134,3 +134,15 @@ it('UC-COB-15 [T0] cobrança da 99: 404, nada muda e nada é registrado', functi
         ->and($this->chamadas->count())->toBe(0)
         ->and(($this->registros)($alheia))->toHaveCount(0);
 });
+
+it('UC-COB-15 fora de requisição (sem ninguém logado) o registro guarda quem pediu o cancelamento', function () {
+    $id = ($this->cobranca)($this->b98);
+    $u = ($this->usuario)(['financeiro.access', 'financeiro.cobranca.cancelar']);
+
+    app(\App\Contracts\Cobranca\CobrancaDoApp::class)->cancelar($this->b98, $id, 'cliente desistiu', (int) $u->id);
+
+    $reg = ($this->registros)($id);
+    expect($reg)->toHaveCount(1)
+        ->and((int) $reg[0]->causer_id)->toBe((int) $u->id)
+        ->and((int) $reg[0]->business_id)->toBe($this->b98);
+});

@@ -136,10 +136,7 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
             ->performedOn($cobranca)
             ->causedBy($userId !== null ? \App\User::query()->find($userId) : null)
             ->withProperties(['motivo' => $motivo, 'canal' => 'app'])
-            ->tap(function ($atividade) use ($businessId) {
-                $atividade->business_id = $businessId; // API sem sessão: a empresa vem explícita.
-            })
-            ->log('cancelada');
+            ->log('cancelada'); // a empresa vem da cobrança (ActivityCauserKindObserver)
     }
 
     private function cobranca(int $businessId, int $cobrancaId): Cobranca
