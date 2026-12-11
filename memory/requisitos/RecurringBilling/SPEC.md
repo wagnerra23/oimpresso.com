@@ -1262,7 +1262,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p1 · estimate: 4h · type: story
 > blocked_by: US-RB-059
 
-**Implementado em:** `Modules/Financeiro/Listeners/EnviarCobrancaEmitidaAoCliente.php` — parcial em 2026-12-11 (UC-COBENV-01..06). Vale para qualquer cobrança emitida pelo `PaymentGatewayService` (fatura, venda, título, avulsa). Em vez da flag de ambiente, a opção é por empresa: "Enviar a cobrança ao emitir" em Configuração da empresa › Financeiro, desligada por padrão. Falta: link do PDF do boleto por arquivo (CNAB) e a fatura recorrente emitir boleto/Pix comum (hoje o RB só emite Pix Automático, que não manda mensagem).
+**Implementado em:** `Modules/Financeiro/Listeners/EnviarCobrancaEmitidaAoCliente.php` — parcial em 2026-12-11 (UC-COBENV-01..06). Vale para qualquer cobrança emitida pelo `PaymentGatewayService` (fatura, venda, título, avulsa). Em vez da flag de ambiente, a opção é por empresa: "Enviar a cobrança ao emitir" em Configuração da empresa › Financeiro, desligada por padrão (decisão [W] 2026-12-11: *"Opção da empresa"* — quem liga é o administrador de cada empresa). Falta: link do PDF do boleto por arquivo (CNAB) e a fatura recorrente emitir boleto/Pix comum (hoje o RB só emite Pix Automático, que não manda mensagem).
 
 **Como** empresa que cobra mensalidade
 **Quero** que, ao emitir a cobrança da fatura, o cliente receba valor, vencimento e o meio de pagar pelo canal de preferência
