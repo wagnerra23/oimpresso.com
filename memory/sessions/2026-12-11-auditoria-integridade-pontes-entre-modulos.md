@@ -15,7 +15,7 @@ Pedido do [W]: *"Quem cuida da integridade das informações geradas entre módu
 como devo pedir auditoria no sistema sobre isso rastreabilidade e segurança nas transações com
 testes específicos?"*
 
-## Resposta curta
+## TL;DR
 
 **Hoje ninguém é dono da integridade entre módulos.** Cada módulo cuida da própria escrita e a
 ponte vive no módulo que escuta (Observer ou listener). As defesas existem, mas são locais: chave
