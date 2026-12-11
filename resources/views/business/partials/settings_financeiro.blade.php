@@ -46,5 +46,18 @@
                 </div>
             </div>
         </div>
+        <div class="col-sm-12">
+            <div class="form-group">
+                <div class="checkbox">
+                    <label>
+                        {{-- US-RB-060: mesmo motivo do whatsapp — o objeto inteiro vai no POST. --}}
+                        <input type="hidden" name="common_settings[financeiro_regua_cobranca][ao_emitir]" value="0">
+                        {!! Form::checkbox('common_settings[financeiro_regua_cobranca][ao_emitir]', 1, ! empty($regua['ao_emitir']), ['class' => 'input-icheck', 'id' => 'financeiro_regua_ao_emitir']) !!}
+                        Enviar a cobrança ao emitir
+                    </label>
+                    <p class="help-block">Quando um boleto ou Pix é emitido, o cliente recebe valor, vencimento e como pagar. Pix Automático e cartão não, porque o débito é automático.</p>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
