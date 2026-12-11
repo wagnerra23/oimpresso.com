@@ -308,6 +308,12 @@ class DevolucaoRmaController extends Controller
             $rma = $acao();
         } catch (SellReturnExceedsSold $e) {
             return response()->json(['mensagem' => $e->getMessage()], 422);
+        } catch (\App\Exceptions\PurchaseSellMismatch $e) {
+            // A exceção se desenha como 200 {success:0} em ajax: a tela leria "registrada" com tudo
+            // desfeito pela transação. Aqui ela vira recusa clara, e o detalhe vai para o log.
+            report($e);
+
+            return response()->json(['mensagem' => 'O estoque deste produto não fecha com as compras (lote) neste local; nada foi gravado. Fale com o suporte.'], 422);
         }
 
         return response()->json([

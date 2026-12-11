@@ -144,6 +144,25 @@ beforeEach(function () {
         'created_by' => $this->usuario->id, 'created_at' => now(), 'updated_at' => now(),
     ]);
     DB::table('transactions')->where('id', $this->venda['transaction_id'])->update(['contact_id' => $cliente]);
+    // Lote de compra em L: 30 un, 10 casadas com a venda (o que a venda real grava). Sem ele o
+    // ajuste da perda (Avariado) não tem lote para casar.
+    $variacao = $this->p->variations[0]['variation_id'];
+    $compraId = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $this->bizId, 'type' => 'purchase', 'status' => 'received',
+        'location_id' => $this->loc, 'payment_status' => 'paid', 'transaction_date' => now()->subDays(2),
+        'total_before_tax' => 180, 'final_total' => 180, 'created_by' => $this->usuario->id,
+        'essentials_duration' => 0, 'created_at' => now()->subDays(2), 'updated_at' => now()->subDays(2),
+    ]);
+    $lote = (int) DB::table('purchase_lines')->insertGetId([
+        'transaction_id' => $compraId, 'product_id' => $this->p->productId, 'variation_id' => $variacao,
+        'quantity' => 30, 'quantity_sold' => 10, 'quantity_adjusted' => 0, 'quantity_returned' => 0,
+        'purchase_price' => 6, 'purchase_price_inc_tax' => 6, 'item_tax' => 0,
+        'created_at' => now()->subDays(2), 'updated_at' => now()->subDays(2),
+    ]);
+    DB::table('transaction_sell_lines_purchase_lines')->insert([
+        'sell_line_id' => $this->linhaP, 'purchase_line_id' => $lote,
+        'quantity' => 10, 'qty_returned' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
     $this->estoque = fn () => EstoqueFixture::currentStock($this->p, 0, $this->loc);
     $this->ocorrencias = fn () => DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)
         ->where('origem_transaction_id', $this->venda['transaction_id'])->where('estado', '!=', 'rascunho')->count();
@@ -224,6 +243,20 @@ it('UC-DVREG-25 [E0] inspeção obrigatória no balcão: sem laudo 422; avariado
 
     // Tier 0: a obrigação é da empresa.
     expect(app(InspecaoDaDevolucao::class)->obrigatoria($this->outroBizId))->toBeFalse();
+});
+
+it('UC-DVREG-25 [E0] avariado sem lote de compra para casar: 422 em português e nada gravado (estoque 20, nenhuma ocorrência)', function () {
+    app(InspecaoDaDevolucao::class)->salvarObrigatoria($this->bizId, true);
+    // Tira o lote: o ajuste da perda não tem com o que casar (PurchaseSellMismatch).
+    DB::table('transaction_sell_lines_purchase_lines')->where('sell_line_id', $this->linhaP)->delete();
+    DB::table('purchase_lines')->where('product_id', $this->p->productId)->delete();
+
+    dv5Post($this, "{$this->urlVenda}/concluir", [
+        'itens' => [dv5Devolver($this->linhaP, 2)],
+        'financeiro' => ['opcao' => 'credito'],
+        'inspecao' => [$this->linhaP => ['condicao' => 'avariado']],
+    ])->assertStatus(422)->assertJsonPath('mensagem', fn ($m) => str_contains((string) $m, 'não fecha com as compras'));
+    expect(($this->estoque)())->toBe(20.0)->and(($this->ocorrencias)())->toBe(0);
 });
 
 it('UC-DVOC-36 [E0] receber pela gaveta com inspeção obrigatória: sem laudo 422; item de outra ocorrência 422; conforme recebe (20 → 21) e aparece na gaveta', function () {

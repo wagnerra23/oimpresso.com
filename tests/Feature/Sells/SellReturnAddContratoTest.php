@@ -494,6 +494,8 @@ it('UC-SRADD-09 [V0] a prévia diz quanto abate do título da venda e quanto vir
     expect($previaE['devido_ao_cliente'])->toEqual(2222.10);
     expect(collect($previaE['financeiro'])->except('parcelas')->all())->toEqual([
         'tem_titulo' => true, 'em_aberto_na_venda' => 3333.15, 'ja_abatido' => 0, 'abate' => 2222.10, 'credito' => 0,
+        // Decisão 3 (2026-12-10): a prévia diz a regra; esta venda segue o abatimento, sem parcela a pagar.
+        'regra' => 'abater', 'a_pagar' => 0,
     ]);
     // Onda 3: a prévia lista as parcelas abatidas — aqui uma só, com os 2.222,10 inteiros.
     expect($previaE['financeiro']['parcelas'])->toHaveCount(1);
@@ -525,6 +527,7 @@ it('UC-SRADD-09 [V0] a prévia diz quanto abate do título da venda e quanto vir
     $previaE2 = sraddPrevia($this, sraddPayloadPage(sraddVenda($this, $e['transaction_id']), '2'));
     expect(collect($previaE2['financeiro'])->except('parcelas')->all())->toEqual([
         'tem_titulo' => true, 'em_aberto_na_venda' => 3333.15, 'ja_abatido' => 2222.10, 'abate' => 2222.10, 'credito' => 0,
+        'regra' => 'abater', 'a_pagar' => 0,
     ]);
 });
 
