@@ -216,3 +216,85 @@ it('UC-COBENV-06 · quem prefere WhatsApp recebe só por ele; se não sair, vai 
         ->and($envios['email']->status)->toBe('enviado')
         ->and($envios['email']->motivo)->toBe('fallback_whatsapp');
 });
+
+// ─── US-RB-062 — "Enviar ao cliente" no drawer (2ª via) ─────────────────────────────────────────
+
+// @covers-us US-RB-062
+
+/** POST /financeiro/cobranca/{id}/enviar como usuário da empresa A com a permissão da tela. */
+function envioManual(object $t, int $cobrancaId, string $canal, ?array $permissoes = null, ?int $biz = null)
+{
+    $biz ??= $t->bizA;
+    $user = $t->usuarioComPermissoes($permissoes ?? ['financeiro.dashboard.view'], \App\Business::findOrFail($biz));
+
+    return $t->actingAs($user)
+        ->withSession(['business.id' => $biz, 'user.business_id' => $biz])
+        ->postJson("/financeiro/cobranca/{$cobrancaId}/enviar", ['canal' => $canal]);
+}
+
+it('UC-COBENV-07 · "Enviar ao cliente" manda a 2ª via pelo canal escolhido, mesmo com o envio ao emitir desligado, e registra quem mandou', function () {
+    Event::fake([CobrancaEmitida::class]);
+    $contato = envioContato($this->bizA, $this->ownerA, 'email'); // a preferência não manda aqui: o atendente escolhe
+    $id = envioEmitir($this, $contato);
+
+    envioManual($this, $id, 'whatsapp')->assertOk()->assertJson(['enviado' => true, 'canal' => 'whatsapp']);
+    envioManual($this, $id, 'whatsapp')->assertOk(); // 2ª vez: o cliente pediu de novo, sai de novo
+    envioManual($this, $id, 'email')->assertOk()->assertJson(['enviado' => true, 'canal' => 'email']);
+
+    expect($this->chamadasWa)->toHaveCount(2)
+        ->and($this->chamadasWa[0]['texto'])->toContain('R$ 1.234,56')
+        ->and($this->chamadasWa[0]['texto'])->toContain('10/03/2031');
+    Mail::assertSent(CobrancaAoClienteMail::class, 1);
+
+    $linhas = DB::table('fin_cobranca_envios')->where('cobranca_id', $id)->get();
+    expect($linhas)->toHaveCount(3)
+        ->and($linhas->pluck('origem')->unique()->all())->toBe(['manual'])
+        ->and($linhas->pluck('chave_auto')->filter()->all())->toBe([])
+        ->and($linhas->pluck('user_id')->filter()->count())->toBe(3)
+        ->and($linhas->pluck('business_id')->unique()->all())->toBe([$this->bizA]);
+});
+
+it('UC-COBENV-08 · a 2ª via não apaga a trava do envio automático: o evento repetido segue sem duplicar', function () {
+    Event::fake([CobrancaEmitida::class]);
+    app(ReguaCobrancaConfig::class)->definir($this->bizA, false, whatsapp: true, aoEmitir: true);
+    $id = envioEmitir($this, envioContato($this->bizA, $this->ownerA));
+
+    envioRodar($id, $this->bizA);
+    envioManual($this, $id, 'email')->assertOk();
+    envioRodar($id, $this->bizA);
+
+    Mail::assertSent(CobrancaAoClienteMail::class, 2); // 1 ao emitir + 1 manual
+    expect($this->chamadasWa)->toHaveCount(1);
+    $porOrigem = DB::table('fin_cobranca_envios')->where('cobranca_id', $id)->get()->groupBy('origem');
+    expect($porOrigem['ao_emitir'])->toHaveCount(2)->and($porOrigem['manual'])->toHaveCount(1);
+});
+
+it('UC-COBENV-09 · cobrança paga ou cancelada não é enviada (422), e o motivo de não envio volta para a tela', function () {
+    Event::fake([CobrancaEmitida::class]);
+    $contato = envioContato($this->bizA, $this->ownerA);
+    DB::table('contacts')->where('id', $contato)->update(['email' => null]);
+    $id = envioEmitir($this, $contato);
+
+    envioManual($this, $id, 'email')->assertOk()->assertJson(['enviado' => false, 'motivo' => 'sem_email']);
+
+    DB::table('cobrancas')->where('id', $id)->update(['status' => 'paga']);
+    envioManual($this, $id, 'whatsapp')->assertStatus(422);
+    DB::table('cobrancas')->where('id', $id)->update(['status' => 'cancelada']);
+    envioManual($this, $id, 'whatsapp')->assertStatus(422);
+    envioManual($this, $id, 'sms')->assertStatus(422);
+
+    Mail::assertNothingSent();
+    expect($this->chamadasWa)->toHaveCount(0);
+});
+
+it('UC-COBENV-10 · Tier 0: usuário da empresa vizinha recebe 404; sem a permissão da tela, 403 — e nada sai', function () {
+    Event::fake([CobrancaEmitida::class]);
+    $id = envioEmitir($this, envioContato($this->bizA, $this->ownerA));
+
+    envioManual($this, $id, 'email', biz: $this->bizB)->assertNotFound();
+    envioManual($this, $id, 'email', permissoes: [])->assertForbidden();
+
+    Mail::assertNothingSent();
+    expect($this->chamadasWa)->toHaveCount(0)
+        ->and(DB::table('fin_cobranca_envios')->where('cobranca_id', $id)->count())->toBe(0);
+});
