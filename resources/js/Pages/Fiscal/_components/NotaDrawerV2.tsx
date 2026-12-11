@@ -12,7 +12,7 @@
 // ESC delegado pro DrawerBase via closeOnEsc=true; atalhos R/X/C ficam local.
 
 import { useEffect, useRef, useState } from 'react';
-import { btnProps, type BotaoKind } from '../_lib/botao-fiscal';
+import { btnProps } from '../_lib/botao-fiscal';
 import { Button } from '@/Components/ui/button';
 import { RefreshCw } from 'lucide-react';
 
@@ -21,6 +21,7 @@ import { sefazHint, sefazLabel, sefazTone } from '../_lib/sefaz-codes';
 import { getRecipe, type SefazActionRecipe } from '../_lib/sefaz-actions';
 
 import DrawerBase from './_shared/DrawerBase';
+import { useAcoesNota } from './AcoesNota';
 
 export interface NotaDrawerItem {
   nome: string;
@@ -94,6 +95,11 @@ interface NotaDrawerProps {
   nota: NotaDrawerData | null;
   onClose: () => void;
   onQuickFilterCliente?: (cliente: string) => void;
+  /**
+   * Downloads da nota, os MESMOS da linha da lista (UC-FCKP-26): o servidor só manda quando o
+   * arquivo existe e a pessoa passa no gate da rota. Ausente = botão desabilitado.
+   */
+  downloads?: { baixarXml?: () => void; danfeUrl?: string | null };
 }
 
 const REJECTED_CODES = [110, 204, 217, 220, 301, 539, 691, 778];
@@ -120,20 +126,9 @@ function SefazActionCard({ recipe, status }: { recipe: SefazActionRecipe; status
           </li>
         ))}
       </ol>
-      {(recipe.primary || recipe.secondary) && (
-        <div className="fx-action-btns">
-          {recipe.primary && (
-            <Button type="button" {...btnProps(recipe.primary.kind as BotaoKind)} disabled title="Em breve">
-              {recipe.primary.label} <kbd>⏎</kbd>
-            </Button>
-          )}
-          {recipe.secondary && (
-            <Button type="button" {...btnProps('ghost')} disabled title="Em breve">
-              {recipe.secondary.label}
-            </Button>
-          )}
-        </div>
-      )}
+      {/* Sem botões aqui: no protótipo o "O que fazer" (`fx-recipe`) só lista os passos, e a ação
+          (Retransmitir) fica no rodapé da gaveta. Os botões desabilitados ("Em breve") repetiam o
+          Retransmitir do rodapé, que agora funciona. */}
       <small className="fx-action-foot">
         Receita determinística (dicionário canônico). Revisar com contador antes de aplicar.
       </small>
@@ -152,10 +147,27 @@ function TimePill({
   );
 }
 
-export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente }: NotaDrawerProps) {
+export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente, downloads }: NotaDrawerProps) {
   const [actionFlash, setActionFlash] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  // Carta de correção, Cancelar e Retransmitir: o MESMO código da gaveta da aba NF-e · NFC-e
+  // (AcoesNota.tsx). O id da lista unificada vem como `nfe-{id da emissão}`.
+  const idEmissao = nota ? Number(String(nota.id).replace(/^nfe-/, '')) : NaN;
+  const acoes = useAcoesNota(
+    nota && Number.isInteger(idEmissao) && idEmissao > 0
+      ? {
+          id: idEmissao,
+          num: nota.num,
+          modelo: nota.modelo,
+          statusLabel: nota.status === 100 ? 'autorizada' : sefazLabel(nota.status),
+          motivo: nota.rejMsg,
+        }
+      : null,
+    onClose,
+  );
+  const temAcoes = Number.isInteger(idEmissao) && idEmissao > 0;
 
   // Atalhos R (reconsultar) / X (cancelar) / C (CC-e) com flash feedback.
   // ESC fica com DrawerBase (closeOnEsc=true default).
@@ -185,20 +197,22 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente }: No
         e.preventDefault();
         flash('Reconsultando SEFAZ…');
       } else if ((e.key === 'x' || e.key === 'X') && !e.metaKey && !e.ctrlKey) {
-        if (nota.status === 100 && cancelW) {
+        if (nota.status === 100 && cancelW && temAcoes) {
           e.preventDefault();
-          flash('Cancelamento solicitado · janela 24h');
+          acoes.abrirCancelar();
         }
       } else if ((e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey) {
-        if (nota.status === 100 && cceW) {
+        if (nota.status === 100 && cceW && temAcoes) {
           e.preventDefault();
-          flash('Iniciando CC-e (Carta de Correção)');
+          acoes.abrirCce();
         }
       }
     };
+    // Com uma janela de confirmação aberta, as letras vão para o texto dela, não para atalhos.
+    if (!acoes.livre) return;
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [nota]);
+  }, [nota, acoes, temAcoes]);
 
   useEffect(() => {
     const el = bodyRef.current;
@@ -235,10 +249,12 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente }: No
   const eventos = nota.eventos ?? [];
 
   return (
+    <>
     <DrawerBase
       open={!!nota}
       onClose={onClose}
       ariaLabel={`Detalhe ${nota.modelo === 65 ? 'NFC-e' : 'NF-e'} ${nota.num}`}
+      closeOnEsc={acoes.livre}
       bodyRef={bodyRef}
       extraAsideClassName={scrolled ? 'is-scrolled' : undefined}
       header={
@@ -258,15 +274,55 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente }: No
       }
       footer={
         <>
-          {/* Rótulos e ordem do rodapé do protótipo. Os botões seguem desabilitados: a ação
-              de cada um ainda não existe nesta gaveta, e o `title` diz isso. */}
-          <Button type="button" {...btnProps('ghost')} disabled title="Download XML — em breve">Baixar XML</Button>
-          <Button type="button" {...btnProps('ghost')} disabled title="Download DANFE — em breve">Baixar DANFE</Button>
-          {nota.status === 100 && cancelW && (
-            <Button type="button" {...btnProps('danger')} disabled title="Em breve">Cancelar nota</Button>
+          {/* Rótulos, ordem e tons do rodapé do protótipo (`FxNotaDrawer`, fiscal-page.jsx): Baixar XML ·
+              Baixar DANFE · Carta de correção · Cancelar nota · Retransmitir. As três ações são as da
+              aba NF-e (AcoesNota.tsx); os downloads são os da linha da lista (UC-FCKP-26). */}
+          {downloads?.baixarXml ? (
+            <Button type="button" {...btnProps('ghost')} onClick={downloads.baixarXml}>Baixar XML</Button>
+          ) : (
+            <Button type="button" {...btnProps('ghost')} disabled title="Sem XML desta nota, ou sem permissão para baixar">Baixar XML</Button>
           )}
-          {rejected && (
-            <Button type="button" {...btnProps('primary')} disabled title="Em breve">Retransmitir</Button>
+          {downloads?.danfeUrl ? (
+            <Button asChild {...btnProps('ghost')}>
+              <a href={downloads.danfeUrl}>Baixar DANFE</a>
+            </Button>
+          ) : (
+            <Button type="button" {...btnProps('ghost')} disabled title="Sem XML desta nota, ou sem permissão para baixar">Baixar DANFE</Button>
+          )}
+          {temAcoes && nota.status === 100 && cceW && (
+            <Button
+              type="button"
+              {...btnProps('ghost')}
+              onClick={acoes.abrirCce}
+              disabled={acoes.busy}
+              title="Carta de Correção Eletrônica (CONFAZ Art. 14 — janela 30d)"
+            >
+              Carta de correção
+            </Button>
+          )}
+          {temAcoes && nota.status === 100 && cancelW && (
+            <Button
+              type="button"
+              {...btnProps('ghost')}
+              // Mesmo tom da gaveta da aba NF-e: texto vermelho em botão claro (`.fx-btn.danger` do protótipo).
+              style={{ color: 'var(--bad)', borderColor: 'color-mix(in oklch, var(--bad) 35%, var(--fx-border))' }}
+              onClick={acoes.abrirCancelar}
+              disabled={acoes.busy}
+              title="Cancela NFe — FSM cascade ADR 0143"
+            >
+              Cancelar nota
+            </Button>
+          )}
+          {temAcoes && rejected && (
+            <Button
+              type="button"
+              {...btnProps('primary')}
+              onClick={acoes.abrirRetransmitir}
+              disabled={acoes.busy}
+              title="Retransmite NFe — gera novo número fiscal + nova chave de acesso"
+            >
+              Retransmitir
+            </Button>
           )}
         </>
       }
@@ -454,5 +510,7 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente }: No
         </div>
       )}
     </DrawerBase>
+    {acoes.modais}
+    </>
   );
 }
