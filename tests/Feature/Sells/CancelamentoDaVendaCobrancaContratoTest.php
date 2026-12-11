@@ -119,11 +119,12 @@ it('UC-VCAN-17 banco fora do ar: segue com as outras, relança, e o alerta sai u
         ->and($job->abertas()->pluck('id')->all())->toBe([$falha]);
 
     $job->failed(new RuntimeException('banco fora do ar'));
-    $job->failed(new RuntimeException('banco fora do ar'));
+    $job->failed(new RuntimeException('segunda tentativa recusada'));
     $alertas = DB::table('mcp_alertas_eventos')->where('tipo', CancelarCobrancasDaVendaJob::TIPO_ALERTA)
         ->where('chave_idempotencia', CancelarCobrancasDaVendaJob::TIPO_ALERTA.":{$this->b98}:{$tx}")->get();
     expect($alertas)->toHaveCount(1)
-        ->and((int) $alertas[0]->business_id)->toBe($this->b98);
+        ->and((int) $alertas[0]->business_id)->toBe($this->b98)
+        ->and($alertas[0]->descricao)->toContain('segunda tentativa recusada');
 });
 
 it('UC-VCAN-18 [T0] cobrança da 99 com o mesmo id de venda e de título não é tocada', function () {
