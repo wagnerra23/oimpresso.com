@@ -2,7 +2,7 @@
 id: requisitos-comunicacao-visual-briefing
 module: ComunicacaoVisual
 status: parcial
-updated_at: "2026-12-07"
+updated_at: "2026-12-11"
 ---
 
 # BRIEFING — ComunicacaoVisual
@@ -60,8 +60,8 @@ Medido no código de `origin/main` em 2026-12-06, lendo os arquivos (não houve 
 | 0b | Menu | 🟡 | Um item só, "Comunicação Visual", leva à calculadora (`DataController::modifyAdminMenu`). **A Agenda não tem link no menu nem na calculadora**: só se chega digitando `/comunicacao-visual/agenda` ou voltando da tela da instalação (`Instalacao.tsx:325`). Não existe lista das OS da CV; elas só aparecem no quadro do PCP. |
 | 1 | Cadastro do cliente | 🟡 | O contato do core (UltimatePOS) serve. Mas **a calculadora não tem campo de cliente**: a API aceita `contato_id` (`OrcamentoController.php:327`, regra em `:379`) e `Index.tsx` nunca o envia. Todo orçamento feito na web fica sem cliente. |
 | 2 | Catálogo (materiais, acabamentos, máquinas) | ❌ | Não existe tela para materiais (US-COMVIS-002) nem para acabamentos (`cv_acabamentos`). O instalador do módulo semeia 5 materiais só na empresa da sessão de quem instala (`InstallController.php:60-69`), que é a do superadmin: **a empresa do cliente começa com o seletor vazio**. Máquina/custo da hora vem dos postos do `Modules/Producao`. |
-| 3 | Orçamento por m² | 🟡 | Cálculo no servidor com mínimo por peça, perda e emenda (`OrcamentoCalculator.php:19-26`); salvar, reabrir e anexar arte. **Acabamento, instalação e entrega são um campo manual só** (`Index.tsx:243` e `:702`): o servidor sabe calcular acabamento por peça a partir do catálogo (`acabamentosDoItem`, `:348`) e tem `custo_instalacao`/`custo_entrega`, mas a tela não usa. Altura/NR-35 não existe no orçamento; só aparece como tipo em `OrdemProducao.php:141-142`, tabela que nada grava. |
-| 4 | Aprovação do cliente | 🟡 | Link de aceite sem login, 7 dias, uma resposta (rotas `orcamento-cv/*`, `AceitePublico.tsx`). O botão abre `wa.me` **sem número** (`Index.tsx:936`): o vendedor escolhe o contato no WhatsApp dele. **PDF do orçamento não existe** (TODO em `Index.tsx:28`). |
+| 3 | Orçamento por m² | 🟡 | Cálculo no servidor com mínimo por peça, perda e emenda (`OrcamentoCalculator.php:19-26`); salvar, reabrir e anexar arte. Desde 2026-12-11 a tela escolhe acabamentos do catálogo por peça e tem instalação e entrega em campos próprios; o servidor calcula e a tela mostra a área cobrada e a emenda (UC-CVACB-01..05). Altura/NR-35 não existe no orçamento; só aparece como tipo em `OrdemProducao.php:141-142`, tabela que nada grava. |
+| 4 | Aprovação do cliente | 🟡 | Link de aceite sem login, 7 dias, uma resposta (rotas `orcamento-cv/*`, `AceitePublico.tsx`). O botão abre `wa.me` **sem número** (`Index.tsx:936`): o vendedor escolhe o contato no WhatsApp dele. PDF do orçamento existe desde 2026-12-11, na calculadora e pelo link do cliente (UC-CVPDF-01/02). |
 | 5 | OS e produção | 🟡 | "Aprovar e criar OS" ou o aceite criam `comvis_os` com itens e arquivos (`Services/OrcamentoViraOs.php`). Com roteiro padrão e o Producao ligado, a OS entra no quadro do PCP. **A etapa da OS (`status_etapa`) nasce `arte` e nada a avança**; a aprovação de arte por link existe só para a OS do PCP, não para a da CV. A API de apontamento de plotter não tem tela. |
 | 6 | Instalação e agenda | ✅ | Agenda semana × equipe com bloqueio de conflito (`AgendaController`, `Services/AgendaInstalacao.php`); tela do instalador no celular com foto antes/depois, assinatura e concluir; protocolo em PDF com link assinado. Os avisos por WhatsApp ao agendar e ao concluir **só saem se o orçamento tiver cliente** (`Modules/Whatsapp/Listeners/NotifyInstalacaoCvCustomer.php:23-49`), o que a etapa 1 impede. Tipos de instalação e checklist (EPI, altura) só por API. |
 | 7 | Entrega | ❌ | Não há estado "entregue" nem "concluída" que alguém grave: a OS fica aberta para sempre (mesma causa da etapa 5). |
@@ -91,8 +91,8 @@ Esforço com o fator IA-pair (ADR 0106), em dias de trabalho. Dono: **A** = agen
 | # | Lacuna | Esforço | Dono |
 |---|---|---|---|
 | I1 | Link para a Agenda no menu e na calculadora | 0,2 | A |
-| I2 | Acabamento, instalação e entrega como linhas no orçamento (o servidor já calcula), no lugar do campo manual único | 1 | A |
-| I3 | PDF do orçamento | 1 | A |
+| I2 | ~~Acabamento, instalação e entrega como linhas no orçamento~~ feito em 2026-12-11 (UC-CVACB-01..05) | 1 | A |
+| I3 | ~~PDF do orçamento~~ feito em 2026-12-11 (UC-CVPDF-01/02) | 1 | A |
 | I4 | Importar materiais e preços do legado, e produtos/vendas (depende de criar `legacy_id` nas tabelas do core, decisão B5) | decidir 0,5 · 2 | B decide, A constrói |
 | I5 | Tela dos tipos de instalação e do checklist (EPI, altura/NR-35) | 1 | A |
 | I6 | Tabela tributária do CNAE 1813 (NCM/CFOP/CSOSN) com dados conferidos | 1 + revisão contábil | A, revisão **C** (contador) |

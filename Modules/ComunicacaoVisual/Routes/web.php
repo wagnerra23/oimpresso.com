@@ -70,6 +70,22 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                     ])
                     ->values();
 
+            // UC-CVACB-01: acabamentos ativos da empresa (ilhós, bainha, solda) para escolher em cada peça.
+            // Mesmas regras do catálogo de materiais: EAGER e business_id EXPLÍCITO (falha segura = vazio).
+            $acabamentos = $businessId === null
+                ? collect()
+                : \Modules\ComunicacaoVisual\Entities\Acabamento::ativos()
+                    ->where('cv_acabamentos.business_id', $businessId)
+                    ->orderBy('nome')
+                    ->get(['id', 'nome', 'tipo', 'preco'])
+                    ->map(fn ($a) => [
+                        'id'    => $a->id,
+                        'nome'  => $a->nome,
+                        'tipo'  => $a->tipo,
+                        'preco' => (float) $a->preco,
+                    ])
+                    ->values();
+
             // Reabrir (`?orcamento={id}`): EAGER, a calculadora monta as peças no 1º paint.
             // A lista dos salvos é DEFERIDA (Inertia::defer) — query de lista, não do 1º paint.
             // Só quem vê orçamento (comvis.os.view sozinho abre o hub, mas não os orçamentos).
@@ -84,6 +100,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             return Inertia::render('ComunicacaoVisual/Index', [
                 'bizName'   => session('business.name', 'oimpresso'),
                 'materiais' => $materiais,
+                'acabamentos' => $acabamentos,
                 'podeCriar' => auth()->user()->can('superadmin')
                     || auth()->user()->can('comvis.orcamento.create'),
                 // UC-FLX-03: a tela avisa que a margem aparece ao conferir, só para quem vê custo.
@@ -108,6 +125,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // US-COMVIS-007 · UC-PCV-25: tela do instalador no celular. Só lê; fotos, assinatura e concluir são a API do comprovante.
         Route::get('instalacoes/{id}', [InstalacaoCampoController::class, 'show'])
             ->whereNumber('id')->name('comunicacao-visual.instalacao');
+        // UC-CVPDF-01: o orçamento salvo em PDF, para mandar ao cliente (I3 do BRIEFING).
+        Route::get('orcamentos/{id}/pdf', [OrcamentoController::class, 'pdf'])
+            ->whereNumber('id')->name('comunicacao-visual.orcamento.pdf');
+
         // UC-PCV-25 (1c): protocolo da instalação concluída em PDF — fotos, assinatura e horários.
         Route::get('instalacoes/{id}/protocolo', [InstalacaoCampoController::class, 'protocolo'])
             ->whereNumber('id')->name('comunicacao-visual.instalacao.protocolo');
@@ -243,6 +264,8 @@ Route::middleware(['web', 'throttle:30,1'])
         Route::get('{token}', [OrcamentoAceitePublicoController::class, 'mostrar'])->where('token', '[A-Za-z0-9]{48}')->name('mostrar');
         Route::post('{token}/aceitar', [OrcamentoAceitePublicoController::class, 'aceitar'])->where('token', '[A-Za-z0-9]{48}')->name('aceitar');
         Route::post('{token}/ajuste', [OrcamentoAceitePublicoController::class, 'ajuste'])->where('token', '[A-Za-z0-9]{48}')->name('ajuste');
+        // UC-CVPDF-02: o mesmo orçamento em PDF, pelo mesmo token.
+        Route::get('{token}/pdf', [OrcamentoAceitePublicoController::class, 'pdf'])->where('token', '[A-Za-z0-9]{48}')->name('pdf');
     });
 
 // ── US-COMVIS-007 · UC-PCV-25 (1d) · protocolo da instalação para o cliente (sem login) ──
