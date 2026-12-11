@@ -18,6 +18,20 @@ Financeiro do mesmo dia. Lente extra pedida pelo [W] no meio do caminho: **parti
 
 Código auditado: `origin/main` em `bb76769ab9`, **só leitura — nada foi editado**.
 
+## TL;DR
+
+- **Telas:** 17 achados graves, todos conferidos no código.
+- **Os mais graves:**
+  - negativo aparece como "Suficiente";
+  - o filtro de loja não muda o número de estoque;
+  - abrir o relatório antigo regrava o saldo;
+  - a aba Estoque do produto mostra sempre "—";
+  - o ajuste só tira estoque, e a contagem de inventário não existe;
+  - a grade não monta tamanho × cor.
+- **Valor e estoque:** 8 riscos (§4), sem correção, aguardando o [W].
+- **Particularidades brasileiras:** §6.
+- **Robô de usabilidade:** 7 tarefas propostas (§10).
+
 ## 1. Método
 
 | Lado | Fonte | Como |
