@@ -72,7 +72,7 @@ final class OrcamentoParaCliente
     public static function pdf(int $businessId, int $orcamentoId): Documento
     {
         $dados = self::montar($businessId, $orcamentoId)
-            ?? throw (new \Illuminate\Database\Eloquent\ModelNotFoundException)->setModel('comvis_orcamentos', [$orcamentoId]);
+            ?? throw (new \Illuminate\Database\Eloquent\ModelNotFoundException)->setModel(\Modules\ComunicacaoVisual\Entities\Orcamento::class, [$orcamentoId]);
 
         return Pdf::loadView(self::VIEW, $dados + ['gerado_em' => Carbon::now()->format('d/m/Y H:i')])
             ->setPaper('a4', 'portrait');
