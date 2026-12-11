@@ -164,13 +164,23 @@ function lastScheduledRun(file, tentativa = 0) {
  * (`gh run list`, que vira `…/runs?per_page=1&exclude_pull_requests=true&status=completed
  * &event=schedule`). As outras mudam `per_page` e tiram `exclude_pull_requests` — chaves
  * de cache diferentes para a MESMA pergunta. Ver o bloco CONFIRMAÇÃO para a medição.
+ *
+ * EMENDA 2026-12-11 — a forma 2 NÃO passa `status=completed` na URL; o filtro de
+ * "completa" é aplicado em JS (`interpretarRespostaApi`). Medido: o índice do filtro
+ * `status=completed` da API ficou 4 dias atrás para `route-hits-export.yml` — a run
+ * agendada 47859427772 (2026-12-07, status=completed, success) NÃO aparecia em NENHUMA
+ * das 3 formas (todas com o filtro), em 3 rodadas seguidas; sem o filtro ela vinha em
+ * 1º lugar. Variar `per_page`/`exclude_pull_requests` não muda o índice consultado, e
+ * o watchdog acusou o cron "MORTO há 11d" em todo PR. A pergunta é a MESMA (última run
+ * agendada e completa); muda só qual índice do GitHub responde.
  */
 export function argsConsulta(file, tentativa = 0) {
-  const base = `api "repos/{owner}/{repo}/actions/workflows/${file}/runs?event=schedule&status=completed`;
+  const raiz = `api "repos/{owner}/{repo}/actions/workflows/${file}/runs?event=schedule`;
+  const base = `${raiz}&status=completed`;
   const formas = [
     { args: `run list --workflow ${file} --event schedule --status completed --limit 1 --json createdAt,conclusion`, formato: 'run-list' },
     { args: `${base}&per_page=3"`, formato: 'api' },
-    { args: `${base}&per_page=10&exclude_pull_requests=false"`, formato: 'api' },
+    { args: `${raiz}&per_page=10&exclude_pull_requests=false"`, formato: 'api' },
   ];
   return formas[Math.min(Math.max(tentativa, 0), formas.length - 1)];
 }
@@ -184,8 +194,11 @@ export function argsConsulta(file, tentativa = 0) {
 export function interpretarRespostaApi(r) {
   if (!r || r.ok !== true) return { ok: false };
   try {
-    const runs = JSON.parse(r.out || '{}').workflow_runs;
-    if (!Array.isArray(runs)) return { ok: false };
+    const todas = JSON.parse(r.out || '{}').workflow_runs;
+    if (!Array.isArray(todas)) return { ok: false };
+    // Só runs COMPLETAS contam: a forma 2 não filtra na URL (emenda 2026-12-11). Run
+    // sem campo `status` passa — o filtro de URL das outras formas já respondeu por ela.
+    const runs = todas.filter((x) => x && (x.status === undefined || x.status === 'completed'));
     if (!runs.length) return { ok: true, at: '' };
     const top = runs.reduce((a, b) => ((b.created_at || '') > (a.created_at || '') ? b : a));
     return { ok: true, at: top.created_at || '', conclusion: top.conclusion || '' };
@@ -1113,8 +1126,15 @@ if (EH_MAIN && ARGS.has('--selftest')) {
   const formas = [0, 1, 2].map((i) => argsConsulta('x.yml', i).args);
   ok(new Set(formas).size === CONFIRMACOES,
     `as ${CONFIRMACOES} leituras perguntam por ${CONFIRMACOES} FORMAS distintas (chaves diferentes p/ a mesma pergunta)`);
-  ok(formas.every((a) => /event[= ]schedule/.test(a) && /status[= ]completed/.test(a) && a.includes('x.yml')),
-    'e todas seguem perguntando a MESMA coisa: última run AGENDADA e COMPLETA daquele workflow');
+  ok(formas.every((a) => /event[= ]schedule/.test(a) && a.includes('x.yml'))
+    && formas.slice(0, 2).every((a) => /status[= ]completed/.test(a)),
+    'e todas seguem perguntando a MESMA coisa: última run AGENDADA daquele workflow (0 e 1 filtram COMPLETA na URL)');
+  ok(!/status=completed/.test(formas[2]),
+    'emenda 12-11: a forma 2 NÃO usa o índice `status=completed` (ele serviu retrato 4d atrasado) — filtra em JS');
+  ok(interpretarRespostaApi({ ok: true, out: '{"workflow_runs":[{"created_at":"2026-12-11T10:00:00Z","status":"in_progress","conclusion":null},{"created_at":"2026-12-07T15:52:39Z","status":"completed","conclusion":"success"}]}' }).at === '2026-12-07T15:52:39Z',
+    'interpretarRespostaApi: run em andamento NÃO conta — fica com a COMPLETA mais recente (o filtro saiu da URL, não da pergunta)');
+  ok(interpretarRespostaApi({ ok: true, out: '{"workflow_runs":[{"created_at":"2026-12-11T10:00:00Z","status":"queued"}]}' }).at === '',
+    'interpretarRespostaApi: só runs não-completas → nenhuma completa (bootstrap), não "viva"');
 
   const avCorr = avaliarCrons([{ file: 'mcp-drift-sentinel.yml', cron: '*/30 * * * *' }], porForma, NOW_0930);
   ok(avCorr.dead.length === 0 && avCorr.estados[0] === 'vivo' && avCorr.reconsultas === 1,
