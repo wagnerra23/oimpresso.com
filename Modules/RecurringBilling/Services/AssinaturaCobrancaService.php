@@ -26,6 +26,9 @@ use Modules\RecurringBilling\Models\Subscription;
  */
 class AssinaturaCobrancaService
 {
+    /** Coluna `payment_method` → forma do formulário (`UpdateAssinaturaRequest`). US-RB-064. */
+    private const FORMA_DO_METODO = ['boleto' => 'boleto', 'pix' => 'pix', 'card' => 'cartao'];
+
     /** Cancelar a cobrança no banco sai pelo driver do PaymentGateway (decisão b1, 2026-11-23). */
     public function __construct(
         private readonly CobrancaNoGateway $gateway,
@@ -221,7 +224,10 @@ class AssinaturaCobrancaService
         $metadata = $subscription->metadata ?? [];
         $valorAtual = (float) ($metadata['valor'] ?? $subscription->plan?->valor ?? 0);
         $cicloAtual = $metadata['ciclo'] ?? $subscription->plan?->ciclo ?? null;
-        $formaAtual = $metadata['forma_pagamento'] ?? 'boleto';
+        // US-RB-064: a criação grava a forma só na coluna `payment_method` (que a lista lê); a edição
+        // gravava só em `metadata`. Sem a coluna aqui, uma assinatura em Pix ou cartão lia "boleto" e
+        // a troca para boleto saía como "nada mudou".
+        $formaAtual = $metadata['forma_pagamento'] ?? self::FORMA_DO_METODO[$subscription->payment_method ?? ''] ?? 'boleto';
 
         $mudouValor = $valor !== null && abs($valor - $valorAtual) > 0.001;
         $mudouCiclo = $ciclo !== null && $ciclo !== $cicloAtual;
@@ -280,6 +286,10 @@ class AssinaturaCobrancaService
                 }
 
                 $update = ['metadata' => $novoMetadata];
+                if ($mudouForma) {
+                    // A coluna é o que a lista mostra e o que o activitylog registra (de → para).
+                    $update['payment_method'] = array_search($formaPagamento, self::FORMA_DO_METODO, true) ?: null;
+                }
 
                 if ($mudouCiclo) {
                     $update['next_due_date'] = $this->recalcularProximaCobranca(

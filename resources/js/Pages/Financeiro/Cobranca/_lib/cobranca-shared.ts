@@ -36,6 +36,8 @@ export interface Cobranca {
   codigo_barras: string | null;
   /** UC-COB-12: há PDF do boleto para baixar/reimprimir (rota /financeiro/cobranca/{id}/boleto). */
   tem_boleto_pdf?: boolean;
+  /** US-RB-062: boleto/Pix em aberto com cliente cadastrado — o drawer oferece "Enviar ao cliente". */
+  pode_enviar_ao_cliente?: boolean;
   pix_emv: string | null;
   pix_qr_code_path: string | null;
   mandato_ciclo: string | null;

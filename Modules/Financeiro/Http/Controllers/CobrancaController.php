@@ -7,7 +7,9 @@ namespace Modules\Financeiro\Http\Controllers;
 use App\Account;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
+use App\Contact;
 use DateTimeImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -15,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Financeiro\Models\ContaBancaria;
+use Modules\Financeiro\Services\EnvioDeCobrancaAoCliente;
 use Modules\Financeiro\Services\PagamentosSemDestinoAbertos;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\CardToken;
@@ -135,6 +138,48 @@ class CobrancaController extends Controller
         }
 
         abort(404);
+    }
+
+    /**
+     * US-RB-062 — "Enviar ao cliente" no drawer: manda a 2ª via por WhatsApp ou e-mail, na hora em
+     * que o cliente pede.
+     *
+     * Usa o mesmo texto e o mesmo histórico do envio ao emitir ({@see EnvioDeCobrancaAoCliente}), com
+     * `origem = manual` e quem mandou. Vale mesmo com "Enviar a cobrança ao emitir" desligado e sem
+     * olhar a preferência do cliente: quem escolhe o canal aqui é o atendente.
+     *
+     * Só boleto e Pix para pagar, em aberto (`emitida`/`vencida`) e com cliente cadastrado; paga ou
+     * cancelada → 422. Permissão da tela, como a 2ª via em PDF. Tier 0 (ADR 0093): cobrança e contato
+     * buscados pela empresa da sessão; de outra empresa → 404.
+     */
+    public function enviar(Request $request, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id', $request->session()->get('business.id', 0));
+        $canal = $request->validate(['canal' => 'required|string|in:whatsapp,email'])['canal'];
+
+        $cobranca = Cobranca::query()->where('business_id', $businessId)->where('id', $id)->first();
+        if ($businessId <= 0 || $cobranca === null) {
+            abort(404);
+        }
+        if (! in_array($cobranca->tipo, EnvioDeCobrancaAoCliente::TIPOS_A_PAGAR, true)
+            || ! in_array($cobranca->status, EnvioDeCobrancaAoCliente::STATUS_A_PAGAR, true)) {
+            return response()->json(['message' => 'Esta cobrança não está em aberto para enviar ao cliente.'], 422);
+        }
+
+        $contato = Contact::query()->where('business_id', $businessId)->find((int) $cobranca->contact_id);
+        if ($contato === null) {
+            return response()->json(['message' => 'A cobrança não tem cliente cadastrado.'], 422);
+        }
+
+        $resultado = app(EnvioDeCobrancaAoCliente::class)->enviar(
+            $cobranca, $contato, [$canal], EnvioDeCobrancaAoCliente::ORIGEM_MANUAL, (int) $request->user()->id,
+        )[$canal];
+
+        return response()->json([
+            'enviado' => $resultado['status'] === 'enviado',
+            'canal' => $canal,
+            'motivo' => $resultado['motivo'],
+        ]);
     }
 
     /**
