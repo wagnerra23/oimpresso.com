@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Jobs;
 
 use App\Contact;
-use App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp;
 use App\Contracts\Crm\AgendaDeTarefas;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Mail\LembreteCobrancaMail;
+use Modules\Financeiro\Services\CanaisDeCobranca;
 use Modules\Financeiro\Services\MeioDePagarDoTitulo;
 use Modules\Financeiro\Services\ReguaCobrancaConfig;
 
@@ -34,7 +34,8 @@ use Modules\Financeiro\Services\ReguaCobrancaConfig;
  *  4. envia e-mail se `Contact::canReceiveEmailNotification()`; opt-out / sem e-mail / sem
  *     contato ficam como `nao_enviado` com o motivo (LGPD — proibicoes.md §FSM);
  *  5. com `whatsapp` ligado na régua (US-FIN-033 · US-RB-059, desligado por padrão) também avisa
- *     por WhatsApp, pelo contrato `AvisaClienteCobrancaWhatsapp` (canal "atende cobrança"; opt-out,
+ *     por WhatsApp, pela regra única `CanaisDeCobranca` (contrato `AvisaClienteCobrancaWhatsapp`,
+ *     canal "atende cobrança"; opt-out,
  *     celular e canal conferidos por quem implementa). A preferência do cliente
  *     (`contacts.canal_cobranca`: whatsapp | email | ambos; NULL = ambos) escolhe os canais. Quem
  *     prefere só WhatsApp e não recebeu por ele recebe o e-mail, com motivo `fallback_whatsapp`
@@ -113,8 +114,9 @@ class ReguaCobrancaJob implements ShouldQueue
         $tarefaFeita = $jaHavia;
         $whatsappFalhou = false;
 
-        foreach ($this->canais($contato, $whatsappLigado) as $canal) {
-            $soSeFalhar = $canal === 'email_se_whatsapp_falhar';
+        $canais = app(CanaisDeCobranca::class);
+        foreach ($canais->para($contato, $whatsappLigado) as $canal) {
+            $soSeFalhar = $canal === CanaisDeCobranca::EMAIL_SE_WHATSAPP_FALHAR;
             $canal = $soSeFalhar ? 'email' : $canal;
             if ($soSeFalhar && ! $whatsappFalhou) {
                 continue;
@@ -138,12 +140,12 @@ class ReguaCobrancaJob implements ShouldQueue
             }
 
             [$status, $motivo] = $canal === 'whatsapp'
-                ? $this->enviarWhatsapp($contato, $corpo)
+                ? $canais->whatsapp($this->businessId, $contato, $corpo)
                 : $this->enviarEmail($titulo, $fase, $etapa, $contato, $corpo);
             if ($canal === 'whatsapp') {
                 $whatsappFalhou = $status !== 'enviado';
             } elseif ($soSeFalhar && $status === 'enviado') {
-                $motivo = 'fallback_whatsapp';
+                $motivo = CanaisDeCobranca::MOTIVO_FALLBACK;
             }
 
             $tarefa = null;
@@ -168,25 +170,6 @@ class ReguaCobrancaJob implements ShouldQueue
         }
     }
 
-    /**
-     * Canais do lembrete, na ordem de envio. `email_se_whatsapp_falhar` = o e-mail de reserva de quem
-     * prefere só WhatsApp. Sem contato, só o e-mail (que registra `sem_contato`).
-     *
-     * @return list<string>
-     */
-    private function canais(?Contact $contato, bool $whatsappLigado): array
-    {
-        $preferencia = $contato !== null && Schema::hasColumn('contacts', 'canal_cobranca')
-            ? (string) ($contato->canal_cobranca ?? '')
-            : '';
-
-        if (! $whatsappLigado || $contato === null || $preferencia === 'email') {
-            return ['email'];
-        }
-
-        return $preferencia === 'whatsapp' ? ['whatsapp', 'email_se_whatsapp_falhar'] : ['email', 'whatsapp'];
-    }
-
     private function corpo(object $titulo, string $fase, Contact $contato): string
     {
         $vencimento = Carbon::parse($titulo->vencimento)->format('d/m/Y');
@@ -198,29 +181,6 @@ class ReguaCobrancaJob implements ShouldQueue
         $meioDePagar = app(MeioDePagarDoTitulo::class);
 
         return $corpo.$meioDePagar->paragrafo($meioDePagar->de($this->businessId, $titulo));
-    }
-
-    /** @return array{0: string, 1: ?string} */
-    private function enviarWhatsapp(?Contact $contato, string $corpo): array
-    {
-        if ($contato === null) {
-            return ['nao_enviado', 'sem_contato'];
-        }
-        if (! app()->bound(AvisaClienteCobrancaWhatsapp::class)) {
-            return ['nao_enviado', 'sem_whatsapp'];
-        }
-
-        try {
-            $r = app(AvisaClienteCobrancaWhatsapp::class)->avisarCobranca($this->businessId, (int) $contato->id, $corpo);
-        } catch (\Throwable $e) {
-            Log::error('[financeiro.regua_cobranca] falha no WhatsApp', [
-                'business_id' => $this->businessId, 'contact_id' => $contato->id, 'error' => $e->getMessage(),
-            ]);
-
-            return ['nao_enviado', 'falha_envio'];
-        }
-
-        return $r['enviado'] ? ['enviado', null] : ['nao_enviado', (string) ($r['motivo'] ?? 'falha_envio')];
     }
 
     /** @return array{0: string, 1: ?string} */
