@@ -520,13 +520,15 @@ it('C1-12b empresa com dado de saúde (VivaFibro) não carrega o Clarity; empres
     expect($clarity($comum))->not->toBeNull("controle: empresa {$livre->id} sem dado de saúde deveria carregar o Clarity");
 });
 
-it('C1-12c empresa com dado de saúde não manda conversa nem áudio do WhatsApp a provedor de IA; pacote Fisio também conta', function () {
+it('C1-12c empresa com dado de saúde não manda conversa do WhatsApp a provedor de IA; pacote Fisio também conta', function () {
     $c = vfCadastrar($this);
     $dono = \App\User::find((int) DB::table('business')->where('id', $c['empresa'])->value('owner_id'));
     \App\Support\Saude\AnaliseDeTerceiros::esquecer();
 
-    // áudio recebido: a empresa de saúde não despacha a transcrição; a empresa comum despacha. O job do
-    // WhatsApp decide por AnaliseDeTerceiros (trava pelo código-fonte: o teste não importa o módulo).
+    // Áudio recebido: desde a decisão [W] 2026-12-11 (US-WA-330) quem decide a transcrição é o CANAL de
+    // atendimento, que nasce desligado e é cobrado por uso — não o pacote da empresa ("não misture os
+    // módulos": a WR2 tem o Fisio só para teste e treino). Este teste trava que o job NÃO voltou a ler
+    // AnaliseDeTerceiros; a regra do canal tem contrato próprio em TranscricaoPorCanalContratoTest.
     expect(\App\Support\Saude\AnaliseDeTerceiros::bloqueada($c['empresa']))->toBeTrue();
     $livre = collect([$this->seededSupportClientTenant(), $this->seededTenant(), \App\Business::find(1)])->filter()
         ->first(fn ($b) => ! \App\Support\Saude\AnaliseDeTerceiros::bloqueada((int) $b->id));
@@ -535,9 +537,9 @@ it('C1-12c empresa com dado de saúde não manda conversa nem áudio do WhatsApp
     }
     $download = (string) file_get_contents(base_path('Modules/Whatsapp/Jobs/DownloadMediaJob.php'));
     $transcricao = (string) file_get_contents(base_path('Modules/Whatsapp/Jobs/TranscribeAudioJob.php'));
-    expect($download)->toContain("if (\$message->type === 'audio' && TranscribeAudioJob::permitida(\$this->businessId)) {")
-        ->and($transcricao)->toContain('return ! \\App\\Support\\Saude\\AnaliseDeTerceiros::bloqueada($businessId);')
-        ->and($transcricao)->toContain("if (! self::permitida(\$this->businessId)) {");
+    expect($download)->toContain('TranscribeAudioJob::canalTranscreve($this->businessId, (int) $message->conversation_id)')
+        ->and($transcricao)->not->toContain('AnaliseDeTerceiros')
+        ->and($download)->not->toContain('AnaliseDeTerceiros');
 
     // resumir/perguntar/sugerir da caixa: 403 com mensagem humana. A empresa da associação nem chega à
     // caixa (o espaço da associação esconde o WhatsApp: 404); para medir o 403 da IA, uma empresa comum
