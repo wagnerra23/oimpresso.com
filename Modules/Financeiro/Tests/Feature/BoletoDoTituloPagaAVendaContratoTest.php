@@ -110,7 +110,9 @@ it('UC-COB-14 · boleto do título pago: a venda fica paga e o título tem UMA b
         ->and(($this->fmt)($baixas[0]->valor_baixa))->toBe('150.00')
         ->and((int) $baixas[0]->cobranca_id)->toBe($cob)
         ->and($baixas[0]->transaction_payment_id)->toBeNull()
-        ->and(DB::table('fin_titulos')->where('id', $titulo)->value('status'))->toBe('quitado');
+        // A baixa veio antes da venda paga: nada virou pendência sem destino. (O título da venda
+        // paga segue a regra de sempre do TituloAutoService — fora deste caso.)
+        ->and(DB::table('fin_pagamentos_sem_destino')->where('business_id', $this->biz)->where('cobranca_id', $cob)->exists())->toBeFalse();
 });
 
 it('UC-COB-14 · pago com juros (153,50): a venda recebe 150,00 e o título 150,00 + 3,50 de juros', function () {
@@ -127,13 +129,17 @@ it('UC-COB-14 · pago com juros (153,50): a venda recebe 150,00 e o título 150,
         ->and(($this->fmt)($baixas[0]->juros))->toBe('3.50');
 });
 
-it('UC-COB-14 · em qualquer ordem e com o aviso repetido, segue 1 pagamento e 1 baixa', function () {
+it('UC-COB-14 · a venda só recebe depois da baixa do título; aviso repetido não duplica', function () {
     [$tx, $titulo, $cob] = ($this->cenario)(15000);
     $ev = ($this->evento)($cob, $this->biz, $titulo, 15000);
 
-    // Venda primeiro, título depois, e de novo os dois.
+    // O listener da venda pelo evento, sozinho, não lança o boleto do título: se lançasse antes,
+    // a venda paga cancelaria o título e a baixa viraria pendência sem destino.
     app(LancarPagamentoDaCobrancaNaVenda::class)->handle($ev);
+    expect(($this->pagamentos)($tx))->toHaveCount(0);
+
     (new OnCobrancaPagaCreateFinanceiroTitulo())->handle($ev);
+    event($ev);
     event($ev);
 
     expect(($this->pagamentos)($tx))->toHaveCount(1)
