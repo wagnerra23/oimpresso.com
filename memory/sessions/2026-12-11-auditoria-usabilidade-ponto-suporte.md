@@ -17,6 +17,12 @@ pergunta ao suporte, com lente de particularidades brasileiras. Cliente externo 
 
 Código auditado: `origin/main` em 2026-12-11, só leitura. Nada foi editado.
 
+## TL;DR
+
+Chamados de ponto são poucos e todos do legado. Na web, 13 achados A: fechar o mês sem confirmação e sem
+reabrir, AEJ declarando .p7s inexistente, débito do banco em verde, app mudo sem rede, acordo de banco de
+horas global. DSR em feriado e domingo a 50% são cálculo de folha (regra mestre de valor). Append-only ok.
+
 ## 1. Método
 
 | Lado | Fonte | Como |
