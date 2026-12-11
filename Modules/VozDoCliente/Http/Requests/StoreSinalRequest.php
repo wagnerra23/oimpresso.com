@@ -8,8 +8,9 @@ class StoreSinalRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check()
-            && (auth()->user()->can('superadmin') || auth()->user()->can('vozdocliente.reportar'));
+        // ADR 0495 (US-VOZDOCLIENTE-005): todo usuário logado pode abrir chamado, sem pacote nem
+        // permissão — "o cliente vai poder abrir um chamado de suporte sempre" ([W] 2026-12-11).
+        return auth()->check();
     }
 
     /** Tipos aceitos no botão "Reclamar ou sugerir". */
