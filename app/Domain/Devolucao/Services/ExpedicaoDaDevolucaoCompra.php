@@ -6,7 +6,6 @@ namespace App\Domain\Devolucao\Services;
 
 use App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
-use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Scopes\ScopeByBusiness;
 use App\Transaction;
 use App\Utils\ProductUtil;
@@ -109,13 +108,13 @@ final class ExpedicaoDaDevolucaoCompra
      */
     public function moverEstoque(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $compra, int $sinal): void
     {
-        $itens = DevolucaoOcorrenciaItem::withoutGlobalScope(ScopeByBusiness::class)
-            ->where('devolucao_ocorrencia_itens.business_id', $businessId)
-            ->where('devolucao_ocorrencia_itens.ocorrencia_id', $ocorrencia->id)
-            ->join('purchase_lines as pl', 'pl.id', '=', 'devolucao_ocorrencia_itens.purchase_line_id')
+        $itens = DB::table('devolucao_ocorrencia_itens as i')
+            ->join('purchase_lines as pl', 'pl.id', '=', 'i.purchase_line_id')
+            ->where('i.business_id', $businessId)
+            ->where('i.ocorrencia_id', $ocorrencia->id)
             ->where('pl.transaction_id', $compra->id)
-            ->orderBy('devolucao_ocorrencia_itens.id')
-            ->get(['devolucao_ocorrencia_itens.quantidade', 'devolucao_ocorrencia_itens.destino_location_id', 'pl.product_id', 'pl.variation_id']);
+            ->orderBy('i.id')
+            ->get(['i.quantidade', 'i.destino_location_id', 'pl.product_id', 'pl.variation_id']);
 
         foreach ($itens as $item) {
             $quantidade = round((float) $item->quantidade, 4);
@@ -125,8 +124,8 @@ final class ExpedicaoDaDevolucaoCompra
             $local = $item->destino_location_id !== null ? (int) $item->destino_location_id : (int) $compra->location_id;
             // decreaseProductQuantity tira (novo − antigo): saída = (q, 0); volta = (0, q).
             $this->productUtil->decreaseProductQuantity(
-                $item->product_id,
-                $item->variation_id,
+                (int) $item->product_id,
+                (int) $item->variation_id,
                 $local,
                 $sinal < 0 ? $quantidade : 0,
                 $sinal < 0 ? 0 : $quantidade
