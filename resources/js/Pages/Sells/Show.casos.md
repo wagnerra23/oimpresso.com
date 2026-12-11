@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-11"
 ---
 
 # Casos de Uso & Aceite — Detalhe da venda
@@ -327,6 +327,18 @@ last_run: "2026-12-06"
 - **Aceite:** Dado um `CancelarNfeJob` que esgotou as tentativas · Quando ele desiste · Então fica um alerta `nfe_cancelamento_falhou` por documento, e o cockpit Fiscal só o mostra para a empresa da nota.
 - **Teste:** `tests/Feature/Sells/CancelamentoDaVendaContratoTest.php` — `UC-VCAN-16`.
 - **Status: 🧪** — roda na lane `sells-pest`.
+
+## UC-VCAN-17 · Cancelar a venda cancela no banco a cobrança aberta dela `[V0]` `[must]`
+- **Fonte:** decisão [W] 2026-12-11 — "o boleto cai junto com a venda" (quem pode cancelar a venda tem a autoridade sobre a cobrança dela). Auditoria: `memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md`, lacuna 1.
+- **Aceite:** Dado uma venda com boleto ou Pix emitido e não pago, ligado à venda ou ao título dela · Quando a venda é cancelada · Então, depois de gravado o cancelamento, a cobrança é cancelada no banco e fica `cancelada`; cobrança já paga não é tocada. Se o banco não responder, a fila tenta de novo só as que ficaram abertas e, esgotadas as tentativas, fica um alerta `cobranca_cancelamento_falhou` da empresa, um por venda.
+- **Teste:** `tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php` — `UC-VCAN-17`.
+- **Regressão que defende:** o cliente pagar o boleto de uma venda cancelada, com o dinheiro caindo num título cancelado.
+- **Status: ⬜** — aguarda o run da lane `sells-pest`.
+
+## UC-VCAN-18 · Cobrança de outra empresa não é tocada `[T0]` `[must]`
+- **Aceite:** Dado uma cobrança da empresa 99 apontando o mesmo id de venda · Quando a venda da 98 é cancelada · Então só as cobranças da 98 são canceladas; a da 99 segue como estava.
+- **Teste:** `tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php` — `UC-VCAN-18`.
+- **Status: ⬜** — aguarda o run da lane `sells-pest`.
 
 ## Comissão por regra da venda (US-COMM-015 · lacunas [W] 2026-10-27)
 
