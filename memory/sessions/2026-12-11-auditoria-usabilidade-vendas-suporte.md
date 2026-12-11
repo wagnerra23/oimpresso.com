@@ -11,6 +11,14 @@ outcomes:
 
 # Auditoria de usabilidade de Vendas — "não gerar pergunta ao suporte" — 2026-12-11
 
+## TL;DR
+
+Nota fiscal domina os chamados de venda (65%). Na tela web, o lote de NF-e é simulado, a rejeição aparece
+como sucesso e o modal de NF-e mostra dados zerados; cancelar venda está escondido em "Pipeline FSM" e
+pedido não vira venda. 7 riscos de valor/estoque listados, nada corrigido.
+
+## Contexto
+
 Pedido do [W]: auditoria de usabilidade dos 8 módulos do núcleo, uma sessão por módulo; esta é Vendas.
 Acréscimo do [W] no meio da sessão: lente própria de **particularidades brasileiras** (§6).
 
