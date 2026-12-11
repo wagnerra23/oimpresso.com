@@ -928,6 +928,16 @@ o download e o 404 entre empresas são de `CobrancaBoletoPdfContratoTest`.
 
 Status: 🧪
 
+## UC-FBT-17 · Gerar boleto só para título de boleto; Recibo só com pagamento `[must]`
+Pedido [W] 2026-12-11 (*"Sim, faça"*), depois de *"parece que está sempre visível"* sobre o botão de boleto.
+**Dado** um título a receber em aberto **Quando** Eliana abre o título **Então** vê **"Gerar boleto"** só se a forma
+prevista é boleto ou ainda não foi escolhida; previsto para Pix, dinheiro, cartão etc. não oferece boleto. Boleto já
+emitido segue com **"Copiar boleto"** (e "PDF / 2ª via", UC-FBT-16) qualquer que seja a forma gravada. **"Recibo"**
+(ícone de recibo, não de impressora) só aparece quando já entrou pagamento: quitado ou com baixa ativa.
+Prova: `tests/js/financeiro-botoes-titulo.test.ts`.
+
+Status: 🧪
+
 ---
 
 ## Boleto pago sem título aberto vira pendência (US-FIN-089, 2026-12-09)
@@ -1222,6 +1232,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 
+- 2026-12-11 · [W+C] UC-FBT-17: "Gerar boleto" some do título previsto para Pix, dinheiro ou cartão; "Recibo" só com pagamento e com ícone de recibo, para não parecer "imprimir boleto".
 - 2026-12-11 · [CC] UC-FBT-16: botão "PDF / 2ª via" no drawer do título, ao lado de "Copiar boleto", reaproveitando a rota da Cobrança (UC-COB-12). Service `BoletoPdfDosTitulos` decide `tem_pdf` numa consulta por página.
 - 2026-12-10 · [W+C] UC-FCAN-01..06: título com pagamento não se cancela (decisão [W] "Sim, siga"). O cancelar em lote
   pula o título com baixa ativa e diz quantos pulou e por quê; lote só com pagos vira erro de validação. A confirmação

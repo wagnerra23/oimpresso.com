@@ -15,28 +15,28 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 93.7,
+      "value": 93.6,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 93.7,
+        "coverage_pct": 93.6,
         "specs_total": 71,
         "us_total": 1529,
-        "anchor_coverage_pct": 93.7,
+        "anchor_coverage_pct": 93.6,
         "by_state": {
           "sem_campo": 86,
-          "placeholder": 7,
-          "pendente": 598,
+          "placeholder": 8,
+          "pendente": 597,
           "parcial": 162,
           "anchored_ok": 672,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
         "fields_total": 1450,
-        "fields_placeholder": 7,
-        "fields_grammar_ok": 1044,
+        "fields_placeholder": 8,
+        "fields_grammar_ok": 1043,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -204,7 +204,7 @@
     },
     "distiller_freshness": {
       "status": "measured",
-      "value": 12,
+      "value": 13,
       "unit": "portas atrás dos eventos (>7d vs doc OU código mais novo · ADR 0291 D-D)",
       "direction": "down",
       "target": 0,
@@ -213,7 +213,7 @@
         "portas": 101,
         "carimbadas": 15,
         "sem_carimbo": 86,
-        "stale": 12,
+        "stale": 13,
         "oldest_distilled_at": "2026-09-06",
         "datadas_por_codigo": 14
       },

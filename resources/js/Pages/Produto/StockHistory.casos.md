@@ -5,7 +5,7 @@ irmaos: StockHistory.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — a movimentação que o Kardex audita não muda quando a tela vira aba.
 owner: wagner
-last_run: "2026-08-21"
+last_run: "2026-12-11"
 ---
 
 # Casos de Uso & Aceite — Histórico de estoque (Kardex)
@@ -83,6 +83,15 @@ last_run: "2026-08-21"
   de 6 joins passa a rodar em todo primeiro paint (o incidente D-14 que motivou `inertia-defer-default`).
   Este UC trava a prop como deferida.
 - **Status: 🧪** — passou na lane `PHP / Pest (Estoque · MySQL)` (run 29869075490).
+
+## UC-PSTK-04 · "Voltar ao produto" volta ao painel do produto na lista · `must` `[reg]`
+- **Persona:** operador que abriu o histórico pelo painel do produto, na lista de produtos.
+- **Aceite:** Dado o Histórico de estoque do produto `{id}` · Quando clico em **Voltar ao produto** · Então
+  vou para `/products?ver={id}`: a lista de produtos com o painel desse produto aberto. Não para
+  `/products/{id}`, a tela antiga de detalhe (Resumo · Variações · Estoque), em tema claro e fora do protótipo.
+- **Teste:** [`produto-stock-history-voltar.test.tsx`](../../../../tests/js/produto-stock-history-voltar.test.tsx) — `UC-PSTK-04 · o botão leva à lista com o painel do produto aberto` (Vitest, job Frontend).
+- **Origem:** relato do time em 2026-12-11; protótipo `produto-blade-forms.jsx` (`Historico`, botão "← Voltar ao produto" que volta ao detalhe do produto).
+- **Status: 🧪** — passou local (Vitest) em 2026-12-11; com o link antigo o teste falha.
 
 ---
 
