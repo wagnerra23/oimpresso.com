@@ -499,6 +499,8 @@
     "0490-regras-por-ramo-dos-relatorios-emenda-0482": "memory/decisions/0490-regras-por-ramo-dos-relatorios-emenda-0482.md",
     "0491-carteira-cipf-laudo-do-associado-em-qualquer-associacao-emenda-0451": "memory/decisions/0491-carteira-cipf-laudo-do-associado-em-qualquer-associacao-emenda-0451.md",
     "0492-proibicoes-boot-sem-limites-das-lapides": "memory/decisions/0492-proibicoes-boot-sem-limites-das-lapides.md",
+    "0493-financeiro-abas-por-assunto": "memory/decisions/0493-financeiro-abas-por-assunto.md",
+    "0494-financeiro-relatorios-e-categorias-agrupados-caixa-do-pdv": "memory/decisions/0494-financeiro-relatorios-e-categorias-agrupados-caixa-do-pdv.md",
     "2026-04-18-session-01": "memory/sessions/2026-04-18-session-01.md",
     "2026-04-18-session-02": "memory/sessions/2026-04-18-session-02.md",
     "2026-04-19-session-03": "memory/sessions/2026-04-19-session-03.md",
@@ -1941,6 +1943,7 @@
     "2026-12-03-refutacao-gt-g5-lote-11852-r3": "memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r3.md",
     "2026-12-04-usabilidade-portal-associado": "memory/sessions/2026-12-04-usabilidade-portal-associado.md",
     "2026-12-08-1550-sabor-brasil-casos-de-uso-e-migracao": "memory/handoffs/2026-12-08-1550-sabor-brasil-casos-de-uso-e-migracao.md",
+    "2026-12-10-diagnostico-contexto-boot": "memory/sessions/2026-12-10-diagnostico-contexto-boot.md",
     "calculo-total-fatura": "memory/requisitos/Produto/topicos/calculo-total-fatura.md",
     "clientes-rota-livre-smoke": "memory/clientes/rota-livre/SMOKE.md",
     "clientes-wr2-sistemas-smoke": "memory/clientes/wr2-sistemas/SMOKE.md",
@@ -4832,16 +4835,16 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4826,
-    "resolved": 3230,
+    "total": 4829,
+    "resolved": 3233,
     "unstamped": 1596,
     "collisions": 0,
     "by_source": {
       "unstamped": 1596,
       "stamped": 1290,
-      "derived-adr": 497,
+      "derived-adr": 499,
       "derived-handoffs": 635,
-      "derived-sessions": 808
+      "derived-sessions": 809
     }
   }
 }
