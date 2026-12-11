@@ -39,9 +39,10 @@ interface CobrancaDoApp
     public function consultar(int $businessId, int $cobrancaId): void;
 
     /**
-     * Cancela no banco. Cobrança já cancelada: nada a fazer.
+     * Cancela no banco. Cobrança já cancelada: nada a fazer. Cancelada agora: registra quem
+     * cancelou e o motivo no log de atividade da cobrança (UC-COB-15, decisão [W] 2026-12-11).
      *
      * @throws FalhaCobranca nao_encontrado | nao_cancelavel | sem_configuracao | provedor_indisponivel
      */
-    public function cancelar(int $businessId, int $cobrancaId): void;
+    public function cancelar(int $businessId, int $cobrancaId, string $motivo = 'Cancelada pelo app', ?int $userId = null): void;
 }

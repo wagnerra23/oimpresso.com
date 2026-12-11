@@ -106,8 +106,13 @@ Status: 🧪 (`Modules/Financeiro/Tests/Feature/BoletoDoTituloPagaAVendaContrato
 Pedido [W] 2026-12-11: *"Sim, siga"* (o boleto gerado pelo título chegar à venda).
 Dado uma venda de 150,00 cujo título gerou o boleto ("Gerar boleto" do Financeiro ou parcela) · Quando o banco avisa que foi pago · Então o título recebe **uma** baixa (com o rastro da cobrança) e a venda recebe **um** pagamento marcado `PG-TIT-<cobrança>` e fica paga. A baixa vem **antes** do pagamento na venda (venda paga cancela o título dela; se a ordem fosse outra, o dinheiro viraria pendência sem destino), e o Financeiro não gera outra baixa para esse pagamento — o mesmo dinheiro nunca entra duas vezes, nem com o aviso repetido. Pago com juros (153,50): a venda recebe 150,00 e o título 150,00 + 3,50 de juros. Título que não é de venda: só a baixa. **[T0]** cobrança de outra empresa nunca paga a venda. Vale com `paymentgateway.lancar_pagamento_na_venda` ligada.
 
-## UC-COBENV-01..06 — A cobrança emitida vai ao cliente (e-mail e WhatsApp)
-Status: 🧪 (`Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest` — 6 casos)
+## UC-COB-15 — Cancelar cobrança no banco exige permissão própria e motivo `[T0]`
+Status: ⬜ (`tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest` — aguarda o run da lane `sells-pest`)
+Decisão [W] 2026-12-11: *"Sim, faça"* — o cancelamento avulso fica com o Financeiro, com permissão própria, motivo e registro de quem cancelou (auditoria `memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md`, lacuna 1b).
+Dado um usuário que vê o Financeiro mas não tem `financeiro.cobranca.cancelar` · Quando pede `POST /api/app/pagamentos/{id}/cancelar` · Então recebe 403 e o banco não é chamado. Com a permissão e sem motivo (ou com menos de 5 letras) · 422 `motivo_obrigatorio`, e o banco não é chamado. Com a permissão e o motivo · a cobrança é cancelada no banco com esse motivo, e o log da cobrança guarda **quem** cancelou, o motivo e a empresa. Cobrança paga continua recusada (409); já cancelada não chama o banco nem grava outro registro. **[T0]** cobrança de outra empresa → 404, nada muda e nada é registrado.
+
+## UC-COBENV-01..10 — A cobrança emitida vai ao cliente (e-mail e WhatsApp)
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest` — 10 casos)
 Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap (...) cliente que pede em pix, e mandar por email"* → *"pode fazer agora faça em lotes"*. US-RB-060/061.
 - **UC-COBENV-01** · Emitir boleto ou Pix dispara `CobrancaEmitida` uma vez; emitir de novo com a mesma chave devolve a cobrança existente **sem** novo aviso.
 - **UC-COBENV-02** · Com "Enviar a cobrança ao emitir" desligado (padrão, em Configuração da empresa › Financeiro) nada sai e nada é registrado.
@@ -115,6 +120,10 @@ Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap 
 - **UC-COBENV-04** · Pix Automático e cartão não mandam mensagem: o débito é automático.
 - **UC-COBENV-05** · **[T0]** O aviso com a empresa vizinha não envia a cobrança de outra empresa.
 - **UC-COBENV-06** · Quem prefere WhatsApp recebe só por ele; se o WhatsApp não sai (sem canal, sem celular, opt-out), vai o e-mail, registrado como `fallback_whatsapp`.
+- **UC-COBENV-07** · No drawer, "Enviar ao cliente" › **WhatsApp** ou **E-mail** manda a 2ª via pelo canal escolhido, com o mesmo texto do envio ao emitir. Vale com "Enviar a cobrança ao emitir" desligado e sem olhar a preferência do cliente: quem escolhe é o atendente. Pode mandar de novo quantas vezes o cliente pedir; cada envio fica em `fin_cobranca_envios` com `origem = manual` e quem mandou. US-RB-062.
+- **UC-COBENV-08** · A 2ª via não desliga a trava do envio automático: o aviso repetido da emissão continua sem mandar de novo.
+- **UC-COBENV-09** · O botão só aparece em boleto ou Pix em aberto (emitida ou vencida) com cliente cadastrado; paga ou cancelada volta 422 e nada sai. Quando não sai (ex.: cliente sem e-mail), o motivo volta para a tela em português.
+- **UC-COBENV-10** · **[T0]** Usuário de outra empresa recebe 404; sem a permissão da tela (`financeiro.dashboard.view`), 403. Nos dois casos nada sai nem é registrado.
 
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
@@ -124,6 +133,8 @@ Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap 
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-11 · [CC] `UC-COBENV-07..10`: "Enviar ao cliente" no drawer (US-RB-062). A trava de um envio por canal passou para `chave_auto`, preenchida só no envio automático, para a 2ª via poder repetir.
+- 2026-12-11 · [CC] `UC-COB-15`: cancelar cobrança pelo app passa a exigir a permissão `financeiro.cobranca.cancelar` (antes bastava ver o Financeiro) e motivo; quem cancelou e o motivo ficam no log da cobrança.
 - 2026-12-11 · [CC] `UC-COBENV-01..06`: o `PaymentGatewayService::emitir()` passa a disparar `CobrancaEmitida` (antes só declarado) e o Financeiro manda a cobrança ao cliente se a empresa ligou "Enviar a cobrança ao emitir". Boleto por arquivo (CNAB) ainda sai sem link do PDF: o arquivo fica na pasta da empresa e a rota da 2ª via pede login.
 - 2026-12-11 · [CC] `UC-COB-14`: o boleto do título da venda passa a pagar a venda (`PG-TIT-<cobrança>`), e o `TituloAutoService` não gera baixa para esse pagamento — a do título já existe.
 - 2026-12-11 · [CC] `UC-COB-13`: o aviso do banco passa a consultar o banco e dar baixa com o valor dele (`ConferirCobrancaDoAvisoJob`). Antes o aviso só era guardado. Em produção não chegou nenhum aviso até hoje (tabela vazia), então nada muda no que já existe.

@@ -5,8 +5,8 @@ irmaos: AceitePublico.charter.md (lei) · AceitePublico.tsx (código) · ../../.
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o link é o único ponto em que alguém de fora decide sobre um orçamento; o que ele mostra e o que ele aceita não podem mudar sem querer.
 owner: wagner
-last_run: "2026-11-10"
-last_run_ci: "2026-11-10 — manifesto scripts/casos-test-results.json (generated_at 2026-11-10, #10679): UC-CVACEP-01..04 pass, 1 teste cada, OrcamentoAceitePublicoContratoTest na lane verticais-pest (MySQL). ---- REGISTRO ANTERIOR: 0 UC executado na lane — trio nasce neste PR; CT 100 (cópia isolada do branch) no corpo do PR. 2026-10-27: a tela trocou flex/grid solto por Inline/Grid (ratchet ADR 0253), sem mudar o que mostra nem o que aceita"
+last_run: "2026-12-11"
+last_run_ci: "2026-12-11 — a página ganhou os acabamentos por peça e o botão do PDF (UC-CVACEP-07/08); vitest local tests/js/cv-acabamentos-orcamento.test.tsx 7 passed; os casos de servidor rodam na lane verticais-pest deste PR (OrcamentoPdfAcabamentosContratoTest); UC-CVACEP-01..06 não rodados nesta data. ---- 2026-11-10 — manifesto scripts/casos-test-results.json (generated_at 2026-11-10, #10679): UC-CVACEP-01..04 pass, 1 teste cada, OrcamentoAceitePublicoContratoTest na lane verticais-pest (MySQL). ---- REGISTRO ANTERIOR: 0 UC executado na lane — trio nasce neste PR; CT 100 (cópia isolada do branch) no corpo do PR. 2026-10-27: a tela trocou flex/grid solto por Inline/Grid (ratchet ADR 0253), sem mudar o que mostra nem o que aceita"
 related_us: [US-COMVIS-023]
 ---
 
@@ -26,6 +26,8 @@ related_us: [US-COMVIS-023]
 | UC-CVACEP-04 | pedir ajuste exige texto; responder de novo mostra o motivo | must | US-COMVIS-023 | `OrcamentoAceitePublicoContratoTest` |
 | UC-CVACEP-05 | aceitar guarda o retrato do orçamento, o IP e o navegador | must `[V0]` `[LGPD]` | US-COMVIS-023 · auditoria 2026-11-05 S7 | `OrcamentoAceiteRetratoContratoTest` |
 | UC-CVACEP-06 | o retrato não leva custo; pedir ajuste não guarda IP nem navegador | must `[LGPD]` | US-COMVIS-023 · auditoria 2026-11-05 S7 | `OrcamentoAceiteRetratoContratoTest` |
+| UC-CVACEP-07 | cada peça mostra os acabamentos e as linhas fecham o total | must `[V0]` | US-COMVIS-023 · BRIEFING I2 | `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx` |
+| UC-CVACEP-08 | o cliente baixa o orçamento em PDF pelo mesmo link | must | US-COMVIS-023 · BRIEFING I3 | `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx` |
 
 ## UC-CVACEP-01 · Link válido abre a página com itens e total · `must`
 
@@ -71,5 +73,26 @@ Status: 🧪
 
 **Dado** um link aberto **Quando** o cliente pede ajuste **Então** o registro guarda o retrato, sem custo
 nem margem, e não guarda IP nem navegador: só o aceite precisa dessa prova.
+
+Status: 🧪
+
+## UC-CVACEP-07 · Cada peça mostra os acabamentos e as linhas fecham o total · `must` `[V0]`
+
+**Dado** um orçamento com ilhós e bainha **Quando** o cliente abre o link **Então** cada peça mostra
+"+ Ilhós:" seguido do valor do ilhós e o valor da peça já com os acabamentos; a lista de totais tem a linha Acabamentos, e
+Subtotal das peças + Acabamentos + Instalação + Entrega + Outros acréscimos − Desconto = Total gravado.
+Mesmo conteúdo do PDF (`OrcamentoParaCliente`). Mesmo caso que UC-CVACB-04 do `Index.casos.md`, visto
+pelo lado do cliente.
+
+Teste: `OrcamentoPdfAcabamentosContratoTest` (UC-CVACB-04) · `tests/js/cv-acabamentos-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVACEP-08 · O cliente baixa o orçamento em PDF pelo mesmo link · `must`
+
+**Dado** o link **Quando** o cliente clica "Baixar em PDF" **Então** abre `/orcamento-cv/{token}/pdf`, sem login,
+com `noindex` e `no-referrer`; token desconhecido dá 404. Mesmo caso que UC-CVPDF-02 do `Index.casos.md`.
+
+Teste: `OrcamentoPdfAcabamentosContratoTest` (UC-CVPDF-02) · `tests/js/cv-acabamentos-orcamento.test.tsx`
 
 Status: 🧪

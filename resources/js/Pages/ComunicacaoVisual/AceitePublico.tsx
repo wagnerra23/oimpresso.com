@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { AlertTriangle, Check, CheckCircle2, FileText, MessageSquare } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Download, FileText, MessageSquare } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
@@ -18,6 +18,9 @@ interface Item {
   altura_m: number;
   quantidade: number;
   subtotal: number;
+  // UC-CVACB-04: acabamentos da peça (ilhós, bainha, emenda...), já somados em valor_acabamentos.
+  valor_acabamentos?: number;
+  acabamentos?: Array<{ nome: string; valor: number }>;
 }
 
 interface Orcamento {
@@ -28,6 +31,7 @@ interface Orcamento {
   itens: Item[];
   subtotal: number;
   desconto: number;
+  acabamentos?: number;
   extras: number;
   custo_instalacao: number;
   custo_entrega: number;
@@ -61,11 +65,12 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
   const aberto = orcamento.situacao === 'aberto' && !feito;
 
   const linhas: Array<[string, number]> = [
-    ['Subtotal', orcamento.subtotal],
-    ['Desconto', -orcamento.desconto],
-    ['Extras', orcamento.extras],
+    ['Subtotal das peças', orcamento.subtotal],
+    ['Acabamentos', orcamento.acabamentos ?? 0],
     ['Instalação', orcamento.custo_instalacao],
     ['Entrega', orcamento.custo_entrega],
+    ['Outros acréscimos', orcamento.extras],
+    ['Desconto', -orcamento.desconto],
   ];
 
   return (
@@ -118,8 +123,13 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
                   <p className="text-muted-foreground tabular-nums">
                     {medida(item.largura_m)} × {medida(item.altura_m)} m · {item.quantidade} un.
                   </p>
+                  {(item.acabamentos ?? []).map((a, j) => (
+                    <p key={j} className="text-muted-foreground tabular-nums" data-contract="acabamento-item">
+                      + {a.nome}: {brl(a.valor)}
+                    </p>
+                  ))}
                 </div>
-                <span className="tabular-nums shrink-0">{brl(item.subtotal)}</span>
+                <span className="tabular-nums shrink-0">{brl(item.subtotal + (item.valor_acabamentos ?? 0))}</span>
               </li>
               </Inline>
             ))}
@@ -184,6 +194,16 @@ export default function AceitePublico({ token, orcamento, feito }: Props) {
             </Grid>
           </form>
         )}
+
+        {/* UC-CVPDF-02: o mesmo orçamento em PDF, para guardar ou mandar a quem aprova. */}
+        <Inline justify="center">
+          <Button asChild variant="link" size="sm" data-contract="baixar-pdf">
+            <a href={`/orcamento-cv/${token}/pdf`} target="_blank" rel="noreferrer">
+              <Download className="size-4 mr-1.5" aria-hidden="true" />
+              Baixar em PDF
+            </a>
+          </Button>
+        </Inline>
 
         <p className="text-xs text-center text-muted-foreground">Link válido por 7 dias · oimpresso.com</p>
       </main>
