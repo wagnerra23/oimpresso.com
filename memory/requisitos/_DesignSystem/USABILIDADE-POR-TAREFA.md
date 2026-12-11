@@ -57,7 +57,7 @@ O aviso de cookies do 1º acesso é fechado **antes** de contar (aparece uma vez
 | T4 | Gráfica (Extreme, comunicação visual) | orçamento de banner 3×1 m em lona com ilhós e link de aceite para o cliente | `ComunicacaoVisual/Index.casos.md` UC-CV-10/11 + US-COMVIS-023 |
 | T5 | Balcão | cadastro de cliente novo com CPF e endereço pelo CEP | `Cliente/Index.charter.md` (drawer "Novo cliente") |
 | T6 | Balcão | consultar uma venda e reimprimir o recibo | `Sells/Index.casos.md` |
-| T7 | Gráfica (cliente final) | abrir o link de aceite da T4 sem login, aceitar o orçamento, e a OS aparecer para o vendedor | `ComunicacaoVisual/AceitePublico.casos.md` UC-CVACEP-03; prova a promessa "aprovado, vira OS sem redigitar" do [`TEXTOS-DE-VENDA`](../Cms/TEXTOS-DE-VENDA.md) (2026-12-11) |
+| T7 | Gráfica (cliente final) | abrir o link de aceite da T4 sem login, aceitar o orçamento, e a OS aparecer para o vendedor | `ComunicacaoVisual/AceitePublico.casos.md` UC-CVACEP-03; prova a promessa "aprovado, vira OS sem redigitar" do `memory/requisitos/Cms/TEXTOS-DE-VENDA.md` (chega pelo #12284) (2026-12-11) |
 
 ## 3. Resultados medidos no CI
 
