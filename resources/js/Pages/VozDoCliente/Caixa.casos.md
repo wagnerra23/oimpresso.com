@@ -53,8 +53,10 @@ last_run: "2026-12-02"
 - **Status: 🧪**
 
 ## UC-VOZ-13 · Só os relatos do meu negócio · `[T0]`
-- **Aceite:** Dado um relato do meu negócio e um de outro negócio · Quando a caixa abre · Então `contagem` e `sinais` só
-  contam e trazem o meu; o texto alheio não aparece na resposta.
+- **Aceite:** Dado um usuário com `vozdocliente.triar` que **não** é superadmin, um relato do meu negócio e um de outro
+  negócio · Quando a caixa abre · Então `contagem` e `sinais` só contam e trazem o meu; o texto alheio não aparece na
+  resposta, e `todas_empresas` é falso.
+- **Histórico:** até 2026-12-11 valia também para o superadmin; a UC-VOZ-15 abriu a exceção.
 - **Status: 🧪**
 
 ## UC-VOZ-14 · A caixa mostra a tela e o tipo do relato
@@ -63,6 +65,14 @@ last_run: "2026-12-02"
   `data-screen-label`) e `tipo` além de `onde` · A coluna "Onde" mostra a tela acima da URL, e sugestão/elogio
   ganham selo na coluna "O que disse". Relatos antigos chegam com os dois nulos.
 - **Teste:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` — `UC-VOZ-14`.
+- **Status: 🧪**
+
+## UC-VOZ-15 · Superadmin vê a caixa de todas as empresas
+- **Persona:** Wagner (superadmin), priorizando o produto.
+- **Aceite:** Dado um superadmin logado no meu negócio, um relato do meu negócio e um de outro negócio · Quando a caixa
+  abre · Então `todas_empresas` é verdadeiro, `contagem` conta os dois, e `sinais` traz os dois, cada um com `empresa`
+  (o nome do negócio do relato) · A tela mostra a coluna "Empresa".
+- **Fonte:** decisão [W] 2026-12-11, "juntar empresas".
 - **Status: 🧪**
 
 ## Sem teste ainda

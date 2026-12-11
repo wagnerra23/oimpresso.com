@@ -39,46 +39,70 @@ class SinalController extends Controller
             403
         );
 
+        // Superadmin vê a caixa única de todas as empresas (decisão [W] 2026-12-11, "juntar
+        // empresas"); quem só tem `vozdocliente.triar` continua vendo só o negócio da sessão.
+        if (auth()->user()->can('superadmin')) {
+            return $this->caixaInertia(null);
+        }
+
         $businessId = session('user.business_id') ?? session('business.id');
 
         return $this->caixaInertia((int) $businessId);
     }
 
     /**
-     * O que a caixa mostra e em que ordem.
+     * Ponto de partida de toda consulta da caixa.
      *
-     * Tier 0 (ADR 0093): o filtro por `business_id` vem do global scope declarado
-     * em Sinal::booted(), provado por SinalCrossTenantTest. O `where` explícito é
-     * redundante de propósito — defesa em profundidade se o scope sumir do Model.
-     * Ordenação por CASE e não `FIELD()`, que é MySQL-only e quebraria o SQLite.
+     * Com negócio: o global scope de Sinal filtra (provado por SinalCrossTenantTest) e o
+     * `where` explícito é redundante de propósito — defesa em profundidade se o scope sumir.
+     * Sem negócio (`null`): só o superadmin chega aqui, pelo `index()`.
      */
-    private function consultaDaCaixa(int|string|null $businessId)
+    private function base(?int $businessId)
     {
-        return Sinal::query()
-            ->where('business_id', $businessId)
-            ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'triaged' THEN 1 ELSE 2 END")
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
+        if ($businessId === null) {
+            // SUPERADMIN: caixa única de todas as empresas — decisão [W] 2026-12-11. Só o
+            // index() passa null, e só depois de conferir can('superadmin').
+            return Sinal::withoutGlobalScope('business_id');
+        }
+
+        return Sinal::query()->where('voz_sinais.business_id', $businessId);
+    }
+
+    /**
+     * O que a caixa mostra e em que ordem. Colunas qualificadas por causa do join com
+     * `business` (nome da empresa). Ordenação por CASE e não `FIELD()`, que é MySQL-only
+     * e quebraria o SQLite.
+     */
+    private function consultaDaCaixa(?int $businessId)
+    {
+        return $this->base($businessId)
+            ->leftJoin('business', 'business.id', '=', 'voz_sinais.business_id')
+            ->select('voz_sinais.*', 'business.name as empresa_nome')
+            ->orderByRaw("CASE voz_sinais.status WHEN 'pending' THEN 0 WHEN 'triaged' THEN 1 ELSE 2 END")
+            ->orderByDesc('voz_sinais.created_at')
+            ->orderByDesc('voz_sinais.id');
     }
 
     /**
      * Page React da caixa. `contagem` é eager (um GROUP BY indexado em
      * business_id+status); a lista paginada é adiada (Inertia::defer) e é o que o
-     * chip de situação recarrega.
+     * chip de situação recarrega. `$businessId` nulo = superadmin, todas as empresas.
      */
-    private function caixaInertia(int $businessId): Response
+    private function caixaInertia(?int $businessId): Response
     {
+        $todas = $businessId === null;
         $situacao = request()->query('situacao');
         $situacao = in_array($situacao, self::SITUACOES, true) ? $situacao : null;
         $limiar = (int) config('vozdocliente.severidade_que_exige_triagem', 3);
 
-        $porStatus = Sinal::query()->where('business_id', $businessId)
+        $porStatus = $this->base($businessId)
             ->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status');
-        $alta = Sinal::query()->where('business_id', $businessId)
+        $alta = $this->base($businessId)
             ->where('severidade', '>=', $limiar)->count();
 
         return Inertia::render('VozDoCliente/Caixa', [
             'filtro' => $situacao,
+            'todas_empresas' => $todas,
             'limiar_alta' => $limiar,
             'contagem' => [
                 'total' => (int) $porStatus->sum(),
@@ -88,10 +112,12 @@ class SinalController extends Controller
                 'alta' => $alta,
             ],
             'sinais' => Inertia::defer(fn () => $this->consultaDaCaixa($businessId)
-                ->when($situacao, fn ($q) => $q->where('status', $situacao))
+                ->when($situacao, fn ($q) => $q->where('voz_sinais.status', $situacao))
                 ->paginate(30)->withQueryString()
                 ->through(fn (Sinal $s) => [
                     'id' => $s->id,
+                    // Nome da empresa do relato — a tela só mostra a coluna na caixa de todas.
+                    'empresa' => $s->getAttribute('empresa_nome'),
                     // getAttribute() e não ->created_at: o docblock de Sinal não declara a coluna, e
                     // mexer no Model acorda a dívida grandfathered do MultiTenantScopeArchitectureTest.
                     'quando' => $s->getAttribute('created_at')?->toIso8601String(),
