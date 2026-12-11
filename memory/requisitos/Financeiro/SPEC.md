@@ -2426,7 +2426,7 @@ _PR 2 — tela:_
 ### US-FIN-091 · Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1**
 
 > owner: — · priority: p1 · estimate: 12h · type: story
-> blocked_by: decisão D5 (opt-out × obrigação fiscal)
+> blocked_by: —
 
 **Implementado em:** _pendente_
 
@@ -2457,8 +2457,8 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - Mandar o boleto **no mesmo e-mail** da nota é prática de mercado, ligada por configuração: Omie (no cliente, "gerar boleto ao emitir a NF-e" + enviar boleto junto com DANFE e XML), CIGAM (parâmetro "XML + NF + BOLETO"), Senior (eDocs, "enviar arquivos adicionais/boleto em anexo") e Alterdata NFeasy (escolha dos anexos, envio automático após a autorização).
 - Orçamento/proposta não é documento fiscal: o fluxo é orçamento aprovado → pedido → nota → cobrança.
 
-**Decisão [W]/[E] ainda aberta:**
-- **D5 · Opt-out × obrigação fiscal.** O XML é obrigação legal de entrega, não aviso. Proposta: o e-mail da nota (com o boleto junto) vai ao e-mail de NF-e do cadastro mesmo para quem recusou avisos; o opt-out continua valendo para aviso de venda e régua de cobrança. Precisa do aval jurídico da Eliana [E].
+**Decisão [W] 2026-12-11 sobre o opt-out:**
+- **D5 · O e-mail da nota vai sempre.** [W]: *"Sim, vai sempre"*. O XML é obrigação legal de entrega (Ajuste SINIEF 07/2005, cl. 7ª § 7º), não aviso: o e-mail da nota, com o boleto junto, vai ao e-mail de NF-e do cadastro **mesmo para quem recusou avisos**. O opt-out continua valendo para aviso de venda e régua de cobrança.
 
 **Casos de uso — como deveria ser:**
 - [ ] **CU-BJ-01 · Configuração** — Em Configurações da empresa existe **"Enviar o boleto junto com a nota"** (padrão desligado) e **"Gerar o boleto ao emitir a nota quando a forma é boleto"** (padrão desligado). No cadastro do cliente, o **e-mail de NF-e** define para onde a nota vai.
@@ -2472,7 +2472,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [ ] **CU-BJ-09 · Faturar não envia sozinho** — A ação Faturar continua só mudando a etapa; quem dispara o envio é a **autorização da nota**. Faturar com emissão da nota no mesmo ato cai no CU-BJ-02.
 - [ ] **CU-BJ-10 · Uma vez só e reenviar** — O mesmo boleto vai uma vez por nota; reenvio é manual, por **"Reenviar nota e boleto"** no painel da nota e no drawer do título, ao lado do "PDF / 2ª via" (UC-COB-12, UC-FBT-16).
 - [ ] **CU-BJ-11 · Boleto sem PDF** — Dado um boleto registrado sem PDF · Quando a nota é enviada · Então vão DANFE + XML, a linha digitável no corpo, e o histórico registra "boleto enviado sem PDF". Nunca vai e-mail sem a nota.
-- [ ] **CU-BJ-12 · Tier 0** — Só anexa boleto e nota da empresa da venda (`business_id`); o arquivo CNAB só sai da pasta `biz-{id}` da própria empresa (98 × 99). Opt-out conforme D5.
+- [ ] **CU-BJ-12 · Tier 0** — Só anexa boleto e nota da empresa da venda (`business_id`); o arquivo CNAB só sai da pasta `biz-{id}` da própria empresa (98 × 99). O e-mail da nota ignora o opt-out de avisos (D5); aviso de venda e régua continuam respeitando.
 
 **Relaciona:** US-FIN-010 (gerar e mandar o boleto), US-FIN-016 (boleto automático ao criar título — bloqueada), US-FIN-033 (régua; WhatsApp pendente), US-WA-032/319/320/321 (WhatsApp de mídia, venda e DANFE), US-RB-ESC2 e a US 003 do RecurringBilling (`RecurringBilling/SPEC.md:782`) (citam `SendBoletoEmailJob`, que não existe).
 
