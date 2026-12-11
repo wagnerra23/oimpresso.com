@@ -441,6 +441,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfseRetencoesDpsTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseRetencoesTest.php \
             Modules/NfeBrasil/Tests/Feature/NotaAutorizadaAvisoContratoTest.php \
+            Modules/NfeBrasil/Tests/Feature/NotaDaVendaLevaBoletoTest.php \
             Modules/NfeBrasil/Tests/Feature/OndaIbsCbsScaffoldTest.php \
             Modules/NfeBrasil/Tests/Feature/OperacaoFiscalTenantTest.php \
             Modules/NfeBrasil/Tests/Feature/PacoteFiscalRotasContratoTest.php \

@@ -244,6 +244,8 @@ class NfeService
             'pag'         => [['tpag' => '99', 'vpag' => (float) $invoice->valor]], // 99 = "outros" — gateway info não fica no XML
             'valor_total' => (float) $invoice->valor,
             'inf_cpl'     => "Cobranca recorrente referente a {$invoice->numero_documento}.",
+            // US-FIN-091: transaction_id aqui é rb_invoices.id — quem manda o e-mail precisa saber.
+            'metadata'    => ['origem' => 'fatura'],
         ];
 
         return $this->emitir($businessId, $dadosNfe);
@@ -474,6 +476,10 @@ class NfeService
         if ($avisos !== []) {
             $dadosNfe['metadata'] = array_merge((array) $dadosNfe['metadata'], ['avisos_fiscais' => $avisos]);
         }
+
+        // US-FIN-091: transaction_id aqui é transactions.id (a venda). O e-mail da nota acha o cliente
+        // pela venda e anexa os boletos dela; sem a marca, cai no caminho da fatura recorrente.
+        $dadosNfe['metadata'] = array_merge((array) ($dadosNfe['metadata'] ?? []), ['origem' => 'venda']);
 
         return $this->emitir($businessId, $dadosNfe);
     }
