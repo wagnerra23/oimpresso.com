@@ -214,7 +214,7 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
           {estado === 'pronto' && linhas.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-xs uppercase tracking-wide text-muted-foreground">
+                <thead className="bg-[var(--bg-2)] text-xs uppercase tracking-wide text-muted-foreground">
                   <tr className="border-b border-border text-left">
                     <th className="px-3 py-2 font-medium">Ação</th>
                     <th className="px-3 py-2 font-medium">Data</th>

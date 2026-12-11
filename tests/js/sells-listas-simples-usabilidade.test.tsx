@@ -98,6 +98,34 @@ describe('Vendas · listas simples · PT-01', () => {
     expect(status.getAttribute('aria-busy')).toBe('true');
   });
 
+  it('cabeçalho da tabela tem a faixa `--bg-2` do protótipo, não a cor das linhas (Cotações e Assinaturas)', async () => {
+    // Decisão [L] 2026-12-11: o tom da âncora (prototipo-ui/cowork/Wagner/styles.css) nas 9 telas de Vendas.
+    respostas = [{ ok: true, json: cotacoes }];
+    const cot = render(<Quotations {...(propsCotacoes as any)} />);
+    await screen.findByText('COT-001');
+    expect(cot.container.querySelector('thead')?.className).toContain('bg-[var(--bg-2)]');
+    cot.unmount();
+
+    respostas = [
+      {
+        ok: true,
+        json: { data: [{ id: 21, transaction_date: '2026-10-01', invoice_no: 'V-21', subscription_no: 'ASS-1', name: 'Carla', business_location: 'Loja', recur_interval: 1, recur_interval_type: 'months' }] },
+      },
+    ];
+    const ass = render(
+      <Subscriptions
+        {...({
+          kpis: { total: 1, active: 1, stopped: 0 },
+          filters: {},
+          permissions: { update: true, delete: false },
+          urls: { datatable: '/sells/subscriptions-dt', toggle: '/sells/toggle', back: '/sells' },
+        } as any)}
+      />,
+    );
+    await screen.findByText('ASS-1');
+    expect(ass.container.querySelector('thead')?.className).toContain('bg-[var(--bg-2)]');
+  });
+
   it('UC-QUO-15 · cabeçalho ordena a lista e anuncia a direção (aria-sort)', async () => {
     respostas = [{ ok: true, json: cotacoes }];
     render(<Quotations {...(propsCotacoes as any)} />);

@@ -224,7 +224,7 @@ export default function SellsPosIndex({ permissions, urls }: SellsPosIndexProps)
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="text-xs text-muted-foreground">
+                  <thead className="bg-[var(--bg-2)] text-xs uppercase tracking-wide text-muted-foreground">
                     <tr className="border-b border-border text-left">
                       <th className="px-3 py-2 font-medium w-12"><span className="sr-only">Ação</span></th>
                       {COLUNAS.map(([rotulo, direita]) => (

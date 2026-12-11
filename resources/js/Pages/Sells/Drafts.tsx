@@ -396,7 +396,7 @@ export default function SellsDrafts(props: SellsDraftsPageProps) {
           ) : (
             <table className="w-full text-sm">
               <caption className="sr-only">Rascunhos de venda — Enter na linha continua a venda</caption>
-              <thead className="text-xs text-muted-foreground uppercase tracking-wide">
+              <thead className="bg-[var(--bg-2)] text-xs text-muted-foreground uppercase tracking-wide">
                 <tr className="border-b border-border">
                   <CabecalhoOrdenavel rotulo="Data" chave="data" ordem={ordem} onOrdenar={alternar} className="px-5" />
                   <th scope="col" className="text-left px-3 py-2 font-medium">Idade</th>

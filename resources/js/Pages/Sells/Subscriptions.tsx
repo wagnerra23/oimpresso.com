@@ -317,7 +317,7 @@ export default function SellsSubscriptions(props: SellsSubscriptionsPageProps) {
           ) : (
             <table className="w-full text-sm">
               <caption className="sr-only">Assinaturas — Enter na linha abre a venda recorrente</caption>
-              <thead className="text-xs text-muted-foreground uppercase tracking-wide">
+              <thead className="bg-[var(--bg-2)] text-xs text-muted-foreground uppercase tracking-wide">
                 <tr className="border-b border-border">
                   <CabecalhoOrdenavel rotulo="Data início" chave="data" ordem={ordem} onOrdenar={alternar} className="px-5" />
                   <CabecalhoOrdenavel rotulo="Nº cobrança" chave="numero" ordem={ordem} onOrdenar={alternar} className="px-3" />
