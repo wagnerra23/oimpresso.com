@@ -9,6 +9,7 @@ use DOMDocument;
 use DOMElement;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Services\Devolucao\LeituraDaNotaDeOrigem;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use RuntimeException;
 
@@ -45,6 +46,8 @@ use RuntimeException;
  */
 class DevolucaoService
 {
+    use LeituraDaNotaDeOrigem;
+
     /** Status de devolução que já consomem saldo (número declarado ou a caminho). */
     public const STATUS_QUE_CONSOMEM_SALDO = ['autorizada', 'pendente', 'enviando', 'contingencia'];
 
@@ -1456,79 +1459,5 @@ class DevolucaoService
         ];
 
         return array_filter($out, fn ($v) => $v !== '');
-    }
-
-    private function gtin(string $cean): string
-    {
-        return in_array($cean, ['', 'SEM GTIN'], true) ? '' : $cean;
-    }
-
-    /** O infCpl vai em ASCII (o iconv com TRANSLIT depende do locale do servidor; o Str::ascii, não). */
-    private static function semAcento(string $texto): string
-    {
-        return (string) preg_replace('/[^\x20-\x7E]/', '', \Illuminate\Support\Str::ascii($texto));
-    }
-
-    private static function q4(float $q): int
-    {
-        return (int) round($q * 10000);
-    }
-
-    private static function c(string $valor): int
-    {
-        return (int) round((float) $valor * 100);
-    }
-
-    /** Fatia pela quantidade acumulada (ver docblock da classe). */
-    private static function parte(int $centavos, int $ja, int $depois, int $q): int
-    {
-        return (int) round($centavos * $depois / $q) - (int) round($centavos * $ja / $q);
-    }
-
-    private function filho(?DOMElement $pai, string $nome): ?DOMElement
-    {
-        if ($pai === null) {
-            return null;
-        }
-        foreach ($pai->childNodes as $n) {
-            if ($n instanceof DOMElement && $n->localName === $nome) {
-                return $n;
-            }
-        }
-
-        return null;
-    }
-
-    /** ICMS/PIS/COFINS têm um subgrupo variável (ICMS00, ICMSSN102, PISAliq...): devolve ele. */
-    private function grupo(?DOMElement $imposto, string $nome): ?DOMElement
-    {
-        $g = $this->filho($imposto, $nome);
-        if ($g === null) {
-            return null;
-        }
-        foreach ($g->childNodes as $n) {
-            if ($n instanceof DOMElement) {
-                return $n;
-            }
-        }
-
-        return null;
-    }
-
-    /** O IPITrib do grupo IPI (o IPINT não tem valor). */
-    private function grupoIpiTrib(?DOMElement $imposto): ?DOMElement
-    {
-        return $this->filho($this->filho($imposto, 'IPI'), 'IPITrib');
-    }
-
-    /** Texto do primeiro descendente com esse nome ('' se não houver). */
-    private function texto(?DOMElement $pai, string $nome): string
-    {
-        if ($pai === null) {
-            return '';
-        }
-        $el = $pai->getElementsByTagName($nome)->item(0);
-
-        return $el ? trim($el->textContent) : '';
     }
 }

@@ -285,6 +285,14 @@ fala em veículo de até R$ 200 mil.
 # mínimo e o limite de 1/4 por pessoa da Lei 8.742/1993). Não é valor de cliente.
 de um salário mínimo (R$ 1.621,00 em 2026), sem ter contribuído.
 Até R$ 405,25 por pessoa (1/4 do salário mínimo em 2026)
+# 2026-12-11 — Modules/NfeBrasil/Tests/Feature/NfeDevolucaoCompraTest.php (onda 6 Devolução V3.2):
+# texto complementar da NF-e de devolução de compra nos casos c1, c4 e c5 do protótipo. Números
+# sintéticos de fixture (conta à mão no teste), não dado de cliente.
+ICMS destacado de R$ 292,40 sobre base de R$ 1.720,00
+IPI devolvido (vIPIDevol): R$ 99,10
+ICMS-ST retido anteriormente de R$ 43,74 lancado em outras despesas
+Estorno de credito: PIS R$ 7,79 e COFINS R$ 35,87
+DIFAL recolhido na entrada, proporcional aos itens devolvidos: R$ 15,55
 # 2026-12-11 — #12255 (US-RB-060): asserção de formatação no teste do envio ao emitir. Boleto
 # fictício de 123456 centavos (tenant 98); o número prova milhar + vírgula sem float. Não é valor de cliente.
 ->and($texto)->toContain('R$ 1.234,56')

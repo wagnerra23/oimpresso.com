@@ -2689,6 +2689,11 @@ class NfeService
         $destNaoContribuinte = ($dadosNfe['dest']['ind_ie_dest'] ?? '') === '9';
         $destTemCpf = isset($dadosNfe['dest']['cpf']) && $dadosNfe['dest']['cpf'] !== '';
         $stdIde->indFinal  = ($isNfceManual || $destNaoContribuinte || $destTemCpf) ? 1 : 0;
+        // Onda 6 Devolução V3.2 · devolução de compra de uso/consumo ou ativo sai com indFinal 1
+        // (protótipo, `indFinal`). Só a chave `ind_final` = 1 liga; sem ela, a regra acima, como antes.
+        if ((int) ($dadosNfe['ind_final'] ?? 0) === 1) {
+            $stdIde->indFinal = 1;
+        }
         $stdIde->indPres   = 1;
         $stdIde->procEmi   = '0';
         $stdIde->verProc   = '1.0';

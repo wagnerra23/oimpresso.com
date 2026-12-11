@@ -8,7 +8,9 @@
 //     fornecedor (a compra lançada à mão) — tudo conferido no servidor (NotaDoFornecedor);
 //   - com compra: mostra, por linha, comprado, vendido/ajustado, já devolvido (e em qual DC) e o
 //     SALDO; a pessoa digita a quantidade até o saldo; várias devoluções parciais por compra;
-//   - salva o rascunho NO SERVIDOR (o mesmo DC a cada salvamento; ?rascunho= retoma) e conclui.
+//   - salva o rascunho NO SERVIDOR (o mesmo DC a cada salvamento; ?rascunho= retoma) e conclui;
+//   - onda 6 (flag NFEBRASIL_DEVOLUCAO_COMPRA): painel "NF-e de devolução" com o regime e os parâmetros
+//     (gravados na ocorrência) e "Emitir a NF-e ao concluir" — _components/PainelNfeRegistro.tsx.
 //
 // REGRA MESTRE: a tela não decide valor nem estoque. O total ao lado vem do servidor (POST /previa,
 // a mesma conta que grava); o saldo é conferido de novo no servidor, com as linhas da compra
@@ -31,6 +33,8 @@ import { fmtDataBr } from '@/Lib/datetime-br';
 import { parseDecimalPtBR as numBR } from '@/Lib/numberPtBR';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { buscar, enviar } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
+import PainelNfeRegistro from './_components/PainelNfeRegistro';
+import { useEscolhaNfe, type FiscalCompra, type ParametrosFiscais } from './_components/fiscalCompra';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoCompraController + NotaDoFornecedor
@@ -91,6 +95,7 @@ interface Rascunho {
   numero: string;
   motivo_geral: string | null;
   itens: { purchase_line_id: number; quantidade: number }[];
+  fiscal?: Partial<ParametrosFiscais> | null;
 }
 interface Props {
   compra: Compra | null;
@@ -98,12 +103,15 @@ interface Props {
   recentes: Nota[] | null;
   rascunho: Rascunho | null;
   xml_guardado: boolean;
+  /** Onda 6: null com a NF-e de devolução de compra desligada (ou sem permissão fiscal); adiada. */
+  fiscal?: FiscalCompra | null;
 }
 interface Previa {
   totais: { antes_imposto_texto: string; imposto_texto: string; total_texto: string; total: number };
 }
 interface Gravada {
   ocorrencia: { id: number; numero: string; estado: string; total: number };
+  nfe: { ok: boolean; mensagem: string } | null;
 }
 
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
@@ -397,7 +405,7 @@ function NotaDaCompra({ compra, nota }: { compra: Compra; nota: Nota | null }) {
 // ──────────────────────────────────────────────────────────────
 // ITENS — quantidade até o saldo
 // ──────────────────────────────────────────────────────────────
-function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; rascunho: Rascunho | null }) {
+function Itens({ compra, nota, rascunho, fiscal }: { compra: Compra; nota: Nota | null; rascunho: Rascunho | null; fiscal: FiscalCompra | null | undefined }) {
   const inicial = useMemo(() => {
     const m: Record<number, string> = {};
     for (const i of rascunho?.itens ?? []) m[i.purchase_line_id] = String(i.quantidade).replace('.', ',');
@@ -409,6 +417,7 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
   const [enviando, setEnviando] = useState(false);
   const [previa, setPrevia] = useState<Previa['totais'] | null>(null);
   const [previaErro, setPreviaErro] = useState<string | null>(null);
+  const nfe = useEscolhaNfe(fiscal, rascunho?.fiscal);
 
   const itens = compra.linhas
     .map((l) => ({ purchase_line_id: l.purchase_line_id, quantidade: numBR(qtd[l.purchase_line_id] ?? '') }))
@@ -444,6 +453,7 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
       itens,
       motivo_geral: motivo.trim() || null,
       rascunho_id: salva?.id ?? null,
+      ...(nfe.escolha.fiscal ? { fiscal: nfe.escolha.fiscal, emitir_nfe: nfe.escolha.emitir } : {}),
     });
     setEnviando(false);
     if (!r.ok || !r.dados) {
@@ -457,6 +467,10 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
       return;
     }
     toast.success(`${oc.numero} concluída. A mercadoria saiu do estoque de ${compra.local ?? 'o local da compra'}.`);
+    if (r.dados.nfe) {
+      if (r.dados.nfe.ok) toast.success(r.dados.nfe.mensagem);
+      else toast.error(`A devolução foi salva, mas a NF-e não saiu: ${r.dados.nfe.mensagem}`);
+    }
     router.visit(`/purchase-return?ver=${oc.id}`);
   };
 
@@ -596,7 +610,7 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
               </p>
             )}
             <AvisoConferencia tom="warning" icone={<TriangleAlert />} titulo="Estoque">
-              Ao concluir, a mercadoria sai do estoque e a devolução da compra soma este valor para o fornecedor pagar. A NF-e de devolução vem na próxima etapa.
+              Ao concluir, a mercadoria sai do estoque e a devolução da compra soma este valor para o fornecedor pagar.{fiscal ? '' : ' A NF-e de devolução vem na próxima etapa.'}
             </AvisoConferencia>
             <Inline gap={2} wrap>
               <Button type="button" variant="outline" disabled={!podeGravar} onClick={() => gravar(false)} data-contract="salvar-rascunho">
@@ -608,6 +622,20 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
             </Inline>
           </Stack>
         </SecaoDevolucao>
+        <Deferred data="fiscal" fallback={<span className="text-xs text-muted-foreground">Carregando a NF-e de devolução…</span>}>
+          {fiscal ? (
+            <PainelNfeRegistro
+              fiscal={fiscal}
+              compraId={compra.id}
+              valor={nfe.valor}
+              onChange={nfe.setValor}
+              emitir={nfe.emitir}
+              onEmitir={nfe.setEmitir}
+            />
+          ) : (
+            <></>
+          )}
+        </Deferred>
       </Stack>
     </Grid>
   );
@@ -616,7 +644,7 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
 // ──────────────────────────────────────────────────────────────
 // PÁGINA
 // ──────────────────────────────────────────────────────────────
-export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascunho, xml_guardado }: Props) {
+export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascunho, xml_guardado, fiscal }: Props) {
   const titulo = compra ? (rascunho ? `Devolução ${rascunho.numero}` : 'Nova devolução de compra') : 'Nova devolução de compra';
 
   return (
@@ -652,7 +680,7 @@ export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascu
             />
           </div>
         ) : (
-          <Itens compra={compra} nota={nota} rascunho={rascunho} />
+          <Itens compra={compra} nota={nota} rascunho={rascunho} fiscal={fiscal} />
         )}
       </div>
     </AppShellV2>

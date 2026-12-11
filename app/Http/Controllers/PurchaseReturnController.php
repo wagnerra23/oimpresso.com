@@ -216,10 +216,10 @@ class PurchaseReturnController extends Controller
                 'abas' => $abas,
                 'kpis' => fn () => $consulta->kpis((int) $business_id),
                 'ocorrencias' => fn () => $estado === 'por_compra' ? null : $consulta->linhas((int) $business_id, $estado, $q),
-                'detalhe' => fn () => $ver > 0 ? $consulta->detalhe((int) $business_id, $ver, [
+                'detalhe' => fn () => $ver > 0 ? $this->comNfe((int) $business_id, $consulta->detalhe((int) $business_id, $ver, [
                     'cancelar' => $user->can('purchase.delete'),
                     'editar' => $user->can('purchase.update'),
-                ]) : null,
+                ])) : null,
                 'permissions' => ['registrar' => $user->can('purchase.update')],
                 'devolucoes' => Inertia::defer(fn () => $this->devolucoesDaTela((int) $business_id, request())),
                 'opcoes' => Inertia::defer(fn () => ['locais' => BusinessLocation::forDropdown((int) $business_id)]),
@@ -229,6 +229,35 @@ class PurchaseReturnController extends Controller
         $business_locations = BusinessLocation::forDropdown($business_id);
 
         return view('purchase_return.index')->with(compact('business_locations'));
+    }
+
+    /**
+     * Onda 6 · a seção "NF-e de devolução" na gaveta (null esconde: flag NFEBRASIL_DEVOLUCAO_COMPRA
+     * desligada para a empresa, sem permissão fiscal ou devolução que veio da tela antiga).
+     *
+     * @param  array<string, mixed>|null  $detalhe
+     * @return array<string, mixed>|null
+     */
+    private function comNfe(int $business_id, ?array $detalhe): ?array
+    {
+        if ($detalhe === null) {
+            return null;
+        }
+        $detalhe['nfe'] = $detalhe['legado'] || ! auth()->user()->can('purchase.update')
+            ? null
+            : app(\App\Domain\Devolucao\Services\NfeDaDevolucaoCompra::class)->gaveta(
+                $business_id,
+                (int) $detalhe['id'],
+                (int) $detalhe['compra']['id'],
+                $detalhe['efetivada_em'] !== null,
+                $detalhe['cancelada_em'] !== null,
+            );
+        // Com a NF-e de devolução valendo, a devolução não cancela pela gaveta: a nota antes.
+        if (($detalhe['nfe']['emitida'] ?? null) !== null) {
+            $detalhe['acoes']['cancelar'] = false;
+        }
+
+        return $detalhe;
     }
 
     /**

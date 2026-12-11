@@ -26,6 +26,8 @@ on:
       - 'tests/js/cobranca-filtros-deeplink.test.tsx'
       - 'resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx'
       - 'tests/js/cobranca-drawer-boleto-pdf.test.tsx'
+      - 'resources/js/Pages/Financeiro/Cobranca/_components/SheetNovaCobranca.tsx'
+      - 'tests/js/cobranca-nova-valor-ptbr.test.tsx'
       - '.github/workflows/cobranca-filtros-gate.yml'
   push:
     branches: [main]
@@ -35,6 +37,8 @@ on:
       - 'tests/js/cobranca-filtros-deeplink.test.tsx'
       - 'resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx'
       - 'tests/js/cobranca-drawer-boleto-pdf.test.tsx'
+      - 'resources/js/Pages/Financeiro/Cobranca/_components/SheetNovaCobranca.tsx'
+      - 'tests/js/cobranca-nova-valor-ptbr.test.tsx'
 
 concurrency:
   group: cobranca-filtros-gate-${{ github.ref }}
@@ -55,3 +59,5 @@ jobs:
         run: npm run test:cobranca-filtros
       - name: UC-COB-12 — botão Baixar PDF / 2ª via no painel (vitest)
         run: npx vitest run tests/js/cobranca-drawer-boleto-pdf.test.tsx
+      - name: Nova cobrança — valor em formato brasileiro chega certo ao servidor (vitest)
+        run: npx vitest run tests/js/cobranca-nova-valor-ptbr.test.tsx

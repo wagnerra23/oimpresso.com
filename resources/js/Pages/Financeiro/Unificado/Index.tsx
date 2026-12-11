@@ -80,6 +80,7 @@ import { FinAnexosPanel } from './_components/FinAnexosPanel';
 import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 // 2026-06-03 — forma de pagamento (rótulo + ícone) compartilhada.
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
+import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
 
 // ---------- Tipos ----------
 
@@ -2728,11 +2729,15 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                     </Button>
                   )}
                   {/* FA-5 P5/S3 — recibo imprimível com identidade Oimpresso (client-side iframe;
-                      o módulo não tem rota server-side de recibo — verificado FA-5). */}
-                  <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo (identidade Oimpresso)" onClick={() => printReciboTitulo(selected)}>
-                    <Printer className="h-4 w-4" aria-hidden />
-                    <span className="ml-1">Recibo</span>
-                  </Button>
+                      o módulo não tem rota server-side de recibo — verificado FA-5).
+                      UC-FBT-17 (2026-12-11): só com pagamento, e ícone de recibo (não impressora),
+                      para não ser confundido com imprimir boleto. */}
+                  {mostraRecibo(selected) && (
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => printReciboTitulo(selected)} data-contract="fin-recibo">
+                      <Receipt className="h-4 w-4" aria-hidden />
+                      <span className="ml-1">Recibo</span>
+                    </Button>
+                  )}
                   {/* UC-FIN-BOLETO-PDF (2026-12-11) — baixar/reimprimir o PDF do boleto (2ª via) pela
                       mesma rota da Cobrança (UC-COB-12). Só aparece quando o servidor diz que há PDF. */}
                   {selected.boleto?.tem_pdf && selected.boleto?.cobranca_id ? (
@@ -2752,8 +2757,10 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                   {/* Gerar Boleto no drawer (2026-06-08) — emite boleto Inter pro
                       título SEM sair da Visão Unificada. Quando já emitido, vira
                       "Copiar boleto" (linha digitável persistida em metadata). */}
-                  {selected.kind === 'receivable' && (selected.status !== 'recebido') && (
-                    selected.boleto?.linha_digitavel ? (
+                  {/* UC-FBT-17 (2026-12-11): "Gerar boleto" só quando a forma prevista é boleto
+                      ou ainda não foi escolhida; Pix, dinheiro, cartão etc. não oferecem boleto. */}
+                  {botaoBoleto(selected) !== null && (
+                    botaoBoleto(selected) === 'copiar' ? (
                       <Button
                         variant="outline"
                         size="sm"
@@ -2769,7 +2776,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                         variant="outline"
                         size="sm"
                         className="fin-foot-icon-btn"
-                        title="Gerar boleto registrado (Banco Inter)"
+                        title="Gerar boleto registrado"
                         onClick={() =>
                           router.post(`/financeiro/unificado/${selected.id}/boleto`, {}, { preserveScroll: true })
                         }
