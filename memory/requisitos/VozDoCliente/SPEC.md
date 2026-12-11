@@ -142,8 +142,8 @@ entregues pela existência deste módulo:
 
 **Testado em:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` (UC-SHELL-05, UC-SHELL-08)
 
-> Fatia entregue: critério 1 (botão para todos, sem pacote nem permissão). O critério 2 depende do #12238
-> (superadmin vê a caixa de todas as empresas) e de a empresa cliente ver os próprios chamados.
+> Fatia entregue: critério 1 (botão para todos, sem pacote nem permissão). Do critério 2, o superadmin já vê a
+> caixa de todas as empresas (#12238); falta a empresa cliente ver os próprios chamados.
 
 1. O botão "Reclamar ou sugerir" aparece para todo usuário de toda empresa, sem pacote; abrir chamado não é cobrado.
 2. A empresa cliente vê os próprios chamados e as respostas; a fila humana é a equipe de suporte (superadmin e a capacidade da ADR 0305), vendo todas as empresas.
