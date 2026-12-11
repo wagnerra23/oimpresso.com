@@ -35,6 +35,13 @@ class PagamentosEscritaController extends Controller
 {
     public const DIAS = [3, 7, 15];
 
+    /** Cancelar cobrança no banco: permissão própria, separada de ver (UC-COB-15). */
+    public const PERMISSAO_CANCELAR = 'financeiro.cobranca.cancelar';
+
+    private const MOTIVO_MIN = 5;
+
+    private const MOTIVO_MAX = 200;
+
     private const REFERENCIAS_MAX = 30;
 
     public function __construct(private CobrancaDoApp $cobrancas)
@@ -197,9 +204,19 @@ class PagamentosEscritaController extends Controller
         if (! app(PagamentosController::class)->podeVerPagamentos($user)) {
             return $this->semPermissao();
         }
+        // UC-COB-15 (decisão [W] 2026-12-11): ver o Financeiro não basta para cancelar no banco.
+        if (! $user->can(self::PERMISSAO_CANCELAR)) {
+            return response()->json(['erro' => 'sem_permissao',
+                'mensagem' => 'Seu usuário não pode cancelar cobranças. Peça ao administrador a permissão "Financeiro: cancelar cobrança no banco".'], 403);
+        }
+        $motivo = trim((string) $request->input('motivo', ''));
+        if (mb_strlen($motivo) < self::MOTIVO_MIN) {
+            return response()->json(['erro' => 'motivo_obrigatorio',
+                'mensagem' => 'Informe o motivo do cancelamento (pelo menos ' . self::MOTIVO_MIN . ' letras).'], 422);
+        }
         $bizId = (int) $user->business_id;
         try {
-            $this->cobrancas->cancelar($bizId, $id);
+            $this->cobrancas->cancelar($bizId, $id, mb_substr($motivo, 0, self::MOTIVO_MAX), (int) $user->id);
         } catch (FalhaCobranca $e) {
             return $this->falha($e);
         }
