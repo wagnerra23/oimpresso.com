@@ -8,7 +8,11 @@ import { Head, Link, Deferred, router } from '@inertiajs/react';
 import { useState, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Stack } from '@/Components/layout';
+import { Label } from '@/Components/ui/label';
+import { cn } from '@/Lib/utils';
+import { GHOST, SM, TD, TH } from './Cadastros/_components/estilo';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -155,27 +159,32 @@ function ProdutoStockHistory(props: ProdutoStockHistoryPageProps) {
     <>
       <Head title={`Histórico de estoque · ${product.name}`} />
 
-      <div className="px-6 py-6 max-w-5xl space-y-6">
+      {/* Mesmo esqueleto das outras telas do Produto (Cadastros, Etiquetas, Atualizar preço): cabeçalho na
+          largura toda e corpo `.pb-body` do protótipo (16px 24px 28px, gap 14px). Até 2026-12-11 a página ficava
+          num `max-w-5xl` sem centralizar, encolhida e colada à esquerda. */}
+      <Stack gap={0}>
         <PageHeader
-          icon="history"
           title="Histórico de estoque"
-          description={`${product.name} · ${product.sku}${product.unit ? ` · ${product.unit}` : ''}`}
-          action={
-            <Button variant="outline" asChild>
-              <Link href={`/products/${product.id}`}>
-                <ArrowLeft className="w-4 h-4 mr-1.5" />
+          subtitle={`${product.name} · ${product.sku}${product.unit ? ` · ${product.unit}` : ''}`}
+          actions={
+            // Volta à lista com o painel deste produto aberto (`?ver={id}`), de onde a tela é aberta.
+            // `/products/{id}` é a tela antiga de detalhe (Resumo · Variações · Estoque), fora do protótipo.
+            <Button variant="outline" asChild className={cn(SM, GHOST)}>
+              <Link href={`/products?ver=${product.id}`}>
+                <ArrowLeft className="size-[13px]" aria-hidden />
                 Voltar ao produto
               </Link>
             </Button>
           }
         />
 
+      <Stack gap={3} className="gap-3.5 px-6 pt-4 pb-7">
         {/* Filtros */}
+        <Card>
+        <CardContent className="p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <label htmlFor="variation_select" className="text-sm font-medium text-foreground">
-              Variação
-            </label>
+            <Label htmlFor="variation_select">Variação</Label>
             <Select value={variationId} onValueChange={persistVariation}>
               <SelectTrigger id="variation_select" className="w-64">
                 <SelectValue placeholder="Selecione" />
@@ -190,9 +199,7 @@ function ProdutoStockHistory(props: ProdutoStockHistoryPageProps) {
             </Select>
           </div>
           <div className="space-y-1">
-            <label htmlFor="location_select" className="text-sm font-medium text-foreground">
-              Local
-            </label>
+            <Label htmlFor="location_select">Local</Label>
             <Select value={locationId} onValueChange={persistLocation}>
               <SelectTrigger id="location_select" className="w-56">
                 <SelectValue placeholder="Selecione" />
@@ -207,6 +214,8 @@ function ProdutoStockHistory(props: ProdutoStockHistoryPageProps) {
             </Select>
           </div>
         </div>
+        </CardContent>
+        </Card>
 
         {/* Timeline real de movimentação (defer + skeleton). */}
         <Deferred data="movements" fallback={<TimelineSkeleton />}>
@@ -229,37 +238,36 @@ function ProdutoStockHistory(props: ProdutoStockHistoryPageProps) {
             ) : (
               <Card>
                 <CardContent className="p-0">
-                  <table className="w-full text-sm">
+                  <table className="w-full border-separate border-spacing-0">
                     <thead>
-                      <tr className="border-b border-border text-left text-muted-foreground">
-                        <th className="p-3 font-medium">Data</th>
-                        <th className="p-3 font-medium">Tipo</th>
-                        <th className="p-3 font-medium">Origem</th>
-                        <th className="p-3 font-medium">Referência</th>
-                        <th className="p-3 font-medium text-right">Quantidade</th>
-                        <th className="p-3 font-medium text-right">Saldo</th>
+                      <tr>
+                        <th className={TH}>Data</th>
+                        <th className={TH}>Tipo</th>
+                        <th className={TH}>Origem</th>
+                        <th className={TH}>Referência</th>
+                        <th className={cn(TH, 'text-right')}>Quantidade</th>
+                        <th className={cn(TH, 'text-right')}>Saldo</th>
                       </tr>
                     </thead>
                     <tbody>
                       {movements.map((m) => (
-                        <tr key={m.id} className="border-b border-border/50 hover:bg-muted/50">
-                          <td className="whitespace-nowrap p-3 text-muted-foreground">
+                        <tr key={m.id} className="hover:bg-muted/50">
+                          <td className={cn(TD, 'whitespace-nowrap text-[var(--text-dim)]')}>
                             {m.dateLabel}
                           </td>
-                          <td className="p-3">
+                          <td className={TD}>
                             <Badge variant={KIND_META[m.kind].badge}>{KIND_META[m.kind].label}</Badge>
                           </td>
-                          <td className="p-3 text-foreground">{m.origin}</td>
-                          <td className="p-3 font-mono text-xs text-muted-foreground">{m.refNo}</td>
+                          <td className={TD}>{m.origin}</td>
+                          <td className={cn(TD, 'font-mono text-[12px] text-[var(--text-dim)]')}>{m.refNo}</td>
                           <td
                             className={
-                              'whitespace-nowrap p-3 text-right font-medium tabular-nums ' +
-                              qtyToneClass(m.kind)
+                              cn(TD, 'whitespace-nowrap text-right font-medium tabular-nums', qtyToneClass(m.kind))
                             }
                           >
                             {m.quantityLabel}
                           </td>
-                          <td className="whitespace-nowrap p-3 text-right tabular-nums text-muted-foreground">
+                          <td className={cn(TD, 'whitespace-nowrap text-right tabular-nums text-[var(--text-dim)]')}>
                             {m.balanceLabel}
                           </td>
                         </tr>
@@ -284,7 +292,8 @@ function ProdutoStockHistory(props: ProdutoStockHistoryPageProps) {
             Abrir relatório completo no sistema legado
           </a>
         </p>
-      </div>
+      </Stack>
+      </Stack>
     </>
   );
 }
