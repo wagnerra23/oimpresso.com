@@ -42,6 +42,9 @@ use Modules\Financeiro\Models\TituloBaixa;
  */
 class TituloAutoService
 {
+    /** Mesmo valor de LancarPagamentoDaCobrancaNaVenda::PREFIXO_TITULO (PaymentGateway). */
+    public const PREFIXO_PAGAMENTO_DO_BOLETO_DO_TITULO = 'PG-TIT-';
+
     /**
      * P-154 — venda bonificada (`transactions.sub_type`). Sai com nota de bonificação e baixa
      * estoque, mas não é cobrada: não nasce título a receber nem baixa de pagamento.
@@ -342,6 +345,13 @@ class TituloAutoService
      */
     public function registrarPagamento(TransactionPayment $tp): ?TituloBaixa
     {
+        // UC-COB-14: pagamento que o boleto do TÍTULO lançou na venda (PG-TIT-<cobrança>). A baixa
+        // do título já foi (ou será) feita pelo OnCobrancaPagaCreateFinanceiroTitulo com o
+        // cobranca_id; baixar de novo aqui contaria o mesmo dinheiro duas vezes.
+        if (str_starts_with((string) $tp->transaction_no, self::PREFIXO_PAGAMENTO_DO_BOLETO_DO_TITULO)) {
+            return null;
+        }
+
         $tx = Transaction::find($tp->transaction_id);
         if (! $tx) {
             return null;

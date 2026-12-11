@@ -146,6 +146,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-21 | fatura paga emite a NF-e sem ninguém clicar (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 itens 1-2 (SDD RecurringBilling) | `EmitirNFeAoReceberPagamentoTest` (4) | 🧪 |
 | UC-FNFE-22 | com a chave desligada (o padrão) ou fatura não encontrada, nenhuma nota sai (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 2 | `EmitirNFeAoReceberPagamentoTest` (2) | 🧪 |
 | UC-FNFE-82 | na recorrência, a nota da fatura paga sai só se o plano estiver marcado com nota (NF-e) | `[must]` `[fiscal]` `[T0]` | US-FIN-091 CU-BJ-13 · decisão [W] 2026-12-11 | `RecorrenciaNotaDoPlanoTest` (5) | 🧪 |
+| UC-FNFE-83 | a NF-e da venda vai ao cliente da venda com DANFE, XML e os boletos em aberto anexados | `[must]` `[fiscal]` `[T0]` | US-FIN-091 CU-BJ-02/05/11/12 · decisões [W] 2026-12-11 | `NotaDaVendaLevaBoletoTest` (5) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
@@ -896,6 +897,24 @@ de uma fatura da empresa 99 não é achado por um evento da 98 — nenhuma nota 
 > Medido em produção (só leitura, 2026-12-11): os 161 planos estão como `none` e nenhuma NF-e saiu de fatura
 > em 90 dias — a regra não muda nada do que acontece hoje; passa a valer quando o plano for marcado.
 > **Backlog sem id:** plano `nfse` fora do módulo Associações não tem quem emita a NFS-e da fatura paga.
+
+## UC-FNFE-83 · A NF-e da venda vai ao cliente da venda com DANFE, XML e os boletos anexados · `must` `[T0]`
+
+Status: 🧪 (`NotaDaVendaLevaBoletoTest` — `UC-FNFE-83 · …`, 5 casos; verdes no CT 100 em 2026-12-11, e 4 deles reprovam no código anterior)
+
+[W] 2026-12-11: *"sempre que envia a nota e for boleto vai junto"* · anexo · nada que expire · o e-mail da nota
+vai sempre. **Dado** uma NF-e de **venda** autorizada (a emissão grava `metadata.origem = venda`) **Quando** sai o
+e-mail do DANFE **Então** ele vai ao e-mail do **cliente da venda** (antes era procurado em `rb_invoices` pelo id
+da venda e não chegava a ninguém) com `DANFE.pdf`, `<chave>.xml` e o PDF de cada boleto **em aberto** da venda
+(`emitida`/`vencida`; pago e cancelado não vão), com vencimento, valor e linha digitável no corpo. Boleto CNAB:
+PDF lido do arquivo da própria empresa. Boleto sem PDF: vai a linha digitável e o aviso "PDF indisponível" — a
+nota vai mesmo assim. Vai também a quem recusou avisos por e-mail (obrigação de entregar o XML). Nota de
+fatura recorrente, ou emitida antes desta mudança, segue o caminho da fatura e não procura boleto de venda.
+**[T0]** boleto de outra empresa (99) com o mesmo id de venda não vai; caminho CNAB fora de
+`cnab-boletos/biz-{empresa}/` não é lido.
+
+> Ainda não coberto aqui (US-FIN-091): boleto das **parcelas** (`fin_titulo` da venda) entra pela mesma consulta,
+> mas o teste só monta cobranças da própria venda; o boleto **nascer** na nota (CU-BJ-03); NFS-e (CU-BJ-04).
 
 ## UC-FNFE-22 · Com a chave desligada, ou sem a fatura, nenhuma nota sai · `must`
 

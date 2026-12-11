@@ -3,7 +3,7 @@ slug: 0495-chamado-de-suporte-com-ia
 number: 495
 title: "Chamado de suporte com IA — o cliente sempre pode reclamar, e a IA trata primeiro"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 decided_by: [W]
