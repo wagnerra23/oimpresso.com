@@ -22,6 +22,12 @@
  *                                       1 alguma tarefa caiu · 2 não consegui medir
  *   --resumo  --historico H [--dir D]   tabela markdown (tarefa × nota × meta 9,75 × tendência)
  *   --write-doc --historico H [--doc P] reescreve a seção gerada do doc dono
+ *   --promessas <arquivo.md> --historico H [--piso 8.5]
+ *                                       cada promessa do texto de venda (memory/requisitos/Cms/
+ *                                       TEXTOS-DE-VENDA.md, regra 7) cita uma tarefa [Tn] medida:
+ *                                       exit 0 todas provadas · 1 promessa sem tarefa, tarefa fora
+ *                                       da série, nota abaixo do piso, não concluiu ou cliques
+ *                                       escritos menores que o medido · 2 não consegui medir
  *   --selftest                          bite-test (fixture ruim morde, boa passa)
  *
  * Exit 2 é "não medi" (pasta vazia, JSON ilegível, tarefa ausente): nunca vira verde nem queda.
@@ -209,6 +215,67 @@ export function escreverDoc(docTxt, h) {
 }
 
 // ── CLI ─────────────────────────────────────────────────────────────────────────────────────
+/** Piso da nota para uma tarefa provar promessa de venda (TEXTOS-DE-VENDA regra 7). */
+export const PISO_PROMESSA = 8.5;
+
+/**
+ * Promessas do texto de venda (regra 7 do TEXTOS-DE-VENDA): entre "## 1." e "## 4.", cada linha da
+ * tabela da §1, cada item das listas "Capacidades que o texto pode citar" e cada parte (` · `) das
+ * linhas "Benefícios". Devolve null se o texto não tem essas seções (estrutura não reconhecida).
+ */
+export function extrairPromessas(md) {
+  const L = md.split(/\r?\n/);
+  const ini = L.findIndex((l) => /^## 1\./.test(l));
+  const fim = L.findIndex((l) => /^## 4\./.test(l));
+  if (ini < 0 || fim < ini) return null;
+  const out = [];
+  const add = (n, texto) => {
+    const t = texto.trim();
+    if (!t) return;
+    const cl = t.match(/(\d+)\s+cliques?\b/);
+    out.push({ linha: n + 1, texto: t, tarefas: [...t.matchAll(/\[(T\d+)\]/g)].map((m) => m[1]), cliques: cl ? Number(cl[1]) : null });
+  };
+  let secao1 = false;
+  let emLista = false;
+  for (let i = ini; i < fim; i++) {
+    const l = L[i];
+    if (/^## /.test(l)) secao1 = /^## 1\./.test(l);
+    if (secao1 && /^\|/.test(l) && !/^\|\s*-/.test(l) && !/^\|\s*Frase\s*\|/.test(l)) add(i, l.split('|')[1] ?? '');
+    if (/^\*\*Capacidades que o texto pode citar:\*\*/.test(l)) {
+      emLista = true;
+      continue;
+    }
+    if (emLista) {
+      if (/^- /.test(l)) add(i, l.slice(2));
+      else emLista = false;
+    }
+    const b = l.match(/\*\*Benefícios:\*\*(.*)$/);
+    if (b) b[1].split(' · ').forEach((p) => add(i, p));
+  }
+  return out;
+}
+
+/** Cruza cada promessa com o último valor de cada tarefa na série. */
+export function checarPromessas(promessas, h, piso = PISO_PROMESSA) {
+  const ultimo = ultimoPorTarefa(h);
+  const problemas = [];
+  for (const p of promessas) {
+    const onde = `linha ${p.linha}: "${p.texto.slice(0, 70)}"`;
+    if (!p.tarefas.length) {
+      problemas.push(`${onde} — promessa sem tarefa [Tn]`);
+      continue;
+    }
+    for (const t of p.tarefas) {
+      const u = ultimo[t];
+      if (!u) problemas.push(`${onde} — ${t} não existe na série histórica`);
+      else if (!u.concluiu) problemas.push(`${onde} — ${t} não concluiu na última execução (${String(u.data ?? '').slice(0, 10)})`);
+      else if (u.nota < piso) problemas.push(`${onde} — ${t} com nota ${fmt(u.nota)}, abaixo do piso ${fmt(piso)}`);
+      else if (p.cliques !== null && p.cliques < u.cliques) problemas.push(`${onde} — promete ${p.cliques} cliques, ${t} mede ${u.cliques}`);
+    }
+  }
+  return problemas;
+}
+
 function arg(argv, nome, padrao = null) {
   const i = argv.indexOf(nome);
   return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : padrao;
@@ -271,6 +338,25 @@ function selftest() {
     const doc = `antes\n${MARCA_INI}\nvelho\n${MARCA_FIM}\ndepois\n`;
     const novo = escreverDoc(doc, h0);
     ok(novo.startsWith('antes\n') && novo.endsWith('\ndepois\n') && novo.includes('| T6 |') && !novo.includes('velho'), 'doc: só a seção gerada muda');
+
+    // --promessas: série com T2 boa (2 cliques) e T3 abaixo do piso
+    const hp = join(tmp, 'hp.json');
+    const serie = { _meta: {}, execucoes: [{ sha: 'b', data: '2026-12-10T00:00:00Z', run_id: 2, tarefas: {
+      T2: { nota: 10, concluiu: true, cliques: 2 }, T3: { nota: 6.75, concluiu: true, cliques: 21 }, T4: { nota: 9, concluiu: false, cliques: 6 } } }] };
+    writeFileSync(hp, JSON.stringify(serie));
+    const texto = (s1, cap, ben) => `# t\n## 1. Base\n| Frase | Fonte |\n|---|---|\n${s1}\n## 2. x\n## 3. y\n**Capacidades que o texto pode citar:**\n${cap}\n\n- **Benefícios:** ${ben}\n## 4. z\n- fora da zona sem tarefa\n`;
+    const mdBoa = join(tmp, 'boa.md');
+    const mdRuim = join(tmp, 'ruim.md');
+    writeFileSync(mdBoa, texto('| Dá baixa em 2 cliques. [T2] | f |', '- dá baixa no recebimento [T2]', 'Baixa rápida [T2] · Baixa em 3 cliques [T2]'));
+    writeFileSync(mdRuim, texto('| Emite nota. | f |', '- abre OS [T3]\n- tarefa inventada [T9]', 'Baixa em 1 clique [T2] · Orçamento [T4]'));
+    ok(cli('--promessas', mdBoa, '--historico', hp) === 0, 'promessas: texto com tarefas provadas passa (exit 0)');
+    ok(cli('--promessas', mdRuim, '--historico', hp) === 1, 'promessas MORDEM: sem tarefa, T9, T3 abaixo do piso, T4 não concluiu, cliques menores (exit 1)');
+    const pr = checarPromessas(extrairPromessas(readFileSync(mdRuim, 'utf8')), serie);
+    ok(pr.length === 5 && pr.some((x) => /sem tarefa/.test(x)) && pr.some((x) => /T9 não existe/.test(x)) && pr.some((x) => /T3 com nota 6,75/.test(x))
+      && pr.some((x) => /T4 não concluiu/.test(x)) && pr.some((x) => /promete 1 cliques, T2 mede 2/.test(x)), 'promessas: cada acusação diz linha e motivo');
+    ok(cli('--promessas', mdBoa, '--historico', join(tmp, 'sem-serie.json')) === 2, 'promessas: série ausente = não medido (exit 2), não verde');
+    writeFileSync(join(tmp, 'vazio.md'), '# sem seções\n');
+    ok(cli('--promessas', join(tmp, 'vazio.md'), '--historico', hp) === 2, 'promessas: texto sem as seções = não medido (exit 2)');
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -349,7 +435,34 @@ function execCli(argv, log = () => {}) {
     log(novo !== atual ? `${doc}: seção gerada atualizada` : `${doc}: já em dia`);
     return;
   }
-  log('uso: --nota F | --append | --check | --resumo | --write-doc | --selftest (ver cabeçalho)');
+  if (argv.includes('--promessas')) {
+    const arq = arg(argv, '--promessas');
+    if (!arq || !existsSync(arq)) {
+      log(`NÃO MEDIDO: texto de venda ausente (${arq ?? 'sem caminho'})`);
+      throw new Saida(2);
+    }
+    if (!existsSync(historico)) {
+      log(`NÃO MEDIDO: série histórica ausente (${historico}) — sem nota não há prova, e isso não é verde`);
+      throw new Saida(2);
+    }
+    const promessas = extrairPromessas(readFileSync(arq, 'utf8'));
+    if (!promessas || !promessas.length) {
+      log(`NÃO MEDIDO: ${arq} não tem as seções "## 1." a "## 4." com promessas (estrutura da regra 7)`);
+      throw new Saida(2);
+    }
+    const piso = Number(arg(argv, '--piso', PISO_PROMESSA));
+    const problemas = checarPromessas(promessas, lerHistorico(historico), piso);
+    log(`${promessas.length} promessa(s) lida(s) em ${arq}; piso ${fmt(piso)}.`);
+    if (problemas.length) {
+      log(`\n${problemas.length} promessa(s) sem prova:`);
+      problemas.forEach((p) => log(`  ✗ ${p}`));
+      log('\nMova a frase para a §5 ("Ainda NÃO prometer") ou ligue a uma tarefa medida acima do piso.');
+      throw new Saida(1);
+    }
+    log('Toda promessa cita uma tarefa medida, concluída e acima do piso.');
+    return;
+  }
+  log('uso: --nota F | --append | --check | --resumo | --write-doc | --promessas F | --selftest (ver cabeçalho)');
   throw new Saida(2);
 }
 
