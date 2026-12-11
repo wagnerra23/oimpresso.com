@@ -243,6 +243,12 @@ class PurchaseController extends Controller
     private function indexInertia($business_id)
     {
         $purchasesQuery = $this->transactionUtil->getListPurchases($business_id);
+        // Onda 5 (roteiro Devolução V3.2): linhas com saldo para devolver ao fornecedor (comprado −
+        // vendido − ajustado − já devolvido). Subselect: não toca o GROUP BY nem os agregados.
+        $purchasesQuery->addSelect(DB::raw(
+            '(SELECT COUNT(*) FROM purchase_lines WHERE purchase_lines.transaction_id = transactions.id'
+            .' AND (purchase_lines.quantity - purchase_lines.quantity_sold - purchase_lines.quantity_adjusted - purchase_lines.quantity_returned) > 0.00001) as linhas_com_saldo'
+        ));
 
         $permitted_locations = auth()->user()->permitted_locations();
         if ($permitted_locations != 'all') {
@@ -294,6 +300,8 @@ class PurchaseController extends Controller
                 'return_exists' => (bool) ($p->return_exists ?? false),
                 'return_due' => (float) (($p->amount_return ?? 0) - ($p->return_paid ?? 0)),
                 'document' => $p->document,
+                // Onda 5: dá para devolver ao fornecedor (recebida e com algum item com saldo).
+                'pode_devolver' => $p->status === 'received' && (int) ($p->linhas_com_saldo ?? 0) > 0,
             ];
         });
 
@@ -865,6 +873,10 @@ class PurchaseController extends Controller
                 'delete' => $user->can('purchase.delete'),
                 'payments' => $user->can('purchase.payments') || $user->can('edit_purchase_payment') || $user->can('delete_purchase_payment'),
                 'aprovar_preco' => $user->can('product.update'),
+                // Onda 5 (Devolução V3.2): devolver ao fornecedor — purchase.update (a permissão da
+                // devolução), compra recebida e algum item com saldo (comprado − vendido − ajustado − devolvido).
+                'devolver' => $user->can('purchase.update') && $purchase->status === 'received'
+                    && collect($purchase->getAttribute('purchase_lines'))->contains(fn ($l) => (float) $l->quantity - (float) $l->quantity_sold - (float) $l->quantity_adjusted - (float) $l->quantity_returned > 0.00001),
             ],
         ]);
     }

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\AccountTransaction;
 use App\BusinessLocation;
+use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Domain\Devolucao\Services\ConsultaDevolucoesCompra;
 use App\PurchaseLine;
 use App\Transaction;
 use App\Services\FeatureFlagService;
@@ -24,7 +26,7 @@ class PurchaseReturnController extends Controller
      *
      * @see memory/requisitos/Compras/_telas/RUNBOOK-purchase-return-index.md
      */
-    private const FLAG_V2 = 'useV2ComprasDevolucoes';
+    public const FLAG_V2 = 'useV2ComprasDevolucoes';
 
     /** Teto de linhas da tela React; acima disso ela avisa e manda para a tela clássica, que pagina no servidor. */
     private const LIMITE_TELA = 1000;
@@ -187,10 +189,38 @@ class PurchaseReturnController extends Controller
         // Tela React (thread compras/playbook/08, F3) atrás da flag, por negócio. `?legacy=1` mantém a Blade
         // alcançável com a flag ligada: editar, pagar, ver pagamentos e excluir seguem nela.
         if (! request()->boolean('legacy') && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id])) {
+            // Onda 5 (roteiro Devolução V3.2): as ocorrências DC-xxxx com abas por estado, KPIs e a
+            // gaveta. A lista de antes (uma devolução por compra, com pagamento e devido) continua
+            // na aba "Por compra", com a mesma prop `devolucoes`.
+            $consulta = app(ConsultaDevolucoesCompra::class);
+            $estado = (string) request()->query('estado', '');
+            if ($estado !== '' && $estado !== 'por_compra' && ! array_key_exists($estado, ConsultaDevolucoesCompra::ESTADOS)) {
+                $estado = '';
+            }
+            // Empresa que só tem devoluções de antes abre direto na lista delas ("Por compra").
+            // `estado=todas` é o clique na aba "Todas", que fica nela mesmo vazia.
+            $abas = $consulta->abas((int) $business_id);
+            if (! request()->has('estado') && array_sum(array_column($abas, 'n')) === 0) {
+                $estado = 'por_compra';
+            }
+            $q = mb_substr(trim((string) request()->query('q', '')), 0, 60);
+            $ver = (int) request()->query('ver', 0);
+            $user = auth()->user();
+
             return Inertia::render('PurchaseReturn/Index', [
                 'filtros' => [
                     'location_id' => request()->input('location_id') ?: null,
+                    'estado' => $estado,
+                    'q' => $q,
                 ],
+                'abas' => $abas,
+                'kpis' => fn () => $consulta->kpis((int) $business_id),
+                'ocorrencias' => fn () => $estado === 'por_compra' ? null : $consulta->linhas((int) $business_id, $estado, $q),
+                'detalhe' => fn () => $ver > 0 ? $consulta->detalhe((int) $business_id, $ver, [
+                    'cancelar' => $user->can('purchase.delete'),
+                    'editar' => $user->can('purchase.update'),
+                ]) : null,
+                'permissions' => ['registrar' => $user->can('purchase.update')],
                 'devolucoes' => Inertia::defer(fn () => $this->devolucoesDaTela((int) $business_id, request())),
                 'opcoes' => Inertia::defer(fn () => ['locais' => BusinessLocation::forDropdown((int) $business_id)]),
             ]);
@@ -312,6 +342,25 @@ class PurchaseReturnController extends Controller
         ];
     }
 
+    /**
+     * Mensagem quando a compra já tem devolução pela tela nova (onda 5), ou null. A tela antiga
+     * reescreve a quantidade devolvida inteira e não pode mexer numa compra com ocorrências.
+     */
+    private function ocorrenciasDaCompra(int $business_id, int $compra_id): ?string
+    {
+        $numeros = DevolucaoOcorrencia::withoutGlobalScope(\App\Scopes\ScopeByBusiness::class)
+            ->where('business_id', $business_id)
+            ->where('area', DevolucaoOcorrencia::AREA_COMPRA)
+            ->where('origem_transaction_id', $compra_id)
+            ->orderBy('sequencial')
+            ->pluck('numero');
+        if ($numeros->isEmpty()) {
+            return null;
+        }
+
+        return 'Esta compra já tem devolução pela tela nova ('.$numeros->implode(', ').'). Use Compras › Devoluções para devolver mais ou cancelar.';
+    }
+
     /** Mesma expressão da diretiva `@format_datetime` (AppServiceProvider), com o shift de fuso da ADR 0066. */
     private function formatarDataComoBlade($data): ?string
     {
@@ -344,6 +393,12 @@ class PurchaseReturnController extends Controller
         // Onda 0 (roteiro Devolução V3.2): só volta ao fornecedor o que entrou no estoque.
         if ($purchase->status !== 'received') {
             return redirect()->back()->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
+        }
+
+        // Onda 5: com a tela nova ligada, a devolução nasce nela (várias parciais por compra, até o
+        // saldo). `?legacy=1` mantém o formulário antigo alcançável, como na lista.
+        if (! request()->boolean('legacy') && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id])) {
+            return redirect('/purchase-return/compra/'.$purchase->id);
         }
 
         foreach ($purchase->purchase_lines as $key => $value) {
@@ -391,6 +446,12 @@ class PurchaseReturnController extends Controller
             // (comprado − vendido − ajustado, a mesma conta da tela `add`), nunca negativa.
             if ($purchase->status !== 'received') {
                 return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
+            }
+            // Onda 5: a compra que já tem devolução pela tela nova (DC-xxxx) não pode ser regravada
+            // aqui — esta tela REESCREVE a quantidade devolvida e apagaria as ocorrências.
+            $dc = $this->ocorrenciasDaCompra((int) $business_id, (int) $purchase->id);
+            if ($dc !== null) {
+                return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $dc]);
             }
             $erro_quantidade = $this->quantidadeForaDoSaldo($purchase, (array) $return_quantities);
             if ($erro_quantidade !== null) {
@@ -562,6 +623,13 @@ class PurchaseReturnController extends Controller
                                 ->with(['purchase_lines'])
                                 ->first();
 
+                if (! empty($purchase_return->return_parent_id)) {
+                    $dc = $this->ocorrenciasDaCompra((int) $business_id, (int) $purchase_return->return_parent_id);
+                    if ($dc !== null) {
+                        throw new \App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada($dc);
+                    }
+                }
+
                 DB::beginTransaction();
 
                 if (empty($purchase_return->return_parent_id)) {
@@ -601,6 +669,9 @@ class PurchaseReturnController extends Controller
                     'msg' => __('lang_v1.deleted_success'),
                 ];
             }
+        } catch (\App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada $e) {
+            // Onda 5: compra com DC — nada foi aberto nem gravado; a mensagem vai como está.
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

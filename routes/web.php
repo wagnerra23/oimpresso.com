@@ -1269,6 +1269,23 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('notification/get-template/{transaction_id}/{template_for}', [NotificationController::class, 'getTemplate']);
     Route::post('notification/send', [NotificationController::class, 'send']);
 
+    // Onda 5 do roteiro Devolução V3.2 (Compras › Devoluções): devolução ao fornecedor no React,
+    // várias parciais por compra (DC-0001) e a NF-e do fornecedor ligada à compra. Antes do
+    // Route::resource, para `nova`, `compra`, `notas` e `ocorrencia` não caírem no show.
+    // Nome fora de `compras.*`: essas rotas são do /purchase-return do núcleo, não do pacote Compras
+    // (ComprasPacoteGateTest exige o gate do pacote em toda rota `compras.*`).
+    Route::prefix('purchase-return')->name('purchase-return.dc.')->group(function () {
+        Route::get('/nova', [\App\Http\Controllers\DevolucaoCompraController::class, 'nova'])->name('nova');
+        Route::get('/notas', [\App\Http\Controllers\DevolucaoCompraController::class, 'buscarNotas'])->middleware('throttle:60,1')->name('notas');
+        Route::post('/notas/xml', [\App\Http\Controllers\DevolucaoCompraController::class, 'lerXml'])->middleware('throttle:20,1')->name('notas.xml');
+        Route::get('/compra/{compra}', [\App\Http\Controllers\DevolucaoCompraController::class, 'registrar'])->whereNumber('compra')->name('registrar');
+        Route::post('/compra/{compra}/rascunho', [\App\Http\Controllers\DevolucaoCompraController::class, 'salvarRascunho'])->whereNumber('compra')->name('rascunho');
+        Route::post('/compra/{compra}/concluir', [\App\Http\Controllers\DevolucaoCompraController::class, 'concluir'])->whereNumber('compra')->name('concluir');
+        Route::post('/compra/{compra}/previa', [\App\Http\Controllers\DevolucaoCompraController::class, 'previa'])->whereNumber('compra')->name('previa');
+        Route::post('/compra/{compra}/nota', [\App\Http\Controllers\DevolucaoCompraController::class, 'vincularNota'])->whereNumber('compra')->name('nota');
+        Route::post('/ocorrencia/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
+        Route::delete('/ocorrencia/{ocorrencia}', [\App\Http\Controllers\DevolucaoCompraController::class, 'excluir'])->whereNumber('ocorrencia')->name('excluir');
+    });
     Route::post('/purchase-return/update', [CombinedPurchaseReturnController::class, 'update']);
     Route::get('/purchase-return/edit/{id}', [CombinedPurchaseReturnController::class, 'edit']);
     Route::post('/purchase-return/save', [CombinedPurchaseReturnController::class, 'save']);
