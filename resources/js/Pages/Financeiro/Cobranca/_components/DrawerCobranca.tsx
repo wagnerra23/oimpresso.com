@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './atoms';
 import { Button } from '@/Components/ui/button';
+import { Inline } from '@/Components/layout';
 import {
   brl, cn, copiar, fmtDate, fmtDateRel, piiMask, DRIVERS, ORIGENS, TIPOS,
   type Cobranca, type Account,
@@ -134,7 +135,7 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
             (POST /boletos/{id}/cancelar é pro model legacy BoletoRemessa, não pra
             PaymentGateway\Cobranca desta tela). */}
         {cob.tipo === 'boleto' && cob.tem_boleto_pdf && (
-          <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-white">
+          <Inline gap={2} className="border-t border-stone-200 p-3 bg-white">
             <Button size="sm" variant="outline" asChild>
               <a
                 href={`/financeiro/cobranca/${cob.id}/boleto`}
@@ -145,7 +146,7 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
                 <FileDown className="h-3 w-3" />Baixar PDF / 2ª via
               </a>
             </Button>
-          </div>
+          </Inline>
         )}
         {cob.tipo?.startsWith('pix') && cob.tipo !== 'pix_recv' && cob.pix_emv && (
           <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-white">
