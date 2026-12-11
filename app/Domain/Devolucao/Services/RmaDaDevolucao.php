@@ -171,7 +171,7 @@ final class RmaDaDevolucao
             $ajusteId = null;
             foreach ($porLocal as $local => $linhas) {
                 $nome = $this->nomeDoFornecedor($businessId, (int) $rma->contact_id);
-                $ajusteId = $this->destinos->baixarAjuste($businessId, $local, array_values($linhas), Carbon::now(), $userId, "{$rma->numero} enviado ao fabricante {$nome}");
+                $ajusteId = $this->destinos->baixarAjuste($businessId, $local, $linhas, Carbon::now(), $userId, "{$rma->numero} enviado ao fabricante {$nome}");
             }
 
             $rma->estado = DevolucaoRma::ESTADO_ENVIADO;

@@ -1024,6 +1024,8 @@ it('UC-FDEV-23 UC-DVREG-26 [V0] escolha gravada antes (sem agrupar_sozinho) segu
     $p1 = dfoParcela($this, 1, 2, 30.00, 30);
     $p2 = dfoParcela($this, 2, 2, 20.00, 60);
     $svc = app(OcorrenciaDevolucaoVenda::class);
+    // Chamada direta ao serviço (fora de uma requisição): o número da devolução lê a sessão da requisição.
+    request()->setLaravelSession(app('session')->driver());
 
     // Ocorrência registrada antes da decisão 4 (escolha "abater" sem o campo), recebida agora.
     $antiga = $svc->criarRascunho($this->bizId, $this->venda['transaction_id'],

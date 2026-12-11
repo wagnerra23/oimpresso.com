@@ -311,7 +311,7 @@ it('UC-DVOC-05 a gaveta traz itens com motivo e destino e as ações do estado',
         ->and((float) $detalhe['itens'][0]['quantidade'])->toBe(2.0)
         ->and($detalhe['itens'][0]['motivo'])->toBe('Defeito de fabricação')
         ->and($detalhe['itens'][0]['destino_tipo'])->toBe('estoque')
-        ->and($detalhe['acoes'])->toBe(['vale_troca' => false, 'imprimir' => false, 'continuar' => false, 'excluir' => false, 'receber' => true, 'cancelar' => true, 'reembolsar' => false, 'documentos' => false])
+        ->and($detalhe['acoes'])->toBe(['vale_troca' => false, 'imprimir' => false, 'continuar' => false, 'excluir' => false, 'receber' => true, 'cancelar' => true, 'reembolsar' => false, 'documentos' => false, 'aprovar' => false, 'rma' => false])
         // Aguardando o recebimento ainda não entrou no acumulado: sem devolução da venda na gaveta.
         ->and($detalhe['devolucao_venda'])->toBeNull();
 });
@@ -712,8 +712,12 @@ it('UC-DVREG-09 [V0] a prévia financeira é a conta do servidor e não grava na
         ->and((float) $p['ja_pago_ao_cliente'])->toBe(0.0)
         ->and((float) $p['devido_ao_cliente'])->toBe(20.0);
     if ($p['financeiro'] !== null) {
-        // A venda da fixture não tem título: tudo vira crédito do cliente.
-        expect($p['financeiro']['tem_titulo'])->toBeFalse()->and((float) $p['financeiro']['credito'])->toBe(20.0);
+        // A venda da fixture não tem título. Sem escolha, a devolução nova vira parcela a pagar ao
+        // cliente (regra do Luiz, decisão 4 de 2026-12-10): crédito 0,00 e a pagar 20,00.
+        expect($p['financeiro']['tem_titulo'])->toBeFalse()
+            ->and((float) $p['financeiro']['credito'])->toBe(0.0)
+            ->and($p['financeiro']['regra'])->toBe('a_pagar')
+            ->and((float) $p['financeiro']['a_pagar'])->toBe(20.0);
     }
     expect(dvtRetrato($this))->toBe($this->antes);
     expect(DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->count())->toBe($ocorrenciasAntes);

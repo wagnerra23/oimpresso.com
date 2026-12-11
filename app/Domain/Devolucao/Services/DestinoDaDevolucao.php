@@ -414,7 +414,9 @@ final class DestinoDaDevolucao
         $this->transactionUtil->mapPurchaseSell(
             ['id' => $businessId, 'accounting_method' => $empresa->accounting_method, 'location_id' => $localId, 'pos_settings' => $empresa->pos_settings],
             $ajuste->stock_adjustment_lines()->get(),
-            'stock_adjustment'
+            'stock_adjustment',
+            // A trava de vencido só vale para 'purchase'; sem ela o ajuste não depende da sessão (RMA, fila).
+            false
         );
 
         $this->transactionUtil->activityLog($ajuste, 'added', null, [], false, $businessId);
@@ -488,7 +490,8 @@ final class DestinoDaDevolucao
      */
     public function desfazerAjuste(int $businessId, Transaction $ajuste, string $registro): void
     {
-        if ((int) $ajuste->business_id !== $businessId || $ajuste->type !== 'stock_adjustment') {
+        // `getAttribute`: o @property de Transaction só lista 'purchase'|'sell' e o PHPStan acharia o teste sempre verdadeiro.
+        if ((int) $ajuste->business_id !== $businessId || $ajuste->getAttribute('type') !== 'stock_adjustment') {
             throw new SellReturnExceedsSold('O ajuste de estoque não é desta empresa.');
         }
         $linhas = $ajuste->stock_adjustment_lines()->get();

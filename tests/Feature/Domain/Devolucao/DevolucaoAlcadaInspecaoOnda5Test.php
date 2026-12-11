@@ -137,6 +137,13 @@ beforeEach(function () {
         'invoice_no' => 'DV5-' . uniqid(), 'status' => 'final', 'total_before_tax' => 1000.00, 'final_total' => 1000.00,
     ]);
     $this->usuario = dv5Usuario($this->bizId, ['access_sell_return', 'access_all_locations', 'sell.payments']);
+    // O crédito exige cliente cadastrado (o Cliente padrão é de todos): sem ele o 422 seria do crédito.
+    $cliente = (int) DB::table('contacts')->insertGetId([
+        'business_id' => $this->bizId, 'type' => 'customer', 'name' => 'DV5 Cliente ' . uniqid(),
+        'contact_id' => 'DV5-' . uniqid(), 'balance' => '0.0000', 'is_default' => 0,
+        'created_by' => $this->usuario->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transactions')->where('id', $this->venda['transaction_id'])->update(['contact_id' => $cliente]);
     $this->estoque = fn () => EstoqueFixture::currentStock($this->p, 0, $this->loc);
     $this->ocorrencias = fn () => DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)
         ->where('origem_transaction_id', $this->venda['transaction_id'])->where('estado', '!=', 'rascunho')->count();
