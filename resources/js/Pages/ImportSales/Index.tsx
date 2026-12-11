@@ -251,6 +251,7 @@ export default function ImportSalesIndex({ campos, lotes, estado, limiteSincrono
                 endpoint="/import-sales"
                 caption="Lotes de importação de vendas"
                 showSearch={false}
+                density="lista"
                 rowKey={(l) => l.lote}
               />
             )}
