@@ -116,11 +116,13 @@ function dc5Como(object $test, User $user): void
 /** Compra recebida com 1 linha. @return array{compra:int, linha:int, fornecedor:int} */
 function dc5Compra(int $bizId, int $localId, int $userId, $produto, float $qtd, float $preco, string $cnpj = DC5_CNPJ_FORNECEDOR): array
 {
-    $fornecedor = DB::table('contacts')->insertGetId([
-        'business_id' => $bizId, 'type' => 'supplier', 'name' => 'Fornecedor DC5', 'mobile' => '',
-        'tax_number' => $cnpj, 'contact_id' => 'DC5-'.uniqid(), 'created_by' => $userId,
-        'created_at' => now(), 'updated_at' => now(),
-    ]);
+    // contacts tem UNIQUE (business_id, tax_number): a segunda compra do mesmo fornecedor reusa o cadastro.
+    $fornecedor = DB::table('contacts')->where('business_id', $bizId)->where('tax_number', $cnpj)->value('id')
+        ?? DB::table('contacts')->insertGetId([
+            'business_id' => $bizId, 'type' => 'supplier', 'name' => 'Fornecedor DC5', 'mobile' => '',
+            'tax_number' => $cnpj, 'contact_id' => 'DC5-'.uniqid(), 'created_by' => $userId,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
     $total = round($qtd * $preco, 2);
     $compra = DB::table('transactions')->insertGetId([
         'business_id' => $bizId, 'location_id' => $localId, 'created_by' => $userId, 'contact_id' => $fornecedor,

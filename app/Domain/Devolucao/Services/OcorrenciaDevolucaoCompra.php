@@ -359,7 +359,7 @@ final class OcorrenciaDevolucaoCompra
     {
         $pedidoPorLinha = [];
         foreach ($itens as $item) {
-            $linhaId = (int) ($item['purchase_line_id'] ?? 0);
+            $linhaId = (int) $item['purchase_line_id'];
             $linha = $linhas->get($linhaId);
             if ($linha === null) {
                 throw new DevolucaoCompraRecusada('Um dos itens não é desta compra.');
@@ -459,6 +459,7 @@ final class OcorrenciaDevolucaoCompra
             ->whereNotNull('efetivada_em')
             ->whereNull('cancelada_em')
             ->where('estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
+            ->toBase()
             ->selectRaw('COUNT(*) as n, SUM(total_antes_imposto) as antes, SUM(imposto) as imposto, SUM(total) as total')
             ->first();
         $n = (int) ($somas->n ?? 0);

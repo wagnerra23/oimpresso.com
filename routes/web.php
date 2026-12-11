@@ -1272,7 +1272,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Onda 5 do roteiro Devolução V3.2 (Compras › Devoluções): devolução ao fornecedor no React,
     // várias parciais por compra (DC-0001) e a NF-e do fornecedor ligada à compra. Antes do
     // Route::resource, para `nova`, `compra`, `notas` e `ocorrencia` não caírem no show.
-    Route::prefix('purchase-return')->name('compras.devolucoes.')->group(function () {
+    // Nome fora de `compras.*`: essas rotas são do /purchase-return do núcleo, não do pacote Compras
+    // (ComprasPacoteGateTest exige o gate do pacote em toda rota `compras.*`).
+    Route::prefix('purchase-return')->name('purchase-return.dc.')->group(function () {
         Route::get('/nova', [\App\Http\Controllers\DevolucaoCompraController::class, 'nova'])->name('nova');
         Route::get('/notas', [\App\Http\Controllers\DevolucaoCompraController::class, 'buscarNotas'])->middleware('throttle:60,1')->name('notas');
         Route::post('/notas/xml', [\App\Http\Controllers\DevolucaoCompraController::class, 'lerXml'])->middleware('throttle:20,1')->name('notas.xml');

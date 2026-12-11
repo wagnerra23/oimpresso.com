@@ -626,7 +626,7 @@ class PurchaseReturnController extends Controller
                 if (! empty($purchase_return->return_parent_id)) {
                     $dc = $this->ocorrenciasDaCompra((int) $business_id, (int) $purchase_return->return_parent_id);
                     if ($dc !== null) {
-                        return ['success' => false, 'msg' => $dc];
+                        throw new \App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada($dc);
                     }
                 }
 
@@ -669,6 +669,9 @@ class PurchaseReturnController extends Controller
                     'msg' => __('lang_v1.deleted_success'),
                 ];
             }
+        } catch (\App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada $e) {
+            // Onda 5: compra com DC — nada foi aberto nem gravado; a mensagem vai como está.
+            $output = ['success' => false, 'msg' => $e->getMessage()];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

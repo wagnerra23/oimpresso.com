@@ -8,9 +8,9 @@ parent_module: Compras
 related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 alcance:
   rota: /purchase-return/nova · /purchase-return/compra/{compra}
-  rota_nome: compras.devolucoes.nova · compras.devolucoes.registrar
+  rota_nome: purchase-return.dc.nova · purchase-return.dc.registrar
   permission: purchase.update
-  menu_hook: "Nova devolução de compra" na lista; "Devolver ao fornecedor" em /compras, /purchases e na compra (via /purchase-return/add/{id}, que redireciona com a flag ligada)
+  menu_hook: 'Nova devolução de compra na lista; Devolver ao fornecedor em /compras, /purchases e na compra (via /purchase-return/add/{id}, que redireciona com a flag ligada)'
 tier: B
 charter_version: 1
 related_us: [US-COM-003]

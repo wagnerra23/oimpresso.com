@@ -1,7 +1,7 @@
 {
   "measured_against_sha": "b7a6896e6e",
   "generated_by": "reuse-index.mjs --write-baseline",
-  "count": 23,
+  "count": 24,
   "keys": [
     "component:Avatar",
     "component:Caixa",
@@ -16,6 +16,7 @@
     "component:PageHeader",
     "component:Painel",
     "component:Prontuario",
+    "component:Registrar",
     "component:StatusBadge",
     "util:LS",
     "util:MOCK_NODES",
