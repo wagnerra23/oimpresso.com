@@ -36,8 +36,10 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-
-        //
+        // Devolução V3.2, onda 7: a NF-e de devolução de compra autorizada tira a mercadoria do estoque.
+        if (class_exists(\Modules\NfeBrasil\Events\NFeAutorizada::class)) {
+            Event::listen(\Modules\NfeBrasil\Events\NFeAutorizada::class, \App\Listeners\ExpedirDevolucaoCompraNaAutorizacao::class);
+        }
     }
 
     /**

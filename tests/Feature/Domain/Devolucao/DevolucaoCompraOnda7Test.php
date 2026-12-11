@@ -1,0 +1,626 @@
+<?php
+
+// @covers-us US-COM-003
+
+declare(strict_types=1);
+
+use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Domain\Devolucao\Services\ExpedicaoDaDevolucaoCompra;
+use App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra;
+use App\User;
+use App\Utils\TransactionUtil;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Modules\NfeBrasil\Events\NFeAutorizada;
+use Modules\NfeBrasil\Models\NfeEmissao;
+use Spatie\Permission\Models\Permission;
+use Tests\Support\EstoqueFixture;
+
+/**
+ * Onda 7 do roteiro "Devolução V3.2 em produção" — Compras: expedição e conta a pagar.
+ * Chave própria COMPRAS_DEVOLUCAO_EXPEDICAO (desligada por padrão; ligada = como abaixo).
+ *
+ *   Expedição (decisão 1 do Luiz, 2026-12-11): "Emitiu a nota, baixou do estoque." Cada item sai
+ *   do local escolhido (ex.: o local "garantia"). Compra com NF-e: concluir só separa, o estoque sai
+ *   com a NF-e de devolução AUTORIZADA (estado "expedida") e volta se ela for cancelada. Compra sem
+ *   nota: sai ao concluir e já nasce "expedida".
+ *   Acerto (Luiz): abater (parcela a receber para o Financeiro agrupar com a parcela a pagar),
+ *   receber (o fornecedor devolve o dinheiro: conta a receber) ou crédito com o fornecedor.
+ *
+ * UCs de tela: PurchaseReturn/Registrar.casos.md (UC-DCREG-12..15) e Index.casos.md (UC-DEVC-16..17).
+ *
+ * Tenants: 98 (dono) × 99 (vítima). Nunca biz=4.
+ *
+ * REGRA MESTRE — CONTA À MÃO (independente do código):
+ *
+ *   compra C do 98: 80 un × 12,50 = 1.000,00, lançada no local L (estoque 50); a mercadoria a
+ *   devolver está no local G, "garantia" (estoque 20)
+ *   devolução de 16 un do local G: 16 × 12,50 = 200,00
+ *     estoque:  G 20 → 4 · L 50 → 50 (o local da compra não muda)
+ *     devolvido na linha: 0 → 16
+ *   extrato do fornecedor (getLedgerDetails, all_balance_due) = (compras − devoluções) − (pago nas
+ *   compras − pago nas devoluções):
+ *     abater  (compra a pagar):  (1.000 − 200) − (0 − 0)       =   800
+ *             Financeiro: 1.000 a pagar − 200 a receber          =   800  → agrupadas: 800 a pagar
+ *     receber (compra paga):     (1.000 − 200) − (1.000 − 0)   =  −200 (o fornecedor deve)
+ *             Financeiro: 0 a pagar − 200 a receber              =  −200
+ *     crédito (compra a pagar):  (1.000 − 200) − (0 − 200)     = 1.000 ("continua a parcela de 1000")
+ *             Financeiro: 1.000 a pagar (sem mudança)            = 1.000 · saldo com o fornecedor 0 → 200
+ *
+ * Não roda local (proibicoes.md: Pest só no CI). Lane: domain-pest.yml (MySQL, descobre a pasta).
+ * Prefixo `dc7` nas funções (o escopo global do Pest é compartilhado).
+ */
+uses(DatabaseTransactions::class);
+
+const DC7_CNPJ_FORNECEDOR = '11444777000161'; // pii-allowlist (CNPJ fictício de documentação)
+const DC7_CNPJ_FORNECEDOR_99 = '99888777000166'; // pii-allowlist (CNPJ fictício de documentação)
+
+function dc7Usuario(int $bizId, array $permissoes): User
+{
+    $id = DB::table('users')->insertGetId([
+        'first_name' => 'DC7 Devolucao Compra Expedicao',
+        'username' => 'dc7_'.uniqid(),
+        'password' => bcrypt('ci'),
+        'business_id' => $bizId,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $user = User::findOrFail($id);
+    foreach ($permissoes as $p) {
+        Permission::findOrCreate($p, 'web');
+        $user->givePermissionTo($p);
+    }
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return $user;
+}
+
+function dc7Como(object $test, User $user): void
+{
+    $test->actingAs($user)->withSession([
+        'user' => ['id' => $user->id, 'business_id' => (int) $user->business_id],
+        'business' => [
+            'id' => (int) $user->business_id,
+            'date_format' => 'd/m/Y',
+            'time_format' => 24,
+            'currency_precision' => 2,
+            'quantity_precision' => 2,
+            'enabled_modules' => [],
+            'ref_no_prefixes' => ['purchase_return' => 'DC7', 'purchase_payment' => 'PP7'],
+        ],
+        'currency' => ['id' => 1, 'thousand_separator' => '.', 'decimal_separator' => ',', 'symbol' => 'R$', 'code' => 'BRL'],
+    ]);
+    request()->setLaravelSession(app('session')->driver());
+    request()->session()->put('user.business_id', (int) $user->business_id);
+    request()->session()->put('business.date_format', 'd/m/Y');
+}
+
+function dc7Json(): array
+{
+    return ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'];
+}
+
+function dc7Inertia(): array
+{
+    $manifest = public_path('build-inertia/manifest.json');
+
+    return [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => file_exists($manifest) ? md5_file($manifest) : '1',
+        'X-Requested-With' => 'XMLHttpRequest',
+    ];
+}
+
+/** Compra recebida com 1 linha. @return array{compra:int, linha:int, fornecedor:int} */
+function dc7Compra(int $bizId, int $localId, int $userId, $produto, float $qtd, float $preco, string $cnpj): array
+{
+    $fornecedor = DB::table('contacts')->insertGetId([
+        'business_id' => $bizId, 'type' => 'supplier', 'name' => 'Fornecedor DC7', 'mobile' => '',
+        'tax_number' => $cnpj, 'contact_id' => 'DC7-'.uniqid(), 'created_by' => $userId, 'balance' => 0,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $total = round($qtd * $preco, 2);
+    $compra = DB::table('transactions')->insertGetId([
+        'business_id' => $bizId, 'location_id' => $localId, 'created_by' => $userId, 'contact_id' => $fornecedor,
+        'type' => 'purchase', 'status' => 'received', 'payment_status' => 'due',
+        'ref_no' => 'DC7C-'.uniqid(), 'transaction_date' => now(), 'total_before_tax' => $total,
+        'final_total' => $total, 'tax_amount' => 0, 'discount_amount' => 0,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $linha = DB::table('purchase_lines')->insertGetId([
+        'transaction_id' => $compra, 'product_id' => $produto->productId,
+        'variation_id' => $produto->variations[0]['variation_id'], 'quantity' => $qtd,
+        'pp_without_discount' => $preco, 'purchase_price' => $preco, 'purchase_price_inc_tax' => $preco,
+        'item_tax' => 0, 'quantity_returned' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return ['compra' => $compra, 'linha' => $linha, 'fornecedor' => $fornecedor];
+}
+
+function dc7Chave(string $cnpjFornecedor, int $numero): string
+{
+    return '42'.'2612'.$cnpjFornecedor.'55'.'001'.str_pad((string) $numero, 9, '0', STR_PAD_LEFT).'1'.'12345678'.'0';
+}
+
+/** A parcela a pagar da compra no Financeiro (o que o TituloAutoService grava para a compra a prazo). */
+function dc7ParcelaDaCompra(object $t, float $valor): int
+{
+    return (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $t->bizId,
+        'numero' => 'DC7P-'.substr(uniqid(), -8),
+        'tipo' => 'pagar',
+        'status' => 'aberto',
+        'cliente_id' => $t->c['fornecedor'],
+        'valor_total' => $valor,
+        'valor_aberto' => $valor,
+        'moeda' => 'BRL',
+        'emissao' => Carbon::today()->toDateString(),
+        'vencimento' => Carbon::today()->addDays(30)->toDateString(),
+        'competencia_mes' => Carbon::today()->format('Y-m'),
+        'origem' => 'compra',
+        'origem_id' => $t->c['compra'],
+        'created_by' => $t->usuario->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
+/** A compra já foi paga no caixa (o fornecedor recebeu os 1.000,00). */
+function dc7CompraPaga(object $t): void
+{
+    DB::table('transactions')->where('id', $t->c['compra'])->update(['payment_status' => 'paid']);
+    DB::table('transaction_payments')->insert([
+        'business_id' => $t->bizId, 'transaction_id' => $t->c['compra'], 'amount' => 1000, 'method' => 'cash',
+        'is_return' => 0, 'paid_on' => now(), 'created_by' => $t->usuario->id, 'payment_for' => $t->c['fornecedor'],
+        'payment_ref_no' => 'DC7PG-'.uniqid(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+/** O título da devolução no Financeiro (parcela a receber da ocorrência). */
+function dc7TituloDaOcorrencia(object $t, int $ocorrenciaId): ?object
+{
+    return DB::table('fin_titulos')->where('business_id', $t->bizId)->where('origem_chave', 'devolucao_compra:'.$ocorrenciaId)->first();
+}
+
+/** O que o fornecedor deve, pelo Financeiro: a pagar em aberto − a receber em aberto (cancelados fora). */
+function dc7Financeiro(object $t): float
+{
+    $soma = fn (string $tipo) => (float) DB::table('fin_titulos')
+        ->where('business_id', $t->bizId)->where('cliente_id', $t->c['fornecedor'])->where('tipo', $tipo)
+        ->whereNull('deleted_at')->where('status', '!=', 'cancelado')->sum('valor_aberto');
+
+    return round($soma('pagar') - $soma('receber'), 2);
+}
+
+/** O que o fornecedor deve, pelo extrato do contato (a conta do core, que já desconta a devolução). */
+function dc7Extrato(object $t): float
+{
+    $r = app(TransactionUtil::class)->getLedgerDetails(
+        $t->c['fornecedor'],
+        Carbon::today()->subDays(30)->toDateString(),
+        Carbon::today()->addDays(30)->toDateString()
+    );
+
+    return round((float) $r['all_balance_due'], 2);
+}
+
+function dc7Retrato(object $t): array
+{
+    return [
+        'G' => EstoqueFixture::currentStock($t->p, 0, $t->locG),
+        'L' => EstoqueFixture::currentStock($t->p, 0, $t->loc),
+        'devolvido' => round((float) DB::table('purchase_lines')->where('id', $t->c['linha'])->value('quantity_returned'), 4),
+        'saldo_fornecedor' => round((float) DB::table('contacts')->where('id', $t->c['fornecedor'])->value('balance'), 2),
+    ];
+}
+
+function dc7Vitima(object $t): array
+{
+    return [
+        'estoque' => EstoqueFixture::currentStock($t->r, 0, $t->locOutro),
+        'devolvido' => (float) DB::table('purchase_lines')->where('id', $t->cOutro['linha'])->value('quantity_returned'),
+        'ocorrencia' => (array) DB::table('devolucao_ocorrencias')->where('id', $t->ocOutro)->first(['estado', 'expedicao', 'expedida_em', 'financeiro_opcao']),
+        'titulos' => DB::table('fin_titulos')->where('business_id', $t->outroBizId)->count(),
+        'saldo_fornecedor' => (float) DB::table('contacts')->where('id', $t->cOutro['fornecedor'])->value('balance'),
+    ];
+}
+
+function dc7Ocorrencia(int $id): DevolucaoOcorrencia
+{
+    return DevolucaoOcorrencia::withoutGlobalScopes()->findOrFail($id);
+}
+
+/** Conclui uma devolução de `$qtd` un saindo do local G, com o acerto pedido. */
+function dc7Concluir(object $t, float $qtd, ?array $financeiro = null, ?int $local = null): \Illuminate\Testing\TestResponse
+{
+    $corpo = [
+        'itens' => [['purchase_line_id' => $t->c['linha'], 'quantidade' => $qtd]],
+        'locais' => [(string) $t->c['linha'] => $local ?? $t->locG],
+    ];
+    if ($financeiro !== null) {
+        $corpo['financeiro'] = $financeiro;
+    }
+
+    return $t->withHeaders(dc7Json())->post("/purchase-return/compra/{$t->c['compra']}/concluir", $corpo);
+}
+
+function dc7Cancelar(object $t, int $ocorrenciaId): \Illuminate\Testing\TestResponse
+{
+    return $t->withHeaders(dc7Json())->post("/purchase-return/ocorrencia/{$ocorrenciaId}/cancelar", ['motivo' => 'Teste da onda 7']);
+}
+
+function dc7Gaveta(object $t, int $ocorrenciaId): array
+{
+    return (array) $t->withHeaders(dc7Inertia())->get("/purchase-return?ver={$ocorrenciaId}")->assertOk()->json('props.detalhe');
+}
+
+/** NF-e de devolução de compra da ocorrência (o que o emissor gravaria). */
+function dc7Nota(object $t, int $ocorrenciaId, string $status, ?int $bizId = null): NfeEmissao
+{
+    return NfeEmissao::create([
+        'business_id' => $bizId ?? $t->bizId, 'modelo' => '55', 'serie' => '1', 'numero' => random_int(995000, 995899), 'status' => $status, 'valor_total' => 200,
+        'metadata' => ['devolucao' => ['area' => 'compra', 'ocorrencia_id' => $ocorrenciaId, 'compra_id' => $t->c['compra'], 'linhas' => [$t->c['linha'] => 16.0], 'itens' => [1 => 16.0]]],
+    ]);
+}
+
+beforeEach(function () {
+    if (! EstoqueFixture::schemaReady()) {
+        $this->markTestSkipped('Schema UltimatePOS ausente — roda na lane MySQL (domain-pest).');
+    }
+    foreach (['devolucao_ocorrencias', 'devolucao_ocorrencia_itens', 'purchase_lines', 'users', 'nfe_emissoes', 'nfe_dfe_recebidos'] as $tabela) {
+        if (! Schema::hasTable($tabela)) {
+            $this->markTestSkipped("Tabela {$tabela} ausente — roda na lane MySQL com as migrations.");
+        }
+    }
+    if (! Schema::hasColumn('devolucao_ocorrencias', 'expedicao') || ! Schema::hasColumn('transactions', 'chave_entrada')) {
+        $this->markTestSkipped('Colunas da onda 7 ausentes — roda na lane MySQL com as migrations.');
+    }
+
+    config([
+        'feature-flags.forced_on' => 'useV2ComprasDevolucoes',
+        'nfebrasil.entrada_xml_enabled' => false,
+        'compras.devolucao_expedicao' => true,
+        'compras.devolucao_expedicao_business_ids' => [],
+        // Sem a NF-e de devolução de compra: toda compra vai pelo "sem nota" (sai ao concluir).
+        'fiscal.devolucao_compra' => false,
+        'fiscal.devolucao_compra_business_ids' => [],
+    ]);
+
+    $this->bizId = (int) $this->seededTenant()->id;
+    $this->outroBizId = (int) $this->seededSupportClientTenant()->id;
+    // PRÉ-CONDIÇÃO: duas empresas DISTINTAS (senão o [T0] é tautológico).
+    expect($this->outroBizId)->not->toBe($this->bizId);
+    DB::table('business')->where('id', $this->bizId)->update(['transaction_edit_days' => null]);
+
+    $this->usuario = dc7Usuario($this->bizId, ['purchase.view', 'purchase.update', 'purchase.delete', 'access_all_locations']);
+
+    // ── tenant 98: local da compra (L, 50) e local "garantia" (G, 20) ──
+    $this->loc = EstoqueFixture::locationId($this->bizId, '-DC7');
+    $this->locG = EstoqueFixture::locationId($this->bizId, '-DC7-GARANTIA');
+    expect($this->locG)->not->toBe($this->loc);
+    $this->p = EstoqueFixture::singleProduct($this->bizId);
+    EstoqueFixture::setStock($this->p, 0, $this->loc, 50.0);
+    EstoqueFixture::setStock($this->p, 0, $this->locG, 20.0);
+    $this->c = dc7Compra($this->bizId, $this->loc, (int) $this->usuario->id, $this->p, 80.0, 12.50, DC7_CNPJ_FORNECEDOR);
+
+    // ── tenant 99 (vítima): compra com nota e uma ocorrência "a expedir" pela NF-e ──
+    $this->locOutro = EstoqueFixture::locationId($this->outroBizId, '-DC7');
+    $this->r = EstoqueFixture::singleProduct($this->outroBizId);
+    EstoqueFixture::setStock($this->r, 0, $this->locOutro, 9.0);
+    $this->cOutro = dc7Compra($this->outroBizId, $this->locOutro, EstoqueFixture::userId($this->outroBizId), $this->r, 3.0, 40.00, DC7_CNPJ_FORNECEDOR_99);
+    DB::table('transactions')->where('id', $this->cOutro['compra'])->update(['chave_entrada' => dc7Chave(DC7_CNPJ_FORNECEDOR_99, random_int(100000, 499999))]);
+
+    dc7Como($this, $this->usuario);
+    $this->ocOutro = (int) app(OcorrenciaDevolucaoCompra::class)->salvarRascunho(
+        $this->outroBizId,
+        $this->cOutro['compra'],
+        [['purchase_line_id' => $this->cOutro['linha'], 'quantidade' => 1]],
+        ['created_by' => EstoqueFixture::userId($this->outroBizId)]
+    )->id;
+    // Como se tivesse sido concluída com a nota: conta no acumulado, estoque ainda não saiu.
+    DB::table('devolucao_ocorrencias')->where('id', $this->ocOutro)->update([
+        'estado' => 'concluida', 'expedicao' => 'nota', 'expedida_em' => null, 'efetivada_em' => now(),
+    ]);
+
+    // ANTES — medido, não assumido.
+    $this->antes = ['G' => 20.0, 'L' => 50.0, 'devolvido' => 0.0, 'saldo_fornecedor' => 0.0];
+    expect(dc7Retrato($this))->toBe($this->antes);
+    $this->vitima = dc7Vitima($this);
+});
+
+// ── Expedição ─────────────────────────────────────────────────────────────────────────────────
+
+it('UC-DCREG-12 · [V0][E0] compra sem nota: cada item sai do local escolhido ao concluir, e a devolução já nasce expedida', function () {
+    // A tela de registro traz os locais e o modo (sem nota).
+    $tela = $this->withHeaders(dc7Inertia())->get("/purchase-return/compra/{$this->c['compra']}")->assertOk()->json('props.expedicao');
+    expect($tela['modo'])->toBe('conclusao')
+        ->and($tela['local_padrao'])->toBe($this->loc)
+        ->and(collect($tela['locais'])->pluck('id')->all())->toContain($this->locG);
+
+    $r = dc7Concluir($this, 16)->assertOk();
+    $id = (int) $r->json('ocorrencia.id');
+
+    // Conta à mão: G 20 → 4, L 50 → 50, devolvido 16, devolução 200,00.
+    expect($r->json('ocorrencia.estado'))->toBe('expedida')
+        ->and($r->json('ocorrencia.total'))->toEqual(200)
+        ->and(dc7Retrato($this))->toBe(['G' => 4.0, 'L' => 50.0, 'devolvido' => 16.0, 'saldo_fornecedor' => 0.0]);
+    $o = dc7Ocorrencia($id);
+    expect($o->expedicao)->toBe('conclusao')
+        ->and($o->expedida_em)->not->toBeNull()
+        ->and((int) DB::table('devolucao_ocorrencia_itens')->where('ocorrencia_id', $id)->value('destino_location_id'))->toBe($this->locG)
+        // Sem escolha de acerto: o Financeiro fica como antes.
+        ->and($o->financeiro_opcao)->toBeNull();
+
+    // A gaveta diz de onde saiu e quando.
+    $g = dc7Gaveta($this, $id);
+    expect($g['estado'])->toBe('expedida')
+        ->and($g['expedicao']['modo'])->toBe('conclusao')
+        ->and($g['expedicao']['saiu'])->toBeTrue()
+        ->and($g['expedicao']['locais'])->toBe(['EST-FIX-LOC-DC7-GARANTIA'])
+        ->and($g['itens'][0]['local_saida'])->toBe('EST-FIX-LOC-DC7-GARANTIA');
+
+    // Cancelar devolve ao local de onde saiu: volta ao ANTES.
+    dc7Cancelar($this, $id)->assertOk();
+    expect(dc7Retrato($this))->toBe($this->antes);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DCREG-12 · [T0] local de saída de outra empresa é recusado e nada muda; chave desligada = como na onda 5', function () {
+    $r = dc7Concluir($this, 16, null, $this->locOutro)->assertStatus(422);
+    expect($r->json('mensagem'))->toBe('O local de saída escolhido não é desta empresa.')
+        ->and(dc7Retrato($this))->toBe($this->antes)
+        ->and(DevolucaoOcorrencia::withoutGlobalScopes()->where('business_id', $this->bizId)->where('origem_transaction_id', $this->c['compra'])->count())->toBe(0);
+    expect(dc7Vitima($this))->toBe($this->vitima);
+
+    // Chave desligada: o local pedido é ignorado e o estoque sai do local da compra ao concluir.
+    config(['compras.devolucao_expedicao' => false]);
+    expect($this->withHeaders(dc7Inertia())->get("/purchase-return/compra/{$this->c['compra']}")->assertOk()->json('props.expedicao'))->toBeNull();
+    $a = dc7Concluir($this, 16, ['opcao' => 'credito'])->assertOk();
+    expect($a->json('ocorrencia.estado'))->toBe('concluida')
+        ->and(dc7Retrato($this))->toBe(['G' => 20.0, 'L' => 34.0, 'devolvido' => 16.0, 'saldo_fornecedor' => 0.0]);
+    $o = dc7Ocorrencia((int) $a->json('ocorrencia.id'));
+    expect($o->expedicao)->toBeNull()->and($o->financeiro_opcao)->toBeNull();
+
+    // Ligada só para outra empresa: o 98 continua como na onda 5.
+    config(['compras.devolucao_expedicao' => true, 'compras.devolucao_expedicao_business_ids' => [$this->outroBizId]]);
+    expect(ExpedicaoDaDevolucaoCompra::ligadaPara($this->bizId))->toBeFalse()
+        ->and(ExpedicaoDaDevolucaoCompra::ligadaPara($this->outroBizId))->toBeTrue();
+});
+
+it('UC-DEVC-16 · [V0][E0] compra com NF-e: concluir separa, o estoque sai com a nota autorizada e volta com a nota cancelada', function () {
+    config(['fiscal.devolucao_compra' => true]);
+    DB::table('transactions')->where('id', $this->c['compra'])->update(['chave_entrada' => dc7Chave(DC7_CNPJ_FORNECEDOR, random_int(500000, 899999))]);
+    expect($this->withHeaders(dc7Inertia())->get("/purchase-return/compra/{$this->c['compra']}")->assertOk()->json('props.expedicao.modo'))->toBe('nota');
+
+    $r = dc7Concluir($this, 16)->assertOk();
+    $id = (int) $r->json('ocorrencia.id');
+    $expedir = new ExpedicaoDaDevolucaoCompra(app(\App\Utils\ProductUtil::class));
+
+    // Concluída e a expedir: o saldo da compra já conta (16), o estoque ainda não saiu.
+    expect($r->json('ocorrencia.estado'))->toBe('concluida')
+        ->and(dc7Retrato($this))->toBe(['G' => 20.0, 'L' => 50.0, 'devolvido' => 16.0, 'saldo_fornecedor' => 0.0])
+        ->and(dc7Ocorrencia($id)->expedicao)->toBe('nota')
+        ->and(dc7Gaveta($this, $id)['expedicao'])->toMatchArray(['modo' => 'nota', 'saiu' => false]);
+
+    // Nota a caminho (ainda não autorizada): nada sai.
+    $nota = dc7Nota($this, $id, 'enviando');
+    expect($expedir->sincronizar($this->bizId, $id))->toBeNull()
+        ->and(dc7Retrato($this)['G'])->toBe(20.0);
+
+    // Autorizada (o evento da SEFAZ): sai do local G. G 20 → 4.
+    $nota->update(['status' => 'autorizada']);
+    event(new NFeAutorizada($nota->fresh()));
+    $o = dc7Ocorrencia($id);
+    expect(dc7Retrato($this))->toBe(['G' => 4.0, 'L' => 50.0, 'devolvido' => 16.0, 'saldo_fornecedor' => 0.0])
+        ->and($o->estado)->toBe('expedida')
+        ->and($o->expedida_em)->not->toBeNull()
+        // Idempotente: de novo não tira de novo.
+        ->and($expedir->sincronizar($this->bizId, $id))->toBeNull()
+        ->and(dc7Retrato($this)['G'])->toBe(4.0);
+
+    // Cancelada por outro caminho: ao abrir a gaveta o estoque volta e a devolução fica a expedir.
+    $nota->update(['status' => 'cancelada']);
+    $g = dc7Gaveta($this, $id);
+    expect(dc7Retrato($this))->toBe(['G' => 20.0, 'L' => 50.0, 'devolvido' => 16.0, 'saldo_fornecedor' => 0.0])
+        ->and($g['estado'])->toBe('concluida')
+        ->and($g['expedicao']['saiu'])->toBeFalse()
+        ->and(dc7Ocorrencia($id)->expedida_em)->toBeNull();
+
+    // Outra nota autorizada e cancelada: 'saiu' e 'voltou' pela função.
+    $nova = dc7Nota($this, $id, 'autorizada');
+    expect($expedir->sincronizar($this->bizId, $id))->toBe('saiu')->and(dc7Retrato($this)['G'])->toBe(4.0);
+    $nova->update(['status' => 'cancelada']);
+    expect($expedir->sincronizar($this->bizId, $id))->toBe('voltou')->and(dc7Retrato($this)['G'])->toBe(20.0);
+
+    // Cancelar a devolução sem nota valendo: o estoque não sai de novo (não tinha saído) e o saldo volta.
+    dc7Cancelar($this, $id)->assertOk();
+    expect(dc7Retrato($this))->toBe($this->antes);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DEVC-16 · [T0] a nota autorizada não tira estoque de ocorrência de outra empresa', function () {
+    config(['fiscal.devolucao_compra' => true]);
+    $expedir = new ExpedicaoDaDevolucaoCompra(app(\App\Utils\ProductUtil::class));
+
+    // A ocorrência do 99 (a expedir pela nota) pedida pelo 98: não é achada.
+    expect($expedir->sincronizar($this->bizId, $this->ocOutro))->toBeNull();
+
+    // Uma nota do 98 que aponta para a ocorrência do 99: o evento não mexe no 99.
+    event(new NFeAutorizada(dc7Nota($this, $this->ocOutro, 'autorizada')));
+    // E a gaveta do 98 não abre a ocorrência do 99 (nem acerta o estoque dela).
+    expect($this->withHeaders(dc7Inertia())->get("/purchase-return?estado=todas&ver={$this->ocOutro}")->assertOk()->json('props.detalhe'))->toBeNull();
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+// ── Acerto no Financeiro ──────────────────────────────────────────────────────────────────────
+
+it('UC-DCREG-13 · [V0] abater: parcela a receber de 200,00 para agrupar com a de 1.000,00; extrato 800 = Financeiro 800', function () {
+    if (! \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::temFinanceiro()) {
+        $this->markTestSkipped('Módulo Financeiro ausente — roda na lane MySQL com as migrations.');
+    }
+    $parcela = dc7ParcelaDaCompra($this, 1000.0);
+    // ANTES: o fornecedor recebe 1.000,00 pelos dois lados.
+    expect(dc7Extrato($this))->toBe(1000.0)->and(dc7Financeiro($this))->toBe(1000.0);
+
+    // A tela oferece abater (padrão) mostrando a parcela da compra.
+    $fin = $this->withHeaders(dc7Inertia())->get("/purchase-return/compra/{$this->c['compra']}")->assertOk()->json('props.expedicao.financeiro');
+    expect($fin['padrao'])->toBe('abater')
+        ->and((float) $fin['em_aberto'])->toBe(1000.0)
+        ->and($fin['parcelas'][0]['titulo_id'])->toBe($parcela);
+
+    $a = dc7Concluir($this, 16, ['opcao' => 'abater'])->assertOk();
+    $idA = (int) $a->json('ocorrencia.id');
+    $t = dc7TituloDaOcorrencia($this, $idA);
+
+    // Conta à mão: parcela a receber 200,00 hoje, compensação; a parcela da compra continua 1.000,00.
+    expect($t->tipo)->toBe('receber')
+        ->and((float) $t->valor_total)->toBe(200.0)
+        ->and((float) $t->valor_aberto)->toBe(200.0)
+        ->and((int) $t->cliente_id)->toBe($this->c['fornecedor'])
+        ->and(substr((string) $t->vencimento, 0, 10))->toBe(Carbon::today()->toDateString())
+        ->and($t->forma_pagamento)->toBe('compensacao')
+        ->and((float) DB::table('fin_titulos')->where('id', $parcela)->value('valor_aberto'))->toBe(1000.0)
+        // A devolução não ganha pagamento: a verdade é a parcela.
+        ->and(DB::table('transaction_payments as tp')->join('transactions as t', 't.id', '=', 'tp.transaction_id')
+            ->where('t.business_id', $this->bizId)->where('t.type', 'purchase_return')->where('t.contact_id', $this->c['fornecedor'])->count())->toBe(0)
+        ->and(dc7Retrato($this))->toBe(['G' => 4.0, 'L' => 50.0, 'devolvido' => 16.0, 'saldo_fornecedor' => 0.0]);
+    // Uma só verdade: (1.000 − 200) − 0 = 800 = 1.000 − 200.
+    expect(dc7Extrato($this))->toBe(800.0)->and(dc7Financeiro($this))->toBe(800.0);
+
+    $g = dc7Gaveta($this, $idA);
+    expect($g['financeiro']['opcao'])->toBe('abater')
+        ->and($g['financeiro']['titulo']['id'])->toBe((int) $t->id)
+        ->and($g['financeiro']['agrupar_com'])->toBe([(string) DB::table('fin_titulos')->where('id', $parcela)->value('numero')]);
+
+    // Cancelar antes de agrupar: a parcela a receber é cancelada e tudo volta ao ANTES.
+    dc7Cancelar($this, $idA)->assertOk();
+    expect(DB::table('fin_titulos')->where('id', $t->id)->value('status'))->toBe('cancelado')
+        ->and(dc7Retrato($this))->toBe($this->antes)
+        ->and(dc7Extrato($this))->toBe(1000.0)
+        ->and(dc7Financeiro($this))->toBe(1000.0);
+
+    // De novo, agora agrupando no Financeiro: 200 − 1.000 = −800 → uma parcela de 800,00 a pagar.
+    if (! \Modules\Financeiro\Services\AgrupamentoDeTitulos::disponivel()) {
+        return;
+    }
+    $idB = (int) dc7Concluir($this, 16, ['opcao' => 'abater'])->assertOk()->json('ocorrencia.id');
+    $tb = dc7TituloDaOcorrencia($this, $idB);
+    $grupo = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->agrupar($this->bizId, [$parcela, (int) $tb->id], (int) $this->usuario->id);
+    $novo = DB::table('fin_titulos')->where('id', $grupo['titulo_id'])->first();
+    expect((float) $grupo['saldo'])->toBe(-800.0)
+        ->and($novo->tipo)->toBe('pagar')
+        ->and((float) $novo->valor_aberto)->toBe(800.0)
+        ->and(dc7Extrato($this))->toBe(800.0)
+        ->and(dc7Financeiro($this))->toBe(800.0)
+        ->and(dc7Gaveta($this, $idB)['financeiro']['agrupamento']['numero'])->toBe($grupo['numero']);
+
+    // Agrupada, a devolução não cancela: o Financeiro desfaz o agrupamento antes. Nada muda.
+    $antes = [dc7Retrato($this), dc7Extrato($this), dc7Financeiro($this)];
+    expect(dc7Cancelar($this, $idB)->assertStatus(422)->json('mensagem'))->toContain('desfaça o agrupamento no Financeiro antes');
+    expect([dc7Retrato($this), dc7Extrato($this), dc7Financeiro($this)])->toBe($antes)
+        ->and(dc7Ocorrencia($idB)->estado)->toBe('expedida');
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DCREG-14 · [V0] receber: compra paga, o fornecedor devolve 200,00 por PIX; extrato −200 = Financeiro −200', function () {
+    if (! \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::temFinanceiro()) {
+        $this->markTestSkipped('Módulo Financeiro ausente — roda na lane MySQL com as migrations.');
+    }
+    dc7CompraPaga($this);
+    expect(dc7Extrato($this))->toBe(0.0)->and(dc7Financeiro($this))->toBe(0.0);
+
+    // Sem parcela a pagar em aberto não há o que abater; a conta a receber exige forma e vencimento.
+    expect(dc7Concluir($this, 16, ['opcao' => 'abater'])->assertStatus(422)->json('mensagem'))
+        ->toBe('A compra não tem parcela a pagar em aberto no Financeiro.');
+    expect(dc7Concluir($this, 16, ['opcao' => 'receber', 'vencimento' => Carbon::today()->toDateString()])->assertStatus(422)->json('mensagem'))
+        ->toBe('Escolha a forma em que o fornecedor vai devolver o dinheiro.');
+    expect(dc7Concluir($this, 16, ['opcao' => 'receber', 'forma' => 'pix', 'vencimento' => Carbon::yesterday()->toDateString()])->assertStatus(422)->json('mensagem'))
+        ->toBe('O vencimento da conta a receber tem de ser hoje ou depois.');
+    expect(dc7Retrato($this))->toBe($this->antes);
+
+    $venc = Carbon::today()->addDays(5)->toDateString();
+    $id = (int) dc7Concluir($this, 16, ['opcao' => 'receber', 'forma' => 'pix', 'vencimento' => $venc])->assertOk()->json('ocorrencia.id');
+    $t = dc7TituloDaOcorrencia($this, $id);
+    expect($t->tipo)->toBe('receber')
+        ->and((float) $t->valor_aberto)->toBe(200.0)
+        ->and(substr((string) $t->vencimento, 0, 10))->toBe($venc)
+        ->and($t->forma_pagamento)->toBe('pix')
+        ->and(dc7Retrato($this))->toBe(['G' => 4.0, 'L' => 50.0, 'devolvido' => 16.0, 'saldo_fornecedor' => 0.0]);
+    // Uma só verdade: (1.000 − 200) − 1.000 = −200 = 0 − 200.
+    expect(dc7Extrato($this))->toBe(-200.0)->and(dc7Financeiro($this))->toBe(-200.0);
+    expect(dc7Gaveta($this, $id)['financeiro'])->toMatchArray(['opcao' => 'receber', 'forma' => 'PIX', 'vencimento' => $venc]);
+
+    // Cancelar: a conta a receber é cancelada e volta ao ANTES.
+    dc7Cancelar($this, $id)->assertOk();
+    expect(DB::table('fin_titulos')->where('id', $t->id)->value('status'))->toBe('cancelado')
+        ->and(dc7Retrato($this))->toBe($this->antes)
+        ->and(dc7Extrato($this))->toBe(0.0)
+        ->and(dc7Financeiro($this))->toBe(0.0);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DCREG-15 · [V0] crédito: o saldo com o fornecedor vai de 0 a 200,00 e a parcela de 1.000,00 continua; extrato 1.000 = Financeiro 1.000', function () {
+    $parcela = Schema::hasTable('fin_titulos') ? dc7ParcelaDaCompra($this, 1000.0) : null;
+
+    $id = (int) dc7Concluir($this, 16, ['opcao' => 'credito'])->assertOk()->json('ocorrencia.id');
+    $o = dc7Ocorrencia($id);
+    $pagamento = DB::table('transaction_payments')->where('id', $o->financeiro_pagamento_id)->first();
+
+    expect($pagamento->method)->toBe('advance')
+        ->and((float) $pagamento->amount)->toBe(200.0)
+        ->and($pagamento->transaction_no)->toBe('CF-'.$o->numero)
+        ->and((int) $pagamento->payment_for)->toBe($this->c['fornecedor'])
+        ->and(DB::table('transactions')->where('id', $pagamento->transaction_id)->value('type'))->toBe('purchase_return')
+        ->and(dc7Retrato($this))->toBe(['G' => 4.0, 'L' => 50.0, 'devolvido' => 16.0, 'saldo_fornecedor' => 200.0]);
+    // "Terei que pagar, então continua a parcela de 1000": (1.000 − 200) − (0 − 200) = 1.000.
+    expect(dc7Extrato($this))->toBe(1000.0);
+    if ($parcela !== null) {
+        expect((float) DB::table('fin_titulos')->where('id', $parcela)->value('valor_aberto'))->toBe(1000.0)
+            ->and(dc7Financeiro($this))->toBe(1000.0)
+            ->and(dc7TituloDaOcorrencia($this, $id))->toBeNull();
+    }
+    expect(dc7Gaveta($this, $id)['financeiro'])->toMatchArray(['opcao' => 'credito', 'valor' => 200.0, 'titulo' => null]);
+
+    // O crédito já foi usado (saldo 50): a devolução não cancela e nada muda.
+    DB::table('contacts')->where('id', $this->c['fornecedor'])->update(['balance' => 50]);
+    expect(dc7Cancelar($this, $id)->assertStatus(422)->json('mensagem'))->toContain('o crédito que ela deu com o fornecedor já foi usado');
+    expect(DB::table('transaction_payments')->where('id', $pagamento->id)->exists())->toBeTrue()
+        ->and(dc7Retrato($this))->toBe(['G' => 4.0, 'L' => 50.0, 'devolvido' => 16.0, 'saldo_fornecedor' => 50.0]);
+
+    // Com o crédito inteiro: cancelar tira o crédito e volta ao ANTES.
+    DB::table('contacts')->where('id', $this->c['fornecedor'])->update(['balance' => 200]);
+    dc7Cancelar($this, $id)->assertOk();
+    expect(DB::table('transaction_payments')->where('id', $pagamento->id)->exists())->toBeFalse()
+        ->and(dc7Retrato($this))->toBe($this->antes)
+        ->and(dc7Extrato($this))->toBe(1000.0);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DEVC-17 · a gaveta mostra o acerto e o cancelamento que desfaz; sem escolha, a devolução segue como antes', function () {
+    $id = (int) dc7Concluir($this, 16, ['opcao' => 'credito'])->assertOk()->json('ocorrencia.id');
+    $g = dc7Gaveta($this, $id);
+    expect($g['financeiro']['rotulo'])->toBe('Crédito com o fornecedor')
+        ->and($g['financeiro']['aplicada'])->toBeTrue()
+        ->and($g['financeiro']['desfeita'])->toBeFalse()
+        ->and($g['financeiro']['valor_texto'])->toContain('200,00');
+
+    dc7Cancelar($this, $id)->assertOk();
+    $g = dc7Gaveta($this, $id);
+    expect($g['estado'])->toBe('cancelada')
+        ->and($g['financeiro']['desfeita'])->toBeTrue()
+        ->and($g['expedicao']['texto'])->toContain('cancelada');
+
+    // Opção que não existe: recusada pela validação, nada muda.
+    dc7Concluir($this, 16, ['opcao' => 'vale'])->assertStatus(422);
+    expect(dc7Retrato($this))->toBe($this->antes);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});

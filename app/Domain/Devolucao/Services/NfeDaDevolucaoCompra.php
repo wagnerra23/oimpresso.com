@@ -188,12 +188,14 @@ class NfeDaDevolucaoCompra
             'nfe_id' => $nota->id,
             'status' => $nota->status,
         ]);
+        // Onda 7: com a nota autorizada, a mercadoria sai do estoque (decisão 1, "emitiu a nota, baixou").
+        $saida = app(ExpedicaoDaDevolucaoCompra::class)->sincronizar($businessId, $ocorrenciaId);
         $vale = in_array($nota->status, \Modules\NfeBrasil\Services\DevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true);
 
         return [
             'ok' => $vale,
             'mensagem' => $nota->status === 'autorizada'
-                ? "NF-e de devolução nº {$nota->numero} autorizada."
+                ? "NF-e de devolução nº {$nota->numero} autorizada.".($saida === 'saiu' ? ' A mercadoria saiu do estoque.' : '')
                 : "NF-e de devolução nº {$nota->numero}: {$nota->status}".($nota->motivo ? " · {$nota->motivo}" : '').'.',
             'numero' => $nota->numero === null ? null : (string) $nota->numero,
             'status' => (string) $nota->status,

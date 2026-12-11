@@ -20,6 +20,10 @@
 //
 // Onda 6 (2026-12-11): seção "NF-e de devolução" na gaveta (_components/NfeDevolucaoCompra.tsx), atrás
 // da flag NFEBRASIL_DEVOLUCAO_COMPRA: prévia, emitir, cancelar a NF-e e trocar regime e parâmetros.
+//
+// Onda 7 (2026-12-11): estado "Expedida" (aba e etiqueta) e, na gaveta, as seções "Estoque" (a expedir
+// ou expedida, e de quais locais) e "Acerto no Financeiro" (_components/ExpedicaoEAcertoGaveta.tsx),
+// atrás da chave COMPRAS_DEVOLUCAO_EXPEDICAO. Abrir a gaveta acerta o estoque pela NF-e no servidor.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
@@ -42,6 +46,8 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { enviar } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
 import NfeDevolucaoCompra, { type NfeDaGaveta } from './_components/NfeDevolucaoCompra';
+import { AcertoNaGavetaSecao, ExpedicaoNaGavetaSecao } from './_components/ExpedicaoEAcertoGaveta';
+import type { AcertoNaGaveta, ExpedicaoNaGaveta } from './_components/acertoCompra';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade PurchaseReturnController@index + ConsultaDevolucoesCompra
@@ -101,7 +107,7 @@ interface Detalhe {
   fornecedor: string | null;
   compra: { id: number; ref_no: string; data: string | null; local: string | null };
   nota: { chave: string; numero: string; serie: string } | null;
-  itens: { produto: string; sku: string | null; quantidade: number; unidade: string; preco_texto: string; total_texto: string }[];
+  itens: { produto: string; sku: string | null; quantidade: number; unidade: string; preco_texto: string; total_texto: string; local_saida?: string | null }[];
   antes_imposto_texto: string;
   imposto_texto: string;
   total: number;
@@ -118,6 +124,10 @@ interface Detalhe {
   acoes: { continuar: boolean; excluir: boolean; cancelar: boolean };
   /** Onda 6: NF-e de devolução de compra. Ausente/null = flag desligada, sem permissão fiscal ou devolução antiga. */
   nfe?: NfeDaGaveta | null;
+  /** Onda 7: como a mercadoria sai e se já saiu. Null no rascunho. */
+  expedicao?: ExpedicaoNaGaveta | null;
+  /** Onda 7: o acerto no Financeiro. Null = devolução sem acerto (antes da onda 7 ou chave desligada). */
+  financeiro?: AcertoNaGaveta | null;
 }
 interface Props {
   filtros: { location_id: string | null; estado: string; q: string };
@@ -169,7 +179,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
       toast.error(r.mensagem);
       return;
     }
-    toast.success(metodo === 'DELETE' ? 'Rascunho excluído.' : 'Devolução cancelada. A mercadoria voltou ao estoque.');
+    toast.success(metodo === 'DELETE' ? 'Rascunho excluído.' : detalhe?.expedicao && !detalhe.expedicao.saiu ? 'Devolução cancelada.' : 'Devolução cancelada. A mercadoria voltou ao estoque.');
     router.reload({ only: ['abas', 'kpis', 'ocorrencias', 'detalhe', 'devolucoes'] });
   };
 
@@ -224,6 +234,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                       <span className="text-xs text-muted-foreground">
                         {fmtQtd(i.quantidade)} {i.unidade} × {i.preco_texto}
                         {i.sku ? ` · ${i.sku}` : ''}
+                        {i.local_saida ? ` · sai de ${i.local_saida}` : ''}
                       </span>
                     </li>
                   ))}
@@ -267,13 +278,18 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 </section>
               )}
 
+              {detalhe.expedicao && <ExpedicaoNaGavetaSecao expedicao={detalhe.expedicao} />}
+
+              {detalhe.financeiro && <AcertoNaGavetaSecao acerto={detalhe.financeiro} />}
+
               {detalhe.nfe && <NfeDevolucaoCompra ocorrenciaId={detalhe.id} compraId={detalhe.compra.id} nfe={detalhe.nfe} />}
 
               <section aria-labelledby="gav-tempo">
                 <h3 id="gav-tempo" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Linha do tempo</h3>
                 <ul className="text-xs text-muted-foreground">
                   <li>Registrada em {detalhe.criada_em ?? '—'}{detalhe.por ? ` por ${detalhe.por}` : ''}</li>
-                  {detalhe.efetivada_em && <li>Saiu do estoque em {detalhe.efetivada_em}</li>}
+                  {detalhe.efetivada_em && <li>{detalhe.expedicao && detalhe.expedicao.modo !== 'conclusao_antiga' ? `Concluída em ${detalhe.efetivada_em}` : `Saiu do estoque em ${detalhe.efetivada_em}`}</li>}
+                  {detalhe.expedicao?.expedida_em && detalhe.expedicao.modo !== 'conclusao_antiga' && <li>Saiu do estoque em {detalhe.expedicao.expedida_em}</li>}
                   {detalhe.cancelada_em && (
                     <li>
                       Cancelada em {detalhe.cancelada_em}
@@ -287,7 +303,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 <Stack gap={1} data-contract="cancelar-motivo">
                   <Label htmlFor="motivo-cancelar">Por que cancelar?</Label>
                   <Textarea id="motivo-cancelar" value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={255} />
-                  <span className="text-xs text-muted-foreground">A mercadoria volta ao estoque do local da compra e a devolução da compra é recalculada.</span>
+                  <span className="text-xs text-muted-foreground">
+                    {detalhe.expedicao && !detalhe.expedicao.saiu
+                      ? 'A mercadoria ainda não saiu: o estoque não muda. A devolução da compra é recalculada.'
+                      : 'A mercadoria volta ao estoque do local de onde saiu e a devolução da compra é recalculada.'}
+                    {detalhe.financeiro && !detalhe.financeiro.desfeita ? ' O acerto no Financeiro é desfeito.' : ''}
+                  </span>
                 </Stack>
               )}
             </Stack>

@@ -20,10 +20,15 @@ use Illuminate\Support\Facades\DB;
  */
 final class ConsultaDevolucoesCompra
 {
-    /** Estados da compra nesta onda, na ordem da tela (expedida chega na onda 7). */
+    /**
+     * Estados da devolução de compra, na ordem da tela. Onda 7: "Expedida" = o estoque já saiu (pela
+     * NF-e autorizada ou, sem nota, ao concluir). "Concluída" com a nota ainda não autorizada está a
+     * expedir; a de antes da onda 7 já saiu ao concluir (a gaveta diz qual é qual).
+     */
     public const ESTADOS = [
         DevolucaoOcorrencia::ESTADO_RASCUNHO => 'Rascunho',
         DevolucaoOcorrencia::ESTADO_CONCLUIDA => 'Concluída',
+        DevolucaoOcorrencia::ESTADO_EXPEDIDA => 'Expedida',
         DevolucaoOcorrencia::ESTADO_CANCELADA => 'Cancelada',
     ];
 
@@ -143,7 +148,7 @@ final class ConsultaDevolucoesCompra
             ->leftJoin('users as u', 'u.id', '=', 'o.created_by')
             ->where('o.id', $id)
             ->first([
-                'o.*', 'cp.id as compra_id', 'cp.ref_no as compra_ref', 'cp.transaction_date as compra_data', 'cp.chave_entrada',
+                'o.*', 'cp.id as compra_id', 'cp.ref_no as compra_ref', 'cp.transaction_date as compra_data', 'cp.chave_entrada', 'cp.location_id as compra_location_id',
                 'c.name as contato', 'c.supplier_business_name', 'l.name as local', 'u.first_name', 'u.last_name',
             ]);
         if ($o === null) {
@@ -159,7 +164,10 @@ final class ConsultaDevolucoesCompra
             ->where('p.business_id', $businessId)
             ->where('i.ocorrencia_id', $o->id)
             ->orderBy('i.id')
-            ->get(['i.quantidade', 'i.preco_unitario', 'i.total', 'p.name', 'p.type', 'v.name as variacao', 'v.sub_sku', 'u.short_name'])
+            ->leftJoin('business_locations as ls', function ($j) use ($businessId) {
+                $j->on('ls.id', '=', 'i.destino_location_id')->where('ls.business_id', '=', $businessId);
+            })
+            ->get(['i.quantidade', 'i.preco_unitario', 'i.total', 'p.name', 'p.type', 'v.name as variacao', 'v.sub_sku', 'u.short_name', 'ls.name as local_saida'])
             ->map(fn ($i) => [
                 'produto' => (string) $i->name.($i->type === 'variable' && $i->variacao ? ' — '.$i->variacao : ''),
                 'sku' => $i->sub_sku,
@@ -167,6 +175,8 @@ final class ConsultaDevolucoesCompra
                 'unidade' => (string) ($i->short_name ?? ''),
                 'preco_texto' => $this->util->num_f((float) $i->preco_unitario, true),
                 'total_texto' => $this->util->num_f((float) $i->total, true),
+                // Onda 7: de onde o item sai (null = o local da compra).
+                'local_saida' => $i->local_saida === null ? null : (string) $i->local_saida,
             ])->all();
 
         $chave = $this->chave((string) ($o->chave_entrada ?? ''))
@@ -183,6 +193,10 @@ final class ConsultaDevolucoesCompra
 
         $estado = (string) $o->estado;
         $vale = $o->efetivada_em !== null && $o->cancelada_em === null;
+        // Onda 7: como a mercadoria sai (e se já saiu) e o acerto no Financeiro.
+        $modelo = DevolucaoOcorrencia::withoutGlobalScope(\App\Scopes\ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->find($o->id);
 
         return [
             'id' => (int) $o->id,
@@ -222,12 +236,41 @@ final class ConsultaDevolucoesCompra
                 'pagamento' => (string) $acumulador->payment_status,
                 'pagamento_rotulo' => $acumulador->payment_status === 'paid' ? __('lang_v1.received') : __('lang_v1.'.$acumulador->payment_status),
             ] : null,
+            'expedicao' => $modelo === null || $estado === DevolucaoOcorrencia::ESTADO_RASCUNHO
+                ? null
+                : app(ExpedicaoDaDevolucaoCompra::class)->resumo($businessId, $modelo, (int) ($o->compra_location_id ?? 0)),
+            'financeiro' => $modelo === null ? null : $this->financeiro($businessId, $modelo),
             'acoes' => [
                 'continuar' => $estado === DevolucaoOcorrencia::ESTADO_RASCUNHO && $pode['editar'],
                 'excluir' => $estado === DevolucaoOcorrencia::ESTADO_RASCUNHO && $pode['editar'],
                 'cancelar' => $vale && $pode['cancelar'],
             ],
         ];
+    }
+
+    /**
+     * Onda 7 · o acerto da ocorrência no Financeiro, com os valores também em texto (a tela não formata).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function financeiro(int $businessId, DevolucaoOcorrencia $o): ?array
+    {
+        $r = app(FinanceiroDaDevolucaoCompra::class)->resumo($businessId, $o);
+        if ($r === null) {
+            return null;
+        }
+        $r['valor_texto'] = $this->util->num_f((float) $r['valor'], true);
+        $r['vencimento_texto'] = $this->data($r['vencimento']);
+        if ($r['titulo'] !== null) {
+            $r['titulo']['valor_texto'] = $this->util->num_f((float) $r['titulo']['valor'], true);
+            $r['titulo']['aberto_texto'] = $this->util->num_f((float) $r['titulo']['aberto'], true);
+            $r['titulo']['vencimento_texto'] = $this->data($r['titulo']['vencimento']);
+        }
+        if ($r['agrupamento'] !== null) {
+            $r['agrupamento']['saldo_texto'] = $this->util->num_f(abs((float) $r['agrupamento']['saldo']), true);
+        }
+
+        return $r;
     }
 
     /** Ocorrências de compra da empresa, com a compra da empresa num local permitido. */

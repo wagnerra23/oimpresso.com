@@ -26,6 +26,13 @@ last_run: "2026-12-11"
      recusa. Novos: UC-DEVC-12..15, teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php;
      o imposto (c1..c5 do protótipo) em Modules/NfeBrasil/Tests/Feature/NfeDevolucaoCompraTest.php. -->
 
+<!-- REVALIDAÇÃO 2026-12-11 (G-6, onda 7 do roteiro Devolução V3.2, "Compras: expedição e conta a
+     pagar"): o Index.tsx ganhou o estado "Expedida", e a gaveta as seções "Expedição" e "Financeiro"
+     (_components/ExpedicaoEAcertoGaveta.tsx), atrás da chave COMPRAS_DEVOLUCAO_EXPEDICAO (desligada por
+     padrão). Com a chave desligada nenhuma ocorrência nova ganha expedição nem acerto; as de antes
+     mostram "o estoque saiu ao concluir" e nada muda no que já valia: UC-DEVC-01..15 seguem valendo.
+     Novos: UC-DEVC-16..17, teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php. -->
+
 # Casos de Uso & Aceite — Devoluções de compra
 
 > Thread `compras/playbook/08`. Derivados do `PurchaseReturnController` e da Blade `purchase_return/index`
@@ -150,10 +157,29 @@ last_run: "2026-12-11"
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php` (teste `UC-DEVC-15`).
 - **Status: 🧪**
 
+## UC-DEVC-16 · Com NF-e, o estoque sai na autorização e volta no cancelamento · `[T0]` `[estoque]`
+- **Persona:** o estoquista que só deve baixar a mercadoria quando a nota de devolução sai ("emitiu a nota, baixou do
+  estoque" — Luiz, 2026-12-11).
+- **Aceite:** Dado a compra com NF-e do fornecedor · Quando concluo a devolução de 16 un do local G · Então ela fica
+  "Concluída", a expedir: o saldo da compra já conta e o estoque de G não muda · E com a nota ainda a caminho nada sai ·
+  E com a nota autorizada G vai de 20 a 4 e a devolução fica "Expedida" (uma vez só) · E com a nota cancelada, ao
+  abrir a gaveta, G volta a 20 e a devolução fica a expedir de novo · E a nota de uma empresa não mexe no estoque da
+  outra.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DEVC-16`).
+- **Status: 🧪**
+
+## UC-DEVC-17 · A gaveta mostra o acerto, e cancelar o desfaz
+- **Aceite:** Dado a devolução concluída com crédito com o fornecedor · Quando abro a gaveta · Então vejo a opção, o
+  valor e que foi aplicada · E depois de cancelar, a gaveta mostra o acerto desfeito e o estoque de volta · E uma opção
+  fora da lista é recusada sem gravar nada.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DEVC-17`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Homologação real da NF-e de devolução de compra na SEFAZ (precisa de certificado; roteiro no handoff, seção 22).
 - [BACKLOG] Total devolvido e total devido (rodapé/KPIs) — decisão [W], com dupla prova.
 - [BACKLOG] Registrar pagamento, editar e excluir pela tela nova (PR próprio, regra mestre de valor).
+- [BACKLOG] Cancelar com a conta a receber já baixada no Financeiro: o serviço recusa ("estorne a baixa antes"), falta o teste.
 - [BACKLOG] Cancelar com o fornecedor já tendo pago mais do que a devolução valeria depois: o serviço recusa (C4), falta o teste.
 
 ## Trilha do tempo
@@ -163,3 +189,4 @@ last_run: "2026-12-11"
 - 2026-12-04 · [C] UC-DEVC-07 🧪 → ✅ (teste entrou na lane de Purchase no #11905; 5 pass no manifesto).
 - 2026-12-10 · [F+C] UC-DEVC-09..11 (onda 5 do roteiro "Devolução V3.2": ocorrências DC, abas, gaveta, cancelar).
 - 2026-12-11 · [F+C] UC-DEVC-12..15 (onda 6: NF-e de devolução de compra na gaveta).
+- 2026-12-11 · [F+C] UC-DEVC-16..17 (onda 7: expedição pela NF-e e acerto no Financeiro na gaveta).

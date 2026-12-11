@@ -46,6 +46,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $refacao_venda_id
  * @property string|null $refacao_os_modulo oficina | reparo: a refação abriu OS no módulo do setor (2026-12-09)
  * @property int|null $refacao_os_id a OS nova no módulo do setor
+ * @property string|null $expedicao onda 7 (compra): null = saiu ao concluir (antes da onda 7) | conclusao | nota
+ * @property \Illuminate\Support\Carbon|null $expedida_em onda 7 (compra): quando o estoque saiu
  */
 class DevolucaoOcorrencia extends Model
 {
@@ -75,8 +77,17 @@ class DevolucaoOcorrencia extends Model
 
     public const ESTADO_CANCELADA = 'cancelada';
 
-    /** Só na compra (onda 7). */
+    /** Só na compra (onda 7): o estoque já saiu (pela NF-e de devolução autorizada ou, sem nota, ao concluir). */
     public const ESTADO_EXPEDIDA = 'expedida';
+
+    // ── Onda 7 · como a mercadoria da devolução de compra sai do estoque (coluna `expedicao`) ──
+    // Null = antes da onda 7 ou com a chave desligada: saiu ao concluir, do local da compra.
+
+    /** Compra sem NF-e do fornecedor: o estoque sai ao concluir. */
+    public const EXPEDICAO_CONCLUSAO = 'conclusao';
+
+    /** Compra com NF-e: o estoque sai quando a NF-e de devolução é autorizada (decisão do Luiz, 2026-12-11). */
+    public const EXPEDICAO_NOTA = 'nota';
 
     public const CANAL_TELA = 'tela';
 
@@ -105,6 +116,19 @@ class DevolucaoOcorrencia extends Model
 
     /** Cobrar normalmente (só venda sem nota): o retorno não mexe no financeiro. */
     public const FIN_COBRAR = 'cobrar';
+
+    /** Onda 7 (compra): o fornecedor devolve o dinheiro — conta a receber com forma e vencimento. */
+    public const FIN_RECEBER = 'receber';
+
+    /**
+     * Onda 7 · rótulos do acerto da devolução de COMPRA (decisão do Luiz, 2026-12-11: "vai depender
+     * do acordado com o fornecedor"). `abater` e `credito` reusam os códigos da venda.
+     */
+    public const FIN_OPCOES_COMPRA = [
+        self::FIN_ABATER => 'Abater no que falta pagar da compra',
+        self::FIN_RECEBER => 'Fornecedor devolve o dinheiro (conta a receber)',
+        self::FIN_CREDITO => 'Crédito com o fornecedor',
+    ];
 
     /** Rótulos da tela, na ordem do protótipo. */
     public const FIN_OPCOES = [
@@ -157,6 +181,7 @@ class DevolucaoOcorrencia extends Model
         'fiscal_parametros' => 'array',
         'financeiro_aplicado_em' => 'datetime',
         'abatimento_total' => 'decimal:4',
+        'expedida_em' => 'datetime',
     ];
 
     /**
@@ -171,6 +196,19 @@ class DevolucaoOcorrencia extends Model
     public static function formatarNumero(string $area, int $sequencial): string
     {
         return sprintf('%s-%04d', self::PREFIXO[$area] ?? 'DV', $sequencial);
+    }
+
+    /**
+     * Onda 7 (compra): o estoque desta ocorrência já saiu? Antes da onda 7 (`expedicao` null) saía ao
+     * concluir; sem nota, também; com a NF-e, só depois de ela ser autorizada (`expedida_em`).
+     */
+    public function estoqueSaiu(): bool
+    {
+        if (! $this->contaNoAcumulado()) {
+            return false;
+        }
+
+        return $this->expedicao !== self::EXPEDICAO_NOTA || $this->expedida_em !== null;
     }
 
     /** Conta no acumulado (R2 e R3): efetivada e não cancelada. */

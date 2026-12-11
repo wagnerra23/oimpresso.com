@@ -37,7 +37,10 @@ class AddAccountTransaction
         if ($event->transactionPayment->method == 'advance') {
             // Adiantamento numa DEVOLUÇÃO é o vale-troca (US-VEST-021): a loja deve ao cliente,
             // então o saldo dele SOBE. Em venda/compra o adiantamento é usado e o saldo desce.
-            $sentido = \App\Services\Sells\ValeTrocaService::ehVale($event->transactionPayment) ? 'add' : 'deduct';
+            // Onda 7 (Devolução V3.2): na devolução de COMPRA é o crédito com o fornecedor, que também sobe.
+            $sobe = \App\Services\Sells\ValeTrocaService::ehVale($event->transactionPayment)
+                || \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::ehCreditoDoFornecedor($event->transactionPayment);
+            $sentido = $sobe ? 'add' : 'deduct';
             $this->transactionUtil->updateContactBalance($event->transactionPayment->payment_for, $event->transactionPayment->amount, $sentido);
             // Devolução V3.2, onda 3: pagar com o saldo consome primeiro o crédito que vence antes.
             if ($sentido === 'deduct') {
