@@ -189,4 +189,57 @@ describe('Vendas · listas simples · PT-01', () => {
     expect(toastOk).not.toHaveBeenCalled();
     expect(recargas).toHaveLength(0);
   });
+
+  it('UC-SSUB-07 · data, intervalo e próxima fatura saem como o servidor calculou, e a linha sabe o próprio id', async () => {
+    // Formato real do DataTable: `id` removido (vem no DT_RowId), data já no d/m/Y do business,
+    // intervalo como texto, próxima fatura "" na pausada. A 2ª linha é a de um servidor sem as
+    // colunas cruas novas — a tela não pode voltar a reler a data com `new Date()`.
+    respostas = [
+      {
+        ok: true,
+        json: {
+          data: [
+            {
+              DT_RowId: 31, transaction_date: '02/06/2025', transaction_date_iso: '2025-06-02', invoice_no: 'V-31',
+              subscription_no: 'ASS-31', name: 'Carla', business_location: 'Loja',
+              recur_interval: '30Dias', recur_interval_num: 30, recur_interval_type: 'days', upcoming_invoice: '02/07/2025',
+            },
+            {
+              DT_RowId: 32, transaction_date: '30/05/2025', invoice_no: 'V-32', subscription_no: 'ASS-32', name: 'Davi',
+              business_location: 'Loja', recur_interval: '1Mês', recur_interval_type: 'months',
+              recur_stopped_on: '2025-07-01', upcoming_invoice: '',
+            },
+          ],
+        },
+      },
+      { ok: true, json: { success: 1, msg: 'ok' } },
+    ];
+    render(
+      <Subscriptions
+        {...({
+          kpis: { total: 2, active: 1, stopped: 1 },
+          filters: {},
+          permissions: { update: true, delete: false },
+          urls: { datatable: '/sells/subscriptions-dt', toggle: '/sells/toggle', back: '/sells' },
+        } as any)}
+      />,
+    );
+    const ativa = (await screen.findByText('ASS-31')).closest('tr')!;
+    const pausada = screen.getByText('ASS-32').closest('tr')!;
+
+    expect(ativa.textContent).toContain('02/06/2025');
+    expect(ativa.textContent).not.toContain('06/02/25');
+    expect(ativa.textContent).toContain('30 dias');
+    expect(within(ativa).getByLabelText('Próxima fatura').textContent).toBe('02/07/2025');
+
+    expect(pausada.textContent).toContain('30/05/2025');
+    expect(pausada.textContent).toContain('1 mês');
+    expect(within(pausada).getByLabelText('Sem próxima fatura').textContent).toBe('—');
+    expect(within(pausada).queryByLabelText('Próxima fatura')).toBeNull();
+    expect(document.body.textContent).not.toContain('NaN');
+
+    fireEvent.click(within(pausada).getByRole('button', { name: 'Retomar assinatura ASS-32' }));
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThanOrEqual(2));
+    expect(String(vi.mocked(fetch).mock.calls[1][0])).toBe('/sells/toggle/32');
+  });
 });
