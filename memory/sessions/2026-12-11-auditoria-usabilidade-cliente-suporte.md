@@ -16,6 +16,12 @@ não gerar pergunta ao suporte. Modelo: auditoria do Financeiro do mesmo dia.
 
 Código auditado: `origin/main` em `bb76769ab9`, só leitura. Nada foi editado.
 
+## TL;DR
+
+- Limite de crédito do drawer nunca grava, mas a tela diz "Salvo"; `bloqueado` não barra venda; extrato da tela antiga do cliente nunca carrega; CPF inválido é gravado pelo autosave.
+- Particularidades BR: drawer sem IE/contribuinte/consumidor final e sem código IBGE do município (NF-e rejeita).
+- 5 riscos de valor (Tier 0) não corrigidos; o parse do limite vira 100× quando a gravação for consertada.
+
 ## 1. Método
 
 | Lado | Fonte | Como |
