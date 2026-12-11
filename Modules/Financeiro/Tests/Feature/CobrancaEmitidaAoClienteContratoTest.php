@@ -89,7 +89,7 @@ function envioContato(int $biz, int $owner, ?string $canal = null): int
     ]);
 }
 
-/** Emite um boleto BB CNAB de R$ 1.234,56 (centavos inteiros) e devolve o id da cobrança. */
+/** Emite um boleto BB CNAB fictício de 123456 centavos e devolve o id da cobrança. */
 function envioEmitir(object $t, int $contato, string $chave = ''): int
 {
     return (new PaymentGatewayService())->comCredencial($t->cred)->emitirBoleto(new EmitirCobrancaInput(

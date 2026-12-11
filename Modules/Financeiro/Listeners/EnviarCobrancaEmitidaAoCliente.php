@@ -156,7 +156,7 @@ class EnviarCobrancaEmitidaAoCliente implements ShouldQueue
         return ['enviado', null];
     }
 
-    /** Centavos inteiros → "R$ 1.234,56", sem float. */
+    /** Centavos inteiros → reais com milhar e vírgula (123456 → "1.234,56" com o prefixo R$), sem float. */
     private static function reais(int $centavos): string
     {
         $sinal = $centavos < 0 ? '-' : '';

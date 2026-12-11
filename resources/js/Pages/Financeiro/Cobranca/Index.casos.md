@@ -111,7 +111,7 @@ Status: 🧪 (`Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContrato
 Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap (...) cliente que pede em pix, e mandar por email"* → *"pode fazer agora faça em lotes"*. US-RB-060/061.
 - **UC-COBENV-01** · Emitir boleto ou Pix dispara `CobrancaEmitida` uma vez; emitir de novo com a mesma chave devolve a cobrança existente **sem** novo aviso.
 - **UC-COBENV-02** · Com "Enviar a cobrança ao emitir" desligado (padrão, em Configuração da empresa › Financeiro) nada sai e nada é registrado.
-- **UC-COBENV-03** · Ligado e cliente sem preferência: sai por e-mail e, com "Também por WhatsApp" ligado, pelo WhatsApp que atende cobrança. A mensagem leva valor (ex.: R$ 1.234,56), vencimento, descrição e o meio de pagar da cobrança (linha digitável, Pix copia e cola, link do PDF quando o banco devolve um). Reprocessar não manda de novo: uma linha por canal em `fin_cobranca_envios`.
+- **UC-COBENV-03** · Ligado e cliente sem preferência: sai por e-mail e, com "Também por WhatsApp" ligado, pelo WhatsApp que atende cobrança. A mensagem leva o valor formatado em reais (com milhar e vírgula, sem float), vencimento, descrição e o meio de pagar da cobrança (linha digitável, Pix copia e cola, link do PDF quando o banco devolve um). Reprocessar não manda de novo: uma linha por canal em `fin_cobranca_envios`.
 - **UC-COBENV-04** · Pix Automático e cartão não mandam mensagem: o débito é automático.
 - **UC-COBENV-05** · **[T0]** O aviso com a empresa vizinha não envia a cobrança de outra empresa.
 - **UC-COBENV-06** · Quem prefere WhatsApp recebe só por ele; se o WhatsApp não sai (sem canal, sem celular, opt-out), vai o e-mail, registrado como `fallback_whatsapp`.
