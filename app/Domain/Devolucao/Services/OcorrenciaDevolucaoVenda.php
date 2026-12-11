@@ -782,6 +782,9 @@ final class OcorrenciaDevolucaoVenda
             throw new SellReturnExceedsSold('Informe o motivo do cancelamento.');
         }
 
+        // Onda 5 (RMA): item enviado ao fabricante sairia do estoque duas vezes. Cancele o RMA antes.
+        app(RmaDaDevolucao::class)->travarCancelamentoDaOcorrencia($businessId, $ocorrencia);
+
         $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
         $itens = $this->itensDa($businessId, $ocorrencia);
         $temDevolver = $itens->contains(fn (DevolucaoOcorrenciaItem $i) => $i->resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER);

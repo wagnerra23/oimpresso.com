@@ -1220,6 +1220,14 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::get('/', [\App\Http\Controllers\DevolucaoVendaController::class, 'index'])->name('index');
         Route::get('/configuracao', [\App\Http\Controllers\DevolucaoDestinoController::class, 'edit'])->name('configuracao');
         Route::put('/configuracao', [\App\Http\Controllers\DevolucaoDestinoController::class, 'update'])->name('configuracao.salvar');
+        // Onda 5 · RMA: envio ao fabricante (um RMA por fornecedor, itens das ocorrências efetivadas).
+        Route::get('/rma', [\App\Http\Controllers\DevolucaoRmaController::class, 'index'])->name('rma.index');
+        Route::post('/rma', [\App\Http\Controllers\DevolucaoRmaController::class, 'abrir'])->name('rma.abrir');
+        Route::post('/rma/{rma}/enviar', [\App\Http\Controllers\DevolucaoRmaController::class, 'enviar'])->whereNumber('rma')->name('rma.enviar');
+        Route::post('/rma/{rma}/resolver', [\App\Http\Controllers\DevolucaoRmaController::class, 'resolver'])->whereNumber('rma')->name('rma.resolver');
+        Route::post('/rma/{rma}/cancelar', [\App\Http\Controllers\DevolucaoRmaController::class, 'cancelar'])->whereNumber('rma')->name('rma.cancelar');
+        // Relatório por causa (setor responsável), só leitura: período × causa, ocorrências e valor.
+        Route::get('/por-causa', [\App\Http\Controllers\DevolucaoPorCausaController::class, 'index'])->name('por_causa');
         Route::get('/venda/{venda}', [\App\Http\Controllers\DevolucaoVendaController::class, 'registrar'])->whereNumber('venda')->name('registrar');
         Route::post('/venda/{venda}/rascunho', [\App\Http\Controllers\DevolucaoVendaController::class, 'salvarRascunho'])->whereNumber('venda')->name('rascunho');
         Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->name('concluir');
@@ -1232,6 +1240,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/{ocorrencia}/confirmar', [\App\Http\Controllers\DevolucaoVendaController::class, 'confirmar'])->whereNumber('ocorrencia')->name('confirmar');
         Route::post('/{ocorrencia}/receber', [\App\Http\Controllers\DevolucaoVendaController::class, 'receber'])->whereNumber('ocorrencia')->name('receber');
         Route::post('/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoVendaController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
+        // Onda 5: aprovação por valor (alçada) do rascunho acima do limite da empresa.
+        Route::post('/{ocorrencia}/aprovar', [\App\Http\Controllers\DevolucaoVendaController::class, 'aprovar'])->whereNumber('ocorrencia')->name('aprovar');
         Route::delete('/{ocorrencia}', [\App\Http\Controllers\DevolucaoVendaController::class, 'excluir'])->whereNumber('ocorrencia')->name('excluir');
         // Onda 2: NF-e de devolução por ocorrência (prévia e emissão). Atrás de
         // nfebrasil.devolucao_pela_venda (desligada: 404) e da permissão fiscal.nfe.acoes.

@@ -172,6 +172,28 @@ interface Props {
   causas: { valor: string; rotulo: string }[];
   /** Troca no balcão (onda 4): prazo da troca por desistência e o cliente da venda nova da troca. */
   troca?: TrocaDaVenda;
+  /** Onda 5: aprovação por valor (alçada); limite null = a empresa não pede aprovação. */
+  aprovacao?: AprovacaoDaTela;
+  /** Onda 5: inspeção no recebimento (condições e se é obrigatória). */
+  inspecao?: InspecaoDaTela;
+}
+
+interface AprovacaoDaTela {
+  limite: number | null;
+  pode_aprovar: boolean;
+  pedida_em: string | null;
+  aprovada_em: string | null;
+  aprovada_total: number | null;
+}
+
+interface InspecaoDaTela {
+  obrigatoria: boolean;
+  condicoes: { valor: string; rotulo: string }[];
+}
+
+interface Laudo {
+  condicao: string;
+  obs: string;
 }
 
 interface TrocaDaVenda {
@@ -235,7 +257,7 @@ function jaVoltou(l: Linha): string | null {
 
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
 
-export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao, causas, troca }: Props) {
+export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao, causas, troca, aprovacao, inspecao }: Props) {
   const localDaVenda = `loc:${venda.location_id}`;
   const destinoDoMotivo = (codigo: string): string => {
     const m = motivos.find((x) => x.codigo === codigo);
@@ -474,17 +496,39 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   // Prazo da troca: só a desistência respeita; fora do prazo, só o administrador conclui.
   const foraDoPrazo = !!troca?.vencido && escolhidos.some((x) => troca.motivos_com_prazo.includes(x.f.motivo));
   const barradoPeloPrazo = foraDoPrazo && !troca?.pode_fora_do_prazo;
-  const podeConcluir = valido && (!temValor || escolhaCompleta(escolha)) && !barradoPeloPrazo;
+  // Onda 5 · alçada: acima do limite, só conclui quem aprova ou o rascunho aprovado até este total.
+  const [pedidaEm, setPedidaEm] = useState<string | null>(aprovacao?.pedida_em ?? null);
+  const acimaDoLimite = aprovacao?.limite != null && previa.total > aprovacao.limite + 0.005;
+  const aprovadaParaOTotal = aprovacao?.aprovada_total != null && previa.total <= aprovacao.aprovada_total + 0.005;
+  const barradoPelaAlcada = acimaDoLimite && !aprovacao?.pode_aprovar && !aprovadaParaOTotal;
+  // Onda 5 · inspeção: um laudo por item da venda que volta (vale para as partes "Devolver" dele).
+  const [laudos, setLaudos] = useState<Record<number, Laudo>>({});
+  const linhasQueVoltam = aDevolver.map((x) => x.l).filter((l, i, todas) => todas.findIndex((o) => o.sell_line_id === l.sell_line_id) === i);
+  const inspecionando = !!inspecao && temDevolver && receberEfetivo;
+  const faltaLaudo = inspecionando && inspecao.obrigatoria && linhasQueVoltam.some((l) => !laudos[l.sell_line_id]?.condicao);
+  const laudosDoPedido = (): Record<number, { condicao: string; obs: string | null }> | undefined => {
+    if (!inspecionando) return undefined;
+    const saida: Record<number, { condicao: string; obs: string | null }> = {};
+    for (const l of linhasQueVoltam) {
+      const laudo = laudos[l.sell_line_id];
+      if (laudo?.condicao) saida[l.sell_line_id] = { condicao: laudo.condicao, obs: laudo.obs.trim() || null };
+    }
+    return saida;
+  };
+  const podeConcluir = valido && (!temValor || escolhaCompleta(escolha)) && !barradoPeloPrazo && !barradoPelaAlcada && !faltaLaudo;
   // Troca no balcão: concluída com vale-troca, a venda nova abre com o cliente (o vale é saldo dele).
   const podeAbrirTroca = temValor && escolha.opcao === 'vale' && !!troca?.contact_id && venda.cliente_aceita_vale;
   const [abrirTroca, setAbrirTroca] = useState(true);
 
   const totalSaldo = venda.linhas.reduce((s, l) => s + l.saldo, 0);
 
-  const salvarRascunho = async () => {
+  const salvarRascunho = async (pedirAprovacao = false) => {
     if (!valido) return;
     setEnviando(true);
-    const r = await enviar<{ ocorrencia: OcorrenciaSalva }>(`/vendas/devolucoes/venda/${venda.id}/rascunho`, 'POST', pedido());
+    const r = await enviar<{ ocorrencia: OcorrenciaSalva }>(`/vendas/devolucoes/venda/${venda.id}/rascunho`, 'POST', {
+      ...pedido(),
+      pedir_aprovacao: pedirAprovacao,
+    });
     setEnviando(false);
     if (!r.ok || !r.dados) {
       toast.error(r.mensagem);
@@ -495,6 +539,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     const url = new URL(window.location.href);
     url.searchParams.set('rascunho', String(r.dados.ocorrencia.id));
     window.history.replaceState(window.history.state, '', url.toString());
+    if (pedirAprovacao) {
+      setPedidaEm(new Date().toISOString());
+      toast.success(`Rascunho ${r.dados.ocorrencia.numero} salvo; a aprovação foi pedida. Quem aprova aprova pela lista de devoluções.`);
+      return;
+    }
     toast.success(`Rascunho ${r.dados.ocorrencia.numero} salvo.`);
   };
 
@@ -515,9 +564,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             forma: escolha.opcao === 'parcela' ? escolha.forma : null,
             vencimento: escolha.opcao === 'parcela' ? escolha.vencimento : null,
             autorizacao: escolha.opcao === 'estorno' ? escolha.autorizacao.trim() : null,
+            parcela_titulo_id: escolha.opcao === 'abater' ? escolha.parcela : null,
           }
         : null,
       emitir_nfe: temDevolver && receberEfetivo && emitirNfe && (nfe?.disponivel ?? false),
+      inspecao: laudosDoPedido(),
     });
     setEnviando(false);
     if (!r.ok || !r.dados) {
@@ -1103,6 +1154,49 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                 </span>
               )
             )}
+            {inspecionando && (
+              <Stack gap={1} data-contract="inspecao" className="text-sm">
+                <Label>Inspeção no recebimento{inspecao.obrigatoria ? ' (obrigatória)' : ''}</Label>
+                {linhasQueVoltam.map((l) => (
+                  <Inline key={l.sell_line_id} gap={2} align="center" data-contract="inspecao-item">
+                    <span className="min-w-0 flex-1 truncate">{l.produto}</span>
+                    <Select
+                      value={laudos[l.sell_line_id]?.condicao || 'sem_laudo'}
+                      onValueChange={(v) =>
+                        setLaudos((x) => ({ ...x, [l.sell_line_id]: { condicao: v === 'sem_laudo' ? '' : v, obs: x[l.sell_line_id]?.obs ?? '' } }))
+                      }
+                    >
+                      <SelectTrigger className="h-[32px] w-48" aria-label={`Inspeção de ${l.produto}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="sem_laudo">Sem laudo</SelectItem>
+                        {inspecao.condicoes.map((c) => (
+                          <SelectItem key={c.valor} value={c.valor}>
+                            {c.rotulo}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      className="h-[32px] w-48"
+                      placeholder="Observação"
+                      aria-label={`Observação da inspeção de ${l.produto}`}
+                      maxLength={255}
+                      value={laudos[l.sell_line_id]?.obs ?? ''}
+                      onChange={(e) =>
+                        setLaudos((x) => ({ ...x, [l.sell_line_id]: { condicao: x[l.sell_line_id]?.condicao ?? '', obs: e.target.value } }))
+                      }
+                    />
+                  </Inline>
+                ))}
+                {linhasQueVoltam.some((l) => laudos[l.sell_line_id]?.condicao === 'avariado') && (
+                  <span className="text-xs text-muted-foreground" data-contract="inspecao-avariado">
+                    Item avariado vai para Perdas, qualquer que seja o depósito escolhido.
+                  </span>
+                )}
+              </Stack>
+            )}
             {podeAbrirTroca && (
               <Inline gap={2} className="items-start text-sm" data-contract="abrir-troca">
                 <Checkbox id="abrir-troca" checked={abrirTroca} onCheckedChange={(v) => setAbrirTroca(v === true)} />
@@ -1141,11 +1235,27 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             <Button onClick={concluir} disabled={!podeConcluir || enviando} data-contract="concluir">
               {receberEfetivo ? 'Concluir ocorrência' : 'Confirmar e aguardar recebimento'}
             </Button>
-            <Button variant="outline" onClick={salvarRascunho} disabled={!valido || enviando} data-contract="salvar-rascunho">
+            {barradoPelaAlcada && (
+              <Button variant="outline" onClick={() => salvarRascunho(true)} disabled={!valido || enviando} data-contract="pedir-aprovacao">
+                {pedidaEm ? 'Pedir aprovação de novo' : 'Pedir aprovação'}
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => salvarRascunho()} disabled={!valido || enviando} data-contract="salvar-rascunho">
               Salvar rascunho
             </Button>
             {!valido && escolhidos.length > 0 && (
               <span className="text-xs text-destructive">{refacaoCompleta ? 'Corrija os pontos marcados nos itens.' : 'Escolha o tipo e o motivo da refação.'}</span>
+            )}
+            {barradoPelaAlcada && aprovacao?.limite != null && (
+              <span className="text-xs text-destructive" data-contract="acima-do-limite">
+                Devolução de {fmtBRL(previa.total)} passa do limite de {fmtBRL(aprovacao.limite)}: precisa de aprovação.
+                {pedidaEm ? ` Aprovação pedida em ${fmtData(pedidaEm)}.` : ''}
+              </span>
+            )}
+            {faltaLaudo && (
+              <span className="text-xs text-destructive" data-contract="falta-laudo">
+                A inspeção é obrigatória: dê o laudo de cada item que volta.
+              </span>
             )}
             {barradoPeloPrazo && (
               <span className="text-xs text-destructive" data-contract="fora-do-prazo">

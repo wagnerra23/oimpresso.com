@@ -2,7 +2,7 @@
 // @covers-us US-REL-003
 
 declare(strict_types=1);
-// Cobre UC-LOS-01..05 (Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.casos.md) — CU-REL-GRAF-05, 06 e 09
+// Cobre UC-LOS-01..06 (Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.casos.md) — CU-REL-GRAF-05, 06 e 09
 // do SDD-relatorios-grafica-v1.0.
 
 use App\Domain\Fsm\Models\SaleProcessStage;
@@ -228,7 +228,8 @@ it('UC-LOS-05 · o total do período soma todas as OS do filtro, não só a pág
     $filtro = ['contact_id' => (string) $cliente];
 
     $total = app(LucroPorOs::class)->totalDoPeriodo($this->b98, $filtro, 'all');
-    expect($total)->toBe(['os' => 3, 'receita' => '240.0000', 'custo' => '99.5000', 'lucro' => '140.5000', 'margem_pct' => '58.54']);
+    expect($total)->toBe(['os' => 3, 'receita' => '240.0000', 'custo' => '99.5000', 'garantia' => '0.0000', 'abatido' => '0.0000',
+        'lucro' => '140.5000', 'margem_pct' => '58.54']);
 
     // Caminho 2: a soma das linhas que a tela mostra para o mesmo filtro.
     $linhas = collect(app(LucroPorOs::class)->pagina($this->b98, $filtro, 'all')->items());
@@ -241,7 +242,8 @@ it('UC-LOS-05 · o total do período soma todas as OS do filtro, não só a pág
 
     // Período sem OS: zeros e margem sem valor.
     expect(app(LucroPorOs::class)->totalDoPeriodo($this->b98, $filtro + ['start_date' => '2001-01-01', 'end_date' => '2001-01-31'], 'all'))
-        ->toBe(['os' => 0, 'receita' => '0.0000', 'custo' => '0.0000', 'lucro' => '0.0000', 'margem_pct' => null]);
+        ->toBe(['os' => 0, 'receita' => '0.0000', 'custo' => '0.0000', 'garantia' => '0.0000', 'abatido' => '0.0000',
+            'lucro' => '0.0000', 'margem_pct' => null]);
 });
 
 it('UC-LOS-05 · na tela, o total do período chega depois, numa recarga parcial', function () {
@@ -261,5 +263,142 @@ it('UC-LOS-05 · na tela, o total do período chega depois, numa recarga parcial
     $p = $this->actingAs($this->gestor)->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao,
         'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Partial-Component' => 'Producao/LucroPorOs/Index',
         'X-Inertia-Partial-Data' => 'total_periodo'])->get($url)->assertOk();
-    expect($p->json('props.total_periodo'))->toBe(['os' => 3, 'receita' => '240.0000', 'custo' => '99.5000', 'lucro' => '140.5000', 'margem_pct' => '58.54']);
+    expect($p->json('props.total_periodo'))->toBe(['os' => 3, 'receita' => '240.0000', 'custo' => '99.5000', 'garantia' => '0.0000',
+        'abatido' => '0.0000', 'lucro' => '140.5000', 'margem_pct' => '58.54']);
+});
+
+/**
+ * Arranjo do UC-LOS-06 (G-6, devolução onda 5), em cima de O1 (receita 100,00, custo congelado 62,00).
+ * Pula se a base não tem o retrabalho (onda 4) ou a devolução por ocorrência.
+ *
+ * @return array{g1: Ordem, g2: Ordem, g3: Ordem, c1: Ordem, g99: Ordem, b99: int}
+ */
+function losArranjoGarantia(object $t): array
+{
+    if (! Schema::hasColumn('pcp_ordens', 'retrabalho_tipo') || ! Schema::hasTable('devolucao_ocorrencia_itens')
+        || ! Schema::hasColumn('devolucao_ocorrencia_itens', 'resolucao')) {
+        $t->markTestSkipped('Retrabalho (pcp_ordens.retrabalho_tipo) ou devolução por ocorrência ausente.');
+    }
+    $linhaO1 = (int) $t->o1->transaction_sell_line_id;
+    // Linha de O1 com imposto: 25,00 sem imposto, 27,50 com. A receita (sem imposto) segue 100,00.
+    DB::table('transaction_sell_lines')->where('id', $linhaO1)->update(['unit_price_inc_tax' => '27.5000']);
+
+    // SUPERADMIN: fixture da empresa do teste, como a OS que a devolução abre (OsDeRetrabalho::abrir).
+    $retrabalho = fn (int $biz, int $venda, string $tipo, ?string $situacao, ?string $custoReal) => Ordem::withoutGlobalScopes()->create([
+        'business_id' => $biz, 'transaction_id' => $venda, 'transaction_sell_line_id' => null, 'product_id' => $t->pid,
+        'quantidade' => '1.0000', 'current_stage_id' => $situacao !== null ? ($t->etapa)($situacao) : null, 'custo_real' => $custoReal,
+        'origem' => Ordem::ORIGEM_RETRABALHO, 'retrabalho_tipo' => $tipo, 'retrabalho_de_linha_id' => $linhaO1]);
+
+    $g1 = $retrabalho($t->b98, $t->v, Ordem::RETRABALHO_GARANTIA, 'concluida', '15.0000');
+    $g2 = $retrabalho($t->b98, $t->v, Ordem::RETRABALHO_GARANTIA, 'em_execucao', null);
+    $g3 = $retrabalho($t->b98, $t->v, Ordem::RETRABALHO_GARANTIA, 'cancelada', '1000.0000');
+    $c1 = $retrabalho($t->b98, $t->v, Ordem::RETRABALHO_COBRAVEL, 'concluida', '7.0000');
+
+    // G2 em execução: 5,00 de material consumido hoje.
+    DB::table('pcp_consumos')->insert(['business_id' => $t->b98, 'chave' => 'los-g-'.uniqid(), 'ordem_id' => $g2->id,
+        'programacao_id' => (int) DB::table('pcp_programacoes')->where('business_id', $t->b98)->where('os_id', $t->o1->id)->value('id'),
+        'product_id' => $t->pid, 'variation_id' => ($t->variacao)(), 'quantidade' => '1.0000', 'custo' => '5.0000',
+        'transaction_id' => $t->v, 'transaction_sell_line_id' => $linhaO1, 'user_id' => $t->op->id,
+        'momento' => now(), 'created_at' => now(), 'updated_at' => now()]);
+
+    // Empresa 99: retrabalho em garantia e abatimento apontados para a linha da 98 — não podem entrar.
+    $b99 = (int) $t->seededSupportClientTenant()->id;
+    $v99 = ($t->venda)($b99);
+    // SUPERADMIN: OS da empresa 99, para provar que não entra na 98.
+    $g99 = $retrabalho($b99, $v99, Ordem::RETRABALHO_GARANTIA, null, '500.0000');
+
+    $abater = function (int $biz, int $venda, string $estado, ?string $efetivadaEm, string $resolucao, string $total) use ($linhaO1) {
+        $seq = (int) DB::table('devolucao_ocorrencias')->where('business_id', $biz)->where('area', 'venda')->max('sequencial') + 1;
+        $oc = DB::table('devolucao_ocorrencias')->insertGetId(['business_id' => $biz, 'area' => 'venda', 'sequencial' => $seq,
+            'numero' => sprintf('DV-%04d', $seq), 'origem_transaction_id' => $venda, 'estado' => $estado, 'efetivada_em' => $efetivadaEm,
+            'created_at' => now(), 'updated_at' => now()]);
+        DB::table('devolucao_ocorrencia_itens')->insert(['business_id' => $biz, 'ocorrencia_id' => $oc, 'transaction_sell_line_id' => $linhaO1,
+            'quantidade' => '1.0000', 'preco_unitario' => $total, 'total' => $total, 'resolucao' => $resolucao,
+            'created_at' => now(), 'updated_at' => now()]);
+    };
+    $abater($t->b98, $t->v, 'concluida', now()->toDateTimeString(), 'abater', '11.0000');   // conta: 11,00 × 25 ÷ 27,5 = 10,00
+    $abater($t->b98, $t->v, 'rascunho', null, 'abater', '50.0000');                          // rascunho: fora
+    $abater($t->b98, $t->v, 'cancelada', now()->toDateTimeString(), 'abater', '40.0000');    // cancelada: fora
+    $abater($t->b98, $t->v, 'concluida', now()->toDateTimeString(), 'devolver', '25.0000');  // devolveu, não abateu: fora
+    $abater($b99, $v99, 'concluida', now()->toDateTimeString(), 'abater', '300.0000');        // empresa 99: fora
+
+    return ['g1' => $g1, 'g2' => $g2, 'g3' => $g3, 'c1' => $c1, 'g99' => $g99, 'b99' => $b99];
+}
+
+/**
+ * UC-LOS-06 — garantia e abatimento entram na margem da OS ORIGINAL (decisão de 2026-12-09).
+ * Conta à mão, O1: X = receita 4 × 25,00 = 100,00 · Y = custo congelado 62,00
+ *   Z = garantia = G1 concluída 15,00 (congelado) + G2 em execução 5,00 (material de hoje) = 20,00
+ *       (G3 cancelada, 1.000,00, fora; a OS da empresa 99, 500,00, fora)
+ *   W = abatido = 11,00 com imposto × 25,00 ÷ 27,50 = 10,00
+ *       (rascunho 50,00, cancelado 40,00, item "devolver" 25,00 e o da empresa 99, 300,00: fora)
+ *   lucro = X − Y − Z − W = 100,00 − 62,00 − 20,00 − 10,00 = 8,00 · margem 8,00 ÷ 100,00 = 8,00% (antes 38,00%)
+ *   C1 (cobrável, concluída, 7,00) segue como linha própria: receita 0,00 · lucro −7,00 · sem margem.
+ * Total do período, só desta venda: O1 + O2 + O4 + C1 = 4 OS · receita 100,00 + 60,00 + 80,00 + 0,00 = 240,00 ·
+ *   custo 62,00 + 7,50 + 30,00 + 7,00 = 106,50 · garantia 20,00 · abatido 10,00 ·
+ *   lucro 240,00 − 106,50 − 20,00 − 10,00 = 103,50 · margem 103,50 ÷ 240,00 = 43,125% → 43,13%.
+ */
+it('UC-LOS-06 · garantia e abatimento entram na margem da OS original; o retrabalho em garantia não vira linha', function () {
+    $a = losArranjoGarantia($this);
+    $antes = DB::table('pcp_ordens')->where('business_id', $this->b98)->orderBy('id')->pluck('custo_real')->all();
+
+    $linhas = ($this->linhasDoRelatorio)();
+
+    expect($linhas->get($this->o1->id))->toMatchArray(['receita' => '100.0000', 'custo' => '62.0000', 'garantia' => '20.0000',
+        'abatido' => '10.0000', 'lucro' => '8.0000', 'margem_pct' => '8.00', 'margem_sem_garantia_pct' => '38.00', 'confere' => true]);
+    // O retrabalho em garantia não vira linha (nem o cancelado, nem o da 99); o cobrável segue como hoje.
+    expect($linhas->has($a['g1']->id))->toBeFalse()
+        ->and($linhas->has($a['g2']->id))->toBeFalse()
+        ->and($linhas->has($a['g3']->id))->toBeFalse()
+        ->and($linhas->has($a['g99']->id))->toBeFalse();
+    expect($linhas->get($a['c1']->id))->toMatchArray(['receita' => '0.0000', 'custo' => '7.0000', 'garantia' => '0.0000',
+        'abatido' => '0.0000', 'lucro' => '-7.0000', 'margem_pct' => null]);
+    // Outras OS da venda não pegam garantia nem abatimento de O1.
+    expect($linhas->get($this->o2->id))->toMatchArray(['garantia' => '0.0000', 'abatido' => '0.0000', 'lucro' => '52.5000', 'margem_pct' => '87.50']);
+
+    // Caminho 2: o custo de cada retrabalho é o da Ficha da OS dele (uma conta, um lugar).
+    $ficha = app(PrevistoRealizadoDaOrdem::class);
+    $z = LucroPorOs::dm((string) $ficha->daOrdem($this->b98, $a['g1']->id)['realizado'])
+        + LucroPorOs::dm((string) $ficha->daOrdem($this->b98, $a['g2']->id)['realizado']);
+    expect(LucroPorOs::texto($z))->toBe('20.0000');
+
+    // Caminho 3: linhas cruas, em centavos — X − Y − Z − W.
+    $c = losRecalcular($this->o1->id);
+    $w = (int) round(11.00 * 25.00 / 27.50 * 100);
+    expect(losCentavos($linhas->get($this->o1->id)['lucro']))->toBe($c['receita'] - 6200 - (1500 + 500) - $w);
+
+    // Total do período isolado num cliente só desta venda.
+    $cliente = DB::table('contacts')->insertGetId(['business_id' => $this->b98, 'type' => 'customer', 'name' => 'LOS '.uniqid(),
+        'mobile' => '0', 'created_by' => $this->op->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('transactions')->where('id', $this->v)->update(['contact_id' => $cliente]);
+    $filtro = ['contact_id' => (string) $cliente];
+    $total = app(LucroPorOs::class)->totalDoPeriodo($this->b98, $filtro, 'all');
+    expect($total)->toBe(['os' => 4, 'receita' => '240.0000', 'custo' => '106.5000', 'garantia' => '20.0000', 'abatido' => '10.0000',
+        'lucro' => '103.5000', 'margem_pct' => '43.13']);
+
+    // O total é a soma das linhas da tela para o mesmo filtro.
+    $pagina = collect(app(LucroPorOs::class)->pagina($this->b98, $filtro, 'all')->items());
+    $soma = fn (string $k) => LucroPorOs::texto($pagina->sum(fn (array $l) => LucroPorOs::dm($l[$k])));
+    expect([$total['custo'], $total['garantia'], $total['abatido'], $total['lucro']])
+        ->toBe([$soma('custo'), $soma('garantia'), $soma('abatido'), $soma('lucro')]);
+
+    // Só leitura: nada foi gravado.
+    expect(DB::table('pcp_ordens')->where('business_id', $this->b98)->orderBy('id')->pluck('custo_real')->all())->toBe($antes);
+});
+
+it('UC-LOS-06 · na tela, o total da página soma garantia e abatido e a empresa 99 não entra', function () {
+    $this->partialMock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(fn ($b, $perm) => $perm === 'producao_module'));
+    $a = losArranjoGarantia($this);
+    $cliente = DB::table('contacts')->insertGetId(['business_id' => $this->b98, 'type' => 'customer', 'name' => 'LOS '.uniqid(),
+        'mobile' => '0', 'created_by' => $this->op->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('transactions')->where('id', $this->v)->update(['contact_id' => $cliente]);
+
+    $props = $this->actingAs($this->gestor)->get('/producao/relatorios/lucro-por-os?contact_id='.$cliente)->assertOk()
+        ->viewData('page')['props'];
+    $ids = collect($props['linhas'])->pluck('id')->all();
+
+    expect($ids)->toContain($this->o1->id)->toContain($a['c1']->id)
+        ->not->toContain($a['g1']->id)->not->toContain($a['g2']->id)->not->toContain($a['g99']->id);
+    expect($props['total_pagina'])->toMatchArray(['garantia' => '20.0000', 'abatido' => '10.0000', 'lucro' => '103.5000']);
 });

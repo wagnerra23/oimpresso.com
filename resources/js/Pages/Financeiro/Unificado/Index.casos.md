@@ -864,8 +864,15 @@ Status: 🧪
 - **Status: 🧪**
 
 ## UC-FAGR-01 · Agrupar pela tela: permissão, empresa e cliente `[T0]` `[must]`
-- **Aceite:** Sem a permissão `financeiro.titulo.agrupar` · Então 403 e nada muda · Com uma parcela de outra empresa no pedido · Então 422 e nada muda · Parcelas de clientes diferentes · Então 422 ("mesmo cliente") · Desfazer um agrupamento de outra empresa · Então 404 e o grupo segue ativo.
+- **Aceite:** Sem a permissão `financeiro.titulo.agrupar` (e sem a de baixar contas a receber, ver UC-FAGR-02) · Então 403 e nada muda · Com uma parcela de outra empresa no pedido · Então 422 e nada muda · Parcelas de clientes diferentes · Então 422 ("mesmo cliente") · Desfazer um agrupamento de outra empresa · Então 404 e o grupo segue ativo.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FAGR-01`.
+- **Status: 🧪**
+
+## UC-FAGR-02 · Quem dá baixa em contas a receber também agrupa `[T0]` `[must]`
+> Decisão 6 do Luiz (2026-12-10): agrupar tem o mesmo risco de dar baixa a receber. A permissão
+> própria segue valendo; não muda nenhum papel já cadastrado — a regra está na checagem.
+- **Aceite:** Dado um usuário com `financeiro.contas_receber.baixar` e sem `financeiro.titulo.agrupar` · Quando agrupa a receber 1.600,00 com a pagar 350,00 do mesmo cliente · Então nasce a parcela de 1.250,00 a receber e ele também pode desfazer · Dado um usuário só com a visão do Financeiro · Então 403 nos dois e nada muda · Dado um usuário da empresa 99 com a baixa a receber · Quando pede as parcelas da empresa 98 · Então 422 e nada muda.
+- **Teste:** `Modules/Financeiro/Tests/Feature/AgruparParcelasPermissaoContratoTest.php` — `UC-FAGR-02`.
 - **Status: 🧪**
 
 ---

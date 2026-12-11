@@ -585,11 +585,7 @@ class UnificadoController extends Controller
             case 'agrupar': {
                 // 2026-12-09 (PR #12132, decisão do Luiz): junta a receber + a pagar do mesmo
                 // cliente numa parcela nova pelo saldo; as originais não mudam de valor.
-                abort_unless(
-                    $request->user()?->can('financeiro.titulo.agrupar') || $request->user()?->can('superadmin'),
-                    403,
-                    'Sem permissão para agrupar parcelas.'
-                );
+                abort_unless($this->podeAgrupar($request), 403, 'Sem permissão para agrupar parcelas.');
                 $vencimento = isset($payload['vencimento']) && is_string($payload['vencimento']) && $payload['vencimento'] !== ''
                     ? $payload['vencimento'] : null;
                 try {
@@ -1794,17 +1790,27 @@ class UnificadoController extends Controller
      * Mapeia Titulo (schema real) pro shape esperado pelo Index.tsx (schema do protótipo).
      */
     /**
+     * Quem pode agrupar (e desfazer) parcelas. Decisão 6 do Luiz (2026-12-10): vale para quem já
+     * dá baixa em contas a receber — mesmo nível de risco — além de quem tem a permissão própria.
+     * Feito na checagem, não por migration, para não mexer nos papéis que as empresas já têm.
+     */
+    private function podeAgrupar(Request $request): bool
+    {
+        $user = $request->user();
+
+        return (bool) ($user?->can('financeiro.titulo.agrupar')
+            || $user?->can('financeiro.contas_receber.baixar')
+            || $user?->can('superadmin'));
+    }
+
+    /**
      * POST /financeiro/unificado/agrupamentos/{id}/desfazer — desfaz o agrupamento de parcelas:
      * estorna as baixas de compensação das originais e cancela a parcela nova (recusado se ela já
      * teve recebimento). Mesma permissão de agrupar. Tier 0: o grupo é procurado na empresa.
      */
     public function desfazerAgrupamento(Request $request, int $id): RedirectResponse
     {
-        abort_unless(
-            $request->user()?->can('financeiro.titulo.agrupar') || $request->user()?->can('superadmin'),
-            403,
-            'Sem permissão para desfazer agrupamento.'
-        );
+        abort_unless($this->podeAgrupar($request), 403, 'Sem permissão para desfazer agrupamento.');
         $businessId = (int) session('user.business_id');
         $validated = $request->validate(['motivo' => 'required|string|min:3|max:255']);
         try {

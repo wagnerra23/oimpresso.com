@@ -16,6 +16,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { fmtBRL } from './ocorrencia';
+import { parcelasEmAberto, previaDoAgrupamento } from './regrasDaEscolha';
 
 export type OpcaoFinanceira = 'abater' | 'credito' | 'vale' | 'parcela' | 'estorno' | 'cobrar';
 
@@ -59,6 +60,8 @@ export interface Escolha {
   forma: string;
   vencimento: string;
   autorizacao: string;
+  /** "Abater": de qual parcela a receber sai o abatimento (decisão 8). O servidor confere. */
+  parcela: number | null;
 }
 
 interface Props {
@@ -90,14 +93,23 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, stri
         `${s.prazo.aberto ? '' : 'O caixa da venda continua fechado; a devolução entra no Financeiro de hoje. '}Forma: ${forma.toLowerCase()}.`,
       ];
     case 'abater': {
-      // 2026-12-09: a parcela da venda não muda; o Financeiro agrupa as duas (+aberto − valor).
-      const saldo = s.em_aberto - valor;
-      return [
-        `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada. A parcela da venda não muda.`,
-        saldo >= -0.005
-          ? `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): fica ${fmtBRL(saldo)} a receber.`
-          : `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): sobra ${fmtBRL(-saldo)} a pagar ao cliente.`,
-      ];
+      // Decisão 8: o abatimento sai da parcela escolhida. Decisão 4 (2026-12-10): ao concluir, a
+      // parcela a pagar já sai agrupada com ela (+aberto − valor), vencendo com ela; com boleto
+      // registrado no banco, não agrupa sozinho (fica para o Financeiro).
+      const primeira = `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada, agrupada com a parcela escolhida.`;
+      const p = previaDoAgrupamento(parcelasEmAberto(s).find((x) => x.titulo_id === e.parcela), valor, hojeIso());
+      if (!p) return [primeira, 'Não há parcela em aberto para agrupar.'];
+      if (p.comBoleto) {
+        return [
+          primeira,
+          `A parcela ${p.numero} tem boleto registrado no banco, então não agrupa sozinho. O Financeiro agrupa depois de cancelar o boleto, senão o boleto antigo continua pagável.`,
+        ];
+      }
+      const com = `Ao receber, agrupada com a parcela ${p.numero} (${fmtBRL(p.aberto)})`;
+      const vence = p.vencimento ? `, vence em ${fmtData(p.vencimento).slice(0, 5)}` : '';
+      if (p.saldo > 0.005) return [primeira, `${com}: fica ${fmtBRL(p.saldo)} a receber${vence}.`];
+      if (p.saldo < -0.005) return [primeira, `${com}: sobra ${fmtBRL(-p.saldo)} a pagar ao cliente${vence}.`];
+      return [primeira, `${com}: fica quitada, o cliente não paga mais nada por ela.`];
     }
     default:
       return ['Escolha o que fazer com o valor.', ''];
@@ -109,6 +121,7 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
   const pagas = s.parcelas.filter((p) => p.aberto <= 0.005).length;
   const situacaoTitulo = s.parcelas.length === 0 ? null : pagas === s.parcelas.length ? 'Pago' : pagas > 0 ? 'Parcial' : 'Em aberto';
   const [ef1, ef2] = efeito(s, escolha, valor);
+  const abertas = parcelasEmAberto(s);
 
   return (
     <Stack gap={3} className="text-sm" data-contract="escolha-financeira">
@@ -173,6 +186,24 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
             </Select>
           </Stack>
         </Inline>
+      )}
+
+      {escolha.opcao === 'abater' && abertas.length > 0 && (
+        <Stack gap={1} className="ml-6" data-contract="abater-parcela">
+          <Label className="text-xs">Abater da parcela</Label>
+          <Select value={escolha.parcela === null ? undefined : String(escolha.parcela)} onValueChange={(v) => mudar({ parcela: Number(v) })}>
+            <SelectTrigger className="h-[35px] w-80" aria-label="Parcela de onde sai o abatimento">
+              <SelectValue placeholder="Escolha a parcela" />
+            </SelectTrigger>
+            <SelectContent>
+              {abertas.map((p) => (
+                <SelectItem key={p.titulo_id} value={String(p.titulo_id)}>
+                  {`${p.numero} · vence ${fmtData(p.vencimento)} · ${fmtBRL(p.aberto)}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Stack>
       )}
 
       {escolha.opcao === 'estorno' && (
