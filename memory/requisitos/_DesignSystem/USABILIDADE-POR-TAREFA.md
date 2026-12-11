@@ -9,7 +9,7 @@ owner: wagner
 last_reviewed: "2026-12-07"
 ---
 
-# Usabilidade por tarefa real — 6 tarefas de cliente medidas no navegador
+# Usabilidade por tarefa real — tarefas de cliente medidas no navegador
 
 > **O que é:** teste de usabilidade por **tarefa** (não por tela). Cada tarefa é feita no navegador
 > como o usuário faria — clicando a partir da entrada do módulo — e o teste conta cliques, campos,
@@ -57,11 +57,12 @@ O aviso de cookies do 1º acesso é fechado **antes** de contar (aparece uma vez
 | T4 | Gráfica (Extreme, comunicação visual) | orçamento de banner 3×1 m em lona com ilhós e link de aceite para o cliente | `ComunicacaoVisual/Index.casos.md` UC-CV-10/11 + US-COMVIS-023 |
 | T5 | Balcão | cadastro de cliente novo com CPF e endereço pelo CEP | `Cliente/Index.charter.md` (drawer "Novo cliente") |
 | T6 | Balcão | consultar uma venda e reimprimir o recibo | `Sells/Index.casos.md` |
+| T7 | Gráfica (cliente final) | abrir o link de aceite da T4 sem login, aceitar o orçamento, e a OS aparecer para o vendedor | `ComunicacaoVisual/AceitePublico.casos.md` UC-CVACEP-03; prova a promessa "aprovado, vira OS sem redigitar" do `memory/requisitos/Cms/TEXTOS-DE-VENDA.md` (chega pelo #12284) (2026-12-11) |
 
 ## 3. Resultados medidos no CI
 
 **Nota 0–10 (critério explícito, calculado do JSON):** começa em 10 e perde
-- **0,25 por clique acima da meta** (máx. 3). Meta = menor caminho com fonte: T1 = 5 (JTBD da Larissa); nas demais, o mínimo lógico da tarefa, uma decisão indispensável = 1 clique (T2 = 2: Recebi + Confirmar; T3 = 16; T4 = 4; T5 = 3; T6 = 1: o ícone de imprimir da linha);
+- **0,25 por clique acima da meta** (máx. 3). Meta = menor caminho com fonte: T1 = 5 (JTBD da Larissa); nas demais, o mínimo lógico da tarefa, uma decisão indispensável = 1 clique (T2 = 2: Recebi + Confirmar; T3 = 16; T4 = 4; T5 = 3; T6 = 1: o ícone de imprimir da linha; T7 = 1: o cliente clica "Aceitar orçamento");
 - **1,0 por contorno** (navegação que a tela não oferece);
 - **0,5 por erro de console** (máx. 1,5);
 - **0,5 por defeito de atrito** registrado no passo (campo que recusa entrada pt-BR, fluxo que perde contexto, botão sem ação…), quando não já contado em clique ou contorno;

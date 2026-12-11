@@ -58,7 +58,10 @@ async function apareceu(alvo: Locator, timeout = 8_000): Promise<boolean> {
   );
 }
 
-const brl = (s: string | null) => Number((s ?? '').replace(/[^\d,]/g, '').replace(',', '.'));
+/** Link de aceite gerado na T4; a T7 o abre como o cliente (CI roda com 1 worker, na ordem do arquivo). */
+let linkAceiteT4: string | null = null;
+
+const brl = (s: string | null) =>Number((s ?? '').replace(/[^\d,]/g, '').replace(',', '.'));
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 test('T1 · Larissa · venda de balcão com 3 itens, desconto e pagamento misto (Sells/Create)', async ({ page }) => {
@@ -327,6 +330,7 @@ test('T4 · Gráfica · orçamento de banner 3×1 m em lona com ilhós e link de
   await m.passo('gerar link de aceite', async () => {
     await m.clicar(page.locator('[data-contract="enviar-cliente"]'));
     await expect(page.locator('#link-cliente')).toHaveValue(/^https?:\/\//, { timeout: 20_000 });
+    linkAceiteT4 = await page.locator('#link-cliente').inputValue(); // a T7 abre este link como o cliente
     const copiar = page.getByRole('button', { name: /Copiar link/i });
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
     await m.clicar(copiar);
@@ -479,4 +483,49 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
   }
 
   await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// T7 — prova a promessa de venda "aprovado, vira OS sem redigitar" (memory/requisitos/Cms/
+// TEXTOS-DE-VENDA.md, comunicação visual Micro). Fonte: AceitePublico.casos.md UC-CVACEP-03.
+// O cliente abre o link da T4 SEM login e aceita; a medição é do lado do cliente (meta 1 clique).
+// Depois, fora da medição, confere que a OS nasceu na lista de Ordens do vendedor.
+test('T7 · Gráfica · cliente aceita o orçamento pelo link e vira OS (ComunicacaoVisual)', async ({ page, browser }) => {
+  // Lista de OS do vendedor ANTES do aceite (fora da medição: só conta quantas há).
+  await entrar(page, '/comunicacao-visual/ordens');
+  const linhasOs = page.locator('[data-contract="lista"] tbody tr').filter({ hasNotText: /Nenhuma OS/i });
+  await expect(page.locator('[data-contract="lista"] table')).toBeVisible({ timeout: 20_000 });
+  const antes = await linhasOs.count();
+
+  const cliente = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'pt-BR' });
+  const pc = await cliente.newPage();
+  const m = new Medidor(pc, 'T7', 'Cliente aceita o orçamento pelo link e vira OS');
+  try {
+    await m.passo('abrir o link de aceite (sem login)', async () => {
+      if (!linkAceiteT4) throw new Error('a T4 não gerou o link de aceite — T7 depende dela');
+      await pc.goto(linkAceiteT4);
+      await expect(pc.locator('[data-contract="aceite-publico"]')).toBeVisible({ timeout: 20_000 });
+      m.iniciar();
+    });
+
+    await m.passo('aceitar o orçamento', async () => {
+      await m.clicar(pc.getByRole('button', { name: /Aceitar orçamento/i }));
+      await expect(pc.locator('[data-contract="feito"]')).toBeVisible({ timeout: 20_000 });
+    });
+
+    await m.passo('a OS aparece para o vendedor', async () => {
+      await page.reload();
+      await expect(page.locator('[data-contract="lista"] table')).toBeVisible({ timeout: 20_000 });
+      const nasceu = await expect(linhasOs).toHaveCount(antes + 1, { timeout: 15_000 }).then(() => true, () => false);
+      if (!nasceu) {
+        const agora = await linhasOs.count();
+        m.defeito(`T7: o cliente aceitou, mas a lista de Ordens tem ${agora} OS (antes ${antes}) — a OS não apareceu para o vendedor.`);
+        throw new Error('OS não nasceu do aceite');
+      }
+    });
+
+    await finalizar(m);
+  } finally {
+    await cliente.close();
+  }
 });
