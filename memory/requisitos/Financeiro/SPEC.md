@@ -2422,3 +2422,47 @@ _PR 2 — tela:_
 - [x] Até 5 dias de atraso segue em "Cobrança ativa" e em "Em aberto" (UC-COB-11, borda de 5 dias exatos).
 - [x] Só leitura: o status gravado não muda (UC-COB-11).
 - [x] Tier 0: cobrança de outra empresa não entra (UC-COB-11, 98 × 99).
+
+### US-FIN-091 · O boleto vai junto com a venda, o PDV, o faturamento e a nota — **P1**
+
+> owner: — · priority: p1 · estimate: 12h · type: story
+> blocked_by: decisões [W] D1–D4 abaixo
+
+**Implementado em:** _pendente_
+
+**Origem:** pedido [W] 2026-12-11, *"Na venda, PDV, faturamento, emissão de notas vai mandar o PDF junto. Crie os casos de uso de como deveria ser e confira"*, depois do botão de 2ª via (UC-COB-12 #12237, UC-FBT-16 #12239). A conferência abaixo foi feita no `main` de 2026-12-11, só leitura.
+
+**Conferência — como está hoje (verificado no código):**
+
+| Momento | Boleto nasce sozinho? | O que vai ao cliente | PDF do boleto junto? |
+|---|---|---|---|
+| Venda finalizada (Sells) | Não — só pelo botão do drawer (`POST /sells/{id}/emitir-cobranca`) | aviso `new_sale` (e-mail/SMS/WhatsApp pelo modelo de notificação); o WhatsApp pela API chama `NotificadorClienteWhatsapp::notificar` **sem anexo** (`app/Utils/NotificationUtil.php`, `enviarWhatsappPelaApi`) | **Não** |
+| PDV | Não | o mesmo aviso `new_sale`; o recibo 80mm só escreve "Boleto" como forma | **Não** |
+| Faturar (ação FSM) | Não | nada — a ação só muda a etapa (`app/Domain/Fsm/Modelos/CatalogoProcessos.php`, "Faturar") | **Não** |
+| NF-e autorizada | Não | e-mail com DANFE + XML (`DanfeNotaFiscalMail::attachments`, ligado por padrão); WhatsApp do DANFE por link, flag desligada | **Não** — os listeners da nota não leem `cobrancas` |
+| NFC-e | Não | e-mail do DANFE, desligado por padrão | **Não** |
+| NFS-e emitida | Não | nada ("Não envia ao tomador", `CatalogoProcessos.php` › nfse) | **Não** |
+| Régua de cobrança (09:00) | — | e-mail com Pix, linha digitável e **link** `Boleto: <url>` (`MeioDePagarDoTitulo::paragrafo`) | só link; boleto **CNAB fica sem link** (o PDF dele está em `payload_gateway.boleto_pdf_path`, que não é lido) |
+
+Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos (boleto, DANFE, Pix)", mas nenhum chamador passa boleto; o `SendBoletoEmailJob` citado em US-RB-ESC2 e US-RECURRINGBILLING-003 não existe em PHP nenhum; o evento `CobrancaEmitida` não é disparado pelos caminhos de venda nem de título; os e-mails do DANFE e do `new_sale` não checam o opt-out LGPD (a régua e o WhatsApp checam).
+
+**Decisões [W] antes de codar (o QUÊ — não é escolha técnica):**
+- **D1 · O boleto nasce sozinho?** Proposta: sim, quando a forma de pagamento da venda (ou da parcela) é boleto e a empresa tem conta de boleto ativa — um boleto por parcela — atrás de uma opção por empresa, desligada por padrão. Alternativa: continua manual (botão), e só o envio passa a ser automático.
+- **D2 · Anexo ou link?** Proposta: no e-mail, o PDF vai **anexado** (como o DANFE); no WhatsApp, vai como **link** (o canal de hoje só manda texto).
+- **D3 · Boleto CNAB (BB e outros por arquivo):** proposta: link assinado que expira em 7 dias (o mesmo prazo do link do DANFE) para quem não está logado.
+- **D4 · Nota e boleto juntos:** proposta: quando a NF-e/NFS-e é autorizada e a venda tem boleto em aberto, **uma mensagem só** com DANFE + XML + boleto; o aviso da venda não manda o boleto de novo.
+
+**Casos de uso — como deveria ser:**
+- [ ] **CU-BJ-01 · Venda a prazo no boleto** — Dado uma venda finalizada com forma boleto em 3 parcelas, numa empresa com conta de boleto e a opção ligada · Quando a venda é salva · Então nascem 3 boletos (um por parcela, com o vencimento da parcela) e o cliente recebe uma mensagem com os 3 PDFs e as linhas digitáveis. Venda à vista, Pix ou cartão não gera boleto. *Hoje: nada nasce nem vai.*
+- [ ] **CU-BJ-02 · PDV com boleto** — Dado uma venda no PDV com forma boleto · Quando é finalizada · Então o operador vê "Imprimir boleto" ao lado do recibo e o boleto vai ao cliente como no CU-BJ-01. *Hoje: o recibo só escreve "Boleto".*
+- [ ] **CU-BJ-03 · Faturar** — Dado uma venda em "Pronto pra faturar" com boleto ainda não enviado · Quando alguém executa Faturar · Então o boleto vai ao cliente, junto da nota se ela for emitida no mesmo ato (CU-BJ-04). *Hoje: Faturar só muda a etapa.*
+- [ ] **CU-BJ-04 · NF-e autorizada leva o boleto** — Dado uma NF-e autorizada de uma venda com boleto em aberto · Quando sai o e-mail do DANFE · Então ele leva DANFE + XML + PDF do boleto e a linha digitável; no WhatsApp, o link do DANFE e o do boleto. *Hoje: só DANFE + XML.*
+- [ ] **CU-BJ-05 · NFS-e leva o boleto** — Dado uma NFS-e emitida de uma venda com boleto · Quando a nota é autorizada · Então o tomador recebe o PDF da NFS-e e o do boleto. *Hoje: a NFS-e não é enviada a ninguém.*
+- [ ] **CU-BJ-06 · Não manda duas vezes** — Dado venda e nota disparando no mesmo minuto · Quando os dois envios acontecem · Então o mesmo boleto vai uma vez só; reenviar é manual (CU-BJ-09).
+- [ ] **CU-BJ-07 · Boleto sem PDF** — Dado um boleto que o banco registrou sem PDF · Quando o envio acontece · Então vai a linha digitável (e o Pix, se houver) e o histórico da cobrança registra "enviado sem PDF". Nunca envia mensagem vazia.
+- [ ] **CU-BJ-08 · LGPD e Tier 0** — O envio respeita o opt-out do cliente por canal (e-mail e WhatsApp, `Contact::canReceive*Notification`), inclusive no e-mail do DANFE que hoje não checa. Só anexa boleto da própria empresa (`business_id` da venda); o link do CNAB é assinado, expira e não abre boleto de outra empresa (98 × 99).
+- [ ] **CU-BJ-09 · Reenviar à mão** — No painel da cobrança e no drawer do título, "Enviar ao cliente" reenvia o boleto pelo canal escolhido, ao lado do "PDF / 2ª via" (UC-COB-12, UC-FBT-16).
+
+**Relaciona:** US-FIN-010 (gerar e mandar o boleto, `:296`), US-FIN-016 (boleto automático ao criar título — bloqueada), US-FIN-033 (régua; WhatsApp pendente), US-WA-032/319/320/321 (WhatsApp de mídia, venda e DANFE), US-RB-ESC2 e US-RECURRINGBILLING-003 (citam `SendBoletoEmailJob`, que não existe).
+
+**Fora desta US:** mandar arquivo de verdade pelo WhatsApp (o canal de hoje é só texto — US-WA-032); boleto da mensalidade (RecurringBilling).
