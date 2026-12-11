@@ -6,6 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Domain\Devolucao\Services\ExpedicaoDaDevolucaoCompra;
+use App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra;
 use App\Domain\Devolucao\Services\NfeDaDevolucaoCompra;
 use App\Domain\Devolucao\Services\NotaDoFornecedor;
 use App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra;
@@ -42,6 +44,11 @@ use Inertia\Response as InertiaResponse;
  *
  * Concluir aceita `fiscal` (os parâmetros) e `emitir_nfe` (emite logo depois; falha na emissão não
  * desfaz a devolução). Com a NF-e de devolução valendo, a ocorrência não cancela: a nota antes.
+ *
+ * Onda 7 · expedição e conta a pagar (chave `compras.devolucao_expedicao`, desligada por padrão):
+ * concluir aceita `locais` (purchase_line_id → local de onde o item sai; cada um tem de ser um local
+ * permitido ao usuário) e `financeiro` (abater | receber | credito, com forma e vencimento da conta a
+ * receber). Com a nota, o estoque sai quando a NF-e é autorizada e volta quando ela é cancelada.
  *
  * Atrás da mesma flag da lista React (`useV2ComprasDevolucoes`, PurchaseReturnController::FLAG_V2):
  * desligada, a tela antiga segue servindo e estas rotas levam para ela. Ligar a flag para todas as
@@ -99,6 +106,7 @@ class DevolucaoCompraController extends Controller
             'rascunho' => $rascunho,
             'xml_guardado' => (bool) config('nfebrasil.entrada_xml_enabled'),
             // Onda 6: com a NF-e de devolução de compra ligada, o painel "Regime e parâmetros".
+            'expedicao' => $this->expedicaoDaTela($businessId, $origem),
             'fiscal' => $this->nfe->ligadaParaUsuario($businessId)
                 ? Inertia::defer(fn () => $this->nfe->situacaoDaCompra($businessId, (int) $origem->id))
                 : null,
@@ -331,9 +339,13 @@ class DevolucaoCompraController extends Controller
             return response()->json(['mensagem' => $e->getMessage()], 422);
         }
         $ok = $evento->isAutorizado();
+        // Onda 7: a nota cancelada não vale mais — a mercadoria que tinha saído volta ao estoque.
+        $volta = $ok ? app(ExpedicaoDaDevolucaoCompra::class)->sincronizar($businessId, $ocorrencia) : null;
 
         return response()->json([
-            'mensagem' => $ok ? 'NF-e de devolução cancelada.' : 'A SEFAZ não confirmou o cancelamento ('.((string) ($evento->cstat_evento ?? $evento->status)).').',
+            'mensagem' => $ok
+                ? 'NF-e de devolução cancelada.'.($volta === 'voltou' ? ' A mercadoria voltou ao estoque e a devolução está a expedir de novo.' : '')
+                : 'A SEFAZ não confirmou o cancelamento ('.((string) ($evento->cstat_evento ?? $evento->status)).').',
             'ok' => $ok,
         ], $ok ? 200 : 422);
     }
@@ -397,6 +409,19 @@ class DevolucaoCompraController extends Controller
         if ($fiscal !== null) {
             $opcoes['fiscal_parametros'] = $fiscal;
         }
+        // Onda 7: locais de saída (só os permitidos ao usuário) e o acerto no Financeiro.
+        if (ExpedicaoDaDevolucaoCompra::ligadaPara($businessId)) {
+            $locais = (array) ($v['locais'] ?? []);
+            foreach ($locais as $local) {
+                if ((int) $local > 0) {
+                    $this->exigirLocal($businessId, (int) $local);
+                }
+            }
+            $opcoes['locais'] = $locais;
+            if ($concluir && isset($v['financeiro']) && is_array($v['financeiro'])) {
+                $opcoes['financeiro'] = $v['financeiro'];
+            }
+        }
 
         try {
             $o = $concluir
@@ -416,7 +441,7 @@ class DevolucaoCompraController extends Controller
         return response()->json(['ocorrencia' => $this->resumo($o), 'nfe' => $nfe]);
     }
 
-    /** @return array{itens: list<array{purchase_line_id:int, quantidade:mixed}>, motivo_geral?: string|null, rascunho_id?: int|null, fiscal?: array<string, mixed>|null, emitir_nfe?: bool|null} */
+    /** @return array{itens: list<array{purchase_line_id:int, quantidade:mixed}>, motivo_geral?: string|null, rascunho_id?: int|null, fiscal?: array<string, mixed>|null, emitir_nfe?: bool|null, locais?: array<int|string, mixed>|null, financeiro?: array{opcao?: string|null, forma?: string|null, vencimento?: string|null}|null} */
     private function validarItens(Request $request): array
     {
         $v = $request->validate([
@@ -427,6 +452,13 @@ class DevolucaoCompraController extends Controller
             'rascunho_id' => ['nullable', 'integer'],
             'fiscal' => ['nullable', 'array'],
             'emitir_nfe' => ['nullable', 'boolean'],
+            // Onda 7
+            'locais' => ['nullable', 'array', 'max:500'],
+            'locais.*' => ['nullable', 'integer'],
+            'financeiro' => ['nullable', 'array'],
+            'financeiro.opcao' => ['nullable', 'string', 'in:abater,receber,credito'],
+            'financeiro.forma' => ['nullable', 'string', 'max:20'],
+            'financeiro.vencimento' => ['nullable', 'date_format:Y-m-d'],
         ] + $this->regrasFiscais());
         $v['itens'] = array_values(array_map(fn ($i) => [
             'purchase_line_id' => (int) $i['purchase_line_id'],
@@ -533,10 +565,11 @@ class DevolucaoCompraController extends Controller
             ->where('i.business_id', $businessId)
             ->where('i.ocorrencia_id', $o->id)
             ->orderBy('i.id')
-            ->get(['i.purchase_line_id', 'i.quantidade', 'u.base_unit_multiplier'])
+            ->get(['i.purchase_line_id', 'i.quantidade', 'i.destino_location_id', 'u.base_unit_multiplier'])
             ->map(fn ($i) => [
                 'purchase_line_id' => (int) $i->purchase_line_id,
                 'quantidade' => round((float) $i->quantidade / ((float) ($i->base_unit_multiplier ?? 1) ?: 1.0), 4),
+                'local_id' => $i->destino_location_id === null ? null : (int) $i->destino_location_id,
             ])->all();
 
         return [
@@ -545,6 +578,47 @@ class DevolucaoCompraController extends Controller
             'motivo_geral' => $o->motivo_geral,
             'itens' => $itens,
             'fiscal' => is_array($o->fiscal_parametros) && $o->fiscal_parametros !== [] ? $o->fiscal_parametros : null,
+        ];
+    }
+
+    /**
+     * Onda 7 · o que a tela de registro precisa para a expedição e o acerto. Null com a chave
+     * desligada (a tela segue como na onda 6).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function expedicaoDaTela(int $businessId, Transaction $compra): ?array
+    {
+        if (! ExpedicaoDaDevolucaoCompra::ligadaPara($businessId)) {
+            return null;
+        }
+        $permitidos = auth()->user()->permitted_locations($businessId);
+        $locais = DB::table('business_locations')
+            ->where('business_id', $businessId)
+            ->when($permitidos !== 'all', fn ($q) => $q->whereIn('id', array_map('intval', (array) $permitidos)))
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])
+            ->all();
+        $modo = app(ExpedicaoDaDevolucaoCompra::class)->modo($businessId, $compra);
+        // A tela de compra não formata valor (charter): os números vão também em texto.
+        $util = app(Util::class);
+        $financeiro = app(FinanceiroDaDevolucaoCompra::class)->situacao($businessId, $compra);
+        $financeiro['em_aberto_texto'] = $util->num_f($financeiro['em_aberto'], true);
+        $financeiro['saldo_fornecedor_texto'] = $util->num_f($financeiro['saldo_fornecedor'], true);
+        $financeiro['parcelas'] = array_map(fn (array $p) => $p + [
+            'aberto_texto' => $util->num_f($p['aberto'], true),
+            'vencimento_texto' => \Carbon::parse($p['vencimento'])->format('d/m/Y'),
+        ], $financeiro['parcelas']);
+
+        return [
+            'modo' => $modo,
+            'texto' => $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA
+                ? 'Compra com NF-e: concluir separa a mercadoria, e o estoque sai quando a NF-e de devolução for autorizada.'
+                : 'Compra sem nota: o estoque sai ao concluir, do local escolhido em cada item.',
+            'local_padrao' => (int) $compra->location_id,
+            'locais' => $locais,
+            'financeiro' => $financeiro,
         ];
     }
 

@@ -15,6 +15,14 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
      UC-DCREG-01..09 seguem valendo. Novos: UC-DCREG-10..11, teste em
      tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php. -->
 
+<!-- REVALIDAÇÃO 2026-12-11 (G-6, onda 7 do roteiro Devolução V3.2, "Compras: expedição e conta a
+     pagar"): o Registrar.tsx ganhou a coluna "Sai de" (local de saída por item) e o bloco "Financeiro"
+     (_components/AcertoFinanceiroCompra.tsx: abater, receber do fornecedor ou crédito), atrás da chave
+     COMPRAS_DEVOLUCAO_EXPEDICAO (desligada por padrão). Com a chave desligada a prop `expedicao` é null,
+     a coluna e o bloco não aparecem, a gravação manda o mesmo corpo de antes e o servidor ignora
+     `locais` e `financeiro`: UC-DCREG-01..11 seguem valendo. Novos: UC-DCREG-12..15, teste em
+     tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php. -->
+
 # Casos de Uso & Aceite — Registrar — devolução de compra
 
 > **Status:** ✅ passa (prova no manifesto G-7) · 🧪 teste cita o UC (veredito do CI) · ⬜ não verificado · ❌ quebrou.
@@ -91,6 +99,40 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php` (testes `UC-DCREG-11` e `UC-DEVC-12`).
 - **Status: 🧪**
 
+## UC-DCREG-12 · Cada item sai do local escolhido; sem nota, sai ao concluir · `[T0]` `[estoque]`
+- **Persona:** o estoquista que separou a peça no local "garantia" para devolver ao fornecedor.
+- **Aceite:** Dado a compra sem NF-e do fornecedor, lançada no local L, e a mercadoria no local G · Quando concluo 16 un
+  saindo de G · Então G vai de 20 a 4, L não muda e a devolução já nasce "Expedida" · E a gaveta diz o local de saída
+  de cada item · E cancelar devolve ao local G · E um local de outra empresa é recusado sem gravar nada · E com a
+  chave desligada o local pedido é ignorado e o estoque sai do local da compra, como antes.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DCREG-12`).
+- **Status: 🧪**
+
+## UC-DCREG-13 · Abater no que falta pagar da compra · `[valor]`
+- **Persona:** o financeiro que ainda não pagou a compra e combinou com o fornecedor descontar a devolução.
+- **Aceite:** Dado a compra de 1.000,00 com a parcela a pagar em aberto · Quando concluo a devolução de 200,00 com
+  "Abater" · Então nasce uma parcela a receber de 200,00 (compensação, hoje) e a parcela da compra continua 1.000,00 ·
+  E o extrato do fornecedor diz 800,00, igual ao Financeiro (1.000,00 − 200,00; agrupadas, uma parcela de 800,00 a
+  pagar) · E cancelar antes de agrupar cancela a parcela a receber · E depois de agrupada a devolução não cancela.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DCREG-13`).
+- **Status: 🧪**
+
+## UC-DCREG-14 · O fornecedor devolve o dinheiro (conta a receber) · `[valor]`
+- **Aceite:** Dado a compra já paga · Quando concluo a devolução de 200,00 com "Fornecedor devolve o dinheiro", PIX,
+  vencimento daqui a 5 dias · Então nasce a conta a receber de 200,00 com essa forma e esse vencimento · E o extrato
+  diz que o fornecedor deve 200,00, igual ao Financeiro · E sem forma, ou com vencimento no passado, é recusado · E
+  "Abater" é recusado quando a compra não tem parcela a pagar em aberto · E cancelar cancela a conta a receber.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DCREG-14`).
+- **Status: 🧪**
+
+## UC-DCREG-15 · Crédito com o fornecedor · `[valor]`
+- **Aceite:** Dado a compra de 1.000,00 a pagar · Quando concluo a devolução de 200,00 com "Crédito com o fornecedor" ·
+  Então o saldo com o fornecedor vai de 0 a 200,00 (não vence: "a regra é deles") e a parcela de 1.000,00 continua ·
+  E o extrato diz 1.000,00, igual ao Financeiro · E com o crédito já usado a devolução não cancela · E com o crédito
+  inteiro cancelar tira o crédito.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DCREG-15`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.
 - [BACKLOG] Guardar o XML pela entrada por XML (`nfebrasil.entrada_xml_enabled` ligada) e ligar a nota guardada.
@@ -98,3 +140,4 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 ## Trilha do tempo
 - 2026-12-10 · [F+C] criado com a onda 5 do roteiro "Devolução V3.2 em produção".
 - 2026-12-11 · [F+C] UC-DCREG-10..11 (onda 6: painel da NF-e de devolução de compra).
+- 2026-12-11 · [F+C] UC-DCREG-12..15 (onda 7: local de saída por item e acerto no Financeiro).

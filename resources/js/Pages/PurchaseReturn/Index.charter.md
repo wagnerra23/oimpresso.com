@@ -66,6 +66,8 @@ devido — com os mesmos números que a Blade mostra.
 | R7 | Cancelar devolve ao estoque do local da compra e recalcula a devolução da compra; precisa de motivo e de `purchase.delete` | `OcorrenciaDevolucaoCompra::cancelar` |
 | R8 | Empresa sem ocorrência abre em "Por compra"; `estado=todas` fica em "Todas" | `PurchaseReturnController::index` |
 | R9 | A tela antiga não grava nem exclui devolução de compra com ocorrência | `PurchaseReturnController::store`/`destroy` |
+| R10 | Onda 7: "Expedida" = o estoque saiu. Com a NF-e, sai na autorização e volta no cancelamento; abrir a gaveta acerta o estoque pela nota | `ExpedicaoDaDevolucaoCompra::sincronizar` |
+| R11 | Onda 7: cancelar desfaz o acerto antes (parcela a receber cancelada, crédito retirado) e recusa se a parcela foi agrupada ou recebida, ou se o crédito já foi usado; o estoque volta ao local de onde saiu, só se saiu | `OcorrenciaDevolucaoCompra::cancelar` · `FinanceiroDaDevolucaoCompra::desfazer` |
 
 ## Refs
 
