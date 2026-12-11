@@ -392,8 +392,10 @@ class DevolucaoCompraController extends Controller
             $opcoes['motivo_geral'] = $v['motivo_geral'] ?? null;
         }
         $nfeLigada = $this->nfe->ligadaParaUsuario($businessId);
-        if ($nfeLigada && isset($v['fiscal']) && is_array($v['fiscal'])) {
-            $opcoes['fiscal_parametros'] = $v['fiscal'];
+        // Parâmetros fiscais só com a NF-e de devolução de compra ligada para o usuário (senão ignorados).
+        $fiscal = $nfeLigada ? ($v['fiscal'] ?? null) : null;
+        if ($fiscal !== null) {
+            $opcoes['fiscal_parametros'] = $fiscal;
         }
 
         try {
