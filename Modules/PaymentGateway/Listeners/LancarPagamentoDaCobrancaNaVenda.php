@@ -26,8 +26,8 @@ use Modules\PaymentGateway\Models\Cobranca;
  *   couber = alguém já registrou à mão ou o cliente pagou a mais: não lança e deixa no log,
  *   para nunca contar o mesmo dinheiro duas vezes.
  * - Idempotente: `transaction_no = PG-COB-<id>` sob trava da venda; retorno repetido não duplica.
- * - Desligado por padrão (`paymentgateway.lancar_pagamento_na_venda`). Ligar é decisão [W],
- *   depois de conferir quem hoje registra esses pagamentos à mão.
+ * - Ligado por padrão desde 2026-12-11 (`paymentgateway.lancar_pagamento_na_venda`, decisão [W]).
+ *   Desligar: `PAYMENTGATEWAY_LANCAR_PAGAMENTO_NA_VENDA=false` no .env.
  * - O business dono do SaaS fica de fora: lá o `OnCobrancaPagaCreateFinanceiroTitulo` já cria um
  *   título quitado da cobrança, e o pagamento na venda somaria o recebimento outra vez.
  *
