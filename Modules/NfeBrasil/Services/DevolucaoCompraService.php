@@ -260,8 +260,10 @@ class DevolucaoCompraService
             $nItem = (int) $det->getAttribute('nItem');
             $prod = $this->filho($det, 'prod');
             $qOrig = (float) $this->texto($prod, 'qCom');
-            if (! isset($quantidades[$nItem])) {
-                $total = false;
+            // Item da nota fora da devolução: a nota fica parcial (não é fallback, é a conta do total).
+            $vaiNaDevolucao = isset($quantidades[$nItem]);
+            $total = $total && $vaiNaDevolucao;
+            if (! $vaiNaDevolucao) {
                 continue;
             }
             $achados[] = $nItem;
@@ -1277,7 +1279,7 @@ class DevolucaoCompraService
         $pelaOrdem = false;
         if (count($mapa) < count($linhas) && count($linhas) === count($dets)) {
             $nItens = array_keys($dets);
-            foreach (array_values(array_keys($linhas)) as $i => $id) {
+            foreach (array_keys($linhas) as $i => $id) {
                 if (! isset($mapa[$id]) && ! in_array($nItens[$i], $mapa, true)) {
                     $mapa[$id] = $nItens[$i];
                     $pelaOrdem = true;

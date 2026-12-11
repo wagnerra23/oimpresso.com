@@ -17,7 +17,8 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { buscar, enviar } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
-import ParametrosFiscaisCompra, { ImportarXmlDaNota, parametrosIniciais, type FiscalCompra, type ParametrosFiscais } from './ParametrosFiscaisCompra';
+import ParametrosFiscaisCompra, { ImportarXmlDaNota } from './ParametrosFiscaisCompra';
+import { parametrosIniciais, type FiscalCompra, type ParametrosFiscais } from './fiscalCompra';
 
 interface NotaNfe {
   id: number;

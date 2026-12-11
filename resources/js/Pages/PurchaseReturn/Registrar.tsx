@@ -33,8 +33,8 @@ import { fmtDataBr } from '@/Lib/datetime-br';
 import { parseDecimalPtBR as numBR } from '@/Lib/numberPtBR';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { buscar, enviar } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
-import PainelNfeRegistro, { useEscolhaNfe } from './_components/PainelNfeRegistro';
-import type { FiscalCompra, ParametrosFiscais } from './_components/ParametrosFiscaisCompra';
+import PainelNfeRegistro from './_components/PainelNfeRegistro';
+import { useEscolhaNfe, type FiscalCompra, type ParametrosFiscais } from './_components/fiscalCompra';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoCompraController + NotaDoFornecedor

@@ -19,53 +19,7 @@ import { Switch } from '@/Components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 
-export interface ParametrosFiscais {
-  finalidade: string;
-  motivo: string;
-  st_modo: string;
-  contribuinte_ipi: boolean;
-  estorno_pis_cofins: boolean;
-  acessorios: boolean;
-  itens_nota: Record<string, number>;
-}
-
-export interface ItemDaNota {
-  n_item: number;
-  codigo: string;
-  descricao: string;
-  quantidade: number;
-  quantidade_texto: string;
-  unidade: string;
-  valor: number;
-  valor_texto: string;
-  cst: string;
-}
-
-/** Paridade NfeDaDevolucaoCompra::situacaoDaCompra (+ `parametros` na gaveta). */
-export interface FiscalCompra {
-  situacao: 'sem_nota' | 'sem_xml' | 'com_xml';
-  chave: string | null;
-  motivo: string | null;
-  regime: { crt: number; simples: boolean; lucro_real: boolean; mei: boolean; rotulo: string };
-  finalidades: Record<string, string>;
-  st_modos: Record<string, string>;
-  motivos: string[];
-  padrao: ParametrosFiscais;
-  itens_nota: ItemDaNota[];
-  linhas: { purchase_line_id: number; produto: string }[];
-  sugestao: Record<string, number>;
-  pela_ordem: boolean;
-  tem_st_retido: boolean;
-  tem_acessorios: boolean;
-  tem_pis: boolean;
-  parametros?: ParametrosFiscais;
-}
-
-/** Os parâmetros com que a tela abre: os gravados (rascunho/ocorrência) ou o padrão do servidor. */
-export function parametrosIniciais(fiscal: FiscalCompra, salvos?: Partial<ParametrosFiscais> | null): ParametrosFiscais {
-  const base = { ...fiscal.padrao, ...(fiscal.parametros ?? {}), ...(salvos ?? {}) };
-  return { ...base, itens_nota: { ...(base.itens_nota ?? {}) } };
-}
+import type { FiscalCompra, ParametrosFiscais } from './fiscalCompra';
 
 function csrf(): string {
   return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';

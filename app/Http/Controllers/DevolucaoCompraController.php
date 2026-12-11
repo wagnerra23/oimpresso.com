@@ -414,7 +414,7 @@ class DevolucaoCompraController extends Controller
         return response()->json(['ocorrencia' => $this->resumo($o), 'nfe' => $nfe]);
     }
 
-    /** @return array{itens: list<array{purchase_line_id:int, quantidade:mixed}>, motivo_geral?: string|null, rascunho_id?: int|null} */
+    /** @return array{itens: list<array{purchase_line_id:int, quantidade:mixed}>, motivo_geral?: string|null, rascunho_id?: int|null, fiscal?: array<string, mixed>|null, emitir_nfe?: bool|null} */
     private function validarItens(Request $request): array
     {
         $v = $request->validate([
