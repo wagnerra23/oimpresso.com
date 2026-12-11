@@ -61,13 +61,15 @@ class BoletosDaVendaParaAnexo
 
         $boletos = [];
         foreach ($cobrancas as $c) {
+            // getAttribute: a coluna aceita nulo no banco, o cast do model não diz isso ao PHPStan.
+            $vencimento = $c->getAttribute('vencimento');
             $ref = preg_replace('/[^0-9A-Za-z]/', '', (string) ($c->nosso_numero ?: $c->id));
             $boletos[] = [
                 'cobranca_id'     => (int) $c->id,
                 'nome'            => "boleto-{$ref}.pdf",
                 'pdf'             => $this->pdf($businessId, $c),
                 'linha_digitavel' => $this->texto($c->linha_digitavel),
-                'vencimento'      => $c->vencimento ? \Illuminate\Support\Carbon::parse($c->vencimento)->format('d/m/Y') : null,
+                'vencimento'      => $vencimento ? \Illuminate\Support\Carbon::parse($vencimento)->format('d/m/Y') : null,
                 'valor_centavos'  => (int) $c->valor_centavos,
             ];
         }
