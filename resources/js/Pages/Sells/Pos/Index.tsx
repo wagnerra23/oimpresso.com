@@ -8,7 +8,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link } from '@inertiajs/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Ban, Eye, MoreVertical, Pencil, Plus, Printer, Search, Trash2, Undo2, Wallet } from 'lucide-react';
+import { Ban, Eye, Pencil, Plus, Printer, Search, Trash2, Undo2, Wallet } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import AbasVendas from '../_components/AbasVendas';
 import StatusBadge from '@/Components/shared/StatusBadge';
@@ -26,6 +26,7 @@ import {
 import { Inline, Stack } from '@/Components/layout';
 import { fmtDataHoraBr } from '@/Lib/datetime-br';
 import SaleSheet from '../_components/SaleSheet';
+import BotaoAcoesLinha from '../_components/BotaoAcoesLinha';
 
 interface PosRow {
   id: number;
@@ -291,7 +292,7 @@ function AcoesVenda({ r, saldo, permissions, onVer, onExcluir }: {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Ações da venda ${r.invoice_no}`}><MoreVertical className="h-4 w-4" /></Button>
+        <BotaoAcoesLinha aria-label={`Ações da venda ${r.invoice_no}`} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
         <DropdownMenuItem onClick={onVer}><Eye className="mr-2 h-4 w-4" />Ver detalhe</DropdownMenuItem>
