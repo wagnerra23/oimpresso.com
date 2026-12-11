@@ -1,8 +1,9 @@
 // DrawerCobranca.tsx — drawer detalhe condicional por tipo (boleto/pix/pix_recv/card) + Timeline
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  X, Copy, ShieldCheck, AlertCircle, FileDown,
+  X, Copy, ShieldCheck, AlertCircle, FileDown, Mail, MessageCircle,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './atoms';
 import { Button } from '@/Components/ui/button';
 import { Inline } from '@/Components/layout';
@@ -10,6 +11,23 @@ import {
   brl, cn, copiar, fmtDate, fmtDateRel, piiMask, DRIVERS, ORIGENS, TIPOS,
   type Cobranca, type Account,
 } from '../_lib/cobranca-shared';
+
+type CanalEnvio = 'whatsapp' | 'email';
+
+// US-RB-062 — por que a 2ª via não saiu, na língua de quem atende (motivos de `fin_cobranca_envios`).
+const MOTIVO_NAO_ENVIADO: Record<string, string> = {
+  sem_email: 'o cliente não tem e-mail válido no cadastro',
+  opt_out_email: 'o cliente pediu para não receber e-mail',
+  sem_celular: 'o cliente não tem celular no cadastro',
+  sem_canal: 'a empresa não tem um WhatsApp para cobrança',
+  sem_whatsapp: 'o módulo WhatsApp não está ativo nesta empresa',
+  sem_consentimento: 'o cliente pediu para não receber WhatsApp',
+  falha_envio: 'o envio falhou; tente de novo',
+};
+
+function csrf(): string {
+  return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+}
 
 interface Props {
   cob: Cobranca;
@@ -22,6 +40,35 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
   const drawerRef = useRef<HTMLDivElement>(null);
   const drv = DRIVERS[cob.gateway];
   const acct = accounts.find(a => a.id === cob.account_id);
+  const [enviando, setEnviando] = useState<CanalEnvio | null>(null);
+
+  // US-RB-062 — 2ª via ao cliente, na hora em que ele pede.
+  async function enviarAoCliente(canal: CanalEnvio) {
+    const nome = canal === 'whatsapp' ? 'WhatsApp' : 'e-mail';
+    setEnviando(canal);
+    try {
+      const r = await fetch(`/financeiro/cobranca/${cob.id}/enviar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json', Accept: 'application/json',
+          'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ canal }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        toast.error(j?.message ?? `Não foi possível enviar (erro ${r.status}).`);
+      } else if (j.enviado) {
+        toast.success(`Cobrança enviada por ${nome}.`);
+      } else {
+        toast.error(`Não enviada por ${nome}: ${MOTIVO_NAO_ENVIADO[j.motivo] ?? j.motivo ?? 'motivo desconhecido'}.`);
+      }
+    } catch {
+      toast.error('Sem conexão. Tente de novo.');
+    } finally {
+      setEnviando(null);
+    }
+  }
 
   // WCAG 2.1: ESC fecha. Fica num efeito à parte porque `onClose` chega novo a cada render do pai.
   useEffect(() => {
@@ -134,6 +181,17 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
             Seguem fora por falta de rota: "Estornar" (sem rota refund) e "Cancelar"
             (POST /boletos/{id}/cancelar é pro model legacy BoletoRemessa, não pra
             PaymentGateway\Cobranca desta tela). */}
+        {cob.pode_enviar_ao_cliente && (
+          <Inline gap={2} className="border-t border-stone-200 p-3 bg-white" data-contract="cob-enviar-cliente">
+            <span className="text-xs text-stone-500 mr-1">Enviar ao cliente</span>
+            <Button size="sm" variant="outline" disabled={enviando !== null} onClick={() => enviarAoCliente('whatsapp')}>
+              <MessageCircle className="h-3 w-3" />{enviando === 'whatsapp' ? 'Enviando…' : 'WhatsApp'}
+            </Button>
+            <Button size="sm" variant="outline" disabled={enviando !== null} onClick={() => enviarAoCliente('email')}>
+              <Mail className="h-3 w-3" />{enviando === 'email' ? 'Enviando…' : 'E-mail'}
+            </Button>
+          </Inline>
+        )}
         {cob.tipo === 'boleto' && cob.tem_boleto_pdf && (
           <Inline gap={2} className="border-t border-stone-200 p-3 bg-white">
             <Button size="sm" variant="outline" asChild>

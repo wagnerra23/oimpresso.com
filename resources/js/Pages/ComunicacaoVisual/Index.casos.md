@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a fórmula do m² e o isolamento por business são o que não pode mudar — a tela vai ganhar OS, materiais e apontamento por cima disso, e nenhum deles pode afrouxar o cálculo nem o escopo.
 owner: wagner
-last_run: "2026-12-07"
-last_run_ci: "2026-12-07 — a tela ganhou o campo de prazo prometido (UC-CVPRZ-01); os casos novos (UC-CVPRZ-01/02, UC-CVFATP-01..03) rodam na lane verticais-pest e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — a tela ganhou o campo de cliente (UC-CVCLI-02/03); vitest local tests/js/cv-cliente-orcamento.test.tsx 4 passed e tests/js/cv-aceite-link.test.tsx 3 passed (o combobox de cliente entra como dublê); UC-CVCLI-01 roda na lane verticais-pest deste PR. Nenhum outro UC tocado. ---- 2026-11-21 — UC-CVINST-15..16 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json). UC-CVINST-17..19 passaram no GH run 44573304458 (verticais-pest, PR #11256) mas ainda não estão no manifesto, então seguem 🧪; nenhum outro UC tocado. ---- 2026-11-11 — revalidação depois do merge do main no PR #10737: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVHIG-01..03) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main no PR #10717: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVEMP-01..04) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main: a tela tem a mudança deste PR (limpa o link ao salvar, UC-CVACE-04) e a do #10685 (formatos aceitos no anexo, UC-CVARQ-07). GH run 42825757558 (verticais-pest, PR #10706, antes do merge) passou UC-CVACE-04 e UC-CVACEP-05/06; o #10685 traz o run 42825793065 da lane inteira; vitest local tests/js/cv-aceite-link.test.tsx 3 passed. Os outros UCs não foram rodados nesta data. ---- 2026-11-10 — a tela só passou a limpar o link ao salvar (UC-CVACE-04); vitest local tests/js/cv-aceite-link.test.tsx 3 passed; nenhum outro UC tocado nem rodado nesta data. ---- 2026-11-10 — GH run 42825793065 (verticais-pest, MySQL, PR #10685, commit 936431ad): a lane inteira 1287 passed / 12 skipped (9584 assertions), incluindo OrcamentoArquivosContratoTest UC-CVARQ-01..07; a mudança do Index.tsx foi só tirar .svg do seletor de arquivo (UC-CVARQ-07). ---- 2026-10-27 — GH run 40495854452 (verticais-pest, MySQL, PR #9994): OsPosCalculoContratoTest 5 passed (UC-CVPOS-01..05); os outros UCs da tela não foram rodados nesta data; a mudança do Index.tsx pelo #9860 (link de aceite, 2026-10-27) não foi revalidada aqui. ---- 2026-10-26 — a tela ganhou o cartão Roteiro da produção (UC-CVOS-11, #9900), depois composto com Stack; vitest local tests/js/cv-roteiro-padrao.test.tsx 2 passed; nenhum outro UC tocado. ---- 2026-10-21 — CT 100 MySQL, cópia isolada do branch a8ada7ef4: OrcamentoSalvarReabrirContratoTest 6 passed (39 assertions) + ViraOs/CustoPrevisto/CustoMaquina 16 passed; sem run id de CI. ---- 2026-10-13 (PR contratos de tela, modulos-faltantes thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora, nenhum calculo tocado. ---- REGISTRO ANTERIOR: last_run 2026-09-25. 2026-09-25 — GH run 36124963011 (verticais-pest, workflow_dispatch, MySQL, main 2e3f8adb4): MigrationsTest, Tier0GuardTest e MultiTenantTest PASS (lane vermelha só por Cms). CT 100 MySQL (worktree isolado em origin/main 1743f005a, sem run id): 10 arquivos, 58 passed / 10 failed (200 assertions) — ver §Revalidação 2026-09-25. Nenhum UC no manifesto G-7, logo nenhum ✅."
+last_run: "2026-12-11"
+last_run_ci: "2026-12-11 — a tela ganhou os acabamentos por peça, os campos de instalação e entrega e o botão do PDF (UC-CVACB-01..05, UC-CVPDF-01); vitest local tests/js/cv-acabamentos-orcamento.test.tsx 7 passed e os outros 7 arquivos cv-* 28 passed (35 no total). Os casos de servidor (UC-CVACB-01/04, UC-CVPDF-01/02, UC-CVNUM-01) rodam na lane verticais-pest deste PR, sem MySQL local. Nenhum outro UC rodado nesta data. ---- 2026-12-07 — a tela ganhou o campo de prazo prometido (UC-CVPRZ-01); os casos novos (UC-CVPRZ-01/02, UC-CVFATP-01..03) rodam na lane verticais-pest e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — a tela ganhou o campo de cliente (UC-CVCLI-02/03); vitest local tests/js/cv-cliente-orcamento.test.tsx 4 passed e tests/js/cv-aceite-link.test.tsx 3 passed (o combobox de cliente entra como dublê); UC-CVCLI-01 roda na lane verticais-pest deste PR. Nenhum outro UC tocado. ---- 2026-11-21 — UC-CVINST-15..16 viram ✅: verdict pass no manifesto publicado (scripts/casos-test-results.json). UC-CVINST-17..19 passaram no GH run 44573304458 (verticais-pest, PR #11256) mas ainda não estão no manifesto, então seguem 🧪; nenhum outro UC tocado. ---- 2026-11-11 — revalidação depois do merge do main no PR #10737: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVHIG-01..03) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main no PR #10717: este PR não muda o Index.tsx; a tela mudou no main pelo #10685 (UC-CVARQ-07) e pelo #10706 (UC-CVACE-04), revalidados nas entradas abaixo. Os UCs deste PR (UC-CVEMP-01..04) rodam na lane verticais-pest dele. ---- 2026-11-11 — revalidação depois do merge do main: a tela tem a mudança deste PR (limpa o link ao salvar, UC-CVACE-04) e a do #10685 (formatos aceitos no anexo, UC-CVARQ-07). GH run 42825757558 (verticais-pest, PR #10706, antes do merge) passou UC-CVACE-04 e UC-CVACEP-05/06; o #10685 traz o run 42825793065 da lane inteira; vitest local tests/js/cv-aceite-link.test.tsx 3 passed. Os outros UCs não foram rodados nesta data. ---- 2026-11-10 — a tela só passou a limpar o link ao salvar (UC-CVACE-04); vitest local tests/js/cv-aceite-link.test.tsx 3 passed; nenhum outro UC tocado nem rodado nesta data. ---- 2026-11-10 — GH run 42825793065 (verticais-pest, MySQL, PR #10685, commit 936431ad): a lane inteira 1287 passed / 12 skipped (9584 assertions), incluindo OrcamentoArquivosContratoTest UC-CVARQ-01..07; a mudança do Index.tsx foi só tirar .svg do seletor de arquivo (UC-CVARQ-07). ---- 2026-10-27 — GH run 40495854452 (verticais-pest, MySQL, PR #9994): OsPosCalculoContratoTest 5 passed (UC-CVPOS-01..05); os outros UCs da tela não foram rodados nesta data; a mudança do Index.tsx pelo #9860 (link de aceite, 2026-10-27) não foi revalidada aqui. ---- 2026-10-26 — a tela ganhou o cartão Roteiro da produção (UC-CVOS-11, #9900), depois composto com Stack; vitest local tests/js/cv-roteiro-padrao.test.tsx 2 passed; nenhum outro UC tocado. ---- 2026-10-21 — CT 100 MySQL, cópia isolada do branch a8ada7ef4: OrcamentoSalvarReabrirContratoTest 6 passed (39 assertions) + ViraOs/CustoPrevisto/CustoMaquina 16 passed; sem run id de CI. ---- 2026-10-13 (PR contratos de tela, modulos-faltantes thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (e um div sem classe em volta do PageHeader); nenhum UC afirma ancora, nenhum calculo tocado. ---- REGISTRO ANTERIOR: last_run 2026-09-25. 2026-09-25 — GH run 36124963011 (verticais-pest, workflow_dispatch, MySQL, main 2e3f8adb4): MigrationsTest, Tier0GuardTest e MultiTenantTest PASS (lane vermelha só por Cms). CT 100 MySQL (worktree isolado em origin/main 1743f005a, sem run id): 10 arquivos, 58 passed / 10 failed (200 assertions) — ver §Revalidação 2026-09-25. Nenhum UC no manifesto G-7, logo nenhum ✅."
 ---
 
 # Casos de Uso & Aceite — Hub + Calculadora de m² (`/comunicacao-visual`)
@@ -155,6 +155,14 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVPAC-01 | Empresa sem o pacote recebe 403 no hub, na agenda e na API, inclusive o admin | must | Camada 1 do pacote · auditoria 2026-11-05 I-04/S8 | `PacoteRotasContratoTest` | 🧪 |
 | UC-CVPAC-02 | Empresa com o pacote segue usando e a permissão continua valendo | must | Camada 1 do pacote · auditoria 2026-11-05 I-04/S8 | `PacoteRotasContratoTest` | 🧪 |
 | UC-CVPAC-03 | O link público do cliente não depende do pacote; toda rota operacional carrega o gate | must | Camada 1 do pacote · auditoria 2026-11-05 I-04/S8 | `PacoteRotasContratoTest` | 🧪 |
+| UC-CVACB-01 | Escolher o acabamento do catálogo em cada peça; vai id e base, o preço vem do servidor | must `[T0]` | BRIEFING I2 · US-COMVIS-001 | `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx` | 🧪 |
+| UC-CVACB-02 | Instalação, entrega e outros acréscimos têm campo próprio | must | BRIEFING I2 · US-COMVIS-001 | `tests/js/cv-acabamentos-orcamento.test.tsx` | 🧪 |
+| UC-CVACB-03 | Reabrir e salvar de novo mantém acabamentos, instalação e entrega | must `[V0]` | BRIEFING I2 · US-COMVIS-021 | `tests/js/cv-acabamentos-orcamento.test.tsx` | 🧪 |
+| UC-CVACB-04 | O cliente vê os acabamentos de cada peça e as linhas fecham o total | must `[V0]` `[T0]` | BRIEFING I2 · US-COMVIS-023 | `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx` | 🧪 |
+| UC-CVACB-05 | Depois de conferir, a peça mostra a área cobrada e a emenda do servidor | should | US-COMVIS-001 | `tests/js/cv-acabamentos-orcamento.test.tsx` | 🧪 |
+| UC-CVPDF-01 | O orçamento salvo sai em PDF; de outra empresa 404; sem permissão 403 | must `[T0]` | BRIEFING I3 · SDD §5.4.2 | `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx` | 🧪 |
+| UC-CVPDF-02 | O cliente baixa o mesmo PDF pelo link, sem login e sem indexar | must | BRIEFING I3 · US-COMVIS-023 | `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx` | 🧪 |
+| UC-CVNUM-01 | O número do orçamento sai em sequência, sem colisão entre dois vendedores | must | SDD §5.4.3 · D-2 | `OrcamentoPdfAcabamentosContratoTest` | 🧪 |
 
 > 🧪 **Nenhum status aqui é afirmação de verde.** O PR que criou este arquivo não executou teste algum (CT 100/CI —
 > [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)). "Vermelho
@@ -1366,22 +1374,108 @@ Status: 🧪
 
 ---
 
+## Orçamento pronto para o primeiro cliente (BRIEFING I2 · I3 · D-2)
+
+> Âncora: auditoria de uso 2026-12-06 ([BRIEFING](../../../../memory/requisitos/ComunicacaoVisual/BRIEFING.md)),
+> lacunas **I2** (*"acabamento/instalação/entrega como linhas do orçamento; hoje um campo manual"*) e **I3**
+> (*"PDF do orçamento"*), e o D-2 do [SDD](../../../../memory/requisitos/ComunicacaoVisual/SDD-tela-orcamento-m2-v1.0.md)
+> (número sem trava). O cálculo dos acabamentos já existia no servidor (UC-CVPRC-02); faltava a tela.
+
+## UC-CVACB-01 · Escolher o acabamento do catálogo em cada peça · `must` `[T0]`
+
+**Dado** a empresa com acabamentos ativos (ilhós, bainha, solda) **Quando** o vendedor escolhe um na peça e,
+se quiser, digita os metros (m linear) ou a quantidade (unitário) **Então** a prévia soma o acabamento pela
+mesma base do servidor (m linear = metros ou 2 × (L + A) × qtd; m² = área; unitário = quantidade ou qtd de
+peças; fixo = 1) e `/calcular` e `/orcamentos` recebem só `acabamento_id` e a base digitada; o preço vem do
+catálogo no servidor. O hub entrega só os acabamentos ATIVOS da própria empresa: nunca o inativo, nunca o de
+outra empresa.
+
+Teste: `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVACB-02 · Instalação, entrega e outros acréscimos têm campo próprio · `must`
+
+**Dado** a calculadora **Quando** o vendedor preenche Instalação, Entrega e Outros acréscimos **Então** cada um
+vai no seu campo (`custo_instalacao`, `custo_entrega`, `extras`) e o total mostra cada linha. O antigo campo
+único "Acabamento / instalação / entrega" virou "Outros acréscimos" (mesmo `id="extras"`).
+
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVACB-03 · Reabrir e salvar de novo mantém acabamentos, instalação e entrega · `must` `[V0]`
+
+**Dado** um orçamento gravado com acabamentos, instalação e entrega **Quando** o vendedor o reabre, muda a
+descrição e salva **Então** o PUT leva os mesmos acabamentos (com metros e quantidade) e os mesmos valores de
+instalação e entrega. Antes, a tela não lia os acabamentos e o PUT os apagava em silêncio.
+
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVACB-04 · O cliente vê os acabamentos de cada peça e as linhas fecham o total · `must` `[V0]` `[T0]`
+
+**Dado** um orçamento com acabamentos **Quando** o cliente abre o link (ou o PDF) **Então** cada peça mostra os
+acabamentos com o valor, e Subtotal das peças + Acabamentos + Instalação + Entrega + Outros − Desconto = Total
+gravado. Antes, a página do cliente não tinha a linha de acabamentos e a conta não fechava. Nada de custo,
+margem ou observação interna; orçamento de outra empresa não monta.
+
+Teste: `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVACB-05 · Depois de conferir, a peça mostra a área cobrada e a emenda do servidor · `should`
+
+**Dado** uma peça abaixo do mínimo, com perda, ou maior que a bobina **Quando** o vendedor confere no servidor
+**Então** a peça mostra a área cobrada e os acabamentos que o servidor acrescentou (a emenda), para o vendedor
+entender por que o "vale este" difere da prévia.
+
+Teste: `tests/js/cv-acabamentos-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVPDF-01 · O orçamento salvo sai em PDF · `must` `[T0]`
+
+**Dado** um orçamento salvo e sem mudança pendente **Quando** o vendedor clica "Baixar PDF" **Então**
+`GET /comunicacao-visual/orcamentos/{id}/pdf` devolve o PDF com empresa, cliente, datas, peças, acabamentos e o
+total gravado. Orçamento de outra empresa: 404. Sem `comvis.orcamento.view` nem `.create`: 403. Com mudança não
+salva, o botão some (o PDF sai do que está gravado).
+
+Teste: `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVPDF-02 · O cliente baixa o mesmo PDF pelo link · `must`
+
+**Dado** o link de aceite **Quando** o cliente clica "Baixar em PDF" **Então** `GET /orcamento-cv/{token}/pdf`
+devolve o mesmo PDF, sem login, com `noindex` e `no-referrer`. Token desconhecido: 404.
+
+Teste: `OrcamentoPdfAcabamentosContratoTest` · `tests/js/cv-acabamentos-orcamento.test.tsx`
+
+Status: 🧪
+
+## UC-CVNUM-01 · O número do orçamento sai em sequência, sem colisão · `must`
+
+**Dado** dois vendedores salvando ao mesmo tempo **Quando** o servidor grava **Então** a linha da empresa fica
+travada na transação antes de ler o último número: um espera o outro e os números saem consecutivos, em vez de
+um deles levar erro 500 no `UNIQUE (business_id, numero)`.
+
+Teste: `OrcamentoPdfAcabamentosContratoTest`
+
+Status: 🧪
+
+---
+
 ## Backlog — prosa honesta, sem id (ainda não é UC)
 
 > Cada item aqui tem contrato em **uma fonte só**, ou não tem código. Vira UC quando ganhar
 > implementação **e** teste que o cite — nunca antes (G-2 / [proibicoes §5](../../../../memory/proibicoes.md) 2026-07-16).
 
-- `[BACKLOG]` **Mandar o PDF do orçamento salvo no WhatsApp.** Salvar e reabrir entraram em
-  2026-10-21 (UC-CVSAL-01..06); o PDF e o envio não existem. SDD §5.4.2.
-- `[BACKLOG]` **Numeração de orçamento com reserva atômica.** `gerarNumero()` lê `MAX(numero)` fora
-  da transação; a corrida é barrada pelo `UNIQUE (business_id, numero)` (erro visível, não corrupção),
-  mas não há teste do caso concorrente. SDD §5.4.3 / D-2.
+- `[BACKLOG]` **Anexar o PDF direto na conversa do WhatsApp.** O PDF existe desde 2026-12-11
+  (UC-CVPDF-01/02) e a página do link tem o botão; o WhatsApp recebe o link, não o arquivo. SDD §5.4.2.
 - `[BACKLOG]` **Seed da tributária CNAE 1813 + wizard de onboarding.** Os NCM/CFOP do ramo (4911.10,
   4911.99, 3919, 7610, 9405 · 5101/5102/5933/5949) não são populados por nada. SDD §6 CU-CV-10 itens 2-3.
-- `[BACKLOG]` **Escolher o acabamento na calculadora; instalação e entrega como linhas.** O cálculo
-  já soma acabamentos do catálogo (UC-CVPRC-02, 2026-10-26), mas a tela ainda só tem o campo
-  "extras" manual. O cadastro de acabamentos e do mínimo do material existe desde 2026-12-06
-  ([`Materiais.casos.md`](Materiais.casos.md)); falta a calculadora escolher o acabamento.
 - `[BACKLOG]` **Migrar o `<select>` nativo da linha de item pro `<Select>` do DS.** Resíduo declarado
   no próprio `.tsx` com `eslint-disable` justificado. ⚠️ ao fazer, usar
   [`<SafeSelectItem>`](../../../../memory/requisitos/_DesignSystem/SAFE-SELECT-ITEM.md) — `value=""`

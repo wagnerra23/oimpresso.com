@@ -242,6 +242,10 @@ class CobrancaQuery
             // do arquivo CNAB não vão para o navegador — o botão chama a rota do Financeiro.
             'tem_boleto_pdf' => $c->tipo === 'boleto'
                 && (trim((string) $c->boleto_pdf_url) !== '' || trim((string) ($c->payload_gateway['boleto_pdf_path'] ?? '')) !== ''),
+            // US-RB-062: o drawer mostra "Enviar ao cliente" — boleto/Pix em aberto, com cliente cadastrado.
+            'pode_enviar_ao_cliente' => in_array($c->tipo, ['boleto', 'pix_cob', 'pix_cobv'], true)
+                && in_array($c->status, ['emitida', 'vencida'], true)
+                && (int) $c->contact_id > 0,
             'pix_emv' => $c->pix_emv,
             'pix_qr_code_path' => $c->pix_qr_code_path,
             'mandato_ciclo' => null,

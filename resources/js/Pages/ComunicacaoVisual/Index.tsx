@@ -10,8 +10,10 @@
  *  - Seletor de material puxa o catálogo do business (preço/m² preenche sozinho).
  *  - Salvar e reabrir (US-COMVIS-021): "Salvar orçamento" depois de conferir; a URL ganha
  *    ?orcamento={id} e "Orçamentos salvos" (prop deferida) reabre qualquer um.
- *  - Áreas ainda não migradas (OS/PCP, Materiais, Apontamentos) aparecem como
- *    "em breve" honesto, em PT-BR caloroso (sem jargão técnico/api_hint).
+ *  - Acabamentos por peça do catálogo da empresa (ilhós, bainha, solda), instalação e entrega
+ *    em campos próprios (UC-CVACB-01..03, I2 do BRIEFING). "Outros acréscimos" fica para o resto.
+ *  - PDF do orçamento salvo (UC-CVPDF-01), o mesmo que o cliente baixa pelo link (UC-CVPDF-02).
+ *  - Ordens e Materiais já têm tela (links no rodapé); Apontamentos segue "em breve".
  *
  * Persona: Larissa — dona/operadora de gráfica pequena, não-técnica, balcão,
  * monitor 1280px. Precisa fechar um orçamento em <2min sem abrir Excel.
@@ -24,15 +26,13 @@
  * @see resources/js/Pages/ComunicacaoVisual/Index.charter.md
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md US-COMVIS-001
  *
- * TODO (Sprint 2, quando cliente piloto CV ativar — ADR 0105):
- *  - Enviar o PDF do orçamento salvo no WhatsApp.
- *  - Telas próprias: PCP Kanban (US-COMVIS-003), CRUD Materiais (US-COMVIS-002),
- *    Apontamento de máquina (US-COMVIS-004). Por ora as APIs já existem.
- *  - Acabamentos/instalação/entrega como linhas extras do total (hoje só campo manual).
+ * TODO (quando o cliente piloto CV ativar — ADR 0105):
+ *  - Anexar o PDF direto no WhatsApp (hoje vai o link, e a página do link tem o PDF).
+ *  - Tela de Apontamento de máquina (US-COMVIS-004). Por ora a API já existe.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { Plus, Trash2, Calculator, ServerCog, Ruler, Clock, Printer, Save, FolderOpen, CheckCircle2, Paperclip, X, Send, Copy } from 'lucide-react';
+import { Plus, Trash2, Calculator, ServerCog, Ruler, Clock, Printer, Save, FolderOpen, CheckCircle2, Paperclip, X, Send, Copy, Download } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -56,6 +56,22 @@ interface Material {
   categoria: string;
   unidade: string;
   preco_venda_m2: number;
+}
+
+/** Acabamento ativo do catálogo da empresa (cv_acabamentos). O tipo diz como o preço escala. */
+interface AcabamentoCatalogo {
+  id: number;
+  nome: string;
+  tipo: 'm_linear' | 'unitario' | 'm2' | 'fixo';
+  preco: number;
+}
+
+/** Acabamento escolhido numa peça (contrato `itens.*.acabamentos.*` do OrcamentoController).
+ *  metros (m_linear) e quantidade (unitario) são opcionais: sem eles vale o perímetro / a qtd de peças. */
+interface AcabamentoEscolhido {
+  acabamento_id: number;
+  metros?: number;
+  quantidade?: number;
 }
 
 /** Orçamento gravado, no formato que a calculadora reabre (OrcamentoController::paraTela). */
@@ -83,6 +99,7 @@ interface OrcamentoTela {
     altura_m: number;
     quantidade: number;
     preco_unitario_m2: number;
+    acabamentos?: AcabamentoEscolhido[];
   }>;
 }
 
@@ -115,6 +132,8 @@ interface OrcamentoResumo {
 interface Props {
   bizName?: string;
   materiais?: Material[];
+  /** UC-CVACB-01: acabamentos ativos da empresa para escolher em cada peça. */
+  acabamentos?: AcabamentoCatalogo[];
   podeCriar?: boolean;
   podeVerCusto?: boolean;
   orcamento?: OrcamentoTela | null;
@@ -143,13 +162,19 @@ interface ItemUI {
   altura_m: number;
   quantidade: number;
   preco_unitario_m2: number;
+  acabamentos: AcabamentoEscolhido[];
 }
 
 /** Resultado authoritative devolvido pela API /calcular. */
 interface ServerItem {
   area_m2: number;
+  /** Área que o cliente paga: mínimo por peça e perda do material (US-COMVIS-001). */
+  area_cobrada_m2?: number;
   subtotal: number;
   preco_unitario_m2: number;
+  /** Acabamentos com o preço do dia, incluindo a emenda que o servidor acrescenta sozinho. */
+  acabamentos?: Array<{ nome: string; valor: number }>;
+  valor_acabamentos?: number;
   /** UC-FLX-03 — só vêm para quem vê custo (MargemDoOrcamento). Nulo = material sem custo. */
   custo?: number | null;
   margem?: number | null;
@@ -157,6 +182,7 @@ interface ServerItem {
 }
 interface ServerResult {
   subtotal: number;
+  acabamentos?: number;
   total: number;
   itens: ServerItem[];
   margem?: {
@@ -178,7 +204,8 @@ const NUM = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFr
 // ele é undefined e derrubava o render inicial — tela branca, sem mensagem.
 let seqItem = 0;
 function itemDoOrcamento(i: OrcamentoTela['itens'][number]): ItemUI {
-  return { ...novoItem(), ...i, descricao: i.descricao ?? '' };
+  // UC-CVACB-03: os acabamentos voltam com a peça; sem isso, reabrir e salvar os apagava.
+  return { ...novoItem(), ...i, descricao: i.descricao ?? '', acabamentos: i.acabamentos ?? [] };
 }
 
 /** Chamada às APIs do módulo; erro vira Error com a mensagem do servidor em PT-BR.
@@ -216,6 +243,7 @@ function novoItem(): ItemUI {
     altura_m: 1,
     quantidade: 1,
     preco_unitario_m2: 0,
+    acabamentos: [],
   };
 }
 
@@ -234,6 +262,36 @@ function subtotalDe(item: ItemUI): number {
   return arred(areaDe(item) * arred(Math.max(0, item.preco_unitario_m2), 2), 2);
 }
 
+/** Prévia do acabamento, espelho do OrcamentoCalculator::acabamentosDoItem (a base depende do tipo):
+ *  m_linear = metros ou 2 × (L + A) × qtd · m2 = área da peça · unitario = quantidade ou qtd de peças · fixo = 1.
+ *  Mínimo, perda e emenda só o servidor aplica: aparecem ao conferir. */
+function baseDoAcabamento(item: ItemUI, a: AcabamentoEscolhido, tipo: AcabamentoCatalogo['tipo']): number {
+  const l = Math.max(0, item.largura_m);
+  const h = Math.max(0, item.altura_m);
+  const q = Math.max(0, item.quantidade);
+  const base =
+    tipo === 'm_linear' ? a.metros ?? 2 * (l + h) * q
+    : tipo === 'm2' ? areaDe(item)
+    : tipo === 'unitario' ? a.quantidade ?? q
+    : 1;
+  return arred(base, 3);
+}
+function valorAcabamentosDe(item: ItemUI, catalogo: AcabamentoCatalogo[]): number {
+  return arred(
+    item.acabamentos.reduce((acc, a) => {
+      const acab = catalogo.find((c) => c.id === a.acabamento_id);
+      return acab ? acc + arred(baseDoAcabamento(item, a, acab.tipo) * arred(acab.preco, 2), 2) : acc;
+    }, 0),
+    2,
+  );
+}
+const UNIDADE_ACAB: Record<AcabamentoCatalogo['tipo'], string> = {
+  m_linear: '/m',
+  unitario: '/un.',
+  m2: '/m²',
+  fixo: '',
+};
+
 /** Espelha round($n, $casas, PHP_ROUND_HALF_UP) do OrcamentoCalculator: meio pra longe do zero.
  *  O toPrecision(15) tira o resíduo binário antes de arredondar — sem ele 1,005 × 100 dá
  *  100,4999… e o centavo sai pra baixo, enquanto o PHP (que faz o mesmo pré-arredondamento)
@@ -247,6 +305,7 @@ function arred(n: number, casas: number): number {
 export default function Index({
   bizName = 'oimpresso',
   materiais = [],
+  acabamentos = [],
   podeCriar = false,
   podeVerCusto = false,
   orcamento = null,
@@ -256,12 +315,11 @@ export default function Index({
   const [itens, setItens] = useState<ItemUI[]>(() =>
     orcamento && orcamento.itens.length > 0 ? orcamento.itens.map(itemDoOrcamento) : [novoItem()],
   );
-  const [extras, setExtras] = useState(orcamento?.extras ?? 0); // acabamento/instalação/entrega (manual por ora)
+  const [extras, setExtras] = useState(orcamento?.extras ?? 0); // outros acréscimos (o que não é peça, acabamento, instalação ou entrega)
   const [desconto, setDesconto] = useState(orcamento?.desconto ?? 0);
-  // Instalação e entrega não têm campo na tela, mas o orçamento pode tê-los (app das lojas):
-  // reabrir e gravar de novo não pode zerá-los em silêncio.
-  const instalacao = orcamento?.custo_instalacao ?? 0;
-  const entrega = orcamento?.custo_entrega ?? 0;
+  // UC-CVACB-02: instalação e entrega com campo próprio (antes iam misturadas no campo manual).
+  const [instalacao, setInstalacao] = useState(orcamento?.custo_instalacao ?? 0);
+  const [entrega, setEntrega] = useState(orcamento?.custo_entrega ?? 0);
   const [conferindo, setConferindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [conferido, setConferido] = useState<ServerResult | null>(null);
@@ -320,10 +378,45 @@ export default function Index({
     });
   }
 
+  function addAcabamento(itemId: string, acabamentoId: number) {
+    setItens((prev) =>
+      prev.map((i) =>
+        i.id === itemId && !i.acabamentos.some((a) => a.acabamento_id === acabamentoId)
+          ? { ...i, acabamentos: [...i.acabamentos, { acabamento_id: acabamentoId }] }
+          : i,
+      ),
+    );
+    mexeu();
+  }
+
+  function patchAcabamento(itemId: string, acabamentoId: number, patch: Partial<AcabamentoEscolhido>) {
+    setItens((prev) =>
+      prev.map((i) =>
+        i.id === itemId
+          ? { ...i, acabamentos: i.acabamentos.map((a) => (a.acabamento_id === acabamentoId ? { ...a, ...patch } : a)) }
+          : i,
+      ),
+    );
+    mexeu();
+  }
+
+  function removeAcabamento(itemId: string, acabamentoId: number) {
+    setItens((prev) =>
+      prev.map((i) =>
+        i.id === itemId ? { ...i, acabamentos: i.acabamentos.filter((a) => a.acabamento_id !== acabamentoId) } : i,
+      ),
+    );
+    mexeu();
+  }
+
   // Totais do preview client-side (feedback instantâneo enquanto digita).
   const subtotalLocal = useMemo(
     () => arred(itens.reduce((acc, i) => acc + subtotalDe(i), 0), 2),
     [itens],
+  );
+  const acabamentosLocal = useMemo(
+    () => arred(itens.reduce((acc, i) => acc + valorAcabamentosDe(i, acabamentos), 0), 2),
+    [itens, acabamentos],
   );
   // SEM clamp em zero: o servidor não clampa (total = subtotal − desconto + extras), então
   // desconto maior que o orçamento mostrava R$ 0,00 aqui e um negativo no "vale este".
@@ -331,10 +424,15 @@ export default function Index({
   const totalLocal = useMemo(
     () =>
       arred(
-        subtotalLocal - arred(Math.max(0, desconto), 2) + arred(Math.max(0, extras), 2) + instalacao + entrega,
+        subtotalLocal +
+          acabamentosLocal -
+          arred(Math.max(0, desconto), 2) +
+          arred(Math.max(0, extras), 2) +
+          arred(Math.max(0, instalacao), 2) +
+          arred(Math.max(0, entrega), 2),
         2,
       ),
-    [subtotalLocal, desconto, extras, instalacao, entrega],
+    [subtotalLocal, acabamentosLocal, desconto, extras, instalacao, entrega],
   );
 
   // TODAS as linhas: o servidor recusa o orçamento inteiro por causa de uma só
@@ -351,8 +449,8 @@ export default function Index({
       data_prazo: prazo || null,
       desconto: Math.max(0, desconto),
       extras: Math.max(0, extras),
-      custo_instalacao: instalacao,
-      custo_entrega: entrega,
+      custo_instalacao: Math.max(0, instalacao),
+      custo_entrega: Math.max(0, entrega),
       itens: itens.map((i) => ({
         material_id: i.material_id ?? undefined,
         descricao: i.descricao.trim() || 'Item sem descrição',
@@ -362,6 +460,12 @@ export default function Index({
         // Preço sempre enviado (override do operador). O server resolve
         // material->preco_venda_m2 como fallback caso venha vazio.
         preco_unitario_m2: i.preco_unitario_m2 > 0 ? i.preco_unitario_m2 : undefined,
+        // UC-CVACB-01: só o id e a base digitada; o preço do acabamento vem do catálogo no servidor.
+        acabamentos: i.acabamentos.map((a) => ({
+          acabamento_id: a.acabamento_id,
+          ...(a.metros != null && a.metros > 0 ? { metros: a.metros } : {}),
+          ...(a.quantidade != null && a.quantidade > 0 ? { quantidade: a.quantidade } : {}),
+        })),
       })),
     };
   }
@@ -607,6 +711,8 @@ export default function Index({
               const area = areaDe(item);
               const subtotal = subtotalDe(item);
               const doServidor = conferido?.margem ? conferido.itens[idx] : undefined;
+              const cobranca = conferido?.itens[idx];
+              const paraEscolher = acabamentos.filter((c) => !item.acabamentos.some((a) => a.acabamento_id === c.id));
               return (
                 <div
                   key={item.id}
@@ -757,48 +863,187 @@ export default function Index({
                       )}
                     </p>
                   )}
+
+                  {/* UC-CVACB-01: acabamentos da peça, do catálogo da empresa (ilhós, bainha, solda...) */}
+                  {(editavel || item.acabamentos.length > 0) && (
+                    <div data-contract="acabamentos-item" className="col-span-2 space-y-1 md:col-span-12">
+                      <Inline wrap gap={2}>
+                        <span className="text-xs font-medium text-muted-foreground">Acabamentos</span>
+                        {item.acabamentos.map((a) => {
+                          const acab = acabamentos.find((c) => c.id === a.acabamento_id);
+                          if (!acab) {
+                            return (
+                              <Inline asChild key={a.acabamento_id} gap={1}>
+                                <span className="rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1 text-xs text-destructive">
+                                  Acabamento fora do catálogo ativo
+                                  {editavel && (
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-5 w-5"
+                                      aria-label="Tirar acabamento fora do catálogo"
+                                      onClick={() => removeAcabamento(item.id, a.acabamento_id)}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </Button>
+                                  )}
+                                </span>
+                              </Inline>
+                            );
+                          }
+                          const base = baseDoAcabamento(item, a, acab.tipo);
+                          return (
+                            <Inline asChild key={a.acabamento_id} gap={1}>
+                              <span className="rounded-md border border-border bg-background px-2 py-1 text-xs">
+                                <span className="font-medium text-foreground">{acab.nome}</span>
+                                {acab.tipo === 'm_linear' && (
+                                  <Input
+                                    aria-label={`Metros de ${acab.nome}`}
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={0}
+                                    step="0.01"
+                                    className="h-7 w-20 text-xs"
+                                    disabled={!editavel}
+                                    value={a.metros ?? ''}
+                                    placeholder={NUM.format(base)}
+                                    title="Vazio = perímetro da peça × quantidade"
+                                    onChange={(e) =>
+                                      patchAcabamento(item.id, a.acabamento_id, {
+                                        metros: Number(e.target.value) > 0 ? Number(e.target.value) : undefined,
+                                      })
+                                    }
+                                  />
+                                )}
+                                {acab.tipo === 'unitario' && (
+                                  <Input
+                                    aria-label={`Quantidade de ${acab.nome}`}
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={0}
+                                    step="1"
+                                    className="h-7 w-16 text-xs"
+                                    disabled={!editavel}
+                                    value={a.quantidade ?? ''}
+                                    placeholder={NUM.format(base)}
+                                    title="Vazio = uma por peça"
+                                    onChange={(e) =>
+                                      patchAcabamento(item.id, a.acabamento_id, {
+                                        quantidade: Number(e.target.value) > 0 ? Number(e.target.value) : undefined,
+                                      })
+                                    }
+                                  />
+                                )}
+                                <span className="tabular-nums text-muted-foreground">
+                                  {acab.tipo === 'm_linear' && 'm × '}
+                                  {acab.tipo === 'unitario' && 'un. × '}
+                                  {acab.tipo === 'm2' && `${NUM.format(base)} m² × `}
+                                  {BRL.format(acab.preco)}
+                                  {UNIDADE_ACAB[acab.tipo]}
+                                  {' = '}
+                                  <span className="text-foreground">{BRL.format(arred(base * arred(acab.preco, 2), 2))}</span>
+                                </span>
+                                {editavel && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-5 w-5 text-muted-foreground hover:text-destructive"
+                                    aria-label={`Tirar ${acab.nome}`}
+                                    onClick={() => removeAcabamento(item.id, a.acabamento_id)}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                )}
+                              </span>
+                            </Inline>
+                          );
+                        })}
+                        {editavel && paraEscolher.length > 0 && (
+                          // eslint-disable-next-line no-restricted-syntax -- select nativo: mesma linha densa da calculadora m² (ver o select de Material acima); migração p/ <Select> shadcn é Wave 2
+                          <select
+                            className="h-7 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            value=""
+                            aria-label="Adicionar acabamento à peça"
+                            onChange={(e) => {
+                              if (e.target.value) addAcabamento(item.id, Number(e.target.value));
+                            }}
+                          >
+                            <option value="">+ Acabamento</option>
+                            {paraEscolher.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.nome} · {BRL.format(c.preco)}
+                                {UNIDADE_ACAB[c.tipo]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {editavel && acabamentos.length === 0 && (
+                          <span className="text-xs text-muted-foreground">
+                            Nenhum acabamento cadastrado.{' '}
+                            <Link href="/comunicacao-visual/materiais" className="text-primary underline-offset-2 hover:underline">
+                              Cadastre ilhós, bainha e solda em Materiais
+                            </Link>
+                            .
+                          </span>
+                        )}
+                      </Inline>
+                    </div>
+                  )}
+
+                  {/* US-COMVIS-001: o que o servidor cobra a mais que a prévia (mínimo, perda, emenda) */}
+                  {cobranca &&
+                    ((cobranca.area_cobrada_m2 != null && Math.abs(cobranca.area_cobrada_m2 - cobranca.area_m2) >= 0.0005) ||
+                      (cobranca.acabamentos?.length ?? 0) > 0) && (
+                      <p data-contract="cobranca-item" className="col-span-2 text-xs text-muted-foreground md:col-span-12 md:text-right">
+                        {cobranca.area_cobrada_m2 != null && Math.abs(cobranca.area_cobrada_m2 - cobranca.area_m2) >= 0.0005 && (
+                          <>
+                            Cobrado por <span className="tabular-nums text-foreground">{NUM.format(cobranca.area_cobrada_m2)} m²</span>{' '}
+                            (mínimo por peça ou perda do material){(cobranca.acabamentos?.length ?? 0) > 0 && ' · '}
+                          </>
+                        )}
+                        {(cobranca.acabamentos?.length ?? 0) > 0 && (
+                          <>
+                            {cobranca.acabamentos!.map((a) => `${a.nome} ${BRL.format(a.valor)}`).join(' · ')}
+                          </>
+                        )}
+                      </p>
+                    )}
                 </div>
               );
             })}
 
-            {/* Ajustes gerais */}
-            <div data-contract="ajustes" className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="extras" className="text-xs">
-                  Acabamento / instalação / entrega (R$)
-                </Label>
-                <Input
-                  id="extras"
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step="0.01"
-                  value={extras}
-                  onChange={(e) => {
-                    setExtras(Number(e.target.value) || 0);
-                    mexeu();
-                  }}
-                  placeholder="0,00"
-                />
-              </div>
-              <div>
-                <Label htmlFor="desconto" className="text-xs">
-                  Desconto (R$)
-                </Label>
-                <Input
-                  id="desconto"
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step="0.01"
-                  value={desconto}
-                  onChange={(e) => {
-                    setDesconto(Number(e.target.value) || 0);
-                    mexeu();
-                  }}
-                  placeholder="0,00"
-                />
-              </div>
+            {/* Ajustes gerais — UC-CVACB-02: instalação e entrega com campo próprio */}
+            <div data-contract="ajustes" className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-4">
+              {(
+                [
+                  ['cv-instalacao', 'Instalação (R$)', instalacao, setInstalacao],
+                  ['cv-entrega', 'Entrega (R$)', entrega, setEntrega],
+                  ['extras', 'Outros acréscimos (R$)', extras, setExtras],
+                  ['desconto', 'Desconto (R$)', desconto, setDesconto],
+                ] as const
+              ).map(([id, rotulo, valor, definir]) => (
+                <div key={id}>
+                  <Label htmlFor={id} className="text-xs">
+                    {rotulo}
+                  </Label>
+                  <Input
+                    id={id}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="0.01"
+                    value={valor}
+                    disabled={!editavel}
+                    onChange={(e) => {
+                      definir(Number(e.target.value) || 0);
+                      mexeu();
+                    }}
+                    placeholder="0,00"
+                  />
+                </div>
+              ))}
             </div>
 
             {/* Arquivos do orçamento (UC-FLX-01) — a arte vai para a OS junto com as peças */}
@@ -875,10 +1120,25 @@ export default function Index({
             {/* Total + ação */}
             <div data-contract="total" className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1">
-                <div className="flex items-baseline gap-2 text-sm text-muted-foreground">
-                  <span>Subtotal</span>
-                  <span className="tabular-nums">{BRL.format(subtotalLocal)}</span>
-                </div>
+                <dl data-contract="total-linhas" className="space-y-0.5 text-sm text-muted-foreground">
+                  {(
+                    [
+                      ['Subtotal das peças', subtotalLocal],
+                      ['Acabamentos', acabamentosLocal],
+                      ['Instalação', arred(Math.max(0, instalacao), 2)],
+                      ['Entrega', arred(Math.max(0, entrega), 2)],
+                      ['Outros acréscimos', arred(Math.max(0, extras), 2)],
+                      ['Desconto', -arred(Math.max(0, desconto), 2)],
+                    ] as const
+                  )
+                    .filter(([rotulo, v]) => rotulo === 'Subtotal das peças' || v !== 0)
+                    .map(([rotulo, v]) => (
+                      <div key={rotulo} className="flex items-baseline gap-2">
+                        <dt>{rotulo}</dt>
+                        <dd className="tabular-nums">{BRL.format(v)}</dd>
+                      </div>
+                    ))}
+                </dl>
                 <div className="flex items-baseline gap-2">
                   <span className="text-sm text-muted-foreground">Total estimado</span>
                   <span className="text-2xl font-semibold tabular-nums text-foreground">
@@ -897,7 +1157,7 @@ export default function Index({
                           {BRL.format(conferido.margem.margem)}
                           {conferido.margem.margem_pct != null && ` (${PCT.format(conferido.margem.margem_pct)}%)`}
                         </span>
-                        <span> sobre as peças menos o desconto; acabamento, instalação e entrega ficam fora.</span>
+                        <span> sobre as peças menos o desconto; acabamentos, instalação, entrega e outros acréscimos ficam fora.</span>
                       </>
                     )}
                   </p>
@@ -952,6 +1212,15 @@ export default function Index({
                   <Button type="button" onClick={salvarOrcamento} disabled={!podeSalvar || salvando}>
                     <Save className="mr-2 h-4 w-4" />
                     {salvando ? 'Salvando…' : salvo ? 'Salvar alterações' : 'Salvar orçamento'}
+                  </Button>
+                )}
+                {/* UC-CVPDF-01: o PDF sai do que está gravado, então só aparece sem mudança pendente. */}
+                {salvo && !alterado && (
+                  <Button type="button" variant="outline" data-contract="baixar-pdf" asChild>
+                    <a href={`/comunicacao-visual/orcamentos/${salvo.id}/pdf`} target="_blank" rel="noreferrer">
+                      <Download className="mr-2 h-4 w-4" />
+                      Baixar PDF
+                    </a>
                   </Button>
                 )}
                 {podeAprovar && !confirmandoAprovar && salvo?.status !== 'aprovado' && (
@@ -1048,11 +1317,11 @@ export default function Index({
         {/* US-COMVIS-003: roteiro com que a OS nasce no quadro do PCP (quem cuida do catálogo) */}
         {podeVerCusto && <RoteiroPadraoCard />}
 
-        {/* Áreas que chegam em breve — honesto, sem jargão técnico */}
+        {/* Outras áreas: Ordens e Materiais já têm tela; Apontamentos segue em breve (honesto, sem jargão) */}
         <Card data-contract="em-breve">
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Em breve nesta tela
+              Outras áreas da comunicação visual
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -1061,11 +1330,13 @@ export default function Index({
                 icon={<Ruler className="h-4 w-4" />}
                 titulo="Ordens de serviço"
                 texto="Acompanhar cada trabalho da arte até a entrega, num quadro simples."
+                href="/comunicacao-visual/ordens"
               />
               <ProximaArea
                 icon={<Plus className="h-4 w-4" />}
-                titulo="Materiais"
-                texto="Cadastrar lona, vinil e ACM com o preço por m² pra calcular ainda mais rápido."
+                titulo="Materiais e acabamentos"
+                texto="Cadastrar lona, vinil, ACM, ilhós e bainha com o preço pra calcular ainda mais rápido."
+                href="/comunicacao-visual/materiais"
               />
               <ProximaArea
                 icon={<Clock className="h-4 w-4" />}
@@ -1115,7 +1386,7 @@ function ListaOrcamentos({ itens, abertoId }: { itens: OrcamentoResumo[]; aberto
   );
 }
 
-function ProximaArea({ icon, titulo, texto }: { icon: ReactNode; titulo: string; texto: string }) {
+function ProximaArea({ icon, titulo, texto, href }: { icon: ReactNode; titulo: string; texto: string; href?: string }) {
   return (
     <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-center gap-2">
@@ -1123,9 +1394,15 @@ function ProximaArea({ icon, titulo, texto }: { icon: ReactNode; titulo: string;
           {icon}
         </span>
         <h3 className="text-sm font-medium text-foreground">{titulo}</h3>
-        <Badge variant="secondary" className="ml-auto text-[10px]">
-          em breve
-        </Badge>
+        {href ? (
+          <Button type="button" variant="ghost" size="sm" className="ml-auto" asChild>
+            <Link href={href}>Abrir</Link>
+          </Button>
+        ) : (
+          <Badge variant="secondary" className="ml-auto text-[10px]">
+            em breve
+          </Badge>
+        )}
       </div>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{texto}</p>
     </div>
