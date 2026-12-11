@@ -10,11 +10,12 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Cobrança foi emitida no gateway (boleto gerado, PIX cob criado, etc).
  *
- * Listeners esperados (ADR 0170 CONTRACTS.md §3):
- *   - RecurringBilling\Listeners\MarkInvoiceCobrancaEmitida
- *   - Core\Listeners\MarkSalePaymentPending
+ * Disparado por `PaymentGatewayService::emitir()` só na emissão nova (o retorno idempotente de
+ * cobrança já existente não dispara) — desde 2026-12-11 (US-RB-060). Antes era só declarado.
  *
- * Onda 1 dispara em modo shadow (sem listeners reais ainda).
+ * Quem escuta: `Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente` (manda a cobrança ao
+ * cliente, se a empresa ligou). Os listeners previstos na ADR 0170 CONTRACTS.md §3
+ * (MarkInvoiceCobrancaEmitida, MarkSalePaymentPending) não foram construídos.
  */
 class CobrancaEmitida
 {

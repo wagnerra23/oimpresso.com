@@ -36,7 +36,11 @@ class ReguaCobrancaConfig
      * US-RB-059). **Desligado por padrão**, pelo mesmo motivo do `dias_antes`. O e-mail segue sempre
      * ligado com a régua; quem escolhe só um canal é o cliente (`contacts.canal_cobranca`).
      *
-     * @return array{ativo: bool, dias: list<int>, dias_antes: list<int>, whatsapp: bool}
+     * `ao_emitir` = manda a cobrança ao cliente assim que ela é emitida (boleto ou Pix), pelos mesmos
+     * canais (US-RB-060). **Desligado por padrão.** Independe de `ativo`: a empresa pode querer mandar
+     * o boleto ao emitir sem ligar os lembretes.
+     *
+     * @return array{ativo: bool, dias: list<int>, dias_antes: list<int>, whatsapp: bool, ao_emitir: bool}
      */
     public function de(int $businessId): array
     {
@@ -47,6 +51,7 @@ class ReguaCobrancaConfig
             'dias' => $this->lista($config['dias'] ?? self::DIAS_PADRAO) ?: self::DIAS_PADRAO,
             'dias_antes' => $this->lista($config['dias_antes'] ?? []),
             'whatsapp' => filter_var($config['whatsapp'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'ao_emitir' => filter_var($config['ao_emitir'] ?? false, FILTER_VALIDATE_BOOLEAN),
         ];
     }
 
@@ -73,9 +78,9 @@ class ReguaCobrancaConfig
     /**
      * @param  list<int>|null  $dias
      * @param  list<int>|null  $diasAntes
-     * @return array{ativo: bool, dias: list<int>, dias_antes: list<int>, whatsapp: bool}
+     * @return array{ativo: bool, dias: list<int>, dias_antes: list<int>, whatsapp: bool, ao_emitir: bool}
      */
-    public function definir(int $businessId, bool $ativo, ?array $dias = null, ?array $diasAntes = null, ?bool $whatsapp = null): array
+    public function definir(int $businessId, bool $ativo, ?array $dias = null, ?array $diasAntes = null, ?bool $whatsapp = null, ?bool $aoEmitir = null): array
     {
         $atual = $this->de($businessId);
         $settings = $this->ler($businessId);
@@ -84,6 +89,7 @@ class ReguaCobrancaConfig
             'dias' => $dias ?? $atual['dias'],
             'dias_antes' => $diasAntes ?? $atual['dias_antes'],
             'whatsapp' => $whatsapp ?? $atual['whatsapp'],
+            'ao_emitir' => $aoEmitir ?? $atual['ao_emitir'],
         ];
 
         DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($settings)]);

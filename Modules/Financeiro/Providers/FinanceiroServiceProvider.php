@@ -10,6 +10,7 @@ use Modules\Financeiro\Events\TituloCriado;
 use Modules\Financeiro\Listeners\OnCashRegisterClosedCreateFinanceiroTitulo;
 use Modules\Financeiro\Listeners\OnCobrancaPagaCreateFinanceiroTitulo;
 use Modules\Financeiro\Listeners\OnTituloCriadoLog;
+use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 
 class FinanceiroServiceProvider extends ServiceProvider
@@ -64,6 +65,10 @@ class FinanceiroServiceProvider extends ServiceProvider
         }
 
         $events->listen(CobrancaPaga::class, [OnCobrancaPagaCreateFinanceiroTitulo::class, 'handle']);
+
+        // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
+        // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
+        $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
 
         // ADR 0183 — Ponte cash_registers → fin_titulos (multi-caixa canon)
         $events->listen(CashRegisterClosed::class, [OnCashRegisterClosedCreateFinanceiroTitulo::class, 'handle']);

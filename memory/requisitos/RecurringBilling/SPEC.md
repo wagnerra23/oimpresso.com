@@ -1262,7 +1262,9 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p1 · estimate: 4h · type: story
 > blocked_by: US-RB-059
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Financeiro/Listeners/EnviarCobrancaEmitidaAoCliente.php` — parcial em 2026-12-11 (UC-COBENV-01..06). Vale para qualquer cobrança emitida pelo `PaymentGatewayService` (fatura, venda, título, avulsa). Em vez da flag de ambiente, a opção é por empresa: "Enviar a cobrança ao emitir" em Configuração da empresa › Financeiro, desligada por padrão (decisão [W] 2026-12-11: *"Opção da empresa"* — quem liga é o administrador de cada empresa). Falta: link do PDF do boleto por arquivo (CNAB) e a fatura recorrente emitir boleto/Pix comum (hoje o RB só emite Pix Automático, que não manda mensagem).
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest.php` (UC-COBENV-01..06)
 
 **Como** empresa que cobra mensalidade
 **Quero** que, ao emitir a cobrança da fatura, o cliente receba valor, vencimento e o meio de pagar pelo canal de preferência
@@ -1281,7 +1283,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p1 · estimate: 2h · type: story
 > blocked_by: US-RB-060
 
-**Implementado em:** _pendente_ — parcial em 2026-12-11: o fallback WhatsApp → e-mail e o registro por canal com motivo valem para os lembretes da régua (UC-CRREG-15). Falta o mesmo no envio ao emitir (US-RB-060) e a marca "cobrança não enviada".
+**Implementado em:** _pendente_ — parcial em 2026-12-11: o fallback WhatsApp → e-mail e o registro por canal com motivo valem para os lembretes da régua (UC-CRREG-15) e para o envio ao emitir (`fin_cobranca_envios`, UC-COBENV-06). Falta mostrar o histórico na fatura e a marca "cobrança não enviada".
 
 **Como** atendente
 **Quero** ver na fatura o que foi enviado, por qual canal, quando e por que não saiu

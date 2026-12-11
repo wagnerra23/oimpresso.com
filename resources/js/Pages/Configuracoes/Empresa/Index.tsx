@@ -304,7 +304,9 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
   const reguaDiasAntes = Array.isArray(regua.dias_antes) ? regua.dias_antes.join(', ') : regua.dias_antes == null ? '' : String(regua.dias_antes);
   // US-FIN-033 · US-RB-059: também por WhatsApp (canal marcado "atende cobrança"); nasce desligado.
   const reguaWhatsapp = regua.whatsapp === true || regua.whatsapp === 1 || regua.whatsapp === '1';
-  const mudaRegua = (k: string, v: Valor) => mudaComum('financeiro_regua_cobranca', { ativo: reguaAtiva ? '1' : '0', dias: reguaDias, dias_antes: reguaDiasAntes, whatsapp: reguaWhatsapp ? '1' : '0', [k]: v });
+  // US-RB-060: manda a cobrança ao cliente quando ela é emitida; independe dos lembretes, nasce desligado.
+  const reguaAoEmitir = regua.ao_emitir === true || regua.ao_emitir === 1 || regua.ao_emitir === '1';
+  const mudaRegua = (k: string, v: Valor) => mudaComum('financeiro_regua_cobranca', { ativo: reguaAtiva ? '1' : '0', dias: reguaDias, dias_antes: reguaDiasAntes, whatsapp: reguaWhatsapp ? '1' : '0', ao_emitir: reguaAoEmitir ? '1' : '0', [k]: v });
   // Título de bloco do protótipo (Bloco → .cfg-bloco>h3): o estilo vem do bundle.
   const titulo = (t: string) => <h3>{t}</h3>;
   const rotuloAba = ABAS.flatMap((g) => g.itens).find((i) => i.id === aba)?.label;
@@ -762,6 +764,8 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                   </Grid>
                   {liga('emp-regua-whatsapp', 'Também por WhatsApp', reguaWhatsapp, (v) => mudaRegua('whatsapp', v ? '1' : '0'),
                     'Sai pelo WhatsApp marcado "atende cobrança" em Atendimento › Canais; sem marca, pelo de saída padrão.')}
+                  {liga('emp-regua-ao-emitir', 'Enviar a cobrança ao emitir', reguaAoEmitir, (v) => mudaRegua('ao_emitir', v ? '1' : '0'),
+                    'Quando um boleto ou Pix é emitido, o cliente recebe valor, vencimento e como pagar. Pix Automático e cartão não, porque o débito é automático.')}
                   <p className="pf-nota">Cliente que recusou e-mail ou WhatsApp não recebe por ali; o lembrete fica registrado com o motivo em Contas a Receber.</p>
                 </Stack>
               )}

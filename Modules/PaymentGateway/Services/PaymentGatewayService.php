@@ -13,6 +13,7 @@ use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
 use Modules\PaymentGateway\Dto\CobrancaStatus;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
+use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
 use Modules\PaymentGateway\Exceptions\IdempotencyConflictException;
@@ -392,6 +393,19 @@ class PaymentGatewayService implements PaymentGatewayContract
                 ? array_merge($result->payloadGateway ?? [], ['desconto_pontualidade' => $desconto])
                 : $result->payloadGateway,
         ]);
+
+        // US-RB-060: avisa quem quiser saber que há cobrança nova (o Financeiro manda ao cliente, se a
+        // empresa ligou). Só na emissão nova — o caminho idempotente acima devolve a existente sem evento.
+        event(new CobrancaEmitida(
+            cobrancaId: (int) $cobranca->getKey(),
+            businessId: $input->businessId,
+            tipo: $tipo,
+            valorCentavos: $input->valorCentavos,
+            vencimento: $input->vencimento,
+            occurredAt: new \DateTimeImmutable(),
+            origemType: $input->origemType,
+            origemId: $input->origemId,
+        ));
 
         // Retorna result com cobrancaId real (driver retornou 0).
         return new CobrancaEmitidaResult(

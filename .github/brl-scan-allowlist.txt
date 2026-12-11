@@ -293,3 +293,7 @@ IPI devolvido (vIPIDevol): R$ 99,10
 ICMS-ST retido anteriormente de R$ 43,74 lancado em outras despesas
 Estorno de credito: PIS R$ 7,79 e COFINS R$ 35,87
 DIFAL recolhido na entrada, proporcional aos itens devolvidos: R$ 15,55
+||||||| ca7dae70ce
+# 2026-12-11 — #12255 (US-RB-060): asserção de formatação no teste do envio ao emitir. Boleto
+# fictício de 123456 centavos (tenant 98); o número prova milhar + vírgula sem float. Não é valor de cliente.
+->and($texto)->toContain('R$ 1.234,56')
