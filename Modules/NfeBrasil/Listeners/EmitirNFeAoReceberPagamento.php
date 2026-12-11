@@ -81,10 +81,15 @@ class EmitirNFeAoReceberPagamento implements ShouldQueue
             return;
         }
 
-        // Plano de SERVIÇO (rb_plans.fiscal_type = 'nfse', ex.: mensalidade VivaFibro): a nota é a NFS-e,
-        // emitida por quem vende o serviço. NF-e de produto (modelo 55) aqui seria nota em dobro.
-        if ($this->planoDeServico($event)) {
-            Log::info('NFe auto-emission: plano de serviço (fiscal_type=nfse) — sem NF-e de produto', [
+        // O campo "Nota fiscal" do plano (rb_plans.fiscal_type) manda:
+        //   - 'nfse' (ex.: mensalidade VivaFibro): a nota é a NFS-e, emitida por quem vende o serviço.
+        //     NF-e de produto (modelo 55) aqui seria nota em dobro.
+        //   - 'none' ("Sem nota"): o plano não emite nota. US-FIN-091 CU-BJ-13, decisão [W] 2026-12-11:
+        //     "se tiver marcado o envio de nota deveria tirar a nota e enviar" — só sai nota se marcado.
+        //   - 'nfe': emite. Fatura sem assinatura/plano (avulsa) segue emitindo como antes.
+        $notaDoPlano = $this->notaDoPlano($event);
+        if ($notaDoPlano === 'nfse' || $notaDoPlano === 'none') {
+            Log::info('NFe auto-emission: plano sem NF-e de produto (fiscal_type=' . $notaDoPlano . ') — no-op', [
                 'business_id' => $event->businessId,
                 'invoice_ref' => $event->invoiceRef,
             ]);
@@ -166,18 +171,23 @@ class EmitirNFeAoReceberPagamento implements ShouldQueue
         ]);
     }
 
-    private function planoDeServico(InvoicePaid $event): bool
+    /** Valor de rb_plans.fiscal_type do plano da fatura (nfe|nfse|none), ou null se não há plano. */
+    private function notaDoPlano(InvoicePaid $event): ?string
     {
         $subscriptionId = Invoice::where('business_id', $event->businessId)
             ->where('numero_documento', $event->invoiceRef)
             ->value('subscription_id');
         if (! $subscriptionId) {
-            return false;
+            return null;
         }
         $planId = \Modules\RecurringBilling\Models\Subscription::where('business_id', $event->businessId)
             ->whereKey($subscriptionId)->value('plan_id');
+        if (! $planId) {
+            return null;
+        }
+        $tipo = Plan::where('business_id', $event->businessId)->whereKey($planId)->value('fiscal_type');
 
-        return $planId && Plan::where('business_id', $event->businessId)->whereKey($planId)->value('fiscal_type') === 'nfse';
+        return $tipo === null ? null : (string) $tipo;
     }
 
     public function failed(InvoicePaid $event, Throwable $e): void

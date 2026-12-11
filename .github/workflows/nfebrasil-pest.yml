@@ -445,6 +445,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/OperacaoFiscalTenantTest.php \
             Modules/NfeBrasil/Tests/Feature/PacoteFiscalRotasContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/ProdutoFiscalToolTest.php \
+            Modules/NfeBrasil/Tests/Feature/RecorrenciaNotaDoPlanoTest.php \
             Modules/NfeBrasil/Tests/Feature/ReformaSchemaModoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaIbsCbsValidacaoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaUnicidadeTest.php \
