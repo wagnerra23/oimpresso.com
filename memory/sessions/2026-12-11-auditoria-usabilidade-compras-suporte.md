@@ -17,6 +17,13 @@ particularidades brasileiras pedida depois.
 
 Código auditado: `origin/main` em `bb76769ab9`, só leitura. Nada foi editado.
 
+## TL;DR
+
+Compras não deixa pagar a compra nas telas React, perde compra antiga (limite de 200 sem aviso,
+busca por chave que não busca) e mostra etapas inventadas. A devolução transmite NF-e sem confirmação.
+Risco Tier 0 (V-1): custo/total/quantidade gravado ×1000 quando o valor tem exatamente 3 casas.
+Entrada por XML do fornecedor não existe no web. Nada foi corrigido.
+
 ## 1. Método
 
 | Lado | Fonte | Como |
