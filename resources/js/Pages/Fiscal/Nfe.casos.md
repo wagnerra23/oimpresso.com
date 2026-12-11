@@ -145,6 +145,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-31 | o EPEC de uma empresa grava evento só nela | `[must]` `[T0]` | **—** (US-NFE-071) | `ContingenciaModoTest` | 🧪 |
 | UC-FNFE-21 | fatura paga emite a NF-e sem ninguém clicar (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 itens 1-2 (SDD RecurringBilling) | `EmitirNFeAoReceberPagamentoTest` (4) | 🧪 |
 | UC-FNFE-22 | com a chave desligada (o padrão) ou fatura não encontrada, nenhuma nota sai (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 2 | `EmitirNFeAoReceberPagamentoTest` (2) | 🧪 |
+| UC-FNFE-82 | na recorrência, a nota da fatura paga sai só se o plano estiver marcado com nota (NF-e) | `[must]` `[fiscal]` `[T0]` | US-FIN-091 CU-BJ-13 · decisão [W] 2026-12-11 | `RecorrenciaNotaDoPlanoTest` (5) | 🧪 |
 | UC-FNFE-83 | a NF-e da venda vai ao cliente da venda com DANFE, XML e os boletos em aberto anexados | `[must]` `[fiscal]` `[T0]` | US-FIN-091 CU-BJ-02/05/11/12 · decisões [W] 2026-12-11 | `NotaDaVendaLevaBoletoTest` (5) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
@@ -879,6 +880,23 @@ Status: 🧪 (`EmitirNFeAoReceberPagamentoTest` — `UC-FNFE-21 · …`, 4 casos
 documento e pede **uma** emissão a partir dela; autorizada (cStat 100), dispara `NFeAutorizada` — que é o
 que leva o DANFE por e-mail. Rejeitada (cStat 225): a emissão fica gravada como rejeitada e `NFeAutorizada`
 **não** sai.
+
+## UC-FNFE-82 · Recorrência: a nota da fatura paga sai só se o plano estiver marcado com nota · `must` `[T0]`
+
+Status: 🧪 (`RecorrenciaNotaDoPlanoTest` — `UC-FNFE-82 · …`, 5 casos; verdes no CT 100 em 2026-12-11, e o caso "Sem nota" reprova no código anterior)
+
+A recorrência **não cria venda**: cada ciclo é uma **fatura** (`rb_invoices`). [W] 2026-12-11: *"se tiver
+marcado o envio de nota deveria tirar a nota e enviar"*. **Dado** a emissão automática ligada (chave
+`nfebrasil.auto_emission_on_invoice_paid` + empresa com `auto_emission_enabled`) e uma fatura paga de
+assinatura **Quando** chega `InvoicePaid` **Então** o campo **Nota fiscal** do plano (`rb_plans.fiscal_type`) decide:
+`nfe` → pede **uma** emissão a partir da própria fatura (e a autorização manda DANFE + XML ao e-mail do cliente
+da fatura, `EnviarDanfePorEmail`); `none` ("Sem nota") → nenhuma nota; `nfse` → nenhuma NF-e de produto (a
+nota é a NFS-e). Fatura **avulsa** (sem assinatura) segue emitindo como antes. **[T0]** o número de documento
+de uma fatura da empresa 99 não é achado por um evento da 98 — nenhuma nota sai.
+
+> Medido em produção (só leitura, 2026-12-11): os 161 planos estão como `none` e nenhuma NF-e saiu de fatura
+> em 90 dias — a regra não muda nada do que acontece hoje; passa a valer quando o plano for marcado.
+> **Backlog sem id:** plano `nfse` fora do módulo Associações não tem quem emita a NFS-e da fatura paga.
 
 ## UC-FNFE-83 · A NF-e da venda vai ao cliente da venda com DANFE, XML e os boletos anexados · `must` `[T0]`
 
