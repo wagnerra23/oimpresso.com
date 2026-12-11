@@ -120,7 +120,9 @@ export default function ImportSalesIndex({ campos, lotes, estado, limiteSincrono
   return (
     <AppShellV2>
       <Head title="Importação de vendas" />
-      <div className="container mx-auto px-6 py-6 space-y-4">
+      {/* Cabeçalho de ponta a ponta e corpo com o respiro das outras telas de Vendas (sem o
+          `container mx-auto`, que estreitava e centralizava a tela em monitor largo). */}
+      <div>
         <div data-contract="cabecalho">
           <PageHeader
             title="Importação de vendas"
@@ -130,6 +132,7 @@ export default function ImportSalesIndex({ campos, lotes, estado, limiteSincrono
           />
         </div>
 
+        <div className="px-6 py-6 space-y-4">
         {props.flash?.error && (
           <Alert variant="destructive">
             <AlertTitle>A importação não foi feita</AlertTitle>
@@ -256,6 +259,7 @@ export default function ImportSalesIndex({ campos, lotes, estado, limiteSincrono
             )}
           </Deferred>
         </section>
+        </div>
       </div>
 
       <AlertDialog open={reverter !== null} onOpenChange={(aberto) => { if (!aberto) setReverter(null); }}>

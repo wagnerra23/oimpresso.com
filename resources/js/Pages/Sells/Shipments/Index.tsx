@@ -167,15 +167,17 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
   return (
     <AppShellV2 title="Remessas" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Remessas' }]}>
       <Head title="Remessas" />
-      <Stack gap={4} className="p-6">
-        <div data-contract="cabecalho">
-          <PageHeader
-            title="Remessas"
-            subtitle="Fila de entrega: quem leva, em que status e com qual documento."
-            below={<AbasVendas ativa="remessas" />}
-          />
-        </div>
+      {/* Cabeçalho de ponta a ponta, fora do respiro do corpo — como nas outras telas de Vendas.
+          Dentro do `p-6` ele ganhava recuo dobrado e a linha de baixo não ia de ponta a ponta. */}
+      <div data-contract="cabecalho">
+        <PageHeader
+          title="Remessas"
+          subtitle="Fila de entrega: quem leva, em que status e com qual documento."
+          below={<AbasVendas ativa="remessas" />}
+        />
+      </div>
 
+      <Stack gap={4} className="p-6">
         <Grid asChild min="sm" gap={3} className="rounded-lg border border-border bg-card p-4">
         <section data-contract="filtros">
           <FiltroSelect rotulo="Local do negócio" valor={f.location_id ?? ''} opcoes={filters.businessLocations} onChange={(v) => filtrar('location_id', v)} />
