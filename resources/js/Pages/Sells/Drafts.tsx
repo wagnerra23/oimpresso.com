@@ -12,7 +12,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { FileText, MoreVertical, Plus, Printer, Search, Trash2 } from 'lucide-react';
+import { FileText, Plus, Printer, Search, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import AbasVendas from './_components/AbasVendas';
 import {
@@ -48,6 +48,7 @@ import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { Grid, Inline } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
+import BotaoAcoesLinha from './_components/BotaoAcoesLinha';
 
 interface DraftRow {
   id: number;
@@ -447,14 +448,7 @@ export default function SellsDrafts(props: SellsDraftsPageProps) {
                           {/* P-076 — menu Ações (aprovado por [M] 2026-11-10): Imprimir · Excluir. */}
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                className="h-7 w-7"
-                                aria-label={`Ações do rascunho ${r.invoice_no}`}
-                              >
-                                <MoreVertical className="h-3.5 w-3.5" />
-                              </Button>
+                              <BotaoAcoesLinha aria-label={`Ações do rascunho ${r.invoice_no}`} />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
                               <DropdownMenuItem onSelect={() => imprimir(r)}>
