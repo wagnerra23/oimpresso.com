@@ -36,14 +36,16 @@ export function NaturezaFiscal({ natureza }: { natureza: NaturezaFiscalProduto }
       : TEXTOS[chave];
 
   return (
-    <div className="col-span-2" data-testid="natureza-fiscal">
-      <p className="text-[13px]">
-        <span className="font-medium">Natureza fiscal:</span> {texto.titulo}
+    // Quadro `.pb-natureza` do protótipo (produto-blade-forms.jsx, bloco Fiscal): faixa `--bg-2`, rótulo em caixa alta.
+    <div className="col-span-2 pb-natureza" data-testid="natureza-fiscal">
+      <span className="pb-natureza-l">Natureza fiscal</span>
+      <b>
+        {texto.titulo}
         {natureza.natureza === 'servico' && natureza.codigoServico && (
-          <span className="text-muted-foreground"> · item {natureza.codigoServico} da LC 116</span>
+          <span className="font-normal text-muted-foreground"> · item {natureza.codigoServico} da LC 116</span>
         )}
-      </p>
-      <p className="text-[12px] text-muted-foreground mt-1">
+      </b>
+      <p className="m-0 text-[12px] text-[var(--text-dim)]">
         {texto.detalhe} Quem decide é o contador, na Tributação.
         {natureza.link && (
           <>
