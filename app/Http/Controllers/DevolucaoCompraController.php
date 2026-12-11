@@ -418,7 +418,7 @@ class DevolucaoCompraController extends Controller
                 }
             }
             $opcoes['locais'] = $locais;
-            if ($concluir && isset($v['financeiro']) && is_array($v['financeiro'])) {
+            if ($concluir && isset($v['financeiro'])) {
                 $opcoes['financeiro'] = $v['financeiro'];
             }
         }
