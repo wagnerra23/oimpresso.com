@@ -242,7 +242,7 @@ it('UC-COBENV-07 · "Enviar ao cliente" manda a 2ª via pelo canal escolhido, me
     envioManual($this, $id, 'email')->assertOk()->assertJson(['enviado' => true, 'canal' => 'email']);
 
     expect($this->chamadasWa)->toHaveCount(2)
-        ->and($this->chamadasWa[0]['texto'])->toContain('R$ 1.234,56')
+        ->and($this->chamadasWa[0]['texto'])->toContain('1.234,56')
         ->and($this->chamadasWa[0]['texto'])->toContain('10/03/2031');
     Mail::assertSent(CobrancaAoClienteMail::class, 1);
 

@@ -1301,16 +1301,18 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p1 · estimate: 2h · type: story
 > blocked_by: US-RB-060
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Financeiro/Http/Controllers/CobrancaController.php` (método `enviar`, rota POST /financeiro/cobranca/{id}/enviar) + botão "Enviar ao cliente" em `resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx`, com o envio único em `Modules/Financeiro/Services/EnvioDeCobrancaAoCliente.php` (o mesmo do envio ao emitir). 2026-12-11. O drawer é o da tela Cobrança; a fatura recorrente chega lá quando emite boleto/Pix comum (ver US-RB-060).
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest.php` (UC-COBENV-07..10)
 
 **Como** atendente
 **Quero** um botão "Enviar ao cliente" no drawer da fatura/cobrança, escolhendo WhatsApp ou e-mail
 **Para** mandar a 2ª via na hora em que o cliente pede
 
 **Aceite:**
-- [ ] Usa o mesmo texto e anexos da US-RB-060; entra no histórico da US-RB-061.
-- [ ] Fatura paga ou cancelada não oferece o botão.
-- [ ] Permissão do atendimento de cobrança; Tier 0 no endpoint.
+- [x] Usa o mesmo texto da US-RB-060 (anexo do PDF por arquivo segue pendente, como lá); entra no histórico da US-RB-061 (`origem = manual`, quem mandou).
+- [x] Fatura paga ou cancelada não oferece o botão (e o endpoint recusa, 422).
+- [x] Permissão da tela de cobrança (`financeiro.dashboard.view`, a mesma da 2ª via em PDF); Tier 0 no endpoint (UC-COBENV-10).
 
 ### US-RB-063 · Mandar a cobrança em aberto pela conversa do WhatsApp
 
