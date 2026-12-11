@@ -1,0 +1,94 @@
+name: Casos críticos (aviso)
+
+# Avisa no PR quando um caso de uso crítico (`[T0]`/`[V0]`/`[E0]`) é removido, perde a marca, tem
+# o Aceite mudado, ou perde/pula o teste que o cita. Decisão [W] 2026-12-11: mudança em caso
+# crítico precisa da autorização dele, dada pelo rótulo `uc-critico-W` aplicado pela conta dele.
+# Nasceu como aviso; se isto bloqueia merge quem diz é a branch protection (§5 2026-07-16).
+# FP medido antes: memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - '**/*.casos.md'
+      - 'tests/**'
+      - 'Modules/*/Tests/**'
+      - 'resources/js/**/*.test.*'
+      - 'scripts/governance/uc-critico-guard*.mjs'
+      - '.github/workflows/uc-critico-guard.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: uc-critico-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+
+jobs:
+  aviso:
+    name: Casos críticos · aviso
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # merge-base com o main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Teste de mordida do script
+        run: node --test scripts/governance/uc-critico-guard.test.mjs
+
+      - name: Medir o PR
+        id: medir
+        run: |
+          set -euo pipefail
+          BASE="origin/${{ github.base_ref || 'main' }}"
+          node scripts/governance/uc-critico-guard.mjs --base "$BASE" --head HEAD --json > /tmp/achados.json
+          node scripts/governance/uc-critico-guard.mjs --base "$BASE" --head HEAD > /tmp/relatorio.md
+          echo "n=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("/tmp/achados.json","utf8")).length)')" >> "$GITHUB_OUTPUT"
+          cat /tmp/relatorio.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Quem autorizou (rótulo uc-critico-W aplicado pelo [W])
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PR=${{ github.event.pull_request.number }}
+          REPO=${{ github.repository }}
+          tem=$(gh api "repos/$REPO/issues/$PR/labels" --jq '[.[].name] | index("uc-critico-W") != null')
+          quem=$(gh api --paginate "repos/$REPO/issues/$PR/events" --jq '.[] | select(.event=="labeled" and .label.name=="uc-critico-W") | .actor.login' | tail -1)
+          {
+            echo ""
+            if [ "$tem" = "true" ] && [ "$quem" = "wagnerra23" ]; then
+              echo "✅ Autorizado: rótulo \`uc-critico-W\` aplicado pela conta \`wagnerra23\`."
+            elif [ "$tem" = "true" ]; then
+              echo "⚠️ O rótulo \`uc-critico-W\` está no PR, mas foi aplicado por \`${quem:-desconhecido}\`, não pelo [W]. Não vale como autorização."
+            elif [ "${{ steps.medir.outputs.n }}" != "0" ]; then
+              echo "⏳ Sem autorização do [W] ainda (rótulo \`uc-critico-W\`)."
+            fi
+          } >> /tmp/relatorio.md
+
+      - name: Comentário único no PR
+        if: github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PR=${{ github.event.pull_request.number }}
+          REPO=${{ github.repository }}
+          MARCA='<!-- uc-critico-guard -->'
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] | select(.body | startswith(\"$MARCA\")) | .id" | head -1)
+          # Sem achado e sem comentário anterior: não faz barulho.
+          if [ -z "$id" ] && [ "${{ steps.medir.outputs.n }}" = "0" ]; then exit 0; fi
+          { echo "$MARCA"; echo "### Casos de uso críticos"; echo ""; cat /tmp/relatorio.md; } > /tmp/corpo.md
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@/tmp/corpo.md > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@/tmp/corpo.md > /dev/null
+          fi
