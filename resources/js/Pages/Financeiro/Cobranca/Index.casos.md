@@ -97,7 +97,7 @@ Pedido [W] 2026-12-11: *"Consigo reimprimir boleto pelo financeiro?"* → *"Sim,
 Dado um boleto emitido que tem PDF · Quando Eliana abre o painel da cobrança · Então vê **"Baixar PDF / 2ª via"**, que abre o PDF em nova aba quantas vezes ela quiser: boleto de gateway (Asaas, Inter) vai para o PDF que o banco devolveu; boleto por arquivo (CNAB/BB) baixa o PDF salvo da empresa. Boleto sem PDF e PIX não mostram o botão. Basta a permissão da tela (`financeiro.dashboard.view`), não a de configurações. Cobrança de outra empresa responde 404 sem dizer que existe; arquivo fora da pasta da empresa não é servido. Só leitura: não chama o banco nem grava nada.
 
 ## UC-COB-14 — Boleto do título da venda pago: a venda fica paga e o dinheiro entra uma vez
-Status: 🧪 (`tests/Feature/PaymentGateway/BoletoDoTituloPagaAVendaContratoTest` — 5 casos)
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/BoletoDoTituloPagaAVendaContratoTest` — 5 casos)
 Pedido [W] 2026-12-11: *"Sim, siga"* (o boleto gerado pelo título chegar à venda).
 Dado uma venda de 150,00 cujo título gerou o boleto ("Gerar boleto" do Financeiro ou parcela) · Quando o banco avisa que foi pago · Então o título recebe **uma** baixa (com o rastro da cobrança) e a venda recebe **um** pagamento marcado `PG-TIT-<cobrança>` e fica paga. O Financeiro não gera outra baixa para esse pagamento, então o mesmo dinheiro nunca entra duas vezes, em qualquer ordem e com o aviso repetido. Pago com juros (153,50): a venda recebe 150,00 e o título 150,00 + 3,50 de juros. Título que não é de venda: só a baixa. **[T0]** cobrança de outra empresa nunca paga a venda. Vale com `paymentgateway.lancar_pagamento_na_venda` ligada.
 
