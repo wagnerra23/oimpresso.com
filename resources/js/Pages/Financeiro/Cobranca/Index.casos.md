@@ -96,6 +96,11 @@ Status: 🧪 (`CobrancaBoletoPdfContratoTest` — rota, 404 de outra empresa, 40
 Pedido [W] 2026-12-11: *"Consigo reimprimir boleto pelo financeiro?"* → *"Sim, faça o botão"*.
 Dado um boleto emitido que tem PDF · Quando Eliana abre o painel da cobrança · Então vê **"Baixar PDF / 2ª via"**, que abre o PDF em nova aba quantas vezes ela quiser: boleto de gateway (Asaas, Inter) vai para o PDF que o banco devolveu; boleto por arquivo (CNAB/BB) baixa o PDF salvo da empresa. Boleto sem PDF e PIX não mostram o botão. Basta a permissão da tela (`financeiro.dashboard.view`), não a de configurações. Cobrança de outra empresa responde 404 sem dizer que existe; arquivo fora da pasta da empresa não é servido. Só leitura: não chama o banco nem grava nada.
 
+## UC-COB-14 — Boleto do título da venda pago: a venda fica paga e o dinheiro entra uma vez
+Status: 🧪 (`tests/Feature/PaymentGateway/BoletoDoTituloPagaAVendaContratoTest` — 5 casos)
+Pedido [W] 2026-12-11: *"Sim, siga"* (o boleto gerado pelo título chegar à venda).
+Dado uma venda de 150,00 cujo título gerou o boleto ("Gerar boleto" do Financeiro ou parcela) · Quando o banco avisa que foi pago · Então o título recebe **uma** baixa (com o rastro da cobrança) e a venda recebe **um** pagamento marcado `PG-TIT-<cobrança>` e fica paga. O Financeiro não gera outra baixa para esse pagamento, então o mesmo dinheiro nunca entra duas vezes, em qualquer ordem e com o aviso repetido. Pago com juros (153,50): a venda recebe 150,00 e o título 150,00 + 3,50 de juros. Título que não é de venda: só a baixa. **[T0]** cobrança de outra empresa nunca paga a venda. Vale com `paymentgateway.lancar_pagamento_na_venda` ligada.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -104,6 +109,7 @@ Dado um boleto emitido que tem PDF · Quando Eliana abre o painel da cobrança �
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-11 · [CC] `UC-COB-14`: o boleto do título da venda passa a pagar a venda (`PG-TIT-<cobrança>`), e o `TituloAutoService` não gera baixa para esse pagamento — a do título já existe.
 - 2026-12-11 · [CC] `UC-COB-12`: botão "Baixar PDF / 2ª via" volta ao painel com a rota `GET /financeiro/cobranca/{id}/boleto` (gateway → redirect para o PDF do banco; CNAB → download do arquivo da empresa). Tinha saído em 2026-05-31 por falta de rota (B6 "botões honestos").
 - 2026-12-09 · [CC] Redesenho de forma pelo Design System (meta [W] "premium"): `Button`/`Badge`/`KpiCard`/`EmptyState` no lugar dos átomos locais; layout responsivo com cartões abaixo de 768px; estados vazios com a próxima ação. Sem mudança de dado nem de cálculo. Os UCs não mudam; o texto do vazio com filtro passou de "Nenhuma cobrança encontrada" para "Nenhuma cobrança com esses filtros" e o `tests/js/cobranca-filtros-deeplink.test.tsx` foi reescrito junto (UI-0029). `UC-COB-01` ganhou o caso de 375px no `CobrancaIndexTest`.
 - 2026-12-09 · [CC] `UC-COB-09`/`UC-COB-10` (US-FIN-089 PR 3): ações por linha no aviso — baixar em outro título e devolver ao cliente. A terceira saída (usar como crédito do cliente) espera decisão [W]: o saldo de Adiantamento (`contacts.balance`) existe, mas lançar nele pelo Financeiro mexe em tabela do núcleo.
