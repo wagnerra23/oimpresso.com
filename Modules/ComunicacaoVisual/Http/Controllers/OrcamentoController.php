@@ -17,6 +17,7 @@ use Modules\ComunicacaoVisual\Services\AceiteDoOrcamento;
 use Modules\ComunicacaoVisual\Services\MargemDoOrcamento;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OrcamentoParaCliente;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
 
 /**
@@ -31,6 +32,7 @@ use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
  *   GET  /comunicacao-visual/api/orcamentos/{id} → retorna com itens
  *   PUT  /comunicacao-visual/api/orcamentos/{id} → regrava o orçamento reaberto (sem OS)
  *   POST /comunicacao-visual/api/orcamentos/{id}/aprovar → aprova e cria a OS (UC-FLX-01)
+ *   GET  /comunicacao-visual/orcamentos/{id}/pdf → o orçamento em PDF para o cliente (UC-CVPDF-01)
  *
  * Princípio server-side authoritative: valores area_m2 / subtotal / total vindos
  * do frontend são DESCARTADOS. O Service recalcula tudo antes de persistir.
@@ -241,6 +243,24 @@ class OrcamentoController extends Controller
             ->findOrFail($id);
 
         return response()->json($orcamento, 200);
+    }
+
+    // ------------------------------------------------------------------
+    // GET /comunicacao-visual/orcamentos/{id}/pdf
+    // UC-CVPDF-01 (I3 do BRIEFING): o orçamento salvo em PDF para mandar ao cliente. Mesmo conteúdo da
+    // página do aceite (OrcamentoParaCliente): valores gravados, nunca custo ou margem.
+    // 404 = orçamento de outra empresa ou apagado (não 403: não confirma que o id existe — UC-CV-05).
+    // ------------------------------------------------------------------
+
+    public function pdf(int $id): \Illuminate\Http\Response
+    {
+        $this->exigirVer();
+        $businessId = $this->businessId();
+        $orcamento = Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)->find($id);
+        abort_if($orcamento === null || $businessId <= 0, 404);
+
+        return OrcamentoParaCliente::pdf($businessId, (int) $orcamento->id)
+            ->stream(OrcamentoParaCliente::nomeDoArquivo((string) $orcamento->numero));
     }
 
     // ------------------------------------------------------------------
