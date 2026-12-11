@@ -183,6 +183,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/RegisterWhatsappPermissionsCommandTest.php \
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoConfigContratoTest.php \
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/TranscricaoPorCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/Wave23SaturationTest.php \
             Modules/Whatsapp/Tests/Feature/Wave25WhatsappSaturationTest.php \
             Modules/Whatsapp/Tests/Feature/Wave26WhatsappSaturationTest.php \
