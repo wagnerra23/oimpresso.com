@@ -926,6 +926,8 @@ no metadata não ligam o botão. A tela recebe só o id da cobrança e `tem_pdf`
 Só leitura. Prova: `Modules/Financeiro/Tests/Feature/BoletoPdfDosTitulosContratoTest.php` (lane Financeiro · MySQL);
 o download e o 404 entre empresas são de `CobrancaBoletoPdfContratoTest`.
 
+Status: 🧪
+
 ## UC-FBT-17 · Gerar boleto só para título de boleto; Recibo só com pagamento `[must]`
 Pedido [W] 2026-12-11 (*"Sim, faça"*), depois de *"parece que está sempre visível"* sobre o botão de boleto.
 **Dado** um título a receber em aberto **Quando** Eliana abre o título **Então** vê **"Gerar boleto"** só se a forma
