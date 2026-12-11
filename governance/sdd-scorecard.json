@@ -28,15 +28,15 @@
         "by_state": {
           "sem_campo": 86,
           "placeholder": 7,
-          "pendente": 600,
+          "pendente": 599,
           "parcial": 162,
-          "anchored_ok": 670,
+          "anchored_ok": 671,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
         "fields_total": 1450,
         "fields_placeholder": 7,
-        "fields_grammar_ok": 1046,
+        "fields_grammar_ok": 1045,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
