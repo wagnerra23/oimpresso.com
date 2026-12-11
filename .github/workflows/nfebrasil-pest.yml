@@ -423,6 +423,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfeDestinatarioDaVendaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDestinatarioExternoCfopTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDevolucaoTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeDevolucaoCompraTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDifalNoXmlTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDomainModelsTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeEmissaoPorItemTest.php \

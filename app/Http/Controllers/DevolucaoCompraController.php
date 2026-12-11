@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Domain\Devolucao\Services\NfeDaDevolucaoCompra;
 use App\Domain\Devolucao\Services\NotaDoFornecedor;
 use App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra;
 use App\PurchaseLine;
@@ -31,6 +32,17 @@ use Inertia\Response as InertiaResponse;
  *   POST   /purchase-return/notas/xml               → lê o XML (guarda só com a entrada por XML ligada)
  *   POST   /purchase-return/ocorrencia/{id}/cancelar · DELETE /purchase-return/ocorrencia/{id}
  *
+ * Onda 6 · NF-e de devolução de compra (flag NFEBRASIL_DEVOLUCAO_COMPRA + permissão fiscal.nfe.acoes):
+ *
+ *   POST   /purchase-return/compra/{compra}/xml          → guarda o XML da NF-e do fornecedor
+ *   POST   /purchase-return/ocorrencia/{id}/fiscal       → regime e parâmetros da NF-e (sem nota valendo)
+ *   GET    /purchase-return/ocorrencia/{id}/nfe/previa   → itens, totais, texto e XML (só leitura)
+ *   POST   /purchase-return/ocorrencia/{id}/nfe          → emite
+ *   POST   /purchase-return/ocorrencia/{id}/nfe/cancelar → cancela na SEFAZ (justificativa 15-255)
+ *
+ * Concluir aceita `fiscal` (os parâmetros) e `emitir_nfe` (emite logo depois; falha na emissão não
+ * desfaz a devolução). Com a NF-e de devolução valendo, a ocorrência não cancela: a nota antes.
+ *
  * Atrás da mesma flag da lista React (`useV2ComprasDevolucoes`, PurchaseReturnController::FLAG_V2):
  * desligada, a tela antiga segue servindo e estas rotas levam para ela. Ligar a flag para todas as
  * empresas é a decisão 8 do roteiro (Wagner).
@@ -44,6 +56,7 @@ class DevolucaoCompraController extends Controller
     public function __construct(
         private readonly OcorrenciaDevolucaoCompra $ocorrencias,
         private readonly NotaDoFornecedor $notas,
+        private readonly NfeDaDevolucaoCompra $nfe,
     ) {
     }
 
@@ -60,6 +73,7 @@ class DevolucaoCompraController extends Controller
             'recentes' => Inertia::defer(fn () => $this->notas->recentes($this->empresa($request))),
             'rascunho' => null,
             'xml_guardado' => (bool) config('nfebrasil.entrada_xml_enabled'),
+            'fiscal' => null,
         ]);
     }
 
@@ -84,6 +98,10 @@ class DevolucaoCompraController extends Controller
             'recentes' => null,
             'rascunho' => $rascunho,
             'xml_guardado' => (bool) config('nfebrasil.entrada_xml_enabled'),
+            // Onda 6: com a NF-e de devolução de compra ligada, o painel "Regime e parâmetros".
+            'fiscal' => $this->nfe->ligadaParaUsuario($businessId)
+                ? Inertia::defer(fn () => $this->nfe->situacaoDaCompra($businessId, (int) $origem->id))
+                : null,
         ]);
     }
 
@@ -177,10 +195,11 @@ class DevolucaoCompraController extends Controller
     {
         $this->exigir('purchase.delete');
         $businessId = $this->empresa($request);
-        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        $atual = $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
         $v = $request->validate(['motivo' => ['required', 'string', 'max:255']]);
 
         try {
+            $this->nfe->exigirSemNotaValendo($businessId, $ocorrencia, (string) $atual->numero);
             $o = $this->ocorrencias->cancelar($businessId, $ocorrencia, (string) $v['motivo']);
         } catch (DevolucaoCompraRecusada $e) {
             return response()->json(['mensagem' => $e->getMessage()], 422);
@@ -204,6 +223,160 @@ class DevolucaoCompraController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    // ── Onda 6 · NF-e de devolução de compra ───────────────────────────────────────────────────
+
+    /**
+     * Guarda o XML da NF-e do fornecedor (decisão do Luiz: compra com NF-e importa o XML). Compra
+     * ainda sem a nota ligada: liga pela chave do XML antes (as mesmas conferências de "ligar nota").
+     */
+    public function guardarXml(Request $request, int $compra): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $this->exigirTela($request);
+        $businessId = $this->empresa($request);
+        $this->nfe->exigir($businessId);
+        $origem = $this->compraDoUsuario($businessId, $compra);
+        $request->validate(['xml' => ['required', 'file', 'max:2048']]);
+
+        $arquivo = $request->file('xml');
+        $conteudo = $arquivo instanceof \Illuminate\Http\UploadedFile ? (string) file_get_contents($arquivo->getRealPath()) : '';
+        if ($conteudo === '') {
+            return response()->json(['mensagem' => 'O arquivo está vazio.'], 422);
+        }
+        $servico = app(\Modules\NfeBrasil\Services\DevolucaoCompraService::class);
+
+        try {
+            if ($servico->chaveDaCompra($businessId, (int) $origem->id) === null) {
+                if (! preg_match('/Id\s*=\s*"NFe(\d{44})"/', $conteudo, $m)) {
+                    return response()->json(['mensagem' => 'O XML não traz a chave de acesso da NF-e.'], 422);
+                }
+                $this->notas->vincular($businessId, (int) $origem->id, $m[1]);
+            }
+            $guardado = $servico->guardarXml($businessId, (int) $origem->id, $conteudo);
+        } catch (DevolucaoCompraRecusada|\RuntimeException $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'mensagem' => "XML da NF-e nº {$guardado['numero']} guardado.",
+            'nota' => $this->notas->daCompra($businessId, (int) $origem->id),
+            'fiscal' => $this->nfe->situacaoDaCompra($businessId, (int) $origem->id),
+        ]);
+    }
+
+    /** Troca o regime e os parâmetros da NF-e de uma ocorrência concluída que ainda não tem a nota. */
+    public function parametrosNfe(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $businessId = $this->empresa($request);
+        $this->nfe->exigir($businessId);
+        $atual = $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        $v = $request->validate(['fiscal' => ['required', 'array']] + $this->regrasFiscais());
+
+        try {
+            $this->nfe->exigirSemNotaValendo($businessId, $ocorrencia, (string) $atual->numero);
+            $o = $this->ocorrencias->guardarParametros($businessId, $ocorrencia, (array) $v['fiscal']);
+        } catch (DevolucaoCompraRecusada $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'mensagem' => 'Parâmetros da NF-e guardados.',
+            'parametros' => array_diff_key(\Modules\NfeBrasil\Services\DevolucaoCompraService::parametros((array) $o->fiscal_parametros), ['salvo' => 1]),
+        ]);
+    }
+
+    /** Prévia da NF-e de devolução da ocorrência (itens, totais, texto complementar e XML). Só leitura. */
+    public function previaNfe(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $businessId = $this->empresa($request);
+        $this->nfe->exigir($businessId);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        try {
+            $previa = app(\Modules\NfeBrasil\Services\DevolucaoCompraService::class)->previaDaOcorrencia($businessId, $ocorrencia);
+        } catch (\RuntimeException $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json($this->comTextos($previa));
+    }
+
+    /** Emite a NF-e de devolução da ocorrência pela gaveta. */
+    public function emitirNfe(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $businessId = $this->empresa($request);
+        $this->nfe->exigir($businessId);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        $resultado = $this->nfe->emitir($businessId, $ocorrencia);
+
+        return response()->json(['mensagem' => $resultado['mensagem'], 'nfe' => $resultado], $resultado['ok'] ? 200 : 422);
+    }
+
+    /** Cancela na SEFAZ a NF-e de devolução autorizada (a ocorrência segue valendo e pode emitir outra). */
+    public function cancelarNfe(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $businessId = $this->empresa($request);
+        $this->nfe->exigir($businessId);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        $v = $request->validate(['justificativa' => ['required', 'string', 'min:15', 'max:255']]);
+
+        try {
+            $evento = app(\Modules\NfeBrasil\Services\DevolucaoCompraService::class)->cancelarNfe($businessId, $ocorrencia, (string) $v['justificativa']);
+        } catch (\RuntimeException $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+        $ok = $evento->isAutorizado();
+
+        return response()->json([
+            'mensagem' => $ok ? 'NF-e de devolução cancelada.' : 'A SEFAZ não confirmou o cancelamento ('.((string) ($evento->cstat_evento ?? $evento->status)).').',
+            'ok' => $ok,
+        ], $ok ? 200 : 422);
+    }
+
+    /**
+     * A tela de compra não formata valor (charter): os totais e os itens da prévia vão também em texto.
+     *
+     * @param  array<string,mixed>  $previa
+     * @return array<string,mixed>
+     */
+    private function comTextos(array $previa): array
+    {
+        $util = app(Util::class);
+        $previa['totais_texto'] = array_map(fn ($v) => $util->num_f((float) $v, true), $previa['totais']);
+        $previa['itens'] = array_map(function (array $i) use ($util) {
+            foreach (['valor', 'icms', 'st', 'st_retido_outras', 'ipi', 'ipi_devol', 'pis', 'cofins', 'difal_entrada'] as $chave) {
+                $i[$chave.'_texto'] = $util->num_f((float) ($i[$chave] ?? 0), true);
+            }
+            if (isset($i['quantidade']) && is_numeric($i['quantidade'])) {
+                $i['quantidade_texto'] = $util->num_f((float) $i['quantidade'], false, null, true);
+            }
+
+            return $i;
+        }, $previa['itens']);
+
+        return $previa;
+    }
+
+    /** @return array<string, list<string>> */
+    private function regrasFiscais(): array
+    {
+        return [
+            'fiscal.finalidade' => ['nullable', 'string', 'max:30'],
+            'fiscal.motivo' => ['nullable', 'string', 'max:120'],
+            'fiscal.st_modo' => ['nullable', 'string', 'max:10'],
+            'fiscal.contribuinte_ipi' => ['nullable', 'boolean'],
+            'fiscal.estorno_pis_cofins' => ['nullable', 'boolean'],
+            'fiscal.acessorios' => ['nullable', 'boolean'],
+            'fiscal.itens_nota' => ['nullable', 'array', 'max:500'],
+            'fiscal.itens_nota.*' => ['integer', 'min:1', 'max:990'],
+        ];
+    }
+
     // ── Peças ──────────────────────────────────────────────────────────────────────────────────
 
     private function gravar(Request $request, int $compra, bool $concluir): JsonResponse
@@ -218,6 +391,10 @@ class DevolucaoCompraController extends Controller
         if ($request->exists('motivo_geral')) {
             $opcoes['motivo_geral'] = $v['motivo_geral'] ?? null;
         }
+        $nfeLigada = $this->nfe->ligadaParaUsuario($businessId);
+        if ($nfeLigada && isset($v['fiscal']) && is_array($v['fiscal'])) {
+            $opcoes['fiscal_parametros'] = $v['fiscal'];
+        }
 
         try {
             $o = $concluir
@@ -227,7 +404,14 @@ class DevolucaoCompraController extends Controller
             return response()->json(['mensagem' => $e->getMessage()], 422);
         }
 
-        return response()->json(['ocorrencia' => $this->resumo($o)]);
+        // Onda 6: "Emitir NF-e ao concluir". A devolução já está salva; a emissão que falhar mostra o
+        // motivo e fica disponível na gaveta.
+        $nfe = null;
+        if ($concluir && $nfeLigada && (bool) ($v['emitir_nfe'] ?? false)) {
+            $nfe = $this->nfe->emitir($businessId, (int) $o->id);
+        }
+
+        return response()->json(['ocorrencia' => $this->resumo($o), 'nfe' => $nfe]);
     }
 
     /** @return array{itens: list<array{purchase_line_id:int, quantidade:mixed}>, motivo_geral?: string|null, rascunho_id?: int|null} */
@@ -239,7 +423,9 @@ class DevolucaoCompraController extends Controller
             'itens.*.quantidade' => ['nullable'],
             'motivo_geral' => ['nullable', 'string', 'max:191'],
             'rascunho_id' => ['nullable', 'integer'],
-        ]);
+            'fiscal' => ['nullable', 'array'],
+            'emitir_nfe' => ['nullable', 'boolean'],
+        ] + $this->regrasFiscais());
         $v['itens'] = array_values(array_map(fn ($i) => [
             'purchase_line_id' => (int) $i['purchase_line_id'],
             'quantidade' => $i['quantidade'] ?? null,
@@ -351,7 +537,13 @@ class DevolucaoCompraController extends Controller
                 'quantidade' => round((float) $i->quantidade / ((float) ($i->base_unit_multiplier ?? 1) ?: 1.0), 4),
             ])->all();
 
-        return ['id' => (int) $o->id, 'numero' => (string) $o->numero, 'motivo_geral' => $o->motivo_geral, 'itens' => $itens];
+        return [
+            'id' => (int) $o->id,
+            'numero' => (string) $o->numero,
+            'motivo_geral' => $o->motivo_geral,
+            'itens' => $itens,
+            'fiscal' => is_array($o->fiscal_parametros) && $o->fiscal_parametros !== [] ? $o->fiscal_parametros : null,
+        ];
     }
 
     private function compraDoUsuario(int $businessId, int $compraId): Transaction
@@ -362,7 +554,7 @@ class DevolucaoCompraController extends Controller
         return $compra;
     }
 
-    private function ocorrenciaDoUsuario(int $businessId, int $id): void
+    private function ocorrenciaDoUsuario(int $businessId, int $id): DevolucaoOcorrencia
     {
         $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $businessId)
@@ -373,6 +565,8 @@ class DevolucaoCompraController extends Controller
             abort(404);
         }
         $this->exigirLocal($businessId, (int) $local);
+
+        return $o;
     }
 
     private function exigirLocal(int $businessId, int $localId): void
