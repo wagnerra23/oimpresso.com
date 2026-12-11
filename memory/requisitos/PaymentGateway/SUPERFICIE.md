@@ -14,7 +14,7 @@ module: PaymentGateway
 >
 > **O que isto é:** o inventário completo das raízes `Modules/PaymentGateway/**` + `resources/js/Pages/PaymentGateway/**` + `resources/js/Pages/Settings/**` (namespaces Inertia `PaymentGateway`, `Settings`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `PaymentGateway` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 187 arquivos em 16 papéis.
+**Total mapeado:** 189 arquivos em 16 papéis.
 
 ## Controllers — 14
 
@@ -80,9 +80,10 @@ module: PaymentGateway
 - [PaymentGatewayCredential.php](../../../Modules/PaymentGateway/Models/PaymentGatewayCredential.php)
 - [TefTransacao.php](../../../Modules/PaymentGateway/Models/TefTransacao.php)
 
-## Jobs — 4
+## Jobs — 5
 
 - [CnabRetornoProcessor.php](../../../Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php)
+- [ConferirCobrancaDoAvisoJob.php](../../../Modules/PaymentGateway/Jobs/ConferirCobrancaDoAvisoJob.php)
 - [ProcessarWebhookBcbPixJob.php](../../../Modules/PaymentGateway/Jobs/ProcessarWebhookBcbPixJob.php)
 - [ProcessarWebhookPixInterJob.php](../../../Modules/PaymentGateway/Jobs/ProcessarWebhookPixInterJob.php)
 - [RetryOrphanWebhookJob.php](../../../Modules/PaymentGateway/Jobs/RetryOrphanWebhookJob.php)
@@ -161,9 +162,9 @@ module: PaymentGateway
 - [CnabRetorno.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.casos.md)
 - [Index.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/Index.casos.md)
 
-## Testes (Pest) — 59
+## Testes (Pest) — 60
 
-- 52 em [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
+- 53 em [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
 - 1 em [Modules/PaymentGateway/Tests/Feature/Cnab/Drivers/](../../../Modules/PaymentGateway/Tests/Feature/Cnab/Drivers)
 - 6 em [Modules/PaymentGateway/Tests/Feature/Settings/](../../../Modules/PaymentGateway/Tests/Feature/Settings)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

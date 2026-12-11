@@ -25,6 +25,7 @@ import {
 } from '@/Components/ui/dialog';
 import ChannelUsersTab from './_components/ChannelUsersTab';
 import BotMenuTab, { type MenuBotPayload } from './_components/BotMenuTab';
+import TranscricaoAudioCard, { type TranscricaoUso } from './_components/TranscricaoAudioCard';
 import { saudeLegivel, statusLegivel, tipoLegivel } from './_components/rotulos';
 import { useConfirmarAcao } from '../_components/useConfirmarAcao';
 
@@ -50,6 +51,8 @@ interface ChannelUi {
   handles_jana_bot: boolean;
   handles_outbound_default: boolean;
   bot_enabled: boolean;
+  transcreve_audio: boolean;
+  transcreve_audio_alterado_em: string | null;
   created_at: string | null;
 }
 
@@ -88,11 +91,12 @@ interface Props {
   availableUsers?: AvailableUser[];
   audit?: AuditRow[];
   menuBot?: MenuBotPayload;
+  transcricaoUso?: TranscricaoUso;
 }
 
 type TabKey = 'config' | 'users' | 'history' | 'bot';
 
-export default function ChannelShow({ channel, users, availableUsers, audit, menuBot }: Props) {
+export default function ChannelShow({ channel, users, availableUsers, audit, menuBot, transcricaoUso }: Props) {
   // A aba vai na URL (?aba=usuarios) — recarregar ou mandar o link mantém a seção aberta.
   const [activeTab, setActiveTabState] = useState<TabKey>(() => abaDaUrl());
   const setActiveTab = (t: TabKey) => {
@@ -191,7 +195,17 @@ export default function ChannelShow({ channel, users, availableUsers, audit, men
       </div>
 
       <div role="tabpanel" id={`painel-${activeTab}`} aria-labelledby={`aba-${activeTab}`}>
-      {activeTab === 'config' && <ConfigTab channel={channel} />}
+      {activeTab === 'config' && (
+        <div className="space-y-4">
+          <ConfigTab channel={channel} />
+          <TranscricaoAudioCard
+            channelId={channel.id}
+            ligado={channel.transcreve_audio}
+            alteradoEm={channel.transcreve_audio_alterado_em}
+            uso={transcricaoUso}
+          />
+        </div>
+      )}
       {activeTab === 'bot' && (
         <Deferred data="menuBot" fallback={<Card className="p-4 text-sm text-muted-foreground">Carregando o menu…</Card>}>
           {menuBot ? <BotMenuTab channelId={channel.id} dados={menuBot} /> : <></>}
