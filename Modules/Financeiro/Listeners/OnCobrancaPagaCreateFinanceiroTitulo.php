@@ -233,6 +233,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
         $idemKey = $this->buildIdempotencyKey($event->cobrancaId);
         // SUPERADMIN: idem acima — escopo pelo business_id explícito.
         if (TituloBaixa::withoutGlobalScopes()->where('business_id', $biz)->where('idempotency_key', $idemKey)->exists()) {
+            $this->pagarAVenda($event); // UC-COB-14: idempotente — completa a venda se faltou
             return; // idempotência — baixa já registrada
         }
 
@@ -303,6 +304,19 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
             ]);
             $titulo->save();
         });
+
+        $this->pagarAVenda($event);
+    }
+
+    /**
+     * UC-COB-14 — depois da baixa do título, o pagamento na venda (quando o título é de venda).
+     * A ORDEM importa: a venda paga cancela o título dela (TituloAutoService, "quitada no caixa");
+     * se o pagamento viesse antes, a baixa daqui acharia o título cancelado e o dinheiro viraria
+     * pendência sem destino. Por isso quem chama é este listener, depois da baixa, e não o evento.
+     */
+    private function pagarAVenda(CobrancaPaga $event): void
+    {
+        app(\Modules\PaymentGateway\Listeners\LancarPagamentoDaCobrancaNaVenda::class)->depoisDaBaixaDoTitulo($event);
     }
 
     /**

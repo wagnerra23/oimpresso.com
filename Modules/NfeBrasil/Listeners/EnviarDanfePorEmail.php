@@ -13,6 +13,7 @@ use Modules\NfeBrasil\Mail\DanfeNotaFiscalMail;
 use Modules\NfeBrasil\Services\DanfeService;
 use Modules\RecurringBilling\Models\Invoice;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
+use Modules\PaymentGateway\Services\BoletosDaVendaParaAnexo;
 use Throwable;
 
 /**
@@ -37,6 +38,12 @@ use Throwable;
  *
  * Pra emissões NÃO vindas de Invoice (ex: emissão manual via UI futura),
  * Listener faz no-op silencioso (sem transaction_id em rb_invoices).
+ *
+ * US-FIN-091 (2026-12-11): `transaction_id` é rb_invoices.id na fatura recorrente e transactions.id na
+ * venda — a `metadata.origem` gravada na emissão diz qual. Nota de VENDA: o cliente vem da venda e o
+ * e-mail leva, anexados, os boletos em aberto dela (decisão [W]: "sempre que envia a nota e for boleto
+ * vai junto"; anexo, nada que expire). Emissão sem a marca (anterior) segue o caminho da fatura.
+ * O e-mail da nota vai sempre, mesmo para quem recusou avisos (D5 — entrega do XML é obrigação legal).
  */
 class EnviarDanfePorEmail implements ShouldQueue
 {
@@ -46,6 +53,7 @@ class EnviarDanfePorEmail implements ShouldQueue
 
     public function __construct(
         private readonly ?DanfeService $danfe = null,
+        private readonly ?BoletosDaVendaParaAnexo $boletos = null,
     ) {}
 
     public function handle(NFeAutorizada $event): void
@@ -100,11 +108,17 @@ class EnviarDanfePorEmail implements ShouldQueue
 
         $xmlString = ArquivoFiscal::ler($emissao->xml_path) ?? '';
 
+        $boletos = $this->daVenda($emissao)
+            ? ($this->boletos ?? app(BoletosDaVendaParaAnexo::class))
+                ->daVenda((int) $emissao->business_id, (int) $emissao->transaction_id)
+            : [];
+
         try {
             Mail::to($email)->send(new DanfeNotaFiscalMail(
                 emissao:        $emissao,
                 danfePdfBytes:  $pdfBytes,
                 xmlString:      $xmlString,
+                boletos:        $boletos,
             ));
         } catch (Throwable $e) {
             Log::error('EnviarDanfePorEmail: falha no envio', [
@@ -116,9 +130,11 @@ class EnviarDanfePorEmail implements ShouldQueue
         }
 
         Log::info('EnviarDanfePorEmail: DANFE enviado', [
-            'emissao_id' => $emissao->id,
-            'chave_44'   => $emissao->chave_44,
-            'email'      => $email,
+            'emissao_id'        => $emissao->id,
+            'chave_44'          => $emissao->chave_44,
+            'email'             => $email,
+            'boletos'           => count($boletos),
+            'boletos_sem_pdf'   => count(array_filter($boletos, fn ($b) => $b['pdf'] === null)),
         ]);
     }
 
@@ -132,6 +148,18 @@ class EnviarDanfePorEmail implements ShouldQueue
             return null;
         }
 
+        if ($this->daVenda($emissao)) {
+            $email = \DB::table('transactions as t')
+                ->join('contacts as c', function ($j) {
+                    $j->on('c.id', '=', 't.contact_id')->on('c.business_id', '=', 't.business_id');
+                })
+                ->where('t.business_id', $emissao->business_id)
+                ->where('t.id', $emissao->transaction_id)
+                ->value('c.email');
+
+            return $email && filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+        }
+
         $invoice = Invoice::with('contact')
             ->where('business_id', $emissao->business_id)
             ->where('id', $emissao->transaction_id)
@@ -139,6 +167,12 @@ class EnviarDanfePorEmail implements ShouldQueue
 
         $email = $invoice?->contact?->email;
         return $email && filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+    }
+
+    /** A emissão é de uma venda (transactions), não de uma fatura recorrente (rb_invoices). */
+    private function daVenda(\Modules\NfeBrasil\Models\NfeEmissao $emissao): bool
+    {
+        return ($emissao->metadata['origem'] ?? null) === 'venda';
     }
 
     public function failed(NFeAutorizada $event, Throwable $e): void
