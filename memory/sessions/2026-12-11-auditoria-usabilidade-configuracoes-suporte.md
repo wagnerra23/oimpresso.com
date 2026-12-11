@@ -11,6 +11,14 @@ outcomes:
 
 # Auditoria de usabilidade de Configurações — "não gerar pergunta ao suporte" — 2026-12-11
 
+## TL;DR
+
+Configurações gera chamado por permissão (o caso "só contas a pagar" não fecha e "ver dashboard"
+libera baixa), senha (regra 5×8, erro em inglês), impressora e formas de pagamento brasileiras
+ausentes. 17 achados A, lente BR na §4 e 15 tarefas para o robô na §7.
+
+## Contexto
+
 Pedido do [W]: auditoria de usabilidade dos módulos do núcleo, uma sessão por módulo (segunda leva),
 com foco em não gerar pergunta ao suporte e lente de particularidades brasileiras.
 Modelos: relatórios do mesmo dia (PRs #12282–#12286).
