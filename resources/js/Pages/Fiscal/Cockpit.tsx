@@ -230,6 +230,8 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
     status,
     rejMsg: n.rejMsg,
     value: n.value,
+    xmlUrl: n.acoes?.xmlUrl ?? null,
+    pdfUrl: n.acoes?.pdfUrl ?? null,
   };
 }
 
