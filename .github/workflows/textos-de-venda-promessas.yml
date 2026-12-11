@@ -1,0 +1,55 @@
+name: Textos de venda · promessas provadas (advisory)
+
+# Regra 7 do memory/requisitos/Cms/TEXTOS-DE-VENDA.md: cada promessa de venda cita a tarefa de
+# usabilidade [Tn] que a prova, e a tarefa precisa ter concluído com nota >= 8,5 na última
+# execução de governance/usabilidade-historico.json. Quem confere é o dono da série,
+# scripts/governance/usabilidade-historico.mjs --promessas (bite-test no --selftest dele, rodado
+# em governance-script-tests.yml). Este job é advisory (continue-on-error); promover a required é
+# decisão [W].
+#
+# Exit do script: 0 todas provadas · 1 promessa sem prova · 2 não mediu (texto ou série ausente).
+# O 2 nunca vira verde: o step falha com mensagem própria.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - 'memory/requisitos/Cms/TEXTOS-DE-VENDA.md'
+      - 'governance/usabilidade-historico.json'
+      - 'e2e/usabilidade-tarefas/**'
+      - 'scripts/governance/usabilidade-historico.mjs'
+      - '.github/workflows/textos-de-venda-promessas.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: textos-de-venda-promessas-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  promessas:
+    name: Textos de venda · promessas provadas (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Cruzar promessas com a série de usabilidade
+        run: |
+          set +e
+          node scripts/governance/usabilidade-historico.mjs --promessas memory/requisitos/Cms/TEXTOS-DE-VENDA.md \
+            --historico governance/usabilidade-historico.json > /tmp/promessas.txt 2>&1
+          rc=$?
+          set -e
+          cat /tmp/promessas.txt
+          { echo '## Textos de venda · promessas provadas'; echo '```'; cat /tmp/promessas.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          case "$rc" in
+            0) echo "toda promessa tem tarefa medida acima do piso" ;;
+            1) echo "::error::promessa de venda sem prova (ver lista acima)"; exit 1 ;;
+            *) echo "::error::NÃO MEDIDO (rc=$rc) — ausência de medição, não aprovação"; exit 2 ;;
+          esac
