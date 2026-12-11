@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-10",
+  "generated_at": "2026-12-11",
   "contrato": "memory/sessions/2026-07-05-arte-maquina-governanca-telas.md §3.2/§3.4/§3.5",
   "fleet": {
-    "telas": 456,
-    "com_scorecard": 240,
-    "charter": 456,
-    "casos": 456,
-    "stale": 371
+    "telas": 454,
+    "com_scorecard": 238,
+    "charter": 454,
+    "casos": 454,
+    "stale": 363
   },
   "modulos": [
     {
@@ -32,7 +32,7 @@
       "nota_min": 68,
       "pior_tela": "ads/Admin/Graph",
       "nota_media": 72,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -60,7 +60,7 @@
       "nota_min": 74,
       "pior_tela": "Arquivos/Index",
       "nota_media": 74,
-      "idade_max_dias": 78,
+      "idade_max_dias": 79,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -74,7 +74,7 @@
       "nota_min": 76,
       "pior_tela": "Associacoes/ContratoOperador",
       "nota_media": 79,
-      "idade_max_dias": 4,
+      "idade_max_dias": 5,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -88,7 +88,7 @@
       "nota_min": 77,
       "pior_tela": "Atendimento/Macros/Variants",
       "nota_media": 82,
-      "idade_max_dias": 4,
+      "idade_max_dias": 5,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -102,7 +102,7 @@
       "nota_min": 72,
       "pior_tela": "Auditoria/Detail",
       "nota_media": 73,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -116,7 +116,7 @@
       "nota_min": 77,
       "pior_tela": "Backup/Index",
       "nota_media": 77,
-      "idade_max_dias": 78,
+      "idade_max_dias": 79,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -144,7 +144,7 @@
       "nota_min": 72,
       "pior_tela": "Cliente/Map",
       "nota_media": 78,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -186,7 +186,7 @@
       "nota_min": 73,
       "pior_tela": "Compras/Index",
       "nota_media": 73,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -200,7 +200,7 @@
       "nota_min": 74,
       "pior_tela": "ComunicacaoVisual/Agenda",
       "nota_media": 76,
-      "idade_max_dias": 29,
+      "idade_max_dias": 30,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -228,7 +228,7 @@
       "nota_min": 78,
       "pior_tela": "ConsultaOs/Index",
       "nota_media": 78,
-      "idade_max_dias": 4,
+      "idade_max_dias": 5,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -326,7 +326,7 @@
       "nota_min": 73,
       "pior_tela": "Essentials/Settings/Index",
       "nota_media": 78,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -334,13 +334,13 @@
     {
       "mod": "Financeiro",
       "classe": "dinheiro_fiscal",
-      "telas": 24,
-      "com_scorecard": 20,
+      "telas": 22,
+      "com_scorecard": 18,
       "sem_scorecard": 4,
       "nota_min": 64,
       "pior_tela": "Financeiro/AssinaturaAtualizar",
-      "nota_media": 76,
-      "idade_max_dias": 158,
+      "nota_media": 80,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -354,7 +354,7 @@
       "nota_min": 76,
       "pior_tela": "Fiscal/Nfse",
       "nota_media": 80,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -396,7 +396,7 @@
       "nota_min": 76,
       "pior_tela": "Forja/Roadmap/Gantt",
       "nota_media": 78,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -424,7 +424,7 @@
       "nota_min": 73,
       "pior_tela": "governance/Audit",
       "nota_media": 77,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -438,7 +438,7 @@
       "nota_min": 85,
       "pior_tela": "Home/Index",
       "nota_media": 85,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -466,7 +466,7 @@
       "nota_min": 72,
       "pior_tela": "Jana/Memoria",
       "nota_media": 75,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -494,7 +494,7 @@
       "nota_min": 74,
       "pior_tela": "kb/Graph",
       "nota_media": 76,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -522,7 +522,7 @@
       "nota_min": 72,
       "pior_tela": "Manufacturing/Index",
       "nota_media": 72,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -564,7 +564,7 @@
       "nota_min": 80,
       "pior_tela": "Modules/Index",
       "nota_media": 80,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -578,7 +578,7 @@
       "nota_min": 74,
       "pior_tela": "NfeBrasil/Transactions/NfceStatus",
       "nota_media": 81,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -592,7 +592,7 @@
       "nota_min": 78,
       "pior_tela": "Nfse/Emitir",
       "nota_media": 81,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -648,7 +648,7 @@
       "nota_min": 74,
       "pior_tela": "Officeimpresso/Logs/Timeline",
       "nota_media": 75,
-      "idade_max_dias": 78,
+      "idade_max_dias": 79,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -662,7 +662,7 @@
       "nota_min": 76,
       "pior_tela": "OficinaAuto/Vehicles/Edit",
       "nota_media": 80,
-      "idade_max_dias": 160,
+      "idade_max_dias": 161,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -676,7 +676,7 @@
       "nota_min": 75,
       "pior_tela": "Patrimonio/Bens",
       "nota_media": 78,
-      "idade_max_dias": 78,
+      "idade_max_dias": 79,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -704,7 +704,7 @@
       "nota_min": 74,
       "pior_tela": "Ponto/Espelho/Index",
       "nota_media": 80,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -732,7 +732,7 @@
       "nota_min": 76,
       "pior_tela": "ProductCatalogue/CatalogueQr",
       "nota_media": 76,
-      "idade_max_dias": 28,
+      "idade_max_dias": 29,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -746,7 +746,7 @@
       "nota_min": 70,
       "pior_tela": "Produto/Show",
       "nota_media": 80,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -774,7 +774,7 @@
       "nota_min": 76,
       "pior_tela": "Purchase/Edit",
       "nota_media": 82,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -830,7 +830,7 @@
       "nota_min": 86,
       "pior_tela": "RecurringBilling/Configuracoes/Index",
       "nota_media": 87,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -858,7 +858,7 @@
       "nota_min": 71,
       "pior_tela": "Repair/JobSheet/Edit",
       "nota_media": 78,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -928,7 +928,7 @@
       "nota_min": 76,
       "pior_tela": "Sells/Caixa/Index",
       "nota_media": 82,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -956,7 +956,7 @@
       "nota_min": 76,
       "pior_tela": "Settings/PaymentGateways/CnabRetorno",
       "nota_media": 79,
-      "idade_max_dias": 160,
+      "idade_max_dias": 161,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -970,7 +970,7 @@
       "nota_min": 70,
       "pior_tela": "Site/Page",
       "nota_media": 79,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -998,7 +998,7 @@
       "nota_min": 86,
       "pior_tela": "StockAdjustment/Create",
       "nota_media": 86,
-      "idade_max_dias": 4,
+      "idade_max_dias": 5,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": false
@@ -1012,7 +1012,7 @@
       "nota_min": 86,
       "pior_tela": "StockTransfer/Create",
       "nota_media": 86,
-      "idade_max_dias": 4,
+      "idade_max_dias": 5,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1026,7 +1026,7 @@
       "nota_min": 74,
       "pior_tela": "superadmin/Negocios/Index",
       "nota_media": 76,
-      "idade_max_dias": 78,
+      "idade_max_dias": 79,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1054,7 +1054,7 @@
       "nota_min": 72,
       "pior_tela": "team-mcp/Team/Index",
       "nota_media": 75,
-      "idade_max_dias": 78,
+      "idade_max_dias": 79,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1082,7 +1082,7 @@
       "nota_min": 86,
       "pior_tela": "TransactionPayment/Edit",
       "nota_media": 87,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1096,7 +1096,7 @@
       "nota_min": 74,
       "pior_tela": "User/Perfil",
       "nota_media": 74,
-      "idade_max_dias": 78,
+      "idade_max_dias": 79,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1124,7 +1124,7 @@
       "nota_min": 75,
       "pior_tela": "Vestuario/Etiquetas/Index",
       "nota_media": 75,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1152,7 +1152,7 @@
       "nota_min": 74,
       "pior_tela": "Whatsapp/Templates/Index",
       "nota_media": 80,
-      "idade_max_dias": 158,
+      "idade_max_dias": 159,
       "charter_pct": 100,
       "casos_pct": 100,
       "stale": true
@@ -1313,19 +1313,8 @@
       "stale": true,
       "casos": true,
       "charter": true,
-      "idade": 158,
+      "idade": 159,
       "prioridade": 216
-    },
-    {
-      "screen": "Financeiro/Unificado/Novo",
-      "mod": "Financeiro",
-      "classe": "dinheiro_fiscal",
-      "nota": 65,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": 158,
-      "prioridade": 210
     },
     {
       "screen": "Financeiro/Advisor/Login",
@@ -1335,30 +1324,8 @@
       "stale": true,
       "casos": true,
       "charter": true,
-      "idade": 158,
+      "idade": 159,
       "prioridade": 192
-    },
-    {
-      "screen": "Financeiro/ContasPagar/Index",
-      "mod": "Financeiro",
-      "classe": "dinheiro_fiscal",
-      "nota": 70,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": 158,
-      "prioridade": 180
-    },
-    {
-      "screen": "Financeiro/ContasReceber/Index",
-      "mod": "Financeiro",
-      "classe": "dinheiro_fiscal",
-      "nota": 70,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": 158,
-      "prioridade": 180
     },
     {
       "screen": "Financeiro/Advisor/Dashboard",
@@ -1368,7 +1335,7 @@
       "stale": true,
       "casos": true,
       "charter": true,
-      "idade": 158,
+      "idade": 159,
       "prioridade": 168
     },
     {
@@ -1379,30 +1346,8 @@
       "stale": true,
       "casos": true,
       "charter": true,
-      "idade": 158,
+      "idade": 159,
       "prioridade": 168
-    },
-    {
-      "screen": "Financeiro/Relatorios/Index",
-      "mod": "Financeiro",
-      "classe": "dinheiro_fiscal",
-      "nota": 72,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": 158,
-      "prioridade": 168
-    },
-    {
-      "screen": "Financeiro/ContasBancarias/Index",
-      "mod": "Financeiro",
-      "classe": "dinheiro_fiscal",
-      "nota": 74,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": 158,
-      "prioridade": 156
     },
     {
       "screen": "NfeBrasil/Transactions/NfceStatus",
@@ -1412,7 +1357,7 @@
       "stale": true,
       "casos": true,
       "charter": true,
-      "idade": 158,
+      "idade": 159,
       "prioridade": 156
     },
     {
@@ -1715,6 +1660,61 @@
     {
       "screen": "Essentials/Painel",
       "mod": "Essentials",
+      "classe": "resto",
+      "nota": null,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": null,
+      "prioridade": 150
+    },
+    {
+      "screen": "Financeiro/Conciliacao/Index",
+      "mod": "Financeiro",
+      "classe": "dinheiro_fiscal",
+      "nota": 75,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": 159,
+      "prioridade": 150
+    },
+    {
+      "screen": "Financeiro/PlanoContas/Index",
+      "mod": "Financeiro",
+      "classe": "dinheiro_fiscal",
+      "nota": 75,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": 159,
+      "prioridade": 150
+    },
+    {
+      "screen": "Fluxos/Index",
+      "mod": "Fluxos",
+      "classe": "resto",
+      "nota": null,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": null,
+      "prioridade": 150
+    },
+    {
+      "screen": "Funcoes/Index",
+      "mod": "Funcoes",
+      "classe": "resto",
+      "nota": null,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": null,
+      "prioridade": 150
+    },
+    {
+      "screen": "ImportSales/Index",
+      "mod": "ImportSales",
       "classe": "resto",
       "nota": null,
       "stale": true,
