@@ -14,6 +14,7 @@ use Inertia\Response;
 use Modules\Financeiro\Http\Requests\UpsertContaBancariaRequest;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Support\BancosBoleto;
+use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 
 /**
  * Tela /financeiro/contas-bancarias.
@@ -91,14 +92,29 @@ class ContaBancariaController extends Controller
             ->get()
             ->keyBy('account_id');
 
+        // Credenciais ativas do PaymentGateway, numa consulta só: é delas que a emissão do boleto lê
+        // banco, carteira e beneficiário (CnabBoletoAdapter::assertCredential). Mesma regra de ligação
+        // de ContaBancaria::credencialGateway(): 1) credencial.conta_bancaria_id = account_id;
+        // 2) fin_contas_bancarias.payment_gateway_credential_id (vínculo antigo). business_id explícito.
+        $credenciais = PaymentGatewayCredential::query()
+            // SUPERADMIN: só o escopo de sessão sai; o business_id explícito abaixo filtra (Tier 0).
+            ->withoutGlobalScopes()
+            ->where('business_id', $businessId)
+            ->where('ativo', true)
+            ->get(['id', 'conta_bancaria_id']);
+        $credPorConta = $credenciais->whereNotNull('conta_bancaria_id')->unique('conta_bancaria_id')->keyBy('conta_bancaria_id');
+        $credPorId = $credenciais->keyBy('id');
+
         $util = app(\App\Utils\Util::class);
         // As colunas vêm de aliases do SELECT (saldo, tipo, quem criou), não de atributos do model: lidas por getAttribute.
-        $accounts = $linhas->map(function (\Illuminate\Database\Eloquent\Model $row) use ($complementos, $util) {
+        $accounts = $linhas->map(function (\Illuminate\Database\Eloquent\Model $row) use ($complementos, $util, $credPorConta, $credPorId) {
             $v = fn (string $campo) => $row->getAttribute($campo);
             $id = (int) $v('id');
             $cb = $complementos->get($id);
             $tipoPai = $v('parent_account_type_name');
             $saldo = (float) $v('balance');
+            $cred = $credPorConta->get($id)
+                ?? (($legado = $cb?->getAttribute('payment_gateway_credential_id')) ? $credPorId->get((int) $legado) : null);
 
             // Chaves do complemento como o ConfigurarBoletoSheet já lê; null quando a conta não tem complemento.
             return array_merge(
@@ -119,6 +135,9 @@ class ContaBancariaController extends Controller
                     'saldo_texto' => $util->num_f($saldo, true),
                     'adicionado_por' => trim(preg_replace('/\s+/', ' ', (string) $v('added_by'))),
                     'encerrada' => (int) $v('is_closed') === 1,
+                    // A emissão do boleto só funciona com credencial ativa em Gateways de pagamento.
+                    // Só o booleano: o nome do gateway fica em /settings/payment-gateways (anti-hook do charter).
+                    'gateway_configurado' => $cred !== null,
                 ]
             );
         })->values();

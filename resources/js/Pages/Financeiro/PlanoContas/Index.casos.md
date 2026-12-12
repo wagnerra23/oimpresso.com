@@ -106,7 +106,7 @@ Charter em **draft**. Tela de CONSULTA de cadastro contábil (~47 entries DCASP 
 - **[BACKLOG] Badge de tipo e natureza D/C** — cada conta mostra tipo (receita/despesa/ativo/passivo+patrim.) e natureza débito/crédito.
 - **[BACKLOG] Conta protegida sinaliza cadeado e não é editável aqui** — a tela não edita conta; a única escrita é a classe de custo do custeio (UC-PCCH-08, nos casos de `Producao/Postos`).
 - **[BACKLOG] Filtro por tipo + busca client-side** — sem round-trip ao servidor (`useMemo`).
-- **[BACKLOG] Empty state instrui o seed** — business sem plano vê a instrução, não uma tabela vazia muda.
+- **[BACKLOG] Empty state orienta falar com o suporte** — business sem plano vê uma frase simples pedindo para chamar o suporte (nada de comando de terminal), não uma tabela vazia muda.
 - **[BACKLOG] Primary "Nova conta"** — o charter registra que a rota `create` não foi encontrada no Controller: **confirmar existência antes de virar UC** (senão é botão que mente).
 - **[BACKLOG] Seed dispara no `BusinessCreated` e protege os códigos** — a outra metade da R-FIN-009: 47 entries nascem com o business e `1.1.01.001`/`3.1.01.001` não podem ser deletados. Exige teste do `SeedPlanoContasPadrao`, não do Controller.
 
@@ -124,3 +124,4 @@ Charter em **draft**. Tela de CONSULTA de cadastro contábil (~47 entries DCASP 
 
 [ADR 0264]: ../../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
+- 2026-12-11 · [CC] Empty state do plano vazio deixou de mostrar comando `php artisan tinker` (jargão que gerava chamado) e passou a orientar falar com o suporte. Não há ação de criar o plano acessível ao dono (o seed vive no `financeiro:install`, de superadmin). Nenhum UC com id muda.

@@ -339,11 +339,35 @@ abstract class CnabBoletoAdapter implements PaymentDriverContract
             }
         }
         if (! empty($faltando)) {
+            // Mensagem chega à tela do usuário (toast/flash da emissão): rótulo em PT-BR, sem nome
+            // de coluna. O nome técnico do campo segue disponível no código acima para depuração.
             throw new CredentialMisconfiguredException(
-                "Credential {$this->key()} faltando campos obrigatórios em config_json: " .
-                implode(', ', $faltando)
+                'Faltam dados do banco no cadastro em Configurações › Gateways de pagamento: ' .
+                implode(', ', array_map([self::class, 'rotuloCampoCnab'], $faltando)) .
+                '. Complete o cadastro lá e emita de novo.'
             );
         }
+    }
+
+    /** Rótulo em PT-BR de um campo obrigatório da credencial CNAB, para a mensagem ao usuário. */
+    public static function rotuloCampoCnab(string $campo): string
+    {
+        return match ($campo) {
+            'agencia'                          => 'agência',
+            'agenciaDv', 'agencia_dv'          => 'dígito da agência',
+            'conta'                            => 'número da conta',
+            'contaDv', 'conta_dv', 'contaCorrenteDv' => 'dígito da conta',
+            'carteira'                         => 'carteira',
+            'variacao_carteira'                => 'variação da carteira',
+            'convenio'                         => 'convênio',
+            'codigo_cliente'                   => 'código do cliente no banco',
+            'modalidade'                       => 'modalidade',
+            'posto'                            => 'posto',
+            'byte'                             => 'byte de geração',
+            'cedente_nome'                     => 'nome do beneficiário',
+            'cedente_documento'                => 'CNPJ ou CPF do beneficiário',
+            default                            => str_replace('_', ' ', $campo),
+        };
     }
 
     /**

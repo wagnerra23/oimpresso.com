@@ -336,7 +336,7 @@ it('emitirBoleto falha CredentialMisconfigured quando codigo_cliente sumido', fu
     );
 
     expect(fn () => $this->driver->emitirBoleto($input, $bad))
-        ->toThrow(CredentialMisconfiguredException::class, 'codigo_cliente');
+        ->toThrow(CredentialMisconfiguredException::class, 'código do cliente no banco');
 });
 
 it('emitirBoleto valida tipo PaymentGatewayCredential', function () {

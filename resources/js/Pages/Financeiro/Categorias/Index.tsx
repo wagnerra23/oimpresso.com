@@ -129,7 +129,13 @@ function Index({ categorias, planos_conta }: Props) {
         <PageHeader
           title="Categorias"
           suffix=" · Tags livres"
-          subtitle={<>Etiquetas para separar lançamentos nos relatórios. Complementam o plano de contas, que é fixo e contábil.</>}
+          subtitle={
+            <>
+              Etiquetas dos lançamentos de contas a pagar e a receber, para separar nos relatórios. Não são as{' '}
+              <a href="/expense-categories" className="underline underline-offset-2">categorias de despesa</a>,
+              que servem só para a tela Despesas.
+            </>
+          }
           below={<FinanceiroAbas active="categorias" />}
         >
           <Inline id="categorias-nova" className="flex-shrink-0 ml-auto">

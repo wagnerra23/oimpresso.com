@@ -172,7 +172,7 @@ class BcbPixDriver implements PaymentDriverContract, CobrancaRecorrenteDriver
         $config = $cred->config_json ?? [];
         if (empty($config['recebedor_agencia']) || empty($config['recebedor_conta'])) {
             throw new CredentialMisconfiguredException(
-                'BcbPix cobrança recorrente precisa recebedor_agencia + recebedor_conta em config_json'
+                'Para a cobrança recorrente por Pix, faltam a agência e a conta de quem recebe no cadastro em Configurações › Gateways de pagamento.'
             );
         }
 

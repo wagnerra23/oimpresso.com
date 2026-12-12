@@ -286,5 +286,5 @@ it('emitirBoleto sem agencia lança CredentialMisconfiguredException', function 
     );
 
     expect(fn () => $this->driver->emitirBoleto($input, $bad))
-        ->toThrow(CredentialMisconfiguredException::class, 'agencia');
+        ->toThrow(CredentialMisconfiguredException::class, 'agência');
 });

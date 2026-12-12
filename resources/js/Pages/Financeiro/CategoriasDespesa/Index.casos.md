@@ -57,3 +57,4 @@ last_run: "2026-12-09"
   para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+- 2026-12-11 · [CC] Subtítulo explica a diferença para as categorias financeiras (link para `/financeiro/categorias`): estas classificam as despesas da tela Despesas; as financeiras etiquetam os lançamentos de contas a pagar e a receber. Só texto; nenhum UC muda.
