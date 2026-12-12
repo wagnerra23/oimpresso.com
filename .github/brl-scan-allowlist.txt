@@ -342,3 +342,15 @@ Oi Ana, paga em https://golpe.example R$ 3.000,00
 toBe('Resolvido: entrou R$ 3.000,00')
 toContain('Total a vencer: R$ 450,00')
 O mesmo valor escrito de outro jeito ("R$ 3500") passa.
+# 2026-12-12 — motor fase 4 (conferência, previsão, conversa, resumo sazonal): valores fictícios de fixture
+# nas asserções dos testes e no caso de uso, empresas 1 e 2 sintéticas. Nenhum é dado de cliente.
+ com baixas que somam R$ 
+cnfExplicacao(1, $a, 'possivel_duplicado'))->toContain('nº R-'.$b)->toContain(
+cnfExplicacao(1, $coberto, 'baixas_cobrem_valor'))->toContain(
+cnfExplicacao(1, $maior, 'baixa_maior_que_valor'))->toContain(
+->and($c[0]->rsEmJogo)->toBe(800.0)  // R$
+->and($tarefa->titulo)->toBe('Cobrar João Silva: R$
+expect($r['resposta'])->toContain('Criei a proposta "Cobrar João Silva: R$
+expect($r->texto)->toContain('Vendas do mês até ontem (11 dias): R$
+expect(ResumoDaManha::numerosConferem('Vendas 12% acima de dezembro de 2025 (R$
+->and($r->texto)->toContain('vendas do mês R$
