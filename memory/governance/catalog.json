@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1370,
-    "edges": 1866,
+    "nodes": 1376,
+    "edges": 1872,
     "by_node_type": {
       "module": 63,
-      "table": 156,
+      "table": 161,
       "adr": 178,
-      "component": 847,
+      "component": 848,
       "api": 126
     },
     "by_edge_type": {
-      "ownsTable": 129,
+      "ownsTable": 134,
       "ownsLegacyView": 13,
       "consumesTable": 28,
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 856,
+      "hasComponent": 857,
       "dependsOn": 237,
       "delegatesTo": 189,
       "migratesTo": 1,
@@ -5260,6 +5260,13 @@
       "desc": "registradas pelo OimpressoMcpServer da Jana; URLs/nomes de tool inalterados"
     },
     {
+      "id": "component:Forja/MotorController + CicloDoMotor + DecisaoDoDono",
+      "type": "component",
+      "module": "Forja",
+      "name": "MotorController + CicloDoMotor + DecisaoDoDono",
+      "desc": "motor de decisão (/forja/motor, ADR 0496): ciclo diário 05:30 (forja:motor:ciclo) lê títulos vencidos e faturamento de cada empresa, propõe cobranças em ordem de R$ × chance × urgência ÷ minutos × (1 − risco), separa 10% como grupo de controle e mede em 14 dias o que rendeu. Tela do DONO da empresa (Admin#<empresa>); aprovar grava recibo em jana_acao_aprovacoes e não envia nada (envio espera a ADR 0497)"
+    },
+    {
       "id": "component:Forja/RoadmapController",
       "type": "component",
       "module": "Forja",
@@ -9380,6 +9387,61 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:forja_motor_pesos",
+      "type": "table",
+      "name": "forja_motor_pesos",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_politicas",
+      "type": "table",
+      "name": "forja_motor_politicas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_resultados",
+      "type": "table",
+      "name": "forja_motor_resultados",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_sinais",
+      "type": "table",
+      "name": "forja_motor_sinais",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_tarefas",
+      "type": "table",
+      "name": "forja_motor_tarefas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:gateway_webhook_events",
@@ -16194,6 +16256,12 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/MotorController + CicloDoMotor + DecisaoDoDono",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/RoadmapController",
       "type": "hasComponent",
       "source": "contains"
@@ -16255,6 +16323,36 @@
     {
       "from": "module:Forja",
       "to": "table:cowork_handoffs",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_pesos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_politicas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_resultados",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_sinais",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_tarefas",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },

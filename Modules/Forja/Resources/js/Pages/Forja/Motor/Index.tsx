@@ -1,0 +1,253 @@
+// /forja/motor — as decisões do dia do dono (ADR 0496, motor de decisão).
+//
+// Uma regra medida dá a nota; o dono decide. Cada cartão mostra a conta inteira
+// (R$ em jogo × chance × urgência ÷ minutos × (1 − risco)) para que a ordem nunca
+// seja um mistério. Aprovar NÃO envia nada ao cliente: o envio segue desligado até
+// a ADR 0497 ser aceita, e a tela diz isso no próprio botão.
+//
+// Casos do grupo de controle nunca chegam aqui (o controller filtra): é o que
+// permite comparar "o motor ajudou?" contra "o que teria acontecido sem ele".
+
+import AppShellV2 from '@/Layouts/AppShellV2';
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+import { PageHeader } from '@/Components/PageHeader';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Textarea } from '@/Components/ui/textarea';
+
+type Cartao = {
+  id: number;
+  titulo: string;
+  objetivo: string;
+  acao: string;
+  cliente: string | null;
+  rs_em_jogo: number;
+  chance: number;
+  urgencia: number;
+  minutos: number;
+  pontuacao: number;
+  aviso: 'imediato' | 'resumo' | 'lista' | null;
+  status: string;
+  motivo: string | null;
+  ciclo_data: string | null;
+  decidida_em: string | null;
+  conta: string | null;
+  detalhe: {
+    quantidade: number | null;
+    maior_atraso_dias: number | null;
+    faixa: string | null;
+    fonte_chance: string | null;
+    historico: { sucessos: number; tentativas: number } | null;
+  };
+};
+
+type Medida = { medidas: number; sucessos: number; recuperado: number };
+
+type Props = {
+  propostas: Cartao[];
+  decididas: Cartao[];
+  caixa: {
+    ciclo_data: string | null;
+    inadimplencia: number | null;
+    clientes: number | null;
+    desvio: { base: boolean; media: number; z: number; anormal: boolean } | null;
+    faturamento30: number | null;
+  };
+  aprendizado: { tratado: Medida; controle: Medida };
+  envioLigado: boolean;
+};
+
+const brl = (v: number | null | undefined) =>
+  v == null ? '—' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+const AVISO: Record<string, { rotulo: string; variant: 'danger' | 'warning' | 'neutral' }> = {
+  imediato: { rotulo: 'Aviso na hora', variant: 'danger' },
+  resumo: { rotulo: 'No resumo do dia', variant: 'warning' },
+  lista: { rotulo: 'Só na lista', variant: 'neutral' },
+};
+
+const STATUS: Record<string, string> = {
+  aprovada: 'Aprovada',
+  parqueada: 'Parqueada',
+  recusada: 'Recusada',
+};
+
+function CartaoProposta({ c, envioLigado }: { c: Cartao; envioLigado: boolean }) {
+  const [recusando, setRecusando] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  const decidir = (decisao: 'aprovar' | 'parquear' | 'recusar') => {
+    setEnviando(true);
+    router.post(
+      `/forja/motor/${c.id}/decidir`,
+      { decisao, motivo: decisao === 'recusar' ? motivo : null },
+      { preserveScroll: true, onFinish: () => setEnviando(false) },
+    );
+  };
+
+  const aviso = c.aviso ? AVISO[c.aviso] : null;
+  const hist = c.detalhe.historico;
+
+  return (
+    <Card data-contract="cartao-proposta" data-testid={`motor-proposta-${c.id}`}>
+      <CardHeader className="pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-base">{c.titulo}</CardTitle>
+          {aviso && <Badge variant={aviso.variant}>{aviso.rotulo}</Badge>}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+          <div>
+            <dt className="text-xs text-muted-foreground">Em jogo</dt>
+            <dd className="font-medium">{brl(c.rs_em_jogo)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Chance de dar certo</dt>
+            <dd className="font-medium">{pct(c.chance)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Atraso</dt>
+            <dd className="font-medium">
+              {c.detalhe.maior_atraso_dias != null ? `${c.detalhe.maior_atraso_dias} dias` : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Seu tempo</dt>
+            <dd className="font-medium">{c.minutos} min</dd>
+          </div>
+        </dl>
+
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Por que está nesta posição</summary>
+          <p className="mt-1">{c.conta}</p>
+          <p className="mt-1">
+            {c.detalhe.fonte_chance}
+            {hist && hist.tentativas > 0 ? ` (${hist.sucessos} de ${hist.tentativas} cobranças parecidas renderam)` : ''}
+          </p>
+        </details>
+
+        {recusando ? (
+          <div className="space-y-2">
+            <Textarea
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              placeholder="Por que não? O motivo ensina o motor."
+              aria-label="Motivo da recusa"
+            />
+            <div className="flex gap-2">
+              <Button size="sm" variant="destructive" disabled={enviando || motivo.trim().length < 3} onClick={() => decidir('recusar')}>
+                Recusar
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setRecusando(false)}>
+                Voltar
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={enviando} onClick={() => decidir('aprovar')}>
+              {envioLigado ? 'Aprovar' : 'Aprovar (sem envio)'}
+            </Button>
+            <Button size="sm" variant="outline" disabled={enviando} onClick={() => decidir('parquear')}>
+              Parquear
+            </Button>
+            <Button size="sm" variant="ghost" disabled={enviando} onClick={() => setRecusando(true)}>
+              Recusar
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function MotorIndex({ propostas, decididas, caixa, aprendizado, envioLigado }: Props) {
+  const desvio = caixa.desvio;
+  const t = aprendizado.tratado;
+  const k = aprendizado.controle;
+
+  return (
+    <AppShellV2 title="Decisões do dia" breadcrumbItems={[{ label: 'Forja' }, { label: 'Decisões do dia' }]}>
+      <div className="mx-auto max-w-4xl p-4">
+        <PageHeader
+          title="Decisões do dia"
+          subtitle="O que o sistema sugere fazer hoje para o caixa, em ordem de resultado por minuto do seu tempo"
+        />
+
+        {!envioLigado && (
+          <p data-contract="aviso-envio" className="mt-3 text-sm text-muted-foreground">
+            Nada é enviado a cliente por aqui ainda. Aprovar registra a sua decisão; a cobrança você faz como sempre.
+          </p>
+        )}
+
+        <section data-contract="caixa" className="mt-6 grid gap-3 sm:grid-cols-3">
+          <Card>
+            <CardContent className="pt-4">
+              <p className="text-xs text-muted-foreground">Vencido a receber</p>
+              <p className="text-lg font-semibold">{brl(caixa.inadimplencia)}</p>
+              <p className="text-xs text-muted-foreground">
+                {caixa.clientes != null ? `${caixa.clientes} cliente(s)` : 'O motor ainda não rodou'}
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-4">
+              <p className="text-xs text-muted-foreground">Contra as últimas 8 semanas</p>
+              <p className="text-lg font-semibold">
+                {!desvio || !desvio.base ? 'Sem base ainda' : desvio.anormal ? 'Fora do normal' : 'Dentro do normal'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {desvio && desvio.base ? `Média ${brl(desvio.media)}` : 'Precisa de 4 semanas de histórico'}
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-4">
+              <p className="text-xs text-muted-foreground">O motor ajudou?</p>
+              <p className="text-lg font-semibold">
+                {t.medidas === 0 ? 'Medindo' : `${t.sucessos} de ${t.medidas} renderam`}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {k.medidas === 0
+                  ? 'Comparação com o grupo de controle em 14 dias'
+                  : `Sem o motor: ${k.sucessos} de ${k.medidas}`}
+              </p>
+            </CardContent>
+          </Card>
+        </section>
+
+        <section data-contract="propostas" className="mt-8 space-y-3">
+          <h2 className="text-sm font-semibold">Para decidir ({propostas.length})</h2>
+          {propostas.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nada para decidir agora. O motor roda todo dia às 5h30.</p>
+          ) : (
+            propostas.map((c) => <CartaoProposta key={c.id} c={c} envioLigado={envioLigado} />)
+          )}
+        </section>
+
+        {decididas.length > 0 && (
+          <section data-contract="decididas" className="mt-8">
+            <h2 className="text-sm font-semibold">Decididas nos últimos 7 dias</h2>
+            <ul className="mt-2 divide-y divide-border text-sm">
+              {decididas.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span>{c.titulo}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {STATUS[c.status] ?? c.status}
+                    {c.motivo ? ` · ${c.motivo}` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </AppShellV2>
+  );
+}

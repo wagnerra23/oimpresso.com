@@ -429,3 +429,22 @@ Route::group(
             ->where('slug', '[A-Za-z0-9\-_\.]+');
     }
 );
+
+// ===========================================================================
+// Motor de decisão (ADR 0496) — /forja/motor, a tela do DONO da empresa
+// ===========================================================================
+// Fora do grupo do time de propósito: quem entra aqui é o dono de qualquer
+// empresa (papel Admin#<empresa>), não só quem tem `jana.mcp.usage.all`. A
+// checagem de dono fica no controller. Dado por empresa, filtrado pela sessão.
+Route::group(
+    [
+        'middleware' => ['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'],
+        'prefix'     => 'forja/motor',
+    ],
+    function () {
+        Route::get('/', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'index'])
+            ->name('forja.motor.index');
+        Route::post('/{tarefa}/decidir', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'decidir'])
+            ->whereNumber('tarefa')->name('forja.motor.decidir');
+    }
+);

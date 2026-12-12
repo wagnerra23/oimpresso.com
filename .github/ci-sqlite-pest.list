@@ -147,6 +147,11 @@ Modules/Forja/Tests/Feature/ForjaMcpServiceTest.php
 # onde a série É a história da própria métrica. Sqlite-safe: build(null) não semeia nada
 # e todo builder consultado guarda com Schema::hasTable, então degrada pra zeros.
 Modules/Forja/Tests/Feature/ForjaSaudeServiceTest.php
+# Motor de decisão (ADR 0496): regras puras, isolamento por empresa (fin_titulos/transactions
+# sintéticas, empresas 1 e 2) e arquitetura (motor × tabelas mcp_* do time). Sqlite-safe.
+Modules/Forja/Tests/Feature/Motor/MotorRegrasTest.php
+Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php
+Modules/Forja/Tests/Feature/Motor/MotorArquiteturaTest.php
 tests/Feature/Form
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php
