@@ -9,6 +9,7 @@ use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Candidata;
 use Modules\Forja\Services\Motor\Coletores\OsAtrasadaBloqueio;
 use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
+use Modules\Forja\Services\Motor\ConferenciaDeCobrancas;
 use Modules\Forja\Services\Motor\ContextoDoCiclo;
 use Modules\Forja\Services\Motor\PrevisaoDeAtraso;
 use Modules\Forja\Services\Motor\Regras;
@@ -19,6 +20,10 @@ use Modules\Forja\Services\Motor\Regras;
  * Rendeu = ao menos `sucesso_min_percent` do valor em jogo baixado no banco.
  * A explicação leva a previsão de atraso do cliente (PrevisaoDeAtraso, chave `previsao`),
  * só para mostrar no cartão: a nota da cobrança não muda.
+ * Título suspeito na conferência das cobranças (ConferenciaDeCobrancas), com motivo que o
+ * dono ainda não conferiu, nunca é cobrado: sai do grupo e a conta do cliente é refeita
+ * (contador `conferencia_suspeitos`). O sinal `inadimplencia_total` segue com o total bruto,
+ * para não quebrar a comparação com as semanas anteriores.
  */
 final class CobrancaVencidosFonte implements FonteDeTarefas
 {
@@ -27,6 +32,7 @@ final class CobrancaVencidosFonte implements FonteDeTarefas
     public function __construct(
         private readonly TitulosVencidosColetor $titulos,
         private readonly PrevisaoDeAtraso $previsao = new PrevisaoDeAtraso,
+        private readonly ConferenciaDeCobrancas $conferencia = new ConferenciaDeCobrancas,
     ) {}
 
     public function objetivo(): string
@@ -49,6 +55,11 @@ final class CobrancaVencidosFonte implements FonteDeTarefas
         $grupos = $this->titulos->coletar($ctx->businessId, $ctx->hoje);
         $total = round(array_sum(array_column($grupos, 'total')), 2);
         $ctx->registrarSinal('caixa', 'inadimplencia_total', 'empresa', $total, ['clientes' => count($grupos)]);
+
+        // Uma leitura da conferência por ciclo: título suspeito não conferido não é cobrado.
+        if ($grupos !== []) {
+            $grupos = self::semSuspeitos($grupos, $this->conferencia->idsBloqueados($ctx->businessId, $ctx->hoje), $ctx);
+        }
 
         // Uma consulta para todos os clientes do ciclo (sem N+1).
         $previsoes = ['empresa' => null, 'clientes' => []];
@@ -88,6 +99,44 @@ final class CobrancaVencidosFonte implements FonteDeTarefas
             );
             $c->assunto = $g['cliente_id'] !== null ? 'cliente:'.$g['cliente_id'] : $g['chave'];
             $saida[] = $c;
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Tira dos grupos os títulos bloqueados pela conferência e refaz total, quantidade e
+     * maior atraso. Grupo que fica vazio sai.
+     *
+     * @param  list<array{chave: string, cliente_id: ?int, cliente: string, total: float, quantidade: int, maior_atraso_dias: int, titulos: array<int, float>, atrasos: array<int, int>}>  $grupos
+     * @param  array<int, true>  $bloqueados
+     * @return list<array{chave: string, cliente_id: ?int, cliente: string, total: float, quantidade: int, maior_atraso_dias: int, titulos: array<int, float>, atrasos: array<int, int>}>
+     */
+    private static function semSuspeitos(array $grupos, array $bloqueados, ContextoDoCiclo $ctx): array
+    {
+        if ($bloqueados === []) {
+            return $grupos;
+        }
+        $saida = [];
+        foreach ($grupos as $g) {
+            $titulos = array_diff_key($g['titulos'], $bloqueados);
+            $tirados = count($g['titulos']) - count($titulos);
+            if ($tirados === 0) {
+                $saida[] = $g;
+
+                continue;
+            }
+            $ctx->anotar('conferencia_suspeitos', $tirados);
+            if ($titulos === []) {
+                continue;
+            }
+            $atrasos = array_intersect_key($g['atrasos'] ?? [], $titulos);
+            $g['titulos'] = $titulos;
+            $g['atrasos'] = $atrasos;
+            $g['total'] = round(array_sum($titulos), 2);
+            $g['quantidade'] = count($titulos);
+            $g['maior_atraso_dias'] = $atrasos !== [] ? max($atrasos) : 0;
+            $saida[] = $g;
         }
 
         return $saida;

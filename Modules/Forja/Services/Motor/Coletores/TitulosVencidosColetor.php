@@ -18,7 +18,10 @@ use Illuminate\Support\Facades\Schema;
 final class TitulosVencidosColetor
 {
     /**
-     * @return list<array{chave: string, cliente_id: ?int, cliente: string, total: float, quantidade: int, maior_atraso_dias: int, titulos: array<int, float>}>
+     * `atrasos` = dias de atraso de cada título (mesmas chaves de `titulos`), para quem precisa
+     * tirar títulos do grupo e refazer a conta (ex.: a conferência das cobranças).
+     *
+     * @return list<array{chave: string, cliente_id: ?int, cliente: string, total: float, quantidade: int, maior_atraso_dias: int, titulos: array<int, float>, atrasos: array<int, int>}>
      */
     public function coletar(int $businessId, CarbonImmutable $hoje): array
     {
@@ -55,11 +58,12 @@ final class TitulosVencidosColetor
             $nome = $clienteId !== null && isset($nomes[$clienteId]) ? (string) $nomes[$clienteId] : ($descricao !== '' ? $descricao : 'Cliente sem nome');
             $atraso = (int) CarbonImmutable::parse((string) $l->vencimento)->startOfDay()->diffInDays($hoje->startOfDay());
 
-            $g = $grupos[$chave] ?? ['chave' => $chave, 'cliente_id' => $clienteId, 'cliente' => $nome, 'total' => 0.0, 'quantidade' => 0, 'maior_atraso_dias' => 0, 'titulos' => []];
+            $g = $grupos[$chave] ?? ['chave' => $chave, 'cliente_id' => $clienteId, 'cliente' => $nome, 'total' => 0.0, 'quantidade' => 0, 'maior_atraso_dias' => 0, 'titulos' => [], 'atrasos' => []];
             $g['total'] = round($g['total'] + (float) $l->valor_aberto, 2);
             $g['quantidade']++;
             $g['maior_atraso_dias'] = max($g['maior_atraso_dias'], $atraso);
             $g['titulos'][(int) $l->id] = round((float) $l->valor_aberto, 2);
+            $g['atrasos'][(int) $l->id] = $atraso;
             $grupos[$chave] = $g;
         }
 

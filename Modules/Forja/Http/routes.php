@@ -449,5 +449,10 @@ Route::group(
         // Pergunte ao motor: responde por regra, nunca decide nem muda configuração (ADR 0496 item 3).
         Route::post('/conversa', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'conversar'])
             ->name('forja.motor.conversa');
+        // Conferência das cobranças: títulos a receber suspeitos, que o motor não cobra até o dono conferir.
+        Route::get('/conferencia', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'index'])
+            ->name('forja.motor.conferencia');
+        Route::post('/conferencia/{titulo}', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'marcar'])
+            ->whereNumber('titulo')->name('forja.motor.conferencia.marcar');
     }
 );
