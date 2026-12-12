@@ -59,6 +59,12 @@ return [
         'sucesso_min_percent'   => 0.5,    // rendeu = recuperou ao menos metade do valor em jogo
         'minutos_cobranca'      => 3,      // minutos do dono para aprovar uma cobrança
         'risco_cobranca'        => 0.1,
+        // Previsão de atraso por cliente (PrevisaoDeAtraso): histórico de pagamento de 12 meses
+        // da própria empresa, puxado para a média da empresa com peso de k títulos.
+        'previsao_atraso_k'             => 4,
+        'previsao_atraso_min_titulos'   => 3,   // abaixo disso: "sem histórico", vale a média da empresa
+        'previsao_atraso_limiar'        => 0.6, // lembrar antes do vencimento a partir desta chance de atraso
+        'previsao_atraso_dias_a_frente' => 5,   // títulos que vencem de hoje até hoje + N dias
 
         // Objetivos que rodam quando a política da empresa não escolhe (null = todos).
         'objetivos_ligados' => ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'],
@@ -69,6 +75,7 @@ return [
             // Caixa
             \Modules\Forja\Services\Motor\Fontes\CobrancaVencidosFonte::class,      // cobrar_cliente
             \Modules\Forja\Services\Motor\Fontes\TituloGrandeVencendoFonte::class,  // lembrar_titulo_grande
+            \Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte::class,        // lembrar_antes_vencimento
             \Modules\Forja\Services\Motor\Fontes\FuroDeCaixaFonte::class,           // revisar_furo_caixa
             // Vendas
             \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
@@ -89,6 +96,7 @@ return [
         'conflitos' => [
             'reativar_cliente'      => ['cobrar_cliente'],         // não reativar quem está sendo cobrado
             'lembrar_titulo_grande' => ['cobrar_cliente'],         // quem já deve vencido entra na cobrança
+            'lembrar_antes_vencimento' => ['cobrar_cliente', 'lembrar_titulo_grande'], // um cartão por cliente
             'lembrar_orcamento'     => ['revisar_margem_orcamento'], // revisar o preço antes de insistir
         ],
 
