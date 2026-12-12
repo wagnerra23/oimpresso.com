@@ -68,9 +68,10 @@ final class ClienteParadoFonte implements FonteDeTarefas
         $parados = [];
         foreach ($ultimas as $u) {
             $id = (int) $u->contact_id;
-            if (! isset($balcao[$id])) {
-                $parados[$id] = CarbonImmutable::parse((string) $u->ultima);
+            if (isset($balcao[$id])) {
+                continue; // cliente balcão: não é reativável
             }
+            $parados[$id] = CarbonImmutable::parse((string) $u->ultima);
         }
         if ($parados === []) {
             return [];
@@ -103,7 +104,7 @@ final class ClienteParadoFonte implements FonteDeTarefas
 
         $ranking = [];
         foreach ($tickets as $cid => $t) {
-            $ticket = $t['n'] > 0 ? round($t['soma'] / $t['n'], 2) : 0.0;
+            $ticket = round($t['soma'] / $t['n'], 2);
             if ($ticket > 0) {
                 $ranking[] = ['cid' => $cid, 'ticket' => $ticket] + $t;
             }

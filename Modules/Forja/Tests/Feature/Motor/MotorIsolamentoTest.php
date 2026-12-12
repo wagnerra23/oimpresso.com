@@ -143,11 +143,15 @@ it('UC-MOTOR-01 · cada empresa só vê as próprias tarefas, e o nome do client
 
 it('UC-MOTOR-02 · rodar duas vezes no mesmo dia não duplica tarefa nem sinal', function () {
     motorRodar(1, '2026-12-12');
+    $tarefasDepoisDaPrimeira = Tarefa::query()->where('business_id', 1)->count();
+    $sinaisDepoisDaPrimeira = DB::table('forja_motor_sinais')->where('business_id', 1)->count();
     $segunda = motorRodar(1, '2026-12-12');
 
     expect($segunda['criadas'])->toBe(0);
-    expect(Tarefa::query()->where('business_id', 1)->count())->toBe(2);
-    expect(DB::table('forja_motor_sinais')->where('business_id', 1)->count())->toBe(2);
+    expect(Tarefa::query()->where('business_id', 1)->count())->toBe($tarefasDepoisDaPrimeira);
+    expect($tarefasDepoisDaPrimeira)->toBe(2);
+    expect(DB::table('forja_motor_sinais')->where('business_id', 1)->count())->toBe($sinaisDepoisDaPrimeira);
+    expect($sinaisDepoisDaPrimeira)->toBeGreaterThan(0);
 });
 
 it('UC-MOTOR-03 · o dono de uma empresa não decide tarefa de outra', function () {

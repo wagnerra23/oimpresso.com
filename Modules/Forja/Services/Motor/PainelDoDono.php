@@ -46,7 +46,7 @@ class PainelDoDono
             $linha = $contagens->get($chave);
             $saida[] = [
                 'chave'      => $chave,
-                'rotulo'     => self::ROTULOS[$chave] ?? ucfirst($chave),
+                'rotulo'     => self::ROTULOS[$chave],
                 'total'      => (int) ($linha?->getAttribute('total') ?? 0),
                 'rs_em_jogo' => round((float) ($linha?->getAttribute('rs') ?? 0), 2),
             ];

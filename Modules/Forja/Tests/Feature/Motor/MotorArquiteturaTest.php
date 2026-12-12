@@ -113,7 +113,7 @@ it('toda migration do motor cria tabela só com business_id', function () {
 
                 continue;
             }
-            expect($corpo)->toContain("'business_id'", 'tabela sem business_id: '.($nome[1] ?? '?').' em '.basename($arq));
+            expect(str_contains($corpo, "'business_id'"))->toBeTrue('tabela sem business_id: '.($nome[1] ?? '?').' em '.basename($arq));
             $tabelas++;
         }
     }
@@ -131,9 +131,9 @@ it('o motor não sai do escopo sem justificar e sem filtrar a empresa', function
                 continue;
             }
             $antes = implode('', array_slice($linhas, max(0, $i - 3), 4));
-            expect($antes)->toContain('SUPERADMIN:', "withoutGlobalScope sem // SUPERADMIN: em {$arq}:".($i + 1));
+            expect(str_contains($antes, 'SUPERADMIN:'))->toBeTrue("withoutGlobalScope sem // SUPERADMIN: em {$arq}:".($i + 1));
             $depois = implode('', array_slice($linhas, $i, 6));
-            expect($depois)->toContain('business_id', "withoutGlobalScope sem filtro de business_id em {$arq}:".($i + 1));
+            expect(str_contains($depois, 'business_id'))->toBeTrue("withoutGlobalScope sem filtro de business_id em {$arq}:".($i + 1));
         }
     }
 });

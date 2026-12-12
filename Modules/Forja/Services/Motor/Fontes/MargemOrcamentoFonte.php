@@ -147,7 +147,7 @@ final class MargemOrcamentoFonte implements FonteDeTarefas
         if ($o === null) {
             return null; // não está nesta empresa (ou foi apagado de vez): sem como medir
         }
-        $apagado = isset($o->deleted_at) && $o->deleted_at !== null;
+        $apagado = isset($o->deleted_at);
         if ($apagado || in_array($o->status, ['recusado', 'expirado'], true)) {
             return [
                 'sucesso'       => true,

@@ -127,7 +127,7 @@ final class ResumoDaManha
         if ($tarefas === []) {
             $linhas[] = 'Nada para decidir hoje.';
         } else {
-            foreach (array_values($tarefas) as $i => $t) {
+            foreach ($tarefas as $i => $t) {
                 $linhas[] = sprintf('%d. %s (%s em jogo, chance %d%%)', $i + 1, $t->titulo, self::brl((float) $t->rs_em_jogo), (int) round((float) $t->chance * 100));
             }
             $resto = $total - count($tarefas);

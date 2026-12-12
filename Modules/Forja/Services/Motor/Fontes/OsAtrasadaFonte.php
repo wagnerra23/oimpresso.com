@@ -74,7 +74,7 @@ final class OsAtrasadaFonte implements FonteDeTarefas
                 default     => null,
             };
             $valor = round((float) ($dados['valor'] ?? 0.0), 2);
-            $contatoId = isset($dados['contato_id']) && $dados['contato_id'] !== null ? (int) $dados['contato_id'] : null;
+            $contatoId = isset($dados['contato_id']) ? (int) $dados['contato_id'] : null;
             $cliente = $contatoId !== null && isset($nomes[$contatoId]) ? $nomes[$contatoId] : trim((string) ($c['cliente'] ?? ''));
             $cliente = $cliente !== '' ? $cliente : 'Cliente sem nome';
             $prazo = (string) $c['prazo'];

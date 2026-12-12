@@ -199,9 +199,9 @@ final class NfeRejeitadaFonte implements FonteDeTarefas
             $saida[] = [
                 'tabela' => 'nfse_emissoes', 'id' => (int) $l->id, 'chave' => 'nfse:'.(int) $l->id,
                 'tipo' => 'nfse', 'rotulo' => 'NFS-e',
-                'numero' => isset($l->numero) && $l->numero !== null ? (string) $l->numero : 'RPS '.(int) $l->id,
+                'numero' => isset($l->numero) ? (string) $l->numero : 'RPS '.(int) $l->id,
                 'status' => (string) $l->status, 'cstat' => null,
-                'motivo' => isset($l->motivo) && $l->motivo !== null ? mb_substr((string) $l->motivo, 0, 255) : null,
+                'motivo' => isset($l->motivo) ? mb_substr((string) $l->motivo, 0, 255) : null,
                 'valor' => round((float) ($l->valor ?? 0), 2),
                 'transaction_id' => $temVenda && $l->transaction_id !== null ? (int) $l->transaction_id : null,
                 'quando' => (string) $l->quando,

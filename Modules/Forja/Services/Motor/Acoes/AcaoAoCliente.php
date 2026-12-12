@@ -105,7 +105,7 @@ abstract class AcaoAoCliente implements AcaoExecutavel
             }
         }
         $c = DB::table('contacts')->where('business_id', $businessId)->where('id', $clienteId)->first($colunas);
-        if ($c === null || (isset($c->deleted_at) && $c->deleted_at !== null)) {
+        if ($c === null || isset($c->deleted_at)) {
             return null;
         }
         $digitos = preg_replace('/\D+/', '', (string) ($c->mobile ?? ''));
