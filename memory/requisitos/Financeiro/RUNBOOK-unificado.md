@@ -108,7 +108,7 @@ Middleware stack canon: `['web', 'auth', 'language', 'timezone', 'AdminSidebarMe
 | `/` | Foca busca textual |
 | `J` / `↓` | Próxima linha |
 | `K` / `↑` | Linha anterior |
-| `Space` | Baixar (Recebi/Paguei) linha focada |
+| `Space` | Abre a gaveta de baixa (Recebi/Paguei) da linha focada — não baixa sem confirmar (UC-FUNI-12) |
 | `Enter` | Abre drawer detalhe linha focada |
 | `B` | Toggle favorito (★ — Onda 7c) |
 | `Esc` | Fecha drawer / limpa bulk selection |

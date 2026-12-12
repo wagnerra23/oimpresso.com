@@ -36,34 +36,36 @@ export interface TroubleTree {
   steps: StepNode[];
 }
 
-// Árvores de decisão canônicas (espelhadas do protótipo Cowork)
+// Árvores de decisão (baseadas no protótipo Cowork). Texto revisado em 2026-12-11 para o
+// dono da loja: sem marcador de valor redigido, sem nome de pessoa do time, sem termo de
+// sistema (paid_at, payable, OFX, drawer) e sem apontar para botão que a tela não tem.
 export const FIN_TROUBLES: TroubleTree[] = [
   {
     id: 'tr-extrato-nao-bate',
     title: 'Saldo do extrato não bate com o caixa',
     equip: 'conciliação',
     hue: 25,
-    when: 'fim do dia · diferença entre OFX e contábil',
+    when: 'fim do dia · diferença entre o extrato do banco e o sistema',
     steps: [
       {
-        q: 'A diferença é menor que R$ [redacted Tier 0]?',
-        yes: { fix: "Tolerância normal de arredondamento bancário. Aceite a conciliação automática. Anote a diferença em 'Outros' do plano de contas e siga." },
+        q: 'A diferença é de poucos centavos?',
+        yes: { fix: 'Pode ser arredondamento do banco. Anote a diferença numa observação do lançamento e siga.' },
         no: 1,
       },
       {
-        q: 'Existe boleto pago hoje sem match no Financeiro?',
-        yes: { fix: "Provavelmente cliente pagou direto no banco e o sistema não baixou. Vai em Conciliação → linha pendente → 'Confirmar manual' apontando pra venda original. Atualiza paid_at." },
+        q: 'Algum cliente pagou hoje e o título ainda aparece em aberto?',
+        yes: { fix: 'O pagamento entrou no banco mas não foi registrado no sistema. Abra o título e use Recebi para registrar o recebimento com a data e a conta certas.' },
         no: 2,
       },
       {
-        q: 'Houve sangria ou suprimento de caixa hoje?',
-        yes: { fix: "Cheque se a sangria foi lançada como saída e o suprimento como entrada. Em Caixa do dia → 'Movimentos'. Se faltar, lance retroativo com motivo." },
+        q: 'Houve retirada ou reforço de dinheiro no caixa hoje?',
+        yes: { fix: 'Confira se a retirada foi lançada como saída e o reforço como entrada no caixa do dia. Se faltar algum, lance com a data correta e o motivo.' },
         no: 3,
       },
       {
-        q: 'Cliente fez PIX direto pra conta pessoal do Wagner?',
-        yes: { fix: "Pessoa-jurídica ≠ pessoa-física. Wagner registra como 'aporte do sócio' e a venda fica em aberto. Pede o PIX correto pra conta da empresa." },
-        no: { fix: 'Diferença não-trivial. Compare 3 últimos dias contra OFX, baixa de Inter (web), confronta cada linha. Se persistir, abre chamado com a contabilidade.' },
+        q: 'Algum cliente pagou numa conta que não é a da empresa?',
+        yes: { fix: 'Dinheiro em conta pessoal não aparece no extrato da empresa. Combine com o cliente o pagamento na conta da empresa ou registre a entrada conforme a orientação do seu contador.' },
+        no: { fix: 'Compare os últimos três dias do extrato com os lançamentos, linha por linha. Se a diferença continuar, fale com o seu contador.' },
       },
     ],
   },
@@ -72,22 +74,22 @@ export const FIN_TROUBLES: TroubleTree[] = [
     title: 'Cliente pagou o mesmo boleto 2 vezes',
     equip: 'boleto',
     hue: 240,
-    when: 'cliente entrou em contato reclamando · duplicidade',
+    when: 'cliente avisou que pagou em dobro',
     steps: [
       {
-        q: 'As duas baixas estão visíveis no extrato Inter?',
+        q: 'Os dois pagamentos aparecem no extrato do banco?',
         yes: 1,
-        no: { fix: 'Cliente diz que pagou 2× mas só 1 baixa apareceu — pode ser estorno automático do banco origem. Aguardar 24h. Se confirmar duplicidade no extrato dele (pedir comprovante), aí investiga.' },
+        no: { fix: 'Só um pagamento entrou. O banco do cliente pode ter devolvido o segundo sozinho. Peça o comprovante e confira de novo no dia seguinte.' },
       },
       {
-        q: 'O cliente quer estorno ou crédito pra próxima compra?',
-        yes: { fix: "Crédito: cria lançamento payable manual no Financeiro com a contraparte do cliente, marca 'crédito disponível' e abate na próxima venda. Não emite NF-e nova." },
+        q: 'O cliente prefere deixar como crédito para a próxima compra?',
+        yes: { fix: 'Registre o valor a mais como crédito do cliente e desconte na próxima compra. Não precisa emitir nota nova.' },
         no: 2,
       },
       {
-        q: 'Foram menos de 24h da segunda baixa?',
-        yes: { fix: "Pede estorno via Inter API (módulo Boleto → boleto → 'Estornar'). SEFAZ não envolve porque a NF-e original está correta. Cliente recebe via PIX em algumas horas." },
-        no: { fix: "Após 24h, faz transferência manual TED/PIX devolvendo o valor a mais. Documenta no comentário do lançamento financeiro: 'Devolução por duplicidade · ref. PIX X'." },
+        q: 'O banco permite devolver o pagamento pelo próprio boleto?',
+        yes: { fix: 'Peça a devolução pelo seu banco. A nota fiscal original continua correta.' },
+        no: { fix: 'Devolva o valor a mais por Pix ou transferência e anote nos comentários do título: "Devolução por pagamento em dobro".' },
       },
     ],
   },
@@ -96,46 +98,46 @@ export const FIN_TROUBLES: TroubleTree[] = [
     title: 'Fornecedor cobrou diferente do pedido',
     equip: 'compras',
     hue: 60,
-    when: 'NF chegou maior que orçado · #PC-NNN',
+    when: 'nota chegou com valor diferente do combinado',
     steps: [
       {
-        q: 'A diferença é menor que 5% do total do pedido?',
-        yes: { fix: 'Tolerância normal de oscilação de insumo. Aceita, lança no payable normal, anota a diferença. Se for sistemática (mesmo fornecedor 3× seguidas), renegocia.' },
+        q: 'A diferença é pequena (menos de 5% do pedido)?',
+        yes: { fix: 'Variação comum de preço de material. Lance a conta a pagar normalmente e anote a diferença. Se acontecer sempre com o mesmo fornecedor, renegocie.' },
         no: 1,
       },
       {
-        q: 'Houve mudança de quantidade ou produto não combinado?',
-        yes: { fix: 'Recusa a NF (não dá entrada no estoque). Pede ao fornecedor pra emitir NF de DEVOLUÇÃO da diferença ou refazer a nota correta. Não paga até regularizar.' },
+        q: 'Veio quantidade ou produto que não foi combinado?',
+        yes: { fix: 'Não dê entrada na nota. Peça ao fornecedor uma nota de devolução da diferença ou uma nota nova correta. Só pague depois de resolver.' },
         no: 2,
       },
       {
-        q: 'Frete ou ICMS-ST veio sem aviso?',
-        yes: { fix: "Cheque o pedido de compra original (#PC-NNN). Se frete não foi orçado, é discussão. Se foi 'FOB' (por conta do destinatário), você paga separado. ICMS-ST geralmente é repassado e ok." },
-        no: { fix: 'Diferença não justificada. Abre conversa formal com fornecedor (e-mail, não WhatsApp). Suspende próximos pedidos até esclarecer. Se reincidente, troca de fornecedor.' },
+        q: 'Veio frete ou imposto que não estava no orçamento?',
+        yes: { fix: 'Confira o pedido de compra. Se o frete era por sua conta, ele é pago à parte. Se não estava combinado, converse com o fornecedor antes de pagar.' },
+        no: { fix: 'Diferença sem explicação. Peça esclarecimento ao fornecedor por e-mail e só pague depois da resposta.' },
       },
     ],
   },
   {
     id: 'tr-nfe-rejeitada-fin',
-    title: 'Rejeição da SEFAZ chegou no Financeiro',
+    title: 'Nota fiscal rejeitada pela SEFAZ',
     equip: 'fiscal',
     hue: 25,
-    when: 'venda já pendurada · #V- + rejeição',
+    when: 'venda lançada, mas a nota não foi autorizada',
     steps: [
       {
-        q: 'Já abriu o drawer da venda original pra ver o motivo?',
+        q: 'Você já abriu a venda para ver o motivo da rejeição?',
         yes: 1,
-        no: { fix: 'Vai primeiro no drawer da venda (#V-NNNN no campo desc). Veja a aba Fiscal · status NF-e. Lá tem o código de rejeição SEFAZ específico.' },
+        no: { fix: 'Abra a venda de origem. Na parte da nota fiscal aparece o motivo informado pela SEFAZ.' },
       },
       {
-        q: 'É código 539 (duplicidade) ou 692 (IE inválida)?',
-        yes: { fix: "Esses são os 2 mais comuns. Há troubleshooter próprio no Vendas: drawer da venda → footer → '? Resolver: NF-e rejeitada'. Ele te leva pelo passo-a-passo." },
+        q: 'O motivo é nota em duplicidade ou inscrição estadual inválida?',
+        yes: { fix: 'São os casos mais comuns. Corrija o dado na venda (ou no cadastro do cliente) e emita a nota de novo.' },
         no: 2,
       },
       {
-        q: 'O cliente já pagou antes da rejeição?',
-        yes: { fix: 'Cliente recebe o produto/serviço, você recebe o dinheiro, mas a NF não está autorizada. Tem 24h pra inutilizar o número rejeitado e emitir o próximo. Avise a Eliana pra não conciliar até resolver.' },
-        no: { fix: 'Sem pagamento ainda, sem pressa. Vendedor resolve a rejeição na venda original e re-emite. Financeiro continua aguardando paid_at.' },
+        q: 'O cliente já pagou?',
+        yes: { fix: 'O pagamento continua valendo. Corrija e emita a nota o quanto antes, e só faça a conferência com o banco depois que a nota estiver autorizada.' },
+        no: { fix: 'Sem pressa. Corrija a venda e emita a nota de novo. O título segue em aberto até o pagamento.' },
       },
     ],
   },
@@ -199,7 +201,7 @@ export function FinTroubleshooterDialog({ open, onClose, suggestedId = null }: F
         <header className="fin-trouble-h">
           <div>
             <h2 id="fin-trouble-title">? Resolver problemas comuns</h2>
-            <small>4 fluxos de decisão · troubleshooter financeiro</small>
+            <small>4 guias passo a passo</small>
           </div>
           <button type="button" className="fin-trouble-x" onClick={onClose} aria-label="Fechar">×</button>
         </header>
@@ -274,7 +276,7 @@ export function FinTroubleButton({ onClick, label = '? Resolver' }: FinTroubleBu
       type="button"
       className="fin-trouble-trigger"
       onClick={onClick}
-      title={`Troubleshooter: ${FIN_TROUBLES.length} fluxos de decisão`}
+      title={`Guias passo a passo para ${FIN_TROUBLES.length} problemas comuns`}
     >
       {label}
       <span className="fin-trouble-count">{FIN_TROUBLES.length}</span>
