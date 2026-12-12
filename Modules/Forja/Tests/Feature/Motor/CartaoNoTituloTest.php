@@ -113,13 +113,18 @@ function ctMontar(): void
  */
 function ctTarefa(int $biz, int $cliente, array $titulos, array $extra = []): Tarefa
 {
+    // a tabela tem chave única (empresa, ciclo, ação, chave): várias tarefas do mesmo cliente no teste
+    // precisam de chaves diferentes; o cartão do título não olha a chave.
+    static $seq = 0;
+    $seq++;
+
     return Tarefa::query()->create(array_merge([
         'business_id'  => $biz,
         'ciclo_data'   => '2026-12-14',
         'objetivo'     => 'caixa',
         'acao_tipo'    => 'cobrar_cliente',
         'acao_chave'   => 'cobrar_cliente:teste',
-        'chave'        => 'cliente:'.$cliente,
+        'chave'        => 'cliente:'.$cliente.':'.$seq,
         'titulo'       => 'Cobrar cliente '.$cliente,
         'explicacao'   => ['cliente' => 'Cliente '.$cliente, 'cliente_id' => $cliente, 'titulos' => $titulos, 'quantidade' => count($titulos), 'maior_atraso_dias' => 24],
         'rs_em_jogo'   => round(array_sum($titulos), 2),
@@ -307,7 +312,7 @@ it('UC-MOTOR-143 · título suspeito na conferência: devolve o motivo e nenhum 
     config(['projectmgmt.motor.conferencia_bloqueia' => array_keys(ConferenciaDeCobrancas::MOTIVOS)]);
 
     // o dono confere: o cartão volta
-    (new ConferenciaDeCobrancas)->marcar(1, 2, ConferenciaDeCobrancas::BAIXAS_COBREM_VALOR, 7, null, Carbon\CarbonImmutable::parse('2026-12-14'));
+    (new ConferenciaDeCobrancas)->marcar(1, 2, ConferenciaDeCobrancas::BAIXAS_COBREM_VALOR, 7, null, \Carbon\CarbonImmutable::parse('2026-12-14'));
     $depois = ctCorpo(1, 2);
     expect($depois['situacao'])->toBe('cartao')
         ->and($depois['cartao']['id'])->toBe($t->id);
