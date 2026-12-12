@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Public/Portal
+path: Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx
+archetype: app-mobile
+persona: nao-resolvida   # público do charter: paciente com link + PIN (programa de exercícios)
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "App do paciente com barra inferior, tela na URL (voltar do celular funciona), fila offline do check-in e pausa por sinal de alerta. A aba Hoje empilha avisos, erros de link não oferecem ação, troca de tela não move o foco e o Portal não importa o cockpit.css como as páginas públicas irmãs."
+dimensoes: { density: 78, discoverability: 82, speed_to_task: 82, error_recovery: 70, cognitive_load: 72, aesthetic_usability: 80, affordance: 80, brand_confidence: 72, mobile_fit: 88, a11y_wcag: 74, i18n_ptbr: 92, performance_perceived: 82, information_hierarchy: 78, microcopy: 86, internal_consistency: 74, preflight_conformance: 78 }
+gaps:
+  - dim: "Cognitive-load"
+    best_of_class: "Duolingo (uma tarefa por vez)"
+    fix: "Hoje empilha pré-anamnese, questionário, avaliação do estudo, outros cuidados e convite de instalar. Mostrar só o aviso mais prioritário e o resto em \"mais\"."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "WhatsApp wa.me"
+    fix: "Link inválido/sem link não oferece ação. Botão \"Pedir novo link à clínica\" pelo WhatsApp da clínica."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "A11y"
+    best_of_class: "GOV.UK (foco na troca de página)"
+    fix: "ir() troca a tela por pushState sem mover o foco nem anunciar. Focar o h1 da nova tela."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Internal-consistency"
+    best_of_class: "Public/Confirmacao.tsx"
+    fix: "Confirmacao, Escalas e EnvioHistorico importam cockpit.css e se envolvem em .cockpit; o Portal não. Conferir no navegador se os tokens do DS chegam e alinhar com as irmãs."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12

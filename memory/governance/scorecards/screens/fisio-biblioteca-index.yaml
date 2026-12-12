@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Biblioteca/Index
+path: Modules/Fisio/Resources/js/Pages/Fisio/Biblioteca/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: fisioterapeuta (prescrever exercícios; cadastrar os da clínica)
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Biblioteca com busca em linguagem natural (\"entendi assim\"), facetas, favoritos e grade com mídia; cadastro em Sheet do DS. Limite fixo de 300 itens sem paginação, estilo inline no campo de busca e aviso de segurança só no title."
+dimensoes: { density: 82, discoverability: 84, speed_to_task: 82, error_recovery: 74, cognitive_load: 76, aesthetic_usability: 80, affordance: 80, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 76, i18n_ptbr: 92, performance_perceived: 80, information_hierarchy: 80, microcopy: 84, internal_consistency: 78, preflight_conformance: 76 }
+gaps:
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "shadcn Input com ícone"
+    fix: "Campo de busca usa style={{ paddingLeft: 30, height: 32 }}. Trocar por classes do DS (pl-8 h-8) ou o padrão de Input com ícone já usado no app."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "A11y"
+    best_of_class: "Radix Tooltip"
+    fix: "Badge \"atenção\" mostra as notas de segurança só no atributo title (não chega por teclado nem toque). Abrir as notas num Tooltip/Popover focável ou listar abaixo do card."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Performance-perceived"
+    best_of_class: "Physitrack (biblioteca paginada)"
+    fix: "BibliotecaController corta em LIMITE_LISTA = 300 sem avisar. Paginar ou \"carregar mais\" e dizer quantos ficaram de fora."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Notion (alterações não salvas)"
+    fix: "Sheet do exercício fecha por Esc ou clique fora e perde o que foi digitado. Usar isDirty do useForm e confirmar antes de fechar."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12

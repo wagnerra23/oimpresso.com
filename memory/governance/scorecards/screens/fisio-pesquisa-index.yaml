@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Pesquisa/Index
+path: Modules/Fisio/Resources/js/Pages/Fisio/Pesquisa/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: pesquisador do estudo (participantes, pendências, eventos, exportação)
+nota: 75
+nivel: "Advanced"
+baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Estudo com abas, inclusão com TCLE, saída e revisão com motivo registrado, travamento e exportação sem identificação. Listas em <ul> com larguras fixas sem cabeçalho, formulários por onClick (Enter não envia) e campos só com aria-label."
+dimensoes: { density: 76, discoverability: 74, speed_to_task: 74, error_recovery: 70, cognitive_load: 74, aesthetic_usability: 74, affordance: 70, brand_confidence: 72, mobile_fit: 70, a11y_wcag: 68, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 70, microcopy: 82, internal_consistency: 76, preflight_conformance: 78 }
+gaps:
+  - dim: "Information-hierarchy"
+    best_of_class: "shared/DataTable"
+    fix: "Participantes, pendências e eventos em <ul> com w-24/w-28 e sem cabeçalho. Usar DataTable com colunas nomeadas e ordenação."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "GOV.UK (erro por campo)"
+    fix: "Novo estudo envia por onClick (Enter não funciona) e erros saem em <span> sem role=alert. <form onSubmit> e erro ligado ao campo."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "A11y"
+    best_of_class: "WCAG 3.3.2 (rótulo visível)"
+    fix: "Textareas de justificativa, motivo e nota só com aria-label. Label visível acima de cada uma."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Affordance"
+    best_of_class: "Button do DS"
+    fix: "Exportações são links sublinhados crus e \"revisado\" guarda a nota só no title. Botões com ícone de download e nota da revisão visível."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12

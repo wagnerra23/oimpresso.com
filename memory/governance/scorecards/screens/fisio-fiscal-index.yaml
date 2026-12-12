@@ -1,0 +1,45 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Fiscal/Index
+path: Modules/Fisio/Resources/js/Pages/Fisio/Fiscal/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: profissional que atende (NFS-e da clínica ou recibo do Receita Saúde)
+nota: 75
+nivel: "Advanced"
+baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Abas CNPJ/CPF, fila de recibos com estado claro e lote do dia no layout oficial. Usa window.prompt para o número do recibo, marca retificar sem confirmar, só mostra o dia de hoje e sempre abre na aba CNPJ."
+dimensoes: { density: 78, discoverability: 70, speed_to_task: 72, error_recovery: 62, cognitive_load: 78, aesthetic_usability: 76, affordance: 70, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 72, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 78, microcopy: 84, internal_consistency: 74, preflight_conformance: 70 }
+gaps:
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "anti-padrão F3 (prompt nativo)"
+    fix: "marcar() usa window.prompt para o número do recibo. Trocar por Dialog do DS com Input, rótulo e erro."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Conta Azul (confirmação de estado fiscal)"
+    fix: "\"Precisa retificar\" grava com um clique. Confirmar no AlertDialog dizendo o que muda."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Discoverability"
+    best_of_class: "Bling (filtro por data)"
+    fix: "Tela presa ao dia de hoje. Seletor de dia (anterior/próximo/hoje) para fechar recibos esquecidos."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Speed-to-task"
+    best_of_class: "Linear (lembrar contexto)"
+    fix: "Aba começa sempre em Clínica (CNPJ). Abrir na forma de atendimento escolhida no onboarding (pf → Autônomo)."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "A11y"
+    best_of_class: "GOV.UK (mensagem de erro)"
+    fix: "Erro do lote sem role=alert e CPF sem máscara. role=alert e máscara de CPF no formato padrão."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
