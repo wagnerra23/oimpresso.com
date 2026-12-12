@@ -34,7 +34,8 @@ import {
 import FunnelStrip from './_components/FunnelStrip';
 import DrawerCobranca from './_components/DrawerCobranca';
 import SheetNovaCobranca from './_components/SheetNovaCobranca';
-import SheetRemessaRetorno, { type CredencialGateway } from './_components/SheetRemessaRetorno';
+import SheetRemessaRetorno from './_components/SheetRemessaRetorno';
+import type { CredencialGateway } from './_lib/cobranca-textos';
 import CheatSheet from './_components/CheatSheet';
 import AiResumoMes from './_components/AiResumoMes';
 import PagamentosSemDestino, { type PagamentosSemDestinoProps } from './_components/PagamentosSemDestino';

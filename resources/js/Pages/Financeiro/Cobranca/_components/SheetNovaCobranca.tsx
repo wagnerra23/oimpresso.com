@@ -15,6 +15,7 @@ import {
   brl, cn, fmtDate, DRIVERS,
   type CobrancaTipo, type Account, type GatewayKey,
 } from '../_lib/cobranca-shared';
+import { textoAoConfirmar } from '../_lib/cobranca-textos';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
@@ -34,21 +35,6 @@ const TIPOS_DISPONIVEIS: Array<{ id: CobrancaTipo; label: string; desc: string; 
   { id: 'card',     label: 'Cartão',         desc: '', icon: <CreditCard className="h-4 w-4" />,
     indisponivel: 'Ainda não dá para cobrar cartão por esta tela.' },
 ];
-
-/** O que acontece ao confirmar, em uma frase, para cada tipo (passo Revisar). */
-export function textoAoConfirmar(tipo: CobrancaTipo | null): string {
-  switch (tipo) {
-    case 'boleto':
-      return 'Ao confirmar, o boleto é emitido no banco da conta destino. Depois você pode enviar ao cliente ou baixar o PDF no detalhe da cobrança.';
-    case 'pix_cob':
-    case 'pix_cobv':
-      return 'Ao confirmar, o banco da conta destino gera o Pix. O QR code e o Pix copia e cola ficam no detalhe da cobrança para enviar ao cliente.';
-    case 'pix_recv':
-      return 'Ao confirmar, o pedido de Pix Automático vai para o banco. O cliente precisa autorizar no app do banco antes da primeira cobrança.';
-    default:
-      return 'Ao confirmar, a cobrança é enviada ao banco da conta destino.';
-  }
-}
 
 const STEPS = ['Tipo', 'Pagador', 'Valores', 'Revisar'];
 
@@ -185,7 +171,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
                 <input value={contato} onChange={e => setContato(e.target.value)} placeholder="Nome de quem vai pagar" autoFocus
                   className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] focus:outline-none focus:border-stone-500" />
               </Label></Stack>
-              <div className="text-[11px] text-stone-500">Digite o nome como deve sair na cobrança.</div>
+              <div className="text-[11px] text-muted-foreground">Digite o nome como deve sair na cobrança.</div>
             </div>
           )}
 
@@ -229,7 +215,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
                 <Row k="Vencimento" v={fmtDate(vencimento)} />
                 <Row k="Conta destino" v={accounts.find(a => a.id === account)?.name || '—'} />
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[11px] text-stone-700" data-contract="cob-nova-ao-confirmar">
+              <div className="bg-muted border border-border rounded p-3 text-[11px] text-foreground" data-contract="cob-nova-ao-confirmar">
                 {textoAoConfirmar(tipo)}
               </div>
             </div>

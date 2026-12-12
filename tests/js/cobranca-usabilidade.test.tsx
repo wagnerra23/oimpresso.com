@@ -25,7 +25,8 @@ vi.mock('@/Components/ui/select', () => ({
 }));
 
 import SheetRemessaRetorno from '@/Pages/Financeiro/Cobranca/_components/SheetRemessaRetorno';
-import SheetNovaCobranca, { textoAoConfirmar } from '@/Pages/Financeiro/Cobranca/_components/SheetNovaCobranca';
+import SheetNovaCobranca from '@/Pages/Financeiro/Cobranca/_components/SheetNovaCobranca';
+import { textoAoConfirmar } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-textos';
 import DrawerCobranca from '@/Pages/Financeiro/Cobranca/_components/DrawerCobranca';
 import { acaoCopiar, type Cobranca } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 
