@@ -6,6 +6,7 @@ use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resumo;
 use Modules\Forja\Entities\Motor\Tarefa;
@@ -142,6 +143,7 @@ afterEach(function () {
         return;
     }
     resumoMotorDerrubar();
+    Schema::dropIfExists('transactions');
 });
 
 it('UC-MOTOR-40 · o resumo traz as 3 propostas tratadas de maior nota, só da própria empresa', function () {
@@ -344,3 +346,87 @@ it('UC-MOTOR-46 · as contagens por objetivo trazem os 5, só propostas tratadas
         ->and($objetivos['caixa']['rotulo'])->toBe('Caixa');
 });
 
+
+/** Vendas sintéticas (só o que o coletor de vendas lê). */
+function resumoMotorTabelaVendas(): void
+{
+    Schema::dropIfExists('transactions');
+    Schema::create('transactions', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->string('type');
+        $t->string('status');
+        $t->decimal('final_total', 14, 2)->default(0);
+        $t->dateTime('transaction_date');
+    });
+}
+
+function resumoMotorVenda(int $biz, float $valor, string $quando, string $status = 'final'): void
+{
+    DB::table('transactions')->insert(['business_id' => $biz, 'type' => 'sell', 'status' => $status, 'final_total' => $valor, 'transaction_date' => $quando]);
+}
+
+it('UC-MOTOR-49 · o resumo compara as vendas do mês com a mesma época do ano passado e com a média de 3 meses', function () {
+    resumoMotorTabelaVendas();
+    // Mês corrente até ontem (dias 1 a 11): 112 mil. Hoje (dia 12) ainda não conta.
+    resumoMotorVenda(1, 100000, '2026-12-03 10:00:00');
+    resumoMotorVenda(1, 12000, '2026-12-11 18:00:00');
+    resumoMotorVenda(1, 5000, '2026-12-12 05:00:00');
+    resumoMotorVenda(1, 3000, '2026-12-05 10:00:00', 'draft'); // orçamento: não é venda
+    // Mesmos dias de dezembro de 2025: 100 mil (o dia 20 fica fora).
+    resumoMotorVenda(1, 100000, '2025-12-10 10:00:00');
+    resumoMotorVenda(1, 40000, '2025-12-20 10:00:00');
+    // Mesmos dias dos 3 meses anteriores: 120, 110 e 130 mil → média 120 mil.
+    resumoMotorVenda(1, 120000, '2026-11-02 10:00:00');
+    resumoMotorVenda(1, 110000, '2026-10-11 10:00:00');
+    resumoMotorVenda(1, 130000, '2026-09-01 10:00:00');
+    // Outra empresa: nunca entra.
+    resumoMotorVenda(2, 999000, '2026-12-03 10:00:00');
+    resumoMotorSinal(1, 'vendas_mes', 112000);
+
+    $r = resumoMotorMontar(1);
+
+    expect($r->texto)->toContain('Vendas do mês até ontem (11 dias): R$ 112.000,00, 12% acima de dezembro de 2025 nos mesmos dias (R$ 100.000,00) e 7% abaixo da média dos 3 meses anteriores nos mesmos dias (R$ 120.000,00).')
+        ->and($r->texto)->not->toContain('Caixa: vendas do mês') // o número do mês sai uma vez só, na frase da época
+        ->and($r->texto)->not->toContain('999.000')
+        ->and($r->numeros)->toEqual([
+            'vendas_mes'             => 112000.0,
+            'vendas_mes_ate_ontem'   => 112000.0,
+            'vendas_dias'            => 11.0,
+            'vendas_mes_ano_passado' => 100000.0,
+            'vendas_media_3_meses'   => 120000.0,
+        ]);
+    // A conferência da IA enxerga esses números no texto da regra.
+    expect(ResumoDaManha::numerosConferem('Vendas 12% acima de dezembro de 2025 (R$ 100.000,00).', $r->texto))->toBeTrue()
+        ->and(ResumoDaManha::numerosConferem('Vendas 15% acima do ano passado.', $r->texto))->toBeFalse();
+});
+
+it('UC-MOTOR-49 · sem venda na mesma época do ano passado, a frase da época some e nada é inventado', function () {
+    resumoMotorTabelaVendas();
+    resumoMotorVenda(1, 50000, '2026-12-03 10:00:00');
+    resumoMotorVenda(1, 40000, '2026-11-03 10:00:00');
+    resumoMotorVenda(2, 30000, '2025-12-03 10:00:00'); // ano passado só da outra empresa
+    resumoMotorSinal(1, 'vendas_mes', 50000);
+
+    $r = resumoMotorMontar(1);
+
+    expect($r->texto)->not->toContain('Vendas do mês até ontem')
+        ->and($r->texto)->toContain('vendas do mês R$ 50.000,00')
+        ->and($r->numeros)->toEqual(['vendas_mes' => 50000.0]);
+
+    // Objetivo Vendas desligado na política: nem consulta a época.
+    resumoMotorVenda(1, 10000, '2025-12-03 10:00:00');
+    Politica::query()->create(['business_id' => 1, 'ligado' => true, 'objetivos' => ['caixa']]);
+    $r2 = resumoMotorMontar(1);
+    expect($r2->numeros)->toEqual(['vendas_mes' => 50000.0]);
+});
+
+it('UC-MOTOR-49 · no primeiro dia do mês ainda não há dia completo para comparar', function () {
+    resumoMotorTabelaVendas();
+    resumoMotorVenda(1, 10000, '2025-12-01 10:00:00');
+
+    $r = resumoMotorMontar(1, '2026-12-01');
+
+    expect($r->texto)->not->toContain('Vendas do mês até ontem')
+        ->and($r->numeros)->toEqual([]);
+});

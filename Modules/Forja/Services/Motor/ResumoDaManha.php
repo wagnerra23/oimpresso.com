@@ -10,6 +10,7 @@ use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resumo;
 use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Coletores\VendasColetor;
 
 /**
  * Resumo da manhã do dono (ADR 0496 itens 3 e 6): monta POR REGRA um texto curto com
@@ -23,13 +24,25 @@ use Modules\Forja\Entities\Motor\Tarefa;
  *   dela precisa existir no texto da regra, senão fica o da regra (`redigido_por = regra`).
  * - Aviso só no sistema (`notificado_em`, mostrado na tela). WhatsApp e e-mail ficam para
  *   a fase de envio, atrás de flag (ADR 0497).
+ * - Época do ano (sazonalidade), por regra: com o objetivo Vendas ligado, as vendas do mês até
+ *   ontem são comparadas com os mesmos dias do mesmo mês no ano passado e com a média dos
+ *   mesmos dias nos 3 meses anteriores. Sem venda na mesma época do ano passado, a frase some.
+ *   Os números entram em `numeros` e no texto da regra, então a conferência da IA vale para eles.
  */
 final class ResumoDaManha
 {
     /** Sinais da empresa que entram no resumo, quando o ciclo do dia os gravou. */
     public const SINAIS = ['inadimplencia_total', 'vendas_mes', 'furo_caixa_30d'];
 
-    public function __construct(private readonly RedatorDoResumo $redator) {}
+    /** Chaves de `numeros` da comparação com a época do ano (só aparecem quando há base). */
+    public const SAZONAL = ['vendas_mes_ate_ontem', 'vendas_dias', 'vendas_mes_ano_passado', 'vendas_media_3_meses'];
+
+    private const MESES = [1 => 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+    public function __construct(
+        private readonly RedatorDoResumo $redator,
+        private readonly VendasColetor $vendas,
+    ) {}
 
     /** Null quando o motor está desligado para a empresa. */
     public function montar(int $businessId, CarbonImmutable $hoje): ?Resumo
@@ -62,6 +75,9 @@ final class ResumoDaManha
             ->get(['tipo', 'valor']);
         foreach ($sinais as $s) {
             $numeros[$s->tipo] = round((float) $s->valor, 2);
+        }
+        if (self::objetivoLigado($politica, 'vendas')) {
+            $numeros += $this->numerosSazonais($businessId, $hoje);
         }
 
         $textoRegra = self::textoDaRegra($hoje, $numeros, $tarefas->all(), $total);
@@ -112,7 +128,8 @@ final class ResumoDaManha
         if (isset($numeros['inadimplencia_total'])) {
             $caixa[] = 'vencido a receber '.self::brl($numeros['inadimplencia_total']);
         }
-        if (isset($numeros['vendas_mes'])) {
+        $sazonal = self::fraseSazonal($hoje, $numeros);
+        if (isset($numeros['vendas_mes']) && $sazonal === null) {
             $caixa[] = 'vendas do mês '.self::brl($numeros['vendas_mes']);
         }
         if (isset($numeros['furo_caixa_30d'])) {
@@ -122,6 +139,9 @@ final class ResumoDaManha
         }
         if ($caixa !== []) {
             $linhas[] = 'Caixa: '.implode(' · ', $caixa).'.';
+        }
+        if ($sazonal !== null) {
+            $linhas[] = $sazonal;
         }
 
         if ($tarefas === []) {
@@ -138,6 +158,91 @@ final class ResumoDaManha
         $linhas[] = 'Aprovar não envia nada ao cliente.';
 
         return implode("\n", $linhas);
+    }
+
+    /**
+     * "Vendas do mês até ontem (11 dias): R$ X, 12% acima de dezembro de 2025 nos mesmos dias
+     * (R$ Y) e 5% abaixo da média dos 3 meses anteriores nos mesmos dias (R$ Z)."
+     * Null sem a base do ano passado. Puro PHP, a partir de `numeros`.
+     *
+     * @param  array<string, float>  $numeros
+     */
+    public static function fraseSazonal(CarbonImmutable $hoje, array $numeros): ?string
+    {
+        if (! isset($numeros['vendas_mes_ate_ontem'], $numeros['vendas_dias'], $numeros['vendas_mes_ano_passado']) || $numeros['vendas_mes_ano_passado'] <= 0) {
+            return null;
+        }
+        $mes = $numeros['vendas_mes_ate_ontem'];
+        $dias = (int) $numeros['vendas_dias'];
+        $anoPassado = $hoje->startOfMonth()->subYearNoOverflow();
+
+        $frase = sprintf(
+            'Vendas do mês até ontem (%d %s): %s, %s nos mesmos dias (%s)',
+            $dias, $dias === 1 ? 'dia' : 'dias', self::brl($mes),
+            self::comparar($mes, $numeros['vendas_mes_ano_passado'], 'de '.self::MESES[$anoPassado->month].' de '.$anoPassado->year),
+            self::brl($numeros['vendas_mes_ano_passado']),
+        );
+        if (isset($numeros['vendas_media_3_meses']) && $numeros['vendas_media_3_meses'] > 0) {
+            $frase .= sprintf(
+                ' e %s nos mesmos dias (%s)',
+                self::comparar($mes, $numeros['vendas_media_3_meses'], 'da média dos 3 meses anteriores'),
+                self::brl($numeros['vendas_media_3_meses']),
+            );
+        }
+
+        return $frase.'.';
+    }
+
+    /** "12% acima de dezembro de 2025", "5% abaixo da média...", "no mesmo nível de ...". */
+    private static function comparar(float $atual, float $base, string $referencia): string
+    {
+        $pct = (int) round(($atual - $base) / $base * 100);
+
+        return match (true) {
+            $pct > 0 => $pct.'% acima '.$referencia,
+            $pct < 0 => abs($pct).'% abaixo '.$referencia,
+            default  => 'no mesmo nível '.$referencia,
+        };
+    }
+
+    /**
+     * Números da comparação com a época do ano, da própria empresa. Vazio sem base.
+     *
+     * @return array<string, float>
+     */
+    private function numerosSazonais(int $businessId, CarbonImmutable $hoje): array
+    {
+        try {
+            $c = $this->vendas->comparacaoSazonal($businessId, $hoje);
+        } catch (\Throwable $e) {
+            Log::warning('[forja-motor] comparação de vendas com a época do ano falhou; o resumo segue sem ela', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
+
+            return [];
+        }
+        if ($c === null) {
+            return [];
+        }
+
+        $saida = [
+            'vendas_mes_ate_ontem'   => round($c['mes'], 2),
+            'vendas_dias'            => (float) $c['dias'],
+            'vendas_mes_ano_passado' => round($c['ano_passado'], 2),
+        ];
+        if ($c['media_3_meses'] !== null) {
+            $saida['vendas_media_3_meses'] = round($c['media_3_meses'], 2);
+        }
+
+        return $saida;
+    }
+
+    private static function objetivoLigado(?Politica $politica, string $objetivo): bool
+    {
+        $ligados = $politica?->objetivos;
+        if (! is_array($ligados) || $ligados === []) {
+            $ligados = (array) config('projectmgmt.motor.objetivos_ligados', CicloDoMotor::OBJETIVOS);
+        }
+
+        return in_array($objetivo, $ligados, true);
     }
 
     /**
