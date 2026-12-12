@@ -38,8 +38,6 @@ O motor de decisão (ADR 0496) precisa enviar mensagens da empresa para os clien
 cobrança com link de pagamento, lembrete de orçamento, aviso de atraso de entrega e reativação. Os
 serviços de envio já existem (`NotificadorClienteWhatsapp`, `EnvioDeCobrancaAoCliente`,
 `LinkDePagamentoDoTitulo`). Esta é a ADR própria que a 0440 pede para esse caso.
-O Wagner aceitou esta ADR em 2026-12-12. Aceitar não liga o envio: a chave `envio_cliente` continua
-desligada no código e ligá-la é uma mudança revisada à parte.
 
 ## Decisão
 
