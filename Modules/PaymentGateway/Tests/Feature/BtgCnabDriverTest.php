@@ -174,7 +174,7 @@ it('healthCheck down quando codigo_cliente ausente (específico BTG)', function 
 
     expect($h->ok)->toBeFalse();
     expect($h->status)->toBe('down');
-    expect($h->errorMessage)->toContain('codigo_cliente');
+    expect($h->errorMessage)->toContain('código do cliente no banco');
 });
 
 it('healthCheck down quando gateway_key não é btg_cnab', function () {

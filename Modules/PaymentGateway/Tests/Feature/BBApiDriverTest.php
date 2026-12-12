@@ -93,7 +93,7 @@ it('identifica-se como bb_api e só emite boleto', function () {
 
 it('recusa credencial sem app_key', function () {
     app(BBApiDriver::class)->emitirBoleto(bbApiInput(), bbApiCred(config: ['app_key' => '']));
-})->throws(CredentialMisconfiguredException::class, 'app_key');
+})->throws(CredentialMisconfiguredException::class, 'app key');
 
 it('recusa convênio que não tem 7 dígitos', function () {
     app(BBApiDriver::class)->emitirBoleto(bbApiInput(), bbApiCred(config: ['convenio' => '123456']));
