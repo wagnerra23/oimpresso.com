@@ -206,7 +206,7 @@ afterEach(function () {
     }
 });
 
-it('UC-MOTOR-140 · proposta pendente aparece dentro do título, com o texto exato e o hash que o dono aprova', function () {
+it('UC-MOTOR-140 · UC-FMOT-01 · proposta pendente aparece dentro do título, com o texto exato e o hash que o dono aprova', function () {
     $t = ctTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
     $esperado = app(ExecutorDeAcoes::class)->acao('cobrar_cliente')->preparar(1, $t);
 

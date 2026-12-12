@@ -541,6 +541,42 @@ template e config sem segredo.
 
 ---
 
+#### US-FORJA-012 · Motor de decisão — a mesa do dono (propostas, conversa, conferência)
+
+> owner: [W] · priority: p0 · estimate: _pendente_ · status: review · type: feature
+> blocked_by: —
+
+O dono da empresa vê numa tela só o que o motor propõe (cobrança de vencidos, conferência
+de títulos suspeitos, previsão de atraso) e decide cada proposta: aprovar com o texto visto,
+editar, parquear ou recusar com motivo. Envio sempre por um ponto único com recibo
+([ADR 0496](../../decisions/0496-motor-de-decisao-regra-medida-ia-so-escreve.md), [ADR 0497](../../decisions/0497-jana-envio-ao-cliente-com-aprovacao-extensao-0440.md)).
+
+- [x] Tela `/forja/motor` com cartões de proposta, conversa com o dono e conferência
+- [x] Sugestões do que perguntar e filtro "só o que precisa de mim"
+- [x] Cartão do motor dentro do título a receber (`/financeiro/unificado`), ligado só por HTTP
+- [x] Casos em `Motor/Index.casos.md` (UC-MOTOR-*), testes em `Modules/Forja/Tests/Feature/Motor/`
+
+**Implementado em:** PR #12315 (fase 4) · PR #12316 (fase 4b)
+
+---
+
+#### US-FORJA-013 · Motor de decisão — decidir pelo celular
+
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: review · type: feature
+> blocked_by: canal de WhatsApp ao dono (decisão [W]) para o aviso sair de fato
+
+O dono abre um link assinado (12h) no celular e decide as propostas do dia na mesma regra
+da mesa: aprovar com o texto visto, editar, parquear ou recusar. O aviso diário ao dono
+por WhatsApp existe como contrato e fica desligado por padrão (só registra) até o canal existir.
+
+- [x] Tela `/forja/motor/celular` por link assinado, com o recibo marcando origem `celular`
+- [x] Comando `forja:motor:aviso-celular` agendado; config `projectmgmt.motor.aviso_dono_celular` desligada
+- [ ] Canal real de WhatsApp ao dono — **decisão [W]**
+
+**Implementado em:** PR #12316
+
+---
+
 ## Onda 2 — Triage + Inbox (US-TR-301..308 · SPEC-UI-FASE7)
 
 **Implementado em:** _pendente_ — Triagem revogada na Onda 11 (2026-09-02) — a TELA morreu, a capacidade virou a aba `/forja` (ADR 0367 D6)
