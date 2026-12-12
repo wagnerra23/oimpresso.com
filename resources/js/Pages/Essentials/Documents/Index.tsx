@@ -74,7 +74,7 @@ interface ShareState {
   document_id: number;
 }
 
-export default function DocumentsIndex({ documents, memos, initialTab, me }: Props) {
+export default function DocumentsIndex({ documents, memos, initialTab }: Props) {
   const [tab, setTab] = useState<'documents' | 'memos'>(initialTab);
 
   const [uploadOpen, setUploadOpen] = useState(false);

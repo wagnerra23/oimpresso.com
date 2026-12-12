@@ -57,7 +57,7 @@ function initials(name: string): string {
   if (!name || name === '—') return '?';
   const parts = name.trim().split(/\s+/);
   const a = parts[0]?.[0] ?? '';
-  const b = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  const b = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '';
   return (a + b).toUpperCase();
 }
 
@@ -72,6 +72,11 @@ export default function MessagesIndex({
   const [deleteTarget, setDeleteTarget] = useState<Message | null>(null);
   const [filtroLocal, setFiltroLocal] = useState('ALL');
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  // Falhas seguidas da atualização automática. Antes o erro era engolido e o mural parecia
+  // só "parado"; agora a tela diz que perdeu a conexão e oferece tentar de novo.
+  const [falhas, setFalhas] = useState(0);
+  const [tentarAgora, setTentarAgora] = useState(0);
+  const tentativaFeita = useRef(0);
 
   // TODO inertia-v3: revisar timing reset (agora so no onFinish)
   const form = useForm<{ message: string; location_id: number | null }>({
@@ -112,8 +117,12 @@ export default function MessagesIndex({
           `/essentials/get-new-messages?last_chat_time=${encodeURIComponent(last)}`,
           { headers: { Accept: 'application/json' }, credentials: 'same-origin' }
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          setFalhas((n) => n + 1);
+          return;
+        }
         const data = await res.json();
+        setFalhas(0);
         if (Array.isArray(data?.messages) && data.messages.length > 0) {
           setMessages((prev) => {
             const existingIds = new Set(prev.map((m) => m.id));
@@ -122,13 +131,25 @@ export default function MessagesIndex({
           });
         }
       } catch {
-        // silencia — polling volta na próxima tentativa
+        setFalhas((n) => n + 1);
       }
     };
 
-    const id = setInterval(fetchNew, intervalMs);
-    return () => clearInterval(id);
-  }, [messages, refreshInterval, can.view, can.create]);
+    // Aba em segundo plano não consulta o servidor; ao voltar, busca na hora.
+    const tick = () => {
+      if (document.visibilityState === 'visible') void fetchNew();
+    };
+    if (tentarAgora !== tentativaFeita.current) {
+      tentativaFeita.current = tentarAgora;
+      void fetchNew();
+    }
+    const id = setInterval(tick, intervalMs);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [messages, refreshInterval, can.view, can.create, tentarAgora]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -137,12 +158,13 @@ export default function MessagesIndex({
       preserveScroll: true,
       onSuccess: (page) => {
         // Backend faz redirect pra index e re-renderiza — pegamos props novos
-        const newMessages = (page.props as any)?.messages as Message[] | undefined;
+        const newMessages = (page.props as { messages?: Message[] }).messages;
         if (newMessages) setMessages(newMessages);
+        form.reset('message');
         toast.success('Mensagem enviada.');
       },
-      onError: () => toast.error('Falha ao enviar.'),
-      onFinish: () => form.reset('message'),
+      // O texto fica no campo: dá para corrigir e reenviar sem redigitar.
+      onError: () => toast.error('A mensagem não foi enviada. O texto continua no campo — tente de novo.'),
     });
   };
 
@@ -200,7 +222,18 @@ export default function MessagesIndex({
             </Inline>
           </CardHeader>
 
-          <CardContent className="flex-1 overflow-y-auto p-4" ref={scrollRef}>
+          {falhas >= 2 && (
+            <div role="alert" className="border-b border-border bg-muted/60 px-4 py-2 text-sm">
+              <Inline gap={2} align="center" justify="between" wrap>
+                <span>Sem conexão com o mural — mensagens novas podem não aparecer. Tentando de novo sozinho.</span>
+                <Button type="button" size="sm" variant="outline" onClick={() => setTentarAgora((n) => n + 1)}>
+                  Tentar agora
+                </Button>
+              </Inline>
+            </div>
+          )}
+
+          <CardContent className="flex-1 overflow-y-auto p-4" ref={scrollRef} aria-live="polite" aria-label="Mural de mensagens">
             {!can.view ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
                 Você não tem permissão para ver mensagens.
@@ -230,14 +263,17 @@ export default function MessagesIndex({
                           )}
                           <span className="ml-2">{m.created_at_human}</span>
                           {mine && (
-                            <button
+                            <Button
                               type="button"
+                              size="icon-xs"
+                              variant="ghost"
                               onClick={() => setDeleteTarget(m)}
-                              className="ml-2 text-destructive/70 hover:text-destructive"
+                              className="ml-1 text-destructive/80 hover:text-destructive"
                               title="Remover"
+                              aria-label="Remover minha mensagem"
                             >
-                              <Trash2 size={12} />
-                            </button>
+                              <Trash2 size={12} aria-hidden />
+                            </Button>
                           )}
                         </div>
                         <div
@@ -266,6 +302,8 @@ export default function MessagesIndex({
                     value={form.data.message}
                     onChange={(e) => form.setData('message', e.target.value)}
                     placeholder="Escreva uma mensagem"
+                    aria-label="Nova mensagem"
+                    aria-describedby="msg-dica"
                     required
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
@@ -274,8 +312,10 @@ export default function MessagesIndex({
                       }
                     }}
                   />
-                  {form.errors.message && (
-                    <p className="text-xs text-destructive mt-1">{form.errors.message}</p>
+                  {form.errors.message ? (
+                    <p id="msg-dica" role="alert" className="text-xs text-destructive mt-1">{form.errors.message}</p>
+                  ) : (
+                    <p id="msg-dica" className="mt-1 text-xs text-muted-foreground">Enter envia · Shift+Enter quebra a linha</p>
                   )}
                 </div>
                 {(locations ?? []).length > 0 && (
@@ -285,7 +325,7 @@ export default function MessagesIndex({
                       form.setData('location_id', v === 'ALL' ? null : Number(v))
                     }
                   >
-                    <SelectTrigger className="w-40">
+                    <SelectTrigger className="w-40" aria-label="Localidade da mensagem">
                       <SelectValue placeholder="Todas as lojas" />
                     </SelectTrigger>
                     <SelectContent>
@@ -297,7 +337,7 @@ export default function MessagesIndex({
                   </Select>
                 )}
                 <Button type="submit" disabled={form.processing || !form.data.message.trim()} className="gap-1.5">
-                  <Send size={14} /> Enviar
+                  <Send size={14} aria-hidden /> {form.processing ? 'Enviando…' : 'Enviar'}
                 </Button>
               </form>
             </div>

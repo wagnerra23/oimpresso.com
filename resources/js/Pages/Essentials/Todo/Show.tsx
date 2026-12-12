@@ -116,18 +116,21 @@ interface Props {
 
 type Tab = 'comments' | 'documents' | 'activities';
 
-const statusTone: Record<string, string> = {
-  new: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-  in_progress: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
-  on_hold: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30',
-  completed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+// Estado e prioridade pelas variantes de ESTADO do DS (par soft tokenizado + dot, AP7 do
+// PRE-MERGE-UI) — sem cor crua amber/sky/emerald/rose por tela.
+type TomBadge = 'warning' | 'info' | 'danger' | 'success' | 'neutral';
+const statusTone: Record<string, TomBadge> = {
+  new: 'warning',
+  in_progress: 'info',
+  on_hold: 'danger',
+  completed: 'success',
 };
 
-const priorityTone: Record<string, string> = {
-  low: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  medium: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  high: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
-  urgent: 'bg-red-500/15 text-red-700 dark:text-red-300',
+const priorityTone: Record<string, TomBadge> = {
+  low: 'neutral',
+  medium: 'info',
+  high: 'warning',
+  urgent: 'danger',
 };
 
 const labelFor = (opts: Option[], value: string | null) =>
@@ -230,7 +233,7 @@ export default function TodoShow({
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       setSharedSheets(Array.isArray(data?.sheets) ? data.sheets : []);
-    } catch (err) {
+    } catch {
       toast.error('Não foi possível carregar documentos compartilhados.');
       setSharedSheets([]);
     } finally {
@@ -251,14 +254,14 @@ export default function TodoShow({
             </h1>
             <div className="text-sm text-muted-foreground mt-1 flex items-center gap-2 flex-wrap">
               {todo.status && (
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-medium ${statusTone[todo.status] ?? 'bg-muted'}`}>
+                <Badge dot variant={statusTone[todo.status] ?? 'neutral'}>
                   {labelFor(statuses, todo.status)}
-                </span>
+                </Badge>
               )}
               {todo.priority && (
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium ${priorityTone[todo.priority] ?? 'bg-muted'}`}>
-                  <Flag size={10} /> {labelFor(priorities, todo.priority)}
-                </span>
+                <Badge variant={priorityTone[todo.priority] ?? 'neutral'}>
+                  <Flag size={10} aria-hidden /> Prioridade {labelFor(priorities, todo.priority).toLowerCase()}
+                </Badge>
               )}
               <span className="text-xs">Criada em {todo.created_at}</span>
             </div>
@@ -669,6 +672,6 @@ function initialsOf(name: string): string {
   if (!name || name === '—') return '?';
   const parts = name.trim().split(/\s+/);
   const a = parts[0]?.[0] ?? '';
-  const b = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  const b = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '';
   return (a + b).toUpperCase();
 }
