@@ -31,6 +31,8 @@ uses(Tests\TestCase::class);
  * propósito. As sugestões saem por regra dos dados da empresa; nenhum botão decide, aprova ou
  * envia nada (ADR 0496 item 3). Era-sqlite: tabelas do motor pelas migrations do motor e as de
  * origem sintéticas; só roda no sqlite :memory:. Hoje fixo: 2026-12-12.
+ *
+ * @covers-us US-FORJA-012
  */
 function sugMigrations(): array
 {

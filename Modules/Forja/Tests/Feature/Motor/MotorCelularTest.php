@@ -36,6 +36,8 @@ uses(Tests\TestCase::class);
  * Duas empresas (1 e 2, nunca a 4). Donos: usuário 7 na empresa 1 e 8 na empresa 2 (dublê de
  * DonoDaEmpresa: a lane sqlite não tem as tabelas de papéis). Era-sqlite: tabelas sintéticas.
  * Casos em Resources/js/Pages/Forja/Motor/Celular.casos.md (UC-MOTOR-150..159).
+ *
+ * @covers-us US-FORJA-013
  */
 function celMotorMigrations(): array
 {

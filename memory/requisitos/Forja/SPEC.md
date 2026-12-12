@@ -556,7 +556,11 @@ editar, parquear ou recusar com motivo. Envio sempre por um ponto único com rec
 - [x] Cartão do motor dentro do título a receber (`/financeiro/unificado`), ligado só por HTTP
 - [x] Casos em `Motor/Index.casos.md` (UC-MOTOR-*), testes em `Modules/Forja/Tests/Feature/Motor/`
 
-**Implementado em:** PR #12315 (fase 4) · PR #12316 (fase 4b)
+**DoD:** cada proposta só sai com o texto que o dono viu (hash conferido no envio); dono de outra empresa recebe 403; o cartão no título some para título a pagar e para quem não é dono; Pest verde em CI.
+
+**Implementado em:** `Modules/Forja/Http/Controllers/Motor/MotorController.php` (`index`, `decidir`, `conversar`, `cartaoDoTitulo`) · rotas `forja.motor.*` (`Modules/Forja/Http/routes.php`) · tela `Modules/Forja/Resources/js/Pages/Forja/Motor/Index.tsx` (+ `Index.charter.md`) · `Modules/Forja/Services/Motor/SugestoesDoDono.php` · PR #12315 (fase 4) e PR #12316 (fase 4b)
+
+**Testado em:** `Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php` · `Modules/Forja/Tests/Feature/Motor/MotorSugestoesTest.php`
 
 ---
 
@@ -573,7 +577,11 @@ por WhatsApp existe como contrato e fica desligado por padrão (só registra) at
 - [x] Comando `forja:motor:aviso-celular` agendado; config `projectmgmt.motor.aviso_dono_celular` desligada
 - [ ] Canal real de WhatsApp ao dono — **decisão [W]**
 
-**Implementado em:** PR #12316
+**DoD:** sem link válido ou com link adulterado a tela responde 403; o link vale 12 h; o recibo da decisão marca origem `celular`; o aviso fica desligado e só registra no log até o canal existir; Pest verde em CI.
+
+**Implementado em:** `Modules/Forja/Http/Controllers/Motor/CelularController.php` · rotas `forja.motor.celular.*` (`Modules/Forja/Http/routes.php`) · tela `Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.tsx` (+ `Celular.charter.md`) · `Modules/Forja/Services/Motor/Celular/LinkDoCelular.php` · `Modules/Forja/Console/Commands/Motor/MotorAvisoCelularCommand.php` · PR #12316
+
+**Testado em:** `Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php`
 
 ---
 

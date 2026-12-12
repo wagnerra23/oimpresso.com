@@ -26,6 +26,8 @@ uses(Tests\TestCase::class);
  * Empresas 1 e 2 apenas (nunca a 4, que é produção), com o mesmo id de título referenciado
  * nas duas de propósito (ADR 0093 Tier 0). Tabelas de origem sintéticas com as colunas lidas;
  * as do motor pelas próprias migrations. Só roda no sqlite :memory:. Segunda, 14/12/2026.
+ *
+ * @covers-us US-FORJA-012
  */
 function ctMigrations(): array
 {
