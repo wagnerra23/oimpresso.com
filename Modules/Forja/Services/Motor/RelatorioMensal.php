@@ -29,6 +29,7 @@ final class RelatorioMensal
     public const ROTULOS = [
         'cobrar_cliente'           => 'Cobrar cliente com título vencido',
         'lembrar_titulo_grande'    => 'Lembrar título grande vencendo',
+        'lembrar_antes_vencimento' => 'Lembrar antes do vencimento (cliente que costuma atrasar)',
         'revisar_furo_caixa'       => 'Revisar furo de caixa',
         'lembrar_orcamento'        => 'Lembrar orçamento parado',
         'reativar_cliente'         => 'Reativar cliente parado',

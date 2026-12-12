@@ -34,8 +34,9 @@ Status: 🧪 (`MotorIsolamentoTest.php`)
 ## UC-MOTOR-07 · Grupo de controle nunca vira proposta
 Status: 🧪 (`MotorIsolamentoTest.php`)
 
-## UC-MOTOR-08 · Nada é enviado a cliente nesta fase
-Status: 🧪 (`MotorArquiteturaTest.php`)
+## UC-MOTOR-08 · Só as ações ao cliente falam com o cliente
+Fora de `Services/Motor/Acoes/`, nenhum código do motor chama canal, e-mail ou notificação. Dentro, toda chamada passa antes pela chave da empresa e pela lista `envio_cliente_acoes` (UC-MOTOR-115 e 116).
+Status: 🧪 (`MotorArquiteturaTest.php`, `MotorAcoesArquiteturaTest.php`)
 
 ## UC-MOTOR-10 · Título grande vencendo em até 3 dias vira lembrete
 Dado títulos a receber em aberto vencendo de hoje até hoje + 3 dias, quando o ciclo roda, a empresa recebe um lembrete por cliente só quando o total do cliente chega ao limiar de aviso (maior entre o mínimo e 3% do faturamento de 30 dias, ou o limiar da política). Título vencido fica com a cobrança; o que vence depois de 3 dias fica fora. Prazo curto, R$ em jogo = total, explicação com os ids dos títulos. Rendeu = metade baixada em 7 dias.
@@ -197,7 +198,7 @@ Dado uma tarefa marcada aprovada sem recibo em `jana_acao_aprovacoes`, ou aponta
 Status: 🧪 (`MotorExecucaoTest.php`)
 
 ## UC-MOTOR-56 · No máximo uma mensagem do motor por cliente na janela
-Dado uma cobrança e uma reativação aprovadas para o mesmo cliente, com envio ligado, quando as duas rodam no mesmo dia, só a primeira sai e a segunda fecha como `bloqueada_limite` (janela `envio_intervalo_horas`, padrão 48 h, nunca menos de 24 h).
+Dado uma cobrança e uma reativação aprovadas para o mesmo cliente, com envio ligado (e, no teste, a reativação posta na lista `envio_cliente_acoes`), quando as duas rodam no mesmo dia, só a primeira sai e a segunda fecha como `bloqueada_limite` (janela `envio_intervalo_horas`, padrão 48 h, nunca menos de 24 h).
 Status: 🧪 (`MotorExecucaoTest.php`)
 
 ## UC-MOTOR-57 · A aprovação vale só para o texto mostrado
@@ -328,3 +329,87 @@ Status: 🧪 (`MotorConversaTest.php`)
 ## UC-MOTOR-89 · Pergunta fora do repertório e histórico gravado
 Pergunta que não casa com nenhuma intenção recebe a lista do que o motor sabe responder, sem fonte. Cada troca fica em `forja_motor_conversas` com empresa, usuário, pergunta, resposta, fontes e quem redigiu; a tela mostra as últimas 10 trocas da empresa.
 Status: 🧪 (`MotorConversaTest.php`; a exibição na tela não tem teste de navegador)
+
+## UC-MOTOR-94 · "Não cobra mais o João" cria a regra do dono
+Na conversa, "não cobra mais o João Silva" acha o cliente da própria empresa pelo nome (ambíguo ou inexistente pergunta qual, sem chutar), cria a regra `nao_cobrar` em `forja_motor_regras_cliente`, encerra só as propostas de cobrança abertas dele e cita a regra como fonte. A outra empresa não ganha regra.
+Status: 🧪 (`MotorConversaTest.php`)
+
+## UC-MOTOR-110 · O cartão mostra a mensagem exata e a aprovação vale para ela
+Numa ação que fala com o cliente, o cartão mostra canal, destinatário (nome e os 4 últimos dígitos do celular), o texto exato e o hash, montados agora com os dados do banco. Aprovar com esse hash grava o recibo com `preparado_hash`, `aprovador = dono:<id>` e o cliente; o texto do recibo é o da mensagem.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-111 · A mensagem mudou desde que o dono viu: nada é aprovado
+Hash diferente, hash ausente ou título pago entre ver e aprovar: a aprovação é recusada com "A mensagem mudou desde que você viu. Confira de novo.", a tarefa segue proposta e não há recibo.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-112 · O texto editado pelo dono é o que sai, exatamente
+O dono edita o texto mantendo os valores. O recibo guarda `mensagem_aprovada`, o hash do sistema e o hash do texto final (amarrado ao do sistema). Com o envio ligado, o canal recebe exatamente o texto editado (quebras de linha normalizadas), para o cliente certo.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-113 · Edição que muda valor ou link é recusada
+Texto com R$ que não é de nenhum título, com link próprio, vazio ou sem `[link de pagamento]` (quando a mensagem tem o link) é recusado. O mesmo valor escrito de outro jeito ("R$ 3500") passa.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-114 · Texto editado aprovado e título pago depois: nada sai
+Se um título da mensagem é pago entre a aprovação e o envio, o texto editado não confere mais com o banco e a tarefa fecha como `preparada_aguarda_aprovacao`, sem envio.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-115 · Ação fora da lista nunca manda mensagem
+Com as chaves ligadas e a tarefa aprovada, uma ação fora de `envio_cliente_acoes` (ex.: reativação) fecha só preparada, com o motivo "Esta ação ainda não manda mensagem ao cliente". Lista vazia: nem a cobrança sai.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-116 · Chave da empresa desligada (o padrão) nunca manda
+Com o envio ligado no sistema e a empresa sem ligar o interruptor, nada sai: nem aprovado pelo dono, nem pela regra de envio.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-117 · Aprovar em lote, com sucesso parcial
+"Aprovar as N" manda cada cartão com o seu hash. Cada um é conferido sozinho: o que confere é aprovado; o que mudou ou é de outra empresa volta com o motivo e continua proposto. No máximo 50 por vez.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-118 · Recusa com motivo rápido
+Cliente bom pagador, já falei com ele, valor errado, não é a hora ou outro (com texto). Todo motivo fica em `explicacao.recusa` e no motivo da tarefa. "Já falei" grava até quando o cliente fica sem a ação (14 dias); "valor errado" marca os títulos para conferência. Motivo desconhecido ou "outro" sem texto é recusado. A recusa segue fora da conta de sucesso do aprendizado, como antes.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-119 · "Já falei com ele" silencia o cliente naquela ação
+No ciclo, o cliente recusado com "já falei com ele" nos últimos 14 dias não recebe nova proposta daquela ação; recusado com "não é a hora", recebe.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-120 · "Não cobrar" vale no ciclo e no envio
+Com a regra `nao_cobrar`, as propostas de cobrança abertas do cliente são encerradas, o ciclo não propõe cobrança para ele e uma cobrança já aprovada fecha como dispensada, sem envio. Cliente de outra empresa não recebe regra.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-121 · O tom do cliente muda as palavras, nunca os números
+Tom formal ("Olá, Ana Souza.") e amigável ("Oi, Ana! Tudo bem?") mudam a saudação, a abertura e o fecho; os valores são os mesmos. Sem regra de tom, o texto é o de sempre.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-122 · Regra de envio do dono dentro dos limites manda sem perguntar
+Com o envio ligado e a regra ativa (valor máximo por título, cliente com 3 ou mais títulos pagos), a proposta que cabe nos limites é aprovada pela regra (`aprovador = regra:<id>`, hash do texto exato) e o executor manda esse texto.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-123 · Fora de qualquer limite da regra, o cartão espera o dono
+Título acima do limite, cliente com menos de 3 títulos pagos, fora do horário comercial, chave de emergência desligada, regra desligada ou cliente com "não cobrar": nada é aprovado e o motivo fica anotado. A regra não aceita menos de 3 títulos pagos, ação fora da lista nem valor zero.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-124 · Regra desligada depois de aprovar: nada sai
+Se o dono desliga a regra entre a aprovação por ela e o envio, o executor fecha como `parada_regra_desligada`, sem envio.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-125 · Regras e aprovações de uma empresa não tocam a outra
+A regra de envio da empresa 2 não aprova nada da empresa 1. Regra de cliente da empresa 1 não aparece nem pode ser tirada pela 2. Decidir tarefa de outra empresa não acha a tarefa. O estado do cartão ignora tarefa de outra empresa.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-126 · Estado do cartão e próximo passo
+Aprovada e ainda não executada: na fila. Enviada: "Esperando o cliente". Pagamento no título depois do envio (sem estorno): "Resolvido: entrou R$ X". Não saiu por 48 h, horário, opt-out ou envio desligado: "Parado" com o motivo. Recusada com "já falei": diz até quando.
+Status: 🧪 (`MotorEnvioTest.php`; a exibição na tela não tem teste de navegador)
+
+## UC-MOTOR-127 · Lembrete antes do vencimento
+A ação `lembrar_antes_vencimento` cita só os títulos a vencer ("vence em", "Total a vencer"), passa pelas mesmas travas (sem a chave da empresa, não sai; com ela, sai uma vez pelo canal de cobrança), está registrada no executor, em `acoes_eventos` e no relatório mensal com o rótulo "Lembrar antes do vencimento (cliente que costuma atrasar)". Tudo vencido: dispensada.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-128 · Rotas novas, sempre com a checagem de dono
+Existem `forja.motor.envio`, `forja.motor.lote`, `forja.motor.regras-cliente.salvar`, `forja.motor.regras-cliente.remover` e `forja.motor.regras-envio.salvar`, e toda ação da tela passa pela checagem de dono. A tela não diz mais "nada é enviado" quando o envio está ligado.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-129 · O interruptor vale só para a empresa
+Ligar o envio na empresa 1 não liga na 2. A chave do sistema desligada vence a da empresa.
+Status: 🧪 (`MotorEnvioTest.php`)

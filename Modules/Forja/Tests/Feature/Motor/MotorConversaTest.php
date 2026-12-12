@@ -43,6 +43,7 @@ function conversaMotorMigrations(): array
         }
     }
     $arquivos[] = $dir.'2026_12_12_320000_motor_fase3_conversa.php';
+    $arquivos[] = $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php';
 
     return array_map(fn (string $arq) => require $arq, $arquivos);
 }
@@ -540,17 +541,24 @@ it('UC-MOTOR-93 · nome ambíguo, inexistente ou sem título vencido não cria n
     expect(Tarefa::query()->count())->toBe(0);
 });
 
-it('UC-MOTOR-94 · "não cobrar o João" responde que vai em Regras do dono e não cria nem muda nada', function () {
+it('UC-MOTOR-94 · "não cobrar o João" cria a regra do dono e encerra só as cobranças abertas dele', function () {
     $joao = conversaMotorContato(1, 'João Silva');
     conversaMotorTitulo(1, $joao, 300, '2026-12-01');
-    conversaMotorTarefa(1, 'cliente:99', 'Cobrar Loja Beta', 40, 800);
-    $antes = conversaMotorRetratoTarefas();
+    $outro = conversaMotorTarefa(1, 'cliente:99', 'Cobrar Loja Beta', 40, 800);
+    $doJoao = conversaMotorTarefa(1, 'cliente:'.$joao, 'Cobrar João Silva', 30, 300);
 
     $r = conversaMotorPerguntar(1, 'não cobra mais o João Silva');
 
-    expect($r['resposta'])->toContain('"Regras do dono"')
-        ->and($r['fontes'])->toBe([])
-        ->and(conversaMotorRetratoTarefas())->toBe($antes);
+    $regra = DB::table('forja_motor_regras_cliente')->where('business_id', 1)->sole();
+    expect((int) $regra->contato_id)->toBe($joao)
+        ->and($regra->tipo)->toBe('nao_cobrar')
+        ->and($r['resposta'])->toContain('não vai mais propor nem mandar cobrança para João Silva')
+        ->and($r['fontes'])->toBe([['tipo' => 'regra', 'id' => (int) $regra->id]])
+        ->and($doJoao->fresh()->status)->toBe(Tarefa::EXPIRADA)
+        ->and($outro->fresh()->status)->toBe(Tarefa::PROPOSTA);
+
+    // Outra empresa não vê nem ganha a regra.
+    expect(DB::table('forja_motor_regras_cliente')->where('business_id', 2)->count())->toBe(0);
 });
 
 it('UC-MOTOR-95 · caso do grupo de controle: o pedido do dono cria tratado, encerra o controle e não conta para o peso', function () {

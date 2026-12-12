@@ -1,0 +1,268 @@
+// Cartão de uma proposta do motor. Quando a ação fala com o cliente, mostra a mensagem
+// exata (canal, destinatário com o celular mascarado e o texto). O dono pode editar o
+// texto; valor e destinatário vêm do sistema. Aprovar manda o hash do que ele viu: se a
+// mensagem mudou no caminho (um título foi pago), o servidor recusa e pede para conferir.
+
+import { router, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Checkbox } from '@/Components/ui/checkbox';
+import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
+import { Segmented } from '@/Components/ui/segmented';
+import { Textarea } from '@/Components/ui/textarea';
+import {
+  ACOES_DE_COBRANCA,
+  brl,
+  pct,
+  ROTULO_OBJETIVO,
+  ROTULO_TOM,
+  type Cartao,
+  type ItemDoLote,
+  type MotivoRecusa,
+} from './tipos';
+
+const AVISO: Record<string, { rotulo: string; variant: 'danger' | 'warning' | 'neutral' }> = {
+  imediato: { rotulo: 'Aviso na hora', variant: 'danger' },
+  resumo: { rotulo: 'No resumo do dia', variant: 'warning' },
+  lista: { rotulo: 'Só na lista', variant: 'neutral' },
+};
+
+type Props = {
+  c: Cartao;
+  envioLigado: boolean;
+  motivos: MotivoRecusa[];
+  selecionado: boolean;
+  onSelecionar: (id: number, item: ItemDoLote | null) => void;
+};
+
+export default function CartaoProposta({ c, envioLigado, motivos, selecionado, onSelecionar }: Props) {
+  const erros = (usePage().props as { errors?: Record<string, string> }).errors ?? {};
+  const erroDaqui = erros.tarefa === String(c.id) ? erros.decisao : null;
+
+  const m = c.mensagem;
+  const pronta = m?.status === 'pronto' && !!m.texto && !!m.hash;
+  const [editando, setEditando] = useState(false);
+  const [texto, setTexto] = useState(m?.texto ?? '');
+  const editada = pronta && texto.trim() !== (m?.texto ?? '').trim();
+
+  const [recusando, setRecusando] = useState(false);
+  const [motivoTipo, setMotivoTipo] = useState<string>('');
+  const [nota, setNota] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  // Se o dono edita um cartão já escolhido para o lote, o lote leva o texto novo.
+  useEffect(() => {
+    if (selecionado && pronta) {
+      onSelecionar(c.id, { tarefa: c.id, preparado_hash: m!.hash!, mensagem: editada ? texto : null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [texto]);
+
+  const decidir = (decisao: 'aprovar' | 'parquear' | 'recusar') => {
+    setEnviando(true);
+    router.post(
+      `/forja/motor/${c.id}/decidir`,
+      {
+        decisao,
+        motivo: decisao === 'recusar' ? nota : null,
+        motivo_tipo: decisao === 'recusar' ? motivoTipo || null : null,
+        preparado_hash: decisao === 'aprovar' && pronta ? m!.hash : null,
+        mensagem: decisao === 'aprovar' && editada ? texto : null,
+      },
+      { preserveScroll: true, onFinish: () => setEnviando(false) },
+    );
+  };
+
+  const regraCliente = (tipo: 'nao_cobrar' | 'tom', valor: string | null) => {
+    if (!c.cliente_id) return;
+    router.post('/forja/motor/regras-cliente', { contato_id: c.cliente_id, tipo, valor }, { preserveScroll: true });
+  };
+
+  const aviso = c.aviso ? AVISO[c.aviso] : null;
+  const hist = c.detalhe.historico;
+  const precisaNota = motivoTipo === '' || motivoTipo === 'outro';
+  const podeRecusar = motivoTipo !== '' && (!precisaNota || nota.trim().length >= 3);
+  const vaiSair = pronta && m!.na_lista && envioLigado;
+
+  const rotuloAprovar = !pronta
+    ? 'Aprovar'
+    : vaiSair
+      ? 'Aprovar e mandar'
+      : m!.na_lista
+        ? 'Aprovar (envio desligado)'
+        : 'Aprovar (não manda mensagem)';
+
+  return (
+    <Card data-contract="cartao-proposta" data-testid={`motor-proposta-${c.id}`}>
+      <CardHeader className="pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {pronta && (
+              <Checkbox
+                id={`motor-lote-${c.id}`}
+                checked={selecionado}
+                aria-label="Escolher para aprovar junto"
+                onCheckedChange={(v) =>
+                  onSelecionar(c.id, v === true ? { tarefa: c.id, preparado_hash: m!.hash!, mensagem: editada ? texto : null } : null)
+                }
+              />
+            )}
+            <CardTitle className="text-base">{c.titulo}</CardTitle>
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge variant="neutral">{ROTULO_OBJETIVO[c.objetivo] ?? c.objetivo}</Badge>
+            {aviso && <Badge variant={aviso.variant}>{aviso.rotulo}</Badge>}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+          <div>
+            <dt className="text-xs text-muted-foreground">Em jogo</dt>
+            <dd className="font-medium">{brl(c.rs_em_jogo)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Chance de dar certo</dt>
+            <dd className="font-medium">{pct(c.chance)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Atraso</dt>
+            <dd className="font-medium">
+              {c.detalhe.maior_atraso_dias != null ? `${c.detalhe.maior_atraso_dias} dias` : '-'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Seu tempo</dt>
+            <dd className="font-medium">{c.minutos} min</dd>
+          </div>
+        </dl>
+
+        {m && (
+          <div data-contract="mensagem-exata" className="space-y-2 rounded-md border border-border p-3">
+            {pronta ? (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  {m.canal} para <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
+                  {m.destinatario?.celular ? ` · ${m.destinatario.celular}` : ''}
+                  {m.tom && m.tom !== 'padrao' ? ` · tom ${ROTULO_TOM[m.tom]?.toLowerCase() ?? m.tom}` : ''}
+                </p>
+                {editando ? (
+                  <>
+                    <Textarea
+                      value={texto}
+                      maxLength={m.limite ?? 1000}
+                      rows={8}
+                      onChange={(e) => setTexto(e.target.value)}
+                      aria-label="Texto da mensagem"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      O valor e o destinatário vêm do sistema e não mudam.
+                      {m.marca_link ? ` Mantenha ${m.marca_link}: ele vira o link de pagamento.` : ''} Não coloque outro
+                      valor em R$.
+                    </p>
+                  </>
+                ) : (
+                  <p className="whitespace-pre-line">{texto}</p>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setEditando((e) => !e)}>
+                    {editando ? 'Pronto' : 'Editar o texto'}
+                  </Button>
+                  {editada && (
+                    <Button size="sm" variant="ghost" onClick={() => setTexto(m.texto ?? '')}>
+                      Voltar ao texto do sistema
+                    </Button>
+                  )}
+                  {editada && <Badge variant="info">Texto seu</Badge>}
+                  {!m.na_lista && <Badge variant="neutral">Esta ação ainda não manda mensagem</Badge>}
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">{m.motivo ?? 'A mensagem não ficou pronta.'}</p>
+            )}
+          </div>
+        )}
+
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Por que está nesta posição</summary>
+          <p className="mt-1">{c.conta}</p>
+          <p className="mt-1">
+            {c.detalhe.fonte_chance}
+            {hist && hist.tentativas > 0 ? ` (${hist.sucessos} de ${hist.tentativas} cobranças parecidas renderam)` : ''}
+          </p>
+        </details>
+
+        {c.cliente_id && ACOES_DE_COBRANCA.includes(c.acao) && (
+          <details data-contract="regras-do-cliente" className="text-xs">
+            <summary className="cursor-pointer text-muted-foreground">Regras para {c.cliente ?? 'este cliente'}</summary>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <span className="text-muted-foreground">Tom das mensagens:</span>
+              <Segmented
+                value={m?.tom ?? 'padrao'}
+                onValueChange={(v) => regraCliente('tom', v)}
+                options={Object.entries(ROTULO_TOM).map(([value, label]) => ({ value, label }))}
+              />
+              <Button size="sm" variant="outline" onClick={() => regraCliente('nao_cobrar', null)}>
+                Não cobrar este cliente
+              </Button>
+            </div>
+          </details>
+        )}
+
+        {erroDaqui && (
+          <p role="alert" className="text-xs text-destructive">
+            {erroDaqui}
+          </p>
+        )}
+
+        {recusando ? (
+          <div data-contract="recusa" className="space-y-2">
+            <p className="text-xs font-medium">Por que não?</p>
+            <RadioGroup value={motivoTipo} onValueChange={setMotivoTipo} aria-label="Motivo da recusa">
+              {motivos.map((mo) => (
+                <label key={mo.chave} htmlFor={`motor-motivo-${c.id}-${mo.chave}`} className="flex items-center gap-2">
+                  <RadioGroupItem id={`motor-motivo-${c.id}-${mo.chave}`} value={mo.chave} />
+                  {mo.rotulo}
+                </label>
+              ))}
+            </RadioGroup>
+            {motivoTipo === 'ja_falei' && (
+              <p className="text-xs text-muted-foreground">Este cliente fica 14 dias sem esta ação.</p>
+            )}
+            {motivoTipo === 'valor_errado' && (
+              <p className="text-xs text-muted-foreground">Os títulos ficam marcados para conferir o valor.</p>
+            )}
+            <Textarea
+              value={nota}
+              onChange={(e) => setNota(e.target.value)}
+              placeholder={precisaNota ? 'Conte o motivo. Ele ensina o motor.' : 'Quer contar mais? (opcional)'}
+              aria-label="Detalhe da recusa"
+            />
+            <div className="flex gap-2">
+              <Button size="sm" variant="destructive" disabled={enviando || !podeRecusar} onClick={() => decidir('recusar')}>
+                Recusar
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setRecusando(false)}>
+                Voltar
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={enviando || (pronta && texto.trim() === '')} onClick={() => decidir('aprovar')}>
+              {rotuloAprovar}
+            </Button>
+            <Button size="sm" variant="outline" disabled={enviando} onClick={() => decidir('parquear')}>
+              Parquear
+            </Button>
+            <Button size="sm" variant="ghost" disabled={enviando} onClick={() => setRecusando(true)}>
+              Recusar
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

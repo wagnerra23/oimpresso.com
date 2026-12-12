@@ -326,3 +326,19 @@ toContain('R$ 3.000,00')
 Total em aberto: R$ 3.500,00
 tratados: 20 casos, 12 deram certo, R$ 500 cada → R$ 300 por caso, 60%
 controle: 10 casos, 3 deram certo, R$ 500 cada → R$ 150 por caso, 30%
+# 2026-12-12 — motor de decisão fase 4 (ADR 0497/0498): asserções do texto editado pelo dono, da
+# conferência de valores, da regra de envio e do estado do cartão (empresas fictícias 1 e 2, sqlite).
+# Provam que o valor do título não muda na edição e a formatação em reais; não são dado de cliente.
+Ficou em aberto o R-101 (R$ 3.000,00) e o R-102 (R$ 500,00).
+Oi Ana, falta pagar R$ 2.000,00.
+->toThrow(InvalidArgumentException::class, 'R$ 2.000,00');
+Oi Ana, paga em https://golpe.example R$ 3.000,00
+"Olá!\nTotal: R$ 3.500,00.\nPara pagar: "
+'Olá! Total: R$ 3.500,00.'
+'Oi! Total R$ 3.500,00. Pague aqui: '
+'Oi! Total R$ 3500. '
+'Oi Ana! R-101 R$ 3.000,00 e R-102 R$ 500,00, total R$ 3.500,00.'
+// Valor acima do limite (título de R$ 3.000 contra limite de R$ 1.000).
+toBe('Resolvido: entrou R$ 3.000,00')
+toContain('Total a vencer: R$ 450,00')
+O mesmo valor escrito de outro jeito ("R$ 3500") passa.

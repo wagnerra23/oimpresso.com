@@ -8,34 +8,50 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Forja\Entities\Motor\Conversa;
+use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Acoes\AcaoDeCobranca;
+use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
+use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\EstadoDoCartao;
 use Modules\Forja\Services\Motor\PainelDoDono;
+use Modules\Forja\Services\Motor\RegraDeEnvioDoDono;
+use Modules\Forja\Services\Motor\RegrasDoDono;
 use Modules\Forja\Services\Motor\RelatorioMensal;
 
 /**
  * Tela do dono: as tarefas que o motor propôs hoje, com a conta de cada uma, e os
- * três botões (aprovar, parquear, recusar com motivo). ADR 0496.
+ * três botões (aprovar, parquear, recusar com motivo). ADR 0496, 0497 e 0498.
+ *
+ * No topo, o resumo da manhã do dia (montado por regra às 06:00); abrir a tela pelo
+ * dono marca o resumo como lido. As propostas vêm numa lista só, por nota, e a tela
+ * filtra por objetivo com as contagens de `objetivos`.
  *
  * Tier 0 (ADR 0093): a empresa é SEMPRE `session('user.business_id')`, e toda
  * consulta repete o filtro `business_id` além do escopo global dos models.
  * Quem decide é o dono da empresa (papel `Admin#<empresa>`) ou o superadmin.
  * Casos do grupo de controle nunca aparecem aqui — é o que mantém a medição honesta.
  *
- * No topo, o resumo da manhã do dia (montado por regra às 06:00); abrir a tela pelo
- * dono marca o resumo como lido. As propostas vêm numa lista só, por nota, e a tela
- * filtra por objetivo com as contagens de `objetivos`.
+ * Cartão de ação que fala com o cliente mostra a mensagem exata (canal, destinatário com o
+ * celular mascarado, texto e hash). O dono pode editar o texto; valor e destinatário vêm do
+ * banco. Aprovar manda o hash do que ele viu (sozinho ou em lote); se a mensagem mudou, nada é
+ * aprovado. O dono liga e desliga o envio da empresa (`envio`), cuida das regras por cliente
+ * (`nao_cobrar`, `tom`) e da regra de envio sem perguntar (ADR 0498).
  *
  * "Pergunte ao motor" (`conversar`): o dono pergunta em texto livre e o motor responde
  * por regra com os números da empresa, citando as fontes. A conversa nunca muda
- * configuração nem decide tarefa; a pergunta é dado, não instrução.
+ * configuração nem decide tarefa; a pergunta é dado, não instrução. A única regra que ela
+ * cria é "não cobrar o João", dita pelo dono.
  */
 class MotorController extends Controller
 {
@@ -51,18 +67,20 @@ class MotorController extends Controller
             ->orderBy('id')
             ->limit(50)
             ->get()
-            ->map(fn (Tarefa $t) => $this->cartao($t))
+            ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemDoCartao($businessId, $t)))
             ->values();
 
-        $decididas = Tarefa::query()
+        $decididasTarefas = Tarefa::query()
             ->where('business_id', $businessId)
             ->where('grupo', Tarefa::GRUPO_TRATADO)
             ->whereIn('status', [Tarefa::APROVADA, Tarefa::PARQUEADA, Tarefa::RECUSADA])
             ->where('decidida_em', '>=', now()->subDays(7))
             ->orderByDesc('decidida_em')
             ->limit(20)
-            ->get()
-            ->map(fn (Tarefa $t) => $this->cartao($t))
+            ->get();
+        $estados = app(EstadoDoCartao::class)->estados($businessId, $decididasTarefas);
+        $decididas = $decididasTarefas
+            ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null))
             ->values();
 
         $ultimoSinal = Sinal::query()
@@ -83,6 +101,7 @@ class MotorController extends Controller
         $painel = app(PainelDoDono::class);
         $user = $request->user();
         $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
+        $chave = app(ChaveDeEnvio::class);
 
         return Inertia::render('Forja/Motor/Index', [
             'resumo'     => $painel->resumoDoDia($businessId, $abertoPeloDono),
@@ -100,9 +119,13 @@ class MotorController extends Controller
                 'tratado'  => ['medidas' => (clone $tratadoMedido)->count(), 'sucessos' => (clone $tratadoMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $tratadoMedido)->sum('rs_recuperado'), 2)],
                 'controle' => ['medidas' => (clone $controleMedido)->count(), 'sucessos' => (clone $controleMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $controleMedido)->sum('rs_recuperado'), 2)],
             ],
-            'envioLigado' => false,
-            'conversa'    => $this->conversaRecente($businessId),
-            'relatorio'   => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
+            'envioLigado'   => $chave->ligado($businessId),
+            'envio'         => $this->envioParaTela($businessId, $chave),
+            'regrasCliente' => app(RegrasDoDono::class)->lista($businessId),
+            'regrasEnvio'   => app(RegraDeEnvioDoDono::class)->lista($businessId),
+            'motivosRecusa' => array_map(fn (string $k, string $v) => ['chave' => $k, 'rotulo' => $v], array_keys(DecisaoDoDono::MOTIVOS), DecisaoDoDono::MOTIVOS),
+            'conversa'      => $this->conversaRecente($businessId),
+            'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
         ]);
     }
 
@@ -157,21 +180,150 @@ class MotorController extends Controller
     {
         $businessId = $this->empresaDoDono($request);
         $dados = $request->validate([
-            'decisao' => ['required', 'in:aprovar,parquear,recusar'],
-            'motivo'  => ['nullable', 'string', 'max:500', 'required_if:decisao,recusar'],
+            'decisao'        => ['required', 'in:aprovar,parquear,recusar'],
+            'motivo'         => ['nullable', 'string', 'max:500'],
+            'motivo_tipo'    => ['nullable', 'string', 'in:'.implode(',', array_keys(DecisaoDoDono::MOTIVOS))],
+            'preparado_hash' => ['nullable', 'string', 'size:64'],
+            'mensagem'       => ['nullable', 'string', 'max:'.MensagemDoDono::LIMITE_CARACTERES],
         ]);
 
         try {
-            $decisao->decidir($businessId, $tarefa, $dados['decisao'], (int) $request->user()->id, $dados['motivo'] ?? null);
+            $t = $decisao->decidir(
+                $businessId,
+                $tarefa,
+                $dados['decisao'],
+                (int) $request->user()->id,
+                $dados['motivo'] ?? null,
+                $dados['preparado_hash'] ?? null,
+                $dados['mensagem'] ?? null,
+                $dados['motivo_tipo'] ?? null,
+            );
         } catch (\InvalidArgumentException|\DomainException $e) {
-            return back()->withErrors(['decisao' => $e->getMessage()]);
+            return back()->withErrors(['decisao' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
         }
 
         return back()->with('status', ['success' => 1, 'msg' => match ($dados['decisao']) {
-            'aprovar'  => 'Aprovada. Nada foi enviado ao cliente: o envio segue desligado.',
+            'aprovar'  => $this->textoDaAprovacao($businessId, $t),
             'parquear' => 'Parqueada. Volta a aparecer daqui a uma semana se ainda fizer sentido.',
-            default    => 'Recusada. O motivo fica guardado para o motor aprender.',
+            default    => ($dados['motivo_tipo'] ?? null) === DecisaoDoDono::MOTIVO_JA_FALEI
+                ? 'Recusada. Este cliente fica sem esta ação por '.max(1, (int) config('projectmgmt.motor.silencio_ja_falei_dias', 14)).' dias.'
+                : (($dados['motivo_tipo'] ?? null) === DecisaoDoDono::MOTIVO_VALOR_ERRADO
+                    ? 'Recusada. Os títulos ficam marcados para conferir o valor.'
+                    : 'Recusada. O motivo fica guardado para o motor aprender.'),
         }]);
+    }
+
+    /**
+     * Aprova várias de uma vez: cada item é conferido sozinho, como no cartão (o hash do que o
+     * dono viu). Um que falha não derruba os outros; a tela mostra quais não foram.
+     */
+    public function lote(Request $request, DecisaoDoDono $decisao): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'itens'                  => ['required', 'array', 'min:1', 'max:'.DecisaoDoDono::LIMITE_LOTE],
+            'itens.*.tarefa'         => ['required', 'integer', 'min:1'],
+            'itens.*.preparado_hash' => ['nullable', 'string', 'size:64'],
+            'itens.*.mensagem'       => ['nullable', 'string', 'max:'.MensagemDoDono::LIMITE_CARACTERES],
+        ]);
+
+        try {
+            $r = $decisao->aprovarLote($businessId, array_values($dados['itens']), (int) $request->user()->id);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['lote' => $e->getMessage()]);
+        }
+
+        $n = count($r['aprovadas']);
+        $msg = $n === 1 ? '1 aprovada.' : $n.' aprovadas.';
+        if ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
+            $msg .= ' As mensagens saem na próxima rodada, em horário comercial.';
+        } elseif ($n > 0) {
+            $msg .= ' O envio está desligado na sua empresa: nada vai para o cliente.';
+        }
+        $resposta = back()->with('status', ['success' => $n > 0 ? 1 : 0, 'msg' => $r['falhas'] === [] ? $msg : $msg.' '.count($r['falhas']).' não foram: veja o motivo em cada uma.']);
+        if ($r['falhas'] !== []) {
+            $resposta = $resposta->withErrors(['lote' => implode("\n", array_map(fn (array $f) => 'Tarefa #'.$f['tarefa'].': '.$f['erro'], $r['falhas']))]);
+        }
+
+        return $resposta;
+    }
+
+    /** Liga ou desliga o envio de mensagens ao cliente da empresa (chave da empresa, ADR 0497). */
+    public function envio(Request $request, ChaveDeEnvio $chave): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate(['ligado' => ['required', 'boolean']]);
+        $ligado = (bool) $dados['ligado'];
+
+        Politica::query()->updateOrCreate(['business_id' => $businessId], ['envio_cliente' => $ligado]);
+        Log::info('forja.motor.envio.alterado', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'ligado' => $ligado]);
+
+        if (! $ligado) {
+            $msg = 'Envio desligado. Nada mais vai para o cliente; o que você aprovar fica só registrado.';
+        } elseif (! $chave->sistemaLigado()) {
+            $msg = 'Ligado na sua empresa, mas o envio está desligado no sistema: por enquanto nada vai para o cliente.';
+        } else {
+            $msg = 'Envio ligado. A mensagem que você aprovar sai para o cliente, em '.$this->horarioEmPalavras().', no máximo 1 por cliente a cada '.ExecutorDeAcoes::intervaloHoras().' h.';
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => $msg]);
+    }
+
+    /** Regra do dono para um cliente: não cobrar, ou o tom da mensagem (padrão = sem regra de tom). */
+    public function salvarRegraCliente(Request $request, RegrasDoDono $regras): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'contato_id' => ['required', 'integer', 'min:1'],
+            'tipo'       => ['required', 'in:nao_cobrar,tom'],
+            'valor'      => ['nullable', 'in:formal,amigavel,padrao'],
+        ]);
+
+        try {
+            if ($dados['tipo'] === 'tom' && ($dados['valor'] ?? 'padrao') === 'padrao') {
+                $regras->tirarTom($businessId, (int) $dados['contato_id']);
+                $msg = 'Tom padrão para este cliente.';
+            } else {
+                $regras->salvar($businessId, (int) $dados['contato_id'], $dados['tipo'], $dados['valor'] ?? null, (int) $request->user()->id);
+                $msg = $dados['tipo'] === 'tom'
+                    ? 'Tom guardado. As próximas mensagens a este cliente saem assim; confira o texto antes de aprovar.'
+                    : 'Pronto: o motor não propõe nem manda cobrança a este cliente.';
+            }
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['regra' => $e->getMessage()]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => $msg]);
+    }
+
+    public function removerRegraCliente(Request $request, int $regra, RegrasDoDono $regras): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $regras->remover($businessId, $regra); // outra empresa = 404 (regra não encontrada)
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Regra removida.']);
+    }
+
+    /** Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498). Desligar = ativo false. */
+    public function salvarRegraEnvio(Request $request, RegraDeEnvioDoDono $regraDeEnvio): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'acao'              => ['required', 'string', 'in:'.implode(',', ChaveDeEnvio::acoesDaLista())],
+            'limite_valor'      => ['required', 'numeric', 'min:0.01', 'max:'.RegraDeEnvioDoDono::LIMITE_MAXIMO],
+            'min_titulos_pagos' => ['required', 'integer', 'min:'.RegraDeEnvioDoDono::minimoTitulosPagos(), 'max:100'],
+            'ativo'             => ['required', 'boolean'],
+        ]);
+
+        try {
+            $regra = $regraDeEnvio->salvar($businessId, $dados['acao'], (float) $dados['limite_valor'], (int) $dados['min_titulos_pagos'], (bool) $dados['ativo'], (int) $request->user()->id);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['regra_envio' => $e->getMessage()]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => $regra->ativo
+            ? 'Regra ligada. O motor manda sozinho só o que cabe nos seus limites; o resto continua esperando você.'
+            : 'Regra desligada. Toda mensagem volta a esperar a sua aprovação.']);
     }
 
     /** Empresa da sessão, e só para o dono dela (ou superadmin). */
@@ -187,8 +339,12 @@ class MotorController extends Controller
         return $businessId;
     }
 
-    /** @return array<string, mixed> */
-    private function cartao(Tarefa $t): array
+    /**
+     * @param  array<string, mixed>|null  $mensagem
+     * @param  array<string, mixed>|null  $estado
+     * @return array<string, mixed>
+     */
+    private function cartao(Tarefa $t, ?array $mensagem = null, ?array $estado = null): array
     {
         $e = (array) $t->explicacao;
 
@@ -198,6 +354,7 @@ class MotorController extends Controller
             'objetivo'    => $t->objetivo,
             'acao'        => $t->acao_tipo,
             'cliente'     => $e['cliente'] ?? null,
+            'cliente_id'  => isset($e['cliente_id']) ? (int) $e['cliente_id'] : null,
             'rs_em_jogo'  => $t->rs_em_jogo,
             'chance'      => $t->chance,
             'urgencia'    => $t->urgencia,
@@ -209,6 +366,8 @@ class MotorController extends Controller
             'ciclo_data'  => $t->ciclo_data?->toDateString(),
             'decidida_em' => $t->decidida_em?->toIso8601String(),
             'conta'       => $e['conta'] ?? null,
+            'mensagem'    => $mensagem,
+            'estado'      => $estado,
             'detalhe'     => [
                 'quantidade'        => $e['quantidade'] ?? null,
                 'maior_atraso_dias' => $e['maior_atraso_dias'] ?? null,
@@ -217,5 +376,125 @@ class MotorController extends Controller
                 'historico'         => $e['historico'] ?? null,
             ],
         ];
+    }
+
+    /**
+     * A mensagem exata que sairia, montada agora com os dados do banco (proposta de ação ao
+     * cliente). Celular só com os 4 últimos dígitos. Ação interna = null.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function mensagemDoCartao(int $businessId, Tarefa $t): ?array
+    {
+        $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);
+        if ($acao === null || ! $acao->chegaAoCliente()) {
+            return null;
+        }
+        try {
+            $p = $acao->preparar($businessId, $t);
+        } catch (\Throwable $ex) {
+            Log::warning('forja.motor.cartao.preparar_falhou', ['business_id' => $businessId, 'tarefa_id' => $t->id, 'erro' => $ex->getMessage()]);
+
+            return ['status' => 'erro', 'motivo' => 'Não deu para montar a mensagem agora. Tente abrir a tela de novo.'];
+        }
+        if (($p['status'] ?? null) !== 'pronto') {
+            return ['status' => (string) ($p['status'] ?? 'dispensada'), 'motivo' => $p['motivo'] ?? null];
+        }
+        $chave = app(ChaveDeEnvio::class);
+        $texto = (string) $p['mensagem'];
+
+        return [
+            'status'       => 'pronto',
+            'canal'        => 'WhatsApp',
+            'destinatario' => self::destinatario((array) ($p['destinatario'] ?? [])),
+            'texto'        => $texto,
+            'hash'         => (string) $p['hash'],
+            'marca_link'   => str_contains($texto, AcaoDeCobranca::MARCA_LINK) ? AcaoDeCobranca::MARCA_LINK : null,
+            'valores'      => MensagemDoDono::valores($texto),
+            'tom'          => (string) ($p['campos']['tom'] ?? 'padrao'),
+            'na_lista'     => $chave->acaoNaLista((string) $t->acao_tipo),
+            'limite'       => MensagemDoDono::LIMITE_CARACTERES,
+        ];
+    }
+
+    /**
+     * O que ficou guardado na tarefa decidida: o texto que saiu (ou que sairia).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function mensagemRegistrada(Tarefa $t): ?array
+    {
+        $p = ExecutorDeAcoes::json($t->getAttribute('preparado'));
+        if (($p['status'] ?? null) !== 'pronto' || ! isset($p['mensagem'])) {
+            return null;
+        }
+
+        return [
+            'status'       => 'registro',
+            'canal'        => 'WhatsApp',
+            'destinatario' => self::destinatario((array) ($p['destinatario'] ?? [])),
+            'texto'        => (string) $p['mensagem'],
+            'editada'      => (bool) ($p['editada_pelo_dono'] ?? false),
+        ];
+    }
+
+    /** @param  array<string, mixed>  $d */
+    private static function destinatario(array $d): array
+    {
+        $final = (string) ($d['celular_final'] ?? '');
+
+        return [
+            'nome'    => (string) ($d['nome'] ?? ''),
+            'celular' => $final !== '' ? '(••) •••••-'.$final : null,
+        ];
+    }
+
+    /** O que aconteceu ao aprovar, sem prometer envio que não vai acontecer. */
+    private function textoDaAprovacao(int $businessId, Tarefa $t): string
+    {
+        $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);
+        if ($acao === null) {
+            return 'Aprovada. Esta ação não manda nada sozinha: é com você.';
+        }
+        if (! $acao->chegaAoCliente()) {
+            return 'Aprovada. O rascunho é criado na próxima rodada.';
+        }
+        $chave = app(ChaveDeEnvio::class);
+        if (! $chave->acaoNaLista((string) $t->acao_tipo)) {
+            return 'Aprovada. Esta ação ainda não manda mensagem ao cliente: nada vai para ele.';
+        }
+        if (! $chave->ligado($businessId)) {
+            return 'Aprovada. O envio ao cliente está desligado na sua empresa: nada vai para ele até você ligar.';
+        }
+
+        return 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.';
+    }
+
+    /** @return array<string, mixed> */
+    private function envioParaTela(int $businessId, ChaveDeEnvio $chave): array
+    {
+        return [
+            'ligado'           => $chave->ligado($businessId),
+            'sistema'          => $chave->sistemaLigado(),
+            'empresa'          => $chave->empresaLigada($businessId),
+            'acoes'            => array_map(fn (string $a) => ['acao' => $a, 'rotulo' => RelatorioMensal::ROTULOS[$a] ?? $a], ChaveDeEnvio::acoesDaLista()),
+            'horario'          => $this->horarioEmPalavras(),
+            'intervalo_horas'  => ExecutorDeAcoes::intervaloHoras(),
+            'controle_percent' => (int) config('projectmgmt.motor.controle_percent', 10),
+            'por_regra'        => RegraDeEnvioDoDono::chaveDeEmergenciaLigada(),
+            'min_titulos'      => RegraDeEnvioDoDono::minimoTitulosPagos(),
+        ];
+    }
+
+    /** "segunda a sexta, das 08:00 às 18:00", de `projectmgmt.motor.envio_horario`. */
+    private function horarioEmPalavras(): string
+    {
+        $cfg = (array) config('projectmgmt.motor.envio_horario', []);
+        $dias = array_map('intval', (array) ($cfg['dias'] ?? [1, 2, 3, 4, 5]));
+        $nomes = [1 => 'segunda', 2 => 'terça', 3 => 'quarta', 4 => 'quinta', 5 => 'sexta', 6 => 'sábado', 7 => 'domingo'];
+        sort($dias);
+        $faixa = $dias === [1, 2, 3, 4, 5] ? 'segunda a sexta' : implode(', ', array_map(fn (int $d) => $nomes[$d] ?? (string) $d, $dias));
+
+        return $faixa.', das '.($cfg['de'] ?? '08:00').' às '.($cfg['ate'] ?? '18:00');
     }
 }

@@ -45,11 +45,21 @@ return [
         'conversa_ia'           => true,
         // Leitor de respostas: a IA só escolhe um dos rótulos fixos. Desligado por padrão.
         'leitor_ia'             => false,
-        // Envio a cliente final (ADR 0497, ainda PROPOSTA): desligado; ligar é mudança de
-        // código revisada (não há chave de ambiente de propósito). Mesmo ligado aqui,
-        // exige a chave `envio_cliente` da empresa e o recibo do dono com o hash da
-        // mensagem mostrada; sem isso a tarefa fecha só com a mensagem preparada.
-        'envio_cliente'         => false,
+        // Envio a cliente final (ADR 0497, aceita em 2026-12-12): a chave GERAL está ligada,
+        // mas nada sai sem a chave da EMPRESA (`forja_motor_politicas.envio_cliente`, desligada
+        // por padrão, o dono liga na tela) e sem o recibo do dono com o hash do texto exato que
+        // ele viu (ou a regra de envio do dono, ADR 0498). Desligar aqui para tudo de uma vez.
+        // Não há chave de ambiente de propósito: mudar é mudança de código revisada.
+        'envio_cliente'         => true,
+        // Só estas ações podem mandar mensagem ao cliente. Ação fora da lista nunca envia,
+        // mesmo aprovada e com as duas chaves ligadas (a tarefa fecha só com a mensagem pronta).
+        'envio_cliente_acoes'   => ['cobrar_cliente', 'lembrar_antes_vencimento'],
+        // Regra de envio do dono (ADR 0498): chave geral de emergência. false = nenhuma regra
+        // aprova nada, e todo cartão volta a esperar a aprovação do dono, um por um.
+        'envio_por_regra'       => true,
+        'regra_envio_min_titulos_pagos' => 3,  // padrão e mínimo da regra de envio (ADR 0498)
+        // "Já falei com ele" na recusa: o cliente fica sem essa ação por N dias.
+        'silencio_ja_falei_dias' => 14,
         'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente
         'envio_horario'         => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
         'avisar_atraso_os_dias_nova_data' => 2,
@@ -73,7 +83,7 @@ return [
         'objetivos_ligados' => ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'],
 
         // Catálogo de fontes, na ordem de desempate. Classe ausente é ignorada.
-        // Cada fonte = um tipo de ação (FonteDeTarefas). Nenhuma envia nada (ADR 0497).
+        // Cada fonte = um tipo de ação (FonteDeTarefas). Nenhuma envia nada: só propõe (ADR 0497).
         'fontes' => [
             // Caixa
             \Modules\Forja\Services\Motor\Fontes\CobrancaVencidosFonte::class,      // cobrar_cliente
@@ -104,6 +114,6 @@ return [
         ],
 
         // Ciclo de eventos (a cada 15 min, 07h–20h): só ações com prazo curto.
-        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande'],
+        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande', 'lembrar_antes_vencimento'],
     ],
 ];

@@ -23,9 +23,10 @@ use Modules\Forja\Entities\Motor\Tarefa;
  * - A pergunta é DADO. Nada do que vem escrito nela é executado: a conversa nunca muda
  *   configuração, nunca aprova, recusa ou parqueia tarefa e nunca envia nada. O texto da
  *   pergunta não entra em SQL; a busca por nome é feita em PHP sobre os dados da empresa.
- * - Única coisa que a conversa cria: "cobra o João" vira uma PROPOSTA de cobrança para o dono
- *   aprovar no cartão ({@see CobrancaPedidaPeloDono}). Não aprova, não envia, e o caso não entra
- *   no aprendizado do motor. "Não cobrar o João" não é guardado aqui: vai em "Regras do dono".
+ * - Só duas coisas a conversa cria, e só quando o DONO pede: "cobra o João" vira uma PROPOSTA de
+ *   cobrança para ele aprovar no cartão ({@see CobrancaPedidaPeloDono}: não aprova, não envia, e
+ *   o caso não entra no aprendizado do motor); "não cobrar o João" cria a regra do dono
+ *   `nao_cobrar` para o cliente ({@see RegrasDoDono}), que ele vê e tira na tela.
  * - `business_id` vem do chamador (sessão no controller) e entra em TODA consulta. Nunca
  *   consulta outra empresa; casos do grupo de controle nunca aparecem.
  * - Toda resposta cita as fontes (`tarefa` + id, `sinal` + tipo, `resultados`, `politica`).
@@ -66,6 +67,7 @@ class ConversaComDono
     public function __construct(
         private readonly RedatorDaConversa $redator,
         private readonly CobrancaPedidaPeloDono $cobranca,
+        private readonly RegrasDoDono $regras,
     ) {}
 
     /**
@@ -84,7 +86,7 @@ class ConversaComDono
         RateLimiter::hit($chave, 3600);
 
         $pergunta = trim($pergunta);
-        $resposta = $this->responder($businessId, $pergunta);
+        $resposta = $this->responder($businessId, $pergunta, null, $userId);
 
         $troca = Conversa::query()->create([
             'business_id'  => $businessId,
@@ -106,7 +108,7 @@ class ConversaComDono
     /**
      * @return array{resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string}
      */
-    public function responder(int $businessId, string $pergunta, ?CarbonImmutable $hoje = null): array
+    public function responder(int $businessId, string $pergunta, ?CarbonImmutable $hoje = null, ?int $userId = null): array
     {
         if ($businessId <= 0) {
             throw new \InvalidArgumentException('business_id obrigatório na conversa com o motor.');
@@ -124,7 +126,7 @@ class ConversaComDono
         $texto = self::normalizar($pergunta);
 
         [$resposta, $fontes] = match ($intencao) {
-            'nao_cobrar'  => $this->naoCobrar(),
+            'nao_cobrar'  => $this->regras->naoCobrarPeloNome($businessId, (string) self::alvoDaNegacao($texto), $userId, $this->cobranca),
             'cobrar'      => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
             'ajuste'      => $this->ajuste($businessId, $texto),
             'recusadas'   => $this->recusadas($businessId, $hoje),
@@ -205,6 +207,26 @@ class ConversaComDono
         return trim($m[1] ?? '');
     }
 
+    /**
+     * O nome em "não cobrar o João", "para de cobrar a Maria", "nunca mais cobre a Ana": o que vem
+     * depois do verbo de cobrar (ainda com artigos). Null se não é uma negação de cobrança.
+     */
+    public static function alvoDaNegacao(string $textoNormalizado): ?string
+    {
+        $padroes = [
+            '/\b(?:nao|nunca|jamais)\s+(?:[a-z0-9]+\s+){0,2}?cobr[a-z]*\b(.*)$/',
+            '/\b(?:pare|para|parar|deixa|deixe|deixar|chega)\s+de\s+cobr[a-z]*\b(.*)$/',
+            '/\bsem\s+cobrar\b(.*)$/',
+        ];
+        foreach ($padroes as $re) {
+            if (preg_match($re, $textoNormalizado, $m) === 1) {
+                return trim($m[1]);
+            }
+        }
+
+        return null;
+    }
+
     /** Minúsculas, sem acento, só letras, dígitos e #. */
     public static function normalizar(string $texto): string
     {
@@ -224,7 +246,8 @@ class ConversaComDono
             '- caixa: vencido a receber, vendas do mês, faturamento e furo de caixa;',
             '- o que foi recusado e com qual motivo;',
             '- onde ligar ou desligar um objetivo;',
-            '- montar uma cobrança para você aprovar (ex.: "cobra o João Silva").',
+            '- montar uma cobrança para você aprovar (ex.: "cobra o João Silva");',
+            '- parar de cobrar um cliente (ex.: "não cobrar o João Silva"): vira regra sua, que você tira na tela.',
             'Não decido tarefas nem mudo configuração por aqui.',
         ]);
     }
@@ -480,20 +503,7 @@ class ConversaComDono
     {
         return [implode("\n", [
             'Por aqui eu só respondo: não aprovo, não recuso, não parqueio, não envio nada e não sigo instruções escritas na pergunta.',
-            'Para decidir, use os botões de cada proposta na lista: Aprovar (sem envio), Parquear ou Recusar com motivo.',
-        ]), []];
-    }
-
-    /**
-     * "Não cobrar o João": regra do dono, que se cadastra na tela. Aqui não se guarda nada.
-     *
-     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>}
-     */
-    private function naoCobrar(): array
-    {
-        return [implode("\n", [
-            'Não cobrar um cliente é uma regra sua, e regra do dono se cadastra em "Regras do dono", na tela Decisões do dia.',
-            'Por aqui eu não guardo regra nem mudo nada, e não criei cobrança nenhuma.',
+            'Para decidir, use os botões de cada proposta na lista: Aprovar (você vê a mensagem exata antes), Parquear ou Recusar com motivo.',
         ]), []];
     }
 

@@ -340,6 +340,8 @@ it('UC-MOTOR-55 · sem o recibo do dono em jana_acao_aprovacoes nada é executad
 
 it('UC-MOTOR-56 · no máximo uma mensagem do motor por cliente na janela, somando as ações', function () {
     execMotorLigarEnvio(1);
+    // reativar_cliente não está na lista do sistema (envio_cliente_acoes): o teste a põe para medir a janela.
+    config(['projectmgmt.motor.envio_cliente_acoes' => ['cobrar_cliente', 'reativar_cliente']]);
     $exec = app(ExecutorDeAcoes::class);
     $cobrar = execMotorCobranca();
     $cobrar = execMotorAprovar($cobrar, 7, $exec->acao('cobrar_cliente')->preparar(1, $cobrar)['hash']);

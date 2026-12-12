@@ -10,23 +10,26 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\RegrasDoDono;
 
 /**
- * Executa a tarefa que o DONO aprovou (ADR 0496 item 4). O envio ao cliente segue a ADR 0497,
- * ainda PROPOSTA: implementado inteiro, mas DESLIGADO por duas chaves (ChaveDeEnvio).
+ * Executa a tarefa que o DONO aprovou (ADR 0496 item 4). O envio ao cliente segue a ADR 0497
+ * (aceita em 2026-12-12) e a ADR 0498 (regra de envio do dono).
  *
  * Só executa quando, ao mesmo tempo:
  * 1. a tarefa é da empresa pedida (outra empresa = não encontrada);
  * 2. grupo `tratado`, nunca `controle` (o controle mede o ganho real: não recebe a ação);
- * 3. status `aprovada` e recibo do dono em `jana_acao_aprovacoes` (mesma empresa, mesma ação,
- *    mesma tarefa) — o recibo que o DecisaoDoDono grava;
+ * 3. status `aprovada` e recibo em `jana_acao_aprovacoes` (mesma empresa, mesma ação, mesma
+ *    tarefa): o recibo que o DecisaoDoDono grava, ou o que a regra de envio do dono grava
+ *    (`aprovador = regra:<id>`, só enquanto a regra estiver ativa e `envio_por_regra` ligado);
  * 4. ainda não executada (`executada_em` vazio): nunca roda duas vezes.
  *
- * Ação que chega ao cliente final pede ainda: as duas chaves ligadas; o texto exato aprovado pelo
- * dono (hash do `preparado` no recibo — ADR 0497 item 3: a aprovação vale só para o que foi
- * mostrado); horário comercial; e no máximo 1 mensagem do motor por cliente na janela
- * (`envio_intervalo_horas`, padrão 48 h, que já cobre "1 por dia"). Com uma chave desligada a
- * mensagem fica guardada em `preparado` com `execucao.status = preparada_sem_envio` e NADA sai.
+ * Ação que chega ao cliente final pede ainda: cliente sem regra "não cobrar" (ações de
+ * cobrança); as duas chaves ligadas (ChaveDeEnvio); a ação na lista `envio_cliente_acoes`; o
+ * texto exato aprovado (hash do `preparado`, com o texto editado pelo dono quando houver, no
+ * recibo; ADR 0497 item 3: a aprovação vale só para o que foi mostrado); horário comercial; e
+ * no máximo 1 mensagem do motor por cliente na janela (`envio_intervalo_horas`, padrão 48 h).
+ * Com uma trava fechada a mensagem fica guardada em `preparado` e NADA sai.
  *
  * Ação interna (rascunho de compra) roda depois da aprovação mesmo com o envio desligado.
  * Ações só internas (revisar_*, renovar_certificado, corrigir_nfe_rejeitada, revisar_vendas_mes,
@@ -41,10 +44,13 @@ final class ExecutorDeAcoes
         ReativarClienteAcao::ACAO  => ReativarClienteAcao::class,
         AvisarAtrasoOsAcao::ACAO   => AvisarAtrasoOsAcao::class,
         RascunhoDeCompraAcao::ACAO => RascunhoDeCompraAcao::class,
+        LembrarAntesVencimentoAcao::ACAO => LembrarAntesVencimentoAcao::class,
     ];
 
     /** Fecham a tarefa sem mandar nada, mas também sem erro. */
     public const PREPARADA_SEM_ENVIO = 'preparada_sem_envio';
+
+    public const AGUARDA_APROVACAO = 'preparada_aguarda_aprovacao';
 
     public function __construct(private readonly ChaveDeEnvio $chave) {}
 
@@ -106,12 +112,33 @@ final class ExecutorDeAcoes
             }
 
             if ($acao->chegaAoCliente()) {
+                $clienteId = (int) ($preparado['destinatario']['cliente_id'] ?? 0);
+                if (in_array((string) $tarefa->acao_tipo, RegrasDoDono::ACOES_DE_COBRANCA, true) && RegrasDoDono::naoCobrar($businessId, $clienteId)) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'dispensada', 'motivo' => RegrasDoDono::MOTIVO_NAO_COBRAR], $userId);
+                }
+                // O texto que o dono aprovou: o editado por ele, se editou, sempre conferido de novo
+                // contra os valores de hoje no banco.
+                $editada = isset($recibo['contexto']['mensagem_aprovada']) ? (string) $recibo['contexto']['mensagem_aprovada'] : null;
+                if ($editada !== null) {
+                    $erro = MensagemDoDono::conferir($preparado, $editada);
+                    if ($erro !== null) {
+                        return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem mudou desde a aprovação: '.$erro], $userId);
+                    }
+                    $preparado = MensagemDoDono::aplicar($preparado, $editada);
+                }
+                $regra = $this->regraDoRecibo($businessId, $recibo, (string) $tarefa->acao_tipo);
+                if ($regra === false) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'parada_regra_desligada', 'motivo' => 'A regra de envio foi desligada antes do envio: nada saiu.'], $userId);
+                }
                 $estado = $this->chave->estado($businessId);
                 if (! $estado['ligado']) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => $estado['motivo']], $userId);
                 }
+                if (! $this->chave->acaoNaLista((string) $tarefa->acao_tipo)) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => AcaoAoCliente::FORA_DA_LISTA], $userId);
+                }
                 if (! hash_equals((string) ($recibo['contexto']['preparado_hash'] ?? ''), (string) $preparado['hash'])) {
-                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'preparada_aguarda_aprovacao', 'motivo' => 'O dono aprovou a tarefa, mas não este texto: a mensagem só sai depois que ele aprovar o texto exato (ADR 0497 item 3).'], $userId);
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem de hoje não é a que foi aprovada (um título foi pago ou mudou): nada saiu (ADR 0497 item 3).'], $userId);
                 }
                 if (! self::horarioComercial()) {
                     // Não fecha: tenta de novo na próxima rodada dentro do horário.
@@ -119,7 +146,6 @@ final class ExecutorDeAcoes
 
                     return ['status' => 'aguardando_horario', 'motivo' => 'Fora do horário comercial.'];
                 }
-                $clienteId = (int) ($preparado['destinatario']['cliente_id'] ?? 0);
                 if ($this->recebeuHaPouco($businessId, (int) $tarefa->id, $clienteId)) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'bloqueada_limite', 'motivo' => sprintf('O cliente já recebeu mensagem do motor nas últimas %d h.', self::intervaloHoras())], $userId);
                 }
@@ -155,8 +181,36 @@ final class ExecutorDeAcoes
         return ['id' => (int) $r->id, 'contexto' => $contexto];
     }
 
+    /**
+     * Recibo gravado por uma regra de envio do dono (`aprovador = regra:<id>`, ADR 0498):
+     * a regra precisa continuar ativa, da mesma empresa e da mesma ação, com a chave de
+     * emergência `envio_por_regra` ligada.
+     *
+     * @param  array{id: int, contexto: array<string, mixed>}  $recibo
+     * @return int|false|null id da regra; false = regra desligada; null = aprovação do dono
+     */
+    private function regraDoRecibo(int $businessId, array $recibo, string $acaoTipo): int|false|null
+    {
+        $aprovador = (string) ($recibo['contexto']['aprovador'] ?? '');
+        if (! str_starts_with($aprovador, 'regra:')) {
+            return null;
+        }
+        $id = (int) substr($aprovador, 6);
+        if ($id <= 0 || config('projectmgmt.motor.envio_por_regra', false) !== true || ! Schema::hasTable('forja_motor_regras_envio')) {
+            return false;
+        }
+        $ativa = DB::table('forja_motor_regras_envio')
+            ->where('business_id', $businessId)
+            ->where('id', $id)
+            ->where('acao', $acaoTipo)
+            ->where('ativo', true)
+            ->exists();
+
+        return $ativa ? $id : false;
+    }
+
     /** Outra tarefa da mesma empresa já mandou mensagem a este cliente dentro da janela. */
-    private function recebeuHaPouco(int $businessId, int $tarefaId, int $clienteId): bool
+    public function recebeuHaPouco(int $businessId, int $tarefaId, int $clienteId): bool
     {
         if ($clienteId <= 0) {
             return false;

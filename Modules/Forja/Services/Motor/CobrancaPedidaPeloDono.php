@@ -77,6 +77,9 @@ class CobrancaPedidaPeloDono
             ];
         }
         $cliente = $achados[0];
+        if (RegrasDoDono::naoCobrar($businessId, $cliente['id'])) {
+            return [sprintf('Você tem a regra de não cobrar %s. Para cobrar, tire a regra em "Regras do dono", na tela Decisões do dia. Não criei cobrança.', $cliente['nome']), []];
+        }
 
         $grupo = null;
         foreach ($this->titulos->coletar($businessId, $hoje) as $g) {
@@ -105,7 +108,7 @@ class CobrancaPedidaPeloDono
         $e = $tarefa->explicacao;
         $linhas = [
             sprintf('Criei a proposta "%s" (tarefa #%d).', $tarefa->titulo, $tarefa->id),
-            'Ela está nas suas decisões esperando a sua aprovação. Por aqui eu não aprovo e não envio nada; aprovar também não envia nada ao cliente.',
+            'Ela está nas suas decisões esperando a sua aprovação. Por aqui eu não aprovo e não envio nada; no cartão você vê a mensagem exata antes de aprovar.',
         ];
         if (($e['os_atrasada'] ?? false) === true) {
             $linhas[] = 'Atenção: este cliente tem OS atrasada. Por conta própria o motor não cobraria; confira antes de aprovar.';
@@ -143,7 +146,7 @@ class CobrancaPedidaPeloDono
      * @param  list<string>  $palavras
      * @return list<array{id: int, nome: string}>
      */
-    private function contatosComONome(int $businessId, array $palavras): array
+    public function contatosComONome(int $businessId, array $palavras): array
     {
         if (! Schema::hasTable('contacts')) {
             return [];
