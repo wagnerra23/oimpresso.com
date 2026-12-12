@@ -520,6 +520,11 @@ export default function MotorIndex({
     setDestaque(alvo);
     setAlvo(null);
   }, [alvo, propostas, decididas, visiveis, decididasVisiveis]);
+  // Link de fora (ferramenta MCP do dono, WhatsApp): /forja/motor?cartao=ID abre já no cartão.
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get('cartao'));
+    if (Number.isInteger(id) && id > 0) setAlvo(id);
+  }, []);
   useEffect(() => {
     if (destaque == null) return;
     const id = window.setTimeout(() => setDestaque(null), 2500);
