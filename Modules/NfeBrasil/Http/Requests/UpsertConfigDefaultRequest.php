@@ -31,6 +31,8 @@ class UpsertConfigDefaultRequest extends FormRequest
             'aliquota_ipi'    => ['nullable', 'numeric', 'min:0', 'max:1'],
             // Sabor Brasil 2026-11-04: empresa que industrializa/envasa produto do ST retém o imposto.
             'substituto_tributario' => ['nullable', 'boolean'],
+            // US-FISCAL-021 / ADR 0321: chave da reforma por empresa. Ausente = não mexe no que está gravado.
+            'reforma_tributaria_modo' => ['sometimes', 'string', Rule::in(['legacy', 'hybrid_2026', 'full'])],
         ];
     }
 
@@ -41,6 +43,7 @@ class UpsertConfigDefaultRequest extends FormRequest
             'cfop_default.regex' => 'CFOP padrão deve ter 4 dígitos (ex: 5102).',
             'csosn.required_without' => 'Informe CSOSN (Simples) ou CST (Regime Normal).',
             'cst.required_without'   => 'Informe CSOSN (Simples) ou CST (Regime Normal).',
+            'reforma_tributaria_modo.in' => 'Escolha desligado, transição 2026 ou ligado.',
         ];
     }
 

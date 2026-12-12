@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // @covers-us US-NFE-010 — defaults tributários do business (cascade Nível 4, ADR ARQ-0006).
 // Contrato da tela: resources/js/Pages/NfeBrasil/Tributacao/ConfigDefault.casos.md
-// UC-NFCD-01..06. Os casos derivam do CONTRATO (ARQ-0006 + US-NFE-010 + charter), não da
+// UC-NFCD-01..08. Os casos derivam do CONTRATO (ARQ-0006 + US-NFE-010 + charter), não da
 // implementação — teste derivado do código é tautológico (proibicoes.md §5 2026-06-05).
 
 use App\User;
@@ -274,4 +274,44 @@ it('UC-NFCD-07 · empresa substituta com CFOP 5405 e CSOSN 500 salva e recebe av
 
     // Controle: combinação coerente não avisa.
     $this->post(NFCD_URL, nfcdPayloadValido())->assertRedirect()->assertSessionMissing('info');
+});
+
+// ---------------------------------------------------------------------------------------
+// UC-NFCD-08 · Chave da reforma (CBS e IBS) por empresa  [fiscal] [T0]
+// ---------------------------------------------------------------------------------------
+it('UC-NFCD-08 · chave da reforma grava por empresa, rejeita valor fora da lista e não se perde sem a chave', function () {
+    if (! Schema::hasColumn('nfe_business_configs', 'reforma_tributaria_modo')) {
+        $this->markTestSkipped('coluna reforma_tributaria_modo ausente — rode as migrations do NfeBrasil.');
+    }
+
+    // Vizinho (biz=2) com a chave desligada — tem de continuar assim.
+    DB::table('nfe_business_configs')->insert([
+        'business_id'             => NFCD_BIZ_OUTRO,
+        'regime'                  => 'simples',
+        'tributacao_default'      => json_encode(['cfop' => '5102', 'csosn' => '102']),
+        'reforma_tributaria_modo' => 'legacy',
+        'created_at'              => now(),
+        'updated_at'              => now(),
+    ]);
+
+    // (a) Sem config, a tela abre com a chave desligada.
+    $this->get(NFCD_URL)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('config.reforma_tributaria_modo', 'legacy'));
+
+    // (b) Valor fora da lista é rejeitado e nada grava.
+    $this->from(NFCD_URL)
+        ->post(NFCD_URL, nfcdPayloadValido(['reforma_tributaria_modo' => 'ligado']))
+        ->assertSessionHasErrors('reforma_tributaria_modo');
+    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ)->count())->toBe(0);
+
+    // (c) Ligar grava só no biz=1 e a tela mostra de volta.
+    $this->post(NFCD_URL, nfcdPayloadValido(['reforma_tributaria_modo' => 'full']))->assertRedirect();
+    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ)->value('reforma_tributaria_modo'))->toBe('full');
+    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ_OUTRO)->value('reforma_tributaria_modo'))->toBe('legacy');
+    $this->get(NFCD_URL)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('config.reforma_tributaria_modo', 'full'));
+
+    // (d) Salvar sem mandar a chave não desliga o que estava ligado.
+    $this->post(NFCD_URL, nfcdPayloadValido(['cfop_default' => '5101']))->assertRedirect();
+    expect(DB::table('nfe_business_configs')->where('business_id', NFCD_BIZ)->value('reforma_tributaria_modo'))->toBe('full');
 });
