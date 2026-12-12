@@ -7,9 +7,9 @@ status: draft
 last_validated: "2026-12-12"
 parent_module: Forja
 related_adrs: [93, 453, 496, 497]
-related_us: [US-FORJA-013, US-FORJA-012]
+related_us: [US-FORJA-013, US-FORJA-012, US-FORJA-014]
 tier: B
-charter_version: 1
+charter_version: 2
 ---
 
 # Page Charter: /forja/motor/celular (Decisões do dia no celular)
@@ -85,19 +85,28 @@ cartão do mesmo jeito).
 
 ## Aviso ao dono (`AvisoAoDonoNoCelular`, comando `forja:motor:aviso-celular`)
 
-- Mensagem: "Você tem N cobranças para aprovar hoje, total R$ X: <link>" ("e mais N decisões"
-  quando há outras propostas; sem cobrança, "Você tem N decisões para tomar hoje: <link>").
+Desde a US-FORJA-014 ("Avisos no meu WhatsApp", na tela do computador):
+
+- Resumo da manhã: na hora escolhida (`forja_motor_politicas.hora_resumo`, padrão 06:00) no fuso da
+  empresa (`business.time_zone`), até 3 horas depois, uma vez por dia, só com proposta pendente.
+  Texto: "Bom dia! Resumo do motor de hoje. Primeiro: <cartão>. Você tem N cobranças para aprovar
+  hoje, total R$ X" + link novo + "Responder aqui não aprova nada: a decisão é só no cartão."
+- Check-in: de 3 em 3 horas entre 9h e 22h (fuso da empresa), só com cartão urgente (`aviso = imediato`)
+  ainda não avisado (`forja_motor_tarefas.avisada_dono_em`); o mesmo cartão nunca é avisado duas vezes.
+- Resposta: o dono escreve para o número da empresa e recebe um link novo (no máximo um a cada 2 min,
+  30 por dia). O texto dele nunca aprova nem recusa nada.
 - Destinatário: o dono cadastrado (`business.owner_id`), conferido como dono. Usuário interno, nunca cliente.
-- Desligado por padrão: chave do sistema `projectmgmt.motor.aviso_dono_celular`
-  (`false` no config do módulo) E chave da empresa `forja_motor_politicas.resumo_whatsapp`
-  (false; o dono liga em "Aviso no celular" na tela do computador). Motor desligado na empresa: não avisa.
-- Só em `projectmgmt.motor.aviso_dono_horario` (seg a sex, 08:00 às 18:00, Brasília), no máximo um por
-  dia por dono (`forja_motor_avisos_dono`, linha gravada antes do envio) e só com proposta pendente.
-- Canal: contrato `App\Contracts\Atendimento\AvisaUsuarioWhatsapp`. **Hoje nenhum módulo implementa**
-  WhatsApp para usuário interno; o padrão (`Nulo\SoRegistraAvisoAoUsuario`) só registra no log.
+- Ligado só por empresa: `forja_motor_politicas.resumo_whatsapp` (padrão false). A chave geral
+  `projectmgmt.motor.aviso_dono_celular` vem `true` e só serve para desligar todas numa emergência.
+- Uma linha por aviso em `forja_motor_avisos_dono` (`tipo` resumo, checkin ou resposta + `janela`),
+  gravada antes do envio.
+- Canal: contrato `App\Contracts\Atendimento\AvisaUsuarioWhatsapp`, implementado pelo módulo Whatsapp
+  (`AvisoAoDonoPeloNotificador`, modo sigiloso). Sem o módulo, o padrão só registra no log.
+  Celular do dono igual ao número do canal: não sai e a tela diz "o celular do dono precisa ser
+  diferente do número do canal". O celular do dono sai da caixa de entrada e do robô de menu.
 - O link é credencial: vai só no texto entregue ao canal. Log e banco guardam o texto com o marcador
   `[link da tela do celular]` e os números (quantas, total, resultado).
-- Agendamento: `forja-motor-aviso-celular`, de hora em hora em dia útil, 08h às 18h BRT, só em live.
+- Agendamento: `forja-motor-aviso-celular`, a cada 15 min, só em live.
 
 ## Estados
 

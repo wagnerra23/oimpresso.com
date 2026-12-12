@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Http\Controllers\Motor;
 
+use App\Contracts\Atendimento\CanalDoUsuarioWhatsapp;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,7 @@ use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
+use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
 use Modules\Forja\Services\Motor\Celular\LinkDoCelular;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
@@ -146,11 +148,7 @@ class MotorController extends Controller
             'conversa'      => $this->conversaRecente($businessId),
             'sugestoes'     => app(SugestoesDoDono::class)->sugestoes($businessId),
             'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
-            'avisoCelular'  => [
-                'empresa' => (bool) Politica::query()->where('business_id', $businessId)->value('resumo_whatsapp'),
-                'sistema' => AvisoAoDonoNoCelular::sistemaLigado(),
-                'horas'   => LinkDoCelular::horas(),
-            ],
+            'avisoCelular'  => $this->avisoParaTela($businessId),
         ]);
     }
 
@@ -345,25 +343,77 @@ class MotorController extends Controller
     }
 
     /**
-     * Liga ou desliga o aviso diário ao dono no celular (motor fase 4), na política da empresa
-     * (`resumo_whatsapp`, false por padrão). Só vale com a chave do sistema também ligada.
+     * "Avisos no meu WhatsApp" (US-FORJA-014): liga ou desliga, na política da empresa
+     * (`resumo_whatsapp`, false por padrão), e guarda a hora do resumo da manhã (`hora_resumo`).
+     * Ligar já separa o celular do dono dos números de cliente (fora da caixa e do robô) e diz na
+     * hora o que falta, como "o celular do dono precisa ser diferente do número do canal".
      */
     public function avisoCelular(Request $request): RedirectResponse
     {
         $businessId = $this->empresaDoDono($request);
-        $dados = $request->validate(['ligado' => ['required', 'boolean']]);
+        $dados = $request->validate([
+            'ligado' => ['required', 'boolean'],
+            'hora'   => ['nullable', 'string', 'in:'.implode(',', AvisoAoDonoNoCelular::horariosDoResumo())],
+        ]);
         $ligado = (bool) $dados['ligado'];
+        $campos = ['resumo_whatsapp' => $ligado];
+        if (isset($dados['hora']) && $dados['hora'] !== '') {
+            $campos['hora_resumo'] = (string) $dados['hora'];
+        }
 
-        Politica::query()->updateOrCreate(['business_id' => $businessId], ['resumo_whatsapp' => $ligado]);
-        Log::info('forja.motor.aviso_celular.alterado', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'ligado' => $ligado]);
+        Politica::query()->updateOrCreate(['business_id' => $businessId], $campos);
+        Log::info('forja.motor.aviso_celular.alterado', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'ligado' => $ligado, 'hora' => $campos['hora_resumo'] ?? null]);
 
-        $msg = ! $ligado
-            ? 'Aviso no celular desligado.'
-            : (AvisoAoDonoNoCelular::sistemaLigado()
-                ? 'Aviso no celular ligado. Em dia útil, das 8h às 18h, você recebe um aviso por dia quando houver decisão esperando.'
-                : 'Ligado na sua empresa, mas o aviso no celular ainda está desligado no sistema: por enquanto nada é mandado.');
+        if (! $ligado) {
+            return back()->with('status', ['success' => 1, 'msg' => 'Avisos no WhatsApp desligados.']);
+        }
+        if (! AvisoAoDonoNoCelular::sistemaLigado()) {
+            return back()->with('status', ['success' => 1, 'msg' => 'Ligado na sua empresa, mas os avisos no WhatsApp estão desligados no sistema: por enquanto nada é mandado.']);
+        }
+        $dono = app(DonoDaEmpresa::class)->doNegocio($businessId);
+        $canal = $dono !== null ? app(CanalDoUsuarioWhatsapp::class)->reservar($businessId, $dono) : ['pronto' => false, 'motivo' => 'nao_e_o_dono'];
+        if (! $canal['pronto']) {
+            return back()->withErrors(['aviso_celular' => 'Ligado, mas nada vai sair ainda: '.self::motivoDoCanal($canal['motivo']).'.']);
+        }
+        $guardada = Politica::query()->where('business_id', $businessId)->value('hora_resumo');
+        $hora = AvisoAoDonoNoCelular::horaDoResumo(is_string($guardada) ? $guardada : null);
 
-        return back()->with('status', ['success' => 1, 'msg' => $msg]);
+        return back()->with('status', ['success' => 1, 'msg' => 'Avisos no WhatsApp ligados. O resumo chega às '.$hora.' e, das 9h às 22h, um aviso a cada 3 horas só quando surgir algo urgente.']);
+    }
+
+    /** O que falta para o aviso sair, em palavras para o dono. */
+    public static function motivoDoCanal(?string $motivo): string
+    {
+        return match ($motivo) {
+            'mesmo_numero_do_canal' => 'o celular do dono precisa ser diferente do número do canal',
+            'sem_celular'           => 'cadastre o seu celular no seu usuário (Contato)',
+            'sem_canal'             => 'conecte um número de WhatsApp da empresa como canal de saída padrão',
+            'nao_e_o_dono'          => 'o aviso vai só para o dono cadastrado na empresa',
+            'so_log'                => 'o WhatsApp não está ativo nesta instalação',
+            default                 => 'o canal de WhatsApp não está pronto',
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function avisoParaTela(int $businessId): array
+    {
+        $politica = Politica::query()->where('business_id', $businessId)->first(['resumo_whatsapp', 'hora_resumo']);
+        $ligado = (bool) ($politica?->resumo_whatsapp ?? false);
+        $canal = null;
+        if ($ligado) {
+            $dono = app(DonoDaEmpresa::class)->doNegocio($businessId);
+            $situacao = $dono !== null ? app(CanalDoUsuarioWhatsapp::class)->situacao($businessId, $dono) : ['pronto' => false, 'motivo' => 'nao_e_o_dono'];
+            $canal = $situacao['pronto'] ? null : self::motivoDoCanal($situacao['motivo']);
+        }
+
+        return [
+            'empresa'   => $ligado,
+            'sistema'   => AvisoAoDonoNoCelular::sistemaLigado(),
+            'horas'     => LinkDoCelular::horas(),
+            'hora'      => AvisoAoDonoNoCelular::horaDoResumo($politica?->hora_resumo),
+            'horarios'  => AvisoAoDonoNoCelular::horariosDoResumo(),
+            'problema'  => $canal,
+        ];
     }
 
     /** Regra do dono para um cliente: não cobrar, ou o tom da mensagem (padrão = sem regra de tom). */

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Contracts\Atendimento\AvisaUsuarioWhatsapp;
-use App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario;
 use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -38,6 +37,7 @@ uses(Tests\TestCase::class);
  * Casos em Resources/js/Pages/Forja/Motor/Celular.casos.md (UC-MOTOR-150..159).
  *
  * @covers-us US-FORJA-013
+ * @covers-us US-FORJA-014
  */
 function celMotorMigrations(): array
 {
@@ -49,6 +49,7 @@ function celMotorMigrations(): array
         require $dir.'2026_12_12_300000_motor_fase3_execucao.php',
         require $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php',
         require $dir.'2026_12_12_510000_motor_fase4_aviso_dono_celular.php',
+        require $dir.'2026_12_12_600000_motor_avisos_whatsapp_do_dono.php',
     ];
 }
 
@@ -72,6 +73,7 @@ function celMotorMontar(): void
         $t->increments('id');
         $t->string('name');
         $t->unsignedInteger('owner_id')->nullable();
+        $t->string('time_zone')->nullable();
     });
     Schema::create('contacts', function ($t) {
         $t->increments('id');
@@ -192,9 +194,10 @@ function celMotorCartao(int $biz, Tarefa $t): array
     return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(ExecutorDeAcoes::class)->acao('cobrar_cliente')->preparar($biz, $t));
 }
 
+/** O aviso do dia virou o resumo da manhã na hora do dono (US-FORJA-014). */
 function celMotorAvisar(int $biz, string $quando): array
 {
-    return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(AvisoAoDonoNoCelular::class)->avisar($biz, CarbonImmutable::parse($quando, 'America/Sao_Paulo')));
+    return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(AvisoAoDonoNoCelular::class)->resumoDaManha($biz, CarbonImmutable::parse($quando, 'America/Sao_Paulo')));
 }
 
 function celMotorCanal(): object
@@ -369,7 +372,7 @@ it('UC-MOTOR-155 · o aviso não sai com a chave do sistema ou a da empresa desl
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
     celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
 
-    // Padrão: as duas desligadas.
+    // Chave geral desligada (aqui no beforeEach; no config ela vem ligada, só para emergência).
     expect(celMotorAvisar(1, '2026-12-14 10:00')['status'])->toBe('desligado_sistema');
     Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true]);
     expect(celMotorAvisar(1, '2026-12-14 10:00')['status'])->toBe('desligado_sistema');
@@ -387,9 +390,10 @@ it('UC-MOTOR-155 · o aviso não sai com a chave do sistema ou a da empresa desl
     expect(collect($canal->chamadas)->pluck('business_id')->unique()->all())->not->toContain(1);
 });
 
-it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pendência, e o link vai só para o canal', function () {
-    config(['projectmgmt.motor.aviso_dono_celular' => true]);
-    Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true]);
+it('UC-MOTOR-156 · aviso só na hora do dono, uma vez por dia, só com pendência, e o link vai só para o canal', function () {
+    // Desde a US-FORJA-014 é o resumo da manhã: na hora escolhida pelo dono (aqui 10:00), até 3 h depois.
+    config(['projectmgmt.motor.aviso_dono_celular' => true, 'projectmgmt.motor.aviso_dono_horario' => ['dias' => [1, 2, 3, 4, 5], 'de' => '09:00', 'ate' => '22:00']]);
+    Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true, 'hora_resumo' => '10:00']);
     $canal = celMotorCanal();
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
 
@@ -399,9 +403,9 @@ it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pe
     celMotorTarefa(1, 12, [], ['acao_tipo' => 'repor_estoque', 'acao_chave' => 'repor_estoque:teste', 'chave' => 'produto:1', 'rs_em_jogo' => 900.0]);
     celMotorTarefa(1, 10, [1 => 3000.0], ['grupo' => Tarefa::GRUPO_CONTROLE, 'chave' => 'cliente:controle']);
 
-    expect(celMotorAvisar(1, '2026-12-19 10:00')['status'])->toBe('fora_do_horario')  // sábado
-        ->and(celMotorAvisar(1, '2026-12-14 07:59')['status'])->toBe('fora_do_horario')
-        ->and(celMotorAvisar(1, '2026-12-14 18:00')['status'])->toBe('fora_do_horario')
+    expect(celMotorAvisar(1, '2026-12-19 10:00')['status'])->toBe('fora_do_horario')  // sábado, fora dos dias
+        ->and(celMotorAvisar(1, '2026-12-14 09:59')['status'])->toBe('fora_do_horario')
+        ->and(celMotorAvisar(1, '2026-12-14 13:00')['status'])->toBe('fora_do_horario')  // passou a janela de 3 h
         ->and($canal->chamadas)->toBe([]);
 
     $r = celMotorAvisar(1, '2026-12-14 10:00');
@@ -410,7 +414,7 @@ it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pe
     $chamada = $canal->chamadas[0];
     expect($chamada['business_id'])->toBe(1)
         ->and($chamada['user_id'])->toBe(7)
-        ->and($chamada['texto'])->toStartWith('Você tem 2 cobranças para aprovar hoje, total R$ 3.700,00, e mais 1 decisão: ')
+        ->and($chamada['texto'])->toContain('Você tem 2 cobranças para aprovar hoje, total R$ 3.700,00, e mais 1 decisão.')
         ->and($chamada['texto'])->toContain('/forja/motor/celular/entrar/1/7')->toContain('signature=')
         ->and($chamada['gravado'])->not->toContain('signature=')->toContain(AvisoAoDonoNoCelular::MARCA_LINK);
 
@@ -419,7 +423,7 @@ it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pe
     $this->get($m[0])->assertRedirect(route('forja.motor.celular'));
 
     // Uma vez por dia, mesmo rodando de novo.
-    expect(celMotorAvisar(1, '2026-12-14 15:00')['status'])->toBe('ja_avisado')
+    expect(celMotorAvisar(1, '2026-12-14 11:00')['status'])->toBe('ja_avisado')
         ->and($canal->chamadas)->toHaveCount(1);
     $linha = DB::table('forja_motor_avisos_dono')->where('business_id', 1)->first();
     expect($linha->resultado)->toBe('enviado')->and((int) $linha->user_id)->toBe(7);
@@ -430,9 +434,11 @@ it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pe
 
 it('UC-MOTOR-157 · sem canal de WhatsApp para usuário, o padrão só registra no log, sem o link', function () {
     config(['projectmgmt.motor.aviso_dono_celular' => true]);
-    Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true]);
+    Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true, 'hora_resumo' => '10:00']);
     celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
-    expect(app(AvisaUsuarioWhatsapp::class))->toBeInstanceOf(SoRegistraAvisoAoUsuario::class);
+    // Sem o módulo Whatsapp ninguém implementa o contrato (com ele, é o AvisoAoDonoPeloNotificador).
+    app()->offsetUnset(AvisaUsuarioWhatsapp::class);
+    expect(app()->bound(AvisaUsuarioWhatsapp::class))->toBeFalse();
     Log::spy();
 
     $r = celMotorAvisar(1, '2026-12-14 10:00');
@@ -510,10 +516,10 @@ it('UC-MOTOR-159 · recusar pelo celular pede motivo e guarda a origem; rotas e 
         expect(Route::has($nome))->toBeTrue("rota {$nome} sumiu");
         expect(Route::getRoutes()->getByName($nome)->gatherMiddleware())->not->toContain('auth');
     }
-    // Padrão desligado, e o agendamento existe no Kernel, de hora em hora, em dia útil.
+    // Chave geral ligada (só emergência; quem decide é a empresa, US-FORJA-014) e o agendamento no Kernel.
     $cfg = require base_path('Modules/Forja/Config/config.php');
-    expect($cfg['motor']['aviso_dono_celular'])->toBeFalse()
-        ->and($cfg['motor']['aviso_dono_horario'])->toBe(['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00']);
+    expect($cfg['motor']['aviso_dono_celular'])->toBeTrue()
+        ->and($cfg['motor']['aviso_dono_horario'])->toBe(['dias' => [1, 2, 3, 4, 5, 6, 7], 'de' => '09:00', 'ate' => '22:00']);
     $kernel = (string) file_get_contents(base_path('app/Console/Kernel.php'));
     expect($kernel)->toContain("command('forja:motor:aviso-celular --business=all')")
         ->and($kernel)->toContain("name('forja-motor-aviso-celular')");
@@ -523,5 +529,6 @@ it('UC-MOTOR-159 · recusar pelo celular pede motivo e guarda a origem; rotas e 
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function avisoCelular\(.*?\n    \}/s', $src, $m))->toBe(1);
     expect($m[0])->toContain('$this->empresaDoDono($request)')
-        ->and($m[0])->toContain("updateOrCreate(['business_id' => \$businessId], ['resumo_whatsapp' => \$ligado])");
+        ->and($m[0])->toContain("\$campos = ['resumo_whatsapp' => \$ligado]")
+        ->and($m[0])->toContain("updateOrCreate(['business_id' => \$businessId], \$campos)");
 });

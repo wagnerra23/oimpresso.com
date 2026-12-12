@@ -567,7 +567,7 @@ editar, parquear ou recusar com motivo. Envio sempre por um ponto único com rec
 #### US-FORJA-013 · Motor de decisão — decidir pelo celular
 
 > owner: [W] · priority: p1 · estimate: _pendente_ · status: done · type: feature
-> blocked_by: canal de WhatsApp ao dono (decisão [W]) para o aviso sair de fato
+> blocked_by: — (o canal de WhatsApp ao dono veio na US-FORJA-014)
 
 O dono abre um link assinado (12h) no celular e decide as propostas do dia na mesma regra
 da mesa: aprovar com o texto visto, editar, parquear ou recusar. O aviso diário ao dono
@@ -582,6 +582,34 @@ por WhatsApp existe como contrato e fica desligado por padrão (só registra) at
 **Implementado em:** `Modules/Forja/Http/Controllers/Motor/CelularController.php` · rotas `forja.motor.celular.*` (`Modules/Forja/Http/routes.php`) · tela `Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.tsx` (+ `Celular.charter.md`) · `Modules/Forja/Services/Motor/Celular/LinkDoCelular.php` · `Modules/Forja/Console/Commands/Motor/MotorAvisoCelularCommand.php` · PR #12316
 
 **Testado em:** `Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php`
+
+---
+
+#### US-FORJA-014 · Motor de decisão — avisos no WhatsApp do dono
+
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: done · type: feature
+> blocked_by: —
+
+O dono recebe os avisos do motor no WhatsApp dele e abre os cartões de lá. O aviso sai pelo
+canal de WhatsApp de saída da própria empresa (`NotificadorClienteWhatsapp::notificarNumero`, modo
+sigiloso: o link só no envio, a conversa guarda o texto com marcador), sempre e só para o dono
+cadastrado (`business.owner_id`, celular em `users.contact_number` ou `contact_no`). Nunca para
+cliente. Responder no WhatsApp nunca aprova nada: devolve só um link novo para os cartões.
+
+- [x] `AvisaUsuarioWhatsapp` real no módulo Whatsapp (`AvisoAoDonoPeloNotificador`), no lugar do padrão que só registra
+- [x] Celular do dono igual ao número do canal: não envia, fica no log e a tela diz "o celular do dono precisa ser diferente do número do canal"
+- [x] Celular do dono fora da caixa de entrada, das contagens, do app das lojas, do disparo em massa e do robô de menu (tabela `whatsapp_numeros_internos`, por empresa)
+- [x] "Avisos no meu WhatsApp" por empresa em `/forja/motor`, desligado por padrão, com a hora do resumo (`forja_motor_politicas.resumo_whatsapp` + `hora_resumo`); a chave do config vira só a chave geral de emergência (padrão ligada)
+- [x] Resumo da manhã na hora escolhida, no fuso da empresa, com os totais e um link novo do celular
+- [x] Check-in de 3 em 3 horas, 9h a 22h no fuso da empresa, só com cartão urgente novo, sem repetir cartão (`forja_motor_tarefas.avisada_dono_em`)
+- [x] Resposta do dono no WhatsApp: link novo assinado, sem ler o texto como decisão
+- [x] Casos UC-MOTOR-170 a 177 em `Motor/Index.casos.md`
+
+**DoD:** com o aviso desligado na empresa nada sai; o resumo sai uma vez por dia na hora escolhida; o check-in não repete cartão; celular igual ao do canal não recebe e a tela explica; a conversa do dono não aparece na caixa nem recebe o menu, e só na empresa dele; a resposta do dono não decide nenhum cartão; nos testes o notificador é falso e nenhuma mensagem sai; Pest verde em CI.
+
+**Implementado em:** `Modules/Whatsapp/Services/Notify/AvisoAoDonoPeloNotificador.php` · `Modules/Whatsapp/Services/Notify/NumerosInternos.php` · `Modules/Whatsapp/Listeners/ResponderAoDonoComLink.php` · `Modules/Whatsapp/Providers/WhatsappServiceProvider.php` · `Modules/Whatsapp/Services/Notify/NotificadorClienteWhatsapp.php` (`canalDeSaida`, rótulo da conversa) · `Modules/Whatsapp/Http/Controllers/Admin/CaixaUnificadaController.php` · `Modules/Whatsapp/Services/BotMenu/MenuDeAtendimento.php` · `Modules/Whatsapp/Database/Migrations/2026_12_12_600000_create_whatsapp_numeros_internos_table.php` · `Modules/Forja/Services/Motor/Celular/AvisoAoDonoNoCelular.php` · `Modules/Forja/Services/Motor/Celular/RespostaDoDonoNoWhatsapp.php` · `Modules/Forja/Database/Migrations/2026_12_12_600000_motor_avisos_whatsapp_do_dono.php` · `Modules/Forja/Http/Controllers/Motor/MotorController.php` (`avisoCelular`) · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/AvisoNoCelular.tsx` · `app/Contracts/Atendimento/CanalDoUsuarioWhatsapp.php` · `app/Contracts/Atendimento/RecebeMensagemDoDono.php` · agendamento `forja-motor-aviso-celular` em `app/Console/Kernel.php`
+
+**Testado em:** `Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php` · `Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php` · `Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php`
 
 ---
 
