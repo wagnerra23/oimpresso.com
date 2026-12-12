@@ -3,7 +3,7 @@ slug: 0497-jana-envio-ao-cliente-com-aprovacao-extensao-0440
 number: 497
 title: "Envio de mensagem ao cliente pela Jana, com aprovação do dono — extensão da ADR 0440"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision
@@ -38,6 +38,8 @@ O motor de decisão (ADR 0496) precisa enviar mensagens da empresa para os clien
 cobrança com link de pagamento, lembrete de orçamento, aviso de atraso de entrega e reativação. Os
 serviços de envio já existem (`NotificadorClienteWhatsapp`, `EnvioDeCobrancaAoCliente`,
 `LinkDePagamentoDoTitulo`). Esta é a ADR própria que a 0440 pede para esse caso.
+O Wagner aceitou esta ADR em 2026-12-12. Aceitar não liga o envio: a chave `envio_cliente` continua
+desligada no código e ligá-la é uma mudança revisada à parte.
 
 ## Decisão
 
