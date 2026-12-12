@@ -14,12 +14,14 @@ use Throwable;
 
 /**
  * Ciclo diário do motor de decisão (ADR 0496). Agendado 05:30 BRT em live.
+ * Com `--eventos`, roda só as ações de prazo curto (`projectmgmt.motor.acoes_eventos`),
+ * a cada 15 min das 07h às 20h: não expira nem mede (isso é do ciclo diário).
  * Cada empresa roda isolada: com a empresa dela no contexto (ADR 0453) e num
  * try/catch próprio — falha de uma não para as outras.
  */
 class MotorCicloCommand extends Command
 {
-    protected $signature = 'forja:motor:ciclo {--business=all : id da empresa ou "all"} {--data= : AAAA-MM-DD (padrão: hoje em America/Sao_Paulo)}';
+    protected $signature = 'forja:motor:ciclo {--business=all : id da empresa ou "all"} {--data= : AAAA-MM-DD (padrão: hoje em America/Sao_Paulo)} {--eventos : só as ações de prazo curto (ciclo de eventos)}';
 
     protected $description = 'Roda o ciclo do motor de decisão: mede resultados, lê sinais e propõe tarefas ao dono. Não envia nada.';
 
@@ -39,16 +41,41 @@ class MotorCicloCommand extends Command
             return self::FAILURE;
         }
 
+        $soAcoes = null;
+        if ((bool) $this->option('eventos')) {
+            $soAcoes = array_values(array_filter((array) config('projectmgmt.motor.acoes_eventos', []), 'is_string'));
+            if ($soAcoes === []) {
+                $this->line('ciclo de eventos sem ações configuradas (projectmgmt.motor.acoes_eventos): nada a fazer.');
+
+                return self::SUCCESS;
+            }
+        }
+
         $falhas = 0;
         foreach ($empresas as $biz) {
             try {
-                $r = $contexto->comEmpresa($biz, fn () => $ciclo->rodar($biz, $hoje));
+                $r = $contexto->comEmpresa($biz, fn () => $ciclo->rodar($biz, $hoje, $soAcoes));
                 if (! $r['ligado']) {
                     $this->line("empresa {$biz}: motor desligado.");
 
                     continue;
                 }
-                $this->line(sprintf('empresa %d: %d proposta(s), %d bloqueada(s) por OS atrasada, %d já aberta(s), %d medida(s), %d expirada(s).', $biz, $r['criadas'], $r['bloqueadas'], $r['ja_abertas'], $r['medidas'], $r['expiradas']));
+                $porObjetivo = [];
+                foreach ((array) $r['por_objetivo'] as $objetivo => $n) {
+                    $porObjetivo[] = "{$objetivo} {$n}";
+                }
+                $this->line(sprintf(
+                    'empresa %d%s: %d proposta(s) [%s], %d bloqueada(s) por OS atrasada, %d já aberta(s), %d derrubada(s) por conflito, %d medida(s), %d expirada(s).',
+                    $biz,
+                    $soAcoes !== null ? ' (eventos)' : '',
+                    $r['criadas'],
+                    $porObjetivo === [] ? 'nenhum objetivo' : implode(', ', $porObjetivo),
+                    $r['bloqueadas'],
+                    $r['ja_abertas'],
+                    $r['conflitos'],
+                    $r['medidas'],
+                    $r['expiradas'],
+                ));
             } catch (Throwable $e) {
                 $falhas++;
                 Log::error('forja.motor.ciclo.falhou', ['business_id' => $biz, 'erro' => $e->getMessage()]);

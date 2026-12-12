@@ -241,6 +241,55 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Motor de decisão (ADR 0496) — resumo da manhã: as 3 decisões do topo e os
+        // números do caixa, montados por regra, um por empresa e por dia (idempotente).
+        // Aviso só no sistema (tela /forja/motor); nada por WhatsApp/e-mail (ADR 0497).
+        // 06:00 BRT: depois do ciclo das 05:30.
+        $schedule->command('forja:motor:resumo --business=all')
+            ->dailyAt('06:00')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-resumo-daily')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:resumo FALHOU — o dono fica sem o resumo da manhã (investigar "forja.motor.resumo" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (ADR 0496) — ciclo de eventos: só as ações de prazo curto
+        // (projectmgmt.motor.acoes_eventos: NF-e rejeitada, OS atrasada, título grande
+        // vencendo). Não expira nem mede (isso é do ciclo diário). Não envia nada.
+        // A cada 15 min no horário comercial, 07h–20h BRT.
+        $schedule->command('forja:motor:ciclo --business=all --eventos')
+            ->everyFifteenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->between('07:00', '20:00')
+            ->name('forja-motor-eventos')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:ciclo --eventos FALHOU — ações de prazo curto sem proposta (investigar "forja.motor.ciclo" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (ADR 0496, fase 0) — apura as metas ativas de cada empresa
+        // e avalia o desvio (AlertaService::avaliar), que não tinham chamador agendado.
+        // O desvio avisa só quem criou a meta, no sino do sistema; cliente final nunca.
+        // 05:15 BRT: antes do ciclo das 05:30.
+        $schedule->command('forja:motor:metas --business=all')
+            ->dailyAt('05:15')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-metas-daily')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:metas FALHOU — metas sem apuração do dia e sem alerta de desvio (investigar "forja.motor.metas" no laravel.log)'
+                );
+            });
+
         // MEM-MET-3 (ADRs 0050+0051) — apura 8 métricas obrigatórias + 3 RAGAS
         // por business + plataforma, gravando 1 linha/dia em
         // copiloto_memoria_metricas via upsert idempotente.

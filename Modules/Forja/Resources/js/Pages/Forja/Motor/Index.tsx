@@ -7,10 +7,14 @@
 //
 // Casos do grupo de controle nunca chegam aqui (o controller filtra): é o que
 // permite comparar "o motor ajudou?" contra "o que teria acontecido sem ele".
+//
+// No topo, o resumo da manhã (montado por regra às 6h; a IA só reescreve se ligada e
+// nunca muda número). Os chips filtram as propostas por objetivo; a ordem continua
+// sendo a da nota.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -45,7 +49,20 @@ type Cartao = {
 
 type Medida = { medidas: number; sucessos: number; recuperado: number };
 
+type Resumo = {
+  data: string;
+  texto: string;
+  redigido_por: 'regra' | 'ia';
+  notificado_em: string | null;
+  lido_em: string | null;
+  novo: boolean;
+};
+
+type Objetivo = { chave: string; rotulo: string; total: number; rs_em_jogo: number };
+
 type Props = {
+  resumo: Resumo | null;
+  objetivos: Objetivo[];
   propostas: Cartao[];
   decididas: Cartao[];
   caixa: {
@@ -68,6 +85,14 @@ const AVISO: Record<string, { rotulo: string; variant: 'danger' | 'warning' | 'n
   imediato: { rotulo: 'Aviso na hora', variant: 'danger' },
   resumo: { rotulo: 'No resumo do dia', variant: 'warning' },
   lista: { rotulo: 'Só na lista', variant: 'neutral' },
+};
+
+const ROTULO_OBJETIVO: Record<string, string> = {
+  caixa: 'Caixa',
+  vendas: 'Vendas',
+  entrega: 'Entrega',
+  margem: 'Margem',
+  fiscal: 'Fiscal',
 };
 
 const STATUS: Record<string, string> = {
@@ -98,7 +123,10 @@ function CartaoProposta({ c, envioLigado }: { c: Cartao; envioLigado: boolean })
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base">{c.titulo}</CardTitle>
-          {aviso && <Badge variant={aviso.variant}>{aviso.rotulo}</Badge>}
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge variant="neutral">{ROTULO_OBJETIVO[c.objetivo] ?? c.objetivo}</Badge>
+            {aviso && <Badge variant={aviso.variant}>{aviso.rotulo}</Badge>}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
@@ -167,18 +195,55 @@ function CartaoProposta({ c, envioLigado }: { c: Cartao; envioLigado: boolean })
   );
 }
 
-export default function MotorIndex({ propostas, decididas, caixa, aprendizado, envioLigado }: Props) {
+function CartaoResumo({ resumo }: { resumo: Resumo | null }) {
+  return (
+    <Card data-contract="resumo" className="mt-4">
+      <CardHeader className="pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-base">Resumo da manhã</CardTitle>
+          {resumo?.novo && <Badge variant="info">Novo</Badge>}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {resumo ? (
+          <>
+            <p className="whitespace-pre-line">{resumo.texto}</p>
+            <p className="text-xs text-muted-foreground">
+              {resumo.redigido_por === 'ia'
+                ? 'Texto redigido pela IA; cada número foi conferido com a conta do sistema.'
+                : 'Montado pelo sistema a partir das contas de hoje.'}
+            </p>
+          </>
+        ) : (
+          <p className="text-muted-foreground">O resumo de hoje ainda não saiu. Ele é montado todo dia às 6h.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function MotorIndex({ resumo, objetivos, propostas, decididas, caixa, aprendizado, envioLigado }: Props) {
   const desvio = caixa.desvio;
   const t = aprendizado.tratado;
   const k = aprendizado.controle;
+  const [filtro, setFiltro] = useState<string>('todos');
+
+  const totalPropostas = useMemo(() => objetivos.reduce((soma, o) => soma + o.total, 0), [objetivos]);
+  const visiveis = useMemo(
+    () => (filtro === 'todos' ? propostas : propostas.filter((c) => c.objetivo === filtro)),
+    [filtro, propostas],
+  );
+  const rotuloFiltro = filtro === 'todos' ? null : (ROTULO_OBJETIVO[filtro] ?? filtro);
 
   return (
     <AppShellV2 title="Decisões do dia" breadcrumbItems={[{ label: 'Forja' }, { label: 'Decisões do dia' }]}>
       <div className="mx-auto max-w-4xl p-4">
         <PageHeader
           title="Decisões do dia"
-          subtitle="O que o sistema sugere fazer hoje para o caixa, em ordem de resultado por minuto do seu tempo"
+          subtitle="O que o sistema sugere fazer hoje, em ordem de resultado por minuto do seu tempo"
         />
+
+        <CartaoResumo resumo={resumo} />
 
         {!envioLigado && (
           <p data-contract="aviso-envio" className="mt-3 text-sm text-muted-foreground">
@@ -223,11 +288,37 @@ export default function MotorIndex({ propostas, decididas, caixa, aprendizado, e
         </section>
 
         <section data-contract="propostas" className="mt-8 space-y-3">
-          <h2 className="text-sm font-semibold">Para decidir ({propostas.length})</h2>
-          {propostas.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nada para decidir agora. O motor roda todo dia às 5h30.</p>
+          <h2 className="text-sm font-semibold">Para decidir ({totalPropostas})</h2>
+          <div data-contract="filtro-objetivo" role="group" aria-label="Filtrar por objetivo" className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={filtro === 'todos' ? 'default' : 'outline'}
+              aria-pressed={filtro === 'todos'}
+              onClick={() => setFiltro('todos')}
+            >
+              Todos ({totalPropostas})
+            </Button>
+            {objetivos.map((o) => (
+              <Button
+                key={o.chave}
+                size="sm"
+                variant={filtro === o.chave ? 'default' : 'outline'}
+                aria-pressed={filtro === o.chave}
+                disabled={o.total === 0 && filtro !== o.chave}
+                onClick={() => setFiltro(o.chave)}
+              >
+                {o.rotulo} ({o.total})
+              </Button>
+            ))}
+          </div>
+          {visiveis.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {rotuloFiltro
+                ? `Nada de ${rotuloFiltro.toLowerCase()} para decidir agora.`
+                : 'Nada para decidir agora. O motor roda todo dia às 5h30.'}
+            </p>
           ) : (
-            propostas.map((c) => <CartaoProposta key={c.id} c={c} envioLigado={envioLigado} />)
+            visiveis.map((c) => <CartaoProposta key={c.id} c={c} envioLigado={envioLigado} />)
           )}
         </section>
 

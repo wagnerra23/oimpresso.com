@@ -35,6 +35,9 @@ return [
         'limiar_percent'        => 0.03,   // ...e 3% do faturamento dos últimos 30 dias
         'max_imediatos_dia'     => 2,
         'top_resumo'            => 3,
+        // Resumo da manhã: a IA só reescreve o texto da regra se ligado, e todo número
+        // dela tem de estar no texto da regra (ADR 0496 item 6). Desligado por padrão.
+        'resumo_ia'             => (bool) env('FORJA_MOTOR_RESUMO_IA', false),
         'expira_dias'           => 7,      // proposta sem decisão vira `expirada`
         'janela_resultado_dias' => 14,     // quando medir se a cobrança rendeu
         'sucesso_min_percent'   => 0.5,    // rendeu = recuperou ao menos metade do valor em jogo

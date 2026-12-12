@@ -13,6 +13,7 @@ use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\PainelDoDono;
 
 /**
  * Tela do dono: as tarefas que o motor propôs hoje, com a conta de cada uma, e os
@@ -22,6 +23,10 @@ use Modules\Forja\Services\Motor\DecisaoDoDono;
  * consulta repete o filtro `business_id` além do escopo global dos models.
  * Quem decide é o dono da empresa (papel `Admin#<empresa>`) ou o superadmin.
  * Casos do grupo de controle nunca aparecem aqui — é o que mantém a medição honesta.
+ *
+ * No topo, o resumo da manhã do dia (montado por regra às 06:00); abrir a tela pelo
+ * dono marca o resumo como lido. As propostas vêm numa lista só, por nota, e a tela
+ * filtra por objetivo com as contagens de `objetivos`.
  */
 class MotorController extends Controller
 {
@@ -66,7 +71,13 @@ class MotorController extends Controller
         $tratadoMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_TRATADO)->where('contou_para_peso', true);
         $controleMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_CONTROLE);
 
+        $painel = app(PainelDoDono::class);
+        $user = $request->user();
+        $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
+
         return Inertia::render('Forja/Motor/Index', [
+            'resumo'     => $painel->resumoDoDia($businessId, $abertoPeloDono),
+            'objetivos'  => $painel->objetivos($businessId),
             'propostas'  => $propostas,
             'decididas'  => $decididas,
             'caixa'      => [
