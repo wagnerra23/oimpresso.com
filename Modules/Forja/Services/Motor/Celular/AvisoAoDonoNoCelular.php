@@ -307,7 +307,7 @@ final class AvisoAoDonoNoCelular
         return $outras > 0 ? $frase.', e mais '.$mais : $frase;
     }
 
-    /** "Cobrar cliente 10 (R$ 3.500,00)": o título do cartão, com o valor em jogo quando há. */
+    /** "Cobrar cliente 10 (valor em reais)": o título do cartão, com o valor em jogo quando há. */
     public static function rotulo(Tarefa $t): string
     {
         $titulo = mb_substr(trim((string) $t->titulo), 0, 80);
