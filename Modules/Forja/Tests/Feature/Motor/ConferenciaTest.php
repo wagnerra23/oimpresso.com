@@ -424,3 +424,40 @@ it('UC-MOTOR-109 · rotas da conferência no grupo do motor, só para o dono, e 
         ->and(array_sum(array_column($r['totais'], 'quantidade')))->toBe(0)
         ->and((new ConferenciaDeCobrancas)->idsBloqueados(1, cnfHoje()))->toBe([]);
 });
+
+it('UC-MOTOR-130 · recusa "valor errado" do dono põe o título na conferência, só na empresa dele', function () {
+    Schema::dropIfExists('forja_motor_tarefas');
+    Schema::create('forja_motor_tarefas', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->string('status', 12);
+        $t->dateTime('decidida_em')->nullable();
+        $t->text('explicacao')->nullable();
+    });
+    $errado = cnfTitulo(1, 10, 100.0, cnfHoje()->subDays(10)->toDateString());
+    $outro = cnfTitulo(1, 11, 120.0, cnfHoje()->subDays(10)->toDateString());
+    $daOutra = cnfTitulo(2, 20, 90.0, cnfHoje()->subDays(10)->toDateString());
+    $recusa = static fn (int $biz, int $titulo, string $tipo, string $quando): array => [
+        'business_id' => $biz, 'status' => 'recusada', 'decidida_em' => $quando,
+        'explicacao' => json_encode(['recusa' => ['tipo' => $tipo, 'conferencia' => [
+            ['business_id' => $biz, 'titulo_id' => $titulo, 'motivo' => 'valor_errado', 'nota' => null, 'pedido_por' => 7],
+        ]]]),
+    ];
+    DB::table('forja_motor_tarefas')->insert([
+        $recusa(1, $errado, 'valor_errado', '2026-12-11 10:00:00'),
+        $recusa(1, $outro, 'ja_falei', '2026-12-11 10:00:00'),       // outro motivo: não marca
+        $recusa(1, $daOutra, 'valor_errado', '2026-12-11 10:00:00'), // id da empresa 2 gravado na 1: ignora
+        $recusa(1, $outro, 'valor_errado', '2026-01-01 10:00:00'),   // há mais de 180 dias: não marca
+    ]);
+
+    try {
+        expect(cnfMotivos(1))->toBe([$errado => ['valor_errado_pelo_dono']])
+            ->and(cnfMotivos(2))->toBe([])
+            ->and(cnfExplicacao(1, $errado, 'valor_errado_pelo_dono'))->toContain('11/12/2026');
+
+        (new ConferenciaDeCobrancas)->marcar(1, $errado, 'valor_errado_pelo_dono', 7, 'conferi, está certo', cnfHoje());
+        expect(cnfMotivos(1))->toBe([]);
+    } finally {
+        Schema::dropIfExists('forja_motor_tarefas');
+    }
+});

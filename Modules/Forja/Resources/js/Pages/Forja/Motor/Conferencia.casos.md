@@ -51,3 +51,7 @@ Status: 🧪 (`ConferenciaTest.php`)
 ## UC-MOTOR-109 · Tela e rotas só para o dono
 As rotas `forja.motor.conferencia` e `forja.motor.conferencia.marcar` existem no grupo do motor e apontam para o `ConferenciaController`, que checa o dono da empresa da sessão. Sem nada suspeito, a conferência devolve lista vazia (estado vazio da tela).
 Status: 🧪 (`ConferenciaTest.php`)
+
+## UC-MOTOR-130 · Recusa "valor errado" põe o título na conferência
+Dado que o dono recusou uma cobrança com o motivo "valor errado", os títulos daquela cobrança aparecem na conferência com o motivo "O dono disse que o valor está errado" e a data da recusa, e o motor não os cobra. Vale por 180 dias, só na empresa do dono; recusa com outro motivo não marca nada. Marcar como certo tira o título da conferência.
+Status: 🧪 (`ConferenciaTest.php`)

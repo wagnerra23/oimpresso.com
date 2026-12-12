@@ -183,7 +183,8 @@ final class DecisaoDoDono
      * Quando "valor errado": os títulos da tarefa vão para conferência. Devolve as linhas prontas
      * para a tabela de conferências do motor (`business_id`, `titulo_id`, `motivo`, `nota`;
      * `conferido_por` fica vazio até alguém conferir). Por ora elas ficam gravadas na decisão
-     * (`explicacao.recusa.conferencia`); a gravação na tabela de conferências entra aqui.
+     * (`explicacao.recusa.conferencia`), e a ConferenciaDeCobrancas lê essas linhas: o título
+     * aparece na tela de conferência e o motor não o cobra até alguém corrigir ou marcar como certo.
      *
      * @return list<array{business_id: int, titulo_id: int, motivo: string, nota: ?string, pedido_por: int}>
      */

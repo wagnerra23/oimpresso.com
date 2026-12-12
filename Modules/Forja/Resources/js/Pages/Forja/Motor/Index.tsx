@@ -20,7 +20,7 @@
 // tarefa, não muda configuração e não segue instruções escritas na pergunta.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useMemo, useState } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
@@ -310,6 +310,11 @@ export default function MotorIndex({
         <PageHeader
           title="Decisões do dia"
           subtitle="O que o sistema sugere fazer hoje, em ordem de resultado por minuto do seu tempo"
+          actions={
+            <Button asChild variant="outline" size="sm" data-contract="link-conferencia">
+              <Link href="/forja/motor/conferencia">Conferir cobranças</Link>
+            </Button>
+          }
         />
 
         <CartaoResumo resumo={resumo} />
