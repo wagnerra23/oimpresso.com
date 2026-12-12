@@ -28,6 +28,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { dataBR } from './_components/tipos';
+import { ErroDaAcao } from './_components/ErroDaAcao';
+import { primeiroErro } from './_components/ConfirmarAcao';
 
 interface Lei {
   id: number; nivel: string; uf: string | null; cidade: string | null; numero: string; data: string | null;
@@ -556,6 +558,18 @@ export default function Dossie(props: Props) {
   const { associacao: a } = props;
   const [aba, setAba] = useState('geral');
   const [criando, setCriando] = useState(false);
+  // Trocar o plano grava na hora: o resultado aparece na tela (antes, falha do servidor ficava muda).
+  const [planoAviso, setPlanoAviso] = useState<string | null>(null);
+  const [planoErro, setPlanoErro] = useState<string | null>(null);
+  const trocarPlano = (v: string) => {
+    setPlanoAviso(null);
+    setPlanoErro(null);
+    router.post(`/associacoes/${a.id}/plano`, { plano: v === 'sem' ? null : v }, {
+      preserveScroll: true,
+      onSuccess: () => setPlanoAviso('Plano da associação salvo.'),
+      onError: (erros) => setPlanoErro(primeiroErro(erros)),
+    });
+  };
   const abas = [
     { value: 'geral', label: 'Retrato' },
     { value: 'leis', label: `Leis (${props.leis.federal.length + props.leis.estadual.length + props.leis.municipal.length})` },
@@ -570,8 +584,8 @@ export default function Dossie(props: Props) {
     <AppShellV2 breadcrumbItems={[{ label: 'Associação', href: '/associacoes' }, { label: 'Dossiê' }]}>
       <div data-screen-label="Associação · Dossiê">
         {/* ADR 0470 D6: a aba "Dossiê" da Associação — as mesmas abas do módulo, da lista do menu. */}
-        <div className="px-6 pt-3 print:hidden"><ModuleTabs modulo={['Associação', 'Associações']} active="dossie" /></div>
-        <Stack gap={6} className="p-6">
+        <div className="px-3 pt-3 sm:px-6 print:hidden"><ModuleTabs modulo={['Associação', 'Associações']} active="dossie" /></div>
+        <Stack gap={6} className="p-3 sm:p-6">
           <DossieCabecalho
             nome={a.nome}
             trilha="Associação › Dossiê"
@@ -584,7 +598,7 @@ export default function Dossie(props: Props) {
                   <Segmented
                     aria-label="Plano da associação"
                     value={a.plano ?? 'sem'}
-                    onValueChange={(v) => router.post(`/associacoes/${a.id}/plano`, { plano: v === 'sem' ? null : v }, { preserveScroll: true })}
+                    onValueChange={trocarPlano}
                     options={[{ value: 'sem', label: 'Sem plano' }, { value: 'associacao', label: 'Associação' }, { value: 'premium', label: 'Premium' }]}
                   />
                 ) : (
@@ -593,7 +607,7 @@ export default function Dossie(props: Props) {
                 {props.podeEditar && (props.empresa
                   ? <Badge variant="success" title={props.empresa.nome}>Empresa própria #{props.empresa.id}</Badge>
                   : <Button variant="outline" onClick={() => setCriando(true)}>Criar empresa</Button>)}
-                {props.podeEditar && <Button variant="outline" onClick={() => router.visit(`/associacoes/lista?ver=${a.id}`)}>Ficha</Button>}
+                {props.podeEditar && <Button variant="outline" aria-label={`Abrir a ficha de ${a.nome}`} onClick={() => router.visit(`/associacoes/lista?ver=${a.id}`)}>Ficha</Button>}
                 {/* PDF A4 pela impressão do navegador ("Salvar como PDF"): os mesmos blocos da tela. */}
                 <Button className="print:hidden" onClick={() => { setAba('geral'); window.setTimeout(() => window.print(), 50); }}>
                   <Printer className="size-4" aria-hidden="true" /> Baixar PDF (A4)
@@ -604,7 +618,10 @@ export default function Dossie(props: Props) {
           <DossieFaixa titulo="Para que serve.">
             É o retrato da associação para quem vai financiar: tudo sai do sistema, cada bloco diz de onde veio o dado, e o PDF tem os mesmos blocos.
           </DossieFaixa>
-          <div className="overflow-x-auto print:hidden"><Segmented value={aba} onValueChange={setAba} options={abas} /></div>
+          <ErroDaAcao mensagem={planoErro} onFechar={() => setPlanoErro(null)} />
+          <p role="status" aria-live="polite" className={planoAviso ? 'text-sm text-muted-foreground print:hidden' : 'sr-only'}>{planoAviso ?? ''}</p>
+          <div className="overflow-x-auto print:hidden"><Segmented aria-label="Seções do dossiê" value={aba} onValueChange={setAba} options={abas} /></div>
+          <div role="region" aria-label={abas.find((x) => x.value === aba)?.label ?? 'Dossiê'}>
           {aba === 'geral' && <Retrato p={props} irPara={setAba} />}
           {aba === 'leis' && <Leis p={props} />}
           {aba === 'verbas' && <Verbas p={props} />}
@@ -616,6 +633,7 @@ export default function Dossie(props: Props) {
             </Grid>
           )}
           {aba === 'interno' && props.interno && <Interno p={props} />}
+          </div>
         </Stack>
       </div>
       {criando && <CriarEmpresa p={props} onClose={() => setCriando(false)} />}
