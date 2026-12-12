@@ -235,7 +235,7 @@ final class RelatorioMensal
                 'uplift_por_caso' => $l['uplift_por_caso'],
                 'atribuivel'      => $l['atribuivel'],
                 'amostra_pequena' => (bool) $l['amostra_pequena'],
-            ], (array) ($dados['linhas'] ?? [])),
+            ], $dados['linhas']),
             'total_atribuivel' => $dados['total_atribuivel'] ?? null,
         ];
     }

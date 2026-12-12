@@ -409,7 +409,7 @@ class ConversaComDono
             if (! is_array($ligados)) {
                 $ligados = (array) config('projectmgmt.motor.objetivos_ligados', CicloDoMotor::OBJETIVOS);
             }
-            $rotulo = PainelDoDono::ROTULOS[$objetivo] ?? ucfirst($objetivo);
+            $rotulo = PainelDoDono::ROTULOS[$objetivo];
             $linhas[] = sprintf('Hoje o objetivo %s está %s para a sua empresa.', $rotulo, in_array($objetivo, $ligados, true) ? 'ligado' : 'desligado');
             $linhas[] = 'Ligar ou desligar um objetivo é feito na política do motor da sua empresa (lista de objetivos ligados). Enquanto não há tela para isso, peça a mudança ao suporte do oimpresso.';
         } else {
