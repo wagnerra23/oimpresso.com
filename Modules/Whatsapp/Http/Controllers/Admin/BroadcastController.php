@@ -13,6 +13,7 @@ use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\ChannelUserAccess;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\WhatsappBroadcast;
+use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
 /**
  * BroadcastController — broadcast cross-canal FASE 1 (US-WA-306 · ADR 0268).
@@ -46,6 +47,8 @@ class BroadcastController extends Controller
             ->where('business_id', $businessId)
             ->where('channel_id', $channel->id)
             ->where('is_blocked', false);
+        // US-FORJA-014: o celular do dono (avisos do motor) nunca entra em disparo para cliente.
+        NumerosInternos::excluirDaConsulta($base, $businessId);
 
         // US-CRM-098 — público por segmento RFM (opcional): todos os números contam só clientes do segmento, pelo contrato do Crm.
         $segmento = $request->input('segmento_rfm');

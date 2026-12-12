@@ -218,6 +218,9 @@ class WhatsappServiceProvider extends ServiceProvider
         Event::listen(OmnichannelMessageReceived::class, PublishOmnichannelToCentrifugo::class);
         // US-WA-324 — bot de menu responde antes do humano (flag whatsapp.bot_menu.enabled, menu por canal).
         Event::listen(OmnichannelMessageReceived::class, [\Modules\Whatsapp\Listeners\ResponderMenuDeAtendimento::class, 'handle']);
+        // US-FORJA-014 — o dono escreveu do celular dele (número interno): responde com link novo para os
+        // cartões do motor, por `RecebeMensagemDoDono`. A mensagem nunca aprova nada.
+        Event::listen(OmnichannelMessageReceived::class, [\Modules\Whatsapp\Listeners\ResponderAoDonoComLink::class, 'handle']);
         Event::listen(OmnichannelMessageSent::class, PublishOmnichannelToCentrifugo::class);
 
         // US-WA-VOZ-001 — Customer Memory (perfil persistente do cliente final).
@@ -275,6 +278,12 @@ class WhatsappServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Atendimento\EnviaConviteWhatsapp::class, \Modules\Whatsapp\Services\Notify\ConviteAoNumeroPeloNotificador::class);
         // E1 · ADR 0478: link de confirmar + PIN para número novo (ainda não é contato), corpo mascarado.
         $this->app->bind(\App\Contracts\Atendimento\EnviaConviteWhatsappSigiloso::class, \Modules\Whatsapp\Services\Notify\ConviteAoNumeroPeloNotificador::class);
+
+        // US-FORJA-014: aviso do motor de decisão ao DONO da empresa pelo canal de saída padrão dela, no
+        // modo sigiloso (o link só no job cifrado). `bind` vence o padrão só-log da Forja (`bindIf`), em
+        // qualquer ordem de registro dos providers. Nunca para cliente: só `business.owner_id`.
+        $this->app->bind(\App\Contracts\Atendimento\AvisaUsuarioWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoDonoPeloNotificador::class);
+        $this->app->bind(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoDonoPeloNotificador::class);
 
         // Área `atendimento` do Início do app das lojas (tela 41): o núcleo pergunta pelo contrato.
         $this->app->bind(\App\Contracts\Atendimento\AtendimentoDoApp::class, \Modules\Whatsapp\Http\Controllers\Api\AppAtendimentoController::class);
