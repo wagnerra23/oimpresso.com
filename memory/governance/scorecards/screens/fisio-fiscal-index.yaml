@@ -40,6 +40,6 @@ gaps:
     origin: gerente-usabilidade-onda1-2026-12-12
   - dim: "A11y"
     best_of_class: "GOV.UK (mensagem de erro)"
-    fix: "Erro do lote sem role=alert e CPF sem máscara. role=alert e máscara 000.000.000-00."
+    fix: "Erro do lote sem role=alert e CPF sem máscara. role=alert e máscara de CPF no formato padrão."
     esforco: baixo
     origin: gerente-usabilidade-onda1-2026-12-12
