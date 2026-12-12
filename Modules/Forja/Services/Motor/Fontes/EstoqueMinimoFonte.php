@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Forja\Services\Motor\Fontes;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Candidata;
+use Modules\Forja\Services\Motor\ContextoDoCiclo;
+
+/**
+ * Entrega · repor itens abaixo do estoque mínimo.
+ *
+ * Fonte: o estoque do UltimatePOS — `variation_location_details.qty_available` (um saldo por
+ * variação e local) contra `products.alert_quantity`, só produto com `enable_stock = 1`
+ * (a mesma base do alerta de estoque do `ProductUtil::getProductAlert`). Aqui "abaixo" é
+ * estrito (saldo < mínimo): saldo igual ao mínimo não falta nada.
+ *
+ * `variation_location_details` e `variations` não têm `business_id`: a empresa entra pelo
+ * produto (`products.business_id`) e pelo local (`business_locations.business_id`), nos joins.
+ *
+ * UMA candidata por empresa (chave `empresa`) com até 30 itens, os de maior valor em falta.
+ * R$ em jogo = Σ (mínimo − saldo) × preço de venda cadastrado, com teto: o menor entre
+ * `teto_repor_estoque` (padrão 20 mil reais) e 25% do faturamento de 30 dias — reposição é
+ * venda em risco, não venda perdida certa, e não pode pesar mais que o próprio caixa.
+ *
+ * Rendeu = ao menos metade dos itens listados voltou ao mínimo no fim da janela (14 dias).
+ */
+final class EstoqueMinimoFonte implements FonteDeTarefas
+{
+    public const ACAO = 'repor_estoque';
+
+    private const MAX_ITENS = 30;
+
+    public function objetivo(): string
+    {
+        return 'entrega';
+    }
+
+    public function acaoTipo(): string
+    {
+        return self::ACAO;
+    }
+
+    public function janelaDias(): int
+    {
+        return (int) config('projectmgmt.motor.janela_repor_estoque', 14);
+    }
+
+    public function candidatas(ContextoDoCiclo $ctx): array
+    {
+        $itens = $this->abaixoDoMinimo($ctx->businessId);
+        $ctx->registrarSinal('entrega', 'itens_abaixo_minimo', 'empresa', (float) count($itens));
+        if ($itens === []) {
+            return [];
+        }
+
+        usort($itens, static fn (array $a, array $b): int => [$b['valor'], $a['vld_id']] <=> [$a['valor'], $b['vld_id']]);
+        $listados = array_slice($itens, 0, self::MAX_ITENS);
+        $soma = round(array_sum(array_column($listados, 'valor')), 2);
+        $teto = (float) $ctx->cfg('teto_repor_estoque', 20000.0);
+        if ($ctx->faturamento30d > 0) {
+            $teto = min($teto, round(0.25 * $ctx->faturamento30d, 2));
+        }
+        $rs = round(min($soma, $teto), 2);
+        $zerados = count(array_filter($listados, static fn (array $i): bool => $i['saldo'] <= 0));
+        $n = count($listados);
+
+        $c = new Candidata(
+            objetivo: 'entrega',
+            acaoTipo: self::ACAO,
+            acaoChave: self::ACAO,
+            chave: 'empresa',
+            titulo: sprintf('Repor estoque: %d %s abaixo do mínimo, R$ %s em vendas em risco', $n, $n === 1 ? 'item' : 'itens', number_format($rs, 2, ',', '.')),
+            rsEmJogo: $rs,
+            // Item zerado já perde venda hoje: 1,0 sem ruptura até 2,0 com todos zerados.
+            urgencia: round(1.0 + $zerados / $n, 2),
+            minutosDono: (int) $ctx->cfg('minutos_repor_estoque', 10),
+            risco: (float) $ctx->cfg('risco_repor_estoque', 0.05),
+            explicacao: [
+                'itens'         => $listados,
+                'listados'      => $n,
+                'abaixo_total'  => count($itens),
+                'zerados'       => $zerados,
+                'soma_em_falta' => $soma,
+                'teto'          => $teto,
+                'regra'         => 'R$ = Σ (mínimo − saldo) × preço de venda, limitado ao menor entre o teto e 25% do faturamento de 30 dias',
+            ],
+        );
+
+        return [$c];
+    }
+
+    public function medir(int $businessId, Tarefa $tarefa, CarbonImmutable $hoje): ?array
+    {
+        $itens = array_values((array) ($tarefa->explicacao['itens'] ?? []));
+        if ($businessId <= 0 || $itens === []) {
+            return null;
+        }
+        $agora = $this->saldos($businessId, array_map(static fn ($i): int => (int) $i['vld_id'], $itens));
+        $voltaram = [];
+        foreach ($itens as $i) {
+            $atual = $agora[(int) $i['vld_id']] ?? null;
+            if ($atual !== null && $atual['saldo'] >= $atual['minimo']) {
+                $voltaram[] = (int) $i['vld_id'];
+            }
+        }
+        $parcela = count($voltaram) / count($itens);
+
+        return [
+            'sucesso'       => $parcela >= (float) config('projectmgmt.motor.sucesso_repor_estoque', 0.5),
+            'rs_recuperado' => round((float) $tarefa->rs_em_jogo * $parcela, 2),
+            'dados'         => ['listados' => count($itens), 'voltaram' => $voltaram, 'parcela' => round($parcela, 4)],
+        ];
+    }
+
+    /** @return list<array{vld_id: int, variation_id: int, product_id: int, location_id: int, produto: string, sku: ?string, saldo: float, minimo: float, falta: float, preco: float, valor: float}> */
+    private function abaixoDoMinimo(int $businessId): array
+    {
+        if ($businessId <= 0 || ! $this->temTabelas()) {
+            return [];
+        }
+
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito (CLI, sem sessão)
+        $q = $this->base($businessId)
+            ->where('p.enable_stock', 1)
+            ->whereNotNull('p.alert_quantity')
+            ->where('p.alert_quantity', '>', 0)
+            ->whereColumn('vld.qty_available', '<', 'p.alert_quantity');
+        if (Schema::hasColumn('products', 'is_inactive')) {
+            $q->where('p.is_inactive', 0);
+        }
+        if (Schema::hasColumn('variations', 'deleted_at')) {
+            $q->whereNull('v.deleted_at');
+        }
+        $linhas = $q->orderBy('vld.id')->get(['vld.id', 'vld.variation_id', 'vld.product_id', 'vld.location_id', 'vld.qty_available', 'p.alert_quantity', 'p.name', 'v.name as variacao', 'v.sub_sku', 'v.default_sell_price']);
+
+        $saida = [];
+        foreach ($linhas as $l) {
+            $saldo = round((float) $l->qty_available, 4);
+            $minimo = round((float) $l->alert_quantity, 4);
+            $falta = round($minimo - $saldo, 4);
+            $preco = round((float) ($l->default_sell_price ?? 0), 2);
+            $variacao = trim((string) ($l->variacao ?? ''));
+            $saida[] = [
+                'vld_id'       => (int) $l->id,
+                'variation_id' => (int) $l->variation_id,
+                'product_id'   => (int) $l->product_id,
+                'location_id'  => (int) $l->location_id,
+                'produto'      => (string) $l->name.($variacao !== '' && $variacao !== 'DUMMY' ? ' — '.$variacao : ''),
+                'sku'          => $l->sub_sku !== null ? (string) $l->sub_sku : null,
+                'saldo'        => $saldo,
+                'minimo'       => $minimo,
+                'falta'        => $falta,
+                'preco'        => $preco,
+                'valor'        => round($falta * $preco, 2),
+            ];
+        }
+
+        return $saida;
+    }
+
+    /** @return array<int, array{saldo: float, minimo: float}> */
+    private function saldos(int $businessId, array $vldIds): array
+    {
+        if ($vldIds === [] || ! $this->temTabelas()) {
+            return [];
+        }
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito
+
+        return $this->base($businessId)
+            ->whereIn('vld.id', $vldIds)
+            ->get(['vld.id', 'vld.qty_available', 'p.alert_quantity'])
+            ->mapWithKeys(fn ($l) => [(int) $l->id => ['saldo' => (float) $l->qty_available, 'minimo' => (float) $l->alert_quantity]])
+            ->all();
+    }
+
+    /** Saldo por local, preso à empresa pelo produto e pelo local. */
+    private function base(int $businessId): \Illuminate\Database\Query\Builder
+    {
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito
+        $q = DB::table('variation_location_details as vld')
+            ->join('products as p', fn ($j) => $j->on('p.id', '=', 'vld.product_id')->where('p.business_id', '=', $businessId))
+            ->join('variations as v', fn ($j) => $j->on('v.id', '=', 'vld.variation_id')->on('v.product_id', '=', 'p.id'))
+            ->where('p.business_id', $businessId);
+        if (Schema::hasTable('business_locations')) {
+            $q->join('business_locations as bl', fn ($j) => $j->on('bl.id', '=', 'vld.location_id')->where('bl.business_id', '=', $businessId));
+        }
+
+        return $q;
+    }
+
+    private function temTabelas(): bool
+    {
+        return Schema::hasTable('variation_location_details') && Schema::hasTable('products') && Schema::hasTable('variations')
+            && Schema::hasColumn('products', 'alert_quantity');
+    }
+}

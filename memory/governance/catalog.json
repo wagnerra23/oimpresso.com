@@ -26,17 +26,17 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1376,
-    "edges": 1872,
+    "nodes": 1382,
+    "edges": 1878,
     "by_node_type": {
       "module": 63,
-      "table": 161,
+      "table": 167,
       "adr": 178,
       "component": 848,
       "api": 126
     },
     "by_edge_type": {
-      "ownsTable": 134,
+      "ownsTable": 140,
       "ownsLegacyView": 13,
       "consumesTable": 28,
       "providesApi": 130,
@@ -5264,7 +5264,7 @@
       "type": "component",
       "module": "Forja",
       "name": "MotorController + CicloDoMotor + DecisaoDoDono",
-      "desc": "motor de decisão (/forja/motor, ADR 0496): ciclo diário 05:30 (forja:motor:ciclo) lê títulos vencidos e faturamento de cada empresa, propõe cobranças em ordem de R$ × chance × urgência ÷ minutos × (1 − risco), separa 10% como grupo de controle e mede em 14 dias o que rendeu. Tela do DONO da empresa (Admin#<empresa>); aprovar grava recibo em jana_acao_aprovacoes e não envia nada (envio espera a ADR 0497)"
+      "desc": "motor de decisão (/forja/motor, ADR 0496): ciclo diário 05:30 (forja:motor:ciclo) lê títulos vencidos e faturamento de cada empresa, propõe cobranças em ordem de R$ × chance × urgência ÷ minutos × (1 − risco), separa 10% como grupo de controle e mede em 14 dias o que rendeu. Tela do DONO da empresa (Admin#<empresa>); aprovar grava recibo em jana_acao_aprovacoes e não envia nada (envio espera a ADR 0497). Fase 2: 12 fontes nos 5 objetivos (caixa, vendas, entrega, margem, fiscal) via FonteDeTarefas/RegistroDeFontes, conflitos entre ações, resumo da manhã 06:00 (forja:motor:resumo, ResumoDaManha), ciclo de eventos a cada 15 min (forja:motor:ciclo --eventos) e apuração diária das metas da Jana (forja:motor:metas). Fase 3: execução das tarefas aprovadas (forja:motor:executar; envio a cliente desligado até a ADR 0497), leitor de respostas por regra (forja:motor:respostas), prior entre empresas por somas anônimas (forja:motor:pesos-globais), relatório mensal tratado × controle (forja:motor:relatorio) e conversa do dono com o motor (POST forja/motor/conversa)"
     },
     {
       "id": "component:Forja/RoadmapController",
@@ -9389,9 +9389,31 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:forja_motor_conversas",
+      "type": "table",
+      "name": "forja_motor_conversas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:forja_motor_pesos",
       "type": "table",
       "name": "forja_motor_pesos",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_pesos_globais",
+      "type": "table",
+      "name": "forja_motor_pesos_globais",
       "owners": [
         "Forja"
       ],
@@ -9411,9 +9433,31 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:forja_motor_relatorios",
+      "type": "table",
+      "name": "forja_motor_relatorios",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:forja_motor_resultados",
       "type": "table",
       "name": "forja_motor_resultados",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_resumos",
+      "type": "table",
+      "name": "forja_motor_resumos",
       "owners": [
         "Forja"
       ],
@@ -10755,6 +10799,17 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:sem",
+      "type": "table",
+      "name": "sem",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:subscriptions",
       "type": "table",
       "name": "subscriptions",
@@ -10830,6 +10885,17 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:um",
+      "type": "table",
+      "name": "um",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:units",
@@ -16328,6 +16394,18 @@
     },
     {
       "from": "module:Forja",
+      "to": "table:forja_motor_conversas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_pesos_globais",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
       "to": "table:forja_motor_pesos",
       "type": "ownsTable",
       "source": "db_tables_owned"
@@ -16340,7 +16418,19 @@
     },
     {
       "from": "module:Forja",
+      "to": "table:forja_motor_relatorios",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
       "to": "table:forja_motor_resultados",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_resumos",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },
@@ -16659,6 +16749,18 @@
     {
       "from": "module:Forja",
       "to": "table:mcp_workflows",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:sem",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:um",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },

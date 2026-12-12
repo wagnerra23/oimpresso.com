@@ -446,5 +446,8 @@ Route::group(
             ->name('forja.motor.index');
         Route::post('/{tarefa}/decidir', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'decidir'])
             ->whereNumber('tarefa')->name('forja.motor.decidir');
+        // Pergunte ao motor: responde por regra, nunca decide nem muda configuração (ADR 0496 item 3).
+        Route::post('/conversa', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'conversar'])
+            ->name('forja.motor.conversa');
     }
 );

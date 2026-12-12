@@ -13,6 +13,12 @@ use Modules\Forja\Console\Commands\GenerateBriefCommand;
 use Modules\Forja\Console\Commands\SkillTierReviewCommand;
 use Modules\Forja\Console\Commands\SeedActorsCommand;
 use Modules\Forja\Console\Commands\Motor\MotorCicloCommand;
+use Modules\Forja\Console\Commands\Motor\MotorExecutarCommand;
+use Modules\Forja\Console\Commands\Motor\MotorMetasCommand;
+use Modules\Forja\Console\Commands\Motor\MotorPesosGlobaisCommand;
+use Modules\Forja\Console\Commands\Motor\MotorRelatorioCommand;
+use Modules\Forja\Console\Commands\Motor\MotorRespostasCommand;
+use Modules\Forja\Console\Commands\Motor\MotorResumoCommand;
 use Modules\Forja\Console\Commands\Motor\MotorSaudeCommand;
 use Modules\Forja\Services\DecisionLinksService;
 use Modules\Forja\Services\ProjectDecomposerService;
@@ -79,8 +85,16 @@ class ForjaServiceProvider extends ServiceProvider
                 HandoffStaleAlertCommand::class,
                 // Motor de decisão (ADR 0496): ciclo diário 05:30 BRT em live
                 // (app/Console/Kernel.php) + saúde agregada para o time.
+                // Também agendados no Kernel: ciclo de eventos (--eventos, 15 min
+                // 07h–20h), resumo da manhã 06:00 e metas da Jana 05:15.
                 MotorCicloCommand::class,
                 MotorSaudeCommand::class,
+                MotorResumoCommand::class,
+                MotorMetasCommand::class,
+                MotorExecutarCommand::class,
+                MotorRespostasCommand::class,
+                MotorPesosGlobaisCommand::class,
+                MotorRelatorioCommand::class,
             ]);
         }
 

@@ -6,6 +6,7 @@ namespace Modules\Forja\Services\Motor;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Forja\Entities\Motor\Peso;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resultado;
@@ -13,33 +14,35 @@ use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Coletores\FaturamentoColetor;
 use Modules\Forja\Services\Motor\Coletores\OsAtrasadaBloqueio;
-use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
+use Modules\Forja\Services\Motor\Fontes\FonteDeTarefas;
 
 /**
- * Um ciclo diário do motor para UMA empresa (ADR 0496):
- * 1. expira propostas velhas; 2. mede o resultado das tarefas maduras e ajusta pesos;
- * 3. lê os sinais; 4. monta candidatas; 5. nota, sorteia controle, classifica aviso; 6. grava.
+ * Um ciclo do motor para UMA empresa (ADR 0496), sobre todas as fontes do catálogo:
+ * 1. expira propostas velhas; 2. mede as tarefas maduras de cada fonte e ajusta pesos;
+ * 3. cada fonte lê seus sinais e propõe; 4. regras de conflito; 5. chance pelo peso,
+ * nota, controle e aviso; 6. grava sinais e tarefas.
  *
  * Regras de casa:
  * - `business_id` vem do chamador e entra em TODA consulta (CLI não tem sessão).
- * - Idempotente por dia: rodar de novo no mesmo dia não duplica nem mexe em decisão.
+ * - Idempotente por dia e por ação: rodar de novo não duplica nem mexe em decisão.
+ * - Uma fonte quebrada não derruba as outras (registra e segue).
  * - Não envia nada a ninguém. Só propõe; o dono decide na tela.
  */
 final class CicloDoMotor
 {
-    public const OBJETIVO_CAIXA = 'caixa';
-    public const ACAO_COBRAR = 'cobrar_cliente';
+    public const OBJETIVOS = ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'];
 
     public function __construct(
-        private readonly TitulosVencidosColetor $titulos,
+        private readonly RegistroDeFontes $fontes,
         private readonly FaturamentoColetor $faturamento,
         private readonly OsAtrasadaBloqueio $bloqueio,
     ) {}
 
     /**
-     * @return array{business_id: int, ciclo_data: string, ligado: bool, expiradas: int, medidas: int, candidatas: int, criadas: int, bloqueadas: int, ja_abertas: int, limiar: float, inadimplencia: float, desvio: array<string, mixed>}
+     * @param  list<string>|null  $soAcoes  limita às ações dadas (ciclo de eventos a cada 15 min)
+     * @return array<string, mixed>
      */
-    public function rodar(int $businessId, CarbonImmutable $hoje): array
+    public function rodar(int $businessId, CarbonImmutable $hoje, ?array $soAcoes = null): array
     {
         if ($businessId <= 0) {
             throw new \InvalidArgumentException('business_id obrigatório no ciclo do motor.');
@@ -47,7 +50,7 @@ final class CicloDoMotor
 
         $hoje = $hoje->startOfDay();
         $cfg = (array) config('projectmgmt.motor', []);
-        $resumo = ['business_id' => $businessId, 'ciclo_data' => $hoje->toDateString(), 'ligado' => true, 'expiradas' => 0, 'medidas' => 0, 'candidatas' => 0, 'criadas' => 0, 'bloqueadas' => 0, 'ja_abertas' => 0, 'limiar' => 0.0, 'inadimplencia' => 0.0, 'desvio' => []];
+        $resumo = ['business_id' => $businessId, 'ciclo_data' => $hoje->toDateString(), 'ligado' => true, 'expiradas' => 0, 'medidas' => 0, 'candidatas' => 0, 'criadas' => 0, 'bloqueadas' => 0, 'ja_abertas' => 0, 'conflitos' => 0, 'limiar' => 0.0, 'inadimplencia' => 0.0, 'desvio' => [], 'por_objetivo' => [], 'erros' => []];
 
         $politica = Politica::query()->where('business_id', $businessId)->first();
         if ($politica !== null && ! $politica->ligado) {
@@ -56,52 +59,85 @@ final class CicloDoMotor
             return $resumo;
         }
 
-        $resumo['expiradas'] = $this->expirar($businessId, $hoje, (int) ($cfg['expira_dias'] ?? 7));
-        $resumo['medidas'] = $this->medirResultados($businessId, $hoje, $cfg);
+        $fontes = array_values(array_filter(
+            $this->fontes->todas(),
+            fn (FonteDeTarefas $f) => $this->objetivoLigado($politica, $f->objetivo()) && ($soAcoes === null || in_array($f->acaoTipo(), $soAcoes, true)),
+        ));
 
-        // ── sinais ──────────────────────────────────────────────────────────
-        $grupos = $this->titulos->coletar($businessId, $hoje);
+        if ($soAcoes === null) {
+            $resumo['expiradas'] = $this->expirar($businessId, $hoje, (int) ($cfg['expira_dias'] ?? 7));
+            $resumo['medidas'] = $this->medirResultados($businessId, $hoje, $fontes, $resumo['erros']);
+        }
+
         $fat30 = $this->faturamento->ultimos30Dias($businessId, $hoje);
-        $inadimplencia = round(array_sum(array_column($grupos, 'total')), 2);
+        $ctx = new ContextoDoCiclo($businessId, $hoje, $cfg, $politica, $fat30, $this->bloqueio->clientesBloqueados($businessId, $hoje));
+        $ctx->registrarSinal('caixa', 'faturamento_30d', 'empresa', $fat30);
+
+        $candidatas = [];
+        foreach ($fontes as $fonte) {
+            try {
+                foreach ($fonte->candidatas($ctx) as $c) {
+                    if ($c->acaoTipo !== $fonte->acaoTipo()) {
+                        continue; // fonte só propõe a própria ação
+                    }
+                    $candidatas[] = $c;
+                }
+            } catch (\Throwable $e) {
+                $resumo['erros'][] = $fonte->acaoTipo().': '.$e->getMessage();
+                Log::warning('[forja-motor] fonte falhou', ['business_id' => $businessId, 'acao' => $fonte->acaoTipo(), 'erro' => $e->getMessage()]);
+            }
+        }
+
+        // ── sinais da empresa e limiar ─────────────────────────────────────
+        $inadimplencia = (float) ($ctx->sinal('inadimplencia_total')['valor'] ?? 0.0);
         $limiar = Regras::limiar($fat30, (float) ($cfg['limiar_minimo'] ?? 2000), (float) ($cfg['limiar_percent'] ?? 0.03), $politica?->limiar_aviso);
         $desvio = Regras::desvioHistorico($inadimplencia, $this->historicoSemanal($businessId, $hoje, 'inadimplencia_total'));
+        $ctx->completarSinal('inadimplencia_total', 'empresa', ['desvio' => $desvio]);
+        $this->gravarSinais($businessId, $hoje, $ctx->sinais());
 
-        $this->gravarSinal($businessId, $hoje, 'faturamento_30d', 'empresa', $fat30, []);
-        $this->gravarSinal($businessId, $hoje, 'inadimplencia_total', 'empresa', $inadimplencia, ['clientes' => count($grupos), 'desvio' => $desvio]);
-
+        $resumo['bloqueadas'] = $ctx->contador('bloqueadas');
         $resumo['limiar'] = $limiar;
         $resumo['inadimplencia'] = $inadimplencia;
         $resumo['desvio'] = $desvio;
 
-        // ── candidatas ──────────────────────────────────────────────────────
-        $bloqueados = $this->bloqueio->clientesBloqueados($businessId, $hoje);
+        // ── deduplicação e conflitos ───────────────────────────────────────
         $abertas = $this->chavesAbertas($businessId, $hoje, $cfg);
-        $hojeExistentes = Tarefa::query()->where('business_id', $businessId)->whereDate('ciclo_data', $hoje->toDateString())->where('acao_tipo', self::ACAO_COBRAR)->pluck('chave')->flip()->all();
-
-        $candidatas = [];
-        foreach ($grupos as $g) {
-            if (isset($bloqueados[OsAtrasadaBloqueio::normalizar($g['cliente'])])) {
-                $resumo['bloqueadas']++;
-
-                continue;
-            }
-            if (isset($abertas[$g['chave']]) || isset($hojeExistentes[$g['chave']])) {
+        $filtradas = [];
+        foreach ($candidatas as $c) {
+            if (isset($abertas[$c->acaoTipo.'|'.$c->chave])) {
                 $resumo['ja_abertas']++;
 
                 continue;
             }
-            $candidatas[] = $this->candidataCobranca($businessId, $g, $cfg);
+            $filtradas[$c->acaoTipo.'|'.$c->chave] = $c; // mesma ação e chave no mesmo ciclo = uma só
         }
-        $resumo['candidatas'] = count($candidatas);
+        [$filtradas, $caidas] = Regras::resolverConflitos(array_values($filtradas), (array) ($cfg['conflitos'] ?? []));
+        $resumo['conflitos'] = count($caidas);
+        $resumo['candidatas'] = count($filtradas);
 
+        // ── chance pelo peso, nota, controle, aviso ────────────────────────
+        $pesos = Peso::query()->where('business_id', $businessId)->get()->keyBy('acao_chave');
+        // Prior entre empresas: só somas por ação (sem empresa), com ≥ N empresas (ADR 0496 item 5).
+        $globais = PesosEntreEmpresas::globais();
+        $kGlobal = (int) ($cfg['pesos_globais_peso'] ?? 4);
         $controle = (int) ($cfg['controle_percent'] ?? 10);
-        foreach ($candidatas as $c) {
-            $c->grupo = Regras::grupo($businessId, $c->chave, $controle);
+        foreach ($filtradas as $c) {
+            $peso = $pesos->get($c->acaoChave);
+            $s = (int) ($peso?->sucessos ?? 0);
+            $t = (int) ($peso?->tentativas ?? 0);
+            $g = $globais[$c->acaoChave] ?? null;
+            $c->chance = ChanceComPrior::chance($s, $t, $g['sucessos'] ?? null, $g['tentativas'] ?? null, $kGlobal);
+            $c->pontuacao = Regras::pontuacao($c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco);
+            $c->grupo = Regras::grupo($businessId, $c->acaoTipo === 'cobrar_cliente' ? $c->chave : $c->acaoTipo.'|'.$c->chave, $controle);
+            $c->explicacao['historico'] = ['sucessos' => $s, 'tentativas' => $t];
+            $c->explicacao['fonte_chance'] = ChanceComPrior::fonte($t, $g['sucessos'] ?? null, $g['tentativas'] ?? null, $kGlobal);
+            $c->explicacao['conta'] = sprintf('R$ %.2f × chance %.2f × urgência %.1f ÷ %d min × (1 − risco %.2f) = %.2f', $c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco, $c->pontuacao);
         }
-        $ordenadas = Regras::ordenar($candidatas);
+        $ordenadas = Regras::ordenar($filtradas);
         $imediatosHoje = Tarefa::query()->where('business_id', $businessId)->whereDate('ciclo_data', $hoje->toDateString())->where('aviso', 'imediato')->count();
+        $resumoHoje = Tarefa::query()->where('business_id', $businessId)->whereDate('ciclo_data', $hoje->toDateString())->where('aviso', 'resumo')->count();
         $maxImediatos = (int) ($politica?->max_imediatos_dia ?? $cfg['max_imediatos_dia'] ?? 2);
-        Regras::classificarAvisos($ordenadas, $limiar, $imediatosHoje, $maxImediatos, (int) ($cfg['top_resumo'] ?? 3));
+        Regras::classificarAvisos($ordenadas, $limiar, $imediatosHoje, $maxImediatos, max(0, (int) ($cfg['top_resumo'] ?? 3) - $resumoHoje));
 
         DB::transaction(function () use ($ordenadas, $businessId, $hoje, $limiar, &$resumo): void {
             foreach ($ordenadas as $c) {
@@ -126,52 +162,21 @@ final class CicloDoMotor
                     'status'       => $c->grupo === Tarefa::GRUPO_CONTROLE ? Tarefa::CONTROLE : Tarefa::PROPOSTA,
                 ]);
                 $resumo['criadas']++;
+                $resumo['por_objetivo'][$c->objetivo] = ($resumo['por_objetivo'][$c->objetivo] ?? 0) + 1;
             }
         });
 
         return $resumo;
     }
 
-    /** @param  array{chave: string, cliente_id: ?int, cliente: string, total: float, quantidade: int, maior_atraso_dias: int, titulos: array<int, float>}  $g */
-    private function candidataCobranca(int $businessId, array $g, array $cfg): Candidata
+    private function objetivoLigado(?Politica $politica, string $objetivo): bool
     {
-        $faixa = Regras::faixaAtraso($g['maior_atraso_dias']);
-        $acaoChave = self::ACAO_COBRAR.':'.$faixa;
-        $peso = Peso::query()->where('business_id', $businessId)->where('acao_chave', $acaoChave)->first();
-        $s = (int) ($peso?->sucessos ?? 0);
-        $t = (int) ($peso?->tentativas ?? 0);
+        $ligados = $politica?->objetivos;
+        if (! is_array($ligados) || $ligados === []) {
+            $ligados = (array) config('projectmgmt.motor.objetivos_ligados', self::OBJETIVOS);
+        }
 
-        $urgencia = Regras::urgenciaPorAtraso($g['maior_atraso_dias']);
-        $minutos = (int) ($cfg['minutos_cobranca'] ?? 3);
-        $risco = (float) ($cfg['risco_cobranca'] ?? 0.1);
-
-        $plural = $g['quantidade'] === 1 ? 'título vencido' : 'títulos vencidos';
-        $c = new Candidata(
-            objetivo: self::OBJETIVO_CAIXA,
-            acaoTipo: self::ACAO_COBRAR,
-            acaoChave: $acaoChave,
-            chave: $g['chave'],
-            titulo: sprintf('Cobrar %s: R$ %s em %d %s', $g['cliente'], number_format($g['total'], 2, ',', '.'), $g['quantidade'], $plural),
-            rsEmJogo: $g['total'],
-            urgencia: $urgencia,
-            minutosDono: $minutos,
-            risco: $risco,
-            explicacao: [
-                'cliente'          => $g['cliente'],
-                'cliente_id'       => $g['cliente_id'],
-                'titulos'          => $g['titulos'],
-                'quantidade'       => $g['quantidade'],
-                'maior_atraso_dias'=> $g['maior_atraso_dias'],
-                'faixa'            => $faixa,
-                'historico'        => ['sucessos' => $s, 'tentativas' => $t],
-                'fonte_chance'     => $t === 0 ? 'sem histórico: chance neutra 50%' : 'histórico desta empresa',
-            ],
-        );
-        $c->chance = Regras::chance($s, $t);
-        $c->pontuacao = Regras::pontuacao($c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco);
-        $c->explicacao['conta'] = sprintf('R$ %.2f × chance %.2f × urgência %.1f ÷ %d min × (1 − risco %.2f) = %.2f', $c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco, $c->pontuacao);
-
-        return $c;
+        return in_array($objetivo, $ligados, true);
     }
 
     private function expirar(int $businessId, CarbonImmutable $hoje, int $dias): int
@@ -184,10 +189,10 @@ final class CicloDoMotor
     }
 
     /**
-     * Chaves que já têm tarefa viva: proposta, aprovada ou controle ainda sem resultado,
-     * ou parqueada há menos de `expira_dias`. Evita cobrar duas vezes o mesmo cliente.
+     * Chaves que já têm tarefa viva por ação: proposta, aprovada ou controle dentro da
+     * janela, ou parqueada há menos de `expira_dias`. Evita propor duas vezes a mesma coisa.
      *
-     * @return array<string, true>
+     * @return array<string, true> acao|chave
      */
     private function chavesAbertas(int $businessId, CarbonImmutable $hoje, array $cfg): array
     {
@@ -196,71 +201,85 @@ final class CicloDoMotor
 
         $vivas = Tarefa::query()
             ->where('business_id', $businessId)
-            ->where('acao_tipo', self::ACAO_COBRAR)
             ->where(function ($q) use ($hoje, $janela, $expira): void {
-                $q->where(function ($q) use ($hoje, $janela): void {
-                    $q->whereIn('status', [Tarefa::PROPOSTA, Tarefa::APROVADA, Tarefa::CONTROLE])
-                        ->whereDate('ciclo_data', '>', $hoje->subDays($janela)->toDateString());
-                })->orWhere(function ($q) use ($hoje, $expira): void {
-                    $q->where('status', Tarefa::PARQUEADA)
-                        ->whereDate('ciclo_data', '>', $hoje->subDays($expira)->toDateString());
-                });
+                $q->whereDate('ciclo_data', $hoje->toDateString())
+                    ->orWhere(function ($q) use ($hoje, $janela): void {
+                        $q->whereIn('status', [Tarefa::PROPOSTA, Tarefa::APROVADA, Tarefa::CONTROLE])
+                            ->whereDate('ciclo_data', '>', $hoje->subDays($janela)->toDateString());
+                    })->orWhere(function ($q) use ($hoje, $expira): void {
+                        $q->where('status', Tarefa::PARQUEADA)
+                            ->whereDate('ciclo_data', '>', $hoje->subDays($expira)->toDateString());
+                    });
             })
-            ->pluck('chave');
+            ->get(['acao_tipo', 'chave']);
 
-        return array_fill_keys($vivas->all(), true);
+        $saida = [];
+        foreach ($vivas as $v) {
+            $saida[$v->acao_tipo.'|'.$v->chave] = true;
+        }
+
+        return $saida;
     }
 
-    /** Mede o que rendeu `janela` dias depois e ajusta os pesos (só tratado + aprovado conta). */
-    private function medirResultados(int $businessId, CarbonImmutable $hoje, array $cfg): int
+    /**
+     * Mede o que rendeu no fim da janela de cada fonte e ajusta os pesos
+     * (só tratado + aprovado conta para o peso; controle mede o ganho real).
+     *
+     * @param  list<FonteDeTarefas>  $fontes
+     * @param  list<string>  $erros
+     */
+    private function medirResultados(int $businessId, CarbonImmutable $hoje, array $fontes, array &$erros): int
     {
-        $janela = (int) ($cfg['janela_resultado_dias'] ?? 14);
-        $minimo = (float) ($cfg['sucesso_min_percent'] ?? 0.5);
-
-        $maduras = Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('acao_tipo', self::ACAO_COBRAR)
-            ->whereIn('status', [Tarefa::APROVADA, Tarefa::CONTROLE])
-            ->whereDate('ciclo_data', '<=', $hoje->subDays($janela)->toDateString())
-            ->whereNotIn('id', Resultado::query()->where('business_id', $businessId)->select('tarefa_id'))
-            ->orderBy('id')
-            ->get();
-
         $n = 0;
-        foreach ($maduras as $t) {
-            $titulos = (array) ($t->explicacao['titulos'] ?? []);
-            $ids = array_map('intval', array_keys($titulos));
-            $original = round((float) array_sum($titulos), 2);
-            $abertoHoje = $this->titulos->abertoHoje($businessId, $ids);
-            $recuperado = max(0.0, round($original - $abertoHoje, 2));
-            $sucesso = $original > 0 && $recuperado >= $minimo * $original;
-            $conta = $t->grupo === Tarefa::GRUPO_TRATADO && $t->status === Tarefa::APROVADA;
+        foreach ($fontes as $fonte) {
+            $maduras = Tarefa::query()
+                ->where('business_id', $businessId)
+                ->where('acao_tipo', $fonte->acaoTipo())
+                ->whereIn('status', [Tarefa::APROVADA, Tarefa::CONTROLE])
+                ->whereDate('ciclo_data', '<=', $hoje->subDays($fonte->janelaDias())->toDateString())
+                ->whereNotIn('id', Resultado::query()->where('business_id', $businessId)->select('tarefa_id'))
+                ->orderBy('id')
+                ->get();
 
-            DB::transaction(function () use ($t, $businessId, $hoje, $recuperado, $sucesso, $conta, $original, $abertoHoje): void {
-                Resultado::query()->create([
-                    'business_id'      => $businessId,
-                    'tarefa_id'        => $t->id,
-                    'acao_chave'       => $t->acao_chave,
-                    'grupo'            => $t->grupo,
-                    'contou_para_peso' => $conta,
-                    'sucesso'          => $sucesso,
-                    'rs_em_jogo'       => $t->rs_em_jogo,
-                    'rs_recuperado'    => $recuperado,
-                    'medido_em'        => $hoje->toDateString(),
-                    'dados'            => ['aberto_na_proposta' => $original, 'aberto_hoje' => $abertoHoje],
-                ]);
-                if ($conta) {
-                    $peso = Peso::query()->firstOrCreate(
-                        ['business_id' => $businessId, 'acao_chave' => $t->acao_chave],
-                        ['sucessos' => 0, 'tentativas' => 0],
-                    );
-                    Peso::query()->where('business_id', $businessId)->whereKey($peso->getKey())->update([
-                        'tentativas' => DB::raw('tentativas + 1'),
-                        'sucessos'   => DB::raw('sucessos + '.($sucesso ? 1 : 0)),
-                    ]);
+            foreach ($maduras as $t) {
+                try {
+                    $m = $fonte->medir($businessId, $t, $hoje);
+                } catch (\Throwable $e) {
+                    $erros[] = 'medir '.$fonte->acaoTipo().': '.$e->getMessage();
+
+                    continue;
                 }
-            });
-            $n++;
+                if ($m === null) {
+                    continue;
+                }
+                $conta = $t->grupo === Tarefa::GRUPO_TRATADO && $t->status === Tarefa::APROVADA;
+
+                DB::transaction(function () use ($t, $businessId, $hoje, $m, $conta): void {
+                    Resultado::query()->create([
+                        'business_id'      => $businessId,
+                        'tarefa_id'        => $t->id,
+                        'acao_chave'       => $t->acao_chave,
+                        'grupo'            => $t->grupo,
+                        'contou_para_peso' => $conta,
+                        'sucesso'          => (bool) $m['sucesso'],
+                        'rs_em_jogo'       => $t->rs_em_jogo,
+                        'rs_recuperado'    => round((float) $m['rs_recuperado'], 2),
+                        'medido_em'        => $hoje->toDateString(),
+                        'dados'            => $m['dados'],
+                    ]);
+                    if ($conta) {
+                        $peso = Peso::query()->firstOrCreate(
+                            ['business_id' => $businessId, 'acao_chave' => $t->acao_chave],
+                            ['sucessos' => 0, 'tentativas' => 0],
+                        );
+                        Peso::query()->where('business_id', $businessId)->whereKey($peso->getKey())->update([
+                            'tentativas' => DB::raw('tentativas + 1'),
+                            'sucessos'   => DB::raw('sucessos + '.($m['sucesso'] ? 1 : 0)),
+                        ]);
+                    }
+                });
+                $n++;
+            }
         }
 
         return $n;
@@ -285,15 +304,17 @@ final class CicloDoMotor
             ->all();
     }
 
-    /** @param  array<string, mixed>  $dados */
-    private function gravarSinal(int $businessId, CarbonImmutable $hoje, string $tipo, string $chave, float $valor, array $dados): void
+    /** @param  list<array{objetivo: string, tipo: string, chave: string, valor: float, dados: array<string, mixed>}>  $sinais */
+    private function gravarSinais(int $businessId, CarbonImmutable $hoje, array $sinais): void
     {
-        $existente = Sinal::query()->where('business_id', $businessId)->whereDate('ciclo_data', $hoje->toDateString())->where('tipo', $tipo)->where('chave', $chave)->first();
-        if ($existente !== null) {
-            $existente->update(['valor' => $valor, 'dados' => $dados]);
+        foreach ($sinais as $s) {
+            $existente = Sinal::query()->where('business_id', $businessId)->whereDate('ciclo_data', $hoje->toDateString())->where('tipo', $s['tipo'])->where('chave', $s['chave'])->first();
+            if ($existente !== null) {
+                $existente->update(['valor' => $s['valor'], 'dados' => $s['dados']]);
 
-            return;
+                continue;
+            }
+            Sinal::query()->create(['business_id' => $businessId, 'ciclo_data' => $hoje->toDateString(), 'objetivo' => $s['objetivo'], 'tipo' => $s['tipo'], 'chave' => $s['chave'], 'valor' => $s['valor'], 'dados' => $s['dados']]);
         }
-        Sinal::query()->create(['business_id' => $businessId, 'ciclo_data' => $hoje->toDateString(), 'objetivo' => self::OBJETIVO_CAIXA, 'tipo' => $tipo, 'chave' => $chave, 'valor' => $valor, 'dados' => $dados]);
     }
 }

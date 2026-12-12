@@ -152,6 +152,17 @@ Modules/Forja/Tests/Feature/ForjaSaudeServiceTest.php
 Modules/Forja/Tests/Feature/Motor/MotorRegrasTest.php
 Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php
 Modules/Forja/Tests/Feature/Motor/MotorArquiteturaTest.php
+# Fase 2: resumo da manhã, ciclo de eventos e as 11 fontes dos 5 objetivos (tabelas sintéticas).
+Modules/Forja/Tests/Feature/Motor/MotorResumoTest.php
+Modules/Forja/Tests/Feature/Motor/Fontes/CaixaVendasFontesTest.php
+Modules/Forja/Tests/Feature/Motor/Fontes/EntregaMargemFiscalFontesTest.php
+# Fase 3: ações com envio desligado, leitor de respostas, pesos entre empresas, relatório mensal, conversa.
+Modules/Forja/Tests/Feature/Motor/MotorExecucaoTest.php
+Modules/Forja/Tests/Feature/Motor/MotorRespostasTest.php
+Modules/Forja/Tests/Feature/Motor/MotorAcoesArquiteturaTest.php
+Modules/Forja/Tests/Feature/Motor/MotorPesosGlobaisTest.php
+Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php
+Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
 tests/Feature/Form
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php

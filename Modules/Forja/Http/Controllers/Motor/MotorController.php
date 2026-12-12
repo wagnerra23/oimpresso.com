@@ -5,14 +5,20 @@ declare(strict_types=1);
 namespace Modules\Forja\Http\Controllers\Motor;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Forja\Entities\Motor\Conversa;
 use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\ConversaComDono;
+use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\PainelDoDono;
+use Modules\Forja\Services\Motor\RelatorioMensal;
 
 /**
  * Tela do dono: as tarefas que o motor propôs hoje, com a conta de cada uma, e os
@@ -22,6 +28,14 @@ use Modules\Forja\Services\Motor\DecisaoDoDono;
  * consulta repete o filtro `business_id` além do escopo global dos models.
  * Quem decide é o dono da empresa (papel `Admin#<empresa>`) ou o superadmin.
  * Casos do grupo de controle nunca aparecem aqui — é o que mantém a medição honesta.
+ *
+ * No topo, o resumo da manhã do dia (montado por regra às 06:00); abrir a tela pelo
+ * dono marca o resumo como lido. As propostas vêm numa lista só, por nota, e a tela
+ * filtra por objetivo com as contagens de `objetivos`.
+ *
+ * "Pergunte ao motor" (`conversar`): o dono pergunta em texto livre e o motor responde
+ * por regra com os números da empresa, citando as fontes. A conversa nunca muda
+ * configuração nem decide tarefa; a pergunta é dado, não instrução.
  */
 class MotorController extends Controller
 {
@@ -66,7 +80,13 @@ class MotorController extends Controller
         $tratadoMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_TRATADO)->where('contou_para_peso', true);
         $controleMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_CONTROLE);
 
+        $painel = app(PainelDoDono::class);
+        $user = $request->user();
+        $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
+
         return Inertia::render('Forja/Motor/Index', [
+            'resumo'     => $painel->resumoDoDia($businessId, $abertoPeloDono),
+            'objetivos'  => $painel->objetivos($businessId),
             'propostas'  => $propostas,
             'decididas'  => $decididas,
             'caixa'      => [
@@ -81,7 +101,56 @@ class MotorController extends Controller
                 'controle' => ['medidas' => (clone $controleMedido)->count(), 'sucessos' => (clone $controleMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $controleMedido)->sum('rs_recuperado'), 2)],
             ],
             'envioLigado' => false,
+            'conversa'    => $this->conversaRecente($businessId),
+            'relatorio'   => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
         ]);
+    }
+
+    /**
+     * Pergunta do dono ao motor. Responde em JSON, por regra; nunca decide nem muda nada.
+     * Até 500 caracteres; até 30 perguntas por hora por usuário.
+     */
+    public function conversar(Request $request, ConversaComDono $conversa): JsonResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'pergunta' => ['required', 'string', 'max:'.ConversaComDono::LIMITE_CARACTERES],
+        ]);
+
+        try {
+            $troca = $conversa->conversar($businessId, (int) $request->user()->id, (string) $dados['pergunta']);
+        } catch (ConversaLimiteExcedido $e) {
+            return response()->json(['message' => $e->getMessage()], 429, ['Retry-After' => (string) max(1, $e->segundos)]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage(), 'errors' => ['pergunta' => [$e->getMessage()]]], 422);
+        }
+
+        return response()->json($troca);
+    }
+
+    /**
+     * As últimas 10 trocas da conversa da empresa, da mais antiga para a mais nova.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function conversaRecente(int $businessId): array
+    {
+        return Conversa::query()
+            ->where('business_id', $businessId)
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get()
+            ->reverse()
+            ->map(fn (Conversa $c) => [
+                'id'           => $c->id,
+                'pergunta'     => $c->pergunta,
+                'resposta'     => $c->resposta,
+                'fontes'       => $c->fontes ?? [],
+                'redigido_por' => $c->redigido_por,
+                'criada_em'    => $c->created_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
     }
 
     public function decidir(Request $request, int $tarefa, DecisaoDoDono $decisao): RedirectResponse

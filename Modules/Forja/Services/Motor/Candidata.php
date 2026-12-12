@@ -19,6 +19,17 @@ final class Candidata
     public ?string $aviso = null;
 
     /**
+     * De quem/que é a tarefa, para as regras de conflito entre ações (ex.: `cliente:10`,
+     * `orcamento:55`). Null = a própria `chave`.
+     */
+    public ?string $assunto = null;
+
+    public function assunto(): string
+    {
+        return $this->assunto ?? $this->chave;
+    }
+
+    /**
      * @param  array<string, mixed>  $explicacao
      */
     public function __construct(

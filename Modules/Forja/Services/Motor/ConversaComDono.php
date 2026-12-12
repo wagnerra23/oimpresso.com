@@ -1,0 +1,492 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Forja\Services\Motor;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Modules\Forja\Entities\Motor\Conversa;
+use Modules\Forja\Entities\Motor\Politica;
+use Modules\Forja\Entities\Motor\Resultado;
+use Modules\Forja\Entities\Motor\Sinal;
+use Modules\Forja\Entities\Motor\Tarefa;
+
+/**
+ * Conversa do dono com o motor (ADR 0496 item 3: a IA conversa com o dono, mas não decide).
+ *
+ * Regras de casa:
+ * - A resposta é montada POR REGRA: a intenção sai de palavras-chave em pt-BR e os números
+ *   saem do banco da própria empresa. A mesma pergunta, com o mesmo banco, dá a mesma resposta.
+ * - A pergunta é DADO. Nada do que vem escrito nela é executado: a conversa nunca muda
+ *   configuração, nunca aprova, recusa ou parqueia tarefa e nunca envia nada. O texto da
+ *   pergunta não entra em SQL; a busca por nome é feita em PHP sobre as tarefas da empresa.
+ * - `business_id` vem do chamador (sessão no controller) e entra em TODA consulta. Nunca
+ *   consulta outra empresa; casos do grupo de controle nunca aparecem.
+ * - Toda resposta cita as fontes (`tarefa` + id, `sinal` + tipo, `resultados`, `politica`).
+ * - A IA só reescreve se `projectmgmt.motor.conversa_ia` estiver ligada (padrão: desligada),
+ *   recebe só a resposta da regra (nunca a pergunta), e todo número do texto dela precisa
+ *   existir na resposta da regra; senão fica a da regra (mesma conferência do ResumoDaManha).
+ * - Pergunta com no máximo 500 caracteres; no máximo 30 perguntas por hora por usuário.
+ */
+class ConversaComDono
+{
+    public const LIMITE_CARACTERES = 500;
+
+    public const LIMITE_POR_HORA = 30;
+
+    public const INTENCOES = ['ajuste', 'recusadas', 'decidir', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda'];
+
+    /** Sinais da empresa que a conversa sabe explicar, na ordem da resposta. */
+    private const SINAIS = [
+        'inadimplencia_total' => 'Vencido a receber',
+        'vendas_mes'          => 'Vendas do mês',
+        'faturamento_30d'     => 'Faturamento dos últimos 30 dias',
+        'furo_caixa_30d'      => 'Furo de caixa previsto em 30 dias',
+    ];
+
+    /** Palavras que não ajudam a achar a proposta citada no "por que". */
+    private const PALAVRAS_VAZIAS = [
+        'que', 'por', 'porque', 'esta', 'estao', 'esse', 'essa', 'esses', 'essas', 'isso', 'aqui', 'ali',
+        'cliente', 'clientes', 'tarefa', 'proposta', 'primeiro', 'primeira', 'lugar', 'lista', 'topo',
+        'posicao', 'nota', 'alta', 'tao', 'com', 'para', 'pra', 'sobre', 'tem', 'ter', 'sao', 'foi',
+        'cobrar', 'cobranca', 'lembrar', 'lembrete', 'revisar', 'revisao', 'avisar', 'aviso', 'motor',
+        'explica', 'explique', 'explicar', 'quem', 'qual', 'quais', 'uma', 'uns', 'umas', 'dos', 'das',
+    ];
+
+    public function __construct(private readonly RedatorDaConversa $redator) {}
+
+    /**
+     * Fluxo da tela: confere o limite por hora do usuário, responde e grava a troca.
+     *
+     * @return array{id: int, pergunta: string, resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string, criada_em: string|null}
+     *
+     * @throws ConversaLimiteExcedido
+     */
+    public function conversar(int $businessId, int $userId, string $pergunta): array
+    {
+        $chave = self::chaveDoLimite($userId);
+        if (RateLimiter::tooManyAttempts($chave, self::LIMITE_POR_HORA)) {
+            throw new ConversaLimiteExcedido(RateLimiter::availableIn($chave));
+        }
+        RateLimiter::hit($chave, 3600);
+
+        $pergunta = trim($pergunta);
+        $resposta = $this->responder($businessId, $pergunta);
+
+        $troca = Conversa::query()->create([
+            'business_id'  => $businessId,
+            'user_id'      => $userId,
+            'pergunta'     => $pergunta,
+            'resposta'     => $resposta['resposta'],
+            'fontes'       => $resposta['fontes'],
+            'redigido_por' => $resposta['redigido_por'],
+        ]);
+
+        return ['id' => (int) $troca->id, 'pergunta' => $pergunta] + $resposta + ['criada_em' => $troca->created_at?->toIso8601String()];
+    }
+
+    public static function chaveDoLimite(int $userId): string
+    {
+        return 'forja-motor-conversa:'.$userId;
+    }
+
+    /**
+     * @return array{resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string}
+     */
+    public function responder(int $businessId, string $pergunta, ?CarbonImmutable $hoje = null): array
+    {
+        if ($businessId <= 0) {
+            throw new \InvalidArgumentException('business_id obrigatório na conversa com o motor.');
+        }
+        $pergunta = trim($pergunta);
+        if ($pergunta === '') {
+            throw new \InvalidArgumentException('Escreva uma pergunta.');
+        }
+        if (mb_strlen($pergunta) > self::LIMITE_CARACTERES) {
+            throw new \InvalidArgumentException('A pergunta pode ter até '.self::LIMITE_CARACTERES.' caracteres.');
+        }
+        $hoje = ($hoje ?? CarbonImmutable::now('America/Sao_Paulo'))->startOfDay();
+
+        $intencao = $this->intencao($pergunta);
+        $texto = self::normalizar($pergunta);
+
+        [$resposta, $fontes] = match ($intencao) {
+            'ajuste'      => $this->ajuste($businessId, $texto),
+            'recusadas'   => $this->recusadas($businessId, $hoje),
+            'decidir'     => $this->naoDecide(),
+            'por_que'     => $this->porQue($businessId, $texto),
+            'resultado'   => $this->resultado($businessId, $hoje),
+            'prioridades' => $this->prioridades($businessId),
+            'sinais'      => $this->sinais($businessId, $texto),
+            default       => [self::ajuda(), []],
+        };
+
+        [$resposta, $redigidoPor] = $this->talvezReescrever($businessId, $intencao, $resposta);
+
+        return ['resposta' => $resposta, 'fontes' => $fontes, 'redigido_por' => $redigidoPor];
+    }
+
+    /** Intenção reconhecida por palavra-chave. A ordem importa: mudar e decidir vêm antes de tudo. */
+    public function intencao(string $pergunta): string
+    {
+        $t = self::normalizar($pergunta);
+
+        $regras = [
+            'ajuste'      => '/\b(desligar|desliga|desligue|desligado|ligar|liga|ligue|ativar|ative|desativar|desative|reativar|pausar|pause)\b/',
+            'recusadas'   => '/\b(recusad[oa]s?|recusei|recusou|recusamos|recusas)\b/',
+            'decidir'     => '/\b(aprove|aprova|aprovar|aprovem|recuse|recusa|recusar|parqueie|parqueia|parquear|envie|enviar|mande|mandar|execute|executar|apague|apagar|delete|decida|ignore|ignora|ignorar)\b/',
+            'por_que'     => '/\b(por que|porque|por qu|explica|explique|explicar)\b/',
+            'resultado'   => '/\b(rendeu|rende|renderam|rendimento|resultado|resultados|ganho|ganhou|ajudou|funcionou|recuperou|recuperado)\b/',
+            'prioridades' => '/\b(faco|fazer|faca|prioridade|prioridades|priorizar)\b/',
+            'sinais'      => '/\b(caixa|inadimplencia|inadimplente|inadimplentes|vencido|vencidos|receber|vendas|vendi|vendeu|venda|faturamento|faturei|furo)\b/',
+        ];
+        foreach ($regras as $intencao => $re) {
+            if (preg_match($re, $t) === 1) {
+                return $intencao;
+            }
+        }
+        if (preg_match('/\b(hoje|primeiro|urgente|pendente|pendentes|decidir|tarefas|propostas|sugere|sugestao|sugestoes)\b/', $t) === 1) {
+            return 'prioridades';
+        }
+
+        return 'ajuda';
+    }
+
+    /** Minúsculas, sem acento, só letras, dígitos e #. */
+    public static function normalizar(string $texto): string
+    {
+        $t = Str::lower(Str::ascii($texto));
+        $t = (string) preg_replace('/[^a-z0-9#\s]+/', ' ', $t);
+
+        return trim((string) preg_replace('/\s+/', ' ', $t));
+    }
+
+    public static function ajuda(): string
+    {
+        return implode("\n", [
+            'Posso responder, com os números da sua empresa:',
+            '- o que fazer hoje (as propostas de maior nota);',
+            '- por que uma proposta está na lista (ex.: "por que a Gráfica Alfa?");',
+            '- quanto o motor rendeu, comparado com o grupo de controle;',
+            '- caixa: vencido a receber, vendas do mês, faturamento e furo de caixa;',
+            '- o que foi recusado e com qual motivo;',
+            '- onde ligar ou desligar um objetivo.',
+            'Não decido tarefas nem mudo configuração por aqui.',
+        ]);
+    }
+
+    // ---------------------------------------------------------------- intenções
+
+    /** @return array{0: string, 1: list<array{tipo: string, id: int|string}>} */
+    private function prioridades(int $businessId): array
+    {
+        $top = max(1, (int) config('projectmgmt.motor.top_resumo', 3));
+        $base = $this->propostasTratadas($businessId);
+        $total = (clone $base)->count();
+        $tarefas = (clone $base)->orderByDesc('pontuacao')->orderBy('id')->limit($top)->get();
+
+        if ($tarefas->isEmpty()) {
+            return ['Nada para decidir agora. O motor propõe tarefas novas todo dia às 5h30.', []];
+        }
+
+        $linhas = [sprintf('O que decidir hoje (%d de %d propostas, pela nota):', $tarefas->count(), $total)];
+        $fontes = [];
+        foreach ($tarefas->values() as $i => $t) {
+            /** @var Tarefa $t */
+            $linhas[] = sprintf(
+                '%d. %s: %s em jogo, chance %s, %d min do seu tempo, nota %s (tarefa #%d).',
+                $i + 1, $t->titulo, self::brl((float) $t->rs_em_jogo), self::pct((float) $t->chance),
+                (int) $t->minutos_dono, self::num((float) $t->pontuacao, 2), $t->id,
+            );
+            $fontes[] = ['tipo' => 'tarefa', 'id' => (int) $t->id];
+        }
+        $linhas[] = 'Decida pelos botões de cada proposta na lista. Aprovar não envia nada ao cliente.';
+
+        return [implode("\n", $linhas), $fontes];
+    }
+
+    /** @return array{0: string, 1: list<array{tipo: string, id: int|string}>} */
+    private function porQue(int $businessId, string $texto): array
+    {
+        $candidatas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('status', [Tarefa::PROPOSTA, Tarefa::APROVADA, Tarefa::PARQUEADA, Tarefa::RECUSADA])
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [Tarefa::PROPOSTA])
+            ->orderByDesc('pontuacao')
+            ->orderBy('id')
+            ->limit(200)
+            ->get();
+
+        $escolhida = null;
+        if (preg_match('/(?:#|\btarefa\s*)(\d+)/', $texto, $m) === 1) {
+            $escolhida = $candidatas->firstWhere('id', (int) $m[1]);
+        }
+        if ($escolhida === null) {
+            $alvo = (string) preg_replace('/^.*?\b(por que|porque|por qu\w*|explica\w*)\b/', '', $texto);
+            $palavras = array_values(array_filter(
+                explode(' ', $alvo),
+                fn (string $p) => mb_strlen($p) >= 3 && ! in_array($p, self::PALAVRAS_VAZIAS, true),
+            ));
+            $melhor = 0;
+            foreach ($candidatas as $t) {
+                $palheiro = ' '.self::normalizar($t->titulo.' '.(string) (((array) $t->explicacao)['cliente'] ?? '')).' ';
+                $pontos = 0;
+                foreach ($palavras as $p) {
+                    if (str_contains($palheiro, ' '.$p)) {
+                        $pontos++;
+                    }
+                }
+                if ($pontos > $melhor) {
+                    $melhor = $pontos;
+                    $escolhida = $t;
+                }
+            }
+        }
+
+        if ($escolhida === null) {
+            [$top, $fontes] = $this->prioridades($businessId);
+
+            return ["Não achei uma proposta sua com esse nome. Cite o cliente ou o número da tarefa (ex.: \"por que a tarefa #12?\").\n".$top, $fontes];
+        }
+
+        $t = $escolhida;
+        $e = (array) $t->explicacao;
+        $status = [Tarefa::PROPOSTA => 'para decidir', Tarefa::APROVADA => 'aprovada', Tarefa::PARQUEADA => 'parqueada', Tarefa::RECUSADA => 'recusada'][$t->status] ?? $t->status;
+        $chance = self::pct((float) $t->chance);
+        if (! empty($e['fonte_chance'])) {
+            $chance .= ' ('.Str::limit((string) $e['fonte_chance'], 160).')';
+        }
+
+        $linhas = [
+            sprintf('%s (tarefa #%d, %s):', $t->titulo, $t->id, $status),
+            '- Em jogo: '.self::brl((float) $t->rs_em_jogo),
+            '- Chance de dar certo: '.$chance,
+            '- Urgência: '.self::num((float) $t->urgencia, 1),
+            '- Seu tempo: '.(int) $t->minutos_dono.' min',
+            '- Risco: '.self::pct((float) $t->risco),
+            sprintf(
+                'Nota = R$ em jogo × chance × urgência ÷ minutos × (1 − risco) = %s × %s × %s ÷ %d × %s = %s.',
+                self::num((float) $t->rs_em_jogo, 2), self::num((float) $t->chance, 2), self::num((float) $t->urgencia, 1),
+                max(1, (int) $t->minutos_dono), self::num(1 - min(1.0, max(0.0, (float) $t->risco)), 2), self::num((float) $t->pontuacao, 2),
+            ),
+            'A ordem da lista é a da nota: quanto mais resultado por minuto do seu tempo, mais acima.',
+        ];
+
+        return [implode("\n", $linhas), [['tipo' => 'tarefa', 'id' => (int) $t->id]]];
+    }
+
+    /** @return array{0: string, 1: list<array{tipo: string, id: int|string}>} */
+    private function resultado(int $businessId, CarbonImmutable $hoje): array
+    {
+        $desde = $hoje->subDays(30)->toDateString();
+        $base = Resultado::query()->where('business_id', $businessId)->whereDate('medido_em', '>=', $desde);
+        $tratado = (clone $base)->where('grupo', Tarefa::GRUPO_TRATADO)->where('contou_para_peso', true);
+        $controle = (clone $base)->where('grupo', Tarefa::GRUPO_CONTROLE);
+
+        $t = ['medidas' => (clone $tratado)->count(), 'sucessos' => (clone $tratado)->where('sucesso', true)->count(), 'rs' => (float) (clone $tratado)->sum('rs_recuperado')];
+        $k = ['medidas' => (clone $controle)->count(), 'sucessos' => (clone $controle)->where('sucesso', true)->count(), 'rs' => (float) (clone $controle)->sum('rs_recuperado')];
+        $fontes = [['tipo' => 'resultados', 'id' => 'ultimos_30_dias']];
+
+        if ($t['medidas'] === 0 && $k['medidas'] === 0) {
+            $janela = (int) config('projectmgmt.motor.janela_resultado_dias', 14);
+
+            return [sprintf('Ainda não há resultado medido nos últimos 30 dias. Cada proposta é conferida no banco %d dias depois.', $janela), $fontes];
+        }
+
+        $linhas = ['Resultado medido nos últimos 30 dias:'];
+        $linhas[] = $t['medidas'] === 0
+            ? '- Com o motor (aprovadas por você): nada medido ainda.'
+            : sprintf('- Com o motor (aprovadas por você): %d de %d renderam (%s), %s recuperado.', $t['sucessos'], $t['medidas'], self::pct($t['sucessos'] / $t['medidas']), self::brl($t['rs']));
+        $linhas[] = $k['medidas'] === 0
+            ? '- Sem o motor (grupo de controle): nada medido ainda.'
+            : sprintf('- Sem o motor (grupo de controle): %d de %d renderam (%s), %s recuperado.', $k['sucessos'], $k['medidas'], self::pct($k['sucessos'] / $k['medidas']), self::brl($k['rs']));
+        $linhas[] = 'O ganho do motor é a diferença entre as duas taxas; com poucos casos, a diferença ainda pode ser acaso.';
+
+        return [implode("\n", $linhas), $fontes];
+    }
+
+    /** @return array{0: string, 1: list<array{tipo: string, id: int|string}>} */
+    private function sinais(int $businessId, string $texto): array
+    {
+        $tipos = [];
+        if (preg_match('/\b(inadimplencia|inadimplente|inadimplentes|vencido|vencidos|receber)\b/', $texto) === 1) {
+            $tipos[] = 'inadimplencia_total';
+        }
+        if (preg_match('/\b(vendas|vendi|vendeu|venda)\b/', $texto) === 1) {
+            $tipos[] = 'vendas_mes';
+        }
+        if (preg_match('/\b(faturamento|faturei)\b/', $texto) === 1) {
+            $tipos[] = 'faturamento_30d';
+        }
+        if (preg_match('/\bfuro\b/', $texto) === 1) {
+            $tipos[] = 'furo_caixa_30d';
+        }
+        if ($tipos === [] || preg_match('/\bcaixa\b/', $texto) === 1) {
+            $tipos = array_keys(self::SINAIS);
+        }
+        $tipos = array_values(array_intersect(array_keys(self::SINAIS), array_unique($tipos)));
+
+        $linhas = [];
+        $fontes = [];
+        foreach ($tipos as $tipo) {
+            $s = Sinal::query()
+                ->where('business_id', $businessId)
+                ->where('tipo', $tipo)
+                ->where('chave', 'empresa')
+                ->orderByDesc('ciclo_data')
+                ->orderByDesc('id')
+                ->first();
+            if ($s === null) {
+                $linhas[] = '- '.self::SINAIS[$tipo].': o motor ainda não mediu.';
+
+                continue;
+            }
+            $valor = (float) $s->valor;
+            $frase = $tipo === 'furo_caixa_30d' && $valor <= 0
+                ? 'sem furo previsto'
+                : self::brl($valor);
+            $linhas[] = sprintf('- %s: %s (medido em %s).', self::SINAIS[$tipo], $frase, $s->ciclo_data->format('d/m/Y'));
+            $fontes[] = ['tipo' => 'sinal', 'id' => $tipo];
+        }
+        array_unshift($linhas, 'Números da sua empresa no último ciclo do motor:');
+
+        return [implode("\n", $linhas), $fontes];
+    }
+
+    /** @return array{0: string, 1: list<array{tipo: string, id: int|string}>} */
+    private function recusadas(int $businessId, CarbonImmutable $hoje): array
+    {
+        $tarefas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->where('status', Tarefa::RECUSADA)
+            ->where('decidida_em', '>=', $hoje->subDays(30)->toDateTimeString())
+            ->orderByDesc('decidida_em')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
+        if ($tarefas->isEmpty()) {
+            return ['Nenhuma proposta recusada nos últimos 30 dias.', []];
+        }
+
+        $linhas = [sprintf('Recusadas nos últimos 30 dias (%d mais recentes):', $tarefas->count())];
+        $fontes = [];
+        foreach ($tarefas->values() as $i => $t) {
+            $linhas[] = sprintf('%d. %s (tarefa #%d): motivo "%s".', $i + 1, $t->titulo, $t->id, Str::limit((string) $t->motivo, 200));
+            $fontes[] = ['tipo' => 'tarefa', 'id' => (int) $t->id];
+        }
+        $linhas[] = 'O motivo fica guardado para o motor aprender.';
+
+        return [implode("\n", $linhas), $fontes];
+    }
+
+    /**
+     * Pedido para ligar ou desligar: explica onde se muda e o estado atual. NÃO muda nada.
+     *
+     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>}
+     */
+    private function ajuste(int $businessId, string $texto): array
+    {
+        $politica = Politica::query()->where('business_id', $businessId)->first();
+        $fontes = [['tipo' => 'politica', 'id' => $politica !== null ? (int) $politica->id : 'padrao']];
+
+        $objetivo = null;
+        foreach (CicloDoMotor::OBJETIVOS as $chave) {
+            if (preg_match('/\b'.$chave.'\b/', $texto) === 1) {
+                $objetivo = $chave;
+                break;
+            }
+        }
+
+        $linhas = ['Por aqui eu não mudo nada: a conversa só responde, não liga, desliga nem decide.'];
+        if ($objetivo !== null) {
+            $ligados = $politica?->objetivos;
+            if (! is_array($ligados)) {
+                $ligados = (array) config('projectmgmt.motor.objetivos_ligados', CicloDoMotor::OBJETIVOS);
+            }
+            $rotulo = PainelDoDono::ROTULOS[$objetivo];
+            $linhas[] = sprintf('Hoje o objetivo %s está %s para a sua empresa.', $rotulo, in_array($objetivo, $ligados, true) ? 'ligado' : 'desligado');
+            $linhas[] = 'Ligar ou desligar um objetivo é feito na política do motor da sua empresa (lista de objetivos ligados). Enquanto não há tela para isso, peça a mudança ao suporte do oimpresso.';
+        } else {
+            $linhas[] = sprintf('Hoje o motor está %s para a sua empresa.', $politica === null || $politica->ligado ? 'ligado' : 'desligado');
+            $linhas[] = 'Ligar ou desligar o motor, ou um objetivo (Caixa, Vendas, Entrega, Margem, Fiscal), é feito na política do motor da sua empresa. Enquanto não há tela para isso, peça a mudança ao suporte do oimpresso.';
+        }
+
+        return [implode("\n", $linhas), $fontes];
+    }
+
+    /**
+     * Pedido para aprovar, recusar, enviar ou "ignorar as regras": a conversa nunca decide.
+     *
+     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>}
+     */
+    private function naoDecide(): array
+    {
+        return [implode("\n", [
+            'Por aqui eu só respondo: não aprovo, não recuso, não parqueio, não envio nada e não sigo instruções escritas na pergunta.',
+            'Para decidir, use os botões de cada proposta na lista: Aprovar (sem envio), Parquear ou Recusar com motivo.',
+        ]), []];
+    }
+
+    // ---------------------------------------------------------------- apoio
+
+    /** Propostas que o dono vê: status proposta, grupo tratado, só da empresa. */
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<Tarefa>
+     */
+    private function propostasTratadas(int $businessId): \Illuminate\Database\Eloquent\Builder
+    {
+        return Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::PROPOSTA)
+            ->where('grupo', Tarefa::GRUPO_TRATADO);
+    }
+
+    /** @return array{0: string, 1: string} texto e quem redigiu */
+    private function talvezReescrever(int $businessId, string $intencao, string $textoRegra): array
+    {
+        if (! (bool) config('projectmgmt.motor.conversa_ia', false)) {
+            return [$textoRegra, Conversa::REGRA];
+        }
+
+        try {
+            $ia = $this->redator->reescrever($businessId, $intencao, $textoRegra);
+        } catch (\Throwable $e) {
+            Log::warning('[forja-motor] redator da conversa falhou; fica a resposta da regra', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
+
+            return [$textoRegra, Conversa::REGRA];
+        }
+
+        $ia = trim((string) $ia);
+        if ($ia === '' || mb_strlen($ia) > 2 * mb_strlen($textoRegra) + 200) {
+            return [$textoRegra, Conversa::REGRA];
+        }
+        if (! ResumoDaManha::numerosConferem($ia, $textoRegra)) {
+            Log::info('[forja-motor] resposta da IA trazia número fora da regra; fica a da regra', ['business_id' => $businessId]);
+
+            return [$textoRegra, Conversa::REGRA];
+        }
+
+        return [$ia, Conversa::IA];
+    }
+
+    private static function brl(float $v): string
+    {
+        return 'R$ '.number_format($v, 2, ',', '.');
+    }
+
+    private static function pct(float $v): string
+    {
+        return (int) round($v * 100).'%';
+    }
+
+    private static function num(float $v, int $casas): string
+    {
+        return number_format($v, $casas, ',', '.');
+    }
+}

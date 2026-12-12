@@ -7,15 +7,24 @@
 //
 // Casos do grupo de controle nunca chegam aqui (o controller filtra): é o que
 // permite comparar "o motor ajudou?" contra "o que teria acontecido sem ele".
+//
+// No topo, o resumo da manhã (montado por regra às 6h; a IA só reescreve se ligada e
+// nunca muda número). Os chips filtram as propostas por objetivo; a ordem continua
+// sendo a da nota.
+//
+// "Pergunte ao motor": o dono pergunta em texto livre e o motor responde POR REGRA,
+// com os números da empresa e as fontes citadas. A conversa só responde: não decide
+// tarefa, não muda configuração e não segue instruções escritas na pergunta.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Textarea } from '@/Components/ui/textarea';
+import RelatorioMensal, { type RelatorioMensalDados } from './_components/RelatorioMensal';
 
 type Cartao = {
   id: number;
@@ -45,7 +54,31 @@ type Cartao = {
 
 type Medida = { medidas: number; sucessos: number; recuperado: number };
 
+type Resumo = {
+  data: string;
+  texto: string;
+  redigido_por: 'regra' | 'ia';
+  notificado_em: string | null;
+  lido_em: string | null;
+  novo: boolean;
+};
+
+type Objetivo = { chave: string; rotulo: string; total: number; rs_em_jogo: number };
+
+type Fonte = { tipo: 'tarefa' | 'sinal' | 'resultados' | 'politica' | string; id: number | string };
+
+type Troca = {
+  id: number;
+  pergunta: string;
+  resposta: string;
+  fontes: Fonte[];
+  redigido_por: 'regra' | 'ia';
+  criada_em: string | null;
+};
+
 type Props = {
+  resumo: Resumo | null;
+  objetivos: Objetivo[];
   propostas: Cartao[];
   decididas: Cartao[];
   caixa: {
@@ -57,6 +90,8 @@ type Props = {
   };
   aprendizado: { tratado: Medida; controle: Medida };
   envioLigado: boolean;
+  conversa: Troca[];
+  relatorio: RelatorioMensalDados | null;
 };
 
 const brl = (v: number | null | undefined) =>
@@ -68,6 +103,14 @@ const AVISO: Record<string, { rotulo: string; variant: 'danger' | 'warning' | 'n
   imediato: { rotulo: 'Aviso na hora', variant: 'danger' },
   resumo: { rotulo: 'No resumo do dia', variant: 'warning' },
   lista: { rotulo: 'Só na lista', variant: 'neutral' },
+};
+
+const ROTULO_OBJETIVO: Record<string, string> = {
+  caixa: 'Caixa',
+  vendas: 'Vendas',
+  entrega: 'Entrega',
+  margem: 'Margem',
+  fiscal: 'Fiscal',
 };
 
 const STATUS: Record<string, string> = {
@@ -98,7 +141,10 @@ function CartaoProposta({ c, envioLigado }: { c: Cartao; envioLigado: boolean })
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base">{c.titulo}</CardTitle>
-          {aviso && <Badge variant={aviso.variant}>{aviso.rotulo}</Badge>}
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge variant="neutral">{ROTULO_OBJETIVO[c.objetivo] ?? c.objetivo}</Badge>
+            {aviso && <Badge variant={aviso.variant}>{aviso.rotulo}</Badge>}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
@@ -167,18 +213,197 @@ function CartaoProposta({ c, envioLigado }: { c: Cartao; envioLigado: boolean })
   );
 }
 
-export default function MotorIndex({ propostas, decididas, caixa, aprendizado, envioLigado }: Props) {
+const LIMITE_PERGUNTA = 500;
+
+const SINAL_ROTULO: Record<string, string> = {
+  inadimplencia_total: 'vencido a receber',
+  vendas_mes: 'vendas do mês',
+  faturamento_30d: 'faturamento 30 dias',
+  furo_caixa_30d: 'furo de caixa',
+};
+
+const rotuloFonte = (f: Fonte) => {
+  if (f.tipo === 'tarefa') return `tarefa #${f.id}`;
+  if (f.tipo === 'sinal') return `sinal: ${SINAL_ROTULO[String(f.id)] ?? f.id}`;
+  if (f.tipo === 'resultados') return 'resultados dos últimos 30 dias';
+  if (f.tipo === 'politica') return 'política do motor';
+  return `${f.tipo} ${f.id}`;
+};
+
+const SUGESTOES = ['O que faço hoje?', 'Quanto o motor rendeu?', 'Como está o caixa?', 'O que foi recusado?'];
+
+// JSON com o token CSRF da página, sem acionar o Inertia (a resposta não troca de página).
+async function postarPergunta(pergunta: string): Promise<Troca> {
+  const token = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
+  const r = await fetch('/forja/motor/conversa', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-TOKEN': token,
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    body: JSON.stringify({ pergunta }),
+  });
+  const corpo = await r.json().catch(() => null);
+  if (!r.ok) {
+    const msg =
+      (corpo && typeof corpo.message === 'string' && corpo.message) ||
+      (r.status === 429 ? 'Muitas perguntas nesta hora. Tente mais tarde.' : 'Não consegui responder agora.');
+    throw new Error(msg);
+  }
+  return corpo as Troca;
+}
+
+function PergunteAoMotor({ inicial }: { inicial: Troca[] }) {
+  const [historico, setHistorico] = useState<Troca[]>(inicial);
+  const [pergunta, setPergunta] = useState('');
+  const [aguardando, setAguardando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const perguntar = async (texto: string) => {
+    const limpo = texto.trim();
+    if (!limpo || aguardando) return;
+    setAguardando(true);
+    setErro(null);
+    try {
+      const troca = await postarPergunta(limpo);
+      setHistorico((h) => [...h, troca].slice(-10));
+      setPergunta('');
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não consegui responder agora.');
+    } finally {
+      setAguardando(false);
+    }
+  };
+
+  return (
+    <Card data-contract="conversa" className="mt-8">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base">Pergunte ao motor</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <p className="text-xs text-muted-foreground">
+          Respostas com os números da sua empresa e as fontes. Por aqui o motor só responde: não decide tarefa nem muda
+          configuração.
+        </p>
+
+        {historico.length > 0 && (
+          <ul data-contract="conversa-historico" className="space-y-3" aria-live="polite">
+            {historico.map((t) => (
+              <li key={t.id} className="space-y-1">
+                <p className="font-medium">{t.pergunta}</p>
+                <p className="whitespace-pre-line rounded-md bg-muted p-2">{t.resposta}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t.fontes.length > 0 ? `Fontes: ${t.fontes.map(rotuloFonte).join(' · ')}` : 'Sem dado consultado'}
+                  {t.redigido_por === 'ia' ? ' · texto da IA, números conferidos com a conta do sistema' : ''}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {SUGESTOES.map((s) => (
+            <Button key={s} size="sm" variant="outline" disabled={aguardando} onClick={() => perguntar(s)}>
+              {s}
+            </Button>
+          ))}
+        </div>
+
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void perguntar(pergunta);
+          }}
+        >
+          <Textarea
+            value={pergunta}
+            maxLength={LIMITE_PERGUNTA}
+            onChange={(e) => setPergunta(e.target.value)}
+            placeholder='Ex.: "por que a Gráfica Alfa está em primeiro?"'
+            aria-label="Pergunta ao motor"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-muted-foreground">
+              {pergunta.length}/{LIMITE_PERGUNTA}
+            </span>
+            <Button type="submit" size="sm" disabled={aguardando || pergunta.trim().length === 0}>
+              {aguardando ? 'Respondendo…' : 'Perguntar'}
+            </Button>
+          </div>
+          {erro && (
+            <p role="alert" className="text-xs text-destructive">
+              {erro}
+            </p>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CartaoResumo({ resumo }: { resumo: Resumo | null }) {
+  return (
+    <Card data-contract="resumo" className="mt-4">
+      <CardHeader className="pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-base">Resumo da manhã</CardTitle>
+          {resumo?.novo && <Badge variant="info">Novo</Badge>}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {resumo ? (
+          <>
+            <p className="whitespace-pre-line">{resumo.texto}</p>
+            <p className="text-xs text-muted-foreground">
+              {resumo.redigido_por === 'ia'
+                ? 'Texto redigido pela IA; cada número foi conferido com a conta do sistema.'
+                : 'Montado pelo sistema a partir das contas de hoje.'}
+            </p>
+          </>
+        ) : (
+          <p className="text-muted-foreground">O resumo de hoje ainda não saiu. Ele é montado todo dia às 6h.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function MotorIndex({
+  resumo,
+  objetivos,
+  propostas,
+  decididas,
+  caixa,
+  aprendizado,
+  envioLigado,
+  conversa,
+  relatorio,
+}: Props) {
   const desvio = caixa.desvio;
   const t = aprendizado.tratado;
   const k = aprendizado.controle;
+  const [filtro, setFiltro] = useState<string>('todos');
+
+  const totalPropostas = useMemo(() => objetivos.reduce((soma, o) => soma + o.total, 0), [objetivos]);
+  const visiveis = useMemo(
+    () => (filtro === 'todos' ? propostas : propostas.filter((c) => c.objetivo === filtro)),
+    [filtro, propostas],
+  );
+  const rotuloFiltro = filtro === 'todos' ? null : (ROTULO_OBJETIVO[filtro] ?? filtro);
 
   return (
     <AppShellV2 title="Decisões do dia" breadcrumbItems={[{ label: 'Forja' }, { label: 'Decisões do dia' }]}>
       <div className="mx-auto max-w-4xl p-4">
         <PageHeader
           title="Decisões do dia"
-          subtitle="O que o sistema sugere fazer hoje para o caixa, em ordem de resultado por minuto do seu tempo"
+          subtitle="O que o sistema sugere fazer hoje, em ordem de resultado por minuto do seu tempo"
         />
+
+        <CartaoResumo resumo={resumo} />
 
         {!envioLigado && (
           <p data-contract="aviso-envio" className="mt-3 text-sm text-muted-foreground">
@@ -222,12 +447,40 @@ export default function MotorIndex({ propostas, decididas, caixa, aprendizado, e
           </Card>
         </section>
 
+        <RelatorioMensal relatorio={relatorio} />
+
         <section data-contract="propostas" className="mt-8 space-y-3">
-          <h2 className="text-sm font-semibold">Para decidir ({propostas.length})</h2>
-          {propostas.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nada para decidir agora. O motor roda todo dia às 5h30.</p>
+          <h2 className="text-sm font-semibold">Para decidir ({totalPropostas})</h2>
+          <div data-contract="filtro-objetivo" role="group" aria-label="Filtrar por objetivo" className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={filtro === 'todos' ? 'default' : 'outline'}
+              aria-pressed={filtro === 'todos'}
+              onClick={() => setFiltro('todos')}
+            >
+              Todos ({totalPropostas})
+            </Button>
+            {objetivos.map((o) => (
+              <Button
+                key={o.chave}
+                size="sm"
+                variant={filtro === o.chave ? 'default' : 'outline'}
+                aria-pressed={filtro === o.chave}
+                disabled={o.total === 0 && filtro !== o.chave}
+                onClick={() => setFiltro(o.chave)}
+              >
+                {o.rotulo} ({o.total})
+              </Button>
+            ))}
+          </div>
+          {visiveis.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {rotuloFiltro
+                ? `Nada de ${rotuloFiltro.toLowerCase()} para decidir agora.`
+                : 'Nada para decidir agora. O motor roda todo dia às 5h30.'}
+            </p>
           ) : (
-            propostas.map((c) => <CartaoProposta key={c.id} c={c} envioLigado={envioLigado} />)
+            visiveis.map((c) => <CartaoProposta key={c.id} c={c} envioLigado={envioLigado} />)
           )}
         </section>
 
@@ -247,6 +500,8 @@ export default function MotorIndex({ propostas, decididas, caixa, aprendizado, e
             </ul>
           </section>
         )}
+
+        <PergunteAoMotor inicial={conversa ?? []} />
       </div>
     </AppShellV2>
   );

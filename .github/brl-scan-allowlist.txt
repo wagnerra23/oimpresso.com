@@ -296,3 +296,33 @@ DIFAL recolhido na entrada, proporcional aos itens devolvidos: R$ 15,55
 # 2026-12-11 — #12255 (US-RB-060): asserção de formatação no teste do envio ao emitir. Boleto
 # fictício de 123456 centavos (tenant 98); o número prova milhar + vírgula sem float. Não é valor de cliente.
 ->and($texto)->toContain('R$ 1.234,56')
+# 2026-12-12 — motor de decisão fase 2 (ADR 0496): asserções de título e do resumo da manhã nos testes
+# das fontes (empresas fictícias 1 e 2, sqlite). Os números provam a formatação em reais; não são dado de cliente.
+Avisar Gráfica Alfa: OS-501 atrasada há 3 dias, R$ 1.200,00
+Repor estoque: 2 itens abaixo do mínimo, R$ 900,00 em vendas em risco
+Revisar margem do orçamento ORC-801 (Gráfica Alfa): 10,0% de margem, faltam R$ 125,00 para 20%
+Revisar preço de Placa PS: R$ 11,00 de prejuízo em 2 vendas nos últimos 30 dias
+Renovar certificado digital A1 (CNPJ 11222333000144): vence em 5 dias, R$ 3.000,00 de faturamento em risco
+Corrigir NF-e nº 1-101 rejeitada: R$ 500,00 (cStat 539)
+1. Cobrar Gráfica Alfa (R$ 3.500,00 em jogo, chance 50%)
+vencido a receber R$ 4.300,00
+vendas do mês R$ 100.000,00
+furo de caixa previsto em 30 dias R$ 2.500,00
+vencido a receber R$ 7.000,00
+Bom dia! Cobre a Gráfica Alfa hoje: são R$ 9.999,00 parados.
+# 2026-12-12 — motor de decisão fase 3 (ADR 0496): asserções da conversa, da mensagem preparada e do
+# relatório mensal nos testes (empresas fictícias 1 e 2, sqlite). Provam formatação e contas; não são dado de cliente.
+1. Cobrar Gráfica Alfa: R$ 3.500,00 em jogo, chance 50%
+Em jogo: R$ 3.500,00
+Com o motor (aprovadas por você): 2 de 3 renderam (67%), R$ 1.600,00 recuperado.
+Sem o motor (grupo de controle): 1 de 2 renderam (50%), R$ 300,00 recuperado.
+toContain('R$ 8.888,00')
+Vencido a receber: R$ 4.300,00 (medido em 12/12/2026).
+Vendas do mês: R$ 100.000,00
+Furo de caixa previsto em 30 dias: R$ 2.500,00
+Cobre a Gráfica Alfa hoje: são R$ 9.999,00 parados.
+1. Cobrar Gráfica Alfa: R$ 3.500,00 em jogo
+toContain('R$ 3.000,00')
+Total em aberto: R$ 3.500,00
+tratados: 20 casos, 12 deram certo, R$ 500 cada → R$ 300 por caso, 60%
+controle: 10 casos, 3 deram certo, R$ 500 cada → R$ 150 por caso, 30%

@@ -35,10 +35,64 @@ return [
         'limiar_percent'        => 0.03,   // ...e 3% do faturamento dos últimos 30 dias
         'max_imediatos_dia'     => 2,
         'top_resumo'            => 3,
+        // Resumo da manhã: a IA só reescreve o texto da regra se ligado, e todo número
+        // dela tem de estar no texto da regra (ADR 0496 item 6). Desligado por padrão.
+        'resumo_ia'             => false,
+        // Conversa com o dono: a IA só reescreve a resposta da regra, com os mesmos números.
+        'conversa_ia'           => false,
+        // Leitor de respostas: a IA só escolhe um dos rótulos fixos. Desligado por padrão.
+        'leitor_ia'             => false,
+        // Envio a cliente final (ADR 0497, ainda PROPOSTA): desligado; ligar é mudança de
+        // código revisada (não há chave de ambiente de propósito). Mesmo ligado aqui,
+        // exige a chave `envio_cliente` da empresa e o recibo do dono com o hash da
+        // mensagem mostrada; sem isso a tarefa fecha só com a mensagem preparada.
+        'envio_cliente'         => false,
+        'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente
+        'envio_horario'         => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
+        'avisar_atraso_os_dias_nova_data' => 2,
+        // Aprendizado entre empresas: só somas por ação, com ao menos N empresas (k-anonimato),
+        // entrando como k pseudo-observações no prior da chance (ADR 0496 item 5).
+        'pesos_globais_min_empresas' => 5,
+        'pesos_globais_peso'         => 4,
         'expira_dias'           => 7,      // proposta sem decisão vira `expirada`
         'janela_resultado_dias' => 14,     // quando medir se a cobrança rendeu
         'sucesso_min_percent'   => 0.5,    // rendeu = recuperou ao menos metade do valor em jogo
         'minutos_cobranca'      => 3,      // minutos do dono para aprovar uma cobrança
         'risco_cobranca'        => 0.1,
+
+        // Objetivos que rodam quando a política da empresa não escolhe (null = todos).
+        'objetivos_ligados' => ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'],
+
+        // Catálogo de fontes, na ordem de desempate. Classe ausente é ignorada.
+        // Cada fonte = um tipo de ação (FonteDeTarefas). Nenhuma envia nada (ADR 0497).
+        'fontes' => [
+            // Caixa
+            \Modules\Forja\Services\Motor\Fontes\CobrancaVencidosFonte::class,      // cobrar_cliente
+            \Modules\Forja\Services\Motor\Fontes\TituloGrandeVencendoFonte::class,  // lembrar_titulo_grande
+            \Modules\Forja\Services\Motor\Fontes\FuroDeCaixaFonte::class,           // revisar_furo_caixa
+            // Vendas
+            \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
+            \Modules\Forja\Services\Motor\Fontes\ClienteParadoFonte::class,         // reativar_cliente
+            \Modules\Forja\Services\Motor\Fontes\VendasAbaixoDaMetaFonte::class,    // revisar_vendas_mes
+            // Entrega
+            \Modules\Forja\Services\Motor\Fontes\OsAtrasadaFonte::class,            // avisar_atraso_os
+            \Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte::class,         // repor_estoque
+            // Margem
+            \Modules\Forja\Services\Motor\Fontes\MargemOrcamentoFonte::class,       // revisar_margem_orcamento
+            \Modules\Forja\Services\Motor\Fontes\MargemProdutoFonte::class,         // revisar_preco_produto
+            // Fiscal
+            \Modules\Forja\Services\Motor\Fontes\CertificadoVencendoFonte::class,   // renovar_certificado
+            \Modules\Forja\Services\Motor\Fontes\NfeRejeitadaFonte::class,          // corrigir_nfe_rejeitada
+        ],
+
+        // Regras de conflito: ação => ações que, no mesmo assunto, a derrubam.
+        'conflitos' => [
+            'reativar_cliente'      => ['cobrar_cliente'],         // não reativar quem está sendo cobrado
+            'lembrar_titulo_grande' => ['cobrar_cliente'],         // quem já deve vencido entra na cobrança
+            'lembrar_orcamento'     => ['revisar_margem_orcamento'], // revisar o preço antes de insistir
+        ],
+
+        // Ciclo de eventos (a cada 15 min, 07h–20h): só ações com prazo curto.
+        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande'],
     ],
 ];

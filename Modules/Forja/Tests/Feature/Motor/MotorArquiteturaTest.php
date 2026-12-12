@@ -67,7 +67,7 @@ it('o código do time na Forja não lê as tabelas do motor', function () {
 
 it('todo model do motor usa o escopo por empresa', function () {
     $models = motorArquivos('Entities/Motor');
-    expect($models)->toHaveCount(5);
+    expect($models)->toHaveCount(8); // Conversa, Peso, Politica, Relatorio, Resultado, Resumo, Sinal, Tarefa
 
     foreach ($models as $arq) {
         $src = (string) file_get_contents($arq);
@@ -89,6 +89,37 @@ it('as tabelas do motor nascem com business_id indexado', function () {
     }
 });
 
+it('toda migration do motor cria tabela só com business_id', function () {
+    $arquivos = array_merge(
+        glob(base_path('Modules/Forja/Database/Migrations/*forja_motor*.php')) ?: [],
+        glob(base_path('Modules/Forja/Database/Migrations/*motor_fase*.php')) ?: [],
+    );
+    $arquivos = array_values(array_unique($arquivos));
+    sort($arquivos);
+    expect(count($arquivos))->toBeGreaterThanOrEqual(2);
+
+    $tabelas = 0;
+    foreach ($arquivos as $arq) {
+        $src = (string) file_get_contents($arq);
+        $blocos = preg_split('/Schema::create\\(/', $src);
+        array_shift($blocos);
+        foreach ($blocos as $bloco) {
+            // o bloco vai até o próximo Schema:: (create, table, drop...), para não emprestar o business_id do vizinho
+            $corpo = preg_split('/Schema::/', $bloco)[0];
+            preg_match("/^\\s*'([a-z_]+)'/", $corpo, $nome);
+            if (($nome[1] ?? '') === 'forja_motor_pesos_globais') {
+                // dado de plataforma de propósito: só somas por acao_chave com ≥ 5 empresas, sem empresa (ADR 0496 item 5)
+                $tabelas++;
+
+                continue;
+            }
+            expect(str_contains($corpo, "'business_id'"))->toBeTrue('tabela sem business_id: '.($nome[1] ?? '?').' em '.basename($arq));
+            $tabelas++;
+        }
+    }
+    expect($tabelas)->toBeGreaterThanOrEqual(6); // 5 da fase 1 + forja_motor_resumos
+});
+
 it('o motor não sai do escopo sem justificar e sem filtrar a empresa', function () {
     foreach (motorCodigoDoMotor() as $arq) {
         if (! str_ends_with($arq, '.php')) {
@@ -100,15 +131,18 @@ it('o motor não sai do escopo sem justificar e sem filtrar a empresa', function
                 continue;
             }
             $antes = implode('', array_slice($linhas, max(0, $i - 3), 4));
-            expect($antes)->toContain('SUPERADMIN:', "withoutGlobalScope sem // SUPERADMIN: em {$arq}:".($i + 1));
+            expect(str_contains($antes, 'SUPERADMIN:'))->toBeTrue("withoutGlobalScope sem // SUPERADMIN: em {$arq}:".($i + 1));
             $depois = implode('', array_slice($linhas, $i, 6));
-            expect($depois)->toContain('business_id', "withoutGlobalScope sem filtro de business_id em {$arq}:".($i + 1));
+            expect(str_contains($depois, 'business_id'))->toBeTrue("withoutGlobalScope sem filtro de business_id em {$arq}:".($i + 1));
         }
     }
 });
 
 it('UC-MOTOR-08 · nenhum código do motor envia mensagem a cliente nesta fase', function () {
     foreach (motorCodigoDoMotor() as $arq) {
+        if (str_contains($arq, '/Services/Motor/Acoes/')) {
+            continue; // o único ponto de envio, travado por config + chave da empresa + recibo (MotorAcoesArquiteturaTest)
+        }
         $src = (string) file_get_contents($arq);
         expect(preg_match('/EnvioDeCobrancaAoCliente|->enviar\\(|Whatsapp\\\\|Mail::to|Notification::send/', $src))
             ->toBe(0, "motor envia algo ao cliente em {$arq} — o envio espera a ADR 0497");
