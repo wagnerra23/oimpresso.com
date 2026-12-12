@@ -20,18 +20,49 @@ use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
  *   (baixas em `fin_titulo_baixas` da própria empresa, sem estorno, a partir do dia do envio).
  * - Não saiu por horário, 48 h, opt-out, envio desligado ou mensagem que mudou: "Parado", com o
  *   motivo.
+ * - Proposta ainda sem decisão ({@see estadoDaProposta}): "Para decidir", com o que o dono faz no
+ *   cartão (aprovar ou editar o texto, conferir a mensagem que não ficou pronta...).
+ * Todo estado traz `proximo` (o próximo passo em palavras simples, sempre preenchido) e
+ * `precisa_de_voce` (true quando o próximo passo é do dono; false quando o motor acompanha
+ * sozinho). É o que o filtro "Só o que precisa de mim" da tela usa.
  * Lido na hora de abrir a tela; nada é gravado aqui.
  */
 class EstadoDoCartao
 {
+    public const NADA_A_FAZER = 'Nada a fazer: o motor acompanha.';
+
+    /** @var array<string, int>|null janela de medição de cada ação, em dias (lida uma vez) */
+    private ?array $janelas = null;
+
     public function __construct(
         private readonly ExecutorDeAcoes $executor,
         private readonly ChaveDeEnvio $chave,
+        private readonly RegistroDeFontes $fontes,
     ) {}
 
     /**
+     * Estado de uma proposta que ainda espera o dono. A mensagem é a que o cartão mostra (montada
+     * agora pelo controller), para o próximo passo dizer a verdade sobre o que sai.
+     *
+     * @param  array<string, mixed>|null  $mensagem
+     * @return array{chave: string, rotulo: string, detalhe: ?string, proximo: string, valor: ?float, precisa_de_voce: bool}
+     */
+    public function estadoDaProposta(Tarefa $t, ?array $mensagem, bool $envioLigado): array
+    {
+        $proximo = match (true) {
+            $mensagem === null => 'Aprovar, parquear ou recusar com motivo. Esta ação não manda mensagem ao cliente.',
+            ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
+            ! ($mensagem['na_lista'] ?? false) => 'Aprovar ou recusar. Esta ação ainda não manda mensagem ao cliente: o contato é com você.',
+            ! $envioLigado => 'Aprovar ou editar o texto. Com o envio desligado, aprovar só registra: nada vai para o cliente.',
+            default => 'Aprovar ou editar o texto. Aprovada, a mensagem sai na próxima rodada, em horário comercial.',
+        };
+
+        return ['chave' => 'para_decidir', 'rotulo' => 'Para decidir', 'detalhe' => null, 'proximo' => $proximo, 'valor' => null, 'precisa_de_voce' => true];
+    }
+
+    /**
      * @param  iterable<Tarefa>  $tarefas  da mesma empresa
-     * @return array<int, array{chave: string, rotulo: string, detalhe: ?string, proximo: ?string, valor: ?float}>
+     * @return array<int, array{chave: string, rotulo: string, detalhe: ?string, proximo: string, valor: ?float, precisa_de_voce: bool}>
      */
     public function estados(int $businessId, iterable $tarefas): array
     {
@@ -52,10 +83,14 @@ class EstadoDoCartao
         return $saida;
     }
 
-    /** @return array{chave: string, rotulo: string, detalhe: ?string, proximo: ?string, valor: ?float} */
+    /** @return array{chave: string, rotulo: string, detalhe: ?string, proximo: string, valor: ?float, precisa_de_voce: bool} */
     private function estado(Tarefa $t, bool $envioLigado, float $pago): array
     {
-        $e = fn (string $chave, string $rotulo, ?string $detalhe = null, ?string $proximo = null, ?float $valor = null): array => compact('chave', 'rotulo', 'detalhe', 'proximo', 'valor');
+        $e = static function (string $chave, string $rotulo, ?string $detalhe = null, ?string $proximo = null, ?float $valor = null): array {
+            $proximo ??= self::NADA_A_FAZER;
+
+            return compact('chave', 'rotulo', 'detalhe', 'proximo', 'valor') + ['precisa_de_voce' => self::precisaDeVoce($chave, $proximo)];
+        };
         $explicacao = (array) $t->explicacao;
 
         if ($t->status === Tarefa::PARQUEADA) {
@@ -102,7 +137,7 @@ class EstadoDoCartao
         return match ($status) {
             'enviada' => $pago > 0
                 ? $e('resolvido', 'Resolvido: entrou '.self::rs($pago), 'O cliente pagou depois da mensagem.'.$porRegra, 'Nada a fazer.', round($pago, 2))
-                : $e('esperando', 'Esperando o cliente', 'Mensagem enviada'.self::quando($exec).'.'.$porRegra, 'Se entrar pagamento, o cartão mostra aqui. Se o cliente responder, a resposta é lida e vira tarefa se precisar de você.'),
+                : $e('esperando', 'Esperando o cliente', 'Mensagem enviada'.self::quando($exec).'.'.$porRegra, $this->proximoEsperando($t)),
             'rascunho_criado' => $e('feito', 'Feito', 'Rascunho de compra criado.', 'Confira o rascunho em Compras antes de mandar ao fornecedor.'),
             'bloqueada_limite' => $e('parado', 'Parado', $motivo ?? 'O cliente já recebeu mensagem do motor há pouco.', 'Nada saiu. O motor propõe de novo depois, se ainda fizer sentido.'),
             'dispensada', 'sem_destinatario' => $e('parado', 'Parado', $motivo ?? 'Não havia o que mandar.', 'Nada saiu.'),
@@ -172,6 +207,51 @@ class EstadoDoCartao
         }
 
         return $saida;
+    }
+
+    /**
+     * Quando o próximo passo é do dono. "Parado" com algo para ele fazer (ligar o envio, fazer o
+     * contato, conferir o rascunho), ou ação que não manda nada sozinha. Esperando, na fila,
+     * resolvido, parqueada e recusada: o motor acompanha.
+     */
+    private static function precisaDeVoce(string $chave, string $proximo): bool
+    {
+        if (in_array($chave, ['esperando', 'na_fila', 'resolvido', 'parqueada', 'recusada'], true)) {
+            return false;
+        }
+
+        return preg_match('/(?:^|\s)(?:Ligue|Faça|Confira)\s|^É com você/u', $proximo) === 1;
+    }
+
+    /**
+     * "Esperar o cliente até dd/mm/aaaa": o dia em que o motor confere no banco se entrou
+     * pagamento (data da proposta + janela de medição da fonte daquela ação).
+     */
+    private function proximoEsperando(Tarefa $t): string
+    {
+        $resposta = ' Se o cliente responder antes, a resposta é lida e vira tarefa se precisar de você.';
+        $janela = $this->janelaDaAcao((string) $t->acao_tipo);
+        if ($janela === null) {
+            return 'Esperar o cliente. Se entrar pagamento, o cartão mostra aqui.'.$resposta;
+        }
+        $ate = CarbonImmutable::parse($t->ciclo_data->toDateString())->addDays($janela);
+        if ($ate->lessThan(CarbonImmutable::now('America/Sao_Paulo')->startOfDay())) {
+            return 'Nada a fazer: o motor confere na próxima rodada se entrou pagamento.'.$resposta;
+        }
+
+        return 'Esperar o cliente até '.$ate->format('d/m/Y').': nesse dia o motor confere no banco se entrou pagamento.'.$resposta;
+    }
+
+    private function janelaDaAcao(string $acaoTipo): ?int
+    {
+        if ($this->janelas === null) {
+            $this->janelas = [];
+            foreach ($this->fontes->todas() as $fonte) {
+                $this->janelas[$fonte->acaoTipo()] = max(1, $fonte->janelaDias());
+            }
+        }
+
+        return $this->janelas[$acaoTipo] ?? null;
     }
 
     /** @param  array<string, mixed>  $exec */

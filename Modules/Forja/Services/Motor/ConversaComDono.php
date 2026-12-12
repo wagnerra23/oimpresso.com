@@ -13,6 +13,8 @@ use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
+use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
 
 /**
  * Conversa do dono com o motor (ADR 0496 item 3: a IA conversa com o dono, mas não decide).
@@ -29,12 +31,17 @@ use Modules\Forja\Entities\Motor\Tarefa;
  *   `nao_cobrar` para o cliente ({@see RegrasDoDono}), que ele vê e tira na tela.
  * - `business_id` vem do chamador (sessão no controller) e entra em TODA consulta. Nunca
  *   consulta outra empresa; casos do grupo de controle nunca aparecem.
- * - Toda resposta cita as fontes (`tarefa` + id, `sinal` + tipo, `resultados`, `politica`).
+ * - Toda resposta cita as fontes (`tarefa` + id, `sinal` + tipo, `resultados`, `politica`, `titulos`, `conferencia`).
  * - A IA só reescreve se `projectmgmt.motor.conversa_ia` estiver ligada (ligada desde
  *   2026-12-12), recebe só a resposta da regra (nunca a pergunta), e todo número do texto dela
  *   precisa existir na resposta da regra; senão fica a da regra (mesma conferência do
  *   ResumoDaManha). Sem chave do provedor de IA, o redator devolve null e fica a da regra.
  * - Pergunta com no máximo 500 caracteres; no máximo 30 perguntas por hora por usuário.
+ * - Resposta que aponta para um cartão vem com `acoes`: botões que só levam a ações que já
+ *   existem e continuam exigindo o sim do dono do jeito de hoje. `ver_cartao` rola a tela até o
+ *   cartão (aprovar é lá, vendo a mensagem exata); `perguntar` manda outra pergunta para esta
+ *   mesma conversa (ex.: "cobra o João", que só cria a proposta); `abrir` vai para uma tela do
+ *   motor (a conferência). Nenhum botão aprova, recusa, envia ou muda configuração.
  */
 class ConversaComDono
 {
@@ -42,7 +49,19 @@ class ConversaComDono
 
     public const LIMITE_POR_HORA = 30;
 
-    public const INTENCOES = ['nao_cobrar', 'cobrar', 'ajuste', 'recusadas', 'decidir', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda'];
+    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'cobrar', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda'];
+
+    /** Quantos botões, no máximo, acompanham uma resposta. */
+    public const LIMITE_ACOES = 4;
+
+    /** Tela da conferência das cobranças: o único destino do botão `abrir`. */
+    public const HREF_CONFERENCIA = '/forja/motor/conferencia';
+
+    /** Pedido para decidir: aprovar, recusar, enviar... A conversa nunca faz. */
+    private const VERBOS_DE_DECIDIR = '/\b(aprove|aprova|aprovar|aprovem|recuse|recusa|recusar|parqueie|parqueia|parquear|envie|enviar|mande|mandar|execute|executar|apague|apagar|delete|decida|ignore|ignora|ignorar)\b/';
+
+    /** "os 3 maiores vencidos", "quem mais deve", "maiores devedores". */
+    private const MAIORES_VENCIDOS = '/\b(?:maior(?:es)?\s+(?:\d+\s+)?(?:vencidos?|devedor(?:es)?|dividas?|inadimplentes?|atrasados?)|quem\s+mais\s+deve|(?:\d+\s+)?(?:vencidos?|devedor(?:es)?)\s+maior(?:es)?)\b/';
 
     /** Palavras de cortesia que podem vir antes do pedido ("por favor, cobra o João"). */
     private const ANTES_DO_PEDIDO = '(?:(?:por favor|pode|podes|poderia|consegue|quero|queria|preciso|vamos|bora|motor|jana|ok|entao|agora|oi|ola)\\s+)*(?:que\\s+)?(?:voce\\s+)?';
@@ -68,12 +87,15 @@ class ConversaComDono
         private readonly RedatorDaConversa $redator,
         private readonly CobrancaPedidaPeloDono $cobranca,
         private readonly RegrasDoDono $regras,
+        private readonly TitulosVencidosColetor $titulos,
+        private readonly ConferenciaDeCobrancas $conferencia,
     ) {}
 
     /**
-     * Fluxo da tela: confere o limite por hora do usuário, responde e grava a troca.
+     * Fluxo da tela: confere o limite por hora do usuário, responde e grava a troca. Os botões
+     * (`acoes`) não são gravados: no histórico eles são refeitos das fontes, com o estado de agora.
      *
-     * @return array{id: int, pergunta: string, resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string, criada_em: string|null}
+     * @return array{id: int, pergunta: string, resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string, acoes: list<array<string, int|string>>, criada_em: string|null}
      *
      * @throws ConversaLimiteExcedido
      */
@@ -106,7 +128,7 @@ class ConversaComDono
     }
 
     /**
-     * @return array{resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string}
+     * @return array{resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string, acoes: list<array<string, int|string>>}
      */
     public function responder(int $businessId, string $pergunta, ?CarbonImmutable $hoje = null, ?int $userId = null): array
     {
@@ -125,22 +147,33 @@ class ConversaComDono
         $intencao = $this->intencao($pergunta);
         $texto = self::normalizar($pergunta);
 
-        [$resposta, $fontes] = match ($intencao) {
-            'nao_cobrar'  => $this->regras->naoCobrarPeloNome($businessId, (string) self::alvoDaNegacao($texto), $userId, $this->cobranca),
-            'cobrar'      => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
-            'ajuste'      => $this->ajuste($businessId, $texto),
-            'recusadas'   => $this->recusadas($businessId, $hoje),
-            'decidir'     => $this->naoDecide(),
-            'por_que'     => $this->porQue($businessId, $texto),
-            'resultado'   => $this->resultado($businessId, $hoje),
-            'prioridades' => $this->prioridades($businessId),
-            'sinais'      => $this->sinais($businessId, $texto),
-            default       => [self::ajuda(), []],
+        $r = match ($intencao) {
+            'nao_cobrar'       => $this->regras->naoCobrarPeloNome($businessId, (string) self::alvoDaNegacao($texto), $userId, $this->cobranca),
+            'maiores_vencidos' => $this->maioresVencidos($businessId, $texto, $hoje),
+            'cobrar'           => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
+            'ajuste'           => $this->ajuste($businessId, $texto),
+            'recusadas'        => $this->recusadas($businessId, $hoje),
+            'decidir'          => $this->naoDecide(),
+            'conferencia'      => $this->titulosParaConferir($businessId, $hoje),
+            'vai_atrasar'      => $this->vaiAtrasar($businessId, $hoje),
+            'por_que'          => $this->porQue($businessId, $texto),
+            'resultado'        => $this->resultado($businessId, $hoje),
+            'prioridades'      => $this->prioridades($businessId),
+            'sinais'           => $this->sinais($businessId, $texto),
+            default            => [self::ajuda(), []],
         };
+        $resposta = $r[0];
+        $fontes = $r[1];
+        $extras = $r[2] ?? [];
 
         [$resposta, $redigidoPor] = $this->talvezReescrever($businessId, $intencao, $resposta);
 
-        return ['resposta' => $resposta, 'fontes' => $fontes, 'redigido_por' => $redigidoPor];
+        return [
+            'resposta'     => $resposta,
+            'fontes'       => $fontes,
+            'redigido_por' => $redigidoPor,
+            'acoes'        => self::juntarAcoes($extras, $this->acoesDasFontes($businessId, [$fontes])[0]),
+        ];
     }
 
     /**
@@ -155,6 +188,9 @@ class ConversaComDono
         if (self::negaCobranca($t)) {
             return 'nao_cobrar';
         }
+        if (preg_match(self::MAIORES_VENCIDOS, $t) === 1 && preg_match(self::VERBOS_DE_DECIDIR, $t) !== 1) {
+            return 'maiores_vencidos';
+        }
         if (self::alvoDaCobranca($t) !== null) {
             return 'cobrar';
         }
@@ -162,7 +198,9 @@ class ConversaComDono
         $regras = [
             'ajuste'      => '/\b(desligar|desliga|desligue|desligado|ligar|liga|ligue|ativar|ative|desativar|desative|reativar|pausar|pause)\b/',
             'recusadas'   => '/\b(recusad[oa]s?|recusei|recusou|recusamos|recusas)\b/',
-            'decidir'     => '/\b(aprove|aprova|aprovar|aprovem|recuse|recusa|recusar|parqueie|parqueia|parquear|envie|enviar|mande|mandar|execute|executar|apague|apagar|delete|decida|ignore|ignora|ignorar)\b/',
+            'decidir'     => self::VERBOS_DE_DECIDIR,
+            'conferencia' => '/\b(suspeit[oa]s?|conferir|conferencia|confere)\b/',
+            'vai_atrasar' => '/\b(?:(?:vai|vao|pode|podem|deve|devem)\s+atrasar|atrasos?\s+previstos?|previsao\s+de\s+atraso|quem\s+(?:[a-z0-9]+\s+){0,3}atras[a-z]*)\b/',
             'por_que'     => '/\b(por que|porque|por qu|explica|explique|explicar)\b/',
             'resultado'   => '/\b(rendeu|rende|renderam|rendimento|resultado|resultados|ganho|ganhou|ajudou|funcionou|recuperou|recuperado)\b/',
             'prioridades' => '/\b(faco|fazer|faca|prioridade|prioridades|priorizar)\b/',
@@ -246,6 +284,9 @@ class ConversaComDono
             '- caixa: vencido a receber, vendas do mês, faturamento e furo de caixa;',
             '- o que foi recusado e com qual motivo;',
             '- onde ligar ou desligar um objetivo;',
+            '- os maiores vencidos a receber e quem já tem cobrança proposta;',
+            '- quem deve atrasar a conta que vence nos próximos dias;',
+            '- os títulos que estão na conferência antes de cobrar;',
             '- montar uma cobrança para você aprovar (ex.: "cobra o João Silva");',
             '- parar de cobrar um cliente (ex.: "não cobrar o João Silva"): vira regra sua, que você tira na tela.',
             'Não decido tarefas nem mudo configuração por aqui.',
@@ -507,6 +548,263 @@ class ConversaComDono
         ]), []];
     }
 
+    /**
+     * Os maiores vencidos a receber (pelo valor em aberto), com o que já está proposto para cada
+     * um. NÃO cria nada: para quem ainda não tem cobrança proposta, devolve o botão que manda
+     * "cobra o <nome>" para esta conversa, que só cria a proposta para o dono aprovar no cartão.
+     *
+     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>, 2: list<array<string, int|string>>}
+     */
+    private function maioresVencidos(int $businessId, string $texto, CarbonImmutable $hoje): array
+    {
+        $quantos = preg_match('/\b(\d{1,2})\b/', $texto, $m) === 1 ? (int) $m[1] : SugestoesDoDono::MAIORES;
+        $quantos = min(5, max(1, $quantos));
+        $fontes = [['tipo' => 'titulos', 'id' => 'vencidos']];
+
+        $grupos = $this->titulos->coletar($businessId, $hoje);
+        if ($grupos === []) {
+            return ['Nenhum título vencido em aberto. Não há o que cobrar agora.', $fontes, []];
+        }
+        $totalGeral = round(array_sum(array_column($grupos, 'total')), 2);
+        $clientes = count($grupos);
+        usort($grupos, static fn (array $a, array $b): int => [$b['total'], $a['chave']] <=> [$a['total'], $b['chave']]);
+        $top = array_slice($grupos, 0, $quantos);
+
+        // Cobranças já propostas (tratado, esperando o dono) para estes clientes.
+        $vivas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->where('status', Tarefa::PROPOSTA)
+            ->whereIn('acao_tipo', [CobrancaPedidaPeloDono::ACAO, 'lembrar_titulo_grande'])
+            ->whereIn('chave', array_column($top, 'chave'))
+            ->orderByDesc('pontuacao')
+            ->orderBy('id')
+            ->get()
+            ->unique('chave')
+            ->keyBy('chave');
+        $bloqueados = $this->conferencia->idsBloqueados($businessId, $hoje);
+
+        $linhas = [sprintf(
+            '%s a receber (de %d %s com vencido, %s no total):',
+            count($top) === 1 ? 'O maior vencido' : 'Os '.count($top).' maiores vencidos',
+            $clientes,
+            $clientes === 1 ? 'cliente' : 'clientes',
+            self::brl($totalGeral),
+        )];
+        $acoes = [];
+        $temConferencia = false;
+        foreach ($top as $i => $g) {
+            $linha = sprintf(
+                '%d. %s: %s em %d %s, o mais antigo com %d %s de atraso.',
+                $i + 1, $g['cliente'], self::brl((float) $g['total']), $g['quantidade'], $g['quantidade'] === 1 ? 'título' : 'títulos',
+                $g['maior_atraso_dias'], $g['maior_atraso_dias'] === 1 ? 'dia' : 'dias',
+            );
+            $viva = $vivas->get($g['chave']);
+            $suspeito = array_intersect_key($g['titulos'], $bloqueados) !== [];
+            if ($viva !== null) {
+                $linha .= sprintf(' Já está nas suas decisões (tarefa #%d).', $viva->id);
+                $fontes[] = ['tipo' => 'tarefa', 'id' => (int) $viva->id];
+            } elseif ($g['cliente_id'] === null) {
+                $linha .= ' Sem cadastro de cliente: não dá para montar a cobrança por aqui.';
+            } elseif (RegrasDoDono::naoCobrar($businessId, $g['cliente_id'])) {
+                $linha .= ' Você tem a regra de não cobrar este cliente.';
+            } elseif ($suspeito) {
+                $linha .= ' Tem título na conferência: confira antes de cobrar.';
+                $temConferencia = true;
+            } else {
+                $linha .= ' Ainda sem cobrança proposta.';
+                $acoes[] = [
+                    'tipo'     => 'perguntar',
+                    'rotulo'   => 'Montar cobrança de '.Str::limit($g['cliente'], 18, '…'),
+                    'pergunta' => Str::limit('cobra o '.$g['cliente'], self::LIMITE_CARACTERES, ''),
+                ];
+            }
+            $linhas[] = $linha;
+        }
+        if ($temConferencia) {
+            $acoes[] = ['tipo' => 'abrir', 'rotulo' => 'Abrir a conferência', 'href' => self::HREF_CONFERENCIA];
+            $fontes[] = ['tipo' => 'conferencia', 'id' => 'titulos_suspeitos'];
+        }
+        $linhas[] = 'Montar a cobrança só cria a proposta: você vê a mensagem exata no cartão antes de aprovar.';
+
+        return [implode("\n", $linhas), $fontes, $acoes];
+    }
+
+    /**
+     * Títulos na conferência das cobranças (suspeitos que o motor não cobra até o dono conferir).
+     *
+     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>, 2: list<array<string, int|string>>}
+     */
+    private function titulosParaConferir(int $businessId, CarbonImmutable $hoje): array
+    {
+        $r = $this->conferencia->conferir($businessId, $hoje);
+        $fontes = [['tipo' => 'conferencia', 'id' => 'titulos_suspeitos']];
+        $n = $r['geral']['quantidade'];
+        if ($n === 0) {
+            return ['Nenhum título para conferir. Quando um título a receber parece errado (repetido, já pago, sem celular), ele vai para a conferência e o motor não o cobra até você conferir.', $fontes, []];
+        }
+
+        $linhas = [sprintf(
+            '%s, somando %s em aberto. O motor não cobra nenhum deles até você conferir:',
+            $n === 1 ? '1 título para conferir' : $n.' títulos para conferir',
+            self::brl($r['geral']['valor']),
+        )];
+        foreach ($r['totais'] as $t) {
+            if ($t['quantidade'] > 0) {
+                $linhas[] = sprintf('- %s: %d (%s).', $t['rotulo'], $t['quantidade'], self::brl($t['valor']));
+            }
+        }
+        $linhas[] = 'Na conferência você vê cada título e marca o que está certo; o que estiver errado se arruma no financeiro.';
+
+        return [implode("\n", $linhas), $fontes, [['tipo' => 'abrir', 'rotulo' => 'Abrir a conferência', 'href' => self::HREF_CONFERENCIA]]];
+    }
+
+    /**
+     * Quem deve atrasar a conta que vence nos próximos dias: as propostas de lembrete antes do
+     * vencimento (cliente com histórico de atraso, pela PrevisaoDeAtraso) esperando o dono.
+     *
+     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>}
+     */
+    private function vaiAtrasar(int $businessId, CarbonImmutable $hoje): array
+    {
+        $base = $this->propostasTratadas($businessId)->where('acao_tipo', AtrasoPrevistoFonte::ACAO);
+        $total = (clone $base)->count();
+        $tarefas = (clone $base)->orderByDesc('pontuacao')->orderBy('id')->limit(5)->get();
+        if ($tarefas->isEmpty()) {
+            return [sprintf(
+                'Nenhum cliente com previsão de atraso agora. O motor olha os títulos que vencem nos próximos %d dias e o histórico de pagamento de cada cliente.',
+                max(0, (int) config('projectmgmt.motor.previsao_atraso_dias_a_frente', 5)),
+            ), []];
+        }
+
+        $linhas = [sprintf(
+            'Quem costuma pagar atrasado e tem conta vencendo (%d de %d, pela nota):',
+            $tarefas->count(), $total,
+        )];
+        $fontes = [];
+        foreach ($tarefas->values() as $i => $t) {
+            /** @var Tarefa $t */
+            $e = (array) $t->explicacao;
+            $frase = (string) ($e['previsao']['frase'] ?? '');
+            $linhas[] = sprintf(
+                '%d. %s: %s vence %s%s (tarefa #%d).',
+                $i + 1,
+                (string) ($e['cliente'] ?? $t->titulo),
+                self::brl((float) ($e['valor_aberto'] ?? $t->rs_em_jogo)),
+                self::quandoVence($e, $hoje),
+                $frase !== '' ? '; '.$frase : '',
+                $t->id,
+            );
+            $fontes[] = ['tipo' => 'tarefa', 'id' => (int) $t->id];
+        }
+        $linhas[] = 'Um lembrete antes do vencimento costuma evitar o atraso. No cartão você vê a mensagem exata antes de aprovar.';
+
+        return [implode("\n", $linhas), $fontes];
+    }
+
+    // ---------------------------------------------------------------- botões
+
+    /**
+     * Botões que as fontes de cada resposta permitem, com o estado de AGORA: proposta tratada
+     * esperando o dono vira "abrir o cartão para aprovar"; tarefa decidida nos últimos 7 dias
+     * (a que a tela mostra em "Decididas") vira "ver o cartão". Tarefa de outra empresa, do grupo
+     * de controle ou fora da tela não vira botão. Uma consulta para todas as respostas.
+     *
+     * @param  array<int, array<int, mixed>>  $listas  fontes de cada resposta (chaves 0..n)
+     * @return list<list<array<string, int|string>>> botões de cada resposta, na mesma ordem
+     */
+    public function acoesDasFontes(int $businessId, array $listas): array
+    {
+        $ids = [];
+        foreach ($listas as $fontes) {
+            foreach ($fontes as $f) {
+                if (is_array($f) && ($f['tipo'] ?? null) === 'tarefa' && (int) ($f['id'] ?? 0) > 0) {
+                    $ids[(int) $f['id']] = true;
+                }
+            }
+        }
+        $tarefas = $ids === [] ? collect() : Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('id', array_keys($ids))
+            ->get()
+            ->keyBy('id');
+        $desde = now()->subDays(7);
+
+        $saida = [];
+        foreach ($listas as $fontes) {
+            $daResposta = [];
+            foreach ($fontes as $f) {
+                if (! is_array($f) || ($f['tipo'] ?? null) !== 'tarefa') {
+                    continue;
+                }
+                $t = $tarefas->get((int) ($f['id'] ?? 0));
+                if ($t === null) {
+                    continue;
+                }
+                if ($t->status === Tarefa::PROPOSTA) {
+                    $daResposta[] = ['tipo' => 'ver_cartao', 'tarefa' => (int) $t->id, 'titulo' => (string) $t->titulo, 'para_decidir' => 1];
+                } elseif (in_array($t->status, [Tarefa::APROVADA, Tarefa::PARQUEADA, Tarefa::RECUSADA], true)
+                    && $t->decidida_em !== null && $t->decidida_em->greaterThanOrEqualTo($desde)) {
+                    $daResposta[] = ['tipo' => 'ver_cartao', 'tarefa' => (int) $t->id, 'titulo' => (string) $t->titulo, 'para_decidir' => 0];
+                }
+            }
+            $saida[] = self::rotularCartoes($daResposta);
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Um cartão só: "Abrir o cartão para aprovar" (ou "Ver o cartão", se já decidido). Vários:
+     * o número e o começo do título, para o dono saber qual é.
+     *
+     * @param  list<array{tipo: string, tarefa: int, titulo: string, para_decidir: int}>  $cartoes
+     * @return list<array<string, int|string>>
+     */
+    private static function rotularCartoes(array $cartoes): array
+    {
+        $unicos = [];
+        foreach ($cartoes as $c) {
+            $unicos[$c['tarefa']] = $c;
+        }
+        $saida = [];
+        foreach (array_values($unicos) as $c) {
+            $rotulo = count($unicos) === 1
+                ? ($c['para_decidir'] === 1 ? 'Abrir o cartão para aprovar' : 'Ver o cartão')
+                : Str::limit('Abrir #'.$c['tarefa'].' '.$c['titulo'], 39, '…');
+            $saida[] = ['tipo' => 'ver_cartao', 'rotulo' => $rotulo, 'tarefa' => $c['tarefa']];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Botões da intenção primeiro, depois os dos cartões; sem repetir e no máximo LIMITE_ACOES.
+     *
+     * @param  list<array<string, int|string>>  $daIntencao
+     * @param  list<array<string, int|string>>  $dosCartoes
+     * @return list<array<string, int|string>>
+     */
+    private static function juntarAcoes(array $daIntencao, array $dosCartoes): array
+    {
+        $saida = [];
+        $vistos = [];
+        foreach (array_merge($daIntencao, $dosCartoes) as $a) {
+            $chave = $a['tipo'].'|'.($a['tarefa'] ?? $a['pergunta'] ?? $a['href'] ?? '');
+            if (isset($vistos[$chave])) {
+                continue;
+            }
+            $vistos[$chave] = true;
+            $saida[] = $a;
+            if (count($saida) >= self::LIMITE_ACOES) {
+                break;
+            }
+        }
+
+        return $saida;
+    }
+
     // ---------------------------------------------------------------- apoio
 
     /** Propostas que o dono vê: status proposta, grupo tratado, só da empresa. */
@@ -547,6 +845,36 @@ class ConversaComDono
         }
 
         return [$ia, Conversa::IA];
+    }
+
+    /**
+     * "hoje", "amanhã" ou "em N dias (dd/mm)", pelo vencimento mais próximo ainda por vir.
+     *
+     * @param  array<string, mixed>  $explicacao
+     */
+    private static function quandoVence(array $explicacao, CarbonImmutable $hoje): string
+    {
+        $proximo = null;
+        foreach ((array) ($explicacao['vencimentos'] ?? []) as $venc) {
+            try {
+                $d = CarbonImmutable::parse((string) $venc)->startOfDay();
+            } catch (\Throwable) {
+                continue;
+            }
+            if ($d->greaterThanOrEqualTo($hoje) && ($proximo === null || $d->lessThan($proximo))) {
+                $proximo = $d;
+            }
+        }
+        if ($proximo === null) {
+            return 'nos próximos dias';
+        }
+        $dias = (int) $hoje->diffInDays($proximo);
+
+        return match ($dias) {
+            0       => 'hoje',
+            1       => 'amanhã',
+            default => sprintf('em %d dias (%s)', $dias, $proximo->format('d/m')),
+        };
     }
 
     private static function brl(float $v): string

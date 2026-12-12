@@ -413,3 +413,70 @@ Status: 🧪 (`MotorEnvioTest.php`)
 ## UC-MOTOR-129 · O interruptor vale só para a empresa
 Ligar o envio na empresa 1 não liga na 2. A chave do sistema desligada vence a da empresa.
 Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-140 · A proposta aparece dentro do título a receber, com o texto exato
+Na Visão Unificada do financeiro, o título a receber que está numa proposta pendente mostra o cartão com a mensagem montada agora (texto e hash iguais aos do preparar), o destinatário com o celular mascarado e o estado "Esperando a sua decisão". O outro título da mesma cobrança mostra o mesmo cartão, avisando quantos títulos a mais ela inclui.
+Status: 🧪 (`CartaoNoTituloTest.php`)
+
+## UC-MOTOR-141 · Tarefa decidida mostra em que pé está
+Aprovada e enviada: "Esperando o cliente", com o texto guardado. Pagamento no título depois do envio: "Resolvido". Decidida há mais de 30 dias não aparece. Proposta nova com o mesmo título passa na frente da decidida.
+Status: 🧪 (`CartaoNoTituloTest.php`)
+
+## UC-MOTOR-142 · Sem cartão, nada aparece
+Título sem tarefa, título a pagar, tarefa expirada e tarefa do grupo de controle devolvem vazio. O id do título casa exato (o título 1 não pega a tarefa do título 11).
+Status: 🧪 (`CartaoNoTituloTest.php`)
+
+## UC-MOTOR-143 · Título suspeito: "O motor não cobra este título"
+Título com motivo na conferência que ainda não foi conferido devolve o motivo, a explicação e o link para a conferência, sem cartão de cobrança. Motivo fora de `conferencia_bloqueia` não segura. Depois que o dono confere, o cartão volta.
+Status: 🧪 (`CartaoNoTituloTest.php`)
+
+## UC-MOTOR-144 · Título de outra empresa responde 404
+Título da empresa 2, apagado ou inexistente responde 404 para o dono da empresa 1. Tarefa da empresa 2 que cita o mesmo id não aparece na empresa 1.
+Status: 🧪 (`CartaoNoTituloTest.php`)
+
+## UC-MOTOR-145 · Só o dono vê o cartão no título
+Usuário sem o papel `Admin#<empresa>`, dono de outra empresa ou sessão sem empresa recebem 403, e o componente some. Dono e superadmin recebem o cartão. A rota está no grupo do motor e passa pela checagem de dono.
+Status: 🧪 (`CartaoNoTituloTest.php`)
+
+## UC-MOTOR-146 · A ligação com o Financeiro é só no front
+O PHP do Financeiro não importa nada do motor. A tela do título mostra o componente só para título a receber, e ele aprova pelo mesmo `decidir`, com o hash do que a pessoa viu.
+Status: 🧪 (`CartaoNoTituloTest.php`; a exibição no navegador não tem teste)
+## UC-MOTOR-160 · Empresa sem dados recebe uma pergunta pronta segura
+Sem vencido, suspeito, previsão de atraso, proposta, furo ou resultado, as sugestões trazem só "O que você sabe responder?", e a conversa responde com a lista do que sabe, sem botão.
+Status: 🧪 (`MotorSugestoesTest.php`)
+
+## UC-MOTOR-161 · Com vencidos, "Cobrar os 3 maiores vencidos" lista sem criar nada
+A primeira sugestão é "Cobrar os 3 maiores vencidos" (com um cliente só, "Cobrar o maior vencido"), com o total vencido no detalhe. A resposta lista os maiores pelo valor em aberto, diz quem já tem cobrança nas decisões (botão "Abrir o cartão para aprovar") e oferece "Montar cobrança de X" para quem não tem. Nenhuma tarefa é criada ou decidida só por listar.
+Status: 🧪 (`MotorSugestoesTest.php`)
+
+## UC-MOTOR-162 · "Montar cobrança" só cria a proposta
+O botão manda "cobra o X" para a conversa, que cria a proposta tratada sem aprovar nem enviar, e a resposta traz o botão para abrir o cartão. Cliente com regra de não cobrar e título sem cadastro de cliente não ganham o botão.
+Status: 🧪 (`MotorSugestoesTest.php`)
+
+## UC-MOTOR-163 · Títulos suspeitos levam à conferência
+Com títulos na conferência, a sugestão é "Conferir N títulos suspeitos" com o valor em aberto; a resposta dá os totais por motivo e o botão "Abrir a conferência". O maior vencido com título suspeito não ganha "Montar cobrança".
+Status: 🧪 (`MotorSugestoesTest.php`)
+
+## UC-MOTOR-164 · "Quem vai atrasar esta semana?"
+Sai das propostas de lembrete antes do vencimento do grupo tratado, pela nota, com quando vence e a frase da previsão de atraso, e um botão para o cartão de cada uma. Caso do grupo de controle não aparece.
+Status: 🧪 (`MotorSugestoesTest.php`)
+
+## UC-MOTOR-165 · No máximo 4 perguntas, na ordem fixa, curtas e estáveis
+Ordem: maiores vencidos, conferência, quem vai atrasar, o que decidir primeiro, furo de caixa, quanto rendeu. Rótulo de até 40 caracteres, pergunta de até 500, e cada pergunta cai na intenção certa da conversa. O mesmo banco dá as mesmas sugestões.
+Status: 🧪 (`MotorSugestoesTest.php`)
+
+## UC-MOTOR-166 · Sugestões e botões só da própria empresa
+Dados da empresa 2, mesmo com o mesmo id de cliente, não viram sugestão nem botão na empresa 1; tarefa da outra empresa nunca vira botão, nem no histórico.
+Status: 🧪 (`MotorSugestoesTest.php`)
+
+## UC-MOTOR-167 · Campo de ações da conversa sem quebrar o contrato
+A resposta mantém `resposta`, `fontes` e `redigido_por` e ganha `acoes`. Proposta tratada vira "Abrir o cartão para aprovar" (várias: "Abrir #id título"); decidida na semana vira "Ver o cartão" no histórico; controle e decidida há mais de 7 dias não viram botão. Pedido para decidir não ganha botão nem muda nada.
+Status: 🧪 (`MotorSugestoesTest.php`; o toque na tela não tem teste de navegador)
+
+## UC-MOTOR-168 · Próximo passo em cada cartão e o filtro "Só o que precisa de mim"
+Proposta: "Aprovar ou editar o texto..." conforme a mensagem e o envio. Enviada: "Esperar o cliente até dd/mm/aaaa". Parada com envio desligado: "Ligue o envio..." e precisa do dono. Na fila e parqueada: o motor acompanha (`precisa_de_voce = false`). Todo estado tem próximo passo.
+Status: 🧪 (`MotorSugestoesTest.php`; o filtro na tela não tem teste de navegador)
+
+## UC-MOTOR-169 · Só o dono pergunta e vê as sugestões
+Quem não é dono da empresa recebe 403 na conversa e na tela. Para o dono, a rota da conversa devolve o JSON de sempre mais `acoes`, e a tela recebe `sugestoes`.
+Status: 🧪 (`MotorSugestoesTest.php`)

@@ -14,9 +14,9 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 425 arquivos em 15 papéis.
+**Total mapeado:** 442 arquivos em 15 papéis.
 
-## Controllers — 21
+## Controllers — 22
 
 - [ProjectsController.php](../../../Modules/Forja/Http/Controllers/Admin/ProjectsController.php)
 - [TeamScopesController.php](../../../Modules/Forja/Http/Controllers/Admin/TeamScopesController.php)
@@ -30,6 +30,7 @@ module: Forja
 - [CcIngestController.php](../../../Modules/Forja/Http/Controllers/Mcp/CcIngestController.php)
 - [HealthController.php](../../../Modules/Forja/Http/Controllers/Mcp/HealthController.php)
 - [SyncMemoryWebhookController.php](../../../Modules/Forja/Http/Controllers/Mcp/SyncMemoryWebhookController.php)
+- [CelularController.php](../../../Modules/Forja/Http/Controllers/Motor/CelularController.php)
 - [ConferenciaController.php](../../../Modules/Forja/Http/Controllers/Motor/ConferenciaController.php)
 - [MotorController.php](../../../Modules/Forja/Http/Controllers/Motor/MotorController.php)
 - [RoadmapController.php](../../../Modules/Forja/Http/Controllers/RoadmapController.php)
@@ -66,7 +67,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 84
+## Services — 89
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -101,6 +102,10 @@ module: Forja
 - [ReativarClienteAcao.php](../../../Modules/Forja/Services/Motor/Acoes/ReativarClienteAcao.php)
 - [AgenteRedatorDaConversa.php](../../../Modules/Forja/Services/Motor/AgenteRedatorDaConversa.php)
 - [Candidata.php](../../../Modules/Forja/Services/Motor/Candidata.php)
+- [CartaoDoTitulo.php](../../../Modules/Forja/Services/Motor/CartaoDoTitulo.php)
+- [AvisoAoDonoNoCelular.php](../../../Modules/Forja/Services/Motor/Celular/AvisoAoDonoNoCelular.php)
+- [DonoDaEmpresa.php](../../../Modules/Forja/Services/Motor/Celular/DonoDaEmpresa.php)
+- [LinkDoCelular.php](../../../Modules/Forja/Services/Motor/Celular/LinkDoCelular.php)
 - [ChanceComPrior.php](../../../Modules/Forja/Services/Motor/ChanceComPrior.php)
 - [CicloDoMotor.php](../../../Modules/Forja/Services/Motor/CicloDoMotor.php)
 - [ClassificadorIaDeResposta.php](../../../Modules/Forja/Services/Motor/ClassificadorIaDeResposta.php)
@@ -142,6 +147,7 @@ module: Forja
 - [RegrasDoDono.php](../../../Modules/Forja/Services/Motor/RegrasDoDono.php)
 - [RelatorioMensal.php](../../../Modules/Forja/Services/Motor/RelatorioMensal.php)
 - [ResumoDaManha.php](../../../Modules/Forja/Services/Motor/ResumoDaManha.php)
+- [SugestoesDoDono.php](../../../Modules/Forja/Services/Motor/SugestoesDoDono.php)
 - [PrChecksResolver.php](../../../Modules/Forja/Services/PrChecksResolver.php)
 - [ProjectDecomposerService.php](../../../Modules/Forja/Services/ProjectDecomposerService.php)
 - [ProjectService.php](../../../Modules/Forja/Services/ProjectService.php)
@@ -169,7 +175,7 @@ module: Forja
 - [Sinal.php](../../../Modules/Forja/Entities/Motor/Sinal.php)
 - [Tarefa.php](../../../Modules/Forja/Entities/Motor/Tarefa.php)
 
-## Console / Commands — 17
+## Console / Commands — 18
 
 - [BriefHealthCommand.php](../../../Modules/Forja/Console/Commands/BriefHealthCommand.php)
 - [CcSecretSweepCommand.php](../../../Modules/Forja/Console/Commands/CcSecretSweepCommand.php)
@@ -177,6 +183,7 @@ module: Forja
 - [GenerateBriefCommand.php](../../../Modules/Forja/Console/Commands/GenerateBriefCommand.php)
 - [HandoffIngestCommand.php](../../../Modules/Forja/Console/Commands/HandoffIngestCommand.php)
 - [HandoffStaleAlertCommand.php](../../../Modules/Forja/Console/Commands/HandoffStaleAlertCommand.php)
+- [MotorAvisoCelularCommand.php](../../../Modules/Forja/Console/Commands/Motor/MotorAvisoCelularCommand.php)
 - [MotorCicloCommand.php](../../../Modules/Forja/Console/Commands/Motor/MotorCicloCommand.php)
 - [MotorExecutarCommand.php](../../../Modules/Forja/Console/Commands/Motor/MotorExecutarCommand.php)
 - [MotorMetasCommand.php](../../../Modules/Forja/Console/Commands/Motor/MotorMetasCommand.php)
@@ -193,7 +200,7 @@ module: Forja
 
 - [ForjaServiceProvider.php](../../../Modules/Forja/Providers/ForjaServiceProvider.php)
 
-## Migrations (schema) — 73
+## Migrations (schema) — 74
 
 - [2026_04_29_100001_create_mcp_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100001_create_mcp_scopes_table.php)
 - [2026_04_29_100002_create_mcp_user_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100002_create_mcp_user_scopes_table.php)
@@ -268,6 +275,7 @@ module: Forja
 - [2026_12_12_320000_motor_fase3_conversa.php](../../../Modules/Forja/Database/Migrations/2026_12_12_320000_motor_fase3_conversa.php)
 - [2026_12_12_330000_motor_fase4_regras_do_dono.php](../../../Modules/Forja/Database/Migrations/2026_12_12_330000_motor_fase4_regras_do_dono.php)
 - [2026_12_12_400000_motor_fase4_conferencia.php](../../../Modules/Forja/Database/Migrations/2026_12_12_400000_motor_fase4_conferencia.php)
+- [2026_12_12_510000_motor_fase4_aviso_dono_celular.php](../../../Modules/Forja/Database/Migrations/2026_12_12_510000_motor_fase4_aviso_dono_celular.php)
 
 ## Seeders — 2
 
@@ -281,9 +289,10 @@ module: Forja
 - [retention-mcp.php](../../../Modules/Forja/Config/retention-mcp.php)
 - [retention.php](../../../Modules/Forja/Config/retention.php)
 
-## Telas (Inertia/React) — 15
+## Telas (Inertia/React) — 16
 
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.tsx)
+- [Celular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.tsx)
 - [Conferencia.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Index.tsx)
 - [Gantt.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Roadmap/Gantt.tsx)
@@ -299,8 +308,11 @@ module: Forja
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.tsx)
 
-## Componentes / apoio de tela — 22
+## Componentes / apoio de tela — 25
 
+- [AvisoNoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/AvisoNoCelular.tsx)
+- [CartaoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoCelular.tsx)
+- [CartaoNoTitulo.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo.tsx)
 - [CartaoProposta.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta.tsx)
 - [EnvioAoCliente.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAoCliente.tsx)
 - [RegrasDoDono.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RegrasDoDono.tsx)
@@ -324,9 +336,10 @@ module: Forja
 - [ForjaTriage.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaTriage.tsx)
 - [TaskDrawer.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/_components/TaskDrawer.tsx)
 
-## Charters (lei da tela) — 15
+## Charters (lei da tela) — 16
 
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.charter.md)
+- [Celular.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.charter.md)
 - [Conferencia.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.charter.md)
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Index.charter.md)
 - [Gantt.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Roadmap/Gantt.charter.md)
@@ -342,9 +355,10 @@ module: Forja
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.charter.md)
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.charter.md)
 
-## Casos (contrato UC) — 15
+## Casos (contrato UC) — 16
 
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.casos.md)
+- [Celular.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.casos.md)
 - [Conferencia.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md)
 - [Gantt.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Roadmap/Gantt.casos.md)
@@ -360,10 +374,10 @@ module: Forja
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.casos.md)
 
-## Testes (Pest) — 94
+## Testes (Pest) — 97
 
 - 76 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
-- 12 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
+- 15 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
 - 3 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
 - 2 em [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)
 - 1 em [Modules/Forja/Tests/Support/](../../../Modules/Forja/Tests/Support)

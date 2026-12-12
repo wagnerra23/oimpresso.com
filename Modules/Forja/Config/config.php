@@ -62,6 +62,14 @@ return [
         'silencio_ja_falei_dias' => 14,
         'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente
         'envio_horario'         => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
+        // Aviso ao DONO no celular (fase 4): "Você tem N cobranças para aprovar hoje, total R$ X: <link>".
+        // Desligado por padrão aqui E na empresa (`forja_motor_politicas.resumo_whatsapp`). Vai para o
+        // usuário interno (o dono), nunca para cliente. Sem canal de WhatsApp para usuário no sistema,
+        // o padrão só registra no log (App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario).
+        'aviso_dono_celular'    => (bool) env('FORJA_MOTOR_AVISO_DONO_CELULAR', false),
+        'aviso_dono_horario'    => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
+        // Validade do link da tela do celular (rota assinada), em horas: de 1 a 24.
+        'celular_link_horas'    => 12,
         'avisar_atraso_os_dias_nova_data' => 2,
         // Aprendizado entre empresas: só somas por ação, com ao menos N empresas (k-anonimato),
         // entrando como k pseudo-observações no prior da chance (ADR 0496 item 5).

@@ -1024,6 +1024,15 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-FMOT-01 · O financeiro decide a cobrança do motor sem sair do título `[T0]` `[must]`
+**Dado** um título a receber que está numa proposta de cobrança do motor **Quando** o dono da empresa abre o drawer
+dele **Então** vê o cartão com a mensagem exata, pode editar o texto, aprovar com o texto visto, parquear ou recusar
+com motivo, e a decisão vai pelo mesmo `POST /forja/motor/{tarefa}/decidir` da tela do motor. Título suspeito na
+conferência mostra "O motor não cobra este título" com o motivo e o link para a conferência. Título a pagar, título
+sem tarefa e usuário que não é dono (403) não mostram nada. Título de outra empresa responde 404.
+
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOTOR-140..146; a exibição no navegador não tem teste)
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -1232,6 +1241,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 
+- 2026-12-12 · [CC] UC-FMOT-01: o drawer do título a receber mostra o cartão do motor (Forja) abaixo do veredito, com as ações de sempre do motor, ou o aviso de título suspeito na conferência. Ligação só no front, por HTTP; nenhum PHP do Financeiro mudou.
 - 2026-12-11 · [W+C] UC-FBT-17: "Gerar boleto" some do título previsto para Pix, dinheiro ou cartão; "Recibo" só com pagamento e com ícone de recibo, para não parecer "imprimir boleto".
 - 2026-12-11 · [CC] UC-FBT-16: botão "PDF / 2ª via" no drawer do título, ao lado de "Copiar boleto", reaproveitando a rota da Cobrança (UC-COB-12). Service `BoletoPdfDosTitulos` decide `tem_pdf` numa consulta por página.
 - 2026-12-10 · [W+C] UC-FCAN-01..06: título com pagamento não se cancela (decisão [W] "Sim, siga"). O cancelar em lote

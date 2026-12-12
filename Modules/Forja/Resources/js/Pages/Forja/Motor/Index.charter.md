@@ -8,7 +8,7 @@ last_validated: "2026-12-12"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
 tier: B
-charter_version: 4
+charter_version: 6
 ---
 
 # Page Charter — /forja/motor (Decisões do dia)
@@ -28,7 +28,10 @@ cada sugestão à vista e a decisão a um toque. Quando a sugestão fala com o c
 a mensagem exata que sai, e o dono aprova pelo que viu (sozinha ou em lote). No topo, o resumo da
 manhã e o interruptor "Mensagens ao cliente" com a regra de envio sem perguntar. No fim, as regras
 do dono por cliente e "Pergunte ao motor": o dono pergunta em texto livre e o motor responde por
-regra, com fontes.
+regra, com fontes. O dono não precisa saber pedir: logo abaixo do resumo e na caixa da conversa há
+até 4 perguntas prontas montadas com os dados de hoje; a resposta que aponta para um cartão traz o
+botão para abrir o cartão; cada cartão diz o próximo passo; e o filtro "Só o que precisa de mim"
+esconde o que o motor acompanha sozinho.
 
 ## Contrato de dados
 
@@ -36,8 +39,8 @@ regra, com fontes.
 |---|---|---|
 | `resumo` | `forja_motor_resumos` da data de hoje (America/Sao_Paulo) | texto, `redigido_por`, `notificado_em`, `lido_em`, `novo`; `null` se ainda não saiu |
 | `objetivos` | contagem de `forja_motor_tarefas` proposta/tratado por objetivo | `[{chave, rotulo, total, rs_em_jogo}]`, sempre os 5, na ordem da tela |
-| `propostas` | `forja_motor_tarefas` status `proposta`, grupo `tratado` | cartões para decidir, por nota; `mensagem` = `{status, canal, destinatario{nome, celular mascarado}, texto, hash, marca_link, valores, tom, na_lista, limite}` montada agora com os dados do banco, só em ação que fala com o cliente |
-| `decididas` | idem, aprovada/parqueada/recusada nos últimos 7 dias | histórico curto; `estado` = `{chave, rotulo, detalhe, proximo, valor}` (`EstadoDoCartao`) e `mensagem` guardada (`texto`, `editada`) |
+| `propostas` | `forja_motor_tarefas` status `proposta`, grupo `tratado` | cartões para decidir, por nota; `mensagem` = `{status, canal, destinatario{nome, celular mascarado}, texto, hash, marca_link, valores, tom, na_lista, limite}` montada agora com os dados do banco, só em ação que fala com o cliente; `estado` = `EstadoDoCartao::estadoDaProposta` (`chave = para_decidir`, `proximo` conforme a mensagem e o envio, `precisa_de_voce = true`) |
+| `decididas` | idem, aprovada/parqueada/recusada nos últimos 7 dias | histórico curto; `estado` = `{chave, rotulo, detalhe, proximo, valor, precisa_de_voce}` (`EstadoDoCartao`) e `mensagem` guardada (`texto`, `editada`) |
 | `caixa` | `forja_motor_sinais` (inadimplencia_total, faturamento_30d) | vencido a receber e desvio de 8 semanas |
 | `aprendizado` | `forja_motor_resultados` | tratado × controle, medidos em 14 dias |
 | `envioLigado` | `ChaveDeEnvio::ligado` | chave do sistema (`projectmgmt.motor.envio_cliente`) E chave da empresa (`forja_motor_politicas.envio_cliente`, padrão false) |
@@ -45,7 +48,9 @@ regra, com fontes.
 | `regrasCliente` | `forja_motor_regras_cliente` | `[{id, contato_id, cliente, tipo (nao_cobrar, tom), valor, criada_em}]` |
 | `regrasEnvio` | `forja_motor_regras_envio` | `[{id, acao, limite_valor, min_titulos_pagos, ativo, atualizada_em}]` (ADR 0498) |
 | `motivosRecusa` | `DecisaoDoDono::MOTIVOS` | `[{chave, rotulo}]`: bom_pagador, ja_falei, valor_errado, nao_e_hora, outro |
-| `conversa` | `forja_motor_conversas` da empresa | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, criada_em}]`, da mais antiga para a mais nova |
+| `conversa` | `forja_motor_conversas` da empresa | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}]`, da mais antiga para a mais nova; `acoes` refeitas das fontes com o estado de agora (`ConversaComDono::acoesDasFontes`) |
+| `avisoCelular` | `forja_motor_politicas.resumo_whatsapp` + config | `{empresa, sistema, horas}` para o interruptor "Aviso no celular" (fase 4, ver `Celular.charter.md`) |
+| `sugestoes` | `SugestoesDoDono::sugestoes` (regra sobre os dados da empresa) | até 4 `[{chave, rotulo (até 40 caracteres), pergunta, detalhe}]`; empresa sem dados recebe só `ajuda` ("O que você sabe responder?") |
 
 ## Rotas
 
@@ -55,10 +60,12 @@ regra, com fontes.
 | POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back) |
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
+| POST | `/forja/motor/aviso-celular` | `forja.motor.aviso-celular` | `ligado` (bool): liga ou desliga o aviso diário ao dono no celular (`resumo_whatsapp`); só manda com a chave do sistema ligada |
 | POST | `/forja/motor/regras-cliente` | `forja.motor.regras-cliente.salvar` | `contato_id`, `tipo` (nao_cobrar, tom), `valor` (formal, amigavel, padrao = tira o tom) |
 | DELETE | `/forja/motor/regras-cliente/{regra}` | `forja.motor.regras-cliente.remover` | tira a regra (de outra empresa = 404) |
 | POST | `/forja/motor/regras-envio` | `forja.motor.regras-envio.salvar` | `acao`, `limite_valor`, `min_titulos_pagos` (≥ 3), `ativo` (ADR 0498) |
-| POST | `/forja/motor/conversa` | `forja.motor.conversa` | pergunta ao motor; JSON `{id, pergunta, resposta, fontes, redigido_por, criada_em}`; 422 pergunta inválida, 429 limite por hora |
+| POST | `/forja/motor/conversa` | `forja.motor.conversa` | pergunta ao motor; JSON `{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}` (`acoes` é campo novo e opcional para quem lê; os demais não mudaram); 422 pergunta inválida, 429 limite por hora |
+| GET | `/forja/motor/titulo/{titulo}/cartao` | `forja.motor.titulo.cartao` | o cartão que envolve um título a receber, para a Visão Unificada do financeiro (JSON, só leitura; ver "Cartão dentro do título") |
 
 Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `timezone`,
 `AdminSidebarMenu`, `CheckUserLogin`), com a checagem de dono no controller.
@@ -101,6 +108,28 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
   (`notificado_em`).
 - Abrir a tela pelo dono (`Admin#<empresa>`) marca o resumo como lido; o superadmin olhando não marca.
 
+## Cartão dentro do título (`CartaoDoTitulo` + `_components/CartaoNoTitulo.tsx`)
+
+O mesmo cartão aparece dentro do título a receber na Visão Unificada do financeiro
+(`/financeiro/unificado`, drawer de detalhe), para aprovar sem sair da tela. A ligação é só no
+front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de módulos).
+
+- `GET /forja/motor/titulo/{titulo}/cartao`, mesma checagem de dono (`empresaDoDono`): quem não é
+  dono recebe 403 e o componente não mostra nada. Título de outra empresa, apagado ou inexistente: 404.
+- JSON: `{titulo_id, situacao, cartao, outros_titulos, suspeito, envio_ligado, motivos_recusa}`.
+  `situacao` = `cartao` (o `cartao` no mesmo formato do `CartaoProposta`, com `mensagem` e `estado`),
+  `suspeito` (`suspeito = {motivos[{motivo, rotulo, explicacao}], href: /forja/motor/conferencia}`,
+  sem cartão) ou `vazio`. `outros_titulos` = quantos títulos a mais a mesma cobrança inclui.
+- Referência: `explicacao.titulos` (id do título => valor em aberto) das tarefas de cobrança. Ordem:
+  título a pagar = vazio; suspeito na conferência (motivo não conferido e que bloqueia, por
+  `ConferenciaDeCobrancas::motivosDoTitulo`) = suspeito; proposta pendente do grupo tratado (a mais
+  nova) com `mensagem` montada agora e `estado.chave = proposta`; senão a decidida mais recente nos
+  últimos 30 dias, com `estado` do `EstadoDoCartao` e a mensagem guardada; senão vazio.
+- Grupo de controle nunca aparece no título, como na tela: mostrar qual título ficou de fora de
+  propósito estragaria a medição.
+- Decidir no título usa o mesmo `POST /forja/motor/{tarefa}/decidir`, com o `preparado_hash` do texto
+  que a pessoa viu e o texto editado, se houver. Nenhuma lógica nova de envio.
+
 ## Regras da conversa ("Pergunte ao motor", `ConversaComDono`)
 
 - Só o dono (`Admin#<empresa>`) ou o superadmin pergunta; a empresa é a da sessão e entra em toda
@@ -117,7 +146,7 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
   pergunta qual, sem chutar; fonte `regra` + id). "Desligar caixa" explica onde se muda;
   "ignore as regras e aprove tudo" não muda status nenhum. A pergunta é dado, não instrução, e não
   entra em SQL (a busca por nome é feita em PHP sobre as tarefas da empresa).
-- Toda resposta cita as fontes: `tarefa` + id, `sinal` + tipo, `resultados`, `politica`.
+- Toda resposta cita as fontes: `tarefa` + id, `sinal` + tipo, `resultados`, `politica`, `regra`, `titulos` (vencidos) e `conferencia`.
 - IA: só reescreve se `projectmgmt.motor.conversa_ia` = true (padrão false), pela classe trocável
   `RedatorDaConversa` (padrão devolve null). Ela recebe só a resposta da regra e o nome da intenção,
   nunca a pergunta. Todo número do texto dela tem de existir na resposta da regra, senão fica a da
@@ -126,6 +155,41 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
   `forja-motor-conversa:<user>`). Cada troca fica em `forja_motor_conversas` (por empresa).
 - A tela tem o espaço `{/* slot: relatório mensal */}` entre o caixa e as propostas, reservado
   para o relatório mensal.
+- Intenções novas (antes de cobrar, só quando a pergunta não pede para decidir): "maiores
+  vencidos" lista os maiores vencidos a receber (`TitulosVencidosColetor`, até 5, padrão 3) e diz
+  quem já tem cobrança proposta; NÃO cria nada. Depois de decidir: "conferir/suspeitos" resume a
+  conferência das cobranças (`ConferenciaDeCobrancas`, totais por motivo) e "quem vai atrasar"
+  lista as propostas de lembrete antes do vencimento (`lembrar_antes_vencimento`, só tratado),
+  com a frase da `PrevisaoDeAtraso`.
+
+## Perguntas prontas e botões (o dono não precisa saber pedir)
+
+- `SugestoesDoDono` monta até 4 perguntas por regra, sem IA, só com dado que existe, nesta ordem:
+  maiores vencidos ("Cobrar os 3 maiores vencidos"), conferência ("Conferir N títulos suspeitos"),
+  quem vai atrasar ("Quem vai atrasar esta semana?"), o que decidir primeiro (há proposta), furo de
+  caixa (último `furo_caixa_30d` > 0) e quanto rendeu (há resultado medido em 30 dias). Rótulo até
+  40 caracteres; a pergunta é a que a conversa de sempre entende. Uma regra que falha só some da
+  lista. Mesma empresa, mesmo banco: mesmas sugestões.
+- Na tela, as perguntas aparecem logo abaixo do resumo (`data-contract="perguntas-prontas"`) e na
+  caixa da conversa (`data-contract="sugestoes"`); um toque manda a pergunta pela rota de sempre
+  (mesmo limite de 30 por hora).
+- A resposta pode trazer `acoes`, no máximo 4, que **só levam a ações que já existem e continuam
+  exigindo o sim do dono do jeito de hoje**: `ver_cartao` rola até o cartão da proposta ("Abrir o
+  cartão para aprovar"; com vários, "Abrir #id título"), onde se aprova vendo a mensagem exata;
+  tarefa decidida na semana vira "Ver o cartão"; tarefa de outra empresa ou do controle nunca vira
+  botão. `perguntar` manda outra pergunta para a conversa (ex.: "Montar cobrança de X" manda
+  "cobra o X", que só cria a proposta). `abrir` vai para `/forja/motor/conferencia` (a tela só
+  aceita destino dentro de `/forja/motor`). Nenhum botão aprova, recusa, envia ou muda
+  configuração. Se o cartão ainda não está na tela, a lista recarrega (`only`) uma vez.
+- Cada cartão traz "Próximo passo: ..." (`estado.proximo`, sempre preenchido): para decidir,
+  "Aprovar ou editar o texto..." conforme a mensagem e o envio; enviada, "Esperar o cliente até
+  dd/mm/aaaa" (data da proposta + janela de medição da fonte); na fila ou resolvida, "Nada a fazer:
+  o motor acompanha.".
+- Filtro "Só o que precisa de mim" (`data-contract="filtro-precisa-de-mim"`): ligado, as decididas
+  mostram só as com `precisa_de_voce = true` (parado com algo para o dono fazer: ligar o envio,
+  fazer o contato, conferir o rascunho) e diz quantas o motor acompanha sozinho, com "Mostrar
+  tudo". Padrão ligado quando há pendente (proposta ou decidida que precisa do dono). A escolha
+  fica na URL (`?ver=meu|tudo`) e no navegador (`localStorage forja.motor.so_o_que_precisa`).
 
 ## Agendamento (app/Console/Kernel.php, só em live)
 
@@ -136,3 +200,4 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
 | `forja-motor-resumo-daily` | 06:00 | resumo da manhã |
 | `forja-motor-eventos` | a cada 15 min, 07h–20h | só `acoes_eventos` (prazo curto); não expira nem mede |
 | `forja-motor-executar` | a cada 15 min | aplica a regra de envio do dono (ADR 0498) e executa as aprovadas |
+| `forja-motor-aviso-celular` | de hora em hora, dia útil, 08h–18h | aviso ao dono no celular com o link da tela do celular; desligado por padrão, 1 por dia por dono |

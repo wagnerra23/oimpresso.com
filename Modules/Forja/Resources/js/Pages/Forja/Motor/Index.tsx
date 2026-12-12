@@ -18,16 +18,24 @@
 // "Pergunte ao motor": o dono pergunta em texto livre e o motor responde POR REGRA,
 // com os números da empresa e as fontes citadas. A conversa só responde: não decide
 // tarefa, não muda configuração e não segue instruções escritas na pergunta.
+//
+// O dono não precisa saber pedir: as perguntas prontas (`sugestoes`, montadas por regra com
+// os dados da empresa) aparecem como botões logo abaixo do resumo e na caixa da conversa; um
+// toque manda a pergunta. A resposta pode trazer botões (`acoes`) que só levam ao cartão (onde
+// se aprova, vendo a mensagem exata), a outra pergunta ou à conferência. Cada cartão mostra o
+// próximo passo, e o filtro "Só o que precisa de mim" esconde o que o motor acompanha sozinho.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, usePage } from '@inertiajs/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
 import CartaoProposta from './_components/CartaoProposta';
+import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular';
 import EnvioAoCliente from './_components/EnvioAoCliente';
 import RegrasDoDono from './_components/RegrasDoDono';
 import RelatorioMensal, { type RelatorioMensalDados } from './_components/RelatorioMensal';
@@ -35,12 +43,14 @@ import {
   brl,
   ROTULO_OBJETIVO,
   VARIANTE_ESTADO,
+  type AcaoDaConversa,
   type Cartao,
   type Envio,
   type ItemDoLote,
   type MotivoRecusa,
   type RegraCliente,
   type RegraEnvio,
+  type Sugestao,
 } from './_components/tipos';
 
 type Medida = { medidas: number; sucessos: number; recuperado: number };
@@ -64,6 +74,8 @@ type Troca = {
   resposta: string;
   fontes: Fonte[];
   redigido_por: 'regra' | 'ia';
+  // Botões da resposta (opcional: trocas antigas e respostas sem cartão não têm).
+  acoes?: AcaoDaConversa[];
   criada_em: string | null;
 };
 
@@ -86,7 +98,9 @@ type Props = {
   regrasEnvio: RegraEnvio[];
   motivosRecusa: MotivoRecusa[];
   conversa: Troca[];
+  sugestoes?: Sugestao[];
   relatorio: RelatorioMensalDados | null;
+  avisoCelular?: AvisoCelular;
 };
 
 const STATUS: Record<string, string> = {
@@ -110,10 +124,43 @@ const rotuloFonte = (f: Fonte) => {
   if (f.tipo === 'resultados') return 'resultados dos últimos 30 dias';
   if (f.tipo === 'politica') return 'política do motor';
   if (f.tipo === 'regra') return `regra #${f.id}`;
+  if (f.tipo === 'titulos') return 'títulos vencidos a receber';
+  if (f.tipo === 'conferencia') return 'conferência das cobranças';
   return `${f.tipo} ${f.id}`;
 };
 
-const SUGESTOES = ['O que faço hoje?', 'Quanto o motor rendeu?', 'Como está o caixa?', 'O que foi recusado?'];
+// Só telas do próprio motor: o botão `abrir` nunca leva para fora.
+const HREF_PERMITIDO = /^\/forja\/motor(\/|$)/;
+
+// Filtro "Só o que precisa de mim": guardado na URL (?ver=meu|tudo) e no navegador.
+const CHAVE_FILTRO = 'forja.motor.so_o_que_precisa';
+
+function filtroInicial(padrao: boolean): boolean {
+  if (typeof window === 'undefined') return padrao;
+  const daUrl = new URLSearchParams(window.location.search).get('ver');
+  if (daUrl === 'meu') return true;
+  if (daUrl === 'tudo') return false;
+  try {
+    const guardado = window.localStorage.getItem(CHAVE_FILTRO);
+    if (guardado === '1') return true;
+    if (guardado === '0') return false;
+  } catch {
+    // navegador sem localStorage: fica o padrão
+  }
+  return padrao;
+}
+
+function guardarFiltro(ligado: boolean) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CHAVE_FILTRO, ligado ? '1' : '0');
+  } catch {
+    // sem localStorage: fica só na URL
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set('ver', ligado ? 'meu' : 'tudo');
+  window.history.replaceState(window.history.state, '', url.toString());
+}
 
 // JSON com o token CSRF da página, sem acionar o Inertia (a resposta não troca de página).
 async function postarPergunta(pergunta: string): Promise<Troca> {
@@ -139,30 +186,129 @@ async function postarPergunta(pergunta: string): Promise<Troca> {
   return corpo as Troca;
 }
 
-function PergunteAoMotor({ inicial }: { inicial: Troca[] }) {
+type Conversa = {
+  historico: Troca[];
+  aguardando: boolean;
+  erro: string | null;
+  perguntar: (texto: string) => Promise<boolean>;
+};
+
+// Estado da conversa, dividido entre as perguntas prontas do topo e a caixa da conversa.
+function useConversa(inicial: Troca[], aoResponder: (t: Troca) => void): Conversa {
   const [historico, setHistorico] = useState<Troca[]>(inicial);
-  const [pergunta, setPergunta] = useState('');
   const [aguardando, setAguardando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   const perguntar = async (texto: string) => {
     const limpo = texto.trim();
-    if (!limpo || aguardando) return;
+    if (!limpo || aguardando) return false;
     setAguardando(true);
     setErro(null);
     try {
       const troca = await postarPergunta(limpo);
       setHistorico((h) => [...h, troca].slice(-10));
-      setPergunta('');
+      aoResponder(troca);
+      return true;
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui responder agora.');
+      return false;
     } finally {
       setAguardando(false);
     }
   };
 
+  return { historico, aguardando, erro, perguntar };
+}
+
+function BotoesDeSugestao({
+  sugestoes,
+  aguardando,
+  onEscolher,
+}: {
+  sugestoes: Sugestao[];
+  aguardando: boolean;
+  onEscolher: (s: Sugestao) => void;
+}) {
   return (
-    <Card data-contract="conversa" className="mt-8">
+    <div className="flex flex-wrap gap-2">
+      {sugestoes.map((s) => (
+        <Button
+          key={s.chave}
+          size="sm"
+          variant="outline"
+          title={s.detalhe}
+          data-testid={`motor-sugestao-${s.chave}`}
+          disabled={aguardando}
+          onClick={() => onEscolher(s)}
+        >
+          {s.rotulo}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+// Logo abaixo do resumo: o dono vê o que perguntar sem rolar até a conversa.
+function PerguntasProntas({
+  sugestoes,
+  aguardando,
+  onEscolher,
+}: {
+  sugestoes: Sugestao[];
+  aguardando: boolean;
+  onEscolher: (s: Sugestao) => void;
+}) {
+  if (sugestoes.length === 0) return null;
+  return (
+    <section data-contract="perguntas-prontas" className="mt-4 space-y-2" aria-label="Perguntas prontas">
+      <p className="text-xs text-muted-foreground">Toque para perguntar ao motor. A resposta aparece em "Pergunte ao motor".</p>
+      <BotoesDeSugestao sugestoes={sugestoes} aguardando={aguardando} onEscolher={onEscolher} />
+    </section>
+  );
+}
+
+function BotoesDaResposta({
+  acoes,
+  aguardando,
+  onAcao,
+}: {
+  acoes: AcaoDaConversa[];
+  aguardando: boolean;
+  onAcao: (a: AcaoDaConversa) => void;
+}) {
+  const validas = acoes.filter((a) => a.tipo !== 'abrir' || HREF_PERMITIDO.test(a.href));
+  if (validas.length === 0) return null;
+  return (
+    <div data-contract="conversa-acoes" className="flex flex-wrap gap-2">
+      {validas.map((a, i) => (
+        <Button
+          key={`${a.tipo}-${i}`}
+          size="sm"
+          variant={a.tipo === 'ver_cartao' ? 'default' : 'outline'}
+          disabled={a.tipo === 'perguntar' && aguardando}
+          onClick={() => onAcao(a)}
+        >
+          {a.rotulo}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function PergunteAoMotor({
+  conversa,
+  sugestoes,
+  onAcao,
+}: {
+  conversa: Conversa;
+  sugestoes: Sugestao[];
+  onAcao: (a: AcaoDaConversa) => void;
+}) {
+  const { historico, aguardando, erro, perguntar } = conversa;
+  const [pergunta, setPergunta] = useState('');
+
+  return (
+    <Card id="motor-conversa" data-contract="conversa" className="mt-8">
       <CardHeader className="pb-2">
         <CardTitle className="text-base">Pergunte ao motor</CardTitle>
       </CardHeader>
@@ -182,24 +328,28 @@ function PergunteAoMotor({ inicial }: { inicial: Troca[] }) {
                   {t.fontes.length > 0 ? `Fontes: ${t.fontes.map(rotuloFonte).join(' · ')}` : 'Sem dado consultado'}
                   {t.redigido_por === 'ia' ? ' · texto da IA, números conferidos com a conta do sistema' : ''}
                 </p>
+                {t.acoes && t.acoes.length > 0 && (
+                  <BotoesDaResposta acoes={t.acoes} aguardando={aguardando} onAcao={onAcao} />
+                )}
               </li>
             ))}
           </ul>
         )}
 
-        <div className="flex flex-wrap gap-2">
-          {SUGESTOES.map((s) => (
-            <Button key={s} size="sm" variant="outline" disabled={aguardando} onClick={() => perguntar(s)}>
-              {s}
-            </Button>
-          ))}
-        </div>
+        {sugestoes.length > 0 && (
+          <div data-contract="sugestoes" className="space-y-1">
+            <p className="text-xs text-muted-foreground">Perguntas prontas, com os dados de hoje:</p>
+            <BotoesDeSugestao sugestoes={sugestoes} aguardando={aguardando} onEscolher={(s) => void perguntar(s.pergunta)} />
+          </div>
+        )}
 
         <form
           className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void perguntar(pergunta);
+            void perguntar(pergunta).then((ok) => {
+              if (ok) setPergunta('');
+            });
           }}
         >
           <Textarea
@@ -268,7 +418,9 @@ export default function MotorIndex({
   regrasEnvio,
   motivosRecusa,
   conversa,
+  sugestoes,
   relatorio,
+  avisoCelular,
 }: Props) {
   const desvio = caixa.desvio;
   const t = aprendizado.tratado;
@@ -304,6 +456,87 @@ export default function MotorIndex({
   };
   const erroLote = (usePage().props as { errors?: Record<string, string> }).errors?.lote ?? null;
 
+  // "Só o que precisa de mim": esconde o que o motor acompanha sozinho. Ligado por padrão
+  // quando há algo pendente; a escolha do dono fica na URL e no navegador.
+  const pendentes = propostas.length > 0 || decididas.some((c) => c.estado?.precisa_de_voce);
+  const [soQuePrecisa, setSoQuePrecisa] = useState<boolean>(() => filtroInicial(pendentes));
+  const mudarSoQuePrecisa = (ligado: boolean) => {
+    setSoQuePrecisa(ligado);
+    guardarFiltro(ligado);
+  };
+  const decididasVisiveis = useMemo(
+    () => (soQuePrecisa ? decididas.filter((c) => c.estado?.precisa_de_voce) : decididas),
+    [soQuePrecisa, decididas],
+  );
+  const acompanhadas = decididas.length - decididasVisiveis.length;
+
+  // Conversa: as perguntas prontas e a caixa usam o mesmo estado. Resposta que aponta para um
+  // cartão que a tela ainda não tem (ex.: "cobra o João" acabou de criar a proposta) recarrega a lista.
+  const idsNaTela = useMemo(
+    () => new Set([...propostas.map((c) => c.id), ...decididas.map((c) => c.id)]),
+    [propostas, decididas],
+  );
+  const aoResponder = (troca: Troca) => {
+    const faltando = (troca.acoes ?? []).some((a) => a.tipo === 'ver_cartao' && !idsNaTela.has(a.tarefa));
+    if (faltando) router.reload({ only: ['propostas', 'decididas', 'objetivos', 'sugestoes'] });
+  };
+  const conversaEstado = useConversa(conversa ?? [], aoResponder);
+  const perguntasProntas = sugestoes ?? [];
+  const perguntarDoTopo = (s: Sugestao) => {
+    void conversaEstado.perguntar(s.pergunta).then((ok) => {
+      if (ok) document.getElementById('motor-conversa')?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
+  };
+
+  // Botão "Abrir o cartão": rola até ele (aprovar é lá, vendo a mensagem exata). Se um filtro
+  // esconde o cartão, o filtro sai; se a tela ainda não tem o cartão, recarrega a lista uma vez.
+  const [alvo, setAlvo] = useState<number | null>(null);
+  const [destaque, setDestaque] = useState<number | null>(null);
+  const recarregou = useRef(false);
+  useEffect(() => {
+    if (alvo == null) return;
+    const naProposta = propostas.some((c) => c.id === alvo);
+    const naDecidida = decididas.some((c) => c.id === alvo);
+    if (naProposta && !visiveis.some((c) => c.id === alvo)) {
+      setFiltro('todos');
+      return;
+    }
+    if (naDecidida && !decididasVisiveis.some((c) => c.id === alvo)) {
+      setSoQuePrecisa(false);
+      return;
+    }
+    if (!naProposta && !naDecidida) {
+      if (!recarregou.current) {
+        recarregou.current = true;
+        router.reload({ only: ['propostas', 'decididas', 'objetivos', 'sugestoes'] });
+      } else {
+        setAlvo(null);
+      }
+      return;
+    }
+    document
+      .querySelector(`[data-testid="motor-proposta-${alvo}"], [data-testid="motor-decidida-${alvo}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setDestaque(alvo);
+    setAlvo(null);
+  }, [alvo, propostas, decididas, visiveis, decididasVisiveis]);
+  useEffect(() => {
+    if (destaque == null) return;
+    const id = window.setTimeout(() => setDestaque(null), 2500);
+    return () => window.clearTimeout(id);
+  }, [destaque]);
+
+  const aoAcao = (a: AcaoDaConversa) => {
+    if (a.tipo === 'ver_cartao') {
+      recarregou.current = false;
+      setAlvo(a.tarefa);
+    } else if (a.tipo === 'perguntar') {
+      void conversaEstado.perguntar(a.pergunta);
+    } else if (a.tipo === 'abrir' && HREF_PERMITIDO.test(a.href)) {
+      router.visit(a.href);
+    }
+  };
+
   return (
     <AppShellV2 title="Decisões do dia" breadcrumbItems={[{ label: 'Forja' }, { label: 'Decisões do dia' }]}>
       <div className="mx-auto max-w-4xl p-4">
@@ -319,6 +552,8 @@ export default function MotorIndex({
 
         <CartaoResumo resumo={resumo} />
 
+        <PerguntasProntas sugestoes={perguntasProntas} aguardando={conversaEstado.aguardando} onEscolher={perguntarDoTopo} />
+
         {!envioLigado && (
           <p data-contract="aviso-envio" className="mt-3 text-sm text-muted-foreground">
             O envio ao cliente está desligado: aprovar registra a sua decisão e nada vai para o cliente. Para mandar, ligue
@@ -327,6 +562,8 @@ export default function MotorIndex({
         )}
 
         <EnvioAoCliente envio={envio} regras={regrasEnvio ?? []} />
+
+        {avisoCelular && <AvisoNoCelular aviso={avisoCelular} />}
 
         <section data-contract="caixa" className="mt-6 grid gap-3 sm:grid-cols-3">
           <Card>
@@ -367,7 +604,13 @@ export default function MotorIndex({
         <RelatorioMensal relatorio={relatorio} />
 
         <section data-contract="propostas" className="mt-8 space-y-3">
-          <h2 className="text-sm font-semibold">Para decidir ({totalPropostas})</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Para decidir ({totalPropostas})</h2>
+            <label data-contract="filtro-precisa-de-mim" className="flex items-center gap-2 text-sm">
+              <Switch checked={soQuePrecisa} onCheckedChange={(v) => mudarSoQuePrecisa(v === true)} aria-label="Só o que precisa de mim" />
+              Só o que precisa de mim
+            </label>
+          </div>
           <div data-contract="filtro-objetivo" role="group" aria-label="Filtrar por objetivo" className="flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -401,6 +644,7 @@ export default function MotorIndex({
               <CartaoProposta
                 key={c.id}
                 c={c}
+                destacado={destaque === c.id}
                 envioLigado={envioLigado}
                 motivos={motivosRecusa ?? []}
                 selecionado={!!lote[c.id]}
@@ -433,10 +677,19 @@ export default function MotorIndex({
 
         {decididas.length > 0 && (
           <section data-contract="decididas" className="mt-8">
-            <h2 className="text-sm font-semibold">Decididas nos últimos 7 dias</h2>
+            <h2 className="text-sm font-semibold">
+              {soQuePrecisa ? 'Decididas que ainda precisam de você' : 'Decididas nos últimos 7 dias'}
+            </h2>
+            {decididasVisiveis.length === 0 && (
+              <p className="mt-2 text-sm text-muted-foreground">Nenhuma decidida precisa de você agora.</p>
+            )}
             <ul className="mt-2 divide-y divide-border text-sm">
-              {decididas.map((c) => (
-                <li key={c.id} data-testid={`motor-decidida-${c.id}`} className="space-y-1 py-2">
+              {decididasVisiveis.map((c) => (
+                <li
+                  key={c.id}
+                  data-testid={`motor-decidida-${c.id}`}
+                  className={`space-y-1 py-2 ${destaque === c.id ? 'rounded-md ring-2 ring-primary' : ''}`}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>{c.titulo}</span>
                     {c.estado ? (
@@ -460,12 +713,22 @@ export default function MotorIndex({
                 </li>
               ))}
             </ul>
+            {soQuePrecisa && acompanhadas > 0 && (
+              <p data-contract="decididas-acompanhadas" className="mt-2 text-xs text-muted-foreground">
+                {acompanhadas === 1
+                  ? '1 decidida o motor acompanha sozinho.'
+                  : `${acompanhadas} decididas o motor acompanha sozinho.`}{' '}
+                <button type="button" className="underline" onClick={() => mudarSoQuePrecisa(false)}>
+                  Mostrar tudo
+                </button>
+              </p>
+            )}
           </section>
         )}
 
         <RegrasDoDono regras={regrasCliente ?? []} />
 
-        <PergunteAoMotor inicial={conversa ?? []} />
+        <PergunteAoMotor conversa={conversaEstado} sugestoes={perguntasProntas} onAcao={aoAcao} />
       </div>
     </AppShellV2>
   );
