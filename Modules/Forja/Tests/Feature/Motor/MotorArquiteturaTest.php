@@ -67,7 +67,7 @@ it('o código do time na Forja não lê as tabelas do motor', function () {
 
 it('todo model do motor usa o escopo por empresa', function () {
     $models = motorArquivos('Entities/Motor');
-    expect($models)->toHaveCount(6); // Peso, Politica, Resultado, Resumo, Sinal, Tarefa
+    expect($models)->toHaveCount(8); // Conversa, Peso, Politica, Relatorio, Resultado, Resumo, Sinal, Tarefa
 
     foreach ($models as $arq) {
         $src = (string) file_get_contents($arq);
@@ -107,6 +107,12 @@ it('toda migration do motor cria tabela só com business_id', function () {
             // o bloco vai até o próximo Schema:: (create, table, drop...), para não emprestar o business_id do vizinho
             $corpo = preg_split('/Schema::/', $bloco)[0];
             preg_match("/^\\s*'([a-z_]+)'/", $corpo, $nome);
+            if (($nome[1] ?? '') === 'forja_motor_pesos_globais') {
+                // dado de plataforma de propósito: só somas por acao_chave com ≥ 5 empresas, sem empresa (ADR 0496 item 5)
+                $tabelas++;
+
+                continue;
+            }
             expect($corpo)->toContain("'business_id'", 'tabela sem business_id: '.($nome[1] ?? '?').' em '.basename($arq));
             $tabelas++;
         }
@@ -134,6 +140,9 @@ it('o motor não sai do escopo sem justificar e sem filtrar a empresa', function
 
 it('UC-MOTOR-08 · nenhum código do motor envia mensagem a cliente nesta fase', function () {
     foreach (motorCodigoDoMotor() as $arq) {
+        if (str_contains($arq, '/Services/Motor/Acoes/')) {
+            continue; // o único ponto de envio, travado por config + chave da empresa + recibo (MotorAcoesArquiteturaTest)
+        }
         $src = (string) file_get_contents($arq);
         expect(preg_match('/EnvioDeCobrancaAoCliente|->enviar\\(|Whatsapp\\\\|Mail::to|Notification::send/', $src))
             ->toBe(0, "motor envia algo ao cliente em {$arq} — o envio espera a ADR 0497");

@@ -13,7 +13,11 @@ use Modules\Forja\Console\Commands\GenerateBriefCommand;
 use Modules\Forja\Console\Commands\SkillTierReviewCommand;
 use Modules\Forja\Console\Commands\SeedActorsCommand;
 use Modules\Forja\Console\Commands\Motor\MotorCicloCommand;
+use Modules\Forja\Console\Commands\Motor\MotorExecutarCommand;
 use Modules\Forja\Console\Commands\Motor\MotorMetasCommand;
+use Modules\Forja\Console\Commands\Motor\MotorPesosGlobaisCommand;
+use Modules\Forja\Console\Commands\Motor\MotorRelatorioCommand;
+use Modules\Forja\Console\Commands\Motor\MotorRespostasCommand;
 use Modules\Forja\Console\Commands\Motor\MotorResumoCommand;
 use Modules\Forja\Console\Commands\Motor\MotorSaudeCommand;
 use Modules\Forja\Services\DecisionLinksService;
@@ -87,6 +91,10 @@ class ForjaServiceProvider extends ServiceProvider
                 MotorSaudeCommand::class,
                 MotorResumoCommand::class,
                 MotorMetasCommand::class,
+                MotorExecutarCommand::class,
+                MotorRespostasCommand::class,
+                MotorPesosGlobaisCommand::class,
+                MotorRelatorioCommand::class,
             ]);
         }
 

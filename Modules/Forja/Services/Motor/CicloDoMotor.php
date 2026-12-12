@@ -117,16 +117,20 @@ final class CicloDoMotor
 
         // ── chance pelo peso, nota, controle, aviso ────────────────────────
         $pesos = Peso::query()->where('business_id', $businessId)->get()->keyBy('acao_chave');
+        // Prior entre empresas: só somas por ação (sem empresa), com ≥ N empresas (ADR 0496 item 5).
+        $globais = PesosEntreEmpresas::globais();
+        $kGlobal = (int) ($cfg['pesos_globais_peso'] ?? 4);
         $controle = (int) ($cfg['controle_percent'] ?? 10);
         foreach ($filtradas as $c) {
             $peso = $pesos->get($c->acaoChave);
             $s = (int) ($peso?->sucessos ?? 0);
             $t = (int) ($peso?->tentativas ?? 0);
-            $c->chance = Regras::chance($s, $t);
+            $g = $globais[$c->acaoChave] ?? null;
+            $c->chance = ChanceComPrior::chance($s, $t, $g['sucessos'] ?? null, $g['tentativas'] ?? null, $kGlobal);
             $c->pontuacao = Regras::pontuacao($c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco);
             $c->grupo = Regras::grupo($businessId, $c->acaoTipo === 'cobrar_cliente' ? $c->chave : $c->acaoTipo.'|'.$c->chave, $controle);
             $c->explicacao['historico'] = ['sucessos' => $s, 'tentativas' => $t];
-            $c->explicacao['fonte_chance'] = $t === 0 ? 'sem histórico: chance neutra 50%' : 'histórico desta empresa';
+            $c->explicacao['fonte_chance'] = ChanceComPrior::fonte($t, $g['sucessos'] ?? null, $g['tentativas'] ?? null, $kGlobal);
             $c->explicacao['conta'] = sprintf('R$ %.2f × chance %.2f × urgência %.1f ÷ %d min × (1 − risco %.2f) = %.2f', $c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco, $c->pontuacao);
         }
         $ordenadas = Regras::ordenar($filtradas);

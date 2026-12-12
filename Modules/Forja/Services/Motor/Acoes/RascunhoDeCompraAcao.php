@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Forja\Services\Motor\Acoes;
+
+use App\Utils\Util;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Modules\Compras\Services\RequisicaoEstoqueMinimoService;
+use Modules\Forja\Entities\Motor\Tarefa;
+
+/**
+ * Entrega · `repor_estoque`: RASCUNHO de compra com os itens listados na tarefa.
+ *
+ * Registro interno, nunca enviado a fornecedor: grava uma requisição de compra do núcleo
+ * (`transactions.type = purchase_requisition`, status `ordered`, sem fornecedor) por local, que o
+ * comprador confere e transforma em pedido na tela de Compras. Não cria pedido e não mexe em
+ * estoque. Por isso roda após a aprovação mesmo com `envio_cliente` desligado — e continua
+ * idempotente: a marca da tarefa nas observações impede um segundo rascunho.
+ *
+ * Reaproveita a regra do Compras (`RequisicaoEstoqueMinimoService`): quantidade = teto(mínimo −
+ * saldo), preço sugerido = o da última compra, variação já numa requisição aberta fica de fora.
+ * O saldo é relido agora: item que já voltou ao mínimo sai do rascunho.
+ */
+final class RascunhoDeCompraAcao implements AcaoExecutavel
+{
+    public const ACAO = 'repor_estoque';
+
+    public const CANAL = 'interno';
+
+    public function acaoTipo(): string
+    {
+        return self::ACAO;
+    }
+
+    public function chegaAoCliente(): bool
+    {
+        return false;
+    }
+
+    public static function marca(int $tarefaId): string
+    {
+        return 'Rascunho do motor de decisão (tarefa #'.$tarefaId.'): conferir antes de virar pedido.';
+    }
+
+    public function preparar(int $businessId, Tarefa $t): array
+    {
+        $agora = Carbon::now()->toIso8601String();
+        $itens = $this->itensAbaixo($businessId, (array) (((array) $t->explicacao)['itens'] ?? []));
+        if ($itens === []) {
+            return ['acao' => self::ACAO, 'status' => 'dispensada', 'motivo' => 'Nenhum item da lista segue abaixo do mínimo (ou já está numa requisição aberta).', 'canal' => self::CANAL, 'destinatario' => null, 'mensagem' => null, 'campos' => ['itens' => []], 'hash' => null, 'preparado_em' => $agora];
+        }
+
+        $linhas = array_map(fn (array $i): string => sprintf('- %s: %s un. (saldo %s, mínimo %s)', $i['produto'], $i['quantidade'], self::num($i['saldo']), self::num($i['minimo'])), $itens);
+        $mensagem = 'Rascunho de requisição de compra, sem fornecedor, para o comprador conferir:'."\n".implode("\n", $linhas);
+
+        return [
+            'acao'         => self::ACAO,
+            'status'       => 'pronto',
+            'motivo'       => null,
+            'canal'        => self::CANAL,
+            'destinatario' => null,
+            'mensagem'     => $mensagem,
+            'campos'       => ['itens' => $itens],
+            'hash'         => hash('sha256', self::ACAO.'|'.json_encode($itens)),
+            'preparado_em' => $agora,
+        ];
+    }
+
+    public function executar(int $businessId, Tarefa $t, array $preparado): array
+    {
+        if (($preparado['status'] ?? null) !== 'pronto') {
+            return ['status' => 'dispensada', 'motivo' => (string) ($preparado['motivo'] ?? 'nada a repor')];
+        }
+        if (! Schema::hasTable('transactions') || ! Schema::hasTable('purchase_lines')) {
+            return ['status' => 'sem_canal', 'motivo' => 'Módulo de compras sem as tabelas de requisição nesta instalação.'];
+        }
+
+        $marca = self::marca((int) $t->id);
+        $ja = DB::table('transactions')
+            ->where('business_id', $businessId)
+            ->where('type', 'purchase_requisition')
+            ->where('additional_notes', $marca)
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($ja !== []) {
+            return ['status' => 'rascunho_criado', 'motivo' => 'já existia', 'requisicoes' => $ja];
+        }
+
+        $agora = Carbon::now();
+        $criadoPor = (int) ($t->decidida_por ?? 0);
+        $ids = DB::transaction(function () use ($businessId, $t, $preparado, $marca, $agora, $criadoPor): array {
+            $ids = [];
+            $porLocal = [];
+            foreach ((array) $preparado['campos']['itens'] as $i) {
+                $porLocal[(int) $i['location_id']][] = $i;
+            }
+            ksort($porLocal);
+            foreach ($porLocal as $localId => $itens) {
+                $cab = [
+                    'business_id' => $businessId, 'location_id' => $localId, 'contact_id' => null,
+                    'type' => 'purchase_requisition', 'status' => 'ordered',
+                    'ref_no' => $this->referencia($businessId, (int) $t->id, $localId),
+                    'transaction_date' => $agora, 'additional_notes' => $marca,
+                    'created_by' => $criadoPor, 'created_at' => $agora, 'updated_at' => $agora,
+                ];
+                if (Schema::hasColumn('transactions', 'essentials_duration')) {
+                    $cab['essentials_duration'] = 0;
+                }
+                $reqId = (int) DB::table('transactions')->insertGetId($cab);
+                DB::table('purchase_lines')->insert(array_map(fn (array $i): array => [
+                    'transaction_id' => $reqId, 'product_id' => (int) $i['product_id'], 'variation_id' => (int) $i['variation_id'],
+                    'quantity' => $i['quantidade'], 'purchase_price' => $i['preco'], 'purchase_price_inc_tax' => $i['preco_com_imposto'],
+                    'item_tax' => $i['imposto'], 'tax_id' => $i['tax_id'], 'created_at' => $agora, 'updated_at' => $agora,
+                ], $itens));
+                $ids[] = $reqId;
+            }
+
+            return $ids;
+        });
+
+        return ['status' => 'rascunho_criado', 'motivo' => null, 'requisicoes' => $ids];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $listados  itens da tarefa
+     * @return list<array<string, mixed>>
+     */
+    private function itensAbaixo(int $businessId, array $listados): array
+    {
+        if ($businessId <= 0 || $listados === [] || ! Schema::hasTable('variation_location_details') || ! Schema::hasTable('products')) {
+            return [];
+        }
+        $vldIds = array_values(array_filter(array_map(fn ($i) => (int) ($i['vld_id'] ?? 0), $listados)));
+        $atuais = DB::table('variation_location_details as vld')
+            ->join('products as p', 'p.id', '=', 'vld.product_id')
+            ->where('p.business_id', $businessId)
+            ->whereIn('vld.id', $vldIds)
+            ->get(['vld.id', 'vld.variation_id', 'vld.product_id', 'vld.location_id', 'vld.qty_available', 'p.alert_quantity'])
+            ->keyBy('id');
+
+        $abertas = [];
+        if (Schema::hasTable('purchase_lines') && Schema::hasTable('transactions')) {
+            $abertas = DB::table('purchase_lines as pl')
+                ->join('transactions as t', 't.id', '=', 'pl.transaction_id')
+                ->where('t.business_id', $businessId)
+                ->where('t.type', 'purchase_requisition')
+                ->whereIn('t.status', ['ordered', 'partial'])
+                ->get(['t.location_id', 'pl.variation_id'])
+                ->mapWithKeys(fn ($r) => [$r->location_id.':'.$r->variation_id => true])
+                ->all();
+        }
+
+        $compras = class_exists(RequisicaoEstoqueMinimoService::class) ? app(RequisicaoEstoqueMinimoService::class) : null;
+        $saida = [];
+        foreach ($listados as $i) {
+            $a = $atuais->get((int) ($i['vld_id'] ?? 0));
+            if ($a === null || isset($abertas[$a->location_id.':'.$a->variation_id])) {
+                continue;
+            }
+            $qtd = $compras !== null
+                ? RequisicaoEstoqueMinimoService::quantidadeSugerida($a->alert_quantity, $a->qty_available)
+                : (int) max(0, ceil(round((float) $a->alert_quantity - (float) $a->qty_available, 4)));
+            if ($qtd <= 0) {
+                continue;
+            }
+            $ultima = $compras !== null && Schema::hasTable('purchase_lines') ? $compras->ultimaCompra($businessId, (int) $a->variation_id) : null;
+            $saida[] = [
+                'vld_id'            => (int) $a->id,
+                'variation_id'      => (int) $a->variation_id,
+                'product_id'        => (int) $a->product_id,
+                'location_id'       => (int) $a->location_id,
+                'produto'           => (string) ($i['produto'] ?? 'Produto #'.$a->product_id),
+                'saldo'             => round((float) $a->qty_available, 4),
+                'minimo'            => round((float) $a->alert_quantity, 4),
+                'quantidade'        => $qtd,
+                'preco'             => (float) ($ultima->purchase_price ?? 0),
+                'preco_com_imposto' => (float) ($ultima->purchase_price_inc_tax ?? 0),
+                'imposto'           => (float) ($ultima->item_tax ?? 0),
+                'tax_id'            => $ultima->tax_id ?? null,
+            ];
+        }
+
+        return $saida;
+    }
+
+    private function referencia(int $businessId, int $tarefaId, int $localId): string
+    {
+        if (Schema::hasTable('reference_counts') && class_exists(Util::class)) {
+            try {
+                $util = app(Util::class);
+
+                return (string) $util->generateReferenceNumber('purchase_requisition', $util->setAndGetReferenceCount('purchase_requisition', $businessId), $businessId);
+            } catch (\Throwable) {
+                // segue com a referência do motor
+            }
+        }
+
+        return 'MOTOR-'.$tarefaId.'-'.$localId;
+    }
+
+    private static function num(float $v): string
+    {
+        return rtrim(rtrim(number_format($v, 4, ',', '.'), '0'), ',');
+    }
+}

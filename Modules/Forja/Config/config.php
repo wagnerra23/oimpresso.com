@@ -38,6 +38,21 @@ return [
         // Resumo da manhã: a IA só reescreve o texto da regra se ligado, e todo número
         // dela tem de estar no texto da regra (ADR 0496 item 6). Desligado por padrão.
         'resumo_ia'             => (bool) env('FORJA_MOTOR_RESUMO_IA', false),
+        // Conversa com o dono: a IA só reescreve a resposta da regra, com os mesmos números.
+        'conversa_ia'           => (bool) env('FORJA_MOTOR_CONVERSA_IA', false),
+        // Leitor de respostas: a IA só escolhe um dos rótulos fixos. Desligado por padrão.
+        'leitor_ia'             => (bool) env('FORJA_MOTOR_LEITOR_IA', false),
+        // Envio a cliente final (ADR 0497, ainda PROPOSTA): desligado. Mesmo ligado aqui,
+        // exige a chave `envio_cliente` da empresa e o recibo do dono com o hash da
+        // mensagem mostrada; sem isso a tarefa fecha só com a mensagem preparada.
+        'envio_cliente'         => (bool) env('FORJA_MOTOR_ENVIO_CLIENTE', false),
+        'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente
+        'envio_horario'         => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
+        'avisar_atraso_os_dias_nova_data' => 2,
+        // Aprendizado entre empresas: só somas por ação, com ao menos N empresas (k-anonimato),
+        // entrando como k pseudo-observações no prior da chance (ADR 0496 item 5).
+        'pesos_globais_min_empresas' => 5,
+        'pesos_globais_peso'         => 4,
         'expira_dias'           => 7,      // proposta sem decisão vira `expirada`
         'janela_resultado_dias' => 14,     // quando medir se a cobrança rendeu
         'sucesso_min_percent'   => 0.5,    // rendeu = recuperou ao menos metade do valor em jogo
