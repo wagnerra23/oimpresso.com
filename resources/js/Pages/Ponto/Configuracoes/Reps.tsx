@@ -167,7 +167,7 @@ export default function ReposIndex({ reps }: Props) {
               {reps.data.length === 0 ? (
                 <EmptyState
                   icon="clock"
-                  title="Nenhum REP cadastrado ainda"
+                  title="Nenhum REP cadastrado ainda."
                   description="Cadastre ao lado o primeiro registrador para importar os arquivos AFD dele."
                   className="py-10"
                 />
