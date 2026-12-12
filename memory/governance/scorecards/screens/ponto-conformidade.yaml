@@ -1,0 +1,25 @@
+# Nota 16-dim LLM-as-judge (agente screen-qa, método SCREEN-GRADE-9.75) — 1ª nota desta tela.
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Ponto/Conformidade
+path: resources/js/Pages/Ponto/Conformidade.tsx
+archetype: dashboard
+persona: tecnico
+nota: 84
+nivel: "Advanced"
+baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: regrade-ux-ponto-2026-12-12
+graded_at: "2026-12-12"
+resumo: "1ª nota (2026-12-12): painel somente-leitura honesto — distingue 'não medido' de zero, nota de cobertura com role=status, KPI-filtro que seleciona a verificação, tabela de casos com link ao espelho; nesta passagem o 'Ver espelho' ganhou o nome do colaborador para leitor de tela. Pesa: a competência é só um input month sem atalho de mês anterior/seguinte, e a tabela não tem reflow no touch."
+dimensoes: { density: 84, discoverability: 82, speed_to_task: 84, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 84, affordance: 84, brand_confidence: 84, mobile_fit: 76, a11y_wcag: 84, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 88, internal_consistency: 84, preflight_conformance: 82 }
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Linear cycle switcher (anterior/próximo por tecla)"
+    fix: "Competência só por input month; faltam botões e atalho de mês anterior/seguinte como no Espelho/Show"
+    esforco: baixo
+    origin: regrade-ux-ponto-2026-12-12
+  - dim: "Mobile-fit"
+    best_of_class: "Stripe tabela→cards no touch"
+    fix: "Tabela de casos de 6 colunas só com overflow-x"
+    esforco: medio
+    origin: regrade-ux-ponto-2026-12-12

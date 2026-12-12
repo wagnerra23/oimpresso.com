@@ -4,7 +4,7 @@ irmaos: Conformidade.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o escopo e as regras não mudam quando a tela ganhar coluna nova.
 owner: wagner
-last_run: "2026-10-26"
+last_run: "2026-12-12"
 ---
 
 # Casos de Uso & Aceite — Ponto/Conformidade
@@ -78,3 +78,5 @@ last_run: "2026-10-26"
 - 2026-09-28 · contrato visual (`tests/Browser/visreg-screens.json`, foto do estado `sem_apuracao`) + cabeçalho do card "sem apuração" no lugar de "0 casos". Casos revalidados contra a tela. Refs: ADR 0411.
 - 2026-09-28 · UC-CONF-09 — cobertura da competência (colaboradores controlados · dias apurados) distingue os 3 estados da nota. Refs: US-PONTO-016.
 - 2026-09-25 · [CL] thread 05 — trio a partir do `criar-tela.mjs` + casos do protótipo. Refs: ADR 0413 D0 · US-PONTO-016.
+
+- 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.

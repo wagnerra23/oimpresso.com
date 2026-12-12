@@ -121,11 +121,11 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                 <table className="w-full text-sm">
                   <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                     <tr>
-                      <th className="text-left p-3 font-medium">Matrícula</th>
-                      <th className="text-left p-3 font-medium">Colaborador</th>
-                      <th className="text-right p-3 font-medium">Saldo atual</th>
-                      <th className="text-left p-3 font-medium">Atualizado</th>
-                      <th className="text-right p-3 font-medium">Ações</th>
+                      <th scope="col" className="text-left p-3 font-medium">Matrícula</th>
+                      <th scope="col" className="text-left p-3 font-medium">Colaborador</th>
+                      <th scope="col" className="text-right p-3 font-medium">Saldo atual</th>
+                      <th scope="col" className="text-left p-3 font-medium">Atualizado</th>
+                      <th scope="col" className="text-right p-3 font-medium">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -143,8 +143,8 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                         <td className="p-3 text-xs text-muted-foreground">{s.atualizado_em ?? '—'}</td>
                         <td className="p-3 text-right">
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/ponto/banco-horas/${s.colaborador_id}`} className="text-xs gap-1">
-                              Movimentos <ArrowRight size={12} />
+                            <Link href={`/ponto/banco-horas/${s.colaborador_id}`} aria-label={`Movimentos do banco de horas de ${s.nome}`} className="text-xs gap-1">
+                              Movimentos <ArrowRight size={12} aria-hidden />
                             </Link>
                           </Button>
                         </td>

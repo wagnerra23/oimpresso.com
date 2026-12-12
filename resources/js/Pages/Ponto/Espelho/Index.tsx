@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/espelho
 //   module: PontoWr2
 //   status: implementada
@@ -140,7 +140,7 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
                               <td className={`${td} font-mono text-[11.5px]`}>{c.cpf ?? '—'}</td>
                               <td className={`${td} text-right`}>
                                 <Button size="sm" asChild>
-                                  <Link href={`/ponto/espelho/${c.id}?mes=${mes}`} className="text-xs">
+                                  <Link href={`/ponto/espelho/${c.id}?mes=${mes}`} aria-label={`Ver espelho de ${c.nome}`} className="text-xs">
                                     Ver espelho
                                   </Link>
                                 </Button>

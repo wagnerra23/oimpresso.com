@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/importacoes/show
 //   module: PontoWr2
 //   status: implementada
@@ -12,7 +12,7 @@ import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
 import { Inline } from '@/Components/layout';
 import { Head, router } from '@inertiajs/react';
 import { useEffect, type ReactNode } from 'react';
-import { AlertTriangle, ArrowLeft, Download, FileUp } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Download } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -50,15 +50,32 @@ const estadoVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
   ESTADO_CONCLUIDO: 'secondary', ESTADO_FALHOU: 'destructive',
 };
 
+// Rótulo humano do estado (antes: o enum sem o prefixo, em caixa alta — "PROCESSANDO").
+const estadoLabel: Record<string, string> = {
+  ESTADO_PENDENTE: 'Na fila', ESTADO_PROCESSANDO: 'Processando',
+  ESTADO_CONCLUIDO: 'Concluída', ESTADO_FALHOU: 'Falhou',
+};
+const rotuloEstado = (e: string | null | undefined) =>
+  (e && estadoLabel[e]) || (e ?? '').replace('ESTADO_', '');
+
 export default function ImportacoesShow({ importacao: i }: Props) {
-  // Polling automático enquanto processando
+  // Atualização automática enquanto a fila trabalha. Recuo progressivo (3s → 15s) em vez de
+  // 3s fixo: arquivo grande leva minutos e o reload a cada 3s só repetia a mesma tela.
+  const emAndamento = i.estado === 'ESTADO_PROCESSANDO' || i.estado === 'ESTADO_PENDENTE';
   useEffect(() => {
-    if (i.estado !== 'ESTADO_PROCESSANDO' && i.estado !== 'ESTADO_PENDENTE') return;
-    const id = setInterval(() => {
-      router.reload({ only: ['importacao'], preserveScroll: true });
-    }, 3000);
-    return () => clearInterval(id);
-  }, [i.estado]);
+    if (!emAndamento) return;
+    let espera = 3000;
+    let id: ReturnType<typeof setTimeout>;
+    const agendar = () => {
+      id = setTimeout(() => {
+        router.reload({ only: ['importacao'] });
+        espera = Math.min(espera * 1.5, 15000);
+        agendar();
+      }, espera);
+    };
+    agendar();
+    return () => clearTimeout(id);
+  }, [emAndamento]);
 
   return (
     <>
@@ -68,17 +85,17 @@ export default function ImportacoesShow({ importacao: i }: Props) {
         <PontoAreaHeader active="importacoes" />
         <Inline justify="between" align="center" gap={3}>
           <div>
-            <h2 className="text-lg font-semibold">Importação #{i.id} <span className="text-stone-400 font-normal">· AFD</span></h2>
+            <h2 className="text-lg font-semibold">Importação #{i.id} <span className="text-muted-foreground font-normal">· {i.tipo ?? 'AFD'}</span></h2>
             <p className="text-sm text-muted-foreground flex items-center gap-2">
               <Badge variant={estadoVariant[i.estado] ?? 'outline'} className="text-[10px]">
-                {(i.estado ?? '').replace('ESTADO_', '')}
+                {rotuloEstado(i.estado)}
               </Badge>
               <span>{i.nome_arquivo}</span>
             </p>
           </div>
           <Inline gap={2} align="center">
             <Button variant="outline" size="sm" asChild>
-              <a href="/ponto/importacoes"><ArrowLeft size={14} className="mr-1.5" /> Voltar</a>
+              <a href="/ponto/importacoes"><ArrowLeft size={14} className="mr-1.5" aria-hidden /> Voltar</a>
             </Button>
             <Button size="sm" variant="outline" asChild>
               <a href={`/ponto/importacoes/${i.id}/original`} target="_blank" rel="noreferrer">
@@ -120,14 +137,18 @@ export default function ImportacoesShow({ importacao: i }: Props) {
               <CardTitle className="text-base">Processamento</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <Row label="Estado">
-                <Badge variant={estadoVariant[i.estado] ?? 'outline'}>
-                  {(i.estado ?? '').replace('ESTADO_', '')}
-                </Badge>
-                {(i.estado === 'ESTADO_PROCESSANDO' || i.estado === 'ESTADO_PENDENTE') && (
-                  <span className="ml-2 text-xs text-muted-foreground">auto-refresh 3s…</span>
-                )}
-              </Row>
+              {/* role=status: o leitor de tela anuncia quando o estado muda sozinho
+                  (fila → processando → concluída) sem o usuário recarregar. */}
+              <div role="status" aria-live="polite">
+                <Row label="Estado">
+                  <Badge variant={estadoVariant[i.estado] ?? 'outline'}>
+                    {rotuloEstado(i.estado)}
+                  </Badge>
+                  {emAndamento && (
+                    <span className="ml-2 text-xs text-muted-foreground">atualizando sozinho…</span>
+                  )}
+                </Row>
+              </div>
               <Row label="Linhas processadas" mono>{i.linhas_processadas}</Row>
               <Row label="Marcações criadas" mono>{i.linhas_criadas}</Row>
               <Row label="Linhas ignoradas" mono>{i.linhas_ignoradas}</Row>

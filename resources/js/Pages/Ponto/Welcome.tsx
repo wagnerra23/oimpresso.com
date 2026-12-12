@@ -1,7 +1,8 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link } from '@inertiajs/react';
 import { CheckSquare, Clock, FileClock, Upload, ArrowRight } from 'lucide-react';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 import { Card, CardContent } from '@/Components/ui/card';
 import { useBusiness, useAuth } from '@/Hooks/usePageProps';
 
@@ -22,20 +23,30 @@ export default function PontoWelcome() {
   return (
     <AppShellV2>
       <Head title="Ponto — Início" />
+      {/* PageHeader canon (ADR 0189) no lugar do `shared/PageHeader` congelado — mesmo
+          título, ícone e saudação; só a peça muda. */}
+      <PageHeader
+        leading={
+          <span aria-hidden className="mr-2 inline-flex translate-y-[1px] align-middle text-muted-foreground">
+            <Icon name="clock" size={18} strokeWidth={1.8} />
+          </span>
+        }
+        title="Ponto eletrônico"
+        subtitle={
+          userName
+            ? `Olá, ${userName}. Acesse as áreas do controle de ponto${businessName ? ` de ${businessName}` : ''}.`
+            : 'Acesse as áreas do controle de ponto.'
+        }
+      />
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <PageHeader
-          icon="clock"
-          title="Ponto eletrônico"
-          description={
-            userName
-              ? `Olá, ${userName}. Acesse as áreas do controle de ponto${businessName ? ` de ${businessName}` : ''}.`
-              : 'Acesse as áreas do controle de ponto.'
-          }
-        />
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {SECOES.map((s) => (
-            <Link key={s.href} href={s.href} className="group">
+            <Link
+              key={s.href}
+              href={s.href}
+              className="group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
               <Card className="h-full transition-colors hover:border-primary">
                 <CardContent className="flex items-start gap-3 py-5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">

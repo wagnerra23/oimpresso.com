@@ -437,8 +437,17 @@ function RowsSkeleton() {
 
 function BarChart7Days({ serie }: { serie: SeriePonto[] }) {
   const max = Math.max(...serie.map((d) => d.trabalhado + d.he), 1);
+  // Descrição textual da série para leitor de tela: as barras são divs, sem texto próprio
+  // (o total só aparecia no hover). Mesmos números já exibidos — nenhum cálculo novo.
+  const descricao = serie
+    .map((d) => `${d.label}: ${formatMinutes(d.trabalhado)} trabalhadas${d.he > 0 ? `, ${formatMinutes(d.he)} de hora extra` : ''}`)
+    .join('; ');
   return (
-    <div className="flex items-end justify-between gap-1.5 h-40">
+    <div
+      role="img"
+      aria-label={serie.length ? `Horas dos últimos 7 dias — ${descricao}` : 'Sem horas registradas nos últimos 7 dias'}
+      className="flex items-end justify-between gap-1.5 h-40"
+    >
       {serie.map((d) => {
         const totalPct = ((d.trabalhado + d.he) / max) * 100;
         const hePct = d.he > 0 ? (d.he / (d.trabalhado + d.he)) * totalPct : 0;
@@ -453,7 +462,7 @@ function BarChart7Days({ serie }: { serie: SeriePonto[] }) {
             <div className="w-full max-w-[40px] flex flex-col justify-end h-28 relative">
               {d.he > 0 && (
                 <div
-                  className="bg-amber-500 dark:bg-amber-600 rounded-t"
+                  className="bg-warning rounded-t"
                   style={{ height: `${hePct}%` }}
                   title={`HE: ${formatMinutes(d.he)}`}
                 />
