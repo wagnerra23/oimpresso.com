@@ -68,6 +68,9 @@ import { FinMonthResumeDialog } from './_components/FinMonthResume';
 // e ageing bar é insight contextual no drawer, não strip permanente).
 // Onda Edit 2026-05-18 — Sheet inline pra editar título financeiro.
 import { TituloEditSheet } from './_components/TituloEditSheet';
+// Cartão do motor de decisão (Forja) dentro do título: componente do módulo, mesmo padrão de
+// import relativo de Pages/Associacoes/Painel.tsx (não há alias para Modules/ no vite).
+import CartaoNoTitulo from '../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo';
 import { TituloCreateSheet } from './_components/TituloCreateSheet';
 // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano ao receber/pagar).
 import { FinBaixaSheet } from './_components/FinBaixaSheet';
@@ -2377,6 +2380,14 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                       </div>
                     );
                   })()}
+
+                  {/* Cartão do motor (Forja) dentro do título a receber: o financeiro aprova a
+                      cobrança sem sair da tela. Ligação só no front, por HTTP
+                      (GET /forja/motor/titulo/{id}/cartao); quem não é dono recebe 403 e o
+                      componente não mostra nada. */}
+                  {selected.kind === 'receivable' && (
+                    <CartaoNoTitulo tituloId={selected.id} />
+                  )}
 
                   {/* FA-5 — Vínculos: chips estruturados derivados dos tokens #V-/#OS- da descrição
                       + nfe_numero (mesma fonte do FinCrossLinkify; não inventa dado). */}

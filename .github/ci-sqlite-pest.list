@@ -166,7 +166,12 @@ Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
 # Fase 4: envio com aprovação pelo hash, lote, recusa com motivo, regras do dono, regra de envio (ADR 0498).
 Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
 Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
+# Cartão do motor dentro do título a receber da Visão Unificada do financeiro.
+Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
+# Fase 4: tela do celular do dono (link assinado de 12 h, sem login) e aviso diário ao dono (só log).
+Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
+Modules/Forja/Tests/Feature/Motor/MotorSugestoesTest.php
 tests/Feature/Form
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php

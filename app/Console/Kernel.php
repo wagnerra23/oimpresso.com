@@ -307,6 +307,25 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Motor de decisão (fase 4) — aviso ao DONO no celular: "você tem N cobranças para aprovar
+        // hoje, total R$ X" com o link assinado (12 h) da tela /forja/motor/celular. Usuário interno,
+        // nunca cliente. Desligado por padrão (projectmgmt.motor.aviso_dono_celular + a política da
+        // empresa); no máximo 1 por dia por dono (forja_motor_avisos_dono) e só com cartão pendente.
+        // De hora em hora em dia útil, 08h–18h BRT: o primeiro horário com pendência avisa.
+        $schedule->command('forja:motor:aviso-celular --business=all')
+            ->hourly()
+            ->weekdays()
+            ->between('08:00', '18:00')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-aviso-celular')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:aviso-celular FALHOU — o dono fica sem o aviso do dia no celular (investigar "forja.motor.aviso_celular" no laravel.log)'
+                );
+            });
+
         // Motor de decisão (fase 3) — lê respostas de clientes às ações executadas e
         // classifica por regra; nunca responde nem age sobre o texto do cliente.
         $schedule->command('forja:motor:respostas --business=all')

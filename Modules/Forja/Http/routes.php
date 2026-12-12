@@ -446,6 +446,9 @@ Route::group(
             ->name('forja.motor.index');
         Route::post('/{tarefa}/decidir', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'decidir'])
             ->whereNumber('tarefa')->name('forja.motor.decidir');
+        // Cartão do motor dentro do título a receber da Visão Unificada do financeiro (só leitura).
+        Route::get('/titulo/{titulo}/cartao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'cartaoDoTitulo'])
+            ->whereNumber('titulo')->name('forja.motor.titulo.cartao');
         // Pergunte ao motor: responde por regra, nunca decide nem muda configuração (ADR 0496 item 3).
         Route::post('/conversa', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'conversar'])
             ->name('forja.motor.conversa');
@@ -455,6 +458,9 @@ Route::group(
         // Liga/desliga o envio de mensagens ao cliente da empresa (ADR 0497).
         Route::post('/envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'envio'])
             ->name('forja.motor.envio');
+        // Liga/desliga o aviso diário ao dono no celular, com o link da tela do celular (fase 4).
+        Route::post('/aviso-celular', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'avisoCelular'])
+            ->name('forja.motor.aviso-celular');
         // Regras do dono por cliente: não cobrar, tom da mensagem.
         Route::post('/regras-cliente', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarRegraCliente'])
             ->name('forja.motor.regras-cliente.salvar');
@@ -468,5 +474,31 @@ Route::group(
             ->name('forja.motor.conferencia');
         Route::post('/conferencia/{titulo}', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'marcar'])
             ->whereNumber('titulo')->name('forja.motor.conferencia.marcar');
+    }
+);
+
+// ===========================================================================
+// Motor de decisão — tela do CELULAR do dono (/forja/motor/celular, fase 4)
+// ===========================================================================
+// Fora do grupo `auth` de propósito: o dono chega pelo link do aviso, sem login longo.
+// `entrar` é a rota ASSINADA (empresa + usuário na URL, 12 h; trocar qualquer um = 403) e não
+// faz login no sistema: grava na sessão uma permissão que SÓ estas rotas leem
+// (Services/Motor/Celular/LinkDoCelular). As outras telas continuam pedindo login.
+// O controller confere a permissão (ou o dono logado) e o dono em todo pedido.
+Route::group(
+    [
+        'middleware' => ['web', 'throttle:60,1'],
+        'prefix'     => 'forja/motor/celular',
+    ],
+    function () {
+        Route::get('/entrar/{business}/{user}', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'entrar'])
+            ->whereNumber(['business', 'user'])->middleware('signed')->name('forja.motor.celular.entrar');
+        Route::get('/', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'tela'])
+            ->name('forja.motor.celular');
+        Route::post('/{tarefa}/decidir', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'decidirNoCelular'])
+            ->whereNumber('tarefa')->name('forja.motor.celular.decidir');
+        // "Aprovar todos": o mesmo lote da tela do computador, item por item pelo hash visto.
+        Route::post('/lote', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'aprovarTodos'])
+            ->name('forja.motor.celular.lote');
     }
 );
