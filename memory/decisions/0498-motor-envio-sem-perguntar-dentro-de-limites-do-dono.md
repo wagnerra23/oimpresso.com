@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-12"
-module: forja
+module: projectmgmt
 quarter: 2026-Q4
 tags: [forja, motor, whatsapp, cobranca, envio-a-terceiro, aprovacao-humana, regra-do-dono, multi-tenant]
 supersedes: []

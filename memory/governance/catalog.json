@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1382,
-    "edges": 1878,
+    "nodes": 1387,
+    "edges": 1883,
     "by_node_type": {
       "module": 63,
-      "table": 167,
+      "table": 171,
       "adr": 178,
-      "component": 848,
+      "component": 849,
       "api": 126
     },
     "by_edge_type": {
-      "ownsTable": 140,
+      "ownsTable": 144,
       "ownsLegacyView": 13,
       "consumesTable": 28,
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 857,
+      "hasComponent": 858,
       "dependsOn": 237,
       "delegatesTo": 189,
       "migratesTo": 1,
@@ -5190,6 +5190,13 @@
       "desc": "KB de sessões Claude Code do time"
     },
     {
+      "id": "component:Forja/ConferenciaController + ConferenciaDeCobrancas",
+      "type": "component",
+      "module": "Forja",
+      "name": "ConferenciaController + ConferenciaDeCobrancas",
+      "desc": "conferência das cobranças (/forja/motor/conferencia, motor fase 4): lista os títulos a receber suspeitos (vencido há mais de 1 ano, possível duplicado, pagamentos que cobrem o valor, pagamento maior que o título, cliente sem celular, valor zero ou negativo, vencimento fora do normal, valor errado dito pelo dono na recusa); o motor não cobra nenhum deles até alguém corrigir ou marcar como certo (POST forja/motor/conferencia/{titulo}, tabela forja_motor_conferencias)"
+    },
+    {
       "id": "component:Forja/DataController + InstallController",
       "type": "component",
       "module": "Forja",
@@ -5264,7 +5271,7 @@
       "type": "component",
       "module": "Forja",
       "name": "MotorController + CicloDoMotor + DecisaoDoDono",
-      "desc": "motor de decisão (/forja/motor, ADR 0496): ciclo diário 05:30 (forja:motor:ciclo) lê títulos vencidos e faturamento de cada empresa, propõe cobranças em ordem de R$ × chance × urgência ÷ minutos × (1 − risco), separa 10% como grupo de controle e mede em 14 dias o que rendeu. Tela do DONO da empresa (Admin#<empresa>); aprovar grava recibo em jana_acao_aprovacoes e não envia nada (envio espera a ADR 0497). Fase 2: 12 fontes nos 5 objetivos (caixa, vendas, entrega, margem, fiscal) via FonteDeTarefas/RegistroDeFontes, conflitos entre ações, resumo da manhã 06:00 (forja:motor:resumo, ResumoDaManha), ciclo de eventos a cada 15 min (forja:motor:ciclo --eventos) e apuração diária das metas da Jana (forja:motor:metas). Fase 3: execução das tarefas aprovadas (forja:motor:executar; envio a cliente desligado até a ADR 0497), leitor de respostas por regra (forja:motor:respostas), prior entre empresas por somas anônimas (forja:motor:pesos-globais), relatório mensal tratado × controle (forja:motor:relatorio) e conversa do dono com o motor (POST forja/motor/conversa)"
+      "desc": "motor de decisão (/forja/motor, ADR 0496): ciclo diário 05:30 (forja:motor:ciclo) lê títulos vencidos e faturamento de cada empresa, propõe cobranças em ordem de R$ × chance × urgência ÷ minutos × (1 − risco), separa 10% como grupo de controle e mede em 14 dias o que rendeu. Tela do DONO da empresa (Admin#<empresa>); aprovar grava recibo em jana_acao_aprovacoes com o hash da mensagem que o dono viu. Fase 2: 12 fontes nos 5 objetivos (caixa, vendas, entrega, margem, fiscal) via FonteDeTarefas/RegistroDeFontes, conflitos entre ações, resumo da manhã 06:00 (forja:motor:resumo, ResumoDaManha), ciclo de eventos a cada 15 min (forja:motor:ciclo --eventos) e apuração diária das metas da Jana (forja:motor:metas). Fase 3: execução das tarefas aprovadas (forja:motor:executar), leitor de respostas por regra (forja:motor:respostas), prior entre empresas por somas anônimas (forja:motor:pesos-globais), relatório mensal tratado × controle (forja:motor:relatorio) e conversa do dono com o motor (POST forja/motor/conversa). Fase 4 (ADR 0497/0498): envio ao cliente com a chave da empresa (POST forja/motor/envio), mensagem exata no cartão com edição do dono, aprovação pelo hash e em lote (POST forja/motor/lote), recusa com motivo rápido, estado do cartão, regras do dono por cliente (nao_cobrar, tom) e regra de envio sem perguntar dentro dos limites do dono"
     },
     {
       "id": "component:Forja/RoadmapController",
@@ -9378,6 +9385,17 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:dentro",
+      "type": "table",
+      "name": "dentro",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:failed_jobs",
       "type": "table",
       "name": "failed_jobs",
@@ -9425,6 +9443,28 @@
       "id": "table:forja_motor_politicas",
       "type": "table",
       "name": "forja_motor_politicas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_regras_cliente",
+      "type": "table",
+      "name": "forja_motor_regras_cliente",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_regras_envio",
+      "type": "table",
+      "name": "forja_motor_regras_envio",
       "owners": [
         "Forja"
       ],
@@ -10859,6 +10899,17 @@
       "name": "tef_transacoes",
       "owners": [
         "PaymentGateway"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:tom",
+      "type": "table",
+      "name": "tom",
+      "owners": [
+        "Forja"
       ],
       "consumers": [],
       "legacy_views": [],
@@ -16262,6 +16313,12 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/ConferenciaController + ConferenciaDeCobrancas",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/DataController + InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -16394,6 +16451,12 @@
     },
     {
       "from": "module:Forja",
+      "to": "table:dentro",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
       "to": "table:forja_motor_conversas",
       "type": "ownsTable",
       "source": "db_tables_owned"
@@ -16413,6 +16476,18 @@
     {
       "from": "module:Forja",
       "to": "table:forja_motor_politicas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_regras_cliente",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_regras_envio",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },
@@ -16755,6 +16830,12 @@
     {
       "from": "module:Forja",
       "to": "table:sem",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:tom",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },
