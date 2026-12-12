@@ -186,7 +186,7 @@ final class AvisoAoDonoNoCelular
             .self::frase($cobrancas->count(), $total, $pendentes->count() - $cobrancas->count()).'.';
         $urgentes = self::ids($pendentes->filter(fn (Tarefa $t) => $t->aviso === 'imediato'));
 
-        $resultado = $this->enviar($businessId, $dono, self::TIPO_RESUMO, $data, '', $frase, $urgentes, $pendentes->count(), $total);
+        $resultado = $this->mandarAoDono($businessId, $dono, self::TIPO_RESUMO, $data, '', $frase, $urgentes, $pendentes->count(), $total);
         if ($resultado === null) {
             return ['status' => 'ja_avisado'];
         }
@@ -233,7 +233,7 @@ final class AvisoAoDonoNoCelular
             .($mais > 0 ? '; e mais '.($mais === 1 ? '1 urgente' : $mais.' urgentes') : '').'.';
         $total = round((float) $novos->sum(fn (Tarefa $t) => (float) $t->rs_em_jogo), 2);
 
-        $resultado = $this->enviar($businessId, $dono, self::TIPO_CHECKIN, $data, $bloco, $frase, self::ids($novos), $novos->count(), $total);
+        $resultado = $this->mandarAoDono($businessId, $dono, self::TIPO_CHECKIN, $data, $bloco, $frase, self::ids($novos), $novos->count(), $total);
         if ($resultado === null) {
             return ['status' => 'ja_avisado', 'janela' => $bloco];
         }
@@ -276,7 +276,7 @@ final class AvisoAoDonoNoCelular
             ? 'Aqui está o link novo. Nada esperando por você agora.'
             : 'Aqui está o link novo para os seus cartões: '.($esperando === 1 ? '1 esperando' : $esperando.' esperando').' por você.';
 
-        $resultado = $this->enviar($businessId, $dono, self::TIPO_RESPOSTA, $data, $janela, $frase, [], $esperando, 0.0);
+        $resultado = $this->mandarAoDono($businessId, $dono, self::TIPO_RESPOSTA, $data, $janela, $frase, [], $esperando, 0.0);
         if ($resultado === null) {
             return ['status' => 'muito_cedo'];
         }
@@ -396,7 +396,7 @@ final class AvisoAoDonoNoCelular
      *
      * @param  list<int>  $tarefas
      */
-    private function enviar(int $businessId, int $dono, string $tipo, string $data, string $janela, string $frase, array $tarefas, int $quantidade, float $total): ?string
+    private function mandarAoDono(int $businessId, int $dono, string $tipo, string $data, string $janela, string $frase, array $tarefas, int $quantidade, float $total): ?string
     {
         try {
             $linha = DB::table(self::TABELA)->insertGetId([

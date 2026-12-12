@@ -27,7 +27,7 @@ class ResponderAoDonoComLink
         $m = $event->message;
         if ($m->direction !== Message::DIRECTION_INBOUND
             || ($m->payload['is_history_sync'] ?? false)
-            || ($m->getRawOriginal('created_at') !== null && $m->created_at->lt(now()->subMinutes(10)))
+            || ($m->getAttribute('created_at') !== null && $m->created_at->lt(now()->subMinutes(10)))
             || ! app()->bound(RecebeMensagemDoDono::class)
             || ! NumerosInternos::tabelaExiste()) {
             return;
