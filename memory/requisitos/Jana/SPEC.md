@@ -105,19 +105,19 @@ O payload `sugestoesPendentes` existe no render e volta vazio enquanto não houv
 - **Como** gestor **quero** ver todas minhas metas **para** visão consolidada.
 
 #### US-COPI-011 · Ver detalhe de meta + série temporal
-**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `Modules/Jana/Resources/views/metas/show.blade.php` · verificado@dd3ed7c (2026-07-01) — show() entrega meta + apurações (rota viva GET /ia/metas/{id}); série 12 janelas + projeção linear + farol dependem do render Blade (farol/projeção não confirmados)
+**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `resources/js/Pages/Jana/_components/JanaMetaDrawer.tsx` · desde o #12299 (2026-12-11) a Blade saiu: show() confere o tenant e redireciona ao Painel `/ia`, onde o detalhe abre no drawer; série 12 janelas + projeção linear + farol não confirmados
 - **Rota:** `GET /copiloto/metas/{id}`
 - **Controller:** `MetasController@show`
 - **DoD extra:** série temporal últimas 12 janelas; projeção linear; farol verde/amarelo/vermelho por threshold.
 
 #### US-COPI-012 · Criar meta manualmente (sem chat)
-**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `Modules/Jana/Resources/views/metas/create.blade.php` · verificado@dd3ed7c (2026-07-01) — create()/store() (via StoreMetaRequest) existem (rotas vivas GET /ia/metas/create + POST /ia/metas); wizard 3 passos da UX não confirmado no Blade
+**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `resources/js/Pages/Jana/_components/JanaMetaNovaDrawer.tsx` · desde o #12299 (2026-12-11) a Blade saiu: create() redireciona ao Painel `/ia`, onde a meta nova abre no drawer; store() (via StoreMetaRequest) segue em POST /ia/metas; wizard 3 passos não confirmado
 - **Rota:** `GET /copiloto/metas/create` + `POST /copiloto/metas`
 - **Como** gestor **quero** criar meta direto **para** casos em que já sei o que quero.
 - **DoD extra:** wizard 3 passos: escolher métrica, definir período + alvo, configurar fonte.
 
 #### US-COPI-013 · Editar meta
-**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `Modules/Jana/Resources/views/metas/edit.blade.php` · verificado@dd3ed7c (2026-07-01) — edit()/update() (via UpdateMetaRequest) existem (rota viva PATCH /ia/metas/{id}); motivo obrigatório + registro em activitylog não confirmados
+**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `resources/js/Pages/Jana/_components/JanaMetaDrawer.tsx` · desde o #12299 (2026-12-11) a Blade saiu: edit() confere o tenant e redireciona ao Painel `/ia`; update() (via UpdateMetaRequest) segue em PATCH /ia/metas/{id}; motivo obrigatório + registro em activitylog não confirmados
 - **Rota:** `PATCH /copiloto/metas/{id}`
 - **DoD extra:** edição registra `activitylog` com motivo obrigatório (campo textarea).
 
