@@ -10,6 +10,7 @@ status: draft
 last_validated: "2026-07-11"
 parent_module: Financeiro
 related_adrs: [114, 101, 93]
+related_us: [US-FIN-070]
 tier: B
 charter_version: 1
 ---
@@ -32,7 +33,7 @@ Visão da estrutura contábil BR (plano de contas hierárquico, ~47 entries seed
 - Mostra código (mono), nome, tipo (badge colorido por natureza), natureza débito/crédito, se aceita lançamento e se é protegida (cadeado).
 - KPI strip `FinStatStrip`: total de contas + contagem por tipo (receita/despesa/ativo/passivo+patrim.).
 - Filtro por tipo (radiogroup client-side) + busca por código/nome (`useMemo` client-side).
-- Empty state com instrução de seed quando o business ainda não tem plano.
+- Empty state em linguagem simples quando o business ainda não tem plano: orienta falar com o suporte (sem comando técnico — 2026-12-11).
 - **Lanç. mês** e **Saldo mês** por conta (FIN-6b, decisão [W] 2026-09-23 — colunas do protótipo `TelaPContas`): LEITURA do movimento do mês corrente por competência, sem cancelados; saldo com sinal (receber +, pagar −); conta pai soma tudo abaixo dela. Prop deferida `movimento` (`DreService::movimentoMesPorConta`). Provas: `UC-FPC-05..07`.
 - Header canon `<PageHeader>` v3.8 + `FinanceiroAbas` (barra de abas em linha própria abaixo do título, via `below` do PageHeader; envolve o `FinanceiroSubNav`) + primary "Novo título" → `/financeiro/unificado/novo` (FIN-6, 2026-09-23: igual ao protótipo e às outras telas do Financeiro; o primário anterior, "Nova conta", apontava para `/financeiro/plano-contas/create`, rota que não existe — 404 medido em prod).
 
@@ -59,7 +60,7 @@ Visão da estrutura contábil BR (plano de contas hierárquico, ~47 entries seed
 ---
 
 ## Anti-hooks (NÃO faz automaticamente)
-- ❌ NÃO seeda o plano automaticamente — empty state instrui o seed manual via artisan/SSH.
+- ❌ NÃO seeda o plano automaticamente — o empty state orienta o dono a pedir ao suporte (o seed é feito pelo time via `financeiro:install`). Nunca mostrar comando de terminal ao usuário.
 - ❌ NÃO edita contas protegidas (cadeado é sinalização; edição não ocorre nesta tela).
 - ❌ NÃO dispara job/notificação.
 

@@ -65,6 +65,7 @@ const CONTA = {
   beneficiario_razao_social: 'Empresa Teste', beneficiario_logradouro: null, beneficiario_bairro: null,
   beneficiario_cidade: null, beneficiario_uf: 'SC', beneficiario_cep: null, ativo_para_boleto: true,
   tipo_conta: null, metadata: null, tipo: null, subtipo: null, saldo_texto: '0,00', encerrada: false,
+  gateway_configurado: true,
 };
 
 /** Campo com erro: inválido, descrito pelo FieldError, e o FieldError é role=alert com o texto do servidor. */
@@ -104,6 +105,19 @@ describe('UC-CTB-16 · Contas bancárias — lista adiada, vazio com ação e ba
     expect(screen.getByText('Ag. 0001-9 · Conta 12345-1')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Editar a conta Banco Teste PJ' }));
     expect(screen.getByRole('dialog', { name: 'Editar conta Banco Teste PJ' })).toBeTruthy();
+  });
+
+  it('UC-CTB-01 · boleto ligado mas sem banco em Gateways: o badge não diz "Ativo" e o painel aponta para Gateways', () => {
+    const semGateway = { ...CONTA, gateway_configurado: false };
+    render(<ContasPage accounts={[semGateway as any]} bancos_suportados={['001']} situacao="ativa" tipos_conta={[]} />);
+    expect(screen.queryByText('Ativo · Carteira 17')).toBeNull();
+    expect(screen.getAllByText('Falta configurar em Gateways').length).toBe(2);
+    cleanup();
+
+    render(<ConfigurarBoletoSheet account={semGateway as any} bancosSuportados={['001']} onClose={() => {}} />);
+    expect(screen.getByText(/não está ligada a nenhum banco/)).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'Configurar em Gateways de pagamento' });
+    expect(link.getAttribute('href')).toBe('/settings/payment-gateways');
   });
 });
 

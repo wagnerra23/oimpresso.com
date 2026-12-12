@@ -226,7 +226,7 @@ it('healthCheck down quando codigo_cliente faltando (Santander exige)', function
 
     expect($h->ok)->toBeFalse();
     expect($h->status)->toBe('down');
-    expect($h->errorMessage)->toContain('codigo_cliente');
+    expect($h->errorMessage)->toContain('código do cliente no banco');
 });
 
 it('healthCheck down quando carteira faltando', function () {
@@ -336,7 +336,7 @@ it('emitirBoleto falha CredentialMisconfigured quando codigo_cliente sumido', fu
     );
 
     expect(fn () => $this->driver->emitirBoleto($input, $bad))
-        ->toThrow(CredentialMisconfiguredException::class, 'codigo_cliente');
+        ->toThrow(CredentialMisconfiguredException::class, 'código do cliente no banco');
 });
 
 it('emitirBoleto valida tipo PaymentGatewayCredential', function () {

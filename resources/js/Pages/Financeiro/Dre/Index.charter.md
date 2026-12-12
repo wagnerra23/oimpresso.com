@@ -67,6 +67,7 @@ Wagner (dono) e Eliana (financeiro) respondem **"deu lucro este mês?"** em <60s
 - **2026-05-20** — Decisão Q8a: topnav contextual = copy-paste inline em F1 (de `Unificado/Index.tsx:963-1043 (verificado@d4afe95)`). Extração `<FinModuleTopnav>` vira backlog US-FIN-TOPNAV-COMPONENT (gatilho: 3ª tela usar mesmos 7 botões).
 
 - **2026-12-10** — QA da tela para a meta de nota 97,5 ([W] 2026-12-10: subir a média das telas, sem consulta por detalhe). (a) Demonstrativo em `Inertia::defer` + esqueleto — o Non-goal "skeleton" acima perde para a regra Tier 0 de defer. (b) Navegação de mês (setas no cabeçalho do cartão, `?anchor=YYYY-MM` que o controller já aceitava) e export do mesmo mês — UC-DRE-10. Não toca o Non-goal "Histórico > mês anterior": a comparação continua sendo só com M-1. (c) "Resultado operacional" destacado com `--text`/`--surface` (tinta do tema) no lugar de dois `oklch` literais. (d) Aviso de plano de contas no `Alert` do DS, apontando para `/financeiro/plano-contas`. Contrato de Props e DRE_TEMPLATE intocados; nenhum valor recalculado.
+- **2026-12-11** — Aviso "sem mapping" passa a apontar para `/financeiro/unificado` ("Classificar os lançamentos") em vez de `/financeiro/plano-contas`: o plano de contas é só consulta, e o que a DRE lê é a conta do plano de cada lançamento (`fin_titulos.plano_conta_id`). Texto em linguagem simples, com saída pelo suporte. Contrato de Props e DRE_TEMPLATE intocados.
 
 ## Quem pode mexer
 

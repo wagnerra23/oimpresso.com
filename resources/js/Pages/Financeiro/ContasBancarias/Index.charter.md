@@ -30,7 +30,8 @@ Listar contas bancárias do business + permitir configurar dados pra emissão de
 ## Goals — Features (faz)
 
 - Listar accounts com beneficiário + carteira + status
-- Badge contextual do DS: "Faltam dados" | "Boleto desligado" | "Ativo · Carteira X" (UC-CTB-01)
+- Badge contextual do DS: "Faltam dados" | "Boleto desligado" | "Falta configurar em Gateways" | "Ativo · Carteira X" (UC-CTB-01). "Ativo" exige credencial ativa em Gateways ligada à conta (`gateway_configurado` no payload) — a emissão lê só de lá.
+- Painel "Configurar boleto" avisa que a emissão usa os dados de Gateways de pagamento e leva até lá (2026-12-11).
 - Sheet "Configurar boleto" pra editar dados bancários da conta (`ConfigurarBoletoSheet`)
 - Suporta bancos CNAB tradicionais (BB, Caixa, Sicoob, Inter etc) + conta virtual PJ (Asaas)
 - Link rápido pro cadastro de credenciais em `/settings/payment-gateways`
@@ -113,3 +114,4 @@ Listar contas bancárias do business + permitir configurar dados pra emissão de
 | 2026-07-20 | Claude + Wagner | Piloto migração PT (US-COPI-146): saiu da ilha `.fin-cowork`/`.fin-curadoria`/`.vendas-aplus` → layout via tokens do tema global (`.cockpit`); botão "Nova conta" `oklch` inline → `<Button variant="default">` (roxo canon 295 por token, dark-aware). Config-only, zero mudança de comportamento. Conteúdo já usava tokens shadcn. |
 | 2026-11-03 | Claude + Wagner | v3 — tela única de contas (decisão [W] 2026-10-27, opção A; forma do protótipo `financeiro-contas-bancarias-page.jsx`): lista com tipo · subtipo, saldo do servidor e filtro Ativa/Encerrada; menu da linha com Editar conta, Configurar/Editar boleto e Encerrar/Reativar; painel Nova/Editar conta. "Tipos de conta" fica para outro PR. |
 | 2026-12-10 | Claude (QA de tela) | Lista/tipos por `Inertia::defer` + esqueleto; vazio com ação; banco pelo nome; badges do DS; colunas que cedem abaixo de 768px; painéis com erro ligado e anunciado, foco devolvido; "Nova conta" pelo `PageHeaderPrimary`. Métricas vivas apontam para os testes reais. Nada muda no que é salvo nem na validação. |
+| 2026-12-11 | Claude | Badge "Ativo" passa a exigir credencial ativa em Gateways ligada à conta (novo "Falta configurar em Gateways"); payload ganha só o booleano `gateway_configurado` (nome do gateway segue fora desta tela, anti-hook mantido); aviso no painel de boleto apontando a `/settings/payment-gateways`. Nada muda no que é salvo. |
