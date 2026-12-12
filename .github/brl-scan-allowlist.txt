@@ -310,3 +310,19 @@ vendas do mês R$ 100.000,00
 furo de caixa previsto em 30 dias R$ 2.500,00
 vencido a receber R$ 7.000,00
 Bom dia! Cobre a Gráfica Alfa hoje: são R$ 9.999,00 parados.
+# 2026-12-12 — motor de decisão fase 3 (ADR 0496): asserções da conversa, da mensagem preparada e do
+# relatório mensal nos testes (empresas fictícias 1 e 2, sqlite). Provam formatação e contas; não são dado de cliente.
+1. Cobrar Gráfica Alfa: R$ 3.500,00 em jogo, chance 50%
+Em jogo: R$ 3.500,00
+Com o motor (aprovadas por você): 2 de 3 renderam (67%), R$ 1.600,00 recuperado.
+Sem o motor (grupo de controle): 1 de 2 renderam (50%), R$ 300,00 recuperado.
+toContain('R$ 8.888,00')
+Vencido a receber: R$ 4.300,00 (medido em 12/12/2026).
+Vendas do mês: R$ 100.000,00
+Furo de caixa previsto em 30 dias: R$ 2.500,00
+Cobre a Gráfica Alfa hoje: são R$ 9.999,00 parados.
+1. Cobrar Gráfica Alfa: R$ 3.500,00 em jogo
+toContain('R$ 3.000,00')
+Total em aberto: R$ 3.500,00
+tratados: 20 casos, 12 deram certo, R$ 500 cada → R$ 300 por caso, 60%
+controle: 10 casos, 3 deram certo, R$ 500 cada → R$ 150 por caso, 30%
