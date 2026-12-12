@@ -29,6 +29,6 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
             return;
         }
         $r = $this->contexto->comEmpresa($businessId, fn () => $this->aviso->responderAoDono($businessId, $userId));
-        Log::info('forja.motor.aviso_celular.resposta', ['business_id' => $businessId, 'user_id' => $userId, 'status' => is_array($r) ? ($r['status'] ?? null) : null]);
+        Log::info('forja.motor.aviso_celular.resposta', ['business_id' => $businessId, 'user_id' => $userId, 'status' => $r['status']]);
     }
 }

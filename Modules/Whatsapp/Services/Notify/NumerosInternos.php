@@ -160,7 +160,9 @@ final class NumerosInternos
     /**
      * Tira da consulta de conversas as dos números internos da empresa.
      *
-     * @param  EloquentBuilder<\Illuminate\Database\Eloquent\Model>|QueryBuilder  $query
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  EloquentBuilder<TModel>|QueryBuilder  $query
      * @param  string  $tabela  nome (ou alias) da tabela de conversas na consulta
      */
     public static function excluirDaConsulta(EloquentBuilder|QueryBuilder $query, int $businessId, string $tabela = 'conversations'): void
