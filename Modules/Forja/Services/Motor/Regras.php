@@ -177,4 +177,40 @@ final class Regras
             default       => 'vermelho',
         };
     }
+
+    /**
+     * Regras de conflito, curtas e testadas (ADR 0496): uma candidata da ação X cai quando
+     * existe, para o mesmo assunto, uma candidata de uma ação que bloqueia X.
+     * Ex.: não reativar quem está sendo cobrado; não lembrar orçamento abaixo da margem.
+     *
+     * @param  list<Candidata>  $candidatas
+     * @param  array<string, list<string>>  $bloqueadaPor  acao => ações que a bloqueiam
+     * @return array{0: list<Candidata>, 1: list<array{acao: string, assunto: string, por: string}>}
+     */
+    public static function resolverConflitos(array $candidatas, array $bloqueadaPor): array
+    {
+        $presentes = [];
+        foreach ($candidatas as $c) {
+            $presentes[$c->assunto()][$c->acaoTipo] = true;
+        }
+
+        $ficam = [];
+        $caidas = [];
+        foreach ($candidatas as $c) {
+            $por = null;
+            foreach ($bloqueadaPor[$c->acaoTipo] ?? [] as $bloqueadora) {
+                if ($bloqueadora !== $c->acaoTipo && isset($presentes[$c->assunto()][$bloqueadora])) {
+                    $por = $bloqueadora;
+                    break;
+                }
+            }
+            if ($por === null) {
+                $ficam[] = $c;
+            } else {
+                $caidas[] = ['acao' => $c->acaoTipo, 'assunto' => $c->assunto(), 'por' => $por];
+            }
+        }
+
+        return [$ficam, $caidas];
+    }
 }

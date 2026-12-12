@@ -40,5 +40,40 @@ return [
         'sucesso_min_percent'   => 0.5,    // rendeu = recuperou ao menos metade do valor em jogo
         'minutos_cobranca'      => 3,      // minutos do dono para aprovar uma cobrança
         'risco_cobranca'        => 0.1,
+
+        // Objetivos que rodam quando a política da empresa não escolhe (null = todos).
+        'objetivos_ligados' => ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'],
+
+        // Catálogo de fontes, na ordem de desempate. Classe ausente é ignorada.
+        // Cada fonte = um tipo de ação (FonteDeTarefas). Nenhuma envia nada (ADR 0497).
+        'fontes' => [
+            // Caixa
+            \Modules\Forja\Services\Motor\Fontes\CobrancaVencidosFonte::class,      // cobrar_cliente
+            \Modules\Forja\Services\Motor\Fontes\TituloGrandeVencendoFonte::class,  // lembrar_titulo_grande
+            \Modules\Forja\Services\Motor\Fontes\FuroDeCaixaFonte::class,           // revisar_furo_caixa
+            // Vendas
+            \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
+            \Modules\Forja\Services\Motor\Fontes\ClienteParadoFonte::class,         // reativar_cliente
+            \Modules\Forja\Services\Motor\Fontes\VendasAbaixoDaMetaFonte::class,    // revisar_vendas_mes
+            // Entrega
+            \Modules\Forja\Services\Motor\Fontes\OsAtrasadaFonte::class,            // avisar_atraso_os
+            \Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte::class,         // repor_estoque
+            // Margem
+            \Modules\Forja\Services\Motor\Fontes\MargemOrcamentoFonte::class,       // revisar_margem_orcamento
+            \Modules\Forja\Services\Motor\Fontes\MargemProdutoFonte::class,         // revisar_preco_produto
+            // Fiscal
+            \Modules\Forja\Services\Motor\Fontes\CertificadoVencendoFonte::class,   // renovar_certificado
+            \Modules\Forja\Services\Motor\Fontes\NfeRejeitadaFonte::class,          // corrigir_nfe_rejeitada
+        ],
+
+        // Regras de conflito: ação => ações que, no mesmo assunto, a derrubam.
+        'conflitos' => [
+            'reativar_cliente'      => ['cobrar_cliente'],         // não reativar quem está sendo cobrado
+            'lembrar_titulo_grande' => ['cobrar_cliente'],         // quem já deve vencido entra na cobrança
+            'lembrar_orcamento'     => ['revisar_margem_orcamento'], // revisar o preço antes de insistir
+        ],
+
+        // Ciclo de eventos (a cada 15 min, 07h–20h): só ações com prazo curto.
+        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande'],
     ],
 ];

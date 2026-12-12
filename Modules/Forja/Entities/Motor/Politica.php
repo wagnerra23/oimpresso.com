@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $max_imediatos_dia
  * @property bool $resumo_whatsapp
  * @property bool $envio_cliente
+ * @property list<string>|null $objetivos
+ * @property string $hora_resumo
  */
 class Politica extends Model
 {
@@ -29,7 +31,7 @@ class Politica extends Model
 
     protected $table = 'forja_motor_politicas';
 
-    protected $fillable = ['business_id', 'ligado', 'limiar_aviso', 'max_imediatos_dia', 'resumo_whatsapp', 'envio_cliente'];
+    protected $fillable = ['business_id', 'ligado', 'limiar_aviso', 'max_imediatos_dia', 'resumo_whatsapp', 'envio_cliente', 'objetivos', 'hora_resumo'];
 
-    protected $casts = ['ligado' => 'boolean', 'limiar_aviso' => 'float', 'max_imediatos_dia' => 'integer', 'resumo_whatsapp' => 'boolean', 'envio_cliente' => 'boolean'];
+    protected $casts = ['ligado' => 'boolean', 'limiar_aviso' => 'float', 'max_imediatos_dia' => 'integer', 'resumo_whatsapp' => 'boolean', 'envio_cliente' => 'boolean', 'objetivos' => 'array'];
 }
