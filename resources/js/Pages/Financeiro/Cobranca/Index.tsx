@@ -35,11 +35,12 @@ import FunnelStrip from './_components/FunnelStrip';
 import DrawerCobranca from './_components/DrawerCobranca';
 import SheetNovaCobranca from './_components/SheetNovaCobranca';
 import SheetRemessaRetorno from './_components/SheetRemessaRetorno';
+import type { CredencialGateway } from './_lib/cobranca-textos';
 import CheatSheet from './_components/CheatSheet';
 import AiResumoMes from './_components/AiResumoMes';
 import PagamentosSemDestino, { type PagamentosSemDestinoProps } from './_components/PagamentosSemDestino';
 import {
-  brl, brlNoSign, cn, fmtDate, fmtDateRel, piiMask, lsGet, lsSet, copiar,
+  brl, brlNoSign, cn, fmtDate, fmtDateRel, piiMask, lsGet, lsSet, copiar, acaoCopiar,
   DRIVERS, TIPOS, ORIGENS,
   type Cobranca, type Account, type Gateway, type CobrancaKpis, type CobrancaFunil,
   type CobrancaFiltros, type OrigemType,
@@ -282,7 +283,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
 
       {/* KPIs: 3 fixos + 1 contextual */}
       {/* "Em aberto" mora só no funil (1ª etapa, com quantidade e valor) — decisão [W] 2026-12-09. */}
-      <div className="px-4 md:px-6 pt-4 grid grid-cols-2 lg:grid-cols-3 gap-3" data-contract="cob-kpis">
+      <div className={cn('px-4 md:px-6 pt-4 grid grid-cols-2 gap-3', kpiContextual && 'lg:grid-cols-3')} data-contract="cob-kpis">
         <Deferred data="kpis" fallback={<KpiSkeleton count={3} />}>
           <KpiCard size="compact" tone="success" className="[&_.text-muted-foreground]:text-foreground/75" label="Pago no mês" value={brl(kpis.pago_mes.valor)}
             description={`${qtdTexto(kpis.pago_mes.qtd, 'liquidação', 'liquidações')}${kpis.pago_mes.qtd > 0 ? ` · ticket ${brl(kpis.pago_mes.valor / kpis.pago_mes.qtd)}` : ''}`}
@@ -290,12 +291,10 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
           <KpiCard size="compact" tone="danger" className="[&_.text-destructive]:text-destructive-fg [&_.text-muted-foreground]:text-foreground/75" label="Vencido" value={brl(kpis.vencido.valor)}
             description={qtdTexto(kpis.vencido.qtd, 'cobrança', 'cobranças')}
             icon="alert-circle" />
-          {kpiContextual ? (
+          {/* O 3º cartão só aparece quando há dado para ele. Até 2026-12-11 o padrão era
+              "Próx. janela remessa · hoje 18:30 · C6", fixo no código para toda empresa (UC-COB-16). */}
+          {kpiContextual && (
             <KpiCard size="compact" tone="info" className="max-lg:col-span-2" label={kpiContextual.label} value={kpiContextual.value} description={kpiContextual.sub} icon={kpiContextual.icon} />
-          ) : (
-            <KpiCard size="compact" variant="feature" className="max-lg:col-span-2" label="Próx. janela remessa" value="hoje 18:30"
-              description="C6 CNAB diário"
-              icon="webhook" />
           )}
         </Deferred>
       </div>
@@ -497,21 +496,23 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
                       </td>
                       <td className="pl-2 pr-5 py-2.5 text-right max-md:hidden" onClick={e => e.stopPropagation()}>
                         <div className="pg-row-actions inline-flex items-center gap-0.5">
-                          {/* B6 "botões honestos" (2026-05-31): só "Copiar identificador"
-                              fica (ação real via clipboard). "Baixar PDF" e "Mais ações"
-                              REMOVIDOS — não há rota de PDF nem menu de ações backed. */}
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            title="Copiar identificador"
-                            aria-label="Copiar identificador"
-                            onClick={() => copiar(
-                              c.nosso_numero || c.linha_digitavel || c.pix_emv,
-                              'Identificador copiado',
-                            )}
-                          >
-                            <Copy />
-                          </Button>
+                          {/* UC-COB-18: copia o que o cliente usa para PAGAR — linha digitável do
+                              boleto ou Pix copia e cola. Antes era "Copiar identificador" e copiava
+                              o nosso número, que não serve para pagar. Sem código, sem botão. */}
+                          {(() => {
+                            const acao = acaoCopiar(c);
+                            return acao ? (
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                title={acao.rotulo}
+                                aria-label={acao.rotulo}
+                                onClick={() => copiar(acao.valor, acao.aviso)}
+                              >
+                                <Copy />
+                              </Button>
+                            ) : null;
+                          })()}
                         </div>
                       </td>
                     </tr>
@@ -525,7 +526,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
 
       {drawer && <DrawerCobranca cob={drawer} accounts={accounts} today={today} onClose={() => setDrawer(null)} />}
       {novaOpen && <SheetNovaCobranca accounts={accounts} onClose={() => setNovaOpen(false)} />}
-      {remessaOpen && <SheetRemessaRetorno onClose={() => setRemessaOpen(false)} />}
+      {remessaOpen && <SheetRemessaRetorno gateways={gateways as unknown as CredencialGateway[]} onClose={() => setRemessaOpen(false)} />}
       {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
       {aiOpen && <AiResumoMes kpis={kpis} cobs={cobrancas ?? []} onClose={() => setAiOpen(false)} />}
     </div>
