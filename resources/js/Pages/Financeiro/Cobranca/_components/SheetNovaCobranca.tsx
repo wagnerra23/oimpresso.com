@@ -24,12 +24,31 @@ interface Props {
   onClose: () => void;
 }
 
-const TIPOS_DISPONIVEIS: Array<{ id: CobrancaTipo; label: string; desc: string; icon: ReactNode; highlight?: boolean }> = [
+// UC-COB-17: só se escolhe o que o servidor emite por aqui. O POST /financeiro/cobranca/emitir
+// (CobrancaController::store) recusa `card` sempre — cartão precisa do cartão tokenizado, que esta
+// tela não coleta. Por isso "Cartão" aparece desligado, com o motivo, em vez de falhar no fim.
+const TIPOS_DISPONIVEIS: Array<{ id: CobrancaTipo; label: string; desc: string; icon: ReactNode; highlight?: boolean; indisponivel?: string }> = [
   { id: 'boleto',   label: 'Boleto',         desc: 'Inter · C6 · Asaas',         icon: <Receipt className="h-4 w-4" /> },
   { id: 'pix_cob',  label: 'PIX',            desc: 'Inter · Asaas · imediato',    icon: <QrCode className="h-4 w-4" /> },
-  { id: 'pix_recv', label: 'PIX Automático', desc: 'BCB · mandato recorrente',    icon: <Zap className="h-4 w-4" />, highlight: true },
-  { id: 'card',     label: 'Cartão',         desc: 'Asaas · 3DS · 1-12x',         icon: <CreditCard className="h-4 w-4" /> },
+  { id: 'pix_recv', label: 'PIX Automático', desc: 'débito mensal autorizado pelo cliente', icon: <Zap className="h-4 w-4" />, highlight: true },
+  { id: 'card',     label: 'Cartão',         desc: '', icon: <CreditCard className="h-4 w-4" />,
+    indisponivel: 'Ainda não dá para cobrar cartão por esta tela.' },
 ];
+
+/** O que acontece ao confirmar, em uma frase, para cada tipo (passo Revisar). */
+export function textoAoConfirmar(tipo: CobrancaTipo | null): string {
+  switch (tipo) {
+    case 'boleto':
+      return 'Ao confirmar, o boleto é emitido no banco da conta destino. Depois você pode enviar ao cliente ou baixar o PDF no detalhe da cobrança.';
+    case 'pix_cob':
+    case 'pix_cobv':
+      return 'Ao confirmar, o banco da conta destino gera o Pix. O QR code e o Pix copia e cola ficam no detalhe da cobrança para enviar ao cliente.';
+    case 'pix_recv':
+      return 'Ao confirmar, o pedido de Pix Automático vai para o banco. O cliente precisa autorizar no app do banco antes da primeira cobrança.';
+    default:
+      return 'Ao confirmar, a cobrança é enviada ao banco da conta destino.';
+  }
+}
 
 const STEPS = ['Tipo', 'Pagador', 'Valores', 'Revisar'];
 
@@ -141,17 +160,19 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
               <div className="text-[11px] text-stone-500 mb-2">Escolha o tipo de cobrança.</div>
               <div className="grid grid-cols-2 gap-2.5">
                 {TIPOS_DISPONIVEIS.map(t => (
-                  <button key={t.id} onClick={() => setTipo(t.id)} className={cn(
+                  <button key={t.id} type="button" disabled={!!t.indisponivel}
+                    onClick={() => !t.indisponivel && setTipo(t.id)} className={cn(
                     'text-left rounded-md border p-3 transition',
-                    tipo === t.id ? 'border-stone-900 ring-2 ring-stone-900/10 bg-stone-50' : 'border-stone-200 hover:border-stone-400 hover:bg-stone-50',
+                    t.indisponivel ? 'border-stone-200 bg-stone-50 text-stone-400 cursor-not-allowed'
+                      : tipo === t.id ? 'border-stone-900 ring-2 ring-stone-900/10 bg-stone-50' : 'border-stone-200 hover:border-stone-400 hover:bg-stone-50',
                     t.highlight && tipo !== t.id && 'border-violet-200 bg-violet-50/40',
                   )}>
                     <div className="flex items-center gap-2">
-                      <span className="text-stone-700">{t.icon}</span>
+                      <span className={t.indisponivel ? 'text-stone-400' : 'text-stone-700'}>{t.icon}</span>
                       <div className="text-[13px] font-semibold">{t.label}</div>
                       {t.highlight && <span className="text-[9px] uppercase tracking-widest font-medium text-violet-700 ml-auto">novo</span>}
                     </div>
-                    <div className="text-[11px] text-stone-500 mt-1.5">{t.desc}</div>
+                    <div className="text-[11px] text-stone-500 mt-1.5">{t.indisponivel ?? t.desc}</div>
                   </button>
                 ))}
               </div>
@@ -161,10 +182,10 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
           {step === 2 && (
             <div className="space-y-3">
               <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Pagador (contato)</span>
-                <input value={contato} onChange={e => setContato(e.target.value)} placeholder="busca por nome ou CPF/CNPJ..." autoFocus
+                <input value={contato} onChange={e => setContato(e.target.value)} placeholder="Nome de quem vai pagar" autoFocus
                   className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] focus:outline-none focus:border-stone-500" />
               </Label></Stack>
-              <div className="text-[11px] text-stone-500">Sem integração de contatos ainda — digite o nome livre. Onda 5 ligará no Customer/Contact.</div>
+              <div className="text-[11px] text-stone-500">Digite o nome como deve sair na cobrança.</div>
             </div>
           )}
 
@@ -207,12 +228,9 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
                 <Row k="Valor" v={<span className="font-semibold tabular-nums">{valor > 0 ? brl(valor) : '—'}</span>} />
                 <Row k="Vencimento" v={fmtDate(vencimento)} />
                 <Row k="Conta destino" v={accounts.find(a => a.id === account)?.name || '—'} />
-                <Row k="Driver" v={driverPrincipal ? DRIVERS[driverPrincipal].nome : 'auto'} />
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[11px] text-stone-700">
-                Ao confirmar, dispara <span className="font-mono">PaymentGateway::emitir{
-                  tipo === 'pix_recv' ? 'PixAutomatico' : tipo === 'card' ? 'Cartao' : tipo?.startsWith('pix') ? 'Pix' : 'Boleto'
-                }()</span>. Idempotency key gerada automaticamente. (Onda 5 backend wire-up pendente.)
+              <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[11px] text-stone-700" data-contract="cob-nova-ao-confirmar">
+                {textoAoConfirmar(tipo)}
               </div>
             </div>
           )}

@@ -513,3 +513,20 @@ export async function copiar(
     toast.error('Não foi possível copiar');
   }
 }
+
+/**
+ * UC-COB-18 — o que copiar numa cobrança: o código que o cliente usa para PAGAR.
+ * Boleto → linha digitável; Pix (cob/cobv) → Pix copia e cola. O nosso número não entra: ele
+ * identifica o boleto no banco, mas ninguém paga com ele. Sem código de pagamento → null (sem botão).
+ */
+export function acaoCopiar(
+  c: Pick<Cobranca, 'tipo' | 'linha_digitavel' | 'pix_emv'>,
+): { rotulo: string; aviso: string; valor: string } | null {
+  if (c.tipo === 'boleto' && c.linha_digitavel) {
+    return { rotulo: 'Copiar linha digitável', aviso: 'Linha digitável copiada', valor: c.linha_digitavel };
+  }
+  if ((c.tipo === 'pix_cob' || c.tipo === 'pix_cobv') && c.pix_emv) {
+    return { rotulo: 'Copiar Pix copia e cola', aviso: 'Pix copia e cola copiado', valor: c.pix_emv };
+  }
+  return null;
+}

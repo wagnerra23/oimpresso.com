@@ -38,7 +38,7 @@ Personas: **Eliana [E]** + **Larissa [Cliente Piloto]**. Tela de acompanhamento 
 
 ## UC-COB-01 — "Quem pagou hoje? O que vence amanhã?"
 Status: 🧪 (`CobrancaControllerTest` — shape `cobrancas/kpis/funil/contas/gateways/filtros` · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`; eixo RENDER em `CobrancaIndexTest` — Browser)
-Quando Eliana abre a tela · Então vê o funil (1ª etapa "Em aberto" com quantidade e valor — o único lugar dela desde 2026-12-09, decisão [W]) e os 3 KPIs (Pago no mês · Vencido · 1 contextual) e a tabela densa por vencimento com pagador, chip composto gateway+tipo, conta destino, nosso nº, valor e status com ícone.
+Quando Eliana abre a tela · Então vê o funil (1ª etapa "Em aberto" com quantidade e valor — o único lugar dela desde 2026-12-09, decisão [W]) e os KPIs (Pago no mês · Vencido · e o contextual só com filtro de PIX Automático ou SaaS — desde 2026-12-11, `UC-COB-16`) e a tabela densa por vencimento com pagador, chip composto gateway+tipo, conta destino, nosso nº, valor e status com ícone.
 
 ## UC-COB-02 — Funil de 5 etapas espelha o estado real
 Status: 🧪 (`CobrancaControllerTest` — funil `aberto/lembrete/cobranca_ativa/vencido_5d/protesto` · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`; eixo RENDER + concordância funil×KPI em `CobrancaIndexTest` — Browser)
@@ -111,6 +111,20 @@ Status: ⬜ (`tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest` — 
 Decisão [W] 2026-12-11: *"Sim, faça"* — o cancelamento avulso fica com o Financeiro, com permissão própria, motivo e registro de quem cancelou (auditoria `memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md`, lacuna 1b).
 Dado um usuário que vê o Financeiro mas não tem `financeiro.cobranca.cancelar` · Quando pede `POST /api/app/pagamentos/{id}/cancelar` · Então recebe 403 e o banco não é chamado. Com a permissão e sem motivo (ou com menos de 5 letras) · 422 `motivo_obrigatorio`, e o banco não é chamado. Com a permissão e o motivo · a cobrança é cancelada no banco com esse motivo, e o log da cobrança guarda **quem** cancelou, o motivo e a empresa. Cobrança paga continua recusada (409); já cancelada não chama o banco nem grava outro registro. **[T0]** cobrança de outra empresa → 404, nada muda e nada é registrado.
 
+## UC-COB-16 — Remessa/Retorno explica e leva às páginas reais
+Status: 🧪 (`tests/js/cobranca-usabilidade.test.tsx`)
+Auditoria de usabilidade 2026-12-11: a gaveta listava arquivos inventados ("REM_C6_…") e os 3 botões não faziam nada; o 3º KPI dizia "Próx. janela remessa · hoje 18:30 · C6" para toda empresa.
+Dado que Eliana clica em **Remessa/Retorno** · Então a gaveta explica em poucas linhas quem precisa disso (só banco por arquivo), que a remessa de cada boleto nasce na emissão, e oferece **"Enviar retorno · <conta>"** para cada conta por arquivo (CNAB), levando a `/settings/payment-gateways/{id}/cnab-retorno`; banco por API não aparece ali. Sem conta por arquivo, diz isso e oferece **Abrir Gateways**. Nenhum nome de arquivo, quantidade ou valor inventado. Sem filtro de tipo/origem, o 3º KPI não aparece (não há dado real para "próxima janela").
+
+## UC-COB-17 — "Nova cobrança" só oferece o que o servidor emite, e o Revisar fala a língua do cliente
+Status: 🧪 (`tests/js/cobranca-usabilidade.test.tsx`)
+Dado o assistente "Nova cobrança" · Então **Cartão** aparece desligado com o motivo ("Ainda não dá para cobrar cartão por esta tela"), porque `POST /financeiro/cobranca/emitir` recusa `card` sempre (cartão exige o cartão tokenizado, que esta tela não coleta). No passo **Revisar**, uma frase diz o que acontece ao confirmar, por tipo (boleto emitido no banco da conta destino; Pix gerado com QR e copia e cola no detalhe; Pix Automático precisa da autorização do cliente no app do banco) — sem nome de função, chave técnica nem "onda".
+
+## UC-COB-18 — O detalhe e a lista dão o que serve para pagar, e o erro do banco tem próximo passo
+Status: 🧪 (`tests/js/cobranca-usabilidade.test.tsx`)
+Dado um Pix com código · Quando Eliana abre o detalhe · Então o QR é gerado do próprio Pix copia e cola (o app do banco lê) e há **"Copiar Pix copia e cola"**; sem código, não há QR. Na lista, o botão da linha copia a **linha digitável** (boleto) ou o **Pix copia e cola** (Pix) com o nome do que copia; sem código de pagamento não há botão (o nosso número segue visível na coluna, mas não serve para pagar). Cobrança com erro mostra "O banco não aceitou esta cobrança", o que conferir (conta destino e banco em Gateways, nome e CPF/CNPJ do cliente), o link **Conferir a conta em Gateways** e a mensagem do banco recolhida.
+Resíduo: hoje o servidor manda `erro_msg: null` sempre (`CobrancaQuery`), então a mensagem do banco não aparece; o próximo passo aparece pelo status `erro`.
+
 ## UC-COBENV-01..10 — A cobrança emitida vai ao cliente (e-mail e WhatsApp)
 Status: 🧪 (`Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest` — 10 casos)
 Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap (...) cliente que pede em pix, e mandar por email"* → *"pode fazer agora faça em lotes"*. US-RB-060/061.
@@ -128,11 +142,12 @@ Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap 
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
-- **[BACKLOG] Remessa/Retorno CNAB 240 (C6)** — sheet existe, driver é backlog.
+- **[BACKLOG] Baixar a remessa de um boleto por arquivo pelo detalhe** — a rota `/settings/payment-gateways/cobrancas/{id}/remessa` existe, mas o detalhe não sabe se o arquivo existe (falta um `tem_remessa` no payload, como o `tem_boleto_pdf`), e um link cego daria 404. A gaveta Remessa/Retorno saiu deste backlog em 2026-12-11 (`UC-COB-16`).
 - **[BACKLOG] Atalhos KB-9.75** (`/` `J/K` `Enter` `Esc` `?`). A persistência em `localStorage` SAIU deste backlog em 2026-09-03: ela é exigida pelo charter (linha 45), está implementada nos 5 filtros e agora tem prova de execução no `UC-COB-03`.
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-11 · [CC] `UC-COB-16..18` (auditoria de usabilidade): gaveta Remessa/Retorno sem arquivos inventados, com link para o retorno de cada conta por arquivo; KPI "Próx. janela remessa" fixo removido; QR do Pix gerado do copia e cola (antes desenho); "Cartão" desligado com motivo; Revisar sem jargão; "Copiar identificador" vira "Copiar linha digitável"/"Copiar Pix copia e cola"; erro do banco com próximo passo. `CobrancaIndexTest` (UC-COB-01) reescrito para não esperar mais o KPI removido.
 - 2026-12-11 · [CC] `UC-COBENV-07..10`: "Enviar ao cliente" no drawer (US-RB-062). A trava de um envio por canal passou para `chave_auto`, preenchida só no envio automático, para a 2ª via poder repetir.
 - 2026-12-11 · [CC] `UC-COB-15`: cancelar cobrança pelo app passa a exigir a permissão `financeiro.cobranca.cancelar` (antes bastava ver o Financeiro) e motivo; quem cancelou e o motivo ficam no log da cobrança.
 - 2026-12-11 · [CC] `UC-COBENV-01..06`: o `PaymentGatewayService::emitir()` passa a disparar `CobrancaEmitida` (antes só declarado) e o Financeiro manda a cobrança ao cliente se a empresa ligou "Enviar a cobrança ao emitir". Boleto por arquivo (CNAB) ainda sai sem link do PDF: o arquivo fica na pasta da empresa e a rota da 2ª via pede login.
