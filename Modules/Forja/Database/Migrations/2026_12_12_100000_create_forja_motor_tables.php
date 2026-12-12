@@ -29,7 +29,7 @@ return new class extends Migration
                 $t->bigIncrements('id');
                 $t->unsignedInteger('business_id')->unique();
                 $t->boolean('ligado')->default(true);
-                // null = regra padrão: o maior entre R$ 2.000 e 3% do faturamento do mês.
+                // null = regra padrão: o maior entre o piso fixo (config forja.motor) e 3% do faturamento do mês.
                 $t->decimal('limiar_aviso', 14, 2)->nullable();
                 $t->unsignedTinyInteger('max_imediatos_dia')->default(2);
                 // Canais que falam com gente de fora: desligados até o dono ligar.

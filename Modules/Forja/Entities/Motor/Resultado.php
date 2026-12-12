@@ -14,6 +14,18 @@ use Illuminate\Database\Eloquent\Model;
  * escopo não filtra — o ciclo passa `business_id` explícito em toda consulta.
  *
  * @see memory/decisions/0496-motor-de-decisao-regra-medida-ia-so-escreve.md
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $tarefa_id
+ * @property string $acao_chave
+ * @property string $grupo
+ * @property bool $contou_para_peso
+ * @property bool $sucesso
+ * @property float $rs_em_jogo
+ * @property float $rs_recuperado
+ * @property \Illuminate\Support\Carbon $medido_em
+ * @property array<string, mixed>|null $dados
  */
 class Resultado extends Model
 {

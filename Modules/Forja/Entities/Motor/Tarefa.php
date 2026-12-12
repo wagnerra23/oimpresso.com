@@ -14,6 +14,29 @@ use Illuminate\Database\Eloquent\Model;
  * escopo não filtra — o ciclo passa `business_id` explícito em toda consulta.
  *
  * @see memory/decisions/0496-motor-de-decisao-regra-medida-ia-so-escreve.md
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property \Illuminate\Support\Carbon $ciclo_data
+ * @property string $objetivo
+ * @property string $acao_tipo
+ * @property string $acao_chave
+ * @property string $chave
+ * @property string $titulo
+ * @property array<string, mixed> $explicacao
+ * @property float $rs_em_jogo
+ * @property float $chance
+ * @property float $urgencia
+ * @property int $minutos_dono
+ * @property float $risco
+ * @property float $pontuacao
+ * @property string $grupo
+ * @property string|null $aviso
+ * @property string $status
+ * @property \Illuminate\Support\Carbon|null $decidida_em
+ * @property int|null $decidida_por
+ * @property string|null $motivo
+ * @property int|null $aprovacao_id
  */
 class Tarefa extends Model
 {

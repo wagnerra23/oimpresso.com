@@ -14,6 +14,14 @@ use Illuminate\Database\Eloquent\Model;
  * escopo não filtra — o ciclo passa `business_id` explícito em toda consulta.
  *
  * @see memory/decisions/0496-motor-de-decisao-regra-medida-ia-so-escreve.md
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property bool $ligado
+ * @property float|null $limiar_aviso
+ * @property int $max_imediatos_dia
+ * @property bool $resumo_whatsapp
+ * @property bool $envio_cliente
  */
 class Politica extends Model
 {

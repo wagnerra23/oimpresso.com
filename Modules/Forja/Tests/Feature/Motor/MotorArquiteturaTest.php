@@ -107,7 +107,7 @@ it('o motor não sai do escopo sem justificar e sem filtrar a empresa', function
     }
 });
 
-it('nenhum código do motor envia mensagem a cliente nesta fase', function () {
+it('UC-MOTOR-08 · nenhum código do motor envia mensagem a cliente nesta fase', function () {
     foreach (motorCodigoDoMotor() as $arq) {
         $src = (string) file_get_contents($arq);
         expect(preg_match('/EnvioDeCobrancaAoCliente|->enviar\\(|Whatsapp\\\\|Mail::to|Notification::send/', $src))

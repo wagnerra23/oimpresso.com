@@ -37,7 +37,7 @@ it('grupo de controle é estável e fica perto de 10%', function () {
     expect($controle)->toBeGreaterThan(140)->toBeLessThan(260);
 });
 
-it('limiar de aviso é o maior entre R$ 2.000 e 3% do faturamento', function () {
+it('limiar de aviso é o maior entre o piso fixo e 3% do faturamento', function () {
     expect(Regras::limiar(10000.0, 2000.0, 0.03))->toBe(2000.0);
     expect(Regras::limiar(200000.0, 2000.0, 0.03))->toBe(6000.0);
     expect(Regras::limiar(200000.0, 2000.0, 0.03, 1500.0))->toBe(1500.0);

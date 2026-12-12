@@ -131,7 +131,7 @@ it('o ciclo da empresa 1 só olha títulos e vendas da empresa 1', function () {
     expect($tarefas->pluck('titulo')->implode(' '))->not->toContain('Cliente da Outra');
 });
 
-it('cada empresa só vê as próprias tarefas, e o nome do cliente vem da própria empresa', function () {
+it('UC-MOTOR-01 · cada empresa só vê as próprias tarefas, e o nome do cliente vem da própria empresa', function () {
     motorRodar(1, '2026-12-12');
     motorRodar(2, '2026-12-12');
 
@@ -141,7 +141,7 @@ it('cada empresa só vê as próprias tarefas, e o nome do cliente vem da própr
     expect(Tarefa::query()->where('business_id', 1)->pluck('titulo')->implode(' '))->toContain('Gráfica Alfa');
 });
 
-it('rodar duas vezes no mesmo dia não duplica tarefa nem sinal', function () {
+it('UC-MOTOR-02 · rodar duas vezes no mesmo dia não duplica tarefa nem sinal', function () {
     motorRodar(1, '2026-12-12');
     $segunda = motorRodar(1, '2026-12-12');
 
@@ -150,7 +150,7 @@ it('rodar duas vezes no mesmo dia não duplica tarefa nem sinal', function () {
     expect(DB::table('forja_motor_sinais')->where('business_id', 1)->count())->toBe(2);
 });
 
-it('o dono de uma empresa não decide tarefa de outra', function () {
+it('UC-MOTOR-03 · o dono de uma empresa não decide tarefa de outra', function () {
     motorRodar(2, '2026-12-12');
     $alheia = Tarefa::query()->where('business_id', 2)->firstOrFail();
 
@@ -159,7 +159,7 @@ it('o dono de uma empresa não decide tarefa de outra', function () {
     expect($alheia->refresh()->status)->not->toBe(Tarefa::APROVADA);
 });
 
-it('recusar sem motivo é barrado; com motivo fica guardado', function () {
+it('UC-MOTOR-04 · recusar sem motivo é barrado; com motivo fica guardado', function () {
     motorRodar(1, '2026-12-12');
     $t = Tarefa::query()->where('business_id', 1)->where('status', Tarefa::PROPOSTA)->firstOrFail();
 
@@ -169,7 +169,7 @@ it('recusar sem motivo é barrado; com motivo fica guardado', function () {
     expect($t->motivo)->toBe('cliente já pagou por pix');
 });
 
-it('cliente com OS atrasada não recebe proposta de cobrança', function () {
+it('UC-MOTOR-05 · cliente com OS atrasada não recebe proposta de cobrança', function () {
     app(OsAtrasadaBloqueio::class)->bloqueados = [1 => [OsAtrasadaBloqueio::normalizar('Gráfica Alfa') => true]];
 
     $r = motorRodar(1, '2026-12-12');
@@ -178,7 +178,7 @@ it('cliente com OS atrasada não recebe proposta de cobrança', function () {
     expect(Tarefa::query()->where('business_id', 1)->pluck('chave')->all())->toBe(['cliente:11']);
 });
 
-it('resultado e peso ficam na empresa da tarefa', function () {
+it('UC-MOTOR-06 · resultado e peso ficam na empresa da tarefa', function () {
     motorRodar(1, '2026-12-12');
     motorRodar(2, '2026-12-12');
     foreach ([1, 2] as $biz) {
@@ -198,7 +198,7 @@ it('resultado e peso ficam na empresa da tarefa', function () {
     expect(Peso::query()->where('business_id', 2)->count())->toBe(0);
 });
 
-it('caso do grupo de controle é gravado como controle e nunca como proposta', function () {
+it('UC-MOTOR-07 · caso do grupo de controle é gravado como controle e nunca como proposta', function () {
     foreach (range(100, 160) as $id) {
         motorTitulo(1, $id, 100.0 + $id, '2026-11-15');
     }
