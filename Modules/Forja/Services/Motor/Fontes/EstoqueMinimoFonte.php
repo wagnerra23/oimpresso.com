@@ -24,7 +24,7 @@ use Modules\Forja\Services\Motor\ContextoDoCiclo;
  *
  * UMA candidata por empresa (chave `empresa`) com até 30 itens, os de maior valor em falta.
  * R$ em jogo = Σ (mínimo − saldo) × preço de venda cadastrado, com teto: o menor entre
- * `teto_repor_estoque` (padrão R$ 20 mil) e 25% do faturamento de 30 dias — reposição é
+ * `teto_repor_estoque` (padrão 20 mil reais) e 25% do faturamento de 30 dias — reposição é
  * venda em risco, não venda perdida certa, e não pode pesar mais que o próprio caixa.
  *
  * Rendeu = ao menos metade dos itens listados voltou ao mínimo no fim da janela (14 dias).

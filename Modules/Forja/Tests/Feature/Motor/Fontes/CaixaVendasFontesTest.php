@@ -205,7 +205,7 @@ afterEach(function () {
 it('UC-MOTOR-10 · título grande vencendo em até 3 dias vira lembrete por cliente, só acima do limiar', function () {
     $a = cvfTitulo(1, 10, 2500.00, '2026-12-13');
     $b = cvfTitulo(1, 10, 800.00, '2026-12-15');
-    cvfTitulo(1, 11, 500.00, '2026-12-14');   // abaixo do limiar (R$ 2.000)
+    cvfTitulo(1, 11, 500.00, '2026-12-14');   // abaixo do limiar (2 mil reais)
     cvfTitulo(1, 10, 9000.00, '2026-12-20');  // fora da janela de 3 dias
     cvfTitulo(1, 10, 4000.00, '2026-12-01');  // vencido: é da cobrança, não daqui
 

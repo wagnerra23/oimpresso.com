@@ -90,7 +90,7 @@ No fim da janela, a OS concluída até a data limite conta como sucesso com o va
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 
 ## UC-MOTOR-23 · Estoque abaixo do mínimo vira UMA proposta por empresa
-Itens com saldo abaixo de `alert_quantity` (só produto com controle de estoque) entram numa única tarefa `repor_estoque` (chave `empresa`), até 30 itens, os de maior valor em falta primeiro; R$ em jogo = Σ (mínimo − saldo) × preço de venda, limitado ao menor entre R$ 20 mil e 25% do faturamento de 30 dias.
+Itens com saldo abaixo de `alert_quantity` (só produto com controle de estoque) entram numa única tarefa `repor_estoque` (chave `empresa`), até 30 itens, os de maior valor em falta primeiro; R$ em jogo = Σ (mínimo − saldo) × preço de venda, limitado ao menor entre 20 mil reais e 25% do faturamento de 30 dias.
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 
 ## UC-MOTOR-24 · Estoque de outra empresa não entra
