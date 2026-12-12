@@ -271,7 +271,7 @@ it('UC-MOTOR-105 · totais por motivo em quantidade e R$, e o total geral conta 
     $r = (new ConferenciaDeCobrancas)->conferir(1, cnfHoje());
     $totais = array_column($r['totais'], null, 'motivo');
 
-    expect($r['totais'])->toHaveCount(7)
+    expect($r['totais'])->toHaveCount(count(ConferenciaDeCobrancas::MOTIVOS))
         ->and(array_column($r['totais'], 'motivo'))->toBe(array_keys(ConferenciaDeCobrancas::MOTIVOS))
         ->and($totais['vencido_ha_mais_de_um_ano'])->toMatchArray(['quantidade' => 2, 'valor' => 500.0])
         ->and($totais['sem_celular'])->toMatchArray(['quantidade' => 1, 'valor' => 300.0])
