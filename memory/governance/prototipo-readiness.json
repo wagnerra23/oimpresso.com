@@ -658,6 +658,16 @@
       ]
     },
     {
+      "tela": "PurchaseReturn/Registrar",
+      "arquivo": "resources/js/Pages/PurchaseReturn/Registrar.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Relatorios/Caixa/Index",
       "arquivo": "resources/js/Pages/Relatorios/Caixa/Index.tsx",
       "modulo": "core",
@@ -1573,5 +1583,5 @@
       ]
     }
   ],
-  "total": 251
+  "total": 252
 }
