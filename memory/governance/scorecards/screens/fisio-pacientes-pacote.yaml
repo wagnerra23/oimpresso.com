@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Pacientes/Pacote
+path: Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Pacote.tsx
+archetype: detalhe
+persona: nao-resolvida   # público do charter: fisioterapeuta e recepção (saldo de sessões, cobrança e nota)
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Saldo com barra de progresso acessível, sessões usadas, comprovante, venda/renovação pelo núcleo e leitura de cobrança e nota. Devolver sessão via window.prompt, Registrar sessão baixa o saldo sem confirmar, erro do formulário só o primeiro e status crus."
+dimensoes: { density: 80, discoverability: 76, speed_to_task: 78, error_recovery: 60, cognitive_load: 80, aesthetic_usability: 76, affordance: 70, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 74, i18n_ptbr: 84, performance_perceived: 84, information_hierarchy: 80, microcopy: 76, internal_consistency: 74, preflight_conformance: 70 }
+gaps:
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "anti-padrão F3 (prompt nativo)"
+    fix: "devolver() usa window.prompt para o motivo. Dialog do DS com Textarea obrigatória e erro."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Shopify (ajuste de estoque com motivo)"
+    fix: "\"Registrar sessão\" baixa o saldo do pacote com um clique, sem confirmar nem desfazer. Confirmar com a data da sessão ou aviso com Desfazer."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "GOV.UK (erro por campo)"
+    fix: "AbrirPacote mostra só Object.values(errors)[0] no rodapé. Erro abaixo de cada campo com aria-describedby."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "I18n-ptbr"
+    best_of_class: "Fiscal/Index (ROTULO_NOTA)"
+    fix: "Badge exibe t.status e nota.status crus do Financeiro/NFSe. Mapear para rótulos em português."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12

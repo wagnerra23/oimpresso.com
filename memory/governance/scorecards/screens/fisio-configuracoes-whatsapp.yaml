@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Configuracoes/Whatsapp
+path: Modules/Fisio/Resources/js/Pages/Fisio/Configuracoes/Whatsapp.tsx
+archetype: form
+persona: nao-resolvida   # público do charter: dono/gestor da clínica (canal do WhatsApp)
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Três canais em cartões com selo de risco, estado do número conectado e aceite do risco do QR antes de salvar. Cartões são button role=radio sem setas, erros sem ligação ao campo e sem confirmação de salvo."
+dimensoes: { density: 80, discoverability: 80, speed_to_task: 80, error_recovery: 68, cognitive_load: 80, aesthetic_usability: 78, affordance: 74, brand_confidence: 74, mobile_fit: 78, a11y_wcag: 70, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 82, microcopy: 84, internal_consistency: 78, preflight_conformance: 80 }
+gaps:
+  - dim: "A11y"
+    best_of_class: "WAI-ARIA radio group"
+    fix: "Cartões de canal são <button role=radio> sem navegação por setas. Usar o RadioGroup do DS com o cartão como rótulo (mesmo padrão do Agendamento)."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "GOV.UK (mensagem de erro)"
+    fix: "Erro de teto_por_hora sem role=alert nem aria-describedby, e errors.silencio não é exibido. Ligar cada erro ao campo."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (configurações)"
+    fix: "Sem confirmação de salvo e sem aviso de alterações pendentes. role=status após salvar e isDirty no botão."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe (comparação de planos)"
+    fix: "Fatos de cada canal juntados numa string com \"·\". Virar lista curta com ícone de sim/não para comparar os canais de relance."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12

@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Pacientes/Show
+path: Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show.tsx
+archetype: detalhe
+persona: nao-resolvida   # público do charter: fisioterapeuta (perfil clínico, prontuário assinado, programa em casa)
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Ficha rica e coerente: marcadores de contraindicação, prontuário com adendo que não altera o original, programa, questionários, laudos e documentos, tudo em <Deferred>. Densidade alta por aba, bloqueio escondido no modo editar e muitos skeletons de alturas diferentes."
+dimensoes: { density: 74, discoverability: 76, speed_to_task: 78, error_recovery: 78, cognitive_load: 68, aesthetic_usability: 78, affordance: 74, brand_confidence: 76, mobile_fit: 72, a11y_wcag: 78, i18n_ptbr: 92, performance_perceived: 74, information_hierarchy: 76, microcopy: 84, internal_consistency: 82, preflight_conformance: 82 }
+gaps:
+  - dim: "Cognitive-load"
+    best_of_class: "Jane App (ficha do paciente)"
+    fix: "Abas concentram muitos blocos (prontuário, programa, questionários, laudos, documentos, medicamentos). Resumo do caso fixo no topo e seções recolhíveis por padrão."
+    esforco: alto
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Affordance"
+    best_of_class: "Linear (menu de ações)"
+    fix: "\"Bloquear paciente\" só aparece dentro de Editar perfil. Mover para o menu de ações do cabeçalho com AlertDialog do DS."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "Segmented do DS"
+    fix: "Tipo de registro feito com Buttons alternados num role=group. Usar Segmented/ToggleGroup do DS com estado anunciado."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Performance-perceived"
+    best_of_class: "Vercel (skeleton estável)"
+    fix: "Vários <Deferred> com skeletons de alturas diferentes causam salto de layout. Padronizar a altura do skeleton à do conteúdo final."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12

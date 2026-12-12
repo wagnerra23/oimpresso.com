@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Configuracoes/Agendamento
+path: Modules/Fisio/Resources/js/Pages/Fisio/Configuracoes/Agendamento.tsx
+archetype: form
+persona: nao-resolvida   # público do charter: dono/gestor da clínica (regras de agendamento pelo app)
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Configuração em seções (Card) com RadioGroup, Switch e grade de horários por dia; texto claro sobre o que fica de fora. Erro da grade só aparece para uma chave fixa, Switch de ligar fica fora do Salvar e não há aviso de alterações pendentes."
+dimensoes: { density: 78, discoverability: 78, speed_to_task: 76, error_recovery: 66, cognitive_load: 78, aesthetic_usability: 78, affordance: 70, brand_confidence: 74, mobile_fit: 72, a11y_wcag: 74, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 80, microcopy: 84, internal_consistency: 80, preflight_conformance: 84 }
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (configurações)"
+    fix: "Só exibe f.errors['open_slots.1.0']: erro de outro dia ou horário some. Juntar todos os erros open_slots.* num aviso role=alert acima da grade."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (barra de alterações)"
+    fix: "Sem aviso de alterações não salvas nem confirmação de salvo na tela. Barra fixa \"Você tem alterações não salvas · Salvar\" com isDirty e role=status após salvar."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Affordance"
+    best_of_class: "Linear (toggle com efeito declarado)"
+    fix: "Switch Ligado/Desligado no cabeçalho parece aplicar na hora, mas só grava no Salvar. Mover para dentro do formulário ou salvar imediatamente com aviso."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Mobile-fit"
+    best_of_class: "Apple HIG (alvo 44 px)"
+    fix: "Botões da grade têm 28 px de altura e ficam vazios quando fechados. Alvo mínimo de 44 px no celular e marca visível de \"fechado\"."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12

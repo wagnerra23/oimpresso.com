@@ -1,0 +1,35 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Public/Confirmacao
+path: Modules/Fisio/Resources/js/Pages/Fisio/Public/Confirmacao.tsx
+archetype: mobile-publica
+persona: nao-resolvida   # público do charter: paciente pelo link da mensagem (confirmar, desmarcar, remarcar)
+nota: 85
+nivel: "Leader"
+baseline_anterior: 85   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Um toque, botões de 44 px, remarcar com horários já abertos e texto do resultado claro; tema do DS aplicado fora do shell. \"Não vou poder ir\" desmarca sem confirmação e falha de rede no envio não tem mensagem."
+dimensoes: { density: 86, discoverability: 84, speed_to_task: 90, error_recovery: 72, cognitive_load: 88, aesthetic_usability: 84, affordance: 82, brand_confidence: 74, mobile_fit: 90, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 88, internal_consistency: 86, preflight_conformance: 84 }
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Gmail (desfazer)"
+    fix: "\"Não vou poder ir\" desmarca com um toque. Confirmação inline curta ou Desfazer por 10 s."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "GOV.UK (falha de envio)"
+    fix: "router.post sem onError/onException: sem rede, o paciente não sabe se respondeu. Mensagem \"Não deu para enviar, tente de novo\"."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Brand-confidence"
+    best_of_class: "Linear (contrato visual)"
+    fix: "proto-baseline ausente para PacienteAgendaConfirmar.dc.html. Gerar e travar."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12
