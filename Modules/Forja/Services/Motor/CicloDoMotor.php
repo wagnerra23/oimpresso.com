@@ -26,7 +26,10 @@ use Modules\Forja\Services\Motor\Fontes\FonteDeTarefas;
  * - `business_id` vem do chamador e entra em TODA consulta (CLI não tem sessão).
  * - Idempotente por dia e por ação: rodar de novo não duplica nem mexe em decisão.
  * - Uma fonte quebrada não derruba as outras (registra e segue).
- * - Não envia nada a ninguém. Só propõe; o dono decide na tela.
+ * - Não envia nada a ninguém. Só propõe; o dono decide na tela (ou a regra de envio dele,
+ *   aplicada depois, no executor: ADR 0498).
+ * - Respeita as regras do dono: cliente com "não cobrar" fica fora das ações de cobrança, e
+ *   quem foi recusado com "já falei com ele" fica fora daquela ação por 14 dias.
  */
 final class CicloDoMotor
 {
@@ -36,6 +39,7 @@ final class CicloDoMotor
         private readonly RegistroDeFontes $fontes,
         private readonly FaturamentoColetor $faturamento,
         private readonly OsAtrasadaBloqueio $bloqueio,
+        private readonly RegrasDoDono $regrasDoDono,
     ) {}
 
     /**
@@ -87,6 +91,29 @@ final class CicloDoMotor
                 Log::warning('[forja-motor] fonte falhou', ['business_id' => $businessId, 'acao' => $fonte->acaoTipo(), 'erro' => $e->getMessage()]);
             }
         }
+
+        // ── regras do dono: "não cobrar" e "já falei com ele" ─────────────
+        // As fontes de cobrança não propõem a quem o dono disse para não cobrar; quem o dono
+        // recusou com "já falei com ele" fica sem aquela ação pelos dias do silêncio.
+        $silencio = $this->regrasDoDono->silenciados($businessId, $hoje);
+        $candidatas = array_values(array_filter($candidatas, function (Candidata $c) use ($silencio, $ctx): bool {
+            $cliente = (int) ($c->explicacao['cliente_id'] ?? 0);
+            if ($cliente <= 0) {
+                return true;
+            }
+            if (in_array($c->acaoTipo, RegrasDoDono::ACOES_DE_COBRANCA, true) && isset($silencio['nao_cobrar'][$cliente])) {
+                $ctx->anotar('nao_cobrar');
+
+                return false;
+            }
+            if (isset($silencio['ja_falei'][$c->acaoTipo.'|'.$cliente])) {
+                $ctx->anotar('ja_falei');
+
+                return false;
+            }
+
+            return true;
+        }));
 
         // ── sinais da empresa e limiar ─────────────────────────────────────
         $inadimplencia = (float) ($ctx->sinal('inadimplencia_total')['valor'] ?? 0.0);
@@ -223,7 +250,7 @@ final class CicloDoMotor
 
     /**
      * Mede o que rendeu no fim da janela de cada fonte e ajusta os pesos
-     * (só tratado + aprovado conta para o peso; controle mede o ganho real).
+     * (só tratado + aprovado + proposto pelo motor conta para o peso; controle mede o ganho real).
      *
      * @param  list<FonteDeTarefas>  $fontes
      * @param  list<string>  $erros
@@ -252,7 +279,7 @@ final class CicloDoMotor
                 if ($m === null) {
                     continue;
                 }
-                $conta = $t->grupo === Tarefa::GRUPO_TRATADO && $t->status === Tarefa::APROVADA;
+                $conta = self::contaParaPeso($t);
 
                 DB::transaction(function () use ($t, $businessId, $hoje, $m, $conta): void {
                     Resultado::query()->create([
@@ -283,6 +310,19 @@ final class CicloDoMotor
         }
 
         return $n;
+    }
+
+    /**
+     * Só conta para o peso (aprendizado e comparação com o controle) o caso que o MOTOR propôs,
+     * do grupo tratado, aprovado pelo dono. Cobrança pedida pelo dono na conversa
+     * (`pedido_do_dono`) não conta: não foi o motor que escolheu o caso, e ela pode ter vindo
+     * do grupo de controle.
+     */
+    public static function contaParaPeso(Tarefa $t): bool
+    {
+        return $t->grupo === Tarefa::GRUPO_TRATADO
+            && $t->status === Tarefa::APROVADA
+            && (($t->explicacao['pedido_do_dono'] ?? false) !== true);
     }
 
     /** @return list<float> um ponto por semana, 8 semanas para trás, mesmo dia da semana */

@@ -10,22 +10,28 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Modules\Forja\Entities\Motor\RegraCliente;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\RegrasDoDono;
 
 /**
- * Base das ações que falam com o cliente final (ADR 0497, PROPOSTA — envio desligado).
+ * Base das ações que falam com o cliente final (ADR 0497, aceita em 2026-12-12).
  *
  * Este é o ÚNICO ponto do motor que toca num canal de envio, e só pelos contratos do núcleo
  * (`AvisaClienteWhatsapp` / `AvisaClienteCobrancaWhatsapp`, ligados pelo Modules/Whatsapp), que
  * conferem cliente da mesma empresa, opt-out (LGPD), celular e canal. Antes de tocar no canal,
- * confere de novo as duas chaves (`envio_cliente` do sistema e da empresa): o executor já
- * conferiu, mas a trava fica também aqui, ao lado do envio (MotorAcoesArquiteturaTest).
+ * confere de novo as duas chaves (`envio_cliente` do sistema e da empresa) e a lista de ações
+ * que podem enviar (`envio_cliente_acoes`): o executor já conferiu, mas a trava fica também
+ * aqui, ao lado do envio (MotorAcoesArquiteturaTest).
  *
- * Destinatário e valores saem do banco da própria empresa; o texto é montado por regra.
+ * Destinatário e valores saem do banco da própria empresa; o texto é montado por regra, no tom
+ * que o dono escolheu para o cliente (regra `tom`: formal | amigavel; sem regra = padrão).
  */
 abstract class AcaoAoCliente implements AcaoExecutavel
 {
     public const CANAL = 'whatsapp';
+
+    public const FORA_DA_LISTA = 'Esta ação ainda não manda mensagem ao cliente: só a mensagem ficou pronta.';
 
     public function __construct(protected readonly ChaveDeEnvio $chave) {}
 
@@ -60,6 +66,9 @@ abstract class AcaoAoCliente implements AcaoExecutavel
         $estado = $this->chave->estado($businessId); // envio_cliente: sistema + empresa
         if (! $estado['ligado']) {
             return ['status' => 'preparada_sem_envio', 'motivo' => (string) $estado['motivo'], 'canal' => self::CANAL];
+        }
+        if (! $this->chave->acaoNaLista($this->acaoTipo())) { // envio_cliente_acoes: ação fora da lista nunca envia
+            return ['status' => 'preparada_sem_envio', 'motivo' => self::FORA_DA_LISTA, 'canal' => self::CANAL];
         }
         if ($clienteId <= 0 || trim($texto) === '') {
             return ['status' => 'nao_enviada', 'motivo' => 'sem destinatário ou sem texto', 'canal' => self::CANAL];
@@ -174,12 +183,36 @@ abstract class AcaoAoCliente implements AcaoExecutavel
         return $iso !== null && $iso !== '' ? Carbon::parse($iso)->format('d/m/Y') : '';
     }
 
-    /** Nome do cliente para a saudação: só o primeiro nome, como uma pessoa escreveria. */
-    protected static function saudacao(string $nome): string
+    /**
+     * Saudação no tom do cliente. Padrão e amigável: só o primeiro nome, como uma pessoa
+     * escreveria. Formal: o nome como está no cadastro.
+     */
+    protected static function saudacao(string $nome, string $tom = self::TOM_PADRAO): string
     {
-        $primeiro = trim((string) strtok(trim($nome), ' '));
+        $nome = trim($nome);
+        $primeiro = trim((string) strtok($nome, ' '));
 
-        return $primeiro !== '' ? 'Olá, '.$primeiro.'!' : 'Olá!';
+        return match ($tom) {
+            'formal'   => $nome !== '' ? 'Olá, '.$nome.'.' : 'Olá.',
+            'amigavel' => $primeiro !== '' ? 'Oi, '.$primeiro.'! Tudo bem?' : 'Oi! Tudo bem?',
+            default    => $primeiro !== '' ? 'Olá, '.$primeiro.'!' : 'Olá!',
+        };
+    }
+
+    public const TOM_PADRAO = 'padrao';
+
+    /**
+     * Tom que o dono escolheu para este cliente (regra `tom` em `forja_motor_regras_cliente`).
+     * Sem regra, sem tabela ou valor desconhecido = padrão.
+     */
+    protected function tom(int $businessId, ?int $clienteId): string
+    {
+        if ($businessId <= 0 || $clienteId === null || $clienteId <= 0) {
+            return self::TOM_PADRAO;
+        }
+        $valor = RegrasDoDono::tomDoCliente($businessId, $clienteId);
+
+        return in_array($valor, RegraCliente::TONS, true) ? (string) $valor : self::TOM_PADRAO;
     }
 
     /** Nome da empresa para assinar a mensagem. */

@@ -3,10 +3,11 @@
 declare(strict_types=1);
 
 /**
- * Arquitetura das ações executáveis do motor (ADR 0496 item 4 + ADR 0497 proposta).
+ * Arquitetura das ações executáveis do motor (ADR 0496 item 4 + ADR 0497 + ADR 0498).
  *
  * Só `Services/Motor/Acoes/` pode tocar num canal de envio, e:
- * - todo arquivo de lá que chama um canal confere `envio_cliente` ANTES da chamada;
+ * - todo arquivo de lá que chama um canal confere `envio_cliente` (chave da empresa) E a lista
+ *   `envio_cliente_acoes` ANTES da chamada;
  * - quem não chama o canal direto só envia pela trava única `enviarPeloWhatsapp()`;
  * - o ExecutorDeAcoes recusa controle e tarefa não aprovada, e exige o recibo do dono;
  * - o LeitorDeRespostas não envia nada e só escreve em `forja_motor_*`.
@@ -40,6 +41,10 @@ it('toda ação que toca num canal confere envio_cliente antes da primeira chama
         $guarda = preg_match('/->chave->(estado|ligado)\\(\\$businessId\\)[^\\n]*envio_cliente/', $src, $g, PREG_OFFSET_CAPTURE);
         expect($guarda)->toBe(1, 'ação envia sem conferir envio_cliente: '.basename($arq));
         expect($g[0][1])->toBeLessThan($posEnvio, 'a trava de envio_cliente vem depois do envio em '.basename($arq));
+        // A lista de ações que podem mandar (envio_cliente_acoes): fora dela, nunca envia.
+        $lista = preg_match('/->chave->acaoNaLista\\(\\$this->acaoTipo\\(\\)\\)[^\\n]*envio_cliente_acoes/', $src, $l, PREG_OFFSET_CAPTURE);
+        expect($lista)->toBe(1, 'ação envia sem conferir a lista envio_cliente_acoes: '.basename($arq));
+        expect($l[0][1])->toBeLessThan($posEnvio, 'a trava da lista vem depois do envio em '.basename($arq));
     }
     expect($comEnvio)->toBeGreaterThanOrEqual(1); // AcaoAoCliente (e o link do CobrarClienteAcao)
 });
@@ -70,10 +75,15 @@ it('o ExecutorDeAcoes recusa controle e não aprovada e exige o recibo do dono',
     expect(preg_match(acoesMotorPadraoDeEnvio(), $src))->toBe(0);
 });
 
-it('o envio ao cliente nasce desligado: config e política com padrão false', function () {
+it('o envio ao cliente depende da chave da empresa (padrão false) e da lista de ações', function () {
     $chave = (string) file_get_contents(base_path('Modules/Forja/Services/Motor/Acoes/ChaveDeEnvio.php'));
     expect($chave)->toContain("config('projectmgmt.motor.envio_cliente', false) !== true");
     expect($chave)->toContain("getAttribute('envio_cliente')");
+    expect($chave)->toContain("config('projectmgmt.motor.envio_cliente_acoes'");
+
+    // A lista do sistema só tem as ações de cobrança aceitas na ADR 0497.
+    $cfg = (string) file_get_contents(base_path('Modules/Forja/Config/config.php'));
+    expect($cfg)->toMatch("/'envio_cliente_acoes'\\s*=> \\['cobrar_cliente', 'lembrar_antes_vencimento'\\],/");
 
     $fase1 = (string) file_get_contents(base_path('Modules/Forja/Database/Migrations/2026_12_12_100000_create_forja_motor_tables.php'));
     $fase3 = (string) file_get_contents(base_path('Modules/Forja/Database/Migrations/2026_12_12_300000_motor_fase3_execucao.php'));

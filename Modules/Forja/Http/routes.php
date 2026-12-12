@@ -449,5 +449,24 @@ Route::group(
         // Pergunte ao motor: responde por regra, nunca decide nem muda configuração (ADR 0496 item 3).
         Route::post('/conversa', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'conversar'])
             ->name('forja.motor.conversa');
+        // Aprovar várias de uma vez: cada item conferido sozinho pelo hash do que o dono viu.
+        Route::post('/lote', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'lote'])
+            ->name('forja.motor.lote');
+        // Liga/desliga o envio de mensagens ao cliente da empresa (ADR 0497).
+        Route::post('/envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'envio'])
+            ->name('forja.motor.envio');
+        // Regras do dono por cliente: não cobrar, tom da mensagem.
+        Route::post('/regras-cliente', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarRegraCliente'])
+            ->name('forja.motor.regras-cliente.salvar');
+        Route::delete('/regras-cliente/{regra}', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'removerRegraCliente'])
+            ->whereNumber('regra')->name('forja.motor.regras-cliente.remover');
+        // Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498).
+        Route::post('/regras-envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarRegraEnvio'])
+            ->name('forja.motor.regras-envio.salvar');
+        // Conferência das cobranças: títulos a receber suspeitos, que o motor não cobra até o dono conferir.
+        Route::get('/conferencia', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'index'])
+            ->name('forja.motor.conferencia');
+        Route::post('/conferencia/{titulo}', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'marcar'])
+            ->whereNumber('titulo')->name('forja.motor.conferencia.marcar');
     }
 );

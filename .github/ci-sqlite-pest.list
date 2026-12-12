@@ -163,6 +163,10 @@ Modules/Forja/Tests/Feature/Motor/MotorAcoesArquiteturaTest.php
 Modules/Forja/Tests/Feature/Motor/MotorPesosGlobaisTest.php
 Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php
 Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
+# Fase 4: envio com aprovação pelo hash, lote, recusa com motivo, regras do dono, regra de envio (ADR 0498).
+Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
+Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
+Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
 tests/Feature/Form
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php

@@ -227,7 +227,7 @@ class Kernel extends ConsoleKernel
 
         // Motor de decisão (ADR 0496) — ciclo diário por empresa: mede o que as
         // cobranças aprovadas renderam, lê os sinais do caixa e propõe tarefas ao
-        // dono em /forja/motor. Não envia nada a cliente (ADR 0497 segue proposta).
+        // dono em /forja/motor. O ciclo só propõe; quem manda é o forja:motor:executar.
         // 05:30 BRT: antes do dono abrir o dia; cada empresa roda isolada.
         $schedule->command('forja:motor:ciclo --business=all')
             ->dailyAt('05:30')
@@ -290,9 +290,10 @@ class Kernel extends ConsoleKernel
                 );
             });
 
-        // Motor de decisão (ADR 0496/0497, fase 3) — executa as tarefas que o dono aprovou.
-        // Envio a cliente final só com config + chave da empresa ligadas e o recibo com o
-        // hash da mensagem mostrada; desligado, só guarda a mensagem preparada.
+        // Motor de decisão (ADR 0496/0497/0498) — executa as tarefas que o dono aprovou (ou
+        // que a regra de envio dele aprovou dentro dos limites). Envio a cliente final só com
+        // a chave geral + a chave da empresa ligadas, ação na lista e o recibo com o hash da
+        // mensagem mostrada; com uma trava fechada, só guarda a mensagem preparada.
         $schedule->command('forja:motor:executar --business=all')
             ->everyFifteenMinutes()
             ->between('07:00', '21:00')

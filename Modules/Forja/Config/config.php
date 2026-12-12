@@ -38,15 +38,28 @@ return [
         // Resumo da manhã: a IA só reescreve o texto da regra se ligado, e todo número
         // dela tem de estar no texto da regra (ADR 0496 item 6). Desligado por padrão.
         'resumo_ia'             => false,
-        // Conversa com o dono: a IA só reescreve a resposta da regra, com os mesmos números.
-        'conversa_ia'           => false,
+        // Conversa com o dono: LIGADA (aprovada pelo Wagner em 2026-12-12). A IA só reescreve a
+        // resposta já montada por regra, com os mesmos números (número a mais = fica a da regra);
+        // não recebe a pergunta, não decide e não envia. Sem chave do provedor de IA configurada
+        // (ou com copiloto.dry_run), fica a resposta da regra (redigido_por = regra).
+        'conversa_ia'           => true,
         // Leitor de respostas: a IA só escolhe um dos rótulos fixos. Desligado por padrão.
         'leitor_ia'             => false,
-        // Envio a cliente final (ADR 0497, ainda PROPOSTA): desligado; ligar é mudança de
-        // código revisada (não há chave de ambiente de propósito). Mesmo ligado aqui,
-        // exige a chave `envio_cliente` da empresa e o recibo do dono com o hash da
-        // mensagem mostrada; sem isso a tarefa fecha só com a mensagem preparada.
-        'envio_cliente'         => false,
+        // Envio a cliente final (ADR 0497, aceita em 2026-12-12): a chave GERAL está ligada,
+        // mas nada sai sem a chave da EMPRESA (`forja_motor_politicas.envio_cliente`, desligada
+        // por padrão, o dono liga na tela) e sem o recibo do dono com o hash do texto exato que
+        // ele viu (ou a regra de envio do dono, ADR 0498). Desligar aqui para tudo de uma vez.
+        // Não há chave de ambiente de propósito: mudar é mudança de código revisada.
+        'envio_cliente'         => true,
+        // Só estas ações podem mandar mensagem ao cliente. Ação fora da lista nunca envia,
+        // mesmo aprovada e com as duas chaves ligadas (a tarefa fecha só com a mensagem pronta).
+        'envio_cliente_acoes'   => ['cobrar_cliente', 'lembrar_antes_vencimento'],
+        // Regra de envio do dono (ADR 0498): chave geral de emergência. false = nenhuma regra
+        // aprova nada, e todo cartão volta a esperar a aprovação do dono, um por um.
+        'envio_por_regra'       => true,
+        'regra_envio_min_titulos_pagos' => 3,  // padrão e mínimo da regra de envio (ADR 0498)
+        // "Já falei com ele" na recusa: o cliente fica sem essa ação por N dias.
+        'silencio_ja_falei_dias' => 14,
         'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente
         'envio_horario'         => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
         'avisar_atraso_os_dias_nova_data' => 2,
@@ -59,16 +72,23 @@ return [
         'sucesso_min_percent'   => 0.5,    // rendeu = recuperou ao menos metade do valor em jogo
         'minutos_cobranca'      => 3,      // minutos do dono para aprovar uma cobrança
         'risco_cobranca'        => 0.1,
+        // Previsão de atraso por cliente (PrevisaoDeAtraso): histórico de pagamento de 12 meses
+        // da própria empresa, puxado para a média da empresa com peso de k títulos.
+        'previsao_atraso_k'             => 4,
+        'previsao_atraso_min_titulos'   => 3,   // abaixo disso: "sem histórico", vale a média da empresa
+        'previsao_atraso_limiar'        => 0.6, // lembrar antes do vencimento a partir desta chance de atraso
+        'previsao_atraso_dias_a_frente' => 5,   // títulos que vencem de hoje até hoje + N dias
 
         // Objetivos que rodam quando a política da empresa não escolhe (null = todos).
         'objetivos_ligados' => ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'],
 
         // Catálogo de fontes, na ordem de desempate. Classe ausente é ignorada.
-        // Cada fonte = um tipo de ação (FonteDeTarefas). Nenhuma envia nada (ADR 0497).
+        // Cada fonte = um tipo de ação (FonteDeTarefas). Nenhuma envia nada: só propõe (ADR 0497).
         'fontes' => [
             // Caixa
             \Modules\Forja\Services\Motor\Fontes\CobrancaVencidosFonte::class,      // cobrar_cliente
             \Modules\Forja\Services\Motor\Fontes\TituloGrandeVencendoFonte::class,  // lembrar_titulo_grande
+            \Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte::class,        // lembrar_antes_vencimento
             \Modules\Forja\Services\Motor\Fontes\FuroDeCaixaFonte::class,           // revisar_furo_caixa
             // Vendas
             \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
@@ -89,10 +109,11 @@ return [
         'conflitos' => [
             'reativar_cliente'      => ['cobrar_cliente'],         // não reativar quem está sendo cobrado
             'lembrar_titulo_grande' => ['cobrar_cliente'],         // quem já deve vencido entra na cobrança
+            'lembrar_antes_vencimento' => ['cobrar_cliente', 'lembrar_titulo_grande'], // um cartão por cliente
             'lembrar_orcamento'     => ['revisar_margem_orcamento'], // revisar o preço antes de insistir
         ],
 
         // Ciclo de eventos (a cada 15 min, 07h–20h): só ações com prazo curto.
-        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande'],
+        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande', 'lembrar_antes_vencimento'],
     ],
 ];

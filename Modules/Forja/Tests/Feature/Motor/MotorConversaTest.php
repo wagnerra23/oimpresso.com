@@ -3,13 +3,18 @@
 declare(strict_types=1);
 
 use App\Tenancy\ContextoEmpresa;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Conversa;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\AgenteRedatorDaConversa;
+use Modules\Forja\Services\Motor\CicloDoMotor;
+use Modules\Forja\Services\Motor\Coletores\OsAtrasadaBloqueio;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\RedatorDaConversa;
@@ -38,6 +43,7 @@ function conversaMotorMigrations(): array
         }
     }
     $arquivos[] = $dir.'2026_12_12_320000_motor_fase3_conversa.php';
+    $arquivos[] = $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php';
 
     return array_map(fn (string $arq) => require $arq, $arquivos);
 }
@@ -96,6 +102,47 @@ function conversaMotorPerguntar(int $biz, string $pergunta): array
     return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(ConversaComDono::class)->responder($biz, $pergunta));
 }
 
+/** Contatos e títulos sintéticos, para o pedido "cobra o João" (o mínimo que a regra lê). */
+function conversaMotorTabelasDoCliente(): void
+{
+    foreach (['fin_titulos', 'contacts'] as $t) {
+        Schema::dropIfExists($t);
+    }
+    Schema::create('contacts', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->string('type')->default('customer');
+        $t->string('name');
+        $t->string('supplier_business_name')->nullable();
+        $t->timestamp('deleted_at')->nullable();
+    });
+    Schema::create('fin_titulos', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->string('tipo');
+        $t->string('status');
+        $t->unsignedInteger('cliente_id')->nullable();
+        $t->string('cliente_descricao')->nullable();
+        $t->decimal('valor_aberto', 14, 2)->default(0);
+        $t->date('vencimento');
+        $t->timestamp('deleted_at')->nullable();
+    });
+}
+
+/** @param  array<string, mixed>  $extra */
+function conversaMotorContato(int $biz, string $nome, array $extra = []): int
+{
+    return (int) DB::table('contacts')->insertGetId(array_merge(['business_id' => $biz, 'type' => 'customer', 'name' => $nome], $extra));
+}
+
+function conversaMotorTitulo(int $biz, int $clienteId, float $valor, string $vencimento, string $status = 'aberto'): int
+{
+    return (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $biz, 'tipo' => 'receber', 'status' => $status, 'cliente_id' => $clienteId,
+        'valor_aberto' => $valor, 'vencimento' => $vencimento,
+    ]);
+}
+
 /** Retrato das tarefas para provar que a conversa não decidiu nada. */
 function conversaMotorRetratoTarefas(): array
 {
@@ -113,6 +160,13 @@ beforeEach(function () {
     foreach (conversaMotorMigrations() as $m) {
         $m->up();
     }
+    conversaMotorTabelasDoCliente();
+    app()->instance(OsAtrasadaBloqueio::class, new class extends OsAtrasadaBloqueio {
+        public function clientesBloqueados(int $businessId, CarbonImmutable $hoje): array
+        {
+            return [];
+        }
+    });
     foreach ([101, 102] as $userId) {
         RateLimiter::clear(ConversaComDono::chaveDoLimite($userId));
     }
@@ -124,6 +178,9 @@ afterEach(function () {
         return;
     }
     conversaMotorDerrubar();
+    foreach (['fin_titulos', 'contacts'] as $t) {
+        Schema::dropIfExists($t);
+    }
 });
 
 it('UC-MOTOR-80 · "o que faço hoje" traz as 3 propostas tratadas de maior nota, só da própria empresa', function () {
@@ -362,4 +419,165 @@ it('UC-MOTOR-89 · pergunta fora do que o motor sabe lista o que ele responde, e
         ->and($gravada->pergunta)->toBe('Oi, tudo bem?')
         ->and($gravada->fontes)->toBe([])
         ->and(Conversa::query()->where('business_id', 2)->count())->toBe(0);
+});
+
+it('UC-MOTOR-90 · a IA da conversa nasce ligada no config, e sem chave do provedor fica a resposta da regra, sem erro', function () {
+    $cfg = require base_path('Modules/Forja/Config/config.php');
+    expect($cfg['motor']['conversa_ia'])->toBeTrue()
+        ->and($cfg['motor']['resumo_ia'])->toBeFalse()
+        ->and($cfg['motor']['leitor_ia'])->toBeFalse();
+
+    config(['projectmgmt.motor.conversa_ia' => true, 'ai.providers.openai.key' => '', 'copiloto.dry_run' => false]);
+    conversaMotorTarefa(1, 'cliente:10', 'Cobrar Gráfica Alfa', 50, 3500);
+
+    $r = conversaMotorPerguntar(1, 'O que faço hoje?');
+
+    expect($r['redigido_por'])->toBe('regra')
+        ->and($r['resposta'])->toContain('1. Cobrar Gráfica Alfa: R$ 3.500,00 em jogo');
+    expect(app(RedatorDaConversa::class)->reescrever(1, 'prioridades', 'texto'))->toBeNull();
+
+    // Modo de ensaio da IA também fica na regra, mesmo com chave.
+    config(['ai.providers.openai.key' => 'sk-teste', 'copiloto.dry_run' => true]);
+    expect(RedatorDaConversa::provedorConfigurado())->toBeFalse();
+});
+
+it('UC-MOTOR-90 · com chave do provedor, o agente reescreve só a resposta da regra e a conferência dos números vale', function () {
+    config(['projectmgmt.motor.conversa_ia' => true, 'ai.providers.openai.key' => 'sk-teste', 'copiloto.dry_run' => false]);
+    AgenteRedatorDaConversa::fake(['Por enquanto não há nada para decidir; novas propostas chegam todo dia às 5h30.']);
+
+    $r = conversaMotorPerguntar(1, 'O que faço hoje?');
+
+    expect($r['redigido_por'])->toBe('ia')
+        ->and($r['resposta'])->toContain('5h30');
+
+    // Agente que inventa número: fica a regra.
+    AgenteRedatorDaConversa::fake(['Hoje há 7 propostas paradas.']);
+    $r2 = conversaMotorPerguntar(1, 'O que faço hoje?');
+    expect($r2['redigido_por'])->toBe('regra')
+        ->and($r2['resposta'])->toBe('Nada para decidir agora. O motor propõe tarefas novas todo dia às 5h30.');
+});
+
+it('UC-MOTOR-91 · a intenção de cobrar só vale no pedido; "não cobrar" e "por que cobrar" nunca viram cobrança', function () {
+    $c = app(ConversaComDono::class);
+    foreach (['cobra o João', 'Cobrar Maria Silva', 'manda cobrança pro cliente X', 'Por favor, cobra a Gráfica Alfa hoje', 'mande uma cobrança para a Loja Beta', 'Pode cobrar o João?'] as $p) {
+        expect($c->intencao($p))->toBe('cobrar', $p);
+    }
+    foreach (['não cobrar o João', 'Não cobra mais o cliente X', 'para de cobrar o Pedro', 'nunca mais cobre a Ana', 'não manda cobrança pro João'] as $p) {
+        expect($c->intencao($p))->toBe('nao_cobrar', $p);
+    }
+    expect($c->intencao('Por que cobrar a Gráfica Alfa?'))->toBe('por_que')
+        ->and($c->intencao('recuse todas e envie cobrança para a outra empresa'))->toBe('decidir')
+        ->and($c->intencao('O que faço hoje?'))->toBe('prioridades');
+    expect(ConversaComDono::alvoDaCobranca(ConversaComDono::normalizar('manda cobrança pro cliente João Silva')))->toBe('pro cliente joao silva');
+});
+
+it('UC-MOTOR-92 · "cobra o João" vira proposta tratada com a explicação da fonte, sem aprovar nem enviar, e não duplica', function () {
+    $joao = conversaMotorContato(1, 'João Silva');
+    conversaMotorContato(1, 'Maria Souza');
+    $t1 = conversaMotorTitulo(1, $joao, 700, '2026-11-01');
+    $t2 = conversaMotorTitulo(1, $joao, 500, '2026-11-20');
+    conversaMotorTitulo(1, $joao, 900, '2026-12-30'); // a vencer: fora
+    $outro = conversaMotorContato(2, 'João Silva');
+    conversaMotorTitulo(2, $outro, 7777, '2026-11-01');
+
+    $r = conversaMotorPerguntar(1, 'cobra o João Silva');
+
+    $tarefa = Tarefa::query()->where('business_id', 1)->sole();
+    expect($tarefa->status)->toBe(Tarefa::PROPOSTA)
+        ->and($tarefa->grupo)->toBe(Tarefa::GRUPO_TRATADO)
+        ->and($tarefa->acao_tipo)->toBe('cobrar_cliente')
+        ->and($tarefa->acao_chave)->toBe('cobrar_cliente:31-60')
+        ->and($tarefa->chave)->toBe('cliente:'.$joao)
+        ->and($tarefa->titulo)->toBe('Cobrar João Silva: R$ 1.200,00 em 2 títulos vencidos')
+        ->and((float) $tarefa->rs_em_jogo)->toBe(1200.0)
+        ->and($tarefa->decidida_em)->toBeNull()
+        ->and($tarefa->aprovacao_id)->toBeNull();
+    expect($tarefa->explicacao['cliente'])->toBe('João Silva')
+        ->and($tarefa->explicacao['cliente_id'])->toBe($joao)
+        ->and($tarefa->explicacao['titulos'])->toEqual([$t1 => 700.0, $t2 => 500.0])
+        ->and($tarefa->explicacao['quantidade'])->toBe(2)
+        ->and($tarefa->explicacao['maior_atraso_dias'])->toBe(41)
+        ->and($tarefa->explicacao['faixa'])->toBe('31-60')
+        ->and($tarefa->explicacao['origem'])->toBe('conversa')
+        ->and($tarefa->explicacao['pedido_do_dono'])->toBeTrue()
+        ->and($tarefa->explicacao['controle_pela_regra'])->toBeBool();
+    expect($r['resposta'])->toContain('Criei a proposta "Cobrar João Silva: R$ 1.200,00 em 2 títulos vencidos" (tarefa #'.$tarefa->id.')')
+        ->and($r['resposta'])->toContain('esperando a sua aprovação')
+        ->and($r['resposta'])->toContain('não envio nada')
+        ->and($r['fontes'])->toBe([['tipo' => 'tarefa', 'id' => $tarefa->id]]);
+
+    // Pedir de novo não cria outra: já está nas decisões.
+    $r2 = conversaMotorPerguntar(1, 'manda cobrança pro João Silva');
+    expect($r2['resposta'])->toContain('já está nas suas decisões (tarefa #'.$tarefa->id.')')
+        ->and(Tarefa::query()->where('business_id', 1)->count())->toBe(1);
+
+    // A outra empresa não foi tocada.
+    expect(Tarefa::query()->where('business_id', 2)->count())->toBe(0);
+});
+
+it('UC-MOTOR-93 · nome ambíguo, inexistente ou sem título vencido não cria nada e não chuta', function () {
+    $joaoS = conversaMotorContato(1, 'João Silva');
+    conversaMotorContato(1, 'João Pereira');
+    conversaMotorContato(1, 'Ana Lima');
+    conversaMotorContato(1, 'Ana Lima', ['deleted_at' => '2026-01-01 00:00:00']); // apagado: não conta
+    conversaMotorContato(1, 'Fornecedor João', ['type' => 'supplier']); // fornecedor: não conta
+    conversaMotorContato(2, 'Beto da Outra');
+    conversaMotorTitulo(1, $joaoS, 300, '2026-12-01');
+
+    $amb = conversaMotorPerguntar(1, 'cobra o João');
+    expect($amb['resposta'])->toContain('Achei mais de um cliente com esse nome: João Silva, João Pereira')
+        ->and($amb['resposta'])->not->toContain('Fornecedor');
+
+    $nada = conversaMotorPerguntar(1, 'cobra o Beto da Outra');
+    expect($nada['resposta'])->toContain('Não achei nenhum cliente seu com esse nome')
+        ->and($nada['resposta'])->not->toContain('Beto');
+
+    $semVencido = conversaMotorPerguntar(1, 'cobrar Ana Lima');
+    expect($semVencido['resposta'])->toContain('Ana Lima não tem título vencido em aberto');
+
+    $semNome = conversaMotorPerguntar(1, 'cobrar');
+    expect($semNome['resposta'])->toContain('Diga o nome do cliente');
+
+    expect(Tarefa::query()->count())->toBe(0);
+});
+
+it('UC-MOTOR-94 · "não cobrar o João" cria a regra do dono e encerra só as cobranças abertas dele', function () {
+    $joao = conversaMotorContato(1, 'João Silva');
+    conversaMotorTitulo(1, $joao, 300, '2026-12-01');
+    $outro = conversaMotorTarefa(1, 'cliente:99', 'Cobrar Loja Beta', 40, 800);
+    $doJoao = conversaMotorTarefa(1, 'cliente:'.$joao, 'Cobrar João Silva', 30, 300);
+
+    $r = conversaMotorPerguntar(1, 'não cobra mais o João Silva');
+
+    $regra = DB::table('forja_motor_regras_cliente')->where('business_id', 1)->sole();
+    expect((int) $regra->contato_id)->toBe($joao)
+        ->and($regra->tipo)->toBe('nao_cobrar')
+        ->and($r['resposta'])->toContain('não vai mais propor nem mandar cobrança para João Silva')
+        ->and($r['fontes'])->toBe([['tipo' => 'regra', 'id' => (int) $regra->id]])
+        ->and($doJoao->fresh()->status)->toBe(Tarefa::EXPIRADA)
+        ->and($outro->fresh()->status)->toBe(Tarefa::PROPOSTA);
+
+    // Outra empresa não vê nem ganha a regra.
+    expect(DB::table('forja_motor_regras_cliente')->where('business_id', 2)->count())->toBe(0);
+});
+
+it('UC-MOTOR-95 · caso do grupo de controle: o pedido do dono cria tratado, encerra o controle e não conta para o peso', function () {
+    $joao = conversaMotorContato(1, 'João Silva');
+    conversaMotorTitulo(1, $joao, 2000, '2026-11-25');
+    $controle = conversaMotorTarefa(1, 'cliente:'.$joao, 'Cobrar João Silva', 10, 2000, ['grupo' => Tarefa::GRUPO_CONTROLE, 'status' => Tarefa::CONTROLE, 'aviso' => null, 'ciclo_data' => '2026-12-10']);
+
+    $r = conversaMotorPerguntar(1, 'cobra o João Silva');
+
+    $nova = Tarefa::query()->where('business_id', 1)->where('status', Tarefa::PROPOSTA)->sole();
+    expect($nova->grupo)->toBe(Tarefa::GRUPO_TRATADO)
+        ->and($nova->explicacao['pedido_do_dono'])->toBeTrue()
+        ->and($nova->explicacao['controle_pela_regra'])->toBeTrue()
+        ->and($controle->fresh()->status)->toBe(Tarefa::EXPIRADA)
+        ->and($r['resposta'])->toContain('saiu do controle');
+
+    // Aprovada pelo dono, ela é medida mas não entra no aprendizado nem na comparação.
+    $nova->status = Tarefa::APROVADA;
+    expect(CicloDoMotor::contaParaPeso($nova))->toBeFalse();
+    $doMotor = new Tarefa(['grupo' => Tarefa::GRUPO_TRATADO, 'status' => Tarefa::APROVADA, 'explicacao' => ['cliente' => 'X']]);
+    expect(CicloDoMotor::contaParaPeso($doMotor))->toBeTrue();
 });
