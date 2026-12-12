@@ -3,7 +3,7 @@ slug: 0497-jana-envio-ao-cliente-com-aprovacao-extensao-0440
 number: 497
 title: "Envio de mensagem ao cliente pela Jana, com aprovação do dono — extensão da ADR 0440"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision

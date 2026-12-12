@@ -7,7 +7,7 @@
 ## Resumo
 - **502** arquivos · **487** números únicos · máx **0497**
 - **ADRs ATIVOS (lifecycle ativo): 454** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 424 · proposto 36 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 425 · proposto 35 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 454 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -540,4 +540,4 @@ _(nenhuma)_
 | 0494 | aceito | ativo | decision | Financeiro — Relatórios e Categorias agrupados, e \"Caixa do PDV\" na sidebar (e |
 | 0495 | aceito | ativo | decision | Chamado de suporte com IA — o cliente sempre pode reclamar, e a IA trata primeir |
 | 0496 | aceito | ativo | decision | Motor de decisão do oimpresso — decide por regra medida, a IA só escreve, e nada |
-| 0497 | proposto | ativo | decision | Envio de mensagem ao cliente pela Jana, com aprovação do dono — extensão da ADR  |
+| 0497 | aceito | ativo | decision | Envio de mensagem ao cliente pela Jana, com aprovação do dono — extensão da ADR  |
