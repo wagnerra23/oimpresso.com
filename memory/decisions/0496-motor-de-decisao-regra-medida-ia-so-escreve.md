@@ -9,13 +9,14 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-12"
-module: jana
+module: forja
 quarter: 2026-Q4
-tags: [jana, ia, motor-de-decisao, proativo, aprovacao-humana, multi-tenant, aprendizado]
+tags: [forja, jana, ia, motor-de-decisao, proativo, aprovacao-humana, multi-tenant, aprendizado]
 supersedes: []
 supersedes_partially: []
 superseded_by: []
 related:
+  - "0070-jira-style-task-management-current-md-removed"
   - "0440-jana-propoe-acao-usuario-confirma"
   - "0497-jana-envio-ao-cliente-com-aprovacao-extensao-0440"
   - "0141-agents-tool-use-pattern-claude-code"
@@ -53,7 +54,9 @@ execuções, custa por chamada, não se explica em números e pode ser desviado 
 
 1. **O motor é a camada acima das funções.** Ele roda o ciclo observar → medir → agrupar → ranquear →
    avisar → propor → aprender, por empresa. Cobrança, orçamento, produção, estoque e fiscal entram
-   como **ferramentas** do motor, não como produtos separados.
+   como **ferramentas** do motor, não como produtos separados. O motor mora na Forja
+   (`Modules/Forja/Motor`), em tabelas próprias `forja_motor_*` com `business_id` e escopo global
+   desde o início; as tabelas do time (`mcp_*`) continuam sem empresa e não recebem dado de cliente.
 2. **Decide por regra medida.** Sinais, desvio, R$ em jogo, chance de dar certo, urgência, minutos do
    dono e risco são calculados em PHP puro, versionado e testado. A mesma entrada dá a mesma lista,
    e cada tarefa carrega a explicação em números.
