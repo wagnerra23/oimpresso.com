@@ -223,7 +223,7 @@ final class CicloDoMotor
 
     /**
      * Mede o que rendeu no fim da janela de cada fonte e ajusta os pesos
-     * (só tratado + aprovado conta para o peso; controle mede o ganho real).
+     * (só tratado + aprovado + proposto pelo motor conta para o peso; controle mede o ganho real).
      *
      * @param  list<FonteDeTarefas>  $fontes
      * @param  list<string>  $erros
@@ -252,7 +252,7 @@ final class CicloDoMotor
                 if ($m === null) {
                     continue;
                 }
-                $conta = $t->grupo === Tarefa::GRUPO_TRATADO && $t->status === Tarefa::APROVADA;
+                $conta = self::contaParaPeso($t);
 
                 DB::transaction(function () use ($t, $businessId, $hoje, $m, $conta): void {
                     Resultado::query()->create([
@@ -283,6 +283,19 @@ final class CicloDoMotor
         }
 
         return $n;
+    }
+
+    /**
+     * Só conta para o peso (aprendizado e comparação com o controle) o caso que o MOTOR propôs,
+     * do grupo tratado, aprovado pelo dono. Cobrança pedida pelo dono na conversa
+     * (`pedido_do_dono`) não conta: não foi o motor que escolheu o caso, e ela pode ter vindo
+     * do grupo de controle.
+     */
+    public static function contaParaPeso(Tarefa $t): bool
+    {
+        return $t->grupo === Tarefa::GRUPO_TRATADO
+            && $t->status === Tarefa::APROVADA
+            && (($t->explicacao['pedido_do_dono'] ?? false) !== true);
     }
 
     /** @return list<float> um ponto por semana, 8 semanas para trás, mesmo dia da semana */

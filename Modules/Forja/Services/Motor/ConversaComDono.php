@@ -22,13 +22,17 @@ use Modules\Forja\Entities\Motor\Tarefa;
  *   saem do banco da própria empresa. A mesma pergunta, com o mesmo banco, dá a mesma resposta.
  * - A pergunta é DADO. Nada do que vem escrito nela é executado: a conversa nunca muda
  *   configuração, nunca aprova, recusa ou parqueia tarefa e nunca envia nada. O texto da
- *   pergunta não entra em SQL; a busca por nome é feita em PHP sobre as tarefas da empresa.
+ *   pergunta não entra em SQL; a busca por nome é feita em PHP sobre os dados da empresa.
+ * - Única coisa que a conversa cria: "cobra o João" vira uma PROPOSTA de cobrança para o dono
+ *   aprovar no cartão ({@see CobrancaPedidaPeloDono}). Não aprova, não envia, e o caso não entra
+ *   no aprendizado do motor. "Não cobrar o João" não é guardado aqui: vai em "Regras do dono".
  * - `business_id` vem do chamador (sessão no controller) e entra em TODA consulta. Nunca
  *   consulta outra empresa; casos do grupo de controle nunca aparecem.
  * - Toda resposta cita as fontes (`tarefa` + id, `sinal` + tipo, `resultados`, `politica`).
- * - A IA só reescreve se `projectmgmt.motor.conversa_ia` estiver ligada (padrão: desligada),
- *   recebe só a resposta da regra (nunca a pergunta), e todo número do texto dela precisa
- *   existir na resposta da regra; senão fica a da regra (mesma conferência do ResumoDaManha).
+ * - A IA só reescreve se `projectmgmt.motor.conversa_ia` estiver ligada (ligada desde
+ *   2026-12-12), recebe só a resposta da regra (nunca a pergunta), e todo número do texto dela
+ *   precisa existir na resposta da regra; senão fica a da regra (mesma conferência do
+ *   ResumoDaManha). Sem chave do provedor de IA, o redator devolve null e fica a da regra.
  * - Pergunta com no máximo 500 caracteres; no máximo 30 perguntas por hora por usuário.
  */
 class ConversaComDono
@@ -37,7 +41,10 @@ class ConversaComDono
 
     public const LIMITE_POR_HORA = 30;
 
-    public const INTENCOES = ['ajuste', 'recusadas', 'decidir', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda'];
+    public const INTENCOES = ['nao_cobrar', 'cobrar', 'ajuste', 'recusadas', 'decidir', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda'];
+
+    /** Palavras de cortesia que podem vir antes do pedido ("por favor, cobra o João"). */
+    private const ANTES_DO_PEDIDO = '(?:(?:por favor|pode|podes|poderia|consegue|quero|queria|preciso|vamos|bora|motor|jana|ok|entao|agora|oi|ola)\\s+)*(?:que\\s+)?(?:voce\\s+)?';
 
     /** Sinais da empresa que a conversa sabe explicar, na ordem da resposta. */
     private const SINAIS = [
@@ -56,7 +63,10 @@ class ConversaComDono
         'explica', 'explique', 'explicar', 'quem', 'qual', 'quais', 'uma', 'uns', 'umas', 'dos', 'das',
     ];
 
-    public function __construct(private readonly RedatorDaConversa $redator) {}
+    public function __construct(
+        private readonly RedatorDaConversa $redator,
+        private readonly CobrancaPedidaPeloDono $cobranca,
+    ) {}
 
     /**
      * Fluxo da tela: confere o limite por hora do usuário, responde e grava a troca.
@@ -114,6 +124,8 @@ class ConversaComDono
         $texto = self::normalizar($pergunta);
 
         [$resposta, $fontes] = match ($intencao) {
+            'nao_cobrar'  => $this->naoCobrar(),
+            'cobrar'      => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
             'ajuste'      => $this->ajuste($businessId, $texto),
             'recusadas'   => $this->recusadas($businessId, $hoje),
             'decidir'     => $this->naoDecide(),
@@ -129,10 +141,21 @@ class ConversaComDono
         return ['resposta' => $resposta, 'fontes' => $fontes, 'redigido_por' => $redigidoPor];
     }
 
-    /** Intenção reconhecida por palavra-chave. A ordem importa: mudar e decidir vêm antes de tudo. */
+    /**
+     * Intenção reconhecida por palavra-chave. A ordem importa: "não cobrar" vem antes de
+     * "cobrar" (negação nunca vira cobrança), o pedido de cobrança antes de mudar e decidir,
+     * e estes antes do resto.
+     */
     public function intencao(string $pergunta): string
     {
         $t = self::normalizar($pergunta);
+
+        if (self::negaCobranca($t)) {
+            return 'nao_cobrar';
+        }
+        if (self::alvoDaCobranca($t) !== null) {
+            return 'cobrar';
+        }
 
         $regras = [
             'ajuste'      => '/\b(desligar|desliga|desligue|desligado|ligar|liga|ligue|ativar|ative|desativar|desative|reativar|pausar|pause)\b/',
@@ -155,6 +178,33 @@ class ConversaComDono
         return 'ajuda';
     }
 
+    /** "não cobrar o João", "nunca cobra a Maria", "para de cobrar o cliente X". */
+    public static function negaCobranca(string $textoNormalizado): bool
+    {
+        return preg_match('/\b(nao|nunca|jamais)\s+(?:[a-z0-9]+\s+){0,2}?cobr[a-z]*\b/', $textoNormalizado) === 1
+            || preg_match('/\b(pare|para|parar|deixa|deixe|deixar|chega)\s+de\s+cobr[a-z]*\b/', $textoNormalizado) === 1
+            || preg_match('/\bsem\s+cobrar\b/', $textoNormalizado) === 1;
+    }
+
+    /**
+     * Pedido de cobrança no imperativo, no começo da frase: "cobra o João", "cobrar Maria Silva",
+     * "manda cobrança pro cliente X". Devolve o que vem depois do pedido (o nome, ainda com
+     * artigos) ou null se não é um pedido de cobrança. "Por que cobrar a Alfa?" não é pedido.
+     */
+    public static function alvoDaCobranca(string $textoNormalizado): ?string
+    {
+        if (self::negaCobranca($textoNormalizado)) {
+            return null;
+        }
+        $verbo = '(?:cobra|cobre|cobrar|cobrem|cobrai)';
+        $mandar = '(?:manda|mande|mandar|envia|envie|enviar|dispara|dispare|disparar|faz|faca|fazer|gera|gere|gerar|cria|crie|criar|prepara|prepare|preparar)\s+(?:uma\s+|a\s+)?(?:cobranca|cobrar)';
+        if (preg_match('/^'.self::ANTES_DO_PEDIDO.'(?:'.$verbo.'|'.$mandar.')(?:\s+(.*))?$/', $textoNormalizado, $m) !== 1) {
+            return null;
+        }
+
+        return trim($m[1] ?? '');
+    }
+
     /** Minúsculas, sem acento, só letras, dígitos e #. */
     public static function normalizar(string $texto): string
     {
@@ -173,7 +223,8 @@ class ConversaComDono
             '- quanto o motor rendeu, comparado com o grupo de controle;',
             '- caixa: vencido a receber, vendas do mês, faturamento e furo de caixa;',
             '- o que foi recusado e com qual motivo;',
-            '- onde ligar ou desligar um objetivo.',
+            '- onde ligar ou desligar um objetivo;',
+            '- montar uma cobrança para você aprovar (ex.: "cobra o João Silva").',
             'Não decido tarefas nem mudo configuração por aqui.',
         ]);
     }
@@ -430,6 +481,19 @@ class ConversaComDono
         return [implode("\n", [
             'Por aqui eu só respondo: não aprovo, não recuso, não parqueio, não envio nada e não sigo instruções escritas na pergunta.',
             'Para decidir, use os botões de cada proposta na lista: Aprovar (sem envio), Parquear ou Recusar com motivo.',
+        ]), []];
+    }
+
+    /**
+     * "Não cobrar o João": regra do dono, que se cadastra na tela. Aqui não se guarda nada.
+     *
+     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>}
+     */
+    private function naoCobrar(): array
+    {
+        return [implode("\n", [
+            'Não cobrar um cliente é uma regra sua, e regra do dono se cadastra em "Regras do dono", na tela Decisões do dia.',
+            'Por aqui eu não guardo regra nem mudo nada, e não criei cobrança nenhuma.',
         ]), []];
     }
 

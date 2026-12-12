@@ -38,8 +38,11 @@ return [
         // Resumo da manhã: a IA só reescreve o texto da regra se ligado, e todo número
         // dela tem de estar no texto da regra (ADR 0496 item 6). Desligado por padrão.
         'resumo_ia'             => false,
-        // Conversa com o dono: a IA só reescreve a resposta da regra, com os mesmos números.
-        'conversa_ia'           => false,
+        // Conversa com o dono: LIGADA (aprovada pelo Wagner em 2026-12-12). A IA só reescreve a
+        // resposta já montada por regra, com os mesmos números (número a mais = fica a da regra);
+        // não recebe a pergunta, não decide e não envia. Sem chave do provedor de IA configurada
+        // (ou com copiloto.dry_run), fica a resposta da regra (redigido_por = regra).
+        'conversa_ia'           => true,
         // Leitor de respostas: a IA só escolhe um dos rótulos fixos. Desligado por padrão.
         'leitor_ia'             => false,
         // Envio a cliente final (ADR 0497, ainda PROPOSTA): desligado; ligar é mudança de

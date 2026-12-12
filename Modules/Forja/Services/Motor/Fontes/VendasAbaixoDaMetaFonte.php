@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor\Fontes;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Candidata;
+use Modules\Forja\Services\Motor\Coletores\VendasColetor;
 use Modules\Forja\Services\Motor\ContextoDoCiclo;
 use Modules\Forja\Services\Motor\Regras;
 
@@ -42,6 +42,8 @@ final class VendasAbaixoDaMetaFonte implements FonteDeTarefas
 
     /** Rendeu = fechou com ao menos 95% do alvo do período. */
     private const SUCESSO_PERCENT = 0.95;
+
+    public function __construct(private readonly VendasColetor $vendas = new VendasColetor()) {}
 
     public function objetivo(): string
     {
@@ -271,26 +273,9 @@ final class VendasAbaixoDaMetaFonte implements FonteDeTarefas
         ];
     }
 
-    /** Soma das vendas finalizadas e não canceladas em [de, ate). */
+    /** Soma das vendas finalizadas e não canceladas em [de, ate) — mesma fonte do resumo da manhã. */
     private function somaVendas(int $businessId, CarbonImmutable $de, CarbonImmutable $ate): float
     {
-        return round((float) $this->vendasFinais($businessId)
-            ->where('transaction_date', '>=', $de->startOfDay()->toDateTimeString())
-            ->where('transaction_date', '<', $ate->startOfDay()->toDateTimeString())
-            ->sum('final_total'), 2);
-    }
-
-    private function vendasFinais(int $businessId): Builder
-    {
-        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito
-        $q = DB::table('transactions')
-            ->where('business_id', $businessId)
-            ->where('type', 'sell')
-            ->where('status', 'final');
-        if (Schema::hasColumn('transactions', 'cancelled_at')) {
-            $q->whereNull('cancelled_at');
-        }
-
-        return $q;
+        return $this->vendas->soma($businessId, $de, $ate);
     }
 }
