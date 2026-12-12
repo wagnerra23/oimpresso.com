@@ -212,11 +212,11 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
                       <TooltipProvider delayDuration={150}><Tooltip>
                         <TooltipTrigger asChild>
                           {/* Focável: a conta da prioridade abre também pelo teclado, não só no mouse. */}
-                          <span tabIndex={0} className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={(ev) => ev.stopPropagation()}>
+                          <button type="button" className="rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={(ev) => ev.stopPropagation()}>
                             {e.prioridade.na_fila
                               ? <Badge variant={e.prioridade.pontos >= 9 ? 'success' : 'info'}>{e.prioridade.pontos} pontos</Badge>
                               : <Badge variant="neutral">{motivos[e.prioridade.motivo ?? ''] ?? 'fora da fila'}</Badge>}
-                          </span>
+                          </button>
                         </TooltipTrigger>
                         <TooltipContent>
                           {e.posicao ? `${e.posicao}º da fila · ` : ''}{e.prioridade.itens.filter((i) => i.v > 0).map((i) => `${i.t} +${i.v}`).join(' · ') || 'sem pontos'}
