@@ -7,9 +7,9 @@ status: draft
 last_validated: "2026-12-12"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
-related_us: [US-FORJA-012]
+related_us: [US-FORJA-012, US-FORJA-014]
 tier: B
-charter_version: 6
+charter_version: 7
 ---
 
 # Page Charter — /forja/motor (Decisões do dia)
@@ -50,7 +50,7 @@ esconde o que o motor acompanha sozinho.
 | `regrasEnvio` | `forja_motor_regras_envio` | `[{id, acao, limite_valor, min_titulos_pagos, ativo, atualizada_em}]` (ADR 0498) |
 | `motivosRecusa` | `DecisaoDoDono::MOTIVOS` | `[{chave, rotulo}]`: bom_pagador, ja_falei, valor_errado, nao_e_hora, outro |
 | `conversa` | `forja_motor_conversas` da empresa | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}]`, da mais antiga para a mais nova; `acoes` refeitas das fontes com o estado de agora (`ConversaComDono::acoesDasFontes`) |
-| `avisoCelular` | `forja_motor_politicas.resumo_whatsapp` + config | `{empresa, sistema, horas}` para o interruptor "Aviso no celular" (fase 4, ver `Celular.charter.md`) |
+| `avisoCelular` | `forja_motor_politicas.resumo_whatsapp` + `hora_resumo` + config + `CanalDoUsuarioWhatsapp::situacao` | `{empresa, sistema, horas, hora, horarios, problema}` para "Avisos no meu WhatsApp" (US-FORJA-014): ligado na empresa, chave geral, hora do resumo, horas que a tela oferece e a frase do que impede o envio (ex.: "o celular do dono precisa ser diferente do número do canal") |
 | `sugestoes` | `SugestoesDoDono::sugestoes` (regra sobre os dados da empresa) | até 4 `[{chave, rotulo (até 40 caracteres), pergunta, detalhe}]`; empresa sem dados recebe só `ajuda` ("O que você sabe responder?") |
 
 ## Rotas
@@ -61,7 +61,7 @@ esconde o que o motor acompanha sozinho.
 | POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back) |
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
-| POST | `/forja/motor/aviso-celular` | `forja.motor.aviso-celular` | `ligado` (bool): liga ou desliga o aviso diário ao dono no celular (`resumo_whatsapp`); só manda com a chave do sistema ligada |
+| POST | `/forja/motor/aviso-celular` | `forja.motor.aviso-celular` | `ligado` (bool) e `hora` (uma das horas oferecidas): liga ou desliga "Avisos no meu WhatsApp" (`resumo_whatsapp`, padrão desligado) e grava a hora do resumo (`hora_resumo`); ao ligar, confere o canal e devolve em `errors.aviso_celular` o que impede o envio |
 | POST | `/forja/motor/regras-cliente` | `forja.motor.regras-cliente.salvar` | `contato_id`, `tipo` (nao_cobrar, tom), `valor` (formal, amigavel, padrao = tira o tom) |
 | DELETE | `/forja/motor/regras-cliente/{regra}` | `forja.motor.regras-cliente.remover` | tira a regra (de outra empresa = 404) |
 | POST | `/forja/motor/regras-envio` | `forja.motor.regras-envio.salvar` | `acao`, `limite_valor`, `min_titulos_pagos` (≥ 3), `ativo` (ADR 0498) |
@@ -201,4 +201,4 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
 | `forja-motor-resumo-daily` | 06:00 | resumo da manhã |
 | `forja-motor-eventos` | a cada 15 min, 07h–20h | só `acoes_eventos` (prazo curto); não expira nem mede |
 | `forja-motor-executar` | a cada 15 min | aplica a regra de envio do dono (ADR 0498) e executa as aprovadas |
-| `forja-motor-aviso-celular` | de hora em hora, dia útil, 08h–18h | aviso ao dono no celular com o link da tela do celular; desligado por padrão, 1 por dia por dono |
+| `forja-motor-aviso-celular` | a cada 15 min | avisos no WhatsApp do dono (US-FORJA-014): resumo da manhã na hora escolhida (fuso da empresa) e check-in de 3 em 3 horas, 9h–22h, só com cartão urgente novo; desligado por padrão em cada empresa |

@@ -96,8 +96,8 @@ class ForjaServiceProvider extends ServiceProvider
                 MotorRespostasCommand::class,
                 MotorPesosGlobaisCommand::class,
                 MotorRelatorioCommand::class,
-                // Aviso ao dono no celular (fase 4): de hora em hora em dia útil, 08h–18h,
-                // desligado por padrão (projectmgmt.motor.aviso_dono_celular + política da empresa).
+                // Avisos ao dono no WhatsApp (US-FORJA-014): de 15 em 15 min; resumo da manhã na hora
+                // do dono e check-in de 3 em 3 h (09h–22h, fuso da empresa). Desligado por empresa.
                 MotorAvisoCelularCommand::class,
             ]);
         }
@@ -137,9 +137,13 @@ class ForjaServiceProvider extends ServiceProvider
         // do ADS — e o registro vem junto da classe, como o bloco acima ensina.
         $this->app->singleton(DecisionLinksService::class);
 
-        // Aviso ao dono no celular (motor fase 4): nenhum módulo manda WhatsApp a usuário interno
-        // ainda, então o padrão só registra no log. Quem ligar o canal faz `bind` no próprio provider.
+        // Avisos ao dono no WhatsApp (motor fase 4 + US-FORJA-014): sem o módulo Whatsapp, o padrão só
+        // registra no log e o canal nunca está pronto. O Whatsapp faz `bind` dos dois no provider dele,
+        // e vence em qualquer ordem de registro (aqui é `bindIf`).
         $this->app->bindIf(\App\Contracts\Atendimento\AvisaUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario::class);
+        $this->app->bindIf(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SemCanalDoUsuario::class);
+        // O dono escreveu do celular dele para o número da empresa: volta um link novo (nunca aprova nada).
+        $this->app->bind(\App\Contracts\Atendimento\RecebeMensagemDoDono::class, \Modules\Forja\Services\Motor\Celular\RespostaDoDonoNoWhatsapp::class);
     }
 
     protected function registerConfig(): void

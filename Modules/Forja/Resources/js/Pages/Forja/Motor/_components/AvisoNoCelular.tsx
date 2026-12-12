@@ -1,30 +1,48 @@
-// Liga e desliga o aviso diário ao dono no celular (motor fase 4): uma mensagem por dia útil,
-// das 8h às 18h, quando houver decisão esperando, com um link que abre só a tela do celular.
+// "Avisos no meu WhatsApp" (US-FORJA-014): o dono liga os avisos do motor no WhatsApp dele, pelo
+// canal da própria empresa, e escolhe a hora do resumo da manhã. Das 9h às 22h, um aviso a cada
+// 3 horas só quando surge cartão urgente novo. Cada aviso traz um link que abre só a tela de
+// aprovar; responder no WhatsApp não aprova nada. Desligado por padrão em cada empresa.
 
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Label } from '@/Components/ui/label';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Switch } from '@/Components/ui/switch';
 
-export type AvisoCelular = { empresa: boolean; sistema: boolean; horas: number };
+export type AvisoCelular = {
+  empresa: boolean;
+  sistema: boolean;
+  horas: number;
+  hora?: string;
+  horarios?: string[];
+  problema?: string | null;
+};
 
 export default function AvisoNoCelular({ aviso }: { aviso: AvisoCelular }) {
   const [salvando, setSalvando] = useState(false);
+  const erro = (usePage().props as { errors?: Record<string, string> }).errors?.aviso_celular ?? null;
   const ligado = aviso.empresa && aviso.sistema;
+  const horarios = aviso.horarios ?? [];
+  const hora = aviso.hora ?? horarios[0] ?? '06:00';
 
-  const alternar = (v: boolean) => {
+  const salvar = (dados: { ligado: boolean; hora?: string }) => {
     setSalvando(true);
-    router.post('/forja/motor/aviso-celular', { ligado: v }, { preserveScroll: true, onFinish: () => setSalvando(false) });
+    router.post(
+      '/forja/motor/aviso-celular',
+      { hora, ...dados },
+      { preserveScroll: true, onFinish: () => setSalvando(false) },
+    );
   };
 
   return (
     <Card data-contract="aviso-celular" className="mt-4">
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-base">Aviso no celular</CardTitle>
-          <Badge variant={ligado ? 'success' : 'neutral'}>{ligado ? 'Ligado' : 'Desligado'}</Badge>
+          <CardTitle className="text-base">Avisos no meu WhatsApp</CardTitle>
+          <Badge variant={ligado && !aviso.problema ? 'success' : 'neutral'}>{ligado ? 'Ligado' : 'Desligado'}</Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
@@ -35,19 +53,44 @@ export default function AvisoNoCelular({ aviso }: { aviso: AvisoCelular }) {
             className="mt-0.5"
             checked={aviso.empresa}
             disabled={salvando}
-            onCheckedChange={(v) => alternar(v === true)}
+            onCheckedChange={(v) => salvar({ ligado: v === true })}
           />
           <Label htmlFor="motor-aviso-celular" className="font-normal leading-snug">
-            Me avisar no celular das cobranças para aprovar
+            Avisos no meu WhatsApp
           </Label>
         </div>
+        {horarios.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Label htmlFor="motor-aviso-hora" className="font-normal">
+              Resumo da manhã às
+            </Label>
+            <Select value={hora} disabled={salvando} onValueChange={(v) => salvar({ ligado: aviso.empresa, hora: v })}>
+              <SelectTrigger id="motor-aviso-hora" className="w-28">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {horarios.map((h) => (
+                  <SafeSelectItem key={h} value={h}>
+                    {h}
+                  </SafeSelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         <p className="text-xs text-muted-foreground">
-          Em dia útil, das 8h às 18h, você recebe no máximo um aviso por dia, só quando houver decisão esperando. O link do
-          aviso abre só a tela de aprovar, vale por {aviso.horas} horas e só funciona para você.
+          O resumo chega na hora escolhida com o que precisa de você primeiro. Das 9h às 22h, você recebe um aviso a
+          cada 3 horas só quando surgir algo urgente, sem repetir o mesmo cartão. O link abre só a tela de aprovar, vale
+          por {aviso.horas} horas e só funciona para você. Responder no WhatsApp devolve um link novo e não aprova nada.
         </p>
+        {(erro ?? aviso.problema) && (
+          <p role="alert" className="text-xs font-medium text-destructive">
+            {erro ?? `Nada vai sair ainda: ${aviso.problema}.`}
+          </p>
+        )}
         {aviso.empresa && !aviso.sistema && (
           <p className="text-xs text-muted-foreground">
-            Ligado na sua empresa, mas o aviso ainda está desligado no sistema: por enquanto nada é mandado.
+            Ligado na sua empresa, mas os avisos estão desligados no sistema: por enquanto nada é mandado.
           </p>
         )}
       </CardContent>

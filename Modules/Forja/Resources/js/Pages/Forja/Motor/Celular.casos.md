@@ -33,15 +33,15 @@ Se o usuário deixa de ser dono enquanto a tela está aberta, o próximo pedido 
 Status: 🧪 (`MotorCelularTest.php`)
 
 ## UC-MOTOR-155 · Aviso desligado não sai
-Com a chave do sistema desligada (padrão) ou a da empresa desligada (padrão), o aviso não é mandado nem registrado, e ligar na empresa 2 não liga na 1. O comando roda sem avisar a empresa desligada.
+Com a chave geral desligada (só para emergência; no config ela vem ligada) ou com "Avisos no meu WhatsApp" desligado na empresa (padrão), o aviso não é mandado nem registrado, e ligar na empresa 2 não liga na 1. O comando roda sem avisar a empresa desligada.
 Status: 🧪 (`MotorCelularTest.php`)
 
-## UC-MOTOR-156 · Aviso no horário, uma vez por dia, só com pendência
-Com as duas chaves ligadas: sem proposta, nada; sábado, antes das 8h ou a partir das 18h, nada. Na segunda às 10h, sai um aviso ao dono "Você tem 2 cobranças para aprovar hoje, total R$ 3.700,00, e mais 1 decisão" com o link que abre a tela (controle não conta). Rodar de novo no mesmo dia não manda outro. O texto guardado não tem o link.
+## UC-MOTOR-156 · Aviso na hora do dono, uma vez por dia, só com pendência
+Com as duas chaves ligadas e o resumo às 10:00: sem proposta, nada; fora dos dias configurados, antes das 10:00 ou depois da janela de 3 horas, nada. Na segunda às 10h, sai o resumo ao dono com "Você tem 2 cobranças para aprovar hoje, total R$ 3.700,00, e mais 1 decisão." e o link que abre a tela (controle não conta). Rodar de novo no mesmo dia não manda outro. O texto guardado não tem o link.
 Status: 🧪 (`MotorCelularTest.php`)
 
 ## UC-MOTOR-157 · Sem canal para usuário, só log
-Sem módulo que mande WhatsApp a usuário interno, o padrão só registra no log, sem o link, e a linha do dia fica com o resultado "so_log".
+Sem o módulo Whatsapp (que implementa o contrato desde a US-FORJA-014), o padrão só registra no log, sem o link, e a linha do dia fica com o resultado "so_log".
 Status: 🧪 (`MotorCelularTest.php`)
 
 ## UC-MOTOR-158 · Texto editado e "aprovar todas" pelo celular
@@ -49,5 +49,5 @@ Aprovar pelo celular com o texto editado grava o texto do dono, o hash do sistem
 Status: 🧪 (`MotorCelularTest.php`)
 
 ## UC-MOTOR-159 · Recusa pelo celular, rotas e agendamento
-Recusar com "outro" sem motivo não recusa; com "já falei com ele" recusa e guarda a origem "celular". A rota de entrada é assinada, nenhuma rota da tela usa o login do sistema, o aviso vem desligado na configuração e o agendamento de hora em hora existe. O interruptor "Aviso no celular" da tela do computador passa pela checagem de dono.
+Recusar com "outro" sem motivo não recusa; com "já falei com ele" recusa e guarda a origem "celular". A rota de entrada é assinada, nenhuma rota da tela usa o login do sistema, a chave geral vem ligada no config (quem decide é a empresa) e o agendamento existe. O interruptor "Aviso no celular" da tela do computador passa pela checagem de dono.
 Status: 🧪 (`MotorCelularTest.php`)

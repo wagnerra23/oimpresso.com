@@ -480,3 +480,35 @@ Status: 🧪 (`MotorSugestoesTest.php`; o filtro na tela não tem teste de naveg
 ## UC-MOTOR-169 · Só o dono pergunta e vê as sugestões
 Quem não é dono da empresa recebe 403 na conversa e na tela. Para o dono, a rota da conversa devolve o JSON de sempre mais `acoes`, e a tela recebe `sugestoes`.
 Status: 🧪 (`MotorSugestoesTest.php`)
+
+## UC-MOTOR-170 · Resumo da manhã no WhatsApp do dono, na hora escolhida
+Com "Avisos no meu WhatsApp" ligado e a hora escolhida (padrão 06:00, no fuso da empresa), sai uma vez por dia, até 3 horas depois da hora, só com pendência: o que precisa do dono primeiro (urgente na frente), os totais e um link novo para os cartões. A tela só aceita as horas que oferece.
+Status: 🧪 (`MotorAvisoWhatsappTest.php`)
+
+## UC-MOTOR-171 · Desligado por padrão em cada empresa
+Empresa sem ligar o aviso não recebe nada. A chave geral do módulo vem ligada e só serve para desligar todas numa emergência.
+Status: 🧪 (`MotorAvisoWhatsappTest.php`)
+
+## UC-MOTOR-172 · Check-in de 3 em 3 horas só com cartão urgente novo
+Entre 9h e 22h no fuso da empresa, a cada bloco de 3 horas, sai um aviso só se há cartão urgente que ainda não foi avisado. O mesmo cartão nunca é avisado duas vezes, nem no resumo e no check-in.
+Status: 🧪 (`MotorAvisoWhatsappTest.php`)
+
+## UC-MOTOR-173 · Celular do dono igual ao número do canal
+Se o celular do cadastro do dono é o número do canal da empresa (com ou sem o 9), nada sai, fica no log, e a tela diz "o celular do dono precisa ser diferente do número do canal".
+Status: 🧪 (`MotorAvisoWhatsappTest.php`)
+
+## UC-MOTOR-174 · O dono responde e recebe um link novo
+Quando o dono escreve para o número da empresa, recebe um link novo para os cartões, com o aviso de que responder não aprova nada. O texto dele não é lido como decisão, nenhum cartão muda, e dentro de 2 minutos não sai outro link.
+Status: 🧪 (`MotorAvisoWhatsappTest.php`)
+
+## UC-MOTOR-175 · Avisos de uma empresa nunca vão ao dono de outra
+Cartões, resumo, check-in e resposta são sempre da empresa do dono; ligar na empresa 2 não liga na 1, e o dono de uma empresa não recebe nada da outra.
+Status: 🧪 (`MotorAvisoWhatsappTest.php`)
+
+## UC-MOTOR-176 · O aviso sai pelo canal da empresa e o dono sai da caixa e do robô
+O aviso vai só ao dono cadastrado, pelo canal de saída da própria empresa, e a conversa guarda o texto sem o link. O celular do dono sai da caixa de entrada, das contagens, do app das lojas, do disparo em massa e do robô de menu, só na empresa dele. Mensagem do dono vira pedido de link novo, sem levar o texto.
+Status: 🧪 (`Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
+
+## UC-MOTOR-177 · O canal recusa o mesmo número e quem não é o dono
+O canal não manda quando o celular do dono é o número do canal, quando o usuário não é o dono da empresa, quando não há canal ou quando falta o celular no cadastro (usa `contact_number`, senão `contact_no`).
+Status: 🧪 (`Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)

@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<string, mixed>|null $preparado
  * @property \Illuminate\Support\Carbon|null $executada_em
  * @property array<string, mixed>|null $execucao
+ * @property \Illuminate\Support\Carbon|null $avisada_dono_em  quando o cartão urgente foi ao WhatsApp do dono (US-FORJA-014)
  */
 class Tarefa extends Model
 {
@@ -49,7 +50,7 @@ class Tarefa extends Model
 
     protected $fillable = ['business_id', 'ciclo_data', 'objetivo', 'acao_tipo', 'acao_chave', 'chave', 'titulo', 'explicacao', 'rs_em_jogo', 'chance', 'urgencia', 'minutos_dono', 'risco', 'pontuacao', 'grupo', 'aviso', 'status', 'decidida_em', 'decidida_por', 'motivo', 'aprovacao_id', 'preparado', 'executada_em', 'execucao'];
 
-    protected $casts = ['ciclo_data' => 'date', 'explicacao' => 'array', 'rs_em_jogo' => 'float', 'chance' => 'float', 'urgencia' => 'float', 'minutos_dono' => 'integer', 'risco' => 'float', 'pontuacao' => 'float', 'decidida_em' => 'datetime', 'preparado' => 'array', 'executada_em' => 'datetime', 'execucao' => 'array'];
+    protected $casts = ['ciclo_data' => 'date', 'explicacao' => 'array', 'rs_em_jogo' => 'float', 'chance' => 'float', 'urgencia' => 'float', 'minutos_dono' => 'integer', 'risco' => 'float', 'pontuacao' => 'float', 'decidida_em' => 'datetime', 'preparado' => 'array', 'executada_em' => 'datetime', 'execucao' => 'array', 'avisada_dono_em' => 'datetime'];
 
     public const PROPOSTA = 'proposta';
     public const APROVADA = 'aprovada';
