@@ -2303,3 +2303,22 @@ Origem: levantamento de lacunas 2026-10-25 (P1 Plataforma — IA que executa aç
 - Primeiras ações: criar tarefa e registrar lembrete (sem valor nem estoque).
 - Toda proposta e confirmação vai para auditoria com `business_id` e usuário.
 - Teste 98 × 99: proposta criada na 98 não executa na 99.
+
+### US-COPI-152 · Dono da empresa usa o próprio Claude como chefe de gabinete (MCP de negócio, só leitura)
+
+> owner: claude · priority: p1 · estimate: 8h · status: done · type: story
+
+**Implementado em:** `Modules/Jana/Mcp/Tools/MotorResumoTool.php` · `Modules/Jana/Mcp/Tools/MotorCartoesTool.php` · `Modules/Jana/Mcp/Tools/MotorCartaoTool.php` · `Modules/Jana/Mcp/Tools/MotorPerguntarTool.php` · `Modules/Jana/Mcp/Tools/FinanceiroTitulosVencidosTool.php` · `Modules/Jana/Mcp/Tools/ProducaoOsAtrasadasTool.php` · `Modules/Jana/Mcp/Tools/Concerns/ToolDeNegocio.php` · `Modules/Jana/Services/Mcp/Negocio/LeitorDoMotor.php` · `Modules/Jana/Services/Mcp/Negocio/MontagemDaTelaDoMotor.php` · `Modules/Jana/Services/Mcp/Negocio/DonoDoNegocioMcp.php` · `Modules/Jana/Mcp/OimpressoMcpServer.php` — 6 tools registradas no servidor MCP existente (`/api/mcp`), lendo o motor de decisão da empresa do token
+
+**Testado em:** `Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php` — 14 casos na lane sqlite: isolamento empresa 1 × 2 (cartões, cartão de outra empresa, resumo, títulos, OS, conversa), `business_id` no pedido ignorado, só dono/superadmin, fonte sem chamada que grava/decide/envia e retrato das tabelas idêntico depois de chamar todas as tools
+
+Origem: pedido de [W] (2026-12-12) — usar o Claude dele como "chefe de gabinete" da empresa já agora, ligando-o ao servidor MCP do oimpresso. Até aqui as ~45 tools do servidor eram todas do time de desenvolvimento (cycles, tasks, memória, flags); nenhuma lia dado de negócio.
+
+- **Tools** (todas só leem e propõem): `motor-resumo` (resumo da manhã gravado pelo motor, com números e comparação com a mesma época, propostas esperando por objetivo e caixa), `motor-cartoes` (filtros `estado` = propostas | decididas | todas e `so_o_que_precisa_de_mim`; cada cartão com a conta da nota, valor, chance, próximo passo e link absoluto), `motor-cartao` (um cartão com o texto exato da mensagem, celular mascarado, sem o hash de aprovação), `motor-perguntar` (a conversa do motor, `ConversaComDono::responder`, sem gravar a troca), `financeiro-titulos-vencidos` (`TitulosVencidosColetor`), `producao-os-atrasadas` (`OsAtrasadaFonte` com contexto só em memória).
+- **Reuso, não reimplementação:** o cartão e a mensagem vêm das montagens da tela (`MotorController::cartao` / `mensagemDoCartao`, via adaptador `MontagemDaTelaDoMotor`, como o `CelularController` já faz); estado e "precisa de mim" vêm de `EstadoDoCartao`.
+- **Autenticação:** a que o servidor já tem — token pessoal `mcp_*` (`McpToken`, um por usuário) → `McpAuthMiddleware` resolve o usuário e exige `jana.mcp.use`. A empresa é `users.business_id` do dono do token; **nenhuma tool de negócio aceita `business_id`**.
+- **Permissão:** a mesma da tela `/forja/motor` — papel `Admin#<empresa>` ou gate `superadmin`. Para os outros as tools não aparecem na lista (`shouldRegister`) e, chamadas assim mesmo, devolvem erro.
+- **Nada escreve:** nenhuma aprova, decide, envia, grava conversa, cria regra ou marca resumo como lido. "cobra o João" e "não cobrar o João" (que na tela criam proposta/regra) são recusados com o link da tela. Decidir é sempre no cartão do oimpresso.
+- **Guia do dono:** `memory/requisitos/Jana/GUIA-DONO-CLAUDE-MCP.md` (como ligar o Claude e criar o token).
+
+**DoD:** (1) as 6 tools aparecem para o dono da empresa e só para ele (ou superadmin); (2) a empresa vem do token, nunca de argumento — `business_id` no pedido é ignorado; (3) dono da empresa 1 nunca vê dado da 2, em nenhuma das tools, e cartão de outra empresa é "não encontrado"; (4) nenhuma tool muda linha alguma, provado por retrato das tabelas antes e depois; (5) cada cartão tem link absoluto para a tela do motor; (6) guia em português para o dono ligar o Claude.
