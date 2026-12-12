@@ -133,6 +133,11 @@ Status: 🧪
 | UC-FUNI-09 | Título a receber com retenção da NFS-e mostra bruto, retido e líquido | must | US-FIN-072 · pedido [W] 2026-12-10 | `UnificadoReceberContratoTest` | 🧪 |
 | UC-FUNI-10 | Lembretes de cobrança na aba A receber, só da empresa | must `[T0]` | US-FIN-071 · pedido [W] 2026-12-10 | `UnificadoReceberContratoTest` | 🧪 |
 | UC-FUNI-11 | Gavetas de título (criar, editar, baixar, ler boleto) acessíveis por teclado e leitor de tela | must | QA de tela 2026-12-10 · PT-02 R4/R6/R9 | `financeiro-unificado-gavetas.test.tsx` | 🧪 |
+| UC-FUNI-12 | Espaço abre a gaveta de baixa, não baixa direto | must `[V0]` | usabilidade 2026-12-11 · `US-FIN-003` | `financeiro-unificado-usabilidade.test.tsx` | 🧪 |
+| UC-FUNI-13 | Baixa em lote pede confirmação com quantos e como grava | must `[V0]` | usabilidade 2026-12-11 · `US-FIN-031` | `financeiro-unificado-usabilidade.test.tsx` | 🧪 |
+| UC-FUNI-14 | Histórico do título vem do servidor, nunca inventado | must | usabilidade 2026-12-11 | `financeiro-unificado-usabilidade.test.tsx` | 🧪 |
+| UC-FUNI-15 | Comentários gravados no servidor, com o nome de quem escreveu | must | usabilidade 2026-12-11 | `financeiro-unificado-usabilidade.test.tsx` | 🧪 |
+| UC-FUNI-16 | Gaveta sem conciliação nem imposto inventados | must | usabilidade 2026-12-11 | `financeiro-unificado-usabilidade.test.tsx` | 🧪 |
 | UC-PAGBAN-01 | Desligado, nada vai ao banco | must | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-02 | Valor confirmado diferente do aberto não envia | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-03 | Pedir não baixa; a trilha guarda quem, quanto e para onde | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
@@ -346,7 +351,7 @@ gravar baixa.
 retenção e um com a retenção estornada
 **Quando** a pessoa abre a aba A receber
 **Então** o primeiro traz `retencao` = bruto 1.000,00 · retido 150,00 · líquido 850,00, e a gaveta mostra
-as três linhas na seção Fiscal; os outros dois trazem `retencao` nulo e a gaveta segue com a estimativa.
+as três linhas na seção Fiscal; os outros dois trazem `retencao` nulo e a gaveta não mostra estimativa de imposto (UC-FUNI-16).
 O título não muda (só exibição, a conta é a de `RetencaoNfseTituloService::valoresDoTitulo`).
 - **Status: 🧪**
 
@@ -371,6 +376,55 @@ usabilidade lê.
   "Salvando…") já funcionavam e ficam como guarda.
 - **Não prova:** valor (os payloads não mudaram e são do Pest: `UnificadoStoreTest`,
   `UnificadoBaixaDialogGuardTest`, `BaixaConservacaoValorContratoTest`), leitor de tela real, render a 1280.
+- **Status: 🧪**
+
+### A gaveta só mostra o que é verdade, e dar baixa sempre confirma (usabilidade 2026-12-11)
+
+> Prova: `tests/js/financeiro-unificado-usabilidade.test.tsx` (vitest, componentes reais + leitura da fonte do
+> `Index.tsx`). Mordida medida em 2026-12-11: com os três arquivos de antes (`Index.tsx`, `FinAuditTrail.tsx`,
+> `FinCommentsThread.tsx`), 9 dos 11 casos ficam vermelhos; os 2 verdes são do componente novo
+> `FinBaixaLoteConfirm`, que não existia. **Não prova:** o clique no browser (UC-FUNI-12/16 leem a fonte), o
+> servidor (as rotas `/audit` e `/comments` são simuladas) nem valor (o payload do lote é o mesmo; Pest
+> `UnificadoBulkGuardTest`).
+
+## UC-FUNI-12 · Espaço abre a gaveta de baixa, não baixa direto `[V0]` `[must]`
+**Dado** um título em aberto selecionado na lista
+**Quando** a pessoa aperta Espaço
+**Então** abre a mesma gaveta de baixa do botão Recebi/Paguei (valor, conta, forma de pagamento) e nada é gravado
+até ela confirmar ali. Antes o Espaço dava baixa na hora, com o valor cheio e a forma fixa.
+- **Status: 🧪**
+
+## UC-FUNI-13 · Baixa em lote pede confirmação com quantos e como grava `[V0]` `[must]`
+**Dado** títulos selecionados na lista
+**Quando** a pessoa clica em "Marcar pago/recebido (N)"
+**Então** abre uma confirmação com quantos títulos vão ter baixa e como ela é gravada (valor que falta, data de
+hoje, conta bancária padrão, forma Transferência); os já pagos ficam de fora e são contados; só "Dar baixa em N"
+grava; só pagos = sem botão de confirmar. Não há seletor de forma de pagamento porque o lote do servidor não o
+recebe — perguntar algo que não seria gravado seria enganar; para outra forma, conta ou valor, baixa título a título.
+- **Status: 🧪**
+
+## UC-FUNI-14 · Histórico do título vem do servidor, nunca inventado `[must]`
+**Dado** a gaveta de um título aberta
+**Quando** o histórico carrega (`GET /financeiro/unificado/{id}/audit`, só da empresa)
+**Então** mostra quem fez, o quê e quando, com a mudança em português (Situação, Valor, Valor em aberto,
+Vencimento, "Cliente alterado"); sem registro, "Nenhuma alteração registrada."; com erro, um aviso e nenhuma
+lista. Campo interno não vira texto. Antes a lista era montada a partir do id da linha, com edições de valor que
+não aconteceram.
+- **Status: 🧪**
+
+## UC-FUNI-15 · Comentários gravados no servidor, com o nome de quem escreveu `[must]`
+**Dado** a gaveta de um título aberta
+**Quando** a pessoa lê ou escreve um comentário (`GET`/`POST /financeiro/unificado/{id}/comments`)
+**Então** a lista vem do servidor e o comentário novo é gravado lá com o nome de quem está logado; nada fica no
+navegador; se não salvar, aparece o aviso e o texto continua no campo. Não há botão de excluir (não há rota).
+- **Status: 🧪**
+
+## UC-FUNI-16 · Gaveta sem conciliação nem imposto inventados `[must]`
+**Dado** um título pago ou em aberto na gaveta
+**Quando** a pessoa olha a gaveta
+**Então** não aparece "Conciliado com extrato · 100% match" nem a etapa "Conciliado" (o título não traz essa
+informação), e a seção Fiscal só aparece com o número da nota ou a retenção da NFS-e (UC-FUNI-09) — sem ISS,
+DAS ou regime tributário fixos.
 - **Status: 🧪**
 
 ### Regras do contas a receber (vindas da tela Contas a Receber, aposentada em 2026-12-10)
@@ -1232,6 +1286,11 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 
+- 2026-12-11 · [CC] UC-FUNI-12..16 (usabilidade, pergunta de suporte): Espaço abre a gaveta de baixa; o lote pede
+  confirmação; histórico e comentários vêm do servidor; saem a conciliação "100% match", a etapa "Conciliado" e o
+  quadro de impostos fixos. Guias "? Resolver" e trilha de fechamento sem nome do time nem marcador de valor; o
+  cancelar em lote não pede mais "estorne" (não há estorno nesta tela) — UC-FCAN-05 segue (texto do aviso mudou,
+  o teste lê a constante). Nenhum cálculo, parsing ou payload de valor mudou; UC-FUNI-01..11 intocados.
 - 2026-12-11 · [W+C] UC-FBT-17: "Gerar boleto" some do título previsto para Pix, dinheiro ou cartão; "Recibo" só com pagamento e com ícone de recibo, para não parecer "imprimir boleto".
 - 2026-12-11 · [CC] UC-FBT-16: botão "PDF / 2ª via" no drawer do título, ao lado de "Copiar boleto", reaproveitando a rota da Cobrança (UC-COB-12). Service `BoletoPdfDosTitulos` decide `tem_pdf` numa consulta por página.
 - 2026-12-10 · [W+C] UC-FCAN-01..06: título com pagamento não se cancela (decisão [W] "Sim, siga"). O cancelar em lote
