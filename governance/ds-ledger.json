@@ -233,7 +233,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "80 arquivo(s)",
+      "note": "81 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -244,7 +244,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "37 arquivo(s)",
+      "note": "38 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -497,7 +497,7 @@
     },
     {
       "screen": "PurchaseReturn",
-      "note": "1 arquivo(s)",
+      "note": "6 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -849,7 +849,7 @@
     },
     {
       "screen": "Whatsapp",
-      "note": "51 arquivo(s)",
+      "note": "52 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -884,8 +884,8 @@
   "progressPct": 71,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "c67079d628",
-  "generatedAt": "2026-12-11T02:50:38.492Z",
+  "measuredAgainstSha": "490590952a",
+  "generatedAt": "2026-12-12T02:45:06.821Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
