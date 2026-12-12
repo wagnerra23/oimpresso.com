@@ -182,7 +182,7 @@ it('UC-MOTOR-41 · o resumo traz os números do caixa da empresa e não inventa 
     expect($r->texto)->toContain('furo de caixa previsto em 30 dias R$ 2.500,00');
     expect($r->texto)->not->toContain('7.000');
     expect($r->texto)->not->toContain('1.111');
-    expect(array_map('floatval', $r->numeros))->toBe(['inadimplencia_total' => 4300.0, 'vendas_mes' => 100000.0, 'furo_caixa_30d' => 2500.0]);
+    expect($r->numeros)->toEqual(['inadimplencia_total' => 4300.0, 'vendas_mes' => 100000.0, 'furo_caixa_30d' => 2500.0]);
 
     $r2 = resumoMotorMontar(2);
     expect($r2->texto)->toContain('vencido a receber R$ 7.000,00');
