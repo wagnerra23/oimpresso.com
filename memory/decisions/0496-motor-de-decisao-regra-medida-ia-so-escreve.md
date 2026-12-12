@@ -55,7 +55,7 @@ execuções, custa por chamada, não se explica em números e pode ser desviado 
 1. **O motor é a camada acima das funções.** Ele roda o ciclo observar → medir → agrupar → ranquear →
    avisar → propor → aprender, por empresa. Cobrança, orçamento, produção, estoque e fiscal entram
    como **ferramentas** do motor, não como produtos separados. O motor mora na Forja
-   (`Modules/Forja/Motor`), em tabelas próprias `forja_motor_*` com `business_id` e escopo global
+   (pastas `Motor` dentro de `Modules/Forja/{Services,Entities,Console,Http}`), em tabelas próprias `forja_motor_*` com `business_id` e escopo global
    desde o início; as tabelas do time (`mcp_*`) continuam sem empresa e não recebem dado de cliente.
 2. **Decide por regra medida.** Sinais, desvio, R$ em jogo, chance de dar certo, urgência, minutos do
    dono e risco são calculados em PHP puro, versionado e testado. A mesma entrada dá a mesma lista,
