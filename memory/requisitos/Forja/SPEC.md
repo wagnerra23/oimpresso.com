@@ -543,7 +543,7 @@ template e config sem segredo.
 
 #### US-FORJA-012 · Motor de decisão — a mesa do dono (propostas, conversa, conferência)
 
-> owner: [W] · priority: p0 · estimate: _pendente_ · status: review · type: feature
+> owner: [W] · priority: p0 · estimate: _pendente_ · status: done · type: feature
 > blocked_by: —
 
 O dono da empresa vê numa tela só o que o motor propõe (cobrança de vencidos, conferência
@@ -566,7 +566,7 @@ editar, parquear ou recusar com motivo. Envio sempre por um ponto único com rec
 
 #### US-FORJA-013 · Motor de decisão — decidir pelo celular
 
-> owner: [W] · priority: p1 · estimate: _pendente_ · status: review · type: feature
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: done · type: feature
 > blocked_by: canal de WhatsApp ao dono (decisão [W]) para o aviso sair de fato
 
 O dono abre um link assinado (12h) no celular e decide as propostas do dia na mesma regra
@@ -575,7 +575,7 @@ por WhatsApp existe como contrato e fica desligado por padrão (só registra) at
 
 - [x] Tela `/forja/motor/celular` por link assinado, com o recibo marcando origem `celular`
 - [x] Comando `forja:motor:aviso-celular` agendado; config `projectmgmt.motor.aviso_dono_celular` desligada
-- [ ] Canal real de WhatsApp ao dono — **decisão [W]**
+**Fora desta US:** o canal real de WhatsApp ao dono, que é decisão [W].
 
 **DoD:** sem link válido ou com link adulterado a tela responde 403; o link vale 12 h; o recibo da decisão marca origem `celular`; o aviso fica desligado e só registra no log até o canal existir; Pest verde em CI.
 
