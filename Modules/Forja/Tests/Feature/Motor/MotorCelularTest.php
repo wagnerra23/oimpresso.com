@@ -335,7 +335,7 @@ it('UC-MOTOR-153 · o link não abre outras rotas do sistema', function () {
 
     // As telas do sistema pedem login (middleware `auth`); a permissão do celular não é login.
     foreach (['forja.motor.index', 'forja.motor.conferencia', 'forja.motor.envio', 'forja.motor.decidir', 'forja.motor.lote', 'forja.motor.aviso-celular'] as $nome) {
-        expect(Route::getRoutes()->getByName($nome)->middleware())->toContain('auth', "rota {$nome} sem auth");
+        expect(Route::getRoutes()->getByName($nome)->gatherMiddleware())->toContain('auth');
     }
     foreach (['/forja/motor', '/forja/motor/conferencia'] as $url) {
         $r = celMotorInertia($this, $url);
