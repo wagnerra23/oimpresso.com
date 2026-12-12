@@ -43,6 +43,7 @@ last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): selo Nível 4, dicas e erros
 | UC-NFCD-04 | Alíquota é decimal ∈ [0,1] — "18" (por "18%") é rejeitado | must `[fiscal]` | charter §Automation Hooks | `ConfigDefaultContratoTest` | ✅ |
 | UC-NFCD-05 | Salvar config não reescreve NFe já emitida | must `[T0]` `[fiscal]` | anti-hook · SINIEF 07/2005 | `ConfigDefaultContratoTest` | ✅ |
 | UC-NFCD-06 | CSOSN e CST são mutuamente exclusivos | must `[fiscal]` | ARQ-0006 §Onboarding | `ConfigDefaultContratoTest` | ✅ |
+| UC-NFCD-08 | Chave da reforma (CBS e IBS) liga por empresa | must `[fiscal]` `[T0]` | US-FISCAL-021 · ADR 0321 · ADR 0442 | `ConfigDefaultContratoTest` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -189,6 +190,22 @@ last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): selo Nível 4, dicas e erros
 - **Contrato:** pedido [F] 2026-11-04 — *"não vamos passar por cima de nenhuma regra fiscal… o sistema vai avisar que está errado"* ·
   `CoerenciaFiscalDoItem` (UC-NFTR-40 em `Index.casos.md`).
 - **Status: ✅** — veredito `pass` no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-11-23 a partir do JUnit), 1 teste. Até 2026-11-24 dizia 🧪 ("veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.").
+
+---
+
+## UC-NFCD-08 · Chave da reforma (CBS e IBS) liga por empresa · `must` `[fiscal]` `[T0]`
+
+- **Persona:** dono de empresa do Simples que o cliente pede CBS e IBS destacados na nota.
+- **Aceite:** Dado uma empresa sem configuração · Quando abro a tela · Então a chave vem **desligada** (`legacy`).
+  Quando escolho **ligado** (`full`) e salvo · Então só a minha empresa passa a `full`; a do vizinho não muda.
+  Um valor fora de `legacy` / `hybrid_2026` / `full` é rejeitado e nada grava. Salvar o resto do formulário
+  **sem** mandar a chave não a desliga.
+- **Por que só Simples:** Lucro Presumido e Real já saem sempre no leiaute com o grupo (ADR 0442); a chave
+  decide o leiaute do Simples e MEI. O grupo só sai no item cuja regra fiscal tem o CST de IBS e CBS.
+- **Teste:** [`ConfigDefaultContratoTest`](../../../../../Modules/NfeBrasil/Tests/Feature/ConfigDefaultContratoTest.php)
+  — `UC-NFCD-08 · chave da reforma grava por empresa, rejeita valor fora da lista e não se perde sem a chave`.
+- **Contrato:** US-FISCAL-021 (opt-in por business) · ADR 0321 · ADR 0442 · coluna `nfe_business_configs.reforma_tributaria_modo` (migration 2026-07-03).
+- **Status: 🧪** — aguarda veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ---
 
