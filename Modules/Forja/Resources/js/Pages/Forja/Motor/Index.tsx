@@ -606,10 +606,10 @@ export default function MotorIndex({
         <section data-contract="propostas" className="mt-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">Para decidir ({totalPropostas})</h2>
-            <label data-contract="filtro-precisa-de-mim" className="flex items-center gap-2 text-sm">
-              <Switch checked={soQuePrecisa} onCheckedChange={(v) => mudarSoQuePrecisa(v === true)} aria-label="Só o que precisa de mim" />
-              Só o que precisa de mim
-            </label>
+            <div data-contract="filtro-precisa-de-mim" className="flex items-center gap-2 text-sm">
+              <Switch id="filtro-precisa-de-mim" checked={soQuePrecisa} onCheckedChange={(v) => mudarSoQuePrecisa(v === true)} />
+              <label htmlFor="filtro-precisa-de-mim">Só o que precisa de mim</label>
+            </div>
           </div>
           <div data-contract="filtro-objetivo" role="group" aria-label="Filtrar por objetivo" className="flex flex-wrap gap-2">
             <Button

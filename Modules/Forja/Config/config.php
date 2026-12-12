@@ -66,7 +66,8 @@ return [
         // Desligado por padrão aqui E na empresa (`forja_motor_politicas.resumo_whatsapp`). Vai para o
         // usuário interno (o dono), nunca para cliente. Sem canal de WhatsApp para usuário no sistema,
         // o padrão só registra no log (App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario).
-        'aviso_dono_celular'    => (bool) env('FORJA_MOTOR_AVISO_DONO_CELULAR', false),
+        // Sem env de propósito (config cacheada lê env como null): ligar é mudar aqui quando o canal existir.
+        'aviso_dono_celular'    => false,
         'aviso_dono_horario'    => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
         // Validade do link da tela do celular (rota assinada), em horas: de 1 a 24.
         'celular_link_horas'    => 12,

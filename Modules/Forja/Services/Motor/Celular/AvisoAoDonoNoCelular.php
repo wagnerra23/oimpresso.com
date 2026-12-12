@@ -18,7 +18,7 @@ use Modules\Forja\Entities\Motor\Tarefa;
  * hoje, total R$ X: <link>". O link abre a tela do celular, onde ele aprova pelo texto visto.
  *
  * DESLIGADO por padrão, em duas chaves que precisam estar ligadas juntas:
- *  - a do sistema, `projectmgmt.motor.aviso_dono_celular` (env FORJA_MOTOR_AVISO_DONO_CELULAR, false);
+ *  - a do sistema, `projectmgmt.motor.aviso_dono_celular` (false no config do módulo);
  *  - a da empresa, `forja_motor_politicas.resumo_whatsapp` (false por padrão; o dono liga na tela).
  * E só em horário comercial (`projectmgmt.motor.aviso_dono_horario`, seg a sex, 08:00 às 18:00),
  * no máximo uma vez por dia por dono (linha em `forja_motor_avisos_dono`) e só com cartão pendente.

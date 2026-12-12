@@ -89,7 +89,7 @@ cartão do mesmo jeito).
   quando há outras propostas; sem cobrança, "Você tem N decisões para tomar hoje: <link>").
 - Destinatário: o dono cadastrado (`business.owner_id`), conferido como dono. Usuário interno, nunca cliente.
 - Desligado por padrão: chave do sistema `projectmgmt.motor.aviso_dono_celular`
-  (env `FORJA_MOTOR_AVISO_DONO_CELULAR`, false) E chave da empresa `forja_motor_politicas.resumo_whatsapp`
+  (`false` no config do módulo) E chave da empresa `forja_motor_politicas.resumo_whatsapp`
   (false; o dono liga em "Aviso no celular" na tela do computador). Motor desligado na empresa: não avisa.
 - Só em `projectmgmt.motor.aviso_dono_horario` (seg a sex, 08:00 às 18:00, Brasília), no máximo um por
   dia por dono (`forja_motor_avisos_dono`, linha gravada antes do envio) e só com proposta pendente.

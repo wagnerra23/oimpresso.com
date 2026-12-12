@@ -55,7 +55,7 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
     <article
       data-contract="cartao-celular"
       data-testid={`motor-celular-${c.id}`}
-      className="space-y-3 rounded-xl border border-border bg-card p-4 text-base shadow-sm"
+      className="space-y-3 rounded-lg border border-border bg-card p-4 text-base shadow-sm"
     >
       <header className="space-y-1">
         <h2 className="text-base font-semibold leading-snug">{c.titulo}</h2>

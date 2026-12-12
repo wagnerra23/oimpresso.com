@@ -236,7 +236,7 @@ class MotorController extends Controller
             ->get()
             ->reverse()
             ->values();
-        $acoes = app(ConversaComDono::class)->acoesDasFontes($businessId, $trocas->map(fn (Conversa $c): array => array_values($c->fontes ?? []))->all());
+        $acoes = app(ConversaComDono::class)->acoesDasFontes($businessId, $trocas->map(fn (Conversa $c): array => $c->fontes ?? [])->all());
 
         return $trocas
             ->map(fn (Conversa $c, int $i) => [

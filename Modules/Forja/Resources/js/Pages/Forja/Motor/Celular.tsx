@@ -109,7 +109,7 @@ export default function MotorCelular({ cartoes, total, envioLigado, motivosRecus
 
       <section data-contract="cartoes-celular" className="space-y-4">
         {cartoes.length === 0 ? (
-          <p className="rounded-xl border border-border p-6 text-center text-base text-muted-foreground">
+          <p className="rounded-lg border border-border p-6 text-center text-base text-muted-foreground">
             Tudo decidido por hoje. Quando o motor tiver algo novo, você recebe outro aviso.
           </p>
         ) : (
