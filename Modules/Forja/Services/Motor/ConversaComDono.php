@@ -195,6 +195,7 @@ class ConversaComDono
         $linhas = [sprintf('O que decidir hoje (%d de %d propostas, pela nota):', $tarefas->count(), $total)];
         $fontes = [];
         foreach ($tarefas->values() as $i => $t) {
+            /** @var Tarefa $t */
             $linhas[] = sprintf(
                 '%d. %s: %s em jogo, chance %s, %d min do seu tempo, nota %s (tarefa #%d).',
                 $i + 1, $t->titulo, self::brl((float) $t->rs_em_jogo), self::pct((float) $t->chance),
@@ -348,7 +349,7 @@ class ConversaComDono
             $frase = $tipo === 'furo_caixa_30d' && $valor <= 0
                 ? 'sem furo previsto'
                 : self::brl($valor);
-            $linhas[] = sprintf('- %s: %s (medido em %s).', self::SINAIS[$tipo], $frase, $s->ciclo_data?->format('d/m/Y') ?? '?');
+            $linhas[] = sprintf('- %s: %s (medido em %s).', self::SINAIS[$tipo], $frase, $s->ciclo_data->format('d/m/Y'));
             $fontes[] = ['tipo' => 'sinal', 'id' => $tipo];
         }
         array_unshift($linhas, 'Números da sua empresa no último ciclo do motor:');
@@ -435,6 +436,9 @@ class ConversaComDono
     // ---------------------------------------------------------------- apoio
 
     /** Propostas que o dono vê: status proposta, grupo tratado, só da empresa. */
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<Tarefa>
+     */
     private function propostasTratadas(int $businessId): \Illuminate\Database\Eloquent\Builder
     {
         return Tarefa::query()

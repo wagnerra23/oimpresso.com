@@ -80,9 +80,12 @@ abstract class AcaoAoCliente implements AcaoExecutavel
             return ['status' => 'nao_enviada', 'motivo' => 'falha_envio', 'canal' => self::CANAL];
         }
 
-        return (bool) ($r['enviado'] ?? false)
-            ? ['status' => 'enviada', 'motivo' => null, 'canal' => self::CANAL]
-            : ['status' => 'nao_enviada', 'motivo' => (string) ($r['motivo'] ?? 'falha_envio'), 'canal' => self::CANAL];
+        if ($r['enviado']) {
+            return ['status' => 'enviada', 'motivo' => null, 'canal' => self::CANAL];
+        }
+        $motivo = $r['motivo'];
+
+        return ['status' => 'nao_enviada', 'motivo' => $motivo !== null && $motivo !== '' ? $motivo : 'falha_envio', 'canal' => self::CANAL];
     }
 
     // ── montagem por regra ────────────────────────────────────────────────
