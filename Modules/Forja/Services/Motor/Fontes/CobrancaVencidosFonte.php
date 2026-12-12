@@ -130,7 +130,7 @@ final class CobrancaVencidosFonte implements FonteDeTarefas
             if ($titulos === []) {
                 continue;
             }
-            $atrasos = array_intersect_key($g['atrasos'] ?? [], $titulos);
+            $atrasos = array_intersect_key($g['atrasos'], $titulos);
             $g['titulos'] = $titulos;
             $g['atrasos'] = $atrasos;
             $g['total'] = round(array_sum($titulos), 2);

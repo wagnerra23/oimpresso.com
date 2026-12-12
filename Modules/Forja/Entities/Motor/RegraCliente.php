@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tipo
  * @property string|null $valor
  * @property int|null $criado_por
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class RegraCliente extends Model
 {

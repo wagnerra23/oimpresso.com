@@ -466,17 +466,17 @@ final class ConferenciaDeCobrancas
             $chave = $clienteId !== null ? 'cliente:'.$clienteId : ($descricao !== '' ? 'avulso:'.mb_strtolower($descricao) : null);
             $saida[] = [
                 'id'             => (int) $l->id,
-                'numero'         => isset($l->numero) && $l->numero !== null ? (string) $l->numero : null,
+                'numero'         => isset($l->numero) ? (string) $l->numero : null,
                 'cliente_id'     => $clienteId,
                 'cliente'        => $nomeContato !== '' ? $nomeContato : ($descricao !== '' ? $descricao : 'Cliente sem nome'),
                 'chave_cliente'  => $chave,
-                'cliente_existe' => isset($l->contato_id) && $l->contato_id !== null,
+                'cliente_existe' => isset($l->contato_id),
                 'celular'        => isset($l->contato_celular) ? (string) $l->contato_celular : null,
                 'valor_total'    => isset($l->valor_total) ? round((float) $l->valor_total, 2) : round((float) $l->valor_aberto, 2),
                 'valor_aberto'   => round((float) $l->valor_aberto, 2),
-                'emissao'        => isset($l->emissao) && $l->emissao !== null ? substr((string) $l->emissao, 0, 10) : null,
+                'emissao'        => isset($l->emissao) ? substr((string) $l->emissao, 0, 10) : null,
                 'vencimento'     => substr((string) $l->vencimento, 0, 10),
-                'venda_data'     => isset($l->venda_data) && $l->venda_data !== null ? substr((string) $l->venda_data, 0, 10) : null,
+                'venda_data'     => isset($l->venda_data) ? substr((string) $l->venda_data, 0, 10) : null,
                 'status'         => (string) $l->status,
             ];
         }

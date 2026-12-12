@@ -161,7 +161,7 @@ final class DecisaoDoDono
         $saida = ['aprovadas' => [], 'falhas' => []];
         $vistos = [];
         foreach ($itens as $item) {
-            $id = (int) ($item['tarefa'] ?? 0);
+            $id = (int) $item['tarefa'];
             if ($id <= 0 || isset($vistos[$id])) {
                 continue;
             }

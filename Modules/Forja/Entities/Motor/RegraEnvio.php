@@ -26,6 +26,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $min_titulos_pagos
  * @property bool $ativo
  * @property int $criado_por
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class RegraEnvio extends Model
 {
