@@ -463,5 +463,10 @@ Route::group(
         // Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498).
         Route::post('/regras-envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarRegraEnvio'])
             ->name('forja.motor.regras-envio.salvar');
+        // Conferência das cobranças: títulos a receber suspeitos, que o motor não cobra até o dono conferir.
+        Route::get('/conferencia', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'index'])
+            ->name('forja.motor.conferencia');
+        Route::post('/conferencia/{titulo}', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'marcar'])
+            ->whereNumber('titulo')->name('forja.motor.conferencia.marcar');
     }
 );

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Candidata;
+use Modules\Forja\Services\Motor\ConferenciaDeCobrancas;
 use Modules\Forja\Services\Motor\ContextoDoCiclo;
 use Modules\Forja\Services\Motor\PrevisaoDeAtraso;
 
@@ -25,6 +26,9 @@ use Modules\Forja\Services\Motor\PrevisaoDeAtraso;
  * Quem já deve vencido ou tem título grande vencendo cai pela regra de conflito
  * (`cobrar_cliente` / `lembrar_titulo_grande` no mesmo assunto): um cartão por cliente.
  * Rendeu = ao menos `sucesso_min_percent` do valor em jogo baixado ATÉ o vencimento.
+ * Título suspeito na conferência das cobranças (ConferenciaDeCobrancas), com motivo que o
+ * dono ainda não conferiu, nunca entra no lembrete: sai do grupo e a conta é refeita
+ * (contador `conferencia_suspeitos`). Uma leitura da conferência por ciclo.
  *
  * Tier 0 (ADR 0093/0141): `business_id` do ciclo em TODA consulta, inclusive em `contacts`.
  */
@@ -32,7 +36,10 @@ final class AtrasoPrevistoFonte implements FonteDeTarefas
 {
     public const ACAO = 'lembrar_antes_vencimento';
 
-    public function __construct(private readonly PrevisaoDeAtraso $previsao = new PrevisaoDeAtraso) {}
+    public function __construct(
+        private readonly PrevisaoDeAtraso $previsao = new PrevisaoDeAtraso,
+        private readonly ConferenciaDeCobrancas $conferencia = new ConferenciaDeCobrancas,
+    ) {}
 
     public function objetivo(): string
     {
@@ -53,6 +60,10 @@ final class AtrasoPrevistoFonte implements FonteDeTarefas
     {
         $diasAFrente = max(0, (int) $ctx->cfg('previsao_atraso_dias_a_frente', 5));
         $grupos = $this->coletar($ctx->businessId, $ctx->hoje, $diasAFrente);
+        if ($grupos === []) {
+            return [];
+        }
+        $grupos = self::semSuspeitos($grupos, $this->conferencia->idsBloqueados($ctx->businessId, $ctx->hoje), $ctx);
         if ($grupos === []) {
             return [];
         }
@@ -170,6 +181,45 @@ final class AtrasoPrevistoFonte implements FonteDeTarefas
             'rs_recuperado' => $recebido,
             'dados'         => ['aberto_na_proposta' => $original, 'recebido_ate_vencimento' => $recebido],
         ];
+    }
+
+    /**
+     * Tira dos grupos os títulos bloqueados pela conferência e refaz total, quantidade e
+     * menor prazo. Grupo que fica vazio sai.
+     *
+     * @param  array<int, array{cliente: string, total: float, quantidade: int, menor_dias: int, titulos: array<int, float>, vencimentos: array<int, string>}>  $grupos
+     * @param  array<int, true>  $bloqueados
+     * @return array<int, array{cliente: string, total: float, quantidade: int, menor_dias: int, titulos: array<int, float>, vencimentos: array<int, string>}>
+     */
+    private static function semSuspeitos(array $grupos, array $bloqueados, ContextoDoCiclo $ctx): array
+    {
+        if ($bloqueados === []) {
+            return $grupos;
+        }
+        $hoje = $ctx->hoje->startOfDay();
+        $saida = [];
+        foreach ($grupos as $clienteId => $g) {
+            $titulos = array_diff_key($g['titulos'], $bloqueados);
+            $tirados = count($g['titulos']) - count($titulos);
+            if ($tirados === 0) {
+                $saida[$clienteId] = $g;
+
+                continue;
+            }
+            $ctx->anotar('conferencia_suspeitos', $tirados);
+            if ($titulos === []) {
+                continue;
+            }
+            $vencimentos = array_intersect_key($g['vencimentos'], $titulos);
+            $g['titulos'] = $titulos;
+            $g['vencimentos'] = $vencimentos;
+            $g['total'] = round(array_sum($titulos), 2);
+            $g['quantidade'] = count($titulos);
+            $g['menor_dias'] = min(array_map(static fn (string $v): int => (int) $hoje->diffInDays(CarbonImmutable::parse($v)->startOfDay()), $vencimentos));
+            $saida[$clienteId] = $g;
+        }
+
+        return $saida;
     }
 
     /** Quanto mais perto do vencimento, mais pressa: lembrar depois não adianta. */
