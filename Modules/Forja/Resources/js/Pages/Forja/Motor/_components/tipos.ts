@@ -17,12 +17,25 @@ export type Mensagem = {
 };
 
 export type EstadoDoCartao = {
-  chave: 'parqueada' | 'recusada' | 'na_fila' | 'feito' | 'esperando' | 'resolvido' | 'parado' | string;
+  chave: 'para_decidir' | 'parqueada' | 'recusada' | 'na_fila' | 'feito' | 'esperando' | 'resolvido' | 'parado' | string;
   rotulo: string;
   detalhe: string | null;
+  // O próximo passo em palavras simples (sempre preenchido nas telas novas).
   proximo: string | null;
   valor: number | null;
+  // true quando o próximo passo é do dono; false quando o motor acompanha sozinho.
+  precisa_de_voce?: boolean;
 };
+
+// Pergunta pronta (SugestoesDoDono): o botão mostra o rótulo e manda a pergunta para a conversa.
+export type Sugestao = { chave: string; rotulo: string; pergunta: string; detalhe: string };
+
+// Botão de uma resposta da conversa. Nenhum decide nada: ver_cartao rola até o cartão (aprovar é
+// lá), perguntar manda outra pergunta para a conversa, abrir vai para uma tela do motor.
+export type AcaoDaConversa =
+  | { tipo: 'ver_cartao'; rotulo: string; tarefa: number }
+  | { tipo: 'perguntar'; rotulo: string; pergunta: string }
+  | { tipo: 'abrir'; rotulo: string; href: string };
 
 export type Cartao = {
   id: number;

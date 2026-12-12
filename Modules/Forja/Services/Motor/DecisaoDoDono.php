@@ -28,6 +28,9 @@ use Modules\Jana\Entities\AcaoAprovacao;
  * outro (texto livre). O motivo fica na tarefa (`motivo` e `explicacao.recusa`).
  *
  * Só tarefa `proposta` da própria empresa pode ser decidida.
+ *
+ * A tela do celular (motor fase 4) decide pelo mesmo caminho e passa `origem: celular`, que vai no
+ * recibo (`contexto.origem`) e na recusa (`explicacao.recusa.origem`). Sem origem = tela do computador.
  */
 final class DecisaoDoDono
 {
@@ -54,6 +57,11 @@ final class DecisaoDoDono
 
     public const LIMITE_LOTE = 50;
 
+    /** De onde veio a decisão, quando não foi a tela do computador: vai no recibo (`contexto.origem`). */
+    public const ORIGEM_CELULAR = 'celular';
+
+    public const ORIGENS = [self::ORIGEM_CELULAR];
+
     public function __construct(
         private readonly ExecutorDeAcoes $executor,
         private readonly ChaveDeEnvio $chave,
@@ -63,6 +71,7 @@ final class DecisaoDoDono
      * @param  string|null  $preparadoHash  hash da mensagem que o cartão mostrou (ações ao cliente)
      * @param  string|null  $mensagem  o texto editado pelo dono (null = o texto do sistema)
      * @param  string|null  $motivoTipo  motivo rápido da recusa (null = texto livre, como "outro")
+     * @param  string|null  $origem  de onde veio a decisão (null = tela do computador; `celular` = tela do celular)
      */
     public function decidir(
         int $businessId,
@@ -73,12 +82,16 @@ final class DecisaoDoDono
         ?string $preparadoHash = null,
         ?string $mensagem = null,
         ?string $motivoTipo = null,
+        ?string $origem = null,
     ): Tarefa {
         if ($businessId <= 0 || $userId <= 0) {
             throw new \InvalidArgumentException('Empresa e usuário são obrigatórios.');
         }
         if (! in_array($decisao, [self::APROVAR, self::PARQUEAR, self::RECUSAR], true)) {
             throw new \InvalidArgumentException('Decisão inválida.');
+        }
+        if ($origem !== null && ! in_array($origem, self::ORIGENS, true)) {
+            throw new \InvalidArgumentException('Origem da decisão inválida.');
         }
         $motivo = $motivo !== null ? trim($motivo) : null;
         $motivoTipo = $motivoTipo !== null && $motivoTipo !== '' ? $motivoTipo : null;
@@ -92,7 +105,7 @@ final class DecisaoDoDono
             }
         }
 
-        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo): Tarefa {
+        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo, $origem): Tarefa {
             /** @var Tarefa $tarefa */
             $tarefa = Tarefa::query()
                 ->where('business_id', $businessId)
@@ -117,7 +130,7 @@ final class DecisaoDoDono
             ];
 
             if ($decisao === self::RECUSAR) {
-                $dados = array_merge($dados, $this->recusa($businessId, $tarefa, $userId, $motivoTipo ?? self::MOTIVO_OUTRO, $motivo, $agora));
+                $dados = array_merge($dados, $this->recusa($businessId, $tarefa, $userId, $motivoTipo ?? self::MOTIVO_OUTRO, $motivo, $agora, $origem));
             }
 
             if ($decisao === self::APROVAR && Schema::hasTable('jana_acao_aprovacoes')) {
@@ -127,6 +140,9 @@ final class DecisaoDoDono
                 if ($aprovado !== null) {
                     $previa = $aprovado['previa'];
                     $contexto += $aprovado['contexto'];
+                }
+                if ($origem !== null) {
+                    $contexto['origem'] = $origem;
                 }
                 $recibo = AcaoAprovacao::query()->create([
                     'business_id' => $businessId,
@@ -151,9 +167,10 @@ final class DecisaoDoDono
      * sozinho, exatamente como a aprovação de um cartão: um que falha não derruba os outros.
      *
      * @param  list<array{tarefa: int, preparado_hash?: ?string, mensagem?: ?string}>  $itens
+     * @param  string|null  $origem  como em `decidir` (null = tela do computador)
      * @return array{aprovadas: list<int>, falhas: list<array{tarefa: int, erro: string}>}
      */
-    public function aprovarLote(int $businessId, array $itens, int $userId): array
+    public function aprovarLote(int $businessId, array $itens, int $userId, ?string $origem = null): array
     {
         if (count($itens) > self::LIMITE_LOTE) {
             throw new \InvalidArgumentException('Aprove no máximo '.self::LIMITE_LOTE.' de uma vez.');
@@ -167,7 +184,7 @@ final class DecisaoDoDono
             }
             $vistos[$id] = true;
             try {
-                $this->decidir($businessId, $id, self::APROVAR, $userId, null, $item['preparado_hash'] ?? null, $item['mensagem'] ?? null);
+                $this->decidir($businessId, $id, self::APROVAR, $userId, null, $item['preparado_hash'] ?? null, $item['mensagem'] ?? null, null, $origem);
                 $saida['aprovadas'][] = $id;
             } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
                 $saida['falhas'][] = ['tarefa' => $id, 'erro' => 'Tarefa não encontrada.'];
@@ -266,10 +283,13 @@ final class DecisaoDoDono
      *
      * @return array<string, mixed> campos a mais para a tarefa
      */
-    private function recusa(int $businessId, Tarefa $tarefa, int $userId, string $tipo, ?string $texto, Carbon $agora): array
+    private function recusa(int $businessId, Tarefa $tarefa, int $userId, string $tipo, ?string $texto, Carbon $agora, ?string $origem = null): array
     {
         $nota = $texto !== null && $texto !== '' ? mb_substr($texto, 0, 500) : null;
         $recusa = ['tipo' => $tipo, 'rotulo' => self::MOTIVOS[$tipo], 'nota' => $nota, 'por' => $userId, 'em' => $agora->toIso8601String()];
+        if ($origem !== null) {
+            $recusa['origem'] = $origem;
+        }
 
         if ($tipo === self::MOTIVO_JA_FALEI) {
             $dias = max(1, (int) config('projectmgmt.motor.silencio_ja_falei_dias', 14));

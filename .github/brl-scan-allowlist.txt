@@ -354,3 +354,22 @@ expect($r['resposta'])->toContain('Criei a proposta "Cobrar João Silva: R$
 expect($r->texto)->toContain('Vendas do mês até ontem (11 dias): R$
 expect(ResumoDaManha::numerosConferem('Vendas 12% acima de dezembro de 2025 (R$
 ->and($r->texto)->toContain('vendas do mês R$
+# 2026-12-12 — cartão do motor no título (CartaoNoTituloTest): valor fictício de fixture, empresas 1 e 2 sintéticas.
+->and($r['suspeito']['motivos'][0]['explicacao'])->toContain(
+# 2026-12-12 — motor fase 4, tela do celular e aviso ao dono: valores fictícios de fixture (empresas 1 e 2 sintéticas).
+aviso ao dono "Você tem 2 cobranças para aprovar hoje, total R$ 
+toStartWith('Você tem 2 cobranças para aprovar hoje, total R$ 
+toBe('Você tem 1 cobrança para aprovar hoje, total R$ 
+$editado = "Oi Ana, ficou em aberto o R-101 (R$ 
+# 2026-12-12 — motor fase 4, sugestões do dono (MotorSugestoesTest): valores fictícios de fixture nas
+# asserções, empresas 1 e 2 sintéticas. Nenhum é dado de cliente.
+['detalhe'])->toBe('R$ 
+maiores vencidos a receber (de 4 clientes com vencido, R$ 
+Já está nas suas decisões (tarefa #'.$viva->id
+->toContain('2. Loja Beta: R$ 
+->toContain('3. Papelaria Gama: R$ 
+títulos para conferir, somando R$ 
+->toContain('- Vencido há mais de um ano: 1 (R$ 
+->toContain('- Cliente sem celular: 1 (R$ 
+costuma pagar com 12 dias de atraso (8 de 10 títulos) (tarefa #'.$a->id
+['detalhe'])->toBe('Furo de R$ 

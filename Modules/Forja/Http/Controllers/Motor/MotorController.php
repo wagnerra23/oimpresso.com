@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Forja\Http\Controllers\Motor;
 
 use App\Http\Controllers\Controller;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,9 @@ use Modules\Forja\Services\Motor\Acoes\AcaoDeCobranca;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
+use Modules\Forja\Services\Motor\CartaoDoTitulo;
+use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
+use Modules\Forja\Services\Motor\Celular\LinkDoCelular;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
@@ -28,6 +32,7 @@ use Modules\Forja\Services\Motor\PainelDoDono;
 use Modules\Forja\Services\Motor\RegraDeEnvioDoDono;
 use Modules\Forja\Services\Motor\RegrasDoDono;
 use Modules\Forja\Services\Motor\RelatorioMensal;
+use Modules\Forja\Services\Motor\SugestoesDoDono;
 
 /**
  * Tela do dono: as tarefas que o motor propôs hoje, com a conta de cada uma, e os
@@ -52,12 +57,23 @@ use Modules\Forja\Services\Motor\RelatorioMensal;
  * por regra com os números da empresa, citando as fontes. A conversa nunca muda
  * configuração nem decide tarefa; a pergunta é dado, não instrução. A única regra que ela
  * cria é "não cobrar o João", dita pelo dono.
+ *
+ * Cartão dentro do título (`cartaoDoTitulo`): o mesmo cartão, em JSON, para um título a receber
+ * da Visão Unificada do financeiro. Só leitura; as decisões continuam em `decidir`.
+ * O dono não precisa saber pedir: `sugestoes` traz até 4 perguntas prontas montadas por regra
+ * com os dados da empresa ({@see SugestoesDoDono}); a resposta pode trazer botões (`acoes`) que
+ * só levam ao cartão, a outra pergunta ou à conferência. Cada cartão traz o próximo passo
+ * (`estado.proximo`) e se precisa do dono (`estado.precisa_de_voce`), para o filtro
+ * "Só o que precisa de mim".
  */
 class MotorController extends Controller
 {
     public function index(Request $request): Response
     {
         $businessId = $this->empresaDoDono($request);
+        $chave = app(ChaveDeEnvio::class);
+        $envioLigado = $chave->ligado($businessId);
+        $estadoDoCartao = app(EstadoDoCartao::class);
 
         $propostas = Tarefa::query()
             ->where('business_id', $businessId)
@@ -67,7 +83,11 @@ class MotorController extends Controller
             ->orderBy('id')
             ->limit(50)
             ->get()
-            ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemDoCartao($businessId, $t)))
+            ->map(function (Tarefa $t) use ($businessId, $estadoDoCartao, $envioLigado): array {
+                $mensagem = $this->mensagemDoCartao($businessId, $t);
+
+                return $this->cartao($t, $mensagem, $estadoDoCartao->estadoDaProposta($t, $mensagem, $envioLigado));
+            })
             ->values();
 
         $decididasTarefas = Tarefa::query()
@@ -78,7 +98,7 @@ class MotorController extends Controller
             ->orderByDesc('decidida_em')
             ->limit(20)
             ->get();
-        $estados = app(EstadoDoCartao::class)->estados($businessId, $decididasTarefas);
+        $estados = $estadoDoCartao->estados($businessId, $decididasTarefas);
         $decididas = $decididasTarefas
             ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null))
             ->values();
@@ -101,7 +121,6 @@ class MotorController extends Controller
         $painel = app(PainelDoDono::class);
         $user = $request->user();
         $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
-        $chave = app(ChaveDeEnvio::class);
 
         return Inertia::render('Forja/Motor/Index', [
             'resumo'     => $painel->resumoDoDia($businessId, $abertoPeloDono),
@@ -119,14 +138,64 @@ class MotorController extends Controller
                 'tratado'  => ['medidas' => (clone $tratadoMedido)->count(), 'sucessos' => (clone $tratadoMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $tratadoMedido)->sum('rs_recuperado'), 2)],
                 'controle' => ['medidas' => (clone $controleMedido)->count(), 'sucessos' => (clone $controleMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $controleMedido)->sum('rs_recuperado'), 2)],
             ],
-            'envioLigado'   => $chave->ligado($businessId),
+            'envioLigado'   => $envioLigado,
             'envio'         => $this->envioParaTela($businessId, $chave),
             'regrasCliente' => app(RegrasDoDono::class)->lista($businessId),
             'regrasEnvio'   => app(RegraDeEnvioDoDono::class)->lista($businessId),
             'motivosRecusa' => array_map(fn (string $k, string $v) => ['chave' => $k, 'rotulo' => $v], array_keys(DecisaoDoDono::MOTIVOS), DecisaoDoDono::MOTIVOS),
             'conversa'      => $this->conversaRecente($businessId),
+            'sugestoes'     => app(SugestoesDoDono::class)->sugestoes($businessId),
             'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
+            'avisoCelular'  => [
+                'empresa' => (bool) Politica::query()->where('business_id', $businessId)->value('resumo_whatsapp'),
+                'sistema' => AvisoAoDonoNoCelular::sistemaLigado(),
+                'horas'   => LinkDoCelular::horas(),
+            ],
         ]);
+    }
+
+    /**
+     * O cartão vivo do motor que envolve um título a receber, para a Visão Unificada do
+     * financeiro mostrar dentro do título (CartaoDoTitulo). Mesma checagem de dono da tela:
+     * quem não é dono recebe 403 e o financeiro esconde o cartão. Título de outra empresa: 404.
+     * `situacao`: `cartao` (proposta ou decidida, no formato do CartaoProposta), `suspeito`
+     * (a conferência segura a cobrança; vai o motivo, sem cartão) ou `vazio`.
+     */
+    public function cartaoDoTitulo(Request $request, int $titulo, CartaoDoTitulo $servico): JsonResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $achado = $servico->procurar($businessId, $titulo, CarbonImmutable::now('America/Sao_Paulo')->startOfDay());
+        abort_if($achado === null, 404, 'Título não encontrado.');
+
+        $t = $achado['tarefa'];
+        $cartao = null;
+        if ($t !== null) {
+            if ($t->status === Tarefa::PROPOSTA) {
+                $cartao = $this->cartao($t, $this->mensagemDoCartao($businessId, $t), [
+                    'chave'   => 'proposta',
+                    'rotulo'  => 'Esperando a sua decisão',
+                    'detalhe' => null,
+                    'proximo' => 'Nada vai para o cliente sem a sua aprovação.',
+                    'valor'   => null,
+                ]);
+            } else {
+                $estados = app(EstadoDoCartao::class)->estados($businessId, [$t]);
+                $cartao = $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null);
+            }
+        }
+
+        return response()->json([
+            'titulo_id'      => $achado['titulo_id'],
+            'situacao'       => $achado['suspeito'] !== [] ? 'suspeito' : ($cartao !== null ? 'cartao' : 'vazio'),
+            'cartao'         => $cartao,
+            'outros_titulos' => $achado['outros_titulos'],
+            'suspeito'       => $achado['suspeito'] !== [] ? [
+                'motivos' => $achado['suspeito'],
+                'href'    => '/forja/motor/conferencia',
+            ] : null,
+            'envio_ligado'   => app(ChaveDeEnvio::class)->ligado($businessId),
+            'motivos_recusa' => array_map(fn (string $k, string $v) => ['chave' => $k, 'rotulo' => $v], array_keys(DecisaoDoDono::MOTIVOS), DecisaoDoDono::MOTIVOS),
+        ], 200, ['Cache-Control' => 'no-store']);
     }
 
     /**
@@ -152,27 +221,33 @@ class MotorController extends Controller
     }
 
     /**
-     * As últimas 10 trocas da conversa da empresa, da mais antiga para a mais nova.
+     * As últimas 10 trocas da conversa da empresa, da mais antiga para a mais nova. Os botões
+     * (`acoes`) são refeitos das fontes com o estado de agora (proposta ainda aberta, decidida na
+     * semana); os botões próprios de uma resposta (ex.: "Montar cobrança") só vêm na hora.
      *
      * @return list<array<string, mixed>>
      */
     private function conversaRecente(int $businessId): array
     {
-        return Conversa::query()
+        $trocas = Conversa::query()
             ->where('business_id', $businessId)
             ->orderByDesc('id')
             ->limit(10)
             ->get()
             ->reverse()
-            ->map(fn (Conversa $c) => [
+            ->values();
+        $acoes = app(ConversaComDono::class)->acoesDasFontes($businessId, $trocas->map(fn (Conversa $c): array => $c->fontes ?? [])->all());
+
+        return $trocas
+            ->map(fn (Conversa $c, int $i) => [
                 'id'           => $c->id,
                 'pergunta'     => $c->pergunta,
                 'resposta'     => $c->resposta,
                 'fontes'       => $c->fontes ?? [],
                 'redigido_por' => $c->redigido_por,
+                'acoes'        => $acoes[$i] ?? [],
                 'criada_em'    => $c->created_at?->toIso8601String(),
             ])
-            ->values()
             ->all();
     }
 
@@ -269,6 +344,28 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => $msg]);
     }
 
+    /**
+     * Liga ou desliga o aviso diário ao dono no celular (motor fase 4), na política da empresa
+     * (`resumo_whatsapp`, false por padrão). Só vale com a chave do sistema também ligada.
+     */
+    public function avisoCelular(Request $request): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate(['ligado' => ['required', 'boolean']]);
+        $ligado = (bool) $dados['ligado'];
+
+        Politica::query()->updateOrCreate(['business_id' => $businessId], ['resumo_whatsapp' => $ligado]);
+        Log::info('forja.motor.aviso_celular.alterado', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'ligado' => $ligado]);
+
+        $msg = ! $ligado
+            ? 'Aviso no celular desligado.'
+            : (AvisoAoDonoNoCelular::sistemaLigado()
+                ? 'Aviso no celular ligado. Em dia útil, das 8h às 18h, você recebe um aviso por dia quando houver decisão esperando.'
+                : 'Ligado na sua empresa, mas o aviso no celular ainda está desligado no sistema: por enquanto nada é mandado.');
+
+        return back()->with('status', ['success' => 1, 'msg' => $msg]);
+    }
+
     /** Regra do dono para um cliente: não cobrar, ou o tom da mensagem (padrão = sem regra de tom). */
     public function salvarRegraCliente(Request $request, RegrasDoDono $regras): RedirectResponse
     {
@@ -344,7 +441,7 @@ class MotorController extends Controller
      * @param  array<string, mixed>|null  $estado
      * @return array<string, mixed>
      */
-    private function cartao(Tarefa $t, ?array $mensagem = null, ?array $estado = null): array
+    protected function cartao(Tarefa $t, ?array $mensagem = null, ?array $estado = null): array
     {
         $e = (array) $t->explicacao;
 
@@ -384,7 +481,7 @@ class MotorController extends Controller
      *
      * @return array<string, mixed>|null
      */
-    private function mensagemDoCartao(int $businessId, Tarefa $t): ?array
+    protected function mensagemDoCartao(int $businessId, Tarefa $t): ?array
     {
         $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);
         if ($acao === null || ! $acao->chegaAoCliente()) {
@@ -450,7 +547,7 @@ class MotorController extends Controller
     }
 
     /** O que aconteceu ao aprovar, sem prometer envio que não vai acontecer. */
-    private function textoDaAprovacao(int $businessId, Tarefa $t): string
+    protected function textoDaAprovacao(int $businessId, Tarefa $t): string
     {
         $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);
         if ($acao === null) {

@@ -150,10 +150,7 @@ final class ConferenciaDeCobrancas
         if ($analise === []) {
             return [];
         }
-        $bloqueiam = array_flip(array_values(array_filter(
-            (array) config('projectmgmt.motor.conferencia_bloqueia', array_keys(self::MOTIVOS)),
-            static fn ($m): bool => is_string($m) && isset(self::MOTIVOS[$m]),
-        )));
+        $bloqueiam = self::motivosQueBloqueiam();
         $conferidos = $this->conferidos($businessId);
 
         $saida = [];
@@ -168,6 +165,54 @@ final class ConferenciaDeCobrancas
         ksort($saida);
 
         return $saida;
+    }
+
+    /**
+     * Por que o motor não cobra UM título: os motivos que ainda bloqueiam a cobrança dele
+     * (sem os já conferidos e só os de `projectmgmt.motor.conferencia_bloqueia`), na ordem da
+     * tela. Lista vazia = o motor pode cobrar. Usado pelo cartão dentro do título no financeiro.
+     *
+     * @return list<array{motivo: string, rotulo: string, explicacao: string}>
+     */
+    public function motivosDoTitulo(int $businessId, int $tituloId, CarbonImmutable $hoje): array
+    {
+        if ($tituloId <= 0) {
+            return [];
+        }
+        $titulo = null;
+        foreach ($this->analisar($businessId, $hoje) as $t) {
+            if ($t['id'] === $tituloId) {
+                $titulo = $t;
+                break;
+            }
+        }
+        if ($titulo === null) {
+            return [];
+        }
+        $bloqueiam = self::motivosQueBloqueiam();
+        $conferidos = $this->conferidos($businessId);
+
+        $saida = [];
+        foreach ($titulo['motivos'] as $motivo => $explicacao) {
+            if (isset($bloqueiam[$motivo]) && ! isset($conferidos[$tituloId.'|'.$motivo])) {
+                $saida[] = ['motivo' => $motivo, 'rotulo' => self::MOTIVOS[$motivo], 'explicacao' => $explicacao];
+            }
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Motivos que impedem a cobrança, de `projectmgmt.motor.conferencia_bloqueia` (padrão: todos).
+     *
+     * @return array<string, int>
+     */
+    private static function motivosQueBloqueiam(): array
+    {
+        return array_flip(array_values(array_filter(
+            (array) config('projectmgmt.motor.conferencia_bloqueia', array_keys(self::MOTIVOS)),
+            static fn ($m): bool => is_string($m) && isset(self::MOTIVOS[$m]),
+        )));
     }
 
     /**

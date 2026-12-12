@@ -4,7 +4,7 @@ page: /financeiro/unificado
 component: resources/js/Pages/Financeiro/Unificado/Index.tsx
 owner: wagner
 status: live
-last_validated: "2026-12-10"
+last_validated: "2026-12-12"
 intent_contract: governance/design/contracts/financeiro-unificado.intent.json
 intent_auditor: scripts/auditar-intencao-fluxo.mjs
 parent_module: Financeiro
@@ -18,7 +18,7 @@ bundle_source: financeiro-page.jsx
 canon_method: Bundle copy CSS 9054 LOC inteiro (regra Tier 0 feedback-cowork-bundle-aplicar-inteiro) — Ondas 12-21
 runbook: memory/requisitos/Financeiro/RUNBOOK-unificado.md
 tier: A
-charter_version: 23
+charter_version: 24
 related_visual_comparison: memory/requisitos/Financeiro/financeiro-unificado-visual-comparison.md
 ---
 
@@ -26,6 +26,7 @@ related_visual_comparison: memory/requisitos/Financeiro/financeiro-unificado-vis
 
 > **Status:** F3 entregue (PR #349). Charter retroativo (sessão 2026-05-09 audit) — sem `Index.charter.md` original, divergências do ADR ui/0002 documentadas abaixo.
 > Persona: **Eliana [E]** — financeiro escritório, densidade alta, atalhos teclado.
+> **v24 (2026-12-12) · cartão do motor dentro do título (Forja, ADR 0496/0497):** o drawer do título **a receber** mostra, logo abaixo do veredito, o cartão do motor de decisão que envolve aquele título (`CartaoNoTitulo`, componente do módulo Forja importado por caminho relativo, como em `Pages/Associacoes/Painel.tsx`). Proposta pendente: a mensagem exata, editar o texto, aprovar com o texto visto, parquear e recusar com motivo, pelo mesmo `POST /forja/motor/{tarefa}/decidir`. Tarefa decidida: o estado (esperando o cliente, resolvido, parado). Título suspeito na conferência: "O motor não cobra este título: <motivo>" com link para `/forja/motor/conferencia`. Dados de `GET /forja/motor/titulo/{id}/cartao`; quem não é dono da empresa recebe 403 e o bloco não aparece. **Ligação só no front, por HTTP:** nenhuma classe PHP do Financeiro conhece o motor (ratchet do grafo de módulos). Título a pagar não mostra nada. UC-FMOT-01; casos completos em `Modules/Forja/.../Motor/Index.casos.md` (UC-MOTOR-140..146).
 > **v23 (2026-12-10) · não se cancela título com pagamento (decisão [W] "Sim, siga"):** o cancelar em lote pula o título com **baixa ativa** (não é estorno e nenhum estorno aponta — `Titulo::idsComBaixaAtiva`, a mesma noção do resto do módulo) e diz quantos pulou e por quê; lote só com títulos pagos = erro de validação *"Este título tem pagamento registrado. Estorne o pagamento antes de cancelar."*. A trava se repete no próprio UPDATE. A confirmação (`_components/FinCancelarLoteSheet.tsx`) lê `tem_baixa_ativa` do payload, conta os pagos à parte e desabilita o Cancelar com a explicação quando não sobra nenhum. Motivo: o dinheiro que entrou ficava num título cancelado e recebido/pago divergia entre telas. UC-FCAN-01..06.
 > **v22 (2026-07-14) · US-FIN-038 (PR1/3 — Visão Unificada):** linhas/drawer pagos SEM vinculação bancária (baixa com `conta_bancaria_id NULL`, ADR 0175) passam a mostrar o pill **"Conta indefinida"** (warning leve amber, dark-aware) no lugar do "—" na coluna Conta — o próprio pill é o CTA (link `/financeiro/contas-bancarias`). Backend: `shapeTitulo.conta_indefinida` (não mexe em valor). Componente reusável `_components/FinPillContaIndefinida.tsx` (ContasReceber/Cobranca herdam nas PRs 2/3). GUARD `UnificadoContaIndefinidaGuardTest` (G1 null→pill · G2 vinculada→sem pill · G3 sem baixa→sem pill), lane financeiro-pest. UC-F05.
 > **v21 (2026-07-13) · intenção e estados verificáveis:** o charter aponta para `financeiro-unificado.intent.json`, que transforma cinco fluxos críticos em evidências verificáveis. O empty state e Cmd+K de "Novo lançamento" passam a abrir o mesmo `TituloCreateSheet` de "Novo recebimento" — nunca a rota legada `/financeiro/unificado/novo`. `default`, `empty`, `loading`, `dark` e `error` entram no manifesto L2; o runner usa tenant vazio, defer congelado, tema em memória e flash de erro, sem contaminar produção.
@@ -137,6 +138,8 @@ Tela única de **fluxo financeiro do mês** que mistura **Pagar / Pagas / Recebe
   - **Audit trail determinístico** (5 kinds: create / categorize / edit / concil / alert) derivado do row sem persistência — exibido no drawer
   - **Frescor pill** 6 estados (paid · overdue · today · warning · soon · fresh) derivado de `vencimento`+`liquidacao` — compact ao lado do StatusPill na linha e full no drawer
 - 5 KPI cards: Saldo previsto · Recebido · A receber · Pago · A pagar (com qtd de baixas/títulos)
+- **Cartão do motor no título a receber** (2026-12-12, charter v24): bloco `cartao-no-titulo` no drawer, abaixo do veredito, só para `kind = receivable` e só para o dono da empresa (403 esconde). Aprovar, editar o texto, parquear e recusar com motivo usam as rotas do motor (Forja); o Financeiro não ganha rota nem PHP novo. Suspeito na conferência: aviso com o motivo e link para a conferência, sem cartão.
+
 - KPI cards **clicáveis** — cada um filtra a tabela pra tab correspondente (drill-down ADR ui/0002)
 - Filter chips: Todas, Aberto, Receber, Pagar, Recebidas, Pagas, Atraso
 - Dropdowns: Conta bancária, Categoria

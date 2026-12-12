@@ -2,6 +2,7 @@
 // exata (canal, destinatário com o celular mascarado e o texto). O dono pode editar o
 // texto; valor e destinatário vêm do sistema. Aprovar manda o hash do que ele viu: se a
 // mensagem mudou no caminho (um título foi pago), o servidor recusa e pede para conferir.
+// No pé, "Próximo passo": o que o dono faz neste cartão, dito pelo servidor (EstadoDoCartao).
 
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
@@ -31,13 +32,15 @@ const AVISO: Record<string, { rotulo: string; variant: 'danger' | 'warning' | 'n
 
 type Props = {
   c: Cartao;
+  // Realce rápido quando o dono chega aqui por um botão da conversa.
+  destacado?: boolean;
   envioLigado: boolean;
   motivos: MotivoRecusa[];
   selecionado: boolean;
   onSelecionar: (id: number, item: ItemDoLote | null) => void;
 };
 
-export default function CartaoProposta({ c, envioLigado, motivos, selecionado, onSelecionar }: Props) {
+export default function CartaoProposta({ c, destacado = false, envioLigado, motivos, selecionado, onSelecionar }: Props) {
   const erros = (usePage().props as { errors?: Record<string, string> }).errors ?? {};
   const erroDaqui = erros.tarefa === String(c.id) ? erros.decisao : null;
 
@@ -95,7 +98,11 @@ export default function CartaoProposta({ c, envioLigado, motivos, selecionado, o
         : 'Aprovar (não manda mensagem)';
 
   return (
-    <Card data-contract="cartao-proposta" data-testid={`motor-proposta-${c.id}`}>
+    <Card
+      data-contract="cartao-proposta"
+      data-testid={`motor-proposta-${c.id}`}
+      className={destacado ? 'ring-2 ring-primary' : undefined}
+    >
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -209,6 +216,12 @@ export default function CartaoProposta({ c, envioLigado, motivos, selecionado, o
               </Button>
             </div>
           </details>
+        )}
+
+        {c.estado?.proximo && (
+          <p data-contract="proximo-passo" className="text-xs">
+            <span className="font-medium">Próximo passo:</span> {c.estado.proximo}
+          </p>
         )}
 
         {erroDaqui && (
