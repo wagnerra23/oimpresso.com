@@ -12,6 +12,8 @@ use Modules\Forja\Console\Commands\HandoffStaleAlertCommand;
 use Modules\Forja\Console\Commands\GenerateBriefCommand;
 use Modules\Forja\Console\Commands\SkillTierReviewCommand;
 use Modules\Forja\Console\Commands\SeedActorsCommand;
+use Modules\Forja\Console\Commands\Motor\MotorCicloCommand;
+use Modules\Forja\Console\Commands\Motor\MotorSaudeCommand;
 use Modules\Forja\Services\DecisionLinksService;
 use Modules\Forja\Services\ProjectDecomposerService;
 use Modules\Forja\Services\ToolRegistry;
@@ -75,6 +77,10 @@ class ForjaServiceProvider extends ServiceProvider
                 // app/Console/Kernel.php — se sair do registro, o cron morre calado.
                 HandoffIngestCommand::class,
                 HandoffStaleAlertCommand::class,
+                // Motor de decisão (ADR 0496): ciclo diário 05:30 BRT em live
+                // (app/Console/Kernel.php) + saúde agregada para o time.
+                MotorCicloCommand::class,
+                MotorSaudeCommand::class,
             ]);
         }
 

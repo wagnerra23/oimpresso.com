@@ -225,6 +225,22 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Motor de decisão (ADR 0496) — ciclo diário por empresa: mede o que as
+        // cobranças aprovadas renderam, lê os sinais do caixa e propõe tarefas ao
+        // dono em /forja/motor. Não envia nada a cliente (ADR 0497 segue proposta).
+        // 05:30 BRT: antes do dono abrir o dia; cada empresa roda isolada.
+        $schedule->command('forja:motor:ciclo --business=all')
+            ->dailyAt('05:30')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-ciclo-daily')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:ciclo FALHOU — o dono fica sem as tarefas do dia (investigar "forja.motor.ciclo" no laravel.log)'
+                );
+            });
+
         // MEM-MET-3 (ADRs 0050+0051) — apura 8 métricas obrigatórias + 3 RAGAS
         // por business + plataforma, gravando 1 linha/dia em
         // copiloto_memoria_metricas via upsert idempotente.

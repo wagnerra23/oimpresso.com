@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Forja\Entities\Motor;
+
+use App\Concerns\HasBusinessScope;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Política do motor por empresa: liga/desliga, limiar de aviso e canais externos (desligados por padrão).
+ *
+ * Tier 0 (ADR 0093): HasBusinessScope filtra pela empresa da sessão. Em CLI o
+ * escopo não filtra — o ciclo passa `business_id` explícito em toda consulta.
+ *
+ * @see memory/decisions/0496-motor-de-decisao-regra-medida-ia-so-escreve.md
+ */
+class Politica extends Model
+{
+    use HasBusinessScope;
+
+    protected $table = 'forja_motor_politicas';
+
+    protected $fillable = ['business_id', 'ligado', 'limiar_aviso', 'max_imediatos_dia', 'resumo_whatsapp', 'envio_cliente'];
+
+    protected $casts = ['ligado' => 'boolean', 'limiar_aviso' => 'float', 'max_imediatos_dia' => 'integer', 'resumo_whatsapp' => 'boolean', 'envio_cliente' => 'boolean'];
+}

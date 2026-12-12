@@ -7,6 +7,7 @@ contains:
   - "RoadmapController — roadmap quarterly (/project-mgmt/roadmap): epics agrupados por target_quarter"
   - "RoadmapGanttController — roadmap Gantt (/forja/roadmap-gantt): tasks no tempo via mcp_cycles+mcp_tasks, com reschedule de due_date por drag-drop. Recebido do Modules/Jana em 2026-08-05 (ADR 0366 §D-B + 0367 D4). CONVIVE com o quarter view acima — são duas leituras do mesmo backlog e nenhuma responde a pergunta da outra (o quarter não tem due_date/blocked_by, o Gantt não tem epic_id); a 0367 D7 diz que o quarter só sai quando o Gantt provar que substitui"
   - "TrabalhoController + TrabalhoService — lista única (/forja/trabalho): funde os TRÊS backlogs que respondiam a mesma pergunta com escopos diferentes (Pages/Forja/Backlog rica project=FORJA · _components/ForjaBacklog enxuta · team-mcp/Tasks todas). Base é a NATIVA (filtros/KPIs/memoização) + a projeção forja_* do cockpit + escopo sem recorte de projeto. US-FORJA-006 DECIDIDA por [W] em 2026-09-02 (PARIDADE §11): venceu o protótipo. A Onda 11 revogou a implementação de /project-mgmt (Pages/Forja/Backlog e Board); as do cockpit (_components/ForjaBacklog e ForjaQuadro) seguem no ar porque o Cockpit ainda as importa — só saem na Onda 3, quando Aprovações virar a landing"
+  - "MotorController + CicloDoMotor + DecisaoDoDono — motor de decisão (/forja/motor, ADR 0496): ciclo diário 05:30 (forja:motor:ciclo) lê títulos vencidos e faturamento de cada empresa, propõe cobranças em ordem de R$ × chance × urgência ÷ minutos × (1 − risco), separa 10% como grupo de controle e mede em 14 dias o que rendeu. Tela do DONO da empresa (Admin#<empresa>); aprovar grava recibo em jana_acao_aprovacoes e não envia nada (envio espera a ADR 0497)"
   - "AprovacoesController + ForjaAprovacoesService — mesa de aprovações (/forja/aprovacoes): fila de mcp_tasks em `pending_approval` (o que espera decisão de [W]) em ordem de espera, e a decisão admitir/parquear/recusar. Superfície da ADR 0368, que fechou a política e deixou o código pra PR próprio; estado+FSM+trava de recusa-sem-motivo já vieram em #5283/#5288. Escrita 100% via TaskCrudService — mesmo chokepoint da tool MCP `tasks-update`, sem 2º caminho"
   - "SearchController — busca cross-task fulltext"
   - "DataController + InstallController (boilerplate)"
@@ -98,6 +99,14 @@ db_tables_owned:
   - mcp_views
   - mcp_inbox_notifications
   - mcp_issue_templates
+  # Motor de decisão (ADR 0496, 2026-12-12). Ao contrário das mcp_*, são dado de
+  # EMPRESA: business_id + escopo global desde o primeiro dia. Só o código em pastas
+  # `Motor/` toca nelas (Tests/Feature/Motor/MotorArquiteturaTest.php).
+  - forja_motor_politicas
+  - forja_motor_sinais
+  - forja_motor_tarefas
+  - forja_motor_resultados  # só-inserção (trigger em MySQL + guarda no model)
+  - forja_motor_pesos
   # Herdadas do ADS (módulo extinto) em 2026-07-31 (ADR 0363). Declaradas aqui porque o E5
   # dropou o núcleo dual-brain e estas 5 FICARAM — cada uma tem consumidor vivo
   # nesta casa. Sem dono declarado, a próxima varredura de deprecação as acharia
