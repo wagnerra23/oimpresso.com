@@ -38,7 +38,7 @@
     },
     "n_quarantine": {
       "status": "measured",
-      "value": 260,
+      "value": 262,
       "unit": "arquivos de teste em quarentena declarada (legacy-quarantine OU era-sqlite)",
       "direction": "down",
       "armed": true,
