@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\EstoqueFixture;
+use Tests\Support\WithSeededTenant;
 
 /**
  * UC-SH-19 — a baixa feita no Financeiro marca a venda paga (ou paga em parte) no núcleo, sem inventar
@@ -32,7 +33,7 @@ use Tests\Support\EstoqueFixture;
  * Tenants: 98 (canônico, ADR 0358) × outro business semeado. Nunca biz=4 nem biz=1.
  * Não roda local (proibicoes.md): lane sells-pest.yml (MySQL).
  */
-uses(DatabaseTransactions::class);
+uses(DatabaseTransactions::class, WithSeededTenant::class);
 
 function ppfUsuario(int $bizId, array $permissoes): User
 {
@@ -119,11 +120,10 @@ beforeEach(function () {
     }
     $this->biz = EstoqueFixture::businessId();
     expect($this->biz)->toBe(98);
-    $this->outra = EstoqueFixture::secondBusinessId();
-    if ($this->outra === null) {
-        $this->markTestSkipped('Lane sem 2º business semeado — contrato entre empresas não exercitável.');
-    }
-    expect($this->outra)->not->toBe(4)->and($this->outra)->not->toBe(1);
+    // A "outra empresa" é o cliente fictício biz=99 (ADR 0101), criado se faltar. O 2º business semeado
+    // da lane é o biz=1, que não entra em fixture.
+    $this->outra = (int) $this->seededSupportClientTenant()->id;
+    expect($this->outra)->toBe(99);
 
     $this->dono = EstoqueFixture::userId($this->biz);
     if (! DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->whereNull('deleted_at')->exists()) {

@@ -25,7 +25,7 @@ class Util
     /**
      * This function unformats a number and returns them in plain eng format
      *
-     * @param  int|float|string|null  $input_number
+     * @param  mixed  $input_number  texto pt-BR/en-US ou número nativo (int/float passa como veio)
      * @return float
      */
     public function num_uf($input_number, $currency_details = null)

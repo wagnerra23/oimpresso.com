@@ -86,7 +86,7 @@ final class AprovarOrcamentoConvertidoV3
             ->where('stage_id', $etapa->id)
             ->orderBy('id')
             ->get()
-            ->filter(fn (SaleStageAction $a) => $a->targetStage?->key === self::ETAPA_APROVADO);
+            ->filter(fn (SaleStageAction $a) => $a->targetStage?->getAttribute('key') === self::ETAPA_APROVADO);
 
         foreach ($acoes as $acao) {
             if (! $this->policy->canExecute($user, $venda, $acao->key)) {
