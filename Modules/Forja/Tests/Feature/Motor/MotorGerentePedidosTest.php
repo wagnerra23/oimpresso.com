@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
 use Modules\Forja\Entities\Motor\Trabalho;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\Gerente\Agenda;
@@ -16,7 +17,7 @@ uses(Tests\TestCase::class);
  * Gerente do motor (US-FORJA-014, onda B) — a parte pura: como o pedido do dono é lido POR
  * REGRA, a agenda no fuso America/Sao_Paulo e o estado de uma tarefa a partir dos passos.
  * Não toca banco: roda em qualquer lane. Relógio fixo: segunda, 14/12/2026, 10h em Brasília.
- * Casos em Resources/js/Pages/Forja/Motor/Index.casos.md (UC-MOTOR-191 e 195).
+ * Casos em Resources/js/Pages/Forja/Motor/Index.casos.md (UC-MOTOR-191, 195, 196 e 198).
  *
  * @covers-us US-FORJA-014
  */
@@ -120,4 +121,17 @@ it('UC-MOTOR-198 · a condição do vigia em palavras e a comparação com o lim
         ->and(Vigias::compara(10.0, '<', 10.0))->toBeFalse()
         ->and(Vigias::compara(0.0, '<=', 0.0))->toBeTrue()
         ->and(Vigias::compara(5001.0, '>', 5000.0))->toBeTrue();
+});
+
+it('UC-MOTOR-196 · a rodada do gerente está no agendador, de 15 em 15 minutos, no fuso de Brasília, só em live', function () {
+    $kernel = (string) file_get_contents(base_path('app/Console/Kernel.php'));
+    $trecho = substr($kernel, (int) strpos($kernel, "command('forja:motor:gerente --business=all')"), 400);
+
+    expect($kernel)->toContain("command('forja:motor:gerente --business=all')")
+        ->and($trecho)->toContain('everyFifteenMinutes()')
+        ->and($trecho)->toContain("timezone('America/Sao_Paulo')")
+        ->and($trecho)->toContain("name('forja-motor-gerente')")
+        ->and($trecho)->toContain('withoutOverlapping()')
+        ->and($trecho)->toContain("environments(['live'])")
+        ->and(Artisan::all())->toHaveKey('forja:motor:gerente');
 });
