@@ -14,6 +14,7 @@ use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
+use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
 use Modules\Jana\Entities\AcaoAprovacao;
 
 /**
@@ -54,14 +55,30 @@ final class DecisaoDoDono
     public const MOTIVO_VALOR_ERRADO = 'valor_errado';
     public const MOTIVO_NAO_E_HORA = 'nao_e_hora';
     public const MOTIVO_OUTRO = 'outro';
+    // Onda C (motivo do não): cada um muda o que o motor propõe depois (Memoria\MotivoDoNao).
+    public const MOTIVO_JA_PAGOU = 'ja_pagou';
+    public const MOTIVO_CEDO_DEMAIS = 'cedo_demais';
+    public const MOTIVO_NAO_COBRAR = 'nao_cobrar';
 
-    /** Motivos rápidos da recusa, na ordem da tela. */
+    /**
+     * Motivos rápidos da recusa, na ordem da tela (chips de um toque). "Cliente bom pagador" e
+     * "Não é a hora" saíram da tela na onda C, mas continuam aceitos (celular antigo, recusas guardadas).
+     */
     public const MOTIVOS = [
-        self::MOTIVO_BOM_PAGADOR  => 'Cliente bom pagador',
+        self::MOTIVO_JA_PAGOU     => 'Cliente já pagou',
         self::MOTIVO_JA_FALEI     => 'Já falei com ele',
         self::MOTIVO_VALOR_ERRADO => 'Valor errado',
+        self::MOTIVO_CEDO_DEMAIS  => 'Cedo demais',
+        self::MOTIVO_NAO_COBRAR   => 'Não cobrar este cliente',
+        self::MOTIVO_OUTRO        => 'Outro motivo',
+        self::MOTIVO_BOM_PAGADOR  => 'Cliente bom pagador',
         self::MOTIVO_NAO_E_HORA   => 'Não é a hora',
-        self::MOTIVO_OUTRO        => 'Outro',
+    ];
+
+    /** Os que aparecem como chip na recusa (os outros só são aceitos). */
+    public const MOTIVOS_DA_TELA = [
+        self::MOTIVO_JA_PAGOU, self::MOTIVO_JA_FALEI, self::MOTIVO_VALOR_ERRADO,
+        self::MOTIVO_CEDO_DEMAIS, self::MOTIVO_NAO_COBRAR, self::MOTIVO_OUTRO,
     ];
 
     public const MENSAGEM_MUDOU = 'A mensagem mudou desde que você viu. Confira de novo.';
@@ -376,13 +393,14 @@ final class DecisaoDoDono
      *
      * @return list<array{business_id: int, titulo_id: int, motivo: string, nota: ?string, pedido_por: int}>
      */
-    public function marcarTitulosParaConferencia(int $businessId, Tarefa $tarefa, int $userId, ?string $nota): array
+    public function marcarTitulosParaConferencia(int $businessId, Tarefa $tarefa, int $userId, ?string $nota, string $motivo = self::MOTIVO_VALOR_ERRADO): array
     {
+        $motivo = in_array($motivo, [self::MOTIVO_VALOR_ERRADO, self::MOTIVO_JA_PAGOU], true) ? $motivo : self::MOTIVO_VALOR_ERRADO;
         $ids = array_map('intval', array_keys((array) (((array) $tarefa->explicacao)['titulos'] ?? [])));
         $linhas = [];
         foreach ($ids as $id) {
             if ($id > 0) {
-                $linhas[] = ['business_id' => $businessId, 'titulo_id' => $id, 'motivo' => self::MOTIVO_VALOR_ERRADO, 'nota' => $nota, 'pedido_por' => $userId];
+                $linhas[] = ['business_id' => $businessId, 'titulo_id' => $id, 'motivo' => $motivo, 'nota' => $nota, 'pedido_por' => $userId];
             }
         }
 
@@ -476,13 +494,8 @@ final class DecisaoDoDono
             $recusa['origem'] = $origem;
         }
 
-        if ($tipo === self::MOTIVO_JA_FALEI) {
-            $dias = max(1, (int) config('projectmgmt.motor.silencio_ja_falei_dias', 14));
-            $recusa['silencia_ate'] = $agora->copy()->addDays($dias)->toDateString();
-        }
-        if ($tipo === self::MOTIVO_VALOR_ERRADO) {
-            $recusa['conferencia'] = $this->marcarTitulosParaConferencia($businessId, $tarefa, $userId, $nota);
-        }
+        // O efeito de cada motivo (conferência, "já falei", "não cobrar", cedo demais, palpite) fica no recibo.
+        $recusa += app(MotivoDoNao::class)->aplicar($businessId, $tarefa, $userId, $tipo, $nota, $agora);
 
         $explicacao = (array) $tarefa->explicacao;
         $explicacao['recusa'] = $recusa;

@@ -14,6 +14,7 @@ use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\Celular\LinkDoCelular;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
 
 /**
  * Tela do celular do dono (/forja/motor/celular, motor fase 4): as cobranças e decisões que
@@ -111,11 +112,7 @@ class CelularController extends MotorController
         return redirect()->route('forja.motor.celular')->with('status', ['success' => 1, 'msg' => match ($dados['decisao']) {
             'aprovar'  => app(ContextoEmpresa::class)->comEmpresa($businessId, fn () => $this->textoDaAprovacao($businessId, $t)),
             'parquear' => 'Parqueada. Volta a aparecer daqui a uma semana se ainda fizer sentido.',
-            default    => match ($dados['motivo_tipo'] ?? null) {
-                DecisaoDoDono::MOTIVO_JA_FALEI     => 'Recusada. Este cliente fica sem esta ação por '.max(1, (int) config('projectmgmt.motor.silencio_ja_falei_dias', 14)).' dias.',
-                DecisaoDoDono::MOTIVO_VALOR_ERRADO => 'Recusada. Os títulos ficam marcados para conferir o valor.',
-                default                            => 'Recusada. O motivo fica guardado para o motor aprender.',
-            },
+            default    => MotivoDoNao::textoDaRecusa($t), // o que o motivo do não mudou (onda C)
         }]);
     }
 

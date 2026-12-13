@@ -124,11 +124,18 @@ class EstadoDoCartao
             return $e('parqueada', 'Parqueada', null, 'Volta a aparecer daqui a uma semana se ainda fizer sentido.');
         }
         if ($t->status === Tarefa::RECUSADA) {
-            $ate = $explicacao['recusa']['silencia_ate'] ?? null;
+            $recusa = (array) ($explicacao['recusa'] ?? []);
+            $ate = $recusa['silencia_ate'] ?? null;
+            $quem = $t->acao_tipo === MensagemAPessoaAcao::ACAO ? 'Esta pessoa' : 'Este cliente';
+            // O efeito do motivo do não (onda C) é o próximo passo: o dono vê o que a recusa mudou.
+            $efeito = isset($recusa['efeitos'][0]) && is_string($recusa['efeitos'][0]) ? $recusa['efeitos'][0] : null;
 
-            return $e('recusada', 'Recusada', $t->motivo, $ate !== null
-                ? ($t->acao_tipo === MensagemAPessoaAcao::ACAO ? 'Esta pessoa' : 'Este cliente').' fica sem esta ação até '.CarbonImmutable::parse((string) $ate)->format('d/m/Y').'.'
-                : 'O motivo fica guardado para o motor aprender.');
+            return $e('recusada', 'Recusada', $t->motivo, match (true) {
+                $ate !== null && isset($recusa['memoria_id']) => $quem.' fica sem nada do motor até '.CarbonImmutable::parse((string) $ate)->format('d/m/Y').' (já falei com ele).',
+                $ate !== null => $quem.' fica sem esta ação até '.CarbonImmutable::parse((string) $ate)->format('d/m/Y').'.',
+                $efeito !== null && ($recusa['tipo'] ?? null) !== 'outro' => $efeito,
+                default => 'O motivo fica guardado para o motor aprender.',
+            });
         }
         if ($t->status !== Tarefa::APROVADA) {
             return $e((string) $t->status, ucfirst((string) $t->status));
