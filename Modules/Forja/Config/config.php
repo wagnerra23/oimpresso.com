@@ -112,6 +112,26 @@ return [
         'gerente_feito_dias'       => 7,
         // Lembretes, rotinas e vigias por empresa (ativos, pausados e esperando escolha).
         'gerente_max_rotinas'      => 50,
+        // Trabalho longo em segundo plano (US-FORJA-017, onda C): o dono pede um levantamento e o
+        // gerente faz sozinho num job na fila, só com ferramentas de leitura da própria empresa.
+        // IA: o mesmo caminho do redator da conversa (laravel/ai, openai gpt-4o-mini), só com chave
+        // configurada e fora do modo de ensaio; false = só os assuntos que a regra sabe planejar.
+        'trabalho_longo_ia'                       => true,
+        // Teto de gasto com IA por empresa por dia, em US$ (conservador). Bateu → o trabalho para com o motivo.
+        'trabalho_longo_teto_dia_usd'             => 0.50,
+        // Custo que se reserva antes de cada chamada (o teto não é furado por uma chamada a mais).
+        'trabalho_longo_custo_estimado_usd'       => 0.02,
+        // Preço do modelo para estimar o custo pelos tokens (US$ por milhão de tokens).
+        'trabalho_longo_preco_entrada_usd_milhao' => 0.15,
+        'trabalho_longo_preco_saida_usd_milhao'   => 0.60,
+        // Limites por trabalho: leituras de dados (passos) e tempo, contado do primeiro passo.
+        'trabalho_longo_max_passos'               => 6,
+        'trabalho_longo_max_minutos'              => 10,
+        // Trabalhos longos abertos ao mesmo tempo por empresa, e cartões de proposta por trabalho.
+        'trabalho_longo_max_abertos'              => 3,
+        'trabalho_longo_max_cartoes'              => 10,
+        // Fila do job (com worker próprio no Kernel: a `default` está atrás de um gate).
+        'trabalho_longo_fila'                     => 'forja-motor',
         'avisar_atraso_os_dias_nova_data' => 2,
         // Aprendizado entre empresas: só somas por ação, com ao menos N empresas (k-anonimato),
         // entrando como k pseudo-observações no prior da chance (ADR 0496 item 5).
