@@ -630,6 +630,34 @@ cliente. Responder no WhatsApp nunca aprova nada: devolve só um link novo para 
 
 ---
 
+#### US-FORJA-015 · Motor de decisão — memória única do dono e motivo do não
+
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: done · type: feature
+> blocked_by: US-FORJA-014 (gerente do motor, onda B)
+
+O gerente lembra do dono como um chefe de gabinete: uma memória por empresa, que junta o que já
+existia ("não cobrar" e tom por cliente, quanto o motor faz sozinho) com o que não tinha lugar
+(regras ditas, pessoas, pendências com data, preferências). Cada item diz a origem: "o dono disse"
+ou "palpite do gerente", e palpite nunca muda o motor até o dono confirmar. Quando o dono recusa um
+cartão, o motivo (um toque, opcional) muda o que o gerente propõe depois, e o efeito fica no recibo.
+
+- [x] Memória única por empresa (`forja_motor_memoria`, migração `2026_12_14_100000`, sem modelo novo: o teste de arquitetura conta 14): regras, pessoas, pendências e preferências, com origem; "não cobrar" e tom continuam em `forja_motor_regras_cliente` e o degrau em `forja_motor_degraus`, mostrados na mesma visão (`MemoriaDoDono::paraTela`)
+- [x] Palpite do gerente: duas recusas do mesmo cliente em 60 dias por "já falei", "já pagou" ou "bom pagador" viram o palpite "não cobrar este cliente?"; nada muda até o dono confirmar (vira a regra de sempre); descartado não volta por 90 dias
+- [x] "Já falei com ele" vale para tudo que manda algo à pessoa (cobrança, lembretes, recado a fornecedor, funcionário ou parceiro): o ciclo, o recado do rascunho de compra e as tarefas do gerente deixam a pessoa de fora pelos dias escolhidos pelo dono (padrão 7, de 1 a 90, `projectmgmt.motor.silencio_ja_falei_dias`), e o item da memória mostra os cartões que segurou
+- [x] Conversa: "lembra que ...", "esquece ...", "o que você sabe de mim?", "já falei com o João (por N dias)"; só o dono escreve, a Jana e o MCP só leem (`INTENCOES_QUE_CRIAM` com `memoria_lembrar`, `memoria_esquecer` e `ja_falei`)
+- [x] Tela: seção "O que o gerente sabe de você" em `/forja/motor`, palpites com Confirmar e Descartar, cada item com Mudar e Apagar, pendências vencidas primeiro, escolha dos dias do "já falei" (rotas `forja.motor.memoria.*`, só o dono)
+- [x] Resumo da manhã diz numa linha as pendências que vencem hoje
+- [x] Motivo do não em chips de um toque: Cliente já pagou e Valor errado (títulos vão para a conferência e não são cobrados até conferir), Já falei com ele (memória), Não cobrar este cliente (a regra de sempre, origem "o dono disse"), Cedo demais (o mesmo cartão espera a próxima faixa e a chance do tipo naquela faixa cai 15% por recusa, piso 50%, fora dos pesos medidos e do sorteio do controle), Outro motivo (só guardado); recusa sem motivo segue como antes
+- [x] Casos UC-MOTOR-230 a 249 em `Motor/Index.casos.md`
+
+**DoD:** palpite nunca segura cartão; "já falei" segura cobrança, lembrete e recado à mesma pessoa e some no prazo; só o dono da empresa anota, muda e apaga; a Jana lê e não escreve; cada empresa só vê a sua memória; o motivo do não aparece no recibo com o efeito; recusa sem motivo igual a antes; Pest verde em CI.
+
+**Implementado em:** `Modules/Forja/Database/Migrations/2026_12_14_100000_forja_motor_memoria_do_dono.php` · `Modules/Forja/Services/Motor/Memoria/MemoriaDoDono.php` · `Modules/Forja/Services/Motor/Memoria/MemoriaPelaConversa.php` · `Modules/Forja/Services/Motor/Memoria/MotivoDoNao.php` · `Modules/Forja/Services/Motor/Memoria/CedoDemais.php` · `Modules/Forja/Services/Motor/DecisaoDoDono.php` (motivos e `recusa`) · `Modules/Forja/Services/Motor/ConferenciaDeCobrancas.php` (`ja_pago_pelo_dono`) · `Modules/Forja/Services/Motor/CicloDoMotor.php` · `Modules/Forja/Services/Motor/RegrasDoDono.php` (`silenciado`) · `Modules/Forja/Services/Motor/CobrancaPedidaPeloDono.php` · `Modules/Forja/Services/Motor/Gerente/Receitas/CobrarVencidosReceita.php` · `Modules/Forja/Services/Motor/Recados/RecadoAoFornecedorDoRascunho.php` · `Modules/Forja/Services/Motor/ResumoDaManha.php` · `Modules/Forja/Services/Motor/EstadoDoCartao.php` · `Modules/Forja/Services/Motor/ConversaComDono.php` · `Modules/Forja/Services/Motor/ConversaDoMotorParaJana.php` · `app/Contracts/Motor/ConversaDoMotor.php` · `Modules/Forja/Http/Controllers/Motor/MemoriaController.php` · rotas `forja.motor.memoria.*` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/MemoriaDoDono.tsx` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/MotivoDoNao.tsx` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta.tsx` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoCelular.tsx`
+
+**Testado em:** `Modules/Forja/Tests/Feature/Motor/MotorMemoriaDoDonoTest.php` (UC-MOTOR-230 a 249) · `Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php` (UC-MOTOR-119, "já falei" com o padrão de 7 dias)
+
+---
+
 ## Onda 2 — Triage + Inbox (US-TR-301..308 · SPEC-UI-FASE7)
 
 **Implementado em:** _pendente_ — Triagem revogada na Onda 11 (2026-09-02) — a TELA morreu, a capacidade virou a aba `/forja` (ADR 0367 D6)

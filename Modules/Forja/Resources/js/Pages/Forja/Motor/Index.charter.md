@@ -7,7 +7,7 @@ status: draft
 last_validated: "2026-12-13"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
-related_us: [US-FORJA-012, US-FORJA-014]
+related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015]
 tier: B
 charter_version: 9
 ---
@@ -92,6 +92,12 @@ muda: o motor no máximo sugere subir.
 | POST | `/forja/motor/gerente/rotinas/{rotina}/retomar` | `forja.motor.gerente.rotina.retomar` | retoma; a próxima vez é contada de agora (o que passou na pausa não dispara atrasado) |
 | POST | `/forja/motor/gerente/rotinas/{rotina}/confirmar` | `forja.motor.gerente.rotina.confirmar` | `escolha` (id de um dos `candidatos`): o dono escolhe o produto ou o cliente do vigia ambíguo |
 | DELETE | `/forja/motor/gerente/rotinas/{rotina}` | `forja.motor.gerente.rotina.apagar` | apaga lembrete, rotina ou vigia |
+| POST | `/forja/motor/memoria` | `forja.motor.memoria.lembrar` | `tipo` (regra, pessoa, pendencia, preferencia), `texto` (3 a 300), `vence_em` opcional: o dono anota um item na memória do gerente |
+| POST | `/forja/motor/memoria/ja-falei-dias` | `forja.motor.memoria.ja-falei-dias` | `dias` (1 a 90): por quantos dias o "já falei com ele" segura |
+| PATCH | `/forja/motor/memoria/{item}` | `forja.motor.memoria.editar` | `texto`, `vence_em`, `tipo` opcionais; `item` = `m<id>` (sem data nova a data fica) |
+| DELETE | `/forja/motor/memoria/{item}` | `forja.motor.memoria.apagar` | `m<id>` apaga (palpite vira descartado); `rc<id>` tira a regra do cliente |
+| POST | `/forja/motor/memoria/{item}/confirmar` | `forja.motor.memoria.confirmar` | confirma um palpite do gerente ("não cobrar" vira a regra do cliente de sempre) |
+| POST | `/forja/motor/memoria/{item}/descartar` | `forja.motor.memoria.descartar` | descarta um palpite (não volta por 90 dias) |
 | GET | `/forja/motor/titulo/{titulo}/cartao` | `forja.motor.titulo.cartao` | o cartão que envolve um título a receber, para a Visão Unificada do financeiro (JSON, só leitura; ver "Cartão dentro do título") |
 
 Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `timezone`,
@@ -101,10 +107,11 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
 
 - Empresa = `session('user.business_id')`; só o papel `Admin#<empresa>` ou superadmin entra.
 - Casos do grupo de controle nunca aparecem.
-- Recusar exige um motivo rápido (cliente bom pagador, já falei com ele, valor errado, não é a hora)
-  ou "outro" com texto. Todo motivo fica em `explicacao.recusa` e no `motivo` da tarefa. "Já falei"
-  tira o cliente daquela ação por `silencio_ja_falei_dias` (14). "Valor errado" marca os títulos para
-  conferência (`DecisaoDoDono::marcarTitulosParaConferencia`, gravado na decisão).
+- Recusar pede um motivo de um toque (chips: cliente já pagou, já falei com ele, valor errado, cedo
+  demais, não cobrar este cliente, outro motivo) ou um texto livre de pelo menos 3 letras. Todo motivo
+  fica em `explicacao.recusa` e no `motivo` da tarefa, e o efeito dele em `explicacao.recusa.efeitos`
+  (o aviso depois de recusar e o estado do cartão leem dali). O que cada um muda está em "Memória do
+  dono e motivo do não", abaixo. Recusa sem chip segue como antes ("outro" com o texto).
 - Aprovar grava recibo em `jana_acao_aprovacoes` com `aprovador = dono:<id>`. Em ação que fala com o
   cliente, exige o `preparado_hash` do que o cartão mostrou; se a mensagem mudou (um título foi pago),
   nada é aprovado: "A mensagem mudou desde que você viu. Confira de novo.". O recibo guarda o
@@ -266,6 +273,46 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
   e vigias" (`data-contract="rotinas-do-dono"`), com pausar, retomar, apagar e a escolha do vigia
   ambíguo (`data-contract="vigia-escolher"`). Quem não é dono vê a tela (superadmin) mas não mexe:
   as rotas do gerente exigem o dono cadastrado (403).
+
+## Memória do dono e motivo do não (US-FORJA-015, onda C)
+
+- **Uma memória por empresa** (`MemoriaDoDono`, tabela `forja_motor_memoria`, consultas por `DB::table`
+  com `business_id` em todas: o teste de arquitetura mantém 14 modelos). É uma visão: "não cobrar" e
+  tom continuam em `forja_motor_regras_cliente` e o degrau em `forja_motor_degraus`, e aparecem nela.
+  O resto fica na tabela nova, em quatro tipos: regra, pessoa, pendência (com data) e preferência.
+- **Origem em todo item:** "o dono disse" ou "palpite do gerente". Palpite nunca muda o que o motor faz.
+  Hoje o único palpite é "não cobrar este cliente?", depois de 2 recusas do mesmo cliente em 60 dias
+  por "já falei", "já pagou" ou "bom pagador"; confirmado vira a regra do cliente, descartado não volta
+  por 90 dias. Regra escrita em texto livre ("nunca cobrar antes das 9h") fica anotada e a tela diz
+  que o motor ainda não aplica; a Jana lê.
+- **"Já falei com ele"**: nada que mande algo à pessoa (cobrança, lembrete antes do vencimento,
+  lembrete de orçamento, aviso de OS, reativação, recado a fornecedor, funcionário ou parceiro) por N
+  dias, padrão 7 (`silencio_ja_falei_dias`), de 1 a 90, o dono escolhe na seção. Vale no ciclo, no
+  recado do rascunho de compra, nas tarefas do gerente que cobram vários clientes e na regra de envio
+  sem perguntar (`RegrasDoDono::silenciado`). O pedido pelo nome ("cobra o João") e o cartão já
+  aprovado não são segurados. Cada cartão segurado fica anotado no item (o motivo que o dono vê).
+  Dizer de novo estica o prazo; nunca encurta sem o dono mudar.
+- **Conversa** (`MemoriaPelaConversa`, antes de qualquer outra intenção): "lembra que ..." (pendência
+  quando tem data ou compromisso, sem data vai para daqui a 7 dias e a resposta diz; regra com nunca,
+  sempre, não; pessoa com "X é o/a ..."; senão preferência; "lembra que não é para cobrar o João Silva"
+  com um cliente achado vira a regra de sempre), "esquece ..." (um item bate: apaga; mais de um:
+  pergunta qual), "o que você sabe de mim?" e "já falei com o João (por N dias)". Só o dono escreve;
+  a Jana e o MCP só leem (`memoria_lembrar`, `memoria_esquecer` e `ja_falei` em `INTENCOES_QUE_CRIAM`).
+- **Tela:** seção "O que o gerente sabe de você" (`_components/MemoriaDoDono.tsx`): palpites com
+  Confirmar e Descartar, depois pendências (vencidas primeiro), regras, pessoas e preferências, cada
+  item com Mudar e Apagar, os dias do "já falei" e um campo para anotar. Quem não é dono leva 403.
+- **Resumo da manhã:** uma linha com as pendências que vencem hoje ("Vence hoje: ...").
+- **Motivo do não** (`MotivoDoNao`, chamado dentro da transação da recusa):
+  - Cliente já pagou / Valor errado: os títulos vão para a conferência (`ja_pago_pelo_dono`,
+    `valor_errado_pelo_dono`) e não são cobrados até alguém conferir.
+  - Já falei com ele: o "já falei" da memória para a pessoa do cartão.
+  - Não cobrar este cliente: a regra do cliente de sempre, origem "o dono disse" (só em cartão com cliente).
+  - Cedo demais: o mesmo cartão não volta enquanto a dívida estiver na mesma faixa (até
+    `cedo_demais_adia_dias`, 30), e a chance daquele tipo na faixa cai `cedo_demais_queda` (15%) por
+    recusa assim em `cedo_demais_dias` (90), nunca abaixo de `cedo_demais_piso` (50%). Fica por cima da
+    medição (pesos e resultados não mudam), escrito em `explicacao.cedo_demais`, e o sorteio do controle,
+    por hash da chave, não muda.
+  - Outro motivo: só guardado.
 
 ## Agendamento (app/Console/Kernel.php, só em live)
 

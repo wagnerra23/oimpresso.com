@@ -4,7 +4,7 @@ casos: Forja · motor de decisão · /forja/motor
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /forja/motor
@@ -371,7 +371,7 @@ Cliente bom pagador, já falei com ele, valor errado, não é a hora ou outro (c
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-119 · "Já falei com ele" silencia o cliente naquela ação
-No ciclo, o cliente recusado com "já falei com ele" nos últimos 14 dias não recebe nova proposta daquela ação; recusado com "não é a hora", recebe.
+No ciclo, o cliente recusado com "já falei com ele" nos últimos 7 dias (o padrão) não recebe nova proposta daquela ação; recusado com "não é a hora", recebe.
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-120 · "Não cobrar" vale no ciclo e no envio
@@ -644,3 +644,83 @@ Status: 🧪 (`MotorEnvioTest.php`)
 ## UC-MOTOR-210 · O recado aprovado também espera os primeiros minutos
 O recado a fornecedor, funcionário ou parceiro aprovado pelo dono entra na mesma janela de desfazer da mensagem ao cliente: nada sai antes, o cartão mostra "Aprovada: dá para desfazer" e o desfazer devolve o cartão para decidir.
 Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-230 · A memória junta tudo o que o gerente sabe do dono
+Na seção "O que o gerente sabe de você" aparecem juntas as regras do cliente ("não cobrar", tom), o degrau que o dono escolheu e os itens anotados (regras, pessoas, pendências, preferências), cada um com a origem. Pendência vencida vem primeiro, depois a de hoje e as que vêm.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-231 · Palpite do gerente só vale quando o dono confirma
+O palpite "não cobrar este cliente?" não segura nenhum cartão. Só o dono da empresa confirma; confirmado, vira a regra "não cobrar" de sempre e sai da lista de palpites.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-232 · Palpite descartado não volta tão cedo
+Descartado, o palpite some da tela e uma nova recusa do mesmo cliente não cria outro por 90 dias.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-233 · "Já falei com ele" tira a pessoa do ciclo
+Depois de "já falei com o João Silva", o ciclo não propõe cobrança ao João até a data, propõe aos outros, e o item da memória mostra o cartão que segurou, sem repetir.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-234 · "Já falei" vale para tudo que manda algo à pessoa
+Cobrança, lembrete antes do vencimento, lembrete de orçamento e recado a fornecedor ficam segurados para a mesma pessoa; a tarefa do gerente "cobra todos os vencidos" deixa a pessoa de fora e diz quantos ficaram por isso. Ação interna (rascunho de compra) não é segurada.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-235 · O dono escolhe por quantos dias o "já falei" segura
+Padrão de 7 dias; o dono escolhe de 1 a 90 e vale só para a empresa dele. O cartão recusado com "já falei" diz até quando a pessoa fica sem nada do motor; depois da data, volta.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-236 · "Lembra que ..." anota no tipo certo
+Pela frase: com data ou compromisso é pendência (sem data, daqui a 7 dias, e a resposta diz), com nunca/sempre/não é regra anotada, "X é o sócio" é pessoa (ligada ao cadastro quando acha), o resto é preferência. "Lembra que não é para cobrar o João Silva" vira a regra de sempre. Repetir responde "Isso eu já sabia". "Me lembra sexta de ..." segue sendo lembrete.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-237 · "Esquece ..." apaga o item certo
+Um item bate com as palavras: apaga (inclusive a regra "não cobrar" do cliente). Mais de um: pergunta qual. Nenhum: diz que não achou.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-238 · "O que você sabe de mim?" e a Jana só lendo
+A conversa lista a memória (pendência vencida marcada). Pela Jana, ler funciona; anotar, esquecer e "já falei" são recusados e nada é gravado.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-239 · "Já falei com o João" acha a pessoa e aceita os dias
+Acha cliente ou fornecedor pelo nome, aceita "por N dias" (de 1 a 90), pergunta quando há mais de uma pessoa parecida e diz quando não acha ninguém. Dizer de novo estica o prazo do mesmo item.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-240 · Só o dono escreve na memória
+Funcionário, dono de outra empresa ou canal só de leitura não anotam nem marcam "já falei"; as rotas da memória dão 403 para quem não é o dono.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-241 · Cada empresa só vê a própria memória
+A empresa 2 não vê, não muda e não apaga item da empresa 1, nem marca "já falei" com cliente da outra; o "já falei" de uma não segura nada na outra.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-242 · Na tela o dono anota, muda, apaga e decide o palpite
+Anotar com data, mudar o texto sem perder a data, mudar a data, escolher os dias do "já falei", confirmar o palpite e apagar item ou regra do cliente, tudo pela tela.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-243 · O resumo da manhã lembra as pendências do dia
+Uma linha "Vence hoje: ..." com as pendências daquele dia, só da empresa; as de outro dia ficam de fora.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-244 · "Já pagou" e "valor errado" mandam para a conferência
+Os títulos do cartão recusado vão para a conferência com o motivo do dono e o motor não os cobra; conferido, o título volta a poder ser cobrado.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-245 · "Não cobrar este cliente" cria a regra de sempre
+Recusar com esse motivo cria a regra "não cobrar" com origem "o dono disse" e encerra as outras cobranças abertas do cliente. Em cartão sem cliente o motivo é recusado e o cartão fica como estava.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-246 · "Cedo demais" adia o cartão e baixa a chance, com piso
+O mesmo cartão espera a próxima faixa de atraso; os outros da mesma faixa entram com a chance cortada (escrita no cartão), nunca abaixo de metade; pesos medidos e grupo de controle não mudam. Na faixa seguinte o cartão volta.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-247 · Recusa sem motivo segue como antes
+Só com texto, a recusa vira "outro" com o texto e nada mais muda; "Outro motivo" pede o texto; motivo inventado é recusado.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-248 · Recusas repetidas viram palpite
+Duas recusas do mesmo cliente em 60 dias por "já falei", "já pagou" ou "bom pagador" criam o palpite "não cobrar este cliente?" na memória da empresa, uma vez só; cliente que já tem a regra não ganha palpite.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-249 · Arquitetura da memória
+Sem modelo novo, tabela com `business_id`, nada nos serviços da memória envia mensagem, toda escrita confere o dono, e a tela tem a seção e os chips do motivo do não.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
