@@ -12,6 +12,7 @@ import { Button } from '@/Components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Box, Inline, Stack } from '@/Components/layout';
 import { fmtDataHoraBr, fmtRelative } from '@/Lib/datetime-br';
+import ResultadoDoTrabalhoLongo from './ResultadoDoTrabalhoLongo';
 import { ESTADOS_DO_TRABALHO, type PassoNaPagina, type TarefaNaPagina } from './tipos';
 
 function Passo({ p }: { p: PassoNaPagina }) {
@@ -113,6 +114,8 @@ export default function DetalheDaTarefa({
                   </Stack>
                 </Box>
               )}
+
+              <ResultadoDoTrabalhoLongo tarefa={tarefa} />
 
               <section data-contract="detalhe-passos">
                 <Stack gap={2}>

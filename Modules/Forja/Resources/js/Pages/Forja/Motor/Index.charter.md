@@ -7,7 +7,7 @@ status: draft
 last_validated: "2026-12-13"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
-related_us: [US-FORJA-012, US-FORJA-014]
+related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015, US-FORJA-016, US-FORJA-018]
 tier: B
 charter_version: 9
 ---
@@ -63,6 +63,9 @@ muda: o motor no máximo sugere subir.
 | `sugestoes` | `SugestoesDoDono::sugestoes` (regra sobre os dados da empresa) | até 4 `[{chave, rotulo (até 40 caracteres), pergunta, detalhe}]`; empresa sem dados recebe só `ajuda` ("O que você sabe responder?") |
 | `trabalhos` | `forja_motor_trabalhos` (`TrabalhosDoGerente::lista`) | tarefas do gerente: abertas e as feitas nos últimos `gerente_feito_dias` (7) `[{id, tipo, origem, titulo, pedido, estado (trabalhando, precisa_de_voce, parado, feito), motivo, resultado, proxima_acao, passos[{texto, quem (gerente, dono), estado, detalhe, resultado, motivo, cartoes}], pode_marcar_feito, pode_parar, pode_retomar, criado_em, atualizado_em}]` (US-FORJA-014, onda B) |
 | `rotinas` | `forja_motor_rotinas` (`RotinasDoDono::lista`) | lembretes, rotinas e vigias da empresa `[{id, tipo (lembrete, rotina, vigia), estado (ativa, confirmar, pausada, concluida), descricao, texto, pedido, proximo_em, ultimo_em, agora, candidatos[{id, nome}]}]`; lembrete já disparado fica 7 dias |
+| `jeito` | `JeitoDoDono::paraTela` (`forja_motor_jeito_tracos` + `forja_motor_edicoes`) | `{tipos[{tipo, rotulo, tracos[{id, texto, edicoes, observadas, confianca}]}], edicoes, aprovacoes, tendencia{texto, suficiente, recente, anterior}}` para "Seu jeito de escrever" (US-FORJA-016, onda C); `null` para quem não é o dono. Nos cartões, `mensagem.jeito` = lista do que foi ajustado no texto (saudação, despedida, tratamento, pontuação, frases), vazia quando nada mudou |
+
+| `emailEAgenda` | `ConexaoDoDono::paraTela` (`forja_motor_contas_email` + config) | null para quem não é o dono; senão `{sistema, aviso_compromisso, provedores[{provedor (google, microsoft), rotulo, produtos, configurado, falta_config, conectado, estado (ativa, reconectar), conta, le (e-mail, agenda), lido_em, problema}]}` para "E-mail e agenda" (US-FORJA-018): só leitura; nunca traz token |
 
 ## Rotas
 
@@ -92,7 +95,20 @@ muda: o motor no máximo sugere subir.
 | POST | `/forja/motor/gerente/rotinas/{rotina}/retomar` | `forja.motor.gerente.rotina.retomar` | retoma; a próxima vez é contada de agora (o que passou na pausa não dispara atrasado) |
 | POST | `/forja/motor/gerente/rotinas/{rotina}/confirmar` | `forja.motor.gerente.rotina.confirmar` | `escolha` (id de um dos `candidatos`): o dono escolhe o produto ou o cliente do vigia ambíguo |
 | DELETE | `/forja/motor/gerente/rotinas/{rotina}` | `forja.motor.gerente.rotina.apagar` | apaga lembrete, rotina ou vigia |
+| POST | `/forja/motor/memoria` | `forja.motor.memoria.lembrar` | `tipo` (regra, pessoa, pendencia, preferencia), `texto` (3 a 300), `vence_em` opcional: o dono anota um item na memória do gerente |
+| POST | `/forja/motor/memoria/ja-falei-dias` | `forja.motor.memoria.ja-falei-dias` | `dias` (1 a 90): por quantos dias o "já falei com ele" segura |
+| PATCH | `/forja/motor/memoria/{item}` | `forja.motor.memoria.editar` | `texto`, `vence_em`, `tipo` opcionais; `item` = `m<id>` (sem data nova a data fica) |
+| DELETE | `/forja/motor/memoria/{item}` | `forja.motor.memoria.apagar` | `m<id>` apaga (palpite vira descartado); `rc<id>` tira a regra do cliente |
+| POST | `/forja/motor/memoria/{item}/confirmar` | `forja.motor.memoria.confirmar` | confirma um palpite do gerente ("não cobrar" vira a regra do cliente de sempre) |
+| POST | `/forja/motor/memoria/{item}/descartar` | `forja.motor.memoria.descartar` | descarta um palpite (não volta por 90 dias) |
 | GET | `/forja/motor/titulo/{titulo}/cartao` | `forja.motor.titulo.cartao` | o cartão que envolve um título a receber, para a Visão Unificada do financeiro (JSON, só leitura; ver "Cartão dentro do título") |
+| POST | `/forja/motor/jeito/{traco}/esquecer` | `forja.motor.jeito.esquecer` | o dono esquece um traço do jeito de escrever (US-FORJA-016): deixa de valer na hora, também nos cartões ainda a decidir; de outra empresa ou já fechado: `errors.jeito` |
+| POST | `/forja/motor/jeito/recomecar` | `forja.motor.jeito.recomecar` | o dono recomeça o jeito de escrever do zero: nada vale e as edições de antes não ensinam mais (continuam na medição) |
+
+| POST | `/forja/motor/email-agenda/{provedor}/conectar` | `forja.motor.email-agenda.conectar` | `provedor` google ou microsoft: guarda `state` e PKCE na sessão e manda o dono ao provedor (Inertia location); sem config ou quem não é dono = recusado (`errors.email_agenda` ou 403) |
+| GET | `/forja/motor/email-agenda/{provedor}/retorno` | `forja.motor.email-agenda.retorno` | volta do provedor: confere o `state` (uma vez, 10 min, mesma empresa e usuário), troca o code, recusa escopo de escrita, guarda os tokens criptografados; volta a `/forja/motor#email-e-agenda` |
+| DELETE | `/forja/motor/email-agenda/{provedor}` | `forja.motor.email-agenda.desconectar` | apaga os tokens, os e-mails e os compromissos guardados daquele provedor |
+| POST | `/forja/motor/email-agenda/aviso` | `forja.motor.email-agenda.aviso` | `ligado` (bool): aviso no WhatsApp do compromisso que começa na próxima hora (padrão desligado) |
 
 Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `timezone`,
 `AdminSidebarMenu`, `CheckUserLogin`), com a checagem de dono no controller.
@@ -101,10 +117,11 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
 
 - Empresa = `session('user.business_id')`; só o papel `Admin#<empresa>` ou superadmin entra.
 - Casos do grupo de controle nunca aparecem.
-- Recusar exige um motivo rápido (cliente bom pagador, já falei com ele, valor errado, não é a hora)
-  ou "outro" com texto. Todo motivo fica em `explicacao.recusa` e no `motivo` da tarefa. "Já falei"
-  tira o cliente daquela ação por `silencio_ja_falei_dias` (14). "Valor errado" marca os títulos para
-  conferência (`DecisaoDoDono::marcarTitulosParaConferencia`, gravado na decisão).
+- Recusar pede um motivo de um toque (chips: cliente já pagou, já falei com ele, valor errado, cedo
+  demais, não cobrar este cliente, outro motivo) ou um texto livre de pelo menos 3 letras. Todo motivo
+  fica em `explicacao.recusa` e no `motivo` da tarefa, e o efeito dele em `explicacao.recusa.efeitos`
+  (o aviso depois de recusar e o estado do cartão leem dali). O que cada um muda está em "Memória do
+  dono e motivo do não", abaixo. Recusa sem chip segue como antes ("outro" com o texto).
 - Aprovar grava recibo em `jana_acao_aprovacoes` com `aprovador = dono:<id>`. Em ação que fala com o
   cliente, exige o `preparado_hash` do que o cartão mostrou; se a mensagem mudou (um título foi pago),
   nada é aprovado: "A mensagem mudou desde que você viu. Confira de novo.". O recibo guarda o
@@ -267,6 +284,67 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
   ambíguo (`data-contract="vigia-escolher"`). Quem não é dono vê a tela (superadmin) mas não mexe:
   as rotas do gerente exigem o dono cadastrado (403).
 
+## Memória do dono e motivo do não (US-FORJA-015, onda C)
+
+- **Uma memória por empresa** (`MemoriaDoDono`, tabela `forja_motor_memoria`, consultas por `DB::table`
+  com `business_id` em todas: o teste de arquitetura mantém 14 modelos). É uma visão: "não cobrar" e
+  tom continuam em `forja_motor_regras_cliente` e o degrau em `forja_motor_degraus`, e aparecem nela.
+  O resto fica na tabela nova, em quatro tipos: regra, pessoa, pendência (com data) e preferência.
+- **Origem em todo item:** "o dono disse" ou "palpite do gerente". Palpite nunca muda o que o motor faz.
+  Hoje o único palpite é "não cobrar este cliente?", depois de 2 recusas do mesmo cliente em 60 dias
+  por "já falei", "já pagou" ou "bom pagador"; confirmado vira a regra do cliente, descartado não volta
+  por 90 dias. Regra escrita em texto livre ("nunca cobrar antes das 9h") fica anotada e a tela diz
+  que o motor ainda não aplica; a Jana lê.
+- **"Já falei com ele"**: nada que mande algo à pessoa (cobrança, lembrete antes do vencimento,
+  lembrete de orçamento, aviso de OS, reativação, recado a fornecedor, funcionário ou parceiro) por N
+  dias, padrão 7 (`silencio_ja_falei_dias`), de 1 a 90, o dono escolhe na seção. Vale no ciclo, no
+  recado do rascunho de compra, nas tarefas do gerente que cobram vários clientes e na regra de envio
+  sem perguntar (`RegrasDoDono::silenciado`). O pedido pelo nome ("cobra o João") e o cartão já
+  aprovado não são segurados. Cada cartão segurado fica anotado no item (o motivo que o dono vê).
+  Dizer de novo estica o prazo; nunca encurta sem o dono mudar.
+- **Conversa** (`MemoriaPelaConversa`, antes de qualquer outra intenção): "lembra que ..." (pendência
+  quando tem data ou compromisso, sem data vai para daqui a 7 dias e a resposta diz; regra com nunca,
+  sempre, não; pessoa com "X é o/a ..."; senão preferência; "lembra que não é para cobrar o João Silva"
+  com um cliente achado vira a regra de sempre), "esquece ..." (um item bate: apaga; mais de um:
+  pergunta qual), "o que você sabe de mim?" e "já falei com o João (por N dias)". Só o dono escreve;
+  a Jana e o MCP só leem (`memoria_lembrar`, `memoria_esquecer` e `ja_falei` em `INTENCOES_QUE_CRIAM`).
+- **Tela:** seção "O que o gerente sabe de você" (`_components/MemoriaDoDono.tsx`): palpites com
+  Confirmar e Descartar, depois pendências (vencidas primeiro), regras, pessoas e preferências, cada
+  item com Mudar e Apagar, os dias do "já falei" e um campo para anotar. Quem não é dono leva 403.
+- **Resumo da manhã:** uma linha com as pendências que vencem hoje ("Vence hoje: ...").
+- **Motivo do não** (`MotivoDoNao`, chamado dentro da transação da recusa):
+  - Cliente já pagou / Valor errado: os títulos vão para a conferência (`ja_pago_pelo_dono`,
+    `valor_errado_pelo_dono`) e não são cobrados até alguém conferir.
+  - Já falei com ele: o "já falei" da memória para a pessoa do cartão.
+  - Não cobrar este cliente: a regra do cliente de sempre, origem "o dono disse" (só em cartão com cliente).
+  - Cedo demais: o mesmo cartão não volta enquanto a dívida estiver na mesma faixa (até
+    `cedo_demais_adia_dias`, 30), e a chance daquele tipo na faixa cai `cedo_demais_queda` (15%) por
+    recusa assim em `cedo_demais_dias` (90), nunca abaixo de `cedo_demais_piso` (50%). Fica por cima da
+    medição (pesos e resultados não mudam), escrito em `explicacao.cedo_demais`, e o sorteio do controle,
+    por hash da chave, não muda.
+  - Outro motivo: só guardado.
+
+## Seu jeito de escrever (US-FORJA-016, onda C)
+
+- Cada mensagem que o dono aprova (cartão, lote ou celular) vira uma linha em `forja_motor_edicoes`
+  (`JeitoDoDono::registrar`, chamado pela `DecisaoDoDono` depois do hash conferido), por empresa e
+  tipo de mensagem (`acao_tipo`; no recado, também o tipo da pessoa). O par rascunho e texto
+  aprovado só fica quando ele editou. Aprender nunca derruba a aprovação.
+- Os traços saem POR REGRA (`TracosDeEstilo`), sem IA: saudação, despedida, tratamento, tamanho,
+  emoji, exclamação, frases cortadas e acrescentadas. Só com 3 edições que concordam e 70% entre as
+  últimas 10 que mexeram naquele ponto. Frase com número, valor, data ou link nunca entra.
+- O texto montado por regra já sai com os traços (`AcaoAoCliente::pronto`, `MensagemAPessoaAcao`);
+  tamanho, "usa emoji" e "usa exclamação" só vão para a IA do recado, como instrução de estilo.
+  Se aplicar mudasse algum número, valor ou o link, fica o texto da regra.
+- Hash: o cartão a decidir usa os traços de agora; o cartão já decidido é refeito com os traços que
+  valiam na hora da aprovação (`vigente_de < decidida_em`, `vigente_ate` nulo ou depois). O texto
+  aprovado nunca muda sozinho.
+- Tela: seção "Seu jeito de escrever" (`data-contract="jeito-de-escrever"`, `_components/JeitoDeEscrever.tsx`)
+  logo depois de "Lembretes, rotinas e vigias", só para o dono: os traços em linguagem simples,
+  "aprendido com N edições", Esquecer, "Recomeçar tudo" (com confirmação) e a tendência em uma linha
+  (`data-contract="jeito-tendencia"`). No cartão, quando o texto veio ajustado e o dono não está
+  editando, a linha discreta `data-contract="jeito-no-cartao"` ("Escrito do seu jeito (...)").
+
 ## Agendamento (app/Console/Kernel.php, só em live)
 
 | nome | quando (BRT) | o que faz |
@@ -278,3 +356,4 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
 | `forja-motor-executar` | a cada 15 min | aprova o que está em "Faz e me avisa" (degraus, onda B; antes regra de envio, ADR 0498) e executa as aprovadas que já saíram da janela de desfazer |
 | `forja-motor-gerente` | a cada 15 min | rodada do gerente (US-FORJA-014, onda B): tarefas andam, lembretes e rotinas disparam na hora, vigias medem e avisam só quando a condição muda |
 | `forja-motor-aviso-celular` | a cada 15 min | avisos no WhatsApp do dono (US-FORJA-014): resumo da manhã na hora escolhida (fuso da empresa) e check-in de 3 em 3 horas, 9h–22h, só com cartão urgente novo; desligado por padrão em cada empresa |
+| `forja-motor-email-agenda` | a cada 15 min | lê o e-mail e a agenda do dono que conectou (US-FORJA-018): só o que mudou, só leitura; marca o que teve resposta, apaga o que passou de 14 dias e avisa o compromisso próximo quando o dono ligou |

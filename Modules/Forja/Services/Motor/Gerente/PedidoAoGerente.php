@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Entities\Motor\Trabalho;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
+use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhosLongos;
 
 /**
  * O pedido ao gerente que chega pela conversa ("me lembra sexta...", "todo dia 5 me mostra...",
@@ -23,7 +24,7 @@ use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
  */
 class PedidoAoGerente
 {
-    public const INTENCOES = ['tarefa', 'lembrete', 'rotina', 'vigia'];
+    public const INTENCOES = ['tarefa', 'lembrete', 'rotina', 'vigia', 'trabalho_longo'];
 
     public function __construct(
         private readonly TrabalhosDoGerente $trabalhos,
@@ -53,6 +54,9 @@ class PedidoAoGerente
 
         if ($leitura['tipo'] === 'tarefa') {
             return $this->tarefa($businessId, $userId, $pergunta, (int) ($leitura['dias_minimos'] ?? 0), $agora);
+        }
+        if ($leitura['tipo'] === 'trabalho_longo') {
+            return $this->trabalhoLongo($businessId, $userId, $pergunta, $leitura, $agora);
         }
 
         $r = $this->rotinas->criar($businessId, $userId, $pergunta, $leitura, $agora);
@@ -92,6 +96,28 @@ class PedidoAoGerente
         }
 
         return ['Combinado. Tarefa “'.$t->titulo.'”:'.$montados.' Agora é com você: '.mb_strtolower(self::semPonto($t->proxima_acao)).'. Nada sai para o cliente sem a sua aprovação; depois eu acompanho os pagamentos.', $fontes];
+    }
+
+    /**
+     * Trabalho longo (onda C, US-FORJA-017): cria a tarefa, que roda num job na fila, e responde numa
+     * linha o que o gerente vai fazer primeiro. O resultado fica no cartão da tarefa.
+     *
+     * @param  array<string, mixed>  $leitura
+     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>}
+     */
+    private function trabalhoLongo(int $businessId, int $userId, string $pergunta, array $leitura, CarbonImmutable $agora): array
+    {
+        $r = app(TrabalhosLongos::class)->criar($businessId, $userId, $pergunta, $leitura, $agora);
+        $t = $r['trabalho'];
+        $fontes = $t !== null ? [['tipo' => 'trabalho', 'id' => (int) $t->id]] : [];
+
+        return match ($r['status']) {
+            'criado'    => ['Combinado: primeiro vou '.self::semPonto($r['primeiro']).'. O resultado fica no cartão da tarefa “'.$t?->titulo.'”; só te chamo se houver algo para você decidir.', $fontes],
+            'ja_existe' => ['Já estou nesse trabalho: “'.$t?->titulo.'”. '.self::semPonto((string) $t?->proxima_acao).'.', $fontes],
+            'limite'    => ['Já tenho '.max(1, (int) config('projectmgmt.motor.trabalho_longo_max_abertos', 3)).' trabalhos longos abertos. Espere um terminar, ou cancele um na página Tarefas, e peça de novo.', []],
+            'sem_ia'    => ['Esse levantamento eu só faria com a IA, que está desligada aqui. Sei fazer sozinho: clientes que pararam de comprar, compras por fornecedor, o que cobrar esta semana e as OS atrasadas.', []],
+            default     => ['Só o dono da empresa pede trabalhos ao gerente.', []],
+        };
     }
 
     private static function semPonto(string $t): string

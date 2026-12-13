@@ -56,6 +56,7 @@ uses(Tests\TestCase::class);
  * parceiro, com a chave de envio de cada tipo (separada da do cliente) — no fim do arquivo.
  *
  * @covers-us US-FORJA-014
+ * @covers-us US-FORJA-015 (UC-MOTOR-118, 119 e 126: motivo do não e o "já falei" de 7 dias)
  */
 function envioMotorMigrations(): array
 {
@@ -467,7 +468,7 @@ it('UC-MOTOR-118 · cada motivo rápido de recusa fica guardado, com o efeito de
         ->and($bom->explicacao['recusa']['tipo'])->toBe('bom_pagador');
 
     $jaFalei = envioMotorDecidir(1, envioMotorTarefa(1, 'cobrar_cliente', 12, [5 => 200.0]), 'recusar', null, null, 'liguei ontem', DecisaoDoDono::MOTIVO_JA_FALEI);
-    expect($jaFalei->explicacao['recusa']['silencia_ate'])->toBe('2026-12-28')
+    expect($jaFalei->explicacao['recusa']['silencia_ate'])->toBe('2026-12-21')
         ->and($jaFalei->motivo)->toBe(DecisaoDoDono::MOTIVOS[DecisaoDoDono::MOTIVO_JA_FALEI].': liguei ontem');
 
     $valor = envioMotorDecidir(1, envioMotorTarefa(1, 'cobrar_cliente', 10, [1 => 3000.0, 2 => 500.0], ['chave' => 'cliente:10b']), 'recusar', null, null, null, DecisaoDoDono::MOTIVO_VALOR_ERRADO);
@@ -488,7 +489,7 @@ it('UC-MOTOR-118 · cada motivo rápido de recusa fica guardado, com o efeito de
         ->and(CicloDoMotor::contaParaPeso($outro))->toBeFalse(); // recusa segue a regra de antes: guardada, fora da conta de sucesso
 });
 
-it('UC-MOTOR-119 · "já falei com ele" tira o cliente daquela ação no ciclo por 14 dias; "não é a hora" não', function () {
+it('UC-MOTOR-119 · "já falei com ele" tira o cliente daquela ação no ciclo por 7 dias (padrão); "não é a hora" não', function () {
     envioMotorTarefa(1, 'cobrar_cliente', 10, [1 => 3000.0], [
         'ciclo_data' => '2026-12-10', 'status' => Tarefa::RECUSADA, 'decidida_em' => '2026-12-10 12:00:00',
         'explicacao' => ['cliente_id' => 10, 'recusa' => ['tipo' => DecisaoDoDono::MOTIVO_JA_FALEI]],
@@ -702,7 +703,7 @@ it('UC-MOTOR-126 · estado do cartão: esperando o cliente, resolvido com o valo
 
     // Recusada com "já falei": diz até quando.
     $rec = envioMotorDecidir(1, envioMotorTarefa(1, 'cobrar_cliente', 12, [6 => 450.0], ['chave' => 'cliente:12b']), 'recusar', null, null, null, DecisaoDoDono::MOTIVO_JA_FALEI);
-    expect($estado->estados(1, [$rec])[$rec->id]['proximo'])->toContain('28/12/2026');
+    expect($estado->estados(1, [$rec])[$rec->id]['proximo'])->toContain('21/12/2026');
 });
 
 // ── 9: lembrar antes do vencimento ──────────────────────────────────────────────

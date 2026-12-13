@@ -7,6 +7,8 @@ namespace Modules\Forja\Services\Motor\Recados;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
+use Modules\Forja\Services\Motor\Memoria\MemoriaDoDono;
 
 /**
  * Depois do rascunho de compra (`repor_estoque`), o pedido de cotação ao fornecedor vira um CARTÃO
@@ -61,6 +63,7 @@ class RecadoAoFornecedorDoRascunho
         ksort($porFornecedor);
 
         $hoje = CarbonImmutable::now('America/Sao_Paulo')->startOfDay();
+        $memoria = app(MemoriaDoDono::class);
         $ids = [];
         foreach ($porFornecedor as $fornecedorId => $doFornecedor) {
             $pessoa = $this->destinatarios->pessoa($businessId, DestinatariosDaEmpresa::FORNECEDOR, (int) $fornecedorId);
@@ -68,11 +71,19 @@ class RecadoAoFornecedorDoRascunho
                 continue;
             }
             $corpo = RedacaoDoRecado::corpoDeCotacao($doFornecedor);
+            $titulo = CartaoDoRecado::titulo([['tipo' => DestinatariosDaEmpresa::FORNECEDOR, 'nome' => $pessoa['nome']]], 'cotação do rascunho de compra');
+            // "Já falei com ele" (memória do dono, onda C): o motor não propõe recado a essa pessoa.
+            $silencio = $memoria->emSilencio($businessId, DestinatariosDaEmpresa::FORNECEDOR, (int) $pessoa['id'], $hoje);
+            if ($silencio !== null) {
+                $memoria->anotarSegurado($businessId, $silencio['id'], MensagemAPessoaAcao::ACAO, $titulo, $hoje);
+
+                continue;
+            }
             $r = $this->cartao->criar(
                 $businessId,
                 $hoje,
                 'rascunho:'.$origem->id.':fornecedor:'.$pessoa['id'],
-                CartaoDoRecado::titulo([['tipo' => DestinatariosDaEmpresa::FORNECEDOR, 'nome' => $pessoa['nome']]], 'cotação do rascunho de compra'),
+                $titulo,
                 [
                     'origem'         => 'acao',
                     'tarefa_origem'  => (int) $origem->id,

@@ -29,6 +29,8 @@ import {
   type ItemDoLote,
   type MotivoRecusa,
 } from './tipos';
+import MotivoDoNao from './MotivoDoNao';
+import JeitoNoCartao from './JeitoNoCartao';
 
 const AVISO: Record<string, { rotulo: string; variant: 'danger' | 'warning' | 'neutral' }> = {
   imediato: { rotulo: 'Aviso na hora', variant: 'danger' },
@@ -47,7 +49,8 @@ type Props = {
 };
 
 export default function CartaoProposta({ c, destacado = false, envioLigado, motivos, selecionado, onSelecionar }: Props) {
-  const erros = (usePage().props as { errors?: Record<string, string> }).errors ?? {};
+  const props = usePage().props as { errors?: Record<string, string>; memoria?: { ja_falei_dias?: number } };
+  const erros = props.errors ?? {};
   const erroDaqui = erros.tarefa === String(c.id) ? erros.decisao : null;
 
   const m = c.mensagem;
@@ -59,9 +62,9 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
   const editada = pronta && texto.trim() !== (m?.texto ?? '').trim();
 
   const [recusando, setRecusando] = useState(false);
-  const [motivoTipo, setMotivoTipo] = useState<string>('');
-  const [nota, setNota] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // Por quantos dias o "já falei" segura (memória do gerente, onda C).
+  const diasJaFalei = props.memoria?.ja_falei_dias ?? 7;
 
   // Se o dono edita um cartão já escolhido para o lote, o lote leva o texto novo.
   useEffect(() => {
@@ -71,14 +74,14 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [texto]);
 
-  const decidir = (decisao: 'aprovar' | 'parquear' | 'recusar') => {
+  const decidir = (decisao: 'aprovar' | 'parquear' | 'recusar', motivoTipo: string | null = null, nota = '') => {
     setEnviando(true);
     router.post(
       `/forja/motor/${c.id}/decidir`,
       {
         decisao,
-        motivo: decisao === 'recusar' ? nota : null,
-        motivo_tipo: decisao === 'recusar' ? motivoTipo || null : null,
+        motivo: decisao === 'recusar' && nota.trim() !== '' ? nota : null,
+        motivo_tipo: decisao === 'recusar' ? motivoTipo : null,
         preparado_hash: decisao === 'aprovar' && pronta ? m!.hash : null,
         mensagem: decisao === 'aprovar' && editada ? texto : null,
       },
@@ -93,13 +96,9 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
 
   const aviso = c.aviso ? AVISO[c.aviso] : null;
   const hist = c.detalhe.historico;
-  const precisaNota = motivoTipo === '' || motivoTipo === 'outro';
-  const podeRecusar = motivoTipo !== '' && (!precisaNota || nota.trim().length >= 3);
   // Recado: vale a chave do tipo da pessoa; cobrança: a chave do envio ao cliente.
   const ligado = recado ? m?.envio_ligado === true : envioLigado;
   const vaiSair = pronta && m!.na_lista && ligado;
-  // No recado não cabem os motivos de cobrança (bom pagador, valor errado).
-  const motivosDaqui = recado ? motivos.filter((mo) => ['ja_falei', 'nao_e_hora', 'outro'].includes(mo.chave)) : motivos;
 
   const rotuloAprovar = !pronta
     ? 'Aprovar'
@@ -194,6 +193,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
                 ) : (
                   <p className="whitespace-pre-line">{texto}</p>
                 )}
+                {!editada && <JeitoNoCartao jeito={m.jeito} />}
                 <div className="flex flex-wrap items-center gap-2">
                   <Button size="sm" variant="ghost" onClick={() => setEditando((e) => !e)}>
                     {editando ? 'Pronto' : 'Editar o texto'}
@@ -257,38 +257,15 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
         )}
 
         {recusando ? (
-          <div data-contract="recusa" className="space-y-2">
-            <p className="text-xs font-medium">Por que não?</p>
-            <RadioGroup value={motivoTipo} onValueChange={setMotivoTipo} aria-label="Motivo da recusa">
-              {motivosDaqui.map((mo) => (
-                <label key={mo.chave} htmlFor={`motor-motivo-${c.id}-${mo.chave}`} className="flex items-center gap-2">
-                  <RadioGroupItem id={`motor-motivo-${c.id}-${mo.chave}`} value={mo.chave} />
-                  {mo.rotulo}
-                </label>
-              ))}
-            </RadioGroup>
-            {motivoTipo === 'ja_falei' && (
-              <p className="text-xs text-muted-foreground">
-                {recado ? 'Esta pessoa' : 'Este cliente'} fica 14 dias sem esta ação.
-              </p>
-            )}
-            {motivoTipo === 'valor_errado' && (
-              <p className="text-xs text-muted-foreground">Os títulos ficam marcados para conferir o valor.</p>
-            )}
-            <Textarea
-              value={nota}
-              onChange={(e) => setNota(e.target.value)}
-              placeholder={precisaNota ? 'Conte o motivo. Ele ensina o motor.' : 'Quer contar mais? (opcional)'}
-              aria-label="Detalhe da recusa"
+          <div data-contract="recusa">
+            <MotivoDoNao
+              c={c}
+              motivos={motivos}
+              enviando={enviando}
+              diasJaFalei={diasJaFalei}
+              onRecusar={(tipo, nota) => decidir('recusar', tipo, nota)}
+              onVoltar={() => setRecusando(false)}
             />
-            <div className="flex gap-2">
-              <Button size="sm" variant="destructive" disabled={enviando || !podeRecusar} onClick={() => decidir('recusar')}>
-                Recusar
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setRecusando(false)}>
-                Voltar
-              </Button>
-            </div>
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">

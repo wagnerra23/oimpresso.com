@@ -23,6 +23,8 @@ use Stringable;
  * tela do motor. Nunca aprova nem envia. A exceção são os pedidos ao gerente (contrato:
  * `INTENCOES_DO_GERENTE`): lembrete, rotina, vigia e tarefa do gerente são criados, porque só avisam
  * o próprio dono ou montam cartões que ele aprova no motor.
+ * O trabalho longo (contrato: `INTENCOES_DE_TRABALHO_LONGO`, onda C) também é criado: só lê dados
+ * da empresa e, se o dono pediu, monta cartões que ele aprova no motor.
  *
  * Tier 0 mecânico ([ADR 0141]): `businessId` e `userId` vêm da conversa (constructor). O schema só
  * tem `pergunta`; se o LLM mandar `business_id` ou `user_id`, a tool ignora.
@@ -47,6 +49,9 @@ class MotorPerguntarChatTool implements Tool, DeclaraPermissao
             .'com as palavras do dono: lembrete ("me lembra sexta de ligar pro fornecedor"), rotina '
             .'("todo dia 5 me mostra quem está devendo"), vigia ("avisa se a lona baixar de 10 rolos") '
             .'e tarefa ("cobra todos os vencidos acima de 30 dias", que só monta cartões para o dono aprovar). '
+            .'Repasse também pedidos de trabalho longo, que o gerente faz em segundo plano com os dados da '
+            .'empresa e devolve no cartão da tarefa ("levanta os clientes que pararam de comprar há 90 dias", '
+            .'"compara o que paguei de lona nos últimos 6 meses por fornecedor"). '
             .'Não aprova, não envia, não cria cobrança de um cliente nem regra. Repasse a resposta sem mudar números.';
     }
 

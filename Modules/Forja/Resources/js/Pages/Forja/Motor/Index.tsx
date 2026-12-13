@@ -52,12 +52,15 @@ import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular'
 import EnvioAoCliente from './_components/EnvioAoCliente';
 import EnvioAPessoas from './_components/EnvioAPessoas';
 import RegrasDoDono from './_components/RegrasDoDono';
+import MemoriaDoDono from './_components/MemoriaDoDono';
 import RotinasDoDono from './_components/RotinasDoDono';
 import TarefasDoGerente from './_components/TarefasDoGerente';
 import RelatorioMensal, { type RelatorioMensalDados } from './_components/RelatorioMensal';
 import DegrausDeConfianca from './_components/DegrausDeConfianca';
 import JanelaDeDesfazer, { DesfazerNoCartao } from './_components/JanelaDeDesfazer';
 import ResultadoDaSemana from './_components/ResultadoDaSemana';
+import JeitoDeEscrever from './_components/JeitoDeEscrever';
+import EmailEAgenda from './_components/EmailEAgenda';
 import {
   brl,
   ROTULO_OBJETIVO,
@@ -625,6 +628,8 @@ export default function MotorIndex({
 
         {avisoCelular && <AvisoNoCelular aviso={avisoCelular} />}
 
+        <EmailEAgenda />
+
         <section data-contract="caixa" className="mt-6 grid gap-3 sm:grid-cols-3">
           <Card>
             <CardContent className="pt-4">
@@ -796,6 +801,9 @@ export default function MotorIndex({
         />
 
         <RotinasDoDono rotinas={rotinas ?? []} />
+
+        <MemoriaDoDono />
+        <JeitoDeEscrever />
 
         <RegrasDoDono regras={regrasCliente ?? []} />
 

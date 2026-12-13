@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\RegraCliente;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Memoria\MemoriaDoDono;
 
 /**
  * Regras do dono por cliente (fase 4) e o silêncio pedido na recusa.
@@ -63,7 +64,10 @@ class RegrasDoDono
             ->exists();
     }
 
-    /** O cliente está fora desta ação por regra do dono (não cobrar) ou por "já falei com ele". */
+    /**
+     * O cliente está fora desta ação por regra do dono (não cobrar) ou por "já falei com ele"
+     * (o da recusa daquela ação, ou o da memória do gerente, que vale para tudo que manda algo a ele).
+     */
     public function silenciado(int $businessId, string $acaoTipo, ?int $clienteId, CarbonImmutable $hoje): bool
     {
         if ($clienteId === null || $clienteId <= 0) {
@@ -72,7 +76,8 @@ class RegrasDoDono
         $s = $this->silenciados($businessId, $hoje);
 
         return (in_array($acaoTipo, self::ACOES_DE_COBRANCA, true) && isset($s['nao_cobrar'][$clienteId]))
-            || isset($s['ja_falei'][$acaoTipo.'|'.$clienteId]);
+            || isset($s['ja_falei'][$acaoTipo.'|'.$clienteId])
+            || (MemoriaDoDono::falaComPessoa($acaoTipo) && app(MemoriaDoDono::class)->emSilencio($businessId, 'cliente', $clienteId, $hoje) !== null);
     }
 
     /**
@@ -92,7 +97,7 @@ class RegrasDoDono
             }
         }
 
-        $dias = max(1, (int) config('projectmgmt.motor.silencio_ja_falei_dias', 14));
+        $dias = app(MemoriaDoDono::class)->diasJaFalei($businessId);
         $recusadas = Tarefa::query()
             ->where('business_id', $businessId)
             ->where('status', Tarefa::RECUSADA)

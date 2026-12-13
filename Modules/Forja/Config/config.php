@@ -71,8 +71,18 @@ return [
         // Degraus de confiança (onda B): depois de N aprovações seguidas do dono sem editar e sem
         // recusar, a tela SUGERE subir o degrau daquele tipo de tarefa. Nunca sobe sozinho.
         'degrau_sugestao_aprovacoes' => 10,
-        // "Já falei com ele" na recusa: o cliente fica sem essa ação por N dias.
-        'silencio_ja_falei_dias' => 14,
+        // "Já falei com ele" (na recusa ou na conversa, onda C): o motor não propõe nada que mande
+        // algo a essa pessoa por N dias. É o padrão; o dono escolhe outro na memória do gerente.
+        'silencio_ja_falei_dias' => 7,
+        // "Cedo demais" na recusa (onda C): cada recusa assim nos últimos N dias tira uma fatia da
+        // chance daquele tipo de cartão naquela faixa, nunca abaixo do piso (nunca zera). Fica fora
+        // dos pesos medidos e do grupo de controle.
+        'cedo_demais_dias'  => 90,
+        'cedo_demais_queda' => 0.15,
+        'cedo_demais_piso'  => 0.5,
+        // O mesmo cartão recusado com "cedo demais" não volta enquanto estiver na mesma faixa de
+        // atraso (até N dias): o "mais tarde" do dono é a próxima faixa.
+        'cedo_demais_adia_dias' => 30,
         'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente
         'envio_horario'         => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
         // Avisos ao DONO no WhatsApp dele (US-FORJA-014), pelo canal de WhatsApp da própria empresa:
@@ -112,7 +122,37 @@ return [
         'gerente_feito_dias'       => 7,
         // Lembretes, rotinas e vigias por empresa (ativos, pausados e esperando escolha).
         'gerente_max_rotinas'      => 50,
+        // Trabalho longo em segundo plano (US-FORJA-017, onda C): o dono pede um levantamento e o
+        // gerente faz sozinho num job na fila, só com ferramentas de leitura da própria empresa.
+        // IA: o mesmo caminho do redator da conversa (laravel/ai, openai gpt-4o-mini), só com chave
+        // configurada e fora do modo de ensaio; false = só os assuntos que a regra sabe planejar.
+        'trabalho_longo_ia'                       => true,
+        // Teto de gasto com IA por empresa por dia, em US$ (conservador). Bateu → o trabalho para com o motivo.
+        'trabalho_longo_teto_dia_usd'             => 0.50,
+        // Custo que se reserva antes de cada chamada (o teto não é furado por uma chamada a mais).
+        'trabalho_longo_custo_estimado_usd'       => 0.02,
+        // Preço do modelo para estimar o custo pelos tokens (US$ por milhão de tokens).
+        'trabalho_longo_preco_entrada_usd_milhao' => 0.15,
+        'trabalho_longo_preco_saida_usd_milhao'   => 0.60,
+        // Limites por trabalho: leituras de dados (passos) e tempo, contado do primeiro passo.
+        'trabalho_longo_max_passos'               => 6,
+        'trabalho_longo_max_minutos'              => 10,
+        // Trabalhos longos abertos ao mesmo tempo por empresa, e cartões de proposta por trabalho.
+        'trabalho_longo_max_abertos'              => 3,
+        'trabalho_longo_max_cartoes'              => 10,
+        // Fila do job (com worker próprio no Kernel: a `default` está atrás de um gate).
+        'trabalho_longo_fila'                     => 'forja-motor',
         'avisar_atraso_os_dias_nova_data' => 2,
+        // Onda C · e-mail e agenda do dono (US-FORJA-018): o gerente LÊ o Gmail/Google Agenda ou o
+        // Outlook/calendário do dono, por OAuth, só com escopos de leitura. Desligado em cada empresa
+        // até o administrador configurar `services.google`/`services.microsoft` e o dono clicar em
+        // Conectar. Esta é só a chave geral de emergência: false = nenhuma conta é lida nem conectada.
+        'email_agenda_ligado'           => true,
+        'email_dias_guardar'            => 14,  // remetente, assunto e data de cada e-mail somem depois disso
+        'email_dias_uteis_sem_resposta' => 1,   // e-mail de contato sem resposta há MAIS que isso vira cartão
+        'email_max_por_rodada'          => 50,  // mensagens lidas por conta em cada rodada de 15 min
+        'email_timeout_segundos'        => 10,  // cada chamada ao provedor; fora do ar não trava a rodada
+        'compromisso_aviso_minutos'     => 60,  // "compromisso próximo": começa dentro destes minutos
         // Aprendizado entre empresas: só somas por ação, com ao menos N empresas (k-anonimato),
         // entrando como k pseudo-observações no prior da chance (ADR 0496 item 5).
         'pesos_globais_min_empresas' => 5,
@@ -144,6 +184,7 @@ return [
             \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
             \Modules\Forja\Services\Motor\Fontes\ClienteParadoFonte::class,         // reativar_cliente
             \Modules\Forja\Services\Motor\Fontes\VendasAbaixoDaMetaFonte::class,    // revisar_vendas_mes
+            \Modules\Forja\Services\Motor\Fontes\EmailSemRespostaFonte::class,      // responder_email (onda C: e-mail e agenda)
             // Entrega
             \Modules\Forja\Services\Motor\Fontes\OsAtrasadaFonte::class,            // avisar_atraso_os
             \Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte::class,         // repor_estoque
@@ -164,6 +205,7 @@ return [
         ],
 
         // Ciclo de eventos (a cada 15 min, 07h–20h): só ações com prazo curto.
-        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande', 'lembrar_antes_vencimento'],
+        // Onda C: `responder_email` também, para o cartão aparecer no dia útil seguinte sem esperar as 05:30.
+        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande', 'lembrar_antes_vencimento', 'responder_email'],
     ],
 ];

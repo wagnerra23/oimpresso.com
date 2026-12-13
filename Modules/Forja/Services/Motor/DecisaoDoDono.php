@@ -14,6 +14,8 @@ use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
+use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
+use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
 use Modules\Jana\Entities\AcaoAprovacao;
 
 /**
@@ -40,6 +42,9 @@ use Modules\Jana\Entities\AcaoAprovacao;
  * janela, ou já executada, desfazer é recusado. Depois da janela quem roda é o ExecutorDeAcoes, na
  * rodada de sempre (`forja:motor-executar`).
  *
+ * Onda C: cada mensagem aprovada pelo dono ensina o jeito de escrever dele ({@see JeitoDoDono::registrar}):
+ * o par rascunho e texto aprovado (quando ele editou) e quanto ele mudou. Só depois do hash conferido.
+ *
  * A tela do celular (motor fase 4) decide pelo mesmo caminho e passa `origem: celular`, que vai no
  * recibo (`contexto.origem`) e na recusa (`explicacao.recusa.origem`). Sem origem = tela do computador.
  */
@@ -54,14 +59,30 @@ final class DecisaoDoDono
     public const MOTIVO_VALOR_ERRADO = 'valor_errado';
     public const MOTIVO_NAO_E_HORA = 'nao_e_hora';
     public const MOTIVO_OUTRO = 'outro';
+    // Onda C (motivo do não): cada um muda o que o motor propõe depois (Memoria\MotivoDoNao).
+    public const MOTIVO_JA_PAGOU = 'ja_pagou';
+    public const MOTIVO_CEDO_DEMAIS = 'cedo_demais';
+    public const MOTIVO_NAO_COBRAR = 'nao_cobrar';
 
-    /** Motivos rápidos da recusa, na ordem da tela. */
+    /**
+     * Motivos rápidos da recusa, na ordem da tela (chips de um toque). "Cliente bom pagador" e
+     * "Não é a hora" saíram da tela na onda C, mas continuam aceitos (celular antigo, recusas guardadas).
+     */
     public const MOTIVOS = [
-        self::MOTIVO_BOM_PAGADOR  => 'Cliente bom pagador',
+        self::MOTIVO_JA_PAGOU     => 'Cliente já pagou',
         self::MOTIVO_JA_FALEI     => 'Já falei com ele',
         self::MOTIVO_VALOR_ERRADO => 'Valor errado',
+        self::MOTIVO_CEDO_DEMAIS  => 'Cedo demais',
+        self::MOTIVO_NAO_COBRAR   => 'Não cobrar este cliente',
+        self::MOTIVO_OUTRO        => 'Outro motivo',
+        self::MOTIVO_BOM_PAGADOR  => 'Cliente bom pagador',
         self::MOTIVO_NAO_E_HORA   => 'Não é a hora',
-        self::MOTIVO_OUTRO        => 'Outro',
+    ];
+
+    /** Os que aparecem como chip na recusa (os outros só são aceitos). */
+    public const MOTIVOS_DA_TELA = [
+        self::MOTIVO_JA_PAGOU, self::MOTIVO_JA_FALEI, self::MOTIVO_VALOR_ERRADO,
+        self::MOTIVO_CEDO_DEMAIS, self::MOTIVO_NAO_COBRAR, self::MOTIVO_OUTRO,
     ];
 
     public const MENSAGEM_MUDOU = 'A mensagem mudou desde que você viu. Confira de novo.';
@@ -153,7 +174,7 @@ final class DecisaoDoDono
             }
 
             if ($decisao === self::APROVAR && Schema::hasTable('jana_acao_aprovacoes')) {
-                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem);
+                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem, $userId);
                 $contexto = ['tarefa_id' => $tarefa->id, 'chave' => $tarefa->chave, 'rs_em_jogo' => $tarefa->rs_em_jogo, 'aprovador' => 'dono:'.$userId];
                 $previa = $tarefa->titulo;
                 if ($aprovado !== null) {
@@ -376,13 +397,14 @@ final class DecisaoDoDono
      *
      * @return list<array{business_id: int, titulo_id: int, motivo: string, nota: ?string, pedido_por: int}>
      */
-    public function marcarTitulosParaConferencia(int $businessId, Tarefa $tarefa, int $userId, ?string $nota): array
+    public function marcarTitulosParaConferencia(int $businessId, Tarefa $tarefa, int $userId, ?string $nota, string $motivo = self::MOTIVO_VALOR_ERRADO): array
     {
+        $motivo = in_array($motivo, [self::MOTIVO_VALOR_ERRADO, self::MOTIVO_JA_PAGOU], true) ? $motivo : self::MOTIVO_VALOR_ERRADO;
         $ids = array_map('intval', array_keys((array) (((array) $tarefa->explicacao)['titulos'] ?? [])));
         $linhas = [];
         foreach ($ids as $id) {
             if ($id > 0) {
-                $linhas[] = ['business_id' => $businessId, 'titulo_id' => $id, 'motivo' => self::MOTIVO_VALOR_ERRADO, 'nota' => $nota, 'pedido_por' => $userId];
+                $linhas[] = ['business_id' => $businessId, 'titulo_id' => $id, 'motivo' => $motivo, 'nota' => $nota, 'pedido_por' => $userId];
             }
         }
 
@@ -397,7 +419,7 @@ final class DecisaoDoDono
      * @throws \InvalidArgumentException texto editado inválido
      * @throws \DomainException hash diferente do que o dono viu
      */
-    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem): ?array
+    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0): ?array
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
         if (! ExecutorDeAcoes::mandaMensagem($acao)) {
@@ -444,6 +466,7 @@ final class DecisaoDoDono
         if (! $visto) {
             throw new \DomainException(self::MENSAGEM_MUDOU);
         }
+        $this->aprenderComAAprovacao($businessId, $tarefa, $base, $editada, $userId);
 
         $contexto = [
             'preparado_hash' => (string) $final['hash'],
@@ -464,6 +487,22 @@ final class DecisaoDoDono
     }
 
     /**
+     * Onda C (US-FORJA-016): o gerente aprende o jeito de escrever do dono com o que ele aprovou (o par
+     * rascunho e texto aprovado, quando editou) e mede quanto ele edita. Aprender nunca derruba a
+     * aprovação: se falhar, fica no log.
+     *
+     * @param  array<string, mixed>  $base
+     */
+    private function aprenderComAAprovacao(int $businessId, Tarefa $tarefa, array $base, ?string $editada, int $userId): void
+    {
+        try {
+            app(JeitoDoDono::class)->registrar($businessId, $tarefa, $base, $editada, $userId);
+        } catch (\Throwable $e) {
+            Log::warning('[forja-motor] jeito do dono não aprendeu com a aprovação', ['business_id' => $businessId, 'tarefa_id' => $tarefa->id, 'erro' => $e->getMessage()]);
+        }
+    }
+
+    /**
      * Efeitos da recusa por motivo. Todo motivo fica guardado na tarefa.
      *
      * @return array<string, mixed> campos a mais para a tarefa
@@ -476,13 +515,8 @@ final class DecisaoDoDono
             $recusa['origem'] = $origem;
         }
 
-        if ($tipo === self::MOTIVO_JA_FALEI) {
-            $dias = max(1, (int) config('projectmgmt.motor.silencio_ja_falei_dias', 14));
-            $recusa['silencia_ate'] = $agora->copy()->addDays($dias)->toDateString();
-        }
-        if ($tipo === self::MOTIVO_VALOR_ERRADO) {
-            $recusa['conferencia'] = $this->marcarTitulosParaConferencia($businessId, $tarefa, $userId, $nota);
-        }
+        // O efeito de cada motivo (conferência, "já falei", "não cobrar", cedo demais, palpite) fica no recibo.
+        $recusa += app(MotivoDoNao::class)->aplicar($businessId, $tarefa, $userId, $tipo, $nota, $agora);
 
         $explicacao = (array) $tarefa->explicacao;
         $explicacao['recusa'] = $recusa;

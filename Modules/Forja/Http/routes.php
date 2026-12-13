@@ -511,6 +511,40 @@ Route::group(
             ->name('forja.motor.conferencia');
         Route::post('/conferencia/{titulo}', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'marcar'])
             ->whereNumber('titulo')->name('forja.motor.conferencia.marcar');
+        // Onda C: memória do dono e motivo do não. "O que o gerente sabe de você": só o dono anota,
+        // muda, apaga e confirma ou descarta palpite. Item: m<id> (memória) ou rc<id> (regra do cliente).
+        Route::post('/memoria', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'lembrar'])
+            ->name('forja.motor.memoria.lembrar');
+        Route::post('/memoria/ja-falei-dias', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'diasJaFalei'])
+            ->name('forja.motor.memoria.ja-falei-dias');
+        Route::patch('/memoria/{item}', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'editar'])
+            ->where('item', '(m|rc)[0-9]+')->name('forja.motor.memoria.editar');
+        Route::delete('/memoria/{item}', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'apagar'])
+            ->where('item', '(m|rc)[0-9]+')->name('forja.motor.memoria.apagar');
+        Route::post('/memoria/{item}/confirmar', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'confirmar'])
+            ->where('item', 'm[0-9]+')->name('forja.motor.memoria.confirmar');
+        Route::post('/memoria/{item}/descartar', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'descartar'])
+            ->where('item', 'm[0-9]+')->name('forja.motor.memoria.descartar');
+        // Onda C: o gerente escreve do jeito do dono (US-FORJA-016). Aprender é sozinho, pelas edições nos
+        // cartões; aqui o dono esquece um traço ou recomeça tudo. Só o dono da empresa.
+        Route::post('/jeito/{traco}/esquecer', [\Modules\Forja\Http\Controllers\Motor\JeitoDeEscreverController::class, 'esquecer'])
+            ->whereNumber('traco')->name('forja.motor.jeito.esquecer');
+        Route::post('/jeito/recomecar', [\Modules\Forja\Http\Controllers\Motor\JeitoDeEscreverController::class, 'recomecar'])
+            ->name('forja.motor.jeito.recomecar');
+        // Onda C: trabalho longo em segundo plano (US-FORJA-017). Pedir é pela conversa; parar e
+        // retomar são os da tarefa do gerente (acima). Aqui: cancelar de vez (só o dono).
+        Route::post('/gerente/trabalhos/{trabalho}/cancelar', [\Modules\Forja\Http\Controllers\Motor\TrabalhoLongoController::class, 'cancelar'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.cancelar');
+        // Onda C: e-mail e agenda do dono (US-FORJA-018). O gerente só LÊ (OAuth de leitura); só o dono conecta.
+        // O retorno é a URL que o administrador cadastra no Google Cloud e no Azure.
+        Route::post('/email-agenda/aviso', [\Modules\Forja\Http\Controllers\Motor\EmailEAgendaController::class, 'aviso'])
+            ->name('forja.motor.email-agenda.aviso');
+        Route::post('/email-agenda/{provedor}/conectar', [\Modules\Forja\Http\Controllers\Motor\EmailEAgendaController::class, 'conectar'])
+            ->whereIn('provedor', ['google', 'microsoft'])->name('forja.motor.email-agenda.conectar');
+        Route::get('/email-agenda/{provedor}/retorno', [\Modules\Forja\Http\Controllers\Motor\EmailEAgendaController::class, 'retorno'])
+            ->whereIn('provedor', ['google', 'microsoft'])->name('forja.motor.email-agenda.retorno');
+        Route::delete('/email-agenda/{provedor}', [\Modules\Forja\Http\Controllers\Motor\EmailEAgendaController::class, 'desconectar'])
+            ->whereIn('provedor', ['google', 'microsoft'])->name('forja.motor.email-agenda.desconectar');
     }
 );
 

@@ -4,7 +4,7 @@ casos: Forja · motor de decisão · /forja/motor
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /forja/motor
@@ -371,7 +371,7 @@ Cliente bom pagador, já falei com ele, valor errado, não é a hora ou outro (c
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-119 · "Já falei com ele" silencia o cliente naquela ação
-No ciclo, o cliente recusado com "já falei com ele" nos últimos 14 dias não recebe nova proposta daquela ação; recusado com "não é a hora", recebe.
+No ciclo, o cliente recusado com "já falei com ele" nos últimos 7 dias (o padrão) não recebe nova proposta daquela ação; recusado com "não é a hora", recebe.
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-120 · "Não cobrar" vale no ciclo e no envio
@@ -644,3 +644,163 @@ Status: 🧪 (`MotorEnvioTest.php`)
 ## UC-MOTOR-210 · O recado aprovado também espera os primeiros minutos
 O recado a fornecedor, funcionário ou parceiro aprovado pelo dono entra na mesma janela de desfazer da mensagem ao cliente: nada sai antes, o cartão mostra "Aprovada: dá para desfazer" e o desfazer devolve o cartão para decidir.
 Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-230 · A memória junta tudo o que o gerente sabe do dono
+Na seção "O que o gerente sabe de você" aparecem juntas as regras do cliente ("não cobrar", tom), o degrau que o dono escolheu e os itens anotados (regras, pessoas, pendências, preferências), cada um com a origem. Pendência vencida vem primeiro, depois a de hoje e as que vêm.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-231 · Palpite do gerente só vale quando o dono confirma
+O palpite "não cobrar este cliente?" não segura nenhum cartão. Só o dono da empresa confirma; confirmado, vira a regra "não cobrar" de sempre e sai da lista de palpites.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-232 · Palpite descartado não volta tão cedo
+Descartado, o palpite some da tela e uma nova recusa do mesmo cliente não cria outro por 90 dias.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-233 · "Já falei com ele" tira a pessoa do ciclo
+Depois de "já falei com o João Silva", o ciclo não propõe cobrança ao João até a data, propõe aos outros, e o item da memória mostra o cartão que segurou, sem repetir.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-234 · "Já falei" vale para tudo que manda algo à pessoa
+Cobrança, lembrete antes do vencimento, lembrete de orçamento e recado a fornecedor ficam segurados para a mesma pessoa; a tarefa do gerente "cobra todos os vencidos" deixa a pessoa de fora e diz quantos ficaram por isso. Ação interna (rascunho de compra) não é segurada.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-235 · O dono escolhe por quantos dias o "já falei" segura
+Padrão de 7 dias; o dono escolhe de 1 a 90 e vale só para a empresa dele. O cartão recusado com "já falei" diz até quando a pessoa fica sem nada do motor; depois da data, volta.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-236 · "Lembra que ..." anota no tipo certo
+Pela frase: com data ou compromisso é pendência (sem data, daqui a 7 dias, e a resposta diz), com nunca/sempre/não é regra anotada, "X é o sócio" é pessoa (ligada ao cadastro quando acha), o resto é preferência. "Lembra que não é para cobrar o João Silva" vira a regra de sempre. Repetir responde "Isso eu já sabia". "Me lembra sexta de ..." segue sendo lembrete.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-237 · "Esquece ..." apaga o item certo
+Um item bate com as palavras: apaga (inclusive a regra "não cobrar" do cliente). Mais de um: pergunta qual. Nenhum: diz que não achou.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-238 · "O que você sabe de mim?" e a Jana só lendo
+A conversa lista a memória (pendência vencida marcada). Pela Jana, ler funciona; anotar, esquecer e "já falei" são recusados e nada é gravado.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-239 · "Já falei com o João" acha a pessoa e aceita os dias
+Acha cliente ou fornecedor pelo nome, aceita "por N dias" (de 1 a 90), pergunta quando há mais de uma pessoa parecida e diz quando não acha ninguém. Dizer de novo estica o prazo do mesmo item.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-240 · Só o dono escreve na memória
+Funcionário, dono de outra empresa ou canal só de leitura não anotam nem marcam "já falei"; as rotas da memória dão 403 para quem não é o dono.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-241 · Cada empresa só vê a própria memória
+A empresa 2 não vê, não muda e não apaga item da empresa 1, nem marca "já falei" com cliente da outra; o "já falei" de uma não segura nada na outra.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-242 · Na tela o dono anota, muda, apaga e decide o palpite
+Anotar com data, mudar o texto sem perder a data, mudar a data, escolher os dias do "já falei", confirmar o palpite e apagar item ou regra do cliente, tudo pela tela.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-243 · O resumo da manhã lembra as pendências do dia
+Uma linha "Vence hoje: ..." com as pendências daquele dia, só da empresa; as de outro dia ficam de fora.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-244 · "Já pagou" e "valor errado" mandam para a conferência
+Os títulos do cartão recusado vão para a conferência com o motivo do dono e o motor não os cobra; conferido, o título volta a poder ser cobrado.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-245 · "Não cobrar este cliente" cria a regra de sempre
+Recusar com esse motivo cria a regra "não cobrar" com origem "o dono disse" e encerra as outras cobranças abertas do cliente. Em cartão sem cliente o motivo é recusado e o cartão fica como estava.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-246 · "Cedo demais" adia o cartão e baixa a chance, com piso
+O mesmo cartão espera a próxima faixa de atraso; os outros da mesma faixa entram com a chance cortada (escrita no cartão), nunca abaixo de metade; pesos medidos e grupo de controle não mudam. Na faixa seguinte o cartão volta.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-247 · Recusa sem motivo segue como antes
+Só com texto, a recusa vira "outro" com o texto e nada mais muda; "Outro motivo" pede o texto; motivo inventado é recusado.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-248 · Recusas repetidas viram palpite
+Duas recusas do mesmo cliente em 60 dias por "já falei", "já pagou" ou "bom pagador" criam o palpite "não cobrar este cliente?" na memória da empresa, uma vez só; cliente que já tem a regra não ganha palpite.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-249 · Arquitetura da memória
+Sem modelo novo, tabela com `business_id`, nada nos serviços da memória envia mensagem, toda escrita confere o dono, e a tela tem a seção e os chips do motivo do não.
+Status: 🧪 (`MotorMemoriaDoDonoTest.php`)
+
+## UC-MOTOR-250 · Toda mensagem aprovada pelo dono ensina, e o par só fica quando ele editou
+Aprovar uma mensagem (cobrança, lembretes, cliente parado, aviso de atraso, recado a fornecedor, funcionário ou parceiro) grava uma linha por empresa e tipo de mensagem, com quanto do texto o dono mudou. O rascunho do motor e o texto aprovado só ficam guardados quando ele editou. Recusar não ensina. Se aprender falhar, a aprovação segue.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-251 · Menos de 3 edições que concordam não ensinam
+Saudação, despedida, tratamento, tamanho, emoji, exclamação, frase cortada ou acrescentada: cada traço só é aprendido com pelo menos 3 edições que concordam. Com 2, o cartão segue no jeito padrão. Na terceira, o traço entra com a contagem e a confiança.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-252 · Edições que discordam não ensinam
+Entre as últimas 10 edições que mexeram num ponto, o valor mais usado precisa de 3 edições e 70% delas. Cada saudação diferente, ou "Oi" em 3 de 5, não ensina nada. Um traço aprendido sai quando as edições novas passam a discordar dele.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-253 · O próximo cartão já sai do jeito do dono
+Aprendido o jeito, o texto montado por regra já sai com a saudação, a despedida, o tratamento e as frases do dono, sem as frases que ele sempre corta. O cartão mostra o texto exato, editável, e uma linha discreta: "Escrito do seu jeito (saudação e despedida)." Aprovar vale pelo hash desse texto.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-254 · Número, valor e data nunca mudam
+Frase com número, valor em R$, data ou link nunca é aprendida, cortada nem mexida. Se aplicar o jeito mudasse algum número, valor ou o link, fica o texto da regra inteiro.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-255 · O texto aprovado nunca muda depois
+O envio refaz o texto com os traços que valiam na hora da aprovação. Um traço aprendido depois, ou na própria aprovação, não muda o que o dono aprovou: sai exatamente esse texto. O cartão ainda a decidir mostra o jeito de agora.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-256 · A IA do recado recebe o jeito como instrução, e os números continuam conferidos
+Com a IA do redator ligada, ela recebe o jeito do dono para aquele tipo de pessoa (tratamento, tamanho, emoji, exclamação, frases que ele corta) antes das regras obrigatórias. Se ela mudar um número, fica o texto da regra. O recado montado por regra também sai com o jeito, separado por tipo de pessoa.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-257 · O jeito de uma empresa nunca vale na outra
+As edições, os traços, a tela e esquecer ou recomeçar são da própria empresa. Edição de outra empresa não soma, e o id de um traço de outra empresa não é achado.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-258 · Só o dono vê "Seu jeito de escrever" e só ele esquece ou recomeça
+A seção em `/forja/motor` aparece só para o dono da empresa da sessão. Quem não é dono, ou é dono de outra empresa, recebe 403 nas rotas `forja.motor.jeito.esquecer` e `forja.motor.jeito.recomecar` e nada muda.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-259 · Esquecer e recomeçar valem na hora, e a tendência de edição em uma linha
+Esquecer um traço tira ele do próximo texto, também dos cartões ainda a decidir; recomeçar volta tudo ao jeito padrão. As edições de antes não ensinam de novo: só edições novas. A seção mostra em uma linha se o dono está editando menos (média das últimas aprovações contra as anteriores, com pelo menos 6 aprovações).
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-270 · Sem configuração, o e-mail e a agenda ficam desligados
+Sem `client_id` e `secret` do provedor (ou com a chave geral desligada), a seção "E-mail e agenda" diz numa frase que o administrador do sistema precisa configurar a conexão, o botão Conectar fica desligado, conectar é recusado e a rodada de 15 minutos não chama nenhum provedor.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-271 · Conectar o Google pede só leitura e guarda os tokens criptografados
+Conectar manda o dono ao Google pedindo só `gmail.readonly` e `calendar.readonly`, com `state` na sessão e PKCE. Na volta, o code é trocado com o verificador e os tokens ficam criptografados no banco; nunca vão para a tela. A seção mostra a conta conectada e o que o gerente lê.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-272 · Retorno com state errado, vencido, repetido ou de outra empresa é recusado
+O `state` vale uma vez só, por 10 minutos, para a mesma empresa, o mesmo usuário e o mesmo provedor. Fora disso o retorno é recusado, o code não é trocado e nada é guardado.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-273 · Escopo de escrita recusa a conexão; a Microsoft conecta só com leitura
+Se o provedor conceder qualquer escopo que não seja de leitura (enviar e-mail, mexer na agenda), nada é conectado. A Microsoft pede `Mail.Read`, `Calendars.Read`, `offline_access`, `openid` e `email`; a conta vem do id_token.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-274 · A rodada lê só o que mudou e nunca envia nada
+De 15 em 15 minutos: no Gmail, o histórico desde o último `historyId`; no Graph, o link delta guardado; de cada e-mail só remetente, assunto, data e conversa (nunca o corpo). Toda chamada aos dados é GET; nenhuma rota de envio ou de escrita é tocada.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-275 · E-mail de contato sem resposta há mais de 1 dia útil vira "Responder fulano"
+E-mail de cliente ou fornecedor cadastrado na própria empresa, sem resposta do dono há mais de 1 dia útil (segunda a sexta), vira um cartão por conversa com o nome do contato e o assunto entre «». E-mail respondido, de quem não é contato, ainda no prazo ou rascunho não vira cartão. Aprovar não envia nada: o dono responde do próprio e-mail. O assunto é limpo (uma linha, sem marcas) e vai marcado como dado de fora quando passa por um modelo.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-276 · Compromissos de hoje e choque de horário no resumo da manhã
+O resumo ganha uma linha com os compromissos de hoje (até 3, "e mais N") e outra com o primeiro choque de horário. As linhas entram por regra, depois da IA: o redator nunca recebe a agenda. Cancelado e recusado ficam de fora. Sem agenda conectada, o resumo fica como era.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-277 · Compromisso na próxima hora avisa no WhatsApp só se o dono ligar
+Desligado por padrão. Ligado pelo dono (e com "Avisos no meu WhatsApp" ligado na empresa), o compromisso que começa na próxima hora vai uma vez ao WhatsApp do dono, na faixa de horário do check-in. Fora da faixa, nada.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-278 · Provedor fora do ar não derruba a rodada; token recusado pede reconexão uma vez
+Provedor lento ou com erro: a conta guarda o erro, a rodada segue e lê as outras contas. Provedor que recusa a renovação do token: a conta para, os tokens saem do banco e o dono recebe um aviso para conectar de novo, uma vez só. Token recusado no meio com renovação boa: renova uma vez e lê.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-279 · Só o dono conecta e desconecta; desconectar apaga tudo; empresas isoladas
+Conectar, voltar do provedor, desconectar e mudar o aviso passam pela checagem de dono: quem não é dono, ou é dono de outra empresa, recebe 403 e a seção nem aparece. Desconectar apaga os tokens, os e-mails e os compromissos guardados. A conta, os e-mails e os cartões de uma empresa nunca aparecem na outra, mesmo com o mesmo e-mail de contato.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)

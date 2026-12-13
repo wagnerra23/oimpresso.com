@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\RegraCliente;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
 use Modules\Forja\Services\Motor\RegrasDoDono;
 
 /**
@@ -131,11 +132,14 @@ abstract class AcaoAoCliente implements AcaoExecutavel
     }
 
     /**
+     * Com a tarefa, o texto sai do jeito do dono (onda C, US-FORJA-016): os traços aprendidos das edições
+     * dele, sem mexer em número, valor, data nem no marcador do link ({@see JeitoDoDono::noJeito}).
+     *
      * @param  array<string, mixed>|null  $contato
      * @param  array<string, mixed>  $campos  valores do banco citados no texto
      * @return array<string, mixed>
      */
-    protected function pronto(?array $contato, string $mensagem, array $campos): array
+    protected function pronto(?array $contato, string $mensagem, array $campos, ?Tarefa $t = null): array
     {
         if ($contato === null) {
             return $this->dispensada('sem_destinatario', 'Cliente sem cadastro nesta empresa: não há para quem mandar.');
@@ -147,6 +151,12 @@ abstract class AcaoAoCliente implements AcaoExecutavel
             return $this->dispensada('sem_destinatario', 'Cliente sem celular cadastrado.');
         }
         $destinatario = ['cliente_id' => $contato['cliente_id'], 'nome' => $contato['nome'], 'celular_final' => $contato['celular_final']];
+        $jeito = [];
+        if ($t !== null) {
+            $noJeito = app(JeitoDoDono::class)->noJeito((int) $t->business_id, $this->acaoTipo(), $t, $mensagem, $contato['nome']);
+            $mensagem = $noJeito['texto'];
+            $jeito = $noJeito['jeito'];
+        }
 
         return [
             'acao'         => $this->acaoTipo(),
@@ -158,6 +168,7 @@ abstract class AcaoAoCliente implements AcaoExecutavel
             'campos'       => $campos,
             'hash'         => self::hash($this->acaoTipo(), self::CANAL, $contato['cliente_id'], $mensagem),
             'preparado_em' => Carbon::now()->toIso8601String(),
+            'jeito'        => $jeito,
         ];
     }
 
