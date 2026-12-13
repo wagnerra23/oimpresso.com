@@ -120,6 +120,8 @@ interface SaleDetail {
     print: string;
     /** Devolução (venda retorno). null/ausente quando sem permissão access_sell_return. */
     sell_return_add?: string | null;
+    /** UC-SH-18 — orçamento reaberto na Venda V3. null/ausente fora de orçamento ou sem permissão de alterar. */
+    editar_v3?: string | null;
   };
   /** F3 PaymentGateway — cobrança vinculada (ADR 0144 + 0170). null = não emitida. */
   cobranca?: CobrancaState | null;
@@ -934,6 +936,11 @@ export default function SaleSheet({
                     <Undo2 size={14} className="mr-1.5" />
                     Devolução
                   </Link>
+                </Button>
+              )}
+              {data.urls.editar_v3 && (
+                <Button size="sm" variant="outline" asChild title="Reabre o orçamento na Venda V3, com as medidas de cada item">
+                  <Link href={data.urls.editar_v3}>Abrir na V3</Link>
                 </Button>
               )}
               <Button size="sm" asChild>
