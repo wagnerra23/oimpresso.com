@@ -1562,7 +1562,7 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 
 ## UC-V421 · Gráfica virtual: a jornada inteira, do orçamento ao recebimento, medida passo a passo
 
-**Status:** ⬜ — `tests/Feature/Sells/GraficaVirtualJornadaTest.php` (1 teste, lane `Pest (Sells · MySQL)`); nasce sem run.
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVirtualJornadaTest.php` (1 teste, lane `Pest (Sells · MySQL)`): verde na run de 2026-12-13 (commit 272c76f7), média 8,70 de 10, com 3 lacunas medidas (área, preço e desconto de 3 casas; venda final que fica em Orçamento; baixa que não marca a venda paga). Sem veredito no manifesto ainda.
 
 Pedido do [W] (2026-12-13): "criar uma gráfica virtual, fazer as operações esperadas, testar todas e medir tudo".
 
