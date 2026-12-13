@@ -25,7 +25,7 @@ class Util
     /**
      * This function unformats a number and returns them in plain eng format
      *
-     * @param  int  $input_number
+     * @param  int|float|string|null  $input_number
      * @return float
      */
     public function num_uf($input_number, $currency_details = null)
@@ -51,6 +51,14 @@ class Util
         //   - null               → 0
         if ($input_number === null || $input_number === '') {
             return 0.0;
+        }
+
+        // Número nativo (int/float do PHP, ex.: número JSON da Venda V3) não tem separador de milhar:
+        // devolve o valor como veio. Antes ele virava texto ("1.125") e caía na heurística abaixo, que lê
+        // "ponto + 3 dígitos" como milhar: 1,125 m² gravava 1125, preço 12,345 gravava 12345 e desconto
+        // 3,333% gravava 3333%. Só texto passa pela heurística pt-BR (UC-V423, NumUfHeuristicPtBRTest).
+        if (is_int($input_number) || is_float($input_number)) {
+            return (float) $input_number;
         }
 
         // Limpa símbolo de moeda + espaços (qualquer char não-numérico exceto . , -)

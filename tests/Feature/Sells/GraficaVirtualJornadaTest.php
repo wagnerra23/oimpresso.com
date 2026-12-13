@@ -54,8 +54,8 @@ use Tests\Support\EstoqueFixture;
  *   falhou ou pulado = 0. Nota nunca fica abaixo de 0.
  * O orçamento de cada passo está na chamada (`ms` e `consultas`).
  *
- * O teste só fica vermelho por passo OBRIGATÓRIO que falhou (1 a 7 e 9). Os outros (área de 3 casas,
- * recebimento) entram na tabela com a nota que tiraram e a causa — achado medido, não teste pulado.
+ * O teste só fica vermelho por passo OBRIGATÓRIO que falhou (1 a 7, 2b e 9; 2b desde o conserto das 3 casas,
+ * UC-V423). O recebimento (8) entra na tabela com a nota que tirou e a causa — achado medido, não teste pulado.
  *
  * Valores de teste (conta à mão): lona 2 peças de 1,20 × 0,80 m = 1,92 m² × 55,00 = 105,60;
  * adesivo 10 peças de 0,30 × 0,30 m = 0,90 m² × 40,00 = 36,00; total 141,60. Estoque da lona 50 → 48,08.
@@ -418,11 +418,11 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         expect($texto)->toContain('orçamento');
     });
 
-    // ── 2b. Área de 3 casas, como a V3 manda hoje ────────────────────────────────────────────────
-    // A V3 (montarPayloadVenda) posta a quantidade como número JSON. 0,75 × 1,50 m = 1,125 m² vai como 1.125;
-    // o num_uf do store lê "ponto + 3 dígitos" como milhar. Medido aqui, não corrigido: mexer no formato do
-    // valor é REGRA MESTRE (proibicoes.md) e espera o [W].
-    $m->passo('2b', 'Área de 3 casas no orçamento da V3 (1,125 m²)', 2000, 300, false, ['1'], function (GraficaVirtualMedidor $p) {
+    // ── 2b. Área de 3 casas, como a V3 manda ─────────────────────────────────────────────────────
+    // A V3 (montarPayloadVenda) posta a quantidade como número JSON. 0,75 × 1,50 m = 1,125 m² vai como 1.125.
+    // Até 13/12/2026 o num_uf do store lia "ponto + 3 dígitos" como milhar e gravava 1125; consertado com o
+    // sim do [W] (UC-V423): número nativo passa como veio. Agora o passo é obrigatório.
+    $m->passo('2b', 'Área de 3 casas no orçamento da V3 (1,125 m²)', 2000, 300, true, ['1'], function (GraficaVirtualMedidor $p) {
         gvjComo($this);
         $placa = gvjMaterial($this, 'Placa PS 2 mm', 20);
         $banner = gvjMaterial($this, 'Banner 280 g', 20);
@@ -442,12 +442,14 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         $n = fn ($v, $c = 4) => rtrim(rtrim(number_format((float) $v, $c, ',', ''), '0'), ',');
         $p->nota(sprintf('gravado: placa %s m² (esperado 1,125); banner preço %s e desconto %s%% (esperado 12,345 e 3,333); total %s (esperado 128,53)',
             $n($qtd), $n($doBanner->unit_price_before_discount ?? 0), $n($doBanner->line_discount_amount ?? 0), number_format($total, 2, ',', '')));
-        if (abs($qtd - 1.125) > 0.00001) {
-            $p->lacuna('a quantidade de 3 casas (1,125 m²) chega ao store como milhar pelo num_uf; decisão do [W] (REGRA MESTRE)');
-        }
-        if (abs((float) ($doBanner->line_discount_amount ?? 0) - 3.333) > 0.00001 || abs((float) ($doBanner->unit_price_before_discount ?? 0) - 12.345) > 0.00001) {
-            $p->lacuna('preço ou desconto de 3 casas na linha também chega errado ao store; decisão do [W] (REGRA MESTRE)');
-        }
+        // Antes do conserto: 1125, 12345 e 3333. Agora gravado como digitado, e as linhas batem com o total.
+        expect($qtd)->toEqualWithDelta(1.125, 0.00001)
+            ->and((float) $doBanner->unit_price_before_discount)->toEqualWithDelta(12.345, 0.00001)
+            ->and((float) $doBanner->line_discount_amount)->toEqualWithDelta(3.333, 0.00001)
+            ->and($total)->toBe(128.53);
+        $somaDasLinhas = (float) DB::table('transaction_sell_lines')->where('transaction_id', $linha->transaction_id)
+            ->sum(DB::raw('quantity * unit_price'));
+        expect(round($somaDasLinhas, 2))->toBe(128.53);
     });
 
     // ── 3. Gaveta mostra "Abrir na V3" e a V3 reabre com as medidas ──────────────────────────────
