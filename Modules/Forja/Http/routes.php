@@ -472,6 +472,16 @@ Route::group(
         // Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498).
         Route::post('/regras-envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarRegraEnvio'])
             ->name('forja.motor.regras-envio.salvar');
+        // Onda B: desfazer a aprovação nos primeiros minutos (um cartão ou o lote inteiro).
+        Route::post('/{tarefa}/desfazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'desfazer'])
+            ->whereNumber('tarefa')->name('forja.motor.desfazer');
+        Route::post('/lote/{lote}/desfazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'desfazerLote'])
+            ->whereUuid('lote')->name('forja.motor.lote.desfazer');
+        // Onda B: degrau de confiança por tipo de tarefa. Só o dono muda; o motor só sugere.
+        Route::post('/degraus', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarDegrau'])
+            ->name('forja.motor.degraus.salvar');
+        Route::post('/degraus/sugestao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'dispensarSugestaoDegrau'])
+            ->name('forja.motor.degraus.sugestao');
         // Conferência das cobranças: títulos a receber suspeitos, que o motor não cobra até o dono conferir.
         Route::get('/conferencia', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'index'])
             ->name('forja.motor.conferencia');

@@ -54,10 +54,17 @@ return [
         // Só estas ações podem mandar mensagem ao cliente. Ação fora da lista nunca envia,
         // mesmo aprovada e com as duas chaves ligadas (a tarefa fecha só com a mensagem pronta).
         'envio_cliente_acoes'   => ['cobrar_cliente', 'lembrar_antes_vencimento'],
-        // Regra de envio do dono (ADR 0498): chave geral de emergência. false = nenhuma regra
-        // aprova nada, e todo cartão volta a esperar a aprovação do dono, um por um.
+        // Regra de envio do dono (ADR 0498) e degrau "faz e me avisa": chave geral de emergência.
+        // false = nada é aprovado sozinho, e todo cartão volta a esperar a aprovação do dono.
         'envio_por_regra'       => true,
         'regra_envio_min_titulos_pagos' => 3,  // padrão e mínimo da regra de envio (ADR 0498)
+        // Desfazer nos primeiros minutos (onda B): a aprovação do dono de uma ação que sai da empresa
+        // (mensagem ao cliente) espera N minutos antes de o executor rodar; nesse tempo o dono desfaz
+        // e o cartão volta para decidir. 0 = sem janela; nunca acima de 60. Ação interna não espera.
+        'desfazer_minutos'      => 5,
+        // Degraus de confiança (onda B): depois de N aprovações seguidas do dono sem editar e sem
+        // recusar, a tela SUGERE subir o degrau daquele tipo de tarefa. Nunca sobe sozinho.
+        'degrau_sugestao_aprovacoes' => 10,
         // "Já falei com ele" na recusa: o cliente fica sem essa ação por N dias.
         'silencio_ja_falei_dias' => 14,
         'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente

@@ -17,6 +17,11 @@ use Illuminate\Database\Eloquent\Model;
  * horário comercial, 48 h, opt-out e "não cobrar" respeitados, grupo de controle mantido e a
  * chave de envio da empresa ligada. Desligada por padrão (`ativo` = false).
  *
+ * HISTÓRICO desde a onda B: as regras foram migradas para o degrau "faz e me avisa" do tipo
+ * (`forja_motor_degraus`, {@see Degrau}, com `regra_envio_id` apontando para cá). Quem lê e muda
+ * é o degrau; esta tabela não é mais escrita. Um recibo antigo `regra:<id>` ainda é aceito pelo
+ * executor enquanto o degrau migrado dele continuar em "faz e me avisa".
+ *
  * Tier 0 (ADR 0093): HasBusinessScope; em CLI quem lê passa `business_id` explícito.
  *
  * @property int $id

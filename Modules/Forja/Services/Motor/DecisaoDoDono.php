@@ -6,7 +6,9 @@ namespace Modules\Forja\Services\Motor;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
@@ -28,6 +30,14 @@ use Modules\Jana\Entities\AcaoAprovacao;
  * outro (texto livre). O motivo fica na tarefa (`motivo` e `explicacao.recusa`).
  *
  * Só tarefa `proposta` da própria empresa pode ser decidida.
+ *
+ * Desfazer (onda B): aprovar uma ação que sai da empresa (mensagem ao cliente) abre uma janela de
+ * `desfazer_minutos` (padrão 5) antes de qualquer execução (`desfazer_ate` na tarefa). Dentro dela
+ * o dono desfaz: o cartão volta a ser proposta, o recibo fica `desfeita` e a volta é anotada em
+ * `explicacao.desfeitas` (histórico). Aprovação em lote leva um `lote_id` e pode ser desfeita
+ * inteira. Ação interna (rascunho de compra, revisões) não sai da empresa: não tem janela. Fora da
+ * janela, ou já executada, desfazer é recusado. Depois da janela quem roda é o ExecutorDeAcoes, na
+ * rodada de sempre (`forja:motor-executar`).
  *
  * A tela do celular (motor fase 4) decide pelo mesmo caminho e passa `origem: celular`, que vai no
  * recibo (`contexto.origem`) e na recusa (`explicacao.recusa.origem`). Sem origem = tela do computador.
@@ -62,6 +72,12 @@ final class DecisaoDoDono
 
     public const ORIGENS = [self::ORIGEM_CELULAR];
 
+    /** Teto da janela de desfazer, em minutos (a configuração não passa disso). */
+    public const DESFAZER_MAXIMO = 60;
+
+    /** Status do recibo de uma aprovação desfeita (o executor só aceita aprovada/executada). */
+    public const RECIBO_DESFEITO = 'desfeita';
+
     public function __construct(
         private readonly ExecutorDeAcoes $executor,
         private readonly ChaveDeEnvio $chave,
@@ -72,6 +88,7 @@ final class DecisaoDoDono
      * @param  string|null  $mensagem  o texto editado pelo dono (null = o texto do sistema)
      * @param  string|null  $motivoTipo  motivo rápido da recusa (null = texto livre, como "outro")
      * @param  string|null  $origem  de onde veio a decisão (null = tela do computador; `celular` = tela do celular)
+     * @param  string|null  $loteId  aprovação em lote (o `aprovarLote` passa; desfazer o lote volta todos)
      */
     public function decidir(
         int $businessId,
@@ -83,6 +100,7 @@ final class DecisaoDoDono
         ?string $mensagem = null,
         ?string $motivoTipo = null,
         ?string $origem = null,
+        ?string $loteId = null,
     ): Tarefa {
         if ($businessId <= 0 || $userId <= 0) {
             throw new \InvalidArgumentException('Empresa e usuário são obrigatórios.');
@@ -105,7 +123,7 @@ final class DecisaoDoDono
             }
         }
 
-        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo, $origem): Tarefa {
+        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo, $origem, $loteId): Tarefa {
             /** @var Tarefa $tarefa */
             $tarefa = Tarefa::query()
                 ->where('business_id', $businessId)
@@ -156,6 +174,12 @@ final class DecisaoDoDono
                 $dados['aprovacao_id'] = $recibo->id;
             }
 
+            if ($decisao === self::APROVAR && self::janelaInstalada()) {
+                $minutos = $this->temJanela($tarefa) ? self::minutosParaDesfazer() : 0;
+                $dados['desfazer_ate'] = $minutos > 0 ? $agora->copy()->addMinutes($minutos) : null;
+                $dados['lote_id'] = $minutos > 0 ? $loteId : null;
+            }
+
             $tarefa->update($dados);
 
             return $tarefa->refresh();
@@ -168,14 +192,15 @@ final class DecisaoDoDono
      *
      * @param  list<array{tarefa: int, preparado_hash?: ?string, mensagem?: ?string}>  $itens
      * @param  string|null  $origem  como em `decidir` (null = tela do computador)
-     * @return array{aprovadas: list<int>, falhas: list<array{tarefa: int, erro: string}>}
+     * @return array{aprovadas: list<int>, falhas: list<array{tarefa: int, erro: string}>, lote: string}
      */
     public function aprovarLote(int $businessId, array $itens, int $userId, ?string $origem = null): array
     {
         if (count($itens) > self::LIMITE_LOTE) {
             throw new \InvalidArgumentException('Aprove no máximo '.self::LIMITE_LOTE.' de uma vez.');
         }
-        $saida = ['aprovadas' => [], 'falhas' => []];
+        $lote = (string) Str::uuid();
+        $saida = ['aprovadas' => [], 'falhas' => [], 'lote' => $lote];
         $vistos = [];
         foreach ($itens as $item) {
             $id = (int) $item['tarefa'];
@@ -184,7 +209,7 @@ final class DecisaoDoDono
             }
             $vistos[$id] = true;
             try {
-                $this->decidir($businessId, $id, self::APROVAR, $userId, null, $item['preparado_hash'] ?? null, $item['mensagem'] ?? null, null, $origem);
+                $this->decidir($businessId, $id, self::APROVAR, $userId, null, $item['preparado_hash'] ?? null, $item['mensagem'] ?? null, null, $origem, $lote);
                 $saida['aprovadas'][] = $id;
             } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
                 $saida['falhas'][] = ['tarefa' => $id, 'erro' => 'Tarefa não encontrada.'];
@@ -194,6 +219,148 @@ final class DecisaoDoDono
         }
 
         return $saida;
+    }
+
+    /** Minutos da janela de desfazer (0 = sem janela; nunca passa de DESFAZER_MAXIMO). */
+    public static function minutosParaDesfazer(): int
+    {
+        return min(self::DESFAZER_MAXIMO, max(0, (int) config('projectmgmt.motor.desfazer_minutos', 5)));
+    }
+
+    /** A coluna da janela já existe (a migração da onda B rodou). Sem ela, aprovar segue como antes. */
+    public static function janelaInstalada(): bool
+    {
+        return Schema::hasColumn('forja_motor_tarefas', 'desfazer_ate');
+    }
+
+    /**
+     * Desfaz uma aprovação do dono ainda dentro da janela: o cartão volta a ser proposta.
+     *
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException tarefa de outra empresa
+     * @throws \DomainException fora da janela, já executada ou sem janela
+     */
+    public function desfazer(int $businessId, int $tarefaId, int $userId, ?string $origem = null): Tarefa
+    {
+        $this->conferirQuem($businessId, $userId, $origem);
+
+        return DB::transaction(function () use ($businessId, $tarefaId, $userId, $origem): Tarefa {
+            /** @var Tarefa $tarefa */
+            $tarefa = Tarefa::query()
+                ->where('business_id', $businessId)
+                ->whereKey($tarefaId)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $this->voltar($businessId, $tarefa, $userId, $origem, Carbon::now());
+
+            return $tarefa->refresh();
+        });
+    }
+
+    /**
+     * Desfaz uma aprovação em lote inteira: todos os cartões do lote que ainda estão na janela
+     * voltam a ser proposta. Se algum já saiu da janela, nada é desfeito (o lote volta junto ou não volta).
+     *
+     * @return list<int> ids das tarefas que voltaram
+     *
+     * @throws \DomainException lote não encontrado, fora da janela ou já executado
+     */
+    public function desfazerLote(int $businessId, string $loteId, int $userId, ?string $origem = null): array
+    {
+        $this->conferirQuem($businessId, $userId, $origem);
+        if (! Str::isUuid($loteId)) {
+            throw new \InvalidArgumentException('Lote inválido.');
+        }
+
+        return DB::transaction(function () use ($businessId, $loteId, $userId, $origem): array {
+            $tarefas = Tarefa::query()
+                ->where('business_id', $businessId)
+                ->where('lote_id', $loteId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            if ($tarefas->isEmpty()) {
+                throw new \DomainException('Não achei esse lote para desfazer.');
+            }
+            $agora = Carbon::now();
+            foreach ($tarefas as $t) {
+                $this->conferirJanela($t, $agora);
+            }
+            $ids = [];
+            foreach ($tarefas as $t) {
+                $this->voltar($businessId, $t, $userId, $origem, $agora);
+                $ids[] = (int) $t->id;
+            }
+
+            return $ids;
+        });
+    }
+
+    /** Aprovação de ação que sai da empresa (mensagem ao cliente) espera a janela de desfazer. */
+    private function temJanela(Tarefa $tarefa): bool
+    {
+        $acao = $this->executor->acao((string) $tarefa->acao_tipo);
+
+        return $acao !== null && $acao->chegaAoCliente();
+    }
+
+    private function conferirQuem(int $businessId, int $userId, ?string $origem): void
+    {
+        if ($businessId <= 0 || $userId <= 0) {
+            throw new \InvalidArgumentException('Empresa e usuário são obrigatórios.');
+        }
+        if ($origem !== null && ! in_array($origem, self::ORIGENS, true)) {
+            throw new \InvalidArgumentException('Origem da decisão inválida.');
+        }
+    }
+
+    /** @throws \DomainException */
+    private function conferirJanela(Tarefa $tarefa, Carbon $agora): void
+    {
+        if ($tarefa->status !== Tarefa::APROVADA) {
+            throw new \DomainException('Só dá para desfazer uma aprovação.');
+        }
+        if ($tarefa->executada_em !== null) {
+            throw new \DomainException('Esta ação já foi feita: não dá mais para desfazer.');
+        }
+        if ($tarefa->desfazer_ate === null) {
+            throw new \DomainException('Esta aprovação não tem tempo para desfazer.');
+        }
+        if (! $tarefa->desfazer_ate->greaterThan($agora)) {
+            throw new \DomainException('O tempo para desfazer acabou. A ação segue na próxima rodada.');
+        }
+    }
+
+    /** Volta o cartão a proposta, marca o recibo como desfeito e anota no histórico. */
+    private function voltar(int $businessId, Tarefa $tarefa, int $userId, ?string $origem, Carbon $agora): void
+    {
+        $this->conferirJanela($tarefa, $agora);
+        $reciboId = $tarefa->aprovacao_id !== null ? (int) $tarefa->aprovacao_id : null;
+        if ($reciboId !== null && Schema::hasTable('jana_acao_aprovacoes')) {
+            AcaoAprovacao::query()
+                ->where('business_id', $businessId)
+                ->whereKey($reciboId)
+                ->where('status', 'aprovada')
+                ->update(['status' => self::RECIBO_DESFEITO]);
+        }
+        $explicacao = (array) $tarefa->explicacao;
+        $desfeitas = (array) ($explicacao['desfeitas'] ?? []);
+        $volta = ['em' => $agora->toIso8601String(), 'por' => $userId, 'recibo_id' => $reciboId, 'aprovada_por' => $tarefa->decidida_por, 'lote_id' => $tarefa->lote_id];
+        if ($origem !== null) {
+            $volta['origem'] = $origem;
+        }
+        $desfeitas[] = $volta;
+        $explicacao['desfeitas'] = $desfeitas;
+        $tarefa->update([
+            'status'       => Tarefa::PROPOSTA,
+            'decidida_em'  => null,
+            'decidida_por' => null,
+            'aprovacao_id' => null,
+            'motivo'       => null,
+            'desfazer_ate' => null,
+            'lote_id'      => null,
+            'explicacao'   => $explicacao,
+        ]);
+        Log::info('forja.motor.aprovacao.desfeita', ['business_id' => $businessId, 'tarefa_id' => $tarefa->id, 'recibo_id' => $reciboId, 'user_id' => $userId, 'lote_id' => $volta['lote_id']]);
     }
 
     /**

@@ -13,7 +13,8 @@ namespace App\Contracts\Motor;
  * empresa e conferidos: ela é a fonte da verdade, a Jana só repassa e mostra os links dos cartões.
  *
  * O que este contrato garante:
- *  - SÓ LEITURA: nunca cria proposta de cobrança nem regra do dono, nunca aprova, recusa, parqueia
+ *  - SÓ LEITURA: nunca cria proposta de cobrança nem regra do dono, nunca muda o degrau de
+ *    confiança de um tipo de tarefa, nunca aprova, recusa, parqueia
  *    ou envia nada, e não grava a troca. Pedido que criaria algo ("cobra o João", "não cobrar o
  *    João") volta com uma frase pedindo para o dono fazer isso em "Pergunte ao motor", na tela do
  *    motor, com o link. Aprovar é só no cartão do motor, onde o dono vê a mensagem exata.
@@ -29,8 +30,11 @@ namespace App\Contracts\Motor;
  */
 interface ConversaDoMotor
 {
-    /** Intenções da conversa do motor que CRIAM algo (proposta de cobrança, regra "não cobrar"). */
-    public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar'];
+    /**
+     * Intenções da conversa do motor que CRIAM ou MUDAM algo: proposta de cobrança, regra "não
+     * cobrar" e o degrau de confiança de um tipo de tarefa ("faz e me avisa", onda B). Fora da Jana.
+     */
+    public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar', 'degrau'];
 
     /**
      * O usuário pode perguntar ao motor desta empresa? Hoje: só o dono (papel `Admin#<empresa>`,

@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Forja\Entities\Motor\Degrau;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\RegrasDoDono;
 
@@ -20,9 +21,12 @@ use Modules\Forja\Services\Motor\RegrasDoDono;
  * 1. a tarefa é da empresa pedida (outra empresa = não encontrada);
  * 2. grupo `tratado`, nunca `controle` (o controle mede o ganho real: não recebe a ação);
  * 3. status `aprovada` e recibo em `jana_acao_aprovacoes` (mesma empresa, mesma ação, mesma
- *    tarefa): o recibo que o DecisaoDoDono grava, ou o que a regra de envio do dono grava
- *    (`aprovador = regra:<id>`, só enquanto a regra estiver ativa e `envio_por_regra` ligado);
- * 4. ainda não executada (`executada_em` vazio): nunca roda duas vezes.
+ *    tarefa): o recibo que o DecisaoDoDono grava, ou o que o degrau "faz e me avisa" grava
+ *    (`aprovador = degrau:<id>`, ou `regra:<id>` da regra de envio antiga, ADR 0498), só
+ *    enquanto o degrau continuar em "faz e me avisa" e `envio_por_regra` ligado;
+ * 4. ainda não executada (`executada_em` vazio): nunca roda duas vezes;
+ * 5. fora da janela de desfazer (`desfazer_ate` vencido ou vazio): na janela, o dono ainda pode
+ *    voltar atrás e nada é feito nem gravado (a rodada seguinte executa).
  *
  * Ação que chega ao cliente final pede ainda: cliente sem regra "não cobrar" (ações de
  * cobrança); as duas chaves ligadas (ChaveDeEnvio); a ação na lista `envio_cliente_acoes`; o
@@ -51,6 +55,9 @@ final class ExecutorDeAcoes
     public const PREPARADA_SEM_ENVIO = 'preparada_sem_envio';
 
     public const AGUARDA_APROVACAO = 'preparada_aguarda_aprovacao';
+
+    /** A aprovação ainda pode ser desfeita: nada roda, nada é gravado. */
+    public const NA_JANELA = 'na_janela_de_desfazer';
 
     public function __construct(private readonly ChaveDeEnvio $chave) {}
 
@@ -102,6 +109,10 @@ final class ExecutorDeAcoes
             if ($tarefa->getAttribute('executada_em') !== null) {
                 return ['status' => 'ja_executada'] + self::json($tarefa->getAttribute('execucao'));
             }
+            $ate = $tarefa->desfazer_ate;
+            if ($ate !== null && $ate->isFuture()) {
+                return ['status' => self::NA_JANELA, 'motivo' => 'O dono ainda pode desfazer esta aprovação: roda depois de '.$ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i').'.'];
+            }
             if ($acao === null) {
                 return ['status' => 'sem_executor', 'motivo' => 'Ação interna: a aprovação do dono é o fim.'];
             }
@@ -109,6 +120,9 @@ final class ExecutorDeAcoes
             $preparado = $acao->preparar($businessId, $tarefa);
             if (($preparado['status'] ?? null) !== 'pronto') {
                 return $this->fechar($businessId, $tarefa, $preparado, ['status' => (string) ($preparado['status'] ?? 'dispensada'), 'motivo' => $preparado['motivo'] ?? null], $userId);
+            }
+            if ($this->degrauDoRecibo($businessId, $recibo, (string) $tarefa->acao_tipo) === false) {
+                return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'parada_regra_desligada', 'motivo' => 'O "faz e me avisa" deste tipo foi desligado antes de rodar: nada saiu.'], $userId);
             }
 
             if ($acao->chegaAoCliente()) {
@@ -125,10 +139,6 @@ final class ExecutorDeAcoes
                         return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem mudou desde a aprovação: '.$erro], $userId);
                     }
                     $preparado = MensagemDoDono::aplicar($preparado, $editada);
-                }
-                $regra = $this->regraDoRecibo($businessId, $recibo, (string) $tarefa->acao_tipo);
-                if ($regra === false) {
-                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'parada_regra_desligada', 'motivo' => 'A regra de envio foi desligada antes do envio: nada saiu.'], $userId);
                 }
                 $estado = $this->chave->estado($businessId);
                 if (! $estado['ligado']) {
@@ -182,31 +192,37 @@ final class ExecutorDeAcoes
     }
 
     /**
-     * Recibo gravado por uma regra de envio do dono (`aprovador = regra:<id>`, ADR 0498):
-     * a regra precisa continuar ativa, da mesma empresa e da mesma ação, com a chave de
-     * emergência `envio_por_regra` ligada.
+     * Recibo gravado pelo próprio motor, no degrau "faz e me avisa" do dono: `degrau:<id>` (onda B)
+     * ou `regra:<id>` (regra de envio antiga, ADR 0498, migrada para o degrau com `regra_envio_id`).
+     * O degrau precisa continuar em "faz e me avisa", da mesma empresa e da mesma ação, com a
+     * chave de emergência `envio_por_regra` ligada.
      *
      * @param  array{id: int, contexto: array<string, mixed>}  $recibo
-     * @return int|false|null id da regra; false = regra desligada; null = aprovação do dono
+     * @return int|false|null id do degrau; false = desligado; null = aprovação do dono
      */
-    private function regraDoRecibo(int $businessId, array $recibo, string $acaoTipo): int|false|null
+    private function degrauDoRecibo(int $businessId, array $recibo, string $acaoTipo): int|false|null
     {
         $aprovador = (string) ($recibo['contexto']['aprovador'] ?? '');
-        if (! str_starts_with($aprovador, 'regra:')) {
+        if (str_starts_with($aprovador, 'degrau:')) {
+            $coluna = 'id';
+            $id = (int) substr($aprovador, 7);
+        } elseif (str_starts_with($aprovador, 'regra:')) {
+            $coluna = 'regra_envio_id';
+            $id = (int) substr($aprovador, 6);
+        } else {
             return null;
         }
-        $id = (int) substr($aprovador, 6);
-        if ($id <= 0 || config('projectmgmt.motor.envio_por_regra', false) !== true || ! Schema::hasTable('forja_motor_regras_envio')) {
+        if ($id <= 0 || config('projectmgmt.motor.envio_por_regra', false) !== true || ! Schema::hasTable('forja_motor_degraus')) {
             return false;
         }
-        $ativa = DB::table('forja_motor_regras_envio')
+        $degrau = DB::table('forja_motor_degraus')
             ->where('business_id', $businessId)
-            ->where('id', $id)
+            ->where($coluna, $id)
             ->where('acao', $acaoTipo)
-            ->where('ativo', true)
-            ->exists();
+            ->where('degrau', Degrau::AVISA)
+            ->value('id');
 
-        return $ativa ? $id : false;
+        return $degrau !== null ? (int) $degrau : false;
     }
 
     /** Outra tarefa da mesma empresa já mandou mensagem a este cliente dentro da janela. */

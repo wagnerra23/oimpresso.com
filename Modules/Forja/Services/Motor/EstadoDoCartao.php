@@ -20,6 +20,8 @@ use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
  *   (baixas em `fin_titulo_baixas` da própria empresa, sem estorno, a partir do dia do envio).
  * - Não saiu por horário, 48 h, opt-out, envio desligado ou mensagem que mudou: "Parado", com o
  *   motivo.
+ * - Aprovada há pouco e ainda na janela de desfazer: "Aprovada: dá para desfazer", até que horas.
+ * - Aprovada pelo motor no degrau "faz e me avisa": o texto do estado diz que foi ele.
  * - Proposta ainda sem decisão ({@see estadoDaProposta}): "Para decidir", com o que o dono faz no
  *   cartão (aprovar ou editar o texto, conferir a mensagem que não ficou pronta...).
  * Todo estado traz `proximo` (o próximo passo em palavras simples, sempre preenchido) e
@@ -112,9 +114,19 @@ class EstadoDoCartao
         $motivo = isset($exec['motivo']) ? (string) $exec['motivo'] : null;
         $acao = $this->executor->acao((string) $t->acao_tipo);
         $aoCliente = $acao !== null && $acao->chegaAoCliente();
-        $porRegra = isset($explicacao['aprovada_por_regra']) ? ' Aprovada pela sua regra de envio.' : '';
+        $porRegra = match (true) {
+            isset($explicacao['aprovada_por_degrau']) => ' Feita pelo motor: você deixou este tipo em "Faz e me avisa".',
+            isset($explicacao['aprovada_por_regra']) => ' Aprovada pela sua regra de envio.',
+            default => '',
+        };
 
         if ($t->getAttribute('executada_em') === null) {
+            $ate = $t->desfazer_ate;
+            if ($ate !== null && $ate->isFuture()) {
+                $hora = $ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i');
+
+                return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. Depois disso a ação segue sozinha.');
+            }
             if ($status === 'aguardando_horario') {
                 return $e('parado', 'Parado', 'Fora do horário comercial.', 'Sai sozinha no próximo horário comercial (seg a sex, 8h às 18h).');
             }
@@ -216,7 +228,7 @@ class EstadoDoCartao
      */
     private static function precisaDeVoce(string $chave, string $proximo): bool
     {
-        if (in_array($chave, ['esperando', 'na_fila', 'resolvido', 'parqueada', 'recusada'], true)) {
+        if (in_array($chave, ['esperando', 'na_fila', 'na_janela', 'resolvido', 'parqueada', 'recusada'], true)) {
             return false;
         }
 

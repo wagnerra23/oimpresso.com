@@ -29,6 +29,9 @@ use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
  *   cobrança para ele aprovar no cartão ({@see CobrancaPedidaPeloDono}: não aprova, não envia, e
  *   o caso não entra no aprendizado do motor); "não cobrar o João" cria a regra do dono
  *   `nao_cobrar` para o cliente ({@see RegrasDoDono}), que ele vê e tira na tela.
+ * - E uma coisa a conversa muda, só quando o DONO pede com o tipo e o degrau na frase: o degrau de
+ *   confiança daquele tipo de tarefa ("aprovo as cobranças em lote", "faz os rascunhos de compra e
+ *   me avisa"; {@see DegrausDeConfianca}). A confiança só muda pela palavra do dono.
  * - `business_id` vem do chamador (sessão no controller) e entra em TODA consulta. Nunca
  *   consulta outra empresa; casos do grupo de controle nunca aparecem.
  * - Toda resposta cita as fontes (`tarefa` + id, `sinal` + tipo, `resultados`, `politica`, `titulos`, `conferencia`).
@@ -151,6 +154,7 @@ class ConversaComDono
             'nao_cobrar'       => $this->regras->naoCobrarPeloNome($businessId, (string) self::alvoDaNegacao($texto), $userId, $this->cobranca),
             'maiores_vencidos' => $this->maioresVencidos($businessId, $texto, $hoje),
             'cobrar'           => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
+            'degrau'           => app(DegrausDeConfianca::class)->pelaConversa($businessId, $texto, $userId),
             'ajuste'           => $this->ajuste($businessId, $texto),
             'recusadas'        => $this->recusadas($businessId, $hoje),
             'decidir'          => $this->naoDecide(),
@@ -190,6 +194,9 @@ class ConversaComDono
         }
         if (preg_match(self::MAIORES_VENCIDOS, $t) === 1 && preg_match(self::VERBOS_DE_DECIDIR, $t) !== 1) {
             return 'maiores_vencidos';
+        }
+        if (DegrausDeConfianca::pedidoDeDegrau($t) !== null && DegrausDeConfianca::tipoDaFrase($t) !== null) {
+            return 'degrau';
         }
         if (self::alvoDaCobranca($t) !== null) {
             return 'cobrar';
@@ -289,7 +296,8 @@ class ConversaComDono
             '- os títulos que estão na conferência antes de cobrar;',
             '- montar uma cobrança para você aprovar (ex.: "cobra o João Silva");',
             '- parar de cobrar um cliente (ex.: "não cobrar o João Silva"): vira regra sua, que você tira na tela.',
-            'Não decido tarefas nem mudo configuração por aqui.',
+            '- quanto o motor faz sozinho em um tipo (ex.: "aprovo as cobranças em lote").',
+            'Não decido tarefas por aqui.',
         ]);
     }
 

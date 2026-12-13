@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Forja\Entities\Motor\Conversa;
+use Modules\Forja\Entities\Motor\Degrau;
+use Modules\Forja\Entities\Motor\DegrauMudanca;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Sinal;
@@ -29,11 +31,13 @@ use Modules\Forja\Services\Motor\Celular\LinkDoCelular;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\DegrausDeConfianca;
 use Modules\Forja\Services\Motor\EstadoDoCartao;
 use Modules\Forja\Services\Motor\PainelDoDono;
 use Modules\Forja\Services\Motor\RegraDeEnvioDoDono;
 use Modules\Forja\Services\Motor\RegrasDoDono;
 use Modules\Forja\Services\Motor\RelatorioMensal;
+use Modules\Forja\Services\Motor\ResultadoDaSemana;
 use Modules\Forja\Services\Motor\SugestoesDoDono;
 
 /**
@@ -67,6 +71,11 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  * só levam ao cartão, a outra pergunta ou à conferência. Cada cartão traz o próximo passo
  * (`estado.proximo`) e se precisa do dono (`estado.precisa_de_voce`), para o filtro
  * "Só o que precisa de mim".
+ *
+ * Onda B do gerente de gabinete: aprovar ação que sai da empresa abre a janela de desfazer
+ * (`desfazer`, com `desfazer`/`desfazerLote`); `degraus` diz quanto o motor faz sozinho em cada
+ * tipo de tarefa (o dono sobe ou desce em `salvarDegrau`; o motor só sugere); `semana` é o
+ * resultado da semana passada em uma linha, contra o grupo de controle.
  */
 class MotorController extends Controller
 {
@@ -149,7 +158,44 @@ class MotorController extends Controller
             'sugestoes'     => app(SugestoesDoDono::class)->sugestoes($businessId),
             'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
             'avisoCelular'  => $this->avisoParaTela($businessId, (int) $request->user()->id),
+            'desfazer'      => $this->janelasDeDesfazer($businessId),
+            'degraus'       => app(DegrausDeConfianca::class)->paraTela($businessId),
+            'semana'        => app(ResultadoDaSemana::class)->calcular($businessId, CarbonImmutable::now('America/Sao_Paulo')),
         ]);
+    }
+
+    /**
+     * Aprovações que ainda dá para desfazer, agrupadas: um lote vira um grupo só (desfaz inteiro).
+     *
+     * @return list<array{lote: ?string, ate: string, tarefas: list<array{id: int, titulo: string, cliente: ?string}>}>
+     */
+    private function janelasDeDesfazer(int $businessId): array
+    {
+        if (! DecisaoDoDono::janelaInstalada()) {
+            return [];
+        }
+        $tarefas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::APROVADA)
+            ->whereNull('executada_em')
+            ->whereNotNull('desfazer_ate')
+            ->where('desfazer_ate', '>', now())
+            ->orderBy('desfazer_ate')
+            ->orderBy('id')
+            ->limit(DecisaoDoDono::LIMITE_LOTE * 2)
+            ->get(['id', 'titulo', 'explicacao', 'desfazer_ate', 'lote_id']);
+
+        $grupos = [];
+        foreach ($tarefas as $t) {
+            $chave = $t->lote_id !== null ? 'lote:'.$t->lote_id : 'tarefa:'.$t->id;
+            $grupos[$chave] ??= ['lote' => $t->lote_id, 'ate' => (string) $t->desfazer_ate?->toIso8601String(), 'tarefas' => []];
+            $grupos[$chave]['tarefas'][] = ['id' => (int) $t->id, 'titulo' => (string) $t->titulo, 'cliente' => ((array) $t->explicacao)['cliente'] ?? null];
+            if ((string) $t->desfazer_ate?->toIso8601String() < $grupos[$chave]['ate']) {
+                $grupos[$chave]['ate'] = (string) $t->desfazer_ate?->toIso8601String();
+            }
+        }
+
+        return array_values($grupos);
     }
 
     /**
@@ -310,6 +356,9 @@ class MotorController extends Controller
         $msg = $n === 1 ? '1 aprovada.' : $n.' aprovadas.';
         if ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
             $msg .= ' As mensagens saem na próxima rodada, em horário comercial.';
+            if (DecisaoDoDono::minutosParaDesfazer() > 0) {
+                $msg .= ' Dá para desfazer o lote inteiro nos próximos '.DecisaoDoDono::minutosParaDesfazer().' minutos.';
+            }
         } elseif ($n > 0) {
             $msg .= ' O envio está desligado na sua empresa: nada vai para o cliente.';
         }
@@ -319,6 +368,69 @@ class MotorController extends Controller
         }
 
         return $resposta;
+    }
+
+    /** Desfaz uma aprovação ainda na janela (onda B). Fora da janela: recusado, com o motivo. */
+    public function desfazer(Request $request, int $tarefa, DecisaoDoDono $decisao): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $decisao->desfazer($businessId, $tarefa, (int) $request->user()->id);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['desfazer' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Desfeito. O cartão voltou para você decidir; nada saiu.']);
+    }
+
+    /** Desfaz a aprovação em lote inteira, enquanto todos os cartões dela estão na janela. */
+    public function desfazerLote(Request $request, string $lote, DecisaoDoDono $decisao): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $ids = $decisao->desfazerLote($businessId, $lote, (int) $request->user()->id);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['desfazer' => $e->getMessage()]);
+        }
+        $n = count($ids);
+
+        return back()->with('status', ['success' => 1, 'msg' => ($n === 1 ? 'Desfeito: 1 cartão voltou' : 'Desfeito: '.$n.' cartões voltaram').' para você decidir. Nada saiu.']);
+    }
+
+    /**
+     * O dono muda o degrau de confiança de um tipo de tarefa (onda B). Só o dono sobe o degrau;
+     * o motor nunca sobe sozinho. "Faz e me avisa" em ação que manda mensagem continua presa à
+     * chave de envio da empresa (ADR 0497) e aos limites de "Mandar sem me perguntar".
+     */
+    public function salvarDegrau(Request $request, DegrausDeConfianca $degraus): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'acao'   => ['required', 'string', 'max:40', 'in:'.implode(',', $degraus->tipos())],
+            'degrau' => ['required', 'string', 'in:'.implode(',', Degrau::ORDEM)],
+        ]);
+
+        try {
+            $degraus->mudar($businessId, $dados['acao'], $dados['degrau'], (int) $request->user()->id, DegrauMudanca::TELA);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['degrau' => $e->getMessage(), 'acao' => $dados['acao']]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => '"'.DegrausDeConfianca::rotulo($dados['acao']).'" agora: '.Degrau::ROTULOS[$dados['degrau']].'.']);
+    }
+
+    /** "Agora não" na sugestão de subir o degrau: ela some até juntar novas aprovações. */
+    public function dispensarSugestaoDegrau(Request $request, DegrausDeConfianca $degraus): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate(['acao' => ['required', 'string', 'max:40', 'in:'.implode(',', $degraus->tipos())]]);
+        try {
+            $degraus->dispensarSugestao($businessId, $dados['acao'], (int) $request->user()->id);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['degrau' => $e->getMessage()]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Combinado. O motor só sugere de novo depois de mais aprovações.']);
     }
 
     /** Liga ou desliga o envio de mensagens ao cliente da empresa (chave da empresa, ADR 0497). */
@@ -502,7 +614,10 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Regra removida.']);
     }
 
-    /** Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498). Desligar = ativo false. */
+    /**
+     * Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498). Desde a onda B é o
+     * degrau "faz e me avisa" do tipo, com os limites. Desligar = volta a "eu aprovo cada um".
+     */
     public function salvarRegraEnvio(Request $request, RegraDeEnvioDoDono $regraDeEnvio): RedirectResponse
     {
         $businessId = $this->empresaDoDono($request);
@@ -519,7 +634,7 @@ class MotorController extends Controller
             return back()->withErrors(['regra_envio' => $e->getMessage()]);
         }
 
-        return back()->with('status', ['success' => 1, 'msg' => $regra->ativo
+        return back()->with('status', ['success' => 1, 'msg' => $regra->degrau === Degrau::AVISA
             ? 'Regra ligada. O motor manda sozinho só o que cabe nos seus limites; o resto continua esperando você.'
             : 'Regra desligada. Toda mensagem volta a esperar a sua aprovação.']);
     }
@@ -563,6 +678,8 @@ class MotorController extends Controller
             'motivo'      => $t->motivo,
             'ciclo_data'  => $t->ciclo_data?->toDateString(),
             'decidida_em' => $t->decidida_em?->toIso8601String(),
+            'desfazer_ate' => $t->desfazer_ate?->isFuture() === true ? $t->desfazer_ate->toIso8601String() : null,
+            'lote_id'     => $t->lote_id,
             'conta'       => $e['conta'] ?? null,
             'mensagem'    => $mensagem,
             'estado'      => $estado,
@@ -665,7 +782,12 @@ class MotorController extends Controller
             return 'Aprovada. O envio ao cliente está desligado na sua empresa: nada vai para ele até você ligar.';
         }
 
-        return 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.';
+        $texto = 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.';
+        if ($t->desfazer_ate !== null) {
+            $texto .= ' Dá para desfazer até as '.$t->desfazer_ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i').'.';
+        }
+
+        return $texto;
     }
 
     /** @return array<string, mixed> */
