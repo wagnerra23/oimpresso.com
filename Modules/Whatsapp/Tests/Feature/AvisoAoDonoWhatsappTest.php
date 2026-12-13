@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Atendimento\AvisaFuncionarioWhatsapp;
 use App\Contracts\Atendimento\AvisaUsuarioWhatsapp;
 use App\Contracts\Atendimento\CanalDoUsuarioWhatsapp;
 use App\Contracts\Atendimento\RecebeMensagemDoDono;
@@ -15,6 +16,7 @@ use Modules\Whatsapp\Http\Controllers\Admin\CaixaUnificadaController;
 use Modules\Whatsapp\Listeners\ResponderAoDonoComLink;
 use Modules\Whatsapp\Services\BotMenu\MenuDeAtendimento;
 use Modules\Whatsapp\Services\Notify\AvisoAoDonoPeloNotificador;
+use Modules\Whatsapp\Services\Notify\AvisoAoFuncionarioPeloNotificador;
 use Modules\Whatsapp\Services\Notify\NotificadorClienteWhatsapp;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
 use Modules\Whatsapp\Services\Notify\ResultadoNotificacao;
@@ -381,4 +383,30 @@ it('UC-MOTOR-178 · sem celular, o canal acha o que o sistema já sabe do dono e
         ->and(trim((string) DB::table('users')->where('id', 8)->value('contact_number')))->toBe('48 99777-5555')
         ->and($contrato->confirmarCelular(1, 9, '48 99000-0000'))->toBe(['pronto' => false, 'motivo' => 'nao_e_o_dono'])
         ->and(trim((string) DB::table('users')->where('id', 9)->value('contact_number')))->toBe('48977776666');
+});
+
+it('UC-MOTOR-204 · o recado aprovado vai ao funcionário da própria empresa pelo canal dela, sem virar número interno', function () {
+    waAvisoCanal(1, '+55 48 3333-0000');
+    $canal = app(AvisaFuncionarioWhatsapp::class);
+    expect($canal)->toBeInstanceOf(AvisoAoFuncionarioPeloNotificador::class);
+
+    expect($canal->avisarFuncionario(1, 9, 'Oi, Atendente. A OS 77 ficou pronta.'))->toBe(['enviado' => true, 'motivo' => null])
+        ->and($this->notificador->envios)->toHaveCount(1)
+        ->and($this->notificador->envios[0]['businessId'])->toBe(1)
+        ->and($this->notificador->envios[0]['celular'])->toBe('48977776666')
+        ->and($this->notificador->envios[0]['texto'])->toBe('Oi, Atendente. A OS 77 ficou pronta.')
+        ->and($this->notificador->envios[0]['rotulo'])->toBe('Atendente')
+        // A resposta do funcionário chega à caixa da empresa: o número não é reservado.
+        ->and(DB::table(NumerosInternos::TABELA)->count())->toBe(0);
+
+    // Usuário de outra empresa nunca recebe por esta.
+    expect($canal->avisarFuncionario(2, 9, 'x')['motivo'])->toBe('usuario_de_outra_empresa')
+        ->and($canal->avisarFuncionario(1, 8, 'x')['motivo'])->toBe('usuario_de_outra_empresa');
+
+    // Celular igual ao número do canal (com ou sem o 9) e cadastro sem celular: não sai.
+    waAvisoCanal(2, '+55 48 8888-7777');
+    expect($canal->avisarFuncionario(2, 8, 'x')['motivo'])->toBe('mesmo_numero_do_canal');
+    DB::table('users')->where('id', 9)->update(['contact_number' => null]);
+    expect($canal->avisarFuncionario(1, 9, 'x')['motivo'])->toBe('sem_celular')
+        ->and($this->notificador->envios)->toHaveCount(1);
 });
