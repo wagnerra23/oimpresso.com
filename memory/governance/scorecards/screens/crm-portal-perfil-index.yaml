@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Portal/Perfil/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Portal/Perfil/Index.tsx
+archetype: form
+persona: nao-resolvida   # público do charter: contato do cliente no portal (não operador)
+nota: 84
+nivel: "Advanced"
+baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Dois formulários com erro ligado ao campo nos dados; nome e documento só leitura com motivo. Gaps sem backend."
+dimensoes: { density: 82, discoverability: 84, speed_to_task: 84, error_recovery: 80, cognitive_load: 88, aesthetic_usability: 82, affordance: 84, brand_confidence: 80, mobile_fit: 84, a11y_wcag: 82, i18n_ptbr: 90, performance_perceived: 90, information_hierarchy: 84, microcopy: 84, internal_consistency: 80, preflight_conformance: 82 }
+gaps:
+  - dim: "A11y-WCAG"
+    best_of_class: "GitHub Primer (todo erro ligado ao campo)"
+    fix: "Nova senha e Confirmar senha não têm aria-invalid nem aria-describedby, ao contrário dos outros campos. Usar o mesmo helper."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (força da senha e regra antes de enviar)"
+    fix: "Sem regra mínima nem aviso de senhas diferentes antes de enviar. Mostrar a regra e comparar as duas ao digitar."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Linear (texto exato)"
+    fix: "Subtítulo fala em Nome e CNPJ, mas o campo é CNPJ / CPF. Nome e documento mudam só pelo balcão."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
