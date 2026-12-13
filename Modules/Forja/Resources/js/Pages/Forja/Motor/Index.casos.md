@@ -512,3 +512,7 @@ Status: 🧪 (`Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
 ## UC-MOTOR-177 · O canal recusa o mesmo número e quem não é o dono
 O canal não manda quando o celular do dono é o número do canal, quando o usuário não é o dono da empresa, quando não há canal ou quando falta o celular no cadastro (usa `contact_number`, senão `contact_no`).
 Status: 🧪 (`Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
+
+## UC-MOTOR-178 · Sem celular, a tela traz o número e o dono só confirma
+Ligado o aviso e faltando o celular do dono, a tela mostra "Seu celular: (48) 99999-1234" com um botão Confirmar, sem formulário. O número vem do que o sistema já sabe do dono: o outro número do cadastro dele e o celular das lojas da empresa, só com formato de celular, nunca o número do canal nem o da família. Só o dono cadastrado confirma; outro administrador vê o aviso, sem o botão. Confirmar grava no cadastro do dono só quando ainda não há celular que sirva (nunca troca um que funciona) e já separa o número dos clientes. Sem nada conhecido, a tela pede só o celular com DDD.
+Status: 🧪 (`MotorAvisoWhatsappTest.php` e `Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)

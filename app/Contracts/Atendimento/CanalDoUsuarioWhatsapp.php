@@ -19,7 +19,10 @@ namespace App\Contracts\Atendimento;
  * cadastrado na empresa (`business.owner_id`).
  *
  * `motivo` quando não está pronto: `so_log` (nenhum módulo manda), `nao_e_o_dono`, `sem_celular`,
- * `sem_canal`, `mesmo_numero_do_canal`.
+ * `sem_canal`, `mesmo_numero_do_canal`, `celular_invalido` (só em `confirmarCelular`).
+ *
+ * O dono nunca preenche formulário para o aviso sair: `celularSugerido()` acha o celular que o sistema
+ * já conhece dele e a tela só pede um Confirmar, que chama `confirmarCelular()`.
  */
 interface CanalDoUsuarioWhatsapp
 {
@@ -37,4 +40,18 @@ interface CanalDoUsuarioWhatsapp
      * @return array{pronto: bool, motivo: ?string}
      */
     public function reservar(int $businessId, int $userId): array;
+
+    /**
+     * Só lê: o celular que o sistema já conhece do usuário e que serviria para o aviso, para a tela
+     * mostrar pronto e o dono só confirmar. Null quando não é o dono ou nada serve.
+     */
+    public function celularSugerido(int $businessId, int $userId): ?string;
+
+    /**
+     * O dono confirmou o celular na tela: guarda no cadastro dele quando ainda não há celular que
+     * sirva (nunca troca um que já funciona) e reserva como em {@see reservar()}.
+     *
+     * @return array{pronto: bool, motivo: ?string}
+     */
+    public function confirmarCelular(int $businessId, int $userId, string $celular): array;
 }

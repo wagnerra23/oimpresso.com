@@ -32,13 +32,13 @@ uses(Tests\TestCase::class);
  *
  * O notificador é FALSO (subclasse que só guarda): nenhuma mensagem é enfileirada nem enviada.
  * Empresas 1 e 2 (nunca a 4). Dono 7 na empresa 1, dono 8 na empresa 2. Era-sqlite: tabelas sintéticas.
- * Casos em Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md (UC-MOTOR-176..177).
+ * Casos em Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md (UC-MOTOR-176..178).
  *
  * @covers-us US-FORJA-014
  */
 function waAvisoMontar(): void
 {
-    foreach (['whatsapp_bot_menu_sessoes', 'whatsapp_bot_menus', 'whatsapp_queues', 'messages', 'conversations', 'channels', 'users', 'business', NumerosInternos::TABELA] as $t) {
+    foreach (['whatsapp_bot_menu_sessoes', 'whatsapp_bot_menus', 'whatsapp_queues', 'messages', 'conversations', 'channels', 'business_locations', 'users', 'business', NumerosInternos::TABELA] as $t) {
         Schema::dropIfExists($t);
     }
     Schema::create('business', function ($t) {
@@ -52,6 +52,14 @@ function waAvisoMontar(): void
         $t->string('first_name')->nullable();
         $t->char('contact_number', 20)->nullable();
         $t->char('contact_no', 15)->nullable();
+        $t->string('alt_number')->nullable();
+        $t->string('family_number')->nullable();
+    });
+    Schema::create('business_locations', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->string('mobile')->nullable();
+        $t->string('alternate_number')->nullable();
     });
     Schema::create('channels', function ($t) {
         $t->bigIncrements('id');
@@ -332,4 +340,45 @@ it('UC-MOTOR-176 · mensagem do dono vira pedido de link novo pelo contrato, sem
     $ouvinte->handle(new OmnichannelMessageReceived($velha));
     $ouvinte->handle(new OmnichannelMessageReceived($saiu));
     expect($recebe->chamadas)->toHaveCount(1);
+});
+
+it('UC-MOTOR-178 · sem celular, o canal acha o que o sistema já sabe do dono e o dono só confirma; nunca troca um celular que funciona', function () {
+    waAvisoCanal(2, '+55 48 98888-0000');
+    $contrato = app(CanalDoUsuarioWhatsapp::class);
+    DB::table('users')->where('id', 8)->update(['contact_no' => null, 'alt_number' => '48 3333-4444', 'family_number' => '48 99555-6666']);
+    DB::table('business_locations')->insert([
+        ['business_id' => 2, 'mobile' => '(48) 98888-0000', 'alternate_number' => '48 3222-1111'], // o do canal e um fixo: não servem
+        ['business_id' => 2, 'mobile' => '48 99777-5555', 'alternate_number' => null],
+        ['business_id' => 1, 'mobile' => '48 99666-0000', 'alternate_number' => null], // de outra empresa
+    ]);
+
+    // O número da família e o fixo do cadastro não servem; o celular da loja serve. Só para o dono.
+    expect($contrato->situacao(2, 8)['motivo'])->toBe('sem_celular')
+        ->and($contrato->celularSugerido(2, 8))->toBe('48 99777-5555')
+        ->and($contrato->celularSugerido(2, 7))->toBeNull()
+        ->and($contrato->celularSugerido(1, 9))->toBeNull();
+    // O outro número do cadastro do próprio dono vem antes do da loja.
+    DB::table('users')->where('id', 8)->update(['alt_number' => '48 99111-2222']);
+    expect($contrato->celularSugerido(2, 8))->toBe('48 99111-2222');
+    DB::table('users')->where('id', 8)->update(['alt_number' => null]);
+    // Quem já tem celular que serve recebe o próprio.
+    expect($contrato->celularSugerido(1, 7))->toBe('(48) 99999-1234');
+
+    // Confirmar: número ruim ou o do canal é recusado e nada é gravado.
+    expect($contrato->confirmarCelular(2, 8, '123'))->toBe(['pronto' => false, 'motivo' => 'celular_invalido'])
+        ->and($contrato->confirmarCelular(2, 8, '(48) 98888-0000'))->toBe(['pronto' => false, 'motivo' => 'mesmo_numero_do_canal'])
+        ->and(DB::table('users')->where('id', 8)->value('contact_number'))->toBeNull();
+
+    // Confirmado: vai para o cadastro do dono, vira número interno da empresa 2 e nada é mandado.
+    expect($contrato->confirmarCelular(2, 8, '48 99777-5555'))->toBe(['pronto' => true, 'motivo' => null])
+        ->and(trim((string) DB::table('users')->where('id', 8)->value('contact_number')))->toBe('48 99777-5555')
+        ->and(DB::table(NumerosInternos::TABELA)->where('business_id', 2)->count())->toBeGreaterThan(0)
+        ->and(DB::table(NumerosInternos::TABELA)->where('business_id', 1)->count())->toBe(0)
+        ->and($this->notificador->envios)->toBe([]);
+
+    // Celular que já funciona nunca é trocado; quem não é o dono não grava nada.
+    expect($contrato->confirmarCelular(2, 8, '48 99000-0000')['pronto'])->toBeTrue()
+        ->and(trim((string) DB::table('users')->where('id', 8)->value('contact_number')))->toBe('48 99777-5555')
+        ->and($contrato->confirmarCelular(1, 9, '48 99000-0000'))->toBe(['pronto' => false, 'motivo' => 'nao_e_o_dono'])
+        ->and(trim((string) DB::table('users')->where('id', 9)->value('contact_number')))->toBe('48977776666');
 });

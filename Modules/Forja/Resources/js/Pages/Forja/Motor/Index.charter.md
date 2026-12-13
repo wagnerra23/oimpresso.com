@@ -62,6 +62,7 @@ esconde o que o motor acompanha sozinho.
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
 | POST | `/forja/motor/aviso-celular` | `forja.motor.aviso-celular` | `ligado` (bool) e `hora` (uma das horas oferecidas): liga ou desliga "Avisos no meu WhatsApp" (`resumo_whatsapp`, padrão desligado) e grava a hora do resumo (`hora_resumo`); ao ligar, confere o canal e devolve em `errors.aviso_celular` o que impede o envio |
+| POST | `/forja/motor/aviso-celular/celular` | `forja.motor.aviso-celular.celular` | `celular`: o dono confirma o celular que a tela já trouxe (`avisoCelular.celular`, achado no que o sistema conhece dele); só o dono cadastrado; grava no cadastro só quando falta celular que sirva e reserva o número como interno; devolve em `errors.aviso_celular` o que impede |
 | POST | `/forja/motor/regras-cliente` | `forja.motor.regras-cliente.salvar` | `contato_id`, `tipo` (nao_cobrar, tom), `valor` (formal, amigavel, padrao = tira o tom) |
 | DELETE | `/forja/motor/regras-cliente/{regra}` | `forja.motor.regras-cliente.remover` | tira a regra (de outra empresa = 404) |
 | POST | `/forja/motor/regras-envio` | `forja.motor.regras-envio.salvar` | `acao`, `limite_valor`, `min_titulos_pagos` (≥ 3), `ativo` (ADR 0498) |

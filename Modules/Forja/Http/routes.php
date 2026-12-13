@@ -461,6 +461,9 @@ Route::group(
         // Liga/desliga o aviso diário ao dono no celular, com o link da tela do celular (fase 4).
         Route::post('/aviso-celular', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'avisoCelular'])
             ->name('forja.motor.aviso-celular');
+        // O dono confirma o celular que a tela já trouxe (sem formulário).
+        Route::post('/aviso-celular/celular', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'confirmarCelular'])
+            ->name('forja.motor.aviso-celular.celular');
         // Regras do dono por cliente: não cobrar, tom da mensagem.
         Route::post('/regras-cliente', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarRegraCliente'])
             ->name('forja.motor.regras-cliente.salvar');
