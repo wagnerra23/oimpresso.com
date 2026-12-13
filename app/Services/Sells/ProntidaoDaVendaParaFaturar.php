@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Contracts\Fiscal\NaturezaDoProduto;
+use App\Contracts\Producao\ProducaoDaVenda;
 use App\Support\BR\Cnpj;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
-use Modules\Producao\Services\OsDaVenda;
 
 /**
  * O que falta para faturar ESTA venda (US-SELL-084 · UC-SH-10..14) — o bloco "Pronto para faturar"
@@ -21,13 +21,16 @@ use Modules\Producao\Services\OsDaVenda;
  * a nota continua emitida à mão e nada aqui liga emissão.
  *
  * Só LÊ (venda, cliente, local, OS do PCP, natureza fiscal, certificado). Produção e NfeBrasil são
- * consultados pelo que já existe neles, sem mudar nada lá; sem o módulo, a linha diz isso.
+ * consultados pelos contratos do núcleo (`ProducaoDaVenda`, `NaturezaDoProduto`), que os módulos
+ * implementam: o núcleo não importa de módulo (DependencyDirectionTest). Sem o módulo, a linha diz isso.
  * Tier 0: toda leitura pelo `$businessId` recebido; venda de outra empresa devolve null.
  */
 final class ProntidaoDaVendaParaFaturar
 {
     /** A mesma chave de etapa que o `OsDaVenda` (Produção) usa para "Entregue". */
     private const ETAPA_ENTREGUE = 'entregue';
+
+    public function __construct(private readonly ProducaoDaVenda $producao) {}
 
     /**
      * @return array{pronto: bool, faltam: int, itens: list<array{chave: string, ok: bool, informativo: bool, texto: string, onde: string|null, link: string|null}>}|null
@@ -62,13 +65,16 @@ final class ProntidaoDaVendaParaFaturar
         return ['pronto' => $faltam === 0, 'faltam' => $faltam, 'itens' => $itens];
     }
 
-    /** Só aparece quando a venda tem OS do PCP; a regra de "pronta" é a do `OsDaVenda` (cancelada não conta). */
+    /**
+     * Só aparece quando a venda tem OS do PCP; a regra de "pronta" é a do `OsDaVenda` (cancelada não conta),
+     * pelo contrato `ProducaoDaVenda`. Sem a Produção vale o contrato nulo, que não tem OS.
+     */
     private function osDaProducao(int $businessId, int $transactionId): ?array
     {
-        if (! class_exists(OsDaVenda::class) || ! Schema::hasTable('pcp_ordens')) {
+        if (! Schema::hasTable('pcp_ordens')) {
             return null;
         }
-        ['total' => $total, 'prontas' => $prontas] = app(OsDaVenda::class)->placar($businessId, $transactionId);
+        ['total' => $total, 'prontas' => $prontas] = $this->producao->placar($businessId, $transactionId);
         if ($total === 0) {
             return null;
         }
@@ -131,7 +137,8 @@ final class ProntidaoDaVendaParaFaturar
     private function natureza(int $businessId, int $transactionId): array
     {
         $onde = 'O contador decide em Produtos › editar › Natureza fiscal (permissão nfe.tributacao.manage), com a fonte da decisão.';
-        if (! class_exists(NaturezaFiscalService::class) || ! NaturezaFiscalService::disponivel()) {
+        // O contrato só está ligado com o NfeBrasil carregado; a tabela é a mesma que ele lê.
+        if (! app()->bound(NaturezaDoProduto::class) || ! Schema::hasTable('nfe_naturezas_produto')) {
             return $this->item('natureza', false, 'O módulo fiscal não está instalado: a natureza fiscal dos produtos não tem onde ser registrada.', $onde);
         }
         // A linha da venda é filha da venda, que já foi achada nesta empresa; o produto confere de novo.
@@ -142,8 +149,9 @@ final class ProntidaoDaVendaParaFaturar
             return $this->item('natureza', false, 'A venda não tem produto: não há natureza fiscal a conferir.', 'Inclua os itens da venda.');
         }
 
-        $naturezas = app(NaturezaFiscalService::class)->naturezas($businessId, $produtos->pluck('id')->map(fn ($v) => (int) $v)->all());
-        $pendentes = $produtos->filter(fn (object $p) => ! in_array($naturezas[(int) $p->id] ?? null, ['mercadoria', 'servico'], true));
+        // Sem linha registrada o produto ainda não foi decidido pelo contador: conta como pendente aqui.
+        $naturezas = app(NaturezaDoProduto::class)->dosProdutos($businessId, $produtos->pluck('id')->map(fn ($v) => (int) $v)->values()->all());
+        $pendentes = $produtos->filter(fn (object $p) => ! in_array($naturezas[(int) $p->id]['natureza'] ?? null, ['mercadoria', 'servico'], true));
         if ($pendentes->isEmpty()) {
             return $this->item('natureza', true, 'Natureza fiscal dos produtos decidida pelo contador.');
         }

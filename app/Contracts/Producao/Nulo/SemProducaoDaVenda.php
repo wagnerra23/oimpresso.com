@@ -14,6 +14,11 @@ final class SemProducaoDaVenda implements ProducaoDaVenda
         return [];
     }
 
+    public function placar(int $businessId, int $transactionId): array
+    {
+        return ['total' => 0, 'prontas' => 0];
+    }
+
     public function painel(int $businessId, int $transactionId): array
     {
         return [

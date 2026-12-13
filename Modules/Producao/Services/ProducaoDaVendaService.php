@@ -41,6 +41,15 @@ final class ProducaoDaVendaService implements ProducaoDaVenda
             ->orderBy('id')->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all();
     }
 
+    public function placar(int $businessId, int $transactionId): array
+    {
+        if ($businessId <= 0 || $transactionId <= 0) {
+            return ['total' => 0, 'prontas' => 0];
+        }
+
+        return $this->osDaVenda->placar($businessId, $transactionId);
+    }
+
     public function painel(int $businessId, int $transactionId): array
     {
         $vazio = ['disponivel' => true, 'ordens' => [], 'entregue' => ['bloqueado' => false, 'total' => 0, 'prontas' => 0, 'motivo' => null]];

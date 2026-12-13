@@ -75,6 +75,14 @@ interface ProducaoDaVenda
     public function ordens(int $businessId, int $transactionId): array;
 
     /**
+     * Quantas OS vivas a venda tem e quantas estão concluídas (a regra do `OsDaVenda::placar`:
+     * cancelada não conta). Leve, sem montar o painel: é o que o "Pronto para faturar" precisa.
+     *
+     * @return array{total: int, prontas: int}
+     */
+    public function placar(int $businessId, int $transactionId): array;
+
+    /**
      * O painel da produção da venda. `entregue.bloqueado` é a mesma guarda que barra a venda de
      * passar para Entregue (`OsDaVenda::guardar`): só vale no processo de venda de modelo, com OS
      * por terminar; `total`/`prontas` contam as OS vivas (cancelada não conta).
