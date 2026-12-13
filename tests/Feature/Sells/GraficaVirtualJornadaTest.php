@@ -6,7 +6,7 @@
 // @covers-us US-SELL-084
 
 declare(strict_types=1);
-// Cobre UC-V421 (resources/js/Pages/Sells/CreateV3.casos.md) — jornada da gráfica virtual.
+// Cobre UC-V421 (resources/js/Pages/Sells/CreateV3.casos.md) — jornada da gráfica virtual; passos 4 e 5 também UC-V422.
 
 use App\Http\Controllers\SellsV3Controller;
 use App\Services\Sells\BaseEdicaoVendaV3;
@@ -35,8 +35,8 @@ use Tests\Support\EstoqueFixture;
  * e Testar todas crie e teste meça tudo". A gráfica nasce no tenant fictício 98 (ADR 0358; nunca biz=4 nem
  * biz=1), com o modelo de fluxo `grafica`, a Produção no pacote, lona e adesivo com estoque e lastro de
  * compra, um roteiro ligado à lona e um roteiro padrão. Depois faz o que uma gráfica faz, pelas rotas que a
- * tela chama: orçamento com medidas na V3 → gaveta oferece "Abrir na V3" → transforma em venda → aprova no
- * processo do modelo (1 OS por item) → painel da produção → pronto para faturar → recebe pela baixa do
+ * tela chama: orçamento com medidas na V3 → gaveta oferece "Abrir na V3" → transforma em venda, o que aprova no
+ * processo do modelo (1 OS por item, UC-V422) → painel da produção → pronto para faturar → recebe pela baixa do
  * Financeiro → e confere que nada saiu para fora (WhatsApp, e-mail, notificação, HTTP, NF-e, NFS-e).
  *
  * Um teste só, porque cada passo usa o estado do anterior (a transação do DatabaseTransactions desfaz
@@ -473,7 +473,7 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
     });
 
     // ── 4. Transformar em venda pela V3 ──────────────────────────────────────────────────────────
-    $m->passo('4', 'Transformar em venda pela V3 (PUT /pos/{id})', 3000, 500, true, ['3'], function (GraficaVirtualMedidor $p) {
+    $m->passo('4', 'Transformar em venda pela V3 (PUT /pos/{id}) → Aprovado, 1 OS por item', 3000, 500, true, ['3'], function (GraficaVirtualMedidor $p) {
         gvjComo($this);
         $pt = fn ($n) => number_format((float) $n, 4, ',', ''); // a edição manda texto pt-BR de 4 casas
         $base = app(BaseEdicaoVendaV3::class)->daVenda(Transaction::findOrFail($this->venda));
@@ -503,25 +503,19 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
             ->and(EstoqueFixture::currentStock($this->adesivo, 0, $this->loc))->toBe(49.1);
         expect(MedidasDaLinhaV3::daLinha($this->biz, $this->linhaLona))->toMatchArray(['pecas' => 2, 'area' => 1.92, 'tipo_impressao' => 'Digital UV']);
         expect(MedidasDaLinhaV3::daLinha($this->biz, $this->linhaAdesivo))->toMatchArray(['pecas' => 10, 'area' => 0.9]);
-        // Venda finalizada, mas o processo do modelo segue em Orçamento até alguém avançar (passo 5).
+        // UC-V422: transformar em venda roda a ação de aprovar do processo do modelo (a mesma do botão,
+        // pelo mesmo motor): a venda sai de Orçamento para Aprovado e nasce 1 OS por item.
         $etapa = DB::table('sale_process_stages')->where('id', $venda->current_stage_id)->value('key');
         $p->nota("etapa depois de converter: $etapa");
-        if ($etapa === 'orcamento') {
-            $p->lacuna('"Transformar em venda" não avança o processo do modelo: a venda final fica na etapa Orçamento até alguém aprovar');
-        }
-    });
-
-    // ── 5. Aprovar no processo do modelo → 1 OS por item ─────────────────────────────────────────
-    $m->passo('5', 'Aprovar (FSM) → 1 OS por item; "1 OS por produto" não duplica', 3000, 500, true, ['4'], function (GraficaVirtualMedidor $p) {
-        gvjComo($this);
-        $acoes = $this->getJson("/api/sells/{$this->venda}/fsm-actions")->assertOk()->json();
-        expect($acoes['in_pipeline'])->toBeTrue()->and($acoes['current_stage']['key'])->toBe('orcamento');
-        $aprovar = collect($acoes['actions'])->first(fn ($a) => ($a['target_stage']['key'] ?? null) === 'aprovado');
-        expect($aprovar)->not->toBeNull('o Orçamento do modelo grafica não tem ação para Aprovado');
-        expect($aprovar['can_execute'])->toBeTrue();
-        $p->nota('ação: '.$aprovar['key']);
-
-        $this->postJson("/sells/{$this->venda}/fsm-action", ['action_key' => $aprovar['key']])->assertOk()->assertJsonPath('to_stage.key', 'aprovado');
+        expect($etapa)->toBe('aprovado');
+        $aprovacao = DB::table('sale_stage_history as h')->join('sale_stage_actions as a', 'a.id', '=', 'h.action_id')
+            ->join('sale_process_stages as de', 'de.id', '=', 'h.from_stage_id')
+            ->join('sale_process_stages as para', 'para.id', '=', 'h.to_stage_id')
+            ->where('h.business_id', $this->biz)->where('h.transaction_id', $this->venda)->where('para.key', 'aprovado')
+            ->get(['a.key', 'de.key as de', 'h.user_id']);
+        expect($aprovacao)->toHaveCount(1);
+        expect($aprovacao[0]->de)->toBe('orcamento')->and((int) $aprovacao[0]->user_id)->toBe((int) $this->user->id);
+        $p->nota('ação: '.$aprovacao[0]->key);
 
         $ordens = DB::table('pcp_ordens')->where('business_id', $this->biz)->where('transaction_id', $this->venda)->orderBy('id')->get()->keyBy('transaction_sell_line_id');
         expect($ordens)->toHaveCount(2);
@@ -537,6 +531,25 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         $this->postJson("/producao/vendas/{$this->venda}/criar-os")->assertOk()->assertJson(['created_count' => 0, 'existing_count' => 2]);
         expect(DB::table('pcp_ordens')->where('business_id', $this->biz)->where('transaction_id', $this->venda)->count())->toBe(2);
         $this->ordens = $ordens->pluck('id')->map(fn ($i) => (int) $i)->values()->all();
+    });
+
+    // ── 5. Aprovar de novo não existe; nada duplica ──────────────────────────────────────────────
+    $m->passo('5', 'Aprovar de novo não existe (FSM); OS e aprovação não duplicam', 3000, 500, true, ['4'], function (GraficaVirtualMedidor $p) {
+        gvjComo($this);
+        $acoes = $this->getJson("/api/sells/{$this->venda}/fsm-actions")->assertOk()->json();
+        expect($acoes['in_pipeline'])->toBeTrue()->and($acoes['current_stage']['key'])->toBe('aprovado');
+        $aprovar = collect($acoes['actions'])->first(fn ($a) => ($a['target_stage']['key'] ?? null) === 'aprovado');
+        expect($aprovar)->toBeNull('a venda já aprovada ainda oferece ação para Aprovado');
+        $p->nota('ações em Aprovado: '.collect($acoes['actions'])->pluck('key')->implode(', '));
+
+        // Uma aprovação só no histórico, e "1 OS por produto" de novo segue sem criar OS.
+        $aprovacoes = DB::table('sale_stage_history as h')->join('sale_process_stages as para', 'para.id', '=', 'h.to_stage_id')
+            ->where('h.business_id', $this->biz)->where('h.transaction_id', $this->venda)->where('para.key', 'aprovado')->count();
+        expect($aprovacoes)->toBe(1);
+        $this->postJson("/producao/vendas/{$this->venda}/criar-os")->assertOk()->assertJson(['created_count' => 0, 'existing_count' => 2]);
+        expect(DB::table('pcp_ordens')->where('business_id', $this->biz)->where('transaction_id', $this->venda)->orderBy('id')->pluck('id')->map(fn ($i) => (int) $i)->all())
+            ->toBe($this->ordens);
+        expect(DB::table('pcp_programacoes')->where('business_id', $this->biz)->whereIn('os_id', $this->ordens)->count())->toBe(4);
     });
 
     // ── 6. Painel da produção na venda e cartões do gerente ──────────────────────────────────────

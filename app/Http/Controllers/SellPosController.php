@@ -1908,6 +1908,13 @@ class SellPosController extends Controller
 
                 SellCreatedOrModified::dispatch($transaction);
 
+                // UC-V422: orçamento da V3 que virou venda roda a ação de aprovar do processo do modelo
+                // (a mesma do botão, pelo mesmo motor), na mesma transação. Só com a marca da V3; o
+                // serviço não muda nada quando a venda não era orçamento ou não está em "orcamento".
+                if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
+                    app(\App\Services\Sells\AprovarOrcamentoConvertidoV3::class)->aprovarSeConvertido($transaction_before, $transaction, auth()->user());
+                }
+
                 DB::commit();
 
                 if ($request->input('is_save_and_print') == 1) {
