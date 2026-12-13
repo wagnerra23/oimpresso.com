@@ -56,6 +56,7 @@ uses(Tests\TestCase::class);
  * parceiro, com a chave de envio de cada tipo (separada da do cliente) — no fim do arquivo.
  *
  * @covers-us US-FORJA-014
+ * @covers-us US-FORJA-015 (UC-MOTOR-118, 119 e 126: motivo do não e o "já falei" de 7 dias)
  */
 function envioMotorMigrations(): array
 {

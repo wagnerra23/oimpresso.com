@@ -686,7 +686,7 @@ editável, aprovado pelo hash do que o dono viu; nada sai sem cartão
 
 #### US-FORJA-017 · Gerente do motor — trabalho longo em segundo plano
 
-> owner: [W] · priority: p1 · estimate: _pendente_ · status: review · type: feature
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: done · type: feature
 > blocked_by: US-FORJA-014 (tarefas do gerente, onda B)
 
 Como no Claude Duet, o dono pede algo que leva tempo ("levanta os clientes que pararam de comprar
@@ -711,13 +711,13 @@ frase, com os números conferidos; nada sai da empresa sem cartão aprovado pelo
 
 **DoD:** pedido de trabalho longo vira tarefa na fila e termina sozinho; nos testes o modelo de IA é simulado e o trabalho é determinístico; limite de passos, tempo e teto de custo param com motivo e parcial; ação sugerida vira cartão e não roda; uma empresa não vê dado da outra; só o dono cria e cancela; número inventado pela IA é barrado; Pest verde em CI.
 
-**Implementado em:** `Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/` (`TrabalhosLongos`, `TrabalhadorLongo`, `TrabalhoLongoReceita`, `InterpretadorDeTrabalhoLongo`, `CaixaDeFerramentas`, `FerramentaDeLeitura`, `ProponeCartoes`, `CartaoDoTrabalho`, `IaDoTrabalhador`, `AgenteDoTrabalhador`, `GastoDeIa`, `RelatorioDoTrabalho`, `Formato`, `Ferramentas/`) · `Modules/Forja/Jobs/Motor/TrabalhoLongoJob.php` · `Modules/Forja/Database/Migrations/2026_12_14_120000_create_forja_motor_gastos_ia_table.php` · `Modules/Forja/Http/Controllers/Motor/TrabalhoLongoController.php` · rota `forja.motor.gerente.trabalho.cancelar` · `Modules/Forja/Services/Motor/Gerente/TrabalhosDoGerente.php` · `Modules/Forja/Services/Motor/Gerente/InterpretadorDePedidos.php` · `Modules/Forja/Services/Motor/Gerente/PedidoAoGerente.php` · `Modules/Forja/Services/Motor/Gerente/PaginaDasTarefas.php` · `Modules/Forja/Services/Motor/ConversaComDono.php` · `Modules/Forja/Services/Motor/ConversaDoMotorParaJana.php` · `app/Contracts/Motor/ConversaDoMotor.php` · `Modules/Jana/Ai/Tools/Motor/MotorPerguntarChatTool.php` · `Modules/Forja/Config/config.php` (`trabalho_longo_*`) · worker `queue:work --queue=forja-motor` em `app/Console/Kernel.php` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDoTrabalhoLongo.tsx` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DetalheDaTarefa.tsx`
+**Implementado em:** `Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/` (`TrabalhosLongos`, `TrabalhadorLongo`, `TrabalhoLongoReceita`, `InterpretadorDeTrabalhoLongo`, `CaixaDeFerramentas`, `FerramentaDeLeitura`, `ProponeCartoes`, `CartaoDoTrabalho`, `IaDoTrabalhador`, `AgenteDoTrabalhador`, `GastoDeIa`, `RelatorioDoTrabalho`, `Formato`, `Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/Ferramentas/`) · `Modules/Forja/Jobs/Motor/TrabalhoLongoJob.php` · `Modules/Forja/Database/Migrations/2026_12_14_120000_create_forja_motor_gastos_ia_table.php` · `Modules/Forja/Http/Controllers/Motor/TrabalhoLongoController.php` · rota `forja.motor.gerente.trabalho.cancelar` · `Modules/Forja/Services/Motor/Gerente/TrabalhosDoGerente.php` · `Modules/Forja/Services/Motor/Gerente/InterpretadorDePedidos.php` · `Modules/Forja/Services/Motor/Gerente/PedidoAoGerente.php` · `Modules/Forja/Services/Motor/Gerente/PaginaDasTarefas.php` · `Modules/Forja/Services/Motor/ConversaComDono.php` · `Modules/Forja/Services/Motor/ConversaDoMotorParaJana.php` · `app/Contracts/Motor/ConversaDoMotor.php` · `Modules/Jana/Ai/Tools/Motor/MotorPerguntarChatTool.php` · `Modules/Forja/Config/config.php` (`trabalho_longo_*`) · worker `queue:work --queue=forja-motor` em `app/Console/Kernel.php` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDoTrabalhoLongo.tsx` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DetalheDaTarefa.tsx`
 
 **Testado em:** `Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php` (UC-MOTOR-260 a 269)
 
 #### US-FORJA-018 · Motor de decisão — o gerente lê o e-mail e a agenda do dono
 
-> owner: [W] · priority: p1 · estimate: _pendente_ · status: review · type: feature
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: done · type: feature
 > blocked_by: — (precisa do administrador configurar o Google Cloud e/ou o Azure; ver abaixo)
 
 Como o Claude Duet, o gerente vê o e-mail e a agenda do dono para o resumo da manhã e os avisos
