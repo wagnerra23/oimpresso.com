@@ -4,12 +4,12 @@ page: /forja/motor
 component: Modules/Forja/Resources/js/Pages/Forja/Motor/Index.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-12"
+last_validated: "2026-12-13"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
 related_us: [US-FORJA-012, US-FORJA-014]
 tier: B
-charter_version: 7
+charter_version: 8
 ---
 
 # Page Charter — /forja/motor (Decisões do dia)
@@ -52,6 +52,8 @@ esconde o que o motor acompanha sozinho.
 | `conversa` | `forja_motor_conversas` da empresa | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}]`, da mais antiga para a mais nova; `acoes` refeitas das fontes com o estado de agora (`ConversaComDono::acoesDasFontes`) |
 | `avisoCelular` | `forja_motor_politicas.resumo_whatsapp` + `hora_resumo` + config + `CanalDoUsuarioWhatsapp::situacao` | `{empresa, sistema, horas, hora, horarios, problema}` para "Avisos no meu WhatsApp" (US-FORJA-014): ligado na empresa, chave geral, hora do resumo, horas que a tela oferece e a frase do que impede o envio (ex.: "o celular do dono precisa ser diferente do número do canal") |
 | `sugestoes` | `SugestoesDoDono::sugestoes` (regra sobre os dados da empresa) | até 4 `[{chave, rotulo (até 40 caracteres), pergunta, detalhe}]`; empresa sem dados recebe só `ajuda` ("O que você sabe responder?") |
+| `trabalhos` | `forja_motor_trabalhos` (`TrabalhosDoGerente::lista`) | tarefas do gerente: abertas e as feitas nos últimos `gerente_feito_dias` (7) `[{id, tipo, origem, titulo, pedido, estado (trabalhando, precisa_de_voce, parado, feito), motivo, resultado, proxima_acao, passos[{texto, quem (gerente, dono), estado, detalhe, resultado, motivo, cartoes}], pode_marcar_feito, pode_parar, pode_retomar, criado_em, atualizado_em}]` (US-FORJA-014, onda B) |
+| `rotinas` | `forja_motor_rotinas` (`RotinasDoDono::lista`) | lembretes, rotinas e vigias da empresa `[{id, tipo (lembrete, rotina, vigia), estado (ativa, confirmar, pausada, concluida), descricao, texto, pedido, proximo_em, ultimo_em, agora, candidatos[{id, nome}]}]`; lembrete já disparado fica 7 dias |
 
 ## Rotas
 
@@ -67,6 +69,13 @@ esconde o que o motor acompanha sozinho.
 | DELETE | `/forja/motor/regras-cliente/{regra}` | `forja.motor.regras-cliente.remover` | tira a regra (de outra empresa = 404) |
 | POST | `/forja/motor/regras-envio` | `forja.motor.regras-envio.salvar` | `acao`, `limite_valor`, `min_titulos_pagos` (≥ 3), `ativo` (ADR 0498) |
 | POST | `/forja/motor/conversa` | `forja.motor.conversa` | pergunta ao motor; JSON `{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}` (`acoes` é campo novo e opcional para quem lê; os demais não mudaram); 422 pergunta inválida, 429 limite por hora |
+| POST | `/forja/motor/gerente/trabalhos/{trabalho}/feito` | `forja.motor.gerente.trabalho.feito` | o dono marca o passo dele como feito (passo que espera cartões não se marca; de outra empresa: "Tarefa não encontrada.") |
+| POST | `/forja/motor/gerente/trabalhos/{trabalho}/parar` | `forja.motor.gerente.trabalho.parar` | para a tarefa (motivo "Você parou esta tarefa."; a rodada não mexe mais nela) |
+| POST | `/forja/motor/gerente/trabalhos/{trabalho}/retomar` | `forja.motor.gerente.trabalho.retomar` | retoma a tarefa parada pelo dono |
+| POST | `/forja/motor/gerente/rotinas/{rotina}/pausar` | `forja.motor.gerente.rotina.pausar` | pausa lembrete, rotina ou vigia ativo |
+| POST | `/forja/motor/gerente/rotinas/{rotina}/retomar` | `forja.motor.gerente.rotina.retomar` | retoma; a próxima vez é contada de agora (o que passou na pausa não dispara atrasado) |
+| POST | `/forja/motor/gerente/rotinas/{rotina}/confirmar` | `forja.motor.gerente.rotina.confirmar` | `escolha` (id de um dos `candidatos`): o dono escolhe o produto ou o cliente do vigia ambíguo |
+| DELETE | `/forja/motor/gerente/rotinas/{rotina}` | `forja.motor.gerente.rotina.apagar` | apaga lembrete, rotina ou vigia |
 | GET | `/forja/motor/titulo/{titulo}/cartao` | `forja.motor.titulo.cartao` | o cartão que envolve um título a receber, para a Visão Unificada do financeiro (JSON, só leitura; ver "Cartão dentro do título") |
 
 Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `timezone`,
@@ -193,6 +202,38 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
   tudo". Padrão ligado quando há pendente (proposta ou decidida que precisa do dono). A escolha
   fica na URL (`?ver=meu|tudo`) e no navegador (`localStorage forja.motor.so_o_que_precisa`).
 
+## Gerente do motor (US-FORJA-014, onda B)
+
+- **Tarefas do gerente** (`forja_motor_trabalhos`, `TrabalhosDoGerente`): trabalho de vários passos,
+  separado dos cartões. Cada passo é do gerente ou do dono e tem estado; o estado da tarefa sai dos
+  passos (`Passos::andamento`): `trabalhando`, `precisa_de_voce`, `parado` (com `motivo`) e `feito`
+  (com `resultado`), sempre com `proxima_acao`. Aprovação continua no cartão (`forja_motor_tarefas`):
+  a tarefa só guarda os ids dos cartões que montou e anda quando o dono decide (decidir, lote) ou na
+  rodada. Sem fluxo paralelo de aprovação.
+- Nascem de (1) pedido do dono na conversa ou pela Jana ("cobra todos os vencidos acima de 30
+  dias": levantar, montar um cartão de cobrança por cliente, o dono aprova, acompanhar os
+  pagamentos por `gerente_acompanhar_dias`), (2) cartão de reposição aprovado (rascunho em Compras,
+  conferir a chegada, estoque de volta ao mínimo) e (3) aviso de lembrete, rotina ou vigia (passo
+  do dono; fecha sozinho em `gerente_aviso_dias` ou quando chega o aviso seguinte da mesma rotina).
+- **Lembretes, rotinas e vigias** (`forja_motor_rotinas`, `RotinasDoDono`), criados só pelo dono
+  na conversa (ou pela Jana). O `InterpretadorDePedidos` lê a frase por regra e infere o que dá:
+  sem hora, 9h no lembrete e 8h na rotina (a resposta diz que escolheu). Fuso America/Sao_Paulo.
+  Vigia: estoque de um produto, cliente com conta vencida ou total vencido; o nome é achado entre
+  os produtos ou clientes da empresa (um só: assume; vários: espera o dono escolher no cartão;
+  nenhum: não cria). O vigia só avisa quando a condição MUDA para verdadeira, das 7h às 22h
+  (`gerente_vigia_horario`); voltar ao normal rearma em silêncio. Até `gerente_max_rotinas` (50)
+  por empresa.
+- Disparo: `forja:motor:gerente` (rodada). O aviso vira tarefa "precisa de você" na tela e UMA
+  mensagem no WhatsApp do dono pelo canal que já existe (`AvisoAoDonoNoCelular::avisarPedidoDoDono`,
+  só com "Avisos no meu WhatsApp" ligado). Nada vai para cliente. Motor desligado na empresa para
+  tudo, rotinas inclusive.
+- Tela: seção "Tarefas do gerente" (`data-contract="tarefas-do-gerente"`), com as quatro contagens,
+  os passos e os botões "Ver o cartão", "Já fiz", "Parar" e "Retomar"; "Só o que precisa de mim"
+  mostra só as tarefas que esperam o dono e conta no total de pendentes. Seção "Lembretes, rotinas
+  e vigias" (`data-contract="rotinas-do-dono"`), com pausar, retomar, apagar e a escolha do vigia
+  ambíguo (`data-contract="vigia-escolher"`). Quem não é dono vê a tela (superadmin) mas não mexe:
+  as rotas do gerente exigem o dono cadastrado (403).
+
 ## Agendamento (app/Console/Kernel.php, só em live)
 
 | nome | quando (BRT) | o que faz |
@@ -202,4 +243,5 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
 | `forja-motor-resumo-daily` | 06:00 | resumo da manhã |
 | `forja-motor-eventos` | a cada 15 min, 07h–20h | só `acoes_eventos` (prazo curto); não expira nem mede |
 | `forja-motor-executar` | a cada 15 min | aplica a regra de envio do dono (ADR 0498) e executa as aprovadas |
+| `forja-motor-gerente` | a cada 15 min | rodada do gerente (US-FORJA-014, onda B): tarefas andam, lembretes e rotinas disparam na hora, vigias medem e avisam só quando a condição muda |
 | `forja-motor-aviso-celular` | a cada 15 min | avisos no WhatsApp do dono (US-FORJA-014): resumo da manhã na hora escolhida (fuso da empresa) e check-in de 3 em 3 horas, 9h–22h, só com cartão urgente novo; desligado por padrão em cada empresa |

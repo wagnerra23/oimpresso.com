@@ -145,7 +145,7 @@ final class Passos
         return ['estado' => Trabalho::TRABALHANDO, 'proxima_acao' => 'O gerente vai '.self::minuscula($texto).$detalhe.'.', 'motivo' => null, 'resultado' => null];
     }
 
-    /** "R$ 1.234,50", como o resto do motor mostra dinheiro na tela. */
+    /** "R$ [valor]", com duas casas, como o resto do motor mostra dinheiro na tela. */
     public static function rs(float $valor): string
     {
         return 'R$ '.number_format($valor, 2, ',', '.');

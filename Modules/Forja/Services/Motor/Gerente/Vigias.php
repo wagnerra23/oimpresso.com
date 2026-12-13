@@ -100,7 +100,7 @@ class Vigias
 
     /**
      * "Lona 3m ficar abaixo de 10 rolos", "João Silva tiver conta vencida", "o vencido passar
-     * de R$ 5.000,00". Puro PHP.
+     * de R$ [valor]". Puro PHP.
      *
      * @param  array<string, mixed>  $condicao
      */
@@ -123,7 +123,7 @@ class Vigias
     }
 
     /**
-     * O valor medido, em palavras: "8 rolos", "R$ 120,00".
+     * O valor medido, em palavras: "8 rolos", "R$ [valor]".
      *
      * @param  array<string, mixed>  $condicao
      */

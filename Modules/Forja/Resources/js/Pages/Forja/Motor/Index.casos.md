@@ -518,5 +518,45 @@ Ligado o aviso e faltando o celular do dono, a tela mostra "Seu celular: (48) 99
 Status: 🧪 (`MotorAvisoWhatsappTest.php` e `Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
 
 ## UC-MOTOR-179 · Jana responde pelo motor, só leitura
-No chat da Jana, o dono pergunta sobre cobranças, cartões para decidir, o que precisa dele e o resumo, e a Jana responde com a resposta do próprio motor (por regra, com os números da empresa) e os links dos cartões, onde ele aprova. A Jana nunca cria cobrança nem a regra de não cobrar (manda fazer em "Pergunte ao motor", com o link), nunca aprova nem envia. Só o dono tem a pergunta; empresa e usuário vêm da conversa, nunca do texto. Sem a Forja, ninguém tem o motor. Chave própria `copiloto.chat_motor.enabled`, ligada por padrão.
+No chat da Jana, o dono pergunta sobre cobranças, cartões para decidir, o que precisa dele e o resumo, e a Jana responde com a resposta do próprio motor (por regra, com os números da empresa) e os links dos cartões, onde ele aprova. A Jana nunca cria cobrança nem a regra de não cobrar (manda fazer em "Pergunte ao motor", com o link), nunca aprova nem envia. A exceção são os pedidos ao gerente (lembrete, rotina, vigia e tarefa, UC-MOTOR-194): a cobrança em lote só monta cartões, que o dono aprova na tela. Só o dono tem a pergunta; empresa e usuário vêm da conversa, nunca do texto. Sem a Forja, ninguém tem o motor. Chave própria `copiloto.chat_motor.enabled`, ligada por padrão.
 Status: 🧪 (`Modules/Jana/Tests/Feature/Ai/ChatCopilotoAgentToolsTest.php`)
+
+## UC-MOTOR-190 · O dono pede uma tarefa na conversa e o gerente monta os cartões, sem enviar nada
+Na conversa (ou pela Jana), "cobra todos os vencidos acima de 30 dias" vira uma tarefa do gerente: ele levanta quem deve há mais de 30 dias e monta um cartão de cobrança por cliente, no fluxo de cartões de sempre. Nada sai para o cliente; o próximo passo é do dono, aprovar os cartões. Pedir de novo não duplica ("Já estou nessa tarefa"). A empresa 2 não entra na tarefa da 1.
+Status: 🧪 (`MotorGerenteTarefasTest.php`)
+
+## UC-MOTOR-191 · A tarefa do gerente mostra em que pé está: trabalhando, precisa de você, parado com motivo, feito com resultado
+O estado sai dos passos. Com cartões esperando, "precisa de você". Aprovou um e recusou outro com o envio ao cliente desligado: "parado", com o motivo e o que fazer. Os clientes pagaram: "feito", com quanto entrou. Sem ninguém para cobrar, ou com todos os cartões recusados, a tarefa termina dizendo por quê.
+Status: 🧪 (`MotorGerenteTarefasTest.php` e `MotorGerentePedidosTest.php`)
+
+## UC-MOTOR-192 · Cartão de reposição aprovado vira tarefa de vários passos
+Aprovado o cartão de repor estoque (na tela ou por regra do dono), nasce a tarefa: rascunho em Compras, conferir a chegada (passo do dono, que se marca sozinho quando o saldo sobe) e estoque de volta ao mínimo. A rodada do gerente pega também os aprovados por regra.
+Status: 🧪 (`MotorGerenteTarefasTest.php`)
+
+## UC-MOTOR-193 · Na seção "Tarefas do gerente", o dono marca o passo dele como feito, para e retoma
+A tela agrupa as tarefas nos quatro estados, com o próximo passo de cada uma, e "só o que precisa de mim" conta as tarefas que esperam o dono. O dono marca "Já fiz" no passo dele, para (motivo "Você parou esta tarefa.", a rodada não mexe mais nela) e retoma. Passo que espera cartões não se marca: decide-se nos cartões. Quem não é dono recebe 403; o dono de outra empresa não acha a tarefa.
+Status: 🧪 (`MotorGerenteTarefasTest.php`)
+
+## UC-MOTOR-194 · Só o dono pede ao gerente, e só pelos canais que criam
+Quem não é dono, ou é dono de outra empresa, recebe "Só o dono da empresa pede...". O canal de leitura (MCP) responde que ali só lê. Pela Jana, o pedido ao gerente é atendido; "cobra o João" e "não cobrar" continuam barrados na Jana.
+Status: 🧪 (`MotorGerenteTarefasTest.php`)
+
+## UC-MOTOR-195 · O gerente entende o pedido sem perguntar o que dá para inferir
+"me lembra sexta de ligar pro fornecedor" vira lembrete na sexta às 9h (a hora inferida é dita na resposta); "todo dia 5 me mostra quem está devendo" vira rotina "todo dia 5 às 8h"; "avisa se a lona baixar de 10 rolos" vira vigia de estoque; "cobra todos os vencidos acima de 30 dias" vira tarefa. As perguntas de sempre ("quem mais deve", "por que...") não viram pedido ao gerente. A próxima vez é contada no fuso de Brasília.
+Status: 🧪 (`MotorGerentePedidosTest.php`)
+
+## UC-MOTOR-196 · O lembrete dispara na hora, uma vez, na tela e no WhatsApp do dono
+Antes da hora, nada. Na hora, a rodada do gerente cria um aviso "precisa de você" em "Tarefas do gerente" e manda uma mensagem só ao dono, pelo canal de aviso que já existe (só com "Avisos no meu WhatsApp" ligado). Não repete. Motor desligado na empresa: nada dispara.
+Status: 🧪 (`MotorGerenteRotinasTest.php`)
+
+## UC-MOTOR-197 · A rotina repete com a resposta do dia, e o dono pausa, retoma e apaga
+"todo dia 5 me mostra quem está devendo" traz no aviso a resposta da conversa daquele dia e marca o próximo dia 5. Pausada, a hora passa sem aviso; retomada, conta de novo a partir de agora; apagada, some. O aviso novo fecha o anterior que ninguém marcou; pedido repetido não duplica.
+Status: 🧪 (`MotorGerenteRotinasTest.php`)
+
+## UC-MOTOR-198 · O vigia só avisa quando a condição muda
+"avisa se a lona baixar de 10 rolos" mede o saldo na hora de ligar e não avisa o que já é verdade. Avisa uma vez quando o saldo cai abaixo do limite, não repete enquanto continua baixo, rearma em silêncio quando volta ao normal e avisa de novo se cair outra vez. Só mede das 7h às 22h. Nome com mais de um produto: o vigia espera o dono escolher no cartão; nome que não existe não cria nada. Também vigia cliente com conta vencida.
+Status: 🧪 (`MotorGerenteRotinasTest.php` e `MotorGerentePedidosTest.php`)
+
+## UC-MOTOR-199 · Lembretes, rotinas e vigias são da empresa, e só o dono mexe
+Cada empresa só lista e dispara os seus. Quem não é dono não cria (conversa) nem pausa (403); o dono de outra empresa não acha a rotina para apagar. Cada empresa tem o próprio limite de lembretes, rotinas e vigias.
+Status: 🧪 (`MotorGerenteRotinasTest.php`)
