@@ -511,6 +511,10 @@ Route::group(
             ->name('forja.motor.conferencia');
         Route::post('/conferencia/{titulo}', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'marcar'])
             ->whereNumber('titulo')->name('forja.motor.conferencia.marcar');
+        // Onda C: trabalho longo em segundo plano (US-FORJA-017). Pedir é pela conversa; parar e
+        // retomar são os da tarefa do gerente (acima). Aqui: cancelar de vez (só o dono).
+        Route::post('/gerente/trabalhos/{trabalho}/cancelar', [\Modules\Forja\Http\Controllers\Motor\TrabalhoLongoController::class, 'cancelar'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.cancelar');
     }
 );
 

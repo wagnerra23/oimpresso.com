@@ -23,6 +23,9 @@ namespace App\Contracts\Motor;
  *    lona baixar de 10 rolos") e tarefa do gerente ("cobra todos os vencidos acima de 30 dias") são
  *    criados pelo chat, porque nenhum deles sai da empresa: lembrete, rotina e vigia só avisam o
  *    próprio dono, e a tarefa de cobrança só MONTA cartões que o dono aprova no motor.
+ *  - Também o trabalho longo ({@see INTENCOES_DE_TRABALHO_LONGO}): "levanta os clientes que pararam
+ *    de comprar há 90 dias" vira tarefa do gerente que só LÊ dados da empresa e, se o dono pediu,
+ *    monta cartões que ele aprova no motor.
  *  - SÓ O DONO: quem não é dono da empresa recebe uma frase de recusa (`atendida` = false).
  *  - Tier 0 (ADR 0093): `businessId` e `userId` vêm do chamador (a conversa autenticada), nunca
  *    do texto da pergunta nem do LLM.
@@ -47,6 +50,13 @@ interface ConversaDoMotor
      * tarefa do gerente. Não enviam nada a cliente; o que sair da empresa vira cartão de aprovação.
      */
     public const INTENCOES_DO_GERENTE = ['tarefa', 'lembrete', 'rotina', 'vigia'];
+
+    /**
+     * Trabalho longo do gerente (onda C, US-FORJA-017), atendido também pelo chat: um levantamento
+     * com os dados da própria empresa que roda em segundo plano. Só lê; o que sugerir (cobrar,
+     * reativar...) vira cartão de aprovação no motor.
+     */
+    public const INTENCOES_DE_TRABALHO_LONGO = ['trabalho_longo'];
 
     /**
      * O usuário pode perguntar ao motor desta empresa? Hoje: só o dono (papel `Admin#<empresa>`,
