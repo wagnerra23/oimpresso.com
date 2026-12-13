@@ -614,11 +614,10 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         // 2º caminho: a soma das baixas gravadas pelo Financeiro para o título e os filhos.
         $ids = DB::table('fin_titulos')->where('business_id', $this->biz)->where('titulo_pai_id', $recebivel['titulo_id'])->pluck('id')->push($recebivel['titulo_id'])->all();
         expect((float) DB::table('fin_titulo_baixas')->whereIn('titulo_id', $ids)->sum('valor_baixa'))->toBe(141.6);
-        $situacaoNaVenda = (string) DB::table('transactions')->where('id', $this->venda)->value('payment_status');
+        // 3º: a venda no núcleo concorda com o Financeiro (UC-SH-19) — a lista de vendas lê `payment_status`.
+        $situacaoNaVenda = (string) DB::table('transactions')->where('business_id', $this->biz)->where('id', $this->venda)->value('payment_status');
         $p->nota('venda depois da baixa: payment_status='.$situacaoNaVenda);
-        if ($situacaoNaVenda !== 'paid') {
-            $p->lacuna("a baixa no Financeiro não marca a venda como paga no núcleo (payment_status={$situacaoNaVenda}): lista de vendas e Financeiro discordam");
-        }
+        expect($situacaoNaVenda)->toBe('paid', 'a baixa no Financeiro não marcou a venda como paga no núcleo');
     });
 
     // ── 9. Nada saiu para fora ───────────────────────────────────────────────────────────────────

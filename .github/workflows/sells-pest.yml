@@ -128,6 +128,7 @@ on:
       - 'Modules/PaymentGateway/Services/CobrancaDoAppGateway.php'
       - 'Modules/Financeiro/Models/ContaBancaria.php'
       - 'Modules/Financeiro/Services/UnificadoService.php'
+      - 'Modules/Financeiro/Http/Controllers/UnificadoController.php'  # baixa → situação da venda (UC-SH-19)
       - 'app/Http/Controllers/Api/App/FiscalController.php'
       - 'app/Services/AppLojas/**'
       - 'app/Http/Controllers/BusinessController.php'  # ajustes do app (PR 01 propostas-app)
@@ -385,6 +386,7 @@ jobs:
               - 'Modules/PaymentGateway/Services/CobrancaDoAppGateway.php'
               - 'Modules/Financeiro/Models/ContaBancaria.php'
               - 'Modules/Financeiro/Services/UnificadoService.php'
+              - 'Modules/Financeiro/Http/Controllers/UnificadoController.php'  # baixa → situação da venda (UC-SH-19)
               - 'app/Http/Controllers/Api/App/FiscalController.php'
               - 'app/Services/AppLojas/**'
               - 'app/Http/Controllers/BusinessController.php'  # ajustes do app (PR 01 propostas-app)
@@ -579,6 +581,10 @@ jobs:
         # rotas da tela (orçamento com medidas → Abrir na V3 → venda → aprovar → OS por item → painel → faturar →
         # baixa do Financeiro) e confere que nada sai para fora. Mede cada passo (ms, consultas, nota) e imprime a
         # tabela `GRAFICA-VIRTUAL` no log. Aqui porque esta lane tem as tabelas do PCP. NASCE SEM RUN.
+        # 2026-12-13 — + SellsPagamentoPeloFinanceiroContratoTest (UC-SH-19): a baixa do Financeiro (POST
+        # /financeiro/unificado/{id}/baixar) marca a venda paid/partial no núcleo sem criar transaction_payments;
+        # recalcular no núcleo não desfaz nem infla o título; estorno volta a due; tenant 98 × 2º business; o pago
+        # no caixa não conta duas vezes. NASCE SEM RUN: vermelho aqui é este arquivo.
         # 2026-12-06 — + tests/Feature/Calculo/CalculoValorSellsTest.php (UC-S02, dente de cálculo:
         # calculateInvoiceTotal + round-trip num_uf/num_f + getTotalPaid×getTotalAmountPaid). Não rodava
         # em lane de PR (test-lane-coverage). Agora é Pest com UC-S02 no título do it() — o manifesto G-7
@@ -612,6 +618,7 @@ jobs:
             tests/Feature/Sells/SellsEditContratoTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
+            tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \
             tests/Feature/Sells/SellsIndexFiltroDataFimContratoTest.php \
