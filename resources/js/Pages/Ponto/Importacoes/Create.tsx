@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/importacoes/create
 //   module: PontoWr2
 //   status: implementada
@@ -8,10 +8,11 @@
 //   tests: Modules/PontoWr2/Tests/Feature/ImportacoesCreateTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
 import { useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, FileUp, Info, Upload } from 'lucide-react';
+import { ArrowLeft, Info, Upload } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -46,19 +47,20 @@ export default function ImportacoesCreate() {
 
   return (
     <>
+      {/* PageHeader canon, modo FOCO (form: sem abas, só Voltar) — skill pageheader-canon.
+          O header antigo usava uma classe sem escopo no shell do Ponto:
+          o título saía sem estilo nenhum, com o tamanho do texto do corpo. */}
+      <PageHeader
+        title="Nova importação"
+        suffix=" · AFD/AFDT"
+        subtitle="Envie o arquivo AFD (Portaria MTP 671/2021) ou AFDT gerado pelo REP."
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <a href="/ponto/importacoes"><ArrowLeft size={14} className="mr-1.5" aria-hidden /> Voltar</a>
+          </Button>
+        }
+      />
       <div className="mx-auto max-w-2xl p-6 space-y-4">
-        {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
-        <header className="os-page-h">
-          <div className="os-page-h-l">
-            <h1>Nova importação <span className="text-stone-400 font-normal">· AFD/AFDT</span></h1>
-            <p>Envie arquivo AFD (Portaria MTP 671/2021) ou AFDT gerado pelo REP.</p>
-          </div>
-          <div className="os-page-h-r">
-            <Button variant="outline" size="sm" asChild>
-              <a href="/ponto/importacoes"><ArrowLeft size={14} className="mr-1.5" /> Voltar</a>
-            </Button>
-          </div>
-        </header>
 
         <Alert>
           <Info size={14} />
@@ -94,6 +96,9 @@ export default function ImportacoesCreate() {
                   id="arquivo"
                   type="file"
                   accept=".txt"
+                  aria-required="true"
+                  aria-invalid={form.errors.arquivo ? true : undefined}
+                  aria-describedby={form.errors.arquivo ? 'arquivo-erro' : undefined}
                   onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)}
                 />
                 {form.data.arquivo && (
@@ -101,14 +106,25 @@ export default function ImportacoesCreate() {
                     {form.data.arquivo.name} ({(form.data.arquivo.size / 1024).toFixed(1)} KB)
                   </p>
                 )}
-                {form.errors.arquivo && <p className="text-xs text-destructive mt-1">{form.errors.arquivo}</p>}
+                {/* Erro do servidor (ex.: arquivo já importado — mesmo SHA-256) fica no campo,
+                    não só no toast que some em segundos. */}
+                {form.errors.arquivo && (
+                  <p id="arquivo-erro" role="alert" className="text-xs text-destructive mt-1">{form.errors.arquivo}</p>
+                )}
 
                 {form.progress && (
                   <div className="mt-2">
-                    <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div
+                      role="progressbar"
+                      aria-label="Envio do arquivo"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={form.progress.percentage ?? 0}
+                      className="h-1.5 bg-muted rounded-full overflow-hidden"
+                    >
                       <div className="h-full bg-primary transition-all" style={{ width: `${form.progress.percentage}%` }} />
                     </div>
-                    <p className="text-[10px] text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       Enviando {form.progress.percentage}%
                     </p>
                   </div>

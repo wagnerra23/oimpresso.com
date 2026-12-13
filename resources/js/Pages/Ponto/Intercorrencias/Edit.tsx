@@ -15,8 +15,9 @@
 // rascunho que já tem campos preenchidos ele reescreveria escolha do operador.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
 import { router, useForm } from '@inertiajs/react';
-import { type FormEvent, type ReactNode } from 'react';
+import { type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/Components/ui/card';
@@ -33,7 +34,7 @@ import {
 } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import { cn } from '@/Lib/utils';
-import { FileLock2, Loader2, Save } from 'lucide-react';
+import { ArrowLeft, FileLock2, Loader2, Save } from 'lucide-react';
 
 interface Colaborador {
   id: number;
@@ -84,32 +85,40 @@ export default function IntercorrenciasEdit({ intercorrencia, colaboradores, tip
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    form.put(`/ponto/intercorrencias/${intercorrencia.id}`);
+    form.put(`/ponto/intercorrencias/${intercorrencia.id}`, {
+      // Depois do 422 o foco vai ao primeiro campo com erro (antes ficava no botão, e o
+      // operador tinha de procurar a mensagem). Só foco — o payload e a rota são os mesmos.
+      onError: (erros) => {
+        const primeiro = Object.keys(erros)[0];
+        if (primeiro) document.getElementById(primeiro)?.focus();
+      },
+    });
+  };
+
+  // Ctrl/⌘+Enter na justificativa salva — o mesmo submit do botão.
+  const atalhoSalvar = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !form.processing) {
+      e.preventDefault();
+      e.currentTarget.form?.requestSubmit();
+    }
   };
 
   return (
     <>
+      {/* PageHeader canon, modo FOCO (form: sem abas, só Voltar) — skill pageheader-canon.
+          O header antigo usava uma classe sem escopo no shell do Ponto:
+          o título saía sem estilo nenhum, com o tamanho do texto do corpo. */}
+      <PageHeader
+        title="Editar intercorrência"
+        suffix={` · ${intercorrencia.codigo}`}
+        subtitle={<>Ajuste os dados e salve. Depois de <strong>submeter</strong>, a ocorrência vai para aprovação e deixa de ser editável.</>}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <a href={`/ponto/intercorrencias/${intercorrencia.id}`}><ArrowLeft size={14} className="mr-1.5" aria-hidden /> Voltar</a>
+          </Button>
+        }
+      />
       <div className="mx-auto max-w-4xl p-6 space-y-4">
-        <header className="os-page-h">
-          <div className="os-page-h-l">
-            <h1>
-              Editar intercorrência{' '}
-              {/* As 19 telas irmãs usam a paleta CRUA do Tailwind neste subtítulo (família
-                  stone, tom 400) — dívida sistemática do `os-page-h`, documentada no RUNBOOK
-                  do módulo. Código novo não engrossa dívida conhecida: aqui vai o token. Se a
-                  diferença de tom incomodar, o conserto é nas 19, não o retorno da cor crua.
-                  O nome exato da classe NÃO é reproduzido de propósito: o `ui:lint` R1 varre o
-                  TEXTO do arquivo e só pula linha que comece com barra-barra, asterisco ou
-                  barra-asterisco — a forma de comentário do JSX abre com chave antes disso e
-                  não casa no skip, então citar a classe proibida aqui CONTA como violação. */}
-              <span className="text-muted-foreground font-normal">· {intercorrencia.codigo}</span>
-            </h1>
-            <p>
-              Ajuste os dados e salve. Depois de <strong>submeter</strong>, a ocorrência vai para
-              aprovação e deixa de ser editável.
-            </p>
-          </div>
-        </header>
 
         {/* O backend recusa (403) qualquer estado != RASCUNHO — CU-PONTO-05. Este
             aviso explica a regra ANTES do operador perder o trabalho digitado. */}
@@ -117,8 +126,8 @@ export default function IntercorrenciasEdit({ intercorrencia, colaboradores, tip
           <FileLock2 className="size-4" />
           <AlertTitle>Só rascunho é editável</AlertTitle>
           <AlertDescription className="text-xs">
-            Esta intercorrência está em <strong>{intercorrencia.estado}</strong>. Uma vez submetida,
-            o histórico dela vira trilha de aprovação e não pode mais ser reescrito.
+            Esta intercorrência ainda é um <strong>rascunho</strong>. Uma vez submetida, o histórico
+            dela vira trilha de aprovação e não pode mais ser reescrito.
           </AlertDescription>
         </Alert>
 
@@ -132,12 +141,12 @@ export default function IntercorrenciasEdit({ intercorrencia, colaboradores, tip
             </CardHeader>
             <CardContent className="space-y-4">
               <Grid cols={1} gap={4} className="md:grid-cols-2">
-                <Field label="Colaborador" error={form.errors.colaborador_config_id} required>
+                <Field label="Colaborador" htmlFor="colaborador_config_id" error={form.errors.colaborador_config_id} required>
                   <Select
                     value={String(form.data.colaborador_config_id || '')}
                     onValueChange={(v) => form.setData('colaborador_config_id', v)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="colaborador_config_id" aria-required="true">
                       <SelectValue placeholder="Selecione o colaborador" />
                     </SelectTrigger>
                     <SelectContent>
@@ -157,9 +166,9 @@ export default function IntercorrenciasEdit({ intercorrencia, colaboradores, tip
                   </Select>
                 </Field>
 
-                <Field label="Tipo" error={form.errors.tipo} required>
+                <Field label="Tipo" htmlFor="tipo" error={form.errors.tipo} required>
                   <Select value={form.data.tipo} onValueChange={(v) => form.setData('tipo', v)}>
-                    <SelectTrigger>
+                    <SelectTrigger id="tipo" aria-required="true">
                       <SelectValue placeholder="Selecione o tipo" />
                     </SelectTrigger>
                     <SelectContent>
@@ -172,8 +181,10 @@ export default function IntercorrenciasEdit({ intercorrencia, colaboradores, tip
                   </Select>
                 </Field>
 
-                <Field label="Data" error={form.errors.data} required>
+                <Field label="Data" htmlFor="data" error={form.errors.data} required>
                   <Input
+                    id="data"
+                    aria-required="true"
                     type="date"
                     value={form.data.data}
                     max={new Date().toISOString().slice(0, 10)}
@@ -181,12 +192,12 @@ export default function IntercorrenciasEdit({ intercorrencia, colaboradores, tip
                   />
                 </Field>
 
-                <Field label="Prioridade" error={form.errors.prioridade}>
+                <Field label="Prioridade" htmlFor="prioridade" error={form.errors.prioridade}>
                   <Select
                     value={form.data.prioridade}
                     onValueChange={(v) => form.setData('prioridade', v as 'NORMAL' | 'URGENTE')}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="prioridade">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -213,15 +224,17 @@ export default function IntercorrenciasEdit({ intercorrencia, colaboradores, tip
                   campo que a validação vai ignorar. */}
               {!form.data.dia_todo && (
                 <Grid cols={1} gap={4} className="md:grid-cols-2">
-                  <Field label="Início" error={form.errors.intervalo_inicio}>
+                  <Field label="Início" htmlFor="intervalo_inicio" error={form.errors.intervalo_inicio}>
                     <Input
+                      id="intervalo_inicio"
                       type="time"
                       value={form.data.intervalo_inicio}
                       onChange={(e) => form.setData('intervalo_inicio', e.target.value)}
                     />
                   </Field>
-                  <Field label="Fim" error={form.errors.intervalo_fim}>
+                  <Field label="Fim" htmlFor="intervalo_fim" error={form.errors.intervalo_fim}>
                     <Input
+                      id="intervalo_fim"
                       type="time"
                       value={form.data.intervalo_fim}
                       onChange={(e) => form.setData('intervalo_fim', e.target.value)}
@@ -230,14 +243,18 @@ export default function IntercorrenciasEdit({ intercorrencia, colaboradores, tip
                 </Grid>
               )}
 
-              <Field label="Justificativa" error={form.errors.justificativa} required>
+              <Field label="Justificativa" htmlFor="justificativa" error={form.errors.justificativa} required>
                 <Textarea
+                  id="justificativa"
+                  aria-required="true"
+                  aria-describedby="justificativa-contador"
+                  onKeyDown={atalhoSalvar}
                   rows={5}
                   value={form.data.justificativa}
                   onChange={(e) => form.setData('justificativa', e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">
-                  {form.data.justificativa.length}/2000 · mínimo 10
+                <p id="justificativa-contador" className="text-xs text-muted-foreground">
+                  {form.data.justificativa.length}/2000 · mínimo 10 · Ctrl+Enter salva
                 </p>
               </Field>
 
@@ -315,24 +332,29 @@ IntercorrenciasEdit.layout = (page: ReactNode) => (
 // Helper: Field com label + erro (mesmo do Create.tsx — paridade visual)
 // ============================================================================
 
+// `htmlFor` obrigatório, como no Create: sem ele o <Label> não se associa ao controle e
+// 4 campos ficavam sem nome acessível (date, os dois time e a justificativa). O id vai
+// no call site porque, no Select, quem recebe é o <SelectTrigger> lá dentro.
 function Field({
   label,
+  htmlFor,
   error,
   required,
   children,
 }: {
   label: string;
+  htmlFor: string;
   error?: string;
   required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className={cn(required && "after:content-['*'] after:text-destructive after:ml-0.5")}>
+      <Label htmlFor={htmlFor} className={cn(required && "after:content-['*'] after:text-destructive after:ml-0.5")}>
         {label}
       </Label>
       {children}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

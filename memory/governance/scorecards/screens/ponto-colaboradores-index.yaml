@@ -6,14 +6,14 @@ screen: Ponto/Colaboradores/Index
 path: resources/js/Pages/Ponto/Colaboradores/Index.tsx
 archetype: list
 persona: tecnico
-nota: 81
+nota: 82
 nivel: "Advanced"
 baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista limpa com busca debounced 350ms e empty/search states, sem mudanca material desde o baseline; falta filtros, reuso de SearchInput e reflow mobile."
-dimensoes: { density: 82, discoverability: 74, speed_to_task: 82, error_recovery: 80, cognitive_load: 84, aesthetic_usability: 82, affordance: 82, brand_confidence: 82, mobile_fit: 74, a11y_wcag: 80, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 84, microcopy: 84, internal_consistency: 80, preflight_conformance: 76 }
+source: regrade-ux-ponto-2026-12-12
+graded_at: "2026-12-12"
+resumo: "2026-12-12: cabeçalhos com scope=col, coluna de ação nomeada e link 'Config' com contexto ('Configurar ponto de <nome>'). Falta: busca no componente compartilhado e filtros por estado."
+dimensoes: { density: 82, discoverability: 74, speed_to_task: 82, error_recovery: 80, cognitive_load: 84, aesthetic_usability: 82, affordance: 82, brand_confidence: 82, mobile_fit: 74, a11y_wcag: 85, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 84, microcopy: 84, internal_consistency: 80, preflight_conformance: 76 }
 gaps:
   - dim: "Pre-Flight-conformance"
     best_of_class: "DS shared"

@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/configuracoes/reps
 //   module: PontoWr2
 //   status: implementada
@@ -13,6 +13,7 @@ import { Link, useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, Plus } from 'lucide-react';
+import EmptyState from '@/Components/shared/EmptyState';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -46,7 +47,6 @@ interface Props {
 }
 
 export default function ReposIndex({ reps }: Props) {
-  // TODO inertia-v3: revisar timing reset (agora so no onFinish)
   const form = useForm({
     tipo: 'REP_P',
     identificador: '',
@@ -55,12 +55,15 @@ export default function ReposIndex({ reps }: Props) {
     cnpj: '',
   });
 
+  const identificadorFaltam = Math.max(0, 17 - form.data.identificador.length);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     form.post('/ponto/configuracoes/reps', {
-      onSuccess: () => toast.success('REP cadastrado.'),
-      onError: () => toast.error('Verifique os campos.'),
-      onFinish: () => form.reset(),
+      // Limpa só no sucesso: antes o reset rodava no onFinish e apagava o que o usuário
+      // digitou também quando o servidor recusava.
+      onSuccess: () => { toast.success('REP cadastrado.'); form.reset(); },
+      onError: () => toast.error('Verifique os campos destacados.'),
     });
   };
 
@@ -71,12 +74,12 @@ export default function ReposIndex({ reps }: Props) {
         <PontoAreaHeader active="configuracoes" />
         <Inline justify="between" align="center" gap={3}>
           <div>
-            <h2 className="text-lg font-semibold">REPs <span className="text-stone-400 font-normal">· Registradores Eletrônicos</span></h2>
+            <h2 className="text-lg font-semibold">REPs <span className="text-muted-foreground font-normal">· Registradores Eletrônicos</span></h2>
             <p className="text-sm text-muted-foreground">Dispositivos REP-P/C/A conforme Portaria MTP 671/2021. Identificador de 17 caracteres.</p>
           </div>
           <Inline gap={2} align="center">
             <Button variant="outline" size="sm" asChild>
-              <Link href="/ponto/configuracoes"><ArrowLeft size={14} className="mr-1.5" /> Configurações</Link>
+              <Link href="/ponto/configuracoes"><ArrowLeft size={14} className="mr-1.5" aria-hidden /> Configurações</Link>
             </Button>
           </Inline>
         </Inline>
@@ -106,18 +109,30 @@ export default function ReposIndex({ reps }: Props) {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="identificador">Identificador (17 chars) *</Label>
+                  <Label htmlFor="identificador">Identificador (17 caracteres) *</Label>
                   <Input id="identificador" value={form.data.identificador}
                          onChange={(e) => form.setData('identificador', e.target.value.toUpperCase())}
                          maxLength={17} minLength={17}
                          placeholder="12345678000100001"
+                         aria-required="true"
+                         aria-invalid={form.errors.identificador ? true : undefined}
+                         aria-describedby="identificador-ajuda"
                          className="font-mono" />
-                  {form.errors.identificador && <p className="text-xs text-destructive mt-1">{form.errors.identificador}</p>}
+                  {/* Contador ao vivo: o usuário vê quanto falta ANTES de enviar (o servidor
+                      segue sendo quem valida o formato). */}
+                  <p id="identificador-ajuda" className={`text-xs mt-1 ${form.errors.identificador ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    {form.errors.identificador
+                      ?? (identificadorFaltam > 0
+                        ? `${form.data.identificador.length}/17 · faltam ${identificadorFaltam}`
+                        : '17/17 · completo')}
+                  </p>
                 </div>
                 <div>
                   <Label htmlFor="descricao">Descrição *</Label>
                   <Input id="descricao" value={form.data.descricao}
+                         aria-required="true"
                          onChange={(e) => form.setData('descricao', e.target.value)} maxLength={120} />
+                  {form.errors.descricao && <p role="alert" className="text-xs text-destructive mt-1">{form.errors.descricao}</p>}
                 </div>
                 <div>
                   <Label htmlFor="local">Local</Label>
@@ -130,9 +145,12 @@ export default function ReposIndex({ reps }: Props) {
                          onChange={(e) => form.setData('cnpj', e.target.value.replace(/\D/g, ''))}
                          maxLength={14} className="font-mono" />
                 </div>
-                <Button type="submit" disabled={form.processing} className="w-full">
+                <Button type="submit" disabled={form.processing || identificadorFaltam > 0} className="w-full">
                   {form.processing ? 'Cadastrando…' : 'Cadastrar REP'}
                 </Button>
+                {identificadorFaltam > 0 && (
+                  <p className="text-xs text-muted-foreground">Complete os 17 caracteres do identificador para cadastrar.</p>
+                )}
               </form>
             </CardContent>
           </Card>
@@ -142,24 +160,27 @@ export default function ReposIndex({ reps }: Props) {
             <CardHeader>
               <CardTitle className="text-base">REPs cadastrados</CardTitle>
               <CardDescription className="text-xs">
-                {reps.total} dispositivo(s)
+                {reps.total === 1 ? '1 dispositivo' : `${reps.total} dispositivos`}
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {reps.data.length === 0 ? (
-                <div className="p-8 text-center text-sm text-muted-foreground">
-                  Nenhum REP cadastrado ainda.
-                </div>
+                <EmptyState
+                  icon="clock"
+                  title="Nenhum REP cadastrado ainda."
+                  description="Cadastre ao lado o primeiro registrador para importar os arquivos AFD dele."
+                  className="py-10"
+                />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead className="border-b border-border bg-muted/30 text-muted-foreground">
                       <tr>
-                        <th className="text-left p-2 font-medium">Tipo</th>
-                        <th className="text-left p-2 font-medium">Identificador</th>
-                        <th className="text-left p-2 font-medium">Descrição</th>
-                        <th className="text-left p-2 font-medium">Local</th>
-                        <th className="text-center p-2 font-medium">Ativo</th>
+                        <th scope="col" className="text-left p-2 font-medium">Tipo</th>
+                        <th scope="col" className="text-left p-2 font-medium">Identificador</th>
+                        <th scope="col" className="text-left p-2 font-medium">Descrição</th>
+                        <th scope="col" className="text-left p-2 font-medium">Local</th>
+                        <th scope="col" className="text-center p-2 font-medium">Ativo</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">

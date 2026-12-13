@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · SDD-espelho-e-jornada-v1.0.md §6.5 (contrato) 
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é aqui que se decide quem entra na apuração CLT e com qual período de vínculo — um período impossível contamina todo cálculo de jornada a jusante.
 owner: wagner
-last_run: "2026-09-28"
+last_run: "2026-12-12"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -81,3 +81,5 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   continua funcionando. O caso afirma **as duas metades**: que a resposta não é sucesso **e** que o
   erro chega ao operador no campo certo. Só a primeira passaria também num 500.
 - **Status: 🧪 verde no CT 100, sem veredito de lane.**
+
+- 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.

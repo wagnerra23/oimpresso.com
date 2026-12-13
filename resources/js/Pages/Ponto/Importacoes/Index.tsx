@@ -86,14 +86,14 @@ export default function ImportacoesIndex({ importacoes }: Props) {
                 <table className="w-full text-sm">
                   <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                     <tr>
-                      <th className="text-left p-3 font-medium">Arquivo</th>
-                      <th className="text-left p-3 font-medium">Tipo</th>
-                      <th className="text-right p-3 font-medium">Tamanho</th>
-                      <th className="text-left p-3 font-medium">Estado</th>
-                      <th className="text-right p-3 font-medium">Linhas</th>
-                      <th className="text-left p-3 font-medium">Por</th>
-                      <th className="text-left p-3 font-medium">Quando</th>
-                      <th className="text-right p-3 font-medium"></th>
+                      <th scope="col" className="text-left p-3 font-medium">Arquivo</th>
+                      <th scope="col" className="text-left p-3 font-medium">Tipo</th>
+                      <th scope="col" className="text-right p-3 font-medium">Tamanho</th>
+                      <th scope="col" className="text-left p-3 font-medium">Estado</th>
+                      <th scope="col" className="text-right p-3 font-medium">Linhas</th>
+                      <th scope="col" className="text-left p-3 font-medium">Por</th>
+                      <th scope="col" className="text-left p-3 font-medium">Quando</th>
+                      <th scope="col" className="text-right p-3 font-medium"><span className="sr-only">Ações</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -116,8 +116,8 @@ export default function ImportacoesIndex({ importacoes }: Props) {
                         </td>
                         <td className="p-3 text-right">
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/ponto/importacoes/${i.id}`} className="text-xs gap-1">
-                              Ver <ArrowRight size={12} />
+                            <Link href={`/ponto/importacoes/${i.id}`} aria-label={`Ver importação ${i.nome_arquivo}`} className="text-xs gap-1">
+                              Ver <ArrowRight size={12} aria-hidden />
                             </Link>
                           </Button>
                         </td>
