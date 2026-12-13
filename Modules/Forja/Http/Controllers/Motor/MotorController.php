@@ -33,6 +33,8 @@ use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
 use Modules\Forja\Services\Motor\DegrausDeConfianca;
 use Modules\Forja\Services\Motor\EstadoDoCartao;
+use Modules\Forja\Services\Motor\Gerente\RotinasDoDono;
+use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 use Modules\Forja\Services\Motor\PainelDoDono;
 use Modules\Forja\Services\Motor\RegraDeEnvioDoDono;
 use Modules\Forja\Services\Motor\RegrasDoDono;
@@ -76,6 +78,10 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  * (`desfazer`, com `desfazer`/`desfazerLote`); `degraus` diz quanto o motor faz sozinho em cada
  * tipo de tarefa (o dono sobe ou desce em `salvarDegrau`; o motor só sugere); `semana` é o
  * resultado da semana passada em uma linha, contra o grupo de controle.
+ * Gerente (onda B): `trabalhos` são as tarefas do próprio gerente (trabalhando, precisa de você,
+ * parado, feito) e `rotinas` os lembretes, rotinas e vigias que o dono pediu na conversa
+ * ({@see GerenteController} pausa, apaga, marca feito). Decidir um cartão faz a tarefa dona dele
+ * andar na hora ({@see TrabalhosDoGerente::aposDecisao}).
  */
 class MotorController extends Controller
 {
@@ -161,6 +167,8 @@ class MotorController extends Controller
             'desfazer'      => $this->janelasDeDesfazer($businessId),
             'degraus'       => app(DegrausDeConfianca::class)->paraTela($businessId),
             'semana'        => app(ResultadoDaSemana::class)->calcular($businessId, CarbonImmutable::now('America/Sao_Paulo')),
+            'trabalhos'     => app(TrabalhosDoGerente::class)->lista($businessId, CarbonImmutable::now()),
+            'rotinas'       => app(RotinasDoDono::class)->lista($businessId, CarbonImmutable::now()),
         ]);
     }
 
@@ -320,6 +328,7 @@ class MotorController extends Controller
         } catch (\InvalidArgumentException|\DomainException $e) {
             return back()->withErrors(['decisao' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
         }
+        $this->tarefaDoGerenteAnda($businessId, [(int) $t->id]);
 
         return back()->with('status', ['success' => 1, 'msg' => match ($dados['decisao']) {
             'aprovar'  => $this->textoDaAprovacao($businessId, $t),
@@ -352,6 +361,7 @@ class MotorController extends Controller
             return back()->withErrors(['lote' => $e->getMessage()]);
         }
 
+        $this->tarefaDoGerenteAnda($businessId, $r['aprovadas']);
         $n = count($r['aprovadas']);
         $msg = $n === 1 ? '1 aprovada.' : $n.' aprovadas.';
         if ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
@@ -637,6 +647,21 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => $regra->degrau === Degrau::AVISA
             ? 'Regra ligada. O motor manda sozinho só o que cabe nos seus limites; o resto continua esperando você.'
             : 'Regra desligada. Toda mensagem volta a esperar a sua aprovação.']);
+    }
+
+    /**
+     * Depois da decisão: a tarefa do gerente dona do cartão anda na hora, e reposição aprovada vira
+     * tarefa. Falha aqui não desfaz a decisão (a rodada de 15 min recupera).
+     *
+     * @param  list<int>  $tarefaIds
+     */
+    private function tarefaDoGerenteAnda(int $businessId, array $tarefaIds): void
+    {
+        try {
+            app(TrabalhosDoGerente::class)->aposDecisao($businessId, $tarefaIds, CarbonImmutable::now());
+        } catch (\Throwable $e) {
+            Log::warning('forja.motor.gerente.apos_decisao_falhou', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
+        }
     }
 
     /** Empresa da sessão, e só para o dono dela (ou superadmin). */

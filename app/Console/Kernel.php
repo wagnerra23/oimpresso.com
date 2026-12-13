@@ -326,6 +326,21 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Gerente do motor (US-FORJA-014, onda B) — tarefas do gerente, lembretes, rotinas e vigias
+        // que o dono criou na conversa. Lembrete e rotina têm hora marcada (fuso America/Sao_Paulo);
+        // cada disparo tem chave única (rotina + horário), então rodar de novo não repete.
+        $schedule->command('forja:motor:gerente --business=all')
+            ->everyFifteenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-gerente')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:gerente FALHOU — lembretes, rotinas e vigias do dono não dispararam (investigar "forja.motor.gerente" no laravel.log)'
+                );
+            });
+
         // Motor de decisão (fase 3) — lê respostas de clientes às ações executadas e
         // classifica por regra; nunca responde nem age sobre o texto do cliente.
         $schedule->command('forja:motor:respostas --business=all')

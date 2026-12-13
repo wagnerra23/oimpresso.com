@@ -181,3 +181,61 @@ export type ResultadoDaSemana = {
   cartoes: number;
   sem_base: number;
 };
+
+// Gerente (onda B): tarefas do próprio gerente, com passos.
+export type EstadoDoTrabalho = 'trabalhando' | 'precisa_de_voce' | 'parado' | 'feito';
+
+export type PassoDoTrabalho = {
+  texto: string;
+  quem: 'gerente' | 'dono';
+  estado: 'a_fazer' | 'feito' | 'parado';
+  detalhe: string | null;
+  resultado: string | null;
+  motivo: string | null;
+  cartoes: number[];
+};
+
+export type TrabalhoDoGerente = {
+  id: number;
+  tipo: string;
+  origem: string;
+  titulo: string;
+  pedido: string | null;
+  estado: EstadoDoTrabalho;
+  motivo: string | null;
+  resultado: string | null;
+  proxima_acao: string;
+  passos: PassoDoTrabalho[];
+  pode_marcar_feito: boolean;
+  pode_parar: boolean;
+  pode_retomar: boolean;
+  criado_em: string | null;
+  atualizado_em: string | null;
+};
+
+export const ESTADOS_DO_TRABALHO: { chave: EstadoDoTrabalho; rotulo: string; variante: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }[] = [
+  { chave: 'precisa_de_voce', rotulo: 'Precisa de você', variante: 'warning' },
+  { chave: 'trabalhando', rotulo: 'Trabalhando', variante: 'info' },
+  { chave: 'parado', rotulo: 'Parado', variante: 'danger' },
+  { chave: 'feito', rotulo: 'Feito', variante: 'success' },
+];
+
+// Lembretes, rotinas e vigias que o dono pediu na conversa.
+export type RotinaDoDono = {
+  id: number;
+  tipo: 'lembrete' | 'rotina' | 'vigia';
+  estado: 'ativa' | 'pausada' | 'confirmar' | 'concluida';
+  descricao: string;
+  texto: string;
+  pedido: string | null;
+  proximo_em: string | null;
+  ultimo_em: string | null;
+  agora: string | null;
+  candidatos: { id: number; nome: string }[];
+};
+
+export const ROTULO_TIPO_ROTINA: Record<RotinaDoDono['tipo'], string> = {
+  lembrete: 'Lembrete',
+  rotina: 'Rotina',
+  vigia: 'Vigia',
+};

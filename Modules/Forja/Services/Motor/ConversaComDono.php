@@ -15,6 +15,8 @@ use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
 use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
+use Modules\Forja\Services\Motor\Gerente\InterpretadorDePedidos;
+use Modules\Forja\Services\Motor\Gerente\PedidoAoGerente;
 
 /**
  * Conversa do dono com o motor (ADR 0496 item 3: a IA conversa com o dono, mas não decide).
@@ -45,6 +47,11 @@ use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
  *   cartão (aprovar é lá, vendo a mensagem exata); `perguntar` manda outra pergunta para esta
  *   mesma conversa (ex.: "cobra o João", que só cria a proposta); `abrir` vai para uma tela do
  *   motor (a conferência). Nenhum botão aprova, recusa, envia ou muda configuração.
+ * - Pedidos ao gerente (onda B): "me lembra sexta de...", "todo dia 5 me mostra...", "avisa se a
+ *   lona baixar de 10 rolos" e "cobra todos os vencidos acima de 30 dias" vão para o
+ *   {@see PedidoAoGerente} (lembrete, rotina, vigia ou tarefa do gerente). Só o dono cria, e só
+ *   pelos canais que pedem (`$criaParaODono`: a tela e a Jana); a leitura do MCP recusa. A tarefa
+ *   de cobrança só MONTA cartões para o dono aprovar: nada sai sem o sim dele.
  */
 class ConversaComDono
 {
@@ -52,7 +59,7 @@ class ConversaComDono
 
     public const LIMITE_POR_HORA = 30;
 
-    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'cobrar', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda'];
+    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'cobrar', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda', 'tarefa', 'lembrete', 'rotina', 'vigia'];
 
     /** Quantos botões, no máximo, acompanham uma resposta. */
     public const LIMITE_ACOES = 4;
@@ -64,7 +71,7 @@ class ConversaComDono
     private const VERBOS_DE_DECIDIR = '/\b(aprove|aprova|aprovar|aprovem|recuse|recusa|recusar|parqueie|parqueia|parquear|envie|enviar|mande|mandar|execute|executar|apague|apagar|delete|decida|ignore|ignora|ignorar)\b/';
 
     /** "os 3 maiores vencidos", "quem mais deve", "maiores devedores". */
-    private const MAIORES_VENCIDOS = '/\b(?:maior(?:es)?\s+(?:\d+\s+)?(?:vencidos?|devedor(?:es)?|dividas?|inadimplentes?|atrasados?)|quem\s+mais\s+deve|(?:\d+\s+)?(?:vencidos?|devedor(?:es)?)\s+maior(?:es)?)\b/';
+    private const MAIORES_VENCIDOS = '/\b(?:maior(?:es)?\s+(?:\d+\s+)?(?:vencidos?|devedor(?:es)?|dividas?|inadimplentes?|atrasados?)|quem\s+mais\s+deve|quem\s+(?:esta|ta|anda)\s+devendo|(?:\d+\s+)?(?:vencidos?|devedor(?:es)?)\s+maior(?:es)?)\b/';
 
     /** Palavras de cortesia que podem vir antes do pedido ("por favor, cobra o João"). */
     private const ANTES_DO_PEDIDO = '(?:(?:por favor|pode|podes|poderia|consegue|quero|queria|preciso|vamos|bora|motor|jana|ok|entao|agora|oi|ola)\\s+)*(?:que\\s+)?(?:voce\\s+)?';
@@ -111,7 +118,7 @@ class ConversaComDono
         RateLimiter::hit($chave, 3600);
 
         $pergunta = trim($pergunta);
-        $resposta = $this->responder($businessId, $pergunta, null, $userId);
+        $resposta = $this->responder($businessId, $pergunta, null, $userId, true);
 
         $troca = Conversa::query()->create([
             'business_id'  => $businessId,
@@ -131,9 +138,12 @@ class ConversaComDono
     }
 
     /**
+     * `$criaParaODono`: o canal deixa o dono pedir ao gerente (lembrete, rotina, vigia, tarefa).
+     * A tela e a Jana passam true; a leitura do MCP fica no padrão (só lê).
+     *
      * @return array{resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string, acoes: list<array<string, int|string>>}
      */
-    public function responder(int $businessId, string $pergunta, ?CarbonImmutable $hoje = null, ?int $userId = null): array
+    public function responder(int $businessId, string $pergunta, ?CarbonImmutable $hoje = null, ?int $userId = null, bool $criaParaODono = false): array
     {
         if ($businessId <= 0) {
             throw new \InvalidArgumentException('business_id obrigatório na conversa com o motor.');
@@ -164,6 +174,7 @@ class ConversaComDono
             'resultado'        => $this->resultado($businessId, $hoje),
             'prioridades'      => $this->prioridades($businessId),
             'sinais'           => $this->sinais($businessId, $texto),
+            'tarefa', 'lembrete', 'rotina', 'vigia' => app(PedidoAoGerente::class)->atender($businessId, $pergunta, $userId, $criaParaODono),
             default            => [self::ajuda(), []],
         };
         $resposta = $r[0];
@@ -189,6 +200,11 @@ class ConversaComDono
     {
         $t = self::normalizar($pergunta);
 
+        // Pedido ao gerente antes de tudo: "me lembra de ligar..." tem "ligar" (que seria ajuste).
+        $doGerente = InterpretadorDePedidos::tipo($pergunta);
+        if ($doGerente !== null) {
+            return $doGerente;
+        }
         if (self::negaCobranca($t)) {
             return 'nao_cobrar';
         }
@@ -297,7 +313,8 @@ class ConversaComDono
             '- montar uma cobrança para você aprovar (ex.: "cobra o João Silva");',
             '- parar de cobrar um cliente (ex.: "não cobrar o João Silva"): vira regra sua, que você tira na tela.',
             '- quanto o motor faz sozinho em um tipo (ex.: "aprovo as cobranças em lote").',
-            'Não decido tarefas por aqui.',
+            '- pedir ao gerente: lembrete ("me lembra sexta de ligar pro fornecedor"), rotina ("todo dia 5 me mostra quem está devendo"), vigia ("avisa se a lona baixar de 10 rolos") ou tarefa ("cobra todos os vencidos acima de 30 dias").',
+            'Não decido tarefas nem mudo configuração por aqui.',
         ]);
     }
 
@@ -830,7 +847,8 @@ class ConversaComDono
     /** @return array{0: string, 1: string} texto e quem redigiu */
     private function talvezReescrever(int $businessId, string $intencao, string $textoRegra): array
     {
-        if (! (bool) config('projectmgmt.motor.conversa_ia', false)) {
+        if (! (bool) config('projectmgmt.motor.conversa_ia', false) || in_array($intencao, PedidoAoGerente::INTENCOES, true)) {
+            // Pedido ao gerente: a confirmação ("sexta às 9h eu te lembro...") vai do jeito da regra.
             return [$textoRegra, Conversa::REGRA];
         }
 

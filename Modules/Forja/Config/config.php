@@ -90,6 +90,22 @@ return [
         'aviso_dono_resposta_minutos' => 2,
         // Validade do link da tela do celular (rota assinada), em horas: de 1 a 24.
         'celular_link_horas'    => 12,
+        // Gerente de gabinete (US-FORJA-014, onda B): tarefas do gerente, lembretes, rotinas e vigias
+        // criados pelo dono na conversa (comando forja:motor:gerente, de 15 em 15 min). Sem env de
+        // propósito: false = o gerente não cria nem dispara nada em nenhuma empresa.
+        'gerente_ligado'           => true,
+        // Vigias só medem e avisam nesta faixa do dia (fuso America/Sao_Paulo).
+        'gerente_vigia_horario'    => ['de' => '07:00', 'ate' => '22:00'],
+        // "Cobra todos os vencidos": no máximo N cartões por tarefa (os maiores valores primeiro).
+        'gerente_limite_cobrancas' => 20,
+        // Quantos dias o gerente acompanha pagamento (cobrança) ou estoque (reposição) depois de aprovado.
+        'gerente_acompanhar_dias'  => 14,
+        // Aviso de lembrete, rotina ou vigia que ninguém marcou fecha sozinho depois de N dias.
+        'gerente_aviso_dias'       => 7,
+        // Tarefas feitas ficam N dias na tela.
+        'gerente_feito_dias'       => 7,
+        // Lembretes, rotinas e vigias por empresa (ativos, pausados e esperando escolha).
+        'gerente_max_rotinas'      => 50,
         'avisar_atraso_os_dias_nova_data' => 2,
         // Aprendizado entre empresas: só somas por ação, com ao menos N empresas (k-anonimato),
         // entrando como k pseudo-observações no prior da chance (ADR 0496 item 5).
