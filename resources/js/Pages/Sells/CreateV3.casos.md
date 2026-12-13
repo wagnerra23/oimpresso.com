@@ -1562,12 +1562,12 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 
 ## UC-V421 · Gráfica virtual: a jornada inteira, do orçamento ao recebimento, medida passo a passo
 
-**Status:** 🧪 — `tests/Feature/Sells/GraficaVirtualJornadaTest.php` (1 teste, lane `Pest (Sells · MySQL)`): verde na run de 2026-12-13 (commit 272c76f7), média 8,70 de 10, com 3 lacunas medidas (área, preço e desconto de 3 casas; venda final que fica em Orçamento; baixa que não marca a venda paga). Sem veredito no manifesto ainda.
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVirtualJornadaTest.php` (1 teste, lane `Pest (Sells · MySQL)`): verde na run de 2026-12-13 (commit 272c76f7), média 8,70 de 10, com 3 lacunas medidas (área, preço e desconto de 3 casas; venda final que fica em Orçamento; baixa que não marca a venda paga). A lacuna da venda final em Orçamento foi fechada pelo UC-V422: o passo 4 passa a exigir a etapa Aprovado com 1 OS por item, e o passo 5 confere que não há como aprovar de novo nem duplicar OS (sem run nova ainda). Sem veredito no manifesto ainda.
 
 Pedido do [W] (2026-12-13): "criar uma gráfica virtual, fazer as operações esperadas, testar todas e medir tudo".
 
 - **Dado** a gráfica virtual no tenant fictício 98 (nunca 4 nem 1), com o modelo de fluxo `grafica` aplicado pela tela de Fluxos, a Produção no pacote, lona e adesivo com estoque, um roteiro ligado à lona e o roteiro padrão marcado pela tela da Produção,
-- **Quando** ela faz, pelas rotas que a tela chama: orçamento na V3 com medidas → gaveta "Abrir na V3" → transforma em venda → aprova no processo do modelo → painel da produção e cartões do gerente → pronto para faturar → baixa do título no Financeiro,
+- **Quando** ela faz, pelas rotas que a tela chama: orçamento na V3 com medidas → gaveta "Abrir na V3" → transforma em venda, o que aprova no processo do modelo (UC-V422) → painel da produção e cartões do gerente → pronto para faturar → baixa do título no Financeiro,
 - **Então** cada passo confere o resultado (valor à mão 141,60; estoque da lona 50 → 48,08; 1 OS por item com roteiro e medidas; "1 OS por produto" não duplica; checklist diz o que falta e onde; a receber zera com a baixa).
 - **E** nada sai para fora: nenhum WhatsApp, e-mail, notificação, chamada HTTP, NF-e ou NFS-e (a nota continua manual).
 - **E** cada passo é medido (tempo em ms, consultas SQL, nota de 0 a 10 pela regra do docblock do teste) e a tabela sai no log do CI com o prefixo `GRAFICA-VIRTUAL`.
@@ -1576,3 +1576,19 @@ Pedido do [W] (2026-12-13): "criar uma gráfica virtual, fazer as operações es
 ### Revalidação de 2026-12-13 (G-6)
 
 `CreateV3.tsx` passou a mandar `producao_linhas` quando algum item tem medidas ou produção (UC-V417), a oferecer os funcionários da empresa no lançamento gravando (`gravacao.funcionarios`) e a abrir em modo edição quando recebe `edicao` (UC-V419/V420). Sem `edicao` e sem medidas, o payload e os UCs anteriores seguem iguais; o UC-V416 ganhou a nota de que os três campos agora vão à parte.
+
+## UC-V422 · Transformar o orçamento em venda aprova no processo do modelo
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php` (3 testes, lane `Pest (Sells · MySQL)`) e passos 4 e 5 do `GraficaVirtualJornadaTest.php` (UC-V421). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: a lacuna medida no passo 4 da gráfica virtual (UC-V421) — "Transformar em venda não avança o processo do modelo: a venda final fica na etapa Orçamento até alguém aprovar".
+
+- **Dado** um orçamento da V3 (rascunho marcado como cotação) de empresa com modelo de fluxo que produz por OS e vai direto de Orçamento a Aprovado (cv-pequena, grafica), na etapa "Orçamento" do processo de venda do modelo, e o usuário com o papel que aprova,
+- **Quando** clica "Transformar em venda" (`PUT /pos/{id}` com `origem_tela=venda_v3` e status `final`),
+- **Então** a mesma gravação roda a ação da etapa atual com destino "Aprovado" — a que `GET /api/sells/{id}/fsm-actions` lista e o botão de aprovar executa — pelo mesmo motor (`ExecuteStageActionService`): a venda fica em Aprovado, o histórico (`sale_stage_history`) registra a ação e o usuário, e depois do commit nasce 1 OS do PCP por item (gancho do ProducaoServiceProvider), como no botão.
+- **E** venda final editada de novo não roda a ação outra vez: só age quando a venda era orçamento antes desta gravação e está em "Orçamento"; aprovação e OS não duplicam.
+- **E** quem não pode aprovar (a `StageActionPolicy` do botão diz não) converte a venda normalmente e a etapa fica em Orçamento; editar essa venda final depois não aprova.
+- **E** empresa sem processo (processo desativado, `current_stage_id` nulo) ou no `venda_com_producao` (etapas quote_*, sem "Orçamento"), e modelo sem ação direta de Orçamento para Aprovado (o cv-pcp passa por Enviado), convertem como antes, sem mudar a etapa.
+- **E** sem a marca da V3 (Edit, Blade, PDV) nada muda. Sem flag (decisão [W]: sem flags).
+
+Valor: nada muda em valor, estoque ou pagamento; a conversão continua a do UC-V420.

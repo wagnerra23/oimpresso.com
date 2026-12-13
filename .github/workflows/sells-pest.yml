@@ -579,6 +579,9 @@ jobs:
         # rotas da tela (orçamento com medidas → Abrir na V3 → venda → aprovar → OS por item → painel → faturar →
         # baixa do Financeiro) e confere que nada sai para fora. Mede cada passo (ms, consultas, nota) e imprime a
         # tabela `GRAFICA-VIRTUAL` no log. Aqui porque esta lane tem as tabelas do PCP. NASCE SEM RUN.
+        # 2026-12-13 — + SellsEditV3ConverterAprovaContratoTest (UC-V422): transformar o orçamento da V3 em venda roda a
+        # ação de aprovar do processo do modelo (mesmo motor do botão) e cria 1 OS por item; venda final editada de novo
+        # não reaprova; sem processo ou no venda_com_producao a etapa não muda. Tabelas do PCP: esta lane. NASCE SEM RUN.
         # 2026-12-06 — + tests/Feature/Calculo/CalculoValorSellsTest.php (UC-S02, dente de cálculo:
         # calculateInvoiceTotal + round-trip num_uf/num_f + getTotalPaid×getTotalAmountPaid). Não rodava
         # em lane de PR (test-lane-coverage). Agora é Pest com UC-S02 no título do it() — o manifesto G-7
@@ -654,6 +657,7 @@ jobs:
             tests/Feature/Sells/SellsCreateV3ContratoTest.php \
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
             tests/Feature/Sells/SellsEditV3MedidasContratoTest.php \
+            tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php \
             tests/Feature/Sells/SellsKitEstoqueContratoTest.php \
             tests/Feature/Sells/SellsCreateV3PipelineContratoTest.php \
             tests/Feature/Sells/Wave1ShowBaselineTest.php \
