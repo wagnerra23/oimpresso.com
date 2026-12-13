@@ -415,17 +415,28 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
     $m->passo('2b', 'Área de 3 casas no orçamento da V3 (1,125 m²)', 2000, 300, false, ['1'], function (GraficaVirtualMedidor $p) {
         gvjComo($this);
         $placa = gvjMaterial($this, 'Placa PS 2 mm', 20);
-        $producao = [['pecas' => 1, 'altura' => 1.5, 'largura' => 0.75, 'area' => 1.125, 'tipo_impressao' => 'Digital UV', 'local_aplicacao' => null, 'funcionario_id' => null]];
-        $this->postJson('/pos', gvjPayloadOrcamento($this, [gvjLinha($placa, 1.125, 40)], $producao, 45.0));
+        $banner = gvjMaterial($this, 'Banner 280 g', 20);
+        $producao = [['pecas' => 1, 'altura' => 1.5, 'largura' => 0.75, 'area' => 1.125, 'tipo_impressao' => 'Digital UV', 'local_aplicacao' => null, 'funcionario_id' => null], null];
+        // Banner: 7 × 12,345 com 3,333% na linha, os números que o UC-V380 (gravacao-dominio.test.ts) manda como número.
+        $linhaBanner = gvjLinha($banner, 7, 12.345);
+        $linhaBanner['discount'] = 3.333;
+        $linhaBanner['line_discount_amount'] = 3.333;
+        // À mão: 1,125 × 40,00 = 45,00; 7 × 12,345 = 86,415 − 3,333% = 83,53; total 128,53.
+        $this->postJson('/pos', gvjPayloadOrcamento($this, [gvjLinha($placa, 1.125, 40), $linhaBanner], $producao, 128.53));
 
         $linha = DB::table('transaction_sell_lines')->where('product_id', $placa->productId)->first(['transaction_id', 'quantity']);
         expect($linha)->not->toBeNull('o store não gravou o orçamento da placa');
+        $doBanner = DB::table('transaction_sell_lines')->where('product_id', $banner->productId)->first(['unit_price_before_discount', 'line_discount_amount', 'unit_price']);
         $qtd = (float) $linha->quantity;
         $total = (float) DB::table('transactions')->where('id', $linha->transaction_id)->value('final_total');
-        $p->nota(sprintf('gravado: quantidade %s, total %s (esperado 1,125 e 45,00)', rtrim(rtrim(number_format($qtd, 4, ',', ''), '0'), ','), number_format($total, 2, ',', '')));
+        $n = fn ($v, $c = 4) => rtrim(rtrim(number_format((float) $v, $c, ',', ''), '0'), ',');
+        $p->nota(sprintf('gravado: placa %s m² (esperado 1,125); banner preço %s e desconto %s%% (esperado 12,345 e 3,333); total %s (esperado 128,53)',
+            $n($qtd), $n($doBanner->unit_price_before_discount ?? 0), $n($doBanner->line_discount_amount ?? 0), number_format($total, 2, ',', '')));
         if (abs($qtd - 1.125) > 0.00001) {
-            $p->lacuna('a quantidade de 3 casas chega errada ao store (lida como milhar pelo num_uf); decisão do [W] (REGRA MESTRE)');
-            $p->lacuna('venda gravada com linha que não fecha com o total');
+            $p->lacuna('a quantidade de 3 casas (1,125 m²) chega ao store como milhar pelo num_uf; decisão do [W] (REGRA MESTRE)');
+        }
+        if (abs((float) ($doBanner->line_discount_amount ?? 0) - 3.333) > 0.00001 || abs((float) ($doBanner->unit_price_before_discount ?? 0) - 12.345) > 0.00001) {
+            $p->lacuna('preço ou desconto de 3 casas na linha também chega errado ao store; decisão do [W] (REGRA MESTRE)');
         }
     });
 
@@ -480,8 +491,12 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
             ->and(EstoqueFixture::currentStock($this->adesivo, 0, $this->loc))->toBe(49.1);
         expect(MedidasDaLinhaV3::daLinha($this->biz, $this->linhaLona))->toMatchArray(['pecas' => 2, 'area' => 1.92, 'tipo_impressao' => 'Digital UV']);
         expect(MedidasDaLinhaV3::daLinha($this->biz, $this->linhaAdesivo))->toMatchArray(['pecas' => 10, 'area' => 0.9]);
+        // Venda finalizada, mas o processo do modelo segue em Orçamento até alguém avançar (passo 5).
         $etapa = DB::table('sale_process_stages')->where('id', $venda->current_stage_id)->value('key');
         $p->nota("etapa depois de converter: $etapa");
+        if ($etapa === 'orcamento') {
+            $p->lacuna('"Transformar em venda" não avança o processo do modelo: a venda final fica na etapa Orçamento até alguém aprovar');
+        }
     });
 
     // ── 5. Aprovar no processo do modelo → 1 OS por item ─────────────────────────────────────────
@@ -589,13 +604,17 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         // 2º caminho: a soma das baixas gravadas pelo Financeiro para o título e os filhos.
         $ids = DB::table('fin_titulos')->where('business_id', $this->biz)->where('titulo_pai_id', $recebivel['titulo_id'])->pluck('id')->push($recebivel['titulo_id'])->all();
         expect((float) DB::table('fin_titulo_baixas')->whereIn('titulo_id', $ids)->sum('valor_baixa'))->toBe(141.6);
-        $p->nota('venda depois da baixa: payment_status='.DB::table('transactions')->where('id', $this->venda)->value('payment_status'));
+        $situacaoNaVenda = (string) DB::table('transactions')->where('id', $this->venda)->value('payment_status');
+        $p->nota('venda depois da baixa: payment_status='.$situacaoNaVenda);
+        if ($situacaoNaVenda !== 'paid') {
+            $p->lacuna("a baixa no Financeiro não marca a venda como paga no núcleo (payment_status={$situacaoNaVenda}): lista de vendas e Financeiro discordam");
+        }
     });
 
     // ── 9. Nada saiu para fora ───────────────────────────────────────────────────────────────────
     $m->passo('9', 'Nada saiu para fora (WhatsApp, e-mail, HTTP, NF-e, NFS-e)', 300, 20, true, [], function (GraficaVirtualMedidor $p) use (&$saidas, &$jobs, $notas, $nfeAntes, $nfseAntes) {
         $contagem = array_count_values($jobs);
-        $p->nota('jobs: '.($contagem === [] ? 'nenhum' : implode(', ', array_map(fn ($k, $v) => "$k×$v", array_keys($contagem), $contagem))));
+        $p->nota('jobs: '.($contagem === [] ? 'nenhum' : implode(', ', array_map(fn ($k, $v) => "{$k}×{$v}", array_keys($contagem), $contagem))));
         expect($saidas)->toBe([]);
         Mail::assertNothingOutgoing();
         Notification::assertNothingSent();
