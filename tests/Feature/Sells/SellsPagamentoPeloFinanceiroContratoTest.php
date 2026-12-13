@@ -1,0 +1,255 @@
+<?php
+// @covers-us US-SELL-084
+
+declare(strict_types=1);
+
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use App\User;
+use App\Utils\TransactionUtil;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Spatie\Permission\Models\Permission;
+use Tests\Support\EstoqueFixture;
+
+/**
+ * UC-SH-19 — a baixa feita no Financeiro marca a venda paga (ou paga em parte) no núcleo, sem inventar
+ * dinheiro. Contrato: resources/js/Pages/Sells/Index.casos.md UC-SH-19.
+ *
+ * Antes: POST /financeiro/unificado/{id}/baixar gravava `fin_titulo_baixas` e a venda seguia
+ * `payment_status = due` (o núcleo só olha `transaction_payments`); a lista de vendas e o Financeiro
+ * discordavam (GraficaVirtualJornadaTest, passo 8). Agora `PagamentoDaVendaPeloFinanceiro` grava só a
+ * situação, pela mais avançada entre Financeiro e núcleo, e o recálculo do núcleo não a desfaz.
+ *
+ * ⚠️ Eixo VALOR — números à mão, venda de 60,00 com título de 60,00:
+ *   baixa de 60,00 → paid · Σ baixas 60,00 · Σ pagamentos da venda 0,00 (nenhum pagamento inventado)
+ *   baixa de 25,00 → partial · o título cai para 60,00 − 25,00 = 35,00 e o filho quitado leva 25,00;
+ *     recalcular no núcleo não devolve o título a 60,00 (o recebível não conta duas vezes)
+ *   estorno da baixa de 25,00 (−25,00) → Σ baixas 0,00 → due
+ *   20,00 pagos no núcleo (já viraram baixa) + baixa de 40,00 → paid · Σ baixas 60,00 (não 80,00) ·
+ *     Σ pagamentos 20,00
+ * Tenants: 98 (canônico, ADR 0358) × outro business semeado. Nunca biz=4 nem biz=1.
+ * Não roda local (proibicoes.md): lane sells-pest.yml (MySQL).
+ */
+uses(DatabaseTransactions::class);
+
+function ppfUsuario(int $bizId, array $permissoes): User
+{
+    $id = DB::table('users')->insertGetId([
+        'first_name' => 'PPF', 'username' => 'ppf_'.uniqid(), 'password' => bcrypt('ci'),
+        'business_id' => $bizId, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $user = User::findOrFail($id);
+    foreach ($permissoes as $p) {
+        Permission::findOrCreate($p, 'web');
+        $user->givePermissionTo($p);
+    }
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return User::findOrFail($id);
+}
+
+/** Venda final a prazo, gravada direto (sem observer: o título é posto à mão, como o Financeiro o deixaria). */
+function ppfVenda(int $bizId, int $userId, float $total = 60.0): int
+{
+    return (int) DB::table('transactions')->insertGetId([
+        'business_id' => $bizId, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due',
+        'invoice_no' => 'PPF-'.substr(uniqid(), -8), 'transaction_date' => now(), 'total_before_tax' => $total,
+        'final_total' => $total, 'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+function ppfTitulo(int $bizId, int $vendaId, int $userId, float $total = 60.0, float $aberto = 60.0, string $status = 'aberto'): int
+{
+    return (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $bizId, 'numero' => 'PPF-'.substr(uniqid(), -8), 'tipo' => 'receber', 'status' => $status,
+        'valor_total' => $total, 'valor_aberto' => $aberto, 'moeda' => 'BRL', 'emissao' => now()->toDateString(),
+        'vencimento' => now()->addDays(10)->toDateString(), 'competencia_mes' => now()->format('Y-m'),
+        'origem' => 'venda', 'origem_id' => $vendaId, 'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+function ppfBaixa(int $bizId, int $tituloId, int $userId, float $valor, array $extra = []): int
+{
+    return (int) DB::table('fin_titulo_baixas')->insertGetId(array_merge([
+        'business_id' => $bizId, 'titulo_id' => $tituloId, 'valor_baixa' => $valor, 'data_baixa' => now()->toDateString(),
+        'meio_pagamento' => 'pix', 'idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'created_by' => $userId,
+    ], $extra));
+}
+
+/** A baixa pela rota real, com a sessão montada pelo SetSessionData como em produção. */
+function ppfBaixar($t, User $user, int $tituloId, string $valor)
+{
+    session()->forget(['user', 'business']);
+
+    return $t->actingAs($user)->post("/financeiro/unificado/{$tituloId}/baixar", ['valor_baixa' => $valor, 'meio_pagamento' => 'pix']);
+}
+
+function ppfSituacao(int $bizId, int $vendaId): string
+{
+    return (string) DB::table('transactions')->where('business_id', $bizId)->where('id', $vendaId)->value('payment_status');
+}
+
+function ppfSomaBaixasDaVenda(int $bizId, int $tituloId): float
+{
+    $ids = DB::table('fin_titulos')->where('business_id', $bizId)->where('titulo_pai_id', $tituloId)->pluck('id')->push($tituloId)->all();
+
+    return round((float) DB::table('fin_titulo_baixas')->where('business_id', $bizId)->whereIn('titulo_id', $ids)->sum('valor_baixa'), 2);
+}
+
+function ppfPagamentosDaVenda(int $bizId, int $vendaId): array
+{
+    $q = DB::table('transaction_payments')->where('business_id', $bizId)->where('transaction_id', $vendaId);
+
+    return ['linhas' => (clone $q)->count(), 'soma' => round((float) $q->sum('amount'), 2)];
+}
+
+beforeEach(function () {
+    if (! EstoqueFixture::schemaReady()) {
+        $this->markTestSkipped('Schema UltimatePOS MySQL ausente — roda na lane sells-pest.yml.');
+    }
+    foreach (['fin_titulos', 'fin_titulo_baixas', 'fin_contas_bancarias', 'transaction_payments'] as $tabela) {
+        if (! Schema::hasTable($tabela)) {
+            $this->markTestSkipped("Schema do Financeiro ausente ({$tabela}) — roda na lane sells-pest.yml.");
+        }
+    }
+    if (! Route::has('financeiro.unificado.baixar')) {
+        $this->markTestSkipped('Rota da baixa do Financeiro ausente nesta lane.');
+    }
+    $this->biz = EstoqueFixture::businessId();
+    expect($this->biz)->toBe(98);
+    $this->outra = EstoqueFixture::secondBusinessId();
+    if ($this->outra === null) {
+        $this->markTestSkipped('Lane sem 2º business semeado — contrato entre empresas não exercitável.');
+    }
+    expect($this->outra)->not->toBe(4)->and($this->outra)->not->toBe(1);
+
+    $this->dono = EstoqueFixture::userId($this->biz);
+    if (! DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->whereNull('deleted_at')->exists()) {
+        $conta = DB::table('accounts')->insertGetId(['business_id' => $this->biz, 'name' => 'PPF-'.uniqid(), 'account_number' => '998',
+            'created_at' => now(), 'updated_at' => now()]);
+        DB::table('fin_contas_bancarias')->insert(['business_id' => $this->biz, 'account_id' => $conta, 'banco_codigo' => '077',
+            'agencia' => '0001', 'carteira' => '112', 'beneficiario_documento' => '9'.str_pad((string) random_int(0, 10 ** 12), 13, '0'),
+            'beneficiario_razao_social' => 'Teste PPF', 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $this->financeiro = ppfUsuario($this->biz, ['direct_sell.view', 'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar']);
+    $this->venda = ppfVenda($this->biz, $this->dono);
+    $this->titulo = ppfTitulo($this->biz, $this->venda, $this->dono);
+    $this->situacao = app(PagamentoDaVendaPeloFinanceiro::class);
+});
+
+it('UC-SH-19 · baixa cheia no Financeiro deixa a venda paga no núcleo, sem pagamento inventado', function () {
+    expect(ppfSituacao($this->biz, $this->venda))->toBe('due');
+
+    ppfBaixar($this, $this->financeiro, $this->titulo, '60.00')->assertSessionHasNoErrors()->assertRedirect();
+    expect(session('error'))->toBeNull();
+
+    expect(ppfSituacao($this->biz, $this->venda))->toBe('paid')
+        ->and(ppfSomaBaixasDaVenda($this->biz, $this->titulo))->toBe(60.0)            // 1º caminho: o Financeiro
+        ->and(ppfPagamentosDaVenda($this->biz, $this->venda))->toBe(['linhas' => 0, 'soma' => 0.0]); // nada lançado na venda
+    // O título recebido segue quitado (a gravação da situação não dispara a re-sincronização que o cancelaria).
+    $t = DB::table('fin_titulos')->where('id', $this->titulo)->first(['status', 'valor_aberto', 'valor_total']);
+    expect($t->status)->toBe('quitado')->and((float) $t->valor_aberto)->toBe(0.0)->and((float) $t->valor_total)->toBe(60.0);
+
+    // Idempotente, e o recálculo do núcleo (editar a venda, mexer num pagamento) não a devolve a `due`.
+    expect($this->situacao->sincronizarDoTitulo($this->biz, $this->titulo))->toBe('paid');
+    expect(app(TransactionUtil::class)->updatePaymentStatus($this->venda, 60.0))->toBe('paid');
+    expect(ppfSituacao($this->biz, $this->venda))->toBe('paid');
+});
+
+it('UC-SH-19 · baixa parcial deixa a venda paga em parte, e recalcular no núcleo não infla o título', function () {
+    ppfBaixar($this, $this->financeiro, $this->titulo, '25.00')->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(ppfSituacao($this->biz, $this->venda))->toBe('partial')
+        ->and(ppfSomaBaixasDaVenda($this->biz, $this->titulo))->toBe(25.0)
+        ->and(ppfPagamentosDaVenda($this->biz, $this->venda)['linhas'])->toBe(0);
+    $t = DB::table('fin_titulos')->where('id', $this->titulo)->first(['valor_total', 'valor_aberto']);
+    expect((float) $t->valor_total)->toBe(35.0)->and((float) $t->valor_aberto)->toBe(35.0); // 60,00 − 25,00 à mão
+
+    // O núcleo recalcula pelos pagamentos (nenhum) e daria `due`; a situação do Financeiro fica, nada
+    // muda na venda e a re-sincronização do título não roda — o original segue com 35,00, não volta a 60,00.
+    expect(app(TransactionUtil::class)->updatePaymentStatus($this->venda, 60.0))->toBe('partial');
+    $t = DB::table('fin_titulos')->where('id', $this->titulo)->first(['valor_total', 'valor_aberto']);
+    expect((float) $t->valor_total)->toBe(35.0)->and((float) $t->valor_aberto)->toBe(35.0);
+
+    // O restante pela mesma rota: paga.
+    ppfBaixar($this, $this->financeiro, $this->titulo, '35.00')->assertSessionHasNoErrors()->assertRedirect();
+    expect(ppfSituacao($this->biz, $this->venda))->toBe('paid')
+        ->and(ppfSomaBaixasDaVenda($this->biz, $this->titulo))->toBe(60.0);
+});
+
+it('UC-SH-19 · estorno da baixa devolve a venda a "a receber"', function () {
+    // O Financeiro não tem rota de estorno da baixa manual; o estorno é append-only (linha negativa com
+    // estorno_de_id, como o TituloAutoService grava). Depois dele, recalcular a venda volta a situação.
+    ppfBaixar($this, $this->financeiro, $this->titulo, '25.00')->assertRedirect();
+    expect(ppfSituacao($this->biz, $this->venda))->toBe('partial');
+
+    $filho = (int) DB::table('fin_titulos')->where('business_id', $this->biz)->where('titulo_pai_id', $this->titulo)->value('id');
+    $baixa = DB::table('fin_titulo_baixas')->where('business_id', $this->biz)->where('titulo_id', $filho)->first(['id', 'valor_baixa']);
+    ppfBaixa($this->biz, $filho, $this->dono, -1 * (float) $baixa->valor_baixa, ['estorno_de_id' => $baixa->id]);
+
+    expect($this->situacao->sincronizarDoTitulo($this->biz, $filho))->toBe('due')   // sobe do filho até a venda
+        ->and(ppfSituacao($this->biz, $this->venda))->toBe('due')
+        ->and(ppfSomaBaixasDaVenda($this->biz, $this->titulo))->toBe(0.0);
+    // E sem baixa que a sustente, o núcleo decide como sempre.
+    expect(app(TransactionUtil::class)->updatePaymentStatus($this->venda, 60.0))->toBe('due');
+});
+
+it('UC-SH-19 [T0] · título e venda de outra empresa nunca são tocados', function () {
+    $donoOutra = EstoqueFixture::userId($this->outra);
+    $alheia = ppfVenda($this->outra, $donoOutra);
+    $tituloAlheio = ppfTitulo($this->outra, $alheia, $donoOutra, 60.0, 0.0, 'quitado');
+    ppfBaixa($this->outra, $tituloAlheio, $donoOutra, 60.0);
+
+    // Com o business desta empresa, o título e a venda da outra não existem.
+    expect($this->situacao->sincronizarDoTitulo($this->biz, $tituloAlheio))->toBeNull()
+        ->and($this->situacao->sincronizar($this->biz, $alheia))->toBeNull()
+        ->and(ppfSituacao($this->outra, $alheia))->toBe('due');
+
+    // Um título gravado à força na outra empresa com o id DESTA venda, quitado, não a marca paga.
+    $forcado = ppfTitulo($this->outra, $this->venda, $donoOutra, 60.0, 0.0, 'quitado');
+    ppfBaixa($this->outra, $forcado, $donoOutra, 60.0);
+    expect($this->situacao->sincronizar($this->biz, $this->venda))->toBe('due')
+        ->and(ppfSituacao($this->biz, $this->venda))->toBe('due');
+
+    // A baixa pela rota, de quem é desta empresa, no título da outra: 404 e nada muda lá.
+    ppfBaixar($this, $this->financeiro, $tituloAlheio, '60.00')->assertNotFound();
+    expect(ppfSituacao($this->outra, $alheia))->toBe('due');
+
+    // Controle positivo: a baixa no título desta empresa marca a venda daqui.
+    ppfBaixar($this, $this->financeiro, $this->titulo, '60.00')->assertRedirect();
+    expect(ppfSituacao($this->biz, $this->venda))->toBe('paid')
+        ->and(ppfSituacao($this->outra, $alheia))->toBe('due');
+});
+
+it('UC-SH-19 · o que foi pago no núcleo não conta duas vezes', function () {
+    // 20,00 pagos no caixa, como o TransactionPaymentObserver deixa: o pagamento na venda e a baixa
+    // dele no título (transaction_payment_id), título em 40,00, venda `partial`.
+    $tp = (int) DB::table('transaction_payments')->insertGetId([
+        'business_id' => $this->biz, 'transaction_id' => $this->venda, 'amount' => 20.0, 'is_return' => 0, 'method' => 'cash',
+        'paid_on' => now(), 'created_by' => $this->dono, 'payment_ref_no' => 'PPF-'.uniqid(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    ppfBaixa($this->biz, $this->titulo, $this->dono, 20.0, ['transaction_payment_id' => $tp, 'idempotency_key' => 'tp_'.$tp]);
+    DB::table('fin_titulos')->where('id', $this->titulo)->update(['valor_aberto' => 40.0, 'status' => 'parcial']);
+    DB::table('transactions')->where('id', $this->venda)->update(['payment_status' => 'partial']);
+
+    // O restante no Financeiro.
+    ppfBaixar($this, $this->financeiro, $this->titulo, '40.00')->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(ppfSituacao($this->biz, $this->venda))->toBe('paid')
+        ->and(ppfSomaBaixasDaVenda($this->biz, $this->titulo))->toBe(60.0)                  // 20 + 40, não 80
+        ->and(ppfPagamentosDaVenda($this->biz, $this->venda))->toBe(['linhas' => 1, 'soma' => 20.0]); // só o do caixa
+
+    // Venda paga só no núcleo (sem baixa no Financeiro além da do pagamento): a situação é a do núcleo.
+    $paga = ppfVenda($this->biz, $this->dono);
+    $tpPaga = (int) DB::table('transaction_payments')->insertGetId([
+        'business_id' => $this->biz, 'transaction_id' => $paga, 'amount' => 60.0, 'is_return' => 0, 'method' => 'cash',
+        'paid_on' => now(), 'created_by' => $this->dono, 'payment_ref_no' => 'PPF-'.uniqid(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $tituloPaga = ppfTitulo($this->biz, $paga, $this->dono, 60.0, 0.0, 'cancelado');
+    ppfBaixa($this->biz, $tituloPaga, $this->dono, 60.0, ['transaction_payment_id' => $tpPaga, 'idempotency_key' => 'tp_'.$tpPaga]);
+    DB::table('transactions')->where('id', $paga)->update(['payment_status' => 'paid']);
+    expect($this->situacao->sincronizar($this->biz, $paga))->toBe('paid')
+        ->and(ppfPagamentosDaVenda($this->biz, $paga))->toBe(['linhas' => 1, 'soma' => 60.0]);
+});

@@ -1562,7 +1562,7 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 
 ## UC-V421 · Gráfica virtual: a jornada inteira, do orçamento ao recebimento, medida passo a passo
 
-**Status:** 🧪 — `tests/Feature/Sells/GraficaVirtualJornadaTest.php` (1 teste, lane `Pest (Sells · MySQL)`): verde na run de 2026-12-13 (commit 272c76f7), média 8,70 de 10, com 3 lacunas medidas (área, preço e desconto de 3 casas; venda final que fica em Orçamento; baixa que não marca a venda paga). A lacuna da venda final em Orçamento foi fechada pelo UC-V422: o passo 4 passa a exigir a etapa Aprovado com 1 OS por item, e o passo 5 confere que não há como aprovar de novo nem duplicar OS (sem run nova ainda). Sem veredito no manifesto ainda.
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVirtualJornadaTest.php` (1 teste, lane `Pest (Sells · MySQL)`): verde na run de 2026-12-13 (commit 272c76f7), média 8,70 de 10, com 3 lacunas medidas (área, preço e desconto de 3 casas; venda final que fica em Orçamento; baixa que não marca a venda paga). As três foram fechadas no mesmo PR (sem run nova ainda): área, preço e desconto de 3 casas pelo UC-V423 (o passo 2b vira obrigatório); a venda final em Orçamento pelo UC-V422 (o passo 4 exige Aprovado com 1 OS por item e o 5 confere que não há como aprovar de novo nem duplicar OS); a baixa pelo UC-SH-19 (Sells/Index.casos.md; o passo 8 confere `payment_status = paid`). Sem veredito no manifesto ainda.
 
 Pedido do [W] (2026-12-13): "criar uma gráfica virtual, fazer as operações esperadas, testar todas e medir tudo".
 
@@ -1592,3 +1592,18 @@ Pedido do [W] (2026-12-13): "criar uma gráfica virtual, fazer as operações es
 - **E** sem a marca da V3 (Edit, Blade, PDV) nada muda. Sem flag (decisão [W]: sem flags).
 
 Valor: nada muda em valor, estoque ou pagamento; a conversão continua a do UC-V420.
+
+## UC-V423 · Número de 3 casas da V3 grava como digitado, não como milhar
+
+**Status:** 🧪 — `tests/Unit/Utils/NumUfHeuristicPtBRTest.php` (casos novos + varredura float × texto pt-BR) e o passo 2b do `GraficaVirtualJornadaTest.php` (UC-V421), agora obrigatório. NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: a lacuna medida no passo 2b da gráfica virtual — a V3 posta quantidade, preço e desconto como número JSON, e o `num_uf` do store lia "ponto + 3 dígitos" como milhar: 1,125 m² gravava 1125, preço 12,345 gravava 12345 e desconto 3,333% gravava 3333%. O total da venda ficava certo, então as linhas não batiam com ele. Conserto com o sim do [W] (13/12/2026), REGRA MESTRE.
+
+- **Dado** um orçamento ou venda da V3 com área 0,75 × 1,50 m = 1,125 m², preço 12,345 ou desconto de linha 3,333%,
+- **Quando** a V3 grava (`POST /pos` com os valores como número JSON),
+- **Então** a linha grava 1,125 / 12,345 / 3,333 — o `num_uf` devolve número nativo (int/float) como veio, sem passar pela heurística de texto.
+- **E** texto continua pela heurística pt-BR de sempre: "1.125" é milhar (1125), "1,125" é 1,125, "80.00" é 80.
+- **E** o mesmo número dá o mesmo valor venha como float ou como texto pt-BR com vírgula (segunda prova).
+- **E** a soma das linhas (quantidade × preço com desconto) bate com o total gravado.
+
+Valor: muda só o que número nativo grava: antes 1.125 → 1125, 12.345 → 12345, 3.333 → 3333, 1234.567 → 1234567; depois igual ao enviado. Número com 1, 2 ou 4+ casas já gravava certo e não muda. Dado já gravado não é corrigido aqui: a lista das linhas suspeitas vem antes, para o [W] ver.
