@@ -14,6 +14,22 @@ export type Mensagem = {
   na_lista?: boolean;
   limite?: number;
   editada?: boolean;
+  // Recado a fornecedor, funcionário ou parceiro (onda B): para quem vai, a chave do tipo e o texto
+  // todo do dono (sem valores travados). escolher_destinatario = o dono escolhe a pessoa antes.
+  para?: 'fornecedor' | 'funcionario' | 'parceiro' | string | null;
+  para_rotulo?: string | null;
+  envio_ligado?: boolean;
+  livre?: boolean;
+  redigido_por?: 'regra' | 'ia' | string;
+  candidatos?: Candidato[];
+};
+
+export type Candidato = { tipo: string; id: number; nome: string; rotulo: string };
+
+// As chaves do envio de recados por tipo de pessoa (separadas da do cliente).
+export type EnvioPessoas = {
+  sistema: boolean;
+  tipos: { tipo: string; rotulo: string; ligado: boolean }[];
 };
 
 export type EstadoDoCartao = {
@@ -119,6 +135,9 @@ export const ROTULO_TOM: Record<string, string> = {
   formal: 'Formal',
   amigavel: 'Amigável',
 };
+
+// Recado a fornecedor, funcionário ou parceiro: não tem R$ em jogo nem cliente.
+export const ACAO_RECADO = 'mensagem_a_pessoa';
 
 // Ações que cobram: só nelas cabe "não cobrar este cliente".
 export const ACOES_DE_COBRANCA = ['cobrar_cliente', 'lembrar_titulo_grande', 'lembrar_antes_vencimento'];

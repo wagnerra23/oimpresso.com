@@ -24,6 +24,11 @@
 // toque manda a pergunta. A resposta pode trazer botões (`acoes`) que só levam ao cartão (onde
 // se aprova, vendo a mensagem exata), a outra pergunta ou à conferência. Cada cartão mostra o
 // próximo passo, e o filtro "Só o que precisa de mim" esconde o que o motor acompanha sozinho.
+//
+// Recado a fornecedor, funcionário ou parceiro (onda B): pedido na conversa ("avisa o João que a
+// OS 123 atrasou") ou nascido de uma ação do motor (cotação do rascunho de compra), usa o mesmo
+// cartão, com para quem e o texto editável. Cada tipo de pessoa tem a sua chave de envio
+// (`envioPessoas`), separada da do cliente e desligada até o dono ligar.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -37,6 +42,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import CartaoProposta from './_components/CartaoProposta';
 import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular';
 import EnvioAoCliente from './_components/EnvioAoCliente';
+import EnvioAPessoas from './_components/EnvioAPessoas';
 import RegrasDoDono from './_components/RegrasDoDono';
 import RelatorioMensal, { type RelatorioMensalDados } from './_components/RelatorioMensal';
 import {
@@ -46,6 +52,7 @@ import {
   type AcaoDaConversa,
   type Cartao,
   type Envio,
+  type EnvioPessoas,
   type ItemDoLote,
   type MotivoRecusa,
   type RegraCliente,
@@ -94,6 +101,8 @@ type Props = {
   aprendizado: { tratado: Medida; controle: Medida };
   envioLigado: boolean;
   envio: Envio;
+  // Chaves do envio de recados por tipo de pessoa (opcional: telas antigas não mandam).
+  envioPessoas?: EnvioPessoas;
   regrasCliente: RegraCliente[];
   regrasEnvio: RegraEnvio[];
   motivosRecusa: MotivoRecusa[];
@@ -414,6 +423,7 @@ export default function MotorIndex({
   aprendizado,
   envioLigado,
   envio,
+  envioPessoas,
   regrasCliente,
   regrasEnvio,
   motivosRecusa,
@@ -567,6 +577,8 @@ export default function MotorIndex({
         )}
 
         <EnvioAoCliente envio={envio} regras={regrasEnvio ?? []} />
+
+        {envioPessoas && <EnvioAPessoas envio={envioPessoas} horario={envio.horario} />}
 
         {avisoCelular && <AvisoNoCelular aviso={avisoCelular} />}
 
