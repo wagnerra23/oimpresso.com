@@ -24,6 +24,11 @@
 // toque manda a pergunta. A resposta pode trazer botões (`acoes`) que só levam ao cartão (onde
 // se aprova, vendo a mensagem exata), a outra pergunta ou à conferência. Cada cartão mostra o
 // próximo passo, e o filtro "Só o que precisa de mim" esconde o que o motor acompanha sozinho.
+//
+// Gerente (onda B): "Tarefas do gerente" mostra o trabalho de vários passos que ele toca sozinho
+// (trabalhando, precisa de você, parado, feito); o filtro "Só o que precisa de mim" deixa só as
+// que precisam do dono. "Lembretes, rotinas e vigias" lista o que o dono pediu na conversa, com
+// pausar e apagar. Criar é só pela conversa; o que sai da empresa continua sendo cartão.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -38,6 +43,8 @@ import CartaoProposta from './_components/CartaoProposta';
 import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular';
 import EnvioAoCliente from './_components/EnvioAoCliente';
 import RegrasDoDono from './_components/RegrasDoDono';
+import RotinasDoDono from './_components/RotinasDoDono';
+import TarefasDoGerente from './_components/TarefasDoGerente';
 import RelatorioMensal, { type RelatorioMensalDados } from './_components/RelatorioMensal';
 import {
   brl,
@@ -50,7 +57,9 @@ import {
   type MotivoRecusa,
   type RegraCliente,
   type RegraEnvio,
+  type RotinaDoDono,
   type Sugestao,
+  type TrabalhoDoGerente,
 } from './_components/tipos';
 
 type Medida = { medidas: number; sucessos: number; recuperado: number };
@@ -101,6 +110,8 @@ type Props = {
   sugestoes?: Sugestao[];
   relatorio: RelatorioMensalDados | null;
   avisoCelular?: AvisoCelular;
+  trabalhos?: TrabalhoDoGerente[];
+  rotinas?: RotinaDoDono[];
 };
 
 const STATUS: Record<string, string> = {
@@ -126,6 +137,8 @@ const rotuloFonte = (f: Fonte) => {
   if (f.tipo === 'regra') return `regra #${f.id}`;
   if (f.tipo === 'titulos') return 'títulos vencidos a receber';
   if (f.tipo === 'conferencia') return 'conferência das cobranças';
+  if (f.tipo === 'trabalho') return `tarefa do gerente #${f.id}`;
+  if (f.tipo === 'rotina') return `lembrete, rotina ou vigia #${f.id}`;
   return `${f.tipo} ${f.id}`;
 };
 
@@ -421,6 +434,8 @@ export default function MotorIndex({
   sugestoes,
   relatorio,
   avisoCelular,
+  trabalhos,
+  rotinas,
 }: Props) {
   const desvio = caixa.desvio;
   const t = aprendizado.tratado;
@@ -458,7 +473,11 @@ export default function MotorIndex({
 
   // "Só o que precisa de mim": esconde o que o motor acompanha sozinho. Ligado por padrão
   // quando há algo pendente; a escolha do dono fica na URL e no navegador.
-  const pendentes = propostas.length > 0 || decididas.some((c) => c.estado?.precisa_de_voce);
+  const tarefasDoGerente = trabalhos ?? [];
+  const pendentes =
+    propostas.length > 0 ||
+    decididas.some((c) => c.estado?.precisa_de_voce) ||
+    tarefasDoGerente.some((t) => t.estado === 'precisa_de_voce');
   const [soQuePrecisa, setSoQuePrecisa] = useState<boolean>(() => filtroInicial(pendentes));
   const mudarSoQuePrecisa = (ligado: boolean) => {
     setSoQuePrecisa(ligado);
@@ -479,6 +498,10 @@ export default function MotorIndex({
   const aoResponder = (troca: Troca) => {
     const faltando = (troca.acoes ?? []).some((a) => a.tipo === 'ver_cartao' && !idsNaTela.has(a.tarefa));
     if (faltando) router.reload({ only: ['propostas', 'decididas', 'objetivos', 'sugestoes'] });
+    // Pedido ao gerente (tarefa, lembrete, rotina, vigia): a lista dele aparece na hora.
+    if (troca.fontes.some((f) => f.tipo === 'trabalho' || f.tipo === 'rotina')) {
+      router.reload({ only: ['trabalhos', 'rotinas', 'propostas', 'decididas', 'objetivos'] });
+    }
   };
   const conversaEstado = useConversa(conversa ?? [], aoResponder);
   const perguntasProntas = sugestoes ?? [];
@@ -730,6 +753,18 @@ export default function MotorIndex({
             )}
           </section>
         )}
+
+        <TarefasDoGerente
+          trabalhos={tarefasDoGerente}
+          soQuePrecisa={soQuePrecisa}
+          onVerCartao={(id) => {
+            recarregou.current = false;
+            setAlvo(id);
+          }}
+          onMostrarTudo={() => mudarSoQuePrecisa(false)}
+        />
+
+        <RotinasDoDono rotinas={rotinas ?? []} />
 
         <RegrasDoDono regras={regrasCliente ?? []} />
 
