@@ -979,7 +979,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         ->name('sells.create-v3');
     // Núcleo da gráfica V3: F1 — orçamento com medidas reaberto na V3 (US-SELL-081, UC-V419/V420).
     // Só GET: a tela grava pelo PUT /pos/{id} de sempre (SellPosController@update, origem_tela).
-    // Flag useV3SellsEditar desligada = 404.
+    // Sem flag: ligado para todas as empresas ([W] 2026-12-13).
     Route::get('/sells/{id}/edit-v3', [\App\Http\Controllers\SellsV3Controller::class, 'editar'])
         ->whereNumber('id')
         ->name('sells.edit-v3');

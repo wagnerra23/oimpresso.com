@@ -95,7 +95,7 @@ Status: ✅
 
 > **Âncora:** US-SELL-082 do `memory/requisitos/Sells/SPEC.md`; regra *"Aprovado → Cria a OS com itens e arquivos"*
 > (UC-FLX-01, modelo `cv-pequena`) e *"Aprovado → Cria a OP com o roteiro do produto"* (UC-FLX-07, `grafica`) em
-> `CatalogoModelos.php`. Liga com a flag `useV3VendaGrafica`, desligada por padrão, por empresa.
+> `CatalogoModelos.php`. Sem flag: [W] ligou para todas as empresas em 2026-12-13.
 > **Teste:** `Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php`.
 
 ## UC-PCROT-07 · O gestor marca o roteiro padrão da empresa · `must`
@@ -108,9 +108,9 @@ Status: 🧪
 
 ## UC-PCROT-08 · A venda V3 da gráfica entra no processo do modelo · `must`
 
-**Dado** a empresa com o modelo de fluxo Comunicação visual pequena, média com PCP ou Gráfica digital e offset, e a
-flag ligada **Quando** a Venda V3 grava a venda **Então** ela nasce no Orçamento do processo de venda do modelo, com
-o início no histórico (sem ação, origem `venda_v3`). Sem a flag, com modelo sem produção (Balcão) ou no legado, nasce
+**Dado** a empresa com o modelo de fluxo Comunicação visual pequena, média com PCP ou Gráfica digital e offset (sem flag
+desde 2026-12-13) **Quando** a Venda V3 grava a venda **Então** ela nasce no Orçamento do processo de venda do modelo, com
+o início no histórico (sem ação, origem `venda_v3`). Com modelo sem produção (Balcão) ou no legado, nasce
 no `venda_com_producao`, como antes.
 
 Status: 🧪
@@ -127,15 +127,15 @@ Status: 🧪
 
 ## UC-PCROT-10 · "1 OS por produto" cria as OS da Produção uma vez só · `must`
 
-**Dado** a venda da empresa com Producao no pacote e a flag ligada **Quando** o vendedor escolhe "1 OS por produto"
+**Dado** a venda da empresa com Producao no pacote **Quando** o vendedor escolhe "1 OS por produto"
 na venda **Então** nasce uma OS do PCP por item e a mensagem diz quantas. Clicar de novo não cria nenhuma ("já
 existem"), e aprovar a venda depois também não duplica OS nem etapas.
 
 Status: 🧪
 
-## UC-PCROT-11 · Sem Producao ou sem a flag, o botão segue para a OS da oficina · `must`
+## UC-PCROT-11 · Sem Producao no pacote, o botão segue para a OS da oficina · `must`
 
-**Dado** a empresa sem Producao no pacote, ou com a flag desligada **Quando** escolhe "1 OS por produto" **Então** a
+**Dado** a empresa sem Producao no pacote **Quando** escolhe "1 OS por produto" **Então** a
 Produção responde que a OS não é dela, nenhuma OS do PCP nasce, e o botão cria a OS da OficinaAuto como antes.
 
 Status: 🧪

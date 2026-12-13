@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Producao\Http\Controllers;
 
-use App\Services\FeatureFlagService;
-use App\Services\Sells\IniciarPipelineVendaV3;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +17,7 @@ use Modules\Producao\Services\PrometerPrazoDaVenda;
  * medidas do item. Depois, a data prometida, como o CriarOsDaVendaJob.
  *
  * Portões, nesta ordem:
- * - Producao no pacote e a flag `useV3VendaGrafica` ligada para a empresa; senão 404 com
+ * - Producao no pacote (sem flag desde [W] 2026-12-13); senão 404 com
  *   `caminho = oficina`, e o botão (CriarOsButton) segue para a OS da OficinaAuto, como antes;
  * - quem altera venda (`sell.update`, `direct_sell.update`) ou quem produz (`producao.access`); senão 403;
  * - venda de outra empresa ou inexistente → 404 (ADR 0093: a empresa vem da sessão).
@@ -32,7 +30,6 @@ class OsDaVendaController extends Controller
         private readonly CriarOsDaVenda $criarOs,
         private readonly PrometerPrazoDaVenda $prazo,
         private readonly ModuleUtil $moduleUtil,
-        private readonly FeatureFlagService $flags,
     ) {}
 
     public function criar(Request $request, int $id): JsonResponse
@@ -41,7 +38,7 @@ class OsDaVendaController extends Controller
         $user = $request->user();
         abort_if($user === null, 403);
         $pacote = $user->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($biz, 'producao_module');
-        if ($biz <= 0 || ! $pacote || ! $this->flags->isOn(IniciarPipelineVendaV3::FLAG_GRAFICA, ['business_id' => $biz])) {
+        if ($biz <= 0 || ! $pacote) {
             return response()->json(['success' => false, 'caminho' => 'oficina', 'msg' => 'A OS desta empresa não é da Produção.'], 404);
         }
         abort_unless($user->can('sell.update') || $user->can('direct_sell.update') || $user->can('producao.access'), 403);

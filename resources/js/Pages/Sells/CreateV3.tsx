@@ -196,7 +196,7 @@ type Props = {
     /** Usuários da empresa para o funcionário do serviço (UC-V417). Opcional: servidor antigo não manda. */
     funcionarios?: Executante[];
   };
-  /* Flag useV3SellsEditar: orçamento reaberto em /sells/{id}/edit-v3 (US-SELL-081 · UC-V419/V420).
+  /* Orçamento reaberto em /sells/{id}/edit-v3 (US-SELL-081 · UC-V419/V420).
      Grava pelo PUT /pos/{id} de sempre; `base` é o BaseEdicaoVendaV3 (o que a tela não controla). */
   edicao?: {
     saleId: number;

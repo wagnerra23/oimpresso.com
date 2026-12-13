@@ -253,14 +253,14 @@ it('UC-V418 · a leitura das medidas é por empresa: daLinha e daVenda não alca
     expect(MedidasDaLinhaV3::daVenda($outro, $o['id']))->toBe([]);
 });
 
-it('UC-V419 · com a flag useV3SellsEditar desligada, /sells/{id}/edit-v3 responde 404', function () {
+it('UC-V419 · sem flag nenhuma ligada, /sells/{id}/edit-v3 abre o orçamento na V3', function () {
     $o = v3medOrcamento($this);
-    $this->get("/sells/{$o['id']}/edit-v3")->assertNotFound();
+    config(['feature-flags.forced_on' => '']);
+    $this->get("/sells/{$o['id']}/edit-v3")->assertOk()->assertInertia(fn ($page) => $page->component('Sells/CreateV3'));
 });
 
 it('UC-V419 · reaberto na V3, o orçamento volta com as medidas e a produção de cada linha', function () {
     $o = v3medOrcamento($this);
-    config(['feature-flags.forced_on' => 'useV3SellsEditar']);
 
     $props = $this->get("/sells/{$o['id']}/edit-v3")
         ->assertOk()
@@ -296,7 +296,6 @@ it('UC-V419 · reaberto na V3, o orçamento volta com as medidas e a produção 
 });
 
 it('UC-V419 · orçamento de outra empresa responde 404, sem direct_sell.update responde 403 e venda finalizada vai ao editor atual', function () {
-    config(['feature-flags.forced_on' => 'useV3SellsEditar']);
 
     $outroBiz = EstoqueFixture::secondBusinessId();
     if ($outroBiz !== null) {

@@ -41,7 +41,7 @@ use Inertia\Inertia;
  *   (UC-V380/V382). Total, linhas e estoque saem do store que já está em produção;
  * - com a flag desligada não consulta tabela de negócio: a cena é estática. Com ela
  *   ligada, as duas consultas (local e cliente padrão) filtram por business_id;
- * - reabrir orçamento (`editar`, flag `useV3SellsEditar`, US-SELL-081) também só lê: a tela
+ * - reabrir orçamento (`editar`, sem flag desde 2026-12-13, US-SELL-081) também só lê: a tela
  *   grava pelo PUT /pos/{id} — SellPosController@update, o mesmo do editor atual.
  *
  * A CENA ESPELHA O HANDOFF `design_handoff_cadastro_venda/design/sells-data.js`.
@@ -79,9 +79,6 @@ class SellsV3Controller extends Controller
         return Inertia::render('Sells/CreateV3', $props);
     }
 
-    /** Desligada por padrão (fora do fallbackDefaults): reabrir orçamento na V3 é decisão [W] no GrowthBook. */
-    public const FLAG_EDITAR = 'useV3SellsEditar';
-
     /**
      * Reabre na V3 o orçamento gravado por ela, com as medidas de cada linha (US-SELL-081 · UC-V419).
      *
@@ -89,7 +86,7 @@ class SellsV3Controller extends Controller
      * caminho do editor atual) com `origem_tela`, e é lá que as medidas voltam ao banco. A base do
      * update vem de `BaseEdicaoVendaV3` (o que a tela não controla volta intacto).
      *
-     * Flag desligada = 404, como as outras flags de rota. As pré-condições são as do editor atual
+     * Sem flag: [W] 2026-12-13 ligou o núcleo da gráfica para todas as empresas. As pré-condições são as do editor atual
      * (`AcessoEdicaoVenda`: tenant, `direct_sell.update`/`so.update`, prazo de edição, devolução).
      * O que a V3 ainda não edita vai para o editor atual: venda já finalizada, pedido de venda,
      * subunidade, combo, modificador e desconto fixo na linha (a V3 só grava desconto em %).
@@ -97,7 +94,6 @@ class SellsV3Controller extends Controller
     public function editar(int $id)
     {
         $businessId = (int) request()->session()->get('user.business_id');
-        abort_unless(app(FeatureFlagService::class)->isOn(self::FLAG_EDITAR, ['business_id' => $businessId]), 404);
 
         $venda = app(AcessoEdicaoVenda::class)->carregar($id, $businessId, request()->session()->get('business.transaction_edit_days'));
 

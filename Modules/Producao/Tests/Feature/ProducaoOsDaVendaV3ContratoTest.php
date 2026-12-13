@@ -24,8 +24,8 @@ use Spatie\Permission\Models\Role;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Tenant 98 × 99 (ADR 0358; nunca biz=4). A flag `useV3VendaGrafica` nasce desligada; aqui é ligada
- * pelo `feature-flags.forced_on` (inerte em produção). As medidas do item vêm de `sell_line_producao`,
+ * Tenant 98 × 99 (ADR 0358; nunca biz=4). Sem flag desde [W] 2026-12-13: vale para toda empresa
+ * com modelo de gráfica e Producao no pacote. As medidas do item vêm de `sell_line_producao`,
  * da frente F1: sem a tabela no banco, a fonte é trocada por uma fixa (a OS copia o que a fonte der),
  * e o leitor de verdade é provado no último caso, com ou sem a tabela.
  * ⚠️ SKIP em SQLite: leia assertions, não "0 failed" (LC-13).
@@ -47,13 +47,7 @@ beforeEach(function () {
     $this->B99 = $this->seededSupportClientTenant();
     $this->b99 = (int) $this->B99->id;
     $this->vendedor = $this->usuarioComPermissoes(['sell.view', 'sell.update'], $this->B98);
-    v3osFlag(true);
 });
-
-function v3osFlag(bool $ligada): void
-{
-    config(['feature-flags.forced_on' => $ligada ? IniciarPipelineVendaV3::FLAG_GRAFICA : '']);
-}
 
 /** Roteiro em sequência: Impressão → Acabamento. */
 function v3osRoteiro(int $biz, string $nome, bool $padrao = false, bool $ativo = true): int
@@ -175,7 +169,7 @@ it('UC-PCROT-07 · o gestor marca o roteiro padrão: um só por empresa, desmarc
     expect(DB::table('pcp_roteiros')->where('id', $b)->value('padrao'))->toBeFalsy();
 });
 
-it('UC-PCROT-08 · com a flag, a venda V3 de empresa com modelo de gráfica nasce no Orçamento do processo do modelo', function (string $modelo) {
+it('UC-PCROT-08 · sem flag, a venda V3 de empresa com modelo de gráfica nasce no Orçamento do processo do modelo', function (string $modelo) {
     $tx = v3osVenda($this, $modelo);
     $servico = app(IniciarPipelineVendaV3::class);
     $servico->iniciar($tx, (int) $this->vendedor->id);
@@ -192,12 +186,11 @@ it('UC-PCROT-08 · com a flag, a venda V3 de empresa com modelo de gráfica nasc
     expect(json_decode($h[0]->payload_snapshot, true))->toMatchArray(['process_key' => $chave, 'modelo' => $modelo, 'origem' => 'venda_v3']);
 })->with(['cv-pequena', 'cv-pcp', 'grafica']);
 
-it('UC-PCROT-08 · as outras empresas não mudam: sem a flag, com modelo sem produção ou no legado, a venda V3 vai ao venda_com_producao', function (?string $modelo, bool $flag) {
+it('UC-PCROT-08 · as outras empresas não mudam: com modelo sem produção ou no legado, a venda V3 vai ao venda_com_producao', function (?string $modelo) {
     if ($modelo === null) {
         DB::table('fsm_modelos_empresa')->updateOrInsert(['business_id' => $this->b98], ['modelo' => 'legado', 'updated_at' => now()]);
     }
     $tx = v3osVenda($this, $modelo);
-    v3osFlag($flag);
     $servico = app(IniciarPipelineVendaV3::class);
     $servico->iniciar($tx, (int) $this->vendedor->id);
 
@@ -208,9 +201,8 @@ it('UC-PCROT-08 · as outras empresas não mudam: sem a flag, com modelo sem pro
     expect(json_decode(DB::table('sale_stage_history')->where('transaction_id', $tx->id)->value('payload_snapshot'), true)['process_key'])
         ->toBe(IniciarPipelineVendaV3::PROCESSO);
 })->with([
-    'gráfica sem a flag' => ['cv-pequena', false],
-    'balcão com a flag' => ['balcao', true],
-    'legado com a flag' => [null, true],
+    'balcão' => ['balcao'],
+    'legado' => [null],
 ]);
 
 it('UC-PCROT-09 · aprovada, a venda V3 da gráfica vira uma OS por item, com o roteiro do produto ou o padrão, e as medidas do item', function (string $modelo) {
@@ -270,17 +262,13 @@ it('UC-PCROT-10 · "1 OS por produto" pela rota da Produção cria as OS uma vez
     expect(Programacao::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $this->b98)->where('os_tipo', Ordem::OS_TIPO)->count())->toBe($programacoes);
 });
 
-it('UC-PCROT-11 · sem a flag ou sem Producao no pacote, a rota responde caminho=oficina e não cria nada', function () {
+it('UC-PCROT-11 · sem Producao no pacote, a rota responde caminho=oficina e não cria nada', function () {
     $tx = v3osVenda($this, 'cv-pequena');
     v3osRoteiro($this->b98, 'Padrão da casa', true);
     $url = "/producao/vendas/{$tx->id}/criar-os";
 
-    v3osFlag(false);
-    v3osComo($this, $this->vendedor)->postJson($url)->assertNotFound()->assertJson(['success' => false, 'caminho' => 'oficina']);
-
-    v3osFlag(true);
     $this->pacoteProducao = false;
-    $this->postJson($url)->assertNotFound()->assertJson(['success' => false, 'caminho' => 'oficina']);
+    v3osComo($this, $this->vendedor)->postJson($url)->assertNotFound()->assertJson(['success' => false, 'caminho' => 'oficina']);
 
     expect(v3osOrdens($this->b98, $tx->id))->toHaveCount(0);
 });

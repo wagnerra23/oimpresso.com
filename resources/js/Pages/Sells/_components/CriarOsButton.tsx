@@ -11,7 +11,7 @@
 //
 // US-SELL-082 (núcleo da gráfica V3, F2): "1 OS por produto" tenta primeiro a OS da Produção
 // (POST /producao/vendas/{id}/criar-os → CriarOsDaVenda: uma pcp_ordens por item, com o roteiro
-// e as medidas do item). Empresa sem Producao no pacote ou sem a flag useV3VendaGrafica responde
+// e as medidas do item). Empresa sem Producao no pacote responde
 // 404 com caminho=oficina (ou a rota nem existe) e o botão segue para a OS da OficinaAuto, como
 // antes. Os outros dois modos não mudam.
 

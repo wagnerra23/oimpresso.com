@@ -1513,7 +1513,7 @@ pertence a `Sells/Create`, não aqui:
 
 ## Núcleo da gráfica V3 — F1: orçamento com medidas, reaberto na V3 (US-SELL-081)
 
-Resultado esperado: com a flag `useV3SellsGravar` ligada, a gráfica grava o orçamento (ex.: 2 peças de 3 × 2 m), reabre na V3 (`/sells/{id}/edit-v3`, flag `useV3SellsEditar`, desligada por padrão), transforma em venda, e as medidas e os dados de produção continuam em cada linha. Estoque e Financeiro não mudam de código: a gravação e a conversão passam pelos caminhos que já existem (`POST /pos`, `PUT /pos/{id}`).
+Resultado esperado: com a flag `useV3SellsGravar` ligada, a gráfica grava o orçamento (ex.: 2 peças de 3 × 2 m), reabre na V3 (`/sells/{id}/edit-v3`, sem flag desde [W] 2026-12-13), transforma em venda, e as medidas e os dados de produção continuam em cada linha. Estoque e Financeiro não mudam de código: a gravação e a conversão passam pelos caminhos que já existem (`POST /pos`, `PUT /pos/{id}`).
 
 ## UC-V417 · A gravação da V3 leva as medidas e a produção de cada linha
 
@@ -1543,11 +1543,11 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 
 **Status:** 🧪 — `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (4 testes, lane `Pest (Sells · MySQL)`) e `tests/js/medidas-linha-dominio.test.ts` (1 teste, lane `sells-v3-dominio-gate`); sem veredito no manifesto ainda.
 
-- **Dado** um orçamento gravado com medidas e a flag `useV3SellsEditar` ligada para a empresa,
+- **Dado** um orçamento gravado com medidas (sem flag: ligado para todas as empresas em 2026-12-13),
 - **Quando** o operador abre `/sells/{id}/edit-v3`,
 - **Então** a V3 abre com cliente, local, itens, medidas, funcionário, local da aplicação, tipo de impressão, notas, desconto e frete da venda.
 - **E** ao salvar, a tela manda `PUT /pos/{id}` com `origem_tela`, o id de cada linha gravada e números em texto pt-BR; o update regrava as medidas (muda a linha alterada, apaga a da linha removida, cria a da linha nova).
-- **E** com a flag desligada a rota responde 404; orçamento de outra empresa ou inexistente, 404; sem `direct_sell.update`/`so.update`, 403; local que o usuário não alcança, 403.
+- **E** a rota abre sem flag nenhuma ligada; orçamento de outra empresa ou inexistente, 404; sem `direct_sell.update`/`so.update`, 403; local que o usuário não alcança, 403.
 - **E** venda que não é rascunho, ou com linha que a V3 ainda não edita (combo, modificador, sub-unidade, desconto fixo na linha), vai para o editor atual (`SellController@edit`).
 
 ## UC-V420 · Transformar o orçamento reaberto em venda mantém as medidas em cada linha

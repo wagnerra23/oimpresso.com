@@ -11,7 +11,6 @@ use App\Domain\Fsm\Models\SaleStageHistory;
 use App\Domain\Fsm\Services\InitialStageResolver;
 use App\Domain\Fsm\Support\FsmAuthorizationFlag;
 use App\Scopes\ScopeByBusiness;
-use App\Services\FeatureFlagService;
 use App\Transaction;
 use Database\Seeders\FsmProcessoVendaComProducaoSeeder;
 use Illuminate\Support\Facades\Schema;
@@ -32,12 +31,12 @@ use Illuminate\Support\Facades\Schema;
  * A empresa sem o processo ganha o processo na hora (seeder idempotente), como o marketplace
  * faz — senão a venda da V3 nasceria fora do pipeline em silêncio, que é o defeito consertado.
  *
- * Gráfica (US-SELL-082 · UC-PCROT-07/08): com a flag `useV3VendaGrafica` ligada para a empresa e o
- * modelo de fluxo dela (`fsm_modelos_empresa`, ADR 0435) sendo um que produz por OS — os que têm
+ * Gráfica (US-SELL-082 · UC-PCROT-07/08): sem flag desde [W] 2026-12-13, com o
+ * modelo de fluxo da empresa (`fsm_modelos_empresa`, ADR 0435) sendo um que produz por OS — os que têm
  * processo de produção no catálogo: cv-pequena, cv-pcp e grafica —, a venda entra no processo de
  * venda DO MODELO, na etapa inicial dele (Orçamento). É esse processo que, em "Aprovado", cria a OS
  * do PCP por item (CriarOsDaVenda, gancho do ProducaoServiceProvider); o `venda_com_producao` nunca
- * cria. Sem a flag, sem modelo, com o legado, com modelo sem produção ou com o processo do modelo
+ * cria. Sem modelo, com o legado, com modelo sem produção ou com o processo do modelo
  * desativado: o caminho de antes, sem mudança.
  */
 class IniciarPipelineVendaV3
@@ -47,10 +46,7 @@ class IniciarPipelineVendaV3
     /** Público: a Situação da V3 (SellsV3Controller::etapasDaVenda) mostra as etapas deste processo. */
     public const PROCESSO = 'venda_com_producao';
 
-    /** Desligada por padrão: liga, por empresa, a venda V3 da gráfica no processo do modelo. */
-    public const FLAG_GRAFICA = 'useV3VendaGrafica';
-
-    public function __construct(private InitialStageResolver $resolver, private FeatureFlagService $flags)
+    public function __construct(private InitialStageResolver $resolver)
     {
     }
 
@@ -155,7 +151,7 @@ class IniciarPipelineVendaV3
      */
     private function processoDoModelo(int $businessId): ?SaleProcess
     {
-        if (! $this->flags->isOn(self::FLAG_GRAFICA, ['business_id' => $businessId]) || ! Schema::hasTable('fsm_modelos_empresa')) {
+        if (! Schema::hasTable('fsm_modelos_empresa')) {
             return null;
         }
         $modelo = ModeloEmpresa::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->value('modelo');

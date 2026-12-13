@@ -138,7 +138,7 @@ tabela de negócio nenhuma, então não há query a escopar (ADR 0093 satisfeito
 
 > **Atualização 2026-12-13 — núcleo da gráfica, F1 (US-SELL-081).** O controller continua só com
 > rotas `GET`: além de `create-v3`, `GET /sells/{id}/edit-v3` (`SellsV3Controller@editar`, flag
-> `useV3SellsEditar`, desligada por padrão → 404) reabre um rascunho na V3 com a trava do Edit
+> sem flag desde [W] 2026-12-13) reabre um rascunho na V3 com a trava do Edit
 > (`AcessoEdicaoVenda`: `direct_sell.update`/`so.update`, venda da empresa da sessão, prazo de
 > edição) e consulta as linhas e as medidas sempre com `business_id`. A escrita fica nos caminhos
 > de produção: `POST /pos` e `PUT /pos/{id}`, cujo ramo `origem_tela` chama

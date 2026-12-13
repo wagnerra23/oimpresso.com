@@ -7329,7 +7329,7 @@
       "type": "component",
       "module": "Producao",
       "name": "OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
-      "desc": "\\\"1 OS por produto\\\" da venda vira OS do PCP (US-SELL-082 · UC-PCROT-10..12): POST /producao/vendas/{id}/criar-os cria uma pcp_ordens por item com o roteiro do produto ou o padrão da empresa (pcp_roteiros.padrao, RoteirosController::padrao) e as medidas do item (sell_line_producao), idempotente; pacote + flag useV3VendaGrafica, senão caminho=oficina; sell.update, direct_sell.update ou producao.access; JSON"
+      "desc": "\\\"1 OS por produto\\\" da venda vira OS do PCP (US-SELL-082 · UC-PCROT-10..12): POST /producao/vendas/{id}/criar-os cria uma pcp_ordens por item com o roteiro do produto ou o padrão da empresa (pcp_roteiros.padrao, RoteirosController::padrao) e as medidas do item (sell_line_producao), idempotente; pacote Producao (sem flag desde 2026-12-13), senão caminho=oficina; sell.update, direct_sell.update ou producao.access; JSON"
     },
     {
       "id": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
