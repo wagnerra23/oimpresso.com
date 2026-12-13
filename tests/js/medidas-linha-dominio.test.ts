@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import {
-  montarPayloadEdicao,
+  montarPayloadEdicaoVenda,
   montarPayloadVenda,
   producaoDaTela,
   type ItemParaGravar,
@@ -86,7 +86,7 @@ describe('UC-V419 · o orçamento reaberto grava pelo PUT /pos/{id}', () => {
   const reaberta: VendaParaGravar = { ...venda, itens: [{ ...lona, sellLineId: 51, qtd: '1,125' }, { ...ilhos, sellLineId: 52 }] };
 
   it('UC-V419 · linha gravada leva o id, números em texto pt-BR e a base preservada', () => {
-    const r = montarPayloadEdicao({ ...reaberta, itens: [...reaberta.itens, { ...ilhos, sku: 'N-1' }] }, { saleId: 31, base, converter: false });
+    const r = montarPayloadEdicaoVenda({ ...reaberta, itens: [...reaberta.itens, { ...ilhos, sku: 'N-1' }] }, { saleId: 31, base, converter: false });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.url).toBe('/pos/31');
@@ -114,7 +114,7 @@ describe('UC-V420 · transformar o orçamento reaberto em venda', () => {
   const reaberta: VendaParaGravar = { ...venda, itens: [{ ...lona, sellLineId: 51 }, { ...ilhos, sellLineId: 52 }] };
 
   it('UC-V420 · converter muda o status para final e pede número de venda, com as medidas na linha', () => {
-    const r = montarPayloadEdicao(reaberta, { saleId: 31, base, converter: true });
+    const r = montarPayloadEdicaoVenda(reaberta, { saleId: 31, base, converter: true });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.payload.status).toBe('final');
@@ -125,9 +125,9 @@ describe('UC-V420 · transformar o orçamento reaberto em venda', () => {
 
   it('UC-V420 · com pagamento na tela, converter recusa em vez de sumir com ele; salvar o orçamento não', () => {
     const comPagamento = { ...reaberta, pagamentos: [{ m: 'Dinheiro', v: '130,00' }] };
-    const r = montarPayloadEdicao(comPagamento, { saleId: 31, base, converter: true });
+    const r = montarPayloadEdicaoVenda(comPagamento, { saleId: 31, base, converter: true });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.motivo).toContain('recebimento');
-    expect(montarPayloadEdicao(comPagamento, { saleId: 31, base, converter: false }).ok).toBe(true);
+    expect(montarPayloadEdicaoVenda(comPagamento, { saleId: 31, base, converter: false }).ok).toBe(true);
   });
 });

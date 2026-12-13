@@ -373,7 +373,7 @@ const CAMPOS_DA_TELA_NA_EDICAO = [
  * Converter não lança recebimento: a venda nasce a prazo (`is_credit_sale`) e o recebimento segue o
  * fluxo de pagamentos da venda. Com pagamento na tela, recusa em vez de sumir com ele.
  */
-export function montarPayloadEdicao(v: VendaParaGravar, e: EdicaoParaGravar): ResultadoEdicao {
+export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar): ResultadoEdicao {
   if (e.converter && v.pagamentos.length > 0) {
     return { ok: false, motivo: 'Ao transformar o orçamento em venda o recebimento não é lançado aqui — tire os pagamentos e receba pela venda depois de gravar.' };
   }

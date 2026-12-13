@@ -24,7 +24,7 @@ use Tests\Support\EstoqueFixture;
  *
  * Caminhos sob teste, os de produção: POST /pos (SellPosController@store) e PUT /pos/{id}
  * (SellPosController@update), os dois com `origem_tela=venda_v3`, e GET /sells/{id}/edit-v3.
- * O payload do PUT é o que `montarPayloadEdicao` (gravacao-dominio.ts) monta: a base do
+ * O payload do PUT é o que `montarPayloadEdicaoVenda` (gravacao-dominio.ts) monta: a base do
  * BaseEdicaoVendaV3 + os campos da tela + linhas em texto pt-BR + `producao_linhas`.
  *
  * Valor (REGRA MESTRE), conta à mão: 12 × 10,00 + 2 × 5,00 = 130,00; reaberto com 3 peças de
@@ -167,7 +167,7 @@ function v3medOrcamento(object $test, array $extra = []): array
     ];
 }
 
-/** O PUT que a V3 manda (montarPayloadEdicao): base + campos da tela + linhas pt-BR + produção. */
+/** O PUT que a V3 manda (montarPayloadEdicaoVenda): base + campos da tela + linhas pt-BR + produção. */
 function v3medPayloadEdicao(array $o, array $produtos, array $producao, float $total, bool $converter): array
 {
     $pt = fn ($n) => number_format((float) $n, 4, ',', '');

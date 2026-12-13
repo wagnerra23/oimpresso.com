@@ -84,7 +84,7 @@ import { brl, fmtBR, fmtQtd, num, parseBR, submitSafe } from './_components/v3/n
 import {
   descontoAcimaDoTeto,
   METODO_CREDITO,
-  montarPayloadEdicao,
+  montarPayloadEdicaoVenda,
   montarPayloadVenda,
   producaoDaTela,
   totalParaGravar,
@@ -656,7 +656,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     /* Orçamento reaberto (UC-V419/V420): o mesmo update de sempre, PUT /pos/{id}. "Salvar como
        orçamento" mantém o status; "Transformar em venda" (orcamento=false) muda para final. */
     if (edicao) {
-      const e = montarPayloadEdicao(venda, { saleId: edicao.saleId, base: edicao.base, converter: !orcamento });
+      const e = montarPayloadEdicaoVenda(venda, { saleId: edicao.saleId, base: edicao.base, converter: !orcamento });
       if (!e.ok) {
         setErroGravar(e.motivo);
         return;
