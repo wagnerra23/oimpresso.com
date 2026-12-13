@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1398,
-    "edges": 1894,
+    "nodes": 1401,
+    "edges": 1897,
     "by_node_type": {
       "module": 63,
       "table": 179,
       "adr": 178,
-      "component": 852,
+      "component": 855,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 861,
+      "hasComponent": 864,
       "dependsOn": 237,
       "delegatesTo": 189,
       "migratesTo": 1,
@@ -5260,6 +5260,13 @@
       "desc": ""
     },
     {
+      "id": "component:Forja/JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo",
+      "type": "component",
+      "module": "Forja",
+      "name": "JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo",
+      "desc": "o gerente escreve do jeito do dono (onda C, US-FORJA-016): cada mensagem aprovada pelo dono vira uma linha em forja_motor_edicoes (o par rascunho e texto aprovado quando ele editou); os traços de estilo (saudação, despedida, tratamento, tamanho, emoji, exclamação, frases cortadas e acrescentadas) saem por regra, com 3 edições que concordam, em forja_motor_jeito_tracos; o texto por regra já sai com eles e a IA do recado os recebe como instrução, sem mudar número, valor ou data. Seção Seu jeito de escrever em /forja/motor (POST forja/motor/jeito/{traco}/esquecer e forja/motor/jeito/recomecar), só o dono"
+    },
+    {
       "id": "component:Forja/Mcp/CcIngestController + CcIngestService + CcIngestRequest",
       "type": "component",
       "module": "Forja",
@@ -5286,6 +5293,13 @@
       "module": "Forja",
       "name": "Mcp/Tools/Handoff{Pending,Ack,Submit,Lever}",
       "desc": "registradas pelo OimpressoMcpServer da Jana; URLs/nomes de tool inalterados"
+    },
+    {
+      "id": "component:Forja/MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
+      "type": "component",
+      "module": "Forja",
+      "name": "MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
+      "desc": "memória única do dono (onda C, US-FORJA-015): o que o dono disse e o motivo de cada não ficam em forja_motor_memoria; cada recusa baixa o peso do aviso (piso de 50%), dois nãos em 60 dias viram palpite para o dono confirmar, e o já falei vale 7 dias. Seção O que o gerente sabe de você em /forja/motor, só o dono edita ou apaga; a Jana só lê"
     },
     {
       "id": "component:Forja/MotorController + CicloDoMotor + DecisaoDoDono",
@@ -5363,6 +5377,13 @@
       "module": "Forja",
       "name": "TrabalhoController + TrabalhoService",
       "desc": "lista única (/forja/trabalho): funde os TRÊS backlogs que respondiam a mesma pergunta com escopos diferentes (Pages/Forja/Backlog rica project=FORJA · _components/ForjaBacklog enxuta · team-mcp/Tasks todas). Base é a NATIVA (filtros/KPIs/memoização) + a projeção forja_* do cockpit + escopo sem recorte de projeto. US-FORJA-006 DECIDIDA por [W] em 2026-09-02 (PARIDADE §11): venceu o protótipo. A Onda 11 revogou a implementação de /project-mgmt (Pages/Forja/Backlog e Board); as do cockpit (_components/ForjaBacklog e ForjaQuadro) seguem no ar porque o Cockpit ainda as importa — só saem na Onda 3, quando Aprovações virar a landing"
+    },
+    {
+      "id": "component:Forja/TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob",
+      "type": "component",
+      "module": "Forja",
+      "name": "TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob",
+      "desc": "trabalho longo do gerente (onda C, US-FORJA-017): o dono pede um levantamento que leva tempo e o gerente faz num job na fila forja-motor, só com ferramentas de leitura da própria empresa, com limite de passos, de tempo e teto de custo de IA por dia (forja_motor_gastos_ia); o resultado fica no cartão da tarefa e ação sugerida vira cartão de proposta, que espera o sim do dono"
     },
     {
       "id": "component:Governance/ActionGate middleware",
@@ -16482,6 +16503,12 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/Mcp/CcIngestController + CcIngestService + CcIngestRequest",
       "type": "hasComponent",
       "source": "contains"
@@ -16501,6 +16528,12 @@
     {
       "from": "module:Forja",
       "to": "component:Forja/Mcp/Tools/Handoff{Pending,Ack,Submit,Lever}",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16567,6 +16600,12 @@
     {
       "from": "module:Forja",
       "to": "component:Forja/TrabalhoController + TrabalhoService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob",
       "type": "hasComponent",
       "source": "contains"
     },
