@@ -58,6 +58,7 @@ import RelatorioMensal, { type RelatorioMensalDados } from './_components/Relato
 import DegrausDeConfianca from './_components/DegrausDeConfianca';
 import JanelaDeDesfazer, { DesfazerNoCartao } from './_components/JanelaDeDesfazer';
 import ResultadoDaSemana from './_components/ResultadoDaSemana';
+import EmailEAgenda from './_components/EmailEAgenda';
 import {
   brl,
   ROTULO_OBJETIVO,
@@ -624,6 +625,8 @@ export default function MotorIndex({
         <DegrausDeConfianca degraus={degraus ?? []} propostas={propostas} />
 
         {avisoCelular && <AvisoNoCelular aviso={avisoCelular} />}
+
+        <EmailEAgenda />
 
         <section data-contract="caixa" className="mt-6 grid gap-3 sm:grid-cols-3">
           <Card>
