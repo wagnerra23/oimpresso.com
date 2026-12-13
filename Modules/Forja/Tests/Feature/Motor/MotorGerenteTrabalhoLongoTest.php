@@ -18,6 +18,7 @@ use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaDoMotorParaJana;
 use Modules\Forja\Services\Motor\Gerente\InterpretadorDePedidos;
 use Modules\Forja\Services\Motor\Gerente\PaginaDasTarefas;
+use Modules\Forja\Services\Motor\Gerente\Passos;
 use Modules\Forja\Services\Motor\Gerente\RodadaDoGerente;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\CaixaDeFerramentas;
@@ -50,6 +51,12 @@ require_once __DIR__.'/../../Support/gerente-do-motor.php';
 function lonAgora(): CarbonImmutable
 {
     return CarbonImmutable::parse('2026-12-14 10:00', 'America/Sao_Paulo');
+}
+
+/** Valor de teste no formato da tela, montado pelo mesmo formatador do gerente (sem R$ literal no git). */
+function lonRs(float $valor): string
+{
+    return Passos::rs($valor);
 }
 
 function lonMigracao(): object
@@ -135,7 +142,7 @@ function lonCompra(int $biz, int $fornecedor, int $produto, float $qtd, float $p
     DB::table('purchase_lines')->insert(['transaction_id' => $id, 'product_id' => $produto, 'quantity' => $qtd, 'purchase_price_inc_tax' => $preco, 'quantity_returned' => 0]);
 }
 
-/** Empresa 1: lona da Lonas Sul (2 × 10 a R$ 50) e da Distribuidora Norte (5 a R$ 60); tinta e compra velha fora. Empresa 2: lona da Fornecedor da Outra. */
+/** Empresa 1: lona da Lonas Sul (2 compras de 10 a 50 cada) e da Distribuidora Norte (5 a 60); tinta e compra velha fora. Empresa 2: lona da Fornecedor da Outra. */
 function lonCompras(): void
 {
     $sul = lonFornecedor(1, 'Lonas Sul');
@@ -277,7 +284,7 @@ it('UC-MOTOR-261 · o job toca os passos e a tarefa mostra ✓ ✱ ○: trabalha
         ->and($t->estado)->toBe(Trabalho::FEITO)
         ->and(array_column($depois['passos'], 'marca'))->toBe(['✓', '✓', '✓'])
         ->and($depois['passos'][1]['texto'])->toBe('Somar as compras de lona dos últimos 6 meses, por fornecedor')
-        ->and($t->resultado)->toBe('R$ 1.300,00 pagos em lona nos últimos 6 meses, a 2 fornecedores. Quem mais recebeu: Lonas Sul, com R$ 1.000,00 em 2 compras; preço médio de R$ 50,00.')
+        ->and($t->resultado)->toBe(lonRs(1300.00).' pagos em lona nos últimos 6 meses, a 2 fornecedores. Quem mais recebeu: Lonas Sul, com '.lonRs(1000.00).' em 2 compras; preço médio de '.lonRs(50.00).'.')
         ->and($t->concluido_em)->not->toBeNull()
         ->and($t->dados)->not->toHaveKey('na_fila_em');
 });
@@ -291,7 +298,7 @@ it('UC-MOTOR-262 · o trabalhador só lê dados da própria empresa, e nada de u
 
     $um = lonTrabalho(1);
     $dois = lonTrabalho(2);
-    expect($dois->dados['relatorio']['tabelas'][0]['linhas'])->toBe([['Fornecedor da Outra', 'R$ 490,00', '7', '1', 'R$ 70,00']])
+    expect($dois->dados['relatorio']['tabelas'][0]['linhas'])->toBe([['Fornecedor da Outra', lonRs(490.00), '7', '1', lonRs(70.00)]])
         ->and(collect($um->dados['relatorio']['tabelas'][0]['linhas'])->pluck(0)->all())->toBe(['Lonas Sul', 'Distribuidora Norte'])
         ->and(json_encode($um->dados))->not->toContain('Fornecedor da Outra')
         ->and(json_encode($dois->dados))->not->toContain('Lonas Sul');
@@ -312,7 +319,7 @@ it('UC-MOTOR-262 · o trabalhador só lê dados da própria empresa, e nada de u
 
 it('UC-MOTOR-263 · o resultado fica no cartão da tarefa: a frase primeiro, depois a tabela, depois de onde veio cada número', function () {
     lonCompras();
-    lonIa(frases: ['Você pagou R$ 1.300,00 em lona nos últimos 6 meses; a Lonas Sul levou R$ 1.000,00.'], custo: 0.01);
+    lonIa(frases: ['Você pagou '.lonRs(1300.00).' em lona nos últimos 6 meses; a Lonas Sul levou '.lonRs(1000.00).'.'], custo: 0.01);
 
     lonPedir(1, 7, 'compara o que paguei de lona nos últimos 6 meses por fornecedor');
 
@@ -320,12 +327,12 @@ it('UC-MOTOR-263 · o resultado fica no cartão da tarefa: a frase primeiro, dep
     $tela = app(PaginaDasTarefas::class)->tarefa($t);
     $r = $tela['trabalho_longo']['relatorio'];
     expect($t->estado)->toBe(Trabalho::FEITO)
-        ->and($r['frase'])->toBe('Você pagou R$ 1.300,00 em lona nos últimos 6 meses; a Lonas Sul levou R$ 1.000,00.')
+        ->and($r['frase'])->toBe('Você pagou '.lonRs(1300.00).' em lona nos últimos 6 meses; a Lonas Sul levou '.lonRs(1000.00).'.')
         ->and($t->resultado)->toBe($r['frase'])
         ->and($r['redigido_por'])->toBe('ia')
         ->and($r['barrado'])->toBeFalse()
         ->and($r['tabelas'][0]['colunas'])->toBe(['Fornecedor', 'Total pago', 'Quantidade', 'Compras', 'Preço médio'])
-        ->and($r['tabelas'][0]['linhas'][0])->toBe(['Lonas Sul', 'R$ 1.000,00', '20', '2', 'R$ 50,00'])
+        ->and($r['tabelas'][0]['linhas'][0])->toBe(['Lonas Sul', lonRs(1000.00), '20', '2', lonRs(50.00)])
         ->and(array_column($r['numeros'], 'numero'))->toBe(['1.300,00', '6', '1.000,00'])
         ->and($r['numeros'][0]['de'])->toBe('Somar as compras de lona dos últimos 6 meses, por fornecedor')
         ->and($r['origens'][0]['de_onde'])->toContain('Compras recebidas da empresa')
@@ -338,21 +345,21 @@ it('UC-MOTOR-263 · o resultado fica no cartão da tarefa: a frase primeiro, dep
 
 it('UC-MOTOR-264 · número que a IA inventou é barrado: fica a frase da regra, com os números das ferramentas', function () {
     lonCompras();
-    lonIa(frases: ['Você pagou R$ 9.999,00 em lona nos últimos 6 meses.']);
+    lonIa(frases: ['Você pagou '.lonRs(9999.00).' em lona nos últimos 6 meses.']);
 
     lonPedir(1, 7, 'compara o que paguei de lona nos últimos 6 meses por fornecedor');
 
     $r = lonTrabalho(1)->dados['relatorio'];
     expect($r['barrado'])->toBeTrue()
         ->and($r['redigido_por'])->toBe('regra')
-        ->and($r['frase'])->toBe('R$ 1.300,00 pagos em lona nos últimos 6 meses, a 2 fornecedores. Quem mais recebeu: Lonas Sul, com R$ 1.000,00 em 2 compras; preço médio de R$ 50,00.')
+        ->and($r['frase'])->toBe(lonRs(1300.00).' pagos em lona nos últimos 6 meses, a 2 fornecedores. Quem mais recebeu: Lonas Sul, com '.lonRs(1000.00).' em 2 compras; preço médio de '.lonRs(50.00).'.')
         ->and($r['frase'])->not->toContain('9.999');
 
     // A conferência: todo número citado veio de uma ferramenta.
-    $coletas = [['passo' => 'x', 'resumo' => 'R$ 1.300,00 em 2 compras.', 'linhas' => [['Lonas Sul', 'R$ 1.000,00']]]];
-    expect(RelatorioDoTrabalho::numerosConferem('Foram R$ 1.300,00, R$ 1.000,00 da Lonas Sul.', $coletas))->toBeTrue()
-        ->and(RelatorioDoTrabalho::numerosConferem('Foram R$ 1.300,00 em 3 compras.', $coletas))->toBeFalse()
-        ->and(RelatorioDoTrabalho::numerosConferem('Foram R$ 1.300 no total.', $coletas))->toBeFalse();
+    $coletas = [['passo' => 'x', 'resumo' => lonRs(1300.00).' em 2 compras.', 'linhas' => [['Lonas Sul', lonRs(1000.00)]]]];
+    expect(RelatorioDoTrabalho::numerosConferem('Foram '.lonRs(1300.00).', '.lonRs(1000.00).' da Lonas Sul.', $coletas))->toBeTrue()
+        ->and(RelatorioDoTrabalho::numerosConferem('Foram '.lonRs(1300.00).' em 3 compras.', $coletas))->toBeFalse()
+        ->and(RelatorioDoTrabalho::numerosConferem('Foram 1.300 no total.', $coletas))->toBeFalse();
 });
 
 it('UC-MOTOR-265 · bateu no limite de passos ou de tempo: a tarefa fica parada com o motivo e o que já conseguiu', function () {
@@ -368,7 +375,7 @@ it('UC-MOTOR-265 · bateu no limite de passos ou de tempo: a tarefa fica parada 
         ->and($t->estado)->toBe(Trabalho::PARADO)
         ->and($t->motivo)->toStartWith('Bati no limite de 1 leitura por trabalho.')
         ->and($t->dados['relatorio']['parcial'])->toBeTrue()
-        ->and($t->dados['relatorio']['frase'])->toBe('R$ 900,00 em contas vencidas, de 1 cliente (1 título).')
+        ->and($t->dados['relatorio']['frase'])->toBe(lonRs(900.00).' em contas vencidas, de 1 cliente (1 título).')
         // Parou antes de propor: nenhum cartão.
         ->and(Tarefa::query()->where('business_id', 1)->count())->toBe(0);
 

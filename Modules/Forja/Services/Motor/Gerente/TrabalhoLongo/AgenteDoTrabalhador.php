@@ -69,7 +69,7 @@ class AgenteDoTrabalhador implements Agent
 
         Regras obrigatórias:
         - A frase responde o pedido primeiro, direto, em no máximo 300 caracteres.
-        - Use SÓ números que aparecem nos dados, escritos exatamente como lá (R$ 1.234,56; 14/12/2026).
+        - Use SÓ números que aparecem nos dados, escritos exatamente como lá (valor em real com ponto no milhar e vírgula nos centavos; data dd/mm/aaaa).
           Não some, não arredonde, não calcule número novo, não escreva número por extenso.
         - Não invente nome, fato, conselho ou promessa que não esteja nos dados.
         - Você não executa nada e não promete ação: se houver algo a cobrar, lembrar, reativar ou

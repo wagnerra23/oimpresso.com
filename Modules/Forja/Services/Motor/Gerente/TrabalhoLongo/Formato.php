@@ -9,7 +9,7 @@ use Modules\Forja\Services\Motor\Gerente\Passos;
 
 /**
  * Como o trabalhador escreve números: sempre do mesmo jeito, para a conferência de números bater
- * por texto (R$ 1.234,56; 14/12/2026; inteiros sem separador). Puro PHP.
+ * por texto (real com ponto no milhar e vírgula nos centavos; data dd/mm/aaaa; inteiros sem separador). Puro PHP.
  */
 final class Formato
 {
