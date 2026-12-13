@@ -8,18 +8,24 @@
 //
 // A mensagem só sai para o cliente com o envio da empresa ligado, em horário comercial, pelas
 // mesmas travas da tela do computador. Aprovar aqui grava o recibo com a origem "celular".
+//
+// Onda B: o que acabou de ser aprovado (um cartão ou o lote) fica no topo com o botão Desfazer e
+// o tempo que falta. Desfazer devolve o cartão para decidir aqui mesmo.
 
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/Components/ui/button';
 import CartaoCelular from './_components/CartaoCelular';
-import { brl, type Cartao, type ItemDoLote, type MotivoRecusa } from './_components/tipos';
+import DesfazerNoCelular from './_components/DesfazerNoCelular';
+import { brl, type Cartao, type ItemDoLote, type JanelaDeDesfazer, type MotivoRecusa } from './_components/tipos';
 
 type Props = {
   cartoes: Cartao[];
   total: number;
   envioLigado: boolean;
   motivosRecusa: MotivoRecusa[];
+  // Aprovações ainda na janela de desfazer (um grupo por cartão ou por lote).
+  desfazer: JanelaDeDesfazer[];
 };
 
 type Compartilhado = {
@@ -27,7 +33,7 @@ type Compartilhado = {
   flash?: { success?: string | null; error?: string | null };
 };
 
-export default function MotorCelular({ cartoes, total, envioLigado, motivosRecusa }: Props) {
+export default function MotorCelular({ cartoes, total, envioLigado, motivosRecusa, desfazer }: Props) {
   const { errors, flash } = usePage().props as Compartilhado;
 
   // O texto de cada mensagem na tela: começa no do sistema; o dono pode editar.
@@ -100,6 +106,8 @@ export default function MotorCelular({ cartoes, total, envioLigado, motivosRecus
           {errors.lote}
         </p>
       )}
+
+      <DesfazerNoCelular janelas={desfazer ?? []} />
 
       {!envioLigado && cartoes.length > 0 && (
         <p data-contract="aviso-envio" className="text-sm text-muted-foreground">

@@ -7,33 +7,19 @@
 // novo: desfazer fora do tempo é recusado com o motivo.
 
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Box, Inline, Stack, Text } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { falta, relogio, useAgora } from './desfazer';
 import type { JanelaDeDesfazer as Janela } from './tipos';
 
-function falta(ate: string, agora: number): number {
-  return Math.max(0, Math.floor((new Date(ate).getTime() - agora) / 1000));
-}
-
-function relogio(segundos: number): string {
-  const m = Math.floor(segundos / 60);
-  const s = segundos % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
 export default function JanelaDeDesfazer({ janelas }: { janelas: Janela[] }) {
-  const [agora, setAgora] = useState(() => Date.now());
+  const agora = useAgora(janelas.length > 0);
   const [desfazendo, setDesfazendo] = useState<string | null>(null);
   const erro = (usePage().props as { errors?: Record<string, string> }).errors?.desfazer ?? null;
 
   const abertas = janelas.filter((j) => falta(j.ate, agora) > 0);
-  useEffect(() => {
-    if (janelas.length === 0) return;
-    const id = window.setInterval(() => setAgora(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [janelas.length]);
 
   if (abertas.length === 0 && !erro) return null;
 
@@ -101,13 +87,8 @@ export default function JanelaDeDesfazer({ janelas }: { janelas: Janela[] }) {
 
 /** Botão "Desfazer" dentro do cartão decidido, com o tempo que falta. Some quando o tempo acaba. */
 export function DesfazerNoCartao({ tarefa, ate }: { tarefa: number; ate: string | null | undefined }) {
-  const [agora, setAgora] = useState(() => Date.now());
+  const agora = useAgora(!!ate);
   const [desfazendo, setDesfazendo] = useState(false);
-  useEffect(() => {
-    if (!ate) return;
-    const id = window.setInterval(() => setAgora(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [ate]);
   const segundos = ate ? falta(ate, agora) : 0;
   if (segundos <= 0) return null;
 

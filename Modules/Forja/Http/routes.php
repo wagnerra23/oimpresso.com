@@ -534,5 +534,10 @@ Route::group(
         // "Aprovar todos": o mesmo lote da tela do computador, item por item pelo hash visto.
         Route::post('/lote', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'aprovarTodos'])
             ->name('forja.motor.celular.lote');
+        // Onda B: desfazer pelo celular nos primeiros minutos (um cartão ou o lote inteiro).
+        Route::post('/{tarefa}/desfazer', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'desfazerNoCelular'])
+            ->whereNumber('tarefa')->name('forja.motor.celular.desfazer');
+        Route::post('/lote/{lote}/desfazer', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'desfazerLoteNoCelular'])
+            ->whereUuid('lote')->name('forja.motor.celular.lote.desfazer');
     }
 );

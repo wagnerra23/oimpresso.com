@@ -4,7 +4,7 @@ page: /forja/motor/celular
 component: Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-12"
+last_validated: "2026-12-13"
 parent_module: Forja
 related_adrs: [93, 453, 496, 497]
 related_us: [US-FORJA-013, US-FORJA-012, US-FORJA-014]
@@ -26,7 +26,8 @@ charter_version: 2
 
 Mostrar ao **dono da empresa**, no celular, as propostas do motor que esperam por ele, com a
 mensagem exata de cada cobrança, e deixar aprovar, editar o texto, recusar com motivo ou aprovar
-todas as mensagens de uma vez, com botões grandes, sem login longo e sem o menu do sistema.
+todas as mensagens de uma vez, e desfazer a aprovação nos primeiros minutos, com botões grandes,
+sem login longo e sem o menu do sistema.
 
 ## Non-Goals
 
@@ -57,6 +58,7 @@ todas as mensagens de uma vez, com botões grandes, sem login longo e sem o menu
 | `total` | idem | quantas propostas esperam o dono (pode ser maior que `cartoes`) |
 | `envioLigado` | `ChaveDeEnvio::ligado` | chave do sistema E chave da empresa |
 | `motivosRecusa` | `DecisaoDoDono::MOTIVOS` | `[{chave, rotulo}]` |
+| `desfazer` | `MotorController::janelasDeDesfazer` (a mesma consulta da tela do computador), da empresa da permissão | aprovações ainda na janela de desfazer, `[{lote, ate, tarefas[{id, titulo, cliente}]}]`; um lote é um grupo só |
 
 ## Rotas
 
@@ -66,6 +68,8 @@ todas as mensagens de uma vez, com botões grandes, sem login longo e sem o menu
 | GET | `/forja/motor/celular` | `forja.motor.celular` | a tela |
 | POST | `/forja/motor/celular/{tarefa}/decidir` | `forja.motor.celular.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional) ou recusar (`motivo_tipo` + `motivo`); erro em `errors.decisao` + `errors.tarefa`; tarefa de outra empresa: 404 |
 | POST | `/forja/motor/celular/lote` | `forja.motor.celular.lote` | "Aprovar as N mensagens": `itens[{tarefa, preparado_hash, mensagem?}]`, até 50, cada item conferido sozinho; falhas em `errors.lote` |
+| POST | `/forja/motor/celular/{tarefa}/desfazer` | `forja.motor.celular.desfazer` | onda B: desfaz a aprovação ainda na janela (`DecisaoDoDono::desfazer`, origem celular); o cartão volta para decidir; erro em `errors.desfazer` + `errors.tarefa`; tarefa de outra empresa: 404 |
+| POST | `/forja/motor/celular/lote/{lote}/desfazer` | `forja.motor.celular.lote.desfazer` | onda B: desfaz o lote inteiro (`desfazerLote`, origem celular), só se todos ainda estão na janela; erro em `errors.desfazer` |
 
 Grupo `forja/motor/celular` com `web` e `throttle:60,1`, **sem** `auth` (de propósito); a rota de
 entrada tem `signed`. Controller: `CelularController` (estende o `MotorController` só para montar o
@@ -113,4 +117,9 @@ Desde a US-FORJA-014 ("Avisos no meu WhatsApp", na tela do computador):
 - **Vazio:** "Tudo decidido por hoje. Quando o motor tiver algo novo, você recebe outro aviso."
 - **Com cartões:** um cartão por proposta, e a barra fixa "Aprovar as N mensagens" quando há 2 ou mais prontas.
 - **Depois de decidir:** a tela volta sem o cartão decidido e com a frase do resultado no topo.
+- **Acabou de aprovar (onda B):** no topo, cada aprovação ainda na janela de desfazer (um cartão ou
+  o lote) com "Aprovada: dá para desfazer até HH:MM" (hora de Brasília) e um botão grande Desfazer
+  (ou "Desfazer o lote") com o tempo que falta. A contagem roda no aparelho, sem pedir nada ao
+  servidor. Quando o tempo acaba, o botão some e a linha diz "O tempo para desfazer acabou. A ação
+  segue na próxima rodada." Desfazer devolve o cartão para a lista desta tela, com a frase do resultado.
 - **Erro:** no próprio cartão (`role="alert"`) ou no topo, para o lote.

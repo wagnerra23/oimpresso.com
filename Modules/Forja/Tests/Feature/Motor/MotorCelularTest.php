@@ -34,7 +34,8 @@ uses(Tests\TestCase::class);
  *
  * Duas empresas (1 e 2, nunca a 4). Donos: usuário 7 na empresa 1 e 8 na empresa 2 (dublê de
  * DonoDaEmpresa: a lane sqlite não tem as tabelas de papéis). Era-sqlite: tabelas sintéticas.
- * Casos em Resources/js/Pages/Forja/Motor/Celular.casos.md (UC-MOTOR-150..159).
+ * Casos em Resources/js/Pages/Forja/Motor/Celular.casos.md (UC-MOTOR-150..159; onda B, desfazer
+ * pelo celular: UC-MOTOR-220..222).
  *
  * @covers-us US-FORJA-013
  * @covers-us US-FORJA-014
@@ -50,6 +51,7 @@ function celMotorMigrations(): array
         require $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php',
         require $dir.'2026_12_12_510000_motor_fase4_aviso_dono_celular.php',
         require $dir.'2026_12_12_600000_motor_avisos_whatsapp_do_dono.php',
+        require $dir.'2026_12_13_100000_forja_motor_desfazer_aprovacao.php',
     ];
 }
 
@@ -531,4 +533,147 @@ it('UC-MOTOR-159 · recusar pelo celular pede motivo e guarda a origem; rotas e 
     expect($m[0])->toContain('$this->empresaDoDono($request)')
         ->and($m[0])->toContain("\$campos = ['resumo_whatsapp' => \$ligado]")
         ->and($m[0])->toContain("updateOrCreate(['business_id' => \$businessId], \$campos)");
+});
+
+// ── Onda B: desfazer pelo celular ───────────────────────────────────────────────
+
+/** Aprova pelo celular (link da empresa 1 já aberto), com o hash do texto visto. */
+function celMotorAprovar($t, Tarefa $tarefa): void
+{
+    $t->post('/forja/motor/celular/'.$tarefa->id.'/decidir', ['decisao' => 'aprovar', 'preparado_hash' => celMotorCartao(1, $tarefa)['hash']])
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasNoErrors();
+}
+
+it('UC-MOTOR-220 · aprovar no celular abre a janela e a tela traz o que dá para desfazer, só da própria empresa', function () {
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $ana = celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
+    $carla = celMotorTarefa(1, 12, [5 => 200.0]);
+    $daOutra = celMotorTarefa(2, 20, [3 => 7000.0]);
+    // A empresa 2 também aprovou agora: a janela dela não aparece para a empresa 1.
+    $hashOutra = celMotorCartao(2, $daOutra)['hash'];
+    app(ContextoEmpresa::class)->comEmpresa(2, fn () => app(DecisaoDoDono::class)->decidir(2, (int) $daOutra->id, 'aprovar', 8, null, $hashOutra));
+    expect($daOutra->refresh()->desfazer_ate)->not->toBeNull();
+
+    $this->get(celMotorLink())->assertRedirect();
+    expect(celMotorInertia($this, '/forja/motor/celular')->json('props.desfazer'))->toBe([]);
+
+    celMotorAprovar($this, $ana);
+    $ate = Carbon::now()->addMinutes(5);
+    expect($ana->refresh()->desfazer_ate?->equalTo($ate))->toBeTrue();
+
+    $r = celMotorInertia($this, '/forja/motor/celular')->assertOk();
+    expect($r->json('props.desfazer'))->toBe([[
+        'lote'    => null,
+        'ate'     => $ana->desfazer_ate->toIso8601String(),
+        'tarefas' => [['id' => (int) $ana->id, 'titulo' => 'Cobrar cliente 10', 'cliente' => 'Cliente 10']],
+    ]])->and(array_column($r->json('props.cartoes'), 'id'))->toBe([(int) $carla->id]);
+
+    // Lote pelo celular: um grupo só, com o mesmo lote nas tarefas, e a frase diz que dá para desfazer.
+    $this->post('/forja/motor/celular/lote', ['itens' => [['tarefa' => $carla->id, 'preparado_hash' => celMotorCartao(1, $carla)['hash']]]])
+        ->assertSessionHasNoErrors();
+    $lote = (string) $carla->refresh()->lote_id;
+    expect($lote)->not->toBe('');
+    $grupos = celMotorInertia($this, '/forja/motor/celular')->json('props.desfazer');
+    expect($grupos)->toHaveCount(2)
+        ->and(collect($grupos)->firstWhere('lote', $lote)['tarefas'])->toBe([['id' => (int) $carla->id, 'titulo' => 'Cobrar cliente 12', 'cliente' => 'Cliente 12']])
+        ->and(collect($grupos)->pluck('tarefas.*.id')->flatten()->all())->not->toContain((int) $daOutra->id);
+
+    // A empresa 2 vê só a dela, pelo link dela.
+    $this->get(celMotorLink(2, 8))->assertRedirect();
+    expect(collect(celMotorInertia($this, '/forja/motor/celular')->json('props.desfazer'))->pluck('tarefas.*.id')->flatten()->all())
+        ->toBe([(int) $daOutra->id]);
+
+    // Passado o tempo, a janela sai das props (a ação segue na rodada de sempre).
+    Carbon::setTestNow(now()->addMinutes(6));
+    expect(celMotorInertia($this, '/forja/motor/celular')->json('props.desfazer'))->toBe([]);
+});
+
+it('UC-MOTOR-221 · desfazer pelo celular devolve o cartão para decidir na mesma tela, sozinho ou o lote', function () {
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $ana = celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
+    $carla = celMotorTarefa(1, 12, [5 => 200.0]);
+    $ana2 = celMotorTarefa(1, 10, [1 => 3000.0], ['chave' => 'cliente:10b', 'pontuacao' => 10.0]);
+    $this->get(celMotorLink())->assertRedirect();
+
+    celMotorAprovar($this, $ana);
+    $recibo = (int) $ana->refresh()->aprovacao_id;
+    $this->post('/forja/motor/celular/'.$ana->id.'/desfazer')
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', ['success' => 1, 'msg' => 'Desfeito. O cartão voltou para você decidir; nada saiu.']);
+
+    expect($ana->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and($ana->desfazer_ate)->toBeNull()
+        ->and($ana->aprovacao_id)->toBeNull()
+        ->and($ana->explicacao['desfeitas'][0]['origem'])->toBe(DecisaoDoDono::ORIGEM_CELULAR)
+        ->and((int) $ana->explicacao['desfeitas'][0]['por'])->toBe(7)
+        ->and(DB::table('jana_acao_aprovacoes')->where('id', $recibo)->value('status'))->toBe(DecisaoDoDono::RECIBO_DESFEITO);
+    $r = celMotorInertia($this, '/forja/motor/celular');
+    expect($r->json('props.desfazer'))->toBe([])
+        ->and(array_column($r->json('props.cartoes'), 'id'))->toContain((int) $ana->id);
+
+    // Lote de dois: "Desfazer o lote" devolve os dois.
+    $this->post('/forja/motor/celular/lote', ['itens' => [
+        ['tarefa' => $carla->id, 'preparado_hash' => celMotorCartao(1, $carla)['hash']],
+        ['tarefa' => $ana2->id, 'preparado_hash' => celMotorCartao(1, $ana2)['hash']],
+    ]])->assertSessionHasNoErrors();
+    $lote = (string) $carla->refresh()->lote_id;
+    expect($ana2->refresh()->lote_id)->toBe($lote);
+
+    $this->post('/forja/motor/celular/lote/'.$lote.'/desfazer')
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', ['success' => 1, 'msg' => 'Desfeito: 2 cartões voltaram para você decidir. Nada saiu.']);
+    expect($carla->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and($ana2->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and($carla->explicacao['desfeitas'][0]['lote_id'])->toBe($lote)
+        ->and($carla->explicacao['desfeitas'][0]['origem'])->toBe(DecisaoDoDono::ORIGEM_CELULAR);
+    expect(array_column(celMotorInertia($this, '/forja/motor/celular')->json('props.cartoes'), 'id'))
+        ->toContain((int) $carla->id)->toContain((int) $ana2->id);
+});
+
+it('UC-MOTOR-222 · desfazer pelo celular fora da janela, já feita ou de outra empresa é recusado em português claro', function () {
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $ana = celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
+    $carla = celMotorTarefa(1, 12, [5 => 200.0]);
+    $daOutra = celMotorTarefa(2, 20, [3 => 7000.0]);
+    $hashOutra = celMotorCartao(2, $daOutra)['hash'];
+    $loteOutra = app(ContextoEmpresa::class)->comEmpresa(2, fn () => app(DecisaoDoDono::class)->aprovarLote(2, [['tarefa' => $daOutra->id, 'preparado_hash' => $hashOutra]], 8))['lote'];
+
+    // Sem o link (nem login): 403, nada volta.
+    $this->post('/forja/motor/celular/'.$daOutra->id.'/desfazer')->assertForbidden();
+    $this->post('/forja/motor/celular/lote/'.$loteOutra.'/desfazer')->assertForbidden();
+
+    $this->get(celMotorLink())->assertRedirect();
+    celMotorAprovar($this, $ana);
+    celMotorAprovar($this, $carla);
+
+    // Tarefa ou lote de outra empresa: 404 e "não achei"; a aprovação da empresa 2 fica.
+    $this->post('/forja/motor/celular/'.$daOutra->id.'/desfazer')->assertNotFound();
+    $this->post('/forja/motor/celular/lote/'.$loteOutra.'/desfazer')
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasErrors(['desfazer' => 'Não achei esse lote para desfazer.']);
+    expect($daOutra->refresh()->status)->toBe(Tarefa::APROVADA);
+
+    // Já feita: recusa com o motivo, no cartão certo.
+    DB::table('forja_motor_tarefas')->where('id', $carla->id)->update(['executada_em' => now()]);
+    $this->post('/forja/motor/celular/'.$carla->id.'/desfazer')
+        ->assertSessionHasErrors(['desfazer' => 'Esta ação já foi feita: não dá mais para desfazer.', 'tarefa' => (string) $carla->id]);
+    expect($carla->refresh()->status)->toBe(Tarefa::APROVADA);
+
+    // Tempo acabou: recusa, e a ação segue aprovada para a próxima rodada.
+    Carbon::setTestNow(now()->addMinutes(5)->addSecond());
+    $this->post('/forja/motor/celular/'.$ana->id.'/desfazer')
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasErrors(['desfazer' => 'O tempo para desfazer acabou. A ação segue na próxima rodada.']);
+    expect($ana->refresh()->status)->toBe(Tarefa::APROVADA)
+        ->and($ana->aprovacao_id)->not->toBeNull();
+
+    // Rotas do celular, sem o login do sistema, com o lote só em formato de UUID.
+    foreach (['forja.motor.celular.desfazer', 'forja.motor.celular.lote.desfazer'] as $nome) {
+        expect(Route::has($nome))->toBeTrue("rota {$nome} sumiu");
+        expect(Route::getRoutes()->getByName($nome)->gatherMiddleware())->not->toContain('auth');
+    }
+    $this->post('/forja/motor/celular/lote/nao-e-lote/desfazer')->assertNotFound();
 });
