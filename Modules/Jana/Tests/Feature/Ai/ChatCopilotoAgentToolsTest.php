@@ -170,7 +170,7 @@ function ucMotor179Contrato(): ConversaDoMotor
         {
             $this->perguntas[] = [$businessId, $userId, $pergunta];
 
-            return ['resposta' => 'Você tem 2 cobranças esperando, R$ 1.500,00 em jogo.', 'acoes' => [], 'atendida' => true];
+            return ['resposta' => 'Você tem 2 cobranças esperando, [total] em jogo.', 'acoes' => [], 'atendida' => true];
         }
     };
 }
@@ -247,7 +247,7 @@ it('UC-MOTOR-179 — Tier 0: empresa e usuário vêm da conversa; o que o LLM ma
     $r = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 
     expect($contrato->perguntas)->toBe([[2, UC_MOTOR_179_DONO, 'o que preciso decidir hoje?']])
-        ->and($r['resposta'])->toContain('R$ 1.500,00')
+        ->and($r['resposta'])->toContain('[total]')
         ->and($r['atendida'])->toBeTrue();
 
     // O LLM não tem campo para empresa nem usuário: só os do constructor existem.
@@ -279,7 +279,7 @@ it('UC-MOTOR-179 — quem não é dono recebe a recusa; a resposta do dono vira 
     RateLimiter::clear(ConversaComDono::chaveDoLimite(UC_MOTOR_179_DONO));
     $conversa = Mockery::mock(ConversaComDono::class)->makePartial();
     $conversa->shouldReceive('responder')->once()->andReturn([
-        'resposta'     => 'Primeiro: cobrar a Gráfica Alfa, R$ 900,00.',
+        'resposta'     => 'Primeiro: cobrar a Gráfica Alfa, [valor].',
         'fontes'       => [['tipo' => 'tarefa', 'id' => 7]],
         'redigido_por' => 'regra',
         'acoes'        => [
@@ -301,7 +301,7 @@ it('UC-MOTOR-179 — quem não é dono recebe a recusa; a resposta do dono vira 
     $r = $motor->perguntar(1, UC_MOTOR_179_DONO, 'o que faço hoje?');
 
     expect($r['atendida'])->toBeTrue()
-        ->and($r['resposta'])->toBe('Primeiro: cobrar a Gráfica Alfa, R$ 900,00.')
+        ->and($r['resposta'])->toBe('Primeiro: cobrar a Gráfica Alfa, [valor].')
         ->and($r['acoes'])->toHaveCount(2)
         ->and($r['acoes'][0]['url'])->toContain('/forja/motor?ver=tudo&cartao=7')
         ->and($r['acoes'][1]['url'])->toEndWith('/forja/motor');
