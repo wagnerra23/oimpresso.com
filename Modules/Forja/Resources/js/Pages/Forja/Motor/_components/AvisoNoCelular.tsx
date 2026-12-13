@@ -6,7 +6,9 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
@@ -19,6 +21,8 @@ export type AvisoCelular = {
   hora?: string;
   horarios?: string[];
   problema?: string | null;
+  // Falta o celular: o que o sistema já conhece do dono, para ele só confirmar (sem formulário).
+  celular?: { valor: string | null; tela: string | null; confirma: boolean } | null;
 };
 
 export default function AvisoNoCelular({ aviso }: { aviso: AvisoCelular }) {
@@ -27,6 +31,17 @@ export default function AvisoNoCelular({ aviso }: { aviso: AvisoCelular }) {
   const ligado = aviso.empresa && aviso.sistema;
   const horarios = aviso.horarios ?? [];
   const hora = aviso.hora ?? horarios[0] ?? '06:00';
+  const celular = aviso.celular ?? null;
+  const [digitado, setDigitado] = useState('');
+
+  const confirmar = (numero: string) => {
+    setSalvando(true);
+    router.post(
+      '/forja/motor/aviso-celular/celular',
+      { celular: numero },
+      { preserveScroll: true, onFinish: () => setSalvando(false) },
+    );
+  };
 
   const salvar = (dados: { ligado: boolean; hora?: string }) => {
     setSalvando(true);
@@ -83,6 +98,40 @@ export default function AvisoNoCelular({ aviso }: { aviso: AvisoCelular }) {
           cada 3 horas só quando surgir algo urgente, sem repetir o mesmo cartão. O link abre só a tela de aprovar, vale
           por {aviso.horas} horas e só funciona para você. Responder no WhatsApp devolve um link novo e não aprova nada.
         </p>
+        {celular && celular.confirma && celular.valor && (
+          <div data-contract="aviso-celular-confirmar" className="flex flex-wrap items-center gap-3">
+            <span>
+              Seu celular: <strong>{celular.tela ?? celular.valor}</strong>
+            </span>
+            <Button size="sm" disabled={salvando} onClick={() => confirmar(celular.valor ?? '')}>
+              Confirmar
+            </Button>
+          </div>
+        )}
+        {celular && celular.confirma && !celular.valor && (
+          <div data-contract="aviso-celular-confirmar" className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="motor-aviso-celular-numero" className="font-normal">
+                Seu celular com DDD
+              </Label>
+              <Input
+                id="motor-aviso-celular-numero"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                className="w-48"
+                value={digitado}
+                onChange={(e) => setDigitado(e.target.value)}
+              />
+            </div>
+            <Button size="sm" disabled={salvando || digitado.trim() === ''} onClick={() => confirmar(digitado)}>
+              Confirmar
+            </Button>
+          </div>
+        )}
+        {celular && !celular.confirma && (
+          <p className="text-xs text-muted-foreground">Só o dono cadastrado na empresa confirma o celular dele.</p>
+        )}
         {(erro ?? aviso.problema) && (
           <p role="alert" className="text-xs font-medium text-destructive">
             {erro ?? `Nada vai sair ainda: ${aviso.problema}.`}

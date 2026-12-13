@@ -364,6 +364,9 @@ class AppServiceProvider extends ServiceProvider
         // Projetos e emendas da Captação vistos pela associação (D5 · ADR 0485): a Captação registra
         // a implementação real; sem ela, a associação não mostra projeto nem emenda.
         $this->app->bindIf(\App\Contracts\Rede\ProjetosDaCaptacao::class, \App\Contracts\Rede\Nulo\SemProjetosDaCaptacao::class);
+        // A Jana pergunta ao motor de decisão, só leitura (UC-MOTOR-179): a Forja registra a
+        // implementação real; sem ela, ninguém tem o motor e a Jana nem oferece a pergunta.
+        $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
     }
 
     /**

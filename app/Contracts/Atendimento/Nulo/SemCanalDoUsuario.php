@@ -21,4 +21,14 @@ final class SemCanalDoUsuario implements CanalDoUsuarioWhatsapp
     {
         return $this->situacao($businessId, $userId);
     }
+
+    public function celularSugerido(int $businessId, int $userId): ?string
+    {
+        return null;
+    }
+
+    public function confirmarCelular(int $businessId, int $userId, string $celular): array
+    {
+        return $this->situacao($businessId, $userId);
+    }
 }

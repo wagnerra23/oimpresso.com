@@ -32,7 +32,7 @@ uses(Tests\TestCase::class);
  * O canal é FALSO em todos os casos (dublê de `AvisaUsuarioWhatsapp`): nenhuma mensagem sai.
  * Duas empresas (1 e 2, nunca a 4). Donos: usuário 7 na empresa 1 e 8 na empresa 2 (dublê de
  * DonoDaEmpresa: a lane sqlite não tem as tabelas de papéis). Era-sqlite: tabelas sintéticas.
- * Casos em Resources/js/Pages/Forja/Motor/Index.casos.md (UC-MOTOR-170..175).
+ * Casos em Resources/js/Pages/Forja/Motor/Index.casos.md (UC-MOTOR-170..175 e 178).
  *
  * @covers-us US-FORJA-014
  */
@@ -333,6 +333,16 @@ it('UC-MOTOR-173 · celular do dono igual ao número do canal: nada sai e a tela
         {
             return $this->situacao($businessId, $userId);
         }
+
+        public function celularSugerido(int $businessId, int $userId): ?string
+        {
+            return null;
+        }
+
+        public function confirmarCelular(int $businessId, int $userId, string $celular): array
+        {
+            return $this->situacao($businessId, $userId);
+        }
     });
     waDonoLigar(1, '07:30');
     $t = waDonoTarefa(1, 'Cobrar Ana Souza', 3500.0, ['aviso' => 'imediato']);
@@ -440,4 +450,80 @@ it('UC-MOTOR-175 · isolamento: cartões e avisos de uma empresa nunca vão ao d
         ->and($da2['user_id'])->toBe(8)
         ->and($da2['texto'])->toContain('Cobrar cliente da Dois', '/entrar/2/8')
         ->and($da2['texto'])->not->toContain('Cobrar cliente da Um');
+});
+
+it('UC-MOTOR-178 · sem celular, a tela traz o número que o sistema conhece e só o dono confirma, sem formulário', function () {
+    $canal = new class implements CanalDoUsuarioWhatsapp {
+        /** @var list<array{int, int, string}> */
+        public array $confirmados = [];
+
+        public bool $temCelular = false;
+
+        public function situacao(int $businessId, int $userId): array
+        {
+            return $this->temCelular ? ['pronto' => true, 'motivo' => null] : ['pronto' => false, 'motivo' => 'sem_celular'];
+        }
+
+        public function reservar(int $businessId, int $userId): array
+        {
+            return $this->situacao($businessId, $userId);
+        }
+
+        public function celularSugerido(int $businessId, int $userId): ?string
+        {
+            return $businessId === 1 && $userId === 7 ? '5548997775555' : null;
+        }
+
+        public function confirmarCelular(int $businessId, int $userId, string $celular): array
+        {
+            $this->confirmados[] = [$businessId, $userId, $celular];
+            $this->temCelular = true;
+
+            return $this->situacao($businessId, $userId);
+        }
+    };
+    app()->instance(CanalDoUsuarioWhatsapp::class, $canal);
+    waDonoLigar(1, '07:30');
+
+    // A tela: o número pronto, formatado, e o Confirmar só para o dono.
+    $tela = new ReflectionMethod(MotorController::class, 'avisoParaTela');
+    $doDono = $tela->invoke(app(MotorController::class), 1, 7);
+    expect($doDono['problema'])->toBe('confirme o seu celular aqui embaixo')
+        ->and($doDono['celular'])->toBe(['valor' => '5548997775555', 'tela' => '(48) 99777-5555', 'confirma' => true])
+        ->and($tela->invoke(app(MotorController::class), 1, 99)['celular']['confirma'])->toBeFalse();
+    expect(MotorController::celularParaTela('48 3222-1111'))->toBe('48 3222-1111');
+
+    $pedido = function (int $quem) {
+        $u = new class extends Autenticavel {
+            public function hasRole(string $papel): bool
+            {
+                return $papel === 'Admin#1';
+            }
+
+            public function can($abilities, $arguments = []): bool
+            {
+                return false;
+            }
+        };
+        $u->setAttribute('id', $quem);
+        $req = Request::create('/forja/motor/aviso-celular/celular', 'POST', ['celular' => '5548997775555']);
+        $sessao = app('session')->driver();
+        $sessao->put('user.business_id', 1);
+        $req->setLaravelSession($sessao);
+        $req->setUserResolver(fn () => $u);
+
+        return $req;
+    };
+
+    // Outro administrador da empresa não confirma o celular do dono.
+    app(MotorController::class)->confirmarCelular($pedido(99));
+    expect($canal->confirmados)->toBe([])
+        ->and((string) session('errors')->first('aviso_celular'))->toContain('Só o dono cadastrado');
+
+    // O dono confirma com um toque: o canal recebe o número da tela.
+    session()->forget('errors');
+    app(MotorController::class)->confirmarCelular($pedido(7));
+    expect($canal->confirmados)->toBe([[1, 7, '5548997775555']])
+        ->and(session('status')['msg'] ?? null)->toContain('Celular confirmado')
+        ->and($tela->invoke(app(MotorController::class), 1, 7)['celular'])->toBeNull();
 });

@@ -8,6 +8,7 @@ use App\Contracts\Atendimento\AvisaUsuarioWhatsapp;
 use App\Contracts\Atendimento\CanalDoUsuarioWhatsapp;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Liga os contratos do núcleo `AvisaUsuarioWhatsapp` e `CanalDoUsuarioWhatsapp` (US-FORJA-014) ao
@@ -26,6 +27,11 @@ use Illuminate\Support\Facades\Log;
  *
  * Com tudo certo, o celular do dono vira número interno da empresa ({@see NumerosInternos}): a conversa
  * dele some da caixa de entrada e o robô de menu não responde a ele.
+ *
+ * Sem celular que sirva, o dono não preenche formulário: {@see celularSugerido()} procura o que o
+ * sistema já sabe dele (o outro número do cadastro dele, `users.alt_number`, e o celular das lojas da
+ * empresa em `business_locations`), só formato de celular e nunca o número do canal nem o da família;
+ * a tela mostra e o dono só confirma ({@see confirmarCelular()}).
  */
 final class AvisoAoDonoPeloNotificador implements AvisaUsuarioWhatsapp, CanalDoUsuarioWhatsapp
 {
@@ -67,6 +73,88 @@ final class AvisoAoDonoPeloNotificador implements AvisaUsuarioWhatsapp, CanalDoU
         }
 
         return ['pronto' => $c['motivo'] === null, 'motivo' => $c['motivo']];
+    }
+
+    public function celularSugerido(int $businessId, int $userId): ?string
+    {
+        $c = $this->conferir($businessId, $userId);
+        if ($c['motivo'] === 'nao_e_o_dono') {
+            return null;
+        }
+        if ($c['motivo'] !== 'sem_celular' && $c['motivo'] !== 'mesmo_numero_do_canal') {
+            return $c['celular']; // o do cadastro já serve
+        }
+
+        $canal = $this->notificador->canalDeSaida($businessId);
+        $doCanal = (string) ($canal->display_identifier ?? '');
+        foreach ($this->candidatos($businessId, $userId) as $numero) {
+            if (! self::pareceCelular($numero)) {
+                continue;
+            }
+            if ($doCanal !== '' && NumerosInternos::mesmoNumero($numero, $doCanal)) {
+                continue;
+            }
+
+            return trim($numero);
+        }
+
+        return null;
+    }
+
+    public function confirmarCelular(int $businessId, int $userId, string $celular): array
+    {
+        $c = $this->conferir($businessId, $userId);
+        if ($c['motivo'] === 'nao_e_o_dono') {
+            return ['pronto' => false, 'motivo' => 'nao_e_o_dono'];
+        }
+        // Nunca troca um celular que já funciona: só grava quando falta ou é o próprio número do canal.
+        if ($c['motivo'] === 'sem_celular' || $c['motivo'] === 'mesmo_numero_do_canal') {
+            $celular = trim($celular);
+            $digitos = NumerosInternos::digitos($celular);
+            if ($digitos === null || strlen($digitos) > 15) {
+                return ['pronto' => false, 'motivo' => 'celular_invalido'];
+            }
+            $canal = $this->notificador->canalDeSaida($businessId);
+            if ($canal !== null && NumerosInternos::mesmoNumero($celular, (string) ($canal->display_identifier ?? ''))) {
+                return ['pronto' => false, 'motivo' => 'mesmo_numero_do_canal'];
+            }
+            DB::table('users')->where('id', $userId)->where('business_id', $businessId)
+                ->update(['contact_number' => mb_strlen($celular) <= 20 ? $celular : $digitos]);
+            Log::info('[whatsapp.aviso_dono] celular confirmado pelo dono', ['business_id' => $businessId, 'user_id' => $userId]);
+        }
+
+        return $this->reservar($businessId, $userId);
+    }
+
+    /**
+     * O que o sistema já sabe do dono, na ordem de confiança. Nunca `family_number` (é de outra pessoa).
+     *
+     * @return list<string>
+     */
+    private function candidatos(int $businessId, int $userId): array
+    {
+        $numeros = [];
+        if (Schema::hasColumn('users', 'alt_number')) {
+            $alt = DB::table('users')->where('id', $userId)->where('business_id', $businessId)->value('alt_number');
+            $numeros[] = is_string($alt) ? $alt : '';
+        }
+        if (Schema::hasTable('business_locations')) {
+            $lojas = DB::table('business_locations')->where('business_id', $businessId)->orderBy('id')->limit(20)->get(['mobile', 'alternate_number']);
+            foreach ($lojas as $loja) {
+                $numeros[] = is_string($loja->mobile ?? null) ? $loja->mobile : '';
+                $numeros[] = is_string($loja->alternate_number ?? null) ? $loja->alternate_number : '';
+            }
+        }
+
+        return array_values(array_filter($numeros, fn (string $n) => trim($n) !== ''));
+    }
+
+    /** Celular do Brasil: 55 + DDD + 9 + 8 dígitos. Fixo não recebe WhatsApp do aviso com certeza. */
+    private static function pareceCelular(string $numero): bool
+    {
+        $d = NumerosInternos::digitos($numero);
+
+        return $d !== null && strlen($d) === 13 && str_starts_with($d, '55') && $d[4] === '9';
     }
 
     /**

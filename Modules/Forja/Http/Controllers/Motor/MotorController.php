@@ -148,7 +148,7 @@ class MotorController extends Controller
             'conversa'      => $this->conversaRecente($businessId),
             'sugestoes'     => app(SugestoesDoDono::class)->sugestoes($businessId),
             'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
-            'avisoCelular'  => $this->avisoParaTela($businessId),
+            'avisoCelular'  => $this->avisoParaTela($businessId, (int) $request->user()->id),
         ]);
     }
 
@@ -381,12 +381,51 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Avisos no WhatsApp ligados. O resumo chega às '.$hora.' e, das 9h às 22h, um aviso a cada 3 horas só quando surgir algo urgente.']);
     }
 
+    /**
+     * O dono confirma o celular que a tela já mostrou (US-FORJA-014): nada de formulário. Só o próprio
+     * dono confirma o celular dele; o canal guarda no cadastro só quando ainda não há celular que
+     * sirva e reserva o número como interno da empresa.
+     */
+    public function confirmarCelular(Request $request): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate(['celular' => ['required', 'string', 'max:30']]);
+        $userId = (int) $request->user()->id;
+        $dono = app(DonoDaEmpresa::class)->doNegocio($businessId);
+        if ($dono === null || $dono !== $userId) {
+            return back()->withErrors(['aviso_celular' => 'Só o dono cadastrado na empresa confirma o celular dele.']);
+        }
+
+        $r = app(CanalDoUsuarioWhatsapp::class)->confirmarCelular($businessId, $userId, (string) $dados['celular']);
+        Log::info('forja.motor.aviso_celular.celular_confirmado', ['business_id' => $businessId, 'user_id' => $userId, 'pronto' => $r['pronto'], 'motivo' => $r['motivo']]);
+        if (! $r['pronto']) {
+            return back()->withErrors(['aviso_celular' => 'Nada vai sair ainda: '.self::motivoDoCanal($r['motivo']).'.']);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Celular confirmado. Os avisos do motor chegam nele pelo WhatsApp da empresa.']);
+    }
+
+    /** Celular para mostrar ao dono: (48) 99999-1234 quando é do Brasil; senão, como veio. */
+    public static function celularParaTela(string $numero): string
+    {
+        $d = preg_replace('/\D+/', '', $numero) ?? '';
+        if (strlen($d) === 13 && str_starts_with($d, '55')) {
+            $d = substr($d, 2);
+        }
+        if (strlen($d) === 11) {
+            return '('.substr($d, 0, 2).') '.substr($d, 2, 5).'-'.substr($d, 7);
+        }
+
+        return trim($numero);
+    }
+
     /** O que falta para o aviso sair, em palavras para o dono. */
     public static function motivoDoCanal(?string $motivo): string
     {
         return match ($motivo) {
             'mesmo_numero_do_canal' => 'o celular do dono precisa ser diferente do número do canal',
-            'sem_celular'           => 'cadastre o seu celular no seu usuário (Contato)',
+            'sem_celular'           => 'confirme o seu celular aqui embaixo',
+            'celular_invalido'      => 'esse número não parece um celular; confira os dígitos com o DDD',
             'sem_canal'             => 'conecte um número de WhatsApp da empresa como canal de saída padrão',
             'nao_e_o_dono'          => 'o aviso vai só para o dono cadastrado na empresa',
             'so_log'                => 'o WhatsApp não está ativo nesta instalação',
@@ -395,15 +434,26 @@ class MotorController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function avisoParaTela(int $businessId): array
+    private function avisoParaTela(int $businessId, int $quemVe): array
     {
         $politica = Politica::query()->where('business_id', $businessId)->first(['resumo_whatsapp', 'hora_resumo']);
         $ligado = (bool) ($politica?->resumo_whatsapp ?? false);
         $canal = null;
+        $celular = null;
         if ($ligado) {
             $dono = app(DonoDaEmpresa::class)->doNegocio($businessId);
-            $situacao = $dono !== null ? app(CanalDoUsuarioWhatsapp::class)->situacao($businessId, $dono) : ['pronto' => false, 'motivo' => 'nao_e_o_dono'];
+            $contrato = app(CanalDoUsuarioWhatsapp::class);
+            $situacao = $dono !== null ? $contrato->situacao($businessId, $dono) : ['pronto' => false, 'motivo' => 'nao_e_o_dono'];
             $canal = $situacao['pronto'] ? null : self::motivoDoCanal($situacao['motivo']);
+            // Falta o celular: a tela já traz o que o sistema conhece do dono; ele só confirma.
+            if ($dono !== null && in_array($situacao['motivo'], ['sem_celular', 'mesmo_numero_do_canal'], true)) {
+                $sugerido = $contrato->celularSugerido($businessId, $dono);
+                $celular = [
+                    'valor'     => $sugerido,
+                    'tela'      => $sugerido !== null ? self::celularParaTela($sugerido) : null,
+                    'confirma'  => $dono === $quemVe,
+                ];
+            }
         }
 
         return [
@@ -413,6 +463,7 @@ class MotorController extends Controller
             'hora'      => AvisoAoDonoNoCelular::horaDoResumo($politica?->hora_resumo),
             'horarios'  => AvisoAoDonoNoCelular::horariosDoResumo(),
             'problema'  => $canal,
+            'celular'   => $celular,
         ];
     }
 
