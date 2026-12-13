@@ -367,6 +367,11 @@ class AppServiceProvider extends ServiceProvider
         // A Jana pergunta ao motor de decisão, só leitura (UC-MOTOR-179): a Forja registra a
         // implementação real; sem ela, ninguém tem o motor e a Jana nem oferece a pergunta.
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
+        // Núcleo da gráfica V3 (US-SELL-083): a gaveta da venda mostra o painel da produção e o
+        // cartão do gerente. A Produção e a Forja registram as implementações reais; sem elas, a
+        // gaveta não mostra nem um nem outro.
+        $this->app->bindIf(\App\Contracts\Producao\ProducaoDaVenda::class, \App\Contracts\Producao\Nulo\SemProducaoDaVenda::class);
+        $this->app->bindIf(\App\Contracts\Motor\CartoesDoTrabalho::class, \App\Contracts\Motor\Nulo\SemCartoesDoTrabalho::class);
         // Mensagem do motor a FUNCIONÁRIO, depois da aprovação do dono no cartão (US-FORJA-014, onda B):
         // o Whatsapp registra o canal de verdade; sem ele, só fica no log e nada sai.
         $this->app->bindIf(\App\Contracts\Atendimento\AvisaFuncionarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoFuncionario::class);
