@@ -26,17 +26,17 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1390,
-    "edges": 1886,
+    "nodes": 1393,
+    "edges": 1889,
     "by_node_type": {
       "module": 63,
-      "table": 173,
+      "table": 176,
       "adr": 178,
       "component": 850,
       "api": 126
     },
     "by_edge_type": {
-      "ownsTable": 146,
+      "ownsTable": 149,
       "ownsLegacyView": 13,
       "consumesTable": 28,
       "providesApi": 130,
@@ -5194,7 +5194,7 @@
       "type": "component",
       "module": "Forja",
       "name": "CelularController + LinkDoCelular + AvisoAoDonoNoCelular",
-      "desc": "decisões do dia no celular do dono (/forja/motor/celular, motor fase 4): link assinado de 12 h (GET forja/motor/celular/entrar/{business}/{user}, middleware signed) que NÃO faz login e só abre esta tela; aprovar pelo hash do texto visto, editar texto, recusar com motivo e aprovar as mensagens em lote pela mesma DecisaoDoDono, com origem celular no recibo; aviso diário ao dono (forja:motor:aviso-celular, de hora em hora em dia útil 08h–18h, desligado por padrão na config e na política da empresa, 1 por dia por dono em forja_motor_avisos_dono) pelo contrato AvisaUsuarioWhatsapp, que hoje só registra no log"
+      "desc": "decisões do dia no celular do dono (/forja/motor/celular, motor fase 4): link assinado de 12 h (GET forja/motor/celular/entrar/{business}/{user}, middleware signed) que NÃO faz login e só abre esta tela; aprovar pelo hash do texto visto, editar texto, recusar com motivo e aprovar as mensagens em lote pela mesma DecisaoDoDono, com origem celular no recibo; avisos no WhatsApp do dono (US-FORJA-014: forja:motor:aviso-celular a cada 15 min; resumo da manhã na hora escolhida no fuso da empresa, check-in de 3 em 3 horas 9h–22h só com cartão urgente novo e link novo quando o dono responde, que nunca aprova nada; desligado por padrão na política da empresa, a config é só a chave geral de emergência; uma linha por aviso em forja_motor_avisos_dono) pelo contrato AvisaUsuarioWhatsapp, implementado pelo módulo Whatsapp (sem ele, só registra no log)"
     },
     {
       "id": "component:Forja/ConferenciaController + ConferenciaDeCobrancas",
@@ -9203,6 +9203,17 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:check",
+      "type": "table",
+      "name": "check",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:cnab_retorno_uploads",
       "type": "table",
       "name": "cnab_retorno_uploads",
@@ -9395,6 +9406,17 @@
       "id": "table:dentro",
       "type": "table",
       "name": "dentro",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:dia",
+      "type": "table",
+      "name": "dia",
       "owners": [
         "Forja"
       ],
@@ -10829,6 +10851,17 @@
       "name": "payment_gateway_credentials",
       "owners": [
         "PaymentGateway"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:por",
+      "type": "table",
+      "name": "por",
+      "owners": [
+        "Forja"
       ],
       "consumers": [],
       "legacy_views": [],
@@ -16480,6 +16513,12 @@
     },
     {
       "from": "module:Forja",
+      "to": "table:check",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
       "to": "table:cowork_handoffs",
       "type": "ownsTable",
       "source": "db_tables_owned"
@@ -16487,6 +16526,12 @@
     {
       "from": "module:Forja",
       "to": "table:dentro",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:dia",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },
@@ -16871,6 +16916,12 @@
     {
       "from": "module:Forja",
       "to": "table:mcp_workflows",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:por",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },

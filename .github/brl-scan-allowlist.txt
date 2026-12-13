@@ -373,3 +373,9 @@ títulos para conferir, somando R$
 ->toContain('- Cliente sem celular: 1 (R$ 
 costuma pagar com 12 dias de atraso (8 de 10 títulos) (tarefa #'.$a->id
 ['detalhe'])->toBe('Furo de R$ 
+# 2026-12-12 — gerente de gabinete (US-FORJA-014 avisos no WhatsApp do dono, US-COPI-152 MCP de negócio):
+# valores fictícios de fixture nas asserções e no caso de uso, empresas 1 e 2 sintéticas. Nenhum é dado de cliente.
+Você tem 2 cobranças para aprovar hoje, total R$ 
+Primeiro: Cobrar Ana Souza (R$ 
+Título grande vence hoje (R$ 
+'conta' => 'R$ 3500.00 × chance

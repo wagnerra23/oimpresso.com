@@ -62,13 +62,25 @@ return [
         'silencio_ja_falei_dias' => 14,
         'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente
         'envio_horario'         => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
-        // Aviso ao DONO no celular (fase 4): "Você tem N cobranças para aprovar hoje, total R$ X: <link>".
-        // Desligado por padrão aqui E na empresa (`forja_motor_politicas.resumo_whatsapp`). Vai para o
-        // usuário interno (o dono), nunca para cliente. Sem canal de WhatsApp para usuário no sistema,
-        // o padrão só registra no log (App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario).
-        // Sem env de propósito (config cacheada lê env como null): ligar é mudar aqui quando o canal existir.
-        'aviso_dono_celular'    => false,
-        'aviso_dono_horario'    => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
+        // Avisos ao DONO no WhatsApp dele (US-FORJA-014), pelo canal de WhatsApp da própria empresa:
+        // resumo da manhã na hora que o dono escolhe e check-in de 3 em 3 horas só com cartão urgente
+        // novo, com o link assinado da tela do celular. Vai só ao dono (`business.owner_id`), nunca a
+        // cliente. QUEM DECIDE é a chave da EMPRESA (`forja_motor_politicas.resumo_whatsapp`, desligada
+        // por padrão; o dono liga em /forja/motor, "Avisos no meu WhatsApp", e escolhe a hora em
+        // `hora_resumo`). Esta aqui é só a chave geral de emergência: false = nenhum aviso sai de
+        // nenhuma empresa. Sem módulo Whatsapp, o padrão só registra no log (SoRegistraAvisoAoUsuario).
+        // Sem env de propósito (config cacheada lê env como null): mudar é mudança de código revisada.
+        'aviso_dono_celular'    => true,
+        // Check-in: dias (ISO, 1 = segunda) e faixa de horas no fuso da EMPRESA (`business.time_zone`).
+        'aviso_dono_horario'    => ['dias' => [1, 2, 3, 4, 5, 6, 7], 'de' => '09:00', 'ate' => '22:00'],
+        'aviso_dono_checkin_horas' => 3,   // um check-in por bloco de N horas a partir de `de`
+        // O resumo da manhã ainda sai até N horas depois da hora escolhida (rodada perdida, canal caído).
+        'aviso_dono_resumo_janela_horas' => 3,
+        // Horas que o dono pode escolher para o resumo (de 30 em 30 min), no fuso da empresa.
+        'aviso_dono_resumo_de'  => '06:00',
+        'aviso_dono_resumo_ate' => '11:30',
+        // Responder no WhatsApp devolve um link novo, no máximo 1 a cada N minutos (nunca aprova nada).
+        'aviso_dono_resposta_minutos' => 2,
         // Validade do link da tela do celular (rota assinada), em horas: de 1 a 24.
         'celular_link_horas'    => 12,
         'avisar_atraso_os_dias_nova_data' => 2,

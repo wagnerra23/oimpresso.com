@@ -307,22 +307,22 @@ class Kernel extends ConsoleKernel
                 );
             });
 
-        // Motor de decisão (fase 4) — aviso ao DONO no celular: "você tem N cobranças para aprovar
-        // hoje, total R$ X" com o link assinado (12 h) da tela /forja/motor/celular. Usuário interno,
-        // nunca cliente. Desligado por padrão (projectmgmt.motor.aviso_dono_celular + a política da
-        // empresa); no máximo 1 por dia por dono (forja_motor_avisos_dono) e só com cartão pendente.
-        // De hora em hora em dia útil, 08h–18h BRT: o primeiro horário com pendência avisa.
+        // Motor de decisão (US-FORJA-014) — avisos ao DONO no WhatsApp dele, pelo canal da própria
+        // empresa: resumo da manhã na hora que ele escolheu e check-in de 3 em 3 h (09h–22h) só com
+        // cartão urgente novo, com o link assinado (12 h) da tela /forja/motor/celular. Usuário
+        // interno, nunca cliente. Desligado por padrão na empresa (forja_motor_politicas.resumo_whatsapp);
+        // a chave do sistema (projectmgmt.motor.aviso_dono_celular) é só de emergência. De 15 em 15 min,
+        // todo dia: a hora e o fuso são de cada empresa, e cada aviso tem uma linha única
+        // (forja_motor_avisos_dono: dia + tipo + bloco), então rodar de novo não repete.
         $schedule->command('forja:motor:aviso-celular --business=all')
-            ->hourly()
-            ->weekdays()
-            ->between('08:00', '18:00')
+            ->everyFifteenMinutes()
             ->timezone('America/Sao_Paulo')
             ->name('forja-motor-aviso-celular')
             ->withoutOverlapping()
             ->environments(['live'])
             ->onFailure(function () {
                 \Illuminate\Support\Facades\Log::channel('single')->error(
-                    'Schedule forja:motor:aviso-celular FALHOU — o dono fica sem o aviso do dia no celular (investigar "forja.motor.aviso_celular" no laravel.log)'
+                    'Schedule forja:motor:aviso-celular FALHOU — o dono fica sem os avisos do motor no WhatsApp (investigar "forja.motor.aviso_celular" no laravel.log)'
                 );
             });
 
