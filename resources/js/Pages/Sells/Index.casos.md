@@ -801,3 +801,11 @@ Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/Fa
 - **Aceite:** Dado um orçamento gravado e quem pode alterar venda · Quando abro a venda na gaveta · Então aparece "Abrir na V3", que reabre o orçamento na V3 com as medidas de cada item (UC-V419) · E numa venda final o botão não aparece · E sem permissão de alterar venda também não.
 - **Teste:** `SellsEditV3MedidasContratoTest.php` — `UC-SH-18 …` (cobre orçamento × venda final; a permissão de alterar segue `direct_sell.update`/`so.update`, sem teste próprio).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-19 · Recebeu no Financeiro, a venda fica paga (ou paga em parte) na lista, sem pagamento inventado `[V0]` `[T0]` `[must]`
+- **Persona:** quem cobra pelo Financeiro (Visão Unificada ou o botão "Receber" da gaveta) e depois olha a lista de vendas.
+- **Como usa:** baixa o título da venda no Financeiro; a lista de vendas, os KPIs "a receber" e o filtro de pagamento passam a mostrar a venda paga ou paga em parte.
+- **Aceite:** Dado a venda final de 60,00 com título de 60,00 · Quando o Financeiro baixa 60,00 · Então `payment_status = paid`, a soma das baixas é 60,00 e a venda não ganha `transaction_payments` · E o título segue quitado (não é cancelado) · Quando baixa só 25,00 · Então `partial`, e o título original fica em 35,00 mesmo depois de o núcleo recalcular a venda · Quando a baixa é estornada · Então volta a `due` · Dado 20,00 já pagos no caixa (que viraram baixa) · Quando o Financeiro baixa os 40,00 restantes · Então `paid`, com 60,00 de baixas (não 80,00) e só o pagamento do caixa na venda · E título ou venda de outra empresa nunca muda.
+- **Âncora de contrato:** `App\Services\Sells\PagamentoDaVendaPeloFinanceiro` (só grava a situação, pela mais avançada entre Financeiro e núcleo, por UPDATE direto sem evento de modelo) · chamado por `UnificadoController::baixar` e pela baixa em lote · `TransactionUtil::updatePaymentStatus` mantém a situação que o Financeiro gravou e ainda sustenta. Fecha a lacuna do passo 8 do UC-V421.
+- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os cinco `UC-SH-19 …`; e o passo 8 do `GraficaVirtualJornadaTest.php` (UC-V421).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

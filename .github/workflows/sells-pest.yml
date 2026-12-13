@@ -35,6 +35,9 @@ on:
       # 2026-12-06 — dente de cálculo de Sells (UC-S02): totalizador + num_uf/num_f (Util.php).
       - 'tests/Feature/Calculo/CalculoValorSellsTest.php'
       - 'app/Utils/Util.php'
+      - 'tests/Unit/Utils/NumUfHeuristicPtBRTest.php'  # UC-V423 num_uf número nativo
+      - 'tests/Unit/Console/TresCasasLidasComoMilharTest.php'  # UC-V423 lista das linhas
+      - 'app/Console/Commands/SellsFinalTotalAuditCommand.php'  # UC-V423 --mode=tres-casas
       - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
       - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
       - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'  # cutover-menu thread 02
@@ -128,6 +131,7 @@ on:
       - 'Modules/PaymentGateway/Services/CobrancaDoAppGateway.php'
       - 'Modules/Financeiro/Models/ContaBancaria.php'
       - 'Modules/Financeiro/Services/UnificadoService.php'
+      - 'Modules/Financeiro/Http/Controllers/UnificadoController.php'  # baixa → situação da venda (UC-SH-19)
       - 'app/Http/Controllers/Api/App/FiscalController.php'
       - 'app/Services/AppLojas/**'
       - 'app/Http/Controllers/BusinessController.php'  # ajustes do app (PR 01 propostas-app)
@@ -243,6 +247,9 @@ jobs:
               - 'tests/fixtures/sells-v3/**'  # fixture da prova dupla da V3 (UC-V380)
               - 'tests/Feature/Calculo/CalculoValorSellsTest.php'  # UC-S02 dente de cálculo
               - 'app/Utils/Util.php'  # num_uf/num_f sob teste no CalculoValorSellsTest
+              - 'tests/Unit/Utils/NumUfHeuristicPtBRTest.php'  # UC-V423
+              - 'tests/Unit/Console/TresCasasLidasComoMilharTest.php'  # UC-V423
+              - 'app/Console/Commands/SellsFinalTotalAuditCommand.php'  # UC-V423
               - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
               - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
               - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'
@@ -385,6 +392,7 @@ jobs:
               - 'Modules/PaymentGateway/Services/CobrancaDoAppGateway.php'
               - 'Modules/Financeiro/Models/ContaBancaria.php'
               - 'Modules/Financeiro/Services/UnificadoService.php'
+              - 'Modules/Financeiro/Http/Controllers/UnificadoController.php'  # baixa → situação da venda (UC-SH-19)
               - 'app/Http/Controllers/Api/App/FiscalController.php'
               - 'app/Services/AppLojas/**'
               - 'app/Http/Controllers/BusinessController.php'  # ajustes do app (PR 01 propostas-app)
@@ -579,6 +587,17 @@ jobs:
         # rotas da tela (orçamento com medidas → Abrir na V3 → venda → aprovar → OS por item → painel → faturar →
         # baixa do Financeiro) e confere que nada sai para fora. Mede cada passo (ms, consultas, nota) e imprime a
         # tabela `GRAFICA-VIRTUAL` no log. Aqui porque esta lane tem as tabelas do PCP. NASCE SEM RUN.
+        # 2026-12-13 — + SellsEditV3ConverterAprovaContratoTest (UC-V422): transformar o orçamento da V3 em venda roda a
+        # ação de aprovar do processo do modelo (mesmo motor do botão) e cria 1 OS por item; venda final editada de novo
+        # não reaprova; sem processo ou no venda_com_producao a etapa não muda. Tabelas do PCP: esta lane. NASCE SEM RUN.
+        # 2026-12-13 — + SellsPagamentoPeloFinanceiroContratoTest (UC-SH-19): a baixa do Financeiro (POST
+        # /financeiro/unificado/{id}/baixar) marca a venda paid/partial no núcleo sem criar transaction_payments;
+        # recalcular no núcleo não desfaz nem infla o título; estorno volta a due; tenant 98 × 2º business; o pago
+        # no caixa não conta duas vezes. NASCE SEM RUN: vermelho aqui é este arquivo.
+        # 2026-12-13 — num_uf: número nativo passa como veio (UC-V423); o passo 2b da GraficaVirtualJornadaTest vira
+        # obrigatório e confere 1,125 m², 12,345 e 3,333% gravados como digitados.
+        # Os dois Unit da prova (NumUfHeuristicPtBRTest e TresCasasLidasComoMilharTest, regra da lista
+        # sells:final-total-audit --mode=tres-casas) não rodavam em lane de PR: entram aqui, junto do Util.php.
         # 2026-12-06 — + tests/Feature/Calculo/CalculoValorSellsTest.php (UC-S02, dente de cálculo:
         # calculateInvoiceTotal + round-trip num_uf/num_f + getTotalPaid×getTotalAmountPaid). Não rodava
         # em lane de PR (test-lane-coverage). Agora é Pest com UC-S02 no título do it() — o manifesto G-7
@@ -612,6 +631,7 @@ jobs:
             tests/Feature/Sells/SellsEditContratoTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
+            tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \
             tests/Feature/Sells/SellsIndexFiltroDataFimContratoTest.php \
@@ -654,6 +674,7 @@ jobs:
             tests/Feature/Sells/SellsCreateV3ContratoTest.php \
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
             tests/Feature/Sells/SellsEditV3MedidasContratoTest.php \
+            tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php \
             tests/Feature/Sells/SellsKitEstoqueContratoTest.php \
             tests/Feature/Sells/SellsCreateV3PipelineContratoTest.php \
             tests/Feature/Sells/Wave1ShowBaselineTest.php \
@@ -709,7 +730,9 @@ jobs:
             tests/Feature/Sells/CatalogoPublicoDescontoCriterioContratoTest.php \
             tests/Feature/Sells/CatalogoPublicoFormatoContratoTest.php \
             tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php \
-            tests/Feature/Calculo/CalculoValorSellsTest.php
+            tests/Feature/Calculo/CalculoValorSellsTest.php \
+            tests/Unit/Utils/NumUfHeuristicPtBRTest.php \
+            tests/Unit/Console/TresCasasLidasComoMilharTest.php
 
 
       # Passo 1 do plano da LC-13 (Gate:): a lane JA emitia JUnit e NINGUEM lia.

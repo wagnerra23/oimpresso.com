@@ -6,7 +6,7 @@
 // @covers-us US-SELL-084
 
 declare(strict_types=1);
-// Cobre UC-V421 (resources/js/Pages/Sells/CreateV3.casos.md) — jornada da gráfica virtual.
+// Cobre UC-V421 (resources/js/Pages/Sells/CreateV3.casos.md) — jornada da gráfica virtual; passos 4 e 5 também UC-V422.
 
 use App\Http\Controllers\SellsV3Controller;
 use App\Services\Sells\BaseEdicaoVendaV3;
@@ -35,8 +35,8 @@ use Tests\Support\EstoqueFixture;
  * e Testar todas crie e teste meça tudo". A gráfica nasce no tenant fictício 98 (ADR 0358; nunca biz=4 nem
  * biz=1), com o modelo de fluxo `grafica`, a Produção no pacote, lona e adesivo com estoque e lastro de
  * compra, um roteiro ligado à lona e um roteiro padrão. Depois faz o que uma gráfica faz, pelas rotas que a
- * tela chama: orçamento com medidas na V3 → gaveta oferece "Abrir na V3" → transforma em venda → aprova no
- * processo do modelo (1 OS por item) → painel da produção → pronto para faturar → recebe pela baixa do
+ * tela chama: orçamento com medidas na V3 → gaveta oferece "Abrir na V3" → transforma em venda, o que aprova no
+ * processo do modelo (1 OS por item, UC-V422) → painel da produção → pronto para faturar → recebe pela baixa do
  * Financeiro → e confere que nada saiu para fora (WhatsApp, e-mail, notificação, HTTP, NF-e, NFS-e).
  *
  * Um teste só, porque cada passo usa o estado do anterior (a transação do DatabaseTransactions desfaz
@@ -54,8 +54,8 @@ use Tests\Support\EstoqueFixture;
  *   falhou ou pulado = 0. Nota nunca fica abaixo de 0.
  * O orçamento de cada passo está na chamada (`ms` e `consultas`).
  *
- * O teste só fica vermelho por passo OBRIGATÓRIO que falhou (1 a 7 e 9). Os outros (área de 3 casas,
- * recebimento) entram na tabela com a nota que tiraram e a causa — achado medido, não teste pulado.
+ * O teste só fica vermelho por passo OBRIGATÓRIO que falhou (1 a 7, 2b e 9; 2b desde o conserto das 3 casas,
+ * UC-V423). O recebimento (8) entra na tabela com a nota que tirou e a causa — achado medido, não teste pulado.
  *
  * Valores de teste (conta à mão): lona 2 peças de 1,20 × 0,80 m = 1,92 m² × 55,00 = 105,60;
  * adesivo 10 peças de 0,30 × 0,30 m = 0,90 m² × 40,00 = 36,00; total 141,60. Estoque da lona 50 → 48,08.
@@ -418,11 +418,11 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         expect($texto)->toContain('orçamento');
     });
 
-    // ── 2b. Área de 3 casas, como a V3 manda hoje ────────────────────────────────────────────────
-    // A V3 (montarPayloadVenda) posta a quantidade como número JSON. 0,75 × 1,50 m = 1,125 m² vai como 1.125;
-    // o num_uf do store lê "ponto + 3 dígitos" como milhar. Medido aqui, não corrigido: mexer no formato do
-    // valor é REGRA MESTRE (proibicoes.md) e espera o [W].
-    $m->passo('2b', 'Área de 3 casas no orçamento da V3 (1,125 m²)', 2000, 300, false, ['1'], function (GraficaVirtualMedidor $p) {
+    // ── 2b. Área de 3 casas, como a V3 manda ─────────────────────────────────────────────────────
+    // A V3 (montarPayloadVenda) posta a quantidade como número JSON. 0,75 × 1,50 m = 1,125 m² vai como 1.125.
+    // Até 13/12/2026 o num_uf do store lia "ponto + 3 dígitos" como milhar e gravava 1125; consertado com o
+    // sim do [W] (UC-V423): número nativo passa como veio. Agora o passo é obrigatório.
+    $m->passo('2b', 'Área de 3 casas no orçamento da V3 (1,125 m²)', 2000, 300, true, ['1'], function (GraficaVirtualMedidor $p) {
         gvjComo($this);
         $placa = gvjMaterial($this, 'Placa PS 2 mm', 20);
         $banner = gvjMaterial($this, 'Banner 280 g', 20);
@@ -442,12 +442,14 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         $n = fn ($v, $c = 4) => rtrim(rtrim(number_format((float) $v, $c, ',', ''), '0'), ',');
         $p->nota(sprintf('gravado: placa %s m² (esperado 1,125); banner preço %s e desconto %s%% (esperado 12,345 e 3,333); total %s (esperado 128,53)',
             $n($qtd), $n($doBanner->unit_price_before_discount ?? 0), $n($doBanner->line_discount_amount ?? 0), number_format($total, 2, ',', '')));
-        if (abs($qtd - 1.125) > 0.00001) {
-            $p->lacuna('a quantidade de 3 casas (1,125 m²) chega ao store como milhar pelo num_uf; decisão do [W] (REGRA MESTRE)');
-        }
-        if (abs((float) ($doBanner->line_discount_amount ?? 0) - 3.333) > 0.00001 || abs((float) ($doBanner->unit_price_before_discount ?? 0) - 12.345) > 0.00001) {
-            $p->lacuna('preço ou desconto de 3 casas na linha também chega errado ao store; decisão do [W] (REGRA MESTRE)');
-        }
+        // Antes do conserto: 1125, 12345 e 3333. Agora gravado como digitado, e as linhas batem com o total.
+        expect($qtd)->toEqualWithDelta(1.125, 0.00001)
+            ->and((float) $doBanner->unit_price_before_discount)->toEqualWithDelta(12.345, 0.00001)
+            ->and((float) $doBanner->line_discount_amount)->toEqualWithDelta(3.333, 0.00001)
+            ->and($total)->toBe(128.53);
+        $somaDasLinhas = (float) DB::table('transaction_sell_lines')->where('transaction_id', $linha->transaction_id)
+            ->sum(DB::raw('quantity * unit_price'));
+        expect(round($somaDasLinhas, 2))->toBe(128.53);
     });
 
     // ── 3. Gaveta mostra "Abrir na V3" e a V3 reabre com as medidas ──────────────────────────────
@@ -471,7 +473,7 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
     });
 
     // ── 4. Transformar em venda pela V3 ──────────────────────────────────────────────────────────
-    $m->passo('4', 'Transformar em venda pela V3 (PUT /pos/{id})', 3000, 500, true, ['3'], function (GraficaVirtualMedidor $p) {
+    $m->passo('4', 'Transformar em venda pela V3 (PUT /pos/{id}) → Aprovado, 1 OS por item', 3000, 500, true, ['3'], function (GraficaVirtualMedidor $p) {
         gvjComo($this);
         $pt = fn ($n) => number_format((float) $n, 4, ',', ''); // a edição manda texto pt-BR de 4 casas
         $base = app(BaseEdicaoVendaV3::class)->daVenda(Transaction::findOrFail($this->venda));
@@ -501,25 +503,19 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
             ->and(EstoqueFixture::currentStock($this->adesivo, 0, $this->loc))->toBe(49.1);
         expect(MedidasDaLinhaV3::daLinha($this->biz, $this->linhaLona))->toMatchArray(['pecas' => 2, 'area' => 1.92, 'tipo_impressao' => 'Digital UV']);
         expect(MedidasDaLinhaV3::daLinha($this->biz, $this->linhaAdesivo))->toMatchArray(['pecas' => 10, 'area' => 0.9]);
-        // Venda finalizada, mas o processo do modelo segue em Orçamento até alguém avançar (passo 5).
+        // UC-V422: transformar em venda roda a ação de aprovar do processo do modelo (a mesma do botão,
+        // pelo mesmo motor): a venda sai de Orçamento para Aprovado e nasce 1 OS por item.
         $etapa = DB::table('sale_process_stages')->where('id', $venda->current_stage_id)->value('key');
         $p->nota("etapa depois de converter: $etapa");
-        if ($etapa === 'orcamento') {
-            $p->lacuna('"Transformar em venda" não avança o processo do modelo: a venda final fica na etapa Orçamento até alguém aprovar');
-        }
-    });
-
-    // ── 5. Aprovar no processo do modelo → 1 OS por item ─────────────────────────────────────────
-    $m->passo('5', 'Aprovar (FSM) → 1 OS por item; "1 OS por produto" não duplica', 3000, 500, true, ['4'], function (GraficaVirtualMedidor $p) {
-        gvjComo($this);
-        $acoes = $this->getJson("/api/sells/{$this->venda}/fsm-actions")->assertOk()->json();
-        expect($acoes['in_pipeline'])->toBeTrue()->and($acoes['current_stage']['key'])->toBe('orcamento');
-        $aprovar = collect($acoes['actions'])->first(fn ($a) => ($a['target_stage']['key'] ?? null) === 'aprovado');
-        expect($aprovar)->not->toBeNull('o Orçamento do modelo grafica não tem ação para Aprovado');
-        expect($aprovar['can_execute'])->toBeTrue();
-        $p->nota('ação: '.$aprovar['key']);
-
-        $this->postJson("/sells/{$this->venda}/fsm-action", ['action_key' => $aprovar['key']])->assertOk()->assertJsonPath('to_stage.key', 'aprovado');
+        expect($etapa)->toBe('aprovado');
+        $aprovacao = DB::table('sale_stage_history as h')->join('sale_stage_actions as a', 'a.id', '=', 'h.action_id')
+            ->join('sale_process_stages as de', 'de.id', '=', 'h.from_stage_id')
+            ->join('sale_process_stages as para', 'para.id', '=', 'h.to_stage_id')
+            ->where('h.business_id', $this->biz)->where('h.transaction_id', $this->venda)->where('para.key', 'aprovado')
+            ->get(['a.key', 'de.key as de', 'h.user_id']);
+        expect($aprovacao)->toHaveCount(1);
+        expect($aprovacao[0]->de)->toBe('orcamento')->and((int) $aprovacao[0]->user_id)->toBe((int) $this->user->id);
+        $p->nota('ação: '.$aprovacao[0]->key);
 
         $ordens = DB::table('pcp_ordens')->where('business_id', $this->biz)->where('transaction_id', $this->venda)->orderBy('id')->get()->keyBy('transaction_sell_line_id');
         expect($ordens)->toHaveCount(2);
@@ -535,6 +531,25 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         $this->postJson("/producao/vendas/{$this->venda}/criar-os")->assertOk()->assertJson(['created_count' => 0, 'existing_count' => 2]);
         expect(DB::table('pcp_ordens')->where('business_id', $this->biz)->where('transaction_id', $this->venda)->count())->toBe(2);
         $this->ordens = $ordens->pluck('id')->map(fn ($i) => (int) $i)->values()->all();
+    });
+
+    // ── 5. Aprovar de novo não existe; nada duplica ──────────────────────────────────────────────
+    $m->passo('5', 'Aprovar de novo não existe (FSM); OS e aprovação não duplicam', 3000, 500, true, ['4'], function (GraficaVirtualMedidor $p) {
+        gvjComo($this);
+        $acoes = $this->getJson("/api/sells/{$this->venda}/fsm-actions")->assertOk()->json();
+        expect($acoes['in_pipeline'])->toBeTrue()->and($acoes['current_stage']['key'])->toBe('aprovado');
+        $aprovar = collect($acoes['actions'])->first(fn ($a) => ($a['target_stage']['key'] ?? null) === 'aprovado');
+        expect($aprovar)->toBeNull('a venda já aprovada ainda oferece ação para Aprovado');
+        $p->nota('ações em Aprovado: '.collect($acoes['actions'])->pluck('key')->implode(', '));
+
+        // Uma aprovação só no histórico, e "1 OS por produto" de novo segue sem criar OS.
+        $aprovacoes = DB::table('sale_stage_history as h')->join('sale_process_stages as para', 'para.id', '=', 'h.to_stage_id')
+            ->where('h.business_id', $this->biz)->where('h.transaction_id', $this->venda)->where('para.key', 'aprovado')->count();
+        expect($aprovacoes)->toBe(1);
+        $this->postJson("/producao/vendas/{$this->venda}/criar-os")->assertOk()->assertJson(['created_count' => 0, 'existing_count' => 2]);
+        expect(DB::table('pcp_ordens')->where('business_id', $this->biz)->where('transaction_id', $this->venda)->orderBy('id')->pluck('id')->map(fn ($i) => (int) $i)->all())
+            ->toBe($this->ordens);
+        expect(DB::table('pcp_programacoes')->where('business_id', $this->biz)->whereIn('os_id', $this->ordens)->count())->toBe(4);
     });
 
     // ── 6. Painel da produção na venda e cartões do gerente ──────────────────────────────────────
@@ -614,11 +629,10 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         // 2º caminho: a soma das baixas gravadas pelo Financeiro para o título e os filhos.
         $ids = DB::table('fin_titulos')->where('business_id', $this->biz)->where('titulo_pai_id', $recebivel['titulo_id'])->pluck('id')->push($recebivel['titulo_id'])->all();
         expect((float) DB::table('fin_titulo_baixas')->whereIn('titulo_id', $ids)->sum('valor_baixa'))->toBe(141.6);
-        $situacaoNaVenda = (string) DB::table('transactions')->where('id', $this->venda)->value('payment_status');
+        // 3º: a venda no núcleo concorda com o Financeiro (UC-SH-19) — a lista de vendas lê `payment_status`.
+        $situacaoNaVenda = (string) DB::table('transactions')->where('business_id', $this->biz)->where('id', $this->venda)->value('payment_status');
         $p->nota('venda depois da baixa: payment_status='.$situacaoNaVenda);
-        if ($situacaoNaVenda !== 'paid') {
-            $p->lacuna("a baixa no Financeiro não marca a venda como paga no núcleo (payment_status={$situacaoNaVenda}): lista de vendas e Financeiro discordam");
-        }
+        expect($situacaoNaVenda)->toBe('paid', 'a baixa no Financeiro não marcou a venda como paga no núcleo');
     });
 
     // ── 9. Nada saiu para fora ───────────────────────────────────────────────────────────────────
