@@ -472,6 +472,21 @@ Route::group(
         // Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498).
         Route::post('/regras-envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarRegraEnvio'])
             ->name('forja.motor.regras-envio.salvar');
+        // Gerente (onda B): tarefas do gerente e lembretes, rotinas e vigias do dono (criar é só pela conversa).
+        Route::post('/gerente/trabalhos/{trabalho}/feito', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoFeito'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.feito');
+        Route::post('/gerente/trabalhos/{trabalho}/parar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoParar'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.parar');
+        Route::post('/gerente/trabalhos/{trabalho}/retomar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoRetomar'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.retomar');
+        Route::post('/gerente/rotinas/{rotina}/pausar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaPausar'])
+            ->whereNumber('rotina')->name('forja.motor.gerente.rotina.pausar');
+        Route::post('/gerente/rotinas/{rotina}/retomar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaRetomar'])
+            ->whereNumber('rotina')->name('forja.motor.gerente.rotina.retomar');
+        Route::post('/gerente/rotinas/{rotina}/confirmar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaConfirmar'])
+            ->whereNumber('rotina')->name('forja.motor.gerente.rotina.confirmar');
+        Route::delete('/gerente/rotinas/{rotina}', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaApagar'])
+            ->whereNumber('rotina')->name('forja.motor.gerente.rotina.apagar');
         // Conferência das cobranças: títulos a receber suspeitos, que o motor não cobra até o dono conferir.
         Route::get('/conferencia', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'index'])
             ->name('forja.motor.conferencia');

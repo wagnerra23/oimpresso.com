@@ -19,8 +19,10 @@ use Stringable;
  * regra e com os números conferidos ({@see ConversaDoMotor}). A Jana só repassa o texto e os links
  * dos cartões; aprovar é só no cartão do motor, onde o dono vê a mensagem exata.
  *
- * Nunca cria nada: pedido de cobrança ou de "não cobrar" volta com a frase que manda o dono para a
- * tela do motor. Nunca aprova nem envia.
+ * Pedido de cobrança de um cliente ou de "não cobrar" volta com a frase que manda o dono para a
+ * tela do motor. Nunca aprova nem envia. A exceção são os pedidos ao gerente (contrato:
+ * `INTENCOES_DO_GERENTE`): lembrete, rotina, vigia e tarefa do gerente são criados, porque só avisam
+ * o próprio dono ou montam cartões que ele aprova no motor.
  *
  * Tier 0 mecânico ([ADR 0141]): `businessId` e `userId` vêm da conversa (constructor). O schema só
  * tem `pergunta`; se o LLM mandar `business_id` ou `user_id`, a tool ignora.
@@ -41,8 +43,11 @@ class MotorPerguntarChatTool implements Tool, DeclaraPermissao
             .'com os números da empresa, e links para os cartões citados. Use para perguntas sobre '
             .'cobranças, títulos vencidos, cartões para decidir, o que precisa do dono, o resumo do '
             .'motor e quanto ele rendeu. Ex.: "o que preciso decidir hoje?", "quem mais deve?", '
-            .'"por que a Gráfica Alfa está na lista?". Só lê: não aprova, não envia, não cria cobrança '
-            .'nem regra. Repasse a resposta sem mudar números.';
+            .'"por que a Gráfica Alfa está na lista?". Também repasse ao motor os pedidos ao gerente, '
+            .'com as palavras do dono: lembrete ("me lembra sexta de ligar pro fornecedor"), rotina '
+            .'("todo dia 5 me mostra quem está devendo"), vigia ("avisa se a lona baixar de 10 rolos") '
+            .'e tarefa ("cobra todos os vencidos acima de 30 dias", que só monta cartões para o dono aprovar). '
+            .'Não aprova, não envia, não cria cobrança de um cliente nem regra. Repasse a resposta sem mudar números.';
     }
 
     public function handle(Request $request): Stringable|string
