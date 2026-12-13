@@ -54,6 +54,9 @@ export type Cartao = {
   motivo: string | null;
   ciclo_data: string | null;
   decidida_em: string | null;
+  // Onda B: até quando o dono pode desfazer a aprovação (null = fora da janela ou sem janela).
+  desfazer_ate?: string | null;
+  lote_id?: string | null;
   conta: string | null;
   mensagem: Mensagem | null;
   estado: EstadoDoCartao | null;
@@ -127,8 +130,54 @@ export const VARIANTE_ESTADO: Record<string, 'success' | 'warning' | 'danger' | 
   resolvido: 'success',
   esperando: 'info',
   na_fila: 'info',
+  na_janela: 'info',
   feito: 'neutral',
   parqueada: 'neutral',
   recusada: 'neutral',
   parado: 'warning',
+};
+
+// ── Onda B do gerente de gabinete ────────────────────────────────────────────
+
+/** Aprovação que ainda dá para desfazer: um cartão sozinho ou um lote inteiro. */
+export type JanelaDeDesfazer = {
+  lote: string | null;
+  ate: string; // ISO 8601
+  tarefas: { id: number; titulo: string; cliente: string | null }[];
+};
+
+export type ChaveDoDegrau = 'cada_um' | 'lote' | 'avisa';
+
+export type SugestaoDeDegrau = {
+  acao: string;
+  de: ChaveDoDegrau;
+  para: ChaveDoDegrau;
+  rotulo: string;
+  aprovacoes: number;
+  texto: string;
+};
+
+/** Quanto o motor faz sozinho em um tipo de tarefa (degrau de confiança). */
+export type DegrauDoTipo = {
+  acao: string;
+  rotulo: string;
+  degrau: ChaveDoDegrau;
+  rotulo_degrau: string;
+  permitidos: ChaveDoDegrau[];
+  precisa_limites: boolean;
+  limite_valor: number | null;
+  min_titulos_pagos: number | null;
+  propostas: number;
+  sugestao: SugestaoDeDegrau | null;
+};
+
+/** O resultado da semana passada em uma linha (contra o grupo de controle). */
+export type ResultadoDaSemana = {
+  inicio: string; // AAAA-MM-DD
+  fim: string;
+  texto: string;
+  suficiente: boolean;
+  a_mais: number | null;
+  cartoes: number;
+  sem_base: number;
 };

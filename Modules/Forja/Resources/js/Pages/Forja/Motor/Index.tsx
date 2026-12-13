@@ -24,6 +24,11 @@
 // toque manda a pergunta. A resposta pode trazer botões (`acoes`) que só levam ao cartão (onde
 // se aprova, vendo a mensagem exata), a outra pergunta ou à conferência. Cada cartão mostra o
 // próximo passo, e o filtro "Só o que precisa de mim" esconde o que o motor acompanha sozinho.
+//
+// Onda B do gerente de gabinete: no topo, o resultado da semana passada em uma linha (contra o
+// grupo de controle); "Dá para desfazer" mostra as aprovações que ainda esperam os primeiros
+// minutos, com o tempo que falta; "Quanto o motor faz sozinho" é o degrau de confiança de cada
+// tipo de tarefa, que só o dono muda (o motor no máximo sugere).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -39,17 +44,23 @@ import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular'
 import EnvioAoCliente from './_components/EnvioAoCliente';
 import RegrasDoDono from './_components/RegrasDoDono';
 import RelatorioMensal, { type RelatorioMensalDados } from './_components/RelatorioMensal';
+import DegrausDeConfianca from './_components/DegrausDeConfianca';
+import JanelaDeDesfazer, { DesfazerNoCartao } from './_components/JanelaDeDesfazer';
+import ResultadoDaSemana from './_components/ResultadoDaSemana';
 import {
   brl,
   ROTULO_OBJETIVO,
   VARIANTE_ESTADO,
   type AcaoDaConversa,
   type Cartao,
+  type DegrauDoTipo,
   type Envio,
   type ItemDoLote,
+  type JanelaDeDesfazer as Janela,
   type MotivoRecusa,
   type RegraCliente,
   type RegraEnvio,
+  type ResultadoDaSemana as Semana,
   type Sugestao,
 } from './_components/tipos';
 
@@ -101,6 +112,9 @@ type Props = {
   sugestoes?: Sugestao[];
   relatorio: RelatorioMensalDados | null;
   avisoCelular?: AvisoCelular;
+  desfazer?: Janela[];
+  degraus?: DegrauDoTipo[];
+  semana?: Semana | null;
 };
 
 const STATUS: Record<string, string> = {
@@ -421,6 +435,9 @@ export default function MotorIndex({
   sugestoes,
   relatorio,
   avisoCelular,
+  desfazer,
+  degraus,
+  semana,
 }: Props) {
   const desvio = caixa.desvio;
   const t = aprendizado.tratado;
@@ -555,6 +572,8 @@ export default function MotorIndex({
           }
         />
 
+        <ResultadoDaSemana semana={semana} />
+
         <CartaoResumo resumo={resumo} />
 
         <PerguntasProntas sugestoes={perguntasProntas} aguardando={conversaEstado.aguardando} onEscolher={perguntarDoTopo} />
@@ -566,7 +585,11 @@ export default function MotorIndex({
           </p>
         )}
 
+        <JanelaDeDesfazer janelas={desfazer ?? []} />
+
         <EnvioAoCliente envio={envio} regras={regrasEnvio ?? []} />
+
+        <DegrausDeConfianca degraus={degraus ?? []} propostas={propostas} />
 
         {avisoCelular && <AvisoNoCelular aviso={avisoCelular} />}
 
@@ -707,6 +730,7 @@ export default function MotorIndex({
                     <p className="text-xs text-muted-foreground">{c.estado?.detalhe ?? c.motivo}</p>
                   )}
                   {c.estado?.proximo && <p className="text-xs">Próximo passo: {c.estado.proximo}</p>}
+                  {c.desfazer_ate && <DesfazerNoCartao tarefa={c.id} ate={c.desfazer_ate} />}
                   {c.mensagem?.texto && (
                     <details className="text-xs text-muted-foreground">
                       <summary className="cursor-pointer">
