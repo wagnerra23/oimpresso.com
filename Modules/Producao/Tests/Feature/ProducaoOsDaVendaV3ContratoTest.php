@@ -19,6 +19,7 @@ use Modules\Producao\Entities\Ordem;
 use Modules\Producao\Entities\Programacao;
 use Modules\Producao\Services\CriarOsDaVenda;
 use Modules\Producao\Services\MedidasDoItemDaVenda;
+use Spatie\Permission\Models\Role;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -90,7 +91,8 @@ function v3osVenda($teste, ?string $modelo): Transaction
     if ($modelo !== null) {
         app(AplicarModelo::class)->aplicar($teste->b98, $modelo);
     }
-    $teste->vendedor->assignRole('vendas.enviar#'.$teste->b98);
+    // Sem modelo aplicado (empresa no legado) o papel ainda não existe: nasce como o AplicarModelo o cria.
+    $teste->vendedor->assignRole(Role::firstOrCreate(['name' => 'vendas.enviar#'.$teste->b98, 'guard_name' => 'web', 'business_id' => $teste->b98]));
     $tx = new Transaction();
     foreach (['business_id' => $teste->b98, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'contact_id' => 1,
         'invoice_no' => 'V3OS-'.uniqid(), 'transaction_date' => now(), 'total_before_tax' => 100, 'final_total' => 100,
