@@ -2072,6 +2072,14 @@ class SellController extends Controller
                 'sell_return_add' => (auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return'))
                     ? '/sell-return/add/' . $sale->id
                     : null,
+                // UC-SH-18: orçamento (rascunho marcado como orçamento) reabre na Venda V3, com as
+                // medidas de cada linha (US-SELL-081). Só para quem altera venda; o que a V3 ainda não
+                // edita, a própria rota manda para o editor atual.
+                'editar_v3' => ($sale->status === 'draft'
+                    && ((int) ($sale->is_quotation ?? 0) === 1 || $sale->sub_status === 'quotation')
+                    && (auth()->user()->can('direct_sell.update') || auth()->user()->can('so.update')))
+                    ? '/sells/' . $sale->id . '/edit-v3'
+                    : null,
             ],
             // P-031 — vínculo de duplicação nos dois sentidos, escopado pela empresa.
             'duplicated_from' => $this->origensDaDuplicacao($business_id, [$sale->id])->get($sale->id),

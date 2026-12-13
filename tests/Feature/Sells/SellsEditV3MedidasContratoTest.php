@@ -390,3 +390,17 @@ it('UC-V420 · sem a marca da V3 o update não mexe nas medidas (Edit, Blade)', 
     // producao_linhas veio vazio, mas sem origem_tela é ignorado: a medida de A continua.
     expect(MedidasDaLinhaV3::daLinha($this->bizId, $o['linhaA']))->not->toBeNull();
 });
+
+it('UC-SH-18 · a gaveta oferece "Abrir na V3" só para orçamento, e o link abre o orçamento na V3', function () {
+    v3medPermitir($this->user, ['direct_sell.view', 'direct_sell.update']);
+    $o = v3medOrcamento($this);
+    $headers = ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'];
+
+    $url = $this->withHeaders($headers)->get("/sells/{$o['id']}/sheet-data")->assertOk()->json('urls.editar_v3');
+    expect($url)->toBe("/sells/{$o['id']}/edit-v3");
+    $this->get($url)->assertOk()->assertInertia(fn ($page) => $page->component('Sells/CreateV3'));
+
+    // Controle negativo: virou venda final, a gaveta não oferece mais a V3.
+    DB::table('transactions')->where('id', $o['id'])->update(['status' => 'final', 'is_quotation' => 0, 'sub_status' => null]);
+    expect($this->withHeaders($headers)->get("/sells/{$o['id']}/sheet-data")->assertOk()->json('urls.editar_v3'))->toBeNull();
+});

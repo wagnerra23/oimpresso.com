@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-13"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-07 (G-6): `Index.tsx` mudou só num comentário (renumeração UC-SIDX-09 → UC-SIDX-10,
@@ -795,4 +795,9 @@ Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/Fa
 ## UC-SH-17 · Permissão e flag: quem não vê vendas não lê; o botão Receber segue o Financeiro; o bloco segue a V3 `[must]`
 - **Aceite:** Dado um usuário sem permissão de ver vendas · Então 403 · Dado quem só vê as próprias vendas · Então a venda de outro vendedor é 404 e a dele abre · Dado um vendedor sem acesso ao Financeiro · Então o botão "Receber" não aparece · E com a flag `useV3SellsGravar` desligada (padrão) o bloco não aparece; ligada, aparece.
 - **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-17 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-18 · Orçamento abre na Venda V3 pela gaveta `[must]`
+- **Aceite:** Dado um orçamento gravado e quem pode alterar venda · Quando abro a venda na gaveta · Então aparece "Abrir na V3", que reabre o orçamento na V3 com as medidas de cada item (UC-V419) · E numa venda final o botão não aparece · E sem permissão de alterar venda também não.
+- **Teste:** `SellsEditV3MedidasContratoTest.php` — `UC-SH-18 …` (cobre orçamento × venda final; a permissão de alterar segue `direct_sell.update`/`so.update`, sem teste próprio).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
