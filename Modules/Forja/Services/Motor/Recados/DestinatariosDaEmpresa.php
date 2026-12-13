@@ -22,8 +22,9 @@ use Modules\Forja\Services\Motor\ConversaComDono;
  * A busca por nome é feita em PHP sobre os cadastros da empresa (o texto do dono nunca entra em SQL),
  * do jeito da {@see \Modules\Forja\Services\Motor\CobrancaPedidaPeloDono}: nome exato primeiro; senão,
  * todas as palavras; para fornecedor, o produto que ele vende ("o fornecedor da lona" = quem vendeu
- * lona para a empresa); por fim, só as palavras que existem em algum nome ("o João da produção"
- * = os Joões, quando ninguém se chama "produção"). O sistema infere: um só candidato basta.
+ * lona para a empresa). Quem lê o pedido ({@see RecadoPedidoPeloDono}) tira do nome o setor ("da
+ * produção") e tenta o nome antes do "do" ("o João do caminhão"). O sistema infere: um só
+ * candidato basta; nunca troca uma palavra do nome por outra parecida.
  */
 class DestinatariosDaEmpresa
 {
@@ -66,28 +67,10 @@ class DestinatariosDaEmpresa
             return $porNome;
         }
         if (in_array(self::FORNECEDOR, $tipos, true)) {
-            $porProduto = $this->fornecedoresDoProduto($businessId, $palavras);
-            if ($porProduto !== []) {
-                return $porProduto;
-            }
-        }
-        // Só as palavras que existem em algum nome dos cadastros pedidos.
-        $conhecidas = [];
-        foreach ($tipos as $tipo) {
-            foreach ($this->cadastro($businessId, $tipo) as $c) {
-                foreach ($c['variantes'] as $v) {
-                    foreach (explode(' ', $v) as $p) {
-                        $conhecidas[$p] = true;
-                    }
-                }
-            }
-        }
-        $relaxadas = array_values(array_filter($palavras, static fn (string $p): bool => isset($conhecidas[$p])));
-        if ($relaxadas === [] || $relaxadas === $palavras) {
-            return [];
+            return $this->fornecedoresDoProduto($businessId, $palavras);
         }
 
-        return $this->peloNome($businessId, $tipos, $relaxadas);
+        return [];
     }
 
     /**

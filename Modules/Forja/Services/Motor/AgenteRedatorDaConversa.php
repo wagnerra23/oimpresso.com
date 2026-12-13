@@ -14,6 +14,7 @@ use Stringable;
 
 /**
  * Agente de IA que só reescreve a resposta da conversa já montada por regra (ADR 0496 item 3).
+ * Na onda B também reescreve o miolo do recado a fornecedor, funcionário ou parceiro, no tom do tipo.
  *
  * Sem ferramentas e sem acesso ao banco: recebe o nome da intenção e o texto da regra, nunca a
  * pergunta do dono. `businessId` público para a telemetria marcar a empresa (convenção ADR 0141).

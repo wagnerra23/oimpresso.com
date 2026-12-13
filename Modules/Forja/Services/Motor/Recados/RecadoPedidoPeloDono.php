@@ -74,6 +74,15 @@ class RecadoPedidoPeloDono
         'representantes' => DestinatariosDaEmpresa::PARCEIRO,
     ];
 
+    /**
+     * Setor da empresa ("o João da produção"): diz que é funcionário e não faz parte do nome.
+     */
+    private const SETORES = [
+        'producao', 'expedicao', 'oficina', 'acabamento', 'impressao', 'montagem', 'instalacao', 'financeiro',
+        'estoque', 'almoxarifado', 'loja', 'balcao', 'atendimento', 'escritorio', 'fabrica', 'entregas',
+        'compras', 'comercial', 'criacao', 'recepcao',
+    ];
+
     /** Palavras que não fazem parte do nome. */
     private const PALAVRAS_VAZIAS = [
         'o', 'a', 'os', 'as', 'do', 'da', 'dos', 'das', 'de', 'e', 'um', 'uma', 'ao', 'aos', 'pro', 'pra', 'para',
@@ -121,8 +130,14 @@ class RecadoPedidoPeloDono
         }
         $alvo = array_slice($tokens, $inicio, $divisao['fim_alvo'] - $inicio);
 
+        if (array_intersect(['cliente', 'clientes'], $alvo) !== []) {
+            return ['Recado a cliente sai pelas ações de cobrança, com a chave do envio ao cliente (ex.: "cobra o João Silva"). Aqui eu monto mensagem para fornecedor, funcionário ou parceiro.', []];
+        }
+
         $tipos = [];
         $palavras = [];
+        $nucleo = null; // o nome antes de "da/do/de ..." ("João" em "João do caminhão")
+        $setor = false;
         $depoisDoTipo = null; // índice (na frase) da primeira palavra depois de "fornecedor"
         foreach ($alvo as $i => $p) {
             if (isset(self::PALAVRAS_DE_TIPO[$p])) {
@@ -131,18 +146,31 @@ class RecadoPedidoPeloDono
 
                 continue;
             }
+            if (in_array($p, self::SETORES, true)) {
+                $setor = true;
+
+                continue;
+            }
+            if (in_array($p, ['da', 'do', 'de', 'das', 'dos'], true) && $palavras !== [] && $nucleo === null) {
+                $nucleo = $palavras;
+            }
             if (! in_array($p, self::PALAVRAS_VAZIAS, true) && ! in_array($p, $palavras, true)) {
                 $palavras[] = $p;
             }
         }
-        $tipos = $tipos !== [] ? array_values(array_unique($tipos)) : DestinatariosDaEmpresa::TIPOS;
+        $tipos = match (true) {
+            $tipos !== [] => array_values(array_unique($tipos)),
+            $setor        => [DestinatariosDaEmpresa::FUNCIONARIO],
+            default       => DestinatariosDaEmpresa::TIPOS,
+        };
         if ($palavras === []) {
             return ['Diga o nome da pessoa (ex.: "avisa o João da produção que a OS 123 atrasou" ou "pede pro fornecedor da lona mandar a cotação").', []];
         }
 
         $achados = $this->destinatarios->procurar($businessId, $tipos, $palavras);
-        if ($achados === [] && in_array('cliente', $alvo, true)) {
-            return ['Recado a cliente sai pelas ações de cobrança, com a chave do envio ao cliente (ex.: "cobra o João Silva"). Aqui eu monto mensagem para fornecedor, funcionário ou parceiro.', []];
+        if ($achados === [] && $nucleo !== null && $nucleo !== $palavras) {
+            // "o João do caminhão": ninguém se chama "caminhão"; vale o nome antes do "do".
+            $achados = $this->destinatarios->procurar($businessId, $tipos, $nucleo);
         }
         if ($achados === []) {
             return ['Não achei ninguém com esse nome entre os seus '.self::rotulosDosTipos($tipos).'. Escreva o nome como está no cadastro.', []];
