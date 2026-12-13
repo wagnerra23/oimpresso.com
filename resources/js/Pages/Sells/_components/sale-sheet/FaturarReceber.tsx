@@ -2,4 +2,302 @@
 // produção. Outra frente preenche; até lá não mostra nada (existe para a gaveta compilar).
 export function FaturarReceber(_props: { transactionId: number }) {
   return null;
+// Pronto para faturar e receber, na gaveta da venda (US-SELL-084 · UC-SH-10..17).
+// Lê GET /sells/{id}/faturar-receber: o checklist do que falta para a nota (cada linha diz onde arrumar)
+// e o a receber da venda lido dos títulos do Financeiro. "Receber" chama a baixa que já existe no
+// Financeiro (POST /financeiro/unificado/{id}/baixar), com a permissão de lá; nada de baixa aqui.
+// A nota continua manual: nenhum botão deste bloco emite nota. Sem a flag da venda V3 (`ligado`), não aparece.
+import { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, Info, Receipt, XCircle } from 'lucide-react';
+
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Label } from '@/Components/ui/label';
+import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+
+interface ItemProntidao {
+  chave: string;
+  ok: boolean;
+  informativo: boolean;
+  texto: string;
+  onde: string | null;
+  link: string | null;
+}
+
+interface Recebivel {
+  situacao: 'a_receber' | 'vencido' | 'recebido' | 'sem_titulo';
+  texto: string;
+  valor_total: number;
+  valor_recebido: number;
+  valor_aberto: number;
+  vencimento: string | null;
+  recebido_em: string | null;
+  titulo_id: number | null;
+  conta_bancaria: boolean;
+}
+
+interface Dados {
+  ligado: boolean;
+  venda: { id: number; numero: string; valor: number; status: string };
+  prontidao: { pronto: boolean; faltam: number; itens: ItemProntidao[] } | null;
+  recebivel: Recebivel | null;
+  pode: { receber: boolean };
+}
+
+type Msg = { tipo: 'ok' | 'erro'; texto: string } | null;
+
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+// Os meios que a baixa do Financeiro aceita (Titulo::FORMAS_PAGAMENTO); os de balcão primeiro.
+const MEIOS: { valor: string; rotulo: string }[] = [
+  { valor: 'pix', rotulo: 'Pix' },
+  { valor: 'dinheiro', rotulo: 'Dinheiro' },
+  { valor: 'transferencia', rotulo: 'Transferência' },
+  { valor: 'boleto', rotulo: 'Boleto' },
+  { valor: 'cartao_credito', rotulo: 'Cartão de crédito' },
+  { valor: 'cartao_debito', rotulo: 'Cartão de débito' },
+];
+
+const SITUACAO: Record<Recebivel['situacao'], { rotulo: string; variant: 'success' | 'danger' | 'warning' | 'neutral' }> = {
+  recebido: { rotulo: 'Recebido', variant: 'success' },
+  vencido: { rotulo: 'Vencido', variant: 'danger' },
+  a_receber: { rotulo: 'A receber', variant: 'warning' },
+  sem_titulo: { rotulo: 'Sem título', variant: 'neutral' },
+};
+
+function dataBr(iso: string | null): string {
+  if (!iso) return '—';
+  const [a, m, d] = iso.slice(0, 10).split('-');
+  return d && m && a ? `${d}/${m}/${a}` : iso;
+}
+
+function csrf(): string {
+  return (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
+}
+
+export function FaturarReceber({ transactionId }: { transactionId: number }) {
+  const [dados, setDados] = useState<Dados | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [ocupado, setOcupado] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [valor, setValor] = useState(0);
+  const [meio, setMeio] = useState('pix');
+
+  const carregar = useCallback(async (): Promise<Dados | null> => {
+    const res = await fetch(`/sells/${transactionId}/faturar-receber`, {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const corpo = (await res.json().catch(() => null)) as { data?: Dados; message?: string } | null;
+    if (!res.ok || !corpo?.data) {
+      setMsg({ tipo: 'erro', texto: corpo?.message || `Não consegui carregar o faturamento agora (erro ${res.status}).` });
+      return null;
+    }
+    setDados(corpo.data);
+    setValor(corpo.data.recebivel?.valor_aberto ?? 0);
+    return corpo.data;
+  }, [transactionId]);
+
+  useEffect(() => {
+    setCarregando(true);
+    setMsg(null);
+    carregar()
+      .catch(() => setMsg({ tipo: 'erro', texto: 'Falha inesperada ao carregar o faturamento.' }))
+      .finally(() => setCarregando(false));
+  }, [carregar]);
+
+  // A baixa do Financeiro responde com redirecionamento (é a da Visão Unificada); por isso o resultado é
+  // conferido relendo o a receber, e não pelo corpo da resposta.
+  async function receber(tituloId: number) {
+    if (!dados?.recebivel) return;
+    setOcupado(true);
+    setMsg(null);
+    const antes = dados.recebivel.valor_recebido;
+    try {
+      const res = await fetch(`/financeiro/unificado/${tituloId}/baixar`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        redirect: 'manual',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+        body: new URLSearchParams({ valor_baixa: valor.toFixed(2), meio_pagamento: meio }).toString(),
+      });
+      if (res.status === 403) {
+        setMsg({ tipo: 'erro', texto: 'Seu usuário não pode registrar recebimento no Financeiro.' });
+        return;
+      }
+      if (res.status === 419) {
+        setMsg({ tipo: 'erro', texto: 'A sessão expirou. Recarregue a página e tente de novo.' });
+        return;
+      }
+      const depois = await carregar();
+      if (depois?.recebivel && depois.recebivel.valor_recebido > antes) {
+        setMsg({
+          tipo: 'ok',
+          texto: depois.recebivel.situacao === 'recebido' ? 'Recebimento registrado. A venda está recebida.' : 'Recebimento registrado. Ainda há valor em aberto.',
+        });
+      } else {
+        setMsg({ tipo: 'erro', texto: 'O Financeiro não registrou o recebimento. Abra o título no Financeiro para ver o motivo.' });
+      }
+    } catch {
+      setMsg({ tipo: 'erro', texto: 'Falha inesperada ao registrar o recebimento.' });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  // Sem a flag da venda V3 a gaveta fica como sempre foi.
+  if (dados && !dados.ligado) return null;
+
+  const titulo = (
+    <h3 className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <Receipt size={11} aria-hidden="true" />
+      Pronto para faturar
+    </h3>
+  );
+
+  if (!dados) {
+    return (
+      <section data-contract="sale-faturar-receber">
+        {titulo}
+        {carregando ? (
+          <p className="text-xs text-muted-foreground">Carregando o faturamento…</p>
+        ) : (
+          <p role="status" className="text-xs text-destructive">
+            {msg?.texto ?? 'Não foi possível carregar o faturamento.'}
+          </p>
+        )}
+      </section>
+    );
+  }
+
+  const { prontidao, recebivel, pode } = dados;
+  const situacao = recebivel ? SITUACAO[recebivel.situacao] : null;
+  const recebe = recebivel !== null && recebivel.titulo_id !== null && (recebivel.situacao === 'a_receber' || recebivel.situacao === 'vencido');
+
+  return (
+    <section data-contract="sale-faturar-receber" className="space-y-3">
+      {titulo}
+
+      {prontidao && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium">
+            {prontidao.pronto
+              ? 'Tudo certo para emitir a nota.'
+              : prontidao.faltam > 1
+                ? `Faltam ${prontidao.faltam} itens para emitir a nota.`
+                : 'Falta 1 item para emitir a nota.'}
+          </p>
+          <ul className="space-y-1.5" data-contract="sale-faturar-checklist">
+            {prontidao.itens.map((i) => (
+              <li key={i.chave} data-chave={i.chave} data-ok={i.ok ? '1' : '0'} className="flex gap-2 text-xs">
+                {i.informativo ? (
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="aviso" />
+                ) : i.ok ? (
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success-fg" aria-label="pronto" />
+                ) : (
+                  <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-label="falta" />
+                )}
+                <span>
+                  {i.texto}
+                  {!i.ok && i.onde && (
+                    <span className="block text-muted-foreground">
+                      {i.onde}
+                      {i.link && (
+                        <>
+                          {' '}
+                          <a href={i.link} className="text-primary underline-offset-4 hover:underline">
+                            Abrir
+                          </a>
+                        </>
+                      )}
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* A receber, lido do Financeiro */}
+      {recebivel && situacao && (
+        <div className="space-y-2 rounded-md border border-border p-3" data-contract="sale-faturar-recebivel">
+          <div className="flex items-center gap-2">
+            <Badge variant={situacao.variant}>{situacao.rotulo}</Badge>
+            <span className="text-xs text-muted-foreground">{recebivel.texto}</span>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <div>
+              <dt className="text-muted-foreground">Total</dt>
+              <dd className="tabular-nums">{BRL.format(recebivel.valor_total)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Em aberto</dt>
+              <dd className="tabular-nums">{BRL.format(recebivel.valor_aberto)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Recebido</dt>
+              <dd className="tabular-nums">{BRL.format(recebivel.valor_recebido)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{recebivel.situacao === 'recebido' ? 'Recebido em' : 'Vencimento'}</dt>
+              <dd className="tabular-nums">{dataBr(recebivel.situacao === 'recebido' ? recebivel.recebido_em : recebivel.vencimento)}</dd>
+            </div>
+          </dl>
+          {recebe && !pode.receber && <p className="text-xs text-muted-foreground">Quem tem acesso ao Financeiro registra o recebimento.</p>}
+          {recebe && pode.receber && !recebivel.conta_bancaria && (
+            <p className="text-xs text-muted-foreground">
+              Para receber, cadastre uma conta bancária no Financeiro.{' '}
+              <a href="/financeiro/contas-bancarias" className="text-primary underline-offset-4 hover:underline">
+                Abrir
+              </a>
+            </p>
+          )}
+          {recebe && pode.receber && recebivel.conta_bancaria && recebivel.titulo_id !== null && (
+            <div className="grid grid-cols-2 items-end gap-2">
+              <div className="space-y-1">
+                <Label htmlFor={`venda-${transactionId}-valor-receber`} className="text-xs">
+                  Valor
+                </Label>
+                <NumericInputPtBR id={`venda-${transactionId}-valor-receber`} value={valor} onChange={setValor} precision={2} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor={`venda-${transactionId}-forma-receber`} className="text-xs">
+                  Forma
+                </Label>
+                <Select value={meio} onValueChange={setMeio}>
+                  <SelectTrigger id={`venda-${transactionId}-forma-receber`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MEIOS.map((m) => (
+                      <SelectItem key={m.valor} value={m.valor}>
+                        {m.rotulo}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                className="col-span-2"
+                onClick={() => receber(recebivel.titulo_id as number)}
+                disabled={ocupado || valor <= 0}
+              >
+                {ocupado ? 'Registrando…' : 'Receber'}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {msg && (
+        <p role="status" className={msg.tipo === 'erro' ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
+          {msg.texto}
+        </p>
+      )}
+    </section>
+  );
 }

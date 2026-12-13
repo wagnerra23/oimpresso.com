@@ -734,4 +734,64 @@ receber (`sale-sheet/FaturarReceber.tsx`, vazia até outra frente preencher). Os
 - **Aceite:** Dado o módulo Producao desligado · Quando abro a gaveta · Então o contrato vazio do núcleo (`SemProducaoDaVenda`, `bindIf` no `AppServiceProvider`) responde sem OS e o painel não aparece · E o mesmo vale para o cartão do gerente sem a Forja (UC-MOTOR-283).
 - **Âncora de contrato:** padrão dos contratos do núcleo com implementação no módulo (`App\Contracts\Motor\ConversaDoMotor` e o seu `Nulo`).
 - **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-05 …`.
+
+<!-- Núcleo da gráfica V3: faturar e receber (frente F4, US-SELL-084). Bloco próprio, no fim do arquivo, para não
+cruzar com os casos de outras frentes da gaveta. Faixa UC-SH-10..17 (começa 10 acima do último UC-SH, que não havia). -->
+
+## Núcleo da gráfica V3 · faturar e receber na gaveta (US-SELL-084)
+
+Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/FaturarReceber.tsx`), lido de
+`GET /sells/{id}/faturar-receber`. Aparece só com a flag da venda V3 (`useV3SellsGravar`). Teste de todos:
+`tests/Feature/Sells/SellsFaturarReceberContratoTest.php` (Pest, lane `PHP / Pest (Sells · MySQL)`).
+
+## UC-SH-10 · O checklist diz o que falta para a nota, cada linha com onde arrumar `[must]`
+- **Persona:** dona da gráfica (Wagner) ou o balcão — abre a venda entregue e quer saber se já dá para emitir a nota.
+- **Como usa:** abre a venda na lista; na gaveta, o bloco "Pronto para faturar" lista o que está certo e o que falta.
+- **Aceite:** Dado um orçamento sem entrega e a empresa sem certificado A1 · Quando abro a gaveta · Então as linhas "venda finalizada", "entregue" e "certificado" aparecem como falta, cada uma com onde arrumar, e o resumo conta as faltas · E a linha "Nota fiscal emitida manualmente: emissão automática desligada." aparece como aviso, sem contar como falta · Quando a venda está finalizada, entregue, com a natureza fiscal decidida e certificado no prazo · Então o bloco diz que está tudo certo e nenhuma linha traz onde arrumar.
+- **Âncora de contrato:** pedido do núcleo da gráfica na V3, frente F4 (2026-12-13) · porte do `ProntidaoDoFaturamento` (US-COMVIS-027).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-10 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-11 · A linha da produção só aparece com OS do PCP e fica pronta com todas as OS concluídas `[must]`
+- **Persona:** gráfica que produz por OS (banner, adesivo) e só fatura o que saiu da produção.
+- **Aceite:** Dado uma venda sem OS · Então não há linha de produção · Dado a venda com 3 OS, uma concluída, uma em produção e uma cancelada · Então a linha diz "Produção por terminar: 1 de 2 OS prontas." com o painel da produção para acompanhar · Quando a segunda OS conclui · Então a linha fica pronta ("2 de 2").
+- **Âncora de contrato:** `Modules/Producao/Services/OsDaVenda::placar` (cancelada não conta), lido sem mudar a Produção.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-11 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-12 · Os dados fiscais do cliente que faltam aparecem por nome, com o cadastro para arrumar `[must]`
+- **Persona:** balcão que cadastrou o cliente às pressas e só descobre na emissão que falta o CEP.
+- **Aceite:** Dado o cliente sem CPF/CNPJ, com UF escrita por extenso e CEP incompleto · Então a linha diz "Faltam dados fiscais do cliente: CPF/CNPJ, UF, CEP." e abre o cadastro do cliente · Dado um cliente contribuinte sem inscrição estadual · Então falta a inscrição estadual · Dado o consumidor final · Então a linha pede um cliente cadastrado · Dado o cliente completo · Então a linha fica pronta.
+- **Âncora de contrato:** os campos que a NF-e lê do cliente (`NfeService::destinatarioDoContato`).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-12 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-13 · Entregue vale pela entrega marcada ou pela etapa Entregue do processo `[must]`
+- **Aceite:** Dado a entrega "Enviada" · Então a linha "entregue" falta e diz onde marcar · Dado a entrega "Entregue" · Então fica pronta · Dado a venda sem entrega marcada mas na etapa `entregue` do processo · Então também fica pronta.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-13 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-14 · Natureza fiscal, local com série e certificado A1 dizem o que falta e onde `[must]`
+- **Aceite:** Dado o local da venda sem série desta empresa e sem série padrão · Então a linha do local falta e abre as séries de numeração · Dado um produto da venda com natureza pendente · Então a linha aponta o produto para o contador decidir · Dado o certificado A1 vencido (e um válido só em outra empresa) · Então a linha diz a data em que venceu e abre a configuração fiscal.
+- **Âncora de contrato:** `NaturezaFiscalService` (D-NATUREZA, o contador decide) · regra do local com série do `OsViraVenda`.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-14 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-15 · A receber, vencido, recebido em parte e recebido saem do Financeiro, e "Receber" é a baixa de lá `[V0]` `[must]`
+- **Persona:** quem cobra o cliente na retirada do banner.
+- **Como usa:** ao lado do checklist vê a situação do título; com acesso ao Financeiro, informa valor e forma e clica em "Receber".
+- **Aceite:** Dado a venda de 60,00 com título aberto vencendo em 10 dias · Então "A receber", 60,00 em aberto · Com o vencimento ontem · Então "Vencido" · Quando o Financeiro baixa 25,00 · Então "A receber (recebido em parte)", 35,00 em aberto e 25,00 recebidos, conferido também pela soma das baixas gravadas · Quitado · Então "Recebido" com a data da baixa · Dado a venda paga no caixa, sem título vivo · Então "Recebido no caixa.".
+- **Âncora de contrato:** baixa do Financeiro (`UnificadoController::baixar`, baixa parcial vira título filho quitado) · porte do `RecebimentoDaOs` (US-COMVIS-027).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — os dois `UC-SH-15 …` (leitura e o POST real da baixa).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-16 · Venda e título de outra empresa não aparecem `[T0]` `[must]`
+- **Aceite:** Dado uma venda de outra empresa · Quando peço o faturamento dela · Então 404 · E um título gravado na outra empresa com o id desta venda não vira a receber aqui. Controle positivo: a venda da própria empresa abre.
+- **Âncora de contrato:** [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-16 [T0] …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-17 · Permissão e flag: quem não vê vendas não lê; o botão Receber segue o Financeiro; o bloco segue a V3 `[must]`
+- **Aceite:** Dado um usuário sem permissão de ver vendas · Então 403 · Dado quem só vê as próprias vendas · Então a venda de outro vendedor é 404 e a dele abre · Dado um vendedor sem acesso ao Financeiro · Então o botão "Receber" não aparece · E com a flag `useV3SellsGravar` desligada (padrão) o bloco não aparece; ligada, aparece.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-17 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
