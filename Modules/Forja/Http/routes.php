@@ -511,6 +511,20 @@ Route::group(
             ->name('forja.motor.conferencia');
         Route::post('/conferencia/{titulo}', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'marcar'])
             ->whereNumber('titulo')->name('forja.motor.conferencia.marcar');
+        // Onda C: memória do dono e motivo do não. "O que o gerente sabe de você": só o dono anota,
+        // muda, apaga e confirma ou descarta palpite. Item: m<id> (memória) ou rc<id> (regra do cliente).
+        Route::post('/memoria', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'lembrar'])
+            ->name('forja.motor.memoria.lembrar');
+        Route::post('/memoria/ja-falei-dias', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'diasJaFalei'])
+            ->name('forja.motor.memoria.ja-falei-dias');
+        Route::patch('/memoria/{item}', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'editar'])
+            ->where('item', '(m|rc)[0-9]+')->name('forja.motor.memoria.editar');
+        Route::delete('/memoria/{item}', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'apagar'])
+            ->where('item', '(m|rc)[0-9]+')->name('forja.motor.memoria.apagar');
+        Route::post('/memoria/{item}/confirmar', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'confirmar'])
+            ->where('item', 'm[0-9]+')->name('forja.motor.memoria.confirmar');
+        Route::post('/memoria/{item}/descartar', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'descartar'])
+            ->where('item', 'm[0-9]+')->name('forja.motor.memoria.descartar');
     }
 );
 
