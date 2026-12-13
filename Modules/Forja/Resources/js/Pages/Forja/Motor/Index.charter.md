@@ -7,7 +7,7 @@ status: draft
 last_validated: "2026-12-13"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
-related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015, US-FORJA-016]
+related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015, US-FORJA-016, US-FORJA-018]
 tier: B
 charter_version: 9
 ---
