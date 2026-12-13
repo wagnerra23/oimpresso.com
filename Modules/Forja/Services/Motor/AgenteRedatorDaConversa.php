@@ -15,6 +15,7 @@ use Stringable;
 /**
  * Agente de IA que só reescreve a resposta da conversa já montada por regra (ADR 0496 item 3).
  * Na onda B também reescreve o miolo do recado a fornecedor, funcionário ou parceiro, no tom do tipo.
+ * Na onda C recebe também o jeito de escrever do dono (traços aprendidos por regra) como instrução de estilo.
  *
  * Sem ferramentas e sem acesso ao banco: recebe o nome da intenção e o texto da regra, nunca a
  * pergunta do dono. `businessId` público para a telemetria marcar a empresa (convenção ADR 0141).
@@ -38,22 +39,30 @@ class AgenteRedatorDaConversa implements Agent
     /**
      * @param  string|null  $para  tipo do destinatário do rascunho (fornecedor | funcionario | parceiro);
      *   null = resposta ao dono na conversa
+     * @param  string|null  $estilo  o jeito de escrever do dono (onda C), em linhas "- ...", aprendido por
+     *   regra das edições dele; só no rascunho
      */
     public function __construct(
         public int $businessId,
         public string $intencao,
         public ?string $para = null,
+        public ?string $estilo = null,
     ) {}
 
     public function instructions(): Stringable|string
     {
         if ($this->para !== null) {
             $tom = self::TONS[$this->para] ?? self::TONS['parceiro'];
+            $estilo = trim((string) $this->estilo);
+            $jeito = $estilo !== ''
+                ? "\nO dono costuma escrever assim (aprendido das edições dele; siga, mas as regras obrigatórias abaixo vencem):\n".$estilo."\n"
+                : '';
 
             return <<<PROMPT
             Você reescreve, em português do Brasil, o miolo de uma mensagem de WhatsApp que o dono de
             uma empresa vai mandar. Tom: {$tom}.
             A mensagem já está pronta e certa. Sua tarefa é só deixá-la natural, no tom pedido.
+            {$jeito}
 
             Regras obrigatórias:
             - Mantenha TODOS os números exatamente como estão escritos (quantidades, datas, números de

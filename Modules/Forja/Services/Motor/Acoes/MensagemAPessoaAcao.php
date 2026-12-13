@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
 use Modules\Forja\Services\Motor\Recados\DestinatariosDaEmpresa;
 use Modules\Forja\Services\Motor\Recados\RedacaoDoRecado;
 
@@ -22,7 +23,8 @@ use Modules\Forja\Services\Motor\Recados\RedacaoDoRecado;
  * - `preparar()` relê a pessoa no cadastro da própria empresa ({@see DestinatariosDaEmpresa}) e monta
  *   o texto por regra, no tom do tipo ({@see RedacaoDoRecado}), com o miolo guardado na tarefa (o da
  *   regra ou o da IA, escolhido uma vez ao criar o cartão): a mesma tarefa dá sempre o mesmo texto e o
- *   mesmo hash. Sem destinatário escolhido (mais de um candidato), o status é `escolher_destinatario`
+ *   mesmo hash. O texto sai do jeito do dono (onda C, {@see JeitoDoDono}), com os traços que valiam na
+ *   aprovação quando o cartão já foi aprovado. Sem destinatário escolhido (mais de um candidato), o status é `escolher_destinatario`
  *   e vão os candidatos: o cartão mostra a escolha e não deixa aprovar antes.
  * - `executar()` só roda pelo ExecutorDeAcoes, depois do recibo do dono com o hash do texto aprovado.
  *   Antes de tocar no canal, confere de novo as chaves do TIPO de destinatário (a geral
@@ -97,6 +99,9 @@ final class MensagemAPessoaAcao implements AcaoExecutavel
 
         $corpo = self::corpoDaTarefa($exp, $tipo);
         $mensagem = RedacaoDoRecado::texto($tipo, $pessoa['saudacao'], self::empresa($businessId), $corpo['texto']);
+        // Do jeito do dono (onda C): os traços aprendidos das edições dele neste tipo de recado.
+        $noJeito = app(JeitoDoDono::class)->noJeito($businessId, JeitoDoDono::tipoDaMensagem(self::ACAO, $tipo), $t, $mensagem, $pessoa['saudacao']);
+        $mensagem = $noJeito['texto'];
         $destinatario = ['tipo' => $tipo, 'pessoa_id' => $pessoa['id'], 'nome' => $pessoa['nome'], 'celular_final' => $pessoa['celular_final']];
 
         return [
@@ -106,11 +111,12 @@ final class MensagemAPessoaAcao implements AcaoExecutavel
             'canal'        => self::CANAL,
             'destinatario' => $destinatario,
             'mensagem'     => $mensagem,
-            'campos'       => ['para' => $tipo, 'redigido_por' => $corpo['redigido_por'], 'origem' => (string) ($exp['origem'] ?? 'conversa'), 'tom' => 'padrao'],
+            'campos'       => ['para' => $tipo, 'redigido_por' => $corpo['redigido_por'], 'origem' => (string) ($exp['origem'] ?? 'conversa'), 'tom' => 'padrao', 'saudacao' => $pessoa['saudacao']],
             // Texto do dono, não do banco: a edição não fica presa a valores de título (MensagemDoDono).
             'texto_livre'  => true,
             'hash'         => self::hash($tipo, $pessoa['id'], $mensagem),
             'preparado_em' => Carbon::now()->toIso8601String(),
+            'jeito'        => $noJeito['jeito'],
         ];
     }
 
