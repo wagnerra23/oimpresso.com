@@ -29,6 +29,11 @@ seções na ordem "Precisa de você" (no topo, com contador), "Trabalhando", "Pa
 espera o dono), o selo do estado e quando mudou. Tocar abre o detalhe: resumo, passos com marca,
 o que espera o dono e o que mudou, com os botões de sempre.
 
+Onda C (US-FORJA-017): a tarefa do tipo **trabalho longo** (um levantamento que o gerente faz
+sozinho, num job na fila) mostra no detalhe o resultado: uma frase com a resposta, depois a tabela
+e "De onde veio cada número" (`_components/ResultadoDoTrabalhoLongo.tsx`), com o botão "Cancelar
+este trabalho" enquanto ele anda. Ação sugerida vira cartão de proposta em `/forja/motor`.
+
 ## Non-Goals
 
 - Não aprova nem recusa nada: o que sai da empresa é cartão em `/forja/motor`, onde o dono vê a

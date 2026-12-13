@@ -630,6 +630,39 @@ cliente. Responder no WhatsApp nunca aprova nada: devolve só um link novo para 
 
 ---
 
+#### US-FORJA-017 · Gerente do motor — trabalho longo em segundo plano
+
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: review · type: feature
+> blocked_by: US-FORJA-014 (tarefas do gerente, onda B)
+
+Como no Claude Duet, o dono pede algo que leva tempo ("levanta os clientes que pararam de comprar
+há 90 dias e prepara a reativação", "compara o que paguei de lona nos últimos 6 meses por
+fornecedor", "prepara a lista do que cobrar esta semana com o motivo de cada um", "vê quais OS estão
+atrasadas e por quê") e o gerente faz sozinho, num job na fila, só com dados da própria empresa.
+Volta com o resultado no cartão da tarefa e só chama o dono quando há algo para ele decidir. Regra
+da ADR 0496: a regra decide o que propor; a IA só planeja as leituras (pedido livre) e escreve a
+frase, com os números conferidos; nada sai da empresa sem cartão aprovado pelo dono.
+
+- [x] Tipo novo de tarefa `trabalho_longo` em `forja_motor_trabalhos` (sem entidade nova), com os estados que já existem e passos visíveis com ✓ ✱ ○: planejar, uma leitura por passo, escrever, propor (só quando há ação pedida) e decidir (do dono, só quando há cartão)
+- [x] Roda no job `TrabalhoLongoJob` na fila própria `forja-motor` (worker no agendador, de minuto em minuto, só em produção); a rodada `forja:motor:gerente` de 15 em 15 minutos repõe na fila trabalho que ficou sem job e para o que passou do tempo
+- [x] Só ferramentas de leitura da empresa (`CaixaDeFerramentas`), sobre as mesmas Fontes e Coletores que o MCP de negócio (US-COPI-152) usa: clientes parados, vencidos, a vencer, OS atrasadas, compras por fornecedor, cartões do motor e caixa; sempre com o business_id do trabalho; sem internet
+- [x] IA pelo mesmo caminho do redator (`laravel/ai`, gpt-4o-mini, ligada só com a chave do provedor e `copiloto.dry_run` desligado; chave própria `trabalho_longo_ia`); nos assuntos conhecidos o plano é da regra e a IA só escreve
+- [x] Limites em config: `trabalho_longo_max_passos` (6), `trabalho_longo_max_minutos` (10) e teto de custo de IA por empresa por dia `trabalho_longo_teto_dia_usd` (US$ 0,50, gasto em `forja_motor_gastos_ia`); bateu no limite → "parado" com o motivo e o resultado parcial
+- [x] Resultado no detalhe da tarefa (`ResultadoDoTrabalhoLongo.tsx`): a frase primeiro, depois a tabela, depois "De onde veio cada número"
+- [x] Todo número da frase da IA tem de vir de uma ferramenta (`ResumoDaManha::numerosConferem`); senão fica a frase da regra e o relatório marca "barrado"
+- [x] Ação sugerida vira cartão de proposta normal do motor (`CartaoDoTrabalho` ou `CobrancaPedidaPeloDono`), só a ação que o dono escreveu no pedido, até `trabalho_longo_max_cartoes` (10); nada executa; "precisa de você" só quando há cartão a decidir, senão "feito"
+- [x] Pedido pela conversa do motor e pela Jana (intenção `trabalho_longo`, `ConversaDoMotor::INTENCOES_DE_TRABALHO_LONGO`), com resposta de uma linha sobre o que faz primeiro; só o dono cria; no máximo 3 abertos; o mesmo pedido não abre outro
+- [x] O dono para, retoma ou cancela (rota `forja.motor.gerente.trabalho.cancelar`); cancelar mantém os cartões já montados
+- [x] Casos UC-MOTOR-260 a 269 em `Motor/Tarefas.casos.md`
+
+**DoD:** pedido de trabalho longo vira tarefa na fila e termina sozinho; nos testes o modelo de IA é simulado e o trabalho é determinístico; limite de passos, tempo e teto de custo param com motivo e parcial; ação sugerida vira cartão e não roda; uma empresa não vê dado da outra; só o dono cria e cancela; número inventado pela IA é barrado; Pest verde em CI.
+
+**Implementado em:** `Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/` (`TrabalhosLongos`, `TrabalhadorLongo`, `TrabalhoLongoReceita`, `InterpretadorDeTrabalhoLongo`, `CaixaDeFerramentas`, `FerramentaDeLeitura`, `ProponeCartoes`, `CartaoDoTrabalho`, `IaDoTrabalhador`, `AgenteDoTrabalhador`, `GastoDeIa`, `RelatorioDoTrabalho`, `Formato`, `Ferramentas/`) · `Modules/Forja/Jobs/Motor/TrabalhoLongoJob.php` · `Modules/Forja/Database/Migrations/2026_12_14_120000_create_forja_motor_gastos_ia_table.php` · `Modules/Forja/Http/Controllers/Motor/TrabalhoLongoController.php` · rota `forja.motor.gerente.trabalho.cancelar` · `Modules/Forja/Services/Motor/Gerente/TrabalhosDoGerente.php` · `Modules/Forja/Services/Motor/Gerente/InterpretadorDePedidos.php` · `Modules/Forja/Services/Motor/Gerente/PedidoAoGerente.php` · `Modules/Forja/Services/Motor/Gerente/PaginaDasTarefas.php` · `Modules/Forja/Services/Motor/ConversaComDono.php` · `Modules/Forja/Services/Motor/ConversaDoMotorParaJana.php` · `app/Contracts/Motor/ConversaDoMotor.php` · `Modules/Jana/Ai/Tools/Motor/MotorPerguntarChatTool.php` · `Modules/Forja/Config/config.php` (`trabalho_longo_*`) · worker `queue:work --queue=forja-motor` em `app/Console/Kernel.php` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDoTrabalhoLongo.tsx` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DetalheDaTarefa.tsx`
+
+**Testado em:** `Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php` (UC-MOTOR-260 a 269)
+
+---
+
 ## Onda 2 — Triage + Inbox (US-TR-301..308 · SPEC-UI-FASE7)
 
 **Implementado em:** _pendente_ — Triagem revogada na Onda 11 (2026-09-02) — a TELA morreu, a capacidade virou a aba `/forja` (ADR 0367 D6)
