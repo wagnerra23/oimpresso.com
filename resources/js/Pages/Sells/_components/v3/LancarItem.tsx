@@ -76,6 +76,10 @@ export type ItemLancado = {
   obsProducao: string;
   local: string;
   impressao: string;
+  /** Medidas do item dimensional, em número (UC-V417); null = quantidade digitada. Vão à gravação. */
+  dimensoes?: { pecas: number; altura: number | null; largura: number | null; area: number | null } | null;
+  /** Id do executante escolhido (usuário da empresa, gravando); grava como funcionário da linha. */
+  executanteId?: string | null;
 };
 
 /**
@@ -203,6 +207,11 @@ export function LancarItem({
       obsProducao,
       local,
       impressao,
+      // A área é a quantidade faturada (peças × área da peça), a mesma conta do campo derivado.
+      dimensoes: dims
+        ? { pecas: nPecas, altura: dims.includes('altura') ? parseBR(altura) : null, largura: parseBR(largura), area: qtd }
+        : null,
+      executanteId: servico ? executante || null : null,
     });
 
   return (
