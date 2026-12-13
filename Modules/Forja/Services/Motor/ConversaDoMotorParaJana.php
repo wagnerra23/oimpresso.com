@@ -9,6 +9,7 @@ use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
+use Modules\Forja\Services\Motor\EmailEAgenda\DadoDeFora;
 
 /**
  * A Jana pergunta ao motor (UC-MOTOR-179). SÓ LÊ: a resposta é a da regra da tela
@@ -102,7 +103,8 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
             }
         }
 
-        return ['resposta' => $r['resposta'], 'acoes' => $acoes, 'atendida' => true];
+        // A resposta vai a um modelo (a Jana): assunto de e-mail e título de compromisso vão marcados como dado (onda C).
+        return ['resposta' => DadoDeFora::paraIa($r['resposta']), 'acoes' => $acoes, 'atendida' => true];
     }
 
     /** Link do cartão: abre a tela do motor com todos os cartões à vista, no cartão citado. */

@@ -341,6 +341,23 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Gerente do motor (US-FORJA-018, onda C) — lê o e-mail e a agenda que o DONO conectou (OAuth
+        // só de leitura: Gmail/Google Agenda ou Outlook/calendário): só o que mudou desde a última vez,
+        // com tempo curto por chamada. Nada é enviado; nenhum evento é criado ou mudado. Sem conta
+        // conectada, não faz nada. De 15 em 15 min, todo dia (o aviso de compromisso segue o horário
+        // do check-in de cada empresa).
+        $schedule->command('forja:motor:email-agenda --business=all')
+            ->everyFifteenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-email-agenda')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:email-agenda FALHOU — o gerente ficou sem ler o e-mail e a agenda do dono (investigar "forja.motor.email_agenda" no laravel.log)'
+                );
+            });
+
         // Motor de decisão (fase 3) — lê respostas de clientes às ações executadas e
         // classifica por regra; nunca responde nem age sobre o texto do cliente.
         $schedule->command('forja:motor:respostas --business=all')

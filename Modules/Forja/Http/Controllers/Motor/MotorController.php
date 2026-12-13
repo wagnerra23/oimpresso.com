@@ -180,6 +180,8 @@ class MotorController extends Controller
             'semana'        => app(ResultadoDaSemana::class)->calcular($businessId, CarbonImmutable::now('America/Sao_Paulo')),
             'trabalhos'     => app(TrabalhosDoGerente::class)->lista($businessId, CarbonImmutable::now()),
             'rotinas'       => app(RotinasDoDono::class)->lista($businessId, CarbonImmutable::now()),
+            // Onda C: e-mail e agenda do dono (null para quem não é o dono)
+            'emailEAgenda'  => app(\Modules\Forja\Services\Motor\EmailEAgenda\ConexaoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
         ]);
     }
 

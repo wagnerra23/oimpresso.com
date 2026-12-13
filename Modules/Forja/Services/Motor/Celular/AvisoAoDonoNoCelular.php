@@ -57,6 +57,12 @@ final class AvisoAoDonoNoCelular
     /** Lembretes, rotinas e vigias que o próprio dono pediu ao gerente (onda B). */
     public const TIPO_PEDIDO = 'pedido';
 
+    /** Onda C (e-mail e agenda): compromisso que começa na próxima hora, se o dono ligou o aviso. */
+    public const TIPO_COMPROMISSO = 'compromisso';
+
+    /** Onda C (e-mail e agenda): o provedor recusou o acesso; o dono precisa conectar de novo (uma vez). */
+    public const TIPO_RECONECTAR = 'reconectar';
+
     /** No máximo tantas respostas com link por dia, por dono (trava contra laço). */
     public const RESPOSTAS_POR_DIA = 30;
 
@@ -311,6 +317,32 @@ final class AvisoAoDonoNoCelular
         $janela = sprintf('%02d:%02d', intdiv($minuto, 60), $minuto % 60);
 
         $resultado = $this->mandarAoDono($businessId, $dono, self::TIPO_PEDIDO, $local->toDateString(), $janela, mb_substr(trim($frase), 0, 1500), [], 1, 0.0);
+
+        return $resultado === null ? ['status' => 'ja_avisado'] : ['status' => 'avisado', 'resultado' => $resultado];
+    }
+
+    /**
+     * Onda C: aviso do e-mail e da agenda do dono (compromisso próximo ou "conecte de novo"), pelo
+     * mesmo canal e com as mesmas chaves dos outros avisos. `janela` é a hora do compromisso ("14:00")
+     * ou a marca do provedor no pedido de reconexão: a linha única não deixa repetir.
+     *
+     * @return array{status: string, resultado?: string}
+     */
+    public function avisarDaAgenda(int $businessId, string $tipo, string $janela, string $frase, ?CarbonImmutable $agora = null): array
+    {
+        if (! in_array($tipo, [self::TIPO_COMPROMISSO, self::TIPO_RECONECTAR], true)) {
+            throw new \InvalidArgumentException('tipo de aviso da agenda desconhecido.');
+        }
+        $politica = $this->politicaLigada($businessId);
+        if (is_string($politica)) {
+            return ['status' => $politica];
+        }
+        $dono = $this->dono->doNegocio($businessId);
+        if ($dono === null) {
+            return ['status' => 'sem_dono'];
+        }
+        $local = $this->agoraLocal($businessId, $agora);
+        $resultado = $this->mandarAoDono($businessId, $dono, $tipo, $local->toDateString(), mb_substr($janela, 0, 5), mb_substr(trim($frase), 0, 1500), [], 1, 0.0);
 
         return $resultado === null ? ['status' => 'ja_avisado'] : ['status' => 'avisado', 'resultado' => $resultado];
     }

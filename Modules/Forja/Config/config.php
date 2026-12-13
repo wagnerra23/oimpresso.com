@@ -113,6 +113,16 @@ return [
         // Lembretes, rotinas e vigias por empresa (ativos, pausados e esperando escolha).
         'gerente_max_rotinas'      => 50,
         'avisar_atraso_os_dias_nova_data' => 2,
+        // Onda C · e-mail e agenda do dono (US-FORJA-018): o gerente LÊ o Gmail/Google Agenda ou o
+        // Outlook/calendário do dono, por OAuth, só com escopos de leitura. Desligado em cada empresa
+        // até o administrador configurar `services.google`/`services.microsoft` e o dono clicar em
+        // Conectar. Esta é só a chave geral de emergência: false = nenhuma conta é lida nem conectada.
+        'email_agenda_ligado'           => true,
+        'email_dias_guardar'            => 14,  // remetente, assunto e data de cada e-mail somem depois disso
+        'email_dias_uteis_sem_resposta' => 1,   // e-mail de contato sem resposta há MAIS que isso vira cartão
+        'email_max_por_rodada'          => 50,  // mensagens lidas por conta em cada rodada de 15 min
+        'email_timeout_segundos'        => 10,  // cada chamada ao provedor; fora do ar não trava a rodada
+        'compromisso_aviso_minutos'     => 60,  // "compromisso próximo": começa dentro destes minutos
         // Aprendizado entre empresas: só somas por ação, com ao menos N empresas (k-anonimato),
         // entrando como k pseudo-observações no prior da chance (ADR 0496 item 5).
         'pesos_globais_min_empresas' => 5,
@@ -144,6 +154,7 @@ return [
             \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
             \Modules\Forja\Services\Motor\Fontes\ClienteParadoFonte::class,         // reativar_cliente
             \Modules\Forja\Services\Motor\Fontes\VendasAbaixoDaMetaFonte::class,    // revisar_vendas_mes
+            \Modules\Forja\Services\Motor\Fontes\EmailSemRespostaFonte::class,      // responder_email (onda C: e-mail e agenda)
             // Entrega
             \Modules\Forja\Services\Motor\Fontes\OsAtrasadaFonte::class,            // avisar_atraso_os
             \Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte::class,         // repor_estoque
@@ -164,6 +175,7 @@ return [
         ],
 
         // Ciclo de eventos (a cada 15 min, 07h–20h): só ações com prazo curto.
-        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande', 'lembrar_antes_vencimento'],
+        // Onda C: `responder_email` também, para o cartão aparecer no dia útil seguinte sem esperar as 05:30.
+        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande', 'lembrar_antes_vencimento', 'responder_email'],
     ],
 ];
