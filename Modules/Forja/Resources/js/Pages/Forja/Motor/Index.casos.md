@@ -516,3 +516,7 @@ Status: 🧪 (`Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
 ## UC-MOTOR-178 · Sem celular, a tela traz o número e o dono só confirma
 Ligado o aviso e faltando o celular do dono, a tela mostra "Seu celular: (48) 99999-1234" com um botão Confirmar, sem formulário. O número vem do que o sistema já sabe do dono: o outro número do cadastro dele e o celular das lojas da empresa, só com formato de celular, nunca o número do canal nem o da família. Só o dono cadastrado confirma; outro administrador vê o aviso, sem o botão. Confirmar grava no cadastro do dono só quando ainda não há celular que sirva (nunca troca um que funciona) e já separa o número dos clientes. Sem nada conhecido, a tela pede só o celular com DDD.
 Status: 🧪 (`MotorAvisoWhatsappTest.php` e `Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
+
+## UC-MOTOR-179 · Jana responde pelo motor, só leitura
+No chat da Jana, o dono pergunta sobre cobranças, cartões para decidir, o que precisa dele e o resumo, e a Jana responde com a resposta do próprio motor (por regra, com os números da empresa) e os links dos cartões, onde ele aprova. A Jana nunca cria cobrança nem a regra de não cobrar (manda fazer em "Pergunte ao motor", com o link), nunca aprova nem envia. Só o dono tem a pergunta; empresa e usuário vêm da conversa, nunca do texto. Sem a Forja, ninguém tem o motor. Chave própria `copiloto.chat_motor.enabled`, ligada por padrão.
+Status: 🧪 (`Modules/Jana/Tests/Feature/Ai/ChatCopilotoAgentToolsTest.php`)

@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Forja\Services\Motor;
+
+use App\Contracts\Motor\ConversaDoMotor;
+use App\Tenancy\ContextoEmpresa;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\RateLimiter;
+use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
+
+/**
+ * A Jana pergunta ao motor (UC-MOTOR-179). SÓ LÊ: a resposta é a da regra da tela
+ * (`ConversaComDono::responder`, que não grava a troca), com os números conferidos da empresa.
+ *
+ * Mesmo recorte do "Pergunte ao motor" do MCP (`Modules\Jana\Services\Mcp\Negocio\LeitorDoMotor`):
+ *  - pedido que CRIA algo ("cobra o João" → proposta; "não cobrar o João" → regra do dono) não é
+ *    atendido: volta a frase pedindo para fazer isso na tela do motor, com o link;
+ *  - os botões da resposta viram links absolutos para telas do motor: `ver_cartao` → o cartão (é lá
+ *    que o dono aprova, vendo a mensagem exata), `abrir` → a tela citada (só /forja/motor...),
+ *    `perguntar` (que na tela mandaria "cobra o X") → a tela do motor, sem perguntar nada.
+ * O MCP segue com o próprio formato (fontes, superadmin pelo token): por isso o mapeamento é
+ * repetido aqui em vez de a Forja depender da Jana. As intenções que criam vêm do contrato, fonte
+ * única para os dois.
+ *
+ * Só o dono: papel `Admin#<empresa>`, ativo e com login (a mesma conferência do celular,
+ * {@see DonoDaEmpresa::confere}). Mesmo limite da tela: 30 perguntas por hora por usuário, no
+ * contador compartilhado com a tela e o MCP.
+ *
+ * Tier 0 (ADR 0093/0453): `businessId` e `userId` vêm da conversa autenticada; a leitura roda com a
+ * empresa no contexto (`ContextoEmpresa::comEmpresa`), além do filtro explícito de cada consulta.
+ */
+class ConversaDoMotorParaJana implements ConversaDoMotor
+{
+    public const CAMINHO_DO_MOTOR = '/forja/motor';
+
+    public function disponivelPara(int $businessId, int $userId): bool
+    {
+        return app(DonoDaEmpresa::class)->confere($businessId, $userId);
+    }
+
+    public function perguntar(int $businessId, int $userId, string $pergunta): array
+    {
+        $abrirMotor = ['rotulo' => 'Abrir o motor no oimpresso', 'url' => self::link(self::CAMINHO_DO_MOTOR)];
+
+        if (! $this->disponivelPara($businessId, $userId)) {
+            return self::naoAtendida('Só o dono da empresa pode perguntar ao motor de decisão.', []);
+        }
+
+        $conversa = app(ConversaComDono::class);
+        $pergunta = trim($pergunta);
+        if ($pergunta === '') {
+            return self::naoAtendida('Escreva a pergunta para o motor.', []);
+        }
+        if (mb_strlen($pergunta) > ConversaComDono::LIMITE_CARACTERES) {
+            return self::naoAtendida('A pergunta para o motor pode ter até '.ConversaComDono::LIMITE_CARACTERES.' caracteres.', []);
+        }
+
+        if (in_array($conversa->intencao($pergunta), self::INTENCOES_QUE_CRIAM, true)) {
+            return self::naoAtendida(
+                'Pelo chat eu só leio o motor: não monto cobrança nem crio a regra de não cobrar. '
+                .'Peça isso em "Pergunte ao motor", na tela do motor; lá você confere a mensagem exata antes de aprovar.',
+                [$abrirMotor],
+            );
+        }
+
+        $chave = ConversaComDono::chaveDoLimite($userId);
+        if (RateLimiter::tooManyAttempts($chave, ConversaComDono::LIMITE_POR_HORA)) {
+            $minutos = max(1, (int) ceil(RateLimiter::availableIn($chave) / 60));
+
+            return self::naoAtendida('O motor já respondeu '.ConversaComDono::LIMITE_POR_HORA.' perguntas nesta hora. Tente de novo em '.$minutos.' min.', [$abrirMotor]);
+        }
+        RateLimiter::hit($chave, 3600);
+
+        try {
+            $r = app(ContextoEmpresa::class)->comEmpresa(
+                $businessId,
+                fn (): array => $conversa->responder($businessId, $pergunta, CarbonImmutable::now('America/Sao_Paulo'), $userId),
+            );
+        } catch (\InvalidArgumentException $e) {
+            return self::naoAtendida($e->getMessage(), []);
+        }
+
+        $acoes = [];
+        foreach ($r['acoes'] as $a) {
+            $tipo = (string) ($a['tipo'] ?? '');
+            $rotulo = (string) ($a['rotulo'] ?? '');
+            $tarefa = (int) ($a['tarefa'] ?? 0);
+            $href = $a['href'] ?? null;
+
+            if ($tipo === 'ver_cartao' && $tarefa > 0) {
+                $acoes[] = ['rotulo' => $rotulo !== '' ? $rotulo : 'Ver o cartão', 'url' => self::linkDoCartao($tarefa)];
+            } elseif ($tipo === 'abrir' && is_string($href) && preg_match('#^/forja/motor(/|$)#', $href) === 1) {
+                $acoes[] = ['rotulo' => $rotulo !== '' ? $rotulo : 'Abrir', 'url' => self::link($href)];
+            } elseif ($tipo === 'perguntar') {
+                // "Montar cobrança de X" cria proposta: por aqui vira link para a tela, nunca pergunta.
+                $acoes[] = ['rotulo' => $rotulo !== '' ? $rotulo : 'Abrir o motor', 'url' => $abrirMotor['url']];
+            }
+        }
+
+        return ['resposta' => $r['resposta'], 'acoes' => $acoes, 'atendida' => true];
+    }
+
+    /** Link do cartão: abre a tela do motor com todos os cartões à vista, no cartão citado. */
+    public static function linkDoCartao(int $tarefaId): string
+    {
+        return self::link(self::CAMINHO_DO_MOTOR).'?'.http_build_query(['ver' => 'tudo', 'cartao' => $tarefaId]);
+    }
+
+    private static function link(string $caminho): string
+    {
+        return url($caminho);
+    }
+
+    /**
+     * @param  list<array{rotulo: string, url: string}>  $acoes
+     * @return array{resposta: string, acoes: list<array{rotulo: string, url: string}>, atendida: bool}
+     */
+    private static function naoAtendida(string $resposta, array $acoes): array
+    {
+        return ['resposta' => $resposta, 'acoes' => $acoes, 'atendida' => false];
+    }
+}

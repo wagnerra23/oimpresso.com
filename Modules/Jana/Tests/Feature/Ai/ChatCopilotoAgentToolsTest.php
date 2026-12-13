@@ -7,13 +7,23 @@ declare(strict_types=1);
 // vindo da conversa (Tier 0 mecânico), que a flag OFF mantém o pipeline
 // byte-idêntico ao legado, e que o prompt nunca promete ferramenta que o SDK
 // não mandou.
+// @covers-uc UC-MOTOR-179 — a Jana pergunta ao motor de decisão da Forja, só leitura e só para o
+// dono (contrato App\Contracts\Motor\ConversaDoMotor + MotorPerguntarChatTool).
 // @covers-us US-COPI-142 — o flip da flag: o caso "flag ON → 5 tools" é
 // exatamente o comportamento que o flip ativa em prod (a flag OFF↔ON é o único
 // grau de liberdade do flip). O smoke real prod/homolog fecha o resto do DoD.
 
+use App\Contracts\Motor\ConversaDoMotor;
+use App\Contracts\Motor\Nulo\SemConversaDoMotor;
+use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Ai\Contracts\HasTools;
+use Laravel\Ai\Tools\Request as ToolRequest;
+use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
+use Modules\Forja\Services\Motor\ConversaComDono;
+use Modules\Forja\Services\Motor\ConversaDoMotorParaJana;
 use Modules\Jana\Ai\Agents\ChatCopilotoAgent;
 use Modules\Jana\Ai\Tools\BriefDiario\VendasPeriodoTool;
+use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Entities\Conversa;
 
 uses(Tests\TestCase::class);
@@ -130,4 +140,180 @@ it('R-COPI-141-005 — o prompt só promete ferramenta quando o SDK realmente va
 
 it('R-COPI-141-006 — ChatCopilotoAgent declara o contrato HasTools', function () {
     expect(chatAgentComBusiness(R_COPI_141_BIZ))->toBeInstanceOf(HasTools::class);
+});
+
+// ---------------------------------------------------------------------------
+// UC-MOTOR-179 — a Jana responde pelo motor de decisão, só leitura e só para o dono.
+//
+// Sem banco, como o resto deste arquivo: o contrato é trocado por um dublê que diz quem é o dono
+// e anota cada pergunta; a implementação da Forja roda com a conversa do motor e a conferência do
+// dono em dublê (a lane sqlite não tem as tabelas de papéis). biz 1 e 2, nunca o 4.
+// ---------------------------------------------------------------------------
+
+const UC_MOTOR_179_DONO = 10;
+
+const UC_MOTOR_179_OUTRO = 11;
+
+/** Dublê do contrato: só o usuário 10 é dono (em qualquer empresa); guarda as perguntas recebidas. */
+function ucMotor179Contrato(): ConversaDoMotor
+{
+    return new class implements ConversaDoMotor {
+        /** @var list<array{0: int, 1: int, 2: string}> */
+        public array $perguntas = [];
+
+        public function disponivelPara(int $businessId, int $userId): bool
+        {
+            return $userId === UC_MOTOR_179_DONO;
+        }
+
+        public function perguntar(int $businessId, int $userId, string $pergunta): array
+        {
+            $this->perguntas[] = [$businessId, $userId, $pergunta];
+
+            return ['resposta' => 'Você tem 2 cobranças esperando, R$ 1.500,00 em jogo.', 'acoes' => [], 'atendida' => true];
+        }
+    };
+}
+
+function ucMotor179Agente(?int $businessId, ?int $userId): ChatCopilotoAgent
+{
+    return new ChatCopilotoAgent(new Conversa(['business_id' => $businessId, 'user_id' => $userId]));
+}
+
+/** @return list<MotorPerguntarChatTool> */
+function ucMotor179ToolsDoMotor(ChatCopilotoAgent $agente): array
+{
+    return array_values(array_filter(
+        iterator_to_array($agente->tools(), false),
+        static fn ($t): bool => $t instanceof MotorPerguntarChatTool,
+    ));
+}
+
+function ucMotor179DonoConfere(bool $ehDono): DonoDaEmpresa
+{
+    return new class($ehDono) extends DonoDaEmpresa {
+        public function __construct(private readonly bool $ehDono) {}
+
+        public function confere(int $businessId, int $userId): bool
+        {
+            return $this->ehDono && $businessId > 0 && $userId > 0;
+        }
+    };
+}
+
+it('UC-MOTOR-179 — a tool do motor só aparece para o dono, com a flag ligada e a conversa com empresa', function () {
+    app()->instance(ConversaDoMotor::class, ucMotor179Contrato());
+
+    // Independe da flag das 5 tools do brief (aqui desligada, o default).
+    $doDono = ucMotor179ToolsDoMotor(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO));
+    expect($doDono)->toHaveCount(1)
+        ->and(iterator_to_array(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)->tools(), false))->toHaveCount(1);
+
+    expect(ucMotor179ToolsDoMotor(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_OUTRO)))->toBe([])
+        ->and(ucMotor179ToolsDoMotor(ucMotor179Agente(R_COPI_141_BIZ, null)))->toBe([])
+        ->and(ucMotor179ToolsDoMotor(ucMotor179Agente(null, UC_MOTOR_179_DONO)))->toBe([]);
+
+    // Com as tools do brief ligadas, o dono recebe as 5 + a do motor.
+    config()->set('copiloto.chat_tools.enabled', true);
+    expect(iterator_to_array(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)->tools(), false))->toHaveCount(6);
+
+    // Kill-switch próprio.
+    config()->set('copiloto.chat_motor.enabled', false);
+    expect(ucMotor179ToolsDoMotor(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)))->toBe([]);
+});
+
+it('UC-MOTOR-179 — o prompt manda usar o motor e nunca dizer que aprovou, só quando a tool existe', function () {
+    app()->instance(ConversaDoMotor::class, ucMotor179Contrato());
+
+    $doDono = (string) ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)->instructions();
+    expect($doDono)->toContain('MOTOR DE DECISÃO')
+        ->and($doDono)->toContain('NUNCA diga que você aprovou')
+        ->and($doDono)->not->toContain('FERRAMENTAS DE CONSULTA');
+
+    expect((string) ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_OUTRO)->instructions())->not->toContain('MOTOR DE DECISÃO');
+});
+
+it('UC-MOTOR-179 — Tier 0: empresa e usuário vêm da conversa; o que o LLM manda é ignorado', function () {
+    $contrato = ucMotor179Contrato();
+    app()->instance(ConversaDoMotor::class, $contrato);
+
+    $tool = ucMotor179ToolsDoMotor(ucMotor179Agente(2, UC_MOTOR_179_DONO))[0];
+
+    $json = (string) $tool->handle(new ToolRequest([
+        'pergunta'    => 'o que preciso decidir hoje?',
+        'business_id' => 1,
+        'user_id'     => 99,
+    ]));
+    $r = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+
+    expect($contrato->perguntas)->toBe([[2, UC_MOTOR_179_DONO, 'o que preciso decidir hoje?']])
+        ->and($r['resposta'])->toContain('R$ 1.500,00')
+        ->and($r['atendida'])->toBeTrue();
+
+    // O LLM não tem campo para empresa nem usuário: só os do constructor existem.
+    foreach (['businessId' => 2, 'userId' => UC_MOTOR_179_DONO] as $campo => $esperado) {
+        $prop = new ReflectionProperty($tool, $campo);
+        $prop->setAccessible(true);
+        expect($prop->getValue($tool))->toBe($esperado);
+    }
+});
+
+it('UC-MOTOR-179 — pedido que cria cobrança ou regra é recusado, com o link da tela do motor', function () {
+    app()->instance(DonoDaEmpresa::class, ucMotor179DonoConfere(true));
+    $conversa = Mockery::mock(ConversaComDono::class)->makePartial();
+    $conversa->shouldNotReceive('responder');
+    app()->instance(ConversaComDono::class, $conversa);
+
+    $motor = new ConversaDoMotorParaJana();
+    foreach (['cobra o João', 'não cobrar a Gráfica Alfa'] as $pedido) {
+        $r = $motor->perguntar(1, UC_MOTOR_179_DONO, $pedido);
+
+        expect($r['atendida'])->toBeFalse()
+            ->and($r['resposta'])->toContain('Pergunte ao motor')
+            ->and($r['acoes'])->toHaveCount(1)
+            ->and($r['acoes'][0]['url'])->toEndWith('/forja/motor');
+    }
+});
+
+it('UC-MOTOR-179 — quem não é dono recebe a recusa; a resposta do dono vira links, nunca uma pergunta que cria', function () {
+    RateLimiter::clear(ConversaComDono::chaveDoLimite(UC_MOTOR_179_DONO));
+    $conversa = Mockery::mock(ConversaComDono::class)->makePartial();
+    $conversa->shouldReceive('responder')->once()->andReturn([
+        'resposta'     => 'Primeiro: cobrar a Gráfica Alfa, R$ 900,00.',
+        'fontes'       => [['tipo' => 'tarefa', 'id' => 7]],
+        'redigido_por' => 'regra',
+        'acoes'        => [
+            ['tipo' => 'ver_cartao', 'rotulo' => 'Ver o cartão', 'tarefa' => 7],
+            ['tipo' => 'perguntar', 'rotulo' => 'Montar cobrança da Gráfica Beta', 'pergunta' => 'cobra a Gráfica Beta'],
+            ['tipo' => 'abrir', 'rotulo' => 'Fora do motor', 'href' => '/home'],
+        ],
+    ]);
+    app()->instance(ConversaComDono::class, $conversa);
+
+    app()->instance(DonoDaEmpresa::class, ucMotor179DonoConfere(false));
+    $motor = new ConversaDoMotorParaJana();
+    $negado = $motor->perguntar(1, UC_MOTOR_179_OUTRO, 'o que faço hoje?');
+    expect($negado['atendida'])->toBeFalse()
+        ->and($negado['resposta'])->toContain('Só o dono')
+        ->and($motor->disponivelPara(1, UC_MOTOR_179_OUTRO))->toBeFalse();
+
+    app()->instance(DonoDaEmpresa::class, ucMotor179DonoConfere(true));
+    $r = $motor->perguntar(1, UC_MOTOR_179_DONO, 'o que faço hoje?');
+
+    expect($r['atendida'])->toBeTrue()
+        ->and($r['resposta'])->toBe('Primeiro: cobrar a Gráfica Alfa, R$ 900,00.')
+        ->and($r['acoes'])->toHaveCount(2)
+        ->and($r['acoes'][0]['url'])->toContain('/forja/motor?ver=tudo&cartao=7')
+        ->and($r['acoes'][1]['url'])->toEndWith('/forja/motor');
+});
+
+it('UC-MOTOR-179 — sem a Forja (padrão vazio): ninguém tem o motor e a Jana nem oferece a tool', function () {
+    app()->instance(ConversaDoMotor::class, new SemConversaDoMotor());
+
+    $r = (new SemConversaDoMotor())->perguntar(1, UC_MOTOR_179_DONO, 'o que preciso decidir?');
+
+    expect($r['atendida'])->toBeFalse()
+        ->and($r['acoes'])->toBe([])
+        ->and($r['resposta'])->toContain('não está disponível')
+        ->and(ucMotor179ToolsDoMotor(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)))->toBe([]);
 });

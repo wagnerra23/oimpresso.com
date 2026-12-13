@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services\Mcp\Negocio;
 
+use App\Contracts\Motor\ConversaDoMotor;
 use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Modules\Forja\Entities\Motor\Politica;
@@ -52,8 +53,11 @@ final class LeitorDoMotor
     /** Decididas que a tela mostra: as dos últimos 7 dias. */
     public const DIAS_DECIDIDAS = 7;
 
-    /** Intenções da conversa que CRIAM algo (proposta de cobrança, regra "não cobrar"). Fora do MCP. */
-    public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar'];
+    /**
+     * Intenções da conversa que CRIAM algo (proposta de cobrança, regra "não cobrar"). Fora do MCP.
+     * Fonte única com o chat da Jana (UC-MOTOR-179): o contrato do núcleo.
+     */
+    public const INTENCOES_QUE_CRIAM = ConversaDoMotor::INTENCOES_QUE_CRIAM;
 
     /** Sinais da empresa que o resumo mostra, na ordem. */
     private const SINAIS = ['inadimplencia_total', 'vendas_mes', 'faturamento_30d', 'furo_caixa_30d'];
