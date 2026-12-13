@@ -91,7 +91,7 @@ import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoa
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
-import PainelDoAssistente, { BotaoDoAssistente } from '@/Components/assistente/PainelDoAssistente';
+import PainelDoAssistente, { BotaoDoAssistente } from '@/Components/shared/PainelDoAssistente';
 
 import '../../css/foundations.css';
 import '../../css/cockpit.css';
