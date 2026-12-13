@@ -284,6 +284,9 @@ class WhatsappServiceProvider extends ServiceProvider
         // qualquer ordem de registro dos providers. Nunca para cliente: só `business.owner_id`.
         $this->app->bind(\App\Contracts\Atendimento\AvisaUsuarioWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoDonoPeloNotificador::class);
         $this->app->bind(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoDonoPeloNotificador::class);
+        // US-FORJA-014 (onda B): mensagem do motor a FUNCIONÁRIO, só depois da aprovação do dono no cartão,
+        // pelo canal de saída padrão da empresa. `bind` vence o padrão só-log do núcleo (`bindIf`).
+        $this->app->bind(\App\Contracts\Atendimento\AvisaFuncionarioWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoFuncionarioPeloNotificador::class);
 
         // Área `atendimento` do Início do app das lojas (tela 41): o núcleo pergunta pelo contrato.
         $this->app->bind(\App\Contracts\Atendimento\AtendimentoDoApp::class, \Modules\Whatsapp\Http\Controllers\Api\AppAtendimentoController::class);

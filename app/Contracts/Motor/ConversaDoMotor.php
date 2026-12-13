@@ -29,8 +29,11 @@ namespace App\Contracts\Motor;
  */
 interface ConversaDoMotor
 {
-    /** Intenções da conversa do motor que CRIAM algo (proposta de cobrança, regra "não cobrar"). */
-    public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar'];
+    /**
+     * Intenções da conversa do motor que CRIAM algo (proposta de cobrança, regra "não cobrar",
+     * cartão de mensagem a fornecedor, funcionário ou parceiro — onda B).
+     */
+    public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar', 'recado'];
 
     /**
      * O usuário pode perguntar ao motor desta empresa? Hoje: só o dono (papel `Admin#<empresa>`,

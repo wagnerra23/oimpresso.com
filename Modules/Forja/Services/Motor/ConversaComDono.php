@@ -15,6 +15,7 @@ use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
 use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
+use Modules\Forja\Services\Motor\Recados\RecadoPedidoPeloDono;
 
 /**
  * Conversa do dono com o motor (ADR 0496 item 3: a IA conversa com o dono, mas não decide).
@@ -25,10 +26,13 @@ use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
  * - A pergunta é DADO. Nada do que vem escrito nela é executado: a conversa nunca muda
  *   configuração, nunca aprova, recusa ou parqueia tarefa e nunca envia nada. O texto da
  *   pergunta não entra em SQL; a busca por nome é feita em PHP sobre os dados da empresa.
- * - Só duas coisas a conversa cria, e só quando o DONO pede: "cobra o João" vira uma PROPOSTA de
+ * - Só três coisas a conversa cria, e só quando o DONO pede: "cobra o João" vira uma PROPOSTA de
  *   cobrança para ele aprovar no cartão ({@see CobrancaPedidaPeloDono}: não aprova, não envia, e
  *   o caso não entra no aprendizado do motor); "não cobrar o João" cria a regra do dono
- *   `nao_cobrar` para o cliente ({@see RegrasDoDono}), que ele vê e tira na tela.
+ *   `nao_cobrar` para o cliente ({@see RegrasDoDono}), que ele vê e tira na tela; e "avisa o João
+ *   da produção que a OS 123 atrasou" ou "pede pro fornecedor da lona mandar a cotação" vira um
+ *   CARTÃO de mensagem a fornecedor, funcionário ou parceiro ({@see RecadoPedidoPeloDono}, onda B):
+ *   o dono vê o texto exato, edita e aprova no cartão; daqui nada sai.
  * - `business_id` vem do chamador (sessão no controller) e entra em TODA consulta. Nunca
  *   consulta outra empresa; casos do grupo de controle nunca aparecem.
  * - Toda resposta cita as fontes (`tarefa` + id, `sinal` + tipo, `resultados`, `politica`, `titulos`, `conferencia`).
@@ -49,7 +53,7 @@ class ConversaComDono
 
     public const LIMITE_POR_HORA = 30;
 
-    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'cobrar', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda'];
+    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'cobrar', 'recado', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda'];
 
     /** Quantos botões, no máximo, acompanham uma resposta. */
     public const LIMITE_ACOES = 4;
@@ -151,6 +155,7 @@ class ConversaComDono
             'nao_cobrar'       => $this->regras->naoCobrarPeloNome($businessId, (string) self::alvoDaNegacao($texto), $userId, $this->cobranca),
             'maiores_vencidos' => $this->maioresVencidos($businessId, $texto, $hoje),
             'cobrar'           => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
+            'recado'           => app(RecadoPedidoPeloDono::class)->pedir($businessId, $pergunta, $hoje),
             'ajuste'           => $this->ajuste($businessId, $texto),
             'recusadas'        => $this->recusadas($businessId, $hoje),
             'decidir'          => $this->naoDecide(),
@@ -193,6 +198,9 @@ class ConversaComDono
         }
         if (self::alvoDaCobranca($t) !== null) {
             return 'cobrar';
+        }
+        if (RecadoPedidoPeloDono::pedido($t) !== null) {
+            return 'recado';
         }
 
         $regras = [
@@ -288,6 +296,7 @@ class ConversaComDono
             '- quem deve atrasar a conta que vence nos próximos dias;',
             '- os títulos que estão na conferência antes de cobrar;',
             '- montar uma cobrança para você aprovar (ex.: "cobra o João Silva");',
+            '- montar uma mensagem a fornecedor, funcionário ou parceiro para você aprovar (ex.: "avisa o João que a OS 123 atrasou");',
             '- parar de cobrar um cliente (ex.: "não cobrar o João Silva"): vira regra sua, que você tira na tela.',
             'Não decido tarefas nem mudo configuração por aqui.',
         ]);

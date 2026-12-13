@@ -458,6 +458,12 @@ Route::group(
         // Liga/desliga o envio de mensagens ao cliente da empresa (ADR 0497).
         Route::post('/envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'envio'])
             ->name('forja.motor.envio');
+        // Liga/desliga o envio de recados a fornecedores, funcionários ou parceiros (uma chave por tipo, onda B).
+        Route::post('/envio-pessoas', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'envioPessoas'])
+            ->name('forja.motor.envio-pessoas');
+        // Recado com mais de uma pessoa possível: o dono escolhe no cartão para quem vai, antes de aprovar.
+        Route::post('/{tarefa}/destinatario', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'escolherDestinatario'])
+            ->whereNumber('tarefa')->name('forja.motor.destinatario');
         // Liga/desliga o aviso diário ao dono no celular, com o link da tela do celular (fase 4).
         Route::post('/aviso-celular', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'avisoCelular'])
             ->name('forja.motor.aviso-celular');

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 
 /**
  * Em que pé está uma tarefa já decidida, em palavras simples, com o próximo passo.
@@ -22,6 +23,8 @@ use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
  *   motivo.
  * - Proposta ainda sem decisão ({@see estadoDaProposta}): "Para decidir", com o que o dono faz no
  *   cartão (aprovar ou editar o texto, conferir a mensagem que não ficou pronta...).
+ * - Recado a fornecedor, funcionário ou parceiro (`mensagem_a_pessoa`, onda B): mesmo caminho, com
+ *   a chave de envio do tipo da pessoa e "Mensagem enviada" quando sai (não há pagamento a medir).
  * Todo estado traz `proximo` (o próximo passo em palavras simples, sempre preenchido) e
  * `precisa_de_voce` (true quando o próximo passo é do dono; false quando o motor acompanha
  * sozinho). É o que o filtro "Só o que precisa de mim" da tela usa.
@@ -49,6 +52,11 @@ class EstadoDoCartao
      */
     public function estadoDaProposta(Tarefa $t, ?array $mensagem, bool $envioLigado): array
     {
+        if ($mensagem !== null && isset($mensagem['para'])) {
+            $proximo = $this->proximoDoRecado($mensagem);
+
+            return ['chave' => 'para_decidir', 'rotulo' => 'Para decidir', 'detalhe' => null, 'proximo' => $proximo, 'valor' => null, 'precisa_de_voce' => true];
+        }
         $proximo = match (true) {
             $mensagem === null => 'Aprovar, parquear ou recusar com motivo. Esta ação não manda mensagem ao cliente.',
             ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
@@ -58,6 +66,23 @@ class EstadoDoCartao
         };
 
         return ['chave' => 'para_decidir', 'rotulo' => 'Para decidir', 'detalhe' => null, 'proximo' => $proximo, 'valor' => null, 'precisa_de_voce' => true];
+    }
+
+    /**
+     * O próximo passo de um recado ainda sem decisão. `envio_ligado` é a chave do tipo da pessoa.
+     *
+     * @param  array<string, mixed>  $mensagem
+     */
+    private function proximoDoRecado(array $mensagem): string
+    {
+        $rotulo = ChaveDeEnvio::ROTULO_DAS_PESSOAS[(string) $mensagem['para']] ?? 'esta pessoa';
+
+        return match (true) {
+            ($mensagem['status'] ?? null) === MensagemAPessoaAcao::ESCOLHER => 'Escolher para quem vai a mensagem. Depois, aprovar ou editar o texto.',
+            ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
+            ! ($mensagem['envio_ligado'] ?? false) => 'Aprovar ou editar o texto. Com o envio a '.$rotulo.' desligado, aprovar só registra: nada sai.',
+            default => 'Aprovar ou editar o texto. Aprovada, a mensagem sai na próxima rodada, em horário comercial.',
+        };
     }
 
     /**
@@ -100,7 +125,7 @@ class EstadoDoCartao
             $ate = $explicacao['recusa']['silencia_ate'] ?? null;
 
             return $e('recusada', 'Recusada', $t->motivo, $ate !== null
-                ? 'Este cliente fica sem esta ação até '.CarbonImmutable::parse((string) $ate)->format('d/m/Y').'.'
+                ? ($t->acao_tipo === MensagemAPessoaAcao::ACAO ? 'Esta pessoa' : 'Este cliente').' fica sem esta ação até '.CarbonImmutable::parse((string) $ate)->format('d/m/Y').'.'
                 : 'O motivo fica guardado para o motor aprender.');
         }
         if ($t->status !== Tarefa::APROVADA) {
@@ -112,6 +137,9 @@ class EstadoDoCartao
         $motivo = isset($exec['motivo']) ? (string) $exec['motivo'] : null;
         $acao = $this->executor->acao((string) $t->acao_tipo);
         $aoCliente = $acao !== null && $acao->chegaAoCliente();
+        if ($acao instanceof MensagemAPessoaAcao) {
+            return $this->estadoDoRecado($t, $exec, $e);
+        }
         $porRegra = isset($explicacao['aprovada_por_regra']) ? ' Aprovada pela sua regra de envio.' : '';
 
         if ($t->getAttribute('executada_em') === null) {
@@ -138,7 +166,9 @@ class EstadoDoCartao
             'enviada' => $pago > 0
                 ? $e('resolvido', 'Resolvido: entrou '.self::rs($pago), 'O cliente pagou depois da mensagem.'.$porRegra, 'Nada a fazer.', round($pago, 2))
                 : $e('esperando', 'Esperando o cliente', 'Mensagem enviada'.self::quando($exec).'.'.$porRegra, $this->proximoEsperando($t)),
-            'rascunho_criado' => $e('feito', 'Feito', 'Rascunho de compra criado.', 'Confira o rascunho em Compras antes de mandar ao fornecedor.'),
+            'rascunho_criado' => ! empty($exec['recados'])
+                ? $e('feito', 'Feito', 'Rascunho de compra criado. O pedido de cotação ao fornecedor virou um cartão para você aprovar.', 'Confira o rascunho em Compras e o cartão do fornecedor no topo da lista.')
+                : $e('feito', 'Feito', 'Rascunho de compra criado.', 'Confira o rascunho em Compras antes de mandar ao fornecedor.'),
             'bloqueada_limite' => $e('parado', 'Parado', $motivo ?? 'O cliente já recebeu mensagem do motor há pouco.', 'Nada saiu. O motor propõe de novo depois, se ainda fizer sentido.'),
             'dispensada', 'sem_destinatario' => $e('parado', 'Parado', $motivo ?? 'Não havia o que mandar.', 'Nada saiu.'),
             'preparada_sem_envio' => $e('parado', 'Parado', $motivo ?? 'O envio estava desligado.', 'Nada saiu. A mensagem ficou guardada na tarefa.'),
@@ -146,6 +176,40 @@ class EstadoDoCartao
             'parada_regra_desligada' => $e('parado', 'Parado', $motivo, 'Nada saiu.'),
             'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.($motivo ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
             default => $e('feito', 'Feito', $motivo, null),
+        };
+    }
+
+    /**
+     * Estado de um recado aprovado (fornecedor, funcionário ou parceiro).
+     *
+     * @param  array<string, mixed>  $exec
+     * @param  \Closure(string, string, ?string=, ?string=, ?float=): array{chave: string, rotulo: string, detalhe: ?string, proximo: string, valor: ?float, precisa_de_voce: bool}  $e
+     * @return array{chave: string, rotulo: string, detalhe: ?string, proximo: string, valor: ?float, precisa_de_voce: bool}
+     */
+    private function estadoDoRecado(Tarefa $t, array $exec, \Closure $e): array
+    {
+        $status = (string) ($exec['status'] ?? '');
+        $motivo = isset($exec['motivo']) ? (string) $exec['motivo'] : null;
+        $tipo = (string) (ExecutorDeAcoes::json($t->getAttribute('preparado'))['destinatario']['tipo'] ?? ((array) $t->explicacao)['destinatario']['tipo'] ?? '');
+        $rotulo = ChaveDeEnvio::ROTULO_DAS_PESSOAS[$tipo] ?? 'esta pessoa';
+
+        if ($t->getAttribute('executada_em') === null) {
+            if ($status === 'aguardando_horario') {
+                return $e('parado', 'Parado', 'Fora do horário comercial.', 'Sai sozinha no próximo horário comercial (seg a sex, 8h às 18h).');
+            }
+            if (! $this->chave->estadoParaPessoa((int) $t->business_id, $tipo)['ligado']) {
+                return $e('parado', 'Parado', 'O envio a '.$rotulo.' está desligado.', 'Ligue o envio a '.$rotulo.' no topo da tela para a mensagem sair. Enquanto isso, nada sai.');
+            }
+
+            return $e('na_fila', 'Aprovada, na fila', 'A mensagem sai na próxima rodada (a cada 15 minutos, em horário comercial).', null);
+        }
+
+        return match ($status) {
+            'enviada' => $e('feito', 'Mensagem enviada', 'Mensagem enviada'.self::quando($exec).'.', 'Nada a fazer. Se a pessoa responder, a resposta chega no WhatsApp da empresa.'),
+            'preparada_sem_envio' => $e('parado', 'Parado', $motivo ?? 'O envio estava desligado.', 'Nada saiu. A mensagem ficou guardada na tarefa.'),
+            ExecutorDeAcoes::AGUARDA_APROVACAO => $e('parado', 'Parado', $motivo ?? 'A mensagem mudou depois da aprovação.', 'Nada saiu. Peça de novo na conversa se ainda precisar.'),
+            'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.($motivo ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
+            default => $e('parado', 'Parado', $motivo ?? 'Não havia o que mandar.', 'Nada saiu.'),
         };
     }
 

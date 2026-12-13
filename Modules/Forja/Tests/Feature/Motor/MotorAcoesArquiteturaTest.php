@@ -7,7 +7,9 @@ declare(strict_types=1);
  *
  * Só `Services/Motor/Acoes/` pode tocar num canal de envio, e:
  * - todo arquivo de lá que chama um canal confere `envio_cliente` (chave da empresa) E a lista
- *   `envio_cliente_acoes` ANTES da chamada;
+ *   `envio_cliente_acoes` ANTES da chamada; a mensagem a fornecedor, funcionário ou parceiro
+ *   (`MensagemAPessoaAcao`, onda B) confere a chave do TIPO da pessoa (`estadoParaPessoa`), separada
+ *   da do cliente, e nunca a ação ao cliente;
  * - quem não chama o canal direto só envia pela trava única `enviarPeloWhatsapp()`;
  * - o ExecutorDeAcoes recusa controle e tarefa não aprovada, e exige o recibo do dono;
  * - o LeitorDeRespostas não envia nada e só escreve em `forja_motor_*`.
@@ -26,7 +28,7 @@ function acoesMotorArquivos(): array
 /** Chamadas que fazem algo sair para fora (canal, e-mail, notificação, link de pagamento). */
 function acoesMotorPadraoDeEnvio(): string
 {
-    return '/->avisar\\(|->avisarCobranca\\(|->notificar\\(|->notificarSigiloso\\(|->enviar\\(|Mail::to|Notification::send|LinkDePagamentoDoTitulo::class\\)->gerar\\(/';
+    return '/->avisar\\(|->avisarFuncionario\\(|->avisarCobranca\\(|->notificar\\(|->notificarSigiloso\\(|->enviar\\(|Mail::to|Notification::send|LinkDePagamentoDoTitulo::class\\)->gerar\\(/';
 }
 
 it('toda ação que toca num canal confere envio_cliente antes da primeira chamada', function () {
@@ -35,6 +37,9 @@ it('toda ação que toca num canal confere envio_cliente antes da primeira chama
         $src = (string) file_get_contents($arq);
         if (preg_match(acoesMotorPadraoDeEnvio(), $src, $m, PREG_OFFSET_CAPTURE) !== 1) {
             continue;
+        }
+        if (str_ends_with($arq, 'MensagemAPessoaAcao.php')) {
+            continue; // não fala com cliente: tem a própria trava (teste abaixo)
         }
         $comEnvio++;
         $posEnvio = $m[0][1];
@@ -47,6 +52,22 @@ it('toda ação que toca num canal confere envio_cliente antes da primeira chama
         expect($l[0][1])->toBeLessThan($posEnvio, 'a trava da lista vem depois do envio em '.basename($arq));
     }
     expect($comEnvio)->toBeGreaterThanOrEqual(1); // AcaoAoCliente (e o link do CobrarClienteAcao)
+});
+
+it('UC-MOTOR-207 · a mensagem a fornecedor, funcionário ou parceiro confere a chave do tipo antes do canal', function () {
+    $src = (string) file_get_contents(base_path('Modules/Forja/Services/Motor/Acoes/MensagemAPessoaAcao.php'));
+    expect(preg_match(acoesMotorPadraoDeEnvio(), $src, $m, PREG_OFFSET_CAPTURE))->toBe(1);
+    $guarda = preg_match('/->chave->estadoParaPessoa\\(\\$businessId, \\$tipo\\)[^\\n]*envio_pessoas[^\\n]*envio_fornecedor/', $src, $g, PREG_OFFSET_CAPTURE);
+    expect($guarda)->toBe(1, 'MensagemAPessoaAcao envia sem conferir a chave do tipo');
+    expect($g[0][1])->toBeLessThan($m[0][1], 'a chave do tipo vem depois do envio');
+    // Não é ação ao cliente: não herda AcaoAoCliente, não usa a trava do cliente e não chega ao cliente.
+    expect($src)->not->toMatch('/extends AcaoAoCliente\\b/')
+        ->and($src)->not->toContain('enviarPeloWhatsapp(')
+        ->and($src)->toMatch('/function chegaAoCliente\\(\\): bool\\s*\\{\\s*return false;/');
+    // Recado sem aprovação nunca sai: só o ExecutorDeAcoes chama executar(), com recibo e hash.
+    $exec = (string) file_get_contents(base_path('Modules/Forja/Services/Motor/Acoes/ExecutorDeAcoes.php'));
+    expect($exec)->toContain('MensagemAPessoaAcao::ACAO  => MensagemAPessoaAcao::class')
+        ->and($exec)->toContain('$this->chave->estadoParaPessoa($businessId');
 });
 
 it('as ações ao cliente só enviam pela trava única da classe base', function () {

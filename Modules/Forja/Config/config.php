@@ -54,6 +54,12 @@ return [
         // Só estas ações podem mandar mensagem ao cliente. Ação fora da lista nunca envia,
         // mesmo aprovada e com as duas chaves ligadas (a tarefa fecha só com a mensagem pronta).
         'envio_cliente_acoes'   => ['cobrar_cliente', 'lembrar_antes_vencimento'],
+        // Rascunho para qualquer pessoa (US-FORJA-014, onda B): a mensagem que o dono aprovou no cartão
+        // para FORNECEDOR, FUNCIONÁRIO ou PARCEIRO. Chave GERAL de emergência, ligada; quem decide é a
+        // chave da EMPRESA por tipo de destinatário (`forja_motor_politicas.envio_fornecedor`,
+        // `envio_funcionario`, `envio_parceiro`), todas desligadas por padrão, separadas da do cliente.
+        // Nada sai sem o recibo do dono com o hash do texto exato que ele viu. Sem env de propósito.
+        'envio_pessoas'         => true,
         // Regra de envio do dono (ADR 0498): chave geral de emergência. false = nenhuma regra
         // aprova nada, e todo cartão volta a esperar a aprovação do dono, um por um.
         'envio_por_regra'       => true,
