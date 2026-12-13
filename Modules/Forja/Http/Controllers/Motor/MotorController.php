@@ -186,6 +186,8 @@ class MotorController extends Controller
             // Onda C: o que o gerente sabe do dono (MemoriaController muda).
             'memoria'       => app(MemoriaDoDono::class)->paraTela($businessId),
             'jeito'         => app(JeitoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
+            // Onda C: e-mail e agenda do dono (null para quem não é o dono)
+            'emailEAgenda'  => app(\Modules\Forja\Services\Motor\EmailEAgenda\ConexaoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
         ]);
     }
 

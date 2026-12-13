@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1394,
-    "edges": 1890,
+    "nodes": 1398,
+    "edges": 1894,
     "by_node_type": {
       "module": 63,
-      "table": 176,
+      "table": 179,
       "adr": 178,
-      "component": 851,
+      "component": 852,
       "api": 126
     },
     "by_edge_type": {
-      "ownsTable": 149,
+      "ownsTable": 152,
       "ownsLegacyView": 13,
       "consumesTable": 28,
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 860,
+      "hasComponent": 861,
       "dependsOn": 237,
       "delegatesTo": 189,
       "migratesTo": 1,
@@ -5211,6 +5211,13 @@
       "desc": ""
     },
     {
+      "id": "component:Forja/EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda",
+      "type": "component",
+      "module": "Forja",
+      "name": "EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda",
+      "desc": "o gerente lê o e-mail e a agenda do dono (onda C, US-FORJA-018): OAuth só de leitura com Google (Gmail e Google Agenda) e Microsoft (Outlook e calendário pelo Graph), sem Socialite; desligado até o administrador configurar e o dono conectar; forja:motor:email-agenda a cada 15 min lê só o que mudou e guarda só o mínimo; e-mail de contato sem resposta vira cartão (EmailSemRespostaFonte), compromissos e choque de horário entram no resumo da manhã. Nunca envia e-mail nem mexe na agenda"
+    },
+    {
       "id": "component:Forja/Entities/CoworkHandoff + HandoffIngestService + HandoffLeverService + GitMainResolver; `cowork_handoffs` é cross-tenant POR DESIGN",
       "type": "component",
       "module": "Forja",
@@ -9465,9 +9472,42 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:forja_motor_compromissos",
+      "type": "table",
+      "name": "forja_motor_compromissos",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_contas_email",
+      "type": "table",
+      "name": "forja_motor_contas_email",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:forja_motor_conversas",
       "type": "table",
       "name": "forja_motor_conversas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_emails",
+      "type": "table",
+      "name": "forja_motor_emails",
       "owners": [
         "Forja"
       ],
@@ -16400,6 +16440,12 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/Entities/CoworkHandoff + HandoffIngestService + HandoffLeverService + GitMainResolver; `cowork_handoffs` é cross-tenant POR DESIGN",
       "type": "hasComponent",
       "source": "contains"
@@ -16562,7 +16608,25 @@
     },
     {
       "from": "module:Forja",
+      "to": "table:forja_motor_compromissos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_contas_email",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
       "to": "table:forja_motor_conversas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_emails",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },

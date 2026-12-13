@@ -535,6 +535,16 @@ Route::group(
         // retomar são os da tarefa do gerente (acima). Aqui: cancelar de vez (só o dono).
         Route::post('/gerente/trabalhos/{trabalho}/cancelar', [\Modules\Forja\Http\Controllers\Motor\TrabalhoLongoController::class, 'cancelar'])
             ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.cancelar');
+        // Onda C: e-mail e agenda do dono (US-FORJA-018). O gerente só LÊ (OAuth de leitura); só o dono conecta.
+        // O retorno é a URL que o administrador cadastra no Google Cloud e no Azure.
+        Route::post('/email-agenda/aviso', [\Modules\Forja\Http\Controllers\Motor\EmailEAgendaController::class, 'aviso'])
+            ->name('forja.motor.email-agenda.aviso');
+        Route::post('/email-agenda/{provedor}/conectar', [\Modules\Forja\Http\Controllers\Motor\EmailEAgendaController::class, 'conectar'])
+            ->whereIn('provedor', ['google', 'microsoft'])->name('forja.motor.email-agenda.conectar');
+        Route::get('/email-agenda/{provedor}/retorno', [\Modules\Forja\Http\Controllers\Motor\EmailEAgendaController::class, 'retorno'])
+            ->whereIn('provedor', ['google', 'microsoft'])->name('forja.motor.email-agenda.retorno');
+        Route::delete('/email-agenda/{provedor}', [\Modules\Forja\Http\Controllers\Motor\EmailEAgendaController::class, 'desconectar'])
+            ->whereIn('provedor', ['google', 'microsoft'])->name('forja.motor.email-agenda.desconectar');
     }
 );
 

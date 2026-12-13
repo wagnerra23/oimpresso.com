@@ -14,6 +14,8 @@ contains:
   - "JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo — o gerente escreve do jeito do dono (onda C, US-FORJA-016): cada mensagem aprovada pelo dono vira uma linha em forja_motor_edicoes (o par rascunho e texto aprovado quando ele editou); os traços de estilo (saudação, despedida, tratamento, tamanho, emoji, exclamação, frases cortadas e acrescentadas) saem por regra, com 3 edições que concordam, em forja_motor_jeito_tracos; o texto por regra já sai com eles e a IA do recado os recebe como instrução, sem mudar número, valor ou data. Seção Seu jeito de escrever em /forja/motor (POST forja/motor/jeito/{traco}/esquecer e forja/motor/jeito/recomecar), só o dono"
 
   - "TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob — trabalho longo do gerente (onda C, US-FORJA-017): o dono pede um levantamento que leva tempo e o gerente faz num job na fila forja-motor, só com ferramentas de leitura da própria empresa, com limite de passos, de tempo e teto de custo de IA por dia (forja_motor_gastos_ia); o resultado fica no cartão da tarefa e ação sugerida vira cartão de proposta, que espera o sim do dono"
+
+  - "EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda — o gerente lê o e-mail e a agenda do dono (onda C, US-FORJA-018): OAuth só de leitura com Google (Gmail e Google Agenda) e Microsoft (Outlook e calendário pelo Graph), sem Socialite; desligado até o administrador configurar e o dono conectar; forja:motor:email-agenda a cada 15 min lê só o que mudou e guarda só o mínimo; e-mail de contato sem resposta vira cartão (EmailSemRespostaFonte), compromissos e choque de horário entram no resumo da manhã. Nunca envia e-mail nem mexe na agenda"
   - "AprovacoesController + ForjaAprovacoesService — mesa de aprovações (/forja/aprovacoes): fila de mcp_tasks em `pending_approval` (o que espera decisão de [W]) em ordem de espera, e a decisão admitir/parquear/recusar. Superfície da ADR 0368, que fechou a política e deixou o código pra PR próprio; estado+FSM+trava de recusa-sem-motivo já vieram em #5283/#5288. Escrita 100% via TaskCrudService — mesmo chokepoint da tool MCP `tasks-update`, sem 2º caminho"
   - "SearchController — busca cross-task fulltext"
   - "DataController + InstallController (boilerplate)"
@@ -120,6 +122,9 @@ db_tables_owned:
   - forja_motor_regras_cliente  # regra do dono por cliente: nao_cobrar, tom (fase 4)
   - forja_motor_regras_envio  # regra do dono de envio sem perguntar, dentro dos limites dele (fase 4, ADR 0498)
   - forja_motor_avisos_dono  # avisos ao dono no WhatsApp: resumo, check-in e resposta, por empresa, dono, dia e janela (fase 4, US-FORJA-014)
+  - forja_motor_contas_email  # conexão só de leitura do dono com o e-mail e a agenda; tokens criptografados (onda C US-FORJA-018)
+  - forja_motor_emails  # o mínimo de cada e-mail do dono por 14 dias; nunca o corpo (US-FORJA-018)
+  - forja_motor_compromissos  # compromissos do dono de hoje a depois de amanhã (US-FORJA-018)
   # Herdadas do ADS (módulo extinto) em 2026-07-31 (ADR 0363). Declaradas aqui porque o E5
   # dropou o núcleo dual-brain e estas 5 FICARAM — cada uma tem consumidor vivo
   # nesta casa. Sem dono declarado, a próxima varredura de deprecação as acharia

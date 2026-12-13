@@ -65,6 +65,8 @@ muda: o motor no máximo sugere subir.
 | `rotinas` | `forja_motor_rotinas` (`RotinasDoDono::lista`) | lembretes, rotinas e vigias da empresa `[{id, tipo (lembrete, rotina, vigia), estado (ativa, confirmar, pausada, concluida), descricao, texto, pedido, proximo_em, ultimo_em, agora, candidatos[{id, nome}]}]`; lembrete já disparado fica 7 dias |
 | `jeito` | `JeitoDoDono::paraTela` (`forja_motor_jeito_tracos` + `forja_motor_edicoes`) | `{tipos[{tipo, rotulo, tracos[{id, texto, edicoes, observadas, confianca}]}], edicoes, aprovacoes, tendencia{texto, suficiente, recente, anterior}}` para "Seu jeito de escrever" (US-FORJA-016, onda C); `null` para quem não é o dono. Nos cartões, `mensagem.jeito` = lista do que foi ajustado no texto (saudação, despedida, tratamento, pontuação, frases), vazia quando nada mudou |
 
+| `emailEAgenda` | `ConexaoDoDono::paraTela` (`forja_motor_contas_email` + config) | null para quem não é o dono; senão `{sistema, aviso_compromisso, provedores[{provedor (google, microsoft), rotulo, produtos, configurado, falta_config, conectado, estado (ativa, reconectar), conta, le (e-mail, agenda), lido_em, problema}]}` para "E-mail e agenda" (US-FORJA-018): só leitura; nunca traz token |
+
 ## Rotas
 
 | método | rota | nome | o que faz |
@@ -102,6 +104,11 @@ muda: o motor no máximo sugere subir.
 | GET | `/forja/motor/titulo/{titulo}/cartao` | `forja.motor.titulo.cartao` | o cartão que envolve um título a receber, para a Visão Unificada do financeiro (JSON, só leitura; ver "Cartão dentro do título") |
 | POST | `/forja/motor/jeito/{traco}/esquecer` | `forja.motor.jeito.esquecer` | o dono esquece um traço do jeito de escrever (US-FORJA-016): deixa de valer na hora, também nos cartões ainda a decidir; de outra empresa ou já fechado: `errors.jeito` |
 | POST | `/forja/motor/jeito/recomecar` | `forja.motor.jeito.recomecar` | o dono recomeça o jeito de escrever do zero: nada vale e as edições de antes não ensinam mais (continuam na medição) |
+
+| POST | `/forja/motor/email-agenda/{provedor}/conectar` | `forja.motor.email-agenda.conectar` | `provedor` google ou microsoft: guarda `state` e PKCE na sessão e manda o dono ao provedor (Inertia location); sem config ou quem não é dono = recusado (`errors.email_agenda` ou 403) |
+| GET | `/forja/motor/email-agenda/{provedor}/retorno` | `forja.motor.email-agenda.retorno` | volta do provedor: confere o `state` (uma vez, 10 min, mesma empresa e usuário), troca o code, recusa escopo de escrita, guarda os tokens criptografados; volta a `/forja/motor#email-e-agenda` |
+| DELETE | `/forja/motor/email-agenda/{provedor}` | `forja.motor.email-agenda.desconectar` | apaga os tokens, os e-mails e os compromissos guardados daquele provedor |
+| POST | `/forja/motor/email-agenda/aviso` | `forja.motor.email-agenda.aviso` | `ligado` (bool): aviso no WhatsApp do compromisso que começa na próxima hora (padrão desligado) |
 
 Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `timezone`,
 `AdminSidebarMenu`, `CheckUserLogin`), com a checagem de dono no controller.
@@ -349,3 +356,4 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
 | `forja-motor-executar` | a cada 15 min | aprova o que está em "Faz e me avisa" (degraus, onda B; antes regra de envio, ADR 0498) e executa as aprovadas que já saíram da janela de desfazer |
 | `forja-motor-gerente` | a cada 15 min | rodada do gerente (US-FORJA-014, onda B): tarefas andam, lembretes e rotinas disparam na hora, vigias medem e avisam só quando a condição muda |
 | `forja-motor-aviso-celular` | a cada 15 min | avisos no WhatsApp do dono (US-FORJA-014): resumo da manhã na hora escolhida (fuso da empresa) e check-in de 3 em 3 horas, 9h–22h, só com cartão urgente novo; desligado por padrão em cada empresa |
+| `forja-motor-email-agenda` | a cada 15 min | lê o e-mail e a agenda do dono que conectou (US-FORJA-018): só o que mudou, só leitura; marca o que teve resposta, apaga o que passou de 14 dias e avisa o compromisso próximo quando o dono ligou |
