@@ -11,6 +11,7 @@ use Modules\Forja\Entities\Motor\Peso;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Coletores\OsAtrasadaBloqueio;
 use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
+use Modules\Forja\Services\Motor\Memoria\MemoriaDoDono;
 
 /**
  * "Cobra o João" na conversa vira um CARTÃO para o dono aprovar (ADR 0496 itens 3 e 4).
@@ -130,7 +131,7 @@ class CobrancaPedidaPeloDono
      * @param  array{chave: string, cliente_id: ?int, cliente: string, total: float, quantidade: int, maior_atraso_dias: int, titulos: array<int, float>}  $grupo
      * @param  array<string, mixed>  $extra  campos a mais na explicação (ex.: `trabalho_id`)
      * @return array{status: string, tarefa: ?Tarefa}  status: criada | proposta | aprovada |
-     *   parqueada | sem_cadastro | nao_cobrar | os_atrasada
+     *   parqueada | sem_cadastro | nao_cobrar | os_atrasada | ja_falei
      */
     public function pedirParaGrupo(int $businessId, array $grupo, CarbonImmutable $hoje, array $extra = []): array
     {
@@ -143,6 +144,17 @@ class CobrancaPedidaPeloDono
         }
         if (RegrasDoDono::naoCobrar($businessId, $grupo['cliente_id'])) {
             return ['status' => 'nao_cobrar', 'tarefa' => null];
+        }
+        // Tarefa ou rotina do gerente que cobra vários clientes: quem está em "já falei com ele"
+        // (memória do dono, onda C) fica de fora. O pedido pelo nome, um a um, não passa por aqui.
+        if (isset($extra['trabalho_id'])) {
+            $memoria = app(MemoriaDoDono::class);
+            $silencio = $memoria->emSilencio($businessId, 'cliente', (int) $grupo['cliente_id'], $hoje);
+            if ($silencio !== null) {
+                $memoria->anotarSegurado($businessId, $silencio['id'], self::ACAO, 'Cobrar '.$grupo['cliente'], $hoje);
+
+                return ['status' => 'ja_falei', 'tarefa' => null];
+            }
         }
         $viva = $this->tarefaViva($businessId, $grupo['chave'], $hoje);
         if ($viva !== null && $viva->status !== Tarefa::CONTROLE) {

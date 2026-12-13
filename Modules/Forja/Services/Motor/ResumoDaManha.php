@@ -11,6 +11,7 @@ use Modules\Forja\Entities\Motor\Resumo;
 use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Coletores\VendasColetor;
+use Modules\Forja\Services\Motor\Memoria\MemoriaDoDono;
 
 /**
  * Resumo da manhã do dono (ADR 0496 itens 3 e 6): monta POR REGRA um texto curto com
@@ -100,6 +101,13 @@ final class ResumoDaManha
             $avisos[] = sprintf('Ontem o motor fez %d %s sozinho, nos tipos que você deixou em "Faz e me avisa". Veja em Decididas.', $sozinho, $sozinho === 1 ? 'cartão' : 'cartões');
         }
 
+        // Pendências que o dono pediu para lembrar e vencem hoje (memória do dono, onda C), numa linha.
+        $pendencias = app(MemoriaDoDono::class)->pendenciasDeHoje($businessId, $hoje);
+        if ($pendencias !== []) {
+            $numeros['pendencias_hoje'] = (float) count($pendencias);
+            $avisos[] = self::linhaDePendencias($pendencias);
+        }
+
         $textoRegra = self::textoDaRegra($hoje, $numeros, $tarefas->all(), $total, $avisos);
         [$texto, $redigidoPor] = $this->talvezReescrever($businessId, $textoRegra);
 
@@ -132,6 +140,19 @@ final class ResumoDaManha
         }
 
         return $resumo;
+    }
+
+    /**
+     * "Vence hoje: ligar para a gráfica; pagar o aluguel." Até 3 pendências e quantas faltam.
+     *
+     * @param  list<string>  $pendencias
+     */
+    public static function linhaDePendencias(array $pendencias): string
+    {
+        $mostra = array_map(static fn (string $p): string => rtrim(trim($p), '.;'), array_slice($pendencias, 0, 3));
+        $resto = count($pendencias) - count($mostra);
+
+        return 'Vence hoje: '.implode('; ', $mostra).($resto > 0 ? ' e mais '.$resto : '').'.';
     }
 
     /**
