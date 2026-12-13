@@ -33,6 +33,11 @@ regra, com fontes. O dono não precisa saber pedir: logo abaixo do resumo e na c
 até 4 perguntas prontas montadas com os dados de hoje; a resposta que aponta para um cartão traz o
 botão para abrir o cartão; cada cartão diz o próximo passo; e o filtro "Só o que precisa de mim"
 esconde o que o motor acompanha sozinho.
+Onda B do gerente de gabinete: no topo, o resultado da semana passada em uma linha contra o grupo
+de controle; o que o dono aprovou para sair ao cliente espera alguns minutos ("Dá para desfazer",
+com o tempo que falta e o botão no cartão); e "Quanto o motor faz sozinho" mostra, tipo por tipo,
+o degrau de confiança ("Eu aprovo cada um", "Aprovo em lote", "Faz e me avisa"), que só o dono
+muda: o motor no máximo sugere subir.
 
 ## Contrato de dados
 
@@ -47,10 +52,13 @@ esconde o que o motor acompanha sozinho.
 | `envioLigado` | `ChaveDeEnvio::ligado` | chave do sistema (`projectmgmt.motor.envio_cliente`) E chave da empresa (`forja_motor_politicas.envio_cliente`, padrão false) |
 | `envio` | `ChaveDeEnvio` + config | `{ligado, sistema, empresa, acoes[{acao, rotulo}], horario, intervalo_horas, controle_percent, por_regra, min_titulos}` para o interruptor e a regra de envio |
 | `regrasCliente` | `forja_motor_regras_cliente` | `[{id, contato_id, cliente, tipo (nao_cobrar, tom), valor, criada_em}]` |
-| `regrasEnvio` | `forja_motor_regras_envio` | `[{id, acao, limite_valor, min_titulos_pagos, ativo, atualizada_em}]` (ADR 0498) |
+| `regrasEnvio` | `forja_motor_degraus` (desde a onda B; a antiga `forja_motor_regras_envio` ficou como histórico) | `[{id, acao, limite_valor, min_titulos_pagos, ativo, atualizada_em}]` (ADR 0498): `ativo` = o tipo está em "Faz e me avisa" |
 | `motivosRecusa` | `DecisaoDoDono::MOTIVOS` | `[{chave, rotulo}]`: bom_pagador, ja_falei, valor_errado, nao_e_hora, outro |
 | `conversa` | `forja_motor_conversas` da empresa | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}]`, da mais antiga para a mais nova; `acoes` refeitas das fontes com o estado de agora (`ConversaComDono::acoesDasFontes`) |
 | `avisoCelular` | `forja_motor_politicas.resumo_whatsapp` + `hora_resumo` + config + `CanalDoUsuarioWhatsapp::situacao` | `{empresa, sistema, horas, hora, horarios, problema}` para "Avisos no meu WhatsApp" (US-FORJA-014): ligado na empresa, chave geral, hora do resumo, horas que a tela oferece e a frase do que impede o envio (ex.: "o celular do dono precisa ser diferente do número do canal") |
+| `desfazer` | `forja_motor_tarefas` aprovadas, não executadas, com `desfazer_ate` no futuro | `[{lote, ate, tarefas[{id, titulo, cliente}]}]`: o que ainda dá para desfazer (onda B); um lote vira um grupo só |
+| `degraus` | `DegrausDeConfianca::paraTela` (`forja_motor_degraus` + tarefas dos últimos 30 dias) | `[{acao, rotulo, degrau (cada_um, lote, avisa), rotulo_degrau, permitidos, precisa_limites, limite_valor, min_titulos_pagos, propostas, sugestao}]` para "Quanto o motor faz sozinho"; `sugestao` = `{acao, de, para, rotulo, aprovacoes, texto}` ou null (o motor só sugere) |
+| `semana` | `ResultadoDaSemana::calcular` (`forja_motor_resultados`) | `{inicio, fim, texto, suficiente, a_mais, cartoes, sem_base}`: a semana passada em uma linha contra o grupo de controle; sem dado suficiente, `texto` diz isso e `a_mais` = null |
 | `sugestoes` | `SugestoesDoDono::sugestoes` (regra sobre os dados da empresa) | até 4 `[{chave, rotulo (até 40 caracteres), pergunta, detalhe}]`; empresa sem dados recebe só `ajuda` ("O que você sabe responder?") |
 
 ## Rotas
@@ -66,6 +74,10 @@ esconde o que o motor acompanha sozinho.
 | POST | `/forja/motor/regras-cliente` | `forja.motor.regras-cliente.salvar` | `contato_id`, `tipo` (nao_cobrar, tom), `valor` (formal, amigavel, padrao = tira o tom) |
 | DELETE | `/forja/motor/regras-cliente/{regra}` | `forja.motor.regras-cliente.remover` | tira a regra (de outra empresa = 404) |
 | POST | `/forja/motor/regras-envio` | `forja.motor.regras-envio.salvar` | `acao`, `limite_valor`, `min_titulos_pagos` (≥ 3), `ativo` (ADR 0498) |
+| POST | `/forja/motor/{tarefa}/desfazer` | `forja.motor.desfazer` | desfaz a aprovação dentro da janela (onda B): o cartão volta a proposta, o recibo fica `desfeita`; fora da janela, já feita ou sem janela = recusado em `errors.desfazer` |
+| POST | `/forja/motor/lote/{lote}/desfazer` | `forja.motor.lote.desfazer` | desfaz o lote aprovado inteiro (UUID do lote); se algum cartão já saiu da janela, nada muda |
+| POST | `/forja/motor/degraus` | `forja.motor.degraus.salvar` | `acao`, `degrau` (cada_um, lote, avisa): o dono muda quanto o motor faz sozinho naquele tipo; erros em `errors.degrau` + `errors.acao` |
+| POST | `/forja/motor/degraus/sugestao` | `forja.motor.degraus.sugestao` | `acao`: "Agora não" na sugestão de subir o degrau (some até novas aprovações) |
 | POST | `/forja/motor/conversa` | `forja.motor.conversa` | pergunta ao motor; JSON `{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}` (`acoes` é campo novo e opcional para quem lê; os demais não mudaram); 422 pergunta inválida, 429 limite por hora |
 | GET | `/forja/motor/titulo/{titulo}/cartao` | `forja.motor.titulo.cartao` | o cartão que envolve um título a receber, para a Visão Unificada do financeiro (JSON, só leitura; ver "Cartão dentro do título") |
 
@@ -201,5 +213,5 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
 | `forja-motor-ciclo-daily` | 05:30 | ciclo completo: expira, mede, propõe |
 | `forja-motor-resumo-daily` | 06:00 | resumo da manhã |
 | `forja-motor-eventos` | a cada 15 min, 07h–20h | só `acoes_eventos` (prazo curto); não expira nem mede |
-| `forja-motor-executar` | a cada 15 min | aplica a regra de envio do dono (ADR 0498) e executa as aprovadas |
+| `forja-motor-executar` | a cada 15 min | aprova o que está em "Faz e me avisa" (degraus, onda B; antes regra de envio, ADR 0498) e executa as aprovadas que já saíram da janela de desfazer |
 | `forja-motor-aviso-celular` | a cada 15 min | avisos no WhatsApp do dono (US-FORJA-014): resumo da manhã na hora escolhida (fuso da empresa) e check-in de 3 em 3 horas, 9h–22h, só com cartão urgente novo; desligado por padrão em cada empresa |

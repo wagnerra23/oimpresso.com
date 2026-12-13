@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 446 arquivos em 15 papéis.
+**Total mapeado:** 455 arquivos em 15 papéis.
 
 ## Controllers — 22
 
@@ -67,7 +67,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 91
+## Services — 93
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -122,6 +122,7 @@ module: Forja
 - [ConversaDoMotorParaJana.php](../../../Modules/Forja/Services/Motor/ConversaDoMotorParaJana.php)
 - [ConversaLimiteExcedido.php](../../../Modules/Forja/Services/Motor/ConversaLimiteExcedido.php)
 - [DecisaoDoDono.php](../../../Modules/Forja/Services/Motor/DecisaoDoDono.php)
+- [DegrausDeConfianca.php](../../../Modules/Forja/Services/Motor/DegrausDeConfianca.php)
 - [EstadoDoCartao.php](../../../Modules/Forja/Services/Motor/EstadoDoCartao.php)
 - [AtrasoPrevistoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/AtrasoPrevistoFonte.php)
 - [CertificadoVencendoFonte.php](../../../Modules/Forja/Services/Motor/Fontes/CertificadoVencendoFonte.php)
@@ -148,6 +149,7 @@ module: Forja
 - [Regras.php](../../../Modules/Forja/Services/Motor/Regras.php)
 - [RegrasDoDono.php](../../../Modules/Forja/Services/Motor/RegrasDoDono.php)
 - [RelatorioMensal.php](../../../Modules/Forja/Services/Motor/RelatorioMensal.php)
+- [ResultadoDaSemana.php](../../../Modules/Forja/Services/Motor/ResultadoDaSemana.php)
 - [ResumoDaManha.php](../../../Modules/Forja/Services/Motor/ResumoDaManha.php)
 - [SugestoesDoDono.php](../../../Modules/Forja/Services/Motor/SugestoesDoDono.php)
 - [PrChecksResolver.php](../../../Modules/Forja/Services/PrChecksResolver.php)
@@ -161,12 +163,14 @@ module: Forja
 - [UserScopeService.php](../../../Modules/Forja/Services/UserScopeService.php)
 - [ValidationResult.php](../../../Modules/Forja/Services/ValidationResult.php)
 
-## Models / Entities — 13
+## Models / Entities — 15
 
 - [CoworkHandoff.php](../../../Modules/Forja/Entities/CoworkHandoff.php)
 - [McpActor.php](../../../Modules/Forja/Entities/McpActor.php)
 - [McpIngestHeartbeat.php](../../../Modules/Forja/Entities/McpIngestHeartbeat.php)
 - [Conversa.php](../../../Modules/Forja/Entities/Motor/Conversa.php)
+- [Degrau.php](../../../Modules/Forja/Entities/Motor/Degrau.php)
+- [DegrauMudanca.php](../../../Modules/Forja/Entities/Motor/DegrauMudanca.php)
 - [Peso.php](../../../Modules/Forja/Entities/Motor/Peso.php)
 - [Politica.php](../../../Modules/Forja/Entities/Motor/Politica.php)
 - [RegraCliente.php](../../../Modules/Forja/Entities/Motor/RegraCliente.php)
@@ -202,7 +206,7 @@ module: Forja
 
 - [ForjaServiceProvider.php](../../../Modules/Forja/Providers/ForjaServiceProvider.php)
 
-## Migrations (schema) — 75
+## Migrations (schema) — 77
 
 - [2026_04_29_100001_create_mcp_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100001_create_mcp_scopes_table.php)
 - [2026_04_29_100002_create_mcp_user_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100002_create_mcp_user_scopes_table.php)
@@ -279,6 +283,8 @@ module: Forja
 - [2026_12_12_400000_motor_fase4_conferencia.php](../../../Modules/Forja/Database/Migrations/2026_12_12_400000_motor_fase4_conferencia.php)
 - [2026_12_12_510000_motor_fase4_aviso_dono_celular.php](../../../Modules/Forja/Database/Migrations/2026_12_12_510000_motor_fase4_aviso_dono_celular.php)
 - [2026_12_12_600000_motor_avisos_whatsapp_do_dono.php](../../../Modules/Forja/Database/Migrations/2026_12_12_600000_motor_avisos_whatsapp_do_dono.php)
+- [2026_12_13_100000_forja_motor_desfazer_aprovacao.php](../../../Modules/Forja/Database/Migrations/2026_12_13_100000_forja_motor_desfazer_aprovacao.php)
+- [2026_12_13_110000_forja_motor_degraus_de_confianca.php](../../../Modules/Forja/Database/Migrations/2026_12_13_110000_forja_motor_degraus_de_confianca.php)
 
 ## Seeders — 2
 
@@ -311,15 +317,18 @@ module: Forja
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.tsx)
 
-## Componentes / apoio de tela — 25
+## Componentes / apoio de tela — 28
 
 - [AvisoNoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/AvisoNoCelular.tsx)
 - [CartaoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoCelular.tsx)
 - [CartaoNoTitulo.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo.tsx)
 - [CartaoProposta.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta.tsx)
+- [DegrausDeConfianca.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DegrausDeConfianca.tsx)
 - [EnvioAoCliente.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAoCliente.tsx)
+- [JanelaDeDesfazer.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JanelaDeDesfazer.tsx)
 - [RegrasDoDono.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RegrasDoDono.tsx)
 - [RelatorioMensal.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RelatorioMensal.tsx)
+- [ResultadoDaSemana.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDaSemana.tsx)
 - [ForjaRunbook.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/ForjaRunbook.tsx)
 - [TrabalhoLista.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/TrabalhoLista.tsx)
 - [TrabalhoQuadro.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/_components/TrabalhoQuadro.tsx)
