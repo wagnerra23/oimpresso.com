@@ -178,6 +178,8 @@ Modules/Forja/Tests/Feature/Motor/MotorSugestoesTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerentePedidosTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTarefasTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteRotinasTest.php
+# US-FORJA-018 onda C: o gerente lê o e-mail e a agenda do dono (OAuth só leitura, provedores falsos).
+Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php
 tests/Feature/Form
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php
