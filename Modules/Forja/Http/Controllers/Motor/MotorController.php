@@ -185,10 +185,11 @@ class MotorController extends Controller
 
     /**
      * Aprovações que ainda dá para desfazer, agrupadas: um lote vira um grupo só (desfaz inteiro).
+     * Serve as duas telas do dono: esta e a do celular ({@see CelularController::tela}).
      *
      * @return list<array{lote: ?string, ate: string, tarefas: list<array{id: int, titulo: string, cliente: ?string}>}>
      */
-    private function janelasDeDesfazer(int $businessId): array
+    protected function janelasDeDesfazer(int $businessId): array
     {
         if (! DecisaoDoDono::janelaInstalada()) {
             return [];
@@ -401,7 +402,7 @@ class MotorController extends Controller
             return back()->withErrors(['desfazer' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
         }
 
-        return back()->with('status', ['success' => 1, 'msg' => 'Desfeito. O cartão voltou para você decidir; nada saiu.']);
+        return back()->with('status', ['success' => 1, 'msg' => self::textoDoDesfeito(null)]);
     }
 
     /** Desfaz a aprovação em lote inteira, enquanto todos os cartões dela estão na janela. */
@@ -413,9 +414,18 @@ class MotorController extends Controller
         } catch (\InvalidArgumentException|\DomainException $e) {
             return back()->withErrors(['desfazer' => $e->getMessage()]);
         }
-        $n = count($ids);
 
-        return back()->with('status', ['success' => 1, 'msg' => ($n === 1 ? 'Desfeito: 1 cartão voltou' : 'Desfeito: '.$n.' cartões voltaram').' para você decidir. Nada saiu.']);
+        return back()->with('status', ['success' => 1, 'msg' => self::textoDoDesfeito(count($ids))]);
+    }
+
+    /** A frase de sucesso do desfazer, igual no computador e no celular. `null` = um cartão sozinho. */
+    protected static function textoDoDesfeito(?int $doLote): string
+    {
+        if ($doLote === null) {
+            return 'Desfeito. O cartão voltou para você decidir; nada saiu.';
+        }
+
+        return ($doLote === 1 ? 'Desfeito: 1 cartão voltou' : 'Desfeito: '.$doLote.' cartões voltaram').' para você decidir. Nada saiu.';
     }
 
     /**
