@@ -1226,8 +1226,9 @@ function recadoControlador(int $biz, array $papeis, string $metodo, array $dados
     $sessao = new \Illuminate\Session\Store('forja-teste', new \Illuminate\Session\ArraySessionHandler(10));
     $sessao->put('user', ['id' => 7, 'business_id' => $biz]);
     $req->setLaravelSession($sessao);
-    $req->setUserResolver(fn () => $u);
     app()->instance('request', $req);
+    // Depois do instance: ao trocar o `request`, o Laravel religa o resolvedor de usuário ao guard.
+    $req->setUserResolver(fn () => $u);
 
     try {
         $resposta = $metodo === 'envioPessoas'
