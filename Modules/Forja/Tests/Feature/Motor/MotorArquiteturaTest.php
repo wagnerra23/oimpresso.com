@@ -67,7 +67,7 @@ it('o código do time na Forja não lê as tabelas do motor', function () {
 
 it('todo model do motor usa o escopo por empresa', function () {
     $models = motorArquivos('Entities/Motor');
-    expect($models)->toHaveCount(10); // Conversa, Peso, Politica, RegraCliente, RegraEnvio, Relatorio, Resultado, Resumo, Sinal, Tarefa
+    expect($models)->toHaveCount(12); // Conversa, Peso, Politica, RegraCliente, RegraEnvio, Relatorio, Resultado, Resumo, Rotina, Sinal, Tarefa, Trabalho
 
     foreach ($models as $arq) {
         $src = (string) file_get_contents($arq);

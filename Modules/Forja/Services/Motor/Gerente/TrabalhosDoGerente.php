@@ -180,6 +180,7 @@ class TrabalhosDoGerente
      */
     public function recuperarCartoesAprovados(int $businessId, CarbonImmutable $hoje): int
     {
+        $hoje = Agenda::noFusoDoApp($hoje);
         $dias = max(1, (int) config('projectmgmt.motor.gerente_acompanhar_dias', 14));
         $n = 0;
         $cartoes = Tarefa::query()->where('business_id', $businessId)->where('acao_tipo', EstoqueMinimoFonte::ACAO)
@@ -311,6 +312,7 @@ class TrabalhosDoGerente
      */
     public function lista(int $businessId, CarbonImmutable $hoje): array
     {
+        $hoje = Agenda::noFusoDoApp($hoje);
         $diasFeito = max(1, (int) config('projectmgmt.motor.gerente_feito_dias', 7));
         $ordem = array_flip(Trabalho::ESTADOS);
         $lista = Trabalho::query()->where('business_id', $businessId)
@@ -381,7 +383,7 @@ class TrabalhosDoGerente
         }
         $t->resultado = $a['resultado'];
         if ($a['estado'] === Trabalho::FEITO && $t->concluido_em === null) {
-            $t->concluido_em = $hoje;
+            $t->concluido_em = Agenda::noFusoDoApp($hoje);
         }
         $t->save();
 

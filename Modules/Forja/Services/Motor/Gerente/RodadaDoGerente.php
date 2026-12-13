@@ -43,6 +43,7 @@ class RodadaDoGerente
     public static function empresasComTrabalho(CarbonImmutable $agora): array
     {
         $dias = max(1, (int) config('projectmgmt.motor.gerente_acompanhar_dias', 14));
+        $agora = Agenda::noFusoDoApp($agora);
         $ids = Rotina::query()->where('estado', Rotina::ATIVA)->distinct()->pluck('business_id')
             ->merge(Trabalho::query()->whereIn('estado', Trabalho::ABERTOS)->distinct()->pluck('business_id'))
             ->merge(Tarefa::query()->where('acao_tipo', EstoqueMinimoFonte::ACAO)->where('status', Tarefa::APROVADA)->where('decidida_em', '>=', $agora->subDays($dias))->distinct()->pluck('business_id'))

@@ -27,7 +27,7 @@ use Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte;
  * tarefa do gerente na tela ({@see TrabalhosDoGerente::criarAviso}) e vai ao WhatsApp do dono pelo
  * canal de aviso que já existe (a rodada chama; aqui nada é enviado).
  *
- * Quem cria é o dono ({@see \App\Contracts\Motor\DonoDaEmpresa}); a checagem fica em
+ * Quem cria é o dono ({@see \Modules\Forja\Services\Motor\Celular\DonoDaEmpresa}); a checagem fica em
  * {@see PedidoAoGerente} e no controller. Toda consulta filtra `business_id`.
  */
 class RotinasDoDono
@@ -54,6 +54,7 @@ class RotinasDoDono
      */
     public function criar(int $businessId, int $userId, string $frase, array $leitura, CarbonImmutable $agora): array
     {
+        $agora = Agenda::noFusoDoApp($agora);
         if ($businessId <= 0) {
             throw new \InvalidArgumentException('business_id obrigatório nas rotinas do dono.');
         }
@@ -107,7 +108,7 @@ class RotinasDoDono
             'pedido'      => mb_substr($frase, 0, 1000),
             'pergunta'    => $pergunta,
             'agenda'      => $agenda,
-            'proximo_em'  => $proximo,
+            'proximo_em'  => Agenda::noFusoDoApp($proximo),
         ]);
 
         $inferido = (array) ($leitura['inferido'] ?? []);
@@ -227,6 +228,7 @@ class RotinasDoDono
      */
     public function confirmar(int $businessId, int $rotinaId, int $escolhaId, CarbonImmutable $agora): array
     {
+        $agora = Agenda::noFusoDoApp($agora);
         $r = $this->daEmpresa($businessId, $rotinaId);
         if ($r === null || $r->estado !== Rotina::CONFIRMAR) {
             return ['ok' => false, 'mensagem' => 'Este vigia não espera escolha.'];
@@ -266,9 +268,14 @@ class RotinasDoDono
         return ['ok' => true, 'mensagem' => 'Pausado. Nada dispara até você retomar.'];
     }
 
-    /** Retoma: a próxima vez é contada de agora (o que passou na pausa não dispara atrasado). */
+    /**
+     * Retoma: a próxima vez é contada de agora (o que passou na pausa não dispara atrasado).
+     *
+     * @return array{ok: bool, mensagem: string}
+     */
     public function retomar(int $businessId, int $rotinaId, CarbonImmutable $agora): array
     {
+        $agora = Agenda::noFusoDoApp($agora);
         $r = $this->daEmpresa($businessId, $rotinaId);
         if ($r === null || $r->estado !== Rotina::PAUSADA) {
             return ['ok' => false, 'mensagem' => 'Só dá para retomar o que está pausado.'];
@@ -287,7 +294,7 @@ class RotinasDoDono
             return ['ok' => false, 'mensagem' => 'A hora deste lembrete já passou. Crie outro na conversa.'];
         }
         $r->estado = Rotina::ATIVA;
-        $r->proximo_em = $proximo;
+        $r->proximo_em = Agenda::noFusoDoApp($proximo);
         $r->save();
 
         return ['ok' => true, 'mensagem' => 'Retomado. Próxima vez: '.$proximo->setTimezone(Agenda::FUSO)->format('d/m \à\s H:i').'.'];
@@ -312,6 +319,7 @@ class RotinasDoDono
      */
     public function lista(int $businessId, CarbonImmutable $agora): array
     {
+        $agora = Agenda::noFusoDoApp($agora);
         $ordem = [Rotina::CONFIRMAR => 0, Rotina::ATIVA => 1, Rotina::PAUSADA => 2, Rotina::CONCLUIDA => 3];
 
         return Rotina::query()->where('business_id', $businessId)
@@ -348,6 +356,7 @@ class RotinasDoDono
      */
     public function dispararAgendadas(int $businessId, CarbonImmutable $agora): array
     {
+        $agora = Agenda::noFusoDoApp($agora);
         $linhas = [];
         $vencidas = Rotina::query()->where('business_id', $businessId)->whereIn('tipo', [Rotina::LEMBRETE, Rotina::ROTINA])
             ->where('estado', Rotina::ATIVA)->whereNotNull('proximo_em')->where('proximo_em', '<=', $agora)->orderBy('proximo_em')->get();
@@ -377,8 +386,9 @@ class RotinasDoDono
                 $r->estado = Rotina::CONCLUIDA;
                 $r->proximo_em = null;
             } else {
-                $r->proximo_em = Agenda::proximo((array) $r->agenda, $agora);
-                if ($r->proximo_em === null) {
+                $proximo = Agenda::proximo((array) $r->agenda, $agora);
+                $r->proximo_em = $proximo !== null ? Agenda::noFusoDoApp($proximo) : null;
+                if ($proximo === null) {
                     $r->estado = Rotina::CONCLUIDA;
                 }
             }
@@ -396,6 +406,7 @@ class RotinasDoDono
      */
     public function vigiar(int $businessId, CarbonImmutable $agora): array
     {
+        $agora = Agenda::noFusoDoApp($agora);
         $janela = (array) config('projectmgmt.motor.gerente_vigia_horario', ['de' => '07:00', 'ate' => '22:00']);
         $hora = $agora->setTimezone(Agenda::FUSO)->format('H:i');
         if ($hora < (string) ($janela['de'] ?? '07:00') || $hora >= (string) ($janela['ate'] ?? '22:00')) {

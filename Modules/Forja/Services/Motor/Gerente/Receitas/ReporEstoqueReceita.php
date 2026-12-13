@@ -113,7 +113,7 @@ final class ReporEstoqueReceita implements ReceitaDeTrabalho
         $n = (int) ($m['dados']['listados'] ?? 0);
         $voltaram = count((array) ($m['dados']['voltaram'] ?? []));
         if ($voltaram >= $n) {
-            return Passos::feito($passos, $i, 'Todos os '.$n.' itens voltaram ao mínimo.');
+            return Passos::feito($passos, $i, $n === 1 ? 'O item voltou ao mínimo.' : 'Os '.$n.' itens voltaram ao mínimo.');
         }
         $prazo = max(1, (int) config('projectmgmt.motor.gerente_acompanhar_dias', 14));
         $desde = $cartao->decidida_em !== null ? CarbonImmutable::parse((string) $cartao->decidida_em) : CarbonImmutable::parse((string) $trabalho->created_at);
@@ -121,6 +121,6 @@ final class ReporEstoqueReceita implements ReceitaDeTrabalho
             return Passos::feito($passos, $i, $voltaram.' de '.$n.' itens voltaram ao mínimo em '.$prazo.' dias.');
         }
 
-        return Passos::aFazer($passos, $i, $voltaram.' de '.$n.' itens já voltaram');
+        return Passos::aFazer($passos, $i, $voltaram.' de '.$n.' '.($n === 1 ? 'item já voltou' : 'itens já voltaram'));
     }
 }

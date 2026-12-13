@@ -88,6 +88,15 @@ final class Agenda
     }
 
     /**
+     * O instante no fuso do app (`app.timezone`), para gravar e comparar colunas de data: o
+     * Eloquent e o query builder gravam a hora de parede do Carbon sem converter o fuso.
+     */
+    public static function noFusoDoApp(CarbonImmutable $instante): CarbonImmutable
+    {
+        return $instante->setTimezone((string) config('app.timezone', 'UTC'));
+    }
+
+    /**
      * "toda segunda às 8h", "de segunda a sexta às 7h30", "todo dia 5 às 8h", "todo dia às 8h",
      * "sexta, 18/12 às 9h".
      *
