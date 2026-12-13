@@ -50,6 +50,7 @@ on:
       - 'database/migrations/2026_10_19_220000_add_margem_minima_to_fsm_modelos_empresa.php'
       - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
       - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
+      - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
       - 'database/migrations/2026_10_19_220100_add_sell_aprovar_margem_baixa_permission.php'
       - 'app/TransactionSellLine.php'
       - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
@@ -256,6 +257,7 @@ jobs:
               - 'database/migrations/2026_10_19_220000_add_margem_minima_to_fsm_modelos_empresa.php'
               - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
               - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
+              - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
               - 'database/migrations/2026_10_19_220100_add_sell_aprovar_margem_baixa_permission.php'
               - 'app/TransactionSellLine.php'
               - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
@@ -568,6 +570,9 @@ jobs:
         # 2026-10-20 — + SellsTravaAposNotaContratoTest (US-SELL-072, UC-SEDIT-13..18): nota autorizada
         # recusa itens/valores/cliente no PUT /pos/{id} e deixa a observação; nota cancelada não trava;
         # pagamento trava só valores; nota do 2º business não trava; sem nota nem pagamento, como antes.
+        # 2026-12-13 — + SellsEditV3MedidasContratoTest (US-SELL-081, UC-V417..V420): medidas da linha da V3
+        # em sell_line_producao, orçamento reaberto em /sells/{id}/edit-v3 (flag useV3SellsEditar) e virando
+        # venda pelo PUT /pos/{id}; tenant 98 × 2º business. NASCE SEM RUN: vermelho aqui é este arquivo.
         # 2026-12-06 — + tests/Feature/Calculo/CalculoValorSellsTest.php (UC-S02, dente de cálculo:
         # calculateInvoiceTotal + round-trip num_uf/num_f + getTotalPaid×getTotalAmountPaid). Não rodava
         # em lane de PR (test-lane-coverage). Agora é Pest com UC-S02 no título do it() — o manifesto G-7
@@ -640,6 +645,7 @@ jobs:
             tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ContratoTest.php \
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
+            tests/Feature/Sells/SellsEditV3MedidasContratoTest.php \
             tests/Feature/Sells/SellsKitEstoqueContratoTest.php \
             tests/Feature/Sells/SellsCreateV3PipelineContratoTest.php \
             tests/Feature/Sells/Wave1ShowBaselineTest.php \

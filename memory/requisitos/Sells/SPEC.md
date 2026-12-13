@@ -1776,3 +1776,23 @@ Lacuna 4 do núcleo apontada pelo Fisio (`memory/requisitos/Fisio/SPEC.md`, "Lac
 - `origem` só no formato `<modulo>:<id>` (ex.: `fisio_pacote:12`) e fica gravada em `transactions.origem` (coluna nova, nullable) para o módulo de origem ligar a venda depois. Não entra em valor nem estoque.
 - Venda aberta pelo link não recupera rascunho por cima (mesma regra da venda aberta pela OS).
 - Fora: o Fisio montar o link e creditar as sessões ao finalizar (US-FISIO-022, módulo Fisio).
+
+### US-SELL-081 · Orçamento com medidas, reaberto na V3 (núcleo da gráfica, F1)
+
+**Implementado em:** `app/Services/Sells/MedidasDaLinhaV3.php` · `app/Http/Controllers/SellsV3Controller.php` · `app/Http/Controllers/SellPosController.php` · `resources/js/Pages/Sells/_components/v3/gravacao-dominio.ts` · `resources/js/Pages/Sells/_components/v3/LancarItem.tsx` · `resources/js/Pages/Sells/CreateV3.tsx` · `database/migrations/2026_12_15_200000_create_sell_line_producao_table.php` · `routes/web.php`
+
+**Testado em:** `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` · `tests/js/medidas-linha-dominio.test.ts` (covers US-SELL-081)
+
+> owner: wagner · priority: p0 · estimate: 6h · status: done · type: story · origin: nucleo-grafica-v3-f1
+> blocked_by: —
+
+A gráfica vende por medida (peças × altura × largura). A V3 já calculava a área no lançamento, mas a medida morria na tela: só a quantidade era gravada, e o orçamento não reabria na V3.
+
+**Aceite:** (UC-V417..V420 em `resources/js/Pages/Sells/CreateV3.casos.md`)
+
+- Com `useV3SellsGravar` ligada, a gravação da V3 manda `producao_linhas[]` alinhado com `products[]`; o ramo `origem_tela` do `SellPosController@store`/`@update` grava em `sell_line_producao` (peças, altura, largura, área, tipo de impressão, local da aplicação, funcionário), uma linha por linha da venda. Sem a marca da V3 nada muda.
+- Tier 0 (ADR 0093): `business_id` explícito na tabela e em toda consulta; funcionário de outra empresa não entra; `MedidasDaLinhaV3::daLinha(int $businessId, int $sellLineId)` é a leitura para a frente da ordem de produção.
+- `/sells/{id}/edit-v3`, atrás da flag `useV3SellsEditar` (desligada por padrão), reabre o orçamento na V3 com `BaseEdicaoVendaV3`, mesma trava de acesso do Edit (`AcessoEdicaoVenda`), e grava pelo update de produção (`PUT /pos/{id}`) com `origem_tela`. Só rascunho com linhas simples; o resto vai ao editor atual.
+- "Transformar em venda" muda o status para `final` pelo mesmo update: número de venda novo, estoque pelo caminho de sempre, venda a prazo sem pagamento, medidas mantidas.
+- Valor: as medidas não entram em preço, desconto nem total; a quantidade é a área que o lançamento já calculava.
+- Fora: link de entrada para o edit-v3 na lista de orçamentos/`SaleSheet` (outra frente), avanço de estágio do pipeline na conversão, colunas de medida no catálogo do grid, local/tipo de impressão escolhidos no lançamento gravando (UC-V408 segue escondendo as listas de demonstração).

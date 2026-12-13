@@ -977,6 +977,12 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Ver app/Http/Controllers/SellsV3Controller.php pro racional completo.
     Route::get('/sells/create-v3', [\App\Http\Controllers\SellsV3Controller::class, 'create'])
         ->name('sells.create-v3');
+    // Núcleo da gráfica V3: F1 — orçamento com medidas reaberto na V3 (US-SELL-081, UC-V419/V420).
+    // Só GET: a tela grava pelo PUT /pos/{id} de sempre (SellPosController@update, origem_tela).
+    // Flag useV3SellsEditar desligada = 404.
+    Route::get('/sells/{id}/edit-v3', [\App\Http\Controllers\SellsV3Controller::class, 'editar'])
+        ->whereNumber('id')
+        ->name('sells.edit-v3');
     // US-SELL-COWORK-R4-C1 — Transcript PDF server-side via Browsershot Chrome headless.
     // Substitui window.print() do modal SaleTranscriptPDF.tsx por download forçado.
     // Fallback 503 estruturado em runtimes sem Chrome (Hostinger shared) — frontend
