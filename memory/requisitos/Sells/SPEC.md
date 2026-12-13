@@ -1776,3 +1776,25 @@ Lacuna 4 do núcleo apontada pelo Fisio (`memory/requisitos/Fisio/SPEC.md`, "Lac
 - `origem` só no formato `<modulo>:<id>` (ex.: `fisio_pacote:12`) e fica gravada em `transactions.origem` (coluna nova, nullable) para o módulo de origem ligar a venda depois. Não entra em valor nem estoque.
 - Venda aberta pelo link não recupera rascunho por cima (mesma regra da venda aberta pela OS).
 - Fora: o Fisio montar o link e creditar as sessões ao finalizar (US-FISIO-022, módulo Fisio).
+
+
+### US-SELL-082 · Venda V3 da gráfica aprovada vira uma OS da produção por item
+
+**Implementado em:** `app/Services/Sells/IniciarPipelineVendaV3.php` · `Modules/Producao/Services/CriarOsDaVenda.php` · `Modules/Producao/Services/MedidasDoItemDaVenda.php` · `Modules/Producao/Http/Controllers/OsDaVendaController.php` · `Modules/Producao/Http/Controllers/RoteirosController.php` · `resources/js/Pages/Sells/_components/CriarOsButton.tsx` · `Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.tsx` · `Modules/Producao/Database/Migrations/2026_12_15_210000_add_padrao_to_pcp_roteiros_and_medidas_to_pcp_ordens.php`
+
+**Testado em:** `Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php` (covers US-SELL-082)
+
+> owner: wagner · priority: p0 · estimate: 12h · status: doing · type: story · origin: nucleo-grafica-v3-f2
+> blocked_by: — (as medidas vêm da frente F1, `sell_line_producao`; sem ela a OS nasce sem medidas)
+
+Medido antes: a venda gravada pela V3 entrava no `venda_com_producao`, que nunca gera OS do PCP (`CriarOsDaVenda::deveCriar` recusa processo legado), e o "1 OS por produto" da venda criava `ServiceOrder` da OficinaAuto, que exige veículo — errado para gráfica.
+
+**Aceite:** (UC-PCROT-07..12 em `Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.casos.md`)
+
+- Com a flag `useV3VendaGrafica` ligada para a empresa (desligada por padrão) e o modelo de fluxo dela sendo de produção por OS (`cv-pequena`, `cv-pcp`, `grafica` — os que têm processo de produção no catálogo), a venda da V3 nasce na etapa inicial (Orçamento) do processo de venda do modelo. Sem a flag, sem modelo, no legado, com modelo sem produção ou com o processo do modelo inativo: `venda_com_producao`, como antes.
+- Em "Aprovado", o gancho que já existe (`CriarOsDaVendaJob`) cria uma `pcp_ordens` por item: roteiro do produto ou, sem ele, o roteiro padrão da empresa (`pcp_roteiros.padrao`, ativo, um por empresa, marcado na tela de Roteiros). Sem padrão, item sem roteiro segue sem OS.
+- A OS copia as medidas do item: peças, altura, largura, área, tipo de impressão, local de aplicação e funcionário (`sell_line_producao`, só da empresa; funcionário de outra empresa fica nulo).
+- "1 OS por produto" na venda chama `POST /producao/vendas/{id}/criar-os` (mesmo `CriarOsDaVenda`, sem esperar a aprovação). Empresa sem Producao no pacote ou sem a flag recebe `caminho = oficina` e o botão segue para a OS da OficinaAuto, como antes.
+- Idempotente: a OS é única por empresa + linha; botão repetido e aprovação depois do botão não duplicam OS nem etapas.
+- Tier 0: venda de outra empresa = 404. Permissão: `sell.update`, `direct_sell.update` ou `producao.access`; senão 403.
+- Fora: a Situação da V3 (`SellsV3Controller::etapasDaVenda`) ainda lista as etapas do `venda_com_producao`; para mostrar as do modelo, troca `IniciarPipelineVendaV3::PROCESSO` por `chaveDoProcesso($businessId)` (arquivo de outra frente).
