@@ -1,32 +1,26 @@
-# Gerado por scripts/qa/screen-grade-seed.mjs a partir do baseline canônico
-# screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
-# A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
-# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Nota 16-dim LLM-as-judge (método SCREEN-GRADE) — regrade do lote de usabilidade do Essentials (2026-12-12).
+# LEITURA DE CÓDIGO entregue no PR (.tsx + charter + casos + controller). Sem smoke em prod nesta medição.
+# Agregação: média simples das 16 dimensões. Cada ponto ganho cita um conserto no `resumo`.
 screen: Essentials/Todo/Show
 path: resources/js/Pages/Essentials/Todo/Show.tsx
 archetype: detail
 persona: misto
-nota: 81
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 81   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Detalhe rico (tabs comentários/anexos/atividades, upload com progress, fetch async); stored-XSS da descrição corrigido no PR #2893 (render como texto escapado) — seguem GET-deleta, 8 cores cruas em statusTone/priorityTone e tabs hand-roll."
-dimensoes: { density: 84, discoverability: 83, speed_to_task: 83, error_recovery: 72, cognitive_load: 82, aesthetic_usability: 84, affordance: 83, brand_confidence: 82, mobile_fit: 79, a11y_wcag: 79, i18n_ptbr: 87, performance_perceived: 82, information_hierarchy: 84, microcopy: 83, internal_consistency: 73, preflight_conformance: 70 }
+source: regrade-lote-usabilidade-2026-12-12-leitura-codigo
+graded_at: "2026-12-12"
+resumo: "Subiu por: status e prioridade nas variantes de estado do DS com dot (as cores cruas amber/sky/emerald/rose saíram) e prioridade rotulada ('Prioridade alta'); conserto de tipo (TS2532) nas iniciais. Seguem: exclusão de comentário/anexo por GET e abas hand-roll."
+dimensoes: { density: 84, discoverability: 83, speed_to_task: 83, error_recovery: 72, cognitive_load: 82, aesthetic_usability: 87, affordance: 83, brand_confidence: 86, mobile_fit: 79, a11y_wcag: 82, i18n_ptbr: 87, performance_perceived: 82, information_hierarchy: 84, microcopy: 83, internal_consistency: 79, preflight_conformance: 74 }
 gaps:
   - dim: "Error-recovery"
-    best_of_class: "Stripe: DELETE verbo correto"
-    fix: "Delete de comentário/anexo via router.get (GET muta estado); migrar p/ DELETE + AlertDialog (já usa dialog, mas verbo GET é frágil)"
+    best_of_class: "REST: DELETE + AlertDialog"
+    fix: "Delete de comentário/anexo via GET (muda contrato de rota — fora deste lote)"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4: tokens"
-    fix: "statusTone/priorityTone cores cruas (amber/sky/emerald/rose); trocar por tokens/variantes Badge (XSS da descrição já corrigido no #2893)"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-lote-usabilidade-2026-12-12
   - dim: "Internal-consistency"
-    best_of_class: "Linear: Tabs do DS"
-    fix: "Tabs hand-roll (TabButton) em vez de @/ui Tabs; sem PageHeader canon"
+    best_of_class: "@/ui Tabs"
+    fix: "Abas hand-roll (TabButton); sem PageHeader canon"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-lote-usabilidade-2026-12-12

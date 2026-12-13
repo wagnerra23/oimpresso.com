@@ -4,7 +4,7 @@ casos: Essentials · Detalhe da tarefa · /essentials/todo/{id}
 irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-10-06"
+last_run: "2026-12-12"
 ---
 
 # Casos de uso — /essentials/todo/{id} · Detalhe da tarefa

@@ -43,7 +43,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/Components/ui/dialog';
-import { Inline } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Info, Plus, Target, Trash2 } from 'lucide-react';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
@@ -217,6 +217,9 @@ function DialogoFaixas({
 }) {
   const [faixas, setFaixas] = useState<Faixa[]>(colaborador.faixas);
   const [enviando, setEnviando] = useState(false);
+  // Motivo da recusa do SalesTargetFaixaValidator. O servidor responde com redirect + flash de erro
+  // (o Inertia trata como sucesso); sem isto o diálogo fechava e o que foi digitado se perdia.
+  const [recusa, setRecusa] = useState<string | null>(null);
 
   const alterar = (i: number, campo: 'inicio' | 'fim' | 'percentual', valor: number) =>
     setFaixas((atual) => atual.map((f, j) => (j === i ? { ...f, [campo]: valor } : f)));
@@ -245,10 +248,22 @@ function DialogoFaixas({
     }
 
     setEnviando(true);
+    setRecusa(null);
     router.post(
       '/hrm/save-sales-target',
       { user_id: colaborador.id, edit_target, sales_amount_start, sales_amount_end, commission },
-      { onFinish: () => setEnviando(false), onSuccess: onFechar, preserveScroll: true },
+      {
+        onFinish: () => setEnviando(false),
+        onSuccess: (pagina) => {
+          const erro = (pagina.props as { flash?: { error?: string | null } }).flash?.error;
+          if (erro) {
+            setRecusa(erro);
+            return;
+          }
+          onFechar();
+        },
+        preserveScroll: true,
+      },
     );
   };
 
@@ -268,10 +283,10 @@ function DialogoFaixas({
             Nenhuma faixa cadastrada. Sem faixa, a comissão de meta deste colaborador é zero.
           </p>
         ) : (
-          <div className="space-y-3">
+          <Stack gap={3}>
             {faixas.map((f, i) => (
-              <Inline key={f.id ?? `nova-${i}`} gap={3} align="end">
-                <div className="flex-1">
+              <Grid key={f.id ?? `nova-${i}`} cols={1} gap={3} className="items-end sm:grid-cols-[1fr_1fr_1fr_auto]">
+                <div>
                   <Label htmlFor={`inicio-${i}`}>Vendido de</Label>
                   <NumericInputPtBR
                     id={`inicio-${i}`}
@@ -279,7 +294,7 @@ function DialogoFaixas({
                     onChange={(n) => alterar(i, 'inicio', n)}
                   />
                 </div>
-                <div className="flex-1">
+                <div>
                   <Label htmlFor={`fim-${i}`}>até</Label>
                   <NumericInputPtBR
                     id={`fim-${i}`}
@@ -287,7 +302,7 @@ function DialogoFaixas({
                     onChange={(n) => alterar(i, 'fim', n)}
                   />
                 </div>
-                <div className="flex-1">
+                <div>
                   <Label htmlFor={`pct-${i}`}>Comissão (%)</Label>
                   <NumericInputPtBR
                     id={`pct-${i}`}
@@ -303,9 +318,16 @@ function DialogoFaixas({
                 >
                   <Trash2 className="size-4" aria-hidden="true" />
                 </Button>
-              </Inline>
+              </Grid>
             ))}
-          </div>
+          </Stack>
+        )}
+
+        {recusa && (
+          <Alert variant="destructive" role="alert">
+            <AlertTitle>O servidor não salvou estas faixas</AlertTitle>
+            <AlertDescription>{recusa} Ajuste as faixas acima e salve de novo — nada foi perdido.</AlertDescription>
+          </Alert>
         )}
 
         <DialogFooter className="sm:justify-between">

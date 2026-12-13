@@ -1,0 +1,25 @@
+# Nota 16-dim LLM-as-judge (método SCREEN-GRADE) — PRIMEIRA medição (lote de usabilidade do Essentials, 2026-12-12).
+# LEITURA DE CÓDIGO: .tsx + charter + casos + contrato. Sem smoke em prod. Média simples das 16 dimensões.
+screen: Essentials/Licencas/Index
+path: resources/js/Pages/Essentials/Licencas/Index.tsx
+archetype: list
+persona: kamila-martinho   # personas-por-modulo.yml (essentials.primary)
+nota: 87
+nivel: "Leader"
+baseline_anterior: 87   # primeira medição
+peso_real: 1.0
+source: screen-grade-2026-12-12-leitura-codigo
+graded_at: "2026-12-12"
+resumo: "Tela mais madura do módulo: PageHeader canon + ModuleTabs, KPIs e lista deferidos com skeleton, atalhos '/' (busca) e 'n' (novo pedido), filtros com aria-label (situação, tipo, colaborador), tabela com scope=col e linha abrível por Enter/Espaço, seleção em lote, paginação em <nav>, drawer de detalhe e âncoras data-contract 1:1 com o contrato. Segura a nota: aba Licenças/Saldo hand-roll (nav + aria-selected, não @/ui Tabs), tabela hand-roll fora do DataTable e mobile só com overflow."
+dimensoes: { density: 86, discoverability: 88, speed_to_task: 90, error_recovery: 86, cognitive_load: 84, aesthetic_usability: 86, affordance: 86, brand_confidence: 86, mobile_fit: 80, a11y_wcag: 86, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 88, internal_consistency: 90, preflight_conformance: 90 }
+gaps:
+  - dim: "Internal-consistency"
+    best_of_class: "@/ui Tabs (Radix) com roving focus"
+    fix: "Abas Licenças/Saldo são <nav> com aria-selected sem role=tablist/teclado de setas"
+    esforco: medio
+    origin: screen-grade-2026-12-12
+  - dim: "Mobile-fit"
+    best_of_class: "Linear: linha vira card < 640px"
+    fix: "Tabela de 8 colunas só com overflow-x no celular"
+    esforco: medio
+    origin: screen-grade-2026-12-12
