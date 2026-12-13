@@ -644,3 +644,43 @@ Status: 🧪 (`MotorEnvioTest.php`)
 ## UC-MOTOR-210 · O recado aprovado também espera os primeiros minutos
 O recado a fornecedor, funcionário ou parceiro aprovado pelo dono entra na mesma janela de desfazer da mensagem ao cliente: nada sai antes, o cartão mostra "Aprovada: dá para desfazer" e o desfazer devolve o cartão para decidir.
 Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-270 · Sem configuração, o e-mail e a agenda ficam desligados
+Sem `client_id` e `secret` do provedor (ou com a chave geral desligada), a seção "E-mail e agenda" diz numa frase que o administrador do sistema precisa configurar a conexão, o botão Conectar fica desligado, conectar é recusado e a rodada de 15 minutos não chama nenhum provedor.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-271 · Conectar o Google pede só leitura e guarda os tokens criptografados
+Conectar manda o dono ao Google pedindo só `gmail.readonly` e `calendar.readonly`, com `state` na sessão e PKCE. Na volta, o code é trocado com o verificador e os tokens ficam criptografados no banco; nunca vão para a tela. A seção mostra a conta conectada e o que o gerente lê.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-272 · Retorno com state errado, vencido, repetido ou de outra empresa é recusado
+O `state` vale uma vez só, por 10 minutos, para a mesma empresa, o mesmo usuário e o mesmo provedor. Fora disso o retorno é recusado, o code não é trocado e nada é guardado.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-273 · Escopo de escrita recusa a conexão; a Microsoft conecta só com leitura
+Se o provedor conceder qualquer escopo que não seja de leitura (enviar e-mail, mexer na agenda), nada é conectado. A Microsoft pede `Mail.Read`, `Calendars.Read`, `offline_access`, `openid` e `email`; a conta vem do id_token.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-274 · A rodada lê só o que mudou e nunca envia nada
+De 15 em 15 minutos: no Gmail, o histórico desde o último `historyId`; no Graph, o link delta guardado; de cada e-mail só remetente, assunto, data e conversa (nunca o corpo). Toda chamada aos dados é GET; nenhuma rota de envio ou de escrita é tocada.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-275 · E-mail de contato sem resposta há mais de 1 dia útil vira "Responder fulano"
+E-mail de cliente ou fornecedor cadastrado na própria empresa, sem resposta do dono há mais de 1 dia útil (segunda a sexta), vira um cartão por conversa com o nome do contato e o assunto entre «». E-mail respondido, de quem não é contato, ainda no prazo ou rascunho não vira cartão. Aprovar não envia nada: o dono responde do próprio e-mail. O assunto é limpo (uma linha, sem marcas) e vai marcado como dado de fora quando passa por um modelo.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-276 · Compromissos de hoje e choque de horário no resumo da manhã
+O resumo ganha uma linha com os compromissos de hoje (até 3, "e mais N") e outra com o primeiro choque de horário. As linhas entram por regra, depois da IA: o redator nunca recebe a agenda. Cancelado e recusado ficam de fora. Sem agenda conectada, o resumo fica como era.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-277 · Compromisso na próxima hora avisa no WhatsApp só se o dono ligar
+Desligado por padrão. Ligado pelo dono (e com "Avisos no meu WhatsApp" ligado na empresa), o compromisso que começa na próxima hora vai uma vez ao WhatsApp do dono, na faixa de horário do check-in. Fora da faixa, nada.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-278 · Provedor fora do ar não derruba a rodada; token recusado pede reconexão uma vez
+Provedor lento ou com erro: a conta guarda o erro, a rodada segue e lê as outras contas. Provedor que recusa a renovação do token: a conta para, os tokens saem do banco e o dono recebe um aviso para conectar de novo, uma vez só. Token recusado no meio com renovação boa: renova uma vez e lê.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-279 · Só o dono conecta e desconecta; desconectar apaga tudo; empresas isoladas
+Conectar, voltar do provedor, desconectar e mudar o aviso passam pela checagem de dono: quem não é dono, ou é dono de outra empresa, recebe 403 e a seção nem aparece. Desconectar apaga os tokens, os e-mails e os compromissos guardados. A conta, os e-mails e os cartões de uma empresa nunca aparecem na outra, mesmo com o mesmo e-mail de contato.
+Status: 🧪 (`MotorEmailEAgendaTest.php`)
