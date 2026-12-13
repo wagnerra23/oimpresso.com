@@ -126,7 +126,8 @@ final class GraficaVirtualMedidor
 
         if ($erro !== null) {
             $msg = preg_replace('/\s+/', ' ', $erro->getMessage()) ?? '';
-            $this->registrar($id, $nome, 'falhou', $ms, $consultas, 0, class_basename($erro).': '.mb_substr($msg, 0, 220), $obrigatorio);
+            $obs = array_merge([class_basename($erro).': '.mb_substr($msg, 0, 300)], $this->notas);
+            $this->registrar($id, $nome, 'falhou', $ms, $consultas, 0, implode(' · ', $obs), $obrigatorio);
 
             return;
         }
@@ -615,11 +616,12 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
     $m->passo('9', 'Nada saiu para fora (WhatsApp, e-mail, HTTP, NF-e, NFS-e)', 300, 20, true, [], function (GraficaVirtualMedidor $p) use (&$saidas, &$jobs, $notas, $nfeAntes, $nfseAntes) {
         $contagem = array_count_values($jobs);
         $p->nota('jobs: '.($contagem === [] ? 'nenhum' : implode(', ', array_map(fn ($k, $v) => "{$k}×{$v}", array_keys($contagem), $contagem))));
-        expect($saidas)->toBe([]);
+        expect($saidas)->toBe([], 'saiu para fora: '.implode(', ', $saidas));
         Mail::assertNothingOutgoing();
         Notification::assertNothingSent();
-        expect(array_values(array_filter($jobs, fn ($j) => preg_match('/nfe|nfse|danfe|whats|mail|sms|notific|cobranca|mensagem/i', $j) === 1)))->toBe([]);
-        expect($notas('nfe_emissoes'))->toBe($nfeAntes)->and($notas('nfse_emissoes'))->toBe($nfseAntes);
+        $suspeitos = array_values(array_filter($jobs, fn ($j) => preg_match('/nfe|nfse|danfe|whats|mail|sms|notific|cobranca|mensagem/i', $j) === 1));
+        expect($suspeitos)->toBe([], 'job de envio rodou: '.implode(', ', $suspeitos));
+        expect($notas('nfe_emissoes'))->toBe($nfeAntes, 'NF-e emitida')->and($notas('nfse_emissoes'))->toBe($nfseAntes, 'NFS-e emitida');
     });
 
     fwrite(STDERR, PHP_EOL.$m->tabela());
