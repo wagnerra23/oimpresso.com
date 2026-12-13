@@ -525,6 +525,12 @@ Route::group(
             ->where('item', 'm[0-9]+')->name('forja.motor.memoria.confirmar');
         Route::post('/memoria/{item}/descartar', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'descartar'])
             ->where('item', 'm[0-9]+')->name('forja.motor.memoria.descartar');
+        // Onda C: o gerente escreve do jeito do dono (US-FORJA-016). Aprender é sozinho, pelas edições nos
+        // cartões; aqui o dono esquece um traço ou recomeça tudo. Só o dono da empresa.
+        Route::post('/jeito/{traco}/esquecer', [\Modules\Forja\Http\Controllers\Motor\JeitoDeEscreverController::class, 'esquecer'])
+            ->whereNumber('traco')->name('forja.motor.jeito.esquecer');
+        Route::post('/jeito/recomecar', [\Modules\Forja\Http\Controllers\Motor\JeitoDeEscreverController::class, 'recomecar'])
+            ->name('forja.motor.jeito.recomecar');
     }
 );
 

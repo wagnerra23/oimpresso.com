@@ -42,7 +42,7 @@ final class LembrarOrcamentoAcao extends AcaoAoCliente
             .'.'
             ."\nSe quiser, ajustamos o que for preciso. É só responder por aqui.";
 
-        return $this->pronto($contato, $mensagem, $orc);
+        return $this->pronto($contato, $mensagem, $orc, $t);
     }
 
     /** @return array{origem: string, orcamento_id: int, numero: string, total: float, validade: ?string, cliente_id: ?int}|null */

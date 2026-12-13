@@ -7,7 +7,7 @@ status: draft
 last_validated: "2026-12-13"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
-related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015]
+related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015, US-FORJA-016]
 tier: B
 charter_version: 9
 ---
@@ -63,6 +63,7 @@ muda: o motor no máximo sugere subir.
 | `sugestoes` | `SugestoesDoDono::sugestoes` (regra sobre os dados da empresa) | até 4 `[{chave, rotulo (até 40 caracteres), pergunta, detalhe}]`; empresa sem dados recebe só `ajuda` ("O que você sabe responder?") |
 | `trabalhos` | `forja_motor_trabalhos` (`TrabalhosDoGerente::lista`) | tarefas do gerente: abertas e as feitas nos últimos `gerente_feito_dias` (7) `[{id, tipo, origem, titulo, pedido, estado (trabalhando, precisa_de_voce, parado, feito), motivo, resultado, proxima_acao, passos[{texto, quem (gerente, dono), estado, detalhe, resultado, motivo, cartoes}], pode_marcar_feito, pode_parar, pode_retomar, criado_em, atualizado_em}]` (US-FORJA-014, onda B) |
 | `rotinas` | `forja_motor_rotinas` (`RotinasDoDono::lista`) | lembretes, rotinas e vigias da empresa `[{id, tipo (lembrete, rotina, vigia), estado (ativa, confirmar, pausada, concluida), descricao, texto, pedido, proximo_em, ultimo_em, agora, candidatos[{id, nome}]}]`; lembrete já disparado fica 7 dias |
+| `jeito` | `JeitoDoDono::paraTela` (`forja_motor_jeito_tracos` + `forja_motor_edicoes`) | `{tipos[{tipo, rotulo, tracos[{id, texto, edicoes, observadas, confianca}]}], edicoes, aprovacoes, tendencia{texto, suficiente, recente, anterior}}` para "Seu jeito de escrever" (US-FORJA-016, onda C); `null` para quem não é o dono. Nos cartões, `mensagem.jeito` = lista do que foi ajustado no texto (saudação, despedida, tratamento, pontuação, frases), vazia quando nada mudou |
 
 ## Rotas
 
@@ -99,6 +100,8 @@ muda: o motor no máximo sugere subir.
 | POST | `/forja/motor/memoria/{item}/confirmar` | `forja.motor.memoria.confirmar` | confirma um palpite do gerente ("não cobrar" vira a regra do cliente de sempre) |
 | POST | `/forja/motor/memoria/{item}/descartar` | `forja.motor.memoria.descartar` | descarta um palpite (não volta por 90 dias) |
 | GET | `/forja/motor/titulo/{titulo}/cartao` | `forja.motor.titulo.cartao` | o cartão que envolve um título a receber, para a Visão Unificada do financeiro (JSON, só leitura; ver "Cartão dentro do título") |
+| POST | `/forja/motor/jeito/{traco}/esquecer` | `forja.motor.jeito.esquecer` | o dono esquece um traço do jeito de escrever (US-FORJA-016): deixa de valer na hora, também nos cartões ainda a decidir; de outra empresa ou já fechado: `errors.jeito` |
+| POST | `/forja/motor/jeito/recomecar` | `forja.motor.jeito.recomecar` | o dono recomeça o jeito de escrever do zero: nada vale e as edições de antes não ensinam mais (continuam na medição) |
 
 Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `timezone`,
 `AdminSidebarMenu`, `CheckUserLogin`), com a checagem de dono no controller.
@@ -313,6 +316,27 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
     medição (pesos e resultados não mudam), escrito em `explicacao.cedo_demais`, e o sorteio do controle,
     por hash da chave, não muda.
   - Outro motivo: só guardado.
+
+## Seu jeito de escrever (US-FORJA-016, onda C)
+
+- Cada mensagem que o dono aprova (cartão, lote ou celular) vira uma linha em `forja_motor_edicoes`
+  (`JeitoDoDono::registrar`, chamado pela `DecisaoDoDono` depois do hash conferido), por empresa e
+  tipo de mensagem (`acao_tipo`; no recado, também o tipo da pessoa). O par rascunho e texto
+  aprovado só fica quando ele editou. Aprender nunca derruba a aprovação.
+- Os traços saem POR REGRA (`TracosDeEstilo`), sem IA: saudação, despedida, tratamento, tamanho,
+  emoji, exclamação, frases cortadas e acrescentadas. Só com 3 edições que concordam e 70% entre as
+  últimas 10 que mexeram naquele ponto. Frase com número, valor, data ou link nunca entra.
+- O texto montado por regra já sai com os traços (`AcaoAoCliente::pronto`, `MensagemAPessoaAcao`);
+  tamanho, "usa emoji" e "usa exclamação" só vão para a IA do recado, como instrução de estilo.
+  Se aplicar mudasse algum número, valor ou o link, fica o texto da regra.
+- Hash: o cartão a decidir usa os traços de agora; o cartão já decidido é refeito com os traços que
+  valiam na hora da aprovação (`vigente_de < decidida_em`, `vigente_ate` nulo ou depois). O texto
+  aprovado nunca muda sozinho.
+- Tela: seção "Seu jeito de escrever" (`data-contract="jeito-de-escrever"`, `_components/JeitoDeEscrever.tsx`)
+  logo depois de "Lembretes, rotinas e vigias", só para o dono: os traços em linguagem simples,
+  "aprendido com N edições", Esquecer, "Recomeçar tudo" (com confirmação) e a tendência em uma linha
+  (`data-contract="jeito-tendencia"`). No cartão, quando o texto veio ajustado e o dono não está
+  editando, a linha discreta `data-contract="jeito-no-cartao"` ("Escrito do seu jeito (...)").
 
 ## Agendamento (app/Console/Kernel.php, só em live)
 

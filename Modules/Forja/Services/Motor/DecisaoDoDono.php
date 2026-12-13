@@ -15,6 +15,7 @@ use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
+use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
 use Modules\Jana\Entities\AcaoAprovacao;
 
 /**
@@ -40,6 +41,9 @@ use Modules\Jana\Entities\AcaoAprovacao;
  * inteira. Ação interna (rascunho de compra, revisões) não sai da empresa: não tem janela. Fora da
  * janela, ou já executada, desfazer é recusado. Depois da janela quem roda é o ExecutorDeAcoes, na
  * rodada de sempre (`forja:motor-executar`).
+ *
+ * Onda C: cada mensagem aprovada pelo dono ensina o jeito de escrever dele ({@see JeitoDoDono::registrar}):
+ * o par rascunho e texto aprovado (quando ele editou) e quanto ele mudou. Só depois do hash conferido.
  *
  * A tela do celular (motor fase 4) decide pelo mesmo caminho e passa `origem: celular`, que vai no
  * recibo (`contexto.origem`) e na recusa (`explicacao.recusa.origem`). Sem origem = tela do computador.
@@ -170,7 +174,7 @@ final class DecisaoDoDono
             }
 
             if ($decisao === self::APROVAR && Schema::hasTable('jana_acao_aprovacoes')) {
-                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem);
+                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem, $userId);
                 $contexto = ['tarefa_id' => $tarefa->id, 'chave' => $tarefa->chave, 'rs_em_jogo' => $tarefa->rs_em_jogo, 'aprovador' => 'dono:'.$userId];
                 $previa = $tarefa->titulo;
                 if ($aprovado !== null) {
@@ -415,7 +419,7 @@ final class DecisaoDoDono
      * @throws \InvalidArgumentException texto editado inválido
      * @throws \DomainException hash diferente do que o dono viu
      */
-    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem): ?array
+    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0): ?array
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
         if (! ExecutorDeAcoes::mandaMensagem($acao)) {
@@ -462,6 +466,7 @@ final class DecisaoDoDono
         if (! $visto) {
             throw new \DomainException(self::MENSAGEM_MUDOU);
         }
+        $this->aprenderComAAprovacao($businessId, $tarefa, $base, $editada, $userId);
 
         $contexto = [
             'preparado_hash' => (string) $final['hash'],
@@ -479,6 +484,22 @@ final class DecisaoDoDono
         }
 
         return ['previa' => (string) $final['mensagem'], 'contexto' => $contexto];
+    }
+
+    /**
+     * Onda C (US-FORJA-016): o gerente aprende o jeito de escrever do dono com o que ele aprovou (o par
+     * rascunho e texto aprovado, quando editou) e mede quanto ele edita. Aprender nunca derruba a
+     * aprovação: se falhar, fica no log.
+     *
+     * @param  array<string, mixed>  $base
+     */
+    private function aprenderComAAprovacao(int $businessId, Tarefa $tarefa, array $base, ?string $editada, int $userId): void
+    {
+        try {
+            app(JeitoDoDono::class)->registrar($businessId, $tarefa, $base, $editada, $userId);
+        } catch (\Throwable $e) {
+            Log::warning('[forja-motor] jeito do dono não aprendeu com a aprovação', ['business_id' => $businessId, 'tarefa_id' => $tarefa->id, 'erro' => $e->getMessage()]);
+        }
     }
 
     /**

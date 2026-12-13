@@ -58,6 +58,6 @@ final class LembrarAntesVencimentoAcao extends AcaoDeCobranca
             'total'          => $total,
             'tom'            => $tom,
             'link_pagamento' => $comLink ? 'gerado no envio' : 'desligado',
-        ]);
+        ], $t);
     }
 }

@@ -33,6 +33,7 @@ use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
 use Modules\Forja\Services\Motor\DegrausDeConfianca;
+use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
 use Modules\Forja\Services\Motor\EstadoDoCartao;
 use Modules\Forja\Services\Motor\Gerente\RotinasDoDono;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
@@ -184,6 +185,7 @@ class MotorController extends Controller
             'rotinas'       => app(RotinasDoDono::class)->lista($businessId, CarbonImmutable::now()),
             // Onda C: o que o gerente sabe do dono (MemoriaController muda).
             'memoria'       => app(MemoriaDoDono::class)->paraTela($businessId),
+            'jeito'         => app(JeitoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
         ]);
     }
 
@@ -830,6 +832,7 @@ class MotorController extends Controller
             'tom'          => (string) ($p['campos']['tom'] ?? 'padrao'),
             'na_lista'     => $chave->acaoNaLista((string) $t->acao_tipo),
             'limite'       => MensagemDoDono::LIMITE_CARACTERES,
+            'jeito'        => (array) ($p['jeito'] ?? []),
         ];
     }
 
@@ -874,6 +877,7 @@ class MotorController extends Controller
             'envio_ligado' => $chave->pessoaLigada($businessId, $tipo),
             'livre'        => true,
             'redigido_por' => (string) ($p['campos']['redigido_por'] ?? 'regra'),
+            'jeito'        => (array) ($p['jeito'] ?? []),
         ];
     }
 
