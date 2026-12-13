@@ -182,6 +182,7 @@ Modules/Forja/Tests/Feature/Motor/MotorGerenteRotinasTest.php
 Modules/Forja/Tests/Feature/Motor/MotorMemoriaDoDonoTest.php
 # Onda C · o gerente escreve do jeito do dono (US-FORJA-016, UC-MOTOR-250 a 259).
 Modules/Forja/Tests/Feature/Motor/MotorJeitoDeEscreverTest.php
+Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
 tests/Feature/Form
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php

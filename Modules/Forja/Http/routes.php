@@ -531,6 +531,10 @@ Route::group(
             ->whereNumber('traco')->name('forja.motor.jeito.esquecer');
         Route::post('/jeito/recomecar', [\Modules\Forja\Http\Controllers\Motor\JeitoDeEscreverController::class, 'recomecar'])
             ->name('forja.motor.jeito.recomecar');
+        // Onda C: trabalho longo em segundo plano (US-FORJA-017). Pedir é pela conversa; parar e
+        // retomar são os da tarefa do gerente (acima). Aqui: cancelar de vez (só o dono).
+        Route::post('/gerente/trabalhos/{trabalho}/cancelar', [\Modules\Forja\Http\Controllers\Motor\TrabalhoLongoController::class, 'cancelar'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.cancelar');
     }
 );
 

@@ -341,6 +341,22 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Onda C: trabalho longo em segundo plano (US-FORJA-017) — worker da fila `forja-motor`
+        // (`projectmgmt.motor.trabalho_longo_fila`), que drena o TrabalhoLongoJob despachado quando o
+        // dono pede um levantamento ao gerente. Fila própria pela mesma razão de `backups`: a `default`
+        // está atrás de `queue.backlog_worker_enabled`. Uma tentativa por job: se morrer, a rodada do
+        // gerente (acima) põe na fila de novo até o limite de tempo do trabalho.
+        $schedule->command('queue:work database --queue=forja-motor --max-time=55 --timeout=660 --tries=1')
+            ->everyMinute()
+            ->withoutOverlapping(12)
+            ->environments(['live'])
+            ->runInBackground()
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule queue:work forja-motor FALHOU — trabalho longo do gerente pode ficar parado na jobs table'
+                );
+            });
+
         // Motor de decisão (fase 3) — lê respostas de clientes às ações executadas e
         // classifica por regra; nunca responde nem age sobre o texto do cliente.
         $schedule->command('forja:motor:respostas --business=all')

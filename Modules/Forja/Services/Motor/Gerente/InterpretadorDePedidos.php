@@ -6,9 +6,11 @@ namespace Modules\Forja\Services\Motor\Gerente;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
+use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\InterpretadorDeTrabalhoLongo;
 
 /**
- * Lê, POR REGRA, um pedido do dono ao gerente: lembrete, rotina, vigia ou tarefa de trabalho.
+ * Lê, POR REGRA, um pedido do dono ao gerente: lembrete, rotina, vigia, tarefa de trabalho ou
+ * trabalho longo em segundo plano ({@see InterpretadorDeTrabalhoLongo}).
  * Puro PHP: a mesma frase e o mesmo relógio dão sempre a mesma leitura. Nada aqui consulta o
  * banco nem executa o que está escrito: a frase é dado, e a leitura só preenche campos.
  *
@@ -44,7 +46,7 @@ final class InterpretadorDePedidos
 
     /**
      * @return array<string, mixed>|null  null = não é pedido ao gerente. Senão `tipo` (lembrete,
-     *   rotina, vigia, tarefa) e os campos de cada tipo; `erro` quando é pedido mas falta algo.
+     *   rotina, vigia, tarefa, trabalho_longo) e os campos de cada tipo; `erro` quando é pedido mas falta algo.
      */
     public static function ler(string $frase, CarbonImmutable $agora): ?array
     {
@@ -61,9 +63,8 @@ final class InterpretadorDePedidos
         if (self::ehLembrete($corpo)) {
             return self::lembrete($frase, $corpo, $agora);
         }
-        $tarefa = self::tarefa($corpo);
-
-        return $tarefa;
+        // Por último o trabalho longo (onda C, US-FORJA-017): "levanta os clientes que pararam de comprar...".
+        return self::tarefa($corpo) ?? InterpretadorDeTrabalhoLongo::ler($frase);
     }
 
     /** O tipo do pedido, sem montar os campos (para a conversa escolher a intenção). */

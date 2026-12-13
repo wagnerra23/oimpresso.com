@@ -22,6 +22,7 @@ use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
  *    `perguntar` (que na tela mandaria "cobra o X") → a tela do motor, sem perguntar nada.
  *  - pedido ao gerente (lembrete, rotina, vigia, tarefa: `INTENCOES_DO_GERENTE` do contrato) é
  *    atendido, porque não sai da empresa: avisa só o dono, e a tarefa de cobrança só monta cartões.
+ *    O trabalho longo (`INTENCOES_DE_TRABALHO_LONGO`, onda C) também: só lê e, se pedido, monta cartões.
  * O MCP segue com o próprio formato (fontes, superadmin pelo token): por isso o mapeamento é
  * repetido aqui em vez de a Forja depender da Jana. As intenções que criam vêm do contrato, fonte
  * única para os dois.
@@ -79,7 +80,7 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
         try {
             $r = app(ContextoEmpresa::class)->comEmpresa(
                 $businessId,
-                fn (): array => $conversa->responder($businessId, $pergunta, CarbonImmutable::now('America/Sao_Paulo'), $userId, in_array($intencao, self::INTENCOES_DO_GERENTE, true)),
+                fn (): array => $conversa->responder($businessId, $pergunta, CarbonImmutable::now('America/Sao_Paulo'), $userId, in_array($intencao, [...self::INTENCOES_DO_GERENTE, ...self::INTENCOES_DE_TRABALHO_LONGO], true)),
             );
         } catch (\InvalidArgumentException $e) {
             return self::naoAtendida($e->getMessage(), []);
