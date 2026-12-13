@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Juridico e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Juridico/Relatorio
+path: resources/js/Pages/Juridico/Relatorio.tsx
+archetype: relatorio
+persona: nao-resolvida   # público do charter: diretoria da associação (casos por tipo e resultado, anonimizado)
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Relatório agregado com proteção de número pequeno explicada, busca por tipo e totais. Sem período, sem exportar e sem visual nenhum além da tabela; totais como texto solto abaixo. Período e exportação exigem backend."
+dimensoes: { density: 78, discoverability: 74, speed_to_task: 76, error_recovery: 80, cognitive_load: 84, aesthetic_usability: 74, affordance: 76, brand_confidence: 80, mobile_fit: 74, a11y_wcag: 78, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 76, microcopy: 88, internal_consistency: 84, preflight_conformance: 86 }
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Metabase (filtro de período)"
+    fix: "Sem recorte de período. Seletor de ano/intervalo enviado ao servidor (exige parâmetro novo)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information hierarchy"
+    best_of_class: "Stripe (linha de totais na tabela)"
+    fix: "Os totais ficam em texto corrido abaixo. Linha de total no rodapé da tabela."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Discoverability"
+    best_of_class: "Metabase (exportar)"
+    fix: "Sem exportar CSV/PDF para a assembleia. Botão Exportar (exige rota)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Aesthetic-usability"
+    best_of_class: "Stripe (barra proporcional na célula)"
+    fix: "Só números. Barra proporcional de deferidos × negados por tipo."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

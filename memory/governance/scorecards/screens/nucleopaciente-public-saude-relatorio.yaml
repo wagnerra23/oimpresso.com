@@ -1,0 +1,35 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo NucleoPaciente e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: NucleoPaciente/Public/Saude/Relatorio
+path: Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Relatorio.tsx
+archetype: mobile-publica
+persona: nao-resolvida   # público do charter: paciente que leva o relatório à consulta ou envia o histórico
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Relatório em PDF por período, histórico em PDF ou FHIR e envio para outra clínica, com texto que diz o que o PDF contém e que não avalia. Links estilizados à mão em vez de Button, sem retorno ao gerar o PDF e as três ações de histórico com o mesmo peso. Nenhum gap exige backend."
+dimensoes: { density: 78, discoverability: 80, speed_to_task: 80, error_recovery: 74, cognitive_load: 82, aesthetic_usability: 74, affordance: 76, brand_confidence: 80, mobile_fit: 90, a11y_wcag: 78, i18n_ptbr: 94, performance_perceived: 76, information_hierarchy: 76, microcopy: 88, internal_consistency: 72, preflight_conformance: 80 }
+gaps:
+  - dim: "Internal consistency"
+    best_of_class: "DS do projeto (Button asChild)"
+    fix: "Os links usam uma classe montada à mão. Button variant outline asChild, como no resto do app."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Performance percebida"
+    best_of_class: "Nubank (gerando documento)"
+    fix: "Gerar PDF não dá retorno até o download. Estado \"Gerando…\" no botão."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information hierarchy"
+    best_of_class: "Apple Saúde (ação principal em destaque)"
+    fix: "As três ações do histórico têm o mesmo peso. Baixar PDF como principal; FHIR e enviar como secundárias com explicação curta."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
