@@ -97,6 +97,14 @@ A tela viva é `Sells/Create.tsx` (`/pos/create`), e quem a usa é a **ROTA LIVR
   > isso nasce com a prova dupla do UC-V380. Desligada (o padrão), este Non-Goal vale como antes.
   > Ligar é decisão [W]. Desde o grupo 3 (2026-10-30), com a flag ligada o cadastro mínimo de
   > cliente também grava, pelo store de contatos do Create (`POST /contacts`, UC-V394).
+  >
+  > **Atualização 2026-12-13 — núcleo da gráfica, F1 (US-SELL-081).** Com `useV3SellsGravar`
+  > ligada, a gravação também manda `producao_linhas[]` (medidas e produção por linha), que o
+  > ramo `origem_tela` do store grava na tabela nova `sell_line_producao` (migration
+  > `2026_12_15_200000`). Com a flag nova `useV3SellsEditar` (desligada por padrão), o orçamento
+  > reabre em `GET /sells/{id}/edit-v3` e grava pelo update de produção (`PUT /pos/{id}`, com
+  > `origem_tela`), inclusive "Transformar em venda". A rota nova do controller é só de leitura
+  > (UC-V302 segue verdadeiro); valor e estoque seguem os caminhos de produção (UC-V417..V420).
 - ❌ **Não substitui `/pos/create`.** Não há cutover previsto (RUNBOOK §F5).
 - _pendente [W]/[L]_ — demais Non-Goals.
 
