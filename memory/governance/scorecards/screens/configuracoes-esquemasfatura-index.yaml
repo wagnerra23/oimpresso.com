@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Configuracoes e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Configuracoes/EsquemasFatura/Index
+path: resources/js/Pages/Configuracoes/EsquemasFatura/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: dono/administrador do negócio que configura o sistema
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Esquemas com o próximo número calculado como o servidor faz, padrão protegida, cadastro em Sheet que mantém o digitado no erro e exclusão em AlertDialog. Prévia do número só na lista (não enquanto edita), layouts na mesma tela sem separação forte e cabeçalho com texto de desenvolvedor. Nenhum gap exige backend."
+dimensoes: { density: 78, discoverability: 78, speed_to_task: 82, error_recovery: 82, cognitive_load: 76, aesthetic_usability: 80, affordance: 78, brand_confidence: 80, mobile_fit: 72, a11y_wcag: 78, i18n_ptbr: 88, performance_perceived: 84, information_hierarchy: 76, microcopy: 78, internal_consistency: 84, preflight_conformance: 86 }
+gaps:
+  - dim: "Cognitive load"
+    best_of_class: "Stripe (prévia ao vivo do resultado)"
+    fix: "Enquanto edita prefixo, início e dígitos, não se vê como o número vai sair. Prévia \"Próxima fatura: …\" no Sheet com a mesma função proximo()."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information hierarchy"
+    best_of_class: "Shopify (seções com título)"
+    fix: "Esquemas e layouts dividem a tela sem hierarquia clara. Duas seções com título e contagem."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Affordance"
+    best_of_class: "GOV.UK (obrigatório explícito)"
+    fix: "O nome é o único obrigatório e nada o marca; Cadastrar só fica cinza. Marcar o campo obrigatório e validar ao sair dele."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe Settings (subtítulo que diz o que a tela faz)"
+    fix: "O cabeçalho comum diz \"o grupo Configurações do menu antigo, tela por tela\" e mostra o endereço da rota ao usuário. Trocar por uma frase sobre o que a tela configura e esconder a rota (mudança no ConfiguracoesCabecalho vale para as 9 telas)."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
