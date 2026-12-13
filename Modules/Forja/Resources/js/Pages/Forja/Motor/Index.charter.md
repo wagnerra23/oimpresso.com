@@ -9,7 +9,7 @@ parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
 related_us: [US-FORJA-012, US-FORJA-014]
 tier: B
-charter_version: 8
+charter_version: 9
 ---
 
 # Page Charter — /forja/motor (Decisões do dia)
@@ -84,6 +84,7 @@ muda: o motor no máximo sugere subir.
 | POST | `/forja/motor/degraus` | `forja.motor.degraus.salvar` | `acao`, `degrau` (cada_um, lote, avisa): o dono muda quanto o motor faz sozinho naquele tipo; erros em `errors.degrau` + `errors.acao` |
 | POST | `/forja/motor/degraus/sugestao` | `forja.motor.degraus.sugestao` | `acao`: "Agora não" na sugestão de subir o degrau (some até novas aprovações) |
 | POST | `/forja/motor/conversa` | `forja.motor.conversa` | pergunta ao motor; JSON `{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}` (`acoes` é campo novo e opcional para quem lê; os demais não mudaram); 422 pergunta inválida, 429 limite por hora |
+| GET | `/forja/motor/tarefas` | `forja.motor.gerente.tarefas` | a página "Tarefas" do gerente: lista em seções e o detalhe de cada tarefa (`?tarefa=ID` abre o detalhe); lei própria em `Tarefas.charter.md` |
 | POST | `/forja/motor/gerente/trabalhos/{trabalho}/feito` | `forja.motor.gerente.trabalho.feito` | o dono marca o passo dele como feito (passo que espera cartões não se marca; de outra empresa: "Tarefa não encontrada.") |
 | POST | `/forja/motor/gerente/trabalhos/{trabalho}/parar` | `forja.motor.gerente.trabalho.parar` | para a tarefa (motivo "Você parou esta tarefa."; a rodada não mexe mais nela) |
 | POST | `/forja/motor/gerente/trabalhos/{trabalho}/retomar` | `forja.motor.gerente.trabalho.retomar` | retoma a tarefa parada pelo dono |
@@ -256,9 +257,12 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
   mensagem no WhatsApp do dono pelo canal que já existe (`AvisoAoDonoNoCelular::avisarPedidoDoDono`,
   só com "Avisos no meu WhatsApp" ligado). Nada vai para cliente. Motor desligado na empresa para
   tudo, rotinas inclusive.
-- Tela: seção "Tarefas do gerente" (`data-contract="tarefas-do-gerente"`), com as quatro contagens,
-  os passos e os botões "Ver o cartão", "Já fiz", "Parar" e "Retomar"; "Só o que precisa de mim"
-  mostra só as tarefas que esperam o dono e conta no total de pendentes. Seção "Lembretes, rotinas
+- Tela: seção "Tarefas do gerente" (`data-contract="tarefas-do-gerente"`), curta: as quatro
+  contagens, as 3 primeiras que esperam o dono (título com link para o detalhe, a pergunta e
+  "Ver o cartão") e o botão "Ver todas as tarefas" (`data-contract="ver-todas-as-tarefas"`), que
+  leva à página própria `/forja/motor/tarefas` (`Tarefas.charter.md`), onde ficam a lista inteira,
+  os passos, o histórico e "Já fiz", "Parar" e "Retomar". As tarefas que esperam o dono contam no
+  total de pendentes de "Só o que precisa de mim". Seção "Lembretes, rotinas
   e vigias" (`data-contract="rotinas-do-dono"`), com pausar, retomar, apagar e a escolha do vigia
   ambíguo (`data-contract="vigia-escolher"`). Quem não é dono vê a tela (superadmin) mas não mexe:
   as rotas do gerente exigem o dono cadastrado (403).

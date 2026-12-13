@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 486 arquivos em 15 papéis.
+**Total mapeado:** 491 arquivos em 15 papéis.
 
 ## Controllers — 23
 
@@ -68,7 +68,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 111
+## Services — 112
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -142,6 +142,7 @@ module: Forja
 - [VendasAbaixoDaMetaFonte.php](../../../Modules/Forja/Services/Motor/Fontes/VendasAbaixoDaMetaFonte.php)
 - [Agenda.php](../../../Modules/Forja/Services/Motor/Gerente/Agenda.php)
 - [InterpretadorDePedidos.php](../../../Modules/Forja/Services/Motor/Gerente/InterpretadorDePedidos.php)
+- [PaginaDasTarefas.php](../../../Modules/Forja/Services/Motor/Gerente/PaginaDasTarefas.php)
 - [Passos.php](../../../Modules/Forja/Services/Motor/Gerente/Passos.php)
 - [PedidoAoGerente.php](../../../Modules/Forja/Services/Motor/Gerente/PedidoAoGerente.php)
 - [AvisoReceita.php](../../../Modules/Forja/Services/Motor/Gerente/Receitas/AvisoReceita.php)
@@ -322,12 +323,13 @@ module: Forja
 - [retention-mcp.php](../../../Modules/Forja/Config/retention-mcp.php)
 - [retention.php](../../../Modules/Forja/Config/retention.php)
 
-## Telas (Inertia/React) — 16
+## Telas (Inertia/React) — 17
 
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.tsx)
 - [Celular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.tsx)
 - [Conferencia.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Index.tsx)
+- [Tarefas.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Tarefas.tsx)
 - [Gantt.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Roadmap/Gantt.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Roadmap/Index.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/Index.tsx)
@@ -341,13 +343,14 @@ module: Forja
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.tsx)
 
-## Componentes / apoio de tela — 31
+## Componentes / apoio de tela — 32
 
 - [AvisoNoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/AvisoNoCelular.tsx)
 - [CartaoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoCelular.tsx)
 - [CartaoNoTitulo.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo.tsx)
 - [CartaoProposta.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta.tsx)
 - [DegrausDeConfianca.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DegrausDeConfianca.tsx)
+- [DetalheDaTarefa.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DetalheDaTarefa.tsx)
 - [EnvioAPessoas.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAPessoas.tsx)
 - [EnvioAoCliente.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAoCliente.tsx)
 - [JanelaDeDesfazer.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JanelaDeDesfazer.tsx)
@@ -375,12 +378,13 @@ module: Forja
 - [ForjaTriage.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Forja/_components/ForjaTriage.tsx)
 - [TaskDrawer.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/_components/TaskDrawer.tsx)
 
-## Charters (lei da tela) — 16
+## Charters (lei da tela) — 17
 
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.charter.md)
 - [Celular.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.charter.md)
 - [Conferencia.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.charter.md)
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Index.charter.md)
+- [Tarefas.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Tarefas.charter.md)
 - [Gantt.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Roadmap/Gantt.charter.md)
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Roadmap/Index.charter.md)
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/Index.charter.md)
@@ -394,12 +398,13 @@ module: Forja
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.charter.md)
 - [Index.charter.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.charter.md)
 
-## Casos (contrato UC) — 16
+## Casos (contrato UC) — 17
 
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Aprovacoes/Index.casos.md)
 - [Celular.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.casos.md)
 - [Conferencia.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md)
+- [Tarefas.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/Tarefas.casos.md)
 - [Gantt.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Roadmap/Gantt.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Roadmap/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/Forja/Trabalho/Index.casos.md)

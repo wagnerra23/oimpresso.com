@@ -573,8 +573,8 @@ Status: 🧪 (`MotorGerenteTarefasTest.php` e `MotorGerentePedidosTest.php`)
 Aprovado o cartão de repor estoque (na tela ou por regra do dono), nasce a tarefa: rascunho em Compras, conferir a chegada (passo do dono, que se marca sozinho quando o saldo sobe) e estoque de volta ao mínimo. A rodada do gerente pega também os aprovados por regra.
 Status: 🧪 (`MotorGerenteTarefasTest.php`)
 
-## UC-MOTOR-193 · Na seção "Tarefas do gerente", o dono marca o passo dele como feito, para e retoma
-A tela agrupa as tarefas nos quatro estados, com o próximo passo de cada uma, e "só o que precisa de mim" conta as tarefas que esperam o dono. O dono marca "Já fiz" no passo dele, para (motivo "Você parou esta tarefa.", a rodada não mexe mais nela) e retoma. Passo que espera cartões não se marca: decide-se nos cartões. Quem não é dono recebe 403; o dono de outra empresa não acha a tarefa.
+## UC-MOTOR-193 · Nas tarefas do gerente, o dono marca o passo dele como feito, para e retoma
+A seção "Tarefas do gerente" mostra as quatro contagens e as 3 que esperam o dono, com "Ver todas as tarefas" para a página própria (/forja/motor/tarefas, casos UC-MOTOR-211 a 214 em `Tarefas.casos.md`), e "só o que precisa de mim" conta as tarefas que esperam o dono. O dono marca "Já fiz" no passo dele, para (motivo "Você parou esta tarefa.", a rodada não mexe mais nela) e retoma. Passo que espera cartões não se marca: decide-se nos cartões. Quem não é dono recebe 403; o dono de outra empresa não acha a tarefa.
 Status: 🧪 (`MotorGerenteTarefasTest.php`)
 
 ## UC-MOTOR-194 · Só o dono pede ao gerente, e só pelos canais que criam
