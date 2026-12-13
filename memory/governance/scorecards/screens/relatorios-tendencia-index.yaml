@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Relatorios → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Relatorios/Tendencia/Index
+path: resources/js/Pages/Relatorios/Tendencia/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: dono e gerente que conferem o período (relatório de leitura)
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Tabela da família Relatórios com PageHeader, filtros que aplicam na hora, legenda só para leitor de tela, estado vazio e Paginacao do DS. Ranking dos mais vendidos com cinco filtros e limite numérico. Gaps sem backend."
+dimensoes: { density: 80, discoverability: 74, speed_to_task: 72, error_recovery: 70, cognitive_load: 82, aesthetic_usability: 74, affordance: 72, brand_confidence: 76, mobile_fit: 72, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 76, information_hierarchy: 74, microcopy: 86, internal_consistency: 80, preflight_conformance: 86 }
+gaps:
+  - dim: "Information-hierarchy"
+    best_of_class: "Shopify Analytics (barra proporcional ao lado do ranking)"
+    fix: "O ranking é só uma lista de números. Barra proporcional ao total vendido em cada linha para ver a distância entre os primeiros."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Linear (campo numérico aplica ao confirmar)"
+    fix: "O número de produtos navega a cada tecla e valor vazio é ignorado sem aviso. Aplicar ao sair do campo e dizer o mínimo."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Performance-perceived"
+    best_of_class: "Linear (barra de progresso no topo + tabela esmaecida durante a troca)"
+    fix: "Filtro e página navegam sem sinal de carregando: a tabela antiga fica na tela até o servidor responder. Usar onStart/onFinish do router para aria-busy e opacidade na tabela."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

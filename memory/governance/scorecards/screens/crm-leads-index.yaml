@@ -1,0 +1,39 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Leads/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Leads/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
+nota: 84
+nivel: "Advanced"
+baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Lista e kanban com DataTable, busca, gaveta do lead, conversão e arrasto otimista com volta em caso de erro. Gaps sem backend."
+dimensoes: { density: 84, discoverability: 86, speed_to_task: 84, error_recovery: 82, cognitive_load: 76, aesthetic_usability: 84, affordance: 84, brand_confidence: 82, mobile_fit: 72, a11y_wcag: 84, i18n_ptbr: 90, performance_perceived: 88, information_hierarchy: 82, microcopy: 84, internal_consistency: 84, preflight_conformance: 90 }
+gaps:
+  - dim: "Cognitive-load"
+    best_of_class: "Notion (escolher colunas visíveis e salvar a vista)"
+    fix: "Quinze colunas por padrão. Seletor de colunas com padrão enxuto (nome, celular, etapa, último e próximo acompanhamento)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Mobile-fit"
+    best_of_class: "Linear (primeira coluna fixa ao rolar)"
+    fix: "A 1280 a tabela rola na horizontal e o nome some. Fixar Ação e Nome."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe (estado vazio que diz o que fazer)"
+    fix: "Estado vazio Nada com esses filtros não oferece saída. Texto com o filtro ativo e botão Limpar filtros."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Internal-consistency"
+    best_of_class: "Shopify Polaris (botão primário só pelo token)"
+    fix: "Botão Converter para cliente força text-white por classe. Usar a variante do DS."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

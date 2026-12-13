@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Portal/Painel/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Portal/Painel/Index.tsx
+archetype: dashboard
+persona: nao-resolvida   # público do charter: contato do cliente no portal (não operador)
+nota: 84
+nivel: "Advanced"
+baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Início do portal do contato com saudação, saldo a pagar em destaque, KPIs e atalhos. Gaps sem backend."
+dimensoes: { density: 82, discoverability: 84, speed_to_task: 86, error_recovery: 76, cognitive_load: 88, aesthetic_usability: 84, affordance: 78, brand_confidence: 82, mobile_fit: 84, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 88, information_hierarchy: 88, microcopy: 88, internal_consistency: 80, preflight_conformance: 82 }
+gaps:
+  - dim: "Affordance"
+    best_of_class: "Nubank (atalho é link: abre em nova aba e mostra o destino)"
+    fix: "Atalhos e Ver extrato são botões que chamam window.location; sem href o clique do meio e o leitor de tela não sabem o destino, e o fallback é #. Trocar por links."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Nubank (estado sem movimento explica o que vem)"
+    fix: "Contato sem vendas nem compras vê só a saudação. Estado vazio dizendo o que aparece aqui e como pedir."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Internal-consistency"
+    best_of_class: "Shopify Polaris (componentes do DS no portal)"
+    fix: "Blocos com classes cp-* próprias. Mapear os blocos para componentes do DS quando o portal entrar no padrão."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
