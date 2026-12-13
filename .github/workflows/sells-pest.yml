@@ -185,6 +185,7 @@ on:
       - 'app/CommissionRule.php'
       - 'database/migrations/2026_10_27_160000_create_commission_rules_table.php'
       - 'app/Http/Controllers/SellCupomController.php'  # US-SELL-076 cupom
+      - 'app/Http/Controllers/Sells/FaturarReceberController.php'  # US-SELL-084 faturar e receber na gaveta
       - 'database/migrations/2026_10_27_170000_create_sell_coupons_table.php'
       - 'config/sells.php'
       - 'Modules/NfeBrasil/Services/NfeService.php'  # US-SELL-078 base da nota sem o ST
@@ -301,6 +302,7 @@ jobs:
               - 'app/CommissionRule.php'
               - 'database/migrations/2026_10_27_160000_create_commission_rules_table.php'
               - 'app/Http/Controllers/SellCupomController.php'  # US-SELL-076 cupom
+              - 'app/Http/Controllers/Sells/FaturarReceberController.php'  # US-SELL-084 faturar e receber na gaveta
               - 'database/migrations/2026_10_27_170000_create_sell_coupons_table.php'
               - 'config/sells.php'
               - 'Modules/NfeBrasil/Services/NfeService.php'  # US-SELL-078 base da nota sem o ST
@@ -600,6 +602,7 @@ jobs:
             tests/Feature/Sells/SellsEditV3BaseTest.php \
             tests/Feature/Sells/SellsEditContratoTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
+            tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \
             tests/Feature/Sells/SellsIndexFiltroDataFimContratoTest.php \
             tests/Feature/Sells/AppPedidosApiContratoTest.php \

@@ -1022,6 +1022,13 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('sells', SellController::class)->except(['show']);
     Route::get('/sells/copy-quotation/{id}', [SellPosController::class, 'copyQuotation']);
 
+    // Núcleo da gráfica V3: faturar e receber
+    // US-SELL-084 — bloco "Pronto para faturar" da gaveta da venda: checklist + a receber do Financeiro.
+    // Só leitura; receber é a baixa do Financeiro (POST /financeiro/unificado/{id}/baixar).
+    Route::get('/sells/{id}/faturar-receber', [\App\Http\Controllers\Sells\FaturarReceberController::class, 'show'])
+        ->whereNumber('id')
+        ->name('sells.faturar-receber');
+
     Route::post('/import-purchase-products', [PurchaseController::class, 'importPurchaseProducts']);
     Route::post('/purchases/update-status', [PurchaseController::class, 'updateStatus']);
     Route::get('/purchases/get_products', [PurchaseController::class, 'getProducts']);
