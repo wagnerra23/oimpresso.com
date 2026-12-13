@@ -489,6 +489,9 @@ Route::group(
         Route::post('/degraus/sugestao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'dispensarSugestaoDegrau'])
             ->name('forja.motor.degraus.sugestao');
         // Gerente (onda B): tarefas do gerente e lembretes, rotinas e vigias do dono (criar é só pela conversa).
+        // Página "Tarefas" do gerente: lista em seções (precisa de você, trabalhando, parado, feito) e o detalhe.
+        Route::get('/tarefas', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'tarefas'])
+            ->name('forja.motor.gerente.tarefas');
         Route::post('/gerente/trabalhos/{trabalho}/feito', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoFeito'])
             ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.feito');
         Route::post('/gerente/trabalhos/{trabalho}/parar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoParar'])

@@ -8,11 +8,14 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Entities\Motor\Trabalho;
 use Modules\Forja\Http\Controllers\Motor\GerenteController;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaDoMotorParaJana;
+use Modules\Forja\Services\Motor\Gerente\Agenda;
+use Modules\Forja\Services\Motor\Gerente\PaginaDasTarefas;
 use Modules\Forja\Services\Motor\Gerente\RodadaDoGerente;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -29,7 +32,8 @@ require_once __DIR__.'/../../Support/gerente-do-motor.php';
  *
  * Duas empresas (1 e 2, nunca a 4). Donos: 7 na empresa 1 e 8 na 2. Só roda no sqlite :memory:
  * (tabelas de origem sintéticas). Relógio: segunda, 14/12/2026, 10h em Brasília.
- * Casos em Resources/js/Pages/Forja/Motor/Index.casos.md (UC-MOTOR-190 a 194).
+ * Casos em Resources/js/Pages/Forja/Motor/Index.casos.md (UC-MOTOR-190 a 194) e, da página
+ * "Tarefas" (/forja/motor/tarefas), em Resources/js/Pages/Forja/Motor/Tarefas.casos.md (UC-MOTOR-211 a 214).
  *
  * @covers-us US-FORJA-014
  */
@@ -70,6 +74,73 @@ function trabCartoes(Trabalho $t): array
     }
 
     return [];
+}
+
+/**
+ * Os props da página "Tarefas", como o controller entrega ao Inertia (cabeçalho X-Inertia = resposta
+ * JSON, sem passar pela pilha HTTP).
+ *
+ * @param  array<string, mixed>  $dados
+ * @return array<string, mixed>
+ */
+function trabPagina(int $biz, object $usuario, array $dados = []): array
+{
+    $req = gerenteRequest($biz, $usuario, $dados);
+    $req->headers->set('X-Inertia', 'true');
+    $resposta = app(GerenteController::class)->tarefas($req, app(PaginaDasTarefas::class));
+
+    return $resposta->toResponse($req)->getData(true)['props'] ?? [];
+}
+
+/** @param  array<string, mixed>  $props */
+function trabNaPagina(array $props, int $id): ?array
+{
+    foreach ($props['secoes'] ?? [] as $secao) {
+        foreach ($secao['tarefas'] as $t) {
+            if ((int) $t['id'] === $id) {
+                return $t;
+            }
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Uma tarefa em cada estado na empresa 1, uma feita há 30 dias (fora da página) e uma na empresa 2.
+ *
+ * @return array{cobrar: Trabalho, repor: Trabalho, parada: Trabalho, feita: Trabalho, velha: Trabalho, outra: Trabalho}
+ */
+function trabUmaDeCada(): array
+{
+    trabVencidos();
+    trabPedir(1, 7, 'cobra todos os vencidos acima de 30 dias');
+    trabPedir(1, 7, 'cobra todos os vencidos acima de 90 dias');
+    $cobrar = Trabalho::query()->where('business_id', 1)->where('estado', Trabalho::PRECISA_DE_VOCE)->sole();
+    $feita = Trabalho::query()->where('business_id', 1)->where('estado', Trabalho::FEITO)->sole();
+
+    $servico = app(TrabalhosDoGerente::class);
+    $lona = gerenteProduto(1, 'Lona 3m', 2, 10);
+    $repor = $servico->doCartaoAprovado(gerenteCartao(1, 'repor_estoque', 'Repor estoque: lona', [
+        'explicacao' => ['itens' => [['vld_id' => $lona['vld']]]], 'status' => Tarefa::APROVADA, 'decidida_em' => now(), 'decidida_por' => 7,
+    ]), trabAgora());
+    $tinta = gerenteProduto(1, 'Tinta azul', 1, 5);
+    $parada = $servico->doCartaoAprovado(gerenteCartao(1, 'repor_estoque', 'Repor estoque: tinta', [
+        'explicacao' => ['itens' => [['vld_id' => $tinta['vld']]]], 'status' => Tarefa::APROVADA, 'decidida_em' => now(), 'decidida_por' => 7,
+    ]), trabAgora());
+    $servico->parar(1, (int) $parada->id, 7, trabAgora());
+
+    $velha = Trabalho::query()->create([
+        'business_id' => 1, 'user_id' => 7, 'chave' => 'conversa:velha', 'origem' => Trabalho::ORIGEM_CONVERSA, 'tipo' => 'cobrar_vencidos',
+        'titulo' => 'Tarefa feita há um mês', 'estado' => Trabalho::FEITO, 'resultado' => 'Feito.', 'proxima_acao' => '',
+        'passos' => [], 'concluido_em' => trabAgora()->subDays(30),
+    ]);
+    $outra = Trabalho::query()->create([
+        'business_id' => 2, 'user_id' => 8, 'chave' => 'conversa:outra', 'origem' => Trabalho::ORIGEM_CONVERSA, 'tipo' => 'cobrar_vencidos',
+        'titulo' => 'Tarefa da outra empresa', 'estado' => Trabalho::PRECISA_DE_VOCE, 'proxima_acao' => 'Decidir', 'passos' => [],
+    ]);
+
+    return ['cobrar' => $cobrar, 'repor' => $repor, 'parada' => $parada->fresh(), 'feita' => $feita, 'velha' => $velha, 'outra' => $outra];
 }
 
 beforeEach(function () {
@@ -297,4 +368,128 @@ it('UC-MOTOR-194 · só o dono pede ao gerente, e só pelos canais que criam; a 
         ->and($r['resposta'])->toContain('Agora é com você')
         ->and(Trabalho::query()->where('business_id', 1)->count())->toBe(1)
         ->and($jana->perguntar(1, 7, 'cobra a Gráfica Alfa')['atendida'])->toBeFalse();
+});
+
+it('UC-MOTOR-211 · a página Tarefas traz as seções na ordem, "Precisa de você" com contador e só as feitas recentes', function () {
+    $t = trabUmaDeCada();
+
+    $p = trabPagina(1, gerenteUsuario(7, true));
+
+    expect(array_column($p['secoes'], 'chave'))->toBe([Trabalho::PRECISA_DE_VOCE, Trabalho::TRABALHANDO, Trabalho::PARADO, Trabalho::FEITO])
+        ->and(array_column($p['secoes'], 'rotulo'))->toBe(['Precisa de você', 'Trabalhando', 'Parado', 'Feito'])
+        ->and(array_column($p['secoes'], 'total'))->toBe([1, 1, 1, 1])
+        ->and($p['precisam_de_voce'])->toBe(1)
+        ->and($p['total'])->toBe(4)
+        ->and($p['feito_dias'])->toBe(7)
+        ->and($p['abrir'])->toBeNull()
+        ->and(array_column($p['secoes'][0]['tarefas'], 'id'))->toBe([(int) $t['cobrar']->id])
+        ->and(array_column($p['secoes'][1]['tarefas'], 'id'))->toBe([(int) $t['repor']->id])
+        ->and(array_column($p['secoes'][2]['tarefas'], 'id'))->toBe([(int) $t['parada']->id])
+        // A feita há 30 dias não aparece (só as dos últimos 7 dias).
+        ->and(array_column($p['secoes'][3]['tarefas'], 'id'))->toBe([(int) $t['feita']->id])
+        ->and(trabNaPagina($p, (int) $t['velha']->id))->toBeNull();
+
+    // Cada linha: título, próximo passo (ou a pergunta ao dono), selo, quando mudou e o projeto (tipo da tarefa).
+    $cobrar = trabNaPagina($p, (int) $t['cobrar']->id);
+    $repor = trabNaPagina($p, (int) $t['repor']->id);
+    expect($cobrar['linha'])->toStartWith('Aprovar ou recusar os cartões de cobrança')
+        ->and($cobrar['rotulo_estado'])->toBe('Precisa de você')
+        ->and($cobrar['mudou_em'])->toStartWith('2026-12-14T')
+        ->and($cobrar['projeto'])->toBe(['chave' => 'cobrar_vencidos', 'rotulo' => 'Cobrança de vencidos'])
+        ->and($repor['linha'])->toStartWith('O gerente vai criar o rascunho de compra')
+        ->and($repor['projeto'])->toBe(['chave' => 'repor_estoque', 'rotulo' => 'Reposição de estoque'])
+        ->and(trabNaPagina($p, (int) $t['parada']->id)['linha'])->toBe('Você parou esta tarefa.')
+        ->and(trabNaPagina($p, (int) $t['feita']->id)['linha'])->toBe('Ninguém deve há mais de 90 dias: nada a cobrar.');
+});
+
+it('UC-MOTOR-212 · o detalhe mostra os passos com ✓ ✱ ○, a pergunta que espera o dono e só os cartões ainda a decidir', function () {
+    $t = trabUmaDeCada();
+    [$um, $dois] = trabCartoes($t['cobrar']);
+
+    $cobrar = trabNaPagina(trabPagina(1, gerenteUsuario(7, true)), (int) $t['cobrar']->id);
+    expect(array_column($cobrar['passos'], 'marca'))->toBe(['✓', '✓', '✱', '○'])
+        ->and(array_column($cobrar['passos'], 'atual'))->toBe([false, false, true, false])
+        ->and($cobrar['passos'][1]['resultado'])->toBe('2 cartões montados.')
+        ->and($cobrar['passos'][1]['feito_em'])->toStartWith(Agenda::noFusoDoApp(trabAgora())->format('Y-m-d\\TH:i'))
+        ->and($cobrar['passos'][3]['feito_em'])->toBeNull()
+        ->and($cobrar['passos_feitos'])->toBe(2)
+        ->and($cobrar['resumo'])->toBe('Você pediu na conversa: "cobra todos os vencidos acima de 30 dias". Agora espera você: '.$t['cobrar']->proxima_acao.'.')
+        ->and($cobrar['espera_o_dono']['pergunta'])->toBe($t['cobrar']->proxima_acao)
+        ->and($cobrar['espera_o_dono']['cartoes'])->toEqualCanonicalizing([$um, $dois])
+        // Passo que espera cartões não se marca: decide-se nos cartões, em /forja/motor.
+        ->and($cobrar['espera_o_dono']['pode_marcar_feito'])->toBeFalse();
+
+    // Decidido um cartão, o detalhe só aponta o que ainda falta decidir.
+    Tarefa::query()->whereKey($um)->update(['status' => Tarefa::APROVADA, 'decidida_em' => now(), 'decidida_por' => 7]);
+    app(TrabalhosDoGerente::class)->aposDecisao(1, [$um], trabAgora());
+    $cobrar = trabNaPagina(trabPagina(1, gerenteUsuario(7, true)), (int) $t['cobrar']->id);
+    expect($cobrar['espera_o_dono']['cartoes'])->toBe([$dois])
+        ->and($cobrar['espera_o_dono']['pergunta'])->toContain('faltam 1 de 2');
+
+    // Reposição no passo do dono: dá para marcar "Já fiz", sem cartão a decidir.
+    Tarefa::query()->whereKey($t['repor']->origem_id)->update(['executada_em' => now(), 'execucao' => json_encode(['status' => 'rascunho_criado'])]);
+    app(TrabalhosDoGerente::class)->avancarAbertos(1, trabAgora());
+    $repor = trabNaPagina(trabPagina(1, gerenteUsuario(7, true)), (int) $t['repor']->id);
+    expect(array_column($repor['passos'], 'marca'))->toBe(['✓', '✓', '✱', '○'])
+        ->and($repor['passos'][0]['resultado'])->toBe('Você aprovou o cartão.')
+        ->and($repor['passos'][2]['quem'])->toBe('dono')
+        ->and($repor['resumo'])->toBe('Nasceu do cartão que você aprovou. Agora espera você: Conferir o rascunho em Compras e mandar o pedido ao fornecedor.')
+        ->and($repor['espera_o_dono'])->toBe(['pergunta' => 'Conferir o rascunho em Compras e mandar o pedido ao fornecedor', 'cartoes' => [], 'pode_marcar_feito' => true]);
+
+    // Parada pelo dono ou feita: nada espera o dono; a feita tem tudo ✓.
+    $p = trabPagina(1, gerenteUsuario(7, true));
+    $parada = trabNaPagina($p, (int) $t['parada']->id);
+    $feita = trabNaPagina($p, (int) $t['feita']->id);
+    expect($parada['espera_o_dono'])->toBeNull()
+        ->and($parada['pode_retomar'])->toBeTrue()
+        ->and($parada['resumo'])->toContain('Você parou esta tarefa: o gerente não mexe nela até você retomar.')
+        ->and($feita['espera_o_dono'])->toBeNull()
+        ->and(array_unique(array_column($feita['passos'], 'marca')))->toBe(['✓'])
+        ->and($feita['resumo'])->toBe('Você pediu na conversa: "cobra todos os vencidos acima de 90 dias". Terminou: Ninguém deve há mais de 90 dias: nada a cobrar.');
+});
+
+it('UC-MOTOR-213 · o histórico sai do que a tarefa já guarda: criada, cada passo feito, quando passou a esperar o dono, parou ou terminou', function () {
+    $t = trabUmaDeCada();
+    $p = trabPagina(1, gerenteUsuario(7, true));
+
+    $cobrar = array_column(trabNaPagina($p, (int) $t['cobrar']->id)['historico'], 'texto');
+    expect($cobrar[0])->toBe('Passou a esperar você: '.$t['cobrar']->proxima_acao.'.')
+        ->and($cobrar)->toContain('Montar um cartão de cobrança para cada cliente: 2 cartões montados.')
+        ->and(end($cobrar))->toBe('Tarefa criada a partir do seu pedido na conversa.');
+
+    // Um passo feito mais tarde fica no topo, com a data dele.
+    $servico = app(TrabalhosDoGerente::class);
+    Tarefa::query()->whereKey($t['repor']->origem_id)->update(['executada_em' => now(), 'execucao' => json_encode(['status' => 'rascunho_criado'])]);
+    $servico->avancarAbertos(1, trabAgora()->addHour());
+    $servico->marcarFeito(1, (int) $t['repor']->id, 7, trabAgora()->addHours(2));
+    $repor = trabNaPagina(trabPagina(1, gerenteUsuario(7, true)), (int) $t['repor']->id)['historico'];
+    expect($repor[0]['texto'])->toBe('Conferir o rascunho em Compras e mandar o pedido ao fornecedor: Feito por você.')
+        ->and($repor[0]['quando'])->toStartWith(Agenda::noFusoDoApp(trabAgora()->addHours(2))->format('Y-m-d\\TH:i'))
+        ->and(array_column($repor, 'texto'))->toContain('Criar o rascunho de compra: Rascunho criado em Compras.')
+        ->and(end($repor)['texto'])->toBe('Tarefa criada a partir do cartão que você aprovou.');
+
+    expect(trabNaPagina($p, (int) $t['parada']->id)['historico'][0]['texto'])->toBe('Você parou a tarefa.')
+        ->and(trabNaPagina($p, (int) $t['feita']->id)['historico'][0]['texto'])->toBe('Tarefa concluída: Ninguém deve há mais de 90 dias: nada a cobrar.');
+});
+
+it('UC-MOTOR-214 · a página Tarefas é só do dono, da empresa da sessão; ?tarefa= abre o detalhe', function () {
+    $t = trabUmaDeCada();
+
+    // Quem não é dono: 403. Dono da empresa 2 não vê nenhuma tarefa da 1, nem pelo ?tarefa=.
+    expect(fn () => trabPagina(1, gerenteUsuario(99, false)))->toThrow(HttpException::class);
+    $outra = trabPagina(2, gerenteUsuario(8, true), ['tarefa' => (int) $t['cobrar']->id]);
+    expect($outra['total'])->toBe(1)
+        ->and(array_column($outra['secoes'][0]['tarefas'], 'id'))->toBe([(int) $t['outra']->id])
+        ->and(trabNaPagina($outra, (int) $t['cobrar']->id))->toBeNull()
+        ->and(trabNaPagina(trabPagina(1, gerenteUsuario(7, true)), (int) $t['outra']->id))->toBeNull();
+
+    expect(trabPagina(1, gerenteUsuario(7, true), ['tarefa' => (int) $t['repor']->id])['abrir'])->toBe((int) $t['repor']->id);
+
+    // A rota existe no grupo do motor, com login, e aponta para o controller do gerente.
+    $rota = Route::getRoutes()->getByName('forja.motor.gerente.tarefas');
+    expect($rota)->not->toBeNull()
+        ->and($rota->uri())->toBe('forja/motor/tarefas')
+        ->and($rota->methods())->toContain('GET')
+        ->and($rota->getActionName())->toBe(GerenteController::class.'@tarefas')
+        ->and($rota->gatherMiddleware())->toContain('auth');
 });

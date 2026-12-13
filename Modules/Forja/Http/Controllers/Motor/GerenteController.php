@@ -8,13 +8,18 @@ use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
+use Modules\Forja\Services\Motor\Gerente\PaginaDasTarefas;
 use Modules\Forja\Services\Motor\Gerente\RotinasDoDono;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 
 /**
  * O dono mexe nas tarefas do gerente e nos lembretes, rotinas e vigias dele (US-FORJA-014, onda B).
  *
+ * - Página "Tarefas" (/forja/motor/tarefas): todas as tarefas do gerente em seções (precisa de
+ *   você, trabalhando, parado, feito) com o detalhe de cada uma ({@see PaginaDasTarefas}).
  * - Tarefa do gerente: marcar como feito o passo que é do dono, parar e retomar.
  * - Lembrete, rotina, vigia: pausar, retomar, apagar e escolher o produto ou cliente certo do
  *   vigia ambíguo.
@@ -25,6 +30,16 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
  */
 class GerenteController extends Controller
 {
+    /** A página "Tarefas": `?tarefa=ID` abre já no detalhe daquela tarefa (se for desta empresa). */
+    public function tarefas(Request $request, PaginaDasTarefas $pagina): Response
+    {
+        [$businessId] = $this->dono($request);
+        $dados = $pagina->montar($businessId, CarbonImmutable::now());
+        $abrir = $request->integer('tarefa');
+
+        return Inertia::render('Forja/Motor/Tarefas', $dados + ['abrir' => $abrir > 0 ? $abrir : null]);
+    }
+
     public function trabalhoFeito(Request $request, int $trabalho, TrabalhosDoGerente $trabalhos): RedirectResponse
     {
         [$businessId, $userId] = $this->dono($request);

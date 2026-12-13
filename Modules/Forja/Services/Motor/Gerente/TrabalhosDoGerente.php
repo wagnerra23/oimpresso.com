@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor\Gerente;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Entities\Motor\Trabalho;
@@ -312,18 +313,38 @@ class TrabalhosDoGerente
      */
     public function lista(int $businessId, CarbonImmutable $hoje): array
     {
+        return $this->daTela($businessId, $hoje)->map(fn (Trabalho $t): array => $this->paraTela($t))->all();
+    }
+
+    /**
+     * As tarefas que a tela mostra, já na ordem dos estados ({@see Trabalho::ESTADOS}) e, dentro
+     * de cada estado, a que mudou por último primeiro. Usada pela seção de /forja/motor e pela
+     * página Tarefas ({@see PaginaDasTarefas}).
+     *
+     * @return Collection<int, Trabalho>
+     */
+    public function daTela(int $businessId, CarbonImmutable $hoje): Collection
+    {
+        if ($businessId <= 0) {
+            return new Collection;
+        }
         $hoje = Agenda::noFusoDoApp($hoje);
-        $diasFeito = max(1, (int) config('projectmgmt.motor.gerente_feito_dias', 7));
+        $diasFeito = self::diasDoFeito();
         $ordem = array_flip(Trabalho::ESTADOS);
-        $lista = Trabalho::query()->where('business_id', $businessId)
+
+        return Trabalho::query()->where('business_id', $businessId)
             ->where(static function ($q) use ($hoje, $diasFeito): void {
                 $q->whereIn('estado', Trabalho::ABERTOS)
                     ->orWhere(static fn ($q) => $q->where('estado', Trabalho::FEITO)->where('concluido_em', '>=', $hoje->subDays($diasFeito)->startOfDay()));
             })
             ->orderByDesc('updated_at')->orderByDesc('id')->limit(100)->get()
             ->sortBy(static fn (Trabalho $t): int => $ordem[$t->estado] ?? 9, SORT_REGULAR)->values();
+    }
 
-        return $lista->map(fn (Trabalho $t): array => $this->paraTela($t))->all();
+    /** Por quantos dias a tarefa feita continua na tela. */
+    public static function diasDoFeito(): int
+    {
+        return max(1, (int) config('projectmgmt.motor.gerente_feito_dias', 7));
     }
 
     /** @return array<string, mixed> */
