@@ -58,6 +58,7 @@ import RelatorioMensal, { type RelatorioMensalDados } from './_components/Relato
 import DegrausDeConfianca from './_components/DegrausDeConfianca';
 import JanelaDeDesfazer, { DesfazerNoCartao } from './_components/JanelaDeDesfazer';
 import ResultadoDaSemana from './_components/ResultadoDaSemana';
+import JeitoDeEscrever from './_components/JeitoDeEscrever';
 import {
   brl,
   ROTULO_OBJETIVO,
@@ -796,6 +797,8 @@ export default function MotorIndex({
         />
 
         <RotinasDoDono rotinas={rotinas ?? []} />
+
+        <JeitoDeEscrever />
 
         <RegrasDoDono regras={regrasCliente ?? []} />
 

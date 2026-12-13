@@ -29,6 +29,7 @@ import {
   type ItemDoLote,
   type MotivoRecusa,
 } from './tipos';
+import JeitoNoCartao from './JeitoNoCartao';
 
 const AVISO: Record<string, { rotulo: string; variant: 'danger' | 'warning' | 'neutral' }> = {
   imediato: { rotulo: 'Aviso na hora', variant: 'danger' },
@@ -194,6 +195,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
                 ) : (
                   <p className="whitespace-pre-line">{texto}</p>
                 )}
+                {!editada && <JeitoNoCartao jeito={m.jeito} />}
                 <div className="flex flex-wrap items-center gap-2">
                   <Button size="sm" variant="ghost" onClick={() => setEditando((e) => !e)}>
                     {editando ? 'Pronto' : 'Editar o texto'}

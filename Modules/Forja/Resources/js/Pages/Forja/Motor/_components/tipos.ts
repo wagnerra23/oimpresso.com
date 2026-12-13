@@ -22,6 +22,8 @@ export type Mensagem = {
   livre?: boolean;
   redigido_por?: 'regra' | 'ia' | string;
   candidatos?: Candidato[];
+  // Onda C: o que o gerente já ajustou ao jeito de escrever do dono (vazio = texto no jeito padrão).
+  jeito?: string[];
 };
 
 export type Candidato = { tipo: string; id: number; nome: string; rotulo: string };
