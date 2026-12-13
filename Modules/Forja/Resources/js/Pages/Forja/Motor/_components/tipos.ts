@@ -239,6 +239,35 @@ export const ESTADOS_DO_TRABALHO: { chave: EstadoDoTrabalho; rotulo: string; var
   { chave: 'feito', rotulo: 'Feito', variante: 'success' },
 ];
 
+// Página "Tarefas" (/forja/motor/tarefas): a tarefa com o que o detalhe mostra.
+export type PassoNaPagina = PassoDoTrabalho & {
+  // ✓ feito · ✱ em andamento · ○ por fazer
+  marca: '✓' | '✱' | '○';
+  atual: boolean;
+  feito_em: string | null;
+};
+
+export type TarefaNaPagina = Omit<TrabalhoDoGerente, 'passos'> & {
+  rotulo_estado: string;
+  // A segunda linha da lista: a pergunta que espera o dono, o próximo passo, o motivo ou o resultado.
+  linha: string;
+  resumo: string;
+  projeto: { chave: string; rotulo: string } | null;
+  passos: PassoNaPagina[];
+  passos_feitos: number;
+  // Só quando a tarefa espera o dono: a pergunta, os cartões ainda a decidir e se dá para marcar "Já fiz".
+  espera_o_dono: { pergunta: string; cartoes: number[]; pode_marcar_feito: boolean } | null;
+  historico: { quando: string; texto: string }[];
+  mudou_em: string | null;
+};
+
+export type SecaoDeTarefas = {
+  chave: EstadoDoTrabalho;
+  rotulo: string;
+  total: number;
+  tarefas: TarefaNaPagina[];
+};
+
 // Lembretes, rotinas e vigias que o dono pediu na conversa.
 export type RotinaDoDono = {
   id: number;

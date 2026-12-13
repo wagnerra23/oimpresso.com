@@ -29,9 +29,9 @@
 // grupo de controle); "Dá para desfazer" mostra as aprovações que ainda esperam os primeiros
 // minutos, com o tempo que falta; "Quanto o motor faz sozinho" é o degrau de confiança de cada
 // tipo de tarefa, que só o dono muda (o motor no máximo sugere).
-// Gerente (onda B): "Tarefas do gerente" mostra o trabalho de vários passos que ele toca sozinho
-// (trabalhando, precisa de você, parado, feito); o filtro "Só o que precisa de mim" deixa só as
-// que precisam do dono. "Lembretes, rotinas e vigias" lista o que o dono pediu na conversa, com
+// Gerente (onda B): "Tarefas do gerente" resume o trabalho de vários passos que ele toca sozinho
+// (as quatro contagens e as 3 que esperam o dono) e leva à página própria, /forja/motor/tarefas,
+// com a lista em seções e o detalhe de cada tarefa. "Lembretes, rotinas e vigias" lista o que o dono pediu na conversa, com
 // pausar e apagar. Criar é só pela conversa; o que sai da empresa continua sendo cartão.
 // Recado a fornecedor, funcionário ou parceiro (onda B): pedido na conversa ("avisa o João que a
 // OS 123 atrasou") ou nascido de uma ação do motor (cotação do rascunho de compra), usa o mesmo
@@ -789,12 +789,10 @@ export default function MotorIndex({
 
         <TarefasDoGerente
           trabalhos={tarefasDoGerente}
-          soQuePrecisa={soQuePrecisa}
           onVerCartao={(id) => {
             recarregou.current = false;
             setAlvo(id);
           }}
-          onMostrarTudo={() => mudarSoQuePrecisa(false)}
         />
 
         <RotinasDoDono rotinas={rotinas ?? []} />
