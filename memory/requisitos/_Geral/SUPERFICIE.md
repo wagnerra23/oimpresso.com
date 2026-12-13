@@ -14,9 +14,9 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 148 arquivos em 6 papéis.
+**Total mapeado:** 150 arquivos em 6 papéis.
 
-## Componentes compartilhados (React) — 103
+## Componentes compartilhados (React) — 105
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
@@ -38,6 +38,8 @@ module: _Geral
 - [SiteHeader.tsx](../../../resources/js/Components/Site/SiteHeader.tsx)
 - [SocialProof.tsx](../../../resources/js/Components/Site/SocialProof.tsx)
 - [Testimonials.tsx](../../../resources/js/Components/Site/Testimonials.tsx)
+- [PainelDoAssistente.tsx](../../../resources/js/Components/assistente/PainelDoAssistente.tsx)
+- [useConversaDoAssistente.ts](../../../resources/js/Components/assistente/useConversaDoAssistente.ts)
 - [BoardColumn.tsx](../../../resources/js/Components/board/BoardColumn.tsx)
 - [TaskCard.tsx](../../../resources/js/Components/board/TaskCard.tsx)
 - [badges.ts](../../../resources/js/Components/board/badges.ts)

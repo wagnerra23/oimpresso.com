@@ -9,6 +9,7 @@
 import { Link } from '@inertiajs/react';
 import { Bot, MessageSquarePlus, SendHorizontal } from 'lucide-react';
 import { Fragment, KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import {
   Sheet,
@@ -91,7 +92,7 @@ function TextoComLinks({ texto, aoNavegar }: { texto: string; aoNavegar: () => v
 function BolhaDaMensagem({ mensagem, aoNavegar }: { mensagem: MensagemDoPainel; aoNavegar: () => void }) {
   const doUsuario = mensagem.papel === 'usuario';
   return (
-    <div className={cn('flex', doUsuario ? 'justify-end' : 'justify-start')}>
+    <Inline justify={doUsuario ? 'end' : 'start'} align="start">
       <div
         className={cn(
           'max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words',
@@ -104,7 +105,7 @@ function BolhaDaMensagem({ mensagem, aoNavegar }: { mensagem: MensagemDoPainel; 
           <span className="mt-1 block text-xs text-muted-foreground">Resposta incompleta.</span>
         )}
       </div>
-    </div>
+    </Inline>
   );
 }
 
@@ -160,10 +161,14 @@ export default function PainelDoAssistente({
         }}
       >
         <SheetHeader className="border-b pr-12">
-          <div className="flex items-center justify-between gap-2">
-            <SheetTitle className="flex items-center gap-2">
-              <Bot className="size-4" aria-hidden="true" />
-              Assistente
+          <Inline justify="between" gap={2}>
+            <SheetTitle>
+              <Inline gap={2} asChild>
+                <span>
+                  <Bot className="size-4" aria-hidden="true" />
+                  Assistente
+                </span>
+              </Inline>
             </SheetTitle>
             <Button
               type="button"
@@ -179,7 +184,7 @@ export default function PainelDoAssistente({
               <MessageSquarePlus className="size-4" aria-hidden="true" />
               Nova conversa
             </Button>
-          </div>
+          </Inline>
           <SheetDescription>Pergunte à Jana sem sair desta tela.</SheetDescription>
         </SheetHeader>
 
@@ -189,18 +194,18 @@ export default function PainelDoAssistente({
               Pergunte, por exemplo: "O que tenho para decidir hoje?" ou "Por que este cartão está parado?"
             </p>
           ) : (
-            <div className="flex flex-col gap-3">
+            <Stack gap={3}>
               {mensagens.map((m) => (
                 <BolhaDaMensagem key={m.id} mensagem={m} aoNavegar={() => onOpenChange(false)} />
               ))}
               {esperandoPrimeiroPedaco && (
-                <div className="flex justify-start">
+                <Inline justify="start">
                   <div className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground" role="status">
                     Pensando…
                   </div>
-                </div>
+                </Inline>
               )}
-            </div>
+            </Stack>
           )}
           <div ref={fimRef} />
         </div>
@@ -211,7 +216,7 @@ export default function PainelDoAssistente({
               {erro}
             </p>
           )}
-          <div className="flex items-end gap-2">
+          <Inline align="end" gap={2}>
             <Textarea
               ref={campoRef}
               value={texto}
@@ -227,7 +232,7 @@ export default function PainelDoAssistente({
               <SendHorizontal className="size-4" aria-hidden="true" />
               Enviar
             </Button>
-          </div>
+          </Inline>
           <p className="mt-2 text-xs text-muted-foreground">Eu só leio e explico. Aprovar fica no cartão.</p>
         </div>
       </SheetContent>
