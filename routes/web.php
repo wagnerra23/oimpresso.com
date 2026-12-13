@@ -1028,6 +1028,16 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('sells', SellController::class)->except(['show']);
     Route::get('/sells/copy-quotation/{id}', [SellPosController::class, 'copyQuotation']);
 
+    // Núcleo da gráfica V3: painel da produção
+    // US-SELL-083 — a gaveta da venda mostra as OS do PCP (etapa, prova da arte, material, Entregue
+    // travado) e o cartão do gerente. Só leitura: o link da prova é o endpoint da Produção.
+    Route::get('/sells/{id}/producao', [\App\Http\Controllers\Sells\ProducaoDaVendaController::class, 'producao'])
+        ->whereNumber('id')
+        ->name('sells.producao');
+    Route::get('/sells/{id}/cartoes-do-gerente', [\App\Http\Controllers\Sells\ProducaoDaVendaController::class, 'cartoes'])
+        ->whereNumber('id')
+        ->name('sells.cartoes-do-gerente');
+
     Route::post('/import-purchase-products', [PurchaseController::class, 'importPurchaseProducts']);
     Route::post('/purchases/update-status', [PurchaseController::class, 'updateStatus']);
     Route::get('/purchases/get_products', [PurchaseController::class, 'getProducts']);

@@ -65,6 +65,10 @@ import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
 import CobrancaChip, { type CobrancaState } from './CobrancaChip';
+// Núcleo da gráfica V3 (US-SELL-083) — cartão do gerente, painel da produção e a vaga de faturar/receber.
+import { CartaoDoGerente } from './sale-sheet/CartaoDoGerente';
+import { ProducaoDaVenda } from './sale-sheet/ProducaoDaVenda';
+import { FaturarReceber } from './sale-sheet/FaturarReceber';
 
 interface Customer {
   id: number;
@@ -777,6 +781,19 @@ export default function SaleSheet({
                   }}
                 />
               </Section>
+
+              {/* Núcleo da gráfica V3 (US-SELL-083): o que o gerente propõe sobre a venda e as OS dela
+                  (só o dono vê), e o painel das OS do PCP — etapa, prova da arte, material e
+                  "Entregue" travado. Os dois somem quando não há nada a mostrar. */}
+              <CartaoDoGerente transactionId={data.id} enabled={open} />
+              <ProducaoDaVenda
+                transactionId={data.id}
+                enabled={open}
+                numeroVenda={data.invoice_no}
+                nomeCliente={data.customer?.name ?? null}
+                celularCliente={data.customer?.mobile ?? null}
+              />
+              <FaturarReceber transactionId={data.id} />
 
               {/* US-OFICINA-OS-LINK — Criar OS a partir da venda (Martinho/ComVis) */}
               <section>

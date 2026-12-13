@@ -16,6 +16,8 @@ module: Producao
 
 **Total mapeado:** 205 arquivos em 17 papéis.
 
+**Total mapeado:** 202 arquivos em 17 papéis.
+
 ## Controllers — 27
 
 - [AlocacaoController.php](../../../Modules/Producao/Http/Controllers/AlocacaoController.php)
@@ -83,6 +85,7 @@ module: Producao
 - [PrevisaoCustoDaOrdem.php](../../../Modules/Producao/Services/PrevisaoCustoDaOrdem.php)
 - [PrevistoRealizadoDaOrdem.php](../../../Modules/Producao/Services/PrevistoRealizadoDaOrdem.php)
 - [ProcessoDaOrdem.php](../../../Modules/Producao/Services/ProcessoDaOrdem.php)
+- [ProducaoDaVendaService.php](../../../Modules/Producao/Services/ProducaoDaVendaService.php)
 - [ProgramacaoDoRoteiro.php](../../../Modules/Producao/Services/ProgramacaoDoRoteiro.php)
 - [PrometerPrazoDaVenda.php](../../../Modules/Producao/Services/PrometerPrazoDaVenda.php)
 - [PropsDaFicha.php](../../../Modules/Producao/Services/PropsDaFicha.php)

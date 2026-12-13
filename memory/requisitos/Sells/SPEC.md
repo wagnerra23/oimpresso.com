@@ -1818,3 +1818,24 @@ Medido antes: a venda gravada pela V3 entrava no `venda_com_producao`, que nunca
 - Idempotente: a OS é única por empresa + linha; botão repetido e aprovação depois do botão não duplicam OS nem etapas.
 - Tier 0: venda de outra empresa = 404. Permissão: `sell.update`, `direct_sell.update` ou `producao.access`; senão 403.
 - Fora: a Situação da V3 (`SellsV3Controller::etapasDaVenda`) ainda lista as etapas do `venda_com_producao`; para mostrar as do modelo, troca `IniciarPipelineVendaV3::PROCESSO` por `chaveDoProcesso($businessId)` (arquivo de outra frente).
+
+### US-SELL-083 · Painel da produção na gaveta da venda e cartão do gerente (núcleo da gráfica V3, frente F3)
+
+**Implementado em:** `app/Contracts/Producao/ProducaoDaVenda.php` · `app/Contracts/Producao/Nulo/SemProducaoDaVenda.php` · `Modules/Producao/Services/ProducaoDaVendaService.php` · `app/Contracts/Motor/CartoesDoTrabalho.php` · `app/Contracts/Motor/Nulo/SemCartoesDoTrabalho.php` · `Modules/Forja/Services/Motor/CartoesDoTrabalhoDoMotor.php` · `app/Http/Controllers/Sells/ProducaoDaVendaController.php` · `resources/js/Pages/Sells/_components/sale-sheet/ProducaoDaVenda.tsx` · `resources/js/Pages/Sells/_components/sale-sheet/CartaoDoGerente.tsx` · `resources/js/Pages/Sells/_components/SaleSheet.tsx`
+
+**Testado em:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` (UC-SH-01..05) · `Modules/Forja/Tests/Feature/Motor/CartaoNaVendaTest.php` (UC-MOTOR-280..283), os dois na lista sqlite do CI (covers US-SELL-083)
+
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story · origin: nucleo-grafica-v3-2026-12-13
+> blocked_by: —
+
+A venda da gráfica acontece na Venda V3 e a OS dela é a ordem do PCP (`pcp_ordens`, criada da venda pelo `CriarOsDaVenda`). Quem abria a venda na gaveta (`SaleSheet`) não via nada da produção: nem a etapa das OS, nem se a arte foi aprovada, nem por que "Entregue" recusava. E o cartão do gerente (motor da Forja) sobre o orçamento parado e a OS atrasada só aparecia na tela do motor.
+
+**Aceite:** (UC-SH-01..05 em `resources/js/Pages/Sells/Index.casos.md`; UC-MOTOR-280..283 em `Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md`)
+
+- Venda com OS do PCP: a gaveta mostra cada OS com a situação, a etapa atual (feitas × total, cancelada não conta), o prazo, a prova da arte (a mais recente: sem prova, esperando o cliente, vencida, ajuste pedido com o comentário, aprovada com a versão) e o material já baixado (`pcp_consumos`, somado por material, só quantidade). `GET /sells/{id}/producao`, só leitura.
+- "Entregue" travado: a gaveta diz quantas OS estão prontas e, no processo de venda de modelo, que a venda não passa para Entregue antes de todas, com a mesma guarda que barra a mudança (`OsDaVenda::guardar`, chamada com a etapa `entregue` do processo da venda). Processo legado: só conta.
+- "Gerar link da prova" reusa o endpoint da Produção (`AprovacaoArteController`: primeiro link com a etapa "Aprovação ..." pendente e o link do arquivo; link novo; nova prova depois do ajuste). A loja copia o link ou abre o WhatsApp dela com a mensagem pronta. O envio automático continua na flag da Produção (`PRODUCAO_ARTE_WHATSAPP`), desligada por padrão; a gaveta nunca manda nada sozinha. O botão aparece para quem tem `producao.access`, e a Produção confere de novo.
+- Cartão do gerente: `GET /sells/{id}/cartoes-do-gerente` junta os cartões abertos sobre a venda (`orcamento_venda:<id>`, `OrcamentoParadoFonte`) e sobre cada OS dela (`op:<id>`, `OsAtrasadaFonte`), propostas antes das aprovadas, no máximo 5, com o link "Ver no gerente". Só o dono (`Admin#<empresa>`) ou o superadmin vê; os outros recebem lista vazia. Aprovar continua no motor.
+- Sem a Produção ou sem a Forja, os padrões vazios do núcleo (`bindIf` no `AppServiceProvider`) deixam a gaveta como antes.
+- Tier 0: a empresa vem da sessão; venda de outra empresa = 404; OS ou cartão de outra empresa com o mesmo número nunca entra. Permissão de abrir a venda na gaveta (`direct_sell.view`, `view_own_sell_only` só nas próprias, `view_commission_agent_sell` só onde comissiona); sem ela, 403.
+- Fora: faturar e receber na gaveta (outra frente preenche `sale-sheet/FaturarReceber.tsx`); trocar o arquivo de arte já aprovada (fica na Produção).

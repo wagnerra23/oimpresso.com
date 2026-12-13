@@ -168,6 +168,9 @@ Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
 Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
 # Cartão do motor dentro do título a receber da Visão Unificada do financeiro.
 Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php
+# Núcleo da gráfica V3 (US-SELL-083): cartão do gerente e painel da produção na gaveta da venda.
+Modules/Forja/Tests/Feature/Motor/CartaoNaVendaTest.php
+tests/Feature/Sells/ProducaoDaVendaPainelTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
 # Fase 4: tela do celular do dono (link assinado de 12 h, sem login) e aviso diário ao dono (só log).
 Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
