@@ -178,6 +178,8 @@ Modules/Forja/Tests/Feature/Motor/MotorSugestoesTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerentePedidosTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTarefasTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteRotinasTest.php
+# US-FORJA-015 onda C: memória única do dono e motivo do não, tabelas sintéticas.
+Modules/Forja/Tests/Feature/Motor/MotorMemoriaDoDonoTest.php
 tests/Feature/Form
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php
