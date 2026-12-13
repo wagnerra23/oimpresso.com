@@ -686,3 +686,52 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-06-22 · [CL] link "Caixa do dia" (`/vendas/caixa`) adicionado ao dropdown Visões de `Index.tsx` (tela viva órfã de navegação — `SellController@inertiaCaixa` → `Sells/Caixa/Index`, ADR 0192 Onda 6). `last_run` bumpado e UC-S10 rebaixado ✅→🧪 (G-7: prova e2e stale, não re-rodável fora do harness CI). Refs ADR 0264, ADR 0192.
 - 2026-12-06 · [CL] UC-SIDX-09 (lote ux-vendas): aviso de busca fora da visão salva. Os UCs anteriores não mudam.
 - 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), fecha com a linha de baixo (`linhaInferior`), e os KPIs ganharam 14px de respiro abaixo dela (`.os-kpis`). Só espaçamento; nenhum UC desta tela descreve o cabeçalho nem a barra, então nenhum muda. PR #12201.
+
+---
+
+## Núcleo da gráfica V3: painel da produção na gaveta da venda (US-SELL-083)
+
+Bloco da frente F3 do núcleo da gráfica na Venda V3. A gaveta da venda (`SaleSheet.tsx`) ganhou o cartão do gerente
+(`sale-sheet/CartaoDoGerente.tsx`), o painel das OS do PCP (`sale-sheet/ProducaoDaVenda.tsx`) e a vaga de faturar e
+receber (`sale-sheet/FaturarReceber.tsx`, vazia até outra frente preencher). Os casos do cartão são UC-MOTOR-280..283
+(`Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md`). Registrado em 2026-12-13 por [C], sem tela nova.
+
+## UC-SH-01 · A gaveta mostra cada OS da venda com a etapa, a prova da arte e o material `[must]`
+- **Persona:** balcão e vendedor da gráfica que abre a venda para responder "como está meu pedido?".
+- **Como usa:** clica na linha da venda; abaixo do pipeline aparece "Produção (N OS)" com uma linha por OS.
+- **Aceite:** Dado a venda V-900 com a OP 5 pronta (prova v2 aprovada, 3,75 m² de lona baixados) e a OP 6 na etapa "Aprovação do cliente" · Quando abro a gaveta · Então cada OS mostra a situação, a etapa atual com feitas × total (etapa cancelada não conta), o prazo, a prova mais recente e o material somado por material, só a quantidade · E venda sem OS não mostra o painel.
+- **Âncora de contrato:** `App\Contracts\Producao\ProducaoDaVenda` · `Modules\Producao\Services\ProducaoDaVendaService` · `GET /sells/{id}/producao`.
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-01 …` (lista sqlite do CI).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-02 · "Entregue" travado diz quantas OS faltam `[must]`
+- **Persona:** quem tenta passar a venda para Entregue e recebe a recusa sem saber por quê.
+- **Como usa:** abre a gaveta; acima das OS aparece "\"Entregue\" travado: 1 de 2 OS prontas".
+- **Aceite:** Dado a venda num processo de venda de modelo com 1 de 2 OS prontas · Quando abro a gaveta · Então o painel diz que Entregue está travado e o motivo é o mesmo texto da guarda (`OsDaVenda::guardar`) · E com a OS que faltava cancelada o painel libera (cancelada não segura) · E no processo legado só conta as prontas, sem travar · E abrir o painel não muda etapa nenhuma.
+- **Âncora de contrato:** `Modules\Producao\Services\OsDaVenda::placar` e `::guardar` (decisão do processo de venda do protótipo: "OS pronta ou entregue").
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-02 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-03 · "Gerar link da prova" usa a Produção e a loja manda o link `[must]`
+- **Persona:** vendedor ou arte-finalista que precisa mandar a prova ao cliente sem sair da venda.
+- **Como usa:** na OS sem prova clica "Gerar link da prova", cola o link do arquivo e gera; depois copia o link ou clica "Abrir no WhatsApp", que abre a conversa do cliente com a mensagem pronta. Esperando o cliente: "Gerar link novo" (o anterior deixa de valer). Ajuste pedido: "Enviar nova prova", com o arquivo novo.
+- **Aceite:** Dado uma OS sem prova com a etapa "Aprovação do cliente" pendente · Então a ação é `solicitar` com essa etapa · E esperando o cliente é `reenviar`, vencido sem resposta mostra "Link vencido" e segue `reenviar`, ajuste é `nova_prova` com o comentário do cliente, aprovada ou OS encerrada não tem botão · E o botão só aparece para quem tem `producao.access` · E a tela chama `POST /producao/ordens/{id}/aprovacao-arte` (ou `/reenviar`) da Produção, sem endpoint novo · E nada vai ao cliente sozinho: o envio automático segue a flag `PRODUCAO_ARTE_WHATSAPP` da Produção, desligada por padrão.
+- **Âncora de contrato:** `Modules\Producao\Http\Controllers\AprovacaoArteController` · `EnvioDaProva` · regra 2 do núcleo da gráfica ("link é gerado e a loja copia ou abre o wa.me").
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-03 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-04 · A produção da venda fica dentro da empresa e de quem vê a venda `[T0]` `[must]`
+- **Persona:** qualquer empresa; o vendedor que só vê as próprias vendas.
+- **Como usa:** não usa: é a garantia por trás do UC-SH-01..03.
+- **Aceite:** Dado uma OS de outra empresa apontando para o mesmo número de venda · Quando abro a gaveta · Então ela não aparece · E venda de outra empresa ou inexistente responde 404 · E sem permissão de ver venda responde 403 · E quem só vê as próprias abre a dele e recebe 404 na de outro vendedor; o comissionado abre a venda em que comissiona.
+- **Âncora de contrato:** [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) · as permissões do `SellController::sheetData` (`direct_sell.view`, `view_own_sell_only`, `view_commission_agent_sell`).
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-04 [T0] …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-05 · Sem a Produção instalada a gaveta segue como antes `[must]`
+- **Persona:** empresa que não usa o PCP (oficina, varejo).
+- **Como usa:** abre a gaveta; nada de produção aparece.
+- **Aceite:** Dado o módulo Producao desligado · Quando abro a gaveta · Então o contrato vazio do núcleo (`SemProducaoDaVenda`, `bindIf` no `AppServiceProvider`) responde sem OS e o painel não aparece · E o mesmo vale para o cartão do gerente sem a Forja (UC-MOTOR-283).
+- **Âncora de contrato:** padrão dos contratos do núcleo com implementação no módulo (`App\Contracts\Motor\ConversaDoMotor` e o seu `Nulo`).
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-05 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
