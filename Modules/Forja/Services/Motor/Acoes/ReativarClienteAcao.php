@@ -44,7 +44,7 @@ final class ReativarClienteAcao extends AcaoAoCliente
             ."\n\nFaz um tempo que não nos falamos: sua última compra conosco foi em ".self::data($ultima).'.'
             ."\nSe precisar de algo, estamos à disposição. É só responder esta mensagem.";
 
-        return $this->pronto($contato, $mensagem, ['ultima_compra' => $ultima]);
+        return $this->pronto($contato, $mensagem, ['ultima_compra' => $ultima], $t);
     }
 
     private function ultimaCompra(int $businessId, ?int $clienteId): ?string

@@ -341,6 +341,39 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // Onda C: trabalho longo em segundo plano (US-FORJA-017) — worker da fila `forja-motor`
+        // (`projectmgmt.motor.trabalho_longo_fila`), que drena o TrabalhoLongoJob despachado quando o
+        // dono pede um levantamento ao gerente. Fila própria pela mesma razão de `backups`: a `default`
+        // está atrás de `queue.backlog_worker_enabled`. Uma tentativa por job: se morrer, a rodada do
+        // gerente (acima) põe na fila de novo até o limite de tempo do trabalho.
+        $schedule->command('queue:work database --queue=forja-motor --max-time=55 --timeout=660 --tries=1')
+            ->everyMinute()
+            ->withoutOverlapping(12)
+            ->environments(['live'])
+            ->runInBackground()
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule queue:work forja-motor FALHOU — trabalho longo do gerente pode ficar parado na jobs table'
+                );
+            });
+
+        // Gerente do motor (US-FORJA-018, onda C) — lê o e-mail e a agenda que o DONO conectou (OAuth
+        // só de leitura: Gmail/Google Agenda ou Outlook/calendário): só o que mudou desde a última vez,
+        // com tempo curto por chamada. Nada é enviado; nenhum evento é criado ou mudado. Sem conta
+        // conectada, não faz nada. De 15 em 15 min, todo dia (o aviso de compromisso segue o horário
+        // do check-in de cada empresa).
+        $schedule->command('forja:motor:email-agenda --business=all')
+            ->everyFifteenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-email-agenda')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:email-agenda FALHOU — o gerente ficou sem ler o e-mail e a agenda do dono (investigar "forja.motor.email_agenda" no laravel.log)'
+                );
+            });
+
         // Motor de decisão (fase 3) — lê respostas de clientes às ações executadas e
         // classifica por regra; nunca responde nem age sobre o texto do cliente.
         $schedule->command('forja:motor:respostas --business=all')

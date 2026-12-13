@@ -10,6 +10,7 @@ use Modules\Forja\Entities\Motor\Trabalho;
 use Modules\Forja\Services\Motor\Gerente\Receitas\AvisoReceita;
 use Modules\Forja\Services\Motor\Gerente\Receitas\CobrarVencidosReceita;
 use Modules\Forja\Services\Motor\Gerente\Receitas\ReporEstoqueReceita;
+use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
 
 /**
  * A página "Tarefas" do gerente (/forja/motor/tarefas, US-FORJA-014, onda B): as tarefas em
@@ -38,6 +39,7 @@ final class PaginaDasTarefas
         CobrarVencidosReceita::TIPO => 'Cobrança de vencidos',
         ReporEstoqueReceita::TIPO   => 'Reposição de estoque',
         AvisoReceita::TIPO          => 'Lembretes, rotinas e vigias',
+        TrabalhoLongoReceita::TIPO  => 'Trabalhos longos',
     ];
 
     public const MARCA_FEITO = '✓';

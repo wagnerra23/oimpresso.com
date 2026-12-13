@@ -40,6 +40,7 @@ final class RelatorioMensal
         'revisar_preco_produto'    => 'Revisar preço do produto',
         'renovar_certificado'      => 'Renovar certificado digital',
         'corrigir_nfe_rejeitada'   => 'Corrigir NF-e rejeitada',
+        'responder_email'          => 'Responder e-mail de cliente ou fornecedor', // onda C
     ];
 
     private const MESES = [1 => 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];

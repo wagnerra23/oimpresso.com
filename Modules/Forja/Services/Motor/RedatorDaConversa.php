@@ -53,15 +53,17 @@ class RedatorDaConversa
      * Reescreve o miolo de um rascunho a fornecedor, funcionário ou parceiro, no tom do tipo (onda B).
      * Mesmas regras: recebe só o texto já montado por regra, sem ferramentas, uso registrado por
      * empresa, null quando não há provedor ou a chamada falha. Quem chama confere os números.
+     * `estilo` (onda C): o jeito de escrever do dono, aprendido POR REGRA das edições dele, como instrução
+     * de estilo ({@see Escrita\JeitoDoDono::instrucao}); as regras de não mudar número continuam valendo.
      */
-    public function reescreverMensagem(int $businessId, string $tipoDestinatario, string $textoDaRegra): ?string
+    public function reescreverMensagem(int $businessId, string $tipoDestinatario, string $textoDaRegra, ?string $estilo = null): ?string
     {
         if (! self::provedorConfigurado()) {
             return null;
         }
 
         try {
-            $agente = new AgenteRedatorDaConversa($businessId, 'mensagem ao '.$tipoDestinatario, $tipoDestinatario);
+            $agente = new AgenteRedatorDaConversa($businessId, 'mensagem ao '.$tipoDestinatario, $tipoDestinatario, $estilo);
             $resposta = $agente->prompt($agente->montarPrompt($textoDaRegra));
         } catch (\Throwable $e) {
             Log::warning('[forja-motor] IA do rascunho indisponível; fica o texto da regra', ['business_id' => $businessId, 'erro' => $e->getMessage()]);

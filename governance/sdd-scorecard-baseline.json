@@ -39,7 +39,8 @@
     },
     "n_quarantine": {
       "status": "measured",
-      "value": 265,
+      "value": 266,
+      "nota_absorcao_2026_12_13": "265 → 266 no PR #12334 (gerente de gabinete, onda C): MotorJeitoDeEscreverTest roda na lane sqlite (:memory:, tabelas sintéticas) e pula só no MySQL com era-sqlite, mesmo padrão do MotorCelularTest e da absorção 262 → 265 do #12318. Aprovado por [W] em 2026-12-13.",
       "unit": "arquivos de teste em quarentena declarada (legacy-quarantine OU era-sqlite)",
       "direction": "down",
       "armed": true,

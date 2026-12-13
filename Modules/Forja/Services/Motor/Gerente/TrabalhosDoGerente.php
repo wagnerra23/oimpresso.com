@@ -14,15 +14,19 @@ use Modules\Forja\Services\Motor\Gerente\Receitas\AvisoReceita;
 use Modules\Forja\Services\Motor\Gerente\Receitas\CobrarVencidosReceita;
 use Modules\Forja\Services\Motor\Gerente\Receitas\ReceitaDeTrabalho;
 use Modules\Forja\Services\Motor\Gerente\Receitas\ReporEstoqueReceita;
+use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
+use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhosLongos;
 
 /**
  * As tarefas do próprio gerente (US-FORJA-014, onda B): trabalho de vários passos que o gerente
  * toca sozinho e que para no dono quando precisa dele.
  *
- * Nasce de três lugares:
+ * Nasce de quatro lugares:
  * - pedido do dono na conversa ("cobra todos os vencidos acima de 30 dias") — {@see criarCobrancaDeVencidos};
  * - cartão aprovado que vira trabalho de vários passos (repor estoque) — {@see aposDecisao};
  * - disparo de lembrete, rotina ou vigia — {@see criarAviso}.
+ * - pedido de trabalho longo ("levanta os clientes que pararam de comprar há 90 dias"), que roda
+ *   num job na fila (onda C, US-FORJA-017) — {@see \Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhosLongos::criar}.
  *
  * Estados: trabalhando, precisa de você, parado (com motivo), feito (com resultado), sempre
  * derivados dos passos ({@see Passos::andamento}). O que sai da empresa é cartão de aprovação
@@ -33,12 +37,15 @@ use Modules\Forja\Services\Motor\Gerente\Receitas\ReporEstoqueReceita;
  */
 class TrabalhosDoGerente
 {
+    /** Tipos cujo passo do dono espera cartões: anda sozinho quando o dono decide nos cartões. */
+    private const TIPOS_DE_CARTAO = [CobrarVencidosReceita::TIPO, TrabalhoLongoReceita::TIPO];
+
     /** @var array<string, ReceitaDeTrabalho> */
     private array $receitas = [];
 
-    public function __construct(CobrarVencidosReceita $cobrar, ReporEstoqueReceita $repor, AvisoReceita $aviso)
+    public function __construct(CobrarVencidosReceita $cobrar, ReporEstoqueReceita $repor, AvisoReceita $aviso, TrabalhoLongoReceita $longo)
     {
-        foreach ([$cobrar, $repor, $aviso] as $r) {
+        foreach ([$cobrar, $repor, $aviso, $longo] as $r) {
             $this->receitas[$r->tipo()] = $r;
         }
     }
@@ -253,7 +260,7 @@ class TrabalhosDoGerente
         if ($i === null || ($passos[$i]['quem'] ?? null) !== Passos::DONO || self::paradoPeloDono($t)) {
             return ['ok' => false, 'mensagem' => 'Esta tarefa não espera nada de você agora.'];
         }
-        if (((array) ($passos[$i]['cartoes'] ?? [])) !== [] && $t->tipo === CobrarVencidosReceita::TIPO) {
+        if (((array) ($passos[$i]['cartoes'] ?? [])) !== [] && in_array($t->tipo, self::TIPOS_DE_CARTAO, true)) {
             return ['ok' => false, 'mensagem' => 'Decida nos cartões: o passo anda sozinho quando nenhum cartão espera mais.'];
         }
         $passos = Passos::feito($passos, $i, 'Feito por você.', null, $hoje);
@@ -275,8 +282,8 @@ class TrabalhosDoGerente
     public function parar(int $businessId, int $trabalhoId, int $userId, CarbonImmutable $hoje): array
     {
         $t = $this->daEmpresa($businessId, $trabalhoId);
-        if ($t === null || $t->estado === Trabalho::FEITO) {
-            return ['ok' => false, 'mensagem' => 'Tarefa não encontrada ou já concluída.'];
+        if ($t === null || $t->estado === Trabalho::FEITO || TrabalhosLongos::cancelado($t)) {
+            return ['ok' => false, 'mensagem' => 'Tarefa não encontrada, já concluída ou cancelada.'];
         }
         $dados = (array) ($t->dados ?? []);
         $dados['parado_pelo_dono'] = $userId;
@@ -354,6 +361,7 @@ class TrabalhosDoGerente
         $i = Passos::atual($passos);
         $parado = self::paradoPeloDono($t);
         $doDono = $i !== null && ($passos[$i]['quem'] ?? null) === Passos::DONO;
+        $cancelado = TrabalhosLongos::cancelado($t);
 
         return [
             'id'           => (int) $t->id,
@@ -374,9 +382,10 @@ class TrabalhosDoGerente
                 'motivo'    => $p['motivo'] ?? null,
                 'cartoes'   => array_map('intval', (array) ($p['cartoes'] ?? [])),
             ], $passos),
-            'pode_marcar_feito' => $doDono && ! $parado && ! ($t->tipo === CobrarVencidosReceita::TIPO && ((array) ($passos[$i]['cartoes'] ?? [])) !== []),
-            'pode_parar'        => ! $parado && $t->estado !== Trabalho::FEITO,
+            'pode_marcar_feito' => $doDono && ! $parado && ! (in_array($t->tipo, self::TIPOS_DE_CARTAO, true) && ((array) ($passos[$i]['cartoes'] ?? [])) !== []),
+            'pode_parar'        => ! $parado && ! $cancelado && $t->estado !== Trabalho::FEITO,
             'pode_retomar'      => $parado,
+            'trabalho_longo'    => TrabalhosLongos::paraTela($t),
             'criado_em'         => $t->created_at?->toIso8601String(),
             'atualizado_em'     => $t->updated_at?->toIso8601String(),
         ];
@@ -392,8 +401,12 @@ class TrabalhosDoGerente
         return isset(((array) ($t->dados ?? []))['parado_pelo_dono']);
     }
 
-    /** @param  list<array<string, mixed>>  $passos */
-    private function salvar(Trabalho $t, array $passos, CarbonImmutable $hoje): Trabalho
+    /**
+     * Grava os passos e o estado que sai deles (também usado pelo trabalhador do trabalho longo).
+     *
+     * @param  list<array<string, mixed>>  $passos
+     */
+    public function salvar(Trabalho $t, array $passos, CarbonImmutable $hoje): Trabalho
     {
         $a = Passos::andamento($passos);
         $t->passos = $passos;

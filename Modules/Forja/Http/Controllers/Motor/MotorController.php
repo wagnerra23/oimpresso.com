@@ -33,9 +33,12 @@ use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
 use Modules\Forja\Services\Motor\DegrausDeConfianca;
+use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
 use Modules\Forja\Services\Motor\EstadoDoCartao;
 use Modules\Forja\Services\Motor\Gerente\RotinasDoDono;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
+use Modules\Forja\Services\Motor\Memoria\MemoriaDoDono;
+use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
 use Modules\Forja\Services\Motor\PainelDoDono;
 use Modules\Forja\Services\Motor\Recados\DestinatariosDaEmpresa;
 use Modules\Forja\Services\Motor\Recados\RecadoPedidoPeloDono;
@@ -180,6 +183,11 @@ class MotorController extends Controller
             'semana'        => app(ResultadoDaSemana::class)->calcular($businessId, CarbonImmutable::now('America/Sao_Paulo')),
             'trabalhos'     => app(TrabalhosDoGerente::class)->lista($businessId, CarbonImmutable::now()),
             'rotinas'       => app(RotinasDoDono::class)->lista($businessId, CarbonImmutable::now()),
+            // Onda C: o que o gerente sabe do dono (MemoriaController muda).
+            'memoria'       => app(MemoriaDoDono::class)->paraTela($businessId),
+            'jeito'         => app(JeitoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
+            // Onda C: e-mail e agenda do dono (null para quem não é o dono)
+            'emailEAgenda'  => app(\Modules\Forja\Services\Motor\EmailEAgenda\ConexaoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
         ]);
     }
 
@@ -345,11 +353,7 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => match ($dados['decisao']) {
             'aprovar'  => $this->textoDaAprovacao($businessId, $t),
             'parquear' => 'Parqueada. Volta a aparecer daqui a uma semana se ainda fizer sentido.',
-            default    => ($dados['motivo_tipo'] ?? null) === DecisaoDoDono::MOTIVO_JA_FALEI
-                ? 'Recusada. Este cliente fica sem esta ação por '.max(1, (int) config('projectmgmt.motor.silencio_ja_falei_dias', 14)).' dias.'
-                : (($dados['motivo_tipo'] ?? null) === DecisaoDoDono::MOTIVO_VALOR_ERRADO
-                    ? 'Recusada. Os títulos ficam marcados para conferir o valor.'
-                    : 'Recusada. O motivo fica guardado para o motor aprender.'),
+            default    => MotivoDoNao::textoDaRecusa($t), // o que o motivo do não mudou (onda C)
         }]);
     }
 
@@ -830,6 +834,7 @@ class MotorController extends Controller
             'tom'          => (string) ($p['campos']['tom'] ?? 'padrao'),
             'na_lista'     => $chave->acaoNaLista((string) $t->acao_tipo),
             'limite'       => MensagemDoDono::LIMITE_CARACTERES,
+            'jeito'        => (array) ($p['jeito'] ?? []),
         ];
     }
 
@@ -874,6 +879,7 @@ class MotorController extends Controller
             'envio_ligado' => $chave->pessoaLigada($businessId, $tipo),
             'livre'        => true,
             'redigido_por' => (string) ($p['campos']['redigido_por'] ?? 'regra'),
+            'jeito'        => (array) ($p['jeito'] ?? []),
         ];
     }
 

@@ -379,3 +379,9 @@ Você tem 2 cobranças para aprovar hoje, total R$
 Primeiro: Cobrar Ana Souza (R$ 
 Título grande vence hoje (R$ 
 'conta' => 'R$ 3500.00 × chance
+# 2026-12-13 — onda C do motor (US-FORJA-016 jeito de escrever, UC-MOTOR-254): valores fictícios
+# de fixture (R-105/R-104 da empresa 1 sintética) nas asserções de que o jeito nunca mexe em valor.
+vencido em 28/11/2026: R$ 105,00')
+->toContain('Total em aberto: R$ 105,00.');
+->toContain('Total em aberto: R$ 104,00.');
+TracosDeEstilo::conteudoIntacto('Total R$ 1,00 em 20/12',

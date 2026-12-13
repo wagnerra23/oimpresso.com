@@ -148,7 +148,7 @@ final class CobrarVencidosReceita implements ReceitaDeTrabalho
         $businessId = (int) $trabalho->business_id;
         $dados = (array) ($trabalho->dados ?? []);
         $cartoes = [];
-        $fora = ['nao_cobrar' => 0, 'os_atrasada' => 0, 'sem_cadastro' => 0, 'outros' => 0];
+        $fora = ['nao_cobrar' => 0, 'ja_falei' => 0, 'os_atrasada' => 0, 'sem_cadastro' => 0, 'outros' => 0];
         foreach ((array) ($dados['grupos'] ?? []) as $g) {
             $grupo = [
                 'chave'             => (string) $g['chave'],
@@ -174,6 +174,7 @@ final class CobrarVencidosReceita implements ReceitaDeTrabalho
 
         $motivos = array_filter([
             $fora['nao_cobrar'] > 0 ? $fora['nao_cobrar'].' com a sua regra de não cobrar' : null,
+            $fora['ja_falei'] > 0 ? $fora['ja_falei'].' com quem você já falou' : null,
             $fora['os_atrasada'] > 0 ? $fora['os_atrasada'].' com OS atrasada' : null,
             $fora['sem_cadastro'] > 0 ? $fora['sem_cadastro'].' sem cadastro de cliente' : null,
             $fora['outros'] > 0 ? $fora['outros'].' com cartão parqueado' : null,

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor\Recados;
 
 use Illuminate\Support\Facades\Log;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
+use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
 use Modules\Forja\Services\Motor\RedatorDaConversa;
 use Modules\Forja\Services\Motor\ResumoDaManha;
 
@@ -21,6 +23,10 @@ use Modules\Forja\Services\Motor\ResumoDaManha;
  * com `projectmgmt.motor.conversa_ia` ligada, uma vez, na hora de montar o cartão: todo número do texto
  * da IA tem de estar no texto da regra (senão fica o da regra). Saudação e fecho são sempre da regra.
  * O texto que sai é sempre o que o dono viu no cartão, ou o que ele editou.
+ *
+ * Onda C (US-FORJA-016): a IA recebe o jeito de escrever do dono como instrução de estilo (tratamento,
+ * tamanho, emoji, exclamação, frases que ele corta); a conferência dos números continua a mesma. O texto
+ * inteiro (saudação, despedida, frases) ainda passa pelos traços por regra na hora de montar o cartão.
  */
 class RedacaoDoRecado
 {
@@ -117,7 +123,8 @@ class RedacaoDoRecado
             return ['texto' => $corpoRegra, 'redigido_por' => self::REGRA];
         }
         try {
-            $ia = trim((string) $this->redator->reescreverMensagem($businessId, $tipo, $corpoRegra));
+            $estilo = app(JeitoDoDono::class)->instrucao($businessId, JeitoDoDono::tipoDaMensagem(MensagemAPessoaAcao::ACAO, $tipo));
+            $ia = trim((string) $this->redator->reescreverMensagem($businessId, $tipo, $corpoRegra, $estilo !== '' ? $estilo : null));
         } catch (\Throwable $e) {
             Log::warning('[forja-motor] redator do rascunho falhou; fica o texto da regra', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
 
