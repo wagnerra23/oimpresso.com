@@ -122,6 +122,40 @@ class CobrancaPedidaPeloDono
     }
 
     /**
+     * Cobrança de UM cliente dentro de uma tarefa do gerente ("cobra todos os vencidos"): a mesma
+     * proposta e as mesmas travas do pedido pelo nome, sem perguntar nada. Recebe o grupo já lido
+     * do `TitulosVencidosColetor` (a tarefa lê os vencidos uma vez para todos os clientes).
+     * Cliente com OS atrasada fica de fora (por conta própria o motor não cobraria).
+     *
+     * @param  array{chave: string, cliente_id: ?int, cliente: string, total: float, quantidade: int, maior_atraso_dias: int, titulos: array<int, float>}  $grupo
+     * @param  array<string, mixed>  $extra  campos a mais na explicação (ex.: `trabalho_id`)
+     * @return array{status: string, tarefa: ?Tarefa}  status: criada | proposta | aprovada |
+     *   parqueada | sem_cadastro | nao_cobrar | os_atrasada
+     */
+    public function pedirParaGrupo(int $businessId, array $grupo, CarbonImmutable $hoje, array $extra = []): array
+    {
+        if ($businessId <= 0) {
+            throw new \InvalidArgumentException('business_id obrigatório na cobrança pedida pelo dono.');
+        }
+        $hoje = $hoje->startOfDay();
+        if ($grupo['cliente_id'] === null) {
+            return ['status' => 'sem_cadastro', 'tarefa' => null];
+        }
+        if (RegrasDoDono::naoCobrar($businessId, $grupo['cliente_id'])) {
+            return ['status' => 'nao_cobrar', 'tarefa' => null];
+        }
+        $viva = $this->tarefaViva($businessId, $grupo['chave'], $hoje);
+        if ($viva !== null && $viva->status !== Tarefa::CONTROLE) {
+            return ['status' => (string) $viva->status, 'tarefa' => $viva];
+        }
+        if (isset($this->bloqueio->clientesBloqueados($businessId, $hoje)[OsAtrasadaBloqueio::normalizar($grupo['cliente'])])) {
+            return ['status' => 'os_atrasada', 'tarefa' => null];
+        }
+
+        return ['status' => 'criada', 'tarefa' => $this->criar($businessId, $hoje, $grupo, $viva, $extra)];
+    }
+
+    /**
      * Palavras do nome, sem artigos e enfeites.
      *
      * @return list<string>
@@ -224,8 +258,9 @@ class CobrancaPedidaPeloDono
      * Cria a proposta com a mesma conta e a mesma explicação do ciclo (CobrancaVencidosFonte).
      *
      * @param  array{chave: string, cliente_id: ?int, cliente: string, total: float, quantidade: int, maior_atraso_dias: int, titulos: array<int, float>}  $g
+     * @param  array<string, mixed>  $extra
      */
-    private function criar(int $businessId, CarbonImmutable $hoje, array $g, ?Tarefa $controleVivo): Tarefa
+    private function criar(int $businessId, CarbonImmutable $hoje, array $g, ?Tarefa $controleVivo, array $extra = []): Tarefa
     {
         $cfg = (array) config('projectmgmt.motor', []);
         $faixa = Regras::faixaAtraso($g['maior_atraso_dias']);
@@ -260,7 +295,7 @@ class CobrancaPedidaPeloDono
             'pedido_do_dono'      => true,
             'controle_pela_regra' => $controlePeloSorteio || $controleVivo !== null,
             'os_atrasada'         => $osAtrasada,
-        ];
+        ] + $extra;
 
         return DB::transaction(function () use ($businessId, $hoje, $g, $acaoChave, $explicacao, $chance, $urgencia, $minutos, $risco, $pontuacao, $plural, $controleVivo): Tarefa {
             if ($controleVivo !== null) {

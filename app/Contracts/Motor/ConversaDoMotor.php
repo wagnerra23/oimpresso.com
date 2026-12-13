@@ -13,10 +13,16 @@ namespace App\Contracts\Motor;
  * empresa e conferidos: ela é a fonte da verdade, a Jana só repassa e mostra os links dos cartões.
  *
  * O que este contrato garante:
- *  - SÓ LEITURA: nunca cria proposta de cobrança nem regra do dono, nunca aprova, recusa, parqueia
+ *  - SÓ LEITURA: nunca cria proposta de cobrança nem regra do dono, nunca muda o degrau de
+ *    confiança de um tipo de tarefa, nunca aprova, recusa, parqueia
  *    ou envia nada, e não grava a troca. Pedido que criaria algo ("cobra o João", "não cobrar o
  *    João") volta com uma frase pedindo para o dono fazer isso em "Pergunte ao motor", na tela do
  *    motor, com o link. Aprovar é só no cartão do motor, onde o dono vê a mensagem exata.
+ *  - EXCEÇÃO, os pedidos ao gerente ({@see INTENCOES_DO_GERENTE}): lembrete ("me lembra sexta de
+ *    ligar pro fornecedor"), rotina ("todo dia 5 me mostra quem está devendo"), vigia ("avisa se a
+ *    lona baixar de 10 rolos") e tarefa do gerente ("cobra todos os vencidos acima de 30 dias") são
+ *    criados pelo chat, porque nenhum deles sai da empresa: lembrete, rotina e vigia só avisam o
+ *    próprio dono, e a tarefa de cobrança só MONTA cartões que o dono aprova no motor.
  *  - SÓ O DONO: quem não é dono da empresa recebe uma frase de recusa (`atendida` = false).
  *  - Tier 0 (ADR 0093): `businessId` e `userId` vêm do chamador (a conversa autenticada), nunca
  *    do texto da pergunta nem do LLM.
@@ -29,8 +35,18 @@ namespace App\Contracts\Motor;
  */
 interface ConversaDoMotor
 {
-    /** Intenções da conversa do motor que CRIAM algo (proposta de cobrança, regra "não cobrar"). */
-    public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar'];
+    /**
+     * Intenções da conversa do motor que CRIAM ou MUDAM algo: proposta de cobrança, regra "não
+     * cobrar", cartão de mensagem a fornecedor, funcionário ou parceiro (onda B) e o degrau de
+     * confiança de um tipo de tarefa ("faz e me avisa", onda B). Fora da Jana.
+     */
+    public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar', 'degrau', 'recado'];
+
+    /**
+     * Intenções de pedido ao gerente (onda B), atendidas também pelo chat: lembrete, rotina, vigia e
+     * tarefa do gerente. Não enviam nada a cliente; o que sair da empresa vira cartão de aprovação.
+     */
+    public const INTENCOES_DO_GERENTE = ['tarefa', 'lembrete', 'rotina', 'vigia'];
 
     /**
      * O usuário pode perguntar ao motor desta empresa? Hoje: só o dono (papel `Admin#<empresa>`,

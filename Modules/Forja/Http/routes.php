@@ -458,6 +458,12 @@ Route::group(
         // Liga/desliga o envio de mensagens ao cliente da empresa (ADR 0497).
         Route::post('/envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'envio'])
             ->name('forja.motor.envio');
+        // Liga/desliga o envio de recados a fornecedores, funcionários ou parceiros (uma chave por tipo, onda B).
+        Route::post('/envio-pessoas', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'envioPessoas'])
+            ->name('forja.motor.envio-pessoas');
+        // Recado com mais de uma pessoa possível: o dono escolhe no cartão para quem vai, antes de aprovar.
+        Route::post('/{tarefa}/destinatario', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'escolherDestinatario'])
+            ->whereNumber('tarefa')->name('forja.motor.destinatario');
         // Liga/desliga o aviso diário ao dono no celular, com o link da tela do celular (fase 4).
         Route::post('/aviso-celular', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'avisoCelular'])
             ->name('forja.motor.aviso-celular');
@@ -472,6 +478,34 @@ Route::group(
         // Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498).
         Route::post('/regras-envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarRegraEnvio'])
             ->name('forja.motor.regras-envio.salvar');
+        // Onda B: desfazer a aprovação nos primeiros minutos (um cartão ou o lote inteiro).
+        Route::post('/{tarefa}/desfazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'desfazer'])
+            ->whereNumber('tarefa')->name('forja.motor.desfazer');
+        Route::post('/lote/{lote}/desfazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'desfazerLote'])
+            ->whereUuid('lote')->name('forja.motor.lote.desfazer');
+        // Onda B: degrau de confiança por tipo de tarefa. Só o dono muda; o motor só sugere.
+        Route::post('/degraus', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'salvarDegrau'])
+            ->name('forja.motor.degraus.salvar');
+        Route::post('/degraus/sugestao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'dispensarSugestaoDegrau'])
+            ->name('forja.motor.degraus.sugestao');
+        // Gerente (onda B): tarefas do gerente e lembretes, rotinas e vigias do dono (criar é só pela conversa).
+        // Página "Tarefas" do gerente: lista em seções (precisa de você, trabalhando, parado, feito) e o detalhe.
+        Route::get('/tarefas', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'tarefas'])
+            ->name('forja.motor.gerente.tarefas');
+        Route::post('/gerente/trabalhos/{trabalho}/feito', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoFeito'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.feito');
+        Route::post('/gerente/trabalhos/{trabalho}/parar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoParar'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.parar');
+        Route::post('/gerente/trabalhos/{trabalho}/retomar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoRetomar'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.retomar');
+        Route::post('/gerente/rotinas/{rotina}/pausar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaPausar'])
+            ->whereNumber('rotina')->name('forja.motor.gerente.rotina.pausar');
+        Route::post('/gerente/rotinas/{rotina}/retomar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaRetomar'])
+            ->whereNumber('rotina')->name('forja.motor.gerente.rotina.retomar');
+        Route::post('/gerente/rotinas/{rotina}/confirmar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaConfirmar'])
+            ->whereNumber('rotina')->name('forja.motor.gerente.rotina.confirmar');
+        Route::delete('/gerente/rotinas/{rotina}', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaApagar'])
+            ->whereNumber('rotina')->name('forja.motor.gerente.rotina.apagar');
         // Conferência das cobranças: títulos a receber suspeitos, que o motor não cobra até o dono conferir.
         Route::get('/conferencia', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'index'])
             ->name('forja.motor.conferencia');
@@ -503,5 +537,10 @@ Route::group(
         // "Aprovar todos": o mesmo lote da tela do computador, item por item pelo hash visto.
         Route::post('/lote', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'aprovarTodos'])
             ->name('forja.motor.celular.lote');
+        // Onda B: desfazer pelo celular nos primeiros minutos (um cartão ou o lote inteiro).
+        Route::post('/{tarefa}/desfazer', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'desfazerNoCelular'])
+            ->whereNumber('tarefa')->name('forja.motor.celular.desfazer');
+        Route::post('/lote/{lote}/desfazer', [\Modules\Forja\Http\Controllers\Motor\CelularController::class, 'desfazerLoteNoCelular'])
+            ->whereUuid('lote')->name('forja.motor.celular.lote.desfazer');
     }
 );

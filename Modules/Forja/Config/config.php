@@ -54,10 +54,23 @@ return [
         // Só estas ações podem mandar mensagem ao cliente. Ação fora da lista nunca envia,
         // mesmo aprovada e com as duas chaves ligadas (a tarefa fecha só com a mensagem pronta).
         'envio_cliente_acoes'   => ['cobrar_cliente', 'lembrar_antes_vencimento'],
-        // Regra de envio do dono (ADR 0498): chave geral de emergência. false = nenhuma regra
-        // aprova nada, e todo cartão volta a esperar a aprovação do dono, um por um.
+        // Rascunho para qualquer pessoa (US-FORJA-014, onda B): a mensagem que o dono aprovou no cartão
+        // para FORNECEDOR, FUNCIONÁRIO ou PARCEIRO. Chave GERAL de emergência, ligada; quem decide é a
+        // chave da EMPRESA por tipo de destinatário (`forja_motor_politicas.envio_fornecedor`,
+        // `envio_funcionario`, `envio_parceiro`), todas desligadas por padrão, separadas da do cliente.
+        // Nada sai sem o recibo do dono com o hash do texto exato que ele viu. Sem env de propósito.
+        'envio_pessoas'         => true,
+        // Regra de envio do dono (ADR 0498) e degrau "faz e me avisa": chave geral de emergência.
+        // false = nada é aprovado sozinho, e todo cartão volta a esperar a aprovação do dono.
         'envio_por_regra'       => true,
         'regra_envio_min_titulos_pagos' => 3,  // padrão e mínimo da regra de envio (ADR 0498)
+        // Desfazer nos primeiros minutos (onda B): a aprovação do dono de uma ação que sai da empresa
+        // (mensagem ao cliente) espera N minutos antes de o executor rodar; nesse tempo o dono desfaz
+        // e o cartão volta para decidir. 0 = sem janela; nunca acima de 60. Ação interna não espera.
+        'desfazer_minutos'      => 5,
+        // Degraus de confiança (onda B): depois de N aprovações seguidas do dono sem editar e sem
+        // recusar, a tela SUGERE subir o degrau daquele tipo de tarefa. Nunca sobe sozinho.
+        'degrau_sugestao_aprovacoes' => 10,
         // "Já falei com ele" na recusa: o cliente fica sem essa ação por N dias.
         'silencio_ja_falei_dias' => 14,
         'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente
@@ -83,6 +96,22 @@ return [
         'aviso_dono_resposta_minutos' => 2,
         // Validade do link da tela do celular (rota assinada), em horas: de 1 a 24.
         'celular_link_horas'    => 12,
+        // Gerente de gabinete (US-FORJA-014, onda B): tarefas do gerente, lembretes, rotinas e vigias
+        // criados pelo dono na conversa (comando forja:motor:gerente, de 15 em 15 min). Sem env de
+        // propósito: false = o gerente não cria nem dispara nada em nenhuma empresa.
+        'gerente_ligado'           => true,
+        // Vigias só medem e avisam nesta faixa do dia (fuso America/Sao_Paulo).
+        'gerente_vigia_horario'    => ['de' => '07:00', 'ate' => '22:00'],
+        // "Cobra todos os vencidos": no máximo N cartões por tarefa (os maiores valores primeiro).
+        'gerente_limite_cobrancas' => 20,
+        // Quantos dias o gerente acompanha pagamento (cobrança) ou estoque (reposição) depois de aprovado.
+        'gerente_acompanhar_dias'  => 14,
+        // Aviso de lembrete, rotina ou vigia que ninguém marcou fecha sozinho depois de N dias.
+        'gerente_aviso_dias'       => 7,
+        // Tarefas feitas ficam N dias na tela.
+        'gerente_feito_dias'       => 7,
+        // Lembretes, rotinas e vigias por empresa (ativos, pausados e esperando escolha).
+        'gerente_max_rotinas'      => 50,
         'avisar_atraso_os_dias_nova_data' => 2,
         // Aprendizado entre empresas: só somas por ação, com ao menos N empresas (k-anonimato),
         // entrando como k pseudo-observações no prior da chance (ADR 0496 item 5).

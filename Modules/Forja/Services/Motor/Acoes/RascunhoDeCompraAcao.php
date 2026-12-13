@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Compras\Services\RequisicaoEstoqueMinimoService;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Recados\RecadoAoFornecedorDoRascunho;
 
 /**
  * Entrega · `repor_estoque`: RASCUNHO de compra com os itens listados na tarefa.
@@ -23,6 +24,10 @@ use Modules\Forja\Entities\Motor\Tarefa;
  * Reaproveita a regra do Compras (`RequisicaoEstoqueMinimoService`): quantidade = teto(mínimo −
  * saldo), preço sugerido = o da última compra, variação já numa requisição aberta fica de fora.
  * O saldo é relido agora: item que já voltou ao mínimo sai do rascunho.
+ *
+ * Onda B parte 3: depois do rascunho, o pedido de cotação a cada fornecedor (o da última compra do
+ * item) vira um CARTÃO de mensagem para o dono aprovar ({@see RecadoAoFornecedorDoRascunho}). Daqui
+ * nada vai ao fornecedor: só nasce o cartão, que passa pelo dono como qualquer mensagem.
  */
 final class RascunhoDeCompraAcao implements AcaoExecutavel
 {
@@ -85,7 +90,7 @@ final class RascunhoDeCompraAcao implements AcaoExecutavel
             ->where('additional_notes', $marca)
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
         if ($ja !== []) {
-            return ['status' => 'rascunho_criado', 'motivo' => 'já existia', 'requisicoes' => $ja];
+            return ['status' => 'rascunho_criado', 'motivo' => 'já existia', 'requisicoes' => $ja, 'recados' => $this->recados($businessId, $t, $preparado)];
         }
 
         $agora = Carbon::now();
@@ -120,7 +125,18 @@ final class RascunhoDeCompraAcao implements AcaoExecutavel
             return $ids;
         });
 
-        return ['status' => 'rascunho_criado', 'motivo' => null, 'requisicoes' => $ids];
+        return ['status' => 'rascunho_criado', 'motivo' => null, 'requisicoes' => $ids, 'recados' => $this->recados($businessId, $t, $preparado)];
+    }
+
+    /**
+     * Cartões de cotação aos fornecedores dos itens (só cartão: o dono aprova antes de sair).
+     *
+     * @param  array<string, mixed>  $preparado
+     * @return list<int>
+     */
+    private function recados(int $businessId, Tarefa $t, array $preparado): array
+    {
+        return app(RecadoAoFornecedorDoRascunho::class)->propor($businessId, $t, array_values((array) ($preparado['campos']['itens'] ?? [])));
     }
 
     /**

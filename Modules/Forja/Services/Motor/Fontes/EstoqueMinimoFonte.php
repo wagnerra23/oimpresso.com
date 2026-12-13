@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Candidata;
 use Modules\Forja\Services\Motor\ContextoDoCiclo;
+use Modules\Forja\Services\Motor\ConversaComDono;
 
 /**
  * Entrega · repor itens abaixo do estoque mínimo.
@@ -115,6 +116,66 @@ final class EstoqueMinimoFonte implements FonteDeTarefas
             'rs_recuperado' => round((float) $tarefa->rs_em_jogo * $parcela, 2),
             'dados'         => ['listados' => count($itens), 'voltaram' => $voltaram, 'parcela' => round($parcela, 4)],
         ];
+    }
+
+    /**
+     * Produtos com controle de estoque da empresa cujo nome tem TODAS as palavras pedidas
+     * (palavra inteira, sem acento), para o vigia do gerente achar "a lona" pelo nome. Quando um
+     * nome bate exato, só os exatos contam. A busca é em PHP: o texto do dono não entra em SQL.
+     *
+     * @param  list<string>  $palavras  já normalizadas (ConversaComDono::normalizar)
+     * @return list<array{id: int, nome: string}>
+     */
+    public function produtosComONome(int $businessId, array $palavras): array
+    {
+        if ($businessId <= 0 || $palavras === [] || ! Schema::hasTable('products')) {
+            return [];
+        }
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito
+        $q = DB::table('products')->where('business_id', $businessId);
+        if (Schema::hasColumn('products', 'enable_stock')) {
+            $q->where('enable_stock', 1);
+        }
+        if (Schema::hasColumn('products', 'is_inactive')) {
+            $q->where('is_inactive', 0);
+        }
+
+        $procurado = implode(' ', $palavras);
+        $exatos = [];
+        $parecidos = [];
+        foreach ($q->orderBy('id')->lazy(500) as $p) {
+            $nome = trim((string) $p->name);
+            $v = ConversaComDono::normalizar($nome);
+            if ($v === '') {
+                continue;
+            }
+            $item = ['id' => (int) $p->id, 'nome' => $nome];
+            if ($v === $procurado) {
+                $exatos[$item['id']] = $item;
+            } elseif (array_diff_key(array_flip($palavras), array_flip(explode(' ', $v))) === []) {
+                $parecidos[$item['id']] = $item;
+            }
+        }
+
+        return array_values($exatos !== [] ? $exatos : $parecidos);
+    }
+
+    /**
+     * Saldo do produto somado em todos os locais da empresa (`variation_location_details`), o que o
+     * vigia de estoque compara com o limite do dono. Null = produto não existe nesta empresa.
+     */
+    public function saldoDoProduto(int $businessId, int $productId): ?float
+    {
+        if ($businessId <= 0 || $productId <= 0 || ! $this->temTabelas()) {
+            return null;
+        }
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito
+        $existe = DB::table('products')->where('business_id', $businessId)->where('id', $productId)->exists();
+        if (! $existe) {
+            return null;
+        }
+
+        return round((float) $this->base($businessId)->where('p.id', $productId)->sum('vld.qty_available'), 4);
     }
 
     /** @return list<array{vld_id: int, variation_id: int, product_id: int, location_id: int, produto: string, sku: ?string, saldo: float, minimo: float, falta: float, preco: float, valor: float}> */

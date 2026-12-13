@@ -67,7 +67,7 @@ it('o código do time na Forja não lê as tabelas do motor', function () {
 
 it('todo model do motor usa o escopo por empresa', function () {
     $models = motorArquivos('Entities/Motor');
-    expect($models)->toHaveCount(10); // Conversa, Peso, Politica, RegraCliente, RegraEnvio, Relatorio, Resultado, Resumo, Sinal, Tarefa
+    expect($models)->toHaveCount(14); // Conversa, Degrau, DegrauMudanca, Peso, Politica, RegraCliente, RegraEnvio, Relatorio, Resultado, Resumo, Rotina, Sinal, Tarefa, Trabalho
 
     foreach ($models as $arq) {
         $src = (string) file_get_contents($arq);
@@ -117,7 +117,7 @@ it('toda migration do motor cria tabela só com business_id', function () {
             $tabelas++;
         }
     }
-    expect($tabelas)->toBeGreaterThanOrEqual(8); // 5 da fase 1 + resumos + regras_cliente + regras_envio (fase 4)
+    expect($tabelas)->toBeGreaterThanOrEqual(10); // 5 da fase 1 + resumos + regras_cliente + regras_envio (fase 4) + degraus e mudanças (onda B)
 });
 
 it('o motor não sai do escopo sem justificar e sem filtrar a empresa', function () {

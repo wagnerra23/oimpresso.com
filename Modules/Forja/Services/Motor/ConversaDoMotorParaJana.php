@@ -20,6 +20,8 @@ use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
  *  - os botões da resposta viram links absolutos para telas do motor: `ver_cartao` → o cartão (é lá
  *    que o dono aprova, vendo a mensagem exata), `abrir` → a tela citada (só /forja/motor...),
  *    `perguntar` (que na tela mandaria "cobra o X") → a tela do motor, sem perguntar nada.
+ *  - pedido ao gerente (lembrete, rotina, vigia, tarefa: `INTENCOES_DO_GERENTE` do contrato) é
+ *    atendido, porque não sai da empresa: avisa só o dono, e a tarefa de cobrança só monta cartões.
  * O MCP segue com o próprio formato (fontes, superadmin pelo token): por isso o mapeamento é
  * repetido aqui em vez de a Forja depender da Jana. As intenções que criam vêm do contrato, fonte
  * única para os dois.
@@ -57,9 +59,10 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
             return self::naoAtendida('A pergunta para o motor pode ter até '.ConversaComDono::LIMITE_CARACTERES.' caracteres.', []);
         }
 
-        if (in_array($conversa->intencao($pergunta), self::INTENCOES_QUE_CRIAM, true)) {
+        $intencao = $conversa->intencao($pergunta);
+        if (in_array($intencao, self::INTENCOES_QUE_CRIAM, true)) {
             return self::naoAtendida(
-                'Pelo chat eu só leio o motor: não monto cobrança nem crio a regra de não cobrar. '
+                'Pelo chat eu só leio o motor: não monto cobrança nem mensagem, não crio a regra de não cobrar e não mudo o quanto o motor faz sozinho. '
                 .'Peça isso em "Pergunte ao motor", na tela do motor; lá você confere a mensagem exata antes de aprovar.',
                 [$abrirMotor],
             );
@@ -76,7 +79,7 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
         try {
             $r = app(ContextoEmpresa::class)->comEmpresa(
                 $businessId,
-                fn (): array => $conversa->responder($businessId, $pergunta, CarbonImmutable::now('America/Sao_Paulo'), $userId),
+                fn (): array => $conversa->responder($businessId, $pergunta, CarbonImmutable::now('America/Sao_Paulo'), $userId, in_array($intencao, self::INTENCOES_DO_GERENTE, true)),
             );
         } catch (\InvalidArgumentException $e) {
             return self::naoAtendida($e->getMessage(), []);

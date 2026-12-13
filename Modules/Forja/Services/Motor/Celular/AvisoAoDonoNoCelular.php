@@ -54,6 +54,9 @@ final class AvisoAoDonoNoCelular
 
     public const TIPO_RESPOSTA = 'resposta';
 
+    /** Lembretes, rotinas e vigias que o próprio dono pediu ao gerente (onda B). */
+    public const TIPO_PEDIDO = 'pedido';
+
     /** No máximo tantas respostas com link por dia, por dono (trava contra laço). */
     public const RESPOSTAS_POR_DIA = 30;
 
@@ -282,6 +285,34 @@ final class AvisoAoDonoNoCelular
         }
 
         return ['status' => 'avisado', 'resultado' => $resultado];
+    }
+
+    /**
+     * Avisos que o PRÓPRIO dono pediu ao gerente (lembrete, rotina, vigia), juntos numa mensagem por
+     * rodada do agendador, pelo mesmo canal e com as mesmas chaves dos outros avisos: só sai com
+     * "Avisos no meu WhatsApp" ligado na empresa. Uma linha por bloco de 15 min (`janela`), então
+     * rodar de novo não repete. O aviso também fica na tela, em "Tarefas do gerente".
+     *
+     * @return array{status: string, resultado?: string}
+     *   status: desligado_sistema | desligado_empresa | motor_desligado | sem_dono | ja_avisado | avisado
+     */
+    public function avisarPedidoDoDono(int $businessId, string $frase, ?CarbonImmutable $agora = null): array
+    {
+        $politica = $this->politicaLigada($businessId);
+        if (is_string($politica)) {
+            return ['status' => $politica];
+        }
+        $dono = $this->dono->doNegocio($businessId);
+        if ($dono === null) {
+            return ['status' => 'sem_dono'];
+        }
+        $local = $this->agoraLocal($businessId, $agora);
+        $minuto = (int) $local->hour * 60 + intdiv((int) $local->minute, 15) * 15;
+        $janela = sprintf('%02d:%02d', intdiv($minuto, 60), $minuto % 60);
+
+        $resultado = $this->mandarAoDono($businessId, $dono, self::TIPO_PEDIDO, $local->toDateString(), $janela, mb_substr(trim($frase), 0, 1500), [], 1, 0.0);
+
+        return $resultado === null ? ['status' => 'ja_avisado'] : ['status' => 'avisado', 'resultado' => $resultado];
     }
 
     /** Resultado do último aviso da empresa (ex.: `mesmo_numero_do_canal`), para a tela. */

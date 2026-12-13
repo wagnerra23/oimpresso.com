@@ -4,26 +4,36 @@ declare(strict_types=1);
 
 use App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp;
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
+use App\Contracts\Atendimento\AvisaFuncionarioWhatsapp;
 use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Auth\User as Autenticavel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Modules\Forja\Entities\Motor\Degrau;
+use Modules\Forja\Entities\Motor\DegrauMudanca;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\RegraCliente;
-use Modules\Forja\Entities\Motor\RegraEnvio;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Http\Controllers\Motor\MotorController;
 use Modules\Forja\Services\Motor\Acoes\AcaoAoCliente;
 use Modules\Forja\Services\Motor\Acoes\AcaoDeCobranca;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\LembrarAntesVencimentoAcao;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\CicloDoMotor;
+use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\Coletores\OsAtrasadaBloqueio;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\DegrausDeConfianca;
 use Modules\Forja\Services\Motor\EstadoDoCartao;
+use Modules\Forja\Services\Motor\Recados\RecadoAoFornecedorDoRascunho;
+use Modules\Forja\Services\Motor\Recados\RecadoPedidoPeloDono;
 use Modules\Forja\Services\Motor\RegraDeEnvioDoDono;
 use Modules\Forja\Services\Motor\RegrasDoDono;
 use Modules\Forja\Services\Motor\RelatorioMensal;
@@ -34,10 +44,18 @@ uses(Tests\TestCase::class);
  * Fase 4 do motor: envio ao cliente ligado com aprovação pelo que o dono viu (ADR 0497),
  * lote, recusa com motivo rápido, estado do cartão, regras do dono por cliente e a regra
  * de envio sem perguntar dentro dos limites do dono (ADR 0498).
+ * Onda B (UC-MOTOR-180 a 188): desfazer nos primeiros minutos e degraus de confiança por tipo de
+ * tarefa. A janela de desfazer fica em 0 no beforeEach (os casos antigos executam na hora) e cada
+ * caso da onda B liga os minutos que precisa.
  *
  * Duas empresas (1 e 2 — nunca a 4, que é produção). Os canais de WhatsApp são dublês: o
  * teste prova quando NÃO são chamados e que, quando são, levam o texto exato aprovado.
  * Era-sqlite: tabelas de origem sintéticas, as do motor pelas migrations; só no sqlite.
+ *
+ * Onda B parte 3 (UC-MOTOR-200 a 209): o mesmo cartão para recado a fornecedor, funcionário ou
+ * parceiro, com a chave de envio de cada tipo (separada da do cliente) — no fim do arquivo.
+ *
+ * @covers-us US-FORJA-014
  */
 function envioMotorMigrations(): array
 {
@@ -48,12 +66,15 @@ function envioMotorMigrations(): array
         require $dir.'2026_12_12_200000_motor_fase2_objetivos_e_resumo.php',
         require $dir.'2026_12_12_300000_motor_fase3_execucao.php',
         require $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php',
+        require $dir.'2026_12_13_100000_forja_motor_desfazer_aprovacao.php',
+        require $dir.'2026_12_13_110000_forja_motor_degraus_de_confianca.php',
+        require $dir.'2026_12_13_300000_motor_envio_por_tipo_de_destinatario.php',
     ];
 }
 
 function envioMotorOrigem(): array
 {
-    return ['fin_titulos', 'fin_titulo_baixas', 'fin_titulo_lembretes', 'contacts', 'business', 'transactions', 'jana_acao_aprovacoes'];
+    return ['fin_titulos', 'fin_titulo_baixas', 'fin_titulo_lembretes', 'contacts', 'business', 'transactions', 'jana_acao_aprovacoes', 'users', 'products', 'purchase_lines'];
 }
 
 function envioMotorDerrubar(): void
@@ -214,7 +235,7 @@ function envioMotorPagos(int $biz, int $cliente, int $quantos): void
     }
 }
 
-function envioMotorRegraEnvio(int $biz, float $limite = 5000.0, int $minimo = 3, bool $ativo = true): RegraEnvio
+function envioMotorRegraEnvio(int $biz, float $limite = 5000.0, int $minimo = 3, bool $ativo = true): Degrau
 {
     return app(RegraDeEnvioDoDono::class)->salvar($biz, 'cobrar_cliente', $limite, $minimo, $ativo, 7);
 }
@@ -224,12 +245,14 @@ beforeEach(function () {
         $this->markTestSkipped('era-sqlite: tabelas sintéticas só no sqlite :memory:');
     }
     // Segunda-feira, 10h em Brasília: dentro do horário comercial.
-    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC')->setTimezone((string) config('app.timezone')));
     config([
         'projectmgmt.motor.envio_cliente'       => true,
         'projectmgmt.motor.envio_cliente_acoes' => ['cobrar_cliente', 'lembrar_antes_vencimento'],
         'projectmgmt.motor.envio_por_regra'     => true,
         'projectmgmt.motor.controle_percent'    => 0,
+        'projectmgmt.motor.desfazer_minutos'    => 0,
+        'projectmgmt.motor.conversa_ia'         => false,
         'financeiro.link_pagamento.enabled'     => false,
     ]);
     envioMotorMontar();
@@ -541,9 +564,10 @@ it('UC-MOTOR-122 · regra do dono dentro dos limites aprova sozinha e o texto ex
     expect($r['aprovadas'])->toBe([$t->id]);
     $t->refresh();
     expect($t->status)->toBe(Tarefa::APROVADA)
-        ->and($t->explicacao['aprovada_por_regra'])->toBe($regra->id);
+        ->and($t->explicacao['aprovada_por_degrau'])->toBe($regra->id)
+        ->and($regra->degrau)->toBe(Degrau::AVISA);
     $recibo = envioMotorRecibo($t);
-    expect($recibo['contexto']['aprovador'])->toBe('regra:'.$regra->id)
+    expect($recibo['contexto']['aprovador'])->toBe('degrau:'.$regra->id)
         ->and($recibo['contexto']['preparado_hash'])->toBe($hash)
         ->and($recibo['user_id'])->toBe(7);
 
@@ -602,7 +626,7 @@ it('UC-MOTOR-124 · regra desligada depois de aprovar: o executor não manda', f
     $regra = envioMotorRegraEnvio(1);
     $t = envioMotorCobranca();
     app(RegraDeEnvioDoDono::class)->aplicar(1);
-    RegraEnvio::query()->whereKey($regra->id)->update(['ativo' => false]);
+    Degrau::query()->whereKey($regra->id)->update(['degrau' => Degrau::CADA_UM]);
 
     $r = envioMotorRodar(1, $t);
 
@@ -670,7 +694,7 @@ it('UC-MOTOR-126 · estado do cartão: esperando o cliente, resolvido com o valo
         ->and($p['detalhe'])->toContain('48 h');
 
     // Parado: fora do horário.
-    Carbon::setTestNow(Carbon::parse('2026-12-14 23:30:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-12-14 23:30:00', 'UTC')->setTimezone((string) config('app.timezone')));
     $carla = envioMotorTarefa(1, 'cobrar_cliente', 12, [5 => 200.0]);
     $carla = envioMotorDecidir(1, $carla, 'aprovar', envioMotorCartao(1, $carla)['hash']);
     envioMotorRodar(1, $carla);
@@ -741,4 +765,727 @@ it('UC-MOTOR-129 · ligar o envio da empresa vale só para ela e desligar para t
     config(['projectmgmt.motor.envio_cliente' => false]);
     expect(app(ChaveDeEnvio::class)->ligado(1))->toBeFalse()
         ->and(app(ChaveDeEnvio::class)->estado(1)['motivo'])->toContain('sistema');
+});
+
+// ── Onda B: desfazer nos primeiros minutos ─────────────────────────────────────
+
+/** Aprova a cobrança pelo cartão, com a janela de desfazer ligada em $minutos. */
+function envioMotorAprovarComJanela(int $biz, Tarefa $t, int $minutos = 5): Tarefa
+{
+    config(['projectmgmt.motor.desfazer_minutos' => $minutos]);
+
+    return envioMotorDecidir($biz, $t, 'aprovar', envioMotorCartao($biz, $t)['hash']);
+}
+
+function envioMotorStatusDoRecibo(int $id): ?string
+{
+    $s = DB::table('jana_acao_aprovacoes')->where('id', $id)->value('status');
+
+    return $s === null ? null : (string) $s;
+}
+
+it('UC-MOTOR-180 · aprovar mensagem ao cliente abre a janela de desfazer: nada sai antes, e a rodada de sempre manda depois', function () {
+    envioMotorLigar(1);
+    $t = envioMotorAprovarComJanela(1, envioMotorCobranca());
+
+    expect($t->status)->toBe(Tarefa::APROVADA)
+        ->and($t->desfazer_ate?->toIso8601String())->toBe(Carbon::now()->addMinutes(5)->toIso8601String())
+        ->and($t->lote_id)->toBeNull();
+
+    // Dentro da janela o executor não faz nem grava nada.
+    $r = envioMotorRodar(1, $t);
+    expect($r['status'])->toBe(ExecutorDeAcoes::NA_JANELA)
+        ->and($this->canal->chamadas)->toBe([])
+        ->and($t->refresh()->executada_em)->toBeNull()
+        ->and($t->execucao)->toBeNull();
+    $estado = app(EstadoDoCartao::class)->estados(1, [$t])[$t->id];
+    expect($estado['chave'])->toBe('na_janela')
+        ->and($estado['precisa_de_voce'])->toBeFalse()
+        ->and($estado['proximo'])->toContain('Desfazer até as 10:05');
+
+    // A rodada de 15 em 15 minutos pula quem está na janela...
+    $this->artisan('forja:motor:executar', ['--business' => '1'])->assertExitCode(0);
+    expect($t->refresh()->executada_em)->toBeNull()
+        ->and($this->canal->chamadas)->toBe([]);
+
+    // ...e manda depois dela, sem polling novo.
+    Carbon::setTestNow(Carbon::now()->addMinutes(6));
+    $this->artisan('forja:motor:executar', ['--business' => '1'])->assertExitCode(0);
+    expect($t->refresh()->executada_em)->not->toBeNull()
+        ->and($t->execucao['status'])->toBe('enviada')
+        ->and($this->canal->chamadas)->toHaveCount(1);
+});
+
+it('UC-MOTOR-181 · desfazer dentro da janela: o cartão volta para o dono, o recibo fica desfeito e o histórico guarda', function () {
+    envioMotorLigar(1);
+    $t = envioMotorAprovarComJanela(1, envioMotorCobranca());
+    $reciboId = (int) $t->aprovacao_id;
+
+    $volta = app(DecisaoDoDono::class)->desfazer(1, (int) $t->id, 7);
+
+    expect($volta->status)->toBe(Tarefa::PROPOSTA)
+        ->and($volta->decidida_em)->toBeNull()
+        ->and($volta->decidida_por)->toBeNull()
+        ->and($volta->aprovacao_id)->toBeNull()
+        ->and($volta->desfazer_ate)->toBeNull()
+        ->and($volta->explicacao['desfeitas'])->toHaveCount(1)
+        ->and($volta->explicacao['desfeitas'][0]['por'])->toBe(7)
+        ->and($volta->explicacao['desfeitas'][0]['recibo_id'])->toBe($reciboId)
+        ->and(envioMotorStatusDoRecibo($reciboId))->toBe(DecisaoDoDono::RECIBO_DESFEITO);
+
+    // Nada roda: o executor só aceita tarefa aprovada com recibo válido.
+    expect(fn () => envioMotorRodar(1, $volta))->toThrow(DomainException::class)
+        ->and($this->canal->chamadas)->toBe([]);
+
+    // O dono pode aprovar de novo: recibo novo, o desfeito continua no livro.
+    $de_novo = envioMotorAprovarComJanela(1, $volta);
+    expect($de_novo->status)->toBe(Tarefa::APROVADA)
+        ->and((int) $de_novo->aprovacao_id)->not->toBe($reciboId)
+        ->and(DB::table('jana_acao_aprovacoes')->count())->toBe(2);
+});
+
+it('UC-MOTOR-182 · desfazer fora da janela é recusado; já feita ou sem janela também', function () {
+    envioMotorLigar(1);
+    $decisao = app(DecisaoDoDono::class);
+    $t = envioMotorAprovarComJanela(1, envioMotorCobranca());
+
+    Carbon::setTestNow(Carbon::now()->addMinutes(6));
+    expect(fn () => $decisao->desfazer(1, (int) $t->id, 7))->toThrow(DomainException::class, 'O tempo para desfazer acabou. A ação segue na próxima rodada.')
+        ->and($t->refresh()->status)->toBe(Tarefa::APROVADA)
+        ->and(envioMotorStatusDoRecibo((int) $t->aprovacao_id))->toBe('aprovada');
+
+    expect(envioMotorRodar(1, $t)['status'])->toBe('enviada')
+        ->and(fn () => $decisao->desfazer(1, (int) $t->id, 7))->toThrow(DomainException::class, 'Esta ação já foi feita: não dá mais para desfazer.');
+
+    // Janela desligada no config: aprovar não abre janela, desfazer é recusado.
+    $carla = envioMotorAprovarComJanela(1, envioMotorTarefa(1, 'cobrar_cliente', 12, [5 => 200.0]), 0);
+    expect($carla->desfazer_ate)->toBeNull()
+        ->and(fn () => $decisao->desfazer(1, (int) $carla->id, 7))->toThrow(DomainException::class, 'Esta aprovação não tem tempo para desfazer.');
+
+    // Ação interna (rascunho de compra) não sai da empresa: sem janela.
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $compra = envioMotorDecidir(1, envioMotorTarefa(1, 'repor_estoque', 0, [], ['chave' => 'produto:1', 'explicacao' => ['produto_id' => 1]]), 'aprovar');
+    expect($compra->status)->toBe(Tarefa::APROVADA)
+        ->and($compra->desfazer_ate)->toBeNull()
+        ->and(DecisaoDoDono::minutosParaDesfazer())->toBe(5);
+
+    // O teto da janela é de 60 minutos.
+    config(['projectmgmt.motor.desfazer_minutos' => 600]);
+    expect(DecisaoDoDono::minutosParaDesfazer())->toBe(DecisaoDoDono::DESFAZER_MAXIMO);
+});
+
+it('UC-MOTOR-183 · a aprovação em lote se desfaz inteira, ou não se desfaz', function () {
+    envioMotorLigar(1);
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $decisao = app(DecisaoDoDono::class);
+    $ana = envioMotorCobranca();
+    $carla = envioMotorTarefa(1, 'cobrar_cliente', 12, [5 => 200.0]);
+    $itens = [
+        ['tarefa' => $ana->id, 'preparado_hash' => envioMotorCartao(1, $ana)['hash']],
+        ['tarefa' => $carla->id, 'preparado_hash' => envioMotorCartao(1, $carla)['hash']],
+    ];
+
+    $r = $decisao->aprovarLote(1, $itens, 7);
+    expect($r['aprovadas'])->toBe([$ana->id, $carla->id])
+        ->and($ana->refresh()->lote_id)->toBe($r['lote'])
+        ->and($carla->refresh()->lote_id)->toBe($r['lote']);
+
+    expect($decisao->desfazerLote(1, $r['lote'], 7))->toBe([$ana->id, $carla->id])
+        ->and($ana->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and($carla->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and(DB::table('jana_acao_aprovacoes')->where('status', DecisaoDoDono::RECIBO_DESFEITO)->count())->toBe(2)
+        ->and($ana->explicacao['desfeitas'][0]['lote_id'])->toBe($r['lote']);
+
+    // Um cartão do lote já fora da janela: o lote inteiro fica como está.
+    $de_novo = $decisao->aprovarLote(1, $itens, 7);
+    DB::table('forja_motor_tarefas')->where('id', $carla->id)->update(['desfazer_ate' => Carbon::now()->subMinute()]);
+    expect(fn () => $decisao->desfazerLote(1, $de_novo['lote'], 7))->toThrow(DomainException::class, 'O tempo para desfazer acabou. A ação segue na próxima rodada.')
+        ->and($ana->refresh()->status)->toBe(Tarefa::APROVADA)
+        ->and($carla->refresh()->status)->toBe(Tarefa::APROVADA);
+});
+
+it('UC-MOTOR-184 · desfazer e degraus só valem na própria empresa, pelas rotas do dono', function () {
+    envioMotorLigar(1);
+    $decisao = app(DecisaoDoDono::class);
+    $t = envioMotorAprovarComJanela(1, envioMotorCobranca());
+    $carla = envioMotorTarefa(1, 'cobrar_cliente', 12, [5 => 200.0]);
+    $lote = $decisao->aprovarLote(1, [['tarefa' => $carla->id, 'preparado_hash' => envioMotorCartao(1, $carla)['hash']]], 7);
+    expect($lote['aprovadas'])->toBe([$carla->id]);
+
+    expect(fn () => $decisao->desfazer(2, (int) $t->id, 7))->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class)
+        ->and(fn () => $decisao->desfazerLote(2, $lote['lote'], 7))->toThrow(DomainException::class, 'Não achei esse lote para desfazer.')
+        ->and($t->refresh()->status)->toBe(Tarefa::APROVADA);
+
+    $degraus = app(DegrausDeConfianca::class);
+    $degraus->mudar(1, 'cobrar_cliente', Degrau::LOTE, 7, DegrauMudanca::TELA);
+    expect($degraus->degrau(1, 'cobrar_cliente'))->toBe(Degrau::LOTE)
+        ->and($degraus->degrau(2, 'cobrar_cliente'))->toBe(Degrau::CADA_UM)
+        ->and($degraus->paraTela(2))->toBe([])
+        ->and(collect($degraus->paraTela(1))->firstWhere('acao', 'cobrar_cliente')['degrau'])->toBe(Degrau::LOTE);
+
+    foreach (['forja.motor.desfazer', 'forja.motor.lote.desfazer', 'forja.motor.degraus.salvar', 'forja.motor.degraus.sugestao'] as $nome) {
+        expect(Route::has($nome))->toBeTrue("rota {$nome} sumiu");
+    }
+    $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
+    foreach (['desfazer', 'desfazerLote', 'salvarDegrau', 'dispensarSugestaoDegrau'] as $metodo) {
+        expect(preg_match('/public function '.$metodo.'\(.*?\n    \}/s', $src, $m))->toBe(1, "método {$metodo} sumiu");
+        expect($m[0])->toContain('$this->empresaDoDono($request)');
+    }
+});
+
+// ── Onda B: degraus de confiança por tipo de tarefa ────────────────────────────
+
+it('UC-MOTOR-185 · as duas regras de envio da cobrança viram degraus sem perder nada, e o recibo antigo segue valendo', function () {
+    envioMotorLigar(1);
+    $migracao = require base_path('Modules/Forja/Database/Migrations/2026_12_13_110000_forja_motor_degraus_de_confianca.php');
+    $migracao->down();
+    DB::table('forja_motor_regras_envio')->insert([
+        ['id' => 41, 'business_id' => 1, 'acao' => 'cobrar_cliente', 'limite_valor' => 5000, 'min_titulos_pagos' => 4, 'ativo' => true, 'criado_por' => 7, 'created_at' => now(), 'updated_at' => now()],
+        ['id' => 42, 'business_id' => 2, 'acao' => 'cobrar_cliente', 'limite_valor' => 800, 'min_titulos_pagos' => 3, 'ativo' => false, 'criado_por' => 9, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+    $migracao->up();
+    $migracao->up(); // rodar de novo não duplica
+
+    $um = Degrau::query()->where('business_id', 1)->get();
+    $dois = Degrau::query()->where('business_id', 2)->get();
+    expect($um)->toHaveCount(1)
+        ->and($um[0]->degrau)->toBe(Degrau::AVISA)
+        ->and((float) $um[0]->limite_valor)->toBe(5000.0)
+        ->and($um[0]->min_titulos_pagos)->toBe(4)
+        ->and($um[0]->regra_envio_id)->toBe(41)
+        ->and($um[0]->mudado_por)->toBe(7)
+        ->and($dois)->toHaveCount(1)
+        ->and($dois[0]->degrau)->toBe(Degrau::CADA_UM)
+        ->and((float) $dois[0]->limite_valor)->toBe(800.0)
+        ->and(DegrauMudanca::query()->where('origem', DegrauMudanca::MIGRACAO)->count())->toBe(1)
+        ->and(DB::table('forja_motor_regras_envio')->count())->toBe(2); // a antiga fica, como histórico
+
+    // A tela de "Mandar sem me perguntar" continua mostrando a regra, agora pelo degrau.
+    expect(app(RegraDeEnvioDoDono::class)->lista(1)[0])->toMatchArray(['acao' => 'cobrar_cliente', 'limite_valor' => 5000.0, 'min_titulos_pagos' => 4, 'ativo' => true])
+        ->and(app(RegraDeEnvioDoDono::class)->lista(2)[0]['ativo'])->toBeFalse();
+
+    // Recibo antigo "regra:41" (aprovado antes da migração) ainda sai enquanto o degrau está em "faz e me avisa".
+    $t = envioMotorCobranca();
+    $p = envioMotorCartao(1, $t);
+    $recibo = DB::table('jana_acao_aprovacoes')->insertGetId([
+        'business_id' => 1, 'user_id' => 7, 'acao_key' => 'forja_motor.cobrar_cliente', 'status' => 'aprovada', 'previa' => $p['mensagem'],
+        'contexto' => json_encode(['tarefa_id' => $t->id, 'aprovador' => 'regra:41', 'preparado_hash' => $p['hash']]), 'aprovada_em' => now(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $t->update(['status' => Tarefa::APROVADA, 'decidida_em' => now(), 'decidida_por' => 7, 'aprovacao_id' => $recibo, 'explicacao' => $t->explicacao + ['aprovada_por_regra' => 41]]);
+    expect(envioMotorRodar(1, $t)['status'])->toBe('enviada');
+
+    // Com o degrau de volta a "eu aprovo cada um", o recibo antigo para.
+    app(DegrausDeConfianca::class)->mudar(1, 'cobrar_cliente', Degrau::CADA_UM, 7, DegrauMudanca::TELA);
+    $carla = envioMotorTarefa(1, 'cobrar_cliente', 12, [5 => 200.0]);
+    $pc = envioMotorCartao(1, $carla);
+    $reciboC = DB::table('jana_acao_aprovacoes')->insertGetId([
+        'business_id' => 1, 'user_id' => 7, 'acao_key' => 'forja_motor.cobrar_cliente', 'status' => 'aprovada', 'previa' => $pc['mensagem'],
+        'contexto' => json_encode(['tarefa_id' => $carla->id, 'aprovador' => 'regra:41', 'preparado_hash' => $pc['hash']]), 'aprovada_em' => now(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $carla->update(['status' => Tarefa::APROVADA, 'decidida_em' => now(), 'decidida_por' => 7, 'aprovacao_id' => $reciboC]);
+    expect(envioMotorRodar(1, $carla)['status'])->toBe('parada_regra_desligada')
+        ->and($this->canal->chamadas)->toHaveCount(1);
+});
+
+it('UC-MOTOR-186 · o degrau só sobe pela mão do dono; o motor só sugere', function () {
+    config(['projectmgmt.motor.degrau_sugestao_aprovacoes' => 3]);
+    $degraus = app(DegrausDeConfianca::class);
+
+    // Nenhuma origem além da tela e da conversa; tipo sem executor não chega a "faz e me avisa";
+    // mensagem ao cliente em "faz e me avisa" pede os limites.
+    expect(fn () => $degraus->mudar(1, 'cobrar_cliente', Degrau::LOTE, 7, DegrauMudanca::MIGRACAO))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $degraus->mudar(1, 'cobrar_cliente', Degrau::LOTE, 7, 'motor'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $degraus->mudar(1, 'revisar_furo_caixa', Degrau::AVISA, 7, DegrauMudanca::TELA))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $degraus->mudar(1, 'cobrar_cliente', Degrau::AVISA, 7, DegrauMudanca::TELA))->toThrow(InvalidArgumentException::class)
+        ->and($degraus->permitidos('revisar_furo_caixa'))->toBe([Degrau::CADA_UM, Degrau::LOTE])
+        ->and($degraus->permitidos('repor_estoque'))->toBe(Degrau::ORDEM)
+        ->and($degraus->sugestao(1, 'cobrar_cliente'))->toBeNull();
+
+    // Três aprovações seguidas do dono, sem editar: o motor sugere "aprovo em lote", mas não muda.
+    foreach ([envioMotorCobranca(), envioMotorTarefa(1, 'cobrar_cliente', 12, [5 => 200.0]), envioMotorTarefa(1, 'cobrar_cliente', 12, [6 => 450.0], ['chave' => 'cliente:12b'])] as $t) {
+        envioMotorDecidir(1, $t, 'aprovar', envioMotorCartao(1, $t)['hash']);
+    }
+    $s = $degraus->sugestao(1, 'cobrar_cliente');
+    expect($s)->not->toBeNull()
+        ->and($s['de'])->toBe(Degrau::CADA_UM)
+        ->and($s['para'])->toBe(Degrau::LOTE)
+        ->and($s['texto'])->toContain('Você aprovou as últimas 3')
+        ->and($degraus->degrau(1, 'cobrar_cliente'))->toBe(Degrau::CADA_UM)
+        ->and(Degrau::query()->count())->toBe(0)
+        ->and($degraus->sugestao(2, 'cobrar_cliente'))->toBeNull();
+
+    // "Agora não": a sugestão some até juntar novas aprovações.
+    $degraus->dispensarSugestao(1, 'cobrar_cliente', 7);
+    expect($degraus->sugestao(1, 'cobrar_cliente'))->toBeNull()
+        ->and($degraus->degrau(1, 'cobrar_cliente'))->toBe(Degrau::CADA_UM);
+
+    // O dono aceita pela tela: sobe um degrau e a mudança fica registrada.
+    $linha = $degraus->mudar(1, 'cobrar_cliente', Degrau::LOTE, 7, DegrauMudanca::TELA);
+    expect($linha->degrau)->toBe(Degrau::LOTE)
+        ->and(DegrauMudanca::query()->where('business_id', 1)->where('para', Degrau::LOTE)->where('origem', DegrauMudanca::TELA)->count())->toBe(1);
+});
+
+it('UC-MOTOR-187 · "faz e me avisa": o motor aprova sozinho, sem janela, e a chave de envio da empresa continua mandando', function () {
+    $degraus = app(DegrausDeConfianca::class);
+    $regras = app(RegraDeEnvioDoDono::class);
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+
+    // Rascunho de compra é interno: "faz e me avisa" aprova mesmo com o envio ao cliente desligado.
+    $degrau = $degraus->mudar(1, 'repor_estoque', Degrau::AVISA, 7, DegrauMudanca::TELA);
+    $compra = envioMotorTarefa(1, 'repor_estoque', 0, [], ['chave' => 'produto:1', 'explicacao' => ['produto_id' => 1]]);
+    $controle = envioMotorTarefa(1, 'repor_estoque', 0, [], ['chave' => 'produto:2', 'explicacao' => ['produto_id' => 2], 'grupo' => Tarefa::GRUPO_CONTROLE, 'status' => Tarefa::CONTROLE]);
+    $daOutra = envioMotorTarefa(2, 'repor_estoque', 0, [], ['chave' => 'produto:3', 'explicacao' => ['produto_id' => 3]]);
+
+    expect($regras->aplicar(1)['aprovadas'])->toBe([$compra->id]);
+    $compra->refresh();
+    $recibo = envioMotorRecibo($compra);
+    expect($compra->status)->toBe(Tarefa::APROVADA)
+        ->and($compra->explicacao['aprovada_por_degrau'])->toBe($degrau->id)
+        ->and($compra->desfazer_ate)->toBeNull()
+        ->and($recibo['contexto']['aprovador'])->toBe('degrau:'.$degrau->id)
+        ->and($recibo['user_id'])->toBe(7)
+        ->and($controle->refresh()->status)->toBe(Tarefa::CONTROLE)
+        ->and($daOutra->refresh()->status)->toBe(Tarefa::PROPOSTA);
+
+    // Cobrança em "faz e me avisa", com limites, mas o envio da empresa desligado: nada é aprovado (ADR 0497).
+    envioMotorPagos(1, 10, 3);
+    $regras->salvar(1, 'cobrar_cliente', 5000.0, 3, true, 7);
+    $cobranca = envioMotorCobranca();
+    expect($regras->aplicar(1)['aprovadas'])->toBe([])
+        ->and($cobranca->refresh()->status)->toBe(Tarefa::PROPOSTA);
+
+    // Com o envio ligado, aprova e o cartão diz que foi o motor.
+    envioMotorLigar(1);
+    expect($regras->aplicar(1)['aprovadas'])->toBe([$cobranca->id])
+        ->and(app(EstadoDoCartao::class)->estados(1, [$cobranca->refresh()])[$cobranca->id]['detalhe'])->toContain('Feita pelo motor');
+
+    // O "me avisa": o resumo da manhã seguinte conta o que o motor fez sozinho.
+    $resumo = app(ContextoEmpresa::class)->comEmpresa(1, fn () => app(\Modules\Forja\Services\Motor\ResumoDaManha::class)->montar(1, CarbonImmutable::parse('2026-12-15')));
+    expect($resumo->texto)->toContain('Ontem o motor fez 2 cartões sozinho')
+        ->and($resumo->numeros['feitas_sozinho_ontem'])->toEqual(2);
+});
+
+it('UC-MOTOR-188 · o dono muda o degrau pela conversa; a Jana não muda', function () {
+    $conversa = app(ConversaComDono::class);
+    $degraus = app(DegrausDeConfianca::class);
+
+    expect($conversa->intencao('Aprovo as cobranças em lote'))->toBe('degrau')
+        ->and($conversa->intencao('faz os rascunhos de compra e me avisa'))->toBe('degrau')
+        ->and($conversa->intencao('quero aprovar cada orçamento'))->toBe('degrau')
+        ->and($conversa->intencao('cobra a Ana Souza'))->toBe('cobrar')
+        ->and($conversa->intencao('por que a cobrança da Ana em lote?'))->not->toBe('degrau')
+        ->and(App\Contracts\Motor\ConversaDoMotor::INTENCOES_QUE_CRIAM)->toContain('degrau');
+
+    $r = $conversa->responder(1, 'Aprovo as cobranças em lote', null, 7);
+    expect($r['resposta'])->toContain('"Aprovo em lote"')
+        ->and($r['fontes'][0]['tipo'])->toBe('degrau')
+        ->and($degraus->degrau(1, 'cobrar_cliente'))->toBe(Degrau::LOTE)
+        ->and($degraus->degrau(2, 'cobrar_cliente'))->toBe(Degrau::CADA_UM)
+        ->and(DegrauMudanca::query()->where('business_id', 1)->value('origem'))->toBe(DegrauMudanca::CONVERSA);
+
+    // "Faz e me avisa" de cobrança sem os limites: explica e não muda.
+    $sem = $conversa->responder(1, 'faz as cobranças e me avisa', null, 7);
+    expect($sem['resposta'])->toContain('Nada foi mudado')
+        ->and($degraus->degrau(1, 'cobrar_cliente'))->toBe(Degrau::LOTE);
+
+    // Sem saber quem pede, nada muda.
+    expect($conversa->responder(1, 'faz os rascunhos de compra e me avisa')['resposta'])->toContain('Só o dono muda o degrau')
+        ->and($degraus->degrau(1, 'repor_estoque'))->toBe(Degrau::CADA_UM);
+});
+
+// ── onda B parte 3: rascunho para qualquer pessoa (fornecedor, funcionário, parceiro) ──────────
+
+/**
+ * Cadastro das pessoas que não são cliente final, nas duas empresas: fornecedores (um achado pelo
+ * produto que vendeu), funcionários (usuários do negócio), parceiro marcado e contato livre.
+ */
+function recadoMontar(): object
+{
+    config(['projectmgmt.motor.envio_pessoas' => true, 'projectmgmt.motor.conversa_ia' => false]);
+    Schema::table('contacts', function ($t) {
+        $t->string('type', 20)->default('customer');
+        $t->string('supplier_business_name')->nullable();
+    });
+    Schema::table('transactions', function ($t) {
+        $t->unsignedInteger('location_id')->nullable();
+        $t->string('ref_no')->nullable();
+        $t->text('additional_notes')->nullable();
+        $t->unsignedInteger('created_by')->nullable();
+        $t->timestamps();
+    });
+    Schema::create('users', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id')->nullable();
+        $t->string('first_name');
+        $t->string('last_name')->nullable();
+        $t->string('contact_number')->nullable();
+        $t->string('contact_no')->nullable();
+        $t->string('status')->default('active');
+        $t->string('user_type')->default('user');
+        $t->timestamp('deleted_at')->nullable();
+    });
+    Schema::create('products', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->string('name');
+    });
+    Schema::create('purchase_lines', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedBigInteger('transaction_id');
+        $t->unsignedInteger('product_id');
+        $t->unsignedInteger('variation_id');
+        $t->decimal('quantity', 14, 4)->default(1);
+        $t->timestamps();
+    });
+
+    DB::table('contacts')->insert([
+        ['id' => 30, 'business_id' => 1, 'name' => 'Lonas Sul Ltda', 'type' => 'supplier', 'mobile' => '48933332222', 'whatsapp_consent' => null, 'deleted_at' => null, 'supplier_business_name' => null],
+        ['id' => 31, 'business_id' => 1, 'name' => 'Tintas Norte Ltda', 'type' => 'supplier', 'mobile' => '48922221111', 'whatsapp_consent' => null, 'deleted_at' => null, 'supplier_business_name' => null],
+        ['id' => 32, 'business_id' => 1, 'name' => 'João Souza', 'type' => 'representative', 'mobile' => '48911110000', 'whatsapp_consent' => null, 'deleted_at' => null, 'supplier_business_name' => null],
+        ['id' => 40, 'business_id' => 2, 'name' => 'Lonas da Outra Ltda', 'type' => 'supplier', 'mobile' => '48900009999', 'whatsapp_consent' => null, 'deleted_at' => null, 'supplier_business_name' => null],
+        ['id' => 41, 'business_id' => 2, 'name' => 'Pedro Moura', 'type' => 'representative', 'mobile' => '48900008888', 'whatsapp_consent' => null, 'deleted_at' => null, 'supplier_business_name' => null],
+    ]);
+    DB::table('users')->insert([
+        ['id' => 50, 'business_id' => 1, 'first_name' => 'João', 'last_name' => 'Lima', 'contact_number' => '48966665555', 'status' => 'active', 'user_type' => 'user', 'deleted_at' => null],
+        ['id' => 51, 'business_id' => 1, 'first_name' => 'Marta', 'last_name' => 'Reis', 'contact_number' => '48955556666', 'status' => 'active', 'user_type' => 'user', 'deleted_at' => null],
+        ['id' => 52, 'business_id' => 1, 'first_name' => 'João', 'last_name' => 'Antigo', 'contact_number' => '48944443333', 'status' => 'inactive', 'user_type' => 'user', 'deleted_at' => null],
+        ['id' => 60, 'business_id' => 2, 'first_name' => 'Marta', 'last_name' => 'Gomes', 'contact_number' => '48933334444', 'status' => 'active', 'user_type' => 'user', 'deleted_at' => null],
+    ]);
+    // A empresa 1 comprou lona da Lonas Sul (é "o fornecedor da lona"); a 2, da Lonas da Outra.
+    DB::table('products')->insert([
+        ['id' => 70, 'business_id' => 1, 'name' => 'Lona 440g'],
+        ['id' => 71, 'business_id' => 1, 'name' => 'Tinta ciano'],
+        ['id' => 72, 'business_id' => 2, 'name' => 'Lona 440g'],
+    ]);
+    DB::table('transactions')->insert([
+        ['id' => 900, 'business_id' => 1, 'contact_id' => 30, 'type' => 'purchase', 'status' => 'received', 'final_total' => 10, 'transaction_date' => '2026-11-10 10:00:00'],
+        ['id' => 901, 'business_id' => 1, 'contact_id' => 31, 'type' => 'purchase', 'status' => 'received', 'final_total' => 10, 'transaction_date' => '2026-11-12 10:00:00'],
+        ['id' => 902, 'business_id' => 2, 'contact_id' => 40, 'type' => 'purchase', 'status' => 'received', 'final_total' => 10, 'transaction_date' => '2026-11-15 10:00:00'],
+    ]);
+    DB::table('purchase_lines')->insert([
+        ['transaction_id' => 900, 'product_id' => 70, 'variation_id' => 700, 'quantity' => 5],
+        ['transaction_id' => 901, 'product_id' => 71, 'variation_id' => 710, 'quantity' => 5],
+        ['transaction_id' => 902, 'product_id' => 72, 'variation_id' => 720, 'quantity' => 5],
+    ]);
+
+    $funcionarios = new class implements AvisaFuncionarioWhatsapp {
+        /** @var list<array{business_id: int, user_id: int, texto: string}> */
+        public array $chamadas = [];
+
+        public function avisarFuncionario(int $businessId, int $userId, string $texto): array
+        {
+            $this->chamadas[] = ['business_id' => $businessId, 'user_id' => $userId, 'texto' => $texto];
+
+            return ['enviado' => true, 'motivo' => null];
+        }
+    };
+    app()->instance(AvisaFuncionarioWhatsapp::class, $funcionarios);
+
+    return $funcionarios;
+}
+
+/** @return array{0: string, 1: list<array{tipo: string, id: int|string}>} */
+function recadoPedir(int $biz, string $pedido): array
+{
+    return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(RecadoPedidoPeloDono::class)->pedir($biz, $pedido, CarbonImmutable::parse('2026-12-14')));
+}
+
+function recadoTarefa(int $biz): ?Tarefa
+{
+    return Tarefa::query()->where('business_id', $biz)->where('acao_tipo', MensagemAPessoaAcao::ACAO)->orderByDesc('id')->first();
+}
+
+function recadoLigar(int $biz, string $tipo): void
+{
+    Politica::query()->updateOrCreate(['business_id' => $biz], [ChaveDeEnvio::COLUNA_DA_PESSOA[$tipo] => true]);
+}
+
+/** Chama a rota de verdade (controller) com a empresa na sessão e o usuário dado. */
+function recadoControlador(int $biz, array $papeis, string $metodo, array $dados, ?int $tarefa = null): int
+{
+    $u = new class extends Autenticavel
+    {
+        /** @var list<string> */
+        public array $papeis = [];
+
+        public function hasRole(string $papel): bool
+        {
+            return in_array($papel, $this->papeis, true);
+        }
+
+        public function can($abilities, $arguments = []): bool
+        {
+            return false;
+        }
+    };
+    $u->papeis = $papeis;
+    $u->setAttribute('id', 7);
+
+    $req = Request::create('/forja/motor', 'POST', $dados);
+    // Sessão própria de cada chamada, com a empresa já gravada como o login grava.
+    $sessao = new \Illuminate\Session\Store('forja-teste', new \Illuminate\Session\ArraySessionHandler(10));
+    $sessao->put('user', ['id' => 7, 'business_id' => $biz]);
+    $req->setLaravelSession($sessao);
+    app()->instance('request', $req);
+    // Depois do instance: ao trocar o `request`, o Laravel religa o resolvedor de usuário ao guard.
+    $req->setUserResolver(fn () => $u);
+
+    try {
+        $resposta = $metodo === 'envioPessoas'
+            ? app(MotorController::class)->envioPessoas($req, app(ChaveDeEnvio::class))
+            : app(MotorController::class)->escolherDestinatario($req, (int) $tarefa, app(RecadoPedidoPeloDono::class));
+    } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+        if (in_array('Admin#'.$biz, $papeis, true)) {
+            throw $e; // o dono nunca leva 403 aqui: deixa o teste mostrar de onde veio
+        }
+
+        return $e->getStatusCode();
+    }
+
+    return $resposta->getStatusCode();
+}
+
+it('UC-MOTOR-200 · "pede pro fornecedor da lona mandar a cotação" vira cartão para o fornecedor da última compra, no tom de fornecedor', function () {
+    recadoMontar();
+
+    $r = app(ContextoEmpresa::class)->comEmpresa(1, fn () => app(ConversaComDono::class)->responder(1, 'pede pro fornecedor da lona mandar a cotação', CarbonImmutable::parse('2026-12-14')));
+
+    $t = recadoTarefa(1);
+    expect($t)->not->toBeNull()
+        ->and(app(ConversaComDono::class)->intencao('pede pro fornecedor da lona mandar a cotação'))->toBe('recado')
+        ->and($r['resposta'])->toContain('Criei a mensagem ao fornecedor Lonas Sul Ltda')
+        ->and($r['acoes'][0]['tipo'] ?? null)->toBe('ver_cartao')
+        ->and($t->status)->toBe(Tarefa::PROPOSTA)
+        ->and($t->objetivo)->toBe('entrega')
+        ->and($t->explicacao['pedido_do_dono'])->toBeTrue()
+        ->and($t->explicacao['destinatario'])->toBe(['tipo' => 'fornecedor', 'id' => 30, 'nome' => 'Lonas Sul Ltda']);
+
+    $p = envioMotorCartao(1, $t);
+    // Nome de empresa: cumprimenta sem o nome; "da lona" volta para o texto; nada foi enviado.
+    expect($p['status'])->toBe('pronto')
+        ->and($p['canal'])->toBe('whatsapp')
+        ->and($p['destinatario'])->toBe(['tipo' => 'fornecedor', 'pessoa_id' => 30, 'nome' => 'Lonas Sul Ltda', 'celular_final' => '2222'])
+        ->and($p['mensagem'])->toBe("Olá! Tudo bem? Aqui é da Gráfica Um.\n\nVocê pode mandar a cotação da lona?\n\nObrigado!")
+        ->and($this->canal->chamadas)->toBe([]);
+
+    // O mesmo pedido de novo não cria outro cartão.
+    [$resposta] = recadoPedir(1, 'Pede pro fornecedor da lona mandar a cotação!');
+    expect($resposta)->toContain('já está nas suas decisões')
+        ->and(Tarefa::query()->where('acao_tipo', MensagemAPessoaAcao::ACAO)->count())->toBe(1);
+});
+
+it('UC-MOTOR-201 · "avisa o João da produção que a OS 123 atrasou" acha o funcionário ativo da empresa e fala curto', function () {
+    recadoMontar();
+
+    [$resposta, $fontes] = recadoPedir(1, 'avisa o João da produção que a OS 123 atrasou');
+
+    $t = recadoTarefa(1);
+    // "produção" não é nome de ninguém; o João inativo (52) e as pessoas da empresa 2 não entram.
+    expect($resposta)->toContain('Criei a mensagem ao funcionário João Lima')
+        ->and($fontes)->toBe([['tipo' => 'tarefa', 'id' => (int) $t->id]])
+        ->and($t->explicacao['destinatario'])->toBe(['tipo' => 'funcionario', 'id' => 50, 'nome' => 'João Lima'])
+        ->and(envioMotorCartao(1, $t)['mensagem'])->toBe('Oi, João. A OS 123 atrasou.');
+});
+
+it('UC-MOTOR-202 · mais de uma pessoa com o nome: o cartão mostra a escolha e só aprova depois de escolher', function () {
+    recadoMontar();
+
+    // "João" = o funcionário João Lima e o parceiro João Souza (o inativo fica de fora).
+    [$resposta] = recadoPedir(1, 'fala com o João que amanhã não abre');
+    $t = recadoTarefa(1);
+    $p = envioMotorCartao(1, $t);
+    expect($resposta)->toContain('Achei 2 pessoas')
+        ->and($p['status'])->toBe(MensagemAPessoaAcao::ESCOLHER)
+        ->and(array_map(fn (array $c) => $c['tipo'].':'.$c['id'], $p['candidatos']))->toBe(['funcionario:50', 'parceiro:32']);
+
+    expect(fn () => envioMotorDecidir(1, $t, 'aprovar', str_repeat('a', 64)))
+        ->toThrow(DomainException::class, MensagemAPessoaAcao::MOTIVO_ESCOLHER);
+    // Quem não está entre as opções não entra.
+    expect(fn () => app(RecadoPedidoPeloDono::class)->escolher(1, (int) $t->id, 'fornecedor', 30))
+        ->toThrow(InvalidArgumentException::class);
+
+    app(RecadoPedidoPeloDono::class)->escolher(1, (int) $t->id, 'parceiro', 32);
+    $p = envioMotorCartao(1, $t->refresh());
+    expect($p['status'])->toBe('pronto')
+        ->and($p['mensagem'])->toBe("Olá, João! Aqui é da Gráfica Um.\n\nAmanhã não abre.\n\nObrigado!")
+        ->and($t->titulo)->toStartWith('Mensagem ao parceiro João Souza');
+    expect(envioMotorDecidir(1, $t, 'aprovar', $p['hash'])->status)->toBe(Tarefa::APROVADA);
+});
+
+it('UC-MOTOR-203 · ninguém com o nome, gente demais ou cliente: responde e não cria cartão', function () {
+    recadoMontar();
+
+    expect(recadoPedir(1, 'avisa o Zacarias que a OS 9 chegou')[0])->toContain('Não achei ninguém com esse nome')
+        ->and(recadoPedir(1, 'avisa o cliente Ana Souza que o pedido chegou')[0])->toContain('cobra o João Silva')
+        ->and(recadoPedir(1, 'avisa o João')[0])->toContain('não o que dizer');
+
+    for ($i = 0; $i < 7; $i++) {
+        DB::table('users')->insert(['business_id' => 1, 'first_name' => 'Rafael', 'last_name' => 'N'.$i, 'contact_number' => '4890000000'.$i, 'status' => 'active', 'user_type' => 'user']);
+    }
+    expect(recadoPedir(1, 'avisa o Rafael que a OS 9 chegou')[0])->toContain('Escreva o nome completo')
+        ->and(recadoTarefa(1))->toBeNull();
+});
+
+it('UC-MOTOR-204 · aprovado com o texto editado, sai exatamente o texto do dono, e o funcionário recebe pelo contrato próprio', function () {
+    $funcionarios = recadoMontar();
+    recadoLigar(1, 'fornecedor');
+    recadoLigar(1, 'funcionario');
+
+    recadoPedir(1, 'pede pra Tintas Norte enviar o boleto');
+    $t = recadoTarefa(1);
+    $p = envioMotorCartao(1, $t);
+    $editado = "Oi, pessoal da Tintas!\r\nPreciso do boleto da nota 5521 até sexta. Pode ser por aqui mesmo.";
+    $t = envioMotorDecidir(1, $t, 'aprovar', $p['hash'], $editado);
+    $recibo = envioMotorRecibo($t);
+
+    expect(envioMotorRodar(1, $t)['status'])->toBe('enviada')
+        ->and($this->canal->chamadas)->toBe([['tipo' => 'avisar', 'business_id' => 1, 'contact_id' => 31, 'texto' => MensagemDoDono::normalizar($editado)]])
+        ->and($recibo['previa'])->toBe(MensagemDoDono::normalizar($editado))
+        ->and($recibo['contexto']['destinatario'])->toBe('fornecedor:31')
+        ->and($recibo['contexto']['mensagem_aprovada'])->toBe(MensagemDoDono::normalizar($editado))
+        ->and($funcionarios->chamadas)->toBe([]);
+
+    recadoPedir(1, 'avisa a Marta que a OS 77 ficou pronta');
+    $f = recadoTarefa(1);
+    $f = envioMotorDecidir(1, $f, 'aprovar', envioMotorCartao(1, $f)['hash']);
+    expect(envioMotorRodar(1, $f)['status'])->toBe('enviada')
+        ->and($funcionarios->chamadas)->toBe([['business_id' => 1, 'user_id' => 51, 'texto' => 'Oi, Marta. A OS 77 ficou pronta.']])
+        ->and($this->canal->chamadas)->toHaveCount(1);
+});
+
+it('UC-MOTOR-205 · chave do tipo desligada não envia; é separada da do cliente; aprovar sem o texto visto não vale', function () {
+    $funcionarios = recadoMontar();
+    envioMotorLigar(1); // envio ao cliente ligado não liga o recado
+    recadoLigar(1, 'funcionario'); // nem a chave de outro tipo
+
+    recadoPedir(1, 'pede pro fornecedor da lona mandar a cotação');
+    $t = recadoTarefa(1);
+    expect(fn () => envioMotorDecidir(1, $t, 'aprovar'))->toThrow(DomainException::class, DecisaoDoDono::MENSAGEM_MUDOU);
+
+    $t = envioMotorDecidir(1, $t, 'aprovar', envioMotorCartao(1, $t)['hash']);
+    $r = envioMotorRodar(1, $t);
+    expect($r['status'])->toBe(ExecutorDeAcoes::PREPARADA_SEM_ENVIO)
+        ->and($r['motivo'])->toContain('fornecedores')
+        ->and($this->canal->chamadas)->toBe([])
+        ->and(app(EstadoDoCartao::class)->estados(1, [$t->refresh()])[(int) $t->id]['chave'])->toBe('parado');
+
+    // A chave do sistema desligada vence a da empresa.
+    recadoLigar(1, 'fornecedor');
+    config(['projectmgmt.motor.envio_pessoas' => false]);
+    expect(app(ChaveDeEnvio::class)->estadoParaPessoa(1, 'fornecedor')['ligado'])->toBeFalse()
+        ->and(app(ChaveDeEnvio::class)->estadoParaPessoa(1, 'fornecedor')['motivo'])->toContain('sistema');
+    // Padrão da empresa: tudo desligado até o dono ligar.
+    config(['projectmgmt.motor.envio_pessoas' => true]);
+    expect(app(ChaveDeEnvio::class)->pessoaLigada(2, 'fornecedor'))->toBeFalse()
+        ->and(app(ChaveDeEnvio::class)->pessoaLigada(2, 'funcionario'))->toBeFalse()
+        ->and(app(ChaveDeEnvio::class)->pessoaLigada(2, 'parceiro'))->toBeFalse()
+        ->and($funcionarios->chamadas)->toBe([]);
+});
+
+it('UC-MOTOR-206 · uma empresa não acha, não escolhe nem manda para pessoa da outra', function () {
+    recadoMontar();
+    recadoLigar(2, 'parceiro');
+    recadoLigar(2, 'fornecedor');
+
+    // Na empresa 2, "Lonas Sul" e "João Souza" não existem; o fornecedor da lona é o dela.
+    expect(recadoPedir(2, 'pede pra Lonas Sul enviar o boleto')[0])->toContain('Não achei')
+        ->and(recadoPedir(2, 'avisa o João Souza que a feira mudou')[0])->toContain('Não achei');
+    recadoPedir(2, 'pede pro fornecedor da lona mandar a cotação');
+    expect(recadoTarefa(2)->explicacao['destinatario']['id'])->toBe(40);
+
+    // Cartão da empresa 1 não é decidido nem escolhido pela 2.
+    recadoPedir(1, 'fala com o João que amanhã não abre');
+    $t1 = recadoTarefa(1);
+    expect(fn () => app(RecadoPedidoPeloDono::class)->escolher(2, (int) $t1->id, 'parceiro', 32))
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+    expect(fn () => envioMotorDecidir(2, $t1, 'aprovar', str_repeat('a', 64)))
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+    // Cartão da empresa 2 que aponta para uma pessoa da 1: o cadastro é relido e nada sai.
+    $forjado = Tarefa::query()->create([
+        'business_id' => 2, 'ciclo_data' => '2026-12-14', 'objetivo' => 'vendas', 'acao_tipo' => MensagemAPessoaAcao::ACAO,
+        'acao_chave' => 'mensagem_a_pessoa:parceiro', 'chave' => 'recado:forjado', 'titulo' => 'Mensagem forjada',
+        'explicacao' => ['destinatario' => ['tipo' => 'parceiro', 'id' => 32, 'nome' => 'João Souza'], 'verbo' => 'aviso', 'conteudo' => 'oi', 'infinitivo' => false],
+        'rs_em_jogo' => 0, 'chance' => 1, 'urgencia' => 1, 'minutos_dono' => 1, 'risco' => 0, 'pontuacao' => 0,
+        'grupo' => Tarefa::GRUPO_TRATADO, 'aviso' => 'lista', 'status' => Tarefa::PROPOSTA,
+    ]);
+    expect(envioMotorCartao(2, $forjado)['status'])->toBe('sem_destinatario');
+    $forjado = envioMotorDecidir(2, $forjado, 'aprovar');
+    expect(envioMotorRodar(2, $forjado)['status'])->toBe('sem_destinatario')
+        ->and($this->canal->chamadas)->toBe([]);
+});
+
+it('UC-MOTOR-208 · só o dono escolhe a pessoa e liga o envio por tipo; as rotas novas existem', function () {
+    recadoMontar();
+    recadoPedir(1, 'fala com o João que amanhã não abre');
+    $t = recadoTarefa(1);
+
+    expect(Route::has('forja.motor.destinatario'))->toBeTrue()
+        ->and(Route::has('forja.motor.envio-pessoas'))->toBeTrue();
+    expect(recadoControlador(1, [], 'envioPessoas', ['tipo' => 'fornecedor', 'ligado' => true]))->toBe(403)
+        ->and(recadoControlador(1, ['Admin#2'], 'envioPessoas', ['tipo' => 'fornecedor', 'ligado' => true]))->toBe(403)
+        ->and(recadoControlador(1, [], 'escolherDestinatario', ['tipo' => 'parceiro', 'pessoa_id' => 32], (int) $t->id))->toBe(403)
+        ->and(app(ChaveDeEnvio::class)->pessoaLigadaNaEmpresa(1, 'fornecedor'))->toBeFalse()
+        ->and($t->refresh()->explicacao['destinatario'])->toBeNull();
+
+    // O dono liga só a chave do tipo pedido e escolhe a pessoa.
+    expect(recadoControlador(1, ['Admin#1'], 'envioPessoas', ['tipo' => 'fornecedor', 'ligado' => true]))->toBe(302)
+        ->and(app(ChaveDeEnvio::class)->pessoaLigadaNaEmpresa(1, 'fornecedor'))->toBeTrue()
+        ->and(app(ChaveDeEnvio::class)->pessoaLigadaNaEmpresa(1, 'funcionario'))->toBeFalse()
+        ->and(app(ChaveDeEnvio::class)->ligado(1))->toBeFalse();
+    expect(recadoControlador(1, ['Admin#1'], 'escolherDestinatario', ['tipo' => 'parceiro', 'pessoa_id' => 32], (int) $t->id))->toBe(302)
+        ->and($t->refresh()->explicacao['destinatario']['id'])->toBe(32);
+
+    $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
+    foreach (['envioPessoas', 'escolherDestinatario'] as $metodo) {
+        expect(preg_match('/public function '.$metodo.'\(.*?\n    \}/s', $src, $m))->toBe(1);
+        expect($m[0])->toContain('$this->empresaDoDono($request)');
+    }
+});
+
+it('UC-MOTOR-209 · rascunho de compra gera o cartão de cotação ao fornecedor da última compra, uma vez, sem enviar', function () {
+    recadoMontar();
+    recadoLigar(1, 'fornecedor');
+    $origem = envioMotorTarefa(1, 'repor_estoque', 0, [], ['objetivo' => 'entrega', 'chave' => 'empresa']);
+    $itens = [
+        ['variation_id' => 700, 'produto' => 'Lona 440g', 'quantidade' => 8],
+        ['variation_id' => 710, 'produto' => 'Tinta ciano', 'quantidade' => 2.5],
+        ['variation_id' => 999, 'produto' => 'Item nunca comprado', 'quantidade' => 1],
+    ];
+
+    $ids = app(RecadoAoFornecedorDoRascunho::class)->propor(1, $origem, $itens);
+    $de_novo = app(RecadoAoFornecedorDoRascunho::class)->propor(1, $origem, $itens);
+
+    expect($ids)->toHaveCount(2)->and($de_novo)->toBe($ids);
+    $lonas = Tarefa::query()->whereKey($ids[0])->first();
+    expect($lonas->status)->toBe(Tarefa::PROPOSTA)
+        ->and($lonas->explicacao['origem'])->toBe('acao')
+        ->and($lonas->explicacao['pedido_do_dono'])->toBeFalse()
+        ->and($lonas->explicacao['tarefa_origem'])->toBe((int) $origem->id)
+        ->and(envioMotorCartao(1, $lonas)['mensagem'])->toBe("Olá! Tudo bem? Aqui é da Gráfica Um.\n\nPreciso de cotação deste item:\n- Lona 440g: 8 un.\nVocê pode mandar o preço e o prazo de entrega?\n\nObrigado!")
+        ->and($this->canal->chamadas)->toBe([]);
+    // Só com o cartão aprovado é que sai.
+    $lonas = envioMotorDecidir(1, $lonas, 'aprovar', envioMotorCartao(1, $lonas)['hash']);
+    expect(envioMotorRodar(1, $lonas)['status'])->toBe('enviada')
+        ->and($this->canal->chamadas[0]['contact_id'])->toBe(30);
+});
+
+it('UC-MOTOR-210 · recado aprovado também espera a janela de desfazer, e desfazer devolve o cartão sem enviar', function () {
+    recadoMontar();
+    recadoLigar(1, 'fornecedor');
+    recadoPedir(1, 'pede pra Tintas Norte enviar o boleto');
+    $t = recadoTarefa(1);
+
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $t = envioMotorDecidir(1, $t, 'aprovar', envioMotorCartao(1, $t)['hash']);
+    expect($t->status)->toBe(Tarefa::APROVADA)
+        ->and($t->desfazer_ate)->not->toBeNull();
+
+    expect(envioMotorRodar(1, $t)['status'])->toBe(ExecutorDeAcoes::NA_JANELA)
+        ->and($this->canal->chamadas)->toBe([]);
+    expect(app(EstadoDoCartao::class)->estados(1, [$t])[$t->id]['chave'])->toBe('na_janela');
+
+    $volta = app(DecisaoDoDono::class)->desfazer(1, (int) $t->id, 7);
+    expect($volta->status)->toBe(Tarefa::PROPOSTA)
+        ->and($this->canal->chamadas)->toBe([]);
 });

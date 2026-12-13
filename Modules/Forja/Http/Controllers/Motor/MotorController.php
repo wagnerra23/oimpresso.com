@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Forja\Entities\Motor\Conversa;
+use Modules\Forja\Entities\Motor\Degrau;
+use Modules\Forja\Entities\Motor\DegrauMudanca;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Sinal;
@@ -21,6 +23,7 @@ use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoDeCobranca;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
@@ -29,11 +32,17 @@ use Modules\Forja\Services\Motor\Celular\LinkDoCelular;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\DegrausDeConfianca;
 use Modules\Forja\Services\Motor\EstadoDoCartao;
+use Modules\Forja\Services\Motor\Gerente\RotinasDoDono;
+use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 use Modules\Forja\Services\Motor\PainelDoDono;
+use Modules\Forja\Services\Motor\Recados\DestinatariosDaEmpresa;
+use Modules\Forja\Services\Motor\Recados\RecadoPedidoPeloDono;
 use Modules\Forja\Services\Motor\RegraDeEnvioDoDono;
 use Modules\Forja\Services\Motor\RegrasDoDono;
 use Modules\Forja\Services\Motor\RelatorioMensal;
+use Modules\Forja\Services\Motor\ResultadoDaSemana;
 use Modules\Forja\Services\Motor\SugestoesDoDono;
 
 /**
@@ -60,6 +69,11 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  * configuração nem decide tarefa; a pergunta é dado, não instrução. A única regra que ela
  * cria é "não cobrar o João", dita pelo dono.
  *
+ * Recado a fornecedor, funcionário ou parceiro (`mensagem_a_pessoa`, onda B parte 3): o mesmo cartão,
+ * com "para quem" (tipo e nome), o texto livre para editar e, quando a conversa achou mais de uma
+ * pessoa, a escolha (`destinatario`) antes de aprovar. Cada tipo tem a sua chave de envio na empresa
+ * (`envioPessoas`), separada da do cliente e desligada até o dono ligar.
+ *
  * Cartão dentro do título (`cartaoDoTitulo`): o mesmo cartão, em JSON, para um título a receber
  * da Visão Unificada do financeiro. Só leitura; as decisões continuam em `decidir`.
  * O dono não precisa saber pedir: `sugestoes` traz até 4 perguntas prontas montadas por regra
@@ -67,6 +81,15 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  * só levam ao cartão, a outra pergunta ou à conferência. Cada cartão traz o próximo passo
  * (`estado.proximo`) e se precisa do dono (`estado.precisa_de_voce`), para o filtro
  * "Só o que precisa de mim".
+ *
+ * Onda B do gerente de gabinete: aprovar ação que sai da empresa abre a janela de desfazer
+ * (`desfazer`, com `desfazer`/`desfazerLote`); `degraus` diz quanto o motor faz sozinho em cada
+ * tipo de tarefa (o dono sobe ou desce em `salvarDegrau`; o motor só sugere); `semana` é o
+ * resultado da semana passada em uma linha, contra o grupo de controle.
+ * Gerente (onda B): `trabalhos` são as tarefas do próprio gerente (trabalhando, precisa de você,
+ * parado, feito) e `rotinas` os lembretes, rotinas e vigias que o dono pediu na conversa
+ * ({@see GerenteController} pausa, apaga, marca feito). Decidir um cartão faz a tarefa dona dele
+ * andar na hora ({@see TrabalhosDoGerente::aposDecisao}).
  */
 class MotorController extends Controller
 {
@@ -81,6 +104,8 @@ class MotorController extends Controller
             ->where('business_id', $businessId)
             ->where('status', Tarefa::PROPOSTA)
             ->where('grupo', Tarefa::GRUPO_TRATADO)
+            // Recado pedido pelo dono não tem nota (não é aposta do motor): vem primeiro, para ele achar.
+            ->orderByRaw('CASE WHEN acao_tipo = ? THEN 0 ELSE 1 END', [MensagemAPessoaAcao::ACAO])
             ->orderByDesc('pontuacao')
             ->orderBy('id')
             ->limit(50)
@@ -142,6 +167,7 @@ class MotorController extends Controller
             ],
             'envioLigado'   => $envioLigado,
             'envio'         => $this->envioParaTela($businessId, $chave),
+            'envioPessoas'  => $this->envioPessoasParaTela($businessId, $chave),
             'regrasCliente' => app(RegrasDoDono::class)->lista($businessId),
             'regrasEnvio'   => app(RegraDeEnvioDoDono::class)->lista($businessId),
             'motivosRecusa' => array_map(fn (string $k, string $v) => ['chave' => $k, 'rotulo' => $v], array_keys(DecisaoDoDono::MOTIVOS), DecisaoDoDono::MOTIVOS),
@@ -149,7 +175,47 @@ class MotorController extends Controller
             'sugestoes'     => app(SugestoesDoDono::class)->sugestoes($businessId),
             'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
             'avisoCelular'  => $this->avisoParaTela($businessId, (int) $request->user()->id),
+            'desfazer'      => $this->janelasDeDesfazer($businessId),
+            'degraus'       => app(DegrausDeConfianca::class)->paraTela($businessId),
+            'semana'        => app(ResultadoDaSemana::class)->calcular($businessId, CarbonImmutable::now('America/Sao_Paulo')),
+            'trabalhos'     => app(TrabalhosDoGerente::class)->lista($businessId, CarbonImmutable::now()),
+            'rotinas'       => app(RotinasDoDono::class)->lista($businessId, CarbonImmutable::now()),
         ]);
+    }
+
+    /**
+     * Aprovações que ainda dá para desfazer, agrupadas: um lote vira um grupo só (desfaz inteiro).
+     * Serve as duas telas do dono: esta e a do celular ({@see CelularController::tela}).
+     *
+     * @return list<array{lote: ?string, ate: string, tarefas: list<array{id: int, titulo: string, cliente: ?string}>}>
+     */
+    protected function janelasDeDesfazer(int $businessId): array
+    {
+        if (! DecisaoDoDono::janelaInstalada()) {
+            return [];
+        }
+        $tarefas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::APROVADA)
+            ->whereNull('executada_em')
+            ->whereNotNull('desfazer_ate')
+            ->where('desfazer_ate', '>', now())
+            ->orderBy('desfazer_ate')
+            ->orderBy('id')
+            ->limit(DecisaoDoDono::LIMITE_LOTE * 2)
+            ->get(['id', 'titulo', 'explicacao', 'desfazer_ate', 'lote_id']);
+
+        $grupos = [];
+        foreach ($tarefas as $t) {
+            $chave = $t->lote_id !== null ? 'lote:'.$t->lote_id : 'tarefa:'.$t->id;
+            $grupos[$chave] ??= ['lote' => $t->lote_id, 'ate' => (string) $t->desfazer_ate?->toIso8601String(), 'tarefas' => []];
+            $grupos[$chave]['tarefas'][] = ['id' => (int) $t->id, 'titulo' => (string) $t->titulo, 'cliente' => ((array) $t->explicacao)['cliente'] ?? null];
+            if ((string) $t->desfazer_ate?->toIso8601String() < $grupos[$chave]['ate']) {
+                $grupos[$chave]['ate'] = (string) $t->desfazer_ate?->toIso8601String();
+            }
+        }
+
+        return array_values($grupos);
     }
 
     /**
@@ -274,6 +340,7 @@ class MotorController extends Controller
         } catch (\InvalidArgumentException|\DomainException $e) {
             return back()->withErrors(['decisao' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
         }
+        $this->tarefaDoGerenteAnda($businessId, [(int) $t->id]);
 
         return back()->with('status', ['success' => 1, 'msg' => match ($dados['decisao']) {
             'aprovar'  => $this->textoDaAprovacao($businessId, $t),
@@ -306,10 +373,14 @@ class MotorController extends Controller
             return back()->withErrors(['lote' => $e->getMessage()]);
         }
 
+        $this->tarefaDoGerenteAnda($businessId, $r['aprovadas']);
         $n = count($r['aprovadas']);
         $msg = $n === 1 ? '1 aprovada.' : $n.' aprovadas.';
         if ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
             $msg .= ' As mensagens saem na próxima rodada, em horário comercial.';
+            if (DecisaoDoDono::minutosParaDesfazer() > 0) {
+                $msg .= ' Dá para desfazer o lote inteiro nos próximos '.DecisaoDoDono::minutosParaDesfazer().' minutos.';
+            }
         } elseif ($n > 0) {
             $msg .= ' O envio está desligado na sua empresa: nada vai para o cliente.';
         }
@@ -319,6 +390,78 @@ class MotorController extends Controller
         }
 
         return $resposta;
+    }
+
+    /** Desfaz uma aprovação ainda na janela (onda B). Fora da janela: recusado, com o motivo. */
+    public function desfazer(Request $request, int $tarefa, DecisaoDoDono $decisao): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $decisao->desfazer($businessId, $tarefa, (int) $request->user()->id);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['desfazer' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => self::textoDoDesfeito(null)]);
+    }
+
+    /** Desfaz a aprovação em lote inteira, enquanto todos os cartões dela estão na janela. */
+    public function desfazerLote(Request $request, string $lote, DecisaoDoDono $decisao): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $ids = $decisao->desfazerLote($businessId, $lote, (int) $request->user()->id);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['desfazer' => $e->getMessage()]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => self::textoDoDesfeito(count($ids))]);
+    }
+
+    /** A frase de sucesso do desfazer, igual no computador e no celular. `null` = um cartão sozinho. */
+    protected static function textoDoDesfeito(?int $doLote): string
+    {
+        if ($doLote === null) {
+            return 'Desfeito. O cartão voltou para você decidir; nada saiu.';
+        }
+
+        return ($doLote === 1 ? 'Desfeito: 1 cartão voltou' : 'Desfeito: '.$doLote.' cartões voltaram').' para você decidir. Nada saiu.';
+    }
+
+    /**
+     * O dono muda o degrau de confiança de um tipo de tarefa (onda B). Só o dono sobe o degrau;
+     * o motor nunca sobe sozinho. "Faz e me avisa" em ação que manda mensagem continua presa à
+     * chave de envio da empresa (ADR 0497) e aos limites de "Mandar sem me perguntar".
+     */
+    public function salvarDegrau(Request $request, DegrausDeConfianca $degraus): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'acao'   => ['required', 'string', 'max:40', 'in:'.implode(',', $degraus->tipos())],
+            'degrau' => ['required', 'string', 'in:'.implode(',', Degrau::ORDEM)],
+        ]);
+
+        try {
+            $degraus->mudar($businessId, $dados['acao'], $dados['degrau'], (int) $request->user()->id, DegrauMudanca::TELA);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['degrau' => $e->getMessage(), 'acao' => $dados['acao']]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => '"'.DegrausDeConfianca::rotulo($dados['acao']).'" agora: '.Degrau::ROTULOS[$dados['degrau']].'.']);
+    }
+
+    /** "Agora não" na sugestão de subir o degrau: ela some até juntar novas aprovações. */
+    public function dispensarSugestaoDegrau(Request $request, DegrausDeConfianca $degraus): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate(['acao' => ['required', 'string', 'max:40', 'in:'.implode(',', $degraus->tipos())]]);
+        try {
+            $degraus->dispensarSugestao($businessId, $dados['acao'], (int) $request->user()->id);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['degrau' => $e->getMessage()]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Combinado. O motor só sugere de novo depois de mais aprovações.']);
     }
 
     /** Liga ou desliga o envio de mensagens ao cliente da empresa (chave da empresa, ADR 0497). */
@@ -340,6 +483,58 @@ class MotorController extends Controller
         }
 
         return back()->with('status', ['success' => 1, 'msg' => $msg]);
+    }
+
+    /**
+     * Liga ou desliga o envio de recados a fornecedores, funcionários ou parceiros (uma chave por
+     * tipo na política da empresa, separada da do cliente; desligada até o dono ligar).
+     */
+    public function envioPessoas(Request $request, ChaveDeEnvio $chave): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'tipo'   => ['required', 'string', 'in:'.implode(',', array_keys(ChaveDeEnvio::COLUNA_DA_PESSOA))],
+            'ligado' => ['required', 'boolean'],
+        ]);
+        $tipo = (string) $dados['tipo'];
+        $ligado = (bool) $dados['ligado'];
+        $rotulo = ChaveDeEnvio::ROTULO_DAS_PESSOAS[$tipo];
+
+        Politica::query()->updateOrCreate(['business_id' => $businessId], [ChaveDeEnvio::COLUNA_DA_PESSOA[$tipo] => $ligado]);
+        Log::info('forja.motor.envio_pessoas.alterado', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'tipo' => $tipo, 'ligado' => $ligado]);
+
+        if (! $ligado) {
+            $msg = 'Envio a '.$rotulo.' desligado. O que você aprovar fica só registrado.';
+        } elseif (! $chave->sistemaPessoasLigado()) {
+            $msg = 'Ligado na sua empresa, mas o envio a '.$rotulo.' está desligado no sistema: por enquanto nada sai.';
+        } else {
+            $msg = 'Envio a '.$rotulo.' ligado. A mensagem que você aprovar sai pelo WhatsApp da empresa, em '.$this->horarioEmPalavras().'.';
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => $msg]);
+    }
+
+    /**
+     * O dono escolhe no cartão para quem vai o recado, quando a conversa achou mais de uma pessoa.
+     * A pessoa precisa ser uma das opções do cartão e continuar no cadastro da empresa.
+     */
+    public function escolherDestinatario(Request $request, int $tarefa, RecadoPedidoPeloDono $recados): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'tipo'      => ['required', 'string', 'in:'.implode(',', DestinatariosDaEmpresa::TIPOS)],
+            'pessoa_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        try {
+            $t = $recados->escolher($businessId, $tarefa, (string) $dados['tipo'], (int) $dados['pessoa_id']);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['decisao' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
+        }
+
+        $nome = (string) (((array) $t->explicacao)['destinatario']['nome'] ?? '');
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Pronto: a mensagem vai para '.$nome.'. Confira o texto e aprove no cartão.']);
     }
 
     /**
@@ -502,7 +697,10 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Regra removida.']);
     }
 
-    /** Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498). Desligar = ativo false. */
+    /**
+     * Regra de envio sem perguntar, dentro dos limites do dono (ADR 0498). Desde a onda B é o
+     * degrau "faz e me avisa" do tipo, com os limites. Desligar = volta a "eu aprovo cada um".
+     */
     public function salvarRegraEnvio(Request $request, RegraDeEnvioDoDono $regraDeEnvio): RedirectResponse
     {
         $businessId = $this->empresaDoDono($request);
@@ -519,9 +717,24 @@ class MotorController extends Controller
             return back()->withErrors(['regra_envio' => $e->getMessage()]);
         }
 
-        return back()->with('status', ['success' => 1, 'msg' => $regra->ativo
+        return back()->with('status', ['success' => 1, 'msg' => $regra->degrau === Degrau::AVISA
             ? 'Regra ligada. O motor manda sozinho só o que cabe nos seus limites; o resto continua esperando você.'
             : 'Regra desligada. Toda mensagem volta a esperar a sua aprovação.']);
+    }
+
+    /**
+     * Depois da decisão: a tarefa do gerente dona do cartão anda na hora, e reposição aprovada vira
+     * tarefa. Falha aqui não desfaz a decisão (a rodada de 15 min recupera).
+     *
+     * @param  list<int>  $tarefaIds
+     */
+    private function tarefaDoGerenteAnda(int $businessId, array $tarefaIds): void
+    {
+        try {
+            app(TrabalhosDoGerente::class)->aposDecisao($businessId, $tarefaIds, CarbonImmutable::now());
+        } catch (\Throwable $e) {
+            Log::warning('forja.motor.gerente.apos_decisao_falhou', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
+        }
     }
 
     /** Empresa da sessão, e só para o dono dela (ou superadmin). */
@@ -563,6 +776,8 @@ class MotorController extends Controller
             'motivo'      => $t->motivo,
             'ciclo_data'  => $t->ciclo_data?->toDateString(),
             'decidida_em' => $t->decidida_em?->toIso8601String(),
+            'desfazer_ate' => $t->desfazer_ate?->isFuture() === true ? $t->desfazer_ate->toIso8601String() : null,
+            'lote_id'     => $t->lote_id,
             'conta'       => $e['conta'] ?? null,
             'mensagem'    => $mensagem,
             'estado'      => $estado,
@@ -585,8 +800,11 @@ class MotorController extends Controller
     protected function mensagemDoCartao(int $businessId, Tarefa $t): ?array
     {
         $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);
-        if ($acao === null || ! $acao->chegaAoCliente()) {
+        if (! ExecutorDeAcoes::mandaMensagem($acao)) {
             return null;
+        }
+        if ($acao instanceof MensagemAPessoaAcao) {
+            return $this->mensagemDoRecado($businessId, $t, $acao);
         }
         try {
             $p = $acao->preparar($businessId, $t);
@@ -616,6 +834,50 @@ class MotorController extends Controller
     }
 
     /**
+     * O cartão do recado a fornecedor, funcionário ou parceiro: para quem, o texto livre e a chave do
+     * tipo; ou a escolha da pessoa, quando a conversa achou mais de uma.
+     *
+     * @return array<string, mixed>
+     */
+    private function mensagemDoRecado(int $businessId, Tarefa $t, MensagemAPessoaAcao $acao): array
+    {
+        $chave = app(ChaveDeEnvio::class);
+        try {
+            $p = $acao->preparar($businessId, $t);
+        } catch (\Throwable $ex) {
+            Log::warning('forja.motor.cartao.preparar_falhou', ['business_id' => $businessId, 'tarefa_id' => $t->id, 'erro' => $ex->getMessage()]);
+
+            return ['status' => 'erro', 'motivo' => 'Não deu para montar a mensagem agora. Tente abrir a tela de novo.', 'para' => null];
+        }
+        $status = (string) ($p['status'] ?? 'dispensada');
+        if ($status === MensagemAPessoaAcao::ESCOLHER) {
+            return ['status' => $status, 'motivo' => $p['motivo'] ?? null, 'para' => null, 'candidatos' => $p['candidatos'] ?? [], 'livre' => true];
+        }
+        $tipo = (string) ($p['destinatario']['tipo'] ?? (((array) $t->explicacao)['destinatario']['tipo'] ?? ''));
+        if ($status !== 'pronto') {
+            return ['status' => $status, 'motivo' => $p['motivo'] ?? null, 'para' => $tipo !== '' ? $tipo : null, 'livre' => true];
+        }
+
+        return [
+            'status'       => 'pronto',
+            'canal'        => 'WhatsApp',
+            'destinatario' => self::destinatario((array) ($p['destinatario'] ?? [])),
+            'texto'        => (string) $p['mensagem'],
+            'hash'         => (string) $p['hash'],
+            'marca_link'   => null,
+            'valores'      => [],
+            'tom'          => 'padrao',
+            'na_lista'     => true, // recado não tem lista de ações: vale a chave do tipo
+            'limite'       => MensagemDoDono::LIMITE_CARACTERES,
+            'para'         => $tipo,
+            'para_rotulo'  => DestinatariosDaEmpresa::ROTULOS[$tipo] ?? $tipo,
+            'envio_ligado' => $chave->pessoaLigada($businessId, $tipo),
+            'livre'        => true,
+            'redigido_por' => (string) ($p['campos']['redigido_por'] ?? 'regra'),
+        ];
+    }
+
+    /**
      * O que ficou guardado na tarefa decidida: o texto que saiu (ou que sairia).
      *
      * @return array<string, mixed>|null
@@ -633,6 +895,8 @@ class MotorController extends Controller
             'destinatario' => self::destinatario((array) ($p['destinatario'] ?? [])),
             'texto'        => (string) $p['mensagem'],
             'editada'      => (bool) ($p['editada_pelo_dono'] ?? false),
+            'para'         => isset($p['destinatario']['tipo']) ? (string) $p['destinatario']['tipo'] : null,
+            'para_rotulo'  => isset($p['destinatario']['tipo']) ? (DestinatariosDaEmpresa::ROTULOS[(string) $p['destinatario']['tipo']] ?? null) : null,
         ];
     }
 
@@ -654,6 +918,14 @@ class MotorController extends Controller
         if ($acao === null) {
             return 'Aprovada. Esta ação não manda nada sozinha: é com você.';
         }
+        if ($acao instanceof MensagemAPessoaAcao) {
+            $tipo = (string) (ExecutorDeAcoes::json($t->getAttribute('preparado'))['destinatario']['tipo'] ?? (((array) $t->explicacao)['destinatario']['tipo'] ?? ''));
+            $estado = app(ChaveDeEnvio::class)->estadoParaPessoa($businessId, $tipo);
+
+            return $estado['ligado']
+                ? 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.'
+                : 'Aprovada. '.$estado['motivo'].' Nada sai até ligar.';
+        }
         if (! $acao->chegaAoCliente()) {
             return 'Aprovada. O rascunho é criado na próxima rodada.';
         }
@@ -665,7 +937,12 @@ class MotorController extends Controller
             return 'Aprovada. O envio ao cliente está desligado na sua empresa: nada vai para ele até você ligar.';
         }
 
-        return 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.';
+        $texto = 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.';
+        if ($t->desfazer_ate !== null) {
+            $texto .= ' Dá para desfazer até as '.$t->desfazer_ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i').'.';
+        }
+
+        return $texto;
     }
 
     /** @return array<string, mixed> */
@@ -682,6 +959,21 @@ class MotorController extends Controller
             'por_regra'        => RegraDeEnvioDoDono::chaveDeEmergenciaLigada(),
             'min_titulos'      => RegraDeEnvioDoDono::minimoTitulosPagos(),
         ];
+    }
+
+    /**
+     * As chaves do envio a fornecedores, funcionários e parceiros (onda B), para a tela.
+     *
+     * @return array{sistema: bool, tipos: list<array{tipo: string, rotulo: string, ligado: bool}>}
+     */
+    private function envioPessoasParaTela(int $businessId, ChaveDeEnvio $chave): array
+    {
+        $tipos = [];
+        foreach (ChaveDeEnvio::ROTULO_DAS_PESSOAS as $tipo => $rotulo) {
+            $tipos[] = ['tipo' => $tipo, 'rotulo' => $rotulo, 'ligado' => $chave->pessoaLigadaNaEmpresa($businessId, $tipo)];
+        }
+
+        return ['sistema' => $chave->sistemaPessoasLigado(), 'tipos' => $tipos];
     }
 
     /** "segunda a sexta, das 08:00 às 18:00", de `projectmgmt.motor.envio_horario`. */

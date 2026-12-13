@@ -28,6 +28,10 @@ use Modules\Forja\Services\Motor\Coletores\VendasColetor;
  *   ontem são comparadas com os mesmos dias do mesmo mês no ano passado e com a média dos
  *   mesmos dias nos 3 meses anteriores. Sem venda na mesma época do ano passado, a frase some.
  *   Os números entram em `numeros` e no texto da regra, então a conferência da IA vale para eles.
+ * - Segunda-feira (onda B): o resultado da semana passada em uma linha ({@see ResultadoDaSemana}),
+ *   logo depois do bom-dia; sem dado suficiente, a linha diz isso em vez de inventar número.
+ * - "Faz e me avisa" (onda B): o que o motor aprovou sozinho ontem, nos tipos em que o dono deixou,
+ *   vira uma linha do resumo. É o "me avisa".
  */
 final class ResumoDaManha
 {
@@ -42,6 +46,7 @@ final class ResumoDaManha
     public function __construct(
         private readonly RedatorDoResumo $redator,
         private readonly VendasColetor $vendas,
+        private readonly ResultadoDaSemana $semana,
     ) {}
 
     /** Null quando o motor está desligado para a empresa. */
@@ -80,7 +85,22 @@ final class ResumoDaManha
             $numeros += $this->numerosSazonais($businessId, $hoje);
         }
 
-        $textoRegra = self::textoDaRegra($hoje, $numeros, $tarefas->all(), $total);
+        $avisos = [];
+        if ($hoje->dayOfWeekIso === 1) {
+            $semana = $this->semana->calcular($businessId, $hoje);
+            $avisos[] = $semana['texto'];
+            if ($semana['a_mais'] !== null) {
+                $numeros['semana_a_mais'] = $semana['a_mais'];
+                $numeros['semana_cartoes'] = (float) $semana['cartoes'];
+            }
+        }
+        $sozinho = self::feitasSozinhoOntem($businessId, $hoje);
+        if ($sozinho > 0) {
+            $numeros['feitas_sozinho_ontem'] = (float) $sozinho;
+            $avisos[] = sprintf('Ontem o motor fez %d %s sozinho, nos tipos que você deixou em "Faz e me avisa". Veja em Decididas.', $sozinho, $sozinho === 1 ? 'cartão' : 'cartões');
+        }
+
+        $textoRegra = self::textoDaRegra($hoje, $numeros, $tarefas->all(), $total, $avisos);
         [$texto, $redigidoPor] = $this->talvezReescrever($businessId, $textoRegra);
 
         $dados = [
@@ -119,10 +139,14 @@ final class ResumoDaManha
      *
      * @param  array<string, float>  $numeros
      * @param  list<Tarefa>  $tarefas
+     * @param  list<string>  $avisos  linhas logo depois do bom-dia (resultado da semana, o que o motor fez sozinho)
      */
-    public static function textoDaRegra(CarbonImmutable $hoje, array $numeros, array $tarefas, int $total): string
+    public static function textoDaRegra(CarbonImmutable $hoje, array $numeros, array $tarefas, int $total, array $avisos = []): string
     {
         $linhas = ['Bom dia. Decisões de '.$hoje->format('d/m/Y').'.'];
+        foreach ($avisos as $aviso) {
+            $linhas[] = $aviso;
+        }
 
         $caixa = [];
         if (isset($numeros['inadimplencia_total'])) {
@@ -233,6 +257,27 @@ final class ResumoDaManha
         }
 
         return $saida;
+    }
+
+    /** Cartões que o motor aprovou sozinho ontem ("faz e me avisa"), da própria empresa. */
+    private static function feitasSozinhoOntem(int $businessId, CarbonImmutable $hoje): int
+    {
+        $inicio = CarbonImmutable::parse($hoje->subDay()->toDateString(), 'America/Sao_Paulo')->setTimezone((string) config('app.timezone', 'UTC'));
+        $fim = $inicio->addDay();
+        $n = 0;
+        $tarefas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::APROVADA)
+            ->where('decidida_em', '>=', $inicio)
+            ->where('decidida_em', '<', $fim)
+            ->get(['id', 'explicacao']);
+        foreach ($tarefas as $t) {
+            if (isset(((array) $t->explicacao)['aprovada_por_degrau'])) {
+                $n++;
+            }
+        }
+
+        return $n;
     }
 
     private static function objetivoLigado(?Politica $politica, string $objetivo): bool

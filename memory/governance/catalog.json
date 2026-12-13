@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1393,
-    "edges": 1889,
+    "nodes": 1394,
+    "edges": 1890,
     "by_node_type": {
       "module": 63,
       "table": 176,
       "adr": 178,
-      "component": 850,
+      "component": 851,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 859,
+      "hasComponent": 860,
       "dependsOn": 237,
       "delegatesTo": 189,
       "migratesTo": 1,
@@ -5237,6 +5237,13 @@
       "module": "Forja",
       "name": "ForjaController + Forja{Backlog,Changelog,Mcp,Quadro}Service + PrChecksResolver",
       "desc": "6 abas do loop Cowork"
+    },
+    {
+      "id": "component:Forja/GerenteController + TrabalhosDoGerente + RotinasDoDono + PaginaDasTarefas",
+      "type": "component",
+      "module": "Forja",
+      "name": "GerenteController + TrabalhosDoGerente + RotinasDoDono + PaginaDasTarefas",
+      "desc": "gerente de gabinete do motor (onda B, US-FORJA-014): tarefas de vários passos (forja_motor_trabalhos) com estado trabalhando, precisa de você, parado ou feito, na seção de /forja/motor e na página /forja/motor/tarefas; lembretes, rotinas e vigias pedidos na conversa (forja_motor_rotinas), disparados por forja:motor:gerente a cada 15 min. Só o dono da empresa; o que sai da empresa continua sendo cartão aprovado pelo dono"
     },
     {
       "id": "component:Forja/Http/Requests/StoreActorRequest · Database/Seeders/McpActorsSeeder · comandos mcp:seed-actors e mcp:rotate-token",
@@ -16412,6 +16419,12 @@
     {
       "from": "module:Forja",
       "to": "component:Forja/ForjaController + Forja{Backlog,Changelog,Mcp,Quadro}Service + PrChecksResolver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/GerenteController + TrabalhosDoGerente + RotinasDoDono + PaginaDasTarefas",
       "type": "hasComponent",
       "source": "contains"
     },

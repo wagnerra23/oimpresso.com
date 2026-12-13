@@ -174,6 +174,10 @@ Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
 # US-FORJA-014: avisos do motor no WhatsApp do dono (resumo, check-in, resposta)
 Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php
 Modules/Forja/Tests/Feature/Motor/MotorSugestoesTest.php
+# US-FORJA-014 onda B: gerente do motor (tarefas, lembretes, rotinas e vigias), tabelas sintéticas.
+Modules/Forja/Tests/Feature/Motor/MotorGerentePedidosTest.php
+Modules/Forja/Tests/Feature/Motor/MotorGerenteTarefasTest.php
+Modules/Forja/Tests/Feature/Motor/MotorGerenteRotinasTest.php
 tests/Feature/Form
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php

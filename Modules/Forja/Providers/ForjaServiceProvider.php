@@ -13,6 +13,7 @@ use Modules\Forja\Console\Commands\GenerateBriefCommand;
 use Modules\Forja\Console\Commands\SkillTierReviewCommand;
 use Modules\Forja\Console\Commands\SeedActorsCommand;
 use Modules\Forja\Console\Commands\Motor\MotorAvisoCelularCommand;
+use Modules\Forja\Console\Commands\Motor\MotorGerenteCommand;
 use Modules\Forja\Console\Commands\Motor\MotorCicloCommand;
 use Modules\Forja\Console\Commands\Motor\MotorExecutarCommand;
 use Modules\Forja\Console\Commands\Motor\MotorMetasCommand;
@@ -99,6 +100,7 @@ class ForjaServiceProvider extends ServiceProvider
                 // Avisos ao dono no WhatsApp (US-FORJA-014): de 15 em 15 min; resumo da manhã na hora
                 // do dono e check-in de 3 em 3 h (09h–22h, fuso da empresa). Desligado por empresa.
                 MotorAvisoCelularCommand::class,
+                MotorGerenteCommand::class,
             ]);
         }
 

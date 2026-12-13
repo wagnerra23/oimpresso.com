@@ -24,6 +24,19 @@
 // toque manda a pergunta. A resposta pode trazer botões (`acoes`) que só levam ao cartão (onde
 // se aprova, vendo a mensagem exata), a outra pergunta ou à conferência. Cada cartão mostra o
 // próximo passo, e o filtro "Só o que precisa de mim" esconde o que o motor acompanha sozinho.
+//
+// Onda B do gerente de gabinete: no topo, o resultado da semana passada em uma linha (contra o
+// grupo de controle); "Dá para desfazer" mostra as aprovações que ainda esperam os primeiros
+// minutos, com o tempo que falta; "Quanto o motor faz sozinho" é o degrau de confiança de cada
+// tipo de tarefa, que só o dono muda (o motor no máximo sugere).
+// Gerente (onda B): "Tarefas do gerente" resume o trabalho de vários passos que ele toca sozinho
+// (as quatro contagens e as 3 que esperam o dono) e leva à página própria, /forja/motor/tarefas,
+// com a lista em seções e o detalhe de cada tarefa. "Lembretes, rotinas e vigias" lista o que o dono pediu na conversa, com
+// pausar e apagar. Criar é só pela conversa; o que sai da empresa continua sendo cartão.
+// Recado a fornecedor, funcionário ou parceiro (onda B): pedido na conversa ("avisa o João que a
+// OS 123 atrasou") ou nascido de uma ação do motor (cotação do rascunho de compra), usa o mesmo
+// cartão, com para quem e o texto editável. Cada tipo de pessoa tem a sua chave de envio
+// (`envioPessoas`), separada da do cliente e desligada até o dono ligar.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -37,20 +50,32 @@ import { Textarea } from '@/Components/ui/textarea';
 import CartaoProposta from './_components/CartaoProposta';
 import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular';
 import EnvioAoCliente from './_components/EnvioAoCliente';
+import EnvioAPessoas from './_components/EnvioAPessoas';
 import RegrasDoDono from './_components/RegrasDoDono';
+import RotinasDoDono from './_components/RotinasDoDono';
+import TarefasDoGerente from './_components/TarefasDoGerente';
 import RelatorioMensal, { type RelatorioMensalDados } from './_components/RelatorioMensal';
+import DegrausDeConfianca from './_components/DegrausDeConfianca';
+import JanelaDeDesfazer, { DesfazerNoCartao } from './_components/JanelaDeDesfazer';
+import ResultadoDaSemana from './_components/ResultadoDaSemana';
 import {
   brl,
   ROTULO_OBJETIVO,
   VARIANTE_ESTADO,
   type AcaoDaConversa,
   type Cartao,
+  type DegrauDoTipo,
   type Envio,
+  type EnvioPessoas,
   type ItemDoLote,
+  type JanelaDeDesfazer as Janela,
   type MotivoRecusa,
   type RegraCliente,
   type RegraEnvio,
+  type ResultadoDaSemana as Semana,
+  type RotinaDoDono,
   type Sugestao,
+  type TrabalhoDoGerente,
 } from './_components/tipos';
 
 type Medida = { medidas: number; sucessos: number; recuperado: number };
@@ -94,6 +119,8 @@ type Props = {
   aprendizado: { tratado: Medida; controle: Medida };
   envioLigado: boolean;
   envio: Envio;
+  // Chaves do envio de recados por tipo de pessoa (opcional: telas antigas não mandam).
+  envioPessoas?: EnvioPessoas;
   regrasCliente: RegraCliente[];
   regrasEnvio: RegraEnvio[];
   motivosRecusa: MotivoRecusa[];
@@ -101,6 +128,11 @@ type Props = {
   sugestoes?: Sugestao[];
   relatorio: RelatorioMensalDados | null;
   avisoCelular?: AvisoCelular;
+  desfazer?: Janela[];
+  degraus?: DegrauDoTipo[];
+  semana?: Semana | null;
+  trabalhos?: TrabalhoDoGerente[];
+  rotinas?: RotinaDoDono[];
 };
 
 const STATUS: Record<string, string> = {
@@ -126,6 +158,8 @@ const rotuloFonte = (f: Fonte) => {
   if (f.tipo === 'regra') return `regra #${f.id}`;
   if (f.tipo === 'titulos') return 'títulos vencidos a receber';
   if (f.tipo === 'conferencia') return 'conferência das cobranças';
+  if (f.tipo === 'trabalho') return `tarefa do gerente #${f.id}`;
+  if (f.tipo === 'rotina') return `lembrete, rotina ou vigia #${f.id}`;
   return `${f.tipo} ${f.id}`;
 };
 
@@ -414,6 +448,7 @@ export default function MotorIndex({
   aprendizado,
   envioLigado,
   envio,
+  envioPessoas,
   regrasCliente,
   regrasEnvio,
   motivosRecusa,
@@ -421,6 +456,11 @@ export default function MotorIndex({
   sugestoes,
   relatorio,
   avisoCelular,
+  desfazer,
+  degraus,
+  semana,
+  trabalhos,
+  rotinas,
 }: Props) {
   const desvio = caixa.desvio;
   const t = aprendizado.tratado;
@@ -458,7 +498,11 @@ export default function MotorIndex({
 
   // "Só o que precisa de mim": esconde o que o motor acompanha sozinho. Ligado por padrão
   // quando há algo pendente; a escolha do dono fica na URL e no navegador.
-  const pendentes = propostas.length > 0 || decididas.some((c) => c.estado?.precisa_de_voce);
+  const tarefasDoGerente = trabalhos ?? [];
+  const pendentes =
+    propostas.length > 0 ||
+    decididas.some((c) => c.estado?.precisa_de_voce) ||
+    tarefasDoGerente.some((t) => t.estado === 'precisa_de_voce');
   const [soQuePrecisa, setSoQuePrecisa] = useState<boolean>(() => filtroInicial(pendentes));
   const mudarSoQuePrecisa = (ligado: boolean) => {
     setSoQuePrecisa(ligado);
@@ -479,6 +523,10 @@ export default function MotorIndex({
   const aoResponder = (troca: Troca) => {
     const faltando = (troca.acoes ?? []).some((a) => a.tipo === 'ver_cartao' && !idsNaTela.has(a.tarefa));
     if (faltando) router.reload({ only: ['propostas', 'decididas', 'objetivos', 'sugestoes'] });
+    // Pedido ao gerente (tarefa, lembrete, rotina, vigia): a lista dele aparece na hora.
+    if (troca.fontes.some((f) => f.tipo === 'trabalho' || f.tipo === 'rotina')) {
+      router.reload({ only: ['trabalhos', 'rotinas', 'propostas', 'decididas', 'objetivos'] });
+    }
   };
   const conversaEstado = useConversa(conversa ?? [], aoResponder);
   const perguntasProntas = sugestoes ?? [];
@@ -555,6 +603,8 @@ export default function MotorIndex({
           }
         />
 
+        <ResultadoDaSemana semana={semana} />
+
         <CartaoResumo resumo={resumo} />
 
         <PerguntasProntas sugestoes={perguntasProntas} aguardando={conversaEstado.aguardando} onEscolher={perguntarDoTopo} />
@@ -566,7 +616,12 @@ export default function MotorIndex({
           </p>
         )}
 
+        <JanelaDeDesfazer janelas={desfazer ?? []} />
+
         <EnvioAoCliente envio={envio} regras={regrasEnvio ?? []} />
+        {envioPessoas && <EnvioAPessoas envio={envioPessoas} horario={envio.horario} />}
+
+        <DegrausDeConfianca degraus={degraus ?? []} propostas={propostas} />
 
         {avisoCelular && <AvisoNoCelular aviso={avisoCelular} />}
 
@@ -707,6 +762,7 @@ export default function MotorIndex({
                     <p className="text-xs text-muted-foreground">{c.estado?.detalhe ?? c.motivo}</p>
                   )}
                   {c.estado?.proximo && <p className="text-xs">Próximo passo: {c.estado.proximo}</p>}
+                  {c.desfazer_ate && <DesfazerNoCartao tarefa={c.id} ate={c.desfazer_ate} />}
                   {c.mensagem?.texto && (
                     <details className="text-xs text-muted-foreground">
                       <summary className="cursor-pointer">
@@ -730,6 +786,16 @@ export default function MotorIndex({
             )}
           </section>
         )}
+
+        <TarefasDoGerente
+          trabalhos={tarefasDoGerente}
+          onVerCartao={(id) => {
+            recarregou.current = false;
+            setAlvo(id);
+          }}
+        />
+
+        <RotinasDoDono rotinas={rotinas ?? []} />
 
         <RegrasDoDono regras={regrasCliente ?? []} />
 
