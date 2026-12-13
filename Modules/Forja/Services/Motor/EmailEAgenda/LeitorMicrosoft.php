@@ -67,8 +67,8 @@ class LeitorMicrosoft implements LeitorDoProvedor
                     ];
                 }
                 $voltas++;
-                $proximo = self::doGraph($r->json('@odata.nextLink'));
-                $delta = self::doGraph($r->json('@odata.deltaLink'));
+                $proximo = self::doGraph(self::campoOdata($r, 'nextLink'));
+                $delta = self::doGraph(self::campoOdata($r, 'deltaLink'));
                 if ($delta !== null) {
                     $novos['ms_'.$pasta] = $delta;
                     $link = null;
@@ -129,8 +129,8 @@ class LeitorMicrosoft implements LeitorDoProvedor
                 $eventos[] = ['id' => $id, 'titulo' => isset($e['subject']) ? (string) $e['subject'] : null, 'inicio' => $comeca, 'fim' => $termina, 'dia_inteiro' => $diaInteiro];
             }
             $voltas++;
-            $proximo = self::doGraph($r->json('@odata.nextLink'));
-            $delta = self::doGraph($r->json('@odata.deltaLink'));
+            $proximo = self::doGraph(self::campoOdata($r, 'nextLink'));
+            $delta = self::doGraph(self::campoOdata($r, 'deltaLink'));
             if ($delta !== null) {
                 $novo = $delta;
                 $link = null;
@@ -152,6 +152,17 @@ class LeitorMicrosoft implements LeitorDoProvedor
     public static function doGraph(mixed $link): ?string
     {
         return is_string($link) && str_starts_with($link, self::GRAPH.'/') ? $link : null;
+    }
+
+    /**
+     * `@odata.nextLink` / `@odata.deltaLink` têm ponto no nome: `$r->json('@odata.x')` usa a notação
+     * de ponto do data_get e procura `['@odata']['x']`, que não existe. Lê a chave inteira.
+     */
+    private static function campoOdata(Response $r, string $campo): mixed
+    {
+        $json = $r->json();
+
+        return is_array($json) ? ($json['@odata.'.$campo] ?? null) : null;
     }
 
     private function get(string $token, string $url, string $prefer): Response
