@@ -196,11 +196,11 @@ class NFeEntradaService {
 
 			$stdProd->uCom = $i->product->unit->short_name;
 			$stdProd->qCom = $i->quantity;
-			$stdProd->vUnCom = $this->format($i->purchase_price);
+			$stdProd->vUnCom = $this->format($i->purchase_price, 10); // UC-V424: o leiaute aceita até 10 casas no unitário
 			$stdProd->vProd = $this->format(($i->quantity * $i->purchase_price));
 			$stdProd->uTrib = $i->product->unit->short_name;
 			$stdProd->qTrib = $i->quantity;
-			$stdProd->vUnTrib = $this->format($i->purchase_price);
+			$stdProd->vUnTrib = $this->format($i->purchase_price, 10);
 			$stdProd->indTot = 1;
 			$somaProdutos += ($i->quantity * $i->purchase_price);
 

@@ -1607,3 +1607,17 @@ Valor: nada muda em valor, estoque ou pagamento; a conversão continua a do UC-V
 - **E** a soma das linhas (quantidade × preço com desconto) bate com o total gravado.
 
 Valor: muda só o que número nativo grava: antes 1.125 → 1125, 12.345 → 12345, 3.333 → 3333, 1234.567 → 1234567; depois igual ao enviado. Número com 1, 2 ou 4+ casas já gravava certo e não muda. Dado já gravado não é corrigido aqui: a lista das linhas suspeitas vem antes, para o [W] ver.
+
+## UC-V424 · Preço unitário guarda até 10 casas, como a NF-e
+
+**Status:** 🧪 — passo 2c do `GraficaVirtualJornadaTest.php` (UC-V421), obrigatório: grava 1,1234 × 12,3456789012 pela V3 e confere as 10 casas no banco e a escala das colunas de preço da venda e da compra. NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pergunta do [W] (13/12/2026) — "até quantas casas decimais? Isso é importante na nota de importação". O leiaute da NF-e aceita 4 casas em qCom/qTrib e 10 em vUnCom/vUnTrib; o banco guardava o preço unitário da venda e da compra com 4 (decimal(22,4)) e a NF-e de entrada própria saía com o unitário em 2 casas.
+
+- **Dado** uma linha com quantidade de 4 casas e preço unitário de 10 casas (unitário convertido de moeda estrangeira, como numa nota de importação),
+- **Quando** a V3 grava (`POST /pos`) ou a compra grava a linha,
+- **Então** o preço unitário fica com as 10 casas (`transaction_sell_lines.unit_price_before_discount/unit_price/unit_price_inc_tax` e `purchase_lines.pp_without_discount/purchase_price/purchase_price_inc_tax` em decimal(28,10)).
+- **E** a quantidade continua com 4 casas, o limite da NF-e.
+- **E** a NF-e de entrada própria (`NFeEntradaService`) leva o unitário com 10 casas em vUnCom e vUnTrib; vProd continua com 2.
+
+Valor: nenhum valor gravado muda — as colunas só ganham casas à direita (as 18 casas inteiras de antes ficam). Linhas novas com mais de 4 casas no unitário deixam de ser arredondadas. Não cobre a NF-e de importação com DI e adições, que o oimpresso ainda não emite.
