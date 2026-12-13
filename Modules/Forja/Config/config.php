@@ -71,8 +71,18 @@ return [
         // Degraus de confiança (onda B): depois de N aprovações seguidas do dono sem editar e sem
         // recusar, a tela SUGERE subir o degrau daquele tipo de tarefa. Nunca sobe sozinho.
         'degrau_sugestao_aprovacoes' => 10,
-        // "Já falei com ele" na recusa: o cliente fica sem essa ação por N dias.
-        'silencio_ja_falei_dias' => 14,
+        // "Já falei com ele" (na recusa ou na conversa, onda C): o motor não propõe nada que mande
+        // algo a essa pessoa por N dias. É o padrão; o dono escolhe outro na memória do gerente.
+        'silencio_ja_falei_dias' => 7,
+        // "Cedo demais" na recusa (onda C): cada recusa assim nos últimos N dias tira uma fatia da
+        // chance daquele tipo de cartão naquela faixa, nunca abaixo do piso (nunca zera). Fica fora
+        // dos pesos medidos e do grupo de controle.
+        'cedo_demais_dias'  => 90,
+        'cedo_demais_queda' => 0.15,
+        'cedo_demais_piso'  => 0.5,
+        // O mesmo cartão recusado com "cedo demais" não volta enquanto estiver na mesma faixa de
+        // atraso (até N dias): o "mais tarde" do dono é a próxima faixa.
+        'cedo_demais_adia_dias' => 30,
         'envio_intervalo_horas' => 48,   // nunca abaixo de 24 entre mensagens ao mesmo cliente
         'envio_horario'         => ['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00'],
         // Avisos ao DONO no WhatsApp dele (US-FORJA-014), pelo canal de WhatsApp da própria empresa:
