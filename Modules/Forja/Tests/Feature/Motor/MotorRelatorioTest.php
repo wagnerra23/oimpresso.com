@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Forja\Entities\Motor\Relatorio;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\RelatorioMensal;
+use Modules\Forja\Services\Motor\ResultadoDaSemana;
 
 uses(Tests\TestCase::class);
 
@@ -17,6 +18,7 @@ uses(Tests\TestCase::class);
  * Empresas 1 e 2 — nunca a 4, que é produção. Os números vêm dos resultados medidos
  * no mês; ganho e R$ atribuível só aparecem com ao menos 10 casos em cada grupo.
  * Era-sqlite: tabelas do motor pelas próprias migrations; só roda no sqlite :memory:.
+ * Onda B (UC-MOTOR-189): o resultado da semana em uma linha sai da mesma base.
  */
 function relatorioMotorMigrations(): array
 {
@@ -222,3 +224,65 @@ it('UC-MOTOR-78 · a tela recebe o relatório no formato do componente', functio
 it('UC-MOTOR-79 · relatório exige empresa', function () {
     app(RelatorioMensal::class)->gerar(0, CarbonImmutable::parse('2026-11-01'));
 })->throws(InvalidArgumentException::class);
+
+// ── Onda B: resultado da semana em uma linha ───────────────────────────────────
+
+function relatorioMotorSemana(int $biz, string $hoje = '2026-12-14'): array
+{
+    return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(ResultadoDaSemana::class)->calcular($biz, CarbonImmutable::parse($hoje)));
+}
+
+it('UC-MOTOR-189 · a semana passada em uma linha: quanto o motor trouxe a mais que o controle, em quantos cartões', function () {
+    // Controle dos últimos 90 dias: 10 casos, 4 deram certo com 300 cada → 120 por caso.
+    relatorioMotorCasos(1, 'cobrar_cliente', Tarefa::GRUPO_CONTROLE, 10, 4, 300, '2026-11-20');
+    // Semana de 07/12 a 13/12: 5 tratados, 4 deram certo com 500 cada → 2000 no total.
+    relatorioMotorCasos(1, 'cobrar_cliente', Tarefa::GRUPO_TRATADO, 5, 4, 500, '2026-12-09');
+    // Fora da semana (antes e no próprio dia): não entram.
+    relatorioMotorCasos(1, 'cobrar_cliente', Tarefa::GRUPO_TRATADO, 3, 3, 900, '2026-12-06');
+    relatorioMotorCasos(1, 'cobrar_cliente', Tarefa::GRUPO_TRATADO, 2, 2, 900, '2026-12-14');
+    // Tipo sem controle suficiente: fica de fora, e a linha diz.
+    relatorioMotorCasos(1, 'lembrar_orcamento', Tarefa::GRUPO_TRATADO, 2, 2, 700, '2026-12-10');
+    // Outra empresa, mesma semana: não entra.
+    relatorioMotorCasos(2, 'cobrar_cliente', Tarefa::GRUPO_TRATADO, 9, 9, 5000, '2026-12-09');
+
+    $s = relatorioMotorSemana(1);
+
+    expect($s['inicio'])->toBe('2026-12-07')
+        ->and($s['fim'])->toBe('2026-12-13')
+        ->and($s['suficiente'])->toBeTrue()
+        ->and($s['a_mais'])->toEqual(1400.0) // 2000 − 5 × 120
+        ->and($s['cartoes'])->toBe(5)
+        ->and($s['sem_base'])->toBe(2)
+        ->and($s['texto'])->toStartWith('Na semana passada (07/12 a 13/12), o motor trouxe ')
+        ->and($s['texto'])->toContain('a mais que o grupo de controle, em 5 cartões aprovados.')
+        ->and($s['texto'])->toContain('2 cartões ficaram de fora: o grupo de controle desse tipo ainda é pequeno.');
+
+    // Qualquer dia da semana seguinte olha a mesma semana fechada.
+    expect(relatorioMotorSemana(1, '2026-12-17')['a_mais'])->toEqual(1400.0);
+});
+
+it('UC-MOTOR-189 · sem dado suficiente, a linha diz isso em vez de inventar número', function () {
+    $vazia = relatorioMotorSemana(1);
+    expect($vazia['suficiente'])->toBeFalse()
+        ->and($vazia['a_mais'])->toBeNull()
+        ->and($vazia['cartoes'])->toBe(0)
+        ->and($vazia['texto'])->toBe('Na semana passada (07/12 a 13/12), nenhum cartão aprovado teve o resultado medido ainda: sem número para comparar com o grupo de controle.');
+
+    // Tratados medidos, mas o controle ainda tem menos de 10 casos.
+    relatorioMotorCasos(1, 'cobrar_cliente', Tarefa::GRUPO_CONTROLE, 9, 3, 300, '2026-11-20');
+    relatorioMotorCasos(1, 'cobrar_cliente', Tarefa::GRUPO_TRATADO, 1, 1, 500, '2026-12-08');
+    $pequena = relatorioMotorSemana(1);
+    expect($pequena['suficiente'])->toBeFalse()
+        ->and($pequena['a_mais'])->toBeNull()
+        ->and($pequena['texto'])->toContain('1 cartão aprovado teve o resultado medido, mas o grupo de controle ainda é pequeno (menos de 10 casos por tipo)')
+        ->and($pequena['texto'])->not->toContain('R$');
+
+    // Controle velho (mais de 90 dias antes do fim da semana) não conta como base.
+    relatorioMotorCasos(1, 'cobrar_cliente', Tarefa::GRUPO_CONTROLE, 5, 5, 300, '2026-08-01');
+    expect(relatorioMotorSemana(1)['suficiente'])->toBeFalse();
+
+    // Linha negativa, no singular: o controle trouxe mais.
+    expect(ResultadoDaSemana::texto(CarbonImmutable::parse('2026-12-07'), CarbonImmutable::parse('2026-12-13'), -50.0, 1, 0))
+        ->toContain('a menos que o grupo de controle, em 1 cartão aprovado.')
+        ->and(fn () => app(ResultadoDaSemana::class)->calcular(0, CarbonImmutable::parse('2026-12-14')))->toThrow(InvalidArgumentException::class);
+});
