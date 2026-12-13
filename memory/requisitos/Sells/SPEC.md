@@ -1804,7 +1804,7 @@ A gráfica vende por medida (peças × altura × largura). A V3 já calculava a 
 
 **Testado em:** `Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php` (covers US-SELL-082)
 
-> owner: wagner · priority: p0 · estimate: 12h · status: doing · type: story · origin: nucleo-grafica-v3-f2
+> owner: wagner · priority: p0 · estimate: 12h · status: done · type: story · origin: nucleo-grafica-v3-f2
 > blocked_by: — (as medidas vêm da frente F1, `sell_line_producao`; sem ela a OS nasce sem medidas)
 
 Medido antes: a venda gravada pela V3 entrava no `venda_com_producao`, que nunca gera OS do PCP (`CriarOsDaVenda::deveCriar` recusa processo legado), e o "1 OS por produto" da venda criava `ServiceOrder` da OficinaAuto, que exige veículo — errado para gráfica.
@@ -1846,7 +1846,7 @@ A venda da gráfica acontece na Venda V3 e a OS dela é a ordem do PCP (`pcp_ord
 
 **Testado em:** `tests/Feature/Sells/SellsFaturarReceberContratoTest.php` (covers US-SELL-084, lane `PHP / Pest (Sells · MySQL)`)
 
-> owner: wagner · priority: p1 · estimate: 8h · status: doing · type: story · origin: nucleo-grafica-v3-2026-12-13
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story · origin: nucleo-grafica-v3-2026-12-13
 > blocked_by: —
 
 Na gráfica a venda nasce na Venda V3 e segue pela produção até a entrega. Faltava, na própria venda, ver o que impede a nota e quanto falta receber: a conferência existia só na tela da OS da Comunicação Visual (`ProntidaoDoFaturamento`, US-COMVIS-027). Aqui ela é portada para a venda; saem o interruptor por empresa e a criação da venda pela OS, porque na V3 a venda já existe.

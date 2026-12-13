@@ -8,6 +8,7 @@ status: draft
 last_validated: "2026-11-09"
 parent_module: Producao
 related_adrs: [93, 358, 431]
+related_us: [US-SELL-082]
 alcance:
   rota: /producao/roteiros
   rota_nome: producao.roteiros.index
