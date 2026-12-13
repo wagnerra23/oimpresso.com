@@ -17,6 +17,7 @@ use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
 use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
 use Modules\Forja\Services\Motor\Gerente\InterpretadorDePedidos;
 use Modules\Forja\Services\Motor\Gerente\PedidoAoGerente;
+use Modules\Forja\Services\Motor\Memoria\MemoriaPelaConversa;
 use Modules\Forja\Services\Motor\Recados\RecadoPedidoPeloDono;
 
 /**
@@ -63,7 +64,7 @@ class ConversaComDono
 
     public const LIMITE_POR_HORA = 30;
 
-    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'degrau', 'cobrar', 'recado', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda', 'tarefa', 'lembrete', 'rotina', 'vigia'];
+    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'degrau', 'cobrar', 'recado', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda', 'tarefa', 'lembrete', 'rotina', 'vigia', 'memoria_lembrar', 'memoria_esquecer', 'memoria_ver', 'ja_falei'];
 
     /** Quantos botões, no máximo, acompanham uma resposta. */
     public const LIMITE_ACOES = 4;
@@ -180,6 +181,7 @@ class ConversaComDono
             'prioridades'      => $this->prioridades($businessId),
             'sinais'           => $this->sinais($businessId, $texto),
             'tarefa', 'lembrete', 'rotina', 'vigia' => app(PedidoAoGerente::class)->atender($businessId, $pergunta, $userId, $criaParaODono),
+            'memoria_lembrar', 'memoria_esquecer', 'memoria_ver', 'ja_falei' => app(MemoriaPelaConversa::class)->responder($intencao, $businessId, $pergunta, $hoje, $userId, $criaParaODono),
             default            => [self::ajuda(), []],
         };
         $resposta = $r[0];
@@ -205,6 +207,12 @@ class ConversaComDono
     {
         $t = self::normalizar($pergunta);
 
+        // Memória do dono antes de tudo (onda C): "lembra que ..." não é lembrete e "lembra que
+        // nunca cobrar antes das 9h" não é "não cobrar"; "já falei com o João" não é pedido de cobrança.
+        $daMemoria = MemoriaPelaConversa::intencao($t);
+        if ($daMemoria !== null) {
+            return $daMemoria;
+        }
         // Degrau primeiro: "faz as cobranças e me avisa" tem "me avisa", que o gerente leria como vigia.
         // A frase do degrau é estreita (faz e me avisa / aprovo em lote / aprovo cada um + tipo de tarefa).
         if (DegrausDeConfianca::pedidoDeDegrau($t) !== null && DegrausDeConfianca::tipoDaFrase($t) !== null) {
@@ -858,7 +866,7 @@ class ConversaComDono
     /** @return array{0: string, 1: string} texto e quem redigiu */
     private function talvezReescrever(int $businessId, string $intencao, string $textoRegra): array
     {
-        if (! (bool) config('projectmgmt.motor.conversa_ia', false) || in_array($intencao, PedidoAoGerente::INTENCOES, true)) {
+        if (! (bool) config('projectmgmt.motor.conversa_ia', false) || in_array($intencao, PedidoAoGerente::INTENCOES, true) || in_array($intencao, MemoriaPelaConversa::INTENCOES, true)) {
             // Pedido ao gerente: a confirmação ("sexta às 9h eu te lembro...") vai do jeito da regra.
             return [$textoRegra, Conversa::REGRA];
         }

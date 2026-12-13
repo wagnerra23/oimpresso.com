@@ -38,9 +38,11 @@ interface ConversaDoMotor
     /**
      * Intenções da conversa do motor que CRIAM ou MUDAM algo: proposta de cobrança, regra "não
      * cobrar", cartão de mensagem a fornecedor, funcionário ou parceiro (onda B) e o degrau de
-     * confiança de um tipo de tarefa ("faz e me avisa", onda B). Fora da Jana.
+     * confiança de um tipo de tarefa ("faz e me avisa", onda B). Fora da Jana. Onda C: a memória do
+     * dono ("lembra que", "esquece", "já falei com ele") também: a Jana LÊ a memória
+     * ("o que você sabe de mim?") mas nunca escreve nela.
      */
-    public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar', 'degrau', 'recado'];
+    public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar', 'degrau', 'recado', 'memoria_lembrar', 'memoria_esquecer', 'ja_falei'];
 
     /**
      * Intenções de pedido ao gerente (onda B), atendidas também pelo chat: lembrete, rotina, vigia e
