@@ -265,8 +265,17 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
 
     // ── Vigia do que sairia para fora (passo 9). Nada é enviado de verdade: tudo é registrado. ──
     $saidas = [];
-    Http::fake(function ($request) use (&$saidas) {
-        $saidas[] = 'HTTP '.$request->method().' '.parse_url($request->url(), PHP_URL_HOST);
+    $internos = [];
+    // O render das telas Inertia chama o servidor de SSR local (config inertia.ssr.url): é a própria
+    // aplicação, não sai da casa. Fica anotado à parte; qualquer outra chamada HTTP conta como saída.
+    $ssr = rtrim((string) config('inertia.ssr.url'), '/');
+    Http::fake(function ($request) use (&$saidas, &$internos, $ssr) {
+        $url = $request->url();
+        if ($ssr !== '' && str_starts_with($url, $ssr)) {
+            $internos[] = 'SSR do Inertia';
+        } else {
+            $saidas[] = 'HTTP '.$request->method().' '.parse_url($url, PHP_URL_HOST).parse_url($url, PHP_URL_PATH);
+        }
 
         return Http::response('', 599);
     });
@@ -613,13 +622,22 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
     });
 
     // ── 9. Nada saiu para fora ───────────────────────────────────────────────────────────────────
-    $m->passo('9', 'Nada saiu para fora (WhatsApp, e-mail, HTTP, NF-e, NFS-e)', 300, 20, true, [], function (GraficaVirtualMedidor $p) use (&$saidas, &$jobs, $notas, $nfeAntes, $nfseAntes) {
-        $contagem = array_count_values($jobs);
-        $p->nota('jobs: '.($contagem === [] ? 'nenhum' : implode(', ', array_map(fn ($k, $v) => "{$k}×{$v}", array_keys($contagem), $contagem))));
+    $m->passo('9', 'Nada saiu para fora (WhatsApp, e-mail, HTTP, NF-e, NFS-e)', 300, 20, true, [], function (GraficaVirtualMedidor $p) use (&$saidas, &$internos, &$jobs, $notas, $nfeAntes, $nfseAntes) {
+        $vezes = fn (array $lista) => implode(', ', array_map(fn ($k, $v) => "{$k}×{$v}", array_keys(array_count_values($lista)), array_count_values($lista)));
+        $p->nota('jobs: '.($jobs === [] ? 'nenhum' : $vezes($jobs)));
+        if ($internos !== []) {
+            $p->nota('chamadas internas: '.$vezes($internos));
+        }
+        // O gatilho da NFC-e (EmitirNfceAoFinalizarVenda) roda em toda venda gravada e para sozinho:
+        // orçamento, venda a prazo ou emissão automática desligada. O que não pode rodar é o job que emite.
+        if (in_array('EmitirNfceAoFinalizarVenda', $jobs, true)) {
+            $p->nota('o gatilho da NFC-e rodou e parou (venda a prazo; emissão automática desligada)');
+        }
         expect($saidas)->toBe([], 'saiu para fora: '.implode(', ', $saidas));
         Mail::assertNothingOutgoing();
         Notification::assertNothingSent();
-        $suspeitos = array_values(array_filter($jobs, fn ($j) => preg_match('/nfe|nfse|danfe|whats|mail|sms|notific|cobranca|mensagem/i', $j) === 1));
+        $suspeitos = array_values(array_filter($jobs, fn ($j) => $j !== 'EmitirNfceAoFinalizarVenda'
+            && preg_match('/nfe|nfce|nfse|danfe|whats|mail|sms|notific|cobranca|mensagem|enviar/i', $j) === 1));
         expect($suspeitos)->toBe([], 'job de envio rodou: '.implode(', ', $suspeitos));
         expect($notas('nfe_emissoes'))->toBe($nfeAntes, 'NF-e emitida')->and($notas('nfse_emissoes'))->toBe($nfseAntes, 'NFS-e emitida');
     });
