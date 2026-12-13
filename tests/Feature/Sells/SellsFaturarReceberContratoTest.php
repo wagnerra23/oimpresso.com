@@ -181,18 +181,23 @@ it('UC-SH-11 · a linha da produção só aparece com OS do PCP e fica pronta co
     $etapa = fn (string $key) => (int) DB::table('sale_process_stages')->insertGetId(['process_id' => $proc, 'key' => $key,
         'name' => $key, 'created_at' => now(), 'updated_at' => now()]);
     [$emProducao, $concluida, $cancelada] = [$etapa('em_producao'), $etapa('concluida'), $etapa('cancelada')];
-    $linha2 = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $this->venda,
-        'product_id' => $this->produto->productId, 'variation_id' => $this->produto->variations[0]['variation_id'],
-        'quantity' => 1, 'unit_price' => 0, 'unit_price_inc_tax' => 0, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
-    $linha3 = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $this->venda,
-        'product_id' => $this->produto->productId, 'variation_id' => $this->produto->variations[0]['variation_id'],
-        'quantity' => 1, 'unit_price' => 0, 'unit_price_inc_tax' => 0, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
-    $os = fn (int $linha, int $etapaId) => (int) DB::table('pcp_ordens')->insertGetId(['business_id' => $this->biz,
-        'transaction_id' => $this->venda, 'transaction_sell_line_id' => $linha, 'product_id' => $this->produto->productId,
+    // Um produto por linha: no MySQL a venda não aceita o mesmo produto+variação duas vezes (uk_tsl_dup_prevent).
+    $novaLinha = function (): array {
+        $produto = EstoqueFixture::singleProduct($this->biz, false);
+        $id = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $this->venda,
+            'product_id' => $produto->productId, 'variation_id' => $produto->variations[0]['variation_id'],
+            'quantity' => 1, 'unit_price' => 0, 'unit_price_inc_tax' => 0, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
+
+        return [$id, $produto->productId];
+    };
+    [$linha2, $produto2] = $novaLinha();
+    [$linha3, $produto3] = $novaLinha();
+    $os = fn (int $linha, int $produtoId, int $etapaId) => (int) DB::table('pcp_ordens')->insertGetId(['business_id' => $this->biz,
+        'transaction_id' => $this->venda, 'transaction_sell_line_id' => $linha, 'product_id' => $produtoId,
         'quantidade' => 1, 'current_stage_id' => $etapaId, 'created_at' => now(), 'updated_at' => now()]);
-    $a = $os($this->linha, $concluida);
-    $b = $os($linha2, $emProducao);
-    $os($linha3, $cancelada); // cancelada não conta
+    $a = $os($this->linha, $this->produto->productId, $concluida);
+    $b = $os($linha2, $produto2, $emProducao);
+    $os($linha3, $produto3, $cancelada); // cancelada não conta
 
     $i = sfrItens($this->prontidao->daVenda($this->biz, $this->venda));
     expect($i['os_producao']['ok'])->toBeFalse()
@@ -357,9 +362,10 @@ it('UC-SH-15 · "Receber" é a baixa do Financeiro: 25,00 de 60,00 deixa 35,00 e
         ->assertRedirect();
 
     $depois = sfrGet($this, $financeiro, $this->venda)->assertOk()->json('data.recebivel');
+    // Pelo JSON, 35.0 chega como 35: compara como número decimal.
     expect($depois['situacao'])->toBe('a_receber')
-        ->and($depois['valor_aberto'])->toBe(35.0)   // 60,00 − 25,00 à mão
-        ->and($depois['valor_recebido'])->toBe(25.0)
+        ->and((float) $depois['valor_aberto'])->toBe(35.0)   // 60,00 − 25,00 à mão
+        ->and((float) $depois['valor_recebido'])->toBe(25.0)
         ->and($depois['recebido_em'])->toBe(now()->toDateString());
     // 2º caminho: as baixas que o Financeiro gravou para o título e os filhos dele.
     $ids = DB::table('fin_titulos')->where('business_id', $this->biz)->where('titulo_pai_id', $t)->pluck('id')->push($t)->all();
