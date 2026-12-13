@@ -644,3 +644,43 @@ Status: 🧪 (`MotorEnvioTest.php`)
 ## UC-MOTOR-210 · O recado aprovado também espera os primeiros minutos
 O recado a fornecedor, funcionário ou parceiro aprovado pelo dono entra na mesma janela de desfazer da mensagem ao cliente: nada sai antes, o cartão mostra "Aprovada: dá para desfazer" e o desfazer devolve o cartão para decidir.
 Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-250 · Toda mensagem aprovada pelo dono ensina, e o par só fica quando ele editou
+Aprovar uma mensagem (cobrança, lembretes, cliente parado, aviso de atraso, recado a fornecedor, funcionário ou parceiro) grava uma linha por empresa e tipo de mensagem, com quanto do texto o dono mudou. O rascunho do motor e o texto aprovado só ficam guardados quando ele editou. Recusar não ensina. Se aprender falhar, a aprovação segue.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-251 · Menos de 3 edições que concordam não ensinam
+Saudação, despedida, tratamento, tamanho, emoji, exclamação, frase cortada ou acrescentada: cada traço só é aprendido com pelo menos 3 edições que concordam. Com 2, o cartão segue no jeito padrão. Na terceira, o traço entra com a contagem e a confiança.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-252 · Edições que discordam não ensinam
+Entre as últimas 10 edições que mexeram num ponto, o valor mais usado precisa de 3 edições e 70% delas. Cada saudação diferente, ou "Oi" em 3 de 5, não ensina nada. Um traço aprendido sai quando as edições novas passam a discordar dele.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-253 · O próximo cartão já sai do jeito do dono
+Aprendido o jeito, o texto montado por regra já sai com a saudação, a despedida, o tratamento e as frases do dono, sem as frases que ele sempre corta. O cartão mostra o texto exato, editável, e uma linha discreta: "Escrito do seu jeito (saudação e despedida)." Aprovar vale pelo hash desse texto.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-254 · Número, valor e data nunca mudam
+Frase com número, valor em R$, data ou link nunca é aprendida, cortada nem mexida. Se aplicar o jeito mudasse algum número, valor ou o link, fica o texto da regra inteiro.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-255 · O texto aprovado nunca muda depois
+O envio refaz o texto com os traços que valiam na hora da aprovação. Um traço aprendido depois, ou na própria aprovação, não muda o que o dono aprovou: sai exatamente esse texto. O cartão ainda a decidir mostra o jeito de agora.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-256 · A IA do recado recebe o jeito como instrução, e os números continuam conferidos
+Com a IA do redator ligada, ela recebe o jeito do dono para aquele tipo de pessoa (tratamento, tamanho, emoji, exclamação, frases que ele corta) antes das regras obrigatórias. Se ela mudar um número, fica o texto da regra. O recado montado por regra também sai com o jeito, separado por tipo de pessoa.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-257 · O jeito de uma empresa nunca vale na outra
+As edições, os traços, a tela e esquecer ou recomeçar são da própria empresa. Edição de outra empresa não soma, e o id de um traço de outra empresa não é achado.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-258 · Só o dono vê "Seu jeito de escrever" e só ele esquece ou recomeça
+A seção em `/forja/motor` aparece só para o dono da empresa da sessão. Quem não é dono, ou é dono de outra empresa, recebe 403 nas rotas `forja.motor.jeito.esquecer` e `forja.motor.jeito.recomecar` e nada muda.
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)
+
+## UC-MOTOR-259 · Esquecer e recomeçar valem na hora, e a tendência de edição em uma linha
+Esquecer um traço tira ele do próximo texto, também dos cartões ainda a decidir; recomeçar volta tudo ao jeito padrão. As edições de antes não ensinam de novo: só edições novas. A seção mostra em uma linha se o dono está editando menos (média das últimas aprovações contra as anteriores, com pelo menos 6 aprovações).
+Status: 🧪 (`MotorJeitoDeEscreverTest.php`)

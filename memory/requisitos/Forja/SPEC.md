@@ -630,6 +630,36 @@ cliente. Responder no WhatsApp nunca aprova nada: devolve só um link novo para 
 
 ---
 
+#### US-FORJA-016 · Motor de decisão — o gerente escreve do jeito do dono
+
+> owner: [W] · priority: p1 · estimate: _pendente_ · status: review · type: feature
+> blocked_by: —
+
+O gerente aprende como o dono escreve com as edições que ele faz nos cartões e passa a mandar
+o rascunho já desse jeito. O aprendizado é por regra, sem IA: a IA só recebe o jeito como
+instrução de estilo quando reescreve o miolo do recado. O cartão continua com o texto exato,
+editável, aprovado pelo hash do que o dono viu; nada sai sem cartão
+([ADR 0496](../../decisions/0496-motor-de-decisao-regra-medida-ia-so-escreve.md), [ADR 0497](../../decisions/0497-jana-envio-ao-cliente-com-aprovacao-extensao-0440.md)).
+
+- [x] Toda mensagem aprovada pelo dono vira uma linha em `forja_motor_edicoes`, por empresa e tipo de mensagem (cobrança, lembretes, cliente parado, aviso de atraso, recado a fornecedor, funcionário ou parceiro), com a proporção de caracteres mudados; o par "rascunho do motor" e "texto aprovado" só fica guardado quando ele editou. Recusar não ensina; aprender nunca derruba a aprovação
+- [x] Traços tirados por regra (`TracosDeEstilo`): saudação (com a cortesia logo depois, "tudo bem?"), despedida ou assinatura, tratamento (você, o senhor, a senhora), tamanho, emoji, exclamação, frases que ele sempre corta e frases que ele sempre acrescenta. Um traço só é aprendido com pelo menos 3 edições que concordam e 70% de concordância entre as últimas 10 que mexeram naquele ponto; contagem e confiança guardadas em `forja_motor_jeito_tracos`
+- [x] Texto montado por regra já sai com os traços (cobrança, lembretes, cliente parado, aviso de atraso e o recado); a IA do recado recebe o jeito como instrução (`AgenteRedatorDaConversa`, antes das regras obrigatórias) e a checagem de números continua. Frase com número, valor, data ou link nunca é aprendida nem mexida; se a aplicação mudasse algum número, valor ou o link, fica o texto da regra
+- [x] O texto aprovado nunca muda depois: o envio refaz o texto com os traços que valiam na hora da aprovação (`vigente_de`/`vigente_ate`); o traço aprendido na própria aprovação não entra
+- [x] Seção "Seu jeito de escrever" em `/forja/motor` (`_components/JeitoDeEscrever.tsx`): o que foi aprendido em linguagem simples, quantas edições ensinaram cada traço, Esquecer (por traço) e Recomeçar tudo; só o dono vê e muda (rotas `forja.motor.jeito.esquecer` e `forja.motor.jeito.recomecar`). Esquecido ou recomeçado, as edições antigas não ensinam de novo
+- [x] Linha discreta no cartão quando o texto já veio ajustado ("Escrito do seu jeito (saudação e despedida).", `_components/JeitoNoCartao.tsx`)
+- [x] Medição: a tendência de quanto o dono muda do texto, em uma linha na seção (últimas aprovações contra as anteriores)
+- [x] Casos UC-MOTOR-250 a 259 em `Motor/Index.casos.md`
+
+**Fora desta US:** a linha "escrito do seu jeito" na tela do celular; aprovação automática por degrau ("Faz e me avisa") não ensina, porque o dono não viu o texto.
+
+**DoD:** com menos de 3 edições que concordam nada é aprendido; edições que discordam não ensinam; número, valor e data nunca mudam; cartão aprovado sai com o texto aprovado; uma empresa nunca vê nem usa o jeito da outra; só o dono vê a seção e esquece ou recomeça; Pest verde em CI.
+
+**Implementado em:** `Modules/Forja/Database/Migrations/2026_12_14_110000_forja_motor_jeito_de_escrever.php` · `Modules/Forja/Services/Motor/Escrita/TracosDeEstilo.php` · `Modules/Forja/Services/Motor/Escrita/JeitoDoDono.php` · `Modules/Forja/Services/Motor/DecisaoDoDono.php` (`aprenderComAAprovacao`) · `Modules/Forja/Services/Motor/Acoes/AcaoAoCliente.php` (`pronto`) · `Modules/Forja/Services/Motor/Acoes/MensagemAPessoaAcao.php` · `Modules/Forja/Services/Motor/Recados/RedacaoDoRecado.php` · `Modules/Forja/Services/Motor/RedatorDaConversa.php` · `Modules/Forja/Services/Motor/AgenteRedatorDaConversa.php` · `Modules/Forja/Http/Controllers/Motor/JeitoDeEscreverController.php` · rotas `forja.motor.jeito.*` (`Modules/Forja/Http/routes.php`) · `Modules/Forja/Http/Controllers/Motor/MotorController.php` (prop `jeito`) · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JeitoDeEscrever.tsx` · `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JeitoNoCartao.tsx`
+
+**Testado em:** `Modules/Forja/Tests/Feature/Motor/MotorJeitoDeEscreverTest.php` (UC-MOTOR-250 a 259)
+
+---
+
 ## Onda 2 — Triage + Inbox (US-TR-301..308 · SPEC-UI-FASE7)
 
 **Implementado em:** _pendente_ — Triagem revogada na Onda 11 (2026-09-02) — a TELA morreu, a capacidade virou a aba `/forja` (ADR 0367 D6)
