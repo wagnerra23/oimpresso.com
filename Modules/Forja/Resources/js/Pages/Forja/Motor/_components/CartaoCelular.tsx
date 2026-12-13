@@ -6,8 +6,8 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/Components/ui/button';
-import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Textarea } from '@/Components/ui/textarea';
+import MotivoDoNao from './MotivoDoNao';
 import { brl, type Cartao, type MotivoRecusa } from './tipos';
 
 type Props = {
@@ -28,22 +28,17 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
   const editada = pronta && texto.trim() !== (m?.texto ?? '').trim();
   const [editando, setEditando] = useState(false);
   const [recusando, setRecusando] = useState(false);
-  const [motivoTipo, setMotivoTipo] = useState('');
-  const [nota, setNota] = useState('');
   const [enviando, setEnviando] = useState(false);
-
-  const precisaNota = motivoTipo === '' || motivoTipo === 'outro';
-  const podeRecusar = motivoTipo !== '' && (!precisaNota || nota.trim().length >= 3);
   const vaiSair = pronta && !!m!.na_lista && envioLigado;
 
-  const decidir = (decisao: 'aprovar' | 'recusar') => {
+  const decidir = (decisao: 'aprovar' | 'recusar', motivoTipo: string | null = null, nota = '') => {
     setEnviando(true);
     router.post(
       `/forja/motor/celular/${c.id}/decidir`,
       {
         decisao,
-        motivo: decisao === 'recusar' ? nota : null,
-        motivo_tipo: decisao === 'recusar' ? motivoTipo || null : null,
+        motivo: decisao === 'recusar' && nota.trim() !== '' ? nota : null,
+        motivo_tipo: decisao === 'recusar' ? motivoTipo : null,
         preparado_hash: decisao === 'aprovar' && pronta ? m!.hash : null,
         mensagem: decisao === 'aprovar' && editada ? texto : null,
       },
@@ -107,40 +102,15 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
       )}
 
       {recusando ? (
-        <div data-contract="recusa" className="space-y-3">
-          <p className="text-sm font-medium">Por que não?</p>
-          <RadioGroup value={motivoTipo} onValueChange={setMotivoTipo} aria-label="Motivo da recusa" className="gap-1">
-            {motivos.map((mo) => (
-              <label
-                key={mo.chave}
-                htmlFor={`celular-motivo-${c.id}-${mo.chave}`}
-                className="flex min-h-11 items-center gap-3 rounded-md px-2"
-              >
-                <RadioGroupItem id={`celular-motivo-${c.id}-${mo.chave}`} value={mo.chave} />
-                {mo.rotulo}
-              </label>
-            ))}
-          </RadioGroup>
-          <Textarea
-            value={nota}
-            onChange={(e) => setNota(e.target.value)}
-            className="text-base"
-            placeholder={precisaNota ? 'Conte o motivo. Ele ensina o motor.' : 'Quer contar mais? É opcional.'}
-            aria-label="Detalhe da recusa"
+        <div data-contract="recusa">
+          <MotivoDoNao
+            c={c}
+            motivos={motivos}
+            enviando={enviando}
+            celular
+            onRecusar={(tipo, nota) => decidir('recusar', tipo, nota)}
+            onVoltar={() => setRecusando(false)}
           />
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="ghost" className="h-12 text-base" onClick={() => setRecusando(false)}>
-              Voltar
-            </Button>
-            <Button
-              variant="destructive"
-              className="h-12 text-base"
-              disabled={enviando || !podeRecusar}
-              onClick={() => decidir('recusar')}
-            >
-              Recusar
-            </Button>
-          </div>
         </div>
       ) : (
         <div className="space-y-2">
