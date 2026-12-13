@@ -73,12 +73,8 @@ class MedidasDaLinhaV3
                 $informadas[$id] = true;
             }
         }
-        $novas = [];
-        foreach ($linhas as $id) {
-            if (! isset($informadas[$id])) {
-                $novas[] = $id;
-            }
-        }
+        // As linhas da venda que nenhum produto apontou são as novas, na ordem em que foram criadas.
+        $novas = array_filter($linhas, fn (int $id): bool => ! isset($informadas[$id]));
 
         $agora = now();
         $registros = [];

@@ -18,6 +18,8 @@ use App\Services\FeatureFlagService;
 use App\User;
 use App\Utils\BusinessUtil;
 use App\Utils\ContactUtil;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 /**
@@ -99,15 +101,16 @@ class SellsV3Controller extends Controller
 
         $venda = app(AcessoEdicaoVenda::class)->carregar($id, $businessId, request()->session()->get('business.transaction_edit_days'));
 
-        $linhas = TransactionSellLine::with(['product:id,name,type,enable_stock,unit_id', 'product.unit:id,short_name', 'variations:id,name,sub_sku,default_sell_price'])
-            ->where('transaction_id', $venda->id)
+        $linhas = TransactionSellLine::where('transaction_id', $venda->id)
             ->whereNull('parent_sell_line_id')
             ->orderBy('id')
             ->get();
+        ['produtos' => $produtos, 'variacoes' => $variacoes] = self::cadastroDasLinhas($businessId, $linhas);
         $temFilhas = TransactionSellLine::where('transaction_id', $venda->id)->whereNotNull('parent_sell_line_id')->exists();
         $editorAtual = redirect()->action([SellController::class, 'edit'], [$id]);
         if ((string) $venda->getRawOriginal('type') !== 'sell' || (string) $venda->getRawOriginal('status') !== 'draft'
-            || $temFilhas || $linhas->isEmpty() || $linhas->contains(fn (TransactionSellLine $l) => ! self::linhaSimples($l))) {
+            || $temFilhas || $linhas->isEmpty()
+            || $linhas->contains(fn (TransactionSellLine $l) => ! self::linhaSimples($l, $produtos[(int) $l->product_id] ?? null, $variacoes[(int) $l->variation_id] ?? null))) {
             return $editorAtual;
         }
 
@@ -138,7 +141,9 @@ class SellsV3Controller extends Controller
 
         $medidas = MedidasDaLinhaV3::daVenda($businessId, (int) $venda->id);
         $nomes = collect($gravacao['funcionarios'])->pluck('nome', 'id')->all();
-        $itens = $linhas->map(fn (TransactionSellLine $l) => self::itemDaLinha($l, $medidas[(int) $l->id] ?? null, $nomes))->values()->all();
+        $itens = $linhas->map(fn (TransactionSellLine $l) => self::itemDaLinha(
+            $l, $produtos[(int) $l->product_id], $variacoes[(int) $l->variation_id], $medidas[(int) $l->id] ?? null, $nomes,
+        ))->values()->all();
 
         $base = app(BaseEdicaoVendaV3::class)->daVenda($venda);
         $user = auth()->user();
@@ -194,13 +199,41 @@ class SellsV3Controller extends Controller
         ];
     }
 
+    /**
+     * Produto (com a unidade) e variação das linhas, lidos do cadastro desta empresa. Consulta direta em
+     * vez das relações do `TransactionSellLine`, que não declaram tipo de retorno e o Larastan não enxerga.
+     * Variação e unidade excluídas (SoftDeletes) ficam de fora, como no relacionamento; o produto não tem
+     * o trait, então segue como o relacionamento o traria.
+     *
+     * @param  Collection<int, TransactionSellLine>  $linhas
+     * @return array{produtos: array<int, object>, variacoes: array<int, object>}
+     */
+    private static function cadastroDasLinhas(int $businessId, Collection $linhas): array
+    {
+        $produtos = DB::table('products as p')
+            ->leftJoin('units as u', fn ($j) => $j->on('u.id', '=', 'p.unit_id')->whereNull('u.deleted_at'))
+            ->where('p.business_id', $businessId)
+            ->whereIn('p.id', $linhas->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all())
+            ->get(['p.id', 'p.name', 'p.type', 'p.enable_stock', 'u.short_name as unidade'])
+            ->keyBy(fn (object $p) => (int) $p->id)->all();
+        $variacoes = DB::table('variations as v')
+            ->join('products as p', 'p.id', '=', 'v.product_id')
+            ->where('p.business_id', $businessId)
+            ->whereNull('v.deleted_at')
+            ->whereIn('v.id', $linhas->pluck('variation_id')->map(fn ($v) => (int) $v)->unique()->values()->all())
+            ->get(['v.id', 'v.name', 'v.sub_sku', 'v.default_sell_price'])
+            ->keyBy(fn (object $v) => (int) $v->id)->all();
+
+        return ['produtos' => $produtos, 'variacoes' => $variacoes];
+    }
+
     /** Linha que a V3 sabe editar: produto simples ou variável, sem subunidade, desconto em %. */
-    private static function linhaSimples(TransactionSellLine $l): bool
+    private static function linhaSimples(TransactionSellLine $l, ?object $produto, ?object $variacao): bool
     {
         $descontoFixo = $l->line_discount_type !== 'percentage' && (float) $l->line_discount_amount != 0.0;
 
-        return $l->product !== null && $l->variations !== null
-            && in_array($l->product->type, ['single', 'variable'], true)
+        return $produto !== null && $variacao !== null
+            && in_array($produto->type, ['single', 'variable'], true)
             && empty($l->sub_unit_id) && ! $descontoFixo;
     }
 
@@ -213,10 +246,8 @@ class SellsV3Controller extends Controller
      * @param  array<string, string>  $nomes  funcionário (id em texto) → nome
      * @return array<string, mixed>
      */
-    private static function itemDaLinha(TransactionSellLine $l, ?array $medida, array $nomes): array
+    private static function itemDaLinha(TransactionSellLine $l, object $produto, object $variacao, ?array $medida, array $nomes): array
     {
-        $produto = $l->product;
-        $variacao = $l->variations;
         $nomeVariacao = trim((string) ($variacao->name ?? ''));
         $nome = (string) $produto->name.($nomeVariacao !== '' && $nomeVariacao !== 'DUMMY' ? ' — '.$nomeVariacao : '');
         $sku = (string) ($variacao->sub_sku ?? '');
@@ -236,7 +267,7 @@ class SellsV3Controller extends Controller
             'k' => (int) $l->id,
             'sku' => $sku,
             'nome' => $nome,
-            'un' => (string) ($produto->unit->short_name ?? ''),
+            'un' => (string) ($produto->unidade ?? ''),
             'medidas' => $resumo,
             'qtd' => self::decimalBR($l->getRawOriginal('quantity'), 0),
             'preco' => self::decimalBR($l->getRawOriginal('unit_price_before_discount') ?? $l->getRawOriginal('unit_price'), 2),
