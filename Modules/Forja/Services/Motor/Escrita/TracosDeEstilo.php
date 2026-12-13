@@ -574,7 +574,7 @@ final class TracosDeEstilo
             if ($n > 0) {
                 $atual = implode(' ', array_slice($linha, 0, $n));
                 if ($desejada === '') {
-                    $est[$i] = array_values(array_slice($linha, $n));
+                    $est[$i] = array_slice($linha, $n);
                     $mudou = true;
                 } elseif (self::canonico($atual) !== self::canonico($desejada)) {
                     $est[$i] = array_merge([$desejada], array_slice($linha, $n));

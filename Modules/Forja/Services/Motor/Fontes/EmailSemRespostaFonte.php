@@ -206,9 +206,8 @@ final class EmailSemRespostaFonte implements FonteDeTarefas
         $saida = [];
         foreach ($q->orderBy('id')->get(['id', 'name', 'email', 'type']) as $c) {
             $chave = mb_strtolower(trim((string) $c->email));
-            if (! isset($saida[$chave])) {
-                $saida[$chave] = ['id' => (int) $c->id, 'nome' => DadoDeFora::limpar((string) $c->name, 60), 'tipo' => (string) ($c->type ?? 'customer')];
-            }
+            // O mesmo e-mail em dois contatos: fica o de menor id (deduplicação, não valor padrão).
+            $saida[$chave] ??= ['id' => (int) $c->id, 'nome' => DadoDeFora::limpar((string) $c->name, 60), 'tipo' => (string) ($c->type ?? 'customer')];
         }
 
         return $saida;

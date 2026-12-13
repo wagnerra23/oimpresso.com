@@ -276,7 +276,7 @@ class MemoriaPelaConversa
             $saida[(string) MemoriaDoDono::chavePessoa('cliente', $c['id'])] = ['tipo' => 'cliente', 'id' => $c['id'], 'nome' => $c['nome']];
         }
         foreach ($this->destinatarios->procurar($businessId, DestinatariosDaEmpresa::TIPOS, $palavras) as $p) {
-            if (($p['por'] ?? 'nome') !== 'nome') {
+            if ($p['por'] !== 'nome') {
                 continue; // "já falei com o fornecedor da lona" pelo produto é palpite demais
             }
             $chave = (string) MemoriaDoDono::chavePessoa((string) $p['tipo'], (int) $p['id']);

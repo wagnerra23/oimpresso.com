@@ -708,7 +708,7 @@ class MemoriaDoDono
         return $businessId > 0 && $userId > 0 && app(DonoDaEmpresa::class)->confere($businessId, $userId);
     }
 
-    /** @return \Illuminate\Support\Collection<int, object> */
+    /** @return \Illuminate\Support\Collection<int, \stdClass> */
     private function linhas(int $businessId): \Illuminate\Support\Collection
     {
         if (! self::tabela()) {
@@ -829,7 +829,7 @@ class MemoriaDoDono
             $q->whereNull('deleted_at');
         }
         if ($tabela === 'users') {
-            $u = $q->first(array_values(array_filter(['first_name', Schema::hasColumn('users', 'last_name') ? 'last_name' : null])));
+            $u = $q->first(Schema::hasColumn('users', 'last_name') ? ['first_name', 'last_name'] : ['first_name']);
             $nome = $u !== null ? trim(((string) ($u->first_name ?? '')).' '.((string) ($u->last_name ?? ''))) : '';
 
             return $u !== null ? ($nome !== '' ? $nome : 'Funcionário #'.$id) : null;

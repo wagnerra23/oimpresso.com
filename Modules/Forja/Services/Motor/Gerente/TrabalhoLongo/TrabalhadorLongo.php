@@ -99,6 +99,7 @@ class TrabalhadorLongo
         $dados = (array) ($t->dados ?? []);
         $coletas = (array) ($dados['coletas'] ?? []);
         if (! isset($dados['relatorio'])) {
+            Log::warning('[forja-motor] trabalho longo parou num limite antes do relatório; resultado parcial com o que foi lido', ['business_id' => (int) $t->business_id, 'trabalho_id' => (int) $t->id, 'motivo' => $motivo, 'coletas' => count($coletas)]);
             $dados['relatorio'] = RelatorioDoTrabalho::montar($coletas, $coletas === [] ? 'Não cheguei a ler nenhum dado.' : RelatorioDoTrabalho::fraseDaRegra($coletas), ['parcial' => true]);
         } else {
             $dados['relatorio']['parcial'] = true;
@@ -120,10 +121,9 @@ class TrabalhadorLongo
             return false;
         }
         $dados = (array) ($t->dados ?? []);
-        if (! isset($dados['iniciado_em'])) {
-            $dados['iniciado_em'] = $agora->toIso8601String();
-            $t->dados = $dados;
-        }
+        // Marca o começo do relógio do trabalho no 1º passo do gerente (não é valor padrão de entrada).
+        $dados['iniciado_em'] ??= $agora->toIso8601String();
+        $t->dados = $dados;
 
         if (self::passouDoTempo($t, $agora)) {
             $passos = self::pararNoLimite($t, $passos, $i, 'Passei do tempo máximo de '.self::maxMinutos().' minutos por trabalho. O que consegui até aqui está no resultado.');
@@ -220,7 +220,7 @@ class TrabalhadorLongo
         $passos = Passos::feito($passos, $i, 'Plano '.$por.': '.Formato::plural(count($usado), 'leitura', 'leituras').' de dados da empresa.', null, $agora);
         array_splice($passos, $i + 1, 0, $novos);
 
-        return array_values($passos);
+        return $passos;
     }
 
     /**

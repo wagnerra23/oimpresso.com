@@ -142,15 +142,19 @@ class TitulosVencidosFerramenta implements FerramentaDeLeitura, ProponeCartoes
             return [];
         }
 
-        return Tarefa::query()
+        $vivas = [];
+        $achadas = Tarefa::query()
             ->where('business_id', $businessId)
             ->where('grupo', Tarefa::GRUPO_TRATADO)
             ->where('acao_tipo', CobrancaPedidaPeloDono::ACAO)
             ->whereIn('status', [Tarefa::PROPOSTA, Tarefa::APROVADA])
             ->whereIn('chave', $chaves)
-            ->pluck('chave')
-            ->mapWithKeys(static fn ($c): array => [(string) $c => true])
-            ->all();
+            ->pluck('chave');
+        foreach ($achadas as $c) {
+            $vivas[(string) $c] = true;
+        }
+
+        return $vivas;
     }
 
     /**
