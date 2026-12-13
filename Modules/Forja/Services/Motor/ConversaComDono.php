@@ -205,7 +205,12 @@ class ConversaComDono
     {
         $t = self::normalizar($pergunta);
 
-        // Pedido ao gerente antes de tudo: "me lembra de ligar..." tem "ligar" (que seria ajuste).
+        // Degrau primeiro: "faz as cobranças e me avisa" tem "me avisa", que o gerente leria como vigia.
+        // A frase do degrau é estreita (faz e me avisa / aprovo em lote / aprovo cada um + tipo de tarefa).
+        if (DegrausDeConfianca::pedidoDeDegrau($t) !== null && DegrausDeConfianca::tipoDaFrase($t) !== null) {
+            return 'degrau';
+        }
+        // Pedido ao gerente antes do resto: "me lembra de ligar..." tem "ligar" (que seria ajuste).
         $doGerente = InterpretadorDePedidos::tipo($pergunta);
         if ($doGerente !== null) {
             return $doGerente;
@@ -215,9 +220,6 @@ class ConversaComDono
         }
         if (preg_match(self::MAIORES_VENCIDOS, $t) === 1 && preg_match(self::VERBOS_DE_DECIDIR, $t) !== 1) {
             return 'maiores_vencidos';
-        }
-        if (DegrausDeConfianca::pedidoDeDegrau($t) !== null && DegrausDeConfianca::tipoDaFrase($t) !== null) {
-            return 'degrau';
         }
         if (self::alvoDaCobranca($t) !== null) {
             return 'cobrar';

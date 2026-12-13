@@ -208,7 +208,7 @@ class TrabalhosDoGerente
         }
 
         // Um passo por volta; segue enquanto anda (o gerente faz em sequência o que é dele).
-        $passos = array_values((array) $t->passos);
+        $passos = (array) $t->passos;
         for ($volta = 0; $volta <= count($passos); $volta++) {
             $antes = Passos::atual($passos);
             $passos = $receita->avancar($t, $passos, $hoje);
@@ -248,7 +248,7 @@ class TrabalhosDoGerente
         if ($t === null) {
             return ['ok' => false, 'mensagem' => 'Tarefa não encontrada.'];
         }
-        $passos = array_values((array) $t->passos);
+        $passos = (array) $t->passos;
         $i = Passos::atual($passos);
         if ($i === null || ($passos[$i]['quem'] ?? null) !== Passos::DONO || self::paradoPeloDono($t)) {
             return ['ok' => false, 'mensagem' => 'Esta tarefa não espera nada de você agora.'];
@@ -299,7 +299,7 @@ class TrabalhosDoGerente
         $dados = (array) ($t->dados ?? []);
         unset($dados['parado_pelo_dono']);
         $t->dados = $dados;
-        $this->salvar($t, array_values((array) $t->passos), $hoje);
+        $this->salvar($t, (array) $t->passos, $hoje);
         $this->avancar($t, $hoje);
 
         return ['ok' => true, 'mensagem' => 'Tarefa retomada.'];
@@ -350,7 +350,7 @@ class TrabalhosDoGerente
     /** @return array<string, mixed> */
     public function paraTela(Trabalho $t): array
     {
-        $passos = array_values((array) $t->passos);
+        $passos = (array) $t->passos;
         $i = Passos::atual($passos);
         $parado = self::paradoPeloDono($t);
         $doDono = $i !== null && ($passos[$i]['quem'] ?? null) === Passos::DONO;

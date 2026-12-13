@@ -188,7 +188,8 @@ final class InterpretadorDePedidos
         }
 
         if (preg_match('/\btodo\s+dia\s+(\d{1,2})\b|\btodo\s+mes\s+(?:no\s+)?dia\s+(\d{1,2})\b|\bdia\s+(\d{1,2})\s+de\s+todo\s+mes\b/', $c, $m) === 1) {
-            $dia = (int) ($m[1] !== '' ? $m[1] : (($m[2] ?? '') !== '' ? $m[2] : ($m[3] ?? '1')));
+            $grupos = array_filter(array_slice($m, 1), static fn (string $g): bool => $g !== '');
+            $dia = (int) (reset($grupos) ?: '1');
             $agenda = ['tipo' => 'mensal', 'dia' => min(31, max(1, $dia)), 'hora' => $hora];
         } elseif (preg_match('/\b(?:dias\s+uteis|de\s+segunda\s+a\s+sexta|todo\s+dia\s+util)\b/', $c) === 1) {
             $agenda = ['tipo' => 'semanal', 'dias' => [1, 2, 3, 4, 5], 'hora' => $hora];
@@ -300,7 +301,7 @@ final class InterpretadorDePedidos
             $h = (int) $m[1] + ($m[2] !== 'manha' && (int) $m[1] < 12 ? 12 : 0);
         } elseif (preg_match('/\b(\d{1,2})h(\d{2})?\b/', $c, $m) === 1) {
             $h = (int) $m[1];
-            $min = isset($m[2]) && $m[2] !== '' ? (int) $m[2] : 0;
+            $min = (int) ($m[2] ?? 0);
         } elseif (preg_match('/\b(?:as|pelas|la\s+pelas)\s+(\d{1,2})(?:\s+horas?)?\b(?!\s+(?:dias?|minutos?|mes))/', $c, $m) === 1) {
             $h = (int) $m[1];
         } elseif (preg_match('/\b(\d{1,2})\s+horas?\b/', $c, $m) === 1 && preg_match('/\b(?:em|daqui\s+a)\s+\d{1,2}\s+horas?\b/', $c) !== 1) {
@@ -345,7 +346,7 @@ final class InterpretadorDePedidos
         }
         if (preg_match('/\bdia\s+(\d{1,2})(?:\s+mes\s+(\d{1,2}))?\b/', $c, $m) === 1) {
             $dia = (int) $m[1];
-            if (isset($m[2]) && $m[2] !== '') {
+            if (isset($m[2])) {
                 $mes = (int) $m[2];
                 if ($mes < 1 || $mes > 12 || $dia < 1 || $dia > 31) {
                     return null;
@@ -454,7 +455,7 @@ final class InterpretadorDePedidos
         }
         $v = (float) ($m[1].(isset($m[2]) && $m[2] !== '' ? '.'.$m[2] : ''));
 
-        return isset($m[3]) && $m[3] === 'mil' ? $v * 1000 : $v;
+        return isset($m[3]) ? $v * 1000 : $v;
     }
 
     /** @return array{0: int, 1: int} */

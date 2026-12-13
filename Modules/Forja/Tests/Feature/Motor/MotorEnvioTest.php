@@ -54,6 +54,8 @@ uses(Tests\TestCase::class);
  *
  * Onda B parte 3 (UC-MOTOR-200 a 209): o mesmo cartão para recado a fornecedor, funcionário ou
  * parceiro, com a chave de envio de cada tipo (separada da do cliente) — no fim do arquivo.
+ *
+ * @covers-us US-FORJA-014
  */
 function envioMotorMigrations(): array
 {
@@ -787,7 +789,7 @@ it('UC-MOTOR-180 · aprovar mensagem ao cliente abre a janela de desfazer: nada 
     $t = envioMotorAprovarComJanela(1, envioMotorCobranca());
 
     expect($t->status)->toBe(Tarefa::APROVADA)
-        ->and($t->desfazer_ate?->equalTo(Carbon::now()->addMinutes(5)))->toBeTrue()
+        ->and($t->desfazer_ate?->toIso8601String())->toBe(Carbon::now()->addMinutes(5)->toIso8601String())
         ->and($t->lote_id)->toBeNull();
 
     // Dentro da janela o executor não faz nem grava nada.
@@ -1060,7 +1062,7 @@ it('UC-MOTOR-187 · "faz e me avisa": o motor aprova sozinho, sem janela, e a ch
     // O "me avisa": o resumo da manhã seguinte conta o que o motor fez sozinho.
     $resumo = app(ContextoEmpresa::class)->comEmpresa(1, fn () => app(\Modules\Forja\Services\Motor\ResumoDaManha::class)->montar(1, CarbonImmutable::parse('2026-12-15')));
     expect($resumo->texto)->toContain('Ontem o motor fez 2 cartões sozinho')
-        ->and($resumo->numeros['feitas_sozinho_ontem'])->toBe(2.0);
+        ->and($resumo->numeros['feitas_sozinho_ontem'])->toEqual(2);
 });
 
 it('UC-MOTOR-188 · o dono muda o degrau pela conversa; a Jana não muda', function () {
@@ -1231,6 +1233,10 @@ function recadoControlador(int $biz, array $papeis, string $metodo, array $dados
             ? app(MotorController::class)->envioPessoas($req, app(ChaveDeEnvio::class))
             : app(MotorController::class)->escolherDestinatario($req, (int) $tarefa, app(RecadoPedidoPeloDono::class));
     } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+        if (in_array('Admin#'.$biz, $papeis, true)) {
+            throw $e; // o dono nunca leva 403 aqui: deixa o teste mostrar de onde veio
+        }
+
         return $e->getStatusCode();
     }
 

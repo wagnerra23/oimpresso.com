@@ -35,8 +35,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<string, mixed>|null $agenda
  * @property array<string, mixed>|null $condicao
  * @property list<array{id: int, nome: string}>|null $candidatos
- * @property \Illuminate\Support\Carbon|null $proximo_em
- * @property \Illuminate\Support\Carbon|null $ultimo_disparo_em
+ * @property \Carbon\CarbonInterface|null $proximo_em
+ * @property \Carbon\CarbonInterface|null $ultimo_disparo_em
  * @property bool|null $vigia_ativo
  * @property float|null $vigia_valor
  * @property \Illuminate\Support\Carbon|null $created_at

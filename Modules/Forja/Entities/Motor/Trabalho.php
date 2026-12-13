@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $proxima_acao
  * @property list<array<string, mixed>> $passos
  * @property array<string, mixed>|null $dados
- * @property \Illuminate\Support\Carbon|null $concluido_em
+ * @property \Carbon\CarbonInterface|null $concluido_em
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  */

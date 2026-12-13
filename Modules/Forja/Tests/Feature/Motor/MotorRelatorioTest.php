@@ -19,6 +19,8 @@ uses(Tests\TestCase::class);
  * no mês; ganho e R$ atribuível só aparecem com ao menos 10 casos em cada grupo.
  * Era-sqlite: tabelas do motor pelas próprias migrations; só roda no sqlite :memory:.
  * Onda B (UC-MOTOR-189): o resultado da semana em uma linha sai da mesma base.
+ *
+ * @covers-us US-FORJA-014
  */
 function relatorioMotorMigrations(): array
 {

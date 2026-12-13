@@ -95,10 +95,11 @@ final class CobrarVencidosReceita implements ReceitaDeTrabalho
             $titulos = [];
             $atrasos = [];
             foreach ($g['titulos'] as $id => $valor) {
-                if (! isset($bloqueados[(int) $id])) {
-                    $titulos[(int) $id] = (float) $valor;
-                    $atrasos[(int) $id] = (int) ($g['atrasos'][$id] ?? 0);
+                if (isset($bloqueados[(int) $id])) {
+                    continue; // cliente em conferência: fica de fora da cobrança (contado em $emConferencia)
                 }
+                $titulos[(int) $id] = (float) $valor;
+                $atrasos[(int) $id] = (int) ($g['atrasos'][$id] ?? 0);
             }
             if ($titulos === []) {
                 $emConferencia++;

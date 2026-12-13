@@ -248,7 +248,7 @@ it('UC-MOTOR-191 · sem ninguém para cobrar, ou com todos os cartões recusados
 
 it('UC-MOTOR-192 · cartão de reposição aprovado vira tarefa de vários passos até o estoque voltar', function () {
     $lona = gerenteProduto(1, 'Lona 3m', 2, 10);
-    $cartao = gerenteCartao(1, 'repor_estoque', 'Repor estoque: 1 item abaixo do mínimo, [valor] em vendas em risco', [
+    $cartao = gerenteCartao(1, 'repor_estoque', 'Repor estoque: 1 item abaixo do mínimo, R$ [valor] em vendas em risco', [
         'explicacao' => ['itens' => [['vld_id' => $lona['vld'], 'produto' => 'Lona 3m', 'saldo' => 2, 'minimo' => 10]]],
         'status'     => Tarefa::APROVADA, 'decidida_em' => now(), 'decidida_por' => 7,
     ]);

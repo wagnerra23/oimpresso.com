@@ -81,7 +81,7 @@ final class PaginaDasTarefas
     public function tarefa(Trabalho $t, array $aDecidir = []): array
     {
         $base = $this->trabalhos->paraTela($t);
-        $guardados = array_values((array) $t->passos);
+        $guardados = (array) $t->passos;
         $atual = Passos::atual($guardados);
         $tipo = (string) $t->tipo;
 
@@ -174,7 +174,7 @@ final class PaginaDasTarefas
         }
 
         $ultimoFeito = $criada;
-        foreach (array_values((array) $t->passos) as $i => $p) {
+        foreach ((array) $t->passos as $i => $p) {
             $quando = ($p['estado'] ?? null) === Passos::FEITO ? self::noFuso($p['feito_em'] ?? null) : null;
             if ($quando === null) {
                 continue;

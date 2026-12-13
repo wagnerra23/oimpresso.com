@@ -95,7 +95,10 @@ class RotinasDoDono
             }
         }
         $intencao = app(ConversaComDono::class)->intencao($texto);
-        $pergunta = $tipo === Rotina::ROTINA && in_array($intencao, self::PERGUNTAS_QUE_REPETEM, true) ? $texto : null;
+        // "me lembra de fechar o caixa" é lembrete, mesmo citando "caixa": só vira pergunta repetida
+        // quando o dono não pediu para ser lembrado ("todo dia 5 me mostra quem está devendo").
+        $pedeLembrete = preg_match('/\blembr[a-z]*\b/', ConversaComDono::normalizar($frase)) === 1;
+        $pergunta = $tipo === Rotina::ROTINA && ! $pedeLembrete && in_array($intencao, self::PERGUNTAS_QUE_REPETEM, true) ? $texto : null;
         $descricao = Agenda::descricao($agenda);
 
         $rotina = Rotina::query()->create([
@@ -235,7 +238,7 @@ class RotinasDoDono
         }
         $escolhido = null;
         foreach ((array) $r->candidatos as $c) {
-            if ((int) ($c['id'] ?? 0) === $escolhaId) {
+            if ((int) $c['id'] === $escolhaId) {
                 $escolhido = $c;
             }
         }

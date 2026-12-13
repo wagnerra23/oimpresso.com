@@ -184,7 +184,7 @@ class RecadoPedidoPeloDono
             $conteudo = 'preciso falar com você sobre '.$conteudo;
         }
         // "o fornecedor da lona": quando a pessoa foi achada pelo produto, "da lona" vai no texto.
-        $contexto = ($achados[0]['por'] ?? 'nome') === 'produto' && $depoisDoTipo !== null && $depoisDoTipo < $divisao['fim_alvo']
+        $contexto = $achados[0]['por'] === 'produto' && $depoisDoTipo !== null && $depoisDoTipo < $divisao['fim_alvo']
             ? self::textoOriginal($origem, $tokens, $depoisDoTipo, $divisao['fim_alvo'])
             : null;
 
@@ -259,9 +259,7 @@ class RecadoPedidoPeloDono
 
         $exp['destinatario'] = ['tipo' => $escolhido['tipo'], 'id' => $escolhido['id'], 'nome' => $escolhido['nome']];
         $corpos = (array) ($exp['corpos'] ?? []);
-        if (! isset($corpos[$tipo])) {
-            $corpos[$tipo] = MensagemAPessoaAcao::corpoDaTarefa($exp, $tipo);
-        }
+        $corpos[$tipo] ??= MensagemAPessoaAcao::corpoDaTarefa($exp, $tipo);
         $exp['corpos'] = $corpos;
         $tarefa->update([
             'explicacao' => $exp,
@@ -286,8 +284,8 @@ class RecadoPedidoPeloDono
             return null;
         }
         $verbo = match (true) {
-            ($m[1][0] ?? '') !== '' => RedacaoDoRecado::PEDIDO,
-            ($m[2][0] ?? '') !== '' => RedacaoDoRecado::AVISO,
+            $m[1][0] !== '' => RedacaoDoRecado::PEDIDO,
+            $m[2][0] !== '' => RedacaoDoRecado::AVISO,
             default                 => RedacaoDoRecado::LEMBRETE,
         };
         if (in_array(explode(' ', $m[4][0])[0], self::PERGUNTAS, true)) {

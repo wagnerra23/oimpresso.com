@@ -14,6 +14,8 @@ declare(strict_types=1);
  * - o ExecutorDeAcoes recusa controle e tarefa não aprovada, e exige o recibo do dono;
  * - o LeitorDeRespostas não envia nada e só escreve em `forja_motor_*`.
  * Teste estático (lê o código como texto): roda em qualquer banco.
+ *
+ * @covers-us US-FORJA-014
  */
 function acoesMotorArquivos(): array
 {
