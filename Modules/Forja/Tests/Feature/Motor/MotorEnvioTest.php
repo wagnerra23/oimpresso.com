@@ -245,7 +245,7 @@ beforeEach(function () {
         $this->markTestSkipped('era-sqlite: tabelas sintéticas só no sqlite :memory:');
     }
     // Segunda-feira, 10h em Brasília: dentro do horário comercial.
-    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC')->setTimezone((string) config('app.timezone')));
     config([
         'projectmgmt.motor.envio_cliente'       => true,
         'projectmgmt.motor.envio_cliente_acoes' => ['cobrar_cliente', 'lembrar_antes_vencimento'],
@@ -694,7 +694,7 @@ it('UC-MOTOR-126 · estado do cartão: esperando o cliente, resolvido com o valo
         ->and($p['detalhe'])->toContain('48 h');
 
     // Parado: fora do horário.
-    Carbon::setTestNow(Carbon::parse('2026-12-14 23:30:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-12-14 23:30:00', 'UTC')->setTimezone((string) config('app.timezone')));
     $carla = envioMotorTarefa(1, 'cobrar_cliente', 12, [5 => 200.0]);
     $carla = envioMotorDecidir(1, $carla, 'aprovar', envioMotorCartao(1, $carla)['hash']);
     envioMotorRodar(1, $carla);
@@ -1222,8 +1222,9 @@ function recadoControlador(int $biz, array $papeis, string $metodo, array $dados
     $u->setAttribute('id', 7);
 
     $req = Request::create('/forja/motor', 'POST', $dados);
-    $sessao = app('session')->driver();
-    $sessao->put('user.business_id', $biz);
+    // Sessão própria de cada chamada, com a empresa já gravada como o login grava.
+    $sessao = new \Illuminate\Session\Store('forja-teste', new \Illuminate\Session\ArraySessionHandler(10));
+    $sessao->put('user', ['id' => 7, 'business_id' => $biz]);
     $req->setLaravelSession($sessao);
     $req->setUserResolver(fn () => $u);
     app()->instance('request', $req);

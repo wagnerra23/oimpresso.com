@@ -222,7 +222,7 @@ beforeEach(function () {
         $this->markTestSkipped('era-sqlite: tabelas sintéticas só no sqlite :memory:');
     }
     // Segunda-feira, 10h em Brasília: dentro do horário comercial.
-    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC')->setTimezone((string) config('app.timezone')));
     config([
         'projectmgmt.motor.envio_cliente'       => true,
         'projectmgmt.motor.envio_cliente_acoes' => ['cobrar_cliente', 'lembrar_antes_vencimento'],

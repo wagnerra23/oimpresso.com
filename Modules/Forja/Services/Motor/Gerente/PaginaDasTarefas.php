@@ -108,7 +108,8 @@ final class PaginaDasTarefas
             ];
         }
 
-        return $base + [
+        // array_merge, e não `+`: `paraTela` já traz `passos` sem marca, e é a versão com marca que vale.
+        return array_merge($base, [
             'rotulo_estado'  => self::SECOES[(string) $t->estado] ?? (string) $t->estado,
             'linha'          => self::linha($t),
             'resumo'         => self::resumo($t),
@@ -118,7 +119,7 @@ final class PaginaDasTarefas
             'espera_o_dono'  => $espera,
             'historico'      => self::historico($t),
             'mudou_em'       => self::noFuso($t->updated_at?->toIso8601String()),
-        ];
+        ]);
     }
 
     /** A segunda linha da lista: a pergunta que espera o dono, o próximo passo, o motivo ou o resultado. */
