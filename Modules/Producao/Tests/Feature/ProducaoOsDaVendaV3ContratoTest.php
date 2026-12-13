@@ -1,0 +1,331 @@
+<?php
+// @covers-us US-SELL-082
+
+declare(strict_types=1);
+// Cobre UC-PCROT-07..12 (Producao/Roteiros/Index.casos.md) — núcleo da gráfica na Venda V3, frente F2:
+// a venda V3 da gráfica entra no processo do modelo e, aprovada, vira uma OS do PCP por item.
+
+use App\Domain\Fsm\Modelos\AplicarModelo;
+use App\Domain\Fsm\Models\SaleProcess;
+use App\Domain\Fsm\Models\SaleProcessStage;
+use App\Domain\Fsm\Services\ExecuteStageActionService;
+use App\Scopes\ScopeByBusiness;
+use App\Services\Sells\IniciarPipelineVendaV3;
+use App\Transaction;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Modules\Producao\Entities\Ordem;
+use Modules\Producao\Entities\Programacao;
+use Modules\Producao\Services\CriarOsDaVenda;
+use Modules\Producao\Services\MedidasDoItemDaVenda;
+
+uses(Tests\TestCase::class, DatabaseTransactions::class);
+
+/**
+ * Tenant 98 × 99 (ADR 0358; nunca biz=4). A flag `useV3VendaGrafica` nasce desligada; aqui é ligada
+ * pelo `feature-flags.forced_on` (inerte em produção). As medidas do item vêm de `sell_line_producao`,
+ * da frente F1: sem a tabela no banco, a fonte é trocada por uma fixa (a OS copia o que a fonte der),
+ * e o leitor de verdade é provado no último caso, com ou sem a tabela.
+ * ⚠️ SKIP em SQLite: leia assertions, não "0 failed" (LC-13).
+ */
+beforeEach(function () {
+    $this->pacoteProducao = true;
+    $this->partialMock(\App\Utils\ModuleUtil::class, function ($m) {
+        $m->shouldReceive('hasThePermissionInSubscription')->byDefault()->passthru();
+        $m->shouldReceive('hasThePermissionInSubscription')->withSomeOfArgs('producao_module')->andReturnUsing(fn () => $this->pacoteProducao);
+    });
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('SQLite-incompatível: schema MySQL do UltimatePOS.');
+    }
+    if (! Schema::hasTable('pcp_ordens') || ! Schema::hasColumn('pcp_roteiros', 'padrao')) {
+        $this->markTestSkipped('pcp_ordens/pcp_roteiros.padrao ausentes — migrations do Modules/Producao não rodaram.');
+    }
+    $this->B98 = $this->seededTenant();
+    $this->b98 = (int) $this->B98->id;
+    $this->B99 = $this->seededSupportClientTenant();
+    $this->b99 = (int) $this->B99->id;
+    $this->vendedor = $this->usuarioComPermissoes(['sell.view', 'sell.update'], $this->B98);
+    v3osFlag(true);
+});
+
+function v3osFlag(bool $ligada): void
+{
+    config(['feature-flags.forced_on' => $ligada ? IniciarPipelineVendaV3::FLAG_GRAFICA : '']);
+}
+
+/** Roteiro em sequência: Impressão → Acabamento. */
+function v3osRoteiro(int $biz, string $nome, bool $padrao = false, bool $ativo = true): int
+{
+    $id = DB::table('pcp_roteiros')->insertGetId(['business_id' => $biz, 'familia' => 'Comunicação visual', 'nome' => $nome.' '.uniqid(),
+        'ativo' => $ativo, 'padrao' => $padrao, 'created_at' => now(), 'updated_at' => now()]);
+    $e = fn ($bloco, $nome, $horas) => ['business_id' => $biz, 'roteiro_id' => $id, 'bloco' => $bloco, 'trilha' => 0, 'ordem' => 0,
+        'nome' => $nome, 'horas' => $horas, 'created_at' => now(), 'updated_at' => now()];
+    DB::table('pcp_roteiro_etapas')->insert([$e(1, 'Impressão', 1), $e(2, 'Acabamento', 0.5)]);
+
+    return $id;
+}
+
+/** @return array{0:int,1:int} produto e variação na empresa */
+function v3osProduto(int $biz, int $userId, string $nome): array
+{
+    $suf = random_int(100000, 999999);
+    $unit = DB::table('units')->insertGetId(['business_id' => $biz, 'actual_name' => 'Metro quadrado', 'short_name' => 'm2', 'allow_decimal' => 1,
+        'created_by' => $userId, 'created_at' => now(), 'updated_at' => now()]);
+    $prod = DB::table('products')->insertGetId(['business_id' => $biz, 'name' => $nome, 'type' => 'single', 'unit_id' => $unit, 'tax_type' => 'exclusive',
+        'sku' => 'V3OS-'.$suf, 'barcode_type' => 'C128', 'enable_stock' => 0, 'alert_quantity' => 0, 'created_by' => $userId, 'created_at' => now(), 'updated_at' => now()]);
+    $pv = DB::table('product_variations')->insertGetId(['product_id' => $prod, 'name' => 'DUMMY', 'is_dummy' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $var = DB::table('variations')->insertGetId(['name' => 'DUMMY', 'product_id' => $prod, 'product_variation_id' => $pv, 'sub_sku' => 'V3OS-'.$suf,
+        'default_purchase_price' => 0, 'dpp_inc_tax' => 0, 'profit_percent' => 0, 'default_sell_price' => 0, 'sell_price_inc_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
+
+    return [$prod, $var];
+}
+
+/**
+ * Venda como a V3 grava (sem etapa), com 2 itens: lona ligada a um roteiro e adesivo sem roteiro.
+ * `$modelo` null = a empresa fica no modelo que já tinha.
+ */
+function v3osVenda($teste, ?string $modelo): Transaction
+{
+    if ($modelo !== null) {
+        app(AplicarModelo::class)->aplicar($teste->b98, $modelo);
+    }
+    $teste->vendedor->assignRole('vendas.enviar#'.$teste->b98);
+    $tx = new Transaction();
+    foreach (['business_id' => $teste->b98, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'contact_id' => 1,
+        'invoice_no' => 'V3OS-'.uniqid(), 'transaction_date' => now(), 'total_before_tax' => 100, 'final_total' => 100,
+        'created_by' => $teste->vendedor->id] as $k => $v) {
+        $tx->{$k} = $v;
+    }
+    $tx->save();
+    [$lona, $vLona] = v3osProduto($teste->b98, (int) $teste->vendedor->id, 'Lona 440 g impressa');
+    [$adesivo, $vAdesivo] = v3osProduto($teste->b98, (int) $teste->vendedor->id, 'Adesivo vinil recortado');
+    $teste->lona = $lona;
+    $teste->adesivo = $adesivo;
+    $teste->linhaLona = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $tx->id, 'product_id' => $lona, 'variation_id' => $vLona,
+        'quantity' => 2, 'unit_price' => 30, 'unit_price_inc_tax' => 33, 'created_at' => now(), 'updated_at' => now()]);
+    $teste->linhaAdesivo = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $tx->id, 'product_id' => $adesivo, 'variation_id' => $vAdesivo,
+        'quantity' => 1, 'unit_price' => 40, 'unit_price_inc_tax' => 44, 'created_at' => now(), 'updated_at' => now()]);
+    $teste->roteiroLona = v3osRoteiro($teste->b98, 'Lona');
+    DB::table('pcp_produto_roteiro')->insert(['business_id' => $teste->b98, 'product_id' => $lona, 'roteiro_id' => $teste->roteiroLona,
+        'created_at' => now(), 'updated_at' => now()]);
+
+    return $tx;
+}
+
+/** A fonte das medidas responde fixo (a tabela da F1 pode não estar neste banco). */
+function v3osMedidasFixas(array $porLinha): void
+{
+    app()->instance(MedidasDoItemDaVenda::class, new class($porLinha) extends MedidasDoItemDaVenda
+    {
+        public function __construct(private array $porLinha) {}
+
+        public function daVenda(int $businessId, array $linhaIds): array
+        {
+            return array_intersect_key($this->porLinha, array_flip($linhaIds));
+        }
+    });
+}
+
+function v3osOrdens(int $biz, int $txId)
+{
+    // SUPERADMIN: o teste confere a empresa explicitamente.
+    return Ordem::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $biz)->where('transaction_id', $txId)->orderBy('id')->get();
+}
+
+/** Avança a venda pelo motor até "Aprovado" (cv-pequena e grafica: 1 passo; cv-pcp passa por Enviado). */
+function v3osAprovar($teste, Transaction $tx): void
+{
+    for ($i = 0; $i < 4 && SaleProcessStage::find($tx->fresh()->current_stage_id)?->key !== 'aprovado'; $i++) {
+        app(ExecuteStageActionService::class)->execute($tx->fresh(), 'avancar', $teste->vendedor);
+    }
+    expect(SaleProcessStage::find($tx->fresh()->current_stage_id)->key)->toBe('aprovado');
+}
+
+function v3osComo($teste, $user)
+{
+    $teste->flushSession();
+
+    return $teste->actingAs($user);
+}
+
+it('UC-PCROT-07 · o gestor marca o roteiro padrão: um só por empresa, desmarcar deixa sem; 99 não marca o da 98; sem producao.access 403', function () {
+    $gestor = $this->usuarioComPermissoes(['producao.access'], $this->B98);
+    $a = v3osRoteiro($this->b98, 'Banner', true);
+    $b = v3osRoteiro($this->b98, 'Placa');
+    $padrao = fn () => DB::table('pcp_roteiros')->where('business_id', $this->b98)->where('padrao', true)->pluck('id')->map(fn ($i) => (int) $i)->all();
+
+    v3osComo($this, $gestor)->put("/producao/roteiros/$b/padrao", ['padrao' => true])->assertSessionHasNoErrors();
+    expect($padrao())->toBe([$b]);
+    expect(app(CriarOsDaVenda::class)->roteiroPadrao($this->b98))->toBe($b);
+
+    $this->put("/producao/roteiros/$b/padrao", ['padrao' => false])->assertSessionHasNoErrors();
+    expect($padrao())->toBe([])->and(app(CriarOsDaVenda::class)->roteiroPadrao($this->b98))->toBeNull();
+
+    // Roteiro padrão inativo não vale.
+    DB::table('pcp_roteiros')->where('id', $a)->update(['padrao' => true, 'ativo' => false]);
+    expect(app(CriarOsDaVenda::class)->roteiroPadrao($this->b98))->toBeNull();
+
+    $daOutra = $this->usuarioComPermissoes(['producao.access'], $this->B99);
+    v3osComo($this, $daOutra)->put("/producao/roteiros/$b/padrao", ['padrao' => true])->assertNotFound();
+    $semAcesso = $this->usuarioComPermissoes(['sell.view'], $this->B98);
+    v3osComo($this, $semAcesso)->put("/producao/roteiros/$b/padrao", ['padrao' => true])->assertForbidden();
+    expect(DB::table('pcp_roteiros')->where('id', $b)->value('padrao'))->toBeFalsy();
+});
+
+it('UC-PCROT-08 · com a flag, a venda V3 de empresa com modelo de gráfica nasce no Orçamento do processo do modelo', function (string $modelo) {
+    $tx = v3osVenda($this, $modelo);
+    $servico = app(IniciarPipelineVendaV3::class);
+    $servico->iniciar($tx, (int) $this->vendedor->id);
+
+    $chave = 'flx_'.str_replace('-', '_', $modelo).'_venda';
+    $etapa = SaleProcessStage::findOrFail($tx->fresh()->current_stage_id);
+    $processo = SaleProcess::withoutGlobalScope(ScopeByBusiness::class)->findOrFail($etapa->process_id);
+    expect($processo->key)->toBe($chave)->and((int) $processo->business_id)->toBe($this->b98);
+    expect((bool) $etapa->is_initial)->toBeTrue()->and($etapa->key)->toBe('orcamento');
+    expect($servico->chaveDoProcesso($this->b98))->toBe($chave);
+
+    $h = DB::table('sale_stage_history')->where('business_id', $this->b98)->where('transaction_id', $tx->id)->get();
+    expect($h)->toHaveCount(1)->and($h[0]->action_id)->toBeNull()->and((int) $h[0]->to_stage_id)->toBe((int) $etapa->id);
+    expect(json_decode($h[0]->payload_snapshot, true))->toMatchArray(['process_key' => $chave, 'modelo' => $modelo, 'origem' => 'venda_v3']);
+})->with(['cv-pequena', 'cv-pcp', 'grafica']);
+
+it('UC-PCROT-08 · as outras empresas não mudam: sem a flag, com modelo sem produção ou no legado, a venda V3 vai ao venda_com_producao', function (?string $modelo, bool $flag) {
+    if ($modelo === null) {
+        DB::table('fsm_modelos_empresa')->updateOrInsert(['business_id' => $this->b98], ['modelo' => 'legado', 'updated_at' => now()]);
+    }
+    $tx = v3osVenda($this, $modelo);
+    v3osFlag($flag);
+    $servico = app(IniciarPipelineVendaV3::class);
+    $servico->iniciar($tx, (int) $this->vendedor->id);
+
+    $etapa = SaleProcessStage::findOrFail($tx->fresh()->current_stage_id);
+    $processo = SaleProcess::withoutGlobalScope(ScopeByBusiness::class)->findOrFail($etapa->process_id);
+    expect($processo->key)->toBe(IniciarPipelineVendaV3::PROCESSO)->and((int) $processo->business_id)->toBe($this->b98);
+    expect($servico->chaveDoProcesso($this->b98))->toBe(IniciarPipelineVendaV3::PROCESSO);
+    expect(json_decode(DB::table('sale_stage_history')->where('transaction_id', $tx->id)->value('payload_snapshot'), true)['process_key'])
+        ->toBe(IniciarPipelineVendaV3::PROCESSO);
+})->with([
+    'gráfica sem a flag' => ['cv-pequena', false],
+    'balcão com a flag' => ['balcao', true],
+    'legado com a flag' => [null, true],
+]);
+
+it('UC-PCROT-09 · aprovada, a venda V3 da gráfica vira uma OS por item, com o roteiro do produto ou o padrão, e as medidas do item', function (string $modelo) {
+    $tx = v3osVenda($this, $modelo);
+    $padrao = v3osRoteiro($this->b98, 'Padrão da casa', true);
+    v3osMedidasFixas([
+        $this->linhaLona => ['pecas' => 2, 'altura' => '1.2000', 'largura' => '0.8000', 'area' => '1.9200', 'tipo_impressao' => 'Digital UV',
+            'local_aplicacao' => 'Fachada da loja', 'funcionario_id' => (int) $this->vendedor->id],
+        $this->linhaAdesivo => ['pecas' => 10, 'altura' => '0.3000', 'largura' => '0.3000', 'area' => '0.9000', 'tipo_impressao' => 'Recorte',
+            'local_aplicacao' => 'Vitrine', 'funcionario_id' => null],
+    ]);
+    app(IniciarPipelineVendaV3::class)->iniciar($tx, (int) $this->vendedor->id);
+    expect(v3osOrdens($this->b98, $tx->id))->toHaveCount(0);
+
+    v3osAprovar($this, $tx);
+
+    $ordens = v3osOrdens($this->b98, $tx->id)->keyBy('transaction_sell_line_id');
+    expect($ordens)->toHaveCount(2);
+    $lona = $ordens[$this->linhaLona];
+    $adesivo = $ordens[$this->linhaAdesivo];
+    expect((int) $lona->roteiro_id)->toBe($this->roteiroLona)->and((int) $adesivo->roteiro_id)->toBe($padrao);
+    expect($lona->currentStage->key)->toBe('aguardando_liberacao');
+    expect([(int) $lona->pecas, (float) $lona->altura, (float) $lona->largura, (float) $lona->area, $lona->tipo_impressao, $lona->local_aplicacao, (int) $lona->funcionario_id])
+        ->toBe([2, 1.2, 0.8, 1.92, 'Digital UV', 'Fachada da loja', (int) $this->vendedor->id]);
+    expect([(int) $adesivo->pecas, (float) $adesivo->area, $adesivo->local_aplicacao, $adesivo->funcionario_id])->toBe([10, 0.9, 'Vitrine', null]);
+    expect((float) $lona->quantidade)->toBe(2.0);
+    // As etapas do roteiro viram programações das duas OS.
+    expect(Programacao::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $this->b98)->where('os_tipo', Ordem::OS_TIPO)
+        ->whereIn('os_id', $ordens->pluck('id'))->count())->toBe(4);
+})->with(['cv-pequena', 'cv-pcp', 'grafica']);
+
+it('UC-PCROT-09 · sem roteiro padrão, o item sem roteiro continua sem OS (UC-PCROT-02)', function () {
+    $tx = v3osVenda($this, 'cv-pequena');
+    app(IniciarPipelineVendaV3::class)->iniciar($tx, (int) $this->vendedor->id);
+    v3osAprovar($this, $tx);
+
+    $ordens = v3osOrdens($this->b98, $tx->id);
+    expect($ordens)->toHaveCount(1)->and((int) $ordens[0]->transaction_sell_line_id)->toBe($this->linhaLona);
+});
+
+it('UC-PCROT-10 · "1 OS por produto" pela rota da Produção cria as OS uma vez só, e a aprovação depois não duplica', function () {
+    $tx = v3osVenda($this, 'cv-pequena');
+    v3osRoteiro($this->b98, 'Padrão da casa', true);
+    app(IniciarPipelineVendaV3::class)->iniciar($tx, (int) $this->vendedor->id);
+    $url = "/producao/vendas/{$tx->id}/criar-os";
+
+    v3osComo($this, $this->vendedor)->postJson($url)->assertOk()
+        ->assertJson(['success' => true, 'created_count' => 2, 'existing_count' => 0, 'sem_roteiro' => 0]);
+    $ids = v3osOrdens($this->b98, $tx->id)->pluck('id')->all();
+    expect($ids)->toHaveCount(2);
+    $programacoes = Programacao::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $this->b98)->where('os_tipo', Ordem::OS_TIPO)->count();
+
+    $this->postJson($url)->assertOk()->assertJson(['success' => true, 'created_count' => 0, 'existing_count' => 2]);
+    v3osAprovar($this, $tx);
+
+    expect(v3osOrdens($this->b98, $tx->id)->pluck('id')->all())->toBe($ids);
+    expect(Programacao::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $this->b98)->where('os_tipo', Ordem::OS_TIPO)->count())->toBe($programacoes);
+});
+
+it('UC-PCROT-11 · sem a flag ou sem Producao no pacote, a rota responde caminho=oficina e não cria nada', function () {
+    $tx = v3osVenda($this, 'cv-pequena');
+    v3osRoteiro($this->b98, 'Padrão da casa', true);
+    $url = "/producao/vendas/{$tx->id}/criar-os";
+
+    v3osFlag(false);
+    v3osComo($this, $this->vendedor)->postJson($url)->assertNotFound()->assertJson(['success' => false, 'caminho' => 'oficina']);
+
+    v3osFlag(true);
+    $this->pacoteProducao = false;
+    $this->postJson($url)->assertNotFound()->assertJson(['success' => false, 'caminho' => 'oficina']);
+
+    expect(v3osOrdens($this->b98, $tx->id))->toHaveCount(0);
+});
+
+it('UC-PCROT-12 · Tier 0 e permissão: a 99 não cria OS da venda da 98 (404) e quem não altera venda nem produz recebe 403', function () {
+    $tx = v3osVenda($this, 'cv-pequena');
+    v3osRoteiro($this->b98, 'Padrão da casa', true);
+    $url = "/producao/vendas/{$tx->id}/criar-os";
+
+    $da99 = $this->usuarioComPermissoes(['sell.update', 'producao.access'], $this->B99);
+    v3osComo($this, $da99)->postJson($url)->assertNotFound()->assertJson(['success' => false])->assertJsonMissing(['caminho' => 'oficina']);
+    expect(app(CriarOsDaVenda::class)->criarComResumo($this->b99, (int) $tx->id))->toMatchArray(['venda' => false, 'ordens' => []]);
+
+    $soVe = $this->usuarioComPermissoes(['sell.view'], $this->B98);
+    v3osComo($this, $soVe)->postJson($url)->assertForbidden();
+
+    expect(Ordem::withoutGlobalScope(ScopeByBusiness::class)->where('transaction_id', $tx->id)->count())->toBe(0);
+
+    // Quem produz (producao.access) pode, na empresa dele.
+    $pcp = $this->usuarioComPermissoes(['producao.access'], $this->B98);
+    v3osComo($this, $pcp)->postJson($url)->assertOk()->assertJson(['created_count' => 2]);
+});
+
+it('UC-PCROT-09 · o leitor de medidas lê sell_line_producao só da empresa; sem a tabela da F1, nenhum item tem medida', function () {
+    $tx = v3osVenda($this, null);
+    $leitor = new MedidasDoItemDaVenda();
+    $linhas = [$this->linhaLona, $this->linhaAdesivo];
+
+    if (! Schema::hasTable(MedidasDoItemDaVenda::TABELA)) {
+        expect($leitor->daVenda($this->b98, $linhas))->toBe([]);
+
+        return;
+    }
+
+    $outro = $this->usuarioComPermissoes([], $this->B99);
+    DB::table(MedidasDoItemDaVenda::TABELA)->insert([
+        ['business_id' => $this->b98, 'transaction_sell_line_id' => $this->linhaLona, 'pecas' => 3, 'altura' => 1.5, 'largura' => 2, 'area' => 9,
+            'tipo_impressao' => 'Digital solvente', 'local_aplicacao' => '  ', 'funcionario_id' => $outro->id],
+        // Linha de outra empresa apontando o mesmo item: nunca entra.
+        ['business_id' => $this->b99, 'transaction_sell_line_id' => $this->linhaAdesivo, 'pecas' => 99, 'altura' => 9, 'largura' => 9, 'area' => 9,
+            'tipo_impressao' => 'X', 'local_aplicacao' => 'X', 'funcionario_id' => null],
+    ]);
+
+    $m = $leitor->daVenda($this->b98, $linhas);
+    expect(array_keys($m))->toBe([$this->linhaLona]);
+    expect($m[$this->linhaLona]['pecas'])->toBe(3)->and((float) $m[$this->linhaLona]['area'])->toBe(9.0);
+    expect($m[$this->linhaLona]['tipo_impressao'])->toBe('Digital solvente');
+    // Texto vazio vira nulo; funcionário de outra empresa não vai para a OS.
+    expect($m[$this->linhaLona]['local_aplicacao'])->toBeNull()->and($m[$this->linhaLona]['funcionario_id'])->toBeNull();
+});

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1394,
-    "edges": 1890,
+    "nodes": 1395,
+    "edges": 1891,
     "by_node_type": {
       "module": 63,
       "table": 176,
       "adr": 178,
-      "component": 851,
+      "component": 852,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 860,
+      "hasComponent": 861,
       "dependsOn": 237,
       "delegatesTo": 189,
       "migratesTo": 1,
@@ -7295,6 +7295,13 @@
       "module": "Producao",
       "name": "OrdemSituacaoController",
       "desc": "ações de tela da OS por item em JSON: Liberar, Refazer e Cancelar item (POST ordens/{id}/liberar|refazer|cancelar); pacote + producao.access na rota, papel do motor FSM (producao.liberar · vendas.gerente) na ação; a Ficha da OS chama"
+    },
+    {
+      "id": "component:Producao/OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "type": "component",
+      "module": "Producao",
+      "name": "OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "desc": "\\\"1 OS por produto\\\" da venda vira OS do PCP (US-SELL-082 · UC-PCROT-10..12): POST /producao/vendas/{id}/criar-os cria uma pcp_ordens por item com o roteiro do produto ou o padrão da empresa (pcp_roteiros.padrao, RoteirosController::padrao) e as medidas do item (sell_line_producao), idempotente; pacote + flag useV3VendaGrafica, senão caminho=oficina; sell.update, direct_sell.update ou producao.access; JSON"
     },
     {
       "id": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
@@ -20995,6 +21002,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/OrdemSituacaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
       "type": "hasComponent",
       "source": "contains"
     },
