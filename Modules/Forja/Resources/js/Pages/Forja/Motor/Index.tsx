@@ -52,6 +52,7 @@ import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular'
 import EnvioAoCliente from './_components/EnvioAoCliente';
 import EnvioAPessoas from './_components/EnvioAPessoas';
 import RegrasDoDono from './_components/RegrasDoDono';
+import MemoriaDoDono from './_components/MemoriaDoDono';
 import RotinasDoDono from './_components/RotinasDoDono';
 import TarefasDoGerente from './_components/TarefasDoGerente';
 import RelatorioMensal, { type RelatorioMensalDados } from './_components/RelatorioMensal';
@@ -797,6 +798,7 @@ export default function MotorIndex({
 
         <RotinasDoDono rotinas={rotinas ?? []} />
 
+        <MemoriaDoDono />
         <RegrasDoDono regras={regrasCliente ?? []} />
 
         <PergunteAoMotor conversa={conversaEstado} sugestoes={perguntasProntas} onAcao={aoAcao} />

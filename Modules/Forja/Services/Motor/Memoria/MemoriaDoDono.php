@@ -355,15 +355,12 @@ class MemoriaDoDono
             }
             $campos['texto'] = $texto;
         }
-        if ($venceEm !== null || $linha->tipo === self::PENDENCIA) {
+        if ($venceEm !== null) { // sem data nova, a data fica como estava
             $erro = self::conferirData($venceEm);
             if ($erro !== null) {
                 return self::nao($erro);
             }
             if ($linha->chave === self::JA_FALEI) {
-                if ($venceEm === null) {
-                    return self::nao('Diga até quando vale o "já falei".');
-                }
                 $limite = CarbonImmutable::now('America/Sao_Paulo')->addDays(self::DIAS_MAXIMO)->toDateString();
                 if ($venceEm > $limite) {
                     return self::nao('O "já falei" segura no máximo '.self::DIAS_MAXIMO.' dias.');
