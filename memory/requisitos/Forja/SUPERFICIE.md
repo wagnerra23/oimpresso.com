@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 446 arquivos em 15 papéis.
+**Total mapeado:** 454 arquivos em 15 papéis.
 
 ## Controllers — 22
 
@@ -67,7 +67,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 91
+## Services — 97
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -97,6 +97,7 @@ module: Forja
 - [ExecutorDeAcoes.php](../../../Modules/Forja/Services/Motor/Acoes/ExecutorDeAcoes.php)
 - [LembrarAntesVencimentoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/LembrarAntesVencimentoAcao.php)
 - [LembrarOrcamentoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/LembrarOrcamentoAcao.php)
+- [MensagemAPessoaAcao.php](../../../Modules/Forja/Services/Motor/Acoes/MensagemAPessoaAcao.php)
 - [MensagemDoDono.php](../../../Modules/Forja/Services/Motor/Acoes/MensagemDoDono.php)
 - [RascunhoDeCompraAcao.php](../../../Modules/Forja/Services/Motor/Acoes/RascunhoDeCompraAcao.php)
 - [ReativarClienteAcao.php](../../../Modules/Forja/Services/Motor/Acoes/ReativarClienteAcao.php)
@@ -141,6 +142,11 @@ module: Forja
 - [PainelDoDono.php](../../../Modules/Forja/Services/Motor/PainelDoDono.php)
 - [PesosEntreEmpresas.php](../../../Modules/Forja/Services/Motor/PesosEntreEmpresas.php)
 - [PrevisaoDeAtraso.php](../../../Modules/Forja/Services/Motor/PrevisaoDeAtraso.php)
+- [CartaoDoRecado.php](../../../Modules/Forja/Services/Motor/Recados/CartaoDoRecado.php)
+- [DestinatariosDaEmpresa.php](../../../Modules/Forja/Services/Motor/Recados/DestinatariosDaEmpresa.php)
+- [RecadoAoFornecedorDoRascunho.php](../../../Modules/Forja/Services/Motor/Recados/RecadoAoFornecedorDoRascunho.php)
+- [RecadoPedidoPeloDono.php](../../../Modules/Forja/Services/Motor/Recados/RecadoPedidoPeloDono.php)
+- [RedacaoDoRecado.php](../../../Modules/Forja/Services/Motor/Recados/RedacaoDoRecado.php)
 - [RedatorDaConversa.php](../../../Modules/Forja/Services/Motor/RedatorDaConversa.php)
 - [RedatorDoResumo.php](../../../Modules/Forja/Services/Motor/RedatorDoResumo.php)
 - [RegistroDeFontes.php](../../../Modules/Forja/Services/Motor/RegistroDeFontes.php)
@@ -202,7 +208,7 @@ module: Forja
 
 - [ForjaServiceProvider.php](../../../Modules/Forja/Providers/ForjaServiceProvider.php)
 
-## Migrations (schema) — 75
+## Migrations (schema) — 76
 
 - [2026_04_29_100001_create_mcp_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100001_create_mcp_scopes_table.php)
 - [2026_04_29_100002_create_mcp_user_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100002_create_mcp_user_scopes_table.php)
@@ -279,6 +285,7 @@ module: Forja
 - [2026_12_12_400000_motor_fase4_conferencia.php](../../../Modules/Forja/Database/Migrations/2026_12_12_400000_motor_fase4_conferencia.php)
 - [2026_12_12_510000_motor_fase4_aviso_dono_celular.php](../../../Modules/Forja/Database/Migrations/2026_12_12_510000_motor_fase4_aviso_dono_celular.php)
 - [2026_12_12_600000_motor_avisos_whatsapp_do_dono.php](../../../Modules/Forja/Database/Migrations/2026_12_12_600000_motor_avisos_whatsapp_do_dono.php)
+- [2026_12_13_300000_motor_envio_por_tipo_de_destinatario.php](../../../Modules/Forja/Database/Migrations/2026_12_13_300000_motor_envio_por_tipo_de_destinatario.php)
 
 ## Seeders — 2
 
@@ -311,12 +318,13 @@ module: Forja
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.tsx)
 
-## Componentes / apoio de tela — 25
+## Componentes / apoio de tela — 26
 
 - [AvisoNoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/AvisoNoCelular.tsx)
 - [CartaoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoCelular.tsx)
 - [CartaoNoTitulo.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo.tsx)
 - [CartaoProposta.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta.tsx)
+- [EnvioAPessoas.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAPessoas.tsx)
 - [EnvioAoCliente.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAoCliente.tsx)
 - [RegrasDoDono.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RegrasDoDono.tsx)
 - [RelatorioMensal.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RelatorioMensal.tsx)
