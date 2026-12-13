@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 
+import { Inline, Stack } from '@/Components/layout';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
@@ -58,20 +59,22 @@ export function CartaoDoGerente({ transactionId, enabled = true }: CartaoDoGeren
     <Card data-contract="cartao-do-gerente" className="border-primary/30 bg-primary/5">
       <CardContent className="space-y-3 p-4">
         {cartoes.map((c) => (
-          <div key={c.id} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <Stack key={c.id} gap={2} className="sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-1">
-              <p className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wide text-primary">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                O gerente propõe
-                {c.origem === 'op' && (
-                  <Badge variant="neutral" className="normal-case tracking-normal">
-                    OP {c.ref_id}
+              <Inline asChild wrap className="text-xs font-medium uppercase tracking-wide text-primary">
+                <p>
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  O gerente propõe
+                  {c.origem === 'op' && (
+                    <Badge variant="neutral" className="normal-case tracking-normal">
+                      OP {c.ref_id}
+                    </Badge>
+                  )}
+                  <Badge variant={c.estado === 'proposta' ? 'outline' : 'secondary'} className="normal-case tracking-normal">
+                    {c.estado_rotulo}
                   </Badge>
-                )}
-                <Badge variant={c.estado === 'proposta' ? 'outline' : 'secondary'} className="normal-case tracking-normal">
-                  {c.estado_rotulo}
-                </Badge>
-              </p>
+                </p>
+              </Inline>
               <p className="text-sm font-medium text-foreground">{c.proposta}</p>
               <p className="truncate text-xs text-muted-foreground" title={c.titulo}>
                 {c.motivo ? `${c.motivo} · ` : ''}
@@ -81,7 +84,7 @@ export function CartaoDoGerente({ transactionId, enabled = true }: CartaoDoGeren
             <Button type="button" variant="outline" size="sm" asChild className="shrink-0">
               <a href={c.url}>Ver no gerente</a>
             </Button>
-          </div>
+          </Stack>
         ))}
       </CardContent>
     </Card>

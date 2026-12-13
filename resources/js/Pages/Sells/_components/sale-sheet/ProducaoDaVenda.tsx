@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, ExternalLink, Factory, Link2, Loader2 } from 'lucide-react';
 
+import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -130,19 +131,19 @@ export function ProducaoDaVenda({ transactionId, enabled = true, numeroVenda, no
 
   return (
     <section data-contract="producao-da-venda" aria-labelledby={`producao-venda-${transactionId}`}>
-      <h3
-        id={`producao-venda-${transactionId}`}
-        className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
-      >
-        <Factory size={11} aria-hidden="true" />
-        Produção ({painel.ordens.length} OS)
-      </h3>
+      <Inline asChild className="mb-2 gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <h3 id={`producao-venda-${transactionId}`}>
+          <Factory size={11} aria-hidden="true" />
+          Produção ({painel.ordens.length} OS)
+        </h3>
+      </Inline>
 
       {entregue.total > 0 && (
-        <div
+        <Inline
           role="status"
+          align="start"
           className={
-            'mb-2 flex items-start gap-2 rounded-md border px-3 py-2 text-xs ' +
+            'mb-2 rounded-md border px-3 py-2 text-xs ' +
             (entregue.bloqueado
               ? 'border-warning/20 bg-warning-soft text-warning-fg'
               : entregue.prontas >= entregue.total
@@ -160,7 +161,7 @@ export function ProducaoDaVenda({ transactionId, enabled = true, numeroVenda, no
               ? `"Entregue" travado: ${entregue.prontas} de ${entregue.total} OS prontas. A venda só passa para Entregue com todas prontas.`
               : `${entregue.prontas} de ${entregue.total} OS prontas.`}
           </span>
-        </div>
+        </Inline>
       )}
 
       <ul className="space-y-2">
@@ -199,13 +200,13 @@ function CartaoDaOs({
 
   return (
     <li className="rounded-md border border-border p-3 text-sm" data-os={os.id}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <Inline wrap justify="between">
         <p className="min-w-0 font-medium text-foreground">
           {os.numero}
           {os.produto ? <span className="text-muted-foreground"> · {os.produto}</span> : null}
         </p>
         {os.situacao_nome && <Badge variant="neutral">{os.situacao_nome}</Badge>}
-      </div>
+      </Inline>
 
       <p className="mt-1 text-xs text-muted-foreground">
         {os.etapa_atual ? `Etapa: ${os.etapa_atual}` : os.etapas_total > 0 ? 'Todas as etapas feitas' : 'Sem etapas no roteiro'}
@@ -213,12 +214,12 @@ function CartaoDaOs({
         {os.prazo ? ` · prazo ${dataBR(os.prazo)}` : ''}
       </p>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <Inline wrap className="mt-2">
         <Badge variant={arte.tom}>{arte.texto}</Badge>
         {os.arte.estado === 'ajuste' && os.arte.comentario && (
           <span className="text-xs text-muted-foreground">“{os.arte.comentario}”</span>
         )}
-      </div>
+      </Inline>
 
       {podeGerarProva && os.arte.acao && (
         <AcaoDaProva
@@ -237,13 +238,15 @@ function CartaoDaOs({
         ) : (
           <ul className="mt-0.5 space-y-0.5">
             {os.material.map((m) => (
-              <li key={m.variation_id} className="flex justify-between gap-2">
-                <span className="truncate text-foreground" title={m.nome}>{m.nome}</span>
-                <span className="shrink-0 tabular-nums text-foreground">
-                  {m.quantidade}
-                  {m.unidade ? ` ${m.unidade}` : ''}
-                </span>
-              </li>
+              <Inline asChild key={m.variation_id} align="stretch" justify="between">
+                <li>
+                  <span className="truncate text-foreground" title={m.nome}>{m.nome}</span>
+                  <span className="shrink-0 tabular-nums text-foreground">
+                    {m.quantidade}
+                    {m.unidade ? ` ${m.unidade}` : ''}
+                  </span>
+                </li>
+              </Inline>
             ))}
           </ul>
         )}
@@ -347,26 +350,30 @@ function AcaoDaProva({
       )}
 
       {abrir && !gerado && (
-        <form className="flex flex-wrap items-end gap-2" onSubmit={submeter}>
-          <label htmlFor={idCampo} className="flex min-w-0 flex-[1_1_240px] flex-col gap-1 text-xs text-muted-foreground">
-            Link do arquivo da prova
-            <Input
-              id={idCampo}
-              type="url"
-              required
-              autoFocus
-              value={arquivo}
-              onChange={(e) => setArquivo(e.target.value)}
-              placeholder="https://drive.exemplo.com/prova.pdf"
-            />
-          </label>
-          <Button size="sm" type="submit" disabled={enviando}>
-            Gerar link
-          </Button>
-          <Button size="sm" type="button" variant="ghost" onClick={() => setAbrir(false)}>
-            Cancelar
-          </Button>
-        </form>
+        <Inline asChild wrap align="end">
+          <form onSubmit={submeter}>
+            <Stack asChild gap={1} className="min-w-0 flex-[1_1_240px] text-xs text-muted-foreground">
+              <label htmlFor={idCampo}>
+                Link do arquivo da prova
+                <Input
+                  id={idCampo}
+                  type="url"
+                  required
+                  autoFocus
+                  value={arquivo}
+                  onChange={(e) => setArquivo(e.target.value)}
+                  placeholder="https://drive.exemplo.com/prova.pdf"
+                />
+              </label>
+            </Stack>
+            <Button size="sm" type="submit" disabled={enviando}>
+              Gerar link
+            </Button>
+            <Button size="sm" type="button" variant="ghost" onClick={() => setAbrir(false)}>
+              Cancelar
+            </Button>
+          </form>
+        </Inline>
       )}
 
       {acao === 'reenviar' && !gerado && (
@@ -387,7 +394,7 @@ function AcaoDaProva({
             <p>Link gerado. Mande ao cliente você mesmo:</p>
           )}
           <code className="block break-all text-foreground">{gerado.link}</code>
-          <div className="flex flex-wrap gap-2">
+          <Inline wrap align="stretch">
             <Button type="button" size="xs" variant="outline" onClick={() => void copiar(gerado.link)}>
               <Copy aria-hidden="true" />
               {copiado ? 'Copiado' : 'Copiar link'}
@@ -398,7 +405,7 @@ function AcaoDaProva({
                 Abrir no WhatsApp
               </a>
             </Button>
-          </div>
+          </Inline>
         </div>
       )}
     </div>

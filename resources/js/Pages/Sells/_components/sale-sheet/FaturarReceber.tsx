@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Info, Receipt, XCircle } from 'lucide-react';
 
+import { Grid, Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
@@ -146,10 +147,12 @@ export function FaturarReceber({ transactionId }: { transactionId: number }) {
   if (dados && !dados.ligado) return null;
 
   const titulo = (
-    <h3 className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-      <Receipt size={11} aria-hidden="true" />
-      Pronto para faturar
-    </h3>
+    <Inline asChild className="mb-2 gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <h3>
+        <Receipt size={11} aria-hidden="true" />
+        Pronto para faturar
+      </h3>
+    </Inline>
   );
 
   if (!dados) {
@@ -186,31 +189,33 @@ export function FaturarReceber({ transactionId }: { transactionId: number }) {
           </p>
           <ul className="space-y-1.5" data-contract="sale-faturar-checklist">
             {prontidao.itens.map((i) => (
-              <li key={i.chave} data-chave={i.chave} data-ok={i.ok ? '1' : '0'} className="flex gap-2 text-xs">
-                {i.informativo ? (
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="aviso" />
-                ) : i.ok ? (
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success-fg" aria-label="pronto" />
-                ) : (
-                  <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-label="falta" />
-                )}
-                <span>
-                  {i.texto}
-                  {!i.ok && i.onde && (
-                    <span className="block text-muted-foreground">
-                      {i.onde}
-                      {i.link && (
-                        <>
-                          {' '}
-                          <a href={i.link} className="text-primary underline-offset-4 hover:underline">
-                            Abrir
-                          </a>
-                        </>
-                      )}
-                    </span>
+              <Inline asChild key={i.chave} align="stretch" className="text-xs">
+                <li data-chave={i.chave} data-ok={i.ok ? '1' : '0'}>
+                  {i.informativo ? (
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="aviso" />
+                  ) : i.ok ? (
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success-fg" aria-label="pronto" />
+                  ) : (
+                    <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-label="falta" />
                   )}
-                </span>
-              </li>
+                  <span>
+                    {i.texto}
+                    {!i.ok && i.onde && (
+                      <span className="block text-muted-foreground">
+                        {i.onde}
+                        {i.link && (
+                          <>
+                            {' '}
+                            <a href={i.link} className="text-primary underline-offset-4 hover:underline">
+                              Abrir
+                            </a>
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              </Inline>
             ))}
           </ul>
         </div>
@@ -219,28 +224,30 @@ export function FaturarReceber({ transactionId }: { transactionId: number }) {
       {/* A receber, lido do Financeiro */}
       {recebivel && situacao && (
         <div className="space-y-2 rounded-md border border-border p-3" data-contract="sale-faturar-recebivel">
-          <div className="flex items-center gap-2">
+          <Inline>
             <Badge variant={situacao.variant}>{situacao.rotulo}</Badge>
             <span className="text-xs text-muted-foreground">{recebivel.texto}</span>
-          </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-            <div>
-              <dt className="text-muted-foreground">Total</dt>
-              <dd className="tabular-nums">{BRL.format(recebivel.valor_total)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Em aberto</dt>
-              <dd className="tabular-nums">{BRL.format(recebivel.valor_aberto)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Recebido</dt>
-              <dd className="tabular-nums">{BRL.format(recebivel.valor_recebido)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{recebivel.situacao === 'recebido' ? 'Recebido em' : 'Vencimento'}</dt>
-              <dd className="tabular-nums">{dataBr(recebivel.situacao === 'recebido' ? recebivel.recebido_em : recebivel.vencimento)}</dd>
-            </div>
-          </dl>
+          </Inline>
+          <Grid asChild cols={2} gap={1} className="gap-x-4 text-xs">
+            <dl>
+              <div>
+                <dt className="text-muted-foreground">Total</dt>
+                <dd className="tabular-nums">{BRL.format(recebivel.valor_total)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Em aberto</dt>
+                <dd className="tabular-nums">{BRL.format(recebivel.valor_aberto)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Recebido</dt>
+                <dd className="tabular-nums">{BRL.format(recebivel.valor_recebido)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{recebivel.situacao === 'recebido' ? 'Recebido em' : 'Vencimento'}</dt>
+                <dd className="tabular-nums">{dataBr(recebivel.situacao === 'recebido' ? recebivel.recebido_em : recebivel.vencimento)}</dd>
+              </div>
+            </dl>
+          </Grid>
           {recebe && !pode.receber && <p className="text-xs text-muted-foreground">Quem tem acesso ao Financeiro registra o recebimento.</p>}
           {recebe && pode.receber && !recebivel.conta_bancaria && (
             <p className="text-xs text-muted-foreground">
@@ -251,7 +258,7 @@ export function FaturarReceber({ transactionId }: { transactionId: number }) {
             </p>
           )}
           {recebe && pode.receber && recebivel.conta_bancaria && recebivel.titulo_id !== null && (
-            <div className="grid grid-cols-2 items-end gap-2">
+            <Grid cols={2} gap={2} className="items-end">
               <div className="space-y-1">
                 <Label htmlFor={`venda-${transactionId}-valor-receber`} className="text-xs">
                   Valor
@@ -284,7 +291,7 @@ export function FaturarReceber({ transactionId }: { transactionId: number }) {
               >
                 {ocupado ? 'Registrando…' : 'Receber'}
               </Button>
-            </div>
+            </Grid>
           )}
         </div>
       )}
