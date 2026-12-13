@@ -33,10 +33,12 @@ type Props = {
   abrir: number | null;
 };
 
+const VAZIO_PARADO = (): string => 'Nenhuma tarefa parada.';
+
 const VAZIO: Record<string, (dias: number) => string> = {
   precisa_de_voce: () => 'Nenhuma tarefa precisa de você agora.',
   trabalhando: () => 'O gerente não está tocando nenhuma tarefa agora.',
-  parado: () => 'Nenhuma tarefa parada.',
+  parado: VAZIO_PARADO,
   feito: (dias) => `Nenhuma tarefa terminou nos últimos ${dias} dias.`,
 };
 
@@ -83,7 +85,7 @@ function gruposDoTipo(tarefas: TarefaNaPagina[]): { rotulo: string | null; taref
 function Secao({ s, feitoDias, onAbrir }: { s: SecaoDeTarefas; feitoDias: number; onAbrir: (id: number) => void }) {
   const corpo =
     s.tarefas.length === 0 ? (
-      <p className="py-2 text-sm text-muted-foreground">{(VAZIO[s.chave] ?? VAZIO.parado)(feitoDias)}</p>
+      <p className="py-2 text-sm text-muted-foreground">{(VAZIO[s.chave] ?? VAZIO_PARADO)(feitoDias)}</p>
     ) : (
       <Stack gap={3}>
         {gruposDoTipo(s.tarefas).map((g) => (

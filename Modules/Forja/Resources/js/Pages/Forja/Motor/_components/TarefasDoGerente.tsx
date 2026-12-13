@@ -55,6 +55,7 @@ export default function TarefasDoGerente({
               <ul>
                 {primeiras.map((t) => {
                   const cartoes = t.passos.find((p) => p.estado !== 'feito' && p.cartoes.length > 0)?.cartoes ?? [];
+                  const primeiro = cartoes[0];
                   return (
                     <li key={t.id} data-testid={`motor-trabalho-${t.id}`} className="py-2">
                       <Stack gap={1}>
@@ -62,9 +63,9 @@ export default function TarefasDoGerente({
                           {t.titulo}
                         </Link>
                         <span className="text-xs text-muted-foreground">{t.proxima_acao}</span>
-                        {cartoes.length > 0 && (
+                        {primeiro !== undefined && (
                           <Inline gap={2}>
-                            <Button size="sm" variant="outline" onClick={() => onVerCartao(cartoes[0])}>
+                            <Button size="sm" variant="outline" onClick={() => onVerCartao(primeiro)}>
                               {cartoes.length === 1 ? 'Ver o cartão' : `Ver os ${cartoes.length} cartões`}
                             </Button>
                           </Inline>
