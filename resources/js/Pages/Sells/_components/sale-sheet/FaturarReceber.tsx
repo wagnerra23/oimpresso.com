@@ -1,7 +1,3 @@
-// Núcleo da gráfica V3 — vaga de "Faturar e receber" na gaveta da venda, logo depois do painel da
-// produção. Outra frente preenche; até lá não mostra nada (existe para a gaveta compilar).
-export function FaturarReceber(_props: { transactionId: number }) {
-  return null;
 // Pronto para faturar e receber, na gaveta da venda (US-SELL-084 · UC-SH-10..17).
 // Lê GET /sells/{id}/faturar-receber: o checklist do que falta para a nota (cada linha diz onde arrumar)
 // e o a receber da venda lido dos títulos do Financeiro. "Receber" chama a baixa que já existe no

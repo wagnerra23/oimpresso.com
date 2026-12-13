@@ -315,10 +315,10 @@ it('UC-PCROT-09 · o leitor de medidas lê sell_line_producao só da empresa; se
 
     $outro = $this->usuarioComPermissoes([], $this->B99);
     DB::table(MedidasDoItemDaVenda::TABELA)->insert([
-        ['business_id' => $this->b98, 'transaction_sell_line_id' => $this->linhaLona, 'pecas' => 3, 'altura' => 1.5, 'largura' => 2, 'area' => 9,
+        ['business_id' => $this->b98, 'transaction_id' => $tx->id, 'transaction_sell_line_id' => $this->linhaLona, 'pecas' => 3, 'altura' => 1.5, 'largura' => 2, 'area' => 9,
             'tipo_impressao' => 'Digital solvente', 'local_aplicacao' => '  ', 'funcionario_id' => $outro->id],
         // Linha de outra empresa apontando o mesmo item: nunca entra.
-        ['business_id' => $this->b99, 'transaction_sell_line_id' => $this->linhaAdesivo, 'pecas' => 99, 'altura' => 9, 'largura' => 9, 'area' => 9,
+        ['business_id' => $this->b99, 'transaction_id' => $tx->id, 'transaction_sell_line_id' => $this->linhaAdesivo, 'pecas' => 99, 'altura' => 9, 'largura' => 9, 'area' => 9,
             'tipo_impressao' => 'X', 'local_aplicacao' => 'X', 'funcionario_id' => null],
     ]);
 

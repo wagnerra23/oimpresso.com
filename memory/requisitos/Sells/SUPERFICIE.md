@@ -17,8 +17,6 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 
 **Total mapeado:** 253 arquivos em 9 papéis.
 
-**Total mapeado:** 251 arquivos em 9 papéis.
-
 ## Controllers — 6
 
 - [SellAuditController.php](../../../app/Http/Controllers/SellAuditController.php)
@@ -170,8 +168,6 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 
 ## Componentes / apoio de tela — 60
 
-## Componentes / apoio de tela — 58
-
 - [EditarRemessaSheet.tsx](../../../resources/js/Pages/Sells/Shipments/_components/EditarRemessaSheet.tsx)
 - [AbasVendas.tsx](../../../resources/js/Pages/Sells/_components/AbasVendas.tsx)
 - [AvisoBuscaForaDaVisao.tsx](../../../resources/js/Pages/Sells/_components/AvisoBuscaForaDaVisao.tsx)
@@ -221,8 +217,6 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [CartaoDoGerente.tsx](../../../resources/js/Pages/Sells/_components/sale-sheet/CartaoDoGerente.tsx)
 - [FaturarReceber.tsx](../../../resources/js/Pages/Sells/_components/sale-sheet/FaturarReceber.tsx)
 - [ProducaoDaVenda.tsx](../../../resources/js/Pages/Sells/_components/sale-sheet/ProducaoDaVenda.tsx)
-
-- [FaturarReceber.tsx](../../../resources/js/Pages/Sells/_components/sale-sheet/FaturarReceber.tsx)
 - [ColunasModal.tsx](../../../resources/js/Pages/Sells/_components/v3/ColunasModal.tsx)
 - [ComissaoDrawer.tsx](../../../resources/js/Pages/Sells/_components/v3/ComissaoDrawer.tsx)
 - [ConsultaCliente.tsx](../../../resources/js/Pages/Sells/_components/v3/ConsultaCliente.tsx)

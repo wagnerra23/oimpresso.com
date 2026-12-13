@@ -325,7 +325,7 @@ class SellsV3Controller extends Controller
     {
         $processo = SaleProcess::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $businessId)
-            ->where('key', IniciarPipelineVendaV3::PROCESSO)
+            ->where('key', app(IniciarPipelineVendaV3::class)->chaveDoProcesso($businessId))
             ->where('active', true)
             ->first();
         if (! $processo) {
