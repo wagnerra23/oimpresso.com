@@ -50,6 +50,7 @@ muda: o motor no máximo sugere subir.
 | `caixa` | `forja_motor_sinais` (inadimplencia_total, faturamento_30d) | vencido a receber e desvio de 8 semanas |
 | `aprendizado` | `forja_motor_resultados` | tratado × controle, medidos em 14 dias |
 | `envioLigado` | `ChaveDeEnvio::ligado` | chave do sistema (`projectmgmt.motor.envio_cliente`) E chave da empresa (`forja_motor_politicas.envio_cliente`, padrão false) |
+| `envioPessoas` | `ChaveDeEnvio::sistemaPessoasLigado` + `pessoaLigadaNaEmpresa` | `{sistema, tipos[{tipo (fornecedor, funcionario, parceiro), rotulo, ligado}]}`: uma chave por tipo de pessoa na empresa (`forja_motor_politicas.envio_fornecedor`, `envio_funcionario`, `envio_parceiro`, padrão false), separadas da do cliente; chave geral `projectmgmt.motor.envio_pessoas` |
 | `envio` | `ChaveDeEnvio` + config | `{ligado, sistema, empresa, acoes[{acao, rotulo}], horario, intervalo_horas, controle_percent, por_regra, min_titulos}` para o interruptor e a regra de envio |
 | `regrasCliente` | `forja_motor_regras_cliente` | `[{id, contato_id, cliente, tipo (nao_cobrar, tom), valor, criada_em}]` |
 | `regrasEnvio` | `forja_motor_degraus` (desde a onda B; a antiga `forja_motor_regras_envio` ficou como histórico) | `[{id, acao, limite_valor, min_titulos_pagos, ativo, atualizada_em}]` (ADR 0498): `ativo` = o tipo está em "Faz e me avisa" |
@@ -71,6 +72,8 @@ muda: o motor no máximo sugere subir.
 | POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back) |
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
+| POST | `/forja/motor/envio-pessoas` | `forja.motor.envio-pessoas` | `tipo` (fornecedor, funcionario, parceiro) e `ligado` (bool): liga ou desliga o envio de recados àquele tipo de pessoa, só na empresa da sessão |
+| POST | `/forja/motor/{tarefa}/destinatario` | `forja.motor.destinatario` | `tipo` e `pessoa_id`: no recado com mais de uma pessoa possível, o dono escolhe para quem vai; só uma das opções do cartão, ainda no cadastro da empresa, com o cartão em `proposta` (`errors.decisao` se não) |
 | POST | `/forja/motor/aviso-celular` | `forja.motor.aviso-celular` | `ligado` (bool) e `hora` (uma das horas oferecidas): liga ou desliga "Avisos no meu WhatsApp" (`resumo_whatsapp`, padrão desligado) e grava a hora do resumo (`hora_resumo`); ao ligar, confere o canal e devolve em `errors.aviso_celular` o que impede o envio |
 | POST | `/forja/motor/aviso-celular/celular` | `forja.motor.aviso-celular.celular` | `celular`: o dono confirma o celular que a tela já trouxe (`avisoCelular.celular`, achado no que o sistema conhece dele); só o dono cadastrado; grava no cadastro só quando falta celular que sirva e reserva o número como interno; devolve em `errors.aviso_celular` o que impede |
 | POST | `/forja/motor/regras-cliente` | `forja.motor.regras-cliente.salvar` | `contato_id`, `tipo` (nao_cobrar, tom), `valor` (formal, amigavel, padrao = tira o tom) |
@@ -123,6 +126,16 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
   pagos (≥ 3). Roda antes do executor (`forja:motor:executar`); dentro de todos os limites, aprova com
   `aprovador = regra:<id>`; fora, o cartão espera o dono. Chave de emergência
   `projectmgmt.motor.envio_por_regra`. Desligada por padrão.
+- Recado a fornecedor, funcionário ou parceiro (`mensagem_a_pessoa`, onda B parte 3): nasce na
+  conversa ("avisa o João da produção que a OS 123 atrasou", "pede pro fornecedor da lona mandar a
+  cotação") ou no rascunho de compra (cotação ao fornecedor da última compra). Usa o mesmo cartão:
+  `mensagem` traz também `para`, `para_rotulo`, `envio_ligado` (chave do tipo), `livre = true` (o
+  texto é todo do dono, sem valores travados; só não pode ficar vazio nem passar de 1000
+  caracteres) e, com mais de uma pessoa, `status = escolher_destinatario` com `candidatos[{tipo, id,
+  nome, rotulo}]`: aprovar só depois de escolher. Aprovar exige o hash do que o cartão mostrou; o
+  recibo guarda `destinatario = tipo:id`. Sai só pelo WhatsApp da empresa, em horário comercial,
+  com a chave do tipo ligada; sem limite de 48 h e fora da regra de envio sem perguntar. Recados vêm
+  no topo de `propostas` (não têm nota) e não entram no aprendizado.
 - `propostas` segue uma lista só, por nota; os chips (Todos, Caixa, Vendas, Entrega, Margem,
   Fiscal) só filtram na tela, sem mudar a ordem.
 - Resumo da manhã: montado por regra (`ResumoDaManha`, 06:00 BRT, um por empresa e por dia).
@@ -164,6 +177,10 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
   resultado (30 dias, tratado × controle de `forja_motor_resultados`), prioridades (as 3 propostas
   tratadas de maior nota), sinais (vencido a receber, vendas do mês, faturamento 30 dias, furo de
   caixa; o último medido), e por fim a lista do que ela sabe responder.
+- Pedido de recado ("avisa", "fala com", "diz", "pede pro", "lembra o"... + a quem + o recado)
+  cria o cartão do recado (`RecadoPedidoPeloDono`; fonte `tarefa` + id); nome que não está no
+  cadastro, mais de 6 pessoas ou recado a cliente: responde e não cria nada. A Jana e o MCP não
+  criam recado (`ConversaDoMotor::INTENCOES_QUE_CRIAM`).
 - **A conversa nunca muda configuração nem decide tarefa.** A única regra que ela cria é "não cobrar
   o <cliente>", dita pelo dono (`RegrasDoDono::naoCobrarPeloNome`; nome ambíguo ou inexistente
   pergunta qual, sem chutar; fonte `regra` + id). "Desligar caixa" explica onde se muda;

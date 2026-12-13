@@ -17,6 +17,7 @@ use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
 use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
 use Modules\Forja\Services\Motor\Gerente\InterpretadorDePedidos;
 use Modules\Forja\Services\Motor\Gerente\PedidoAoGerente;
+use Modules\Forja\Services\Motor\Recados\RecadoPedidoPeloDono;
 
 /**
  * Conversa do dono com o motor (ADR 0496 item 3: a IA conversa com o dono, mas não decide).
@@ -27,10 +28,13 @@ use Modules\Forja\Services\Motor\Gerente\PedidoAoGerente;
  * - A pergunta é DADO. Nada do que vem escrito nela é executado: a conversa nunca muda
  *   configuração, nunca aprova, recusa ou parqueia tarefa e nunca envia nada. O texto da
  *   pergunta não entra em SQL; a busca por nome é feita em PHP sobre os dados da empresa.
- * - Só duas coisas a conversa cria, e só quando o DONO pede: "cobra o João" vira uma PROPOSTA de
+ * - Só três coisas a conversa cria, e só quando o DONO pede: "cobra o João" vira uma PROPOSTA de
  *   cobrança para ele aprovar no cartão ({@see CobrancaPedidaPeloDono}: não aprova, não envia, e
  *   o caso não entra no aprendizado do motor); "não cobrar o João" cria a regra do dono
- *   `nao_cobrar` para o cliente ({@see RegrasDoDono}), que ele vê e tira na tela.
+ *   `nao_cobrar` para o cliente ({@see RegrasDoDono}), que ele vê e tira na tela; e "avisa o João
+ *   da produção que a OS 123 atrasou" ou "pede pro fornecedor da lona mandar a cotação" vira um
+ *   CARTÃO de mensagem a fornecedor, funcionário ou parceiro ({@see RecadoPedidoPeloDono}, onda B):
+ *   o dono vê o texto exato, edita e aprova no cartão; daqui nada sai.
  * - E uma coisa a conversa muda, só quando o DONO pede com o tipo e o degrau na frase: o degrau de
  *   confiança daquele tipo de tarefa ("aprovo as cobranças em lote", "faz os rascunhos de compra e
  *   me avisa"; {@see DegrausDeConfianca}). A confiança só muda pela palavra do dono.
@@ -59,7 +63,7 @@ class ConversaComDono
 
     public const LIMITE_POR_HORA = 30;
 
-    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'cobrar', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda', 'tarefa', 'lembrete', 'rotina', 'vigia'];
+    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'degrau', 'cobrar', 'recado', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda', 'tarefa', 'lembrete', 'rotina', 'vigia'];
 
     /** Quantos botões, no máximo, acompanham uma resposta. */
     public const LIMITE_ACOES = 4;
@@ -165,6 +169,7 @@ class ConversaComDono
             'maiores_vencidos' => $this->maioresVencidos($businessId, $texto, $hoje),
             'cobrar'           => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
             'degrau'           => app(DegrausDeConfianca::class)->pelaConversa($businessId, $texto, $userId),
+            'recado'           => app(RecadoPedidoPeloDono::class)->pedir($businessId, $pergunta, $hoje),
             'ajuste'           => $this->ajuste($businessId, $texto),
             'recusadas'        => $this->recusadas($businessId, $hoje),
             'decidir'          => $this->naoDecide(),
@@ -216,6 +221,9 @@ class ConversaComDono
         }
         if (self::alvoDaCobranca($t) !== null) {
             return 'cobrar';
+        }
+        if (RecadoPedidoPeloDono::pedido($t) !== null) {
+            return 'recado';
         }
 
         $regras = [
@@ -311,6 +319,7 @@ class ConversaComDono
             '- quem deve atrasar a conta que vence nos próximos dias;',
             '- os títulos que estão na conferência antes de cobrar;',
             '- montar uma cobrança para você aprovar (ex.: "cobra o João Silva");',
+            '- montar uma mensagem a fornecedor, funcionário ou parceiro para você aprovar (ex.: "avisa o João que a OS 123 atrasou");',
             '- parar de cobrar um cliente (ex.: "não cobrar o João Silva"): vira regra sua, que você tira na tela.',
             '- quanto o motor faz sozinho em um tipo (ex.: "aprovo as cobranças em lote").',
             '- pedir ao gerente: lembrete ("me lembra sexta de ligar pro fornecedor"), rotina ("todo dia 5 me mostra quem está devendo"), vigia ("avisa se a lona baixar de 10 rolos") ou tarefa ("cobra todos os vencidos acima de 30 dias").',

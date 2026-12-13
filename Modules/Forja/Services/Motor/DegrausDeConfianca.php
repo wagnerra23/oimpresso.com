@@ -14,6 +14,7 @@ use Modules\Forja\Entities\Motor\DegrauMudanca;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 
 /**
  * Degraus de confiança do dono por tipo de tarefa (onda B, UC-MOTOR-185 a 188).
@@ -98,12 +99,13 @@ class DegrausDeConfianca
     /**
      * O motor só faz sozinho o que ele sabe executar: ação com executor que é interna (rascunho de
      * compra) ou que está na lista de envio ao cliente. Ação sem executor (revisar, renovar...) é o
-     * dono que faz: no máximo "aprovo em lote".
+     * dono que faz: no máximo "aprovo em lote". O recado a fornecedor, funcionário ou parceiro
+     * (onda B) também não: cada texto é único e só sai com o recibo do que o dono viu.
      */
     public function podeFazerSozinho(string $acao): bool
     {
         $executavel = $this->executor->acao($acao);
-        if ($executavel === null) {
+        if ($executavel === null || $executavel instanceof MensagemAPessoaAcao) {
             return false;
         }
 

@@ -15,6 +15,9 @@ namespace Modules\Forja\Services\Motor\Acoes;
  *   escrito à mão não entra (o link de verdade nasce no envio, no lugar do marcador).
  * - O hash aprovado amarra o texto editado ao `preparado` do banco: se um título for pago ou
  *   mudar depois da aprovação, o hash de base muda e a mensagem não sai.
+ * - Recado a fornecedor, funcionário ou parceiro (`texto_livre`, onda B): não tem título nem link
+ *   de pagamento, então o texto é todo do dono; valem só o "não vazio" e o limite de tamanho. O
+ *   hash continua amarrando o texto à pessoa escolhida.
  */
 final class MensagemDoDono
 {
@@ -34,6 +37,9 @@ final class MensagemDoDono
         }
         if (mb_strlen($texto) > self::LIMITE_CARACTERES) {
             return 'A mensagem pode ter até '.self::LIMITE_CARACTERES.' caracteres.';
+        }
+        if (($base['texto_livre'] ?? false) === true) {
+            return null;
         }
         $original = (string) ($base['mensagem'] ?? '');
         if (str_contains($original, AcaoDeCobranca::MARCA_LINK) && ! str_contains($texto, AcaoDeCobranca::MARCA_LINK)) {

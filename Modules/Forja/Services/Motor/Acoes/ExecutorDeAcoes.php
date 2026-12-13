@@ -35,6 +35,10 @@ use Modules\Forja\Services\Motor\RegrasDoDono;
  * no máximo 1 mensagem do motor por cliente na janela (`envio_intervalo_horas`, padrão 48 h).
  * Com uma trava fechada a mensagem fica guardada em `preparado` e NADA sai.
  *
+ * Mensagem a fornecedor, funcionário ou parceiro (`mensagem_a_pessoa`, onda B) pede o mesmo texto
+ * exato aprovado (com a edição do dono), horário comercial e as chaves do TIPO de destinatário
+ * (`ChaveDeEnvio::estadoParaPessoa`), separadas da do cliente; não tem lista nem limite de 48 h.
+ *
  * Ação interna (rascunho de compra) roda depois da aprovação mesmo com o envio desligado.
  * Ações só internas (revisar_*, renovar_certificado, corrigir_nfe_rejeitada, revisar_vendas_mes,
  * lembrar_titulo_grande, responder_cliente) não têm executor: a aprovação é o fim.
@@ -49,6 +53,7 @@ final class ExecutorDeAcoes
         AvisarAtrasoOsAcao::ACAO   => AvisarAtrasoOsAcao::class,
         RascunhoDeCompraAcao::ACAO => RascunhoDeCompraAcao::class,
         LembrarAntesVencimentoAcao::ACAO => LembrarAntesVencimentoAcao::class,
+        MensagemAPessoaAcao::ACAO  => MensagemAPessoaAcao::class,
     ];
 
     /** Fecham a tarefa sem mandar nada, mas também sem erro. */
@@ -72,6 +77,15 @@ final class ExecutorDeAcoes
         $classe = self::ACOES[$acaoTipo] ?? null;
 
         return $classe !== null ? app($classe) : null;
+    }
+
+    /**
+     * A ação manda uma mensagem que o dono vê e aprova pelo texto: ao cliente final (ADR 0497) ou a
+     * fornecedor, funcionário ou parceiro (onda B). É o que põe o texto exato no cartão.
+     */
+    public static function mandaMensagem(?AcaoExecutavel $acao): bool
+    {
+        return $acao !== null && ($acao->chegaAoCliente() || $acao instanceof MensagemAPessoaAcao);
     }
 
     /**
@@ -132,13 +146,9 @@ final class ExecutorDeAcoes
                 }
                 // O texto que o dono aprovou: o editado por ele, se editou, sempre conferido de novo
                 // contra os valores de hoje no banco.
-                $editada = isset($recibo['contexto']['mensagem_aprovada']) ? (string) $recibo['contexto']['mensagem_aprovada'] : null;
-                if ($editada !== null) {
-                    $erro = MensagemDoDono::conferir($preparado, $editada);
-                    if ($erro !== null) {
-                        return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem mudou desde a aprovação: '.$erro], $userId);
-                    }
-                    $preparado = MensagemDoDono::aplicar($preparado, $editada);
+                $erro = $this->comOTextoAprovado($preparado, $recibo);
+                if ($erro !== null) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem mudou desde a aprovação: '.$erro], $userId);
                 }
                 $estado = $this->chave->estado($businessId);
                 if (! $estado['ligado']) {
@@ -159,12 +169,52 @@ final class ExecutorDeAcoes
                 if ($this->recebeuHaPouco($businessId, (int) $tarefa->id, $clienteId)) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'bloqueada_limite', 'motivo' => sprintf('O cliente já recebeu mensagem do motor nas últimas %d h.', self::intervaloHoras())], $userId);
                 }
+            } elseif ($acao instanceof MensagemAPessoaAcao) {
+                // Fornecedor, funcionário ou parceiro: o texto aprovado, a chave do tipo e o horário.
+                $erro = $this->comOTextoAprovado($preparado, $recibo);
+                if ($erro !== null) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem mudou desde a aprovação: '.$erro], $userId);
+                }
+                $estado = $this->chave->estadoParaPessoa($businessId, (string) ($preparado['destinatario']['tipo'] ?? ''));
+                if (! $estado['ligado']) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => $estado['motivo']], $userId);
+                }
+                if (! hash_equals((string) ($recibo['contexto']['preparado_hash'] ?? ''), (string) $preparado['hash'])) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem de hoje não é a que foi aprovada (a pessoa ou o texto mudou): nada saiu.'], $userId);
+                }
+                if (! self::horarioComercial()) {
+                    $this->gravar($businessId, $tarefa, $preparado, ['status' => 'aguardando_horario', 'motivo' => 'Fora do horário comercial.'], null);
+
+                    return ['status' => 'aguardando_horario', 'motivo' => 'Fora do horário comercial.'];
+                }
             }
 
             $resultado = app(ContextoEmpresa::class)->comEmpresa($businessId, fn () => $acao->executar($businessId, $tarefa, $preparado));
 
             return $this->fechar($businessId, $tarefa, $preparado, $resultado, $userId);
         });
+    }
+
+    /**
+     * Põe no `preparado` o texto que o dono aprovou (o editado por ele, se editou), conferido de novo
+     * contra o `preparado` de agora. Devolve o problema, ou null quando está certo.
+     *
+     * @param  array<string, mixed>  $preparado
+     * @param  array{id: int, contexto: array<string, mixed>}  $recibo
+     */
+    private function comOTextoAprovado(array &$preparado, array $recibo): ?string
+    {
+        $editada = isset($recibo['contexto']['mensagem_aprovada']) ? (string) $recibo['contexto']['mensagem_aprovada'] : null;
+        if ($editada === null) {
+            return null;
+        }
+        $erro = MensagemDoDono::conferir($preparado, $editada);
+        if ($erro !== null) {
+            return $erro;
+        }
+        $preparado = MensagemDoDono::aplicar($preparado, $editada);
+
+        return null;
     }
 
     /** @return array{id: int, contexto: array<string, mixed>}|null */
@@ -295,6 +345,7 @@ final class ExecutorDeAcoes
             'motivo'      => isset($resultado['motivo']) ? mb_substr((string) $resultado['motivo'], 0, 300) : null,
             'canal'       => $resultado['canal'] ?? ($preparado['canal'] ?? null),
             'requisicoes' => $resultado['requisicoes'] ?? null,
+            'recados'     => $resultado['recados'] ?? null,
             'por'         => $userId,
             'em'          => $agora->toIso8601String(),
         ], fn ($v) => $v !== null);

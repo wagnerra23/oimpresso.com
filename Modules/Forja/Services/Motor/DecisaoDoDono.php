@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Jana\Entities\AcaoAprovacao;
 
@@ -31,7 +32,7 @@ use Modules\Jana\Entities\AcaoAprovacao;
  *
  * Só tarefa `proposta` da própria empresa pode ser decidida.
  *
- * Desfazer (onda B): aprovar uma ação que sai da empresa (mensagem ao cliente) abre uma janela de
+ * Desfazer (onda B): aprovar uma mensagem que sai para alguém (ao cliente, ou o recado a fornecedor, funcionário ou parceiro) abre uma janela de
  * `desfazer_minutos` (padrão 5) antes de qualquer execução (`desfazer_ate` na tarefa). Dentro dela
  * o dono desfaz: o cartão volta a ser proposta, o recibo fica `desfeita` e a volta é anotada em
  * `explicacao.desfeitas` (histórico). Aprovação em lote leva um `lote_id` e pode ser desfeita
@@ -295,12 +296,15 @@ final class DecisaoDoDono
         });
     }
 
-    /** Aprovação de ação que sai da empresa (mensagem ao cliente) espera a janela de desfazer. */
+    /**
+     * Aprovação de mensagem que sai para alguém (cliente, ou fornecedor, funcionário e parceiro do
+     * recado da onda B) espera a janela de desfazer. Ação interna não espera.
+     */
     private function temJanela(Tarefa $tarefa): bool
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
 
-        return $acao !== null && $acao->chegaAoCliente();
+        return $acao !== null && ($acao->chegaAoCliente() || $acao instanceof MensagemAPessoaAcao);
     }
 
     private function conferirQuem(int $businessId, int $userId, ?string $origem): void
@@ -396,14 +400,24 @@ final class DecisaoDoDono
     private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem): ?array
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
-        if ($acao === null || ! $acao->chegaAoCliente()) {
+        if (! ExecutorDeAcoes::mandaMensagem($acao)) {
             return null;
         }
         $base = $acao->preparar($businessId, $tarefa);
-        $estadoEnvio = $this->chave->estado($businessId);
-        $envio = ! $estadoEnvio['ligado']
-            ? 'desligado: '.$estadoEnvio['motivo']
-            : ($this->chave->acaoNaLista((string) $tarefa->acao_tipo) ? 'ligado (ADR 0497 aceita)' : 'ação fora da lista de envio');
+        if (($base['status'] ?? null) === MensagemAPessoaAcao::ESCOLHER) {
+            // Recado com mais de uma pessoa possível: aprovar só depois de escolher para quem vai.
+            throw new \DomainException(MensagemAPessoaAcao::MOTIVO_ESCOLHER);
+        }
+        if ($acao instanceof MensagemAPessoaAcao) {
+            $tipo = (string) ($base['destinatario']['tipo'] ?? '');
+            $estadoEnvio = $this->chave->estadoParaPessoa($businessId, $tipo);
+            $envio = $estadoEnvio['ligado'] ? 'ligado para '.$tipo : 'desligado: '.$estadoEnvio['motivo'];
+        } else {
+            $estadoEnvio = $this->chave->estado($businessId);
+            $envio = ! $estadoEnvio['ligado']
+                ? 'desligado: '.$estadoEnvio['motivo']
+                : ($this->chave->acaoNaLista((string) $tarefa->acao_tipo) ? 'ligado (ADR 0497 aceita)' : 'ação fora da lista de envio');
+        }
 
         if (($base['status'] ?? null) !== 'pronto') {
             // Não há mensagem a mandar (título pago, cliente sem celular ou que não quer receber):
@@ -437,6 +451,10 @@ final class DecisaoDoDono
             'cliente_id'     => $final['destinatario']['cliente_id'] ?? null,
             'envio'          => $envio,
         ];
+        if ($acao instanceof MensagemAPessoaAcao) {
+            // Para quem vai o recado (fornecedor, funcionário ou parceiro): tipo:id do cadastro.
+            $contexto['destinatario'] = (string) ($final['destinatario']['tipo'] ?? '').':'.(int) ($final['destinatario']['pessoa_id'] ?? 0);
+        }
         if ($editada !== null) {
             $contexto['mensagem_aprovada'] = $editada;
             $contexto['hash_sistema'] = (string) $base['hash'];

@@ -33,6 +33,10 @@
 // (trabalhando, precisa de você, parado, feito); o filtro "Só o que precisa de mim" deixa só as
 // que precisam do dono. "Lembretes, rotinas e vigias" lista o que o dono pediu na conversa, com
 // pausar e apagar. Criar é só pela conversa; o que sai da empresa continua sendo cartão.
+// Recado a fornecedor, funcionário ou parceiro (onda B): pedido na conversa ("avisa o João que a
+// OS 123 atrasou") ou nascido de uma ação do motor (cotação do rascunho de compra), usa o mesmo
+// cartão, com para quem e o texto editável. Cada tipo de pessoa tem a sua chave de envio
+// (`envioPessoas`), separada da do cliente e desligada até o dono ligar.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -46,6 +50,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import CartaoProposta from './_components/CartaoProposta';
 import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular';
 import EnvioAoCliente from './_components/EnvioAoCliente';
+import EnvioAPessoas from './_components/EnvioAPessoas';
 import RegrasDoDono from './_components/RegrasDoDono';
 import RotinasDoDono from './_components/RotinasDoDono';
 import TarefasDoGerente from './_components/TarefasDoGerente';
@@ -61,6 +66,7 @@ import {
   type Cartao,
   type DegrauDoTipo,
   type Envio,
+  type EnvioPessoas,
   type ItemDoLote,
   type JanelaDeDesfazer as Janela,
   type MotivoRecusa,
@@ -113,6 +119,8 @@ type Props = {
   aprendizado: { tratado: Medida; controle: Medida };
   envioLigado: boolean;
   envio: Envio;
+  // Chaves do envio de recados por tipo de pessoa (opcional: telas antigas não mandam).
+  envioPessoas?: EnvioPessoas;
   regrasCliente: RegraCliente[];
   regrasEnvio: RegraEnvio[];
   motivosRecusa: MotivoRecusa[];
@@ -440,6 +448,7 @@ export default function MotorIndex({
   aprendizado,
   envioLigado,
   envio,
+  envioPessoas,
   regrasCliente,
   regrasEnvio,
   motivosRecusa,
@@ -610,6 +619,7 @@ export default function MotorIndex({
         <JanelaDeDesfazer janelas={desfazer ?? []} />
 
         <EnvioAoCliente envio={envio} regras={regrasEnvio ?? []} />
+        {envioPessoas && <EnvioAPessoas envio={envioPessoas} horario={envio.horario} />}
 
         <DegrausDeConfianca degraus={degraus ?? []} propostas={propostas} />
 

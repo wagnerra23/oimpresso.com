@@ -3,9 +3,13 @@
 // texto; valor e destinatário vêm do sistema. Aprovar manda o hash do que ele viu: se a
 // mensagem mudou no caminho (um título foi pago), o servidor recusa e pede para conferir.
 // No pé, "Próximo passo": o que o dono faz neste cartão, dito pelo servidor (EstadoDoCartao).
+// O mesmo cartão serve ao recado a fornecedor, funcionário ou parceiro (onda B): mostra para quem,
+// o texto todo do dono para editar, a chave do tipo da pessoa e, quando a conversa achou mais de
+// uma pessoa, a escolha antes de aprovar.
 
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -14,11 +18,13 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Segmented } from '@/Components/ui/segmented';
 import { Textarea } from '@/Components/ui/textarea';
 import {
+  ACAO_RECADO,
   ACOES_DE_COBRANCA,
   brl,
   pct,
   ROTULO_OBJETIVO,
   ROTULO_TOM,
+  type Candidato,
   type Cartao,
   type ItemDoLote,
   type MotivoRecusa,
@@ -45,6 +51,8 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
   const erroDaqui = erros.tarefa === String(c.id) ? erros.decisao : null;
 
   const m = c.mensagem;
+  const recado = c.acao === ACAO_RECADO;
+  const escolhendo = m?.status === 'escolher_destinatario';
   const pronta = m?.status === 'pronto' && !!m.texto && !!m.hash;
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState(m?.texto ?? '');
@@ -87,7 +95,11 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
   const hist = c.detalhe.historico;
   const precisaNota = motivoTipo === '' || motivoTipo === 'outro';
   const podeRecusar = motivoTipo !== '' && (!precisaNota || nota.trim().length >= 3);
-  const vaiSair = pronta && m!.na_lista && envioLigado;
+  // Recado: vale a chave do tipo da pessoa; cobrança: a chave do envio ao cliente.
+  const ligado = recado ? m?.envio_ligado === true : envioLigado;
+  const vaiSair = pronta && m!.na_lista && ligado;
+  // No recado não cabem os motivos de cobrança (bom pagador, valor errado).
+  const motivosDaqui = recado ? motivos.filter((mo) => ['ja_falei', 'nao_e_hora', 'outro'].includes(mo.chave)) : motivos;
 
   const rotuloAprovar = !pronta
     ? 'Aprovar'
@@ -125,33 +137,36 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
         </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-          <div>
-            <dt className="text-xs text-muted-foreground">Em jogo</dt>
-            <dd className="font-medium">{brl(c.rs_em_jogo)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Chance de dar certo</dt>
-            <dd className="font-medium">{pct(c.chance)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Atraso</dt>
-            <dd className="font-medium">
-              {c.detalhe.maior_atraso_dias != null ? `${c.detalhe.maior_atraso_dias} dias` : '-'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Seu tempo</dt>
-            <dd className="font-medium">{c.minutos} min</dd>
-          </div>
-        </dl>
+        {!recado && (
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+            <div>
+              <dt className="text-xs text-muted-foreground">Em jogo</dt>
+              <dd className="font-medium">{brl(c.rs_em_jogo)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Chance de dar certo</dt>
+              <dd className="font-medium">{pct(c.chance)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Atraso</dt>
+              <dd className="font-medium">
+                {c.detalhe.maior_atraso_dias != null ? `${c.detalhe.maior_atraso_dias} dias` : '-'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Seu tempo</dt>
+              <dd className="font-medium">{c.minutos} min</dd>
+            </div>
+          </dl>
+        )}
 
         {m && (
           <div data-contract="mensagem-exata" className="space-y-2 rounded-md border border-border p-3">
             {pronta ? (
               <>
                 <p className="text-xs text-muted-foreground">
-                  {m.canal} para <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
+                  {m.canal} para {m.para_rotulo ? `${m.para_rotulo.toLowerCase()} ` : ''}
+                  <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
                   {m.destinatario?.celular ? ` · ${m.destinatario.celular}` : ''}
                   {m.tom && m.tom !== 'padrao' ? ` · tom ${ROTULO_TOM[m.tom]?.toLowerCase() ?? m.tom}` : ''}
                 </p>
@@ -164,11 +179,17 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
                       onChange={(e) => setTexto(e.target.value)}
                       aria-label="Texto da mensagem"
                     />
-                    <p className="text-xs text-muted-foreground">
-                      O valor e o destinatário vêm do sistema e não mudam.
-                      {m.marca_link ? ` Mantenha ${m.marca_link}: ele vira o link de pagamento.` : ''} Não coloque outro
-                      valor em R$.
-                    </p>
+                    {m.livre ? (
+                      <p className="text-xs text-muted-foreground">
+                        O texto é todo seu. A pessoa não muda aqui: para mandar a outra, peça de novo na conversa.
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        O valor e o destinatário vêm do sistema e não mudam.
+                        {m.marca_link ? ` Mantenha ${m.marca_link}: ele vira o link de pagamento.` : ''} Não coloque outro
+                        valor em R$.
+                      </p>
+                    )}
                   </>
                 ) : (
                   <p className="whitespace-pre-line">{texto}</p>
@@ -184,22 +205,27 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
                   )}
                   {editada && <Badge variant="info">Texto seu</Badge>}
                   {!m.na_lista && <Badge variant="neutral">Esta ação ainda não manda mensagem</Badge>}
+                  {recado && !ligado && <Badge variant="neutral">Envio a {m.para_rotulo?.toLowerCase() ?? 'esta pessoa'} desligado</Badge>}
                 </div>
               </>
+            ) : escolhendo ? (
+              <EscolhaDaPessoa tarefa={c.id} motivo={m.motivo ?? null} candidatos={m.candidatos ?? []} />
             ) : (
               <p className="text-xs text-muted-foreground">{m.motivo ?? 'A mensagem não ficou pronta.'}</p>
             )}
           </div>
         )}
 
-        <details className="text-xs text-muted-foreground">
-          <summary className="cursor-pointer">Por que está nesta posição</summary>
-          <p className="mt-1">{c.conta}</p>
-          <p className="mt-1">
-            {c.detalhe.fonte_chance}
-            {hist && hist.tentativas > 0 ? ` (${hist.sucessos} de ${hist.tentativas} cobranças parecidas renderam)` : ''}
-          </p>
-        </details>
+        {!recado && (
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer">Por que está nesta posição</summary>
+            <p className="mt-1">{c.conta}</p>
+            <p className="mt-1">
+              {c.detalhe.fonte_chance}
+              {hist && hist.tentativas > 0 ? ` (${hist.sucessos} de ${hist.tentativas} cobranças parecidas renderam)` : ''}
+            </p>
+          </details>
+        )}
 
         {c.cliente_id && ACOES_DE_COBRANCA.includes(c.acao) && (
           <details data-contract="regras-do-cliente" className="text-xs">
@@ -234,7 +260,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
           <div data-contract="recusa" className="space-y-2">
             <p className="text-xs font-medium">Por que não?</p>
             <RadioGroup value={motivoTipo} onValueChange={setMotivoTipo} aria-label="Motivo da recusa">
-              {motivos.map((mo) => (
+              {motivosDaqui.map((mo) => (
                 <label key={mo.chave} htmlFor={`motor-motivo-${c.id}-${mo.chave}`} className="flex items-center gap-2">
                   <RadioGroupItem id={`motor-motivo-${c.id}-${mo.chave}`} value={mo.chave} />
                   {mo.rotulo}
@@ -242,7 +268,9 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
               ))}
             </RadioGroup>
             {motivoTipo === 'ja_falei' && (
-              <p className="text-xs text-muted-foreground">Este cliente fica 14 dias sem esta ação.</p>
+              <p className="text-xs text-muted-foreground">
+                {recado ? 'Esta pessoa' : 'Este cliente'} fica 14 dias sem esta ação.
+              </p>
             )}
             {motivoTipo === 'valor_errado' && (
               <p className="text-xs text-muted-foreground">Os títulos ficam marcados para conferir o valor.</p>
@@ -264,7 +292,11 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={enviando || (pronta && texto.trim() === '')} onClick={() => decidir('aprovar')}>
+            <Button
+              size="sm"
+              disabled={enviando || escolhendo || (pronta && texto.trim() === '')}
+              onClick={() => decidir('aprovar')}
+            >
               {rotuloAprovar}
             </Button>
             <Button size="sm" variant="outline" disabled={enviando} onClick={() => decidir('parquear')}>
@@ -277,5 +309,44 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// A conversa achou mais de uma pessoa com o nome: o dono escolhe para quem vai antes de aprovar.
+// Escolher só define a pessoa (o servidor confere se ela é uma das opções); nada sai daqui.
+function EscolhaDaPessoa({ tarefa, motivo, candidatos }: { tarefa: number; motivo: string | null; candidatos: Candidato[] }) {
+  const [escolha, setEscolha] = useState('');
+  const [salvando, setSalvando] = useState(false);
+
+  const mandar = () => {
+    const [tipo, id] = escolha.split(':');
+    setSalvando(true);
+    router.post(
+      `/forja/motor/${tarefa}/destinatario`,
+      { tipo, pessoa_id: Number(id) },
+      { preserveScroll: true, onFinish: () => setSalvando(false) },
+    );
+  };
+
+  return (
+    <Stack gap={2} data-contract="escolher-destinatario">
+      <p className="text-xs font-medium">{motivo ?? 'Escolha para quem vai a mensagem.'}</p>
+      <RadioGroup value={escolha} onValueChange={setEscolha} aria-label="Para quem vai a mensagem">
+        {candidatos.map((p) => (
+          <label key={`${p.tipo}:${p.id}`} htmlFor={`motor-pessoa-${tarefa}-${p.tipo}-${p.id}`}>
+            <Inline gap={2}>
+              <RadioGroupItem id={`motor-pessoa-${tarefa}-${p.tipo}-${p.id}`} value={`${p.tipo}:${p.id}`} />
+              <span>{p.nome}</span>
+              <Badge variant="neutral">{p.rotulo}</Badge>
+            </Inline>
+          </label>
+        ))}
+      </RadioGroup>
+      <Inline gap={2}>
+        <Button size="sm" variant="outline" disabled={salvando || escolha === ''} onClick={mandar}>
+          Mandar para esta pessoa
+        </Button>
+      </Inline>
+    </Stack>
   );
 }

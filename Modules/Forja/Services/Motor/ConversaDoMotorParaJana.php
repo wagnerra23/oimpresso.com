@@ -62,7 +62,7 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
         $intencao = $conversa->intencao($pergunta);
         if (in_array($intencao, self::INTENCOES_QUE_CRIAM, true)) {
             return self::naoAtendida(
-                'Pelo chat eu só leio o motor: não monto cobrança, não crio a regra de não cobrar e não mudo o quanto o motor faz sozinho. '
+                'Pelo chat eu só leio o motor: não monto cobrança nem mensagem, não crio a regra de não cobrar e não mudo o quanto o motor faz sozinho. '
                 .'Peça isso em "Pergunte ao motor", na tela do motor; lá você confere a mensagem exata antes de aprovar.',
                 [$abrirMotor],
             );

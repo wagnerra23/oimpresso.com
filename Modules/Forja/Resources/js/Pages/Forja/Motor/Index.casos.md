@@ -600,3 +600,47 @@ Status: 🧪 (`MotorGerenteRotinasTest.php` e `MotorGerentePedidosTest.php`)
 ## UC-MOTOR-199 · Lembretes, rotinas e vigias são da empresa, e só o dono mexe
 Cada empresa só lista e dispara os seus. Quem não é dono não cria (conversa) nem pausa (403); o dono de outra empresa não acha a rotina para apagar. Cada empresa tem o próprio limite de lembretes, rotinas e vigias.
 Status: 🧪 (`MotorGerenteRotinasTest.php`)
+
+## UC-MOTOR-200 · "Pede pro fornecedor da lona mandar a cotação" vira cartão
+Na conversa, o dono pede um recado a um fornecedor sem dizer o nome. O motor acha o fornecedor de quem a empresa comprou lona e cria o cartão (proposta, nunca aprovado nem enviado) com o texto no tom de fornecedor: "Olá! Tudo bem? Aqui é da Gráfica Um. Você pode mandar a cotação da lona? Obrigado!". Nome de empresa não vira saudação. O mesmo pedido de novo não cria outro cartão. A Jana e o MCP não criam recado: mandam fazer na tela.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-201 · "Avisa o João da produção que a OS 123 atrasou" acha o funcionário
+O setor ("da produção") diz que é funcionário e não entra no nome. Só usuário ativo da própria empresa conta. O texto é interno e curto: "Oi, João. A OS 123 atrasou."
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-202 · Mais de uma pessoa com o nome: o dono escolhe no cartão
+Com até 6 pessoas possíveis, o cartão mostra a lista (nome e tipo) e não deixa aprovar antes da escolha. Só vale escolher uma das opções do cartão; escolhida, o texto vem no tom do tipo dela e o dono aprova pelo que viu.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-203 · Ninguém, gente demais ou cliente: responde e não cria cartão
+Nome que não está no cadastro, mais de 6 pessoas com o nome ou pedido sem o recado: a conversa responde o que falta e nada é criado. Recado a cliente final não passa por aqui: vai pelas ações de cobrança, com a chave do cliente.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-204 · Sai exatamente o texto que o dono aprovou, pelo WhatsApp da empresa
+O dono edita o texto (todo dele, sem valores travados) e aprova. Sai esse texto, só para a pessoa do cartão, com recibo do que ele viu. Fornecedor e parceiro recebem como contato; funcionário pelo contrato próprio, no canal da empresa dele, sem virar número interno (a resposta chega à caixa). E-mail fica de fora: não há contrato de e-mail no núcleo.
+Status: 🧪 (`MotorEnvioTest.php` e `Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
+
+## UC-MOTOR-205 · Cada tipo de pessoa tem a sua chave, desligada até o dono ligar
+Fornecedor, funcionário e parceiro têm cada um a sua chave na empresa, separada da do cliente e desligada por padrão. Com a chave do tipo desligada, aprovar só registra: nada sai, e o cartão diz o que ligar. A chave geral do sistema vence a da empresa. Aprovar sem o texto visto (hash) não vale.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-206 · Recado de uma empresa nunca acha nem chega a pessoa de outra
+A busca, a escolha, a aprovação e o envio são da própria empresa. Cartão que aponte para pessoa de outra empresa é relido no cadastro e nada sai.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-207 · A mensagem a pessoa confere a chave do tipo antes do canal
+No código, a ação `mensagem_a_pessoa` confere a chave do tipo da pessoa antes de tocar no canal, não herda a ação ao cliente e só roda pelo executor, com recibo e hash.
+Status: 🧪 (`MotorAcoesArquiteturaTest.php`)
+
+## UC-MOTOR-208 · Só o dono escolhe a pessoa e liga o envio por tipo
+As rotas `destinatario` e `envio-pessoas` passam pela checagem de dono: quem não é dono, ou é dono de outra empresa, recebe 403 e nada muda. Ligar um tipo não liga os outros nem o envio ao cliente.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-209 · O rascunho de compra gera o cartão de cotação ao fornecedor
+Depois do rascunho de compra, cada fornecedor da última compra dos itens ganha um cartão com o pedido de cotação (produto e quantidade). Item nunca comprado fica só no rascunho. Uma vez só por rascunho, e nada sai antes de o dono aprovar o cartão.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-210 · O recado aprovado também espera os primeiros minutos
+O recado a fornecedor, funcionário ou parceiro aprovado pelo dono entra na mesma janela de desfazer da mensagem ao cliente: nada sai antes, o cartão mostra "Aprovada: dá para desfazer" e o desfazer devolve o cartão para decidir.
+Status: 🧪 (`MotorEnvioTest.php`)
