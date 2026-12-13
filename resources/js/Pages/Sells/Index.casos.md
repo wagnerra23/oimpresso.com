@@ -734,6 +734,7 @@ receber (`sale-sheet/FaturarReceber.tsx`, vazia até outra frente preencher). Os
 - **Aceite:** Dado o módulo Producao desligado · Quando abro a gaveta · Então o contrato vazio do núcleo (`SemProducaoDaVenda`, `bindIf` no `AppServiceProvider`) responde sem OS e o painel não aparece · E o mesmo vale para o cartão do gerente sem a Forja (UC-MOTOR-283).
 - **Âncora de contrato:** padrão dos contratos do núcleo com implementação no módulo (`App\Contracts\Motor\ConversaDoMotor` e o seu `Nulo`).
 - **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-05 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 <!-- Núcleo da gráfica V3: faturar e receber (frente F4, US-SELL-084). Bloco próprio, no fim do arquivo, para não
 cruzar com os casos de outras frentes da gaveta. Faixa UC-SH-10..17 (começa 10 acima do último UC-SH, que não havia). -->
@@ -755,7 +756,7 @@ Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/Fa
 ## UC-SH-11 · A linha da produção só aparece com OS do PCP e fica pronta com todas as OS concluídas `[must]`
 - **Persona:** gráfica que produz por OS (banner, adesivo) e só fatura o que saiu da produção.
 - **Aceite:** Dado uma venda sem OS · Então não há linha de produção · Dado a venda com 3 OS, uma concluída, uma em produção e uma cancelada · Então a linha diz "Produção por terminar: 1 de 2 OS prontas." com o painel da produção para acompanhar · Quando a segunda OS conclui · Então a linha fica pronta ("2 de 2").
-- **Âncora de contrato:** `Modules/Producao/Services/OsDaVenda::placar` (cancelada não conta), lido sem mudar a Produção.
+- **Âncora de contrato:** `App\Contracts\Producao\ProducaoDaVenda::placar`, que a Produção responde com `Modules/Producao/Services/OsDaVenda::placar` (cancelada não conta), lido sem mudar a Produção.
 - **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-11 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
