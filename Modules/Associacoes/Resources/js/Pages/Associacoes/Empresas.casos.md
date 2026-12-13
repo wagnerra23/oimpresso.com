@@ -5,7 +5,7 @@ irmaos: Empresas.charter.md (lei) · Empresas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11). Cada associação na sua empresa isola o prontuário; sem papel de rede (ADR 0469), só a plataforma vincula a empresa e só ela vê os números de todas.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-12"
 related_us: [US-ASSOC-006, US-ASSOC-026]
 ---
 
@@ -60,7 +60,7 @@ related_us: [US-ASSOC-006, US-ASSOC-026]
 - **Status: 🧪**
 
 ## UC-ASSOCE-05 · Desfazer o vínculo não apaga nada
-- **Aceite:** Dado uma associação vinculada com associadas na empresa dela · Quando o superadmin desfaz o vínculo · Então a ficha da plataforma volta a "sem empresa própria" e as associadas continuam na empresa da associação.
+- **Aceite:** Dado uma associação vinculada com associadas na empresa dela · Quando o superadmin desfaz o vínculo (a tela pede confirmação no diálogo antes de chamar o servidor) · Então a ficha da plataforma volta a "sem empresa própria" e as associadas continuam na empresa da associação.
 - **Teste:** `AssociacoesEmpresasContratoTest` — `UC-ASSOCE-05`.
 - **Status: 🧪**
 
