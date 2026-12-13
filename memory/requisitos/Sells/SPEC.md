@@ -1776,3 +1776,88 @@ Lacuna 4 do núcleo apontada pelo Fisio (`memory/requisitos/Fisio/SPEC.md`, "Lac
 - `origem` só no formato `<modulo>:<id>` (ex.: `fisio_pacote:12`) e fica gravada em `transactions.origem` (coluna nova, nullable) para o módulo de origem ligar a venda depois. Não entra em valor nem estoque.
 - Venda aberta pelo link não recupera rascunho por cima (mesma regra da venda aberta pela OS).
 - Fora: o Fisio montar o link e creditar as sessões ao finalizar (US-FISIO-022, módulo Fisio).
+
+### US-SELL-081 · Orçamento com medidas, reaberto na V3 (núcleo da gráfica, F1)
+
+**Implementado em:** `app/Services/Sells/MedidasDaLinhaV3.php` · `app/Http/Controllers/SellsV3Controller.php` · `app/Http/Controllers/SellPosController.php` · `resources/js/Pages/Sells/_components/v3/gravacao-dominio.ts` · `resources/js/Pages/Sells/_components/v3/LancarItem.tsx` · `resources/js/Pages/Sells/CreateV3.tsx` · `database/migrations/2026_12_15_200000_create_sell_line_producao_table.php` · `routes/web.php`
+
+**Testado em:** `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` · `tests/js/medidas-linha-dominio.test.ts` (covers US-SELL-081)
+
+> owner: wagner · priority: p0 · estimate: 6h · status: done · type: story · origin: nucleo-grafica-v3-f1
+> blocked_by: —
+
+A gráfica vende por medida (peças × altura × largura). A V3 já calculava a área no lançamento, mas a medida morria na tela: só a quantidade era gravada, e o orçamento não reabria na V3.
+
+**Aceite:** (UC-V417..V420 em `resources/js/Pages/Sells/CreateV3.casos.md`)
+
+- Com `useV3SellsGravar` ligada, a gravação da V3 manda `producao_linhas[]` alinhado com `products[]`; o ramo `origem_tela` do `SellPosController@store`/`@update` grava em `sell_line_producao` (peças, altura, largura, área, tipo de impressão, local da aplicação, funcionário), uma linha por linha da venda. Sem a marca da V3 nada muda.
+- Tier 0 (ADR 0093): `business_id` explícito na tabela e em toda consulta; funcionário de outra empresa não entra; `MedidasDaLinhaV3::daLinha(int $businessId, int $sellLineId)` é a leitura para a frente da ordem de produção.
+- `/sells/{id}/edit-v3`, sem flag (ligado para todas as empresas por [W] em 2026-12-13), reabre o orçamento na V3 com `BaseEdicaoVendaV3`, mesma trava de acesso do Edit (`AcessoEdicaoVenda`), e grava pelo update de produção (`PUT /pos/{id}`) com `origem_tela`. Só rascunho com linhas simples; o resto vai ao editor atual.
+- "Transformar em venda" muda o status para `final` pelo mesmo update: número de venda novo, estoque pelo caminho de sempre, venda a prazo sem pagamento, medidas mantidas.
+- Valor: as medidas não entram em preço, desconto nem total; a quantidade é a área que o lançamento já calculava.
+- Fora: link de entrada para o edit-v3 na lista de orçamentos/`SaleSheet` (outra frente), avanço de estágio do pipeline na conversão, colunas de medida no catálogo do grid, local/tipo de impressão escolhidos no lançamento gravando (UC-V408 segue escondendo as listas de demonstração).
+
+
+### US-SELL-082 · Venda V3 da gráfica aprovada vira uma OS da produção por item
+
+**Implementado em:** `app/Services/Sells/IniciarPipelineVendaV3.php` · `Modules/Producao/Services/CriarOsDaVenda.php` · `Modules/Producao/Services/MedidasDoItemDaVenda.php` · `Modules/Producao/Http/Controllers/OsDaVendaController.php` · `Modules/Producao/Http/Controllers/RoteirosController.php` · `resources/js/Pages/Sells/_components/CriarOsButton.tsx` · `Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.tsx` · `Modules/Producao/Database/Migrations/2026_12_15_210000_add_padrao_to_pcp_roteiros_and_medidas_to_pcp_ordens.php`
+
+**Testado em:** `Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php` (covers US-SELL-082)
+
+> owner: wagner · priority: p0 · estimate: 12h · status: done · type: story · origin: nucleo-grafica-v3-f2
+> blocked_by: — (as medidas vêm da frente F1, `sell_line_producao`; sem ela a OS nasce sem medidas)
+
+Medido antes: a venda gravada pela V3 entrava no `venda_com_producao`, que nunca gera OS do PCP (`CriarOsDaVenda::deveCriar` recusa processo legado), e o "1 OS por produto" da venda criava `ServiceOrder` da OficinaAuto, que exige veículo — errado para gráfica.
+
+**Aceite:** (UC-PCROT-07..12 em `Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.casos.md`)
+
+- Sem flag desde [W] 2026-12-13: com o modelo de fluxo da empresa sendo de produção por OS (`cv-pequena`, `cv-pcp`, `grafica` — os que têm processo de produção no catálogo), a venda da V3 nasce na etapa inicial (Orçamento) do processo de venda do modelo. Sem modelo, no legado, com modelo sem produção ou com o processo do modelo inativo: `venda_com_producao`, como antes.
+- Em "Aprovado", o gancho que já existe (`CriarOsDaVendaJob`) cria uma `pcp_ordens` por item: roteiro do produto ou, sem ele, o roteiro padrão da empresa (`pcp_roteiros.padrao`, ativo, um por empresa, marcado na tela de Roteiros). Sem padrão, item sem roteiro segue sem OS.
+- A OS copia as medidas do item: peças, altura, largura, área, tipo de impressão, local de aplicação e funcionário (`sell_line_producao`, só da empresa; funcionário de outra empresa fica nulo).
+- "1 OS por produto" na venda chama `POST /producao/vendas/{id}/criar-os` (mesmo `CriarOsDaVenda`, sem esperar a aprovação). Empresa sem Producao no pacote ou sem a flag recebe `caminho = oficina` e o botão segue para a OS da OficinaAuto, como antes.
+- Idempotente: a OS é única por empresa + linha; botão repetido e aprovação depois do botão não duplicam OS nem etapas.
+- Tier 0: venda de outra empresa = 404. Permissão: `sell.update`, `direct_sell.update` ou `producao.access`; senão 403.
+- Fora: a Situação da V3 (`SellsV3Controller::etapasDaVenda`) ainda lista as etapas do `venda_com_producao`; para mostrar as do modelo, troca `IniciarPipelineVendaV3::PROCESSO` por `chaveDoProcesso($businessId)` (arquivo de outra frente).
+
+### US-SELL-083 · Painel da produção na gaveta da venda e cartão do gerente (núcleo da gráfica V3, frente F3)
+
+**Implementado em:** `app/Contracts/Producao/ProducaoDaVenda.php` · `app/Contracts/Producao/Nulo/SemProducaoDaVenda.php` · `Modules/Producao/Services/ProducaoDaVendaService.php` · `app/Contracts/Motor/CartoesDoTrabalho.php` · `app/Contracts/Motor/Nulo/SemCartoesDoTrabalho.php` · `Modules/Forja/Services/Motor/CartoesDoTrabalhoDoMotor.php` · `app/Http/Controllers/Sells/ProducaoDaVendaController.php` · `resources/js/Pages/Sells/_components/sale-sheet/ProducaoDaVenda.tsx` · `resources/js/Pages/Sells/_components/sale-sheet/CartaoDoGerente.tsx` · `resources/js/Pages/Sells/_components/SaleSheet.tsx`
+
+**Testado em:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` (UC-SH-01..05) · `Modules/Forja/Tests/Feature/Motor/CartaoNaVendaTest.php` (UC-MOTOR-280..283), os dois na lista sqlite do CI (covers US-SELL-083)
+
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story · origin: nucleo-grafica-v3-2026-12-13
+> blocked_by: —
+
+A venda da gráfica acontece na Venda V3 e a OS dela é a ordem do PCP (`pcp_ordens`, criada da venda pelo `CriarOsDaVenda`). Quem abria a venda na gaveta (`SaleSheet`) não via nada da produção: nem a etapa das OS, nem se a arte foi aprovada, nem por que "Entregue" recusava. E o cartão do gerente (motor da Forja) sobre o orçamento parado e a OS atrasada só aparecia na tela do motor.
+
+**Aceite:** (UC-SH-01..05 em `resources/js/Pages/Sells/Index.casos.md`; UC-MOTOR-280..283 em `Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md`)
+
+- Venda com OS do PCP: a gaveta mostra cada OS com a situação, a etapa atual (feitas × total, cancelada não conta), o prazo, a prova da arte (a mais recente: sem prova, esperando o cliente, vencida, ajuste pedido com o comentário, aprovada com a versão) e o material já baixado (`pcp_consumos`, somado por material, só quantidade). `GET /sells/{id}/producao`, só leitura.
+- "Entregue" travado: a gaveta diz quantas OS estão prontas e, no processo de venda de modelo, que a venda não passa para Entregue antes de todas, com a mesma guarda que barra a mudança (`OsDaVenda::guardar`, chamada com a etapa `entregue` do processo da venda). Processo legado: só conta.
+- "Gerar link da prova" reusa o endpoint da Produção (`AprovacaoArteController`: primeiro link com a etapa "Aprovação ..." pendente e o link do arquivo; link novo; nova prova depois do ajuste). A loja copia o link ou abre o WhatsApp dela com a mensagem pronta. O envio automático continua na flag da Produção (`PRODUCAO_ARTE_WHATSAPP`), desligada por padrão; a gaveta nunca manda nada sozinha. O botão aparece para quem tem `producao.access`, e a Produção confere de novo.
+- Cartão do gerente: `GET /sells/{id}/cartoes-do-gerente` junta os cartões abertos sobre a venda (`orcamento_venda:<id>`, `OrcamentoParadoFonte`) e sobre cada OS dela (`op:<id>`, `OsAtrasadaFonte`), propostas antes das aprovadas, no máximo 5, com o link "Ver no gerente". Só o dono (`Admin#<empresa>`) ou o superadmin vê; os outros recebem lista vazia. Aprovar continua no motor.
+- Sem a Produção ou sem a Forja, os padrões vazios do núcleo (`bindIf` no `AppServiceProvider`) deixam a gaveta como antes.
+- Tier 0: a empresa vem da sessão; venda de outra empresa = 404; OS ou cartão de outra empresa com o mesmo número nunca entra. Permissão de abrir a venda na gaveta (`direct_sell.view`, `view_own_sell_only` só nas próprias, `view_commission_agent_sell` só onde comissiona); sem ela, 403.
+- Fora: faturar e receber na gaveta (outra frente preenche `sale-sheet/FaturarReceber.tsx`); trocar o arquivo de arte já aprovada (fica na Produção).
+
+### US-SELL-084 · Pronto para faturar e receber, na gaveta da venda (núcleo da gráfica V3, frente F4)
+
+**Implementado em:** `app/Services/Sells/ProntidaoDaVendaParaFaturar.php` · `app/Services/Sells/RecebimentoDaVenda.php` · `app/Http/Controllers/Sells/FaturarReceberController.php` · `routes/web.php` · `resources/js/Pages/Sells/_components/sale-sheet/FaturarReceber.tsx`
+
+**Testado em:** `tests/Feature/Sells/SellsFaturarReceberContratoTest.php` (covers US-SELL-084, lane `PHP / Pest (Sells · MySQL)`)
+
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story · origin: nucleo-grafica-v3-2026-12-13
+> blocked_by: —
+
+Na gráfica a venda nasce na Venda V3 e segue pela produção até a entrega. Faltava, na própria venda, ver o que impede a nota e quanto falta receber: a conferência existia só na tela da OS da Comunicação Visual (`ProntidaoDoFaturamento`, US-COMVIS-027). Aqui ela é portada para a venda; saem o interruptor por empresa e a criação da venda pela OS, porque na V3 a venda já existe.
+
+**Aceite:** (UC-SH-10..17 em `resources/js/Pages/Sells/Index.casos.md`)
+
+- A gaveta da venda mostra o bloco "Pronto para faturar" (`GET /sells/{id}/faturar-receber`, só leitura) com uma linha em português por requisito e onde arrumar: venda finalizada; OS do PCP prontas (só quando a venda tem OS; cancelada não conta, regra do `OsDaVenda`); entregue (entrega marcada como Entregue ou etapa `entregue` do processo); dados fiscais do cliente (CPF/CNPJ, endereço, cidade, UF, CEP e IE do contribuinte, os campos que a NF-e lê); natureza fiscal decidida em cada produto; local da venda com série; certificado A1 ativo e no prazo.
+- A linha "Nota fiscal emitida manualmente: emissão automática desligada." aparece sempre, como aviso. Nada no bloco emite nota nem liga emissão.
+- Ao lado, o a receber da venda lido de `fin_titulos` (origem `venda`): a receber, vencido, recebido em parte ou recebido, com total, em aberto, recebido e vencimento (ou data do recebimento). Venda paga no caixa, sem título vivo, aparece recebida.
+- "Receber" chama a baixa que já existe (`POST /financeiro/unificado/{id}/baixar`) com a permissão do Financeiro; o botão só aparece para quem a baixa aceitaria e com conta bancária cadastrada. Nenhum código do Financeiro ou do NfeBrasil muda.
+- Permissão: a mesma de abrir a gaveta (`direct_sell.view`, `view_own_sell_only`, `view_commission_agent_sell`); quem só vê as próprias vendas, ou as em que é comissionado, só lê essas.
+- O bloco segue a flag da venda V3 (`useV3SellsGravar`, desligada por padrão): sem ela a gaveta fica como era.
+- Tier 0: venda de outra empresa = 404; título, certificado e série de outra empresa não contam.
+- Fora: emitir a nota pelo bloco; mudar a regra da baixa; o painel da produção (outra frente).

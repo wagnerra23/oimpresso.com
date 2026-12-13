@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Motor;
+
+use Illuminate\Contracts\Auth\Authenticatable;
+
+/**
+ * Contrato do núcleo para outra tela mostrar os cartões do gerente (o motor de decisão da Forja)
+ * sobre UM trabalho: a venda ou orçamento, ou a OS do PCP que nasceu dela (US-SELL-083 ·
+ * UC-MOTOR-280..283). Origem: frente E do núcleo da gráfica; na Venda V3 o trabalho é a venda.
+ *
+ * O vendedor abre o orçamento na gaveta da venda e já vê "o gerente propõe lembrar o cliente"; o
+ * dono abre a venda e vê "o gerente propõe avisar o atraso da OS". Aprovar continua no motor, onde o
+ * dono vê a mensagem exata: aqui só vai o link para o cartão.
+ *
+ * O que este contrato garante:
+ *  - SÓ LEITURA: nunca aprova, recusa, parqueia, cria nem muda cartão.
+ *  - SÓ QUEM VÊ O MOTOR: a mesma regra da tela do motor (dono da empresa, `Admin#<empresa>`, ou
+ *    superadmin). Para os outros, lista vazia: a tela do trabalho simplesmente não mostra nada.
+ *  - SÓ A PRÓPRIA EMPRESA: `businessId` vem do chamador (a sessão autenticada), nunca do pedido,
+ *    e entra em toda consulta (Tier 0, ADR 0093).
+ *  - Grupo de controle nunca aparece (estragaria a medição do motor, ADR 0496).
+ *
+ * O núcleo (app/) depende deste contrato; a Forja o implementa e registra no próprio
+ * ServiceProvider. Sem a Forja, vale {@see Nulo\SemCartoesDoTrabalho}: nenhum cartão.
+ *
+ * @phpstan-type CartaoDoTrabalho array{
+ *     id: int,
+ *     origem: string,
+ *     ref_id: int,
+ *     titulo: string,
+ *     motivo: ?string,
+ *     proposta: string,
+ *     estado: string,
+ *     estado_rotulo: string,
+ *     url: string
+ * }
+ */
+interface CartoesDoTrabalho
+{
+    /**
+     * Origens aceitas: a venda ou orçamento (`transactions`; o motor grava `orcamento_venda:<id>`)
+     * e a OS do PCP (`pcp_ordens`; o motor grava `op:<id>`).
+     */
+    public const ORIGENS = ['venda', 'op'];
+
+    /** Estados de um cartão aberto: esperando a decisão do dono, ou aprovado e ainda por executar. */
+    public const ESTADOS = ['proposta', 'aprovada'];
+
+    /**
+     * Os cartões abertos do gerente sobre o trabalho, do mais importante para o menos (propostas
+     * primeiro). `titulo` é o do cartão no motor; `motivo` é a razão curta ("Atrasada há 3 dias");
+     * `proposta` é o que o gerente propõe ("Avisar o cliente do atraso"); `url` é o caminho do
+     * cartão na tela do motor, onde se aprova; `origem`/`ref_id` repetem o trabalho pedido. Lista
+     * vazia quando não há cartão, quando o usuário não vê o motor, quando a origem é desconhecida
+     * ou quando o motor não está instalado.
+     *
+     * @param  'venda'|'op'|string  $origem
+     * @return list<CartaoDoTrabalho>
+     */
+    public function cartoes(int $businessId, Authenticatable $user, string $origem, int $id): array;
+}

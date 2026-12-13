@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /producao/roteiros
 //   module: Producao
-//   stories: playbook Produção thread 03 (UC-PCV-13) · US-PCP-026 (UC-FLX-07, produtos do roteiro)
+//   stories: playbook Produção thread 03 (UC-PCV-13) · US-PCP-026 (UC-FLX-07, produtos do roteiro) · US-SELL-082 (roteiro padrão, UC-PCROT-07)
 //   permissao: producao.access
 //
 // Roteiros por família de produto. Âncora de design: alvo producao--roteiros--index (A1) ·
@@ -12,11 +12,12 @@
 // que sempre se juntam numa etapa nomeada; etapa opcional liga pela opção do orçamento.
 import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred } from '@inertiajs/react';
+import { Deferred, router } from '@inertiajs/react';
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
-import { Info, Pencil, Plus } from 'lucide-react';
+import { Info, Pencil, Plus, Star } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
@@ -56,6 +57,24 @@ function Fluxo({ r, postos }: { r: Roteiro; postos: Posto[] }) {
   );
 }
 
+/**
+ * Roteiro padrão da empresa (US-SELL-082 · UC-PCROT-07): a OS de item cujo produto não tem roteiro
+ * ligado usa este. Um por empresa — o servidor desmarca o anterior ao marcar outro.
+ */
+function BotaoPadrao({ r }: { r: Roteiro }) {
+  const [salvando, setSalvando] = useState(false);
+  const alternar = () => router.put(`/producao/roteiros/${r.id}/padrao`, { padrao: !r.padrao }, {
+    preserveScroll: true, onStart: () => setSalvando(true), onFinish: () => setSalvando(false),
+  });
+  return (
+    <Button size="sm" variant={r.padrao ? 'secondary' : 'outline'} disabled={salvando} onClick={alternar}
+      aria-pressed={r.padrao ? 'true' : 'false'} data-contract="producao-roteiro-padrao">
+      <Star className={'size-3.5' + (r.padrao ? ' fill-current' : '')} aria-hidden="true" />
+      {r.padrao ? 'Roteiro padrão' : 'Usar como padrão'}
+    </Button>
+  );
+}
+
 function Conteudo({ roteiros, postos }: { roteiros: Roteiro[]; postos: Posto[] }) {
   const [sel, setSel] = useState<number | null>(roteiros[0]?.id ?? null);
   const [editando, setEditando] = useState<Roteiro | 'novo' | null>(null);
@@ -69,7 +88,8 @@ function Conteudo({ roteiros, postos }: { roteiros: Roteiro[]; postos: Posto[] }
           <Fragment key={f}><span className="pcv-eyebrow pcv-rot-fam">{f}</span>
             {roteiros.filter((x) => x.familia === f).map((x) => (
               <button key={x.id} type="button" aria-current={r?.id === x.id ? 'true' : undefined} onClick={() => setSel(x.id)}>
-                <b>{x.nome}</b><small>{x.etapas.some(ehParalelo) ? 'com etapas em paralelo' : 'em sequência'}</small>
+                <b>{x.nome}{x.padrao && <Badge variant="secondary" className="ml-1.5 align-middle text-[10px]">padrão</Badge>}</b>
+                <small>{x.etapas.some(ehParalelo) ? 'com etapas em paralelo' : 'em sequência'}</small>
               </button>
             ))}
           </Fragment>
@@ -82,7 +102,9 @@ function Conteudo({ roteiros, postos }: { roteiros: Roteiro[]; postos: Posto[] }
             <CardContent className="flex flex-col gap-3 p-4">
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1"><h2 className="pcv-h2">{r.nome}</h2>
-                  <p className="pcv-help">{r.familia} · vira as etapas da OS quando o orçamento é aprovado</p></div>
+                  <p className="pcv-help">{r.familia} · vira as etapas da OS quando o orçamento é aprovado
+                    {r.padrao ? ' · também vale para o produto que não tem roteiro ligado' : ''}</p></div>
+                <BotaoPadrao r={r} />
                 <Button size="sm" variant="outline" onClick={() => setEditando(r)}><Pencil className="size-3.5" aria-hidden="true" /> Ajustar roteiro</Button>
               </div>
               <Fluxo r={r} postos={postos} />

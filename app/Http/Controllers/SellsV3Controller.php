@@ -3,16 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Business;
+use App\Contact;
 use App\Domain\Fsm\Models\SaleProcess;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Sells\AcessoEdicaoVenda;
+use App\Services\Sells\BaseEdicaoVendaV3;
 use App\Services\Sells\IniciarPipelineVendaV3;
+use App\Services\Sells\MedidasDaLinhaV3;
 use App\BusinessLocation;
 use App\SellingPriceGroup;
+use App\TransactionSellLine;
 use App\Transportadora;
 use App\Services\FeatureFlagService;
 use App\User;
 use App\Utils\BusinessUtil;
 use App\Utils\ContactUtil;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 /**
@@ -33,7 +40,9 @@ use Inertia\Inertia;
  *   caminho do Create.tsx — e este controller só entrega o local e o cliente padrão
  *   (UC-V380/V382). Total, linhas e estoque saem do store que já está em produção;
  * - com a flag desligada não consulta tabela de negócio: a cena é estática. Com ela
- *   ligada, as duas consultas (local e cliente padrão) filtram por business_id.
+ *   ligada, as duas consultas (local e cliente padrão) filtram por business_id;
+ * - reabrir orçamento (`editar`, sem flag desde 2026-12-13, US-SELL-081) também só lê: a tela
+ *   grava pelo PUT /pos/{id} — SellPosController@update, o mesmo do editor atual.
  *
  * A CENA ESPELHA O HANDOFF `design_handoff_cadastro_venda/design/sells-data.js`.
  * Os valores monetários vão como STRING já em pt-BR de propósito: quem formata
@@ -64,27 +73,248 @@ class SellsV3Controller extends Controller
             $cliente = $gravacao['cliente'];
             unset($gravacao['cliente']);
             $props['gravacao'] = $gravacao;
-            // Gravando, nada da cena vai para a tela (UC-V404). O cliente é o padrão DESTA empresa,
-            // lido do cadastro; itens, catálogo, transportadoras, executantes, tabelas e o pipeline
-            // de 7 etapas da demonstração vão vazios. A busca passa a ser /products/list (a mesma do
-            // Create), as tabelas vêm de `gravacao.tabelas` e a venda entra no pipeline real ao gravar.
-            $props['cena'] = [
-                'cliente' => $cliente,
-                'clientes' => [$cliente],
-                'itens' => [],
-                'catalogo' => [],
-                'tabelas' => [],
-                'fsm' => [],
-                'papeisDoUsuario' => [],
-                'executantes' => [],
-                // A permissão de preço da cena (sempre true) dá lugar à do usuário (UC-V384).
-                'permissoes' => ['editarPrecoItem' => $gravacao['permissoes']['editarPreco']],
-                // As transportadoras do cadastro DESTA empresa (UC-V409), não as da cena.
-                'transportadoras' => $this->transportadorasDaEmpresa((int) $businessId),
-            ];
+            $props['cena'] = $this->cenaGravando($cliente, (int) $businessId, (bool) $gravacao['permissoes']['editarPreco'], []);
         }
 
         return Inertia::render('Sells/CreateV3', $props);
+    }
+
+    /**
+     * Reabre na V3 o orçamento gravado por ela, com as medidas de cada linha (US-SELL-081 · UC-V419).
+     *
+     * Só leitura, como `create`: a tela grava pelo PUT /pos/{id} (SellPosController@update, o mesmo
+     * caminho do editor atual) com `origem_tela`, e é lá que as medidas voltam ao banco. A base do
+     * update vem de `BaseEdicaoVendaV3` (o que a tela não controla volta intacto).
+     *
+     * Sem flag: [W] 2026-12-13 ligou o núcleo da gráfica para todas as empresas. As pré-condições são as do editor atual
+     * (`AcessoEdicaoVenda`: tenant, `direct_sell.update`/`so.update`, prazo de edição, devolução).
+     * O que a V3 ainda não edita vai para o editor atual: venda já finalizada, pedido de venda,
+     * subunidade, combo, modificador e desconto fixo na linha (a V3 só grava desconto em %).
+     */
+    public function editar(int $id)
+    {
+        $businessId = (int) request()->session()->get('user.business_id');
+
+        $venda = app(AcessoEdicaoVenda::class)->carregar($id, $businessId, request()->session()->get('business.transaction_edit_days'));
+
+        $linhas = TransactionSellLine::where('transaction_id', $venda->id)
+            ->whereNull('parent_sell_line_id')
+            ->orderBy('id')
+            ->get();
+        ['produtos' => $produtos, 'variacoes' => $variacoes] = self::cadastroDasLinhas($businessId, $linhas);
+        $temFilhas = TransactionSellLine::where('transaction_id', $venda->id)->whereNotNull('parent_sell_line_id')->exists();
+        $editorAtual = redirect()->action([SellController::class, 'edit'], [$id]);
+        if ((string) $venda->getRawOriginal('type') !== 'sell' || (string) $venda->getRawOriginal('status') !== 'draft'
+            || $temFilhas || $linhas->isEmpty()
+            || $linhas->contains(fn (TransactionSellLine $l) => ! self::linhaSimples($l, $produtos[(int) $l->product_id] ?? null, $variacoes[(int) $l->variation_id] ?? null))) {
+            return $editorAtual;
+        }
+
+        $gravacao = $this->dadosDeGravacao($businessId);
+        if ($gravacao === null) {
+            return $editorAtual;
+        }
+        // O local é o da venda, e tem de estar entre os permitidos ao usuário (forDropdown).
+        $locationId = (int) $venda->location_id;
+        if (! collect(BusinessLocation::forDropdown($businessId))->has($locationId)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        unset($gravacao['cliente']);
+        $contato = Contact::where('business_id', $businessId)->where('id', $venda->contact_id)->first();
+        $cliente = self::clientePadrao($contato ? $contato->toArray() : []);
+        $cliente['padrao'] = (bool) ($contato?->is_default ?? false);
+        $tabelas = self::tabelasDePreco($businessId, $locationId);
+        $grupo = (int) ($venda->selling_price_group_id ?? 0);
+
+        $gravacao['locationId'] = $locationId;
+        $gravacao['contactId'] = (int) $venda->contact_id;
+        $gravacao['clienteNome'] = (string) $cliente['nome'];
+        $gravacao['prazo'] = ['numero' => $venda->pay_term_number, 'tipo' => $venda->pay_term_type];
+        $gravacao['tabelas'] = $tabelas['tabelas'];
+        // A tabela é a que o orçamento gravou; sem tabela, preço padrão (não a do local, que trocaria o preço).
+        $gravacao['tabelaPadraoId'] = $grupo > 0 && collect($tabelas['tabelas'])->contains('id', $grupo) ? $grupo : null;
+
+        $medidas = MedidasDaLinhaV3::daVenda($businessId, (int) $venda->id);
+        $nomes = collect($gravacao['funcionarios'])->pluck('nome', 'id')->all();
+        $itens = $linhas->map(fn (TransactionSellLine $l) => self::itemDaLinha(
+            $l, $produtos[(int) $l->product_id], $variacoes[(int) $l->variation_id], $medidas[(int) $l->id] ?? null, $nomes,
+        ))->values()->all();
+
+        $base = app(BaseEdicaoVendaV3::class)->daVenda($venda);
+        $user = auth()->user();
+
+        return Inertia::render('Sells/CreateV3', [
+            'businessId' => $businessId,
+            'cena' => $this->cenaGravando($cliente, $businessId, (bool) $gravacao['permissoes']['editarPreco'], $itens),
+            'gravacao' => $gravacao,
+            'edicao' => [
+                'saleId' => (int) $venda->id,
+                'numero' => (string) $venda->invoice_no,
+                'status' => (string) $base['status'],
+                // Virar venda é criar venda: a alçada do store (SellPosController@store).
+                'podeConverter' => (bool) ($user->can('superadmin') || $user->can('sell.create') || $user->can('direct_sell.access')),
+                'base' => $base,
+                'inicio' => [
+                    'descTipo' => $venda->discount_type === 'percentage' ? 'percentual' : 'fixo',
+                    'descVal' => self::decimalBR($venda->getRawOriginal('discount_amount'), 2),
+                    'frete' => self::decimalBR($venda->getRawOriginal('shipping_charges'), 2),
+                    'notaVenda' => (string) ($venda->additional_notes ?? ''),
+                    'notaInterna' => (string) ($venda->staff_note ?? ''),
+                    'comissionadoId' => $venda->commission_agent ? (int) $venda->commission_agent : null,
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Cena da tela gravando (UC-V404): nada da demonstração vai. O cliente é o desta empresa, lido
+     * do cadastro; catálogo, executantes, tabelas e o pipeline de 7 etapas vão vazios. A busca passa
+     * a ser /products/list (a mesma do Create), as tabelas vêm de `gravacao.tabelas` e a venda entra
+     * no pipeline real ao gravar. `itens` só vem preenchido no orçamento reaberto (UC-V419).
+     *
+     * @param  array<string, mixed>  $cliente
+     * @param  list<array<string, mixed>>  $itens
+     * @return array<string, mixed>
+     */
+    private function cenaGravando(array $cliente, int $businessId, bool $editarPreco, array $itens): array
+    {
+        return [
+            'cliente' => $cliente,
+            'clientes' => [$cliente],
+            'itens' => $itens,
+            'catalogo' => [],
+            'tabelas' => [],
+            'fsm' => [],
+            'papeisDoUsuario' => [],
+            'executantes' => [],
+            // A permissão de preço da cena (sempre true) dá lugar à do usuário (UC-V384).
+            'permissoes' => ['editarPrecoItem' => $editarPreco],
+            // As transportadoras do cadastro DESTA empresa (UC-V409), não as da cena.
+            'transportadoras' => $this->transportadorasDaEmpresa($businessId),
+        ];
+    }
+
+    /**
+     * Produto (com a unidade) e variação das linhas, lidos do cadastro desta empresa. Consulta direta em
+     * vez das relações do `TransactionSellLine`, que não declaram tipo de retorno e o Larastan não enxerga.
+     * Variação e unidade excluídas (SoftDeletes) ficam de fora, como no relacionamento; o produto não tem
+     * o trait, então segue como o relacionamento o traria.
+     *
+     * @param  Collection<int, TransactionSellLine>  $linhas
+     * @return array{produtos: array<int, object>, variacoes: array<int, object>}
+     */
+    private static function cadastroDasLinhas(int $businessId, Collection $linhas): array
+    {
+        $produtos = DB::table('products as p')
+            ->leftJoin('units as u', fn ($j) => $j->on('u.id', '=', 'p.unit_id')->whereNull('u.deleted_at'))
+            ->where('p.business_id', $businessId)
+            ->whereIn('p.id', $linhas->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all())
+            ->get(['p.id', 'p.name', 'p.type', 'p.enable_stock', 'u.short_name as unidade'])
+            ->keyBy(fn (object $p) => (int) $p->id)->all();
+        $variacoes = DB::table('variations as v')
+            ->join('products as p', 'p.id', '=', 'v.product_id')
+            ->where('p.business_id', $businessId)
+            ->whereNull('v.deleted_at')
+            ->whereIn('v.id', $linhas->pluck('variation_id')->map(fn ($v) => (int) $v)->unique()->values()->all())
+            ->get(['v.id', 'v.name', 'v.sub_sku', 'v.default_sell_price'])
+            ->keyBy(fn (object $v) => (int) $v->id)->all();
+
+        return ['produtos' => $produtos, 'variacoes' => $variacoes];
+    }
+
+    /** Linha que a V3 sabe editar: produto simples ou variável, sem subunidade, desconto em %. */
+    private static function linhaSimples(TransactionSellLine $l, ?object $produto, ?object $variacao): bool
+    {
+        $descontoFixo = $l->line_discount_type !== 'percentage' && (float) $l->line_discount_amount != 0.0;
+
+        return $produto !== null && $variacao !== null
+            && in_array($produto->type, ['single', 'variable'], true)
+            && empty($l->sub_unit_id) && ! $descontoFixo;
+    }
+
+    /**
+     * Linha gravada → linha da tela, no formato do lançamento: textos pt-BR sem passar por float
+     * (o DECIMAL cru vira vírgula, como no BaseEdicaoVendaV3), ids do cadastro para regravar e as
+     * medidas de `sell_line_producao`.
+     *
+     * @param  array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null}|null  $medida
+     * @param  array<string, string>  $nomes  funcionário (id em texto) → nome
+     * @return array<string, mixed>
+     */
+    private static function itemDaLinha(TransactionSellLine $l, object $produto, object $variacao, ?array $medida, array $nomes): array
+    {
+        $nomeVariacao = trim((string) ($variacao->name ?? ''));
+        $nome = (string) $produto->name.($nomeVariacao !== '' && $nomeVariacao !== 'DUMMY' ? ' — '.$nomeVariacao : '');
+        $sku = (string) ($variacao->sub_sku ?? '');
+        $br = fn (?float $v): string => number_format((float) $v, 2, ',', '.');
+
+        $dimensoes = null;
+        $resumo = null;
+        if ($medida !== null && ($medida['largura'] !== null || $medida['altura'] !== null || $medida['area'] !== null)) {
+            $dimensoes = ['pecas' => $medida['pecas'], 'altura' => $medida['altura'], 'largura' => $medida['largura'], 'area' => $medida['area']];
+            if ($medida['largura'] !== null) {
+                $resumo = $medida['pecas'].'× '.($medida['altura'] !== null ? $br($medida['altura']).'×' : '').$br($medida['largura']).'m';
+            }
+        }
+        $funcionario = $medida['funcionario_id'] ?? null;
+
+        return [
+            'k' => (int) $l->id,
+            'sku' => $sku,
+            'nome' => $nome,
+            'un' => (string) ($produto->unidade ?? ''),
+            'medidas' => $resumo,
+            'qtd' => self::decimalBR($l->getRawOriginal('quantity'), 0),
+            'preco' => self::decimalBR($l->getRawOriginal('unit_price_before_discount') ?? $l->getRawOriginal('unit_price'), 2),
+            'desc' => self::decimalBR($l->getRawOriginal('line_discount_amount'), 0),
+            'acr' => '0',
+            'estoque' => null,
+            'ids' => [
+                'productId' => (int) $l->product_id,
+                'variationId' => (int) $l->variation_id,
+                'enableStock' => (bool) $produto->enable_stock,
+                'tipoProduto' => (string) $produto->type,
+                'precoVenda' => (float) ($variacao->default_sell_price ?? 0),
+                'termo' => $sku !== '' ? $sku : (string) $produto->name,
+            ],
+            'sellLineId' => (int) $l->id,
+            'dimensoes' => $dimensoes,
+            'executante' => $funcionario !== null ? ($nomes[(string) $funcionario] ?? null) : null,
+            'executanteId' => $funcionario !== null ? (string) $funcionario : null,
+            'local' => (string) ($medida['local_aplicacao'] ?? ''),
+            'impressao' => (string) ($medida['tipo_impressao'] ?? ''),
+        ];
+    }
+
+    /**
+     * DECIMAL cru do banco ("12.5000") → texto pt-BR ("12,50"), sem float: corta zeros à direita até
+     * `$minimo` casas. Sem separador de milhar, que a tela lê sem ambiguidade.
+     */
+    private static function decimalBR(mixed $cru, int $minimo): string
+    {
+        $texto = trim((string) ($cru ?? '0'));
+        if ($texto === '') {
+            $texto = '0';
+        }
+        [$inteiro, $decimais] = str_contains($texto, '.') ? explode('.', $texto, 2) : [$texto, ''];
+        $decimais = str_pad(rtrim($decimais, '0'), $minimo, '0');
+
+        return $decimais === '' ? $inteiro : $inteiro.','.$decimais;
+    }
+
+    /**
+     * Funcionários do serviço (UC-V417): os usuários desta empresa, sem agentes de comissão. O id vai
+     * em texto porque o lançamento usa a forma do executante da cena; grava em `funcionario_id`.
+     *
+     * @return list<array{id:string, nome:string, papel:string}>
+     */
+    private static function funcionarios(int $businessId): array
+    {
+        return collect(User::forDropdown($businessId, false))
+            ->map(fn ($nome, $id) => ['id' => (string) $id, 'nome' => trim(preg_replace('/\s+/', ' ', (string) $nome) ?? ''), 'papel' => 'funcionario'])
+            ->values()
+            ->all();
     }
 
     /** Desligada por padrão (fora do fallbackDefaults): ligar é decisão [W] no GrowthBook. */
@@ -122,7 +352,7 @@ class SellsV3Controller extends Controller
     {
         $processo = SaleProcess::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $businessId)
-            ->where('key', IniciarPipelineVendaV3::PROCESSO)
+            ->where('key', app(IniciarPipelineVendaV3::class)->chaveDoProcesso($businessId))
             ->where('active', true)
             ->first();
         if (! $processo) {
@@ -173,6 +403,8 @@ class SellsV3Controller extends Controller
             ...self::tabelasDePreco($businessId, (int) $locationId),
             // Situação (UC-V414): as etapas do processo em que a venda vai entrar ao gravar.
             'etapas' => self::etapasDaVenda($businessId),
+            // Funcionário do serviço (UC-V417): grava na linha, em sell_line_producao.
+            'funcionarios' => self::funcionarios($businessId),
         ];
     }
 

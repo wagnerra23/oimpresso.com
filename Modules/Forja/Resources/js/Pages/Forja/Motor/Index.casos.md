@@ -645,6 +645,22 @@ Status: 🧪 (`MotorEnvioTest.php`)
 O recado a fornecedor, funcionário ou parceiro aprovado pelo dono entra na mesma janela de desfazer da mensagem ao cliente: nada sai antes, o cartão mostra "Aprovada: dá para desfazer" e o desfazer devolve o cartão para decidir.
 Status: 🧪 (`MotorEnvioTest.php`)
 
+## UC-MOTOR-280 · O cartão do gerente aparece na gaveta da venda
+Na Venda V3 (núcleo da gráfica, US-SELL-083), quem abre a venda na gaveta vê o que o gerente propõe sobre ela e sobre as OS do PCP dela: "Lembrar o cliente do orçamento" (cartão do `OrcamentoParadoFonte`, chave `orcamento_venda:<venda>`) e "Avisar o cliente do atraso" (cartão do `OsAtrasadaFonte`, chave `op:<OS>`), com o motivo curto, o estado e o link "Ver no gerente". Propostas antes das aprovadas, no máximo 5; aprovada há mais de 7 dias sem execução, recusada, já executada e grupo de controle não entram. Orçamento e OS da gráfica antiga (`orcamento:<id>`, `os:<id>`) com o mesmo número não casam. `GET /sells/{id}/cartoes-do-gerente`.
+Status: ⬜ (`CartaoNaVendaTest.php`)
+
+## UC-MOTOR-281 · Ver o cartão na gaveta não decide nada
+Abrir a gaveta não aprova, não recusa e não muda o cartão: a tarefa fica como estava. O contrato `App\Contracts\Motor\CartoesDoTrabalho` só tem a leitura; aprovar continua na tela do motor.
+Status: ⬜ (`CartaoNaVendaTest.php`)
+
+## UC-MOTOR-282 · Cada empresa só vê os cartões dela na gaveta da venda
+A empresa vem da sessão e entra na consulta; cartão de outra empresa com o mesmo número de venda ou de OS não aparece, e a explicação do cartão confere de novo a venda e a OS. Venda de outra empresa ou inexistente responde 404.
+Status: ⬜ (`CartaoNaVendaTest.php`)
+
+## UC-MOTOR-283 · Só o dono vê o cartão na gaveta da venda
+A mesma regra da tela do motor: dono da empresa (`Admin#<empresa>`) ou superadmin. O vendedor que vê a venda recebe lista vazia e a gaveta não mostra nada; quem não vê a venda recebe 403. Sem a Forja, o padrão vazio do núcleo (`SemCartoesDoTrabalho`) deixa a gaveta sem cartão.
+Status: ⬜ (`CartaoNaVendaTest.php`)
+
 ## UC-MOTOR-230 · A memória junta tudo o que o gerente sabe do dono
 Na seção "O que o gerente sabe de você" aparecem juntas as regras do cliente ("não cobrar", tom), o degrau que o dono escolheu e os itens anotados (regras, pessoas, pendências, preferências), cada um com a origem. Pendência vencida vem primeiro, depois a de hoje e as que vêm.
 Status: 🧪 (`MotorMemoriaDoDonoTest.php`)

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1401,
-    "edges": 1897,
+    "nodes": 1404,
+    "edges": 1900,
     "by_node_type": {
       "module": 63,
       "table": 179,
       "adr": 178,
-      "component": 855,
+      "component": 858,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 864,
+      "hasComponent": 867,
       "dependsOn": 237,
       "delegatesTo": 189,
       "migratesTo": 1,
@@ -7325,6 +7325,13 @@
       "desc": "ações de tela da OS por item em JSON: Liberar, Refazer e Cancelar item (POST ordens/{id}/liberar|refazer|cancelar); pacote + producao.access na rota, papel do motor FSM (producao.liberar · vendas.gerente) na ação; a Ficha da OS chama"
     },
     {
+      "id": "component:Producao/OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "type": "component",
+      "module": "Producao",
+      "name": "OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "desc": "\\\"1 OS por produto\\\" da venda vira OS do PCP (US-SELL-082 · UC-PCROT-10..12): POST /producao/vendas/{id}/criar-os cria uma pcp_ordens por item com o roteiro do produto ou o padrão da empresa (pcp_roteiros.padrao, RoteirosController::padrao) e as medidas do item (sell_line_producao), idempotente; pacote Producao (sem flag desde 2026-12-13), senão caminho=oficina; sell.update, direct_sell.update ou producao.access; JSON"
+    },
+    {
       "id": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
       "type": "component",
       "module": "Producao",
@@ -7358,6 +7365,13 @@
       "module": "Producao",
       "name": "PrevistoRealizadoController + PrevistoRealizadoDaOrdem",
       "desc": "previsto × realizado por OS e por venda: custo guardado na linha da venda × custo real congelado, diferença e margem, JSON só com producao.desempenho.ver (US-COMVIS-005 · UC-FLX-15)"
+    },
+    {
+      "id": "component:Producao/ProducaoDaVendaService",
+      "type": "component",
+      "module": "Producao",
+      "name": "ProducaoDaVendaService",
+      "desc": "implementa app/Contracts/Producao/ProducaoDaVenda.php (US-SELL-083 · UC-SH-01..05): o painel da produção na gaveta da venda, só leitura — OS da venda e placar pelo OsDaVenda, Entregue travado pela própria guarda OsDaVenda::guardar, prova mais recente de pcp_aprovacoes_arte com a ação do botão (o link é gerado pelo AprovacaoArteController) e material somado de pcp_consumos, sem custo"
     },
     {
       "id": "component:Producao/PrometerPrazoDaVenda",
@@ -7414,6 +7428,13 @@
       "module": "Producao",
       "name": "RoteirosController",
       "desc": "roteiros por família, até 2 trilhas com junção nomeada (UC-PCV-13, thread 03), e os produtos ligados ao roteiro (US-PCP-026, UC-FLX-07)"
+    },
+    {
+      "id": "component:Producao/Sells/ProducaoDaVendaController",
+      "type": "component",
+      "module": "Producao",
+      "name": "Sells/ProducaoDaVendaController",
+      "desc": "núcleo, frente F3 do núcleo da gráfica V3): GET /sells/{id}/producao e /sells/{id}/cartoes-do-gerente, leitura com a permissão de ver a venda; lê a Produção pelo contrato ProducaoDaVenda e o motor da Forja pelo contrato Motor/CartoesDoTrabalho"
     },
     {
       "id": "component:Producao/SinalDaOrdem",
@@ -21103,6 +21124,12 @@
     },
     {
       "from": "module:Producao",
+      "to": "component:Producao/OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
       "to": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
       "type": "hasComponent",
       "source": "contains"
@@ -21128,6 +21155,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/PrevistoRealizadoController + PrevistoRealizadoDaOrdem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/ProducaoDaVendaService",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -21176,6 +21209,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/RoteirosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/Sells/ProducaoDaVendaController",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -102,6 +102,8 @@ class ProducaoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Producao\ReservaDeInsumo::class, \Modules\Producao\Services\ReservaDeInsumoDaOs::class);
         // UC-FLX-07 · UC-FLX-08: a consulta de produto (núcleo) mostra o roteiro com o setor de cada etapa.
         $this->app->bind(\App\Contracts\Producao\RoteiroDoProduto::class, \Modules\Producao\Services\RoteiroDoProdutoService::class);
+        // US-SELL-083 · a gaveta da venda (núcleo) mostra as OS da venda, a prova e o material, só leitura.
+        $this->app->bind(\App\Contracts\Producao\ProducaoDaVenda::class, \Modules\Producao\Services\ProducaoDaVendaService::class);
     }
 
     protected function registerConfig(): void

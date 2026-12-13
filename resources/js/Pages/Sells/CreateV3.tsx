@@ -81,7 +81,15 @@ import {
 } from './_components/v3/colunas-dominio';
 import { type Transportadora, type TransporteDaVenda } from './_components/v3/entrega-dominio';
 import { brl, fmtBR, fmtQtd, num, parseBR, submitSafe } from './_components/v3/numeros';
-import { descontoAcimaDoTeto, METODO_CREDITO, montarPayloadVenda, totalParaGravar } from './_components/v3/gravacao-dominio';
+import {
+  descontoAcimaDoTeto,
+  METODO_CREDITO,
+  montarPayloadEdicaoVenda,
+  montarPayloadVenda,
+  producaoDaTela,
+  totalParaGravar,
+  type Dimensoes,
+} from './_components/v3/gravacao-dominio';
 import { descontoInicial, linhaParaSomar, temSelectDeComissionado, type ConfigVenda, type PrazoDoCliente } from './_components/v3/config-business-dominio';
 import { type ClienteDaGravacao } from './_components/v3/cliente-gravacao-dominio';
 import {
@@ -126,10 +134,15 @@ type Item = {
   estoque: number | null;
   /* Só com a gravação ligada (UC-V380): ids do cadastro, vindos de /products/list. */
   ids?: IdsDoCadastro;
-  /* Produção, vindos do lançamento (UC-V416). Não entram no payload da gravação. */
+  /* Produção, vindos do lançamento (UC-V416). Desde o UC-V417 vão em `producao_linhas` ao gravar. */
   executante?: string | null;
   local?: string;
   impressao?: string;
+  /* Medidas em número e funcionário (id), para gravar e reabrir (UC-V417/V419). */
+  dimensoes?: Dimensoes | null;
+  executanteId?: string | null;
+  /* Linha já gravada, no orçamento reaberto (UC-V419): o update altera a mesma linha. */
+  sellLineId?: number;
 };
 
 /* precoVenda = preço de venda do cadastro na busca: é o piso com `enable_msp` (UC-V390). */
@@ -180,6 +193,26 @@ type Props = {
     tabelaPadraoId: number | null;
     /** Etapas do processo em que a venda entra ao gravar (UC-V414). Opcional: servidor antigo não manda. */
     etapas?: { key: string; label: string }[];
+    /** Usuários da empresa para o funcionário do serviço (UC-V417). Opcional: servidor antigo não manda. */
+    funcionarios?: Executante[];
+  };
+  /* Orçamento reaberto em /sells/{id}/edit-v3 (US-SELL-081 · UC-V419/V420).
+     Grava pelo PUT /pos/{id} de sempre; `base` é o BaseEdicaoVendaV3 (o que a tela não controla). */
+  edicao?: {
+    saleId: number;
+    numero: string;
+    status: 'quotation' | 'draft' | 'proforma';
+    /* Transformar em venda exige a alçada de criar venda (a do store). */
+    podeConverter: boolean;
+    base: Record<string, unknown>;
+    inicio: {
+      descTipo: 'percentual' | 'fixo';
+      descVal: string;
+      frete: string;
+      notaVenda: string;
+      notaInterna: string;
+      comissionadoId: number | null;
+    };
   };
   cena: {
     cliente: Cliente;
@@ -253,6 +286,8 @@ function paraGravar(l: Item) {
     tipoProduto: l.ids?.tipoProduto ?? 'single',
     precoVenda: l.ids?.precoVenda ?? null,
     estoque: l.estoque,
+    producao: producaoDaTela(l),
+    sellLineId: l.sellLineId ?? null,
   };
 }
 
@@ -263,7 +298,7 @@ function linhaTotal(l: Item): number {
   );
 }
 
-export default function SellsCreateV3({ cena, gravacao }: Props) {
+export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const { catalogo, tabelas, fsm, papeisDoUsuario, executantes, permissoes } = cena;
 
   /* O cliente virou ESTADO na onda extra (consulta de clientes). Antes era const
@@ -275,7 +310,7 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
   const [consultaProdAberta, setConsultaProdAberta] = useState(false);
   /* Gravando, o cliente escolhido na consulta (UC-V393); null = o cliente padrão da empresa. */
   const [cliGravacao, setCliGravacao] = useState<ClienteDaGravacao | null>(null);
-  const [comissionadoId, setComissionadoId] = useState<number | null>(null);
+  const [comissionadoId, setComissionadoId] = useState<number | null>(edicao?.inicio.comissionadoId ?? null);
   const semPagamento = !!gravacao && !gravacao.permissoes.registrarPagamento;
   /* Tabela de preço da venda gravando (UC-V397): começa na do local, como o Create. */
   const [tabelaId, setTabelaId] = useState<number | null>(gravacao?.tabelaPadraoId ?? null);
@@ -289,11 +324,12 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
   const [entregaAberta, setEntregaAberta] = useState(false);
   const [obsAberta, setObsAberta] = useState(false);
   const [tabela, setTabela] = useState<string | null>(null); // null = herda do cadastro
-  const [descTipo, setDescTipo] = useState<'percentual' | 'fixo'>('percentual');
+  const [descTipo, setDescTipo] = useState<'percentual' | 'fixo'>(edicao?.inicio.descTipo ?? 'percentual');
   /* Gravando, a venda nasce com o desconto padrão do business (UC-V389). */
-  const [descVal, setDescVal] = useState(() => (gravacao ? descontoInicial(gravacao.config) : '0,00'));
+  /* Reaberto, o desconto, o frete e as notas são os do orçamento (UC-V419). */
+  const [descVal, setDescVal] = useState(() => edicao?.inicio.descVal ?? (gravacao ? descontoInicial(gravacao.config) : '0,00'));
   const [acr, setAcr] = useState('0,00');
-  const [frete, setFrete] = useState('0,00');
+  const [frete, setFrete] = useState(edicao?.inicio.frete ?? '0,00');
   const [pags, setPags] = useState<{ k: number; m: string; v: string }[]>([]);
   /* onda 3 — parcelas. Ficam em state da Page (e nao do drawer) porque o
      fechamento a direita precisa mostrar o plano de pagamento junto do total. */
@@ -301,8 +337,8 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
   const [parcelasAberto, setParcelasAberto] = useState(false);
   /* Notas da gaveta "Observações e produção" — controladas porque vão na gravação (UC-V403).
      Antes eram textarea solta: o texto digitado sumia ao gravar. */
-  const [notaVenda, setNotaVenda] = useState('');
-  const [notaInterna, setNotaInterna] = useState('');
+  const [notaVenda, setNotaVenda] = useState(edicao?.inicio.notaVenda ?? '');
+  const [notaInterna, setNotaInterna] = useState(edicao?.inicio.notaInterna ?? '');
   /* onda 4 — drawer de detalhe do item. Guarda o INDICE (nao a linha) pra
      navegacao Anterior/Proximo continuar valida se a lista mudar. */
   const [itemAberto, setItemAberto] = useState<number | null>(null);
@@ -593,7 +629,7 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
     if (!gravacao) return;
     const agora = new Date();
     const dois = (n: number) => String(n).padStart(2, '0');
-    const r = montarPayloadVenda({
+    const venda = {
       locationId: gravacao.locationId,
       contactId: cliGravacao?.id ?? gravacao.contactId,
       transactionDate: `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()} ${dois(agora.getHours())}:${dois(agora.getMinutes())}`,
@@ -616,7 +652,24 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
       parcelas: parcelas.length,
       beneficiarios: beneficiarios.length,
       creditoCliente: cliGravacao?.credito ?? 0,
-    });
+    };
+    /* Orçamento reaberto (UC-V419/V420): o mesmo update de sempre, PUT /pos/{id}. "Salvar como
+       orçamento" mantém o status; "Transformar em venda" (orcamento=false) muda para final. */
+    if (edicao) {
+      const e = montarPayloadEdicaoVenda(venda, { saleId: edicao.saleId, base: edicao.base, converter: !orcamento });
+      if (!e.ok) {
+        setErroGravar(e.motivo);
+        return;
+      }
+      setErroGravar(null);
+      router.put(e.url, e.payload as never, {
+        onStart: () => setGravando(true),
+        onFinish: () => setGravando(false),
+        onError: (errs) => setErroGravar(Object.values(errs)[0] ?? 'O orçamento não foi gravado.'),
+      });
+      return;
+    }
+    const r = montarPayloadVenda(venda);
     if (!r.ok) {
       setErroGravar(r.motivo);
       return;
@@ -654,7 +707,8 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
     const ids = idsPorSku.current.get(item.sku);
     /* Gravando, o mesmo produto soma na linha conforme `item_addition_method` (UC-V388). */
     const comoLinha = (l: Item) => ({ ...l, variationId: l.ids?.variationId });
-    const alvo = gravacao
+    /* Item com medidas é sempre linha própria: somar peças de medidas diferentes perderia as medidas. */
+    const alvo = gravacao && !item.dimensoes
       ? linhaParaSomar(itens.map(comoLinha), { ...item, variationId: ids?.variationId }, gravacao.config.somaNaLinha)
       : -1;
     const antes = alvo >= 0 ? itens[alvo] : undefined;
@@ -684,6 +738,8 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
         estoque: item.estoque,
         ids,
         ...camposDeProducao(item),
+        dimensoes: item.dimensoes ?? null,
+        executanteId: item.executanteId ?? null,
       },
     ]);
     setLancando(null);
@@ -1466,7 +1522,7 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
               disabled={!itens.length || (!gravacao && !podeExecutar) || temInvalida || gravando || reprecificando}
               onClick={executarAcao}
             >
-              {gravacao ? 'Salvar como orçamento' : (atual.acao ?? 'Sem ação disponível')}
+              {gravacao ? (edicao ? 'Salvar orçamento' : 'Salvar como orçamento') : (atual.acao ?? 'Sem ação disponível')}
             </Button>
 
             {gravacao && temSelectDeComissionado(gravacao.config) && (
@@ -1488,9 +1544,10 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
                 </Select>
               </div>
             )}
-            {gravacao && (
+            {/* Reaberto, "Finalizar venda" vira "Transformar em venda" (UC-V420), só com a alçada de criar venda. */}
+            {gravacao && (!edicao || edicao.podeConverter) && (
               <Button size="lg" variant="outline" className="w-full" disabled={!itens.length || temInvalida || gravando || reprecificando} onClick={() => gravar()}>
-                {gravando ? 'Gravando…' : reprecificando ? 'Aplicando a tabela…' : 'Finalizar venda'}
+                {gravando ? 'Gravando…' : reprecificando ? 'Aplicando a tabela…' : edicao ? 'Transformar em venda' : 'Finalizar venda'}
               </Button>
             )}
             {avisoPreco && (
@@ -1547,7 +1604,14 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
         "Adicionar venda" (rota `venda-nova`, que passa `onVoltar`); na rota própria da V3
         (`venda-v3`, que é esta Page em /sells/create-v3) o protótipo não passa `onVoltar`. */}
     <div data-contract="header">
-      <PageHeader title="Nova venda" subtitle="Cliente, itens, pagamento. O resto tem valor padrão." />
+      {edicao ? (
+        <PageHeader
+          title={`Orçamento ${edicao.numero}`}
+          subtitle="Reaberto com as medidas de cada item. Salve o orçamento ou transforme em venda."
+        />
+      ) : (
+        <PageHeader title="Nova venda" subtitle="Cliente, itens, pagamento. O resto tem valor padrão." />
+      )}
     </div>
     <Stack gap={4} className="venda-v3 mx-auto max-w-[1400px] p-4">
       {/* Marcador honesto: quem abrir por engano precisa saber em 1 segundo.
@@ -1571,7 +1635,9 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
 
       <LancarItem
         produto={lancando}
-        executantes={executantes}
+        /* Gravando, o funcionário do serviço é um usuário desta empresa (UC-V417); sem a lista, o
+           lançamento diz que não grava (UC-V405). */
+        executantes={gravacao ? (gravacao.funcionarios ?? []) : executantes}
         podeEditarPreco={permissoes.editarPrecoItem}
         /* Gravando, piso e estoque seguem a empresa (UC-V390/V391); na cena, 85% e só aviso. */
         piso={gravacao ? (gravacao.config.precoMinimo ? 1 : null) : undefined}
