@@ -1560,6 +1560,19 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 - **E** a conversão é venda a prazo, sem pagamento: com pagamento preenchido na tela, a conversão recusa com motivo em vez de sumir com ele; salvar o orçamento não recusa.
 - **E** sem a marca da V3, o update (Edit, Blade) não mexe nas medidas gravadas.
 
+## UC-V421 · Gráfica virtual: a jornada inteira, do orçamento ao recebimento, medida passo a passo
+
+**Status:** ⬜ — `tests/Feature/Sells/GraficaVirtualJornadaTest.php` (1 teste, lane `Pest (Sells · MySQL)`); nasce sem run.
+
+Pedido do [W] (2026-12-13): "criar uma gráfica virtual, fazer as operações esperadas, testar todas e medir tudo".
+
+- **Dado** a gráfica virtual no tenant fictício 98 (nunca 4 nem 1), com o modelo de fluxo `grafica` aplicado pela tela de Fluxos, a Produção no pacote, lona e adesivo com estoque, um roteiro ligado à lona e o roteiro padrão marcado pela tela da Produção,
+- **Quando** ela faz, pelas rotas que a tela chama: orçamento na V3 com medidas → gaveta "Abrir na V3" → transforma em venda → aprova no processo do modelo → painel da produção e cartões do gerente → pronto para faturar → baixa do título no Financeiro,
+- **Então** cada passo confere o resultado (valor à mão 141,60; estoque da lona 50 → 48,08; 1 OS por item com roteiro e medidas; "1 OS por produto" não duplica; checklist diz o que falta e onde; a receber zera com a baixa).
+- **E** nada sai para fora: nenhum WhatsApp, e-mail, notificação, chamada HTTP, NF-e ou NFS-e (a nota continua manual).
+- **E** cada passo é medido (tempo em ms, consultas SQL, nota de 0 a 10 pela regra do docblock do teste) e a tabela sai no log do CI com o prefixo `GRAFICA-VIRTUAL`.
+- **E** o que o sistema ainda não faz entra na tabela como lacuna, com nota baixa e a causa; nunca como verde fingido. O teste só fica vermelho por passo obrigatório que falhou.
+
 ### Revalidação de 2026-12-13 (G-6)
 
 `CreateV3.tsx` passou a mandar `producao_linhas` quando algum item tem medidas ou produção (UC-V417), a oferecer os funcionários da empresa no lançamento gravando (`gravacao.funcionarios`) e a abrir em modo edição quando recebe `edicao` (UC-V419/V420). Sem `edicao` e sem medidas, o payload e os UCs anteriores seguem iguais; o UC-V416 ganhou a nota de que os três campos agora vão à parte.

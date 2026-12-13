@@ -38,15 +38,17 @@ final class ProntidaoDaVendaParaFaturar
     public function daVenda(int $businessId, int $transactionId): ?array
     {
         $venda = DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)
-            ->where('type', 'sell')->first(['id', 'status', 'contact_id', 'location_id', 'shipping_status', 'current_stage_id']);
+            ->where('type', 'sell')->first(['id', 'status', 'is_quotation', 'contact_id', 'location_id', 'shipping_status', 'current_stage_id']);
         if ($venda === null) {
             return null;
         }
 
+        // O store grava o orçamento como `draft` com `is_quotation = 1` (o status `quotation` só existe no payload).
+        $orcamento = $venda->status === 'quotation' || (int) ($venda->is_quotation ?? 0) === 1;
         $itens = [];
         $itens[] = $venda->status === 'final'
             ? $this->item('venda_final', true, 'Venda finalizada.')
-            : $this->item('venda_final', false, 'Isto ainda é '.($venda->status === 'quotation' ? 'um orçamento' : 'um rascunho').': só venda finalizada vai para a nota.',
+            : $this->item('venda_final', false, 'Isto ainda é '.($orcamento ? 'um orçamento' : 'um rascunho').': só venda finalizada vai para a nota.',
                 'Finalize a venda (converter o orçamento em venda) antes de faturar.');
 
         $os = $this->osDaProducao($businessId, $transactionId);
