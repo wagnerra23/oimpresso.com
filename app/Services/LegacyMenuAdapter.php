@@ -438,6 +438,8 @@ class LegacyMenuAdapter
             '/fluxos',
             // Vendas › Devoluções: lista e registro das ocorrências (ADR 0465, onda 1 passo 4).
             '/vendas/devolucoes',
+            // Vendas › Consignações: remessa ao revendedor e acerto (roteiro Devolução V3.2, onda 8).
+            '/vendas/consignacoes',
             // Adicione aqui conforme migrar telas.
         ];
         // Dashboard do Ponto é `/ponto` exato (não prefixo) — o startsWith pegaria

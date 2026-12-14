@@ -45,7 +45,7 @@ Escolher a venda finalizada que está voltando, sem sair da área de devoluçõe
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não grava devolução, não calcula valor e não mexe em estoque — isso é do registro (`store()`).
-- ❌ Não mostra consignação nem "Fazer acerto": consignação não existe no repo.
+- ❌ Não faz o acerto da consignação aqui: o filtro "Consignação" (só com a flag `VENDAS_CONSIGNACAO` ligada) lista as remessas abertas e leva à tela de acerto em Vendas › Consignações.
 - ❌ Não oferece garantia, conserto ou comodato ("Não é devolução?"): não há fluxo de destino.
 
 ## UX Targets

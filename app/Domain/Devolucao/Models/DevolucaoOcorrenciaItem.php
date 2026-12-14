@@ -36,6 +36,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $ordem_id
  * @property int $parte
  * @property string|null $causa
+ * @property int|null $consignacao_item_id onda 8: o item da remessa acertado
+ * @property string $quantidade_vendida onda 8: o que o revendedor vendeu (`quantidade` = o que voltou)
  *
  * Onda 4 — o que cada resolução grava:
  *  - devolver: `quantidade` volta (estoque, acumulado, NF-e de devolução); `total` = valor devolvido.
@@ -96,6 +98,13 @@ class DevolucaoOcorrenciaItem extends Model
     /** Onda 4. Não é gravado: o item fora da ocorrência simplesmente não entra. */
     public const RESOLUCAO_NAO_ENTRA = 'nao_entra';
 
+    /**
+     * Onda 8: item do acerto da consignação. Não aponta linha de venda nem de compra: aponta o item da
+     * remessa (`consignacao_item_id`); `quantidade` = o que voltou (pode ser 0) e `quantidade_vendida`
+     * = o que o revendedor vendeu; `total` = vendido × preço da remessa.
+     */
+    public const RESOLUCAO_CONSIGNACAO = 'consignacao';
+
     /** As resoluções que a tela grava (onda 4). */
     public const RESOLUCOES = [self::RESOLUCAO_DEVOLVER, self::RESOLUCAO_REFAZER, self::RESOLUCAO_ABATER];
 
@@ -105,6 +114,7 @@ class DevolucaoOcorrenciaItem extends Model
 
     protected $casts = [
         'quantidade' => 'decimal:4',
+        'quantidade_vendida' => 'decimal:4',
         'preco_unitario' => 'decimal:4',
         'total' => 'decimal:4',
         'percentual_abatimento' => 'decimal:2',

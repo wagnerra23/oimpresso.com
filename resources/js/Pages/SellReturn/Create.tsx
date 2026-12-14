@@ -11,8 +11,10 @@
 // uma pelo parâmetro `fila`. O total aqui é a soma das vendas — o teto da devolução; o
 // valor final sai dos itens no registro.
 //
-// Carimbada do PT-01 Lista por criar-tela.mjs (UI-0013). Sem consignação e sem "Não é
-// devolução?" — os dois não existem no repo (Create.charter.md Non-Goals).
+// Carimbada do PT-01 Lista por criar-tela.mjs (UI-0013). Sem "Não é devolução?" (onda 9).
+// Onda 8 (consignação): com a chave VENDAS_CONSIGNACAO ligada, o filtro "Consignação" lista as
+// remessas com unidades em poder do revendedor e "Fazer acerto" abre o acerto
+// (/vendas/consignacoes/{id}/acerto → Sells/Consignacao/Acerto). UC-SRCRE-12.
 // Refs: Create.charter.md · Create.casos.md (UC-SRCRE-*) ·
 //       memory/requisitos/Sells/RUNBOOK-sell-return-create.md · ADR 0093
 
@@ -48,11 +50,25 @@ interface VendaOrigem {
   total: number;
 }
 
-type FiltroNota = 'todas' | 'nfe' | 'sem';
+type FiltroNota = 'todas' | 'nfe' | 'sem' | 'consig';
+
+// Onda 8 — paridade SellReturnController@remessasEmPoder.
+interface RemessaAberta {
+  id: number;
+  numero: string;
+  revendedor: string;
+  rota: string | null;
+  saida_em: string;
+  em_poder: number;
+  valor_em_poder: number;
+  acertos: number;
+}
 
 interface SellReturnCreateProps {
-  vendas?: PaginatorShape<VendaOrigem>; // deferida (grupo "origem")
+  vendas?: PaginatorShape<VendaOrigem> | null; // deferida (grupo "origem"); null no filtro Consignação
+  remessas?: RemessaAberta[]; // deferida (grupo "origem"); só no filtro Consignação
   filtros: { nota: FiltroNota; q: string };
+  consignacao?: boolean;
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -77,6 +93,39 @@ const FILTROS_NOTA = [
   { value: 'todas', label: 'Todas' },
   { value: 'nfe', label: 'Com NF-e' },
   { value: 'sem', label: 'Sem nota' },
+];
+
+const FILTRO_CONSIGNACAO = { value: 'consig', label: 'Consignação' };
+
+const fmtQtd = (n: number): string => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 }).format(n || 0);
+
+// Onda 8: remessas abertas. "Fazer acerto" abre o acerto (vendeu × volta) da remessa.
+const colunasRemessa: ColumnDef<RemessaAberta>[] = [
+  { accessorKey: 'numero', header: 'Remessa', meta: { mono: true }, cell: ({ row }) => <strong>{row.original.numero}</strong> },
+  {
+    accessorKey: 'revendedor',
+    header: 'Revendedor',
+    cell: ({ row }) => (
+      <Stack gap={0} className="min-w-0">
+        <strong className="break-words font-semibold">{row.original.revendedor}</strong>
+        {row.original.rota && <span className="text-xs text-muted-foreground">{row.original.rota}</span>}
+      </Stack>
+    ),
+  },
+  { accessorKey: 'saida_em', header: 'Saída', meta: { mono: true }, cell: ({ row }) => fmtData(row.original.saida_em) },
+  { accessorKey: 'em_poder', header: 'Em poder', meta: { align: 'right', mono: true }, cell: ({ row }) => `${fmtQtd(row.original.em_poder)} un` },
+  { accessorKey: 'valor_em_poder', header: 'Valor', meta: { align: 'right', mono: true }, cell: ({ row }) => fmtBRL(row.original.valor_em_poder) },
+  {
+    id: 'acoes',
+    header: () => <span className="sr-only">Ações</span>,
+    cell: ({ row }) => (
+      <Button asChild variant="outline" size="sm" className="text-[12.5px] font-semibold">
+        <Link href={`/vendas/consignacoes/${row.original.id}/acerto`} aria-label={`Fazer o acerto da remessa ${row.original.numero}`}>
+          Fazer acerto
+        </Link>
+      </Button>
+    ),
+  },
 ];
 
 // O registro das ocorrências (ADR 0465, onda 1) aceita várias devoluções por venda, então a venda
@@ -140,7 +189,9 @@ const colunas: ColumnDef<VendaOrigem>[] = [
 // ──────────────────────────────────────────────────────────────
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
-export default function SellReturnCreate({ vendas, filtros }: SellReturnCreateProps) {
+export default function SellReturnCreate({ vendas, remessas, filtros, consignacao = false }: SellReturnCreateProps) {
+  const ehConsignacao = filtros.nota === 'consig';
+  const filtrosNota = consignacao ? [...FILTROS_NOTA, FILTRO_CONSIGNACAO] : FILTROS_NOTA;
   const trocarFiltro = (nota: string) =>
     router.get(
       '/sell-return/create',
@@ -150,7 +201,7 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
 
   // `vendas` é deferida. A tabela fica montada mesmo enquanto ela carrega: dentro de um
   // <Deferred>, cada troca de filtro desmontaria a tabela e a busca perderia o foco.
-  const carregando = vendas === undefined;
+  const carregando = ehConsignacao ? remessas === undefined : vendas === undefined;
 
   // Escolhidas guardadas pelo id: atravessam troca de página, filtro e busca.
   const [escolhidas, setEscolhidas] = useState<VendaOrigem[]>([]);
@@ -232,16 +283,33 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
               <Segmented
                 value={filtros.nota}
                 onValueChange={trocarFiltro}
-                options={FILTROS_NOTA}
+                options={filtrosNota}
                 aria-label="Filtrar por nota"
               />
             </Inline>
 
+            {ehConsignacao ? (
+              <div data-contract="lista-consignacao">
+                <DataTable
+                  columns={colunasRemessa}
+                  data={remessas ?? []}
+                  endpoint="/sell-return/create"
+                  filters={{ nota: 'consig' }}
+                  initialSearch={filtros.q}
+                  searchPlaceholder="Revendedor, rota ou nº da remessa"
+                  emptyMessage={carregando ? 'Carregando remessas…' : 'Nenhuma remessa com mercadoria em poder do revendedor.'}
+                  caption="Remessas em consignação abertas"
+                  density="lista"
+                  rowKey={(r) => r.id}
+                  totalLabel="remessas"
+                />
+              </div>
+            ) : (
             <div data-contract="lista">
               <DataTable
                 columns={colunas}
                 data={vendas?.data ?? []}
-                pagination={vendas}
+                pagination={vendas ?? undefined}
                 endpoint="/sell-return/create"
                 filters={{ nota: filtros.nota === 'todas' ? undefined : filtros.nota }}
                 initialSearch={filtros.q}
@@ -255,10 +323,12 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
                 onRowClick={alternar}
               />
             </div>
+            )}
 
             <p className="text-xs text-muted-foreground">
-              Com NF-e, a devolução pode gerar a nota de devolução com os tributos da nota original. Sem nota, como
-              nas vendas da Rota Livre, o retorno só ajusta a venda, o estoque e o financeiro.
+              {ehConsignacao
+                ? 'Consignação: no acerto, o que o revendedor vendeu vira venda em nome dele e o que sobrou volta ao estoque.'
+                : 'Com NF-e, a devolução pode gerar a nota de devolução com os tributos da nota original. Sem nota, como nas vendas da Rota Livre, o retorno só ajusta a venda, o estoque e o financeiro.'}
             </p>
             </Stack>
           </CardContent>
