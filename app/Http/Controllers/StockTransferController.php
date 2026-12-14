@@ -814,7 +814,7 @@ class StockTransferController extends Controller
         // Consignação (onda 8): a transferência do acerto só sai cancelando o acerto.
         $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daTransferencia((int) $business_id, (int) $id);
         if ($trava !== null) {
-            return ['success' => 0, 'msg' => $trava];
+            return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
 
         try {
