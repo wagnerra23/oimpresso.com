@@ -163,7 +163,7 @@ it('healthCheck down quando falta convenio (Sicoob exige código cedente)', func
 
     expect($h->ok)->toBeFalse();
     expect($h->status)->toBe('down');
-    expect($h->errorMessage)->toContain('convenio');
+    expect($h->errorMessage)->toContain('convênio');
 });
 
 it('healthCheck down quando falta modalidade (failsafe Posto Atendimento)', function () {
