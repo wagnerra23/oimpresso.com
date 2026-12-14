@@ -98,3 +98,4 @@ last_run: "2026-12-03"
 ## Trilha do tempo
 - 2026-10-01 · [CL] trio trazido do cowork-inbox para o lado do `.tsx` (thread 01 do playbook venda-menu).
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`); a lista local de 6 abas saiu, e a aba Assinaturas deixou de apontar para `/subscriptions` (404). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
+- 2026-12-11 · [L+C] revalidação G-6: o botão ⋮ das ações da linha passou a ser o `BotaoAcoesLinha` (`_components/BotaoAcoesLinha.tsx`), com a anatomia do de Todas as vendas: 22px, com borda, ícone ⋮. Antes era um ghost de 36px sem borda. O menu e o que ele faz não mudam; nenhum UC muda. Prova: `tests/js/sells-botao-acoes-linha.test.tsx`.
