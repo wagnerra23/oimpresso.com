@@ -43,6 +43,7 @@ Audiência primária: **dono/gestor do business** (Wagner, Larissa). Acesso `bus
 - Editar fato inline (texto + categoria + relevância) com `activitylog` registrando autor/quando/motivo
 - Apagar fato (soft delete `deleted_at`) com **confirmação inline na própria linha** ("Apagar é irreversível." · Apagar/Manter) — apaga embeddings Meilisearch async via job
 - Mostrar `origem` do fato (chat / brief auto / inserção manual) — transparência
+- Dizer ao dono quantos palpites da memória única dele esperam confirmação, com o link (UC-MEM-14); o que ele disse vale mais que o deduzido
 - Wagner como superadmin vê fatos cross-business via toggle `?escopo=plataforma` (audit log)
 
 ## Non-Goals
