@@ -78,6 +78,12 @@ Route::group(
         Route::get('/conversa', [\Modules\Jana\Http\Controllers\ChatController::class, 'index'])
             ->name('jana.chat.index');
 
+        // ---- Configurações dos módulos conectados (ADR 0501) ----------------
+        // A permissão é a do módulo dono, conferida em ModulosConectados.
+        Route::post('/modulos/{modulo}/ajustes/{ajuste}', [\Modules\Jana\Http\Controllers\ModulosController::class, 'salvar'])
+            ->where(['modulo' => '[A-Za-z]+', 'ajuste' => '[a-z0-9_]+'])
+            ->name('jana.modulos.ajustes.salvar');
+
         // ---- Cockpit — DESATIVADO na onda 3, arquivo removido na onda 4 ------
         // O `ChatController@cockpit` renderizava `Jana/Cockpit`, que responde MOCK
         // em rota live (`startMockStream`, Cockpit.tsx:707/780 — é a US-COPI-123,
