@@ -36,6 +36,22 @@ steps:
 - As telas ligadas a uma decisão têm "Abrir em …", que leva à tela do sistema.
 - A Jana em abas, como está em produção, segue na rota `chat`, fora do menu, para comparar.
 
+### Seis mudanças aprovadas em 2026-12-14 (uso como o Claude Duet)
+
+[W]: "Sim, aprovo as seis". Estão no protótipo; a tela do sistema (`/ia/unica`) ainda não mudou.
+
+1. Abre com uma mensagem curta. Caixa, agenda, metas e o que foi feito à noite só aparecem se a pessoa pedir.
+2. A decisão é uma mensagem da Jana, uma por vez, com **Sim**, **Editar** e **Depois**. "Não fazer" fica dentro
+   de Depois. O que não é para hoje espera a pessoa tocar em "Ver agora".
+3. Tarefas tem duas listas, **Com você** e **Com a Jana**. Agenda, sugestões e adiadas ficam recolhidas.
+4. Quando termina, ela avisa na conversa com o arquivo. A mensagem entra abaixo da decisão aberta, para o botão
+   Sim não mudar de lugar, e não apaga o que a pessoa está escrevendo.
+5. A barra tem Tarefas, Prontos e Ajustes. **Metas** continua sendo uma parte da Jana, mas abre pela conversa e
+   por Ajustes.
+6. No celular ficam só a conversa, o campo de escrever e um ícone, que abre o resto.
+
+Fica o que o Duet não tem: ver o trabalho acontecendo, desfazer e limites do que ela faz sozinha.
+
 ## 2. Como fica no sistema
 
 | Hoje | Na tela única |

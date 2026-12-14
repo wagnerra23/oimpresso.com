@@ -120,6 +120,7 @@ class ExtrairFatosDaConversaJob implements ShouldQueue
                 $mapaCandidatos = $candidatosModels->pluck('fato', 'id')->all();
             }
 
+            $memoriaDoDono = app(\App\Contracts\Motor\MemoriaDoDono::class);
             $totalSalvos = 0;
             $totalRejeitados = 0;
             $totalSuperseded = 0;
@@ -146,6 +147,13 @@ class ExtrairFatosDaConversaJob implements ShouldQueue
                     'conversa_id' => $this->conversaId,
                     'extraido_em' => now()->toIso8601String(),
                 ];
+
+                // Memória única (UC-MEM-12): o que se tira da conversa do DONO vira palpite na
+                // memória dele, que ele confirma ou descarta. `false` = segue para a de sempre.
+                if ($memoriaDoDono->guardarPalpite($this->businessId, $this->userId, (string) $f['fato'], (string) $f['categoria'], $this->conversaId)) {
+                    $totalSalvos++;
+                    continue;
+                }
 
                 // Supersede event-time (só com flag ON e havendo candidatos): ao
                 // detectar, consolida APPEND-ONLY (fecha o antigo + cria o novo já

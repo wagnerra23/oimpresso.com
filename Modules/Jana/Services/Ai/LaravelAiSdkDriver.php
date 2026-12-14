@@ -633,6 +633,8 @@ class LaravelAiSdkDriver implements AiAdapter
             return ['texto' => '', 'ids' => []];
         }
 
+        $doDono = $this->memoriaDoDono($conv);
+
         try {
             /** @var MemoriaContrato $memoria */
             $memoria = app(MemoriaContrato::class);
@@ -646,17 +648,18 @@ class LaravelAiSdkDriver implements AiAdapter
             );
 
             if (empty($resultados)) {
-                return ['texto' => '', 'ids' => []];
+                return ['texto' => $doDono, 'ids' => []];
             }
 
             $ids = collect($resultados)->pluck('id')->filter()->map(fn ($id) => (int) $id)->all();
 
+            // UC-MEM-13: o que a IA deduziu vai marcado; o que uma pessoa corrigiu ou anotou, não.
             $linhas = collect($resultados)
-                ->map(fn ($m) => '- ' . $m->fato)
+                ->map(fn ($m) => '- ' . $m->fato . ($this->foiDeduzido($m->metadata) ? ' (deduzido, pode estar errado)' : ''))
                 ->implode("\n");
 
             return [
-                'texto' => "Você lembra dos seguintes fatos sobre este usuário/business:\n{$linhas}\n",
+                'texto' => $doDono . "Você lembra dos seguintes fatos sobre este usuário/business:\n{$linhas}\n",
                 'ids'   => $ids,
             ];
         } catch (\Throwable $e) {
@@ -664,8 +667,34 @@ class LaravelAiSdkDriver implements AiAdapter
                 'conversa_id' => $conv->id,
                 'error' => $e->getMessage(),
             ]);
-            return ['texto' => '', 'ids' => []];
+            return ['texto' => $doDono, 'ids' => []];
         }
+    }
+
+    /**
+     * Memória única do dono (UC-MEM-11): vazia para quem não é o dono. Sai mascarada porque ele
+     * escreve livre e isto vai para a IA de fora. Falha nunca derruba a conversa.
+     */
+    private function memoriaDoDono(Conversa $conv): string
+    {
+        try {
+            return $this->mascararDocumentos(
+                app(\App\Contracts\Motor\MemoriaDoDono::class)->paraConversa((int) $conv->business_id, (int) $conv->user_id)
+            );
+        } catch (\Throwable $e) {
+            Log::channel('copiloto-ai')->warning('memoriaDoDono falhou (degradação silenciosa)', [
+                'conversa_id' => $conv->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return '';
+        }
+    }
+
+    /** Fato corrigido na tela perde os metadados e nota de atendente traz `source`: os dois são de gente. */
+    private function foiDeduzido(array $metadata): bool
+    {
+        return $metadata !== [] && ($metadata['source'] ?? null) !== 'human_note';
     }
 
     /**
