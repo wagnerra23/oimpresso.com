@@ -1,6 +1,7 @@
 ---
 title: "Migração do Delphi: o que fazer com tipo de produto, fórmulas, compras e códigos antigos"
-status: proposto
+status: aceito
+decidido: "2026-12-14 — [W] mergeou o #12388 (as 5 regras)"
 date: "2026-12-14"
 owners: [W]
 proposed_by: Claude Code, a pedido de [M]
@@ -10,8 +11,9 @@ related_adrs: [448]
 
 # Migração do Delphi: produtos e compras
 
-> **Status: `proposto`.** Merge deste PR = "sim às 5 regras abaixo". Nenhum código muda aqui e
-> nenhum dado foi migrado.
+> **Status: `aceito`.** O [W] aprovou as 5 regras em 2026-12-14
+> ([#12388](https://github.com/wagnerra23/oimpresso.com/pull/12388)). A decisão sobre Fórmula, tomada
+> depois, está na seção "Fórmula é a mesma coisa que composição".
 
 ## A situação
 
@@ -81,6 +83,22 @@ confirma o produto certo na próxima compra.
   o antes e o depois e confirma.
 - O selo vem primeiro e não depende da Jana. O cartão entra na aba Decisões que já existe e passa para
   a tela única da Jana quando ela for construída.
+
+## Fórmula é a mesma coisa que composição
+
+Decisão do [W] em 2026-12-14, trazida por [M]. Os tipos Fórmula, Composição e Personalizado do Delphi
+seguem um caminho só:
+
+| No Delphi | No oimpresso |
+|---|---|
+| **Com** lista de materiais | Receita na **Fabricação**. Aparece na consulta e pode ser vendido, como no Delphi |
+| **Sem** lista de materiais | Só no cadastro, como **Produto**, com o aviso "a conferir" |
+
+A segunda linha é proposta do Claude, **a confirmar por [W]**. São 36 itens "Fórmula" do cliente A: nenhum tem
+lista de materiais, e 35 já foram comprados. Na Fabricação, seriam receitas vazias.
+
+Por isso o **tipo do item** tem quatro opções: Produto, Serviço, Matéria-prima e Uso e consumo. O que
+mostra que um item é fabricado é ele ter receita.
 
 ## O que foi medido
 
