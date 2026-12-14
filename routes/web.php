@@ -1271,6 +1271,20 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/{ocorrencia}/documentos', [\App\Http\Controllers\DevolucaoVendaController::class, 'documentos'])->whereNumber('ocorrencia')->middleware('throttle:30,1')->name('documentos');
     });
 
+    // Onda 8 do roteiro Devolução V3.2 (Vendas › consignação): remessa ao revendedor e acerto.
+    // Atrás de sells.consignacao (VENDAS_CONSIGNACAO, desligada: 404). Permissões no controller
+    // (sell.view / sell.create / sell.delete).
+    Route::prefix('vendas/consignacoes')->name('vendas.consignacoes.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ConsignacaoController::class, 'index'])->name('index');
+        Route::get('/produtos', [\App\Http\Controllers\ConsignacaoController::class, 'produtos'])->middleware('throttle:60,1')->name('produtos');
+        Route::get('/revendedores', [\App\Http\Controllers\ConsignacaoController::class, 'revendedores'])->middleware('throttle:60,1')->name('revendedores');
+        Route::post('/', [\App\Http\Controllers\ConsignacaoController::class, 'store'])->name('store');
+        Route::post('/{remessa}/cancelar', [\App\Http\Controllers\ConsignacaoController::class, 'cancelarRemessa'])->whereNumber('remessa')->name('cancelar');
+        Route::get('/{remessa}/acerto', [\App\Http\Controllers\ConsignacaoController::class, 'acerto'])->whereNumber('remessa')->name('acerto');
+        Route::post('/{remessa}/acerto', [\App\Http\Controllers\ConsignacaoController::class, 'fecharAcerto'])->whereNumber('remessa')->name('acerto.fechar');
+        Route::post('/acertos/{ocorrencia}/cancelar', [\App\Http\Controllers\ConsignacaoController::class, 'cancelarAcerto'])->whereNumber('ocorrencia')->name('acerto.cancelar');
+    });
+
     //Backup
     Route::get('backup/download/{file_name}', [BackUpController::class, 'download']);
     Route::get('backup/{id}/delete', [BackUpController::class, 'delete'])->name('delete_backup');

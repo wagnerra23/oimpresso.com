@@ -4982,8 +4982,15 @@ class TransactionUtil extends Util
         return $user->can('quotation.view_all') || (int) $cotacao->created_by === (int) $user->id;
     }
 
-    public function deleteSale($business_id, $transaction_id)
+    public function deleteSale($business_id, $transaction_id, bool $pelo_acerto = false)
     {
+        // Consignação (onda 8): a venda do acerto só sai pelo cancelamento do acerto, que confere o
+        // caixa fechado e devolve a mercadoria ao revendedor. Vale para /sells, /pos e a API.
+        $trava = $pelo_acerto ? null : app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daVenda((int) $business_id, (int) $transaction_id);
+        if ($trava !== null) {
+            return ['success' => false, 'msg' => $trava];
+        }
+
         //Check if return exist then not allowed
         if ($this->isReturnExist($transaction_id)) {
             $output = [
