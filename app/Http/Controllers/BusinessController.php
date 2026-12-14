@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Business;
 use App\Currency;
 use App\Notifications\TestEmailNotification;
+use App\Support\BR\CasasDecimais;
 use App\System;
 use App\TaxRate;
 use App\Unit;
@@ -441,6 +442,8 @@ class BusinessController extends Controller
             'time_zone' => $b->time_zone, 'fy_start_month' => $b->fy_start_month, 'accounting_method' => $b->accounting_method,
             'transaction_edit_days' => $b->transaction_edit_days, 'date_format' => $b->date_format, 'time_format' => $b->time_format,
             'currency_precision' => $b->currency_precision, 'quantity_precision' => $b->quantity_precision,
+            // UC-V425: null = a empresa nunca escolheu (fica como antes); está no only() e vazio volta a null.
+            'unit_price_precision' => $b->unit_price_precision,
             'code_label_1' => $b->code_label_1, 'code_1' => $b->code_1, 'code_label_2' => $b->code_label_2, 'code_2' => $b->code_2,
             // Impostos · Produtos (F3-2). Estão no only() sem pós-processamento: vão para a Page poder editá-los.
             'tax_label_1' => $b->tax_label_1, 'tax_number_1' => $b->tax_number_1, 'tax_label_2' => $b->tax_label_2, 'tax_number_2' => $b->tax_number_2,
@@ -507,7 +510,12 @@ class BusinessController extends Controller
                 'redeem_amount_per_unit_rp', 'min_order_total_for_redeem',
                 'min_redeem_point', 'max_redeem_point', 'rp_expiry_period',
                 'rp_expiry_type', 'custom_labels', 'weighing_scale_setting',
-                'code_label_1', 'code_1', 'code_label_2', 'code_2', 'currency_precision', 'quantity_precision', ]);
+                'code_label_1', 'code_1', 'code_label_2', 'code_2', 'currency_precision', 'quantity_precision', 'unit_price_precision', ]);
+
+            // UC-V425: vazio = null (empresa como antes do ajuste); fora de 2..10 vai para a borda.
+            if (array_key_exists('unit_price_precision', $business_details)) {
+                $business_details['unit_price_precision'] = CasasDecimais::ajusteDoUnitario($business_details['unit_price_precision']);
+            }
 
             if (! empty($request->input('enable_rp')) && $request->input('enable_rp') == 1) {
                 $business_details['enable_rp'] = 1;

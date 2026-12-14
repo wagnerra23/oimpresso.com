@@ -62,6 +62,9 @@ on:
       - 'resources/js/Pages/Sells/_components/v3/*-dominio.ts'
       - 'tests/js/*-dominio.test.ts'
       - 'tests/fixtures/sells-v3/**'
+      # UC-V425 (2026-12-14): casas da empresa — formatação em numeros.ts e o spec que a prova.
+      - 'resources/js/Pages/Sells/_components/v3/numeros.ts'
+      - 'tests/js/casas-decimais-empresa.test.ts'
       # o grid consome o domínio de colunas, então a prova dele é de RENDER, não de
       # domínio — e o arquivo SOB TESTE entra no gatilho junto: sem a Page aqui,
       # mexer no grid não acorda a lane que o defende (gate mudo com cara de cobertura).
@@ -120,6 +123,9 @@ on:
       - 'resources/js/Pages/Sells/_components/v3/*-dominio.ts'
       - 'tests/js/*-dominio.test.ts'
       - 'tests/fixtures/sells-v3/**'
+      # UC-V425 (2026-12-14): casas da empresa — formatação em numeros.ts e o spec que a prova.
+      - 'resources/js/Pages/Sells/_components/v3/numeros.ts'
+      - 'tests/js/casas-decimais-empresa.test.ts'
       # o grid consome o domínio de colunas, então a prova dele é de RENDER, não de
       # domínio — e o arquivo SOB TESTE entra no gatilho junto: sem a Page aqui,
       # mexer no grid não acorda a lane que o defende (gate mudo com cara de cobertura).
@@ -259,6 +265,7 @@ jobs:
             tests/js/tabela-preco-dominio.test.ts \
             tests/js/fechamento-dominio.test.ts \
             tests/js/medidas-linha-dominio.test.ts \
+            tests/js/casas-decimais-empresa.test.ts \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-sells-v3-dominio-junit.xml

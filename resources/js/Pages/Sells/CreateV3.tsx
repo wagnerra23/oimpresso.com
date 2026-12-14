@@ -80,7 +80,7 @@ import {
   textoDaColuna,
 } from './_components/v3/colunas-dominio';
 import { type Transportadora, type TransporteDaVenda } from './_components/v3/entrega-dominio';
-import { brl, fmtBR, fmtQtd, num, parseBR, submitSafe } from './_components/v3/numeros';
+import { brl, CASAS_PADRAO, fmtBR, fmtQtd, fmtUnit, num, parseBR, submitSafe } from './_components/v3/numeros';
 import {
   descontoAcimaDoTeto,
   METODO_CREDITO,
@@ -684,6 +684,13 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
 
   const setLinha = (k: number, campo: keyof Item, v: string) =>
     setItens((s) => s.map((l) => (l.k === k ? { ...l, [campo]: v } : l)));
+  /* UC-V425: ao sair da célula, quantidade e unitário ficam nas casas da empresa. O que a célula
+     mostra é o que grava: o total da linha e o da venda usam este mesmo texto. */
+  const casas = gravacao?.config.casas ?? CASAS_PADRAO;
+  const ajustarCasas = (k: number, campo: 'qtd' | 'preco' | 'desc' | 'acr', v: string) => {
+    if (campo === 'qtd') setLinha(k, campo, fmtQtd(parseBR(v), casas.quantidade));
+    if (campo === 'preco') setLinha(k, campo, fmtUnit(parseBR(v), casas.unitario));
+  };
 
   const removerItem = (l: Item) => {
     const pos = itens.indexOf(l);
@@ -713,7 +720,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       : -1;
     const antes = alvo >= 0 ? itens[alvo] : undefined;
     if (antes) {
-      setItens((s) => s.map((l) => (l.k === antes.k ? { ...l, qtd: fmtQtd(parseBR(l.qtd) + parseBR(item.qtd)) } : l)));
+      setItens((s) => s.map((l) => (l.k === antes.k ? { ...l, qtd: fmtQtd(parseBR(l.qtd) + parseBR(item.qtd), casas.quantidade) } : l)));
       setLancando(null);
       setBusca('');
       setUndo({
@@ -1012,6 +1019,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                               inputMode="decimal"
                               aria-label={`${c.label} — ${l.nome}`}
                               onChange={(e) => setLinha(l.k, campo, e.target.value)}
+                              onBlur={(e) => {
+                                if (!(travada || cancelada || linhaSemPermissao(campo))) ajustarCasas(l.k, campo, e.target.value);
+                              }}
                               className={cn(
                                 // Mesma caixa do resto da tela (34,19px derivados). No protótipo
                                 // a célula editável da tabela é `cellNum`, que também usa `.dsfa`
@@ -1643,6 +1653,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         piso={gravacao ? (gravacao.config.precoMinimo ? 1 : null) : undefined}
         estoqueBloqueia={!!gravacao && !gravacao.config.venderSemEstoque}
         gravando={!!gravacao}
+        casas={casas}
         onFechar={() => setLancando(null)}
         onConfirmar={adicionarLancado}
       />

@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-13"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -1621,3 +1621,18 @@ Valor: muda só o que número nativo grava: antes 1.125 → 1125, 12.345 → 123
 - **E** a NF-e de entrada própria (`NFeEntradaService`) leva o unitário com 10 casas em vUnCom e vUnTrib; vProd continua com 2.
 
 Valor: nenhum valor gravado muda — as colunas só ganham casas à direita (as 18 casas inteiras de antes ficam). Linhas novas com mais de 4 casas no unitário deixam de ser arredondadas. Não cobre a NF-e de importação com DI e adições, que o oimpresso ainda não emite.
+
+## UC-V425 · Casas decimais da quantidade e do preço unitário por empresa
+
+**Status:** 🧪 — `tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php` (ajuste salvo em Configurações > Empresa, config da venda e casas da nota) e `tests/js/casas-decimais-empresa.test.ts` (formatação e envio). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] (14/12/2026) — "isso deve ser configurável por empresa", aprovado com "Pode seguir". Leiaute NF-e 4.00 (`tiposBasico_v4.00.xsd`): qCom/qTrib de 0 a 4 casas, vUnCom/vUnTrib de 0 a 10, vProd e totais com 2 exatas. Rejeição 629 (NT 2011.004): round(qCom × vUnCom, 2) tem de dar vProd, com folga de um centavo.
+
+- **Dado** a empresa com "Casas decimais da quantidade" (0 a 4, ajuste que já existia) e "Casas decimais do preço unitário" (2 a 10, novo) em Configurações > Empresa,
+- **Quando** o operador lança ou edita um item na Venda V3,
+- **Então** a quantidade e o unitário ficam nas casas da empresa ao lançar e ao sair da célula; o que a tela mostra é o que grava, e a edição não corta o unitário em 4 casas.
+- **E** os totais (linha, venda, pagamentos) seguem com 2 casas.
+- **E** a NF-e e a NF-e de entrada própria saem com qCom/qTrib e vUnCom/vUnTrib nas casas da empresa, subindo até 4 e 10 só quando o valor gravado tem mais casas (nunca corta, contra a 629).
+- **E** empresa que nunca escolheu o unitário fica como antes: a V3 mostra 2 casas e a nota sai com até 10. A quantidade passa a seguir o ajuste que a empresa já tinha (padrão 2).
+
+Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a ser arredondados nas casas da empresa ao lançar (antes, sempre 2). Na nota, só muda o número de casas escrito (ex.: qCom "2.0000" vira "2.00" numa empresa de 2 casas); o valor e os totais são os mesmos.
