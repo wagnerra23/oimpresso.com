@@ -123,7 +123,7 @@ export default function ConfiguracoesIndex({ config }: Props) {
           </Button>
         </Inline>
 
-        <nav aria-label="Blocos da configuração" className="flex flex-wrap gap-1.5 text-xs">
+        <Inline asChild gap={2} wrap className="text-xs"><nav aria-label="Blocos da configuração">
           {BLOCOS.map((b) => (
             <a
               key={b.id}
@@ -133,7 +133,7 @@ export default function ConfiguracoesIndex({ config }: Props) {
               {b.label}
             </a>
           ))}
-        </nav>
+        </nav></Inline>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card className="border-t-4 border-t-info" id="cfg-clt" aria-labelledby="cfg-clt-titulo" data-contract="configuracoes-regras-clt-reforma-trabalhista">

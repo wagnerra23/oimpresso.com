@@ -19,7 +19,7 @@ import { Card, CardContent } from '@/Components/ui/card';
 import { formatBytes } from '@/Lib/utils';
 
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
-import { Inline } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import { PageHeaderPrimary } from '@/Components/PageHeader';
 import StatusBadge from '@/Components/shared/StatusBadge';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -95,7 +95,8 @@ export default function ImportacoesIndex({ importacoes }: Props) {
         {importacoes.data.length > 0 && (
           <div className="overflow-hidden rounded-lg border border-border bg-card">
             <Toolbar label="Filtros das importações" bordered={false}>
-              <label htmlFor="importacoes-busca" className="flex min-w-0 flex-[1_1_240px] flex-col gap-1 text-xs text-muted-foreground">
+              <Stack asChild gap={1} className="min-w-0 flex-[1_1_240px] text-xs text-muted-foreground">
+              <label htmlFor="importacoes-busca">
                 Buscar arquivo
                 <Input
                   id="importacoes-busca"
@@ -107,7 +108,8 @@ export default function ImportacoesIndex({ importacoes }: Props) {
                   className="h-8"
                 />
               </label>
-              <div role="group" aria-label="Estado da importação" className="flex flex-wrap items-end gap-1">
+              </Stack>
+              <Inline role="group" aria-label="Estado da importação" gap={1} align="end" wrap>
                 <Button
                   type="button"
                   size="sm"
@@ -131,7 +133,7 @@ export default function ImportacoesIndex({ importacoes }: Props) {
                     {e.label}
                   </Button>
                 ))}
-              </div>
+              </Inline>
               {filtrando && (
                 <Button type="button" size="sm" variant="ghost" className="h-8 self-end text-xs" onClick={limpar}>
                   Limpar
@@ -221,11 +223,11 @@ export default function ImportacoesIndex({ importacoes }: Props) {
               </div>
             )}
             {importacoes.last_page > 1 && (
-              <div className="flex items-center justify-between border-t border-border p-3 text-xs">
+              <Inline justify="between" className="border-t border-border p-3 text-xs">
                 <span className="text-muted-foreground">
                   Página {importacoes.current_page} de {importacoes.last_page} · {importacoes.total} importações
                 </span>
-                <nav aria-label="Páginas de importações" className="flex gap-1">
+                <Inline asChild gap={1}><nav aria-label="Páginas de importações">
                   {importacoes.links.map((link, i) => (
                     <Button
                       key={i}
@@ -240,8 +242,8 @@ export default function ImportacoesIndex({ importacoes }: Props) {
                       <span dangerouslySetInnerHTML={{ __html: link.label }} />
                     </Button>
                   ))}
-                </nav>
-              </div>
+                </nav></Inline>
+              </Inline>
             )}
           </CardContent>
         </Card>

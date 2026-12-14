@@ -15,7 +15,7 @@ import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
-import { Grid } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { cn, formatMinutes } from '@/Lib/utils';
 
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
@@ -134,8 +134,9 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
         <Card data-contract="bancohoras-saldos-por-colaborador">
           <CardContent className="p-0">
             {rows.length > 0 && (
-              <div className="flex flex-wrap items-end gap-2 border-b border-border p-3">
-                <label htmlFor="bh-busca" className="flex min-w-0 flex-[1_1_240px] flex-col gap-1 text-xs text-muted-foreground">
+              <Inline gap={2} align="end" wrap className="border-b border-border p-3">
+                <Stack asChild gap={1} className="min-w-0 flex-[1_1_240px] text-xs text-muted-foreground">
+                <label htmlFor="bh-busca">
                   Buscar colaborador
                   <Input
                     id="bh-busca"
@@ -147,12 +148,13 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                     className="h-8"
                   />
                 </label>
+                </Stack>
                 <p role="status" aria-live="polite" className="pb-1.5 text-[11px] text-muted-foreground">
                   {busca
                     ? `${visiveis.length} de ${rows.length}${paginado ? ' nesta página' : ''}`
                     : paginado ? 'Busca e ordem valem para os saldos desta página.' : `${rows.length} colaboradores`}
                 </p>
-              </div>
+              </Inline>
             )}
             {rows.length === 0 ? (
               <EmptyState
@@ -226,11 +228,11 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
               </div>
             )}
             {(saldos?.last_page ?? 1) > 1 && (
-              <div className="flex items-center justify-between border-t border-border p-3 text-xs">
+              <Inline justify="between" className="border-t border-border p-3 text-xs">
                 <span className="text-muted-foreground">
                   Página {saldos?.current_page ?? 1} de {saldos?.last_page ?? 1} · {saldos?.total ?? 0} saldo(s)
                 </span>
-                <nav aria-label="Páginas de saldos" className="flex gap-1">
+                <Inline asChild gap={1}><nav aria-label="Páginas de saldos">
                   {(saldos?.links ?? []).map((link, i) => (
                     <Button
                       key={i}
@@ -246,8 +248,8 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                       <span dangerouslySetInnerHTML={{ __html: link.label }} />
                     </Button>
                   ))}
-                </nav>
-              </div>
+                </nav></Inline>
+              </Inline>
             )}
           </CardContent>
         </Card>
