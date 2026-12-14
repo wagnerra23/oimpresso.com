@@ -143,6 +143,25 @@ também são guardados no produto.
 - **Variação não tem nenhum item nos 3 clientes.** Se aparecer em outro, o item entra como Produto "a
   conferir", e montar a variação fica para quando houver caso real.
 
+### Conferência em mais 27 bancos
+
+Feita na [revisão pedida pelo [W]](https://github.com/wagnerra23/oimpresso.com/pull/12400), só em
+consulta. Conta **todos** os produtos, não só os ativos.
+
+| O que apareceu | Produtos | Bancos |
+|---|---:|---:|
+| Nome "Serviço", modelo `PRODUTO` | 787 | 9 |
+| Nome "Uso e consumo", modelo `PRODUTO` | 233 | 3 |
+| Nome "Matéria-prima", modelo `PRODUTO` | 148 | 1 |
+| Modelo `PATRIMONIO` | 536 | 6 |
+| Modelo `COMPOSICAO` | 264 | 8 |
+| Modelo `VARIACAO` | 186 | 3 |
+
+- "Fórmula" tem modelo `PRODUTO` nos 5 bancos em que é usada.
+- 919 produtos têm lista de materiais, e só 19 deles têm modelo `COMPOSICAO`.
+- Variação existe em outros clientes, mas 152 dos 186 estão em tipos chamados "Outros" e "Dp. pessoal".
+  Continua entrando como Produto "a conferir".
+
 ## O que foi medido
 
 Leitura em cópias dos backups de 3 clientes, em 2026-12-14. Os nomes ficam fora porque este
@@ -161,6 +180,9 @@ mesmo errados.
 
 ## O que ainda falta
 
+- **No importador, marcar "a conferir"** quando o nome do tipo for igual ao de outro modelo, como
+  "Serviço" com modelo `PRODUTO`. O tipo não muda (regra 1): é só o aviso.
+- **No importador, aceitar banco antigo** sem a coluna `CLASSIFICACAO`.
 - **Confirmar com o cliente B** uma conta que aparece em 58 linhas: área × 2,5. Parece ser tinta.
 - **Tratar as fórmulas fora do padrão** do cliente B: 150 linhas têm conta sem nome, e 59 foram
   alteradas à mão.
