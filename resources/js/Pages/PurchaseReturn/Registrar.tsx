@@ -45,7 +45,8 @@ import { useEscolhaNfe, type FiscalCompra, type ParametrosFiscais } from './_com
 import AcertoFinanceiroCompra from './_components/AcertoFinanceiroCompra';
 import { acertoCompleto, escolhaInicialAcerto, type EscolhaAcerto, type ExpedicaoDaTela } from './_components/acertoCompra';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { AsideDesvio, BlocoDesvio, PainelDesvio, subDoDesvio, tituloDoAside, type DesvioEscolhido, type Desvios } from '@/Pages/SellReturn/_components/desvios';
+import { AsideDesvio, BlocoDesvio, PainelDesvio } from '@/Pages/SellReturn/_components/desvios';
+import { subDoDesvio, tituloDoAside, type DesvioEscolhido, type Desvios } from '@/Pages/SellReturn/_components/desviosTipos';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoCompraController + NotaDoFornecedor

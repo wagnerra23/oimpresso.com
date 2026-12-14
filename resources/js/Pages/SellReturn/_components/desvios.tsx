@@ -19,31 +19,9 @@ import { Info } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { AvisoConferencia } from './secao';
+import type { DesvioEscolhido, Desvios } from './desviosTipos';
 
-export type DesvioEscolhido = 'garantia' | 'retorno';
-
-export interface LinhaRetorno {
-  chave: string;
-  operacao: string;
-  cfops: string;
-  onde: string;
-  /** Tela que já existe e que a pessoa pode abrir; null = botão cinza com o aviso. */
-  href: string | null;
-  aviso: string | null;
-}
-
-export interface Desvios {
-  modo: 'venda' | 'compra';
-  garantia: { titulo: string; texto: string; itens: { rotulo: string; valor: string }[]; aviso: string };
-  retornos: LinhaRetorno[];
-}
-
-/** Subtítulo da seção 1 com o painel aberto. */
-export const subDoDesvio = (d: Desvios) =>
-  `Esta operação não é devolução: o bem volta sem desfazer a ${d.modo === 'compra' ? 'compra' : 'venda'}.`;
-
-/** Título da lateral com o painel aberto. */
-export const tituloDoAside = (escolhido: DesvioEscolhido) => (escolhido === 'garantia' ? 'Garantia' : 'Remessa e retorno');
+export type { DesvioEscolhido, Desvios, LinhaRetorno } from './desviosTipos';
 
 /** Faixa tracejada no pé da seção 1 (`.desvio` do protótipo). */
 export function BlocoDesvio({ onEscolher }: { onEscolher: (d: DesvioEscolhido) => void }) {

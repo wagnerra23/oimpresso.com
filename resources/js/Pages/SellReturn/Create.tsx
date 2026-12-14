@@ -36,7 +36,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { Segmented } from '@/Components/ui/segmented';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { urlDoRegistro } from './_components/devolucaoFila';
-import { AsideDesvio, BlocoDesvio, PainelDesvio, subDoDesvio, tituloDoAside, type DesvioEscolhido, type Desvios } from './_components/desvios';
+import { AsideDesvio, BlocoDesvio, PainelDesvio } from './_components/desvios';
+import { subDoDesvio, tituloDoAside, type DesvioEscolhido, type Desvios } from './_components/desviosTipos';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade SellReturnController@origemVendas
