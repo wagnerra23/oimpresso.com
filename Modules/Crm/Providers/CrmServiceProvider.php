@@ -106,6 +106,9 @@ class CrmServiceProvider extends ServiceProvider
 
         // US-CRM-098: segmentação RFM para a campanha e a régua do WhatsApp.
         $this->app->bind(\App\Contracts\Crm\SegmentacaoRfm::class, \Modules\Crm\Services\Fidelidade\SegmentacaoRfmDoCrm::class);
+
+        // Onda D do gerente (US-FORJA-014): o CRM conta ao motor da Forja os negócios parados no funil.
+        $this->app->tag([\Modules\Crm\Services\Motor\NegocioParadoSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**

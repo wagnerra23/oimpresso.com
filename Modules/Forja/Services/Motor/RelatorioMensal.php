@@ -41,6 +41,12 @@ final class RelatorioMensal
         'renovar_certificado'      => 'Renovar certificado digital',
         'corrigir_nfe_rejeitada'   => 'Corrigir NF-e rejeitada',
         'responder_email'          => 'Responder e-mail de cliente ou fornecedor', // onda C
+        'pagar_conta_vencendo'     => 'Conta a pagar sem saldo previsto', // onda D
+        'conciliar_extrato'        => 'Conciliar o extrato bancário', // onda D
+        'atender_cliente_insatisfeito' => 'Atender cliente insatisfeito com a entrega', // onda D
+        'responder_whatsapp'       => 'Responder WhatsApp de cliente ou fornecedor', // onda D
+        'retomar_negocio'          => 'Retomar negócio parado no funil', // onda D
+        'cobrar_fornecedor_atraso' => 'Cobrar fornecedor de pedido atrasado', // onda D
     ];
 
     private const MESES = [1 => 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
