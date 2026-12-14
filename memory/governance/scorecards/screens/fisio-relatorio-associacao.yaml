@@ -9,32 +9,17 @@ screen: Fisio/Relatorio/Associacao
 path: Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.tsx
 archetype: relatorio
 persona: nao-resolvida   # público do charter: associação (números agregados para editais e convênios)
-nota: 79
+nota: 81
 nivel: "Advanced"
-baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 79   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
 peso_real: 1.0
-source: gerente-usabilidade-onda1-2026-12-12
-graded_at: "2026-12-12"
-resumo: "KPIs do DS, perfil e evolução só agregados com supressão de grupos menores que 5 (LGPD) e PDF. Tabelas sem cabeçalho/escopo, sem atalhos de período, sem gráfico e o PDF usa o período aplicado, não o digitado."
-dimensoes: { density: 80, discoverability: 74, speed_to_task: 76, error_recovery: 72, cognitive_load: 80, aesthetic_usability: 78, affordance: 74, brand_confidence: 74, mobile_fit: 80, a11y_wcag: 72, i18n_ptbr: 92, performance_perceived: 82, information_hierarchy: 76, microcopy: 86, internal_consistency: 82, preflight_conformance: 82 }
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Tabelas com caption, thead e th scope (linha vira rowheader); atalhos Este mês / Últimos 3 meses / Este ano; período invertido bloqueado com motivo; PDF travado até aplicar as datas digitadas. Barras proporcionais ficam para depois. Nota 79→81 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 80, discoverability: 82, speed_to_task: 76, error_recovery: 80, cognitive_load: 80, aesthetic_usability: 78, affordance: 74, brand_confidence: 74, mobile_fit: 80, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 82, information_hierarchy: 80, microcopy: 86, internal_consistency: 82, preflight_conformance: 82 }
 gaps:
-  - dim: "A11y"
-    best_of_class: "WCAG 1.3.1 (tabela)"
-    fix: "Tabelas de perfil sem <thead>/<th scope>. Cabeçalho com Categoria e Pessoas, caption com o título."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Discoverability"
-    best_of_class: "Stripe Reports (presets)"
-    fix: "Só datas De/Até. Atalhos de período: mês atual, último trimestre, ano."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
   - dim: "Information-hierarchy"
     best_of_class: "Metabase (barra na célula)"
     fix: "Perfil e evolução só em números. Barra horizontal proporcional em cada linha do perfil."
     esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Error-recovery"
-    best_of_class: "GOV.UK (validar antes de enviar)"
-    fix: "De depois de Até não é validado e Baixar PDF usa filtros aplicados mesmo com datas novas digitadas. Validar e desabilitar o PDF até aplicar."
-    esforco: baixo
     origin: gerente-usabilidade-onda1-2026-12-12

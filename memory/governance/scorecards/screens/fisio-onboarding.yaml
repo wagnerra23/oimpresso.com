@@ -9,32 +9,17 @@ screen: Fisio/Onboarding
 path: Modules/Fisio/Resources/js/Pages/Fisio/Onboarding.tsx
 archetype: wizard
 persona: nao-resolvida   # público do charter: profissional/dono na primeira configuração
-nota: 78
+nota: 81
 nivel: "Advanced"
-baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 78   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
 peso_real: 1.0
-source: gerente-usabilidade-onda1-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Cinco passos curtos com navegação lateral, cada Continuar grava só o passo atual; linguagem simples. Erro do CREFITO não aparece, pular de passo perde o que foi digitado, h1 duplicado com o cabeçalho e escolhas sem setas."
-dimensoes: { density: 80, discoverability: 82, speed_to_task: 82, error_recovery: 66, cognitive_load: 82, aesthetic_usability: 78, affordance: 70, brand_confidence: 74, mobile_fit: 78, a11y_wcag: 70, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 74, microcopy: 84, internal_consistency: 78, preflight_conformance: 78 }
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Erro do CREFITO e do nome ligados ao campo; título do passo vira h2; cartões de escolha com setas (roving tabindex, teclasRadio); aviso de que trocar de passo pela lateral não grava. Gravar ao trocar de passo fica para depois. Nota 78→81 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 80, discoverability: 82, speed_to_task: 82, error_recovery: 76, cognitive_load: 82, aesthetic_usability: 78, affordance: 76, brand_confidence: 74, mobile_fit: 78, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 84, microcopy: 84, internal_consistency: 78, preflight_conformance: 78 }
 gaps:
-  - dim: "Error-recovery"
-    best_of_class: "GOV.UK (mensagem de erro)"
-    fix: "errors.crefito não é exibido. Mostrar o erro abaixo do campo, como o do nome."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
   - dim: "Affordance"
     best_of_class: "Stripe (onboarding)"
     fix: "Clicar em outro passo na lateral troca sem gravar o atual e descarta o digitado. Gravar ao trocar ou avisar antes."
-    esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Information-hierarchy"
-    best_of_class: "WCAG 1.3.1"
-    fix: "PageHeader já renderiza h1 e o passo também usa h1. Trocar o título do passo por h2."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "A11y"
-    best_of_class: "WAI-ARIA radio group"
-    fix: "Escolha (button role=radio) sem setas. RadioGroup do DS com cartão."
     esforco: medio
     origin: gerente-usabilidade-onda1-2026-12-12

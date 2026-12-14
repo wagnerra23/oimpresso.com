@@ -9,24 +9,19 @@ screen: Fisio/Preparo
 path: Modules/Fisio/Resources/js/Pages/Fisio/Preparo.tsx
 archetype: painel-leitura
 persona: nao-resolvida   # público do charter: fisioterapeuta antes de chamar o paciente
-nota: 81
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 81   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
 peso_real: 1.0
-source: gerente-usabilidade-onda1-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Painel de leitura limpo: três escalas com diferença para a vez anterior sem interpretar (RDC 657/2022), o que mudou desde a última consulta e linha do tempo. Props todas eager, falha ao copiar o link é silenciosa e a linha do tempo não leva a lugar nenhum."
-dimensoes: { density: 84, discoverability: 80, speed_to_task: 84, error_recovery: 72, cognitive_load: 86, aesthetic_usability: 82, affordance: 76, brand_confidence: 74, mobile_fit: 80, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 74, information_hierarchy: 86, microcopy: 88, internal_consistency: 82, preflight_conformance: 82 }
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Se o navegador não deixar copiar, mostra o link selecionável com a instrução; cópia anunciada por role=status. Defer do resumo é backend. Nota 81→82 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 84, discoverability: 80, speed_to_task: 84, error_recovery: 82, cognitive_load: 86, aesthetic_usability: 82, affordance: 76, brand_confidence: 74, mobile_fit: 80, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 74, information_hierarchy: 86, microcopy: 88, internal_consistency: 82, preflight_conformance: 82 }
 gaps:
   - dim: "Performance-perceived"
     best_of_class: "RUNBOOK-inertia-defer-pattern"
     fix: "resumo e linha_do_tempo chegam eager. Envolver em Inertia::defer + <Deferred> com skeleton."
     esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Error-recovery"
-    best_of_class: "GitHub (copiar link)"
-    fix: "Se navigator.clipboard falhar, nada acontece. Mostrar o link selecionável e uma mensagem para copiar à mão."
-    esforco: baixo
     origin: gerente-usabilidade-onda1-2026-12-12
   - dim: "Affordance"
     best_of_class: "Linear (linha do tempo navegável)"

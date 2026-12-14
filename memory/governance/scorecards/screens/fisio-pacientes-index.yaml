@@ -9,32 +9,17 @@ screen: Fisio/Pacientes/Index
 path: Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Index.tsx
 archetype: lista
 persona: nao-resolvida   # público do charter: fisioterapeuta e recepção (lista e cadastro de pacientes)
-nota: 82
+nota: 83
 nivel: "Advanced"
-baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 82   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
 peso_real: 1.0
-source: gerente-usabilidade-onda1-2026-12-12
-graded_at: "2026-12-12"
-resumo: "PT-01 com DataTable do DS, link real no nome, filtro por responsável, aviso do plano grátis e cadastro em Sheet que diz o que falta. Busca só por submit, sem contagem nem paginação e botão travado no limite sem explicação ligada."
-dimensoes: { density: 80, discoverability: 80, speed_to_task: 78, error_recovery: 78, cognitive_load: 82, aesthetic_usability: 80, affordance: 76, brand_confidence: 76, mobile_fit: 78, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 82, microcopy: 86, internal_consistency: 86, preflight_conformance: 88 }
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Busca ao digitar (350 ms, mantendo ?q=); \"Novo paciente\" desabilitado aponta para o aviso do plano; Sheet de cadastro com algo digitado confirma antes de descartar. Total e paginação no servidor ficam para backend. Nota 82→83 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 80, discoverability: 80, speed_to_task: 86, error_recovery: 84, cognitive_load: 82, aesthetic_usability: 80, affordance: 82, brand_confidence: 76, mobile_fit: 78, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 82, microcopy: 86, internal_consistency: 86, preflight_conformance: 88 }
 gaps:
-  - dim: "Speed-to-task"
-    best_of_class: "Linear (busca ao digitar)"
-    fix: "Busca exige clicar em Buscar. Buscar com debounce ao digitar (mantendo a URL com q)."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
   - dim: "Density"
     best_of_class: "Stripe (lista com total)"
     fix: "Sem total de pacientes nem paginação. Mostrar \"N pacientes\" e paginar no servidor."
     esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Affordance"
-    best_of_class: "GitHub (botão desabilitado explicado)"
-    fix: "\"Novo paciente\" fica desabilitado no limite do plano sem dizer por quê no botão. aria-describedby apontando para o aviso do plano e Tooltip."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Error-recovery"
-    best_of_class: "Notion (alterações não salvas)"
-    fix: "Sheet de cadastro fecha sem avisar dados digitados. isDirty + confirmação."
-    esforco: baixo
     origin: gerente-usabilidade-onda1-2026-12-12
