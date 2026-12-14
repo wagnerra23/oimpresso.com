@@ -87,7 +87,7 @@ class Contatos(unittest.TestCase):
         delphi, oi = Banco(mysql=False), Banco(mysql=True)
         delphi.tabela("PESSOAS", ["CODIGO", "RAZAOSOCIAL", "FANTASIA", "CNPJCPF", "INSCIDENT", "CONTATO", "ENDERECO", "BAIRRO",
                                   "CEP", "UF", "FONE1", "FONE2", "EMAIL", "ATIVO", "CODCONDICAOPAGTO"],
-                      [(5, "Razão", None, "11.111.111/1111-11") + (None,) * 9 + ("S", None)])
+                      [(5, "Razão", None, "11.111.111/1111-11") + (None,) * 9 + ("S", None)])  # pii-allowlist: fictício
         oi.tabela("contacts", colunas_mysql("contacts"))
         oi.ver("INSERT INTO contacts (business_id, type, tax_number, mobile, created_by) "
                "VALUES (98, 'customer', '11111111111111', '', 1)")
