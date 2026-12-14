@@ -199,8 +199,11 @@ function codMotorEscreve(int $biz, int $user, string $texto): void
 
 function codMotorRelogio(string $utc): void
 {
-    Carbon::setTestNow(Carbon::parse($utc, 'UTC'));
-    CarbonImmutable::setTestNow(CarbonImmutable::parse($utc, 'UTC'));
+    // No fuso do app, como o sistema roda (Carbon::now() da DecisaoDoDono) e como o MotorEnvioTest
+    // fixa o relógio: um instante em UTC gravado sem fuso volta 3 horas deslocado na leitura.
+    $tz = (string) config('app.timezone');
+    Carbon::setTestNow(Carbon::parse($utc, 'UTC')->setTimezone($tz));
+    CarbonImmutable::setTestNow(CarbonImmutable::parse($utc, 'UTC')->setTimezone($tz));
 }
 
 beforeEach(function () {

@@ -278,8 +278,9 @@ it('UC-MOTOR-105 · totais por motivo em quantidade e R$, e o total geral conta 
         ->and($totais['possivel_duplicado'])->toMatchArray(['quantidade' => 0, 'valor' => 0.0])
         ->and($r['geral'])->toBe(['quantidade' => 2, 'valor' => 500.0])
         ->and(array_column($r['titulos'], 'id'))->toBe([$doisMotivos, $umMotivo])
+        // `lente=receber` (UC-MOTOR-392): o link cai na aba A receber da Visão Unificada.
         ->and($r['titulos'][0]['href'])->toBe('/financeiro/unificado?'.http_build_query([
-            'busca' => 'R-'.$doisMotivos, 'data_campo' => 'vencimento',
+            'lente' => 'receber', 'busca' => 'R-'.$doisMotivos, 'data_campo' => 'vencimento',
             'data_inicio' => cnfHoje()->subDays(400)->toDateString(), 'data_fim' => cnfHoje()->subDays(400)->toDateString(),
         ]));
 });
