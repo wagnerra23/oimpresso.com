@@ -138,22 +138,22 @@ class DataController extends Controller
             return;
         }
 
-        $usuario_pode_ver = auth()->user()->can('superadmin')
-            || auth()->user()->can('comvis.orcamento.view')
-            || auth()->user()->can('comvis.os.view');
-
-        if (! $usuario_pode_ver) {
+        // UC-CVMENU-02: o item aparece para quem abre ao menos uma aba, e leva à primeira delas. Até 2026-12-14
+        // só entrava quem via orçamento ou OS: quem só cuidava do catálogo (comvis.material.manage) ou só
+        // mudava a etapa (comvis.os.update_status) ficava sem caminho no menu para a tela que podia abrir.
+        $abas = self::abas();
+        if ($abas === []) {
             return;
         }
+        $destino = $abas[0]['href'];
 
         $segmento_ativo = request()->segment(1) === 'comunicacao-visual';
-        $abas = self::abas();
 
         Menu::modify(
             'admin-sidebar-menu',
-            function ($menu) use ($segmento_ativo, $abas) {
+            function ($menu) use ($segmento_ativo, $abas, $destino) {
                 $menu->url(
-                    url('/comunicacao-visual'),
+                    url($destino),
                     'Comunicação Visual',
                     [
                         'icon'   => 'fa fas fa-print',

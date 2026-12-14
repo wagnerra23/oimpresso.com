@@ -119,7 +119,17 @@ export default function Ordens({ filtros = { etapa: null, todas: false }, hoje, 
   }
 
   const colunas: ColumnDef<OrdemRow>[] = [
-    { accessorKey: 'numero', header: 'OS', meta: { mono: true } },
+    {
+      // UC-CVOSF-01: o número abre a ficha da OS (peças, arquivos, produção, instalação).
+      accessorKey: 'numero',
+      header: 'OS',
+      meta: { mono: true },
+      cell: ({ row }) => (
+        <Link href={`/comunicacao-visual/ordens/${row.original.id}`} className="text-primary underline-offset-2 hover:underline">
+          {row.original.numero}
+        </Link>
+      ),
+    },
     { id: 'cliente', header: 'Cliente', cell: ({ row }) => row.original.cliente ?? '—' },
     { id: 'orcamento', header: 'Orçamento', meta: { mono: true }, cell: ({ row }) => row.original.orcamento ?? 'Avulsa' },
     {
