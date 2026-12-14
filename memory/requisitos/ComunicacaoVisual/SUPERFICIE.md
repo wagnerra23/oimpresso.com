@@ -47,7 +47,7 @@ module: ComunicacaoVisual
 
 - [ComunicacaoVisualLiberado.php](../../../Modules/ComunicacaoVisual/Http/Middleware/ComunicacaoVisualLiberado.php)
 
-## Services — 15
+## Services — 16
 
 - [AceiteDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php)
 - [AgendaInstalacao.php](../../../Modules/ComunicacaoVisual/Services/AgendaInstalacao.php)
@@ -55,6 +55,7 @@ module: ComunicacaoVisual
 - [CatalogoInicial.php](../../../Modules/ComunicacaoVisual/Services/CatalogoInicial.php)
 - [ComprovanteInstalacao.php](../../../Modules/ComunicacaoVisual/Services/ComprovanteInstalacao.php)
 - [MargemDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/MargemDoOrcamento.php)
+- [InstalacaoEmRiscoSinal.php](../../../Modules/ComunicacaoVisual/Services/Motor/InstalacaoEmRiscoSinal.php)
 - [OrcamentoCalculator.php](../../../Modules/ComunicacaoVisual/Services/OrcamentoCalculator.php)
 - [OrcamentoGravador.php](../../../Modules/ComunicacaoVisual/Services/OrcamentoGravador.php)
 - [OrcamentoParaCliente.php](../../../Modules/ComunicacaoVisual/Services/OrcamentoParaCliente.php)

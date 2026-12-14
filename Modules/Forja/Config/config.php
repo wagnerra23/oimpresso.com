@@ -186,6 +186,24 @@ return [
         'previsao_atraso_limiar'        => 0.6, // lembrar antes do vencimento a partir desta chance de atraso
         'previsao_atraso_dias_a_frente' => 5,   // títulos que vencem de hoje até hoje + N dias
 
+        // Onda D, parte 4 (US-FORJA-014): fontes de produção, instalação, nota recebida e ponto.
+        // O fato mora no módulo dono (SinaisDoModulo); aqui só os números de cada regra.
+        'dias_cobrar_aprovacao_arte'       => 2,    // arte enviada ao cliente sem resposta há N dias
+        'janela_cobrar_aprovacao_arte'     => 7,
+        'janela_confirmar_instalacao'      => 7,
+        'dias_revisar_refugo'              => 7,    // refugo lançado nos últimos N dias
+        'base_dias_revisar_refugo'         => 90,   // o "normal" da empresa: refugo ÷ quantidade nestes N dias
+        'limite_revisar_refugo_percent'    => 10,   // cartão a partir do maior entre este % ...
+        'fator_revisar_refugo'             => 2,    // ... e N vezes o normal da empresa
+        'janela_revisar_refugo'            => 14,
+        'dias_manifestar_nota_recebida'    => 15,   // nota de fornecedor com prazo de manifestar em até N dias
+        'janela_manifestar_nota_recebida'  => 15,
+        'sucesso_manifestar_nota_recebida' => 0.5,  // rendeu = ao menos metade das notas manifestadas
+        'dias_ajustar_ponto'               => 1,    // divergência de ponto dos últimos N dias (até ontem)
+        'janela_ajustar_ponto'             => 7,
+        'dias_programar_ferias'            => 60,   // férias cujo prazo para dar acaba em até N dias
+        'janela_programar_ferias'          => 30,
+
         // Objetivos que rodam quando a política da empresa não escolhe (null = todos).
         'objetivos_ligados' => ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'],
 
@@ -210,13 +228,22 @@ return [
             // Entrega
             \Modules\Forja\Services\Motor\Fontes\OsAtrasadaFonte::class,            // avisar_atraso_os
             \Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte::class,         // repor_estoque
+<<<<<<< HEAD
             \Modules\Forja\Services\Motor\Fontes\CompraAtrasadaFonte::class,        // cobrar_fornecedor_atraso (onda D: pedido de compra)
+=======
+            \Modules\Forja\Services\Motor\Fontes\ArteEsperandoAprovacaoFonte::class, // cobrar_aprovacao_arte (onda D)
+            \Modules\Forja\Services\Motor\Fontes\InstalacaoEmRiscoFonte::class,     // confirmar_instalacao (onda D)
+            \Modules\Forja\Services\Motor\Fontes\PontoComDivergenciaFonte::class,   // ajustar_ponto (onda D)
+            \Modules\Forja\Services\Motor\Fontes\FeriasVencendoFonte::class,        // programar_ferias (onda D)
+>>>>>>> claude/onda-d-p4
             // Margem
             \Modules\Forja\Services\Motor\Fontes\MargemOrcamentoFonte::class,       // revisar_margem_orcamento
             \Modules\Forja\Services\Motor\Fontes\MargemProdutoFonte::class,         // revisar_preco_produto
+            \Modules\Forja\Services\Motor\Fontes\RefugoAcimaDoNormalFonte::class,   // revisar_refugo (onda D)
             // Fiscal
             \Modules\Forja\Services\Motor\Fontes\CertificadoVencendoFonte::class,   // renovar_certificado
             \Modules\Forja\Services\Motor\Fontes\NfeRejeitadaFonte::class,          // corrigir_nfe_rejeitada
+            \Modules\Forja\Services\Motor\Fontes\NotaSemManifestacaoFonte::class,   // manifestar_nota_recebida (onda D, só propõe)
         ],
 
         // Regras de conflito: ação => ações que, no mesmo assunto, a derrubam.
