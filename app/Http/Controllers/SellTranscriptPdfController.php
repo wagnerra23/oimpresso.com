@@ -118,7 +118,7 @@ class SellTranscriptPdfController extends Controller
      */
     protected function buildPayload(Transaction $sale): array
     {
-        $contact = $sale->contact;
+        $contact = $sale->contact ?? null;
         $business = $sale->business ?? null;
 
         $lines = collect($sale->sell_lines ?? [])->map(function ($line) {
