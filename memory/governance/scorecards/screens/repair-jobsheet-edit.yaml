@@ -6,27 +6,24 @@ screen: Repair/JobSheet/Edit
 path: resources/js/Pages/Repair/JobSheet/Edit.tsx
 archetype: form
 persona: tecnico
-nota: 71
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 71   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 71   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Edit com tabs e indicador de erro por aba (bom); selects já em Select DS, mas checklist readOnly inativo, cliente ainda por ID e tabs seguem hand-roll — sem mudança material desde o baseline."
-dimensoes: { density: 74, discoverability: 73, speed_to_task: 70, error_recovery: 76, cognitive_load: 74, aesthetic_usability: 74, affordance: 62, brand_confidence: 74, mobile_fit: 68, a11y_wcag: 68, i18n_ptbr: 85, performance_perceived: 68, information_hierarchy: 74, microcopy: 73, internal_consistency: 68, preflight_conformance: 70 }
-gaps:
+source: regrade-ux-onda2-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Seções no SubNav do DS (tablist, fora do form — trocar de aba não envia; UC-JSE-07), resumo role=alert da recusa com link ao campo + indicador 'com erro' em toda aba e abertura automática da aba do 1º erro (UC-JSE-08), PageHeader canônico, Salvar com spinner/'Salvando…', microcopy ('Código do cliente' com ajuda, 'Status' sem 'legacy', checklist dito como consulta). put/payload/endpoint intactos. Nota = média simples das 16 dimensões."
+dimensoes: { density: 74, discoverability: 78, speed_to_task: 74, error_recovery: 88, cognitive_load: 78, aesthetic_usability: 77, affordance: 68, brand_confidence: 75, mobile_fit: 68, a11y_wcag: 82, i18n_ptbr: 90, performance_perceived: 74, information_hierarchy: 78, microcopy: 84, internal_consistency: 82, preflight_conformance: 84 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
   - dim: "Affordance"
-    best_of_class: "Shopify"
-    fix: "Checklist usa checkbox readOnly (nao salva estado); tornar editavel e persistir"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Affordance"
-    best_of_class: "Bling"
-    fix: "contact_id input number; trocar por busca de cliente (reusar CustomerSearchAutocomplete já aplicado no Create)"
+    fix: "Cliente ainda por código numérico; reusar a busca de cliente do Create (CustomerSearchAutocomplete) — precisa do nome do contato no payload do edit (backend)"
     esforco: alto
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Linear tabs"
-    fix: "Tabs hand-roll (map de buttons); usar Tabs do DS (selects já migraram pra Select DS)"
+    origin: regrade-ux-onda2-2026-12-14
+  - dim: "Affordance"
+    fix: "Checklist só consulta: marcar/desmarcar exige decidir o contrato destrutivo do UC-JSE-04 (decisão [W])"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-onda2-2026-12-14
+  - dim: "Brand-confidence"
+    fix: "Gate visual [W] (charter draft→live)"
+    esforco: baixo
+    origin: regrade-ux-onda2-2026-12-14
