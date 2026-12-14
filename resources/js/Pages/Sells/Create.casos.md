@@ -220,6 +220,14 @@ last_run: "2026-12-14"
 - **Teste:** `tests/Feature/Sells/DataPadraoVendaFormatoTest.php` — `UC-S10 …` (lane `PHP / Pest (Sells · MySQL)`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane e da T6 no E2E.
 
+## UC-SDT-01 · Contar as vendas antigas que gravaram com dia e mês trocados `[should]`
+- **Persona:** dono do sistema decidindo se precisa corrigir vendas antigas depois do conserto do UC-S10.
+- **Como usa:** roda `php artisan sells:datas-trocadas` (ou o workflow `sells-datas-trocadas.yml`, que roda em produção e publica no resumo do job).
+- **Aceite:** Dado uma venda criada em 14/12/2026 numa empresa m/d/Y e gravada em 12/02/2027 · Quando a contagem roda · Então ela é contada como trocada e "no futuro" · E uma venda criada em 05/12 e gravada em 12/05 também é contada · E venda gravada no dia certo, venda de 12/12 e venda retroativa sem a assinatura não são contadas · E o comando não grava nada nem tem modo de correção; sai só id da empresa, formato e contagens.
+- **Âncora de contrato:** `SellsDatasTrocadasCommand::foiTrocada` (data gravada = data de criação lida com dia e mês trocados, com o estouro de mês do PHP, tolerando ±1 dia de fuso).
+- **Teste:** `tests/Unit/Console/VendaDataTrocadaTest.php` — `UC-SDT-01 …` (lane `PHP / Pest (Unit)`).
+- **Status: ⬜** — contrato nasce neste PR; a correção das vendas achadas é decisão separada, com antes→depois.
+
 ---
 
 ## ICMS-ST no total da venda (US-SELL-078 · [W] 2026-10-26)
