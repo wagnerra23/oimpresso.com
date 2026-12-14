@@ -604,7 +604,7 @@ class WeeklyDigestService
                 'tokens_in' => $custo['input_tokens'],
                 'tokens_out' => $custo['output_tokens'],
                 'cost_brl' => $custo['brl_aprox'],
-                'model' => 'gpt-4o-mini',
+                'model' => 'gpt-6-luna',
                 'updated_at' => now(),
             ];
 

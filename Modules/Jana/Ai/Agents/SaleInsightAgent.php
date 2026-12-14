@@ -34,7 +34,7 @@ use Stringable;
  * @see memory/decisions/0035-stack-ai-canonica-wagner-2026-04-26.md
  */
 #[Provider('openai')]
-#[Model('gpt-4o-mini')]
+#[Model('gpt-6-luna')]
 class SaleInsightAgent implements Agent
 {
     use Promptable;

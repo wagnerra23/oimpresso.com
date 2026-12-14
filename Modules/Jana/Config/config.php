@@ -40,11 +40,11 @@ return [
     |--------------------------------------------------------------------------
     */
     'openai' => [
-        'model_chat'         => env('COPILOTO_OPENAI_CHAT_MODEL', 'gpt-4o-mini'),
+        'model_chat'         => env('COPILOTO_OPENAI_CHAT_MODEL', 'gpt-6-luna'),
         // Default gpt-4o-mini: único modelo a que o projeto OpenAI atual tem acesso
         // (gpt-4o → 403 "does not have access" — mesma razão de clarify/advisor/PrUiJudgeAgent).
         // Subir via env COPILOTO_OPENAI_SUGGEST_MODEL quando houver acesso frontier (ou Sonnet) — #2270.
-        'model_suggestions'  => env('COPILOTO_OPENAI_SUGGEST_MODEL', 'gpt-4o-mini'),
+        'model_suggestions'  => env('COPILOTO_OPENAI_SUGGEST_MODEL', 'gpt-6-luna'),
         'max_tokens_chat'    => 2000,
         'max_tokens_suggest' => 4000,
         'temperature'        => 0.7,
@@ -84,8 +84,13 @@ return [
     | via estimarCustoBrl()) DEVEM ler daqui. Unidade = USD por 1k tokens.
     */
     'ai' => [
-        'pricing_default_model' => env('COPILOTO_PRICING_DEFAULT_MODEL', 'gpt-4o-mini'),
+        'pricing_default_model' => env('COPILOTO_PRICING_DEFAULT_MODEL', 'gpt-6-luna'),
         'pricing' => [
+            // [W] 2026-12-14: modelo padrão da Jana. Conferir o preço na página da OpenAI.
+            'gpt-6-luna' => [
+                'input'  => 0.0001,   // USD / 1k tokens
+                'output' => 0.0005,
+            ],
             'gpt-4o-mini' => [
                 'input'  => 0.00015,  // USD / 1k tokens
                 'output' => 0.0006,
@@ -593,7 +598,7 @@ return [
         // (gpt-4o → 403 "does not have access"; validado E2E no staging CT 100). Pra subir pro
         // frontier de verdade: conceder gpt-4o ao projeto OU provider=anthropic (claude-sonnet) —
         // ambos via env JANA_CLARIFY_MODEL/JANA_CLARIFY_PROVIDER, sem code change.
-        'model'    => env('JANA_CLARIFY_MODEL', 'gpt-4o-mini'),
+        'model'    => env('JANA_CLARIFY_MODEL', 'gpt-6-luna'),
         // Confiança mínima do disambiguador p/ realmente perguntar (anti false-clarify).
         'min_confianca'          => 0.6,
         // Heurística 1a (zero-custo) — limites do "cinza".
@@ -676,7 +681,7 @@ return [
     | (~meio centavo/mensagem). A confirmação na MÉDIA do tráfego é a US-COPI-137
     | (eval online). A chave env() entra na contagem baselined do Larastan.
     */
-    'chat_model' => env('JANA_CHAT_MODEL'),
+    'chat_model' => env('JANA_CHAT_MODEL', 'gpt-6-luna'),
 
     /*
     |--------------------------------------------------------------------------
@@ -696,7 +701,7 @@ return [
     'advisor_questions' => [
         'enabled'  => false,            // default OFF — Wagner liga via config runtime após validar
         'provider' => null,             // null → config('ai.default') (provider do chat)
-        'model'    => 'gpt-4o-mini',    // projeto OpenAI atual só tem gpt-4o-mini (gpt-4o → 403); subir via config quando houver acesso frontier
+        'model'    => 'gpt-6-luna',    // [W] 2026-12-14 "Mude tudo": gpt-6-luna. Histórico: o projeto OpenAI já recusou gpt-4o (403)
         'max_por_persona' => 2,         // menos é mais — só a(s) de maior valor
         // Cada persona recebe a pergunta do TRABALHO dela (ADR UI-0016 personas reais).
         'personas' => [
@@ -732,7 +737,7 @@ return [
         'target_tokens'     => (int) env('JANA_AUTO_SUMMARIZER_TARGET_TOKENS', 1500),
         'chunk_size_chars'  => (int) env('JANA_AUTO_SUMMARIZER_CHUNK_SIZE_CHARS', 5000),
         'cache_ttl_hours'   => (int) env('JANA_AUTO_SUMMARIZER_CACHE_TTL_HOURS', 24),
-        'model'             => env('JANA_AUTO_SUMMARIZER_MODEL', 'gpt-4o-mini'),
+        'model'             => env('JANA_AUTO_SUMMARIZER_MODEL', 'gpt-6-luna'),
         'max_cost_brl'      => (float) env('JANA_SUMMARIZER_MAX_COST_BRL', 10),
         'anthropic_cache_breakpoints' => (bool) env('JANA_SUMMARIZER_ANTHROPIC_CACHE_BREAKPOINTS', true),
     ],
