@@ -49,7 +49,7 @@ function preencherAteValores(textoValor: string) {
   render(<SheetNovaCobranca accounts={accounts} onClose={() => {}} />);
   fireEvent.click(screen.getByText('Boleto'));
   avancar();
-  fireEvent.change(screen.getByPlaceholderText(/busca por nome/), { target: { value: 'Cliente Teste' } });
+  fireEvent.change(screen.getByPlaceholderText(/Nome de quem vai pagar/), { target: { value: 'Cliente Teste' } });
   avancar();
   const campo = screen.getByLabelText('Valor (R$)');
   fireEvent.focus(campo);

@@ -61,8 +61,10 @@ qual comissão** — e editar essas faixas sem abrir um colaborador por vez.
   Medido em 2026-09-05 e fixado pelo controle negativo do UC-METAS-06.
 - ❌ **Não renomeia os campos do POST.** `montarFaixas` lê `edit_target[id][...]`,
   `sales_amount_start[]`, `sales_amount_end[]` e `commission[]` literalmente.
-- ❌ **Não remove o ramo `request()->ajax()`** do `index` — o DataTables da Blade legada
-  consome a mesma rota até a HRM-O8.
+- ❌ **Não volta a ter ramo `request()->ajax()`/DataTables no `index`.** O ramo existia para a
+  Blade legada `sales_targets/index.blade.php`; ela saiu do repo em 2026-10-05 e o ramo morto foi
+  removido na onda F-backend (2026-12-14). A rota responde só a Page; a lista vem pela prop adiada
+  `paginator` (UC-METAS-07).
 - ❌ **Não cria rota, migration nem permission nova.**
 
 ## Automation Anti-hooks

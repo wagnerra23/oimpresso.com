@@ -30,7 +30,7 @@ related_us: [US-ASSOC-034]
 ## UC-ACAD-01 · Abrir pelo QR, no celular `[T0]` · `must`
 
 - **Dado** o link (ou QR) de uma associação ativa de empresa com o pacote ligado,
-- **Quando** a pessoa abre no celular, sem login,
+- **Quando** a pessoa abre no celular, sem login, pelo endereço que a página copia (o site da rede, `vivafibro.com.br`),
 - **Então** vê uma tela só com nome, celular, cidade e os aceites da config, e termina em até 30 s (E2E com cronômetro).
 - **Status:** 🧪
 

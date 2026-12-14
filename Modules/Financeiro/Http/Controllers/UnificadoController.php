@@ -152,7 +152,22 @@ class UnificadoController extends Controller
         }
 
         // Filtro por campo de data (default vencimento = comportamento anterior preservado).
-        $this->aplicarFiltroData($q, $filters['data_campo'], $start->toDateString(), $end->toDateString());
+        // "Quem me deve" (2026-12-11, UC-FUNI-17): o período default é o mês corrente, e o
+        // título em aberto vencido em mês anterior sumia da lista justo quando a pessoa
+        // procura devedor. Com "Só atrasados", faixa de atraso ou busca por texto, o período
+        // passa a ser período OU (aberto/parcial vencido antes de hoje) — o atrasado em aberto
+        // entra de qualquer período. Quitado/cancelado antigo continua fora. O OR fica dentro
+        // de um grupo, então o business_id (where explícito + BusinessScope) segue em AND.
+        $incluiAtrasadoForaDoPeriodo = ! $arq
+            && (! empty($filters['overdue']) || ! empty($filters['aging']) || $filters['busca'] !== '');
+        if ($incluiAtrasadoForaDoPeriodo) {
+            $q->where(function ($qq) use ($filters, $start, $end, $hoje) {
+                $qq->where(fn ($p) => $this->aplicarFiltroData($p, $filters['data_campo'], $start->toDateString(), $end->toDateString()))
+                    ->orWhere(fn ($a) => $a->whereIn('status', ['aberto', 'parcial'])->where('vencimento', '<', $hoje));
+            });
+        } else {
+            $this->aplicarFiltroData($q, $filters['data_campo'], $start->toDateString(), $end->toDateString());
+        }
 
         // US-FIN-029 (2026-06-10) — lente (Caixa · A receber · A pagar) é a camada 1 do
         // filtro grosso; chips lifecycle refinam DENTRO da lente (charter v14, direção
@@ -1691,6 +1706,10 @@ class UnificadoController extends Controller
             $kpis[$k] = ['valor' => 0.0, 'qtd' => 0];
             $kpis['delta_pct'][$k] = null;
         }
+        // O atrasado a receber de todos os períodos não tem delta; só zera pra quem não vê a receber.
+        if (! in_array('receber', $tipos, true)) {
+            $kpis['receber_em_atraso'] = ['valor' => 0.0, 'qtd' => 0];
+        }
         $kpis['saldo_previsto'] = 0.0;
         $kpis['delta_pct']['saldo_previsto'] = null;
 
@@ -1707,6 +1726,19 @@ class UnificadoController extends Controller
         $startPrior = (clone $start)->subMonth();
         $endPrior = (clone $end)->subMonth();
         $anterior = $this->kpisCore($businessId, $startPrior, $endPrior, $campo);
+
+        // "Quem me deve" (2026-12-11, UC-FUNI-17): o cartão A receber segue o período (bate
+        // com a lista sem filtro e com o delta vs mês anterior). O atrasado de meses
+        // anteriores, que não cabe no período, vem num número à parte, de todos os períodos:
+        // a receber, aberto/parcial, vencido antes de hoje. Sem delta (não é do período).
+        $emAtraso = Titulo::where('business_id', $businessId)
+            ->where('tipo', 'receber')
+            ->whereIn('status', ['aberto', 'parcial'])
+            ->where('vencimento', '<', now()->toDateString());
+        $atual['receber_em_atraso'] = [
+            'valor' => (float) (clone $emAtraso)->sum('valor_aberto'),
+            'qtd' => (clone $emAtraso)->count(),
+        ];
 
         $atual['delta_pct'] = [
             'saldo_previsto' => $this->deltaPct($anterior['saldo_previsto'], $atual['saldo_previsto']),

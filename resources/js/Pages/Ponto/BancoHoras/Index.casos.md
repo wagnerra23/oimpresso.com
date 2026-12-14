@@ -42,7 +42,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-BHIDX-02 | Saldo de outro empregador não aparece na lista | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `BancoHorasIndexContratoTest` | ✅ verde na lane |
 | UC-BHIDX-03 | Saldo de outro empregador não entra nos totais agregados | must `[T0]` `[V0]` | `CU-PONTO-12` + ADR 0093 | `BancoHorasIndexContratoTest` | ✅ verde na lane |
 | UC-BHIDX-04 | Lista e totais são carregados sob demanda, não no primeiro response | should | charter §Automation hooks + RUNBOOK-inertia-defer | `BancoHorasIndexContratoTest` | ✅ verde na lane |
-| UC-BHIDX-05 | Busca e ordem pelo saldo reorganizam as linhas carregadas sem mexer no saldo | should | charter §Goals + gap do scorecard (busca/ordenação) | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
+| UC-BHIDX-05 | Busca e ordem vão ao servidor (todos os saldos) sem mexer no saldo nem nos totais da empresa | should | charter §Goals + gap do scorecard (busca/ordenação) + onda F backend | `ListasFiltroServidorContratoTest` + `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
 
 **[BACKLOG]:**
 
@@ -143,12 +143,14 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 
 ---
 
-## UC-BHIDX-05 · Busca e ordem pelo saldo reorganizam as linhas carregadas sem mexer no saldo · `should`
+## UC-BHIDX-05 · Busca e ordem vão ao servidor (todos os saldos) sem mexer no saldo nem nos totais da empresa · `should`
 
-- **Aceite:** Dado a lista de saldos · Quando busco por nome ou matrícula ou ordeno pelo "Saldo atual" · Então só a ordem e o recorte das linhas mudam — cada saldo exibido é o que veio do servidor; o cabeçalho anuncia a ordem (aria-sort) e o débito tem marca além da cor para leitor de tela.
-- **Teste:** [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-BHIDX-05`.
-- **Âncora:** charter §Goals + gap do scorecard (busca/ordenação).
-- **Só apresentação:** nenhuma prop, rota ou endpoint novo.
+- **Aceite:** Dado a lista de saldos · Quando busco por nome ou matrícula (`?q=`) ou ordeno por saldo, nome ou matrícula (`?ordem=`, whitelist) · Então o servidor devolve o recorte e a ordem **em todas as páginas**; cada saldo exibido é o gravado no ledger; os **totais** seguem os da empresa inteira (a busca escolhe linhas, não muda a fórmula — regra mestre de valor) e a tela diz isso; saldo de outro empregador nunca entra; o cabeçalho anuncia a ordem (aria-sort) e o débito tem marca além da cor. Sem permissão do Ponto, 403.
+- **Teste:** [`ListasFiltroServidorContratoTest.php`](../../../../../Modules/Ponto/Tests/Feature/ListasFiltroServidorContratoTest.php) — `UC-BHIDX-05` (saldos −90 e 30 do 98 em ordem crescente; o 999 do 99 fora; `totais` idênticos com e sem busca) · [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-BHIDX-05` (cliente).
+- **Âncora:** charter §Goals + gap do scorecard + pedido da onda F (#12356).
+- **Histórico:** até a onda F backend (2026-12-14) busca e ordem só reorganizavam a página carregada.
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
 
 - 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — busca e ordem pelo saldo na página, erro de carga com "Tentar de novo", estado vazio com próximo passo, cabeçalho fixo. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.
+
+- 2026-12-14 · onda F backend (PR claude/onda-f-backend-ponto): busca, filtro e ordem passam ao servidor (todas as páginas, whitelist, paginação com os filtros). Só leitura: nenhuma regra de marcação, banco de horas, apuração, HE, tolerância ou fechamento mudou.

@@ -1,10 +1,12 @@
 // Relatório Validade de estoque (stock_expiry_report) · charter/casos ao lado.
 // Só leitura e sem conta na tela: saldo e rodapé chegam prontos do controller (consultaValidade, a mesma consulta
 // do DataTable da Blade), 25 por página no servidor.
+// Onda F-backend (2026-12-14): selo "vencido" / "vence em N dias" pelos dias que o servidor conta no fuso do negócio.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import { Badge } from '@/Components/ui/badge';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
@@ -21,7 +23,23 @@ type CampoSelect = 'location_id' | 'category_id' | 'brand_id' | 'unit_id';
 type Linha = {
   produto: string; sku: string; local: string; saldo: number; unidade: string;
   lote: string; validade: string; fabricacao: string;
+  /** Dias até vencer, contados no servidor (fuso do negócio): negativo = vencido, 0 = hoje, null = sem validade. */
+  dias_para_vencer: number | null;
 };
+
+/** A partir de quantos dias o lote ganha o selo de "vence em". */
+const AVISO_EM_DIAS = 30;
+
+/** Selo com texto (não só cor) para vencido e para o que vence em até 30 dias. */
+function SeloDaValidade({ dias }: { dias: number | null }) {
+  if (dias === null || dias > AVISO_EM_DIAS) return null;
+  if (dias < 0) {
+    const n = Math.abs(dias);
+    return <Badge variant="danger" className="ml-2 align-middle text-[10.5px]">vencido há {n} {n === 1 ? 'dia' : 'dias'}</Badge>;
+  }
+  if (dias === 0) return <Badge variant="danger" className="ml-2 align-middle text-[10.5px]">vence hoje</Badge>;
+  return <Badge variant="warning" className="ml-2 align-middle text-[10.5px]">vence em {dias} {dias === 1 ? 'dia' : 'dias'}</Badge>;
+}
 type Props = {
   linhas: Linha[];
   rodape: { por_unidade: { unidade: string; saldo: number }[] };
@@ -103,13 +121,13 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
               {linhas.length === 0 ? (
                 <LinhaVazia colSpan={7} texto="Nenhum lote com saldo." dica="Tire algum filtro ou escolha outra faixa de validade." />
               ) : linhas.map((l, i) => (
-                <tr key={`${l.sku}-${l.lote}-${l.validade}-${i}`} className="border-t">
+                <tr key={`${l.sku}-${l.lote}-${l.validade}-${i}`} className={l.dias_para_vencer !== null && l.dias_para_vencer < 0 ? 'border-t bg-destructive/10' : 'border-t'}>
                   <td className="px-[10px] py-[5px]">{l.produto}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
                   <td className="px-[10px] py-[5px]">{l.local}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.saldo, l.unidade)}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.lote}</td>
-                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.validade}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap" data-testid="rvl-validade">{l.validade}<SeloDaValidade dias={l.dias_para_vencer} /></td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.fabricacao}</td>
                 </tr>
               ))}

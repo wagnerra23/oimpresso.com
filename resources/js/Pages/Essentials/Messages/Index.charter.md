@@ -60,7 +60,7 @@ Oferecer um mural de mensagens internas do business, apresentado como chat crono
 ---
 
 ## Automation hooks (faz)
-- Polling periódico de novas mensagens (intervalo do backend, mínimo 5s).
+- Polling periódico de novas mensagens (intervalo do backend, mínimo 5s), só com a aba visível — oculta, o relógio é desarmado; ao voltar, busca na hora (UC-EMSG-04).
 - Notificação `NewMessageNotification` no store, com anti-spam: gravação DB só se passou >10min da última mensagem da mesma localidade.
 - Listas `messages` e `locations` carregadas via `Inertia::defer`.
 

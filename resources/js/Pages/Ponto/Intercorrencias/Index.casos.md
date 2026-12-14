@@ -31,6 +31,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-INTIDX-01 | A fila traz as intercorrências do meu empregador | must | `CU-PONTO-05` + US-PONTO-003 | `IntercorrenciaContratoTest` | ✅ verde na lane |
 | UC-INTIDX-02 | Intercorrência de outro empregador não aparece na fila | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `IntercorrenciaContratoTest` | ✅ verde na lane |
 | UC-INTIDX-03 | Filtrar por estado devolve só aquele estado | should | `CU-PONTO-05` (estados canon) | `IntercorrenciaContratoTest` | ✅ verde na lane |
+| UC-INTIDX-05 | Busca por código, matrícula ou nome e a ordem valem para todas as páginas, sem atravessar empregador | should `[T0]` | charter §Goals + onda F backend + ADR 0093 | `ListasFiltroServidorContratoTest` + `ponto-onda-f-backend.test.tsx` | 🧪 teste cita o UC, sem veredito |
 | UC-INTIDX-04 | A linha da fila só oferece "Ver": não submete nem edita | must | `D-INTERC-ACOES` ([W] 2026-09-14) + charter §Non-Goals | `IntercorrenciaContratoTest` | 🧪 teste cita o UC, sem veredito |
 
 **[BACKLOG]:**
@@ -135,3 +136,14 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
 
 - 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — cabeçalho fixo e paginação com aria-current. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.
+
+---
+
+## UC-INTIDX-05 · Busca por código, matrícula ou nome e a ordem valem para todas as páginas, sem atravessar empregador · `should` `[T0]`
+
+- **Aceite:** Dado intercorrências do meu empregador e de outro · Quando busco (`?q=` — código, matrícula ou nome do colaborador) ou escolho a ordem (`?ordem=` data mais recente · data mais antiga · criadas por último) · Então o servidor devolve só as que casam, em todas as páginas, junto com os filtros de estado e tipo (que passam a aceitar só os valores conhecidos); a busca nunca alcança intercorrência de outro empregador, nem pelo nome do colaborador; a busca aplicada vira chip removível. Sem permissão do Ponto, 403.
+- **Teste:** [`ListasFiltroServidorContratoTest.php`](../../../../../Modules/Ponto/Tests/Feature/ListasFiltroServidorContratoTest.php) — `UC-INTIDX-05` · [`tests/js/ponto-onda-f-backend.test.tsx`](../../../../../tests/js/ponto-onda-f-backend.test.tsx) — `UC-INTIDX-05`.
+- **Âncora:** charter §Goals + pedido da onda F (#12356) + ADR 0093 (grupo próprio no OR, mesma lição do UC-COLIDX-01).
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · onda F backend (PR claude/onda-f-backend-ponto): busca, filtro e ordem passam ao servidor (todas as páginas, whitelist, paginação com os filtros). Só leitura: nenhuma regra de marcação, banco de horas, apuração, HE, tolerância ou fechamento mudou.

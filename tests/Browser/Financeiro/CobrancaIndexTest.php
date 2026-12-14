@@ -350,9 +350,10 @@ it('UC-COB-01 · render — a linha chega à tabela com o contrato de colunas do
     $page = cobIdxAbrirTela($w, $h);
     cobIdxEsperar($page, COBIDX_JS_LINHAS, '3', 'as 3 linhas de fixture montarem');
 
-    // Os 4 KPIs do charter (3 fixos + o contextual, que sem filtro cai no fallback
-    // "Próx. janela remessa"). Ancorado no TEXTO, nunca em classe CSS (L-24).
-    $page->assertSee('Pago no mês')->assertSee('Vencido')->assertSee('Próx. janela remessa');
+    // Os KPIs fixos do charter. Sem filtro o contextual não aparece: o antigo fallback
+    // "Próx. janela remessa · hoje 18:30" era fixo no código para toda empresa e saiu em
+    // 2026-12-11 (UC-COB-16). Ancorado no TEXTO, nunca em classe CSS (L-24).
+    $page->assertSee('Pago no mês')->assertSee('Vencido')->assertDontSee('Próx. janela remessa');
 
     // O contrato de COLUNAS da linha, numa asserção só. `td[2]` é o chip COMPOSTO: a sigla do
     // driver e o rótulo curto do tipo são dois <span> vizinhos, então o textContent sai colado
@@ -498,7 +499,7 @@ JS, ['__TERMO__' => 'COB VENCIDA'])))->toBe('OK');
 it('a11y — zero violação axe CRITICAL com a lista populada', function () {
     // Mesmo ratchet do A11yAxeBrowserTest: level 0 = CRITICAL only (piso honesto; `serious`
     // inclui contraste, fora do escopo deste PR). O ganho é auditar a tela COM DADO — a
-    // tabela, os chips e o botão de copiar identificador só existem no DOM quando há linha.
+    // tabela, os chips e o botão de copiar o código de pagamento só existem no DOM quando há linha.
     $page = cobIdxAbrirTela();
     cobIdxEsperar($page, COBIDX_JS_LINHAS, '3', 'as 3 linhas de fixture montarem');
 

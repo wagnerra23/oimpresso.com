@@ -9,7 +9,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router } from '@inertiajs/react';
-import { useMemo, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ArrowRight, Plus } from 'lucide-react';
 import { Input } from '@/Components/ui/input';
 import Toolbar from '@/Components/shared/Toolbar';
@@ -19,6 +19,8 @@ import { Card, CardContent } from '@/Components/ui/card';
 import { formatBytes } from '@/Lib/utils';
 
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
+import { useFiltrosNoServidor } from '@/Pages/Ponto/_shared/filtrosNoServidor';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Inline, Stack } from '@/Components/layout';
 import { PageHeaderPrimary } from '@/Components/PageHeader';
 import StatusBadge from '@/Components/shared/StatusBadge';
@@ -45,7 +47,12 @@ interface Props {
     last_page: number;
     links: Array<{ url: string | null; label: string; active: boolean }>;
   };
+  /** Busca, estado e ordem aplicados pelo SERVIDOR — valem para todas as páginas (onda F backend). */
+  filtros?: { q: string | null; estado: string | null; ordem: 'recentes' | 'antigas' | 'arquivo' };
 }
+
+const FILTROS_PADRAO: NonNullable<Props['filtros']> = { q: null, estado: null, ordem: 'recentes' };
+const ONLY_LISTA = ['importacoes', 'filtros'];
 
 /**
  * Normaliza estado vindo do backend (ESTADO_PENDENTE etc.) para os values
@@ -53,8 +60,10 @@ interface Props {
  */
 function normalizeEstado(s: string): string {
   const raw = (s ?? '').replace('ESTADO_', '').toLowerCase();
-  if (raw === 'concluido') return 'sucesso';
-  if (raw === 'falhou') return 'erro';
+  // O que o AfdParserService grava é CONCLUIDA / CONCLUIDA_COM_ERROS / FALHOU; `concluido` fica
+  // por compatibilidade. Mesmo agrupamento do filtro do servidor (ImportacaoController::ESTADOS_DO_FILTRO).
+  if (raw === 'concluido' || raw === 'concluida') return 'sucesso';
+  if (raw === 'falhou' || raw === 'concluida_com_erros') return 'erro';
   return raw;
 }
 
@@ -66,22 +75,15 @@ const ESTADOS: Array<{ value: string; label: string }> = [
   { value: 'erro', label: 'Erro' },
 ];
 
-export default function ImportacoesIndex({ importacoes }: Props) {
-  // Filtro por estado e busca pelo nome do arquivo (protótipo ponto-telas.jsx · Importações). O
-  // controller não recebe filtro nesta rota: os dois filtram as importações JÁ carregadas (a página
-  // atual) e a tela diz isso quando há mais de uma página. Sem prop, rota ou endpoint novo.
-  const [q, setQ] = useState('');
-  const [estado, setEstado] = useState('');
-  const busca = q.trim().toLowerCase();
-  const filtrando = !!(busca || estado);
-  const paginado = importacoes.last_page > 1;
-  const linhas = useMemo(
-    () => importacoes.data.filter((i) =>
-      (!estado || normalizeEstado(i.estado) === estado)
-      && (!busca || (i.nome_arquivo ?? '').toLowerCase().includes(busca))),
-    [importacoes.data, estado, busca],
-  );
-  const limpar = () => { setQ(''); setEstado(''); };
+export default function ImportacoesIndex({ importacoes, filtros = FILTROS_PADRAO }: Props) {
+  // Filtro por estado, busca pelo nome do arquivo e ordem vão ao SERVIDOR (onda F backend,
+  // 2026-12-14): valem para todas as importações, e a paginação leva os filtros na query string.
+  const { q, setQ, aplicar, limparTudo } = useFiltrosNoServidor('/ponto/importacoes', filtros, ONLY_LISTA);
+  const estado = filtros.estado ?? '';
+  const filtrando = !!(filtros.q || filtros.estado);
+  const linhas = importacoes.data;
+  const setEstado = (v: string) => aplicar({ estado: v || null });
+  const limpar = () => limparTudo();
 
   return (
     <>
@@ -92,7 +94,7 @@ export default function ImportacoesIndex({ importacoes }: Props) {
           <PageHeaderPrimary label="Nova importação" onClick={() => router.visit('/ponto/importacoes/novo')} />
         </Inline>
 
-        {importacoes.data.length > 0 && (
+        {(importacoes.data.length > 0 || filtrando) && (
           <div className="overflow-hidden rounded-lg border border-border bg-card">
             <Toolbar label="Filtros das importações" bordered={false}>
               <Stack asChild gap={1} className="min-w-0 flex-[1_1_240px] text-xs text-muted-foreground">
@@ -134,7 +136,20 @@ export default function ImportacoesIndex({ importacoes }: Props) {
                   </Button>
                 ))}
               </Inline>
-              {filtrando && (
+              <Stack asChild gap={1} className="min-w-[150px] text-xs text-muted-foreground">
+              <label htmlFor="importacoes-ordem">
+                Ordenar por
+                <Select value={filtros.ordem} onValueChange={(v) => aplicar({ ordem: v })}>
+                  <SelectTrigger id="importacoes-ordem" className="h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="recentes">Mais recentes</SelectItem>
+                    <SelectItem value="antigas">Mais antigas</SelectItem>
+                    <SelectItem value="arquivo">Nome do arquivo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+              </Stack>
+              {(filtrando || q) && (
                 <Button type="button" size="sm" variant="ghost" className="h-8 self-end text-xs" onClick={limpar}>
                   Limpar
                 </Button>
@@ -142,15 +157,15 @@ export default function ImportacoesIndex({ importacoes }: Props) {
             </Toolbar>
             <p role="status" aria-live="polite" className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">
               {filtrando
-                ? `${linhas.length} de ${importacoes.data.length} importações${paginado ? ' desta página' : ''}`
-                : paginado ? 'Busca e filtro valem para as importações desta página.' : `${importacoes.data.length} importações`}
+                ? `${importacoes.total} importação(ões) encontrada(s) em todas as páginas`
+                : `${importacoes.total} importação(ões)`}
             </p>
           </div>
         )}
 
         <Card data-contract="importacoes-historico-de-importacoes">
           <CardContent className="p-0">
-            {importacoes.data.length === 0 ? (
+            {importacoes.data.length === 0 && !filtrando ? (
               <EmptyState
                 icon="file-up"
                 title="Nenhuma importação"
@@ -168,7 +183,7 @@ export default function ImportacoesIndex({ importacoes }: Props) {
                 icon="search-x"
                 variant="search"
                 title="Nenhum resultado"
-                description={`Nenhuma importação${paginado ? ' desta página' : ''} com esse filtro. Limpe a busca ou escolha outro estado.`}
+                description="Nenhuma importação com esse filtro. Limpe a busca ou escolha outro estado."
                 action={<Button size="sm" variant="outline" onClick={limpar}>Limpar filtros</Button>}
               />
             ) : (
@@ -237,7 +252,7 @@ export default function ImportacoesIndex({ importacoes }: Props) {
                       disabled={!link.url}
                       aria-current={link.active ? 'page' : undefined}
                       // D-14: partial reload — paginação só re-busca a página da lista
-                      onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['importacoes'] })}
+                      onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ONLY_LISTA })}
                     >
                       <span dangerouslySetInnerHTML={{ __html: link.label }} />
                     </Button>
