@@ -914,7 +914,8 @@ class ProductionController extends Controller
      * Vírgula decimal e sem separador de milhar: o `num_uf` lê sem ambiguidade. O `num_f` que estava aqui
      * arredondava a 2 casas (custo unitário 0,005 virava 0,01) e, com milhar em vírgula, devolvia "1,500.00",
      * que o `num_uf` lê como 1,5. Nada é arredondado no meio da conta (handoff §7 ponto 6, UC-OP-20).
-     * São 10 casas, as mesmas da coluna do preço unitário em `purchase_lines` (UC-V424; [W] 2026-12-14).
+     * São 10 casas porque a NF-e aceita até 10 no valor unitário (vUnCom e vUnTrib), como a coluna de
+     * `purchase_lines` (UC-V424). Regra da nota fiscal, não reduzir ([W] 2026-12-14).
      */
     private function numeroParaCore(float $valor): string
     {

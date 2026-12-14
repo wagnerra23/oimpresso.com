@@ -462,4 +462,4 @@ last_run: "2026-11-25"
 - 2026-11-11 · [C] UC-OP-18 (lote 1.3 da auditoria): trocar o local do rascunho leva entrada e baixa juntas. A tela não mudou.
 - 2026-11-11 · [C] UC-OP-09 ganha o caso da sub-unidade (lote 1.4 da auditoria): a lista fala a unidade do painel. A tela não mudou.
 - 2026-11-11 · [C] UC-OP-19 (lote 1.5 da auditoria): total da ordem calculado no servidor. A tela não mudou.
-- 2026-12-14 · [W+C] UC-OP-20: 100 por 3 passa de 33,3333 para 33,3333333333. A coluna foi de 4 para 10 casas (UC-V424, PR #12341) e o `numeroParaCore` do controller foi de 8 para 10 (decisão [W]). A tela não mudou.
+- 2026-12-14 · [W+C] UC-OP-20: 100 por 3 passa de 33,3333 para 33,3333333333. A coluna foi de 4 para 10 casas (UC-V424, PR #12341) e o `numeroParaCore` do controller foi de 8 para 10. São as 10 casas que a NF-e aceita no valor unitário: regra da nota fiscal, não reduzir ([W]). A tela não mudou.
