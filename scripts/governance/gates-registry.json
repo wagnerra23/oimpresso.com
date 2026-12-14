@@ -934,6 +934,12 @@
       "terminal": "cron",
       "anchor": "RUNBOOK-route-hits passo 3 · custo medido: export manual parou 2x (2026-07-25 religado #6155; 2026-08-22 religado #9765) e nas duas o eixo entrega do cron-watchdog (G6, 60d) avermelhou todo PR — a coleta (tabela route_hits) nunca parou"
     },
+    "agenda-vigia.yml": {
+      "nome": "Vigia do agendador de produção — lê `php artisan agenda:vigia --json` por SSH uma vez por dia e julga com `cron-watchdog.mjs --agenda`; só leitura, não dispara rotina",
+      "classe": "automacao",
+      "terminal": "cron",
+      "anchor": "deploy-recovery-patterns §13 · custo medido: 11 dias sem backup (18 a 28/11/2026) sem aviso, porque o backup:monitor estava no mesmo agendador que pulava os minutos"
+    },
     "load-test.yml": {
       "nome": "Load test k6 (manual, só staging)",
       "classe": "automacao",
