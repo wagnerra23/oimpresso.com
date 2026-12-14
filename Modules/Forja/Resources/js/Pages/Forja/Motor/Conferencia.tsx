@@ -166,7 +166,7 @@ export default function MotorConferencia({ titulos, totais, geral, conferidos, p
       title="Conferir cobranças"
       breadcrumbItems={
         dono
-          ? [{ label: 'Forja' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Conferir cobranças' }]
+          ? [{ label: 'Jana' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Conferir cobranças' }]
           : [{ label: 'Financeiro', href: '/financeiro/unificado' }, { label: 'Conferir cobranças' }]
       }
     >
