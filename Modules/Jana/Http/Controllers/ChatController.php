@@ -513,8 +513,7 @@ class ChatController extends Controller
                     ob_implicit_flush(true);
 
                     $write = function (array $payload): void {
-                        echo 'data: ' . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\n\n";
-                        @flush();
+                        $this->enviarEvento($payload);
                     };
 
                     $write(['type' => 'start', 'user_message_id' => $msgUser->id]);
@@ -589,6 +588,8 @@ class ChatController extends Controller
                             'type' => 'end',
                             'assistant_message_id' => $msgAssistant->id,
                             'chars' => mb_strlen($textoCompleto),
+                            // Cartões que o motor montou por este pedido: a tela única os mostra na conversa.
+                            'cartoes' => $outcome['cartoes'] ?? [],
                         ]);
                     }
 
@@ -637,6 +638,18 @@ class ChatController extends Controller
         $response->headers->set('X-Accel-Buffering', 'no');
 
         return $response;
+    }
+
+    /**
+     * Escreve um evento do fluxo. O fluxo fecha todos os buffers antes, então o teste só consegue
+     * ler o que sai trocando este ponto.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function enviarEvento(array $payload): void
+    {
+        echo 'data: ' . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\n\n";
+        @flush();
     }
 
     /**

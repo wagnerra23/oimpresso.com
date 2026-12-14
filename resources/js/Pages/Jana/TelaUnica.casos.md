@@ -108,3 +108,12 @@ da empresa da sessão. O aviso entra abaixo da decisão aberta, com o resultado 
 Lembrete e tarefa que a própria pessoa encerrou não viram aviso.
 
 **Regressão que defende:** a atualização apagar o que a pessoa está escrevendo, ou entregar tarefas a quem não é dono.
+
+## UC-JUNICA-15 — [T0] Pedir na conversa monta a decisão ali mesmo
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, `ChatStreamObservabilityTest` e `MotorGerenteTarefasTest`)
+
+**Aceite:** "Cobra o João" ou "avisa o João da produção que..." monta um cartão, que abre logo abaixo da resposta,
+na frente da fila, com Sim, Editar e Depois. Nada sai antes do sim. A próxima pergunta recolhe o cartão. Qual
+cartão abrir vem do motor, nunca do texto da IA; quem não é dono não monta nada.
+
+**Regressão que defende:** mandar o dono para outra tela, ou a resposta dizer "pronto" sem existir cartão.
