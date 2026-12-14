@@ -49,7 +49,8 @@ function preencherAteValores(textoValor: string) {
   render(<SheetNovaCobranca accounts={accounts} onClose={() => {}} />);
   fireEvent.click(screen.getByText('Boleto'));
   avancar();
-  fireEvent.change(screen.getByPlaceholderText(/Nome de quem vai pagar/), { target: { value: 'Cliente Teste' } });
+  // Pagador pelo ClienteCombobox (UC-COB-19); texto livre basta para avançar.
+  fireEvent.change(screen.getByPlaceholderText(/Busque pelo nome, CPF ou CNPJ/), { target: { value: 'Cliente Teste' } });
   avancar();
   const campo = screen.getByLabelText('Valor (R$)');
   fireEvent.focus(campo);
@@ -67,8 +68,12 @@ function emitirELerCentavos(): number {
 }
 
 describe('Nova cobrança — valor em formato brasileiro', () => {
-  beforeEach(() => post.mockReset());
-  afterEach(() => cleanup());
+  beforeEach(() => {
+    post.mockReset();
+    // A busca de clientes do combobox não sai para a rede no teste.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: [] }), { status: 200 })));
+  });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
   it.each([
     ['1.234,56', 123456],

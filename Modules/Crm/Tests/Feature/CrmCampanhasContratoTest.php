@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// Cobre UC-CRMCAM-01 a UC-CRMCAM-07, UC-CRMCAM-09, UC-CRMCAM-10, UC-CRMCAM-11 (Crm/Campanhas/Index.casos.md).
 
 use App\Business;
 use App\User;
@@ -71,6 +72,8 @@ function crmcamLimpa(): void
     if (Schema::hasTable('crm_campaigns')) {
         DB::table('crm_campaigns')->where('name', 'like', '%'.CRMCAM_TAG.'%')->delete();
     }
+    // Contatos semeados pelo envio (UC-CRMCAM-10).
+    DB::table('contacts')->where('name', 'like', '%'.CRMCAM_TAG.'%')->delete();
 }
 
 /** Mesmo conserto do CrmAcompanhamentosContratoTest::acoNegocio — `id` é guarded. */
@@ -214,4 +217,78 @@ it('UC-CRMCAM-07 · com a flag ligada, ?classico=1 devolve a Blade, que hospeda 
         ->get(CRMCAM_ROTA.'?classico=1')
         ->assertOk()
         ->assertViewIs('crm::campaign.index');
+});
+
+function crmcamContato(int $biz, string $nome): int
+{
+    crmcamNegocio($biz);
+
+    return DB::table('contacts')->insertGetId([
+        'business_id' => $biz, 'type' => 'customer', 'name' => $nome.' '.CRMCAM_TAG, 'mobile' => '0',
+        'email' => 'crmcam-'.uniqid().'@test.local',
+        'created_by' => (int) DB::table('users')->min('id'), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+it('UC-CRMCAM-09 · excluir pela tela apaga a campanha do meu negócio e não alcança a do vizinho [T0]', function () {
+    $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
+    $vizinho = crmcamUsuario('crmcam_vizinho_test', ['crm.access_all_campaigns'], CRMCAM_OUTRO);
+    $minha = crmcamCampanha(CRMCAM_BIZ, 'Para excluir', $user);
+    $deFora = crmcamCampanha(CRMCAM_OUTRO, 'Do vizinho', $vizinho);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'];
+
+    $this->actingAs($user)->delete(CRMCAM_ROTA.'/'.$minha, [], $ajax)->assertOk()->assertJson(['success' => true]);
+    expect(DB::table('crm_campaigns')->where('id', $minha)->exists())->toBeFalse();
+
+    $this->actingAs($user)->delete(CRMCAM_ROTA.'/'.$deFora, [], $ajax)->assertOk();
+    expect(DB::table('crm_campaigns')->where('id', $deFora)->exists())->toBeTrue('a exclusão alcançou campanha de outro negócio');
+
+    $this->actingAs(crmcamUsuario('crmcam_sem_test', []))->delete(CRMCAM_ROTA.'/'.$deFora, [], $ajax)->assertForbidden();
+});
+
+it('UC-CRMCAM-10 · enviar por POST manda só aos contatos do meu negócio, marca enviada e não reenvia [T0]', function () {
+    $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
+    $vizinho = crmcamUsuario('crmcam_vizinho_test', ['crm.access_all_campaigns'], CRMCAM_OUTRO);
+    $meuContato = crmcamContato(CRMCAM_BIZ, 'Cliente meu');
+    $contatoVizinho = crmcamContato(CRMCAM_OUTRO, 'Cliente vizinho');
+    $minha = crmcamCampanha(CRMCAM_BIZ, 'Para enviar', $user, 'email', [
+        'contact_ids' => json_encode([$meuContato, $contatoVizinho]), 'additional_info' => json_encode(['to' => 'contact']),
+    ]);
+    $deFora = crmcamCampanha(CRMCAM_OUTRO, 'Do vizinho', $vizinho, 'email', [
+        'contact_ids' => json_encode([$contatoVizinho]), 'additional_info' => json_encode(['to' => 'contact']),
+    ]);
+
+    $this->actingAs($user)->postJson(CRMCAM_ROTA.'/'.$minha.'/enviar')->assertOk()->assertJson(['success' => true]);
+
+    Notification::assertSentTo(\Modules\Crm\Entities\CrmContact::find($meuContato), \Modules\Crm\Notifications\SendCampaignNotification::class);
+    Notification::assertNotSentTo(\Modules\Crm\Entities\CrmContact::find($contatoVizinho), \Modules\Crm\Notifications\SendCampaignNotification::class);
+    expect(DB::table('crm_campaigns')->where('id', $minha)->value('sent_on'))->not->toBeNull();
+
+    // Já enviada: não sai de novo.
+    $this->actingAs($user)->postJson(CRMCAM_ROTA.'/'.$minha.'/enviar')->assertStatus(422);
+
+    // A do vizinho não é alcançada (404) e segue sem envio.
+    $this->actingAs($user)->postJson(CRMCAM_ROTA.'/'.$deFora.'/enviar')->assertNotFound();
+    expect(DB::table('crm_campaigns')->where('id', $deFora)->value('sent_on'))->toBeNull();
+});
+
+it('UC-CRMCAM-10 · enviar exige permissão de campanha, e quem só vê as próprias não envia a do colega', function () {
+    $colega = crmcamUsuario('crmcam_colega_test', ['crm.access_all_campaigns']);
+    $doColega = crmcamCampanha(CRMCAM_BIZ, 'Do colega', $colega);
+
+    $this->actingAs(crmcamUsuario('crmcam_sem_test', []))->postJson(CRMCAM_ROTA.'/'.$doColega.'/enviar')->assertForbidden();
+    $this->actingAs(crmcamUsuario('crmcam_propria_test', ['crm.access_own_campaigns']))->postJson(CRMCAM_ROTA.'/'.$doColega.'/enviar')->assertNotFound();
+    expect(DB::table('crm_campaigns')->where('id', $doColega)->value('sent_on'))->toBeNull();
+    Notification::assertNothingSent();
+});
+
+it('UC-CRMCAM-11 · ordenar por situação põe rascunhos antes (asc) ou enviadas antes (desc), em todas as páginas', function () {
+    $user = crmcamUsuario('crmcam_todos_test', ['crm.access_all_campaigns']);
+    crmcamCampanha(CRMCAM_BIZ, 'Rascunho', $user, 'email', ['created_at' => now()->subDay()]);
+    crmcamCampanha(CRMCAM_BIZ, 'Enviada', $user, 'email', ['sent_on' => now(), 'created_at' => now()]);
+
+    expect(crmcamNomes($user, '?ordem=situacao&direcao=asc'))->toBe(['Rascunho '.CRMCAM_TAG, 'Enviada '.CRMCAM_TAG]);
+    expect(crmcamNomes($user, '?ordem=situacao&direcao=desc'))->toBe(['Enviada '.CRMCAM_TAG, 'Rascunho '.CRMCAM_TAG]);
+    // Coluna fora da whitelist é ignorada: volta à mais recente primeiro.
+    expect(crmcamNomes($user, '?ordem=name; drop'))->toBe(['Enviada '.CRMCAM_TAG, 'Rascunho '.CRMCAM_TAG]);
 });

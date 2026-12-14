@@ -9,7 +9,7 @@
 // Âncora de design: prototipo-ui/cowork/Wagner/crm-blade-telas.jsx → Marketplace()
 //
 // Atrás da flag useV2CrmMarketplace (default ligado, decisão [F] 2026-11-27). Salva pelo mesmo
-// POST /crm/save-marketplace e importa pelo mesmo GET /crm/import-leads; `?classico=1` devolve a Blade.
+// POST /crm/save-marketplace e importa por POST /crm/import-leads (onda F-backend; o GET fica para a Blade); `?classico=1` devolve a Blade.
 //
 // Onda F de usabilidade (2026-12-14): cartão do CRM, erro ligado ao campo (aria-invalid +
 // aria-describedby), usuários num fieldset com legenda, placeholder no vocabulário do usuário,
@@ -18,7 +18,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router, useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -28,20 +28,26 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import CrmCabecalho from '../_components/CrmCabecalho';
-import { CrmCartao } from '../_components/CrmBlocos';
+import { CrmCartao, CrmMini } from '../_components/CrmBlocos';
 import { useCockpit } from '@/Hooks/useCockpit';
 
 interface Opcao { value: string; label: string }
 interface Config { chave: string; email: string; usuarios: string[]; fonte: string }
+interface Importacao {
+  recebidas: number; leads_novos: number; leads_existentes: number; acompanhamentos: number; ja_importadas: number; sem_email: number;
+}
 interface Props {
   config: Config | null;
   usuarios: Opcao[];
   fontes: Opcao[];
+  /** Resumo da última importação (onda F-backend, UC-CRMMKT-07): só contagens. */
+  importacao?: Importacao | null;
 }
 
 const SEM_FONTE = '__sem_fonte__';
 
-export default function MarketplaceIndex({ config, usuarios, fontes }: Props) {
+export default function MarketplaceIndex({ config, usuarios, fontes, importacao }: Props) {
+  const [importando, setImportando] = useState(false);
   const form = useForm({
     marketplace: 'exportersindia',
     site_key: config?.chave ?? '',
@@ -126,12 +132,27 @@ export default function MarketplaceIndex({ config, usuarios, fontes }: Props) {
                 {!config ? <span id="mkt-importar-ajuda" className="text-xs text-muted-foreground">Salve a configuração antes de importar.</span> : null}
                 <Button type="button" variant="outline" size="sm" disabled={!config || form.processing}
                   aria-describedby={config ? undefined : 'mkt-importar-ajuda'}
-                  onClick={() => router.get('/crm/import-leads', {}, { preserveScroll: true })}>Importar leads</Button>
+                  onClick={() => router.post('/crm/import-leads', {}, {
+                    preserveScroll: true, onStart: () => setImportando(true), onFinish: () => setImportando(false),
+                  })}>{importando ? 'Importando…' : 'Importar leads'}</Button>
                 <Button type="submit" size="sm" disabled={form.processing}>{form.processing ? 'Salvando…' : 'Salvar'}</Button>
               </Inline>
             </form>
           </Stack>
         </CrmCartao>
+
+        {importacao ? (
+          <CrmCartao data-contract="crm-marketplace-importacao" titulo="O que entrou na última importação">
+            <CrmMini linhas={[
+              ['Consultas recebidas', importacao.recebidas],
+              ['Leads novos', importacao.leads_novos],
+              ['Leads que já existiam', importacao.leads_existentes],
+              ['Acompanhamentos criados', importacao.acompanhamentos],
+              ['Consultas já importadas antes (puladas)', importacao.ja_importadas],
+              ['Consultas sem e-mail (puladas)', importacao.sem_email],
+            ]} />
+          </CrmCartao>
+        ) : null}
       </Stack>
     </div>
   );

@@ -959,6 +959,12 @@
       "classe": "automacao",
       "terminal": "cron",
       "anchor": "2026-12-07: o passo `Install Playwright system dependencies` caiu no teto de 8 min em 3 de 51 execuções dos últimos 120 runs do visual-regression (47877394924 · 47879328332 · 47883598370 — 128 MB a ~50 kB/s do espelho apt) e o e2e-gate levou 1min49s no mesmo apt (47879327054). Reabre o cache de .deb na condição que o comentário de 2026-10-01 do visual-regression.yml registrou: produtor em main + restore-only no PR."
+    },
+    "sells-datas-trocadas.yml": {
+      "nome": "Vendas com dia e mês trocados — roda sells:datas-trocadas --json (só leitura, sem modo de correção) no Hostinger via SSH (receita do route-hits-export.yml) uma vez quando o comando chega ao main e sob demanda; publica só contagem por empresa no resumo do job",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "#12361 consertou a data padrão da venda React em empresa m/d/Y (14/12 gravava 12/02/2027); a contagem das vendas antigas afetadas só existe no banco de prod, inalcançável pela sessão (PR #12379, UC-SDT-01)"
     }
   }
 }

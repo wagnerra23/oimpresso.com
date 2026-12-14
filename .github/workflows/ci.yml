@@ -323,6 +323,7 @@ jobs:
             tests/js/cv-cliente-orcamento.test.tsx \
             tests/js/cv-ordens-materiais.test.tsx \
             tests/js/cv-prazo.test.tsx \
+            tests/js/cv-salvar-confere.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cv-telas-junit.xml

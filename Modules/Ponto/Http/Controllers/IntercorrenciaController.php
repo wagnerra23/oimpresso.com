@@ -31,16 +31,44 @@ class IntercorrenciaController extends Controller
     {
         $businessId = session('business.id') ?: $request->user()->business_id;
 
-        $estado = $request->input('estado');
-        $tipo   = $request->input('tipo');
+        // Whitelist (onda F backend, 2026-12-14): estado e tipo só nos vocabulários conhecidos;
+        // valor fora deles é ignorado em vez de virar um WHERE que nunca casa.
+        $estado = in_array($request->input('estado'), self::ESTADOS_FILTRO, true) ? $request->input('estado') : null;
+        $tiposValidos = array_column(self::tiposDisponiveis(), 'value');
+        $tipo   = in_array($request->input('tipo'), $tiposValidos, true) ? $request->input('tipo') : null;
+        $q      = trim((string) $request->input('q', ''));
+        $q      = $q !== '' ? mb_substr($q, 0, 100) : null;
+        $ordem  = in_array($request->input('ordem'), self::ORDENS, true) ? $request->input('ordem') : 'data_desc';
 
-        $paginated = Intercorrencia::query()
+        $query = Intercorrencia::query()
             ->where('business_id', $businessId)
             ->when($estado, fn ($q) => $q->where('estado', $estado))
             ->when($tipo, fn ($q) => $q->where('tipo', $tipo))
-            ->with(['colaborador.user:id,first_name,last_name'])
-            ->orderByDesc('data')
-            ->orderByDesc('created_at')
+            // Busca no SERVIDOR, todas as páginas: código, matrícula ou nome do colaborador.
+            // Grupo PRÓPRIO — o `orWhere` solto deixaria o `where('business_id')` do lado
+            // esquerdo de um OR (mesma lição do ColaboradorController@index, ADR 0093).
+            ->when($q, function ($query) use ($q, $businessId) {
+                $termo = '%' . $q . '%';
+                $query->where(function ($sub) use ($termo, $businessId) {
+                    $sub->where('codigo', 'like', $termo)
+                        ->orWhereHas('colaborador', function ($c) use ($termo, $businessId) {
+                            $c->where('business_id', $businessId)
+                                ->where(function ($cc) use ($termo) {
+                                    $cc->where('matricula', 'like', $termo)
+                                        ->orWhereHas('user', fn ($u) => $u->where('first_name', 'like', $termo)->orWhere('last_name', 'like', $termo));
+                                });
+                        });
+                });
+            })
+            ->with(['colaborador.user:id,first_name,last_name']);
+
+        match ($ordem) {
+            'data_asc' => $query->orderBy('data')->orderBy('created_at'),
+            'recentes' => $query->orderByDesc('created_at'),
+            default    => $query->orderByDesc('data')->orderByDesc('created_at'),
+        };
+
+        $paginated = $query
             ->paginate(25)
             ->withQueryString();
 
@@ -61,9 +89,18 @@ class IntercorrenciaController extends Controller
 
         return Inertia::render('Ponto/Intercorrencias/Index', [
             'intercorrencias' => $paginated,
-            'filtros' => ['estado' => $estado, 'tipo' => $tipo],
+            'filtros' => ['estado' => $estado, 'tipo' => $tipo, 'q' => $q, 'ordem' => $ordem],
         ]);
     }
+
+    /** Estados aceitos no filtro da lista (whitelist — os do model). */
+    public const ESTADOS_FILTRO = [
+        Intercorrencia::ESTADO_RASCUNHO, Intercorrencia::ESTADO_PENDENTE, Intercorrencia::ESTADO_APROVADA,
+        Intercorrencia::ESTADO_REJEITADA, Intercorrencia::ESTADO_APLICADA, Intercorrencia::ESTADO_CANCELADA,
+    ];
+
+    /** Ordens aceitas (whitelist). Default: data da ocorrência, mais nova primeiro. */
+    public const ORDENS = ['data_desc', 'data_asc', 'recentes'];
 
     public function create(Request $request, IntercorrenciaAIClassifier $ai): Response
     {

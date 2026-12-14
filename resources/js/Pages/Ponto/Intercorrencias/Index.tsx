@@ -10,7 +10,9 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Plus, Search } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
+import { useFiltrosNoServidor } from '@/Pages/Ponto/_shared/filtrosNoServidor';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import {
@@ -50,8 +52,15 @@ interface Paginated {
 
 interface Props {
   intercorrencias: Paginated;
-  filtros: { estado: string | null; tipo: string | null };
+  /** Estado, tipo, busca e ordem aplicados pelo SERVIDOR — valem para todas as páginas. */
+  filtros: { estado: string | null; tipo: string | null; q?: string | null; ordem?: Ordem };
 }
+
+type Ordem = 'data_desc' | 'data_asc' | 'recentes';
+const ONLY_LISTA = ['intercorrencias', 'filtros'];
+const ordemLabel: Record<Ordem, string> = {
+  data_desc: 'Data mais recente', data_asc: 'Data mais antiga', recentes: 'Criadas por último',
+};
 
 const estadoLabelMap: Record<string, string> = {
   RASCUNHO: 'Rascunho', PENDENTE: 'Pendente', APROVADA: 'Aprovada',
@@ -70,22 +79,17 @@ const tipoOptions = [
 ];
 
 export default function IntercorrenciasIndex({ intercorrencias, filtros }: Props) {
-  const filter = (key: string, value: string) => {
-    // D-14: partial reload — só re-busca o que muda com filtro
-    router.get(
-      '/ponto/intercorrencias',
-      { ...filtros, [key]: value === 'ALL' ? undefined : value },
-      { preserveState: true, preserveScroll: true, only: ['intercorrencias', 'filtros'] },
-    );
-  };
-
-  // D-14: partial reload — só re-busca o que muda com filtro
-  const resetFilters = () =>
-    router.get('/ponto/intercorrencias', {}, { preserveScroll: true, only: ['intercorrencias', 'filtros'] });
+  // Busca (código, matrícula ou nome), estado, tipo e ordem vão ao SERVIDOR (onda F backend,
+  // 2026-12-14) e valem para todas as páginas. D-14: partial reload só da lista e dos filtros.
+  const { q, setQ, aplicar, limparTudo } = useFiltrosNoServidor('/ponto/intercorrencias', filtros, ONLY_LISTA);
+  const ordem: Ordem = filtros.ordem ?? 'data_desc';
+  const filter = (key: string, value: string) => aplicar({ [key]: value === 'ALL' ? null : value });
+  const resetFilters = () => limparTudo();
 
   const tipoLabel = (v: string) => tipoOptions.find((o) => o.value === v)?.label ?? v.replace(/_/g, ' ');
 
   const activeChips = [
+    ...(filtros.q ? [{ label: `Busca: "${filtros.q}"`, onRemove: () => { setQ(''); aplicar({ q: null }); } }] : []),
     ...(filtros.estado
       ? [{ label: `Estado: ${estadoLabelMap[filtros.estado] ?? filtros.estado}`, onRemove: () => filter('estado', 'ALL') }]
       : []),
@@ -105,7 +109,22 @@ export default function IntercorrenciasIndex({ intercorrencias, filtros }: Props
           <PageHeaderPrimary label="Nova" onClick={() => router.visit('/ponto/intercorrencias/create')} />
         </Inline>
 
-        <PageFilters activeChips={activeChips} onReset={hasFilters ? resetFilters : undefined} cols={2}>
+        <PageFilters activeChips={activeChips} onReset={hasFilters ? resetFilters : undefined} cols={4}>
+          <div>
+            <label htmlFor="intercorrencias-busca" className="text-xs font-medium text-muted-foreground mb-1 block">Busca</label>
+            <Inline gap={2} align="center" className="rounded-md border border-input bg-background px-3 py-1.5 focus-within:ring-2 focus-within:ring-ring">
+              <Search size={14} className="text-muted-foreground shrink-0" aria-hidden />
+              <Input
+                id="intercorrencias-busca"
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }}
+                placeholder="Código, matrícula ou nome…"
+                className="h-7 border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0"
+              />
+            </Inline>
+          </div>
           <div>
             {/* htmlFor/id: o SelectTrigger do Radix é um <button role="combobox"> cujo texto
                 interno o axe não conta como nome acessível — sem a associação explícita ele
@@ -129,6 +148,17 @@ export default function IntercorrenciasIndex({ intercorrencias, filtros }: Props
                 <SelectItem value="ALL">Todos os tipos</SelectItem>
                 {tipoOptions.map((o) => (
                   <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label htmlFor="filtro-ordem" className="text-xs font-medium text-muted-foreground mb-1 block">Ordenar por</label>
+            <Select value={ordem} onValueChange={(v) => aplicar({ ordem: v })}>
+              <SelectTrigger id="filtro-ordem"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(Object.keys(ordemLabel) as Ordem[]).map((o) => (
+                  <SelectItem key={o} value={o}>{ordemLabel[o]}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

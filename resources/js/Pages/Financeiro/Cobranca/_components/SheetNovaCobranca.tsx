@@ -16,6 +16,7 @@ import {
   type CobrancaTipo, type Account, type GatewayKey,
 } from '../_lib/cobranca-shared';
 import { textoAoConfirmar } from '../_lib/cobranca-textos';
+import { ClienteCombobox } from '../../Unificado/_components/ClienteCombobox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
@@ -42,6 +43,8 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   const [step, setStep] = useState(1);
   const [tipo, setTipo] = useState<CobrancaTipo | null>(null);
   const [contato, setContato] = useState('');
+  // Cliente do cadastro: o servidor tira dele CPF/CNPJ e endereço do boleto (PagadorDoBoleto, UC-COB-19).
+  const [contactId, setContactId] = useState<number | null>(null);
   // Valor em reais, já convertido pelo campo pt-BR (NumericInputPtBR → parseDecimalPtBR).
   // Antes era texto com `replace(',', '.')`, que lia "1.234,56" como 1,234 (auditoria de usabilidade 2026-12-11).
   const [valor, setValor] = useState(0);
@@ -83,6 +86,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
       vencimento,
       account_id: account,
       payer_name: contato || null,
+      contact_id: contactId,
       idempotency_key: typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -167,11 +171,21 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
           {step === 2 && (
             <div className="space-y-3">
-              <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Pagador (contato)</span>
-                <input value={contato} onChange={e => setContato(e.target.value)} placeholder="Nome de quem vai pagar" autoFocus
-                  className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] focus:outline-none focus:border-stone-500" />
-              </Label></Stack>
-              <div className="text-[11px] text-muted-foreground">Digite o nome como deve sair na cobrança.</div>
+              <Stack gap={1}>
+                <Label htmlFor="nova-cobranca-pagador" className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">Pagador (cliente)</Label>
+                <ClienteCombobox
+                  id="nova-cobranca-pagador"
+                  value={contato}
+                  onChange={(texto, id) => { setContato(texto); setContactId(id ?? null); }}
+                  placeholder="Busque pelo nome, CPF ou CNPJ"
+                  autoFocus
+                />
+              </Stack>
+              <div className="text-[11px] text-muted-foreground">
+                {tipo === 'boleto'
+                  ? 'Escolha o cliente na lista: o boleto usa o CPF/CNPJ e o endereço do cadastro dele. Se faltar algum, o sistema avisa o que completar.'
+                  : 'Escolha o cliente na lista ou digite o nome como deve sair na cobrança.'}
+              </div>
             </div>
           )}
 

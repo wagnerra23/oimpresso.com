@@ -121,6 +121,19 @@ describe('UC-CTB-16 · Contas bancárias — lista adiada, vazio com ação e ba
   });
 });
 
+describe('UC-CTB-18 · Contas bancárias — caixa e cartão não mostram situação de boleto', () => {
+  it('UC-CTB-18 · conta do tipo Caixa ou Cartão de crédito mostra "Não emite boleto", sem aviso de Gateways', () => {
+    const caixa = { ...CONTA, id: 8, name: 'Caixa 1', tipo: 'Caixa', gateway_configurado: false };
+    const cartao = { ...CONTA, id: 9, name: 'Cartão Master', tipo: 'CARTÃO DE CRÉDITO', gateway_configurado: false };
+    const banco = { ...CONTA, id: 10, name: 'Banco sem gateway', tipo: 'Banco', gateway_configurado: false };
+    render(<ContasPage accounts={[caixa, cartao, banco] as any} bancos_suportados={['001']} situacao="ativa" tipos_conta={[]} />);
+    // Duas linhas (coluna ≥768px + linha sob o nome <768px) para cada uma das duas contas.
+    expect(screen.getAllByText('Não emite boleto').length).toBe(4);
+    // A conta de banco segue com o aviso — só caixa e cartão saem.
+    expect(screen.getAllByText('Falta configurar em Gateways').length).toBe(2);
+  });
+});
+
 describe('UC-CTB-17 · Contas bancárias — painéis com título, rótulo ligado e erro anunciado', () => {
   it('UC-CTB-17 · Nova conta: título e descrição no diálogo; erro do servidor fica no campo e é anunciado', () => {
     estado.errors = { name: 'Informe o nome da conta.', opening_balance: 'Saldo inválido.' };
@@ -161,7 +174,9 @@ describe('UC-CTB-17 · Contas bancárias — painéis com título, rótulo ligad
     render(<ConfigurarBoletoSheet account={{ ...CONTA, complemento_id: null, banco_codigo: '274' } as any} bancosSuportados={['001', '274']} onClose={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Configurar boleto' })).toBeTruthy();
     expect(screen.queryByLabelText(/^Agência/)).toBeNull();
-    expect(screen.getByRole('note').textContent).toContain('não usa agência, carteira nem convênio');
+    // Desde o #12301 o painel tem dois avisos (role=note): o de Gateways e o da conta virtual.
+    const avisos = screen.getAllByRole('note').map((n) => n.textContent ?? '');
+    expect(avisos.some((t) => t.includes('não usa agência, carteira nem convênio'))).toBe(true);
   });
 });
 

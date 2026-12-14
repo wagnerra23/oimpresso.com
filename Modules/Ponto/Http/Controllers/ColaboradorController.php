@@ -5,6 +5,7 @@ namespace Modules\Ponto\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Ponto\Entities\Colaborador;
@@ -20,6 +21,8 @@ class ColaboradorController extends Controller
         // As outras situações do charter (Ativos · Só quem controla ponto · Desligados) seguem
         // a construir — não entram aqui sem UC e teste. UC-COLIDX-04.
         $situacao = $request->input('situacao') === 'sem-pis' ? 'sem-pis' : null;
+        // Ordem no SERVIDOR (onda F backend, 2026-12-14) — whitelist; fora dela, matrícula.
+        $ordem = in_array($request->input('ordem'), self::ORDENS, true) ? $request->input('ordem') : 'matricula';
 
         $paginated = Colaborador::where('business_id', $businessId)
             ->with(['user:id,first_name,last_name,email', 'escalaAtual:id,nome'])
@@ -50,7 +53,14 @@ class ColaboradorController extends Controller
                     $sub->whereNull('pis')->orWhere('pis', '');
                 });
             })
+            ->when($ordem === 'nome', fn ($q) => $q->orderBy(
+                DB::table('users')->select('first_name')
+                    ->whereColumn('users.id', 'ponto_colaborador_config.user_id')
+                    ->limit(1)
+            ))
+            ->when($ordem === 'admissao', fn ($q) => $q->orderByDesc('admissao'))
             ->orderBy('matricula')
+            ->orderBy('id')
             ->paginate(25)
             ->withQueryString();
 
@@ -72,8 +82,12 @@ class ColaboradorController extends Controller
             'colaboradores' => $paginated,
             'search'        => $search,
             'situacao'      => $situacao,
+            'ordem'         => $ordem,
         ]);
     }
+
+    /** Ordens aceitas na lista (whitelist). `admissao` = mais recentes primeiro. */
+    public const ORDENS = ['matricula', 'nome', 'admissao'];
 
     public function edit($id): Response
     {
@@ -96,8 +110,16 @@ class ColaboradorController extends Controller
             ],
             'escalas' => Escala::where('business_id', $businessId)
                 ->orderBy('nome')
-                ->get(['id', 'nome', 'tipo'])
-                ->map(fn ($e) => ['id' => $e->id, 'nome' => $e->nome, 'tipo' => $e->tipo]),
+                ->get(['id', 'nome', 'tipo', 'permite_banco_horas'])
+                // `permite_banco_horas` é da escala (ponto_escalas, desde a migration de
+                // 2026-04-18): a tela trava a chave "Usa banco de horas" quando a escala
+                // escolhida não tem banco de horas. Só exibe — nenhuma regra nova no update.
+                ->map(fn ($e) => [
+                    'id'                  => $e->id,
+                    'nome'                => $e->nome,
+                    'tipo'                => $e->tipo,
+                    'permite_banco_horas' => (bool) $e->permite_banco_horas,
+                ]),
         ]);
     }
 
