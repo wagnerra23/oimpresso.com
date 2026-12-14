@@ -879,6 +879,7 @@ class MotorController extends Controller
             'estado'      => $estado,
             // Onda E: a tela do módulo dono onde o dono faz o que o cartão propõe (null = sem tela).
             'tela'        => \Modules\Forja\Services\Motor\TelaDoCartao::para((string) $t->acao_tipo, $e),
+            'ligadas'     => \Modules\Forja\Services\Motor\TelaDoCartao::ligadas($e),
             'detalhe'     => [
                 'quantidade'        => $e['quantidade'] ?? null,
                 'maior_atraso_dias' => $e['maior_atraso_dias'] ?? null,

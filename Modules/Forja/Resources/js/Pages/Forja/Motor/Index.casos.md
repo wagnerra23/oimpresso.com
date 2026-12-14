@@ -1135,3 +1135,9 @@ Status: 🧪 (`MotorGerenteTarefasTest.php` e `Modules/Jana/Tests/Feature/Ai/Cha
 ## UC-MOTOR-417 · [T0] Uma conversa só com a Jana
 O que o dono pergunta em "Pergunte ao motor" entra na conversa que ele tem aberta com a Jana, e a tela do motor mostra as últimas 10 trocas dessa mesma conversa. A conversa é da pessoa: nem outro usuário da empresa, nem a mesma pessoa em outra empresa, vê. Texto que veio de fora (e-mail, agenda) vai marcado como dado quando a IA lê o histórico. As perguntas antigas foram copiadas para a conversa "Perguntas ao motor" de cada pessoa; a tabela antiga ficou como estava.
 Status: 🧪 (`MotorConversaTest.php`)
+
+## UC-MOTOR-418 · O cartão de cobrança diz quais títulos pesaram
+Status: 🧪 (`TelaDoCartaoTest`)
+
+**Aceite:** Cada título guardado na explicação vai no cartão com o valor e o dado que pesou, para abrir ao lado da
+conversa da Jana (UC-JUNICA-16). Só ids que a tarefa já guarda; quem abre confere empresa e permissão.

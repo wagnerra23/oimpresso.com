@@ -117,3 +117,12 @@ na frente da fila, com Sim, Editar e Depois. Nada sai antes do sim. A próxima p
 cartão abrir vem do motor, nunca do texto da IA; quem não é dono não monta nada.
 
 **Regressão que defende:** mandar o dono para outra tela, ou a resposta dizer "pronto" sem existir cartão.
+
+## UC-JUNICA-16 — [T0] O título abre ao lado da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `FichaAoLadoTest`)
+
+**Aceite:** Em "Ver detalhes" da decisão, cada título que pesou abre ao lado, com o dado usado em destaque e o
+link para a tela do Financeiro. A conversa continua no lugar; "Voltar" traz o painel que estava aberto. Só
+mostra o que a pessoa já podia ver na Visão Unificada, na empresa da sessão; fora disso a resposta é uma só.
+
+**Regressão que defende:** mostrar título de outra empresa ou a quem só pode ver o outro tipo de conta.

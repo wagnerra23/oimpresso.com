@@ -73,19 +73,7 @@ class UnificadoController extends Controller
      */
     private function tiposVisiveis(Request $request): array
     {
-        $u = $request->user();
-        $tipos = [];
-        if ($u?->can('financeiro.contas_receber.view')) {
-            $tipos[] = 'receber';
-        }
-        if ($u?->can('financeiro.contas_pagar.view')) {
-            $tipos[] = 'pagar';
-        }
-        if ($tipos === [] && $u?->can('financeiro.dashboard.view')) {
-            $tipos = ['receber', 'pagar'];
-        }
-
-        return $tipos;
+        return Titulo::tiposVisiveisPara($request->user());
     }
 
     /** 403 quando o título é de um tipo que a pessoa não pode ver. */

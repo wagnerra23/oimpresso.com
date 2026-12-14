@@ -1,4 +1,4 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 15). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 16). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -138,6 +138,59 @@ describe('tela única da Jana', () => {
       fireEvent.change(screen.getByRole('textbox', { name: 'Texto da mensagem' }), { target: { value: 'Oi, Ana' } });
       clicar('Sim, mandar');
       expect(corpo()).toMatchObject({ decisao: 'aprovar', preparado_hash: 'h1', mensagem: 'Oi, Ana' });
+    });
+
+    describe('UC-JUNICA-16: o título ao lado da conversa', () => {
+      const titulo = (id: number) => ({ tipo: 'titulo', id, rotulo: 'Título', valor: 100 + id, destaque: 'vencimento' });
+      const ficha = {
+        caminho: 'Finanças › Contas a receber', titulo: 'Título 2231', href: '/financeiro/unificado?lente=receber&busca=2231',
+        rotuloDoLink: 'Abrir em Contas a receber',
+        campos: [{ chave: 'contraparte', rotulo: 'Cliente', valor: 'Fictício' }, { chave: 'vencimento', rotulo: 'Venceu em', valor: '02/12/2026' }],
+      };
+      const responde = (r: object) => {
+        const f = vi.fn().mockResolvedValue(r);
+        vi.stubGlobal('fetch', f);
+        return f;
+      };
+      const tocar = (id: number) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`Título de .*${100 + id},00`) }));
+
+      it('abre com o dado que pesou em destaque, sem tirar a conversa, e volta ao painel de antes', async () => {
+        const f = responde({ ok: true, status: 200, json: async () => ficha });
+        com([cartao(1, { ligadas: [titulo(7)] })]);
+        clicar('Tarefas, 3 para decidir');
+        const conversa = screen.getByTestId('chat-da-jana');
+        tocar(7);
+        expect(f).toHaveBeenCalledWith('/ia/unica/ficha/titulo/7', expect.anything());
+        expect(await screen.findByRole('complementary', { name: 'Título 2231' })).toBeTruthy();
+        expect(document.querySelector('[data-destaque="true"]')?.textContent).toContain('02/12/2026');
+        expect(screen.getByRole('link', { name: 'Abrir em Contas a receber' }).getAttribute('href')).toBe(ficha.href);
+        expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+        clicar('Voltar');
+        expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+      });
+
+      it('sem permissão avisa; com falha deixa tentar de novo', async () => {
+        responde({ ok: false, status: 404 });
+        com([cartao(1, { ligadas: [titulo(7)] })]);
+        tocar(7);
+        expect(await screen.findByText(/Não encontrei este registro/)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull();
+        cleanup();
+        responde({ ok: false, status: 500 });
+        com([cartao(1, { ligadas: [titulo(7)] })]);
+        tocar(7);
+        await screen.findByText('Não consegui abrir agora.');
+        responde({ ok: true, status: 200, json: async () => ficha });
+        clicar('Tentar de novo');
+        expect(await screen.findByText('Título 2231')).toBeTruthy();
+      });
+
+      it('muitos títulos: mostra cinco e o resto a pedido', () => {
+        com([cartao(1, { ligadas: [1, 2, 3, 4, 5, 6, 7].map(titulo) })]);
+        expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(5);
+        clicar('Mais 2');
+        expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(7);
+      });
     });
 
     it('UC-JUNICA-11: Depois não decide sozinho; adiar e não fazer ficam dentro dele', () => {
