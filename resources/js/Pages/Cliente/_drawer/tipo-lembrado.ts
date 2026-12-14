@@ -1,5 +1,7 @@
 // UC-CIDX-41 — "Novo cliente" abre no último tipo (PF/PJ) que o usuário escolheu, por navegador.
-// Sem histórico (ou localStorage indisponível) continua PJ, como no protótipo `cliente-drawer760.jsx`.
+// UC-CIDX-48 — sem histórico (ou localStorage indisponível) o cadastro novo abre em PF: cliente de
+// balcão é CPF (atrito T5 da medição por tarefa, 2026-12-14; pedido [W]). Desvio consciente do
+// protótipo `cliente-drawer760.jsx`, que abre em PJ. Cadastro existente sem tipo segue PJ.
 export const TIPO_LEMBRADO_KEY = 'oimpresso.cliente.ultimoTipo';
 
 export type TipoPessoa = 'PF' | 'PJ';
@@ -26,8 +28,11 @@ export function ehCadastroNovo(contact: { name?: string | null; tipo?: TipoPesso
   return contact.tipo == null && (contact.name ?? '') === '';
 }
 
-/** Tipo com que a aba abre: o do cadastro; sem ele, o lembrado (só no cadastro novo); senão PJ. */
+/**
+ * Tipo com que a aba abre: o do cadastro; no cadastro novo, o lembrado ou PF; no existente sem
+ * tipo, PJ.
+ */
 export function tipoInicial(contact: { name?: string | null; tipo?: TipoPessoa | null }): TipoPessoa {
   if (contact.tipo) return contact.tipo;
-  return (ehCadastroNovo(contact) ? lerTipoLembrado() : null) ?? 'PJ';
+  return ehCadastroNovo(contact) ? (lerTipoLembrado() ?? 'PF') : 'PJ';
 }

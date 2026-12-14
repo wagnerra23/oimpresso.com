@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-07"
+last_run: "2026-12-14"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-07 (G-6: o .tsx mudou — UC-S09, atalho "Restante em <método>").
@@ -211,6 +211,14 @@ last_run: "2026-12-07"
 - **Âncora de contrato:** JTBD da Larissa "registrar venda + pagamento em ≤5 cliques" (`memory/clientes/rota-livre/personas/larissa.yml`) · teste de usabilidade por tarefa T1 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md` §7: o 2º pagamento custa 3 cliques — adicionar, abrir o select, escolher) · protótipo da tela (`prototipo-ui/cowork/Wagner/vendas-create-page.jsx`, `vc-pay-grid`: método escolhido com 1 clique).
 - **Teste:** `tests/js/sells-create-pagar-restante.test.tsx` — `UC-S09 …` (lane Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; local 2026-12-07: 4/4 verdes com o conserto e vermelho com o código de `origin/main` (o componente não existia). Ganho medido na T1 só quando o roteiro `e2e/usabilidade-tarefas/tarefas.spec.ts` usar o atalho (7 → 5 cliques); o roteiro é de outra sessão.
+
+## UC-S10 · A data da venda nasce no dia de hoje em qualquer formato de data da empresa `[must]`
+- **Persona:** operador de balcão numa empresa cujo cadastro ficou no formato de data mês/dia/ano (padrão do UltimatePOS) ou com hora de 12 h.
+- **Como usa:** abre a tela de venda e salva sem mexer na data.
+- **Aceite:** Dado uma empresa com formato de data m/d/Y ou hora de 12 h · Quando a tela de venda abre · Então a data padrão chega como dia/mês/ano e hora de 24 h (`14/12/2026 15:30`) · E a venda gravada é de hoje e aparece na visão "Hoje" da lista de vendas · E a tela em Blade segue recebendo a data no formato da empresa.
+- **Âncora de contrato:** a tela lê a data com `toDatetimeLocal` (dia/mês/ano) e o `SellPosController@store` grava com o parse explícito `d/m/Y H:i`. Atrito T6 da medição por tarefa (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md` §10, 2026-12-14: "a lista abriu sem a venda — foi preciso trocar a visão"); a empresa 98 do CI não define `date_format` e fica no padrão `m/d/Y` da migration.
+- **Teste:** `tests/Feature/Sells/DataPadraoVendaFormatoTest.php` — `UC-S10 …` (lane `PHP / Pest (Sells · MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane e da T6 no E2E.
 
 ---
 
