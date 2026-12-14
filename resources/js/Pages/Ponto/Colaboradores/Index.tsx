@@ -212,7 +212,7 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao, or
                         </td>
                         <td className="p-3 text-right">
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/ponto/colaboradores/${c.id}/edit`} aria-label={`Configurar ponto de ${c.nome}`} className="text-xs">Config</Link>
+                            <Link href={`/ponto/colaboradores/${c.id}/editar`} aria-label={`Configurar ponto de ${c.nome}`} className="text-xs">Config</Link>
                           </Button>
                         </td>
                       </tr>
