@@ -47,6 +47,12 @@ class SaleHistoryController extends Controller
             ->where('business_id', $businessId)
             ->where('transaction_id', $id)
             ->daVenda()
+            // UC-SIDX-13: venda que a lista não mostra responde vazio, igual à de outra empresa.
+            ->when(Transaction::soVeAsPropriasVendas($request->user()), fn ($q) => $q->whereIn(
+                'transaction_id',
+                Transaction::query()->where('business_id', $businessId)->where('id', $id)
+                    ->queAListaMostraPara($request->user())->select('id'),
+            ))
             ->with([
                 'action:id,key,label,target_stage_id,side_effect_class,event_class',
                 'fromStage:id,key,name,color',
@@ -128,6 +134,7 @@ class SaleHistoryController extends Controller
             ->where('business_id', $businessId)
             ->where('id', $id)
             ->where('type', 'sell')
+            ->queAListaMostraPara($request->user()) // UC-SIDX-13
             ->first();
 
         if (! $venda) {
