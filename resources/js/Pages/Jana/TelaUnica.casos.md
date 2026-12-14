@@ -1,0 +1,65 @@
+---
+id: resources-js-pages-jana-telaunica-casos
+casos: Jana numa tela só · conversa no centro · Tarefas, Metas e Ajustes ao lado · /ia/unica
+irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
+tecnica: Caso de uso = narrativa + critério de aceite verificável
+owner: wagner
+last_run: "2026-12-14"
+---
+
+# Casos de uso — /ia/unica (a Jana numa tela só)
+
+> **Status:** ✅ passa (provado por teste) · 🧪 em teste · ⬜ não verificado · ❌ quebrou.
+
+> Derivados do `RUNBOOK-tela-unica.md` (§2, §4 etapa 2, §5) e do protótipo `jana-tela-unica.html`.
+
+## UC-JUNICA-01 — A chave da empresa decide por onde a Jana abre
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** Com `useV2JanaTelaUnica` desligada (padrão), `/ia/unica` volta ao Painel. Ligada, `/ia` leva à
+tela única, e `/ia?classico=1` abre o Painel antigo.
+
+**Regressão que defende:** empresa sem a chave cair numa tela que ainda não foi conferida.
+
+## UC-JUNICA-02 — [T0] Quem não é dono não recebe nada do dono
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** Dado usuário com `jana.access` que não é dono da empresa da sessão · Quando abre a tela · Então
+as props trazem `ehDono: false` e nenhuma chave de `TelaDoDono::PARTES`, e a montagem do motor nem roda.
+Dono de uma empresa com a sessão em outra também não é dono.
+
+**Regressão que defende:** esconder só no navegador o que o servidor já mandou.
+
+## UC-JUNICA-03 — O dono recebe tudo numa montagem só
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** As partes do dono chegam depois da primeira pintura, com uma única montagem. Logo depois de uma
+ação (aprovar, recusar, pausar) chegam junto com a resposta. Toda parte do contrato existe em `/forja/motor`.
+
+## UC-JUNICA-04 — [T0] `?conversa=` só abre conversa da própria pessoa, na própria empresa
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** Conversa de outra pessoa ou de outra empresa responde 404.
+
+## UC-JUNICA-05 — A rota fica no grupo protegido da Jana
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** `jana.unica` responde em `/ia/unica` com login, dados da sessão e `can:jana.access`.
+
+## UC-JUNICA-06 — O painel abre ao lado, e a conversa não sai do lugar
+Status: ✅ (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** O dono começa com Tarefas aberto em tela larga, e o botão diz quantas decisões esperam. Trocar
+para Metas e fechar não remonta a conversa. A escolha fica guardada para a próxima visita.
+
+## UC-JUNICA-07 — Usuário comum vê Metas e Ajustes, sem Tarefas
+Status: ✅ (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Sem botão Tarefas, sem estado do motor e sem Pausar, mesmo com "tarefas" guardado no navegador.
+Em Ajustes há o acesso à memória.
+
+## UC-JUNICA-08 — No celular cabe tudo na barra
+Status: ✅ (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Abaixo de 680 px a frase do estado sai da barra (empurrava Ajustes para fora da tela) e não há
+divisa. "Em pausa" continua à vista.

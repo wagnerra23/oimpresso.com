@@ -52,6 +52,8 @@ interface Props {
   /** Sugestões de prompt iniciais (quando conversa vazia) */
   sugestoesIniciais?: string[];
   /** Renderiza extras abaixo do Thread, antes do Composer (ex: cards) */
+  /** Antes da primeira mensagem, dentro da rolagem (o resumo da manhã na tela única). */
+  aboveThread?: ReactNode;
   belowThread?: ReactNode;
 }
 
@@ -261,7 +263,7 @@ function AssistantMessage() {
   return (
     <MessagePrimitive.Root className="flex gap-3 px-4 py-3">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-        CP
+        J
       </div>
       <div className="flex-1 max-w-[85%] rounded-lg rounded-bl-sm bg-card border border-border px-4 py-2.5 text-sm">
         <AssistantMessageContent />
@@ -387,6 +389,7 @@ export function JanaAssistantUiChat({
   conversaId,
   mensagensIniciais,
   sugestoesIniciais,
+  aboveThread,
   belowThread,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
@@ -523,6 +526,7 @@ export function JanaAssistantUiChat({
           conteúdo (todas as mensagens) e empurra o composer pra fora da tela. */}
       <ThreadPrimitive.Root className="relative flex flex-1 flex-col bg-background min-h-0 overflow-hidden">
         <ThreadPrimitive.Viewport className="flex-1 min-h-0 overflow-y-auto">
+          {aboveThread}
           <ThreadPrimitive.Messages
             components={{
               UserMessage,
