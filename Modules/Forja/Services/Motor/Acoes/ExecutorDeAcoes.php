@@ -39,9 +39,15 @@ use Modules\Forja\Services\Motor\RegrasDoDono;
  * exato aprovado (com a edição do dono), horário comercial e as chaves do TIPO de destinatário
  * (`ChaveDeEnvio::estadoParaPessoa`), separadas da do cliente; não tem lista nem limite de 48 h.
  *
- * Ação interna (rascunho de compra) roda depois da aprovação mesmo com o envio desligado.
- * Ações só internas (revisar_*, renovar_certificado, corrigir_nfe_rejeitada, revisar_vendas_mes,
- * lembrar_titulo_grande, responder_cliente) não têm executor: a aprovação é o fim.
+ * Os recados que nascem das fontes (onda D: pedir prorrogação ao fornecedor no furo de caixa, avisar o
+ * contador do certificado vencendo e da NF-e rejeitada) são da mesma família (`AcaoAPessoa`) e passam
+ * pelas mesmas travas. O lembrete do título grande é mensagem ao cliente, com todas as travas da
+ * cobrança (inclusive a lista `envio_cliente_acoes`).
+ *
+ * Ação interna (rascunho de compra; e, na onda D, as propostas de preço do orçamento e do produto e a
+ * lista de ligação das vendas do mês, guardadas em `forja_motor_rascunhos`) roda depois da aprovação
+ * mesmo com o envio desligado e nunca grava por cima de preço, quantidade, título ou estoque.
+ * Sem executor (a aprovação é o fim): `responder_cliente`.
  */
 final class ExecutorDeAcoes
 {
@@ -54,6 +60,14 @@ final class ExecutorDeAcoes
         RascunhoDeCompraAcao::ACAO => RascunhoDeCompraAcao::class,
         LembrarAntesVencimentoAcao::ACAO => LembrarAntesVencimentoAcao::class,
         MensagemAPessoaAcao::ACAO  => MensagemAPessoaAcao::class,
+        // Onda D: as fontes que eram só revisão passam a deixar a ação pronta no cartão.
+        LembrarTituloGrandeAcao::ACAO       => LembrarTituloGrandeAcao::class,
+        PedirProrrogacaoAcao::ACAO          => PedirProrrogacaoAcao::class,
+        AvisarContadorCertificadoAcao::ACAO => AvisarContadorCertificadoAcao::class,
+        AvisarContadorNfeAcao::ACAO         => AvisarContadorNfeAcao::class,
+        PropostaDePrecoOrcamentoAcao::ACAO  => PropostaDePrecoOrcamentoAcao::class,
+        PropostaDePrecoProdutoAcao::ACAO    => PropostaDePrecoProdutoAcao::class,
+        ListaDeLigacaoAcao::ACAO            => ListaDeLigacaoAcao::class,
     ];
 
     /** Fecham a tarefa sem mandar nada, mas também sem erro. */
@@ -85,7 +99,7 @@ final class ExecutorDeAcoes
      */
     public static function mandaMensagem(?AcaoExecutavel $acao): bool
     {
-        return $acao !== null && ($acao->chegaAoCliente() || $acao instanceof MensagemAPessoaAcao);
+        return $acao !== null && ($acao->chegaAoCliente() || $acao instanceof AcaoAPessoa);
     }
 
     /**
@@ -169,7 +183,7 @@ final class ExecutorDeAcoes
                 if ($this->recebeuHaPouco($businessId, (int) $tarefa->id, $clienteId)) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'bloqueada_limite', 'motivo' => sprintf('O cliente já recebeu mensagem do motor nas últimas %d h.', self::intervaloHoras())], $userId);
                 }
-            } elseif ($acao instanceof MensagemAPessoaAcao) {
+            } elseif ($acao instanceof AcaoAPessoa) {
                 // Fornecedor, funcionário ou parceiro: o texto aprovado, a chave do tipo e o horário.
                 $erro = $this->comOTextoAprovado($preparado, $recibo);
                 if ($erro !== null) {
@@ -189,6 +203,10 @@ final class ExecutorDeAcoes
                 }
             }
 
+            if ($acao instanceof RascunhoDoGerente) {
+                // O rascunho que o cartão mostrou na aprovação: se os números mudaram, guarda o de hoje e diz.
+                $preparado['aprovado_hash'] = isset($recibo['contexto']['preparado_hash']) ? (string) $recibo['contexto']['preparado_hash'] : null;
+            }
             $resultado = app(ContextoEmpresa::class)->comEmpresa($businessId, fn () => $acao->executar($businessId, $tarefa, $preparado));
 
             return $this->fechar($businessId, $tarefa, $preparado, $resultado, $userId);
@@ -346,6 +364,7 @@ final class ExecutorDeAcoes
             'canal'       => $resultado['canal'] ?? ($preparado['canal'] ?? null),
             'requisicoes' => $resultado['requisicoes'] ?? null,
             'recados'     => $resultado['recados'] ?? null,
+            'rascunho_id' => $resultado['rascunho_id'] ?? null,
             'por'         => $userId,
             'em'          => $agora->toIso8601String(),
         ], fn ($v) => $v !== null);

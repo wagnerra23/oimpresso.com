@@ -210,7 +210,7 @@ Dado uma tarefa de repor estoque aprovada, com o envio desligado, quando o execu
 Status: 🧪 (`MotorExecucaoTest.php`)
 
 ## UC-MOTOR-59 · Ação só interna termina na aprovação
-Dado uma tarefa aprovada de revisão (ex.: furo de caixa), quando o executor roda, devolve `sem_executor` e não grava nada; revisar_*, renovar_certificado, corrigir_nfe_rejeitada, revisar_vendas_mes e lembrar_titulo_grande não têm executor.
+Dado uma tarefa aprovada sem executor (`responder_cliente`), quando o executor roda, devolve `sem_executor` e não grava nada. Desde a onda D, as antigas revisões (furo de caixa, certificado, NF-e rejeitada, vendas do mês, margem, preço do produto e título grande) têm ação: UC-MOTOR-320 a 329.
 Status: 🧪 (`MotorExecucaoTest.php`)
 
 ## UC-MOTOR-60 · Título já pago ou cliente que não quer receber dispensa a mensagem
@@ -864,3 +864,43 @@ Status: 🧪 (`MotorEmailEAgendaTest.php`)
 ## UC-MOTOR-279 · Só o dono conecta e desconecta; desconectar apaga tudo; empresas isoladas
 Conectar, voltar do provedor, desconectar e mudar o aviso passam pela checagem de dono: quem não é dono, ou é dono de outra empresa, recebe 403 e a seção nem aparece. Desconectar apaga os tokens, os e-mails e os compromissos guardados. A conta, os e-mails e os cartões de uma empresa nunca aparecem na outra, mesmo com o mesmo e-mail de contato.
 Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-320 · Título grande vencendo vira lembrete educado ao cliente, com as travas da cobrança
+O cartão do título grande (vence em até 3 dias) mostra o lembrete exato antes do vencimento: cliente, celular com os 4 últimos dígitos, cada título com número, data e valor, e o total. Pago ou vencido sai do texto; nada em aberto = nada a mandar. Aprovado com o envio ao cliente ligado, só sai se a ação estiver na lista `envio_cliente_acoes` (fora dela fica pronta e nada sai); na lista, sai uma vez, com o texto aprovado, no horário comercial. Cliente que não quer receber e título de outra empresa não viram mensagem.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-321 · Furo de caixa vira pedido de prorrogação ao fornecedor do maior pagamento
+O cartão do furo mostra o recado exato ao fornecedor do maior pagamento do furo que tem celular no cadastro (o maior sem celular é pulado): valor, vencimento e a nova data pedida (vencimento + `pedir_prorrogacao_dias`, padrão 15). O valor vem do sistema e não muda na edição. Só sai depois da aprovação com o hash do que o dono viu, com a chave de fornecedores ligada, uma vez, exatamente o texto aprovado (o editado pelo dono, se editou). Grupo de controle nunca executa; outra empresa não acha a tarefa nem o pagamento. Nenhum com celular: o cartão diz por quê.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-322 · Certificado vencendo vira recado ao contador
+O cartão do certificado A1 vencendo mostra o recado exato ao contador da empresa (parceiro com "contador" ou "contabilidade" no nome e com celular; com mais de um, o primeiro cadastrado, e o cartão conta os outros). Sai com a chave de parceiros ligada, depois da aprovação. Certificado já renovado = nada a mandar; sem contador no cadastro, o cartão diz como cadastrar. Cada empresa só lê o próprio certificado e fala com o próprio contador.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-323 · NF-e rejeitada vira recado ao contador com o motivo e o caminho da correção
+O cartão da nota rejeitada mostra o recado exato ao contador: a nota, o valor, o código e o motivo da SEFAZ e o que costuma resolver (pelo código: duplicidade, campo fora do padrão, inscrição estadual, uso denegado, NCM; erro no envio pede conferir internet e certificado). O motor nunca retransmite nem toca na nota. Nota autorizada depois (nova emissão da mesma venda) = nada a mandar. A empresa não lê a nota da outra.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-324 · Margem do orçamento vira proposta de preço novo, sem mexer no orçamento
+O cartão mostra a proposta exata: como está (subtotal, desconto, preço final, custo previsto, margem), o subtotal que chega à margem mínima, quanto sobe e, quando o desconto basta, baixar o desconto como outra saída. Aprovada, a proposta fica guardada em `forja_motor_rascunhos` (uma vez por cartão) e o orçamento continua com o mesmo preço: quem muda é o usuário, no orçamento. Orçamento fechado, já repreçado ou de outra empresa = nada a propor.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-325 · Produto vendido abaixo do custo vira proposta de preço, sem mexer no cadastro
+O cartão mostra o custo e o preço cadastrados de hoje, as vendas abaixo do custo e o preço sugerido (custo ÷ (1 − margem mínima), arredondado para cima no centavo). Se o preço cadastrado já cobre, o rascunho diz que o prejuízo veio do desconto e até onde ele pode ir. Aprovada, a proposta fica guardada e o cadastro não muda. Produto de outra empresa não é lido.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-326 · Vendas do mês abaixo do esperado viram lista de clientes para ligar
+O cartão mostra a lista exata: os clientes que mais compraram nos 90 dias antes do período e não compraram desde então (sem o cliente balcão, sem quem já voltou, só vendas finalizadas da empresa), com quanto compraram e a última compra, sem telefone no texto. Aprovada, a lista fica guardada para a equipe; nada vai a cliente, mesmo com o envio ligado. Ninguém parado = nada a guardar.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-327 · O rascunho aprovado é o que o dono viu
+Aprovar com o hash de um rascunho diferente do de agora é recusado ("confira de novo"). Se os números mudam entre a aprovação e a rodada, o rascunho guardado é o de hoje e o resultado diz que mudou. Grupo de controle nunca executa; outra empresa não acha a tarefa e nada é guardado.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-328 · O cartão mostra o rascunho só para ler; a tela dona lê a proposta pelo contrato
+No cartão, o rascunho interno aparece inteiro, sem edição, com "nada sai da empresa"; o botão diz "Aprovar e guardar o rascunho" e o próximo passo diz que quem aplica é o usuário. Depois, o estado fica "Feito" com o próximo passo na tela de origem. O recado que nasce de uma fonte mostra para quem vai (contador, fornecedor), a chave do tipo da pessoa e os valores travados. O contrato `RascunhosDoGerente` entrega só leitura, só da própria empresa, só os abertos.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-329 · Travas que valem para as sete ações
+Recado (fornecedor, contador) nunca fica em "faz e me avisa"; o lembrete do título grande também não, enquanto estiver fora da lista de envio. As sete ações estão no executor; nenhuma fala com a SEFAZ, com o módulo fiscal ou com um canal direto, e nenhum rascunho grava por cima de preço, quantidade, título ou estoque: o único lugar onde ele escreve é `forja_motor_rascunhos`. Sem executor sobrou só `responder_cliente`.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)

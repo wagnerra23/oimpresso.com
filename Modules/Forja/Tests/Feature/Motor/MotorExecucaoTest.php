@@ -404,14 +404,16 @@ it('UC-MOTOR-58 · rascunho de compra roda com o envio desligado, sem fornecedor
 });
 
 it('UC-MOTOR-59 · ação só interna não tem executor: a aprovação é o fim e nada é gravado', function () {
-    $t = execMotorAprovar(execMotorTarefa(1, 'revisar_furo_caixa', 'empresa', []));
+    $t = execMotorAprovar(execMotorTarefa(1, 'responder_cliente', 'cliente:10', []));
 
     $r = execMotorRodar(1, $t);
 
     expect($r['status'])->toBe('sem_executor');
     expect($t->refresh()->getAttribute('executada_em'))->toBeNull();
     expect($t->getAttribute('preparado'))->toBeNull();
-    expect(ExecutorDeAcoes::tipos())->not->toContain('revisar_furo_caixa')->not->toContain('renovar_certificado')->not->toContain('lembrar_titulo_grande');
+    // Onda D: as revisões ganharam ação; sem executor sobrou só a resposta ao cliente.
+    expect(ExecutorDeAcoes::tipos())->not->toContain('responder_cliente')
+        ->toContain('revisar_furo_caixa')->toContain('renovar_certificado')->toContain('lembrar_titulo_grande');
 });
 
 it('UC-MOTOR-60 · título já pago ou cliente que pediu para não receber: tarefa dispensada, nada enviado', function () {

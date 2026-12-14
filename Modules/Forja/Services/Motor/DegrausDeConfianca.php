@@ -14,7 +14,7 @@ use Modules\Forja\Entities\Motor\DegrauMudanca;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
-use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
+use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
 
 /**
  * Degraus de confiança do dono por tipo de tarefa (onda B, UC-MOTOR-185 a 188).
@@ -105,7 +105,7 @@ class DegrausDeConfianca
     public function podeFazerSozinho(string $acao): bool
     {
         $executavel = $this->executor->acao($acao);
-        if ($executavel === null || $executavel instanceof MensagemAPessoaAcao) {
+        if ($executavel === null || $executavel instanceof AcaoAPessoa) {
             return false;
         }
 

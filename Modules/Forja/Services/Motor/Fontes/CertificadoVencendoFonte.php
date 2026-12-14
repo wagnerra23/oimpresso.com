@@ -119,6 +119,43 @@ final class CertificadoVencendoFonte implements FonteDeTarefas
         ];
     }
 
+    /**
+     * O certificado como está agora, para a ação do cartão (aviso ao contador) reler antes de
+     * preparar. Null = não está mais ativo nesta empresa (apagado, desativado ou de outra empresa).
+     * `renovado` = já existe outro certificado ativo com validade maior (a mesma regra do `medir`).
+     *
+     * @return array{certificado_id: int, valido_ate: string, cnpj_titular: ?string, renovado: bool}|null
+     */
+    public function situacao(int $businessId, int $certificadoId): ?array
+    {
+        if ($businessId <= 0 || $certificadoId <= 0 || ! Schema::hasTable('nfe_certificados') || ! Schema::hasColumn('nfe_certificados', 'valido_ate')) {
+            return null;
+        }
+        $colCnpj = $this->colunaCnpj();
+        $ativos = $this->ativos($businessId, $colCnpj);
+        $cert = null;
+        foreach ($ativos as $c) {
+            if ((int) $c->id === $certificadoId) {
+                $cert = $c;
+                break;
+            }
+        }
+        if ($cert === null) {
+            return null;
+        }
+        $validade = substr((string) $cert->valido_ate, 0, 10);
+        $cnpj = $colCnpj !== null ? trim((string) ($cert->{$colCnpj} ?? '')) : '';
+        $renovado = false;
+        foreach ($ativos as $outro) {
+            if ((int) $outro->id !== $certificadoId && substr((string) $outro->valido_ate, 0, 10) > $validade) {
+                $renovado = true;
+                break;
+            }
+        }
+
+        return ['certificado_id' => $certificadoId, 'valido_ate' => $validade, 'cnpj_titular' => $cnpj !== '' ? $cnpj : null, 'renovado' => $renovado];
+    }
+
     /** @return list<object> certificados ativos da empresa, por validade e id */
     private function ativos(int $businessId, ?string $colCnpj): array
     {
