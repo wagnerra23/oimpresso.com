@@ -746,10 +746,11 @@ it('UC-MOTOR-128 · as rotas novas existem e toda ação da tela passa pela chec
     }
 
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
-    foreach (['index', 'decidir', 'lote', 'envio', 'salvarRegraCliente', 'removerRegraCliente', 'salvarRegraEnvio', 'conversar'] as $metodo) {
+    foreach (['dadosDaTela', 'decidir', 'lote', 'envio', 'salvarRegraCliente', 'removerRegraCliente', 'salvarRegraEnvio', 'conversar'] as $metodo) {
         expect(preg_match('/public function '.$metodo.'\(.*?\n    \}/s', $src, $m))->toBe(1, "método {$metodo} sumiu");
         expect($m[0])->toContain('$this->empresaDoDono($request)');
     }
+    expect($src)->toContain("Inertia::render('Forja/Motor/Index', \$this->dadosDaTela(\$request))");
     // A tela não promete "nada é enviado" quando o envio está ligado.
     expect($src)->not->toContain("'envioLigado' => false")
         ->and($src)->not->toContain('Nada foi enviado ao cliente: o envio segue desligado.');
