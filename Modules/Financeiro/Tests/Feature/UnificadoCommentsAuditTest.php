@@ -37,9 +37,9 @@ defined('FIN_COMMENTS_MIGRATION') || define('FIN_COMMENTS_MIGRATION', __DIR__ . 
 describe('Comments + Audit — Backend Laravel (endpoints)', function () {
     it('UnificadoController tem 3 métodos: comments + addComment + auditTrail', function () {
         $src = file_get_contents(FIN_UNIFICADO_CONTROLLER);
-        expect($src)->toContain('public function comments(int $tituloId)');
+        expect($src)->toContain('public function comments(Request $request, int $tituloId)');
         expect($src)->toContain('public function addComment(Request $request, int $tituloId)');
-        expect($src)->toContain('public function auditTrail(int $tituloId)');
+        expect($src)->toContain('public function auditTrail(Request $request, int $tituloId)');
     });
 
     it('Tier 0: business_id da session em todos os 3 endpoints', function () {

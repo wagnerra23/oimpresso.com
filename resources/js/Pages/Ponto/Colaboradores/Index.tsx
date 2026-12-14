@@ -143,13 +143,13 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                 <table className="w-full text-sm">
                   <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                     <tr>
-                      <th className="text-left p-3 font-medium">Matrícula</th>
-                      <th className="text-left p-3 font-medium">Nome</th>
-                      <th className="text-left p-3 font-medium">CPF / PIS</th>
-                      <th className="text-left p-3 font-medium">Escala</th>
-                      <th className="text-center p-3 font-medium">Ponto</th>
-                      <th className="text-center p-3 font-medium">BH</th>
-                      <th className="text-right p-3 font-medium"></th>
+                      <th scope="col" className="text-left p-3 font-medium">Matrícula</th>
+                      <th scope="col" className="text-left p-3 font-medium">Nome</th>
+                      <th scope="col" className="text-left p-3 font-medium">CPF / PIS</th>
+                      <th scope="col" className="text-left p-3 font-medium">Escala</th>
+                      <th scope="col" className="text-center p-3 font-medium">Ponto</th>
+                      <th scope="col" className="text-center p-3 font-medium">BH</th>
+                      <th scope="col" className="text-right p-3 font-medium"><span className="sr-only">Ações</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -192,7 +192,7 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                         </td>
                         <td className="p-3 text-right">
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/ponto/colaboradores/${c.id}/edit`} className="text-xs">Config</Link>
+                            <Link href={`/ponto/colaboradores/${c.id}/edit`} aria-label={`Configurar ponto de ${c.nome}`} className="text-xs">Config</Link>
                           </Button>
                         </td>
                       </tr>

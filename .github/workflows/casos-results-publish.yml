@@ -79,7 +79,11 @@ jobs:
             # tenha passado, precisa do XML. Exigir `success` confundia "a lane passou" com
             # "este UC passou". A defesa contra mentira continua onde sempre esteve — o G-7
             # (`Status MENTE` / `SEM PROVA`) confronta o ✅ declarado com o veredito real.
-            rids=$(gh run list --workflow="$wf" --branch main --limit 12 \
+            # JANELA 40 (era 12): desde 2026-12-07 o e2e-gate também roda em push no main, só com
+            # e2e/usabilidade-tarefas e SEM o artifact casos-test-results. Com 12, um dia de muitos
+            # merges empurrava o run agendado (o que tem o manifesto) para fora da janela. O laço
+            # abaixo já pula run sem artifact; a janela só precisa alcançar o agendado.
+            rids=$(gh run list --workflow="$wf" --branch main --limit 40 \
                      --json databaseId,conclusion \
                      --jq '[.[]|select(.conclusion=="success" or .conclusion=="failure")|.databaseId]|.[]' \
                    2>/dev/null || true)

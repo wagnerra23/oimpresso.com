@@ -69,8 +69,8 @@ class PacienteDossieController extends Controller
         // ADR 0470 D6: esta é a página da associada — abas Dados · Mensalidade · Autorizações · Portal ·
         // Documentos · Saúde. Mensalidade lida do Financeiro; o portal só diz até quando o link vale.
         $mensalidades = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class);
-        $portalAte = \Modules\Associacoes\Entities\PortalAssociada::query()->where('business_id', $biz)
-            ->where('associada_id', (int) $a->id)->whereNull('revogado_em')->where('expires_at', '>', now())->max('expires_at');
+        // Até quando vale o link do app (o link antigo da área saiu em 2026-12-05).
+        $portalAte = app(\Modules\Associacoes\Services\LinkDoAppDaAssociada::class)->validoAte($biz, [(int) $a->contact_id])[(int) $a->contact_id] ?? null;
         $pode = (bool) ($u->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $u->can('superadmin'));
 
         return Inertia::render('Associacoes/Paciente', [
@@ -125,7 +125,29 @@ class PacienteDossieController extends Controller
             // módulo dono, com a permissão dele e a autorização do próprio associado.
             'aceite_pendente' => ! ($autorizacoes[Consentimentos::ASSOCIADA] ?? false),
             'abas' => app(FichaDoAssociado::class)->abas($a, $u, $biz, $liberado),
+            // US-ASSOC-012: pedidos de direito pelo motor de processos (modelo com checklist e o documento
+            // do site). US-ASSOC-013: só a situação da conferência do laudo ("6 de 7"), nunca o laudo.
+            'pedidos_de_direito' => Inertia::defer(fn () => $this->pedidosDeDireito($biz, $a), 'motor'),
+            'laudo_conferencia' => Inertia::defer(fn () => [
+                'itens' => \Modules\Associacoes\Services\ConferenciaDoLaudoDaAssociada::ITENS,
+                'situacao' => app(\Modules\Associacoes\Services\ConferenciaDoLaudoDaAssociada::class)->situacao($biz, (int) $a->id),
+            ], 'motor'),
         ]);
+    }
+
+    /** @return array{modelos: list<array<string, mixed>>, pedidos: list<array<string, mixed>>} */
+    private function pedidosDeDireito(int $biz, Associada $a): array
+    {
+        $motor = app(\Modules\Associacoes\Services\MotorDeProcessos::class);
+
+        return [
+            'modelos' => \Modules\Associacoes\Entities\ProcessoModelo::query()->where('business_id', $biz)
+                ->where('categoria', 'direito')->where('ativo', true)->orderBy('nome')->get(['id', 'nome', 'modelo_url'])
+                ->map(fn ($m) => ['id' => (int) $m->id, 'nome' => (string) $m->nome, 'modelo_url' => $m->modelo_url])->values()->all(),
+            'pedidos' => \Modules\Associacoes\Entities\Processo::query()->where('business_id', $biz)
+                ->where('associada_id', (int) $a->id)->with('modelo')->orderByDesc('id')->get()
+                ->map(fn ($p) => $motor->paraTela($p))->values()->all(),
+        ];
     }
 
     /**

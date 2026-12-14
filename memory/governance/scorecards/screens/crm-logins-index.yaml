@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Logins/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Logins/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Lista só leitura dos logins do portal com busca e filtro de contato; toda escrita vai à tela clássica. Gaps com backend/rota: sim (marcados exige)."
+dimensoes: { density: 80, discoverability: 72, speed_to_task: 70, error_recovery: 72, cognitive_load: 80, aesthetic_usability: 76, affordance: 64, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 80, i18n_ptbr: 86, performance_perceived: 86, information_hierarchy: 76, microcopy: 76, internal_consistency: 72, preflight_conformance: 82 }
+gaps:
+  - dim: "Affordance"
+    best_of_class: "GitHub (editar abre o registro certo)"
+    fix: "Editar login em cada linha leva à lista clássica inteira, sem o login escolhido. Link com o id ou edição em gaveta (exige rota)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Linear (rótulo no vocabulário do usuário)"
+    fix: "Designação é tradução literal de designation. Cargo."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Internal-consistency"
+    best_of_class: "Shopify Polaris (um molde de lista no módulo inteiro)"
+    fix: "Card cru, diferente de Leads. Migrar para CrmFiltros e CrmCartao."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

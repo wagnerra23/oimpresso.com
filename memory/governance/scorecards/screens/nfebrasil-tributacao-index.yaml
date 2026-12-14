@@ -6,14 +6,14 @@ screen: NfeBrasil/Tributacao/Index
 path: resources/js/Pages/NfeBrasil/Tributacao/Index.tsx
 archetype: list
 persona: eliana
-nota: 82
+nota: 83
 nivel: "Advanced"
-baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Hub tributacao bem orquestrado: templates por setor, config pendente em destaque, gate emissao-automatica com Switch, tabela regras NCM, diagrama de prioridade cascade; banner success tokenizado (#2666) — charter ok, confirm() nativo persiste."
-dimensoes: { density: 84, discoverability: 84, speed_to_task: 84, error_recovery: 74, cognitive_load: 82, aesthetic_usability: 82, affordance: 84, brand_confidence: 82, mobile_fit: 74, a11y_wcag: 78, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 86, microcopy: 82, internal_consistency: 84, preflight_conformance: 80 }
+source: regrade-ux-fiscal-2026-12-06
+graded_at: "2026-12-06"
+resumo: 'Regrade 2026-12-06 (UX Fiscal): aplicar template e remover regra saíram do confirm() nativo para o diálogo do DS, com texto que diz o que muda (configuração substituída, regras por NCM mantidas; remoção volta para a próxima regra da ordem de prioridade). Testes UC-NFTR-78 reescritos para o diálogo, mordida por mutação provada. Falta para 97,5: tabela de 9 colunas não empilha abaixo de md; nenhuma busca/filtro na lista de regras.'
+dimensoes: { density: 84, discoverability: 84, speed_to_task: 84, error_recovery: 82, cognitive_load: 82, aesthetic_usability: 82, affordance: 84, brand_confidence: 82, mobile_fit: 74, a11y_wcag: 78, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 86, microcopy: 84, internal_consistency: 86, preflight_conformance: 80 }
 gaps:
   - dim: "Error-recovery"
     best_of_class: "Stripe (acao destrutiva/substituir via Dialog)"

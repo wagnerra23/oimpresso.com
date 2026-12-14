@@ -136,7 +136,7 @@ test('a rota renderiza Backup/Index com as props que a tela consome', function (
 });
 
 // UC-BKP-01 — a lista vem do mais novo pro mais velho, e so .zip
-test('a lista vem do mais novo pro mais velho e ignora quem nao e zip', function () {
+test('UC-BKP-01 · a lista vem do mais novo pro mais velho e ignora quem nao e zip', function () {
     Storage::disk('local')->put($this->pasta.'/lixo.txt', 'nao-e-backup');
 
     $backups = backupListaDeferida($this);
@@ -147,7 +147,7 @@ test('a lista vem do mais novo pro mais velho e ignora quem nao e zip', function
 });
 
 // UC-BKP-01 — a origem sai do ARQUIVO, nao do config (anti-hook do charter)
-test('origem e derivada da hora do arquivo, nao do cron parseado', function () {
+test('UC-BKP-01 · origem e derivada da hora do arquivo, nao do cron parseado', function () {
     $backups = backupListaDeferida($this);
 
     $porNome = collect($backups)->keyBy('file_name');
@@ -156,7 +156,7 @@ test('origem e derivada da hora do arquivo, nao do cron parseado', function () {
 });
 
 // UC-BKP-02 — ver que o backup esta no mesmo servidor
-test('destino local marca remoto=false e aponta a pasta dentro de public/uploads', function () {
+test('UC-BKP-02 · destino local marca remoto=false e aponta a pasta dentro de public/uploads', function () {
     $page = backupPage($this);
 
     expect($page['props']['destino']['remoto'])->toBeFalse();

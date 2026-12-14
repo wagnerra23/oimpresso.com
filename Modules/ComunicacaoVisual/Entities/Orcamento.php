@@ -33,6 +33,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null    $vendedor_id
  * @property string      $data_emissao
  * @property string|null $data_validade
+ * @property string|null $data_prazo        prazo de entrega prometido ao cliente; passa para a OS (CR-EXT-08)
  * @property string      $status            rascunho|enviado|aprovado|recusado|expirado
  * @property float       $subtotal
  * @property float       $desconto
@@ -59,7 +60,7 @@ class Orcamento extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'total', 'subtotal', 'data_validade'])
+            ->logOnly(['status', 'total', 'subtotal', 'data_validade', 'data_prazo'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('comvis.orcamento');
@@ -75,6 +76,7 @@ class Orcamento extends Model
         'vendedor_id',
         'data_emissao',
         'data_validade',
+        'data_prazo',
         'status',
         'subtotal',
         'desconto',
@@ -92,6 +94,7 @@ class Orcamento extends Model
         'vendedor_id'      => 'integer',
         'data_emissao'     => 'date',
         'data_validade'    => 'date',
+        'data_prazo'       => 'date',
         'subtotal'         => 'decimal:2',
         'desconto'         => 'decimal:2',
         'extras'           => 'decimal:2',

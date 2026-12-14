@@ -38,7 +38,7 @@ test('LedgerTab.tsx — filtros: range datas + format 1/2/3 + location', functio
         ->toContain('Todos');
 });
 
-test('LedgerTab.tsx — resumo período + resumo geral all-time', function () {
+test('UC-CSHW-01 · LedgerTab.tsx — resumo período + resumo geral all-time', function () {
     $tsxPath = __DIR__ . '/../../../../resources/js/Pages/Cliente/_show/LedgerTab.tsx';
     $contents = file_get_contents($tsxPath);
 

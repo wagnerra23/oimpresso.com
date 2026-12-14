@@ -64,8 +64,10 @@ class HandleInertiaRequests extends Middleware
 
         return array_merge(parent::share($request), [
             // Marca da pele (US-ASSOC-017): 'vivafibro' depois da entrada VivaFibro; senão a do sistema.
-            // Preguiçosa: a entrada VivaFibro grava a marca na sessão no próprio controller.
-            'marca' => fn () => $request->hasSession() && $request->session()->get('marca') === 'vivafibro' ? 'vivafibro' : 'oimpresso',
+            // Preguiçosa: a entrada VivaFibro grava a marca na sessão no próprio controller. Em
+            // app.vivafibro.com.br a marca vem do endereço (config uniafibro.apps), então sobrevive ao logout.
+            'marca' => fn () => \App\Support\Uniafibro\MarcaDoApp::doHost($request->getHost()) === 'vivafibro'
+                || ($request->hasSession() && $request->session()->get('marca') === 'vivafibro') ? 'vivafibro' : 'oimpresso',
             'auth' => [
                 'user' => $user ? [
                     'id'                    => $user->id,
@@ -160,11 +162,13 @@ class HandleInertiaRequests extends Middleware
                 // `prototipo-ui/_cowork-export-2026-05-15/data.jsx`.
                 // ADR 0475 (U1): no espaço da associação os atalhos de ERP não aparecem — decidido pelo
                 // usuário (a empresa dele), porque no 1º pedido depois do login a sessão ainda não tem empresa.
-                'shortcuts' => fn () => $user && app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user) !== null
+                // Pedido [W] 2026-12-08: pelo endereço com a marca (app.vivafibro.com.br) também não.
+                'shortcuts' => fn () => $user && (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user) !== null
+                        || \App\Support\Uniafibro\RecorteDaMarca::doHost($request->getHost()) !== null)
                     ? ['ia' => false, 'tarefas' => false, 'atendimento' => false]
                     : ($user && $businessId ? $this->sidebarShortcuts((int) $businessId) : null),
-                // Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Só aparece quando a
-                // empresa tem o VozDoCliente e o usuário pode relatar — ver vozDoClienteAtivo().
+                // Botão "Reclamar ou sugerir" do AppShellV2 — de todo usuário logado (ADR 0495),
+                // só some sem o módulo instalado — ver vozDoClienteAtivo().
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
@@ -217,7 +221,37 @@ class HandleInertiaRequests extends Middleware
             // ou sem consent analytics). Frontend não lê — snippet vem do Blade
             // partial pra carregar cedo (evita race com hydration React).
             'clarity' => $this->clarityShare($request),
+            // Uso real das tarefas principais (config/usabilidade.php). `ligada` false
+            // = o coletor nem é baixado no navegador. Só o mapa tarefa→telas desce.
+            'usabilidade' => fn () => $this->usabilidadeShare($request),
         ]);
+    }
+
+    /**
+     * Coleta de uso real (config/usabilidade.php): ligada só com a chave ligada,
+     * usuário autenticado com empresa na sessão e que não seja interno
+     * (superadmin/user_oimpresso — mesma regra da ADR 0191 §5).
+     *
+     * @return array{ligada: bool, tarefas: array<string, list<string>>}
+     */
+    protected function usabilidadeShare(Request $request): array
+    {
+        $desligada = ['ligada' => false, 'tarefas' => []];
+        if (! config('usabilidade.telemetria.ligada')) {
+            return $desligada;
+        }
+        $user = $request->user();
+        if (! $user || ! $request->hasSession() || ! $request->session()->get('user.business_id')) {
+            return $desligada;
+        }
+        if (in_array($user->user_type ?? null, ['superadmin', 'user_oimpresso'], true)) {
+            return $desligada;
+        }
+
+        return [
+            'ligada'  => true,
+            'tarefas' => array_map('array_values', (array) config('usabilidade.tarefas', [])),
+        ];
     }
 
     /**
@@ -582,12 +616,11 @@ class HandleInertiaRequests extends Middleware
     /**
      * O botão "Reclamar ou sugerir" aparece para este usuário nesta empresa?
      *
-     * Três portões, todos no servidor (o cliente só recebe o booleano):
-     *  1. a rota de gravação existe — módulo VozDoCliente instalado e ativo;
-     *  2. a empresa tem `vozdocliente_module` no pacote (a MESMA chave do
-     *     `Modules\VozDoCliente\...\DataController`; superadmin passa, como lá);
-     *  3. o usuário pode relatar (`vozdocliente.reportar` ou superadmin) — o
-     *     mesmo critério do `StoreSinalRequest::authorize()`.
+     * Desde a ADR 0495 (US-VOZDOCLIENTE-005, [W] 2026-12-11) o botão é de todo usuário
+     * logado de toda empresa: abrir chamado não depende de pacote nem de permissão. Resta um
+     * portão, no servidor: a rota de gravação existe (módulo VozDoCliente instalado e ativo).
+     * Até 2026-12-11 havia mais dois — `vozdocliente_module` no pacote e a permissão
+     * `vozdocliente.reportar` — e o resultado medido em produção foi nenhuma empresa com o botão.
      *
      * Falha técnica esconde o botão (false): é funcionalidade nova, e botão que
      * leva a 403 é pior do que botão ausente.
@@ -603,15 +636,10 @@ class HandleInertiaRequests extends Middleware
                 return false;
             }
 
-            if (! ($user->can('superadmin') || $user->can('vozdocliente.reportar'))) {
-                return false;
-            }
-
-            return (bool) app(ModuleUtil::class)->hasThePermissionInSubscription(
-                $businessId,
-                'vozdocliente_module',
-                'superadmin_package'
-            );
+            // ADR 0495 (US-VOZDOCLIENTE-005): o botão aparece para todo usuário logado de toda
+            // empresa — abrir chamado não depende de pacote nem de permissão. Só some se o módulo
+            // não estiver instalado (sem a rota de gravação, o botão levaria a 404).
+            return $businessId > 0;
         } catch (\Throwable $e) {
             return false;
         }

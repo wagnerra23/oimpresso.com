@@ -9,7 +9,7 @@ use LogicException;
 /**
  * Medicamento em uso (med_medicamentos · US-MED-001). Registro do que o paciente usa — o
  * oimpresso NÃO prescreve nem calcula dose (ADR 0461 D6). Não se apaga: fica suspenso.
- * `origem = memed` e `prescricao_externa_id` ficam para a US-MED-002 (planejada).
+ * `origem = memed` e `prescricao_externa_id` vêm da receita pela Memed (US-MED-002, `ReceitaController`, atrás da flag).
  *
  * @property int                             $id
  * @property int                             $business_id

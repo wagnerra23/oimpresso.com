@@ -71,79 +71,47 @@ function LinhasItens({ linhas, local, destino, onQtd, onLote, onRemove, verPreco
   if (!linhas.length) {
     return <div className="est-vazio">Nenhum produto lançado. Use a busca acima — cada produto entra como uma linha.</div>;
   }
-  return (
-    <table className="est-itens">
-      <thead>
-        <tr>
-          <th>Produto</th>
-          {lote && <th>Lote e validade</th>}
-          <th className="num">Quantidade</th>
-          <th>Efeito no saldo</th>
-          {verPreco && <th className="num">Custo unitário</th>}
-          {verPreco && <th className="num">Subtotal</th>}
-          <th className="num">Remover</th>
-        </tr>
-      </thead>
-      <tbody>
-        {linhas.map((l) => {
-          const p = D.acharProd(l.sku);
-          const lotes = lote ? D.lotesDo(p, local) : [];
-          const oLote = lotes.find((x) => x.lote === l.lote);
-          const fisico = oLote ? oLote.qtd : D.saldo(p, local);
-          const res = oLote ? 0 : D.reservado(p, local);
-          const disp = Math.max(0, fisico - res);
-          const estoura = l.qtd > disp;
-          const faltaLote = lote && lotes.length > 0 && !l.lote;
-          const vencido = oLote && D.dias(oLote.val, D.HOJE) < 0;
-          const dFis = D.saldo(p, local), dDest = destino ? D.saldo(p, destino) : 0;
-          return (
-            <tr key={l.sku} className={estoura || faltaLote ? "erro" : ""}>
-              <td>
-                <b>{p.nome}</b>
-                <small>{p.sku} · físico {D.fmtQtd(fisico)}{res ? " · reservado " + D.fmtQtd(res) : ""} · disponível {D.fmtQtd(disp)} {p.un}</small>
-                {estoura && <em className="est-erro">Acima do disponível — reserva de venda/OS não pode ser consumida (INV-4).</em>}
-                {faltaLote && <em className="est-erro">Produto controlado por lote: escolha o lote.</em>}
-              </td>
-              {lote &&
-                <td>
-                  {lotes.length
-                    ? <select className="est-lote" value={l.lote || ""} aria-label={"Lote de " + p.nome}
-                        onChange={(e) => onLote(l.sku, e.target.value)}>
-                        <option value="">Selecione o lote...</option>
-                        {lotes.map((x) => <option key={x.lote} value={x.lote}>{x.lote} · val. {D.fmtData(x.val)} · {D.fmtQtd(x.qtd)} {p.un}{D.dias(x.val, D.HOJE) < 0 ? " (vencido)" : ""}</option>)}
-                      </select>
-                    : <span className="est-sem-lote">sem controle de lote</span>}
-                  {vencido && <em className="est-erro">Lote vencido — só ajuste anormal deve consumir.</em>}
-                </td>}
-              <td className="num">
-                <div className="est-qtd">
-                  <input type="number" min="0" step="any" value={l.qtd} aria-label={"Quantidade de " + p.nome}
-                    onChange={(e) => onQtd(l.sku, Number(e.target.value))} />
-                  <span>{p.un}</span>
-                </div>
-              </td>
-              <td>
-                <span className="est-delta">
-                  <b>{D.LOCAIS[local] ? D.LOCAIS[local].l : "origem"}</b>
-                  <span className="mono">{D.fmtQtd(dFis)} → {D.fmtQtd(dFis - l.qtd)}</span>
-                </span>
-                {destino &&
-                  <span className="est-delta ok">
-                    <b>{D.LOCAIS[destino].l}</b>
-                    <span className="mono">{D.fmtQtd(dDest)} → {D.fmtQtd(dDest + l.qtd)}</span>
-                  </span>}
-              </td>
-              {verPreco && <td className="num mono">{D.fmt(p.custo)}</td>}
-              {verPreco && <td className="num mono"><b>{D.fmt(p.custo * l.qtd)}</b></td>}
-              <td className="num">
-                <button type="button" className="est-x" onClick={() => onRemove(l.sku)} aria-label={"Remover " + p.nome}>✕</button>
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
+  const { DataGrid, Select, Input, Button } = DS();
+  if (!DataGrid) return null;
+  const colunas = [
+    { key: "prod", label: "Produto" },
+    ...(lote ? [{ key: "lote", label: "Lote e validade" }] : []),
+    { key: "qtd", label: "Quantidade", align: "right", width: "150px" },
+    { key: "efeito", label: "Efeito no saldo" },
+    ...(verPreco ? [{ key: "custo", label: "Custo unitário", align: "right", mono: true }, { key: "sub", label: "Subtotal", align: "right", mono: true }] : []),
+    { key: "rem", label: "Remover", align: "right", width: "90px" },
+  ];
+  const rows = linhas.map((l) => {
+    const p = D.acharProd(l.sku);
+    const lotes = lote ? D.lotesDo(p, local) : [];
+    const oLote = lotes.find((x) => x.lote === l.lote);
+    const fisico = oLote ? oLote.qtd : D.saldo(p, local);
+    const res = oLote ? 0 : D.reservado(p, local);
+    const disp = Math.max(0, fisico - res);
+    const estoura = l.qtd > disp;
+    const faltaLote = lote && lotes.length > 0 && !l.lote;
+    const vencido = oLote && D.dias(oLote.val, D.HOJE) < 0;
+    const dFis = D.saldo(p, local), dDest = destino ? D.saldo(p, destino) : 0;
+    return {
+      id: l.sku, state: estoura || faltaLote ? "urgent" : undefined,
+      cells: {
+        prod: <div><b>{p.nome}</b><small className="est-sub-cel">{p.sku} · físico {D.fmtQtd(fisico)}{res ? " · reservado " + D.fmtQtd(res) : ""} · disponível {D.fmtQtd(disp)} {p.un}</small>
+          {estoura && <em className="est-erro">Acima do disponível — reserva de venda/OS não pode ser consumida (INV-4).</em>}
+          {faltaLote && <em className="est-erro">Produto controlado por lote: escolha o lote.</em>}</div>,
+        lote: <div>{lotes.length
+            ? Select && <Select value={l.lote || ""} onChange={(e) => onLote(l.sku, e.target.value)}
+                options={[{ value: "", label: "Selecione o lote..." }, ...lotes.map((x) => ({ value: x.lote, label: x.lote + " · val. " + D.fmtData(x.val) + " · " + D.fmtQtd(x.qtd) + " " + p.un + (D.dias(x.val, D.HOJE) < 0 ? " (vencido)" : "") }))]} />
+            : <span className="est-sem-lote">sem controle de lote</span>}
+          {vencido && <em className="est-erro">Lote vencido — só ajuste anormal deve consumir.</em>}</div>,
+        qtd: <span className="est-qtd-ds">{Input && <Input type="number" value={String(l.qtd)} onChange={(e) => onQtd(l.sku, Number(e.target.value))} />}<span>{p.un}</span></span>,
+        efeito: <div><span className="est-delta"><b>{D.LOCAIS[local] ? D.LOCAIS[local].l : "origem"}</b><span className="mono">{D.fmtQtd(dFis)} → {D.fmtQtd(dFis - l.qtd)}</span></span>
+          {destino && <span className="est-delta ok"><b>{D.LOCAIS[destino].l}</b><span className="mono">{D.fmtQtd(dDest)} → {D.fmtQtd(dDest + l.qtd)}</span></span>}</div>,
+        custo: D.fmt(p.custo), sub: <b>{D.fmt(p.custo * l.qtd)}</b>,
+        rem: Button && <Button variant="ghost" size="sm" onClick={() => onRemove(l.sku)}>Remover</Button>,
+      },
+    };
+  });
+  return <DataGrid caption="Produtos do lançamento" columns={colunas} rows={rows} pagination={false} density="compact" />;
 }
 
 const semPermissao = (titulo, desc, onVoltar) => {
@@ -487,17 +455,19 @@ function F({ l, v, mono }) {
   return <div className="est-f"><label>{l}</label><span className={mono ? "mono" : ""}>{v}</span></div>;
 }
 
+// Atalho para outra tela: Button do DS + a frase do que se vê lá.
 function Links({ itens, onIr }) {
+  const { Button } = DS();
   return (
-    <div className="est-links">
-      {itens.map((k) => <button key={k.r} className="est-link-card" onClick={() => onIr(k.r)}><b>{k.l}</b><small>{k.s}</small><span>→</span></button>)}
+    <div className="est-links-ds">
+      {itens.map((k) => <div key={k.r}>{Button && <Button variant="ghost" size="sm" onClick={() => onIr(k.r)}>{k.l}</Button>}<small>{k.s}</small></div>)}
     </div>
   );
 }
 
 function DrawerAjuste({ a, papel, lote, onClose, onIr, onExcluir, aviso }) {
   const D = E();
-  const { Drawer, DrawerSection, Button, StatusBadge, Alert } = DS();
+  const { Drawer, DrawerSection, Button, StatusBadge, Alert, DataGrid } = DS();
   if (!Drawer) return null;
   const verPreco = D.can(papel, "preco");
   const total = D.totalItens(a.itens);
@@ -524,18 +494,8 @@ function DrawerAjuste({ a, papel, lote, onClose, onIr, onExcluir, aviso }) {
         </div>
       </DrawerSection>
       <DrawerSection title="Itens ajustados">
-        <table className="est-drw-tbl">
-          <thead><tr><th>Produto</th><th className="num">Qtd</th>{verPreco && <th className="num">Custo</th>}{verPreco && <th className="num">Subtotal</th>}</tr></thead>
-          <tbody>
-            {a.itens.map((i) => { const p = D.acharProd(i.sku); const lt = i.lote && D.lotesDo(p).find((x) => x.lote === i.lote); return (
-              <tr key={i.sku}>
-                <td><b>{p.nome}</b><small>{p.sku}{lote && i.lote ? " · lote " + i.lote + " · val. " + D.fmtData(lt && lt.val) : ""}</small></td>
-                <td className="num mono">{D.fmtQtd(i.qtd)} {p.un}</td>
-                {verPreco && <td className="num mono">{D.fmt(p.custo)}</td>}
-                {verPreco && <td className="num mono"><b>{D.fmt(p.custo * i.qtd)}</b></td>}
-              </tr>); })}
-          </tbody>
-        </table>
+        {DataGrid && <DataGrid caption="Itens" pagination={false} density="compact" columns={[{ key: "prod", label: "Produto" }, { key: "qtd", label: "Qtd", align: "right", mono: true }, ...(verPreco ? [{ key: "custo", label: "Custo", align: "right", mono: true }, { key: "sub", label: "Subtotal", align: "right", mono: true }] : [])]}
+          rows={a.itens.map((i) => { const p = D.acharProd(i.sku); const lt = i.lote && D.lotesDo(p).find((x) => x.lote === i.lote); return { id: i.sku, cells: { prod: { primary: p.nome, sub: p.sku + (lote && i.lote ? " · lote " + i.lote + " · val. " + D.fmtData(lt && lt.val) : "") }, qtd: D.fmtQtd(i.qtd) + " " + p.un, custo: D.fmt(p.custo), sub: <b>{D.fmt(p.custo * i.qtd)}</b> } }; })} />}
       </DrawerSection>
       {verPreco &&
         <DrawerSection title="Fecho">
@@ -561,7 +521,7 @@ function DrawerAjuste({ a, papel, lote, onClose, onIr, onExcluir, aviso }) {
 
 function DrawerTransferencia({ t, papel, lote, onClose, onAprovar, onEditar, onImprimir, onExcluir, onIr, aviso }) {
   const D = E();
-  const { Drawer, DrawerSection, Button, StatusBadge, Alert } = DS();
+  const { Drawer, DrawerSection, Button, StatusBadge, Alert, DataGrid } = DS();
   if (!Drawer) return null;
   const verPreco = D.can(papel, "preco");
   const sub = D.totalItens(t.itens);
@@ -591,18 +551,8 @@ function DrawerTransferencia({ t, papel, lote, onClose, onAprovar, onEditar, onI
           </div>
         </DrawerSection>
         <DrawerSection title="Itens">
-          <table className="est-drw-tbl">
-            <thead><tr><th>Produto</th><th className="num">Qtd</th>{verPreco && <th className="num">Custo</th>}{verPreco && <th className="num">Subtotal</th>}</tr></thead>
-            <tbody>
-              {t.itens.map((i) => { const p = D.acharProd(i.sku); const lt = i.lote && D.lotesDo(p).find((x) => x.lote === i.lote); return (
-                <tr key={i.sku}>
-                  <td><b>{p.nome}</b><small>{p.sku}{lote && i.lote ? " · lote " + i.lote + " · val. " + D.fmtData(lt && lt.val) : ""}</small></td>
-                  <td className="num mono">{D.fmtQtd(i.qtd)} {p.un}</td>
-                  {verPreco && <td className="num mono">{D.fmt(p.custo)}</td>}
-                  {verPreco && <td className="num mono"><b>{D.fmt(p.custo * i.qtd)}</b></td>}
-                </tr>); })}
-            </tbody>
-          </table>
+          {DataGrid && <DataGrid caption="Itens" pagination={false} density="compact" columns={[{ key: "prod", label: "Produto" }, { key: "qtd", label: "Qtd", align: "right", mono: true }, ...(verPreco ? [{ key: "custo", label: "Custo", align: "right", mono: true }, { key: "sub", label: "Subtotal", align: "right", mono: true }] : [])]}
+            rows={t.itens.map((i) => { const p = D.acharProd(i.sku); const lt = i.lote && D.lotesDo(p).find((x) => x.lote === i.lote); return { id: i.sku, cells: { prod: { primary: p.nome, sub: p.sku + (lote && i.lote ? " · lote " + i.lote + " · val. " + D.fmtData(lt && lt.val) : "") }, qtd: D.fmtQtd(i.qtd) + " " + p.un, custo: D.fmt(p.custo), sub: <b>{D.fmt(p.custo * i.qtd)}</b> } }; })} />}
         </DrawerSection>
         {verPreco &&
           <DrawerSection title="Totais">

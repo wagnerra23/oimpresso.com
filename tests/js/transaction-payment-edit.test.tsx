@@ -71,7 +71,7 @@ const props = {
 
 describe('TransactionPayment/Edit', () => {
   // UC-TPEDT-08 — com a entrada "" vinda do backend, a tela ainda monta o formulário
-  it('abre o formulário quando a lista de contas traz a entrada vazia do Blade', () => {
+  it('UC-TPEDT-08 · abre o formulário quando a lista de contas traz a entrada vazia do Blade', () => {
     render(<Edit {...(props as never)} />)
 
     expect(screen.getByText('Conta bancária')).not.toBeNull()

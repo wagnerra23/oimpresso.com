@@ -86,12 +86,39 @@ class DataController extends Controller
      * entregou as 4 telas Inertia. Cliques no sidebar davam 404.
      *
      * Estado novo: entry single top-level apontando pra /comunicacao-visual
-     * (rota nova em Routes/web.php → Inertia::render('ComunicacaoVisual/Index')
-     * stub que lista as 4 áreas como "em construção"). Quando Sprint 2 entregar
+     * (rota em Routes/web.php, que abre a tela ComunicacaoVisual/Index; na época um
+     * stub que listava as 4 áreas como "em construção"). Quando Sprint 2 entregar
      * as telas, ghosts podem voltar via attribute 'ghosts' canon ADR 0180.
      *
      * APIs /comunicacao-visual/api/* continuam ativas (Sprint 1 entrega).
      */
+    /**
+     * Abas que o usuário pode abrir, na ordem do trabalho da gráfica. Só entra a aba cuja tela o
+     * usuário passa no gate (a mesma permissão que o controller confere).
+     *
+     * @return list<array{key: string, label: string, href: string, icon: string}>
+     */
+    public static function abas(): array
+    {
+        $user = auth()->user();
+        $pode = fn (string ...$perms) => $user !== null && ($user->can('superadmin')
+            || collect($perms)->contains(fn ($p) => $user->can($p)));
+
+        $abas = [];
+        if ($pode('comvis.orcamento.view', 'comvis.os.view')) {
+            $abas[] = ['key' => 'orcamento', 'label' => 'Orçamento', 'href' => '/comunicacao-visual', 'icon' => 'calculator'];
+        }
+        if ($pode('comvis.os.view', 'comvis.os.update_status')) {
+            $abas[] = ['key' => 'ordens', 'label' => 'Ordens de serviço', 'href' => '/comunicacao-visual/ordens', 'icon' => 'clipboard-list'];
+            $abas[] = ['key' => 'agenda', 'label' => 'Agenda de instalação', 'href' => '/comunicacao-visual/agenda', 'icon' => 'calendar-days'];
+        }
+        if ($pode('comvis.material.manage')) {
+            $abas[] = ['key' => 'materiais', 'label' => 'Materiais e acabamentos', 'href' => '/comunicacao-visual/materiais', 'icon' => 'layers'];
+        }
+
+        return $abas;
+    }
+
     public function modifyAdminMenu(): void
     {
         $module_util = new ModuleUtil();
@@ -111,21 +138,22 @@ class DataController extends Controller
             return;
         }
 
-        $usuario_pode_ver = auth()->user()->can('superadmin')
-            || auth()->user()->can('comvis.orcamento.view')
-            || auth()->user()->can('comvis.os.view');
-
-        if (! $usuario_pode_ver) {
+        // UC-CVMENU-02: o item aparece para quem abre ao menos uma aba, e leva à primeira delas. Até 2026-12-14
+        // só entrava quem via orçamento ou OS: quem só cuidava do catálogo (comvis.material.manage) ou só
+        // mudava a etapa (comvis.os.update_status) ficava sem caminho no menu para a tela que podia abrir.
+        $abas = self::abas();
+        if ($abas === []) {
             return;
         }
+        $destino = $abas[0]['href'];
 
         $segmento_ativo = request()->segment(1) === 'comunicacao-visual';
 
         Menu::modify(
             'admin-sidebar-menu',
-            function ($menu) use ($segmento_ativo) {
+            function ($menu) use ($segmento_ativo, $abas, $destino) {
                 $menu->url(
-                    url('/comunicacao-visual'),
+                    url($destino),
                     'Comunicação Visual',
                     [
                         'icon'   => 'fa fas fa-print',
@@ -133,6 +161,9 @@ class DataController extends Controller
                         // group: legacy default → LEGACY_GROUP_MAP frontend
                         // mapeia pra 'producao' (vertical gráfica = produção).
                         'group'  => 'producao',
+                        // Abas do módulo (ADR 0180 · 0182): o sidebar e o ModuleTabs leem esta lista.
+                        // Até 2026-12-06 a Agenda não tinha caminho no menu (auditoria de uso, I1).
+                        'ghosts' => $abas,
                     ]
                 )->order(55);
             }

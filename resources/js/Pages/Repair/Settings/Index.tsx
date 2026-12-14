@@ -17,6 +17,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
@@ -127,9 +128,52 @@ function ligado(valor: unknown): boolean {
   return valor === 1 || valor === '1' || valor === true;
 }
 
-function Secao({ titulo, descricao, children }: { titulo: string; descricao: string; children: ReactNode }) {
+/** Rótulo de cada campo, na ordem da tela — alimenta o resumo de erros do topo de cada form. */
+const ROTULOS_FOLHA: Record<string, string> = {
+  job_sheet_prefix: 'Prefixo da folha',
+  default_status: 'Status padrão',
+  barcode_id: 'Etiqueta de código de barras',
+  barcode_type: 'Tipo de código de barras',
+  problem_reported_by_customer: 'Problema relatado pelo cliente',
+  product_condition: 'Condição do produto',
+  product_configuration: 'Configuração do produto',
+  repair_tc_condition: 'Termos e condições',
+  default_repair_checklist: 'Checklist padrão do reparo',
+  job_sheet_custom_field_1: 'Campo personalizado 1',
+  job_sheet_custom_field_2: 'Campo personalizado 2',
+  job_sheet_custom_field_3: 'Campo personalizado 3',
+  job_sheet_custom_field_4: 'Campo personalizado 4',
+  job_sheet_custom_field_5: 'Campo personalizado 5',
+};
+const ROTULOS_IMPRESSAO: Record<string, string> = {
+  customer_label: 'Rótulo do cliente',
+  client_id_label: 'Rótulo do código do cliente',
+  client_tax_label: 'Rótulo do documento fiscal',
+  label_width: 'Largura da etiqueta',
+  label_height: 'Altura da etiqueta',
+};
+
+/** Índice da página: a tela tem ~30 campos em 5 blocos e achar "largura da etiqueta" exigia rolar. */
+const INDICE = [
+  ['secao-folha', 'Folha de OS'],
+  ['secao-campos', 'Campos personalizados'],
+  ['secao-impressao', 'Impressão e etiqueta'],
+  ['secao-outras', 'Telas próprias'],
+] as const;
+
+function Secao({
+  titulo,
+  descricao,
+  children,
+  id,
+}: {
+  titulo: string;
+  descricao: string;
+  children: ReactNode;
+  id?: string;
+}) {
   return (
-    <Card>
+    <Card id={id} className="scroll-mt-4">
       <CardHeader>
         <CardTitle className="text-[13px] font-semibold">{titulo}</CardTitle>
         <p className="text-sm text-muted-foreground">{descricao}</p>
@@ -217,6 +261,16 @@ export default function RepairSettingsIndex({
         subtitle="Padrões da folha de OS e o que sai impresso na etiqueta"
       />
 
+      <nav aria-label="Seções desta página">
+        <Inline gap={2} wrap>
+          {INDICE.map(([ancora, rotulo]) => (
+            <Button key={ancora} variant="outline" size="sm" asChild>
+              <a href={`#${ancora}`}>{rotulo}</a>
+            </Button>
+          ))}
+        </Inline>
+      </nav>
+
       {consultaOsLink ? <LinkDoPortal link={consultaOsLink} /> : null}
 
       {/* ── 1 · Folha de OS ─────────────────────────────────────────────── */}
@@ -227,7 +281,8 @@ export default function RepairSettingsIndex({
         }}
         className="space-y-6"
       >
-        <Secao titulo="Folha de OS" descricao="Valores que toda nova folha assume por padrão.">
+        <ResumoDeErros erros={folha.errors} rotulos={ROTULOS_FOLHA} />
+        <Secao id="secao-folha" titulo="Folha de OS" descricao="Valores que toda nova folha assume por padrão.">
           <Grid fit="sm" gap={4}>
             <div className="min-w-0 space-y-1.5">
               <Label htmlFor="job_sheet_prefix">Prefixo da folha</Label>
@@ -352,6 +407,7 @@ export default function RepairSettingsIndex({
 
         {/* ── 2 · Campos personalizados ─────────────────────────────────── */}
         <Secao
+          id="secao-campos"
           titulo="Campos personalizados da folha"
           descricao="Sem rótulo, a coluna não aparece na listagem de folhas."
         >
@@ -377,6 +433,9 @@ export default function RepairSettingsIndex({
           <Button type="submit" disabled={folha.processing}>
             {folha.processing ? 'Salvando…' : 'Salvar configurações'}
           </Button>
+          <span role="status" className="text-sm text-success-fg">
+            {folha.recentlySuccessful ? 'Configurações salvas.' : ''}
+          </span>
           <span className="text-sm text-muted-foreground">
             Permissão: repair_module (assinatura) + admin do negócio
           </span>
@@ -391,7 +450,9 @@ export default function RepairSettingsIndex({
         }}
         className="space-y-6"
       >
+        <ResumoDeErros erros={impressao.errors as Record<string, string>} rotulos={ROTULOS_IMPRESSAO} />
         <Secao
+          id="secao-impressao"
           titulo="O que aparece na impressão"
           descricao="Rótulos e campos da folha de OS e da etiqueta. Gravado separadamente das configurações acima."
         >
@@ -468,11 +529,15 @@ export default function RepairSettingsIndex({
           <Button type="submit" disabled={impressao.processing}>
             {impressao.processing ? 'Salvando…' : 'Salvar impressão'}
           </Button>
+          <span role="status" className="text-sm text-success-fg">
+            {impressao.recentlySuccessful ? 'Impressão salva.' : ''}
+          </span>
         </Inline>
       </form>
 
       {/* ── 4 · O que mora em tela própria ───────────────────────────────── */}
       <Secao
+        id="secao-outras"
         titulo="Configurações em tela própria"
         descricao="Estes cadastros já têm tela dedicada — esta página não os duplica."
       >

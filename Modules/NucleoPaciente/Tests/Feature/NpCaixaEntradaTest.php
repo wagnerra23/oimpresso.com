@@ -179,3 +179,25 @@ it('US-NP-008 · UC-NPR-07: pacote adulterado é recusado com auditoria e não m
         ->assertSessionHasNoErrors(); // âncora: o íntegro passa
     expect($this->r99->refresh()->situacao)->toBe('aceito');
 });
+
+it('UC-NPR-08 · "Históricos recebidos" está no menu da SAÚDE só com o pacote e a permissão', function () {
+    $hrefs = function (): array {
+        \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
+        (new Nucleo())->modifyAdminMenu();
+
+        return collect((new \App\Services\LegacyMenuAdapter())->build())
+            ->mapWithKeys(fn ($i) => [(string) ($i['label'] ?? '') => [(string) parse_url((string) ($i['href'] ?? ''), PHP_URL_PATH), $i['group'] ?? null]])
+            ->all();
+    };
+
+    $this->actingAs($this->u99);
+    session(['user.business_id' => $this->b99]);
+    expect($hrefs()['Históricos recebidos'] ?? null)->toBe(['/nucleo-paciente/recebimentos', 'saude']);
+
+    $GLOBALS['np_cx_pacotes'][$this->b99] = [];
+    expect($hrefs())->not->toHaveKey('Históricos recebidos');
+
+    $GLOBALS['np_cx_pacotes'][$this->b99] = [Nucleo::PACOTE];
+    $this->actingAs($this->usuarioComPermissoes([F::PERM_ACESSO], $this->seededSupportClientTenant()));
+    expect($hrefs())->not->toHaveKey('Históricos recebidos');
+});

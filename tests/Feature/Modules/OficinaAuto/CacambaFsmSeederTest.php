@@ -42,15 +42,24 @@ beforeEach(function () {
     if (! Schema::hasTable('roles')) {
         $this->markTestSkipped('Tabela roles Spatie ausente — rode migrate primeiro');
     }
+    limparProcessosCacamba();
 });
 
-afterEach(function () {
-    // Limpa apenas processos criados pelo seeder OficinaAuto (key prefixadas com cacamba_)
+/**
+ * Apaga os processos caçamba dos dois tenants do arquivo (cascata manual: actions → stages → process).
+ *
+ * Roda ANTES e DEPOIS de cada teste. Só depois não bastava: a lane MySQL compartilha o banco entre
+ * arquivos e roda em ordem aleatória, e o `KanbanDragDropTest` (cenário cross-tenant, biz 99) semeia
+ * os mesmos 2 processos sem apagá-los. Quando ele vinha antes, o "rodar pra biz=1 NÃO cria pra
+ * biz=99" achava 2 processos que não eram dele (falhou no #12020 e no #12028, nenhum dos dois toca
+ * o seeder). A pré-condição "biz 99 limpo" passa a ser garantida aqui, não presumida.
+ */
+function limparProcessosCacamba(): void
+{
     SaleProcess::withoutGlobalScope(ScopeByBusiness::class)
         ->whereIn('key', ['cacamba_locacao', 'cacamba_manutencao'])
         ->whereIn('business_id', [BIZ_WAGNER_FSM, BIZ_FICTICIO_FSM])
         ->each(function (SaleProcess $p) {
-            // Cascata manual: actions → stages → process
             $stageIds = SaleProcessStage::where('process_id', $p->id)->pluck('id');
             $actionIds = SaleStageAction::whereIn('stage_id', $stageIds)->pluck('id');
             SaleStageActionRole::whereIn('action_id', $actionIds)->delete();
@@ -58,6 +67,10 @@ afterEach(function () {
             SaleProcessStage::whereIn('id', $stageIds)->delete();
             $p->delete();
         });
+}
+
+afterEach(function () {
+    limparProcessosCacamba();
 });
 
 it('cria 2 processos FSM (cacamba_locacao + cacamba_manutencao) per-business', function () {

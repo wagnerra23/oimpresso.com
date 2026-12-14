@@ -76,7 +76,7 @@ function AbaContagens({ papel, dense, dados, onAbrir, onNova, aviso }) {
 // ══════════ Drawer de contagem ══════════
 function DrawerContagem({ c, papel, onClose, onFechar, onIr, onContar, aviso }) {
   const D = E();
-  const { Drawer, DrawerSection, Button, StatusBadge, Alert } = DS();
+  const { Drawer, DrawerSection, Button, StatusBadge, Alert, DataGrid, Input } = DS();
   if (!Drawer) return null;
   const verPreco = D.can(papel, "preco");
   const div = D.divergencias(c);
@@ -100,26 +100,18 @@ function DrawerContagem({ c, papel, onClose, onFechar, onIr, onContar, aviso }) 
         estado={{ aberta: "Aberta", contando: "Contando", revisao: "Em revisão", fechada: "Ajuste aprovado", cancelada: "Cancelada" }[c.status] || "Contando"}
         bloqueios={faltam.length ? { "Fechar contagem": faltam.length + (faltam.length === 1 ? " item sem contagem" : " itens sem contagem") } : {}} /></div>}
       <DrawerSection title={podeContar ? "Linhas a contar" : "Linhas contadas"}>
-        <table className="est-drw-tbl">
-          <thead><tr><th>Produto</th><th className="num">Sistema</th><th className="num">Contado</th><th className="num">Diferença</th></tr></thead>
-          <tbody>
-            {c.itens.map((i, idx) => { const p = D.acharProd(i.sku); const dif = i.contado == null ? null : i.contado - i.sistema; return (
-              <tr key={i.sku + (i.lote || "")}>
-                <td><b>{p.nome}</b><small>{p.sku}{i.lote ? " · lote " + i.lote : ""}</small></td>
-                <td className="num mono">{D.fmtQtd(i.sistema)}</td>
-                <td className="num">
-                  {podeContar
-                    ? <div className="est-qtd"><input type="number" min="0" step="any" value={i.contado == null ? "" : i.contado}
-                        placeholder="—" aria-label={"Contado de " + p.nome}
-                        onChange={(e) => onContar && onContar(c.id, idx, e.target.value)} /><span>{p.un}</span></div>
-                    : <span className="mono">{i.contado == null ? "—" : D.fmtQtd(i.contado)}</span>}
-                </td>
-                <td className={"num mono " + (dif == null ? "" : dif === 0 ? "est-ok" : "est-dif")}>
-                  {dif == null ? "—" : dif === 0 ? "confere" : (dif > 0 ? "+" : "") + D.fmtQtd(dif)}
-                </td>
-              </tr>); })}
-          </tbody>
-        </table>
+        {DataGrid && <DataGrid caption={"Linhas da " + c.id} pagination={false} density="compact"
+          columns={[{ key: "prod", label: "Produto" }, { key: "sis", label: "Sistema", align: "right", mono: true }, { key: "cont", label: "Contado", align: "right", width: "150px" }, { key: "dif", label: "Diferença", align: "right", mono: true }]}
+          rows={c.itens.map((i, idx) => { const p = D.acharProd(i.sku); const dif = i.contado == null ? null : i.contado - i.sistema; return {
+            id: i.sku + (i.lote || ""), state: dif != null && dif !== 0 ? "urgent" : undefined,
+            cells: {
+              prod: { primary: p.nome, sub: p.sku + (i.lote ? " · lote " + i.lote : "") },
+              sis: D.fmtQtd(i.sistema),
+              cont: podeContar
+                ? <span className="est-qtd-ds">{Input && <Input type="number" placeholder="—" value={i.contado == null ? "" : String(i.contado)} onChange={(e) => onContar && onContar(c.id, idx, e.target.value)} />}<span>{p.un}</span></span>
+                : (i.contado == null ? "—" : D.fmtQtd(i.contado)),
+              dif: <span className={dif == null ? "" : dif === 0 ? "est-ok" : "est-dif"}>{dif == null ? "—" : dif === 0 ? "confere" : (dif > 0 ? "+" : "") + D.fmtQtd(dif)}</span>,
+            } }; })} />}
       </DrawerSection>
       <DrawerSection title="Apuração">
         <div className="est-fecho">
@@ -131,9 +123,9 @@ function DrawerContagem({ c, papel, onClose, onFechar, onIr, onContar, aviso }) 
       </DrawerSection>
       {c.ajuste &&
         <DrawerSection title="Ajuste gerado">
-          <button className="est-link-card" onClick={() => onIr({ aba: "ajustes", id: c.ajuste })}>
-            <b>{c.ajuste}</b><small>a diferença desta contagem virou este ajuste</small><span>→</span>
-          </button>
+          {/^AJ-/.test(c.ajuste)
+            ? <><p className="est-dica-ds">A diferença desta contagem virou o ajuste {c.ajuste}.</p>{Button && <Button variant="ghost" size="sm" onClick={() => onIr({ aba: "ajustes", id: c.ajuste })}>Abrir {c.ajuste}</Button>}</>
+            : <p className="est-dica-ds">A diferença está {c.ajuste} na aba Movimentação.</p>}
         </DrawerSection>}
       {c.status !== "fechada" && Alert &&
         <Alert tone="warn" title="Contagem não move saldo">O saldo só muda quando a diferença é aprovada na Movimentação, depois de fechar. Até aqui é papel — nada foi baixado.</Alert>}
@@ -145,7 +137,7 @@ function DrawerContagem({ c, papel, onClose, onFechar, onIr, onContar, aviso }) 
 function FormContagem({ papel, lote, onCancelar, onSalvar, aviso }) {
   const D = E();
   const F = FM();
-  const { Select, Button, Alert, DatePicker } = DS();
+  const { Select, Button, Alert, DatePicker, DataGrid, Input } = DS();
   const verPreco = D.can(papel, "preco");
   const permitidos = D.locaisDe(papel);
   const [local, setLocal] = useState(permitidos.length === 1 ? permitidos[0] : "");
@@ -205,46 +197,16 @@ function FormContagem({ papel, lote, onCancelar, onSalvar, aviso }) {
             jaTem={(sku) => linhas.some((l) => l.sku === sku)} />}
         {linhas.length === 0
           ? <div className="est-vazio">Nenhuma linha. Busque um produto ou carregue todo o local.</div>
-          : <table className="est-itens">
-              <thead>
-                <tr>
-                  <th>Produto</th>
-                  {lote && <th>Lote</th>}
-                  <th className="num">Sistema</th>
-                  <th className="num">Contado</th>
-                  <th className="num">Diferença</th>
-                  <th className="num">Remover</th>
-                </tr>
-              </thead>
-              <tbody>
-                {linhas.map((l, idx) => {
-                  const p = D.acharProd(l.sku);
-                  const dif = l.contado === "" ? null : Number(l.contado) - l.sistema;
-                  return (
-                    <tr key={l.sku + l.lote} className={dif != null && dif !== 0 ? "erro" : ""}>
-                      <td><b>{p.nome}</b><small>{p.sku}</small></td>
-                      {lote && <td className="mono">{l.lote || "—"}</td>}
-                      <td className="num mono">{D.fmtQtd(l.sistema)} {p.un}</td>
-                      <td className="num">
-                        <div className="est-qtd">
-                          <input type="number" min="0" step="any" value={l.contado} placeholder="—"
-                            aria-label={"Contado de " + p.nome}
-                            onChange={(e) => setLinhas((v) => v.map((x, i) => i === idx ? { ...x, contado: e.target.value } : x))} />
-                          <span>{p.un}</span>
-                        </div>
-                      </td>
-                      <td className={"num mono " + (dif == null ? "" : dif === 0 ? "est-ok" : "est-dif")}>
-                        {dif == null ? "—" : dif === 0 ? "confere" : (dif > 0 ? "+" : "") + D.fmtQtd(dif)}
-                      </td>
-                      <td className="num">
-                        <button type="button" className="est-x" aria-label={"Remover " + p.nome}
-                          onClick={() => setLinhas((v) => v.filter((_, i) => i !== idx))}>✕</button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>}
+          : DataGrid && <DataGrid caption="Linhas a conferir" pagination={false} density="compact"
+              columns={[{ key: "prod", label: "Produto" }, ...(lote ? [{ key: "lote", label: "Lote", mono: true }] : []), { key: "sis", label: "Sistema", align: "right", mono: true }, { key: "cont", label: "Contado", align: "right", width: "150px" }, { key: "dif", label: "Diferença", align: "right", mono: true }, { key: "rem", label: "Remover", align: "right", width: "90px" }]}
+              rows={linhas.map((l, idx) => { const p = D.acharProd(l.sku); const dif = l.contado === "" ? null : Number(l.contado) - l.sistema; return {
+                id: l.sku + l.lote, state: dif != null && dif !== 0 ? "urgent" : undefined,
+                cells: {
+                  prod: { primary: p.nome, sub: p.sku }, lote: l.lote || "—", sis: D.fmtQtd(l.sistema) + " " + p.un,
+                  cont: <span className="est-qtd-ds">{Input && <Input type="number" placeholder="—" value={String(l.contado)} onChange={(e) => setLinhas((v) => v.map((x, i) => i === idx ? { ...x, contado: e.target.value } : x))} />}<span>{p.un}</span></span>,
+                  dif: <span className={dif == null ? "" : dif === 0 ? "est-ok" : "est-dif"}>{dif == null ? "—" : dif === 0 ? "confere" : (dif > 0 ? "+" : "") + D.fmtQtd(dif)}</span>,
+                  rem: Button && <Button variant="ghost" size="sm" onClick={() => setLinhas((v) => v.filter((_, i) => i !== idx))}>Remover</Button>,
+                } }; })} />}
         {linhas.length > 0 &&
           <div className="est-fecho">
             <div><small>Linhas</small><b>{linhas.length}</b></div>

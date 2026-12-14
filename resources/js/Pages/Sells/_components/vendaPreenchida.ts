@@ -20,6 +20,8 @@ export interface ClientePreenchido {
   pay_term_type?: string | null;
   shipping_address?: string | null;
   selling_price_group_id?: number | null;
+  /** Crédito do cliente (saldo de Adiantamento), para o abatimento automático (UC-SADI-02). */
+  balance?: number | string | null;
 }
 
 export interface ItemPreenchido {

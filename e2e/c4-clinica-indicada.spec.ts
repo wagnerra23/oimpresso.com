@@ -30,10 +30,14 @@ test('C4-08 · UC-AMPROF-06 · UC-CLIPAC-06 · paciente convida pelo celular, pr
   const { token, pin } = fixture!;
   const sufixo = Date.now().toString(36);
 
-  // 1) Paciente, no celular: PIN → Meus profissionais → convida por e-mail.
-  await page.goto(`/associacoes/m/${token}`);
+  // 1) Paciente, no celular: PIN do app (link do app do paciente, ADR 0488) → área da associação →
+  //    Meus profissionais → convida por e-mail.
+  await page.goto(`/paciente/${token}`);
+  await expect(page.getByRole('heading', { name: 'Digite seu PIN' })).toBeVisible();
   for (const n of pin) await page.getByRole('button', { name: `Número ${n}` }).click();
   await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { name: 'Antes de começar' }).or(page.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
+  await page.goto(`/associacoes/m/${token}`);
   await page.getByRole('link', { name: /Meus profissionais/ }).click();
   await expect(page.getByRole('heading', { name: 'Meus profissionais' })).toBeVisible();
   await semRolagemLateral(page);

@@ -71,6 +71,17 @@ on:
       - 'tests/Feature/Calculo/CalculoValorFinanceiroTest.php'
       - 'app/Utils/TransactionUtil.php'
       - 'app/Utils/TaxUtil.php'
+      # 2026-12-08 [W] "Financeiro/Estoque tem que travar para qualquer modificação": o gatilho por
+      # lista de arquivos deixava de fora quem escreve dinheiro/estoque. Medido em 400 commits do main:
+      # 163 tocaram PHP de backend, esta lane rodou em poucos. Daqui pra frente QUALQUER PHP de backend
+      # dispara a suíte; só PR de docs/front segue skip-as-pass. Sem lista a manter (não apodrece).
+      - 'app/**/*.php'
+      - 'Modules/**/*.php'
+      - 'routes/**'
+      - 'database/**'
+      - 'config/**'
+      - 'bootstrap/**'
+      - 'composer.lock'
 
 concurrency:
   group: financeiro-pest-${{ github.ref }}
@@ -143,6 +154,17 @@ jobs:
               - 'tests/Feature/Calculo/CalculoValorFinanceiroTest.php'
               - 'app/Utils/TransactionUtil.php'
               - 'app/Utils/TaxUtil.php'
+              # 2026-12-08 [W] "Financeiro/Estoque tem que travar para qualquer modificação": o gatilho por
+              # lista de arquivos deixava de fora quem escreve dinheiro/estoque. Medido em 400 commits do main:
+              # 163 tocaram PHP de backend, esta lane rodou em poucos. Daqui pra frente QUALQUER PHP de backend
+              # dispara a suíte; só PR de docs/front segue skip-as-pass. Sem lista a manter (não apodrece).
+              - 'app/**/*.php'
+              - 'Modules/**/*.php'
+              - 'routes/**'
+              - 'database/**'
+              - 'config/**'
+              - 'bootstrap/**'
+              - 'composer.lock'
 
       - name: Skip-as-pass (nada do Financeiro mudou)
         if: steps.changes.outputs.fin == 'false'

@@ -95,15 +95,23 @@ it('UC-FLX-01 · expõe Props no shape esperado (saldo_hoje, saldo_30d, pior_dia
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
+    // Desde 2026-12-10 as 6 props da projeção são Inertia::defer (grupo 'projetado'):
+    // o 1º load NÃO as traz (é o que deixa o 1º paint leve) e a 2ª request — a mesma que o
+    // browser dispara sozinho ao montar a página — traz as 6 juntas. Os dois lados são
+    // assertados: sem o `missing`, um defer desligado passaria calado.
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Financeiro/Fluxo/Index')
-        ->has('saldo_hoje')
-        ->has('saldo_30d')
-        ->has('pior_dia.saldo')
-        ->has('pior_dia.data_label')
-        ->has('margem_minima')
-        ->has('conta')
-        ->has('dias')
+        ->missing('saldo_hoje')
+        ->missing('dias')
+        ->loadDeferredProps('projetado', fn (AssertableInertia $r) => $r
+            ->has('saldo_hoje')
+            ->has('saldo_30d')
+            ->has('pior_dia.saldo')
+            ->has('pior_dia.data_label')
+            ->has('margem_minima')
+            ->has('conta')
+            ->has('dias')
+        )
     );
 });
 
@@ -115,14 +123,14 @@ it('UC-FLX-02 · expõe margem_minima padrão R$ [redacted Tier 0] (Q3 hardcode 
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
-    $response->assertInertia(fn (AssertableInertia $page) => $page
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('projetado', fn (AssertableInertia $r) => $r
         // Comparacao NUMERICA, nao estrita-por-tipo. A constante e float no PHP
         // (FluxoCaixaService::MARGEM_MINIMA_PADRAO = 5000.0), mas o JSON do Inertia
         // serializa 5000.0 como `5000` e o json_decode devolve int — entao
         // ->where(..., 5000.0) falhava com "5000 is identical to 5000.0".
         // Artefato de round-trip JSON, nao mudanca de produto.
         ->where('margem_minima', fn ($valor) => (float) $valor === 5000.0)
-    );
+    ));
 });
 
 it('UC-FLX-03 · aplica clamp em ?dias=N (range 7..60, default 35)', function () {
@@ -135,7 +143,7 @@ it('UC-FLX-03 · aplica clamp em ?dias=N (range 7..60, default 35)', function ()
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
-    $response->assertInertia(fn (AssertableInertia $page) => $page
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('projetado', fn (AssertableInertia $r) => $r
         ->has('dias')
         ->where(
             'dias',
@@ -147,7 +155,7 @@ it('UC-FLX-03 · aplica clamp em ?dias=N (range 7..60, default 35)', function ()
             // `array` estourava TypeError — drift de framework, nao de produto.
             fn (Collection $dias) => $dias->count() >= 60 && $dias->count() <= 65
         )
-    );
+    ));
 });
 
 it('UC-FLX-07 · Tier 0 IRREVOGÁVEL: query Titulo respeita business_id global scope (ADR 0093)', function () {
@@ -163,8 +171,11 @@ it('UC-FLX-07 · Tier 0 IRREVOGÁVEL: query Titulo respeita business_id global s
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
-    $response->assertInertia(function (AssertableInertia $page) use ($businessId) {
-        $dias = $page->toArray()['props']['dias'] ?? [];
+    // `dias` é deferido (grupo 'projetado'): lido do 1º load ele viria AUSENTE e o laço
+    // abaixo passaria por vácuo. Carrega a 2ª request e exige que `dias` exista.
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('projetado', function (AssertableInertia $r) use ($businessId) {
+        $dias = $r->toArray()['props']['dias'] ?? null;
+        expect($dias)->toBeArray('props.dias ausente depois do defer — o laço Tier 0 passaria por vácuo');
         foreach ($dias as $dia) {
             foreach (($dia['eventos'] ?? []) as $evento) {
                 // Recupera o título/baixa e confirma business_id
@@ -181,7 +192,7 @@ it('UC-FLX-07 · Tier 0 IRREVOGÁVEL: query Titulo respeita business_id global s
                 expect($count)->toBe(0, "Evento {$tituloId} cross-tenant detectado (Tier 0 violation)");
             }
         }
-    });
+    }));
 });
 
 it('não dispara mutação em GET /fluxo (read-only puro)', function () {
@@ -193,6 +204,10 @@ it('não dispara mutação em GET /fluxo (read-only puro)', function () {
     if (in_array($response->status(), [403, 404], true)) {
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
+
+    // A projeção roda na 2ª request (defer): sem carregá-la, este caso só provaria que o
+    // 1º load — que não toca Titulo — não escreve.
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('projetado'));
 
     $tituloCountAfter = Titulo::query()->count();
     expect($tituloCountAfter)->toBe($tituloCountBefore);

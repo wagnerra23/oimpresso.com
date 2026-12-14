@@ -198,7 +198,7 @@ it('R-NFE-019 · versão nova herda o tax_rate da antiga — o cadastro de impos
         ->and(DB::table('nfe_fiscal_rule_tax_rate_links')->where('fiscal_rule_id', $nova->id)->value('tax_rate_id'))
         ->toBe($link->tax_rate_id)
         ->and(DB::table('nfe_fiscal_rule_tax_rate_links')->where('fiscal_rule_id', $antiga->id)->count())->toBe(0)
-        // O tax_rate herdado passa a mostrar a carga da versão nova (decimal, como o listener grava):
-        // 0,18 + 0 + 0 + 0 = 0,18.
-        ->and((float) DB::table('tax_rates')->where('id', $link->tax_rate_id)->value('amount'))->toBe(0.18);
+        // O tax_rate herdado passa a mostrar a carga da versão nova, em percentual (como o núcleo
+        // lê `amount`): (0,18 + 0 + 0 + 0) × 100 = 18.
+        ->and((float) DB::table('tax_rates')->where('id', $link->tax_rate_id)->value('amount'))->toBe(18.0);
 });

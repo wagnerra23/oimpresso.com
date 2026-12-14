@@ -37,6 +37,7 @@ import CustomerSearchAutocomplete, {
 } from './_components/CustomerSearchAutocomplete';
 import QuickAddVehicleSheet from './_components/QuickAddVehicleSheet';
 import PaymentRow, { type Payment } from './_components/PaymentRow';
+import PagarRestanteEm from './_components/PagarRestanteEm';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { dropdownEntries } from './_components/dropdownEntries';
 import { camposDeSubtipo } from './_components/subtipoVenda';
@@ -67,6 +68,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { toast } from 'sonner';
 import ResgatePontos, { type PontosFidelidadeConfig } from './_components/ResgatePontos';
+import { adiantamentoSugerido, creditoAbatido, creditoDoCliente, linhaDoCredito } from './_components/adiantamentoSugerido';
 import {
   camposDeOrigem,
   itensIniciais,
@@ -528,8 +530,17 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // Paridade Blade `customer_id.on('change')` em public/js/pos.js.
   //
   // shipping_address vive em data.shipping.address (nested) — setData usa dot path.
+  // Saldo de Adiantamento do cliente escolhido (crédito, não dívida). 0 = cliente padrão/sem crédito.
+  const [creditoCliente, setCreditoCliente] = useState(0);
+  // P-011 — o crédito é abatido sozinho; "Não usar o crédito" desliga só nesta venda.
+  const [usarCredito, setUsarCredito] = useState(true);
+
   const handleCustomerSelect = (c: CustomerSearchResult) => {
     setData('contact_id', c.id);
+    // Crédito do cliente (vale-troca, adiantamento): abatido sozinho na venda (P-011).
+    // Trocar de cliente troca o crédito e volta a abater.
+    setCreditoCliente(creditoDoCliente(c.balance));
+    setUsarCredito(true);
     if (c.pay_term_number !== null && c.pay_term_number !== undefined && c.pay_term_number !== '') {
       setData('pay_term_number', String(c.pay_term_number));
     }
@@ -564,6 +575,8 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // R8 — reset ao limpar cliente. Volta pros defaults (walk-in + props default).
   const handleCustomerClear = () => {
     setData('contact_id', props.walkInCustomer.id);
+    setCreditoCliente(0);
+    setUsarCredito(true);
     setData('pay_term_number', '');
     setData('pay_term_type', 'days');
     setData('sinal_minimo_pct', '');
@@ -602,9 +615,11 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   };
 
   // Pagamentos
+  // P-011 — crédito do cliente abatido sozinho: menor entre o crédito e o total, acompanha o total.
+  const valorCreditoAbatido = creditoAbatido(creditoCliente, totalGeral, usarCredito);
   const totalPago = useMemo(
-    () => data.payments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0),
-    [data.payments],
+    () => valorCreditoAbatido + data.payments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0),
+    [data.payments, valorCreditoAbatido],
   );
   const saldoPagamento = totalPago - totalGeral;
   const pagamentoStatus =
@@ -621,15 +636,30 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   ) => {
     const next = [...data.payments];
     next[idx] = { ...next[idx], [field]: value } as Payment;
+    // Ao escolher "Adiantamento" numa linha, o valor vem com o crédito que AINDA sobra (o abatido
+    // sozinho já conta), limitado ao que falta receber sem contar esta linha. A pessoa pode
+    // alterar; o servidor confere o saldo.
+    if (field === 'method' && value === 'advance' && creditoCliente > 0) {
+      const pagoEmOutras =
+        valorCreditoAbatido + next.reduce((acc, p, i) => (i === idx ? acc : acc + (Number(p.amount) || 0)), 0);
+      next[idx] = {
+        ...next[idx],
+        amount: adiantamentoSugerido(creditoCliente - valorCreditoAbatido, totalGeral, pagoEmOutras),
+      };
+    }
     setData('payments', next);
   };
 
-  const handleAddPayment = () => {
+  // UC-S09 — `method` opcional: os atalhos "Restante em …" passam o método escolhido; o botão
+  // "Adicionar pagamento" segue em 'cash'. O valor da linha nova é o MESMO de antes (o saldo
+  // que falta), então o envio é idêntico ao de "Adicionar pagamento" + escolher o método.
+  const handleAddPayment = (method: string = 'cash') => {
     setData('payments', [
       ...data.payments,
       {
-        amount: Math.max(-saldoPagamento, 0),
-        method: 'cash',
+        // Regra Mestre valor: 2 casas antes do envio — senão num_uf lê 33.915 como milhar (×1000).
+        amount: Math.round(Math.max(-saldoPagamento, 0) * 100) / 100,
+        method,
         paid_on: '',
         account_id: null,
         note: '',
@@ -728,8 +758,12 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       // US-SELL-080 — origem da venda (ex.: fisio_pacote:12), já validada pelo servidor.
       ...camposDeOrigem(prefill),
       is_save_and_print: withPrint ? 1 : 0,
-      // Rename pra Blade legacy convention
-      payment: d.payments,
+      // Rename pra Blade legacy convention. P-011: o crédito abatido vai como uma linha
+      // "Adiantamento" na frente; o servidor baixa o saldo do cliente e recusa se passar dele.
+      payment: (() => {
+        const credito = linhaDoCredito(valorCreditoAbatido, d.payments[0]?.paid_on ?? '');
+        return credito ? [credito, ...d.payments] : d.payments;
+      })(),
       commission_agent: d.commission_agent_id,
       price_group: d.price_group_id,
       // P-026 — "50,5" → 50.5 (2 casas); vazio → null (segue cliente/empresa).
@@ -1166,6 +1200,10 @@ export default function SellsCreate(props: SellsCreatePageProps) {
           intocadas por convenção (resources/css/cowork-payment-gateway-bundle.css:12)
           e o charter lista "tone semântico" como Goal. Tokenizar (--success/--warning)
           é decisão de fundações DS-v3 (ADR), não cleanup desta tela.
+          2026-12-07 — os tokens de status já existem nas fundações (--color-warning-soft,
+          --color-info-soft, --color-success-soft; usados no SaleSheet e no indicador "exato"
+          desta tela). A semântica falta/troco/exato fica igual; muda só a origem da cor
+          (token em vez de paleta crua). Mudança visual: entra no pacote de aprovação [W].
         */}
         <div
           className={
@@ -1173,10 +1211,10 @@ export default function SellsCreate(props: SellsCreatePageProps) {
             (totalGeral === 0
               ? 'border-border bg-background'
               : pagamentoStatus === 'falta'
-                ? 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/30'
+                ? 'border-warning/20 bg-warning-soft'
                 : pagamentoStatus === 'troco'
-                  ? 'border-blue-500/40 bg-blue-50 dark:bg-blue-950/30'
-                  : 'border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30')
+                  ? 'border-info/20 bg-info-soft'
+                  : 'border-success/20 bg-success-soft')
           }
         >
           <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
@@ -1188,9 +1226,9 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               (totalGeral === 0
                 ? 'text-foreground/70'
                 : pagamentoStatus === 'falta'
-                  ? 'text-amber-700 dark:text-amber-300'
+                  ? 'text-warning-fg'
                   : pagamentoStatus === 'troco'
-                    ? 'text-blue-700 dark:text-blue-300'
+                    ? 'text-info-fg'
                     : 'text-success')
             }
           >
@@ -1700,7 +1738,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               type="button"
               variant="outline"
               size="sm"
-              onClick={handleAddPayment}
+              onClick={() => handleAddPayment()}
             >
               <Plus className="h-4 w-4 mr-1" />
               Adicionar pagamento
@@ -1708,6 +1746,24 @@ export default function SellsCreate(props: SellsCreatePageProps) {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
+          {/* P-011 — crédito do cliente abatido sozinho; recusar é a exceção. */}
+          {creditoCliente > 0 && (
+            <Inline
+              gap={3}
+              justify="between"
+              className="rounded-md border border-border bg-muted/40 p-3 text-sm"
+              data-testid="credito-cliente-abatido"
+            >
+              <span>
+                {usarCredito
+                  ? `Crédito do cliente abatido: ${formatBRL(valorCreditoAbatido)} (de ${formatBRL(creditoCliente)})`
+                  : `Crédito do cliente não usado nesta venda: ${formatBRL(creditoCliente)} disponível`}
+              </span>
+              <Button type="button" variant="outline" size="sm" onClick={() => setUsarCredito((u) => !u)}>
+                {usarCredito ? 'Não usar o crédito' : 'Usar o crédito'}
+              </Button>
+            </Inline>
+          )}
           {data.payments.map((p, idx) => (
             <PaymentRow
               key={idx}
@@ -1726,15 +1782,15 @@ export default function SellsCreate(props: SellsCreatePageProps) {
           {totalGeral > 0 && (
             <div
               className={
-                'rounded-md border p-3 text-sm flex items-center justify-between ' +
+                'rounded-md border p-3 text-sm flex flex-wrap items-center justify-between gap-3 ' +
                 (pagamentoStatus === 'falta'
-                  ? 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                  ? 'border-warning/20 bg-warning-soft text-warning-fg'
                   : pagamentoStatus === 'troco'
-                    ? 'border-blue-500/50 bg-blue-500/10 text-blue-700 dark:text-blue-300'
+                    ? 'border-info/20 bg-info-soft text-info-fg'
                     : 'border-success/20 bg-success-soft text-success-fg')
               }
             >
-              <div>
+              <div role="status" aria-live="polite">
                 <div className="font-medium">
                   {pagamentoStatus === 'exato' && 'Total pago confere com a venda'}
                   {pagamentoStatus === 'falta' &&
@@ -1746,6 +1802,14 @@ export default function SellsCreate(props: SellsCreatePageProps) {
                   Pago {formatBRL(totalPago)} · Total venda {formatBRL(totalGeral)}
                 </div>
               </div>
+              {/* UC-S09 — 1 clique paga o que falta no método escolhido (protótipo: vc-pay-grid). */}
+              {pagamentoStatus === 'falta' && (
+                <PagarRestanteEm
+                  paymentTypes={props.paymentTypes}
+                  restanteTexto={formatBRL(Math.abs(saldoPagamento))}
+                  onEscolher={(m) => handleAddPayment(m)}
+                />
+              )}
             </div>
           )}
         </CardContent>

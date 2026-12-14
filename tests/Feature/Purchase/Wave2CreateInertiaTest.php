@@ -93,7 +93,7 @@ it('Page tem 4 cards canônicos (dados gerais, itens, totais, notas)', function 
     expect($source)->toContain('Notas adicionais');
 });
 
-it('Page submete POST /purchases via useForm.post (ENG fix)', function () {
+it('UC-PURCRE-05 · Page submete POST /purchases via useForm.post (ENG fix)', function () {
     $source = readCreateInertia();
     expect($source)->toContain("form.post('/purchases'");
     expect($source)->toContain('forceFormData');
@@ -137,7 +137,7 @@ it('Controller createInertia retorna permissions completas pro Page', function (
     expect($source)->toContain("\$user->can('view_purchase_price')");
 });
 
-it('Page NÃO tem business_id hardcoded (Tier 0 IRREVOGÁVEL)', function () {
+it('UC-PURCRE-07 · Page NÃO tem business_id hardcoded (Tier 0 IRREVOGÁVEL)', function () {
     $source = readCreateInertia();
     expect($source)->not->toMatch('/business_id\\s*=\\s*[0-9]+/');
 });
@@ -158,7 +158,7 @@ it('Controller PRESERVA path Blade legacy (dual safe — não substituiu)', func
 
 // ─── US-COM-005: modo grade tam×cor (aditivo, não regride o manual) ──────────
 
-it('Page pluga o modo grade tam×cor (US-COM-005)', function () {
+it('UC-PURCRE-05 · Page pluga o modo grade tam×cor (US-COM-005)', function () {
     $source = readCreateInertia();
     expect($source)->toContain('@/Pages/Purchase/_components/GradeMatrixInput');
     expect($source)->toContain('@/Pages/Purchase/_components/GradeProductCombobox');

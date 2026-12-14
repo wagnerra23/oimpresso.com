@@ -3,7 +3,7 @@ id: requisitos-associacoes-briefing
 module: Associacoes
 status: em-construcao
 status_nota: "ADR 0451 proposta em 2026-11-13; onda 2 = esqueleto + camada de dados (US-ASSOC-001), sem rota de negócio nem tela."
-updated_at: "2026-12-03"
+updated_at: "2026-12-06"
 ---
 
 # BRIEFING — Associações
@@ -95,3 +95,56 @@ Entrou a parte "Encantar e vender": cadastro em 30 s pelo QR da associação, es
 ## Atualização 2026-12-03 · atividades, relatórios e ficha (US-ASSOC-035..037)
 
 Entraram as abas **Atividades** (registro de oficinas, encontros, palestras, feiras e ações de rua, lista de presença assinada como documento e relatório de atividades em PDF A4 no gerador da ata) e **Relatórios** (só contagens e os caminhos para os relatórios que cada tela já gera). Na ficha da associada, a aba Documentos traz os documentos da carteirinha com validade e o pedido pronto para o WhatsApp autorizado, e o cartão da mensalidade ganhou a forma do canvas, sem cálculo novo. Ficam para depois: fotos das atividades, relatório anual consolidado e a aba Mensalidade separada.
+
+## Go-live (produção real)
+
+> Levantado em 2026-12-06 no código e no canon (`origin/main` em `cc81a8dfdb`). **Produção não foi medida**:
+> o proxy da sessão recusou `oimpresso.com` e `vivafibro.com.br` (403 no CONNECT). "Ligado" abaixo = valor no
+> código; o que está marcado no pacote de cada empresa só se vê no superadmin. Classes: **A** agente (PR) ·
+> **B** ato ou decisão de [W] · **C** terceiro. Horas em horas-IA ([ADR 0106](../../decisions/0106-recalibracao-velocidade-fator-10x-ia-pair.md)).
+
+**Já pronto no código (com casos e testes):** espaço da associação (U1), associados com importação e ficha,
+documentos, assembleias, atividades, relatórios, mensalidade como assinatura da Cobrança Recorrente + título no
+Financeiro, app do associado por um link só (`/paciente/{token}` + PIN, [ADR 0488](../../decisions/0488-associado-entra-pelo-app-do-paciente-um-link-so.md);
+o link antigo `/associacoes/m/{token}` leva ao app), carteirinha com QR conferível, laudo nas 6 etapas,
+guia de direitos, meus profissionais, cadastro pelo QR e venda sozinha `/cadastro/vivafibro`. Cadeia
+US→UC→teste: 169 UC, 169 citados por teste (`_STATUS-GENERATED.md`).
+
+**Ligado no código:** lembretes do app (`nucleopaciente.lembretes.ligado = true`, [W] 2026-12-05; cada pessoa liga
+o seu). **Desligado por padrão:** pacotes `associacoes_module`, `espaco_associacao`, `nucleopaciente_module`,
+`linhacuidado_module`, `direitos_module`; `associacoes.avisos.ligado = false`; `receita_pela_foto = false`;
+`RB_TITULO_NO_FINANCEIRO`, `RB_COBRAR_PIX_AUTOMATICO`, `RB_MARCAR_FATURA_PAGA_POR_COBRANCA` = false (a
+mensalidade da associada lança o título mesmo assim, `lancarTituloDaMensalidadeIgnorandoFlag`); `VIVAFIBRO_EMPRESA_VENDEDORA = 0`;
+DiagnosticoFibro em modo desligado (produção só após notificação na Anvisa — fora deste go-live).
+
+**Bloqueadores:**
+1. **Mensalidade em duplicata** — no CI de 2026-12-06 o UC-ASSOCI-12 e o UC-ASSOCM-01 caíram de forma intermitente:
+   gerar 2× criou 2 `fin_titulos` onde o contrato exige 1. Outro agente investiga. Sem isto a cobrança não entra.
+2. **A associada não tem como pagar sozinha.** A mensalidade vira título, mas não há Pix nem boleto da associada:
+   a "2ª via" do lote é `TODO` em `MensalidadesController::lote` (só registra no log) e a baixa é manual ("marcar como pago").
+   Gerar o mês também é manual (botão; só a associada nova gera sozinha, US-ASSOC-032).
+3. **App da Play não abre o link.** A seção 1 do [RUNBOOK do portal](RUNBOOK-portal-associado.md) pede o
+   intent-filter; com o link único, o caminho principal passou a ser `/paciente/`.
+4. **Textos jurídicos em rascunho** — `resources/vivafibro/documentos/contrato-operador-de-dados.md` diz
+   "rascunho para revisão jurídica ([E])"; idem termos e privacidade.
+
+**Ordem de execução:**
+
+| # | Item | Classe | Horas | Dono / onde |
+|---|---|---|---|---|
+| 1 | Consertar a duplicata da mensalidade (bloqueador 1) | A | 2 | `Services/MensalidadesDaAssociada.php::gerar` — em curso noutro agente |
+| 2 | Pix/boleto da mensalidade da associada pelo PaymentGateway, ligado ao título; 2ª via pelo WhatsApp com modelo de cobrança | A | 8 | `MensalidadesDaAssociada` + `Modules/PaymentGateway`; mexe em valor: dupla prova + antes→depois (regra mestre) |
+| 3 | Agendar "gerar as mensalidades do mês" (hoje só botão) | A | 1 | `AssociacoesServiceProvider` schedule, `live` |
+| 4 | UC que prove o Painel (US-ASSOC-004 entregue sem contrato) | A | 1 | `Painel` casos + teste |
+| 5 | Ratificar ADR 0475, 0479, 0481 (propostas; o espaço e a barra do app já estão no código) | B | — | [W] |
+| 6 | Revisar termos, privacidade, contrato de operador e RIPD | B | — | [E] |
+| 7 | Criar a empresa da associação no superadmin e marcar os pacotes do item "Desligado" (+ Financeiro, Cobrança Recorrente, Whatsapp) | B | — | [W] |
+| 8 | Conta de recebimento da associação (Inter/Asaas) e credenciais no gateway da empresa dela | C | — | associação + banco |
+| 9 | Valor da mensalidade na ficha; aceite do contrato de operador; canal WhatsApp da empresa conectado | C | — | diretoria da associação |
+| 10 | Intent-filter `/paciente/`, `/associacoes/m/`, `/associacoes/carteirinha/` + `assetlinks.json` no domínio do link + build | A (código no `oimpresso-app`) · B (publicar) | 1 | [RUNBOOK §1](RUNBOOK-portal-associado.md); domínio do link `vivafibro.com.br` não medido daqui |
+| 11 | Revisão da Play e faixa de produção | C | — | Google Play |
+| 12 | Importar associados reais, gerar links do app e enviar | B/C | — | associação, com [W] |
+| 13 | Ligar `associacoes.avisos.ligado` (conferir antes `fisio:confirmacoes`, aviso em dobro) | B | — | [W] |
+| 14 | Para vender a outras associações: `VIVAFIBRO_EMPRESA_VENDEDORA` no `.env`, gateway e NFS-e da WR Sistemas | B | — | [W] |
+
+Sem os itens 2 e 8, dá para entrar no ar com a mensalidade recebida fora do sistema e baixada à mão — decisão de [W].

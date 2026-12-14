@@ -72,6 +72,9 @@ beforeEach(function () {
         $table->text('last_health_message')->nullable();
         $table->timestamp('lgpd_acknowledged_at')->nullable();
         $table->unsignedInteger('lgpd_acknowledged_by_user_id')->nullable();
+        $table->boolean('transcreve_audio')->default(false);
+        $table->timestamp('transcreve_audio_alterado_em')->nullable();
+        $table->unsignedInteger('transcreve_audio_alterado_por')->nullable();
         $table->timestamps();
     });
 
@@ -139,6 +142,8 @@ function makeMediaChannelAndConv(int $businessId, string $uuid = 'aaaa-0000-0000
         'label' => 'Suporte',
         'type' => Channel::TYPE_WHATSAPP_BAILEYS,
         'status' => 'active',
+        // US-WA-330: a transcrição é por canal e nasce desligada; os testes de Whisper daqui ligam.
+        'transcreve_audio' => true,
     ]);
 
     $conv = Conversation::withoutGlobalScope(ScopeByBusiness::class)->create([

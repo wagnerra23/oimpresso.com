@@ -9,10 +9,13 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import { Icon } from '@/Components/Icon';
 import { router } from '@inertiajs/react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
 import StatusBadge from '@/Components/shared/StatusBadge';
 import {
   AlertDialog,
@@ -24,7 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
-import { Plus, Eye, Trash2, FileText, PackageMinus } from 'lucide-react';
+import { Plus, Eye, Trash2, FileText, PackageMinus, X } from 'lucide-react';
 import DetalheAjusteDialog from './_components/DetalheAjusteDialog';
 
 // ---------- Tipos ----------
@@ -83,6 +86,17 @@ const formatDateTime = (v: string) => {
 
 function StockAdjustmentIndex({ rows, filters, business_locations, permissions }: Props) {
   const [busca, setBusca] = useState('');
+  const buscaRef = useRef<HTMLInputElement>(null);
+  useAtalhoBusca(buscaRef);
+
+  // UC-AJIDX-04: qualquer filtro ligado (servidor ou busca local) liga o "Limpar filtros".
+  const temFiltro = Boolean(busca || filters.location_id || filters.start_date || filters.end_date);
+  const limparFiltros = () => {
+    setBusca('');
+    if (filters.location_id || filters.start_date || filters.end_date) {
+      aplicar({ location_id: '', start_date: '', end_date: '' });
+    }
+  };
 
   const aplicar = (patch: Partial<Filters>) => {
     // D-14: partial reload — só re-busca o que muda com filtro.
@@ -134,36 +148,58 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
 
       <Card className="mt-4 sticky top-14 z-10" data-contract="est-aj-toolbar">
         <CardContent className="p-3 flex flex-wrap items-center gap-2">
-          <select
-            className="h-8 px-2 rounded-md border border-stone-200 text-[12.5px]"
-            value={filters.location_id}
-            onChange={(e) => aplicar({ location_id: e.target.value })}
-          >
-            <option value="">Todas as filiais</option>
-            {business_locations.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
-          </select>
+          {/* Select do DS (sentinela `__todas__`, nunca value="" — §5 2026-06-29) no lugar do
+              <select> nativo: tema, foco e teclado iguais às outras listas (Purchase/Index). */}
+          <Select value={filters.location_id ? String(filters.location_id) : '__todas__'}
+                  onValueChange={(v) => aplicar({ location_id: v === '__todas__' ? '' : v })}>
+            <SelectTrigger variant="shadcn" size="sm" aria-label="Filtrar por local" className="text-[12.5px]">
+              <SelectValue placeholder="Todas as filiais" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__todas__">Todas as filiais</SelectItem>
+              {business_locations.map(l => <SafeSelectItem key={l.id} value={String(l.id ?? '')}>{l.label}</SafeSelectItem>)}
+            </SelectContent>
+          </Select>
 
           <Input
             type="date"
             value={filters.start_date}
             onChange={(e) => aplicar({ start_date: e.target.value })}
             className="h-8 w-[140px] text-[12.5px]"
-            placeholder="De"
+            aria-label="Data inicial"
+            title="Data inicial"
           />
           <Input
             type="date"
             value={filters.end_date}
             onChange={(e) => aplicar({ end_date: e.target.value })}
             className="h-8 w-[140px] text-[12.5px]"
-            placeholder="Até"
+            aria-label="Data final"
+            title="Data final"
           />
 
-          <Input
-            placeholder="Buscar ref / filial / motivo…"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="h-8 w-[260px] text-[12.5px] ml-auto"
-          />
+          {temFiltro && (
+            <Button size="sm" variant="ghost" className="h-8 text-[12.5px]" onClick={limparFiltros}>
+              <X className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Limpar filtros
+            </Button>
+          )}
+
+          <div className="relative ml-auto">
+            <Input
+              ref={buscaRef}
+              placeholder="Buscar ref / filial / motivo…"
+              aria-label="Buscar na lista"
+              aria-keyshortcuts="/"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setBusca(''); }}
+              className="h-8 w-[260px] text-[12.5px]"
+              // padding em style: `.cw-input` declara padding fora de @layer e venceria `pr-7`
+              // (§5 2026-10-14, mesmo mecanismo do bundle × utilitário).
+              style={{ paddingRight: 28 }}
+            />
+            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1 text-[10px] text-muted-foreground" aria-hidden="true">/</kbd>
+          </div>
         </CardContent>
       </Card>
 
@@ -174,19 +210,20 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
       </p>
 
       <Card className="mt-3" data-contract="est-aj-tabela">
-        <CardContent className="p-0">
-          <table className="w-full border-collapse">
+        <CardContent className="p-0 overflow-x-auto">
+          <table className="w-full min-w-[960px] border-collapse">
+            <caption className="sr-only">Ajustes de estoque</caption>
             <thead>
-              <tr className="text-[10px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/40">
-                <th className="pl-4 pr-2 py-2 text-left font-medium">Data</th>
-                <th className="px-2 py-2 text-left font-medium">Ref. Nº</th>
-                <th className="px-2 py-2 text-left font-medium">Filial</th>
-                <th className="px-2 py-2 text-left font-medium">Tipo</th>
-                <th className="px-2 py-2 text-right font-medium">Valor ajustado</th>
-                <th className="px-2 py-2 text-right font-medium">Recuperado</th>
-                <th className="px-2 py-2 text-left font-medium">Motivo do ajuste</th>
-                <th className="px-2 py-2 text-left font-medium">Lançado por</th>
-                <th className="pl-2 pr-4 py-2 w-[100px] text-right font-medium">Ações</th>
+              <tr className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border bg-muted/40">
+                <th scope="col" className="pl-4 pr-2 py-2 text-left font-medium">Data</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Ref. Nº</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Filial</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Tipo</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Valor ajustado</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Recuperado</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Motivo do ajuste</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Lançado por</th>
+                <th scope="col" className="pl-2 pr-4 py-2 w-[100px] text-right font-medium">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -194,7 +231,7 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
                 <tr
                   key={r.id}
                   className={
-                    'h-11 text-[13px] border-b border-stone-100 hover:bg-stone-50/60' +
+                    'h-11 text-[13px] border-b border-border hover:bg-muted/60' +
                     // Trilho vermelho no ajuste anormal — `state: "urgent"` do protótipo
                     // (`estoque-page.jsx`, AbaAjustes). A classe é a MESMA de
                     // `CLASSE_ESTADO.urgent` em `Components/shared/DataTable.tsx`: esta tela
@@ -205,8 +242,8 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
                   }
                 >
                   <td className="pl-4 pr-2 tabular-nums">{formatDateTime(r.transaction_date)}</td>
-                  <td className="px-2 font-medium text-stone-900">{r.ref_no}</td>
-                  <td className="px-2 text-stone-700">{r.location_name}</td>
+                  <td className="px-2 font-medium text-foreground">{r.ref_no}</td>
+                  <td className="px-2 text-foreground">{r.location_name}</td>
                   <td className="px-2">
                     <StatusBadge kind="ajuste_estoque" value={r.adjustment_type} />
                   </td>
@@ -214,7 +251,7 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
                     {permissions.view_purchase_price ? brl(r.final_total) : '—'}
                   </td>
                   <td className="px-2 text-right tabular-nums">
-                    <span className={r.total_amount_recovered > 0 ? 'text-success-fg' : 'text-stone-400'}>
+                    <span className={r.total_amount_recovered > 0 ? 'text-success-fg' : 'text-muted-foreground'}>
                       {permissions.view_purchase_price ? brl(r.total_amount_recovered) : '—'}
                     </span>
                   </td>
@@ -225,15 +262,15 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
                       {r.additional_notes || '—'}
                     </span>
                   </td>
-                  <td className="px-2 text-stone-600 text-[12px]">{r.added_by || '—'}</td>
+                  <td className="px-2 text-muted-foreground text-[12px]">{r.added_by || '—'}</td>
                   <td className="pl-2 pr-4 text-right">
                     <div className="inline-flex gap-1">
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setVerId(r.id)} title="Ver">
-                        <Eye className="h-3.5 w-3.5" />
+                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setVerId(r.id)} title="Ver" aria-label={`Ver ajuste ${r.ref_no}`}>
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                       </Button>
                       {permissions.delete && (
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setAlvoExclusao(r)} title="Excluir">
-                          <Trash2 className="h-3.5 w-3.5" />
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setAlvoExclusao(r)} title="Excluir" aria-label={`Excluir ajuste ${r.ref_no}`}>
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       )}
                     </div>
@@ -244,15 +281,16 @@ function StockAdjustmentIndex({ rows, filters, business_locations, permissions }
                 <tr>
                   <td colSpan={9} className="py-16">
                     <div className="flex flex-col items-center gap-3 text-center">
-                      {busca || filters.location_id ? (
+                      {temFiltro ? (
                         <>
-                          <FileText className="h-10 w-10 text-stone-300" />
-                          <div className="text-sm text-stone-600">Nenhum ajuste com filtros atuais.</div>
+                          <FileText className="h-10 w-10 text-muted-foreground/50" aria-hidden="true" />
+                          <div className="text-sm text-muted-foreground">Nenhum ajuste com os filtros atuais.</div>
+                          <Button size="sm" variant="outline" onClick={limparFiltros}>Limpar filtros</Button>
                         </>
                       ) : (
                         <>
-                          <PackageMinus className="h-10 w-10 text-stone-300" />
-                          <div className="text-sm text-stone-600">Nenhum ajuste de estoque registrado.</div>
+                          <PackageMinus className="h-10 w-10 text-muted-foreground/50" aria-hidden="true" />
+                          <div className="text-sm text-muted-foreground">Nenhum ajuste de estoque registrado.</div>
                           {permissions.create && (
                             <Button size="sm" onClick={() => router.visit('/stock-adjustments/create')}>
                               + Registrar primeiro ajuste

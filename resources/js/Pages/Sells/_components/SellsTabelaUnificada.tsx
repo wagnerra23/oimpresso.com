@@ -12,8 +12,9 @@
 // avatarPaletteFor) importados de `Index.tsx` (re-exportados neste mesmo PR
 // adicionando `export`). Evita duplicação de ~70 LOC.
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
+import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { Archive, Copy, CreditCard, DollarSign, Edit, Eye, FileText, MoreVertical, Printer, Trash2, Undo2 } from 'lucide-react';
 import {
   PipelineDots,
@@ -230,14 +231,19 @@ export default function SellsTabelaUnificada({
 
   return (
     <div className="os-table-wrap">
-      <table className="os-table vendas-table vd-aplus-table">
+      {/* UC-SIDX-12 — a tabela se anuncia (caption), diz quando está carregando (aria-busy) e cada
+          cabeçalho declara que é de coluna (scope). Sem isso o leitor de tela lê só células soltas. */}
+      <table className="os-table vendas-table vd-aplus-table" aria-busy={loading || undefined}>
+        <caption className="sr-only">
+          Vendas — {filteredCount} {filteredCount === 1 ? 'venda' : 'vendas'} na visão atual
+        </caption>
         <thead>
           <tr>
             {visibleColumns.map((id) => {
               const h = COL_HEADERS[id];
               if (id === 'check') {
                 return (
-                  <th key={id} style={h.style ?? { width: h.width }}>
+                  <th key={id} scope="col" style={h.style ?? { width: h.width }}>
                     <Checkbox
                       checked={filteredCount > 0 && selectedIds.size === filteredCount}
                       onCheckedChange={onToggleAll}
@@ -249,6 +255,7 @@ export default function SellsTabelaUnificada({
               return (
                 <th
                   key={id}
+                  scope="col"
                   className={h.className}
                   style={h.width ? { width: h.width } : undefined}
                 >
@@ -258,7 +265,7 @@ export default function SellsTabelaUnificada({
             })}
             {/* Coluna própria do menu ⋮, como no protótipo (vendas-page.jsx). Até 2026-11-21 o menu
                 ficava dentro da célula de Status. */}
-            <th style={{ width: 40 }}><span className="sr-only">Ações</span></th>
+            <th scope="col" style={{ width: 40 }}><span className="sr-only">Ações</span></th>
           </tr>
         </thead>
         <tbody>
@@ -458,7 +465,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
             {v.fiscal_status === 'autorizada' && (
               <button className="vd-row-act" title="Baixar XML" type="button"><FileText size={11} /></button>
             )}
-            <button className="vd-row-act" title="Imprimir recibo (R)" type="button"><Printer size={11} /></button>
+            <BotaoImprimirRecibo row={v} />
           </div>
         </td>
       );
@@ -488,6 +495,40 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
 // enforcadas no backend (403/permissão); Devolução → /vendas/devolucoes/venda/{id}
 // por visita Inertia (SellReturn/Add — carga completa cairia no Blade legado). onView abre o drawer; onChange faz refetch.
 // ──────────────────────────────────────────────────────────────
+/**
+ * UC-SIDX-09 — ícone "Imprimir recibo (R)" da linha. Era um botão sem `onClick` (T6 do teste de
+ * usabilidade por tarefa): o clique se perdia e a reimpressão exigia abrir a venda. Usa a mesma
+ * ação do detalhe da venda (`Show.tsx::handlePrint` → `printSaleReceipt` em `/sells/{id}/print`),
+ * com o mesmo aviso quando o servidor não devolve o recibo.
+ */
+export function BotaoImprimirRecibo({ row }: { row: SaleRow }) {
+  const [imprimindo, setImprimindo] = useState(false);
+  const imprimir = async () => {
+    if (imprimindo) return;
+    setImprimindo(true);
+    try {
+      await printSaleReceipt({ printUrl: `/sells/${row.id}/print`, invoiceNo: row.invoice_no });
+    } catch (err) {
+      console.error('Falha ao imprimir venda', err);
+      window.alert(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+    } finally {
+      setImprimindo(false);
+    }
+  };
+  return (
+    <button
+      className="vd-row-act"
+      title="Imprimir recibo (R)"
+      aria-label="Imprimir recibo"
+      type="button"
+      disabled={imprimindo}
+      onClick={imprimir}
+    >
+      <Printer size={11} />
+    </button>
+  );
+}
+
 export function AcoesDaVenda({
   row,
   onView,

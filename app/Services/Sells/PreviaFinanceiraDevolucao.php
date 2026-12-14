@@ -13,7 +13,7 @@ use Modules\Financeiro\Services\DevolucaoVendaTituloService;
  *
  * Só leitura. Nenhuma regra nova: o total é o de `ProductUtil::calculateInvoiceTotal`, chamado
  * do mesmo jeito que `TransactionUtil::addSellReturn` chama ao gravar; o abatimento é o de
- * `DevolucaoVendaTituloService::valorAAbater` (#10249), aplicado a uma devolução montada em
+ * `DevolucaoVendaTituloService::previa` (#10249; onda 3: todas as parcelas), aplicado a uma devolução montada em
  * memória com esse total. O que a tela mostra é o número que a gravação vai produzir.
  *
  * - Pagar depois: abate do título da venda até o que está em aberto; a sobra é crédito do
@@ -62,7 +62,7 @@ class PreviaFinanceiraDevolucao
      * registro de ocorrências (ADR 0465, onda 1, passo 4), que calcula o total da ocorrência pelo
      * serviço OcorrenciaDevolucaoVenda e soma ao que a venda já devolveu.
      *
-     * @return array{total:float, ja_pago_ao_cliente:float, devido_ao_cliente:float, financeiro:?array{tem_titulo:bool, em_aberto_na_venda:float, ja_abatido:float, abate:float, credito:float}}
+     * @return array{total:float, ja_pago_ao_cliente:float, devido_ao_cliente:float, financeiro:?array{tem_titulo:bool, em_aberto_na_venda:float, ja_abatido:float, abate:float, credito:float, parcelas:list<array<string, mixed>>}}
      */
     public function paraTotal(int $businessId, int $vendaId, float $total): array
     {
@@ -99,24 +99,19 @@ class PreviaFinanceiraDevolucao
         ]);
 
         return DB::transaction(function () use ($servico, $simulada, $devido) {
-            $titulo = $servico->tituloDaVenda($simulada);
-            if ($titulo === null || $titulo->status === 'cancelado') {
-                return ['tem_titulo' => false, 'em_aberto_na_venda' => 0.0, 'ja_abatido' => 0.0, 'abate' => 0.0, 'credito' => round($devido, 2)];
+            // Onda 3: todas as parcelas da venda, da última para a primeira (DevolucaoVendaTituloService::previa).
+            $p = $servico->previa($simulada);
+            if (! $p['tem_titulo']) {
+                return ['tem_titulo' => false, 'em_aberto_na_venda' => 0.0, 'ja_abatido' => 0.0, 'abate' => 0.0, 'credito' => round($devido, 2), 'parcelas' => []];
             }
-
-            $ativa = $servico->baixaAtiva($simulada);
-            $jaAbatido = (float) ($ativa?->valor_baixa ?? 0);
-            $abate = $servico->valorAAbater($simulada, $titulo, $ativa);
-            // Aberto sem contar o abatimento desta devolução — o mesmo teto de valorAAbater().
-            $emAberto = app(\Modules\Financeiro\Services\TituloAutoService::class)
-                ->abertoPorBaixas((int) $titulo->id, (float) $titulo->valor_total) + $jaAbatido;
 
             return [
                 'tem_titulo' => true,
-                'em_aberto_na_venda' => round($emAberto, 2),
-                'ja_abatido' => round($jaAbatido, 2),
-                'abate' => $abate,
-                'credito' => round(max(0.0, $devido - $abate), 2),
+                'em_aberto_na_venda' => $p['em_aberto_na_venda'],
+                'ja_abatido' => $p['ja_abatido'],
+                'abate' => $p['abate'],
+                'credito' => round(max(0.0, $devido - $p['abate']), 2),
+                'parcelas' => $p['parcelas'],
             ];
         });
     }

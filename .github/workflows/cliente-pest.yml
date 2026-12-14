@@ -49,6 +49,13 @@ on:
       - 'Modules/Crm/Services/**'
       - 'resources/js/Pages/Cliente/**'
       - 'tests/Feature/Cliente/**'
+      # 2026-12-06 — dente de cálculo do saldo do cliente (UC-CLED-01..05 de Cliente/Ledger.casos.md).
+      # Mora em tests/Feature/Calculo/ e não rodava em lane nenhuma; o código sob teste é
+      # Util::getContactDue e TransactionUtil::getLedgerDetails — sem eles aqui, mexer no
+      # cálculo não dispararia o teste dele (gate mudo).
+      - 'tests/Feature/Calculo/CalculoValorClienteTest.php'
+      - 'app/Utils/Util.php'
+      - 'app/Utils/TransactionUtil.php'
       - 'database/schema/mysql-schema.sql'
       - '.github/workflows/cliente-pest.yml'
       - '.github/cliente-pest-quarantine.list'
@@ -99,6 +106,9 @@ jobs:
               - 'Modules/Crm/Services/**'
               - 'resources/js/Pages/Cliente/**'
               - 'tests/Feature/Cliente/**'
+              - 'tests/Feature/Calculo/CalculoValorClienteTest.php'
+              - 'app/Utils/Util.php'
+              - 'app/Utils/TransactionUtil.php'
               - 'database/schema/mysql-schema.sql'
               - '.github/workflows/cliente-pest.yml'
               - '.github/cliente-pest-quarantine.list'
@@ -151,6 +161,10 @@ jobs:
 
           find tests/Feature/Cliente -name '*Test.php' | sort > /tmp/all.txt
           comm -23 /tmp/all.txt /tmp/quar.txt > /tmp/run.txt
+
+          # Extra FORA da árvore (nomeado: não há como ficar escuro). 2026-12-06 — dente de
+          # cálculo do saldo do cliente, UC-CLED-01..05 no título dos it() (manifesto G-7).
+          echo 'tests/Feature/Calculo/CalculoValorClienteTest.php' >> /tmp/run.txt
 
           # Visibilidade obrigatória: quarentena silenciosa vira cobertura fingida.
           echo "Árvore: $(wc -l < /tmp/all.txt) · quarentena: $(wc -l < /tmp/quar.txt) · RODANDO: $(wc -l < /tmp/run.txt)"

@@ -21,6 +21,8 @@ use LogicException;
  * @property int                             $dias
  * @property string                          $contagem
  * @property \Illuminate\Support\Carbon      $vence_em
+ * @property string|null                     $aviso_associado    perícia|recurso|audiência: vira aviso ao associado (US-JURIDICO-007)
+ * @property string|null                     $levar              o que levar; é o único texto do advogado que vai na mensagem
  * @property \Illuminate\Support\Carbon|null $cumprido_em
  * @property int|null                        $cumprido_por
  * @property int                             $created_by
@@ -35,7 +37,7 @@ class Prazo extends Model
 
     protected $table = 'jr_prazos';
 
-    protected $fillable = ['business_id', 'caso_id', 'tipo', 'descricao', 'inicio', 'dias', 'contagem', 'vence_em', 'cumprido_em', 'cumprido_por', 'created_by'];
+    protected $fillable = ['business_id', 'caso_id', 'tipo', 'descricao', 'inicio', 'dias', 'contagem', 'vence_em', 'aviso_associado', 'levar', 'cumprido_em', 'cumprido_por', 'created_by'];
 
     protected $casts = [
         'caso_id' => 'integer',
@@ -55,6 +57,12 @@ class Prazo extends Model
             }
             if (! array_key_exists($p->contagem, (array) config('juridico.contagens'))) {
                 throw new InvalidArgumentException("Contagem desconhecida: {$p->contagem}.");
+            }
+            if ($p->aviso_associado !== null && ! array_key_exists($p->aviso_associado, (array) config('juridico.avisos_associado'))) {
+                throw new InvalidArgumentException("Aviso ao associado desconhecido: {$p->aviso_associado}.");
+            }
+            if ($p->aviso_associado === null && $p->getAttribute('levar') !== null) {
+                $p->levar = null;
             }
         });
         static::updating(static function (self $p) {

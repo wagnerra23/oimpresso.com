@@ -59,6 +59,8 @@ const REPO_ROOT = process.env.SEC5_ROOT
 
 const PROIBICOES = join(REPO_ROOT, 'memory', 'proibicoes.md');
 const FONTE = join(REPO_ROOT, 'memory', 'licoes-rejeitadas.md');
+const ESSENCIAL = join(REPO_ROOT, 'memory', 'proibicoes-essencial.md');
+const NL = String.fromCharCode(10);
 
 const H_SEC5 = /^##\s+Ideias avaliadas e DESCARTADAS/i;
 const H_LAPIDE = /^### 20\d\d-\d\d-\d\d/;
@@ -199,6 +201,42 @@ function trimBordas(arr) {
   while (a.length && a[0].trim() === '') a.shift();
   while (a.length && a[a.length - 1].trim() === '') a.pop();
   return a;
+}
+
+/**
+ * Versão de BOOT do proibicoes.md (ADR 0492): o arquivo inteiro com a região §5
+ * trocada pelo preâmbulo + um ÍNDICE de uma linha por lápide (data — título).
+ * É o que o `CLAUDE.md` importa; o §5 com os limites segue em proibicoes.md e as
+ * lápides completas em licoes-rejeitadas.md. O índice usa bullets, nunca `### 20xx`,
+ * pra nenhum parser de lápide enxergar entradas aqui.
+ */
+export function essencial(proibicoesTexto, fonteTexto) {
+  const { preambulo, lapides } = partir(fonteTexto.split(NL));
+  const linhas = proibicoesTexto.split(NL);
+  const r = regiaoSec5(linhas);
+  if (!r) throw new Error('região §5 não encontrada em proibicoes.md');
+  const indice = lapides.map((L) => '- ' + L.head.replace(/^###[ \t]+/, ''));
+  const sec = [
+    ...trimBordas(preambulo),
+    '',
+    `> ⚠️ **Versão de boot (ADR 0492).** Aqui vai só o título de cada lápide (${lapides.length}).`,
+    '> O LIMITE de cada uma (a regra que previne) está em [`memory/proibicoes.md`](proibicoes.md) §5,',
+    '> e a lápide completa em [`memory/licoes-rejeitadas.md`](licoes-rejeitadas.md).',
+    '> **Antes de propor gate, hook, script, lint ou mecanismo novo, procure o tema neste índice',
+    '> e leia o limite da lápide que bater.** A rule path-scoped `licoes-rejeitadas.md` repete isso',
+    '> ao tocar `scripts/governance/`, `.claude/hooks/` e workflows.',
+    '',
+    `#### Índice das lápides (${lapides.length})`,
+    '',
+    ...indice,
+    '',
+  ];
+  const cab = [
+    '<!-- GERADO por scripts/governance/sec5-derive.mjs --write — NÃO EDITE. Fonte: memory/proibicoes.md + memory/licoes-rejeitadas.md (ADR 0492). -->',
+    '',
+  ];
+  const out = [...cab, ...linhas.slice(0, r.start), ...sec, ...linhas.slice(r.end)].join(NL);
+  return out.split(NL + NL + NL).join(NL + NL);
 }
 
 /** Substitui a região §5 de `proibicoesTexto` pelo `novoSec5`. */
@@ -355,6 +393,15 @@ function selftest() {
   const ap = aplicar(PROIB, derivar(FONTE_FIX));
   t.push(['aplicar preserva seções vizinhas', ap.includes('## Antes') && ap.includes('## Depois') && ap.includes('\ny')]);
   t.push(['aplicar remove o §5 antigo', !ap.includes('\nvelho')]);
+  // versão de boot (ADR 0492)
+  const ess = essencial(ap, FONTE_FIX);
+  const essLinhas = ess.split(NL);
+  t.push(['essencial: índice traz TODO cabeçalho de lápide', essLinhas.includes('- 2026-01-01 — Ideia A') && essLinhas.includes('- 2026-01-02 — Emenda sem limite') && essLinhas.includes('- 2026-01-03 — Lápide de dois eixos')]);
+  t.push(['essencial: NÃO carrega o corpo dos limites', !ess.includes('não faça A nem A-linha') && !ess.includes('não faça C (eixo dois)')]);
+  t.push(['essencial: nenhuma linha vira cabeçalho de lápide (parsers)', !essLinhas.some((l) => H_LAPIDE.test(l))]);
+  t.push(['essencial: seções vizinhas intactas', essLinhas.includes('## Antes') && essLinhas.includes('x') && essLinhas.includes('## Depois') && essLinhas.includes('y')]);
+  t.push(['essencial: preserva a doutrina do preâmbulo', ess.includes('doutrina do preâmbulo')]);
+  t.push(['essencial: aponta o §5 e a fonte', ess.includes('proibicoes.md') && ess.includes('licoes-rejeitadas.md')]);
   // BITE do --check: drift é detectado
   t.push(['BITE: --check detecta drift', sec5Atual(ap).trimEnd() !== derivar(FONTE_FIX).replace('não faça A', 'MUTADO').trimEnd()]);
 
@@ -403,8 +450,12 @@ function main() {
   }
 
   if (arg.includes('--write')) {
-    writeFileSync(PROIBICOES, aplicar(proibTxt, derivado), 'utf8');
+    const novoProib = aplicar(proibTxt, derivado);
+    writeFileSync(PROIBICOES, novoProib, 'utf8');
+    const ess = essencial(novoProib, fonteTxt);
+    writeFileSync(ESSENCIAL, ess, 'utf8');
     console.log(`✓ §5 derivado regravado — ${derivado.length} chars.`);
+    console.log(`✓ proibicoes-essencial.md regravado — ${ess.length} chars (de ${novoProib.length}).`);
     return 0;
   }
 
@@ -422,7 +473,19 @@ function main() {
   const atual = sec5Atual(proibTxt).trimEnd();
   if (atual === derivado.trimEnd()) {
     console.log(`  OK — §5 derivado em dia com a fonte (${derivado.length} chars · ${np.totalFonte} limites, 0 perdidos).`);
-    return 0;
+    // (3) a versão de boot que o CLAUDE.md importa tem que ser a do proibicoes atual
+    const esperado = essencial(proibTxt, fonteTxt);
+    const noDisco = existsSync(ESSENCIAL) ? readFileSync(ESSENCIAL, 'utf8') : null;
+    if (noDisco === esperado) {
+      console.log(`  OK — proibicoes-essencial.md em dia (${esperado.length} chars).`);
+      return 0;
+    }
+    console.error(noDisco === null
+      ? '  ✗ memory/proibicoes-essencial.md AUSENTE — é o que o CLAUDE.md importa.'
+      : '  ✗ memory/proibicoes-essencial.md DRIFOU do proibicoes.md (alguém editou um sem regenerar).');
+    console.error('    Edite proibicoes.md (ou a fonte das lápides) e regenere:');
+    console.error('      node scripts/governance/sec5-derive.mjs --write');
+    return 1;
   }
   console.error('  ✗ §5 DRIFOU da fonte (memory/licoes-rejeitadas.md).');
   const orfas = orfasNoDerivado(atual, fonteTxt);

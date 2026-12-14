@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Modules\ComunicacaoVisual\Services\AceiteDoOrcamento;
+use Modules\ComunicacaoVisual\Services\OrcamentoParaCliente;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -15,6 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   GET  /orcamento-cv/{token}          → orçamento + botões (ou o aviso de link vencido/usado)
  *   POST /orcamento-cv/{token}/aceitar  → vira OS pelo OrcamentoViraOs (sem recalcular valor)
  *   POST /orcamento-cv/{token}/ajuste   → volta a rascunho com o comentário (obrigatório)
+ *   GET  /orcamento-cv/{token}/pdf      → o mesmo orçamento em PDF (UC-CVPDF-02), em qualquer situação do link
  *
  * A empresa vem do token (só o sha256 fica no banco), nunca da URL. Token desconhecido = 404, sem
  * dizer por quê. Throttle 30/min/IP nas rotas. `noindex` e `no-referrer`: o link não pode vazar
@@ -30,6 +32,22 @@ class OrcamentoAceitePublicoController extends Controller
         abort_if($orcamento === null, 404);
 
         return $this->pagina($token, $orcamento);
+    }
+
+    /** UC-CVPDF-02: o cliente baixa o orçamento que está vendo. Mesmo conteúdo da página, nunca custo. */
+    public function pdf(string $token): Response
+    {
+        $alvo = $this->aceite->alvo($token);
+        abort_if($alvo === null, 404);
+        $dados = OrcamentoParaCliente::montar($alvo['business_id'], $alvo['orcamento_id']);
+        abort_if($dados === null, 404);
+
+        $resposta = OrcamentoParaCliente::pdf($alvo['business_id'], $alvo['orcamento_id'])
+            ->stream(OrcamentoParaCliente::nomeDoArquivo((string) $dados['numero']));
+        $resposta->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        $resposta->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $resposta;
     }
 
     public function aceitar(Request $request, string $token): RedirectResponse

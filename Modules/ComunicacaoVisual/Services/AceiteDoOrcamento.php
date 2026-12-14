@@ -102,26 +102,16 @@ final class AceiteDoOrcamento
         if ($orc === null) {
             return null;
         }
-        $itens = DB::table('comvis_orcamento_itens')->where('business_id', $biz)->where('orcamento_id', $orc->id)
-            ->orderBy('ordem')->orderBy('id')->get(['descricao', 'largura_m', 'altura_m', 'quantidade', 'subtotal']);
+        // UC-CVACB-04: o conteúdo é o mesmo do PDF (OrcamentoParaCliente), com os acabamentos de cada peça,
+        // para a soma das linhas fechar com o total. Aqui só entram a situação e a decisão do link.
+        $documento = OrcamentoParaCliente::montar($biz, (int) $orc->id);
+        if ($documento === null) {
+            return null;
+        }
 
-        return [
-            'empresa'       => (string) DB::table('business')->where('id', $biz)->value('name'),
-            'numero'        => $orc->numero,
-            'data_emissao'  => $orc->data_emissao,
-            'data_validade' => $orc->data_validade,
-            'itens'         => $itens->map(fn ($i) => [
-                'descricao' => $i->descricao, 'largura_m' => (float) $i->largura_m, 'altura_m' => (float) $i->altura_m,
-                'quantidade' => (int) $i->quantidade, 'subtotal' => (float) $i->subtotal,
-            ])->all(),
-            'subtotal'         => (float) $orc->subtotal,
-            'desconto'         => (float) $orc->desconto,
-            'extras'           => (float) $orc->extras,
-            'custo_instalacao' => (float) $orc->custo_instalacao,
-            'custo_entrega'    => (float) $orc->custo_entrega,
-            'total'            => (float) $orc->total,
-            'situacao'         => $this->situacao($link, $orc),
-            'decisao'          => $link->decisao,
+        return $documento + [
+            'situacao' => $this->situacao($link, $orc),
+            'decisao'  => $link->decisao,
         ];
     }
 
@@ -226,6 +216,18 @@ final class AceiteDoOrcamento
         }
 
         return 'aberto';
+    }
+
+    /**
+     * Empresa e orçamento que o token aponta, para o PDF público (UC-CVPDF-02). Null se o token não existe.
+     *
+     * @return array{business_id: int, orcamento_id: int}|null
+     */
+    public function alvo(string $token): ?array
+    {
+        $link = $this->link($token);
+
+        return $link === null ? null : ['business_id' => (int) $link->business_id, 'orcamento_id' => (int) $link->orcamento_id];
     }
 
     private function link(string $token): ?object

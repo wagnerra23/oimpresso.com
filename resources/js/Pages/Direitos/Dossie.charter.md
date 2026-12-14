@@ -12,7 +12,7 @@ alcance:
   menu_hook: n/a (abre pela lista de dossiês — o id vai na URL)
   pacote: direitos_module
 tier: B
-related_us: [US-DIREITOS-003, US-DIREITOS-004, US-DIREITOS-006, US-DIREITOS-007]
+related_us: [US-DIREITOS-003, US-DIREITOS-004, US-DIREITOS-006, US-DIREITOS-007, US-DIREITOS-009]
 charter_version: 1
 ---
 
@@ -32,6 +32,7 @@ linha do tempo, os documentos gerados e os atalhos para gerar documento e simula
 - Mudar a situação grava o evento; perícia marcada e decisão avisam o paciente pelo WhatsApp quando ele pediu (contrato do núcleo, Modules/Whatsapp)
 - Lista de modelos do gerador e dos documentos já gerados
 - Aviso educativo visível
+- Exportar o dossiê de direitos em PDF só com a autorização vigente do paciente no app (consentimento do NucleoPaciente); cada saída registrada na auditoria do núcleo (US-DIREITOS-009)
 
 ## Non-Goals — Features (NÃO faz)
 
@@ -46,4 +47,4 @@ linha do tempo, os documentos gerados e os atalhos para gerar documento e simula
 ## Refs
 
 - Casos: [Dossie.casos.md](Dossie.casos.md) · Gerador: [Documento.charter.md](Documento.charter.md)
-- ADR 0461 · SPEC US-DIREITOS-003/004/006/007
+- ADR 0461 · SPEC US-DIREITOS-003/004/006/007/009 · RUNBOOK: [RUNBOOK-dossie.md](../../../../memory/requisitos/Direitos/RUNBOOK-dossie.md)

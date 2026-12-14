@@ -83,7 +83,7 @@ beforeEach(function () {
 // edit() — payload Inertia inclui campos BR (bug fix 2026-05-26 #1)
 // ---------------------------------------------------------------------
 
-test('GET /contacts/{id}/edit Inertia retorna campos BR no props.contact (não-null)', function () {
+test('UC-CEDI-01 · GET /contacts/{id}/edit Inertia retorna campos BR no props.contact (não-null)', function () {
     $response = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])
         ->get("/contacts/{$this->contactId}/edit");
 
@@ -123,7 +123,7 @@ test('GET /contacts/{id}/edit Inertia retorna campos BR no props.contact (não-n
 // update() — Inertia PUT retorna redirect com flash (bug fix 2026-05-26 #2)
 // ---------------------------------------------------------------------
 
-test('PUT /contacts/{id} via Inertia atualiza cpf_cnpj e redireciona com flash', function () {
+test('UC-CEDI-02 · PUT /contacts/{id} via Inertia atualiza cpf_cnpj e redireciona com flash', function () {
     $response = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])
         ->put("/contacts/{$this->contactId}", [
             'type' => 'customer',
@@ -162,7 +162,7 @@ test('PUT /contacts/{id} via Inertia atualiza cpf_cnpj e redireciona com flash',
 // Multi-tenant Tier 0 — biz=99 não vê edit de biz=1 (404)
 // ---------------------------------------------------------------------
 
-test('Tier 0 — user de outro business recebe 404 ao tentar GET edit', function () {
+test('UC-CEDI-03 · Tier 0 — user de outro business recebe 404 ao tentar GET edit', function () {
     $otherBusiness = DB::table('business')->where('id', '!=', $this->business->id)->first();
     if (! $otherBusiness) {
         $this->markTestSkipped('Sem 2º business pra teste cross-tenant.');

@@ -5,7 +5,7 @@ irmaos: Leis.charter.md (lei) · Leis.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado interno da rede vazando para associação ou para o site; lei errada no dossiê de uma associação.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — veredito quando a lane Pest (Unit) publicar o manifesto."
 related_us: []
 ---

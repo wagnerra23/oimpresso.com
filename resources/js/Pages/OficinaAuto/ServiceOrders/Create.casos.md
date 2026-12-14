@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-07-27"
+last_run: "2026-12-06"
 last_run_ci: "0 UC executado neste PR — os 4 UC já existiam; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
 related_us: [US-OFICINA-001, US-OFICINA-003, US-AUTO-005]
 related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]
@@ -52,6 +52,33 @@ related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/ServiceOrderTransactionIdFormContratoTest.php`
 - **Status: 🧪**
 
+## UC-OCR-06 · Fechar com o check-in começado pede confirmação
+- **Persona:** atendente que clicou fora do drawer ou em Cancelar no meio do check-in.
+- **Aceite:** Dado o formulário com algo preenchido · Quando fecha o drawer · Então aparece "Descartar a OS em preparo?" e nada é navegado até confirmar. Com o formulário intacto, Cancelar fecha direto.
+- **Regressão que defende:** o check-in inteiro (KM, avarias, defeito) sumir sem aviso por um clique fora.
+- **Teste:** `tests/js/oficina-os-create-ux.test.tsx`
+- **Status: 🧪**
+
+## UC-OCR-07 · Erro do servidor aparece no topo com o nome do campo
+- **Persona:** atendente que salvou com campo inválido fora da vista.
+- **Aceite:** Dado um erro de validação devolvido pelo servidor · Então o topo do drawer mostra, anunciado ao leitor de tela, "Corrija N campo(s)" com o nome do campo e um link que leva até ele.
+- **Regressão que defende:** botão volta de "Criando…" e o erro fica só no campo fora da vista — parece que nada aconteceu.
+- **Teste:** `tests/js/oficina-os-create-ux.test.tsx`
+- **Status: 🧪**
+
+## UC-OCR-08 · Ctrl+Enter cria a OS de qualquer campo
+- **Persona:** atendente no teclado (balcão).
+- **Aceite:** Dado o foco em qualquer campo, inclusive no texto do defeito · Quando aperta Ctrl+Enter (ou ⌘+Enter) · Então a OS é enviada, como no botão Criar OS.
+- **Teste:** `tests/js/oficina-os-create-ux.test.tsx`
+- **Status: 🧪**
+
+## UC-OCR-09 · Veículo que não está cadastrado entra sem sair da OS
+- **Persona:** atendente com um caminhão novo no balcão (achado do teste de usabilidade por tarefa, 2026-12-06).
+- **Aceite:** Dado o drawer de nova OS sem o veículo na lista · Quando clica em cadastrar (abaixo do campo ou no "Nenhum veículo encontrado" da busca, com a placa digitada já preenchida) · Então o cadastro rápido de veículo (o mesmo da venda, ADR 0251) abre por cima, e ao salvar o veículo entra selecionado na OS, sem navegar. Sem a lista de tipos no payload, segue o link para o cadastro completo.
+- **Regressão que defende:** o link levava a outra tela e a OS começada se perdia.
+- **Teste:** `tests/js/oficina-os-create-ux.test.tsx`
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -63,6 +90,10 @@ related_cu: [CU-OFI-04, CU-OFI-07, CU-OFI-15, CU-OFI-19]
 | UC-OCR-03 | must | CU-OFI-07 · US-OFICINA-003 |
 | UC-OCR-04 | must `[T0]` | CU-OFI-15 · US-OFICINA-001 |
 | UC-OCR-05 | must `[T0]` | CU-OFI-15 · US-OFICINA-001 |
+| UC-OCR-06 | should | CU-OFI-04 · US-OFICINA-001 |
+| UC-OCR-07 | should | CU-OFI-04 · US-OFICINA-001 |
+| UC-OCR-08 | could | CU-OFI-04 · US-OFICINA-001 |
+| UC-OCR-09 | should | CU-OFI-04 · US-OFICINA-001 · ADR 0251 |
 
 > `UC-OCR-02` é o caso que **prova a erradicação de domínio** da
 > [ADR 0265](../../../../memory/decisions/0265-oficina-reparo-erradica-locacao.md): a oficina é

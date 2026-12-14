@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 24 |
 | Telas com `casos.md` | 24 |
-| UC declarados | 222 |
-| UC com teste que os cita | 210 |
+| UC declarados | 227 |
+| UC com teste que os cita | 215 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -133,6 +133,7 @@ authority: generated
 | UC-CAT-03 | Categorias/Index | 🧪 aguarda veredito da lane |
 | UC-CAT-04 | Categorias/Index | 🧪 aguarda veredito da lane |
 | UC-CAT-05 | Categorias/Index | 🧪 aguarda veredito da lane |
+| UC-CAT-06 | Categorias/Index | 🧪 aguarda veredito da lane |
 | UC-CATD-01 | CategoriasDespesa/Index | 🧪 aguarda veredito da lane |
 | UC-CATD-02 | CategoriasDespesa/Index | 🧪 aguarda veredito da lane |
 | UC-CATD-03 | CategoriasDespesa/Index | 🧪 aguarda veredito da lane |
@@ -153,6 +154,7 @@ authority: generated
 | UC-CRAB-02 | ContasReceber/Index | 🧪 aguarda veredito da lane |
 | UC-CRAB-03 | ContasReceber/Index | 🧪 aguarda veredito da lane |
 | UC-CRAB-04 | ContasReceber/Index | 🧪 aguarda veredito da lane |
+| UC-CRBX-01 | ContasReceber/Index | 🧪 aguarda veredito da lane |
 | UC-CRISS-01 | ContasReceber/Index | 🧪 aguarda veredito da lane |
 | UC-CRISS-02 | ContasReceber/Index | 🧪 aguarda veredito da lane |
 | UC-CRISS-03 | ContasReceber/Index | 🧪 aguarda veredito da lane |
@@ -232,6 +234,8 @@ authority: generated
 | UC-EXT-06 | Extrato/Index | 🧪 aguarda veredito da lane |
 | UC-EXT-07 | Extrato/Index | 🧪 aguarda veredito da lane |
 | UC-EXT-08 | Extrato/Index | 🧪 aguarda veredito da lane |
+| UC-EXT-09 | Extrato/Index | 🧪 aguarda veredito da lane |
+| UC-EXT-10 | Extrato/Index | 🧪 aguarda veredito da lane |
 | UC-F01 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-F02 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-F03 | Unificado/Index | 🧪 aguarda veredito da lane |
@@ -278,6 +282,7 @@ authority: generated
 | UC-FCX-04 | Caixa/Index | 🧪 aguarda veredito da lane |
 | UC-FCX-05 | Caixa/Index | 🧪 aguarda veredito da lane |
 | UC-FCX-06 | Caixa/Index | 🧪 aguarda veredito da lane |
+| UC-FCX-07 | Caixa/Index | 🧪 aguarda veredito da lane |
 | UC-FINPAG-01 | PagamentoPublico | 🧪 aguarda veredito da lane |
 | UC-FINPAG-02 | PagamentoPublico | 🧪 aguarda veredito da lane |
 | UC-FINPAG-03 | PagamentoPublico | 🧪 aguarda veredito da lane |

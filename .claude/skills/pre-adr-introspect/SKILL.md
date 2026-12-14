@@ -1,6 +1,7 @@
 ---
 name: pre-adr-introspect
-description: ATIVAR ANTES de qualquer Write em `memory/decisions/NNNN-*.md` (ADR nova) OU antes de propor schema novo (`database/migrations/*.php` que adiciona col em tabela existente) OU antes de propor pattern arquitetural (endpoint, middleware, service genérico) OU antes de AUTORAR MECANISMO não-trivial (medidor, gerador, analisador, catraca, orquestrador, script de governança novo). Força introspecção em DOIS eixos — INTERNO (git grep ADRs/migrations/Controllers + diagnóstico prod) e EXTERNO (item 6: essa técnica tem nome na literatura? existe ferramenta madura nesta stack?). Previne 80% dos erros de retrabalho mesmo-dia da sessão 2026-05-27 (3 ADRs erratas + 1 RUNBOOK histórico + 2 CI fails Append-only) e a classe LC-21, medida em 2026-08-12 (~4h autorando um medidor que era Software Reflexion Models de 1995, com Deptrac já cobrindo o eixo por AST). Lição arquitetural ADR 0200 §Lição operacionalizada.
+description: >
+  ATIVAR ANTES de qualquer Write em `memory/decisions/NNNN-*.md` (ADR nova) OU antes de propor schema novo (`database/migrations/*.php` que adiciona col em tabela existente) OU pattern arquitetural (endpoint, middleware, service genérico) OU antes de AUTORAR MECANISMO não-trivial (medidor, gerador, analisador, catraca, orquestrador, script de governança novo). Força introspecção INTERNA (git grep ADRs/migrations/Controllers) e EXTERNA (a técnica tem nome? existe ferramenta madura nesta stack?).
 tier: B
 trigger: description-matching
 parent_adr: 0095
@@ -210,3 +211,9 @@ Revisar em 30 dias (2026-06-27) — se métricas batem, virar Tier A always-on.
 - `como-integrar` agente (`Agent(subagent_type: "como-integrar")`) — pareado (features vs ADRs)
 - [contrato-delphi-inviolavel.md](../../../memory/reference/contrato-delphi-inviolavel.md) (exemplo de doc canônico que ADR deve respeitar)
 - [migracao-officeimpresso-pattern.md](../../../memory/reference/migracao-officeimpresso-pattern.md) (exemplo de pattern canônico que ADR deve reusar)
+
+## Description original (movida do frontmatter em 2026-12-10)
+
+> Texto integral da `description` até 2026-12-10, movido para cá quando ela foi encurtada (P6 do diagnóstico `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`): a listagem de skills tem orçamento, e descriptions longas empurravam as outras para fora. Os gatilhos literais seguem na description.
+
+ATIVAR ANTES de qualquer Write em `memory/decisions/NNNN-*.md` (ADR nova) OU antes de propor schema novo (`database/migrations/*.php` que adiciona col em tabela existente) OU antes de propor pattern arquitetural (endpoint, middleware, service genérico) OU antes de AUTORAR MECANISMO não-trivial (medidor, gerador, analisador, catraca, orquestrador, script de governança novo). Força introspecção em DOIS eixos — INTERNO (git grep ADRs/migrations/Controllers + diagnóstico prod) e EXTERNO (item 6: essa técnica tem nome na literatura? existe ferramenta madura nesta stack?). Previne 80% dos erros de retrabalho mesmo-dia da sessão 2026-05-27 (3 ADRs erratas + 1 RUNBOOK histórico + 2 CI fails Append-only) e a classe LC-21, medida em 2026-08-12 (~4h autorando um medidor que era Software Reflexion Models de 1995, com Deptrac já cobrindo o eixo por AST). Lição arquitetural ADR 0200 §Lição operacionalizada.

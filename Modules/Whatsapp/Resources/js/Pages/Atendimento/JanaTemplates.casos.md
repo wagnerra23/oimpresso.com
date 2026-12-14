@@ -5,7 +5,7 @@ irmaos: JanaTemplates.charter.md (lei)
 tecnica: Caso de uso = narrativa do admin + critério de aceite verificável (Dado/Quando/Então)
 por_que: o nome do template HSM é o que dispara a mensagem de "OS pronta" e "boleto vence" para o cliente; gravar no business errado manda aviso com o template de outra empresa, e mexer no driver daqui desconecta o canal.
 owner: wagner
-last_run: "2026-10-26"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Bot Jana + templates HSM

@@ -36,6 +36,26 @@ describe('Reclamar ou sugerir', () => {
     expect(screen.queryByRole('button', { name: 'Reclamar ou sugerir' })).toBeNull();
   });
 
+  it('UC-SHELL-05 · fica fixo na barra lateral, sem flutuar sobre a tela (ROTA LIVRE: cobria as opções da venda)', () => {
+    const { rerender } = render(<ReclamarOuSugerir />);
+    const btn = screen.getByRole('button', { name: 'Reclamar ou sugerir' });
+    expect(btn.getAttribute('data-variante')).toBe('sidebar');
+    expect(btn.className).toContain('sb-item');
+    expect(btn.style.position).not.toBe('fixed');
+    expect(btn.textContent).toContain('Reclamar ou sugerir');
+    // Barra recolhida (rail): só o ícone, o nome acessível continua.
+    rerender(<ReclamarOuSugerir compacto />);
+    expect(screen.getByRole('button', { name: 'Reclamar ou sugerir' }).textContent).toBe('');
+  });
+
+  it('UC-SHELL-05 · com a barra lateral escondida, vira ícone no canto inferior ESQUERDO, longe das ações à direita', () => {
+    render(<ReclamarOuSugerir variante="flutuante" />);
+    const btn = screen.getByRole('button', { name: 'Reclamar ou sugerir' });
+    expect(btn.style.position).toBe('fixed');
+    expect(btn.style.left).toBe('16px');
+    expect(btn.style.right).toBe('');
+  });
+
   it('UC-SHELL-06 · envia tipo, texto, severidade, URL e data-screen-label e mostra o toast', async () => {
     fetchMock.mockResolvedValue({ ok: true, status: 201, json: () => Promise.resolve({ ok: true, msg: MSG_RECEBIDO }) });
     render(

@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $contingencia_modo  US-NFE-071: epec | svc-an | svc-rs (nulo = epec)
  * @property bool|null $email_danfe_nfe   envio do DANFE da NF-e por empresa (nulo = segue o servidor)
  * @property bool|null $email_danfe_nfce  envio do DANFE da NFC-e por empresa (nulo = segue o servidor)
+ * @property string|null $reforma_tributaria_modo  US-FISCAL-021: legacy | hybrid_2026 | full (nulo = legacy)
  */
 class NfeBusinessConfig extends Model
 {

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a tela garante é o agregado do dia (valor, forma de pagamento, origem, caixa aberto) — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-10"
 last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -141,3 +141,4 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 
 ## Trilha do tempo
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
+- 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), fecha com a linha de baixo (`linhaInferior`), e os KPIs ganharam 14px de respiro abaixo dela (`.os-kpis`). Só espaçamento; nenhum UC desta tela descreve o cabeçalho nem a barra, então nenhum muda. PR #12201.

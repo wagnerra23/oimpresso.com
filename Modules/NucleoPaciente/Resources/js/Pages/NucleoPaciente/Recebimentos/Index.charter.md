@@ -13,6 +13,7 @@ alcance:
   rota: /nucleo-paciente/recebimentos
   rota_nome: nucleopaciente.recebimentos.index
   permission: np.recebimento.decidir
+  menu_hook: Modules/NucleoPaciente/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: nucleopaciente_module
 tier: B
 charter_version: 1

@@ -634,6 +634,28 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Chat motor — a Jana pergunta ao motor de decisão da Forja (UC-MOTOR-179)
+    |--------------------------------------------------------------------------
+    |
+    | Onda A, "Jana cérebro único": no chat, o DONO pergunta à Jana sobre
+    | cobranças, cartões para decidir e o resumo, e ela chama a tool
+    | MotorPerguntarChatTool, que devolve a resposta da REGRA do motor
+    | (números conferidos) e os links dos cartões. Só leitura: não cria
+    | proposta nem regra, não aprova, não envia. Aprovar é no cartão do motor.
+    |
+    | Independente de `chat_tools.enabled`: a tool só aparece quando a conversa
+    | tem business_id E o usuário da conversa é o dono da empresa (contrato
+    | App\Contracts\Motor\ConversaDoMotor; sem a Forja, ninguém tem o motor).
+    | Default ON. Kill-switch: JANA_CHAT_MOTOR_ENABLED=false + `config:cache`.
+    |
+    | A chave env() abaixo entra na contagem baselined do Larastan.
+    */
+    'chat_motor' => [
+        'enabled' => (bool) env('JANA_CHAT_MOTOR_ENABLED', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Chat model — modelo do ChatCopilotoAgent (US-COPI-135)
     |--------------------------------------------------------------------------
     |

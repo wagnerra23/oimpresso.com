@@ -11,8 +11,8 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Check, CheckCircle2, Eye, FileSearch, Info, ShieldAlert, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { CheckCircle2, FileSearch, Info, ShieldAlert } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import FxShell from './_components/FxShell';
 import { chipCount, chipProps } from './_lib/chip-filtro';
@@ -39,6 +39,8 @@ type StatusManifestacao = 'pendente' | 'ciencia' | 'confirmada' | 'desconhecida'
 interface Filters {
   status: 'pendentes' | 'confirmadas' | 'desconhecidas' | 'nao_realizadas' | 'todas';
   search: string;
+  // Onda E: 'prazo' = prazo de manifestação mais curto primeiro (a ordem do cartão do gerente).
+  ordem?: 'recentes' | 'prazo';
 }
 
 interface Counts {
@@ -94,6 +96,8 @@ interface DfeProps {
   // Histórico de manifestações já feitas (DfeController::buildHistoricoPayload, deferido)
   historico?: HistoricoEntry[];
   loteResultado?: LoteResultado | null;
+  // Onda E: id da nota pedida por `?nota=` (só quando é desta empresa) — a linha fica realçada.
+  notaFoco?: number | null;
 }
 
 const STATUS_META: Record<StatusManifestacao, { label: string; tone: 'ok' | 'warn' | 'bad' }> = {
@@ -127,7 +131,7 @@ const LOTE_MAX_NOTAS = 50;
 const podeManifestarRow = (d: DfeRow): boolean =>
   d.statusManifestacao === 'pendente' || d.statusManifestacao === 'ciencia';
 
-export default function Dfe({ activeTab, filters: initialFilters, counts, rows, historico, loteResultado = null }: DfeProps) {
+export default function Dfe({ activeTab, filters: initialFilters, counts, rows, historico, loteResultado = null, notaFoco = null }: DfeProps) {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   // Aba ativa dirigida pela rota (?tab=) — barra canônica navega por href (DS Onda 3).
   const tab = activeTab ?? 'pendente';
@@ -220,6 +224,13 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
     setJustificativa('');
   };
 
+  // A linha pedida pelo link (cartão do gerente) entra na tela quando a lista chega.
+  useEffect(() => {
+    if (notaFoco == null) return;
+    const linha = document.getElementById(`dfe-linha-${notaFoco}`);
+    linha?.scrollIntoView?.({ block: 'center' });
+  }, [notaFoco, dataRows.length]);
+
   const confirmModal = () => {
     if (!modal || justificativa.trim().length < 15) return;
     dispatchManifest(modal.id, modal.acao, justificativa);
@@ -264,7 +275,7 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
           <AlertDescription>
             <span>
               Toda NF-e emitida com o seu CNPJ no destinatário deve ser manifestada
-              em até <b>90 dias</b>. 4 respostas: <b>ciência</b> · <b>confirmação</b> ·
+              no prazo que a SEFAZ dá para cada nota (coluna Prazo). 4 respostas: <b>ciência</b> · <b>confirmação</b> ·
               {' '}<b>desconhecimento</b> · <b>não realizada</b>. Sem manifestar, escrita
               fiscal e CIAP ficam inconsistentes.
             </span>
@@ -328,6 +339,15 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
             onClick={() => apply({ status: 'todas' })}
           >
             Todas <span className={chipCount(filters.status === 'todas')}>{counts.total}</span>
+          </Button>
+          <Button
+            type="button"
+            {...chipProps(filters.ordem === 'prazo')}
+            aria-pressed={filters.ordem === 'prazo'}
+            title="Ordena pelo prazo de manifestação: as que vencem primeiro (e as vencidas) no topo"
+            onClick={() => apply({ ordem: filters.ordem === 'prazo' ? 'recentes' : 'prazo' })}
+          >
+            Prazo mais curto primeiro
           </Button>
         </Inline>
 
@@ -443,7 +463,12 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
                     const podeManifestar = podeManifestarRow(d);
                     const isBusy = busyId === d.id;
                     return (
-                      <tr key={d.id}>
+                      <tr
+                        key={d.id}
+                        id={`dfe-linha-${d.id}`}
+                        className={notaFoco === d.id ? 'fx-row-focus' : undefined}
+                        data-foco={notaFoco === d.id ? 'true' : undefined}
+                      >
                         <td onClick={(e) => e.stopPropagation()}>
                           {/* Sem checkbox na nota já manifestada: ela não é selecionável, e a
                               caixa vazia sugeriria que é. */}
@@ -468,7 +493,8 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
                         <td style={{ textAlign: 'center' }}>
                           {d.prazoDias != null && (
                             <span className={`fx-timepill u-${prazoUrgency}`}>
-                              <b>{d.prazoDias > 0 ? `${d.prazoDias}d` : 'vencido'}</b>
+                              {/* 0 = o prazo acaba hoje (ainda dá); vencido só abaixo de 0. */}
+                              <b>{d.prazoDias > 0 ? `${d.prazoDias}d` : d.prazoDias === 0 ? 'hoje' : 'vencido'}</b>
                             </span>
                           )}
                         </td>
@@ -476,50 +502,52 @@ export default function Dfe({ activeTab, filters: initialFilters, counts, rows, 
                         <td><small>{d.when ?? '—'}</small></td>
                         <td onClick={(e) => e.stopPropagation()}>
                           {podeManifestar ? (
-                            <div style={{ display: 'flex', gap: 4 }}>
+                            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                              {/* Rótulo em texto, na ordem do protótipo (fiscal-subpages.jsx:169-173):
+                                  antes eram só ícones, e o "não realizada" usava um visto parecido com o de confirmar. */}
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="icon-xs"
+                                size="xs"
                                 className="shrink-0"
                                 disabled={isBusy}
-                                title="Confirmar operação (210200)"
-                                aria-label="Confirmar operação"
-                                onClick={() => dispatchManifest(d.id, 'confirmar')}>
-                                <CheckCircle2 size={11} />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="icon-xs"
-                                className="shrink-0"
-                                disabled={isBusy}
-                                title="Ciência (210210)"
-                                aria-label="Dar ciência"
+                                title="Ciência da operação (evento 210210)"
+                                aria-label={`Dar ciência — ${d.nomeEmitente || 'emitente não identificado'}`}
                                 onClick={() => dispatchManifest(d.id, 'cienciar')}>
-                                <Eye size={11} />
+                                ciência
                               </Button>
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="icon-xs"
+                                size="xs"
+                                className="shrink-0"
+                                disabled={isBusy}
+                                title="Confirmar operação (evento 210200)"
+                                aria-label={`Confirmar operação — ${d.nomeEmitente || 'emitente não identificado'}`}
+                                onClick={() => dispatchManifest(d.id, 'confirmar')}>
+                                confirmar
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
                                 className="shrink-0 text-destructive-fg"
                                 disabled={isBusy}
-                                title="Desconhecer (210220 — exige motivo)"
-                                aria-label="Desconhecer operação"
+                                title="Desconhecer operação (evento 210220 — pede motivo)"
+                                aria-label={`Desconhecer operação — ${d.nomeEmitente || 'emitente não identificado'}`}
                                 onClick={() => openModal(d.id, 'desconhecer')}>
-                                <XCircle size={11} />
+                                desconhecer
                               </Button>
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="icon-xs"
-                                className="shrink-0 text-warning-fg"
+                                size="xs"
+                                className="shrink-0 text-destructive-fg"
                                 disabled={isBusy}
-                                title="Não realizada (210240 — exige motivo)"
-                                aria-label="Marcar não realizada"
+                                title="Operação não realizada (evento 210240 — pede motivo)"
+                                aria-label={`Marcar não realizada — ${d.nomeEmitente || 'emitente não identificado'}`}
                                 onClick={() => openModal(d.id, 'nao_realizada')}>
-                                <Check size={11} />
+                                não realizada
                               </Button>
                             </div>
                           ) : (

@@ -52,6 +52,23 @@
 
     <title data-inertia>{{ config('app.name', 'OI Impresso') }}</title>
 
+    {{-- App instalável do associado/paciente ([W] 2026-12-05): nas telas /paciente/{token} e
+         /associacoes/m/{token}, liga o manifesto com a marca do endereço (VivaFibro no
+         vivafibro.com.br) para "Adicionar à tela de início" sair com o nome e o ícone certos. --}}
+    @php
+        $appToken = \Modules\NucleoPaciente\Services\Portal\MarcaDoApp::tokenDaPagina($request->getPathInfo());
+        $appMarca = $appToken !== null ? \Modules\NucleoPaciente\Services\Portal\MarcaDoApp::atual() : null;
+    @endphp
+    @if ($appToken !== null)
+        <link rel="manifest" href="/paciente/{{ rawurlencode($appToken) }}/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="{{ $appMarca['apple'] }}" />
+        <meta name="theme-color" content="{{ $appMarca['tema'] }}" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="{{ $appMarca['curto'] }}" />
+        <meta name="application-name" content="{{ $appMarca['curto'] }}" />
+    @endif
+
     {{-- VISREG — congela `new Date()`/`Date.now()` do navegador. PRIMEIRO script do
          <head> de propósito: qualquer coisa que leia o relógio antes dele leria o
          relógio vivo. Fonte única em `resources/visreg/freeze-clock.js` (lida, não

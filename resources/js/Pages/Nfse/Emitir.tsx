@@ -57,6 +57,26 @@ function chaveLc116(v: string): string {
 const brl = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
+/** Campos do formulário na ordem em que aparecem — resumo de erros e foco no primeiro. */
+const CAMPOS_NA_ORDEM = [
+  'competencia', 'tomador_nome', 'tomador_cnpj', 'tomador_cpf', 'tomador_email',
+  'descricao', 'lc116_codigo', 'ctrib_nac', 'valor_servicos', 'aliquota_iss',
+] as const;
+
+const ROTULO_CAMPO: Record<(typeof CAMPOS_NA_ORDEM)[number], string> = {
+  competencia: 'Competência', tomador_nome: 'Nome / Razão Social', tomador_cnpj: 'CNPJ',
+  tomador_cpf: 'CPF', tomador_email: 'E-mail', descricao: 'Descrição',
+  lc116_codigo: 'Código LC 116/2003', ctrib_nac: 'Desdobro nacional do serviço',
+  valor_servicos: 'Valor dos serviços', aliquota_iss: 'Alíquota ISS',
+};
+
+function focarCampo(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el.focus({ preventScroll: true });
+}
+
 export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }: Props) {
   const today = new Date();
   const mesAtual = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
@@ -90,8 +110,22 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    post('/nfse/emitir');
+    post('/nfse/emitir', {
+      preserveScroll: true,
+      // Leva o foco ao primeiro campo com erro, na ordem da tela; o resumo no topo lista todos.
+      onError: (erros) => {
+        const primeiro = CAMPOS_NA_ORDEM.find((k) => k in erros);
+        if (primeiro) focarCampo(primeiro);
+      },
+    });
   }
+
+  const errosVisiveis = CAMPOS_NA_ORDEM.filter((k) => (errors as Record<string, string | undefined>)[k]);
+  const motivoBloqueio = semConfig
+    ? 'Emissão bloqueada: o módulo NFSe não está configurado para esta empresa.'
+    : certAlerta
+      ? 'Emissão bloqueada: falta um certificado digital válido.'
+      : null;
 
   return (
     <AppShellV2 title="Emitir NFSe">
@@ -127,6 +161,13 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
               {semConfig
                 ? 'Módulo NFSe não configurado para esta empresa. Entre em contato com o administrador.'
                 : 'Certificado digital expirado ou ausente. Envie o certificado A1 em Fiscal › Configuração › Certificado (o mesmo da NF-e).'}
+              {!semConfig && certAlerta && (
+                <div className="mt-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => router.visit('/fiscal/config?tab=cert')}>
+                    Enviar certificado agora
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -143,6 +184,29 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
 
           {/* Formulário principal */}
           <form onSubmit={handleSubmit} className="flex-1 min-w-0 space-y-5">
+
+            {errosVisiveis.length > 0 && (
+              <div
+                role="alert"
+                data-contract="nfse-erros-resumo"
+                className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm"
+              >
+                <p className="font-medium text-destructive">
+                  {errosVisiveis.length === 1 ? 'Corrija o campo abaixo para emitir:' : `Corrija os ${errosVisiveis.length} campos abaixo para emitir:`}
+                </p>
+                <ul className="mt-1.5 list-disc pl-5 space-y-0.5">
+                  {errosVisiveis.map((k) => (
+                    <li key={k}>
+                      <button type="button" className="underline underline-offset-2 text-left" onClick={() => focarCampo(k)}>
+                        {ROTULO_CAMPO[k]}
+                      </button>
+                      {': '}
+                      {(errors as Record<string, string | undefined>)[k]}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Período */}
             <Card>
@@ -415,13 +479,17 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
               <input type="hidden" name="transaction_id" value={data.transaction_id} />
             )}
 
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+              {motivoBloqueio && (
+                <p id="emitir-bloqueio" className="mr-auto text-xs text-muted-foreground">{motivoBloqueio}</p>
+              )}
               <Button type="button" variant="outline" onClick={() => router.visit('/nfse')}>
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={processing || semConfig || !!certAlerta}
+                aria-describedby={motivoBloqueio ? 'emitir-bloqueio' : undefined}
               >
                 <Send size={15} className="mr-1.5" />
                 {processing ? 'Enviando...' : 'Emitir NFSe'}

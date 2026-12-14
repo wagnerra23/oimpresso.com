@@ -1,0 +1,39 @@
+# Scorecard de tela — primeira medição (2026-12-06), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# ⚠️ AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem browser de prod, sem E2E/axe/smoke. Cada dimensão cita arquivo:linha medido por grep.
+# Dimensões sem evidência de código ficam FORA da nota (lista nao_avaliadas) — não foram chutadas.
+# Persona NÃO resolvida: o charter não declara personas_alvo, personas-por-modulo.yml não tem o
+# módulo Associacoes e memory/clientes/uniafibro/ não tem personas/ → peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Rubrica fixa (mesma regra nas 28 telas).
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Associacoes/Atividades
+path: Modules/Associacoes/Resources/js/Pages/Associacoes/Atividades.tsx
+archetype: list
+persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # ratchet — primeira medição, baseline = a própria nota
+peso_real: 1.0
+source: leitura-codigo-rubrica-associacoes-2026-12-06
+graded_at: "2026-12-06"
+resumo: "list da Associação, nota sobre 10 de 16 dimensões. Carrega em partes (<Deferred>). Pior dimensão: brand_confidence 70."
+dimensoes: { performance_perceived: 85, error_recovery: 75, a11y_wcag: 82, mobile_fit: 75, i18n_ptbr: 90, microcopy: 85, information_hierarchy: 85, internal_consistency: 79, brand_confidence: 70, preflight_conformance: 76 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
+evidencias:
+  performance_perceived: "Atividades.tsx:94 <Deferred> com Skeleton"
+  error_recovery: "Atividades.tsx:382 erro do arquivo"
+  a11y_wcag: "Atividades.tsx:135,142,152,278,298,334"
+  mobile_fit: "Atividades.tsx:172 grid responsiva"
+  i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
+  microcopy: "Atividades.tsx:165 VazioPrimeiraVez por ano; :170 VazioSemResultado com limpar filtro"
+  information_hierarchy: "Atividades.tsx:80 AssociacaoHeader"
+  internal_consistency: "Atividades.tsx:190 <button> cru como link do título; Atividades.tsx:80"
+  brand_confidence: "Atividades.charter.md: status draft — gate visual [W] não fechado"
+  preflight_conformance: "charter (draft) + casos.md ao lado; 6 âncoras data-contract; hand-roll: Atividades.tsx:190 <button> cru como link do título"
+gaps:
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
+    fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06

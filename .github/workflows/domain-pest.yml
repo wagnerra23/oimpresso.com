@@ -89,15 +89,8 @@ on:
     # varredura dos testes da devolução; o skip-as-pass abaixo mantém barato o PR que não toca o domínio).
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
-    # paths-ignore FAIL-CLOSED: PR que toca SÓ memory/, prototipo-ui/ ou o estado do
-    # design-sync não sobe esta lane. O paths-filter interno já pularia tudo (veredito
-    # igual), só que ocupando runner. Qualquer outro arquivo no diff → roda como antes.
-    # Promover a required = APAGAR este bloco (o required-always-run reprova se ficar).
-    # Prova: scripts/governance/advisory-paths-ignore.test.mjs
-    paths-ignore:
-      - 'memory/**'
-      - 'prototipo-ui/**'
-      - 'scripts/design-sync/state/**'
+    # REQUIRED desde 2026-12-08 ([W] "torne obrigatória sim"): sem paths-ignore — todo PR
+    # sobe esta lane; o paths-filter interno faz o skip-as-pass quando nada sob teste mudou.
   push:
     branches: [main]
     paths:
@@ -112,6 +105,19 @@ on:
       - 'database/schema/mysql-schema.sql'
       - '.github/workflows/domain-pest.yml'
       - '.github/actions/pest-mysql-setup/**'
+      # 2026-12-08 [W] "dinheiro e estoque da devolução": os testes do valor e do estoque da
+      # devolução moram AQUI (tests/Feature/Domain/Devolucao), mas o código que eles provam
+      # mora também fora de app/Domain — DevolucaoVendaTituloService e TituloAutoService
+      # (Modules/Financeiro), TransactionUtil::addSellReturn, SellReturnController,
+      # DevolucaoVendaController, ValeTrocaService, PreviaFinanceiraDevolucao. Sem isto,
+      # mexer neles não roda o teste deles. Mesmo remédio do financeiro-pest/estoque-pest.
+      - 'app/**/*.php'
+      - 'Modules/**/*.php'
+      - 'routes/**'
+      - 'database/**'
+      - 'config/**'
+      - 'bootstrap/**'
+      - 'composer.lock'
 
 concurrency:
   group: domain-pest-${{ github.ref }}
@@ -153,6 +159,14 @@ jobs:
               - 'database/schema/mysql-schema.sql'
               - '.github/workflows/domain-pest.yml'
               - '.github/actions/pest-mysql-setup/**'
+              # 2026-12-08: o código sob teste da devolução (valor e estoque) fora de app/Domain.
+              - 'app/**/*.php'
+              - 'Modules/**/*.php'
+              - 'routes/**'
+              - 'database/**'
+              - 'config/**'
+              - 'bootstrap/**'
+              - 'composer.lock'
 
       - name: Skip-as-pass (nada do domínio mudou)
         if: steps.changes.outputs.domain == 'false'

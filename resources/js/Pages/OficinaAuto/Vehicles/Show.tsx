@@ -2,6 +2,7 @@
 // V0 scaffold (US-OFICINA-001) — ADR 0137. Detalhe veículo + histórico OS.
 // RUNBOOK: memory/requisitos/OficinaAuto/RUNBOOK-show.md
 
+import { useState } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Edit, Plus } from 'lucide-react';
@@ -42,7 +43,19 @@ interface Props {
   vehicle: Vehicle;
 }
 
+/** Quantas OS o histórico mostra antes do "Ver todas" — veículo com dezenas de OS estourava a coluna. */
+const HISTORICO_INICIAL = 8;
+
 export default function VehiclesShow({ vehicle }: Props) {
+  const [verTodas, setVerTodas] = useState(false);
+  // A relação não vem ordenada do servidor: mais recente primeiro (entrada, depois nº da OS).
+  const historico = [...(vehicle.service_orders ?? [])].sort((a, b) => {
+    const ta = a.entered_at ? new Date(a.entered_at).getTime() : 0;
+    const tb = b.entered_at ? new Date(b.entered_at).getTime() : 0;
+    return tb - ta || b.id - a.id;
+  });
+  const visiveis = verTodas ? historico : historico.slice(0, HISTORICO_INICIAL);
+
   return (
     <AppShellV2>
       <Head title={`${vehicle.plate} · Oficina Auto`} />
@@ -69,7 +82,7 @@ export default function VehiclesShow({ vehicle }: Props) {
                   Editar
                 </Button>
               </Link>
-              <Link href={`/oficina-auto/ordens-servico/create?vehicle_id=${vehicle.id}`}>
+              <Link href={`/oficina-auto/ordens-servico/create?vehicle=${vehicle.id}`}>
                 <Button>
                   <Plus className="size-4 mr-1" />
                   Nova OS
@@ -109,8 +122,9 @@ export default function VehiclesShow({ vehicle }: Props) {
             {!vehicle.service_orders || vehicle.service_orders.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nenhuma OS registrada para este veículo.</p>
             ) : (
-              <ul className="space-y-2">
-                {vehicle.service_orders.map((os) => (
+              <>
+              <ul className="space-y-2" data-testid="historico-os">
+                {visiveis.map((os) => (
                   <li key={os.id} className="flex items-center gap-2 text-sm border-b pb-2 last:border-0">
                     <Link href={`/oficina-auto/ordens-servico/${os.id}`} className="font-medium hover:underline">
                       OS #{os.id}
@@ -124,6 +138,19 @@ export default function VehiclesShow({ vehicle }: Props) {
                   </li>
                 ))}
               </ul>
+              {historico.length > HISTORICO_INICIAL && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="mt-2"
+                  aria-expanded={verTodas}
+                  onClick={() => setVerTodas((v) => !v)}
+                >
+                  {verTodas ? 'Mostrar só as recentes' : `Ver todas as ${historico.length} OS`}
+                </Button>
+              )}
+              </>
             )}
           </div>
         </div>

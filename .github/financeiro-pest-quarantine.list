@@ -144,7 +144,6 @@ Modules/Financeiro/Tests/Feature/TituloAutoServiceExpenseTest.php  # 2 failed, 5
 # D) SKIP TOTAL — 'passa' com ZERO assertions, logo não prova nada (1)
 #    exit 0 sem assertar é o verde-por-não-execução. Fica fora até alguém
 #    decidir se o skip-guard é legítimo ou se o teste deve rodar de fato.
-Modules/Financeiro/Tests/Feature/BoletoMockEmissaoTest.php  # 3 skipped (0 assertions)
 
 # ─────────────────────────────────────────────────────────────────────────
 # E) FLAKE POR DEPENDÊNCIA DE ORDEM — passa isolado, falha conforme o sorteio (1)
@@ -168,6 +167,19 @@ Modules/Financeiro/Tests/Feature/BoletoMockEmissaoTest.php  # 3 skipped (0 asser
 #    a ordem que reproduz a falha é sorteada, então eu não conseguiria PROVAR o
 #    fix neste PR — e um fix não provado deixaria o main vermelho se errasse.
 #    Quarentena restaura o verde de forma determinística; o fix é decisão [W].
+
+# ─────────────────────────────────────────────────────────────────────────
+# F) PROVA DE PERDA — o teste afirma a REGRA da ADR 0482 e falha porque o
+#    código ainda perde o valor. NÃO é teste podre: o vermelho é o achado. (1)
+#    Recibo: run 47344563177 (PR #11959) — 8 failed (todas de ASSERÇÃO, nenhum
+#    erro), 1 passed (UC-CONS-DRE-09, isolamento 98×99). Cada caso sai daqui
+#    na onda da ADR que corrige a regra dele:
+#      01/02 D2 título quitado vira 'cancelado'  → onda 3
+#      03/04 D4 título nasce sem plano de contas → onda 2
+#      05 D1 despesa paga sem baixa · 06 D6 estorno não reduz → onda 3
+#      07 D7 título manual fora do L&P · 08 D16 L&P ≠ DRE      → onda 3
+#    A trava 09 fica fora junto (quarentena é por arquivo); o isolamento da DRE
+#    segue coberto por DreControllerTest/DreBalancoBalanceteTest, que rodam.
 
 # ═════════════════════════════════════════════════════════════════════════
 # SAÍRAM DA QUARENTENA em 2026-08-02 (a lista deve encolher — cabeçalho)

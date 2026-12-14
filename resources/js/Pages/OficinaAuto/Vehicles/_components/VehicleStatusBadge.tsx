@@ -34,7 +34,7 @@ const STYLES: Record<string, string> = {
   disponivel:
     'bg-muted text-muted-foreground border-border',
   locada:
-    'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/40',
+    'bg-primary/10 text-primary border-primary/20',
   locada_paga:
     'bg-success-soft text-success-fg border-success/20',
   manutencao:

@@ -15,6 +15,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { cn } from '@/Lib/utils';
+import { useConfirmar } from '../_components/ConfirmarAcao';
 
 type Campo = 'extrato' | 'sexo' | 'nascimento' | 'deficiencia_desde';
 interface Grau { grau: 'grave' | 'moderada' | 'leve'; requisito_anos: number; requisito_meses: number; apurado_meses: number; falta_meses: number; atingido: boolean }
@@ -251,19 +252,29 @@ export default function MinhaAposentadoria({ token, associacao, ...inicial }: Pr
     aplicar(r.json);
     setEditando(false);
   };
-  const apagar = async () => {
-    if (!window.confirm('Apagar o extrato e as datas que você informou para esta conta?')) return;
+  const [pedirConfirmacao, dialogoConfirmacao] = useConfirmar();
+  const apagarDeVez = async () => {
     setOcupado('apagar');
+    setMsg(null);
     const r = await chamar('DELETE', base);
     setOcupado(null);
-    if (r.ok) { aplicar(r.json); setEditando(false); setMsg('Apagado.'); }
+    if (!r.ok) return setMsg(r.erro ?? 'Não deu para apagar agora. Tente de novo.');
+    aplicar(r.json); setEditando(false); setMsg('Apagado.');
   };
+  const apagar = () => pedirConfirmacao({
+    titulo: 'Apagar o extrato e as datas?',
+    descricao: 'Some o extrato e as datas que você informou para esta conta. Para fazer a conta de novo, é só mandar o extrato outra vez.',
+    rotulo: 'Apagar',
+    destrutiva: true,
+    aoConfirmar: () => { void apagarDeVez(); },
+  });
 
   const faltaDados = e.falta.some((c) => c !== 'extrato');
   const temAlgo = e.extrato !== null || e.dados.sexo !== null || e.dados.nascimento !== null || e.dados.deficiencia_desde !== null;
 
   return (
     <Moldura token={token} associacao={associacao}>
+      {dialogoConfirmacao}
       <p className="flex items-start gap-3 rounded-lg bg-primary/5 p-4 text-base" data-contract="assoc-apos-intro">
         <Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
         <span>Conta só o tempo, pela lei da pessoa com deficiência (LC 142). O valor e o grau, o advogado e o INSS confirmam.</span>

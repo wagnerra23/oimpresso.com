@@ -12,11 +12,15 @@
 // A lista vem do mesmo SQL da Blade (PurchaseOrderController::consultaPedidos). Data e quantidade restante chegam
 // formatadas pelo controller com as mesmas expressões das diretivas da Blade: a tela não formata nem soma número.
 // Status inline, envio, excluir e notificação seguem nos modais da Blade (?legacy=1).
+//
+// Onda E parte 3: a entrega prometida e o atraso (a mesma régua do cartão do gerente, `PedidosAtrasados`), o filtro
+// "Só atrasados", o "Receber" que abre a compra já com o pedido (`/purchases/create?pedido=`) e o bloco "O gerente
+// aponta" com os cartões "cobrar o fornecedor" dos pedidos atrasados (`CartoesNoTrabalho`, só o dono vê).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Download, ExternalLink, Pencil, Plus, Search } from 'lucide-react';
+import { AlarmClock, Download, ExternalLink, PackageCheck, Pencil, Plus, Search } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Badge } from '@/Components/ui/badge';
@@ -26,6 +30,7 @@ import EmptyState from '@/Components/shared/EmptyState';
 import DataTable from '@/Components/shared/DataTable';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Inline, Stack } from '@/Components/layout';
+import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 
 export interface Pedido {
   id: number;
@@ -41,11 +46,15 @@ export interface Pedido {
   envio: string | null;
   envio_rotulo: string | null;
   adicionado_por: string;
+  /** Entrega prometida pelo fornecedor, já no formato de data da empresa. */
+  entrega: string | null;
+  /** Dias de atraso (entrega prometida já passou e ainda falta item); nulo = em dia. */
+  atraso_dias: number | null;
 }
 interface Lista {
   linhas: Pedido[];
   truncado: boolean;
-  kpis: { em_aberto: number; restante_total: number; restante_total_texto: string };
+  kpis: { em_aberto: number; atrasados: number; restante_total: number; restante_total_texto: string };
 }
 interface Opcoes {
   locais: Record<string, string>;
@@ -53,10 +62,10 @@ interface Opcoes {
   status: Record<string, string>;
   envios: Record<string, string>;
 }
-type Filtros = { location_id: string | null; supplier_id: string | null; status: string | null; shipping_status: string | null };
+type Filtros = { location_id: string | null; supplier_id: string | null; status: string | null; shipping_status: string | null; atrasados: string | null };
 interface Props {
   filtros: Filtros;
-  permissoes: { criar: boolean; editar: boolean };
+  permissoes: { criar: boolean; editar: boolean; receber: boolean };
   pedidos?: Lista;
   opcoes?: Opcoes;
 }
@@ -112,6 +121,19 @@ function PedidosIndex({ filtros, permissoes, pedidos, opcoes }: Props) {
       ),
     },
     { id: 'status', header: 'Status', cell: ({ row: { original: p } }) => <Badge variant={TOM_STATUS[p.status] ?? 'outline'}>{p.status_rotulo}</Badge> },
+    {
+      id: 'entrega', header: 'Entrega prometida', meta: { mono: true },
+      cell: ({ row: { original: p } }) => (
+        <Stack gap={0}>
+          <span>{p.entrega ?? '—'}</span>
+          {p.atraso_dias !== null && (
+            <Badge variant="danger" data-contract="pedido-atrasado">
+              Atrasado {p.atraso_dias} {p.atraso_dias === 1 ? 'dia' : 'dias'}
+            </Badge>
+          )}
+        </Stack>
+      ),
+    },
     { id: 'restante', header: 'Quantidade restante', meta: { align: 'right', mono: true }, cell: ({ row: { original: p } }) => p.restante_texto },
     { id: 'envio', header: 'Status do envio', cell: ({ row: { original: p } }) => p.envio_rotulo ? <Badge variant="outline">{p.envio_rotulo}</Badge> : '—' },
     { id: 'quem', header: 'Adicionado por', cell: ({ row: { original: p } }) => p.adicionado_por || '—' },
@@ -119,6 +141,11 @@ function PedidosIndex({ filtros, permissoes, pedidos, opcoes }: Props) {
       id: 'acoes', header: '', meta: { align: 'right' },
       cell: ({ row: { original: p } }) => (
         <Inline gap={1} justify="end">
+          {permissoes.receber && p.status !== 'completed' && p.restante > 0 && (
+            <Button asChild variant="outline" size="sm">
+              <a href={`/purchases/create?pedido=${p.id}`} aria-label={`Receber o pedido ${p.ref}`}><PackageCheck className="size-4" /> Receber</a>
+            </Button>
+          )}
           <Button asChild variant="ghost" size="sm">
             <a href={`/download-purchase-order/${p.id}/pdf`} target="_blank" rel="noreferrer" aria-label={`Baixar PDF do pedido ${p.ref}`}><Download className="size-4" /> PDF</a>
           </Button>
@@ -152,18 +179,25 @@ function PedidosIndex({ filtros, permissoes, pedidos, opcoes }: Props) {
       </div>
 
       <Stack gap={4} className="px-6 pt-4">
+        <CartoesNoTrabalho fonte="/purchase-order/cartoes-do-gerente" />
+
         <Deferred data="pedidos" fallback={null}>
           {pedidos ? (
             <Inline data-contract="pedidos-kpis" gap={4} wrap>
-              <Stack gap={0} className="min-w-48 rounded-md border p-4">
-                <span className="text-sm text-muted-foreground">Pedidos em aberto</span>
-                <strong className="text-2xl">{pedidos.kpis.em_aberto}</strong>
-                <span className="text-xs text-muted-foreground">ordenados ou parciais — concluído sai da fila</span>
+              <Stack gap={0} className="min-w-48 rounded-[8px] border bg-[var(--surface)] px-3 py-2.5">
+                <span className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-mute)]">Pedidos em aberto</span>
+                <strong className="text-[19px] font-semibold tracking-[-0.01em]">{pedidos.kpis.em_aberto}</strong>
+                <span className="text-[11.5px] text-[var(--text-mute)]">ordenados ou parciais — concluído sai da fila</span>
               </Stack>
-              <Stack gap={0} className="min-w-48 rounded-md border p-4">
-                <span className="text-sm text-muted-foreground">Quantidade restante</span>
-                <strong className="text-2xl font-mono">{pedidos.kpis.restante_total_texto}</strong>
-                <span className="text-xs text-muted-foreground">quantidade pedida que ainda não foi comprada</span>
+              <Stack gap={0} className="min-w-48 rounded-[8px] border bg-[var(--surface)] px-3 py-2.5" data-contract="pedidos-kpi-atrasados">
+                <span className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-mute)]">Atrasados</span>
+                <strong className={`text-[19px] font-semibold tracking-[-0.01em] ${pedidos.kpis.atrasados > 0 ? 'text-destructive' : ''}`}>{pedidos.kpis.atrasados}</strong>
+                <span className="text-[11.5px] text-[var(--text-mute)]">entrega prometida já passou e ainda falta item</span>
+              </Stack>
+              <Stack gap={0} className="min-w-48 rounded-[8px] border bg-[var(--surface)] px-3 py-2.5">
+                <span className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-mute)]">Quantidade restante</span>
+                <strong className="text-[19px] font-semibold tracking-[-0.01em] font-mono">{pedidos.kpis.restante_total_texto}</strong>
+                <span className="text-[11.5px] text-[var(--text-mute)]">quantidade pedida que ainda não foi comprada</span>
               </Stack>
             </Inline>
           ) : null}
@@ -181,6 +215,10 @@ function PedidosIndex({ filtros, permissoes, pedidos, opcoes }: Props) {
               <FiltroSelect rotulo="Fornecedor" valor={filtros.supplier_id} lista={opcoes?.fornecedores} onChange={(v) => filtrar({ supplier_id: v })} />
               <FiltroSelect rotulo="Status" valor={filtros.status} lista={opcoes?.status} onChange={(v) => filtrar({ status: v })} />
               <FiltroSelect rotulo="Envio" valor={filtros.shipping_status} lista={opcoes?.envios} onChange={(v) => filtrar({ shipping_status: v })} />
+              <Button type="button" variant={filtros.atrasados ? 'default' : 'outline'} aria-pressed={!!filtros.atrasados}
+                data-contract="pedidos-filtro-atrasados" onClick={() => filtrar({ atrasados: filtros.atrasados ? null : '1' })}>
+                <AlarmClock className="size-4" /> Só atrasados
+              </Button>
             </Inline>
           </Deferred>
         </Inline>

@@ -2,25 +2,25 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1224 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1231 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
 | [`Jana`](#jana) | 84 | 2 | 0 | 0 | 82 |
-| [`Whatsapp`](#whatsapp) | 78 | 0 | 0 | 0 | 78 |
-| [`Sells`](#sells) | 74 | 6 | 0 | 0 | 68 |
-| [`Financeiro`](#financeiro) | 57 | 6 | 1 | 0 | 50 |
+| [`Whatsapp`](#whatsapp) | 79 | 0 | 0 | 0 | 79 |
+| [`Sells`](#sells) | 78 | 6 | 0 | 0 | 72 |
+| [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
 | [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
+| [`RecurringBilling`](#recurringbilling) | 36 | 0 | 0 | 0 | 36 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
-| [`Arquivos`](#arquivos) | 33 | 0 | 0 | 0 | 33 |
+| [`Arquivos`](#arquivos) | 32 | 0 | 0 | 0 | 32 |
 | [`Fiscal`](#fiscal) | 29 | 0 | 0 | 0 | 29 |
-| [`RecurringBilling`](#recurringbilling) | 29 | 0 | 0 | 0 | 29 |
 | [`Crm`](#crm) | 27 | 0 | 0 | 0 | 27 |
 | [`Marketplaces`](#marketplaces) | 27 | 0 | 0 | 0 | 27 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
@@ -28,10 +28,9 @@
 | [`ComunicacaoVisual`](#comunicacaovisual) | 23 | 0 | 0 | 0 | 23 |
 | [`Connector`](#connector) | 21 | 0 | 0 | 0 | 20 |
 | [`Compras`](#compras) | 20 | 2 | 0 | 0 | 17 |
-| [`Forja`](#forja) | 19 | 0 | 1 | 0 | 7 |
+| [`Forja`](#forja) | 20 | 0 | 2 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
-| [`Associacoes`](#associacoes) | 18 | 0 | 6 | 0 | 2 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
@@ -39,38 +38,39 @@
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
-| [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
+| [`NucleoPaciente`](#nucleopaciente) | 11 | 0 | 0 | 0 | 10 |
+| [`Associacoes`](#associacoes) | 10 | 3 | 4 | 0 | 2 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
-| [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
-| [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
+| [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
+| [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
+| [`VozDoCliente`](#vozdocliente) | 8 | 2 | 0 | 0 | 6 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
-| [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
-| [`Juridico`](#juridico) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
 | [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
+| [`Juridico`](#juridico) | 5 | 0 | 0 | 0 | 5 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
+| [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
-| [`VozDoCliente`](#vozdocliente) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
 | [`AssetManagement`](#assetmanagement) | 2 | 0 | 0 | 0 | 2 |
 | [`Documentacao`](#documentacao) | 2 | 0 | 0 | 0 | 2 |
@@ -258,6 +258,7 @@
 - **US-WA-327** — Tela de configurar o menu do bot por canal
 - **US-WA-328** — Tela de configurar a régua de relacionamento da empresa
 - **US-WA-329** — Instagram Direct, Messenger e e-mail na mesma Caixa Unificada
+- **US-WA-330** — Transcrição de áudio por canal de atendimento, com uso para cobrança
 
 ## Sells
 
@@ -341,6 +342,10 @@
 - **US-SELL-072** — Venda com nota ou pagamento trava itens e valores — **P1**
 - **US-SELL-073** — Volumes no protocolo de entrega (UC-FLX-23) — **P2**
 - **US-SELL-080** — A venda abre com cliente e produto do link (porta do "Renovar pacote" do Fisio)
+- **US-SELL-081** — Orçamento com medidas, reaberto na V3 (núcleo da gráfica, F1)
+- **US-SELL-082** — Venda V3 da gráfica aprovada vira uma OS da produção por item
+- **US-SELL-083** — Painel da produção na gaveta da venda e cartão do gerente (núcleo da gráfica V3, frente F3)
+- **US-SELL-084** — Pronto para faturar e receber, na gaveta da venda (núcleo da gráfica V3, frente F4)
 
 ## Financeiro
 
@@ -373,6 +378,12 @@
 - **US-FIN-060** — Reabilitar acesso OpenAI gpt-4o do BoletoOcrService (403 silencioso em prod) _(`p1`)_
 - **US-FIN-079** — Pagar o título a pagar pelo banco (boleto e Pix), com aprovação e baixa automática — **P1** _(`p1`)_
 - **US-FIN-082** — Portal do cliente: títulos em aberto, segunda via, histórico e pagamento _(`p1`)_
+- **US-FIN-086** — Rastro da baixa automática até a cobrança que pagou — **P1** _(`p1`)_
+- **US-FIN-087** — Boleto do título em qualquer banco (fim do Inter fixo) — **P1** _(`p1`)_
+- **US-FIN-088** — Boleto do título pago baixa o título em qualquer empresa — **P1** _(`p1`)_
+- **US-FIN-089** — Boleto pago sem título aberto vira pendência visível — **P1** _(`p1`)_
+- **US-FIN-090** — Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** _(`p1`)_
+- **US-FIN-091** — Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** _(`p1`)_
 - **US-FIN-018** — Boletos — Sheet Remessa/Retorno CNAB upload + processing _(`p2` · @wagner)_
 - **US-FIN-019** — Boletos — Drawer timeline cronológica rica via activity_log Spatie _(`p2` · @wagner)_
 - **US-FIN-020** — Boletos — Jobs automáticos cobrança (lembrete + ativa + protesto) _(`p2` · @wagner)_
@@ -387,7 +398,6 @@
 - **US-FIN-040** — Artisan command financeiro:health-check cron daily 06:00 BRT - detecta gaps bridge _(`p2`)_
 - **US-FIN-041** — Onda 6 Accounting DROP TABLE - 6 vazias + ARCHIVE 2 seed + DELETE permissions _(`p2`)_
 - **US-FIN-061** — Otimizar LCP das telas núcleo (Financeiro/Unificado + Sells) — verificar prod real + reduzir bundle JS _(`p2`)_
-- **US-FIN-064** — Redirect ContasReceber/ContasPagar → Unificado (deprecação) _(`p2`)_
 - **US-FIN-065** — Elevar tela Unificado/Novo a ≥70 (form unificado real de cobrança) _(`p2`)_
 - **US-FIN-069** — Baseline de pixel do DRE (#7767) não reproduz o render do CI — visual-regression vermelho em todo PR de escopo global _(`p2` · @wagner)_
 - **US-FIN-075** — Centro de custo com rateio no título _(`p2`)_
@@ -619,6 +629,48 @@
 
 - **US-OFICINA-035** — DVI (Vistoria Digital · Digital Vehicle Inspection) schema + API — **P1** _(`p1`)_
 
+## RecurringBilling
+
+
+### todo
+
+- **US-RB-040** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
+- **US-RB-042** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
+- **US-RB-050** — Inter PJ — PIX cobrança imediata (CYCLE-06 G1 wiring Martinho) _(`p0` · @wagner · sprint cycle-06)_
+- **US-RB-057** — Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispara InvoicePaid _(`p0`)_
+- **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
+- **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
+- **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
+- **US-RB-044** — Listener InvoicePaid em NfeBrasil — emissão automática NFe55 + DANFE + e-mail _(`p1` · @wagner)_
+- **US-RB-049** — Permissions UI: plans.manage, contracts.manage, webhooks.view (US-RB-001..005) _(`p1` · sprint cycle-04)_
+- **US-RB-052** — Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) _(`p1`)_
+- **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
+- **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
+- **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
+- **US-RB-059** — Preferência de canal de envio da cobrança no cliente _(`p1`)_
+- **US-RB-060** — Enviar a cobrança ao emitir a fatura _(`p1`)_
+- **US-RB-061** — Fallback de canal e histórico de envio da fatura _(`p1`)_
+- **US-RB-062** — Reenviar 2ª via ao cliente pelo drawer da fatura _(`p1`)_
+- **US-RB-064** — Trocar a forma de pagamento da assinatura (boleto ↔ Pix) _(`p1`)_
+- **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
+- **US-RB-063** — Mandar a cobrança em aberto pela conversa do WhatsApp _(`p2`)_
+- **US-RB-065** — Lembrete antes e no dia do vencimento _(`p2`)_
+- **US-RB-001** — Cadastrar plano de assinatura
+- **US-RB-002** — Criar contrato (subscription)
+- **US-RB-003** — Gerar faturas em ciclo (job)
+- **US-RB-004** — Cobrar fatura (charge attempt)
+- **US-RB-005** — Cancelar contrato
+- **US-RB-006** — Proração em upgrade/downgrade mid-cycle
+- **US-RB-010** — Cadastrar credencial de gateway
+- **US-RB-011** — Salvar cartão tokenizado de cliente
+- **US-RB-012** — Receber webhook de gateway
+- **US-RB-013** — Smart retry em soft decline
+- **US-RB-020** — Solicitar autorização Pix Automático
+- **US-RB-021** — Cobrar via Pix Automático autorizado
+- **US-RB-030** — Configurar régua de inadimplência
+- **US-RB-031** — Disparar régua quando cobrança falha
+- **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
+
 ## NfeBrasil
 
 
@@ -733,7 +785,6 @@
 - **US-ARQ-020** — Migration backfill: NFe XMLs existentes em `storage/nfe/` → `arquivos` table com `arquivable=NfeXml` `p1`
 - **US-ARQ-021** — Smoke: novo NFe import → XML em `/var/lib/oimpresso-arquivos/biz-1/...` + audit log linha `p0`
 - **US-ARQ-022** — Officeimpresso UI lê NFe XML via `arquivable->arquivos()` (não path direto) — backward compat preservada `p1`
-- **US-ARQ-023** — Migrar `Modules/Financeiro/FinBoletoRemessa` (PDFs boleto gerados — volume razoável, baixo cliente-facing) `p1`
 - **US-ARQ-024** — Migrar `Modules/Ponto/Importacao` (arquivos folha eSocial — médio risco compliance) `p1`
 - **US-ARQ-025** — Migrar `Modules/Jana/TaskAttachment` (consolida sha256 dedup com `arquivos_dedupe`) `p1`
 - **US-ARQ-027** — Classificar um arquivo pela tela `/arquivos`, com motivo na trilha `p1`
@@ -779,41 +830,6 @@
 - **US-FISCAL-018** — Habilitar cockpit Fiscal Larissa biz=4 + canary 7d smoke
 - **US-FISCAL-019** — Cache Redis 60s KPIs + anti-DOS palette LIKE — ✅ Onda ESTABILIZAR
 - **US-FISCAL-020** — Integrar MotorTributarioService NfeBrasil — elimina 6 hardcodes Tier-0 SPED — ✅ Onda CONSOLIDAR
-
-## RecurringBilling
-
-
-### todo
-
-- **US-RB-040** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
-- **US-RB-042** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
-- **US-RB-050** — Inter PJ — PIX cobrança imediata (CYCLE-06 G1 wiring Martinho) _(`p0` · @wagner · sprint cycle-06)_
-- **US-RB-057** — Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispara InvoicePaid _(`p0`)_
-- **US-RECURRINGBILLING-003** — Escopo 2 — Boleto impresso via Asaas _(`p0` · @wagner)_
-- **US-RECURRINGBILLING-005** — Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) _(`p0`)_
-- **US-RECURRINGBILLING-007** — Completar cancelar() C6/Asaas + UI Cancelar título + audit log _(`p0`)_
-- **US-RB-044** — Listener InvoicePaid em NfeBrasil — emissão automática NFe55 + DANFE + e-mail _(`p1` · @wagner)_
-- **US-RB-049** — Permissions UI: plans.manage, contracts.manage, webhooks.view (US-RB-001..005) _(`p1` · sprint cycle-04)_
-- **US-RB-052** — Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) _(`p1`)_
-- **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
-- **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
-- **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
-- **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
-- **US-RB-001** — Cadastrar plano de assinatura
-- **US-RB-002** — Criar contrato (subscription)
-- **US-RB-003** — Gerar faturas em ciclo (job)
-- **US-RB-004** — Cobrar fatura (charge attempt)
-- **US-RB-005** — Cancelar contrato
-- **US-RB-006** — Proração em upgrade/downgrade mid-cycle
-- **US-RB-010** — Cadastrar credencial de gateway
-- **US-RB-011** — Salvar cartão tokenizado de cliente
-- **US-RB-012** — Receber webhook de gateway
-- **US-RB-013** — Smart retry em soft decline
-- **US-RB-020** — Solicitar autorização Pix Automático
-- **US-RB-021** — Cobrar via Pix Automático autorizado
-- **US-RB-030** — Configurar régua de inadimplência
-- **US-RB-031** — Disparar régua quando cobrança falha
-- **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
 
 ## Crm
 
@@ -1038,6 +1054,7 @@
 
 ### review
 
+- **US-FORJA-016** — Motor de decisão — o gerente escreve do jeito do dono _(`p1` · @[W])_
 - **US-TR-309** — Triage — lista de tasks órfãs _(`p1` · @wagner)_
 
 ### todo
@@ -1113,36 +1130,6 @@
 - **US-PONTO-011** — Fechar o append-only do ledger de banco de horas
 - **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
 - **US-PONTO-013** — Consertar as duas telas que nao persistem
-
-## Associacoes
-
-
-### review
-
-- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-027** — Portal do associado no app e no navegador (C2 · Comercialização) — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
-
-### todo
-
-- **US-ASSOC-001** — Camada de dados da rede — **P0**
-- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
-
-### planned
-
-- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
-- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
 
 ## DiagnosticoFibro
 
@@ -1265,7 +1252,7 @@
 
 ### todo
 
-- **US-PG-014** — Driver da API de cobrança do Banco do Brasil (registro, PDF e baixa de boleto) _(`p1` · @wagner)_
+- **US-PG-015** — Cadastro da credencial BB API e smoke na homologação do BB _(`p1` · @wagner)_
 - **US-PG-001** — [SEC P0] Encrypted cast config_json (drift ADR 0170 §G) + rewrap command + 3 Pest
 - **US-PG-002** — [SEC P0] HMAC validation 4 webhooks legacy (espelhar Pagarme/InterPix) + WebhookProcessor refactor + 8 Pest
 - **US-PG-003** — [SEC P0] Throttle 120/min webhooks + timestamp window 5min + nonce-cache
@@ -1298,27 +1285,6 @@
 - **US-NFSE-022** — Carta de correção (campo discriminação dos serviços) _(`p2` · @eliana)_
 - **US-NFSE-023** — Definir o prazo de guarda das notas fiscais (NFS-e e NF-e) de cada empresa cliente _(`p2` · @eliana)_
 - **US-NFSE-011** — Testes Pest end-to-end
-
-## LinhaCuidado
-
-
-### todo
-
-- **US-LC-003** — Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas — **P0** _(`p0`)_
-- **US-LC-005** — Painel de evolução e linha do tempo da equipe — **P0** _(`p0`)_
-- **US-LC-006** — Evolução publicada e consentimento LGPD — **P0** _(`p0`)_
-- **US-LC-007** — Mural de discussão de caso — **P1** _(`p1`)_
-- **US-LC-009** — Trilha educativa de neurociência da dor — **P1** _(`p1`)_
-
-### backlog
-
-- **US-LC-008** — Painel da carteira com alerta de abandono — **P2** _(`p2`)_
-- **US-LC-010** — Grupos com presença — **P2** _(`p2`)_
-- **US-LC-011** — Teleconsulta da linha de cuidado — **P2** _(`p2`)_
-- **US-LC-012** — Painel do gestor para as equipes de reabilitação do SUS — **P2** _(`p2`)_
-- **US-LC-013** — Envio do Registro de Atendimento Clínico à RNDS — **P2** _(`p2`)_
-- **US-LC-014** — Programa ACT próprio de 12 semanas — **P2** _(`p2`)_
-- **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2** _(`p2`)_
 
 ## PontoWr2
 
@@ -1394,22 +1360,6 @@
 - **US-MED-013** — Integração RNDS/FHIR — **P2**
 - **US-MED-014** — Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
 
-## Cms
-
-
-### todo
-
-- **US-CMS-001** — Site home pública oimpresso.com renderiza Inertia/React sem auth
-- **US-CMS-002** — Adicionar `business_id` em `cms_pages` (multi-tenant CMS)
-- **US-CMS-003** — Adicionar `business_id` em `cms_site_details`
-- **US-CMS-004** — CRUD CmsPage migrado Blade→Inertia/React (MWART)
-- **US-CMS-005** — Páginas dinâmicas (`/p/{slug}` ou `/c/page/{slug}`)
-- **US-CMS-006** — Site Home dinâmico por tenant
-- **US-CMS-007** — Pricing dinâmico por tenant (planos custom)
-- **US-CMS-008** — Autenticação social no landing
-- **US-CMS-009** — Importer WordPress (XML/REST API)
-- **US-CMS-010** — Editor visual drag-drop (page builder)
-
 ## NucleoPaciente
 
 
@@ -1425,6 +1375,51 @@
 - **US-NP-008** — Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
 - **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
 - **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
+
+### planned
+
+- **US-NP-018** — App do paciente, etapa 4: o associado entra pelo app, com um link só, e a associação vira cartão (ADR 0488) — **P0** _(`p0` · @wagner)_
+
+## Associacoes
+
+
+### doing
+
+- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-046** — Aulas em grupo pelo Premium e tela do Plano da associação — **P2** _(`p2` · @wagner)_
+
+### review
+
+- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
+
+### todo
+
+- **US-ASSOC-001** — Camada de dados da rede — **P0**
+- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
+
+### planned
+
+- **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
+
+## Cms
+
+
+### todo
+
+- **US-CMS-001** — Site home pública oimpresso.com renderiza Inertia/React sem auth
+- **US-CMS-002** — Adicionar `business_id` em `cms_pages` (multi-tenant CMS)
+- **US-CMS-003** — Adicionar `business_id` em `cms_site_details`
+- **US-CMS-004** — CRUD CmsPage migrado Blade→Inertia/React (MWART)
+- **US-CMS-005** — Páginas dinâmicas (`/p/{slug}` ou `/c/page/{slug}`)
+- **US-CMS-006** — Site Home dinâmico por tenant
+- **US-CMS-007** — Pricing dinâmico por tenant (planos custom)
+- **US-CMS-008** — Autenticação social no landing
+- **US-CMS-009** — Importer WordPress (XML/REST API)
+- **US-CMS-010** — Editor visual drag-drop (page builder)
 
 ## Vestuario
 
@@ -1463,21 +1458,6 @@
 - **US-CRM-085** — Export de portabilidade do titular (registro completo CSV/JSON) — LGPD Art. 18 V
 - **US-CRM-091** — Mapa de clientes: trocar o iframe hardcoded por provedor tokenizado
 
-## Nutricao
-
-
-### todo
-
-- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
-- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
-- **US-NUT-006** — Termo de telenutrição e prescrição de suplementos com ICP-Brasil — **P1**
-- **US-NUT-007** — TBCA licenciada — **P2**
-- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
-- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
-- **US-NUT-010** — Importação de bioimpedância — **P2**
-- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
-- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
-
 ## TaskRegistry
 
 
@@ -1509,6 +1489,54 @@
 - **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
 - **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
 - **US-KB-008** — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
+
+## LinhaCuidado
+
+
+### todo
+
+- **US-LC-019** — App do paciente da linha: instrumentos comuns e trilha de dor — **P1** _(`p1`)_
+
+### backlog
+
+- **US-LC-008** — Painel da carteira com alerta de abandono — **P2** _(`p2`)_
+- **US-LC-010** — Grupos com presença — **P2** _(`p2`)_
+- **US-LC-011** — Teleconsulta da linha de cuidado — **P2** _(`p2`)_
+- **US-LC-012** — Painel do gestor para as equipes de reabilitação do SUS — **P2** _(`p2`)_
+- **US-LC-013** — Envio do Registro de Atendimento Clínico à RNDS — **P2** _(`p2`)_
+- **US-LC-014** — Programa ACT próprio de 12 semanas — **P2** _(`p2`)_
+- **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2** _(`p2`)_
+
+## Nutricao
+
+
+### todo
+
+- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
+- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
+- **US-NUT-007** — TBCA licenciada — **P2**
+- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
+- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
+- **US-NUT-010** — Importação de bioimpedância — **P2**
+- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
+- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
+
+## VozDoCliente
+
+
+### doing
+
+- **US-VOZDOCLIENTE-004** — O chamado: entidade única e contrato `AbrirChamado` _(`p1`)_
+- **US-VOZDOCLIENTE-005** — Botão para todos, chamado para a nossa fila de suporte _(`p1`)_
+
+### todo
+
+- **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
+- **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
+- **US-VOZDOCLIENTE-006** — WhatsApp e formulário abrem chamado da empresa cliente _(`p1`)_
+- **US-VOZDOCLIENTE-007** — A IA responde dúvida de uso e pergunta "resolveu?" _(`p1`)_
+- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
+- **US-VOZDOCLIENTE-008** — A IA diagnostica em só leitura e abre a tarefa de defeito _(`p2`)_
 
 ## Woocommerce
 
@@ -1550,19 +1578,6 @@
 - **US-EVOL-006** — Tier-2 autonomia: comentar PR
 - **US-EVOL-007** — Tier-3 autonomia: PR-draft autônomo
 
-## Psicologia
-
-
-### todo
-
-- **US-PSI-004** — Escalas com gráfico e alerta restrito — **P0**
-- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
-- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
-- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
-- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
-- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
-- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
-
 ## TeamMcp
 
 
@@ -1575,21 +1590,6 @@
 - **US-TEAM-005** — Permission per tool/módulo (gates execução)
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
-
-## Juridico
-
-
-### todo
-
-- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
-- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
-- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
-
-### backlog
-
-- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
-- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
-- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
 
 ## NotificationTemplate
 
@@ -1664,6 +1664,17 @@
 - **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
 - **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
 
+## Juridico
+
+
+### todo
+
+- **US-JURIDICO-022** — Caminhos: entrevista, doenças associadas e tese — **P1** _(`p1`)_
+- **US-JURIDICO-023** — Pedido ao médico por objetivo — **P1** _(`p1`)_
+- **US-JURIDICO-024** — Leitura do laudo pericial — **P1** _(`p1`)_
+- **US-JURIDICO-025** — Pedido do advogado no app do paciente — **P1** _(`p1`)_
+- **US-JURIDICO-026** — Dossiê da perícia montado pelo paciente — **P2** _(`p2`)_
+
 ## LaravelAI
 
 
@@ -1674,6 +1685,17 @@
 - **US-AI-003** — Visualizar grafo de permissões
 - **US-AI-004** — Auditoria temporal por subject
 - **US-AI-005** — Chat IA contextual nas telas (rota corrente)
+
+## Psicologia
+
+
+### todo
+
+- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
+- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
+- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
+- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
+- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
 
 ## Relatorios
 
@@ -1739,15 +1761,6 @@
 - **US-DASH-001** — Soft wrapper Inertia `/home` (F6 entrega 2026-05-21)
 - **US-DASH-002** — Charts ECharts em Inertia (backlog F1→F4 wave)
 - **US-DASH-003** — Widget registry pluggable em React (backlog ADR nova)
-
-## VozDoCliente
-
-
-### todo
-
-- **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
-- **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
-- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
 
 ## ADS
 

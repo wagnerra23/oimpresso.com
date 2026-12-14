@@ -41,7 +41,11 @@ Decisões [W] 2026-10-02: **valor = saldo em aberto** do documento; **credencial
     a tentativa fica registrada como `erro`, fora da lista, e não bloqueia tentar de novo).
 - `POST /api/app/pagamentos/{id}/consultar` → item atualizado. Se o banco diz paga, aplica a mesma
   reconciliação do webhook (`ReconciliarCobrancaService::marcarPaga`); senão continua como estava.
-- `POST /api/app/pagamentos/{id}/cancelar` → item atualizado (cancelada no banco) · `409 nao_cancelavel`
-  se já paga · cancelada de novo devolve o item sem chamar o banco.
+- `POST /api/app/pagamentos/{id}/cancelar` com corpo `{ motivo }` → item atualizado (cancelada no banco) ·
+  `409 nao_cancelavel` se já paga · cancelada de novo devolve o item sem chamar o banco.
+  Desde 2026-12-11 (UC-COB-15, decisão [W]): exige a permissão `financeiro.cobranca.cancelar`, além da regra
+  do Financeiro (`403 sem_permissao` sem ela), e `motivo` com 5 a 200 letras (`422 motivo_obrigatorio`). O
+  motivo vai ao banco e fica no log da cobrança com quem cancelou. **O app precisa pedir o motivo ao usuário;**
+  sem ele o cancelamento é recusado.
 - Acesso: a regra do Financeiro ([§10.1](tela-06-financeiro.md)) + o documento visível ao usuário. Cobrança/documento de outra
   empresa → 404. Limite: 20 gerações/min, 30 consultas/min.

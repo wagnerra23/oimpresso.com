@@ -46,6 +46,7 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 | UC-NFMA-04 | Sem a permissão de gerenciar, nenhuma mutação passa | must `[T0]` | charter §Goals (permissões) · SDD `CU-NFE-09` | `ManifestacaoContratoTest` | 🧪 |
 | UC-NFMA-05 | Os painéis laterais não abrem DF-e de outro tenant | must `[T0]` | ADR 0093 · SDD `CU-NFE-11` | `ManifestacaoContratoTest` | 🧪 |
 | UC-NFMA-06 | A lista e os KPIs contam só o meu business | must `[T0]` | ADR 0093 · charter §Anti-hooks | `ManifestacaoContratoTest` | 🧪 |
+| UC-NFMA-07 | A justificativa não sai antes do mínimo, e a tela diz quanto falta | must `[fiscal]` | NT 2014.002 · CU-FISC-07 · charter §Goals | vitest `nfe-manifestacao-justificativa` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé.
 
@@ -185,6 +186,22 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
   desligado. Este caso é o que impede a listagem de virar a metade descoberta do par: a asserção
   cobre **lista e KPI juntos**, que é onde a assimetria mora.
 - **Status: 🧪** — ver §Recibo.
+
+---
+
+## UC-NFMA-07 · A justificativa não sai antes do mínimo, e a tela diz quanto falta · `must` `[fiscal]`
+
+- **Persona:** quem desconhece uma NF-e ou marca como não realizada — eventos que a SEFAZ só aceita
+  com justificativa de pelo menos 15 caracteres.
+- **Aceite:** Dada uma DF-e pendente · Quando clico em "Desconhecer" e digito menos de 15 caracteres ·
+  Então o botão de enviar fica bloqueado, a tela diz quantos faltam e nada vai ao servidor. Quando
+  digito o mínimo e confirmo · Então o texto digitado (sem espaços nas pontas) vai para a rota do evento.
+- **Teste:** [`nfe-manifestacao-justificativa.test.tsx`](../../../../../tests/js/nfe-manifestacao-justificativa.test.tsx)
+  — os dois `UC-NFMA-07 …`. Controle por mutação em 2026-12-06: liberando o botão antes do mínimo, o
+  primeiro caso cai.
+- **Contrato:** NT 2014.002 (justificativa ≥ 15) · regra do servidor em `CU-FISC-07`. A tela só impede
+  enviar o que o servidor já recusaria; a regra continua no servidor. Até 2026-12-06 era `prompt()`.
+- **Status: 🧪** — veredito do passo Vitest do `ci.yml` ("Manifestação — justificativa no diálogo").
 
 ---
 

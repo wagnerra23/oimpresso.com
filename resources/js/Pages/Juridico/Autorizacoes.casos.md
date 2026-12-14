@@ -51,7 +51,8 @@ related_us: [US-JURIDICO-002]
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Autorização e revogação feitas pelo próprio associado no app (US-JURIDICO-011).
+- (vazio — a autorização feita pelo próprio associado no app virou UC-JURP-03/04 em `Public/MeuAdvogado.casos.md`; aqui ela aparece marcada "pelo associado no app".)
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com a US-JURIDICO-002 (lote J1 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-04 · [CC] o backlog do app do associado (US-JURIDICO-011) saiu para `Public/MeuAdvogado.casos.md`.

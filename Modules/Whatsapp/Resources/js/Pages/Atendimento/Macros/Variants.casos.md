@@ -5,7 +5,7 @@ irmaos: Variants.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a variante é o texto que o sorteio manda ao cliente; peso fora de 0-100 quebra a distribuição e uma variante de outro business no sorteio manda texto alheio.
 owner: wagner
-last_run: "2026-09-30"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Variantes A/B da macro

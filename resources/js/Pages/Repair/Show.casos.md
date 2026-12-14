@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: o contrato dura — "esta tela e a VENDA, nao a Ordem-de-Servico", "o historico chega deferido" e "o valor sai formatado em pt-BR" sobrevivem a qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-09-05"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Detalhe da venda-de-reparo
@@ -90,6 +90,32 @@ last_run: "2026-09-05"
 - **Aceite:** Dado `transaction_edit_days` = 30 · Quando pede "Editar" de uma venda de reparo de 2 dias atrás · Então vai pro PDV (`/pos/{id}/edit?sub_type=repair`, controle) · Quando pede o de uma venda de 2 anos atrás · Então volta pro **detalhe da venda** com a mensagem de recusa na sessão (`status.success` = 0), sem passar pelo PDV.
 - **Teste:** `Modules/Repair/Tests/Feature/RepairShowContratoTest.php` (UC-RSHW-06, lane `verticais-pest`).
 - **Status: 🧪** _(nasce sem run.)_
+
+## UC-RSHW-07 · A timeline mostra o histórico que o servidor manda
+- **Persona:** atendente conferindo o que aconteceu com a venda de reparo.
+- **Aceite:** Dado `activities` (deferida, até 50) com itens · Então a timeline lista data, descrição e quem fez. Sem itens, segue "Sem atividades".
+- **Regressão que defende:** a lista existia no payload e a tela desenhava sempre o vazio (`ActivitiesList` não lia a prop).
+- **Teste:** `tests/js/repair-show-timeline.test.tsx`
+- **Status: 🧪**
+
+## UC-RSHW-08 · Com a flag do painel ligada, as etapas da venda são as reais
+- **Persona:** atendente avançando a venda de reparo.
+- **Aceite:** Dado `fsm.enabled` (flag `mwart.repair_show_fsm_panel.enabled`) · Então a lateral mostra o painel de etapas da venda (o mesmo da tela de Vendas, ações pelo `ExecuteStageActionService` no servidor). Com a flag desligada, não há painel.
+- **Regressão que defende:** o bloco mostrava um texto de "iteração futura" no lugar do painel.
+- **Teste:** `tests/js/repair-show-timeline.test.tsx`
+- **Status: 🧪**
+
+## UC-RSHW-09 · Situação e forma de pagamento em PT-BR
+- **Persona:** atendente conferindo se a venda de reparo está paga.
+- **Aceite:** Dado `payment_status` = `paid`/`partial`/`due` · Então a tela mostra Pago/Parcial/Em aberto; a forma de
+  cada pagamento sai pelo rótulo de `payment_types` (prop que o controller já manda), nunca a chave crua (`cash`).
+- **Regressão que defende:** a tela exibia `Due`/`Cash` (chave do UltimatePOS em inglês, só capitalizada).
+- **Teste:** `tests/js/repair-show-timeline.test.tsx` — *"UC-RSHW-09 · situação e forma de pagamento aparecem em PT-BR, pelo rótulo que o servidor manda"*.
+- **Status: 🧪** _vitest local verde em 2026-12-14_
+
+> **Revalidação 2026-12-14 (`last_run`):** só apresentação — "Timeline" virou "Histórico", cabeçalhos da tabela com
+> `scope="col"`, UC-RSHW-09 acima. Valores (preço/total da linha, pagamentos) seguem exatamente como o servidor manda,
+> sem formatação nova. UC-RSHW-01..08 sem mudança de comportamento.
 
 ---
 

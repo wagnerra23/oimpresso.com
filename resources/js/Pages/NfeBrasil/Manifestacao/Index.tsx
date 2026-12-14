@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import { LinkedItens } from './_components/LinkedItens'
 import { LinkedFornecedor } from './_components/LinkedFornecedor'
 import { LinkedHistorico } from './_components/LinkedHistorico'
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao'
 
 interface Dfe {
   id: number
@@ -60,9 +61,9 @@ const STATUS_LABEL: Record<Dfe['status_manifestacao'], string> = {
 }
 
 const STATUS_BADGE: Record<Dfe['status_manifestacao'], string> = {
-  pendente: 'bg-amber-50 text-amber-700 border border-amber-200',
+  pendente: 'bg-warning-soft text-warning-fg border border-warning/40',
   ciencia: 'bg-slate-50 text-slate-700 border border-slate-200',
-  confirmada: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+  confirmada: 'bg-success-soft text-success-fg border border-success/40',
   desconhecida: 'bg-slate-50 text-slate-600 border border-slate-200',
   nao_realizada: 'bg-orange-50 text-orange-700 border border-orange-200',
 }
@@ -96,7 +97,7 @@ function PrazoBadge({ dias }: { dias: number | null }) {
   }
   if (dias <= 30) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono tabular-nums bg-amber-50 text-amber-700 border border-amber-200">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono tabular-nums bg-warning-soft text-warning-fg border border-warning/40">
         <Clock size={12} />
         {dias}d
       </span>
@@ -112,6 +113,7 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
   const [q, setQ] = useState(filters.q ?? '')
   const [statusFilter, setStatusFilter] = useState(filters.status ?? 'pendente')
   const [submitting, setSubmitting] = useState(false)
+  const { pedir, dialogo, aberto: dialogoAberto } = useConfirmarAcao()
 
   // Flash messages
   useEffect(() => {
@@ -132,7 +134,7 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (!foco) return
+      if (!foco || dialogoAberto) return
       const idx = itens.data.findIndex((i) => i.id === foco.id)
 
       if (e.key === 'j' && idx < itens.data.length - 1) {
@@ -162,7 +164,7 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [foco, itens.data, permissions.canManage])
+  }, [foco, itens.data, permissions.canManage, dialogoAberto])
 
   const post = (url: string, data: object = {}, msg = 'Processando...') => {
     setSubmitting(true)
@@ -174,41 +176,64 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
   }
 
   const cienciar = (id: number) => {
-    if (!confirm('Registrar Ciência da Operação? Indica que você viu a NF-e.')) return
-    post(`/nfe-brasil/manifestacao/${id}/cienciar`)
+    pedir({
+      titulo: 'Registrar ciência da operação?',
+      descricao: 'Indica à SEFAZ que você viu esta NF-e. Depois ainda dá para confirmar, desconhecer ou marcar como não realizada.',
+      rotuloConfirmar: 'Registrar ciência',
+      onConfirmar: () => post(`/nfe-brasil/manifestacao/${id}/cienciar`),
+    })
   }
 
   const confirmar = (id: number) => {
-    if (!confirm('Confirmar recebimento desta NF-e? Esta ação registra evento 220 SEFAZ.')) return
-    post(`/nfe-brasil/manifestacao/${id}/confirmar`)
+    pedir({
+      titulo: 'Confirmar o recebimento desta NF-e?',
+      descricao: 'Registra o evento de confirmação da operação na SEFAZ. Evento fiscal não se desfaz pela tela.',
+      rotuloConfirmar: 'Confirmar recebimento',
+      onConfirmar: () => post(`/nfe-brasil/manifestacao/${id}/confirmar`),
+    })
+  }
+
+  const JUSTIFICATIVA = {
+    rotulo: 'Justificativa',
+    minimo: 15,
+    maximo: 255,
+    dica: 'Exigida pela NT 2014.002.',
   }
 
   const desconhecer = (id: number) => {
-    const just = prompt('Justificativa (≥15 caracteres) — exigida pela NT 2014.002:')
-    if (!just) return
-    if (just.trim().length < 15) {
-      toast.error('Justificativa precisa ter pelo menos 15 caracteres.')
-      return
-    }
-    post(`/nfe-brasil/manifestacao/${id}/desconhecer`, { justificativa: just })
+    pedir({
+      titulo: 'Desconhecer esta NF-e?',
+      descricao: 'Informa à SEFAZ que sua empresa não reconhece esta operação. Não emite nota inversa nem avisa o fornecedor.',
+      rotuloConfirmar: 'Desconhecer operação',
+      perigo: true,
+      justificativa: JUSTIFICATIVA,
+      onConfirmar: (just) => post(`/nfe-brasil/manifestacao/${id}/desconhecer`, { justificativa: just }),
+    })
   }
 
   const naoRealizada = (id: number) => {
-    const just = prompt('Justificativa (≥15 caracteres) — exigida pela NT 2014.002:')
-    if (!just) return
-    if (just.trim().length < 15) {
-      toast.error('Justificativa precisa ter pelo menos 15 caracteres.')
-      return
-    }
-    post(`/nfe-brasil/manifestacao/${id}/nao-realizada`, { justificativa: just })
+    pedir({
+      titulo: 'Marcar como operação não realizada?',
+      descricao: 'Informa à SEFAZ que a operação foi combinada mas não aconteceu (ex.: mercadoria devolvida antes da entrega).',
+      rotuloConfirmar: 'Marcar não realizada',
+      perigo: true,
+      justificativa: JUSTIFICATIVA,
+      onConfirmar: (just) => post(`/nfe-brasil/manifestacao/${id}/nao-realizada`, { justificativa: just }),
+    })
   }
 
   const bulkConfirmar = () => {
     const ids = Array.from(selecionados)
     if (ids.length === 0) return
-    if (!confirm(`Confirmar recebimento de ${ids.length} NF-e? Cada uma vira evento 220 SEFAZ — irreversível via UI.`)) return
-    post('/nfe-brasil/manifestacao/bulk/confirmar', { ids })
-    setSelecionados(new Set())
+    pedir({
+      titulo: `Confirmar o recebimento de ${ids.length} NF-e?`,
+      descricao: 'Cada nota selecionada vira um evento de confirmação na SEFAZ. Evento fiscal não se desfaz pela tela.',
+      rotuloConfirmar: `Confirmar ${ids.length}`,
+      onConfirmar: () => {
+        post('/nfe-brasil/manifestacao/bulk/confirmar', { ids })
+        setSelecionados(new Set())
+      },
+    })
   }
 
   const syncNow = () => {
@@ -269,7 +294,7 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
               </Button>
               <Button
                 size="sm"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="bg-success hover:bg-success/90 text-success-foreground"
                 onClick={bulkConfirmar}
                 disabled={submitting}
               >
@@ -308,9 +333,9 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
             <div className="text-xs uppercase tracking-widest text-muted-foreground">Pendentes</div>
             <div className="text-4xl font-semibold tabular-nums mt-1">{kpis.pendentes}</div>
           </div>
-          <div className="p-4 rounded-lg border border-amber-200 bg-amber-50/50 shadow-sm dark:bg-amber-900/10 dark:border-amber-900/30">
-            <div className="text-xs uppercase tracking-widest text-amber-700 dark:text-amber-300">Vencendo em 7 dias</div>
-            <div className="text-4xl font-semibold tabular-nums mt-1 text-amber-900 dark:text-amber-100">
+          <div className="p-4 rounded-lg border border-warning/40 bg-warning-soft shadow-sm">
+            <div className="text-xs uppercase tracking-widest text-warning-fg">Vencendo em 7 dias</div>
+            <div className="text-4xl font-semibold tabular-nums mt-1 text-warning-fg">
               {kpis.vencendo_7d}
             </div>
           </div>
@@ -409,7 +434,7 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
                         onClick={() => setFoco(dfe)}
                         className={`border-b border-border last:border-b-0 cursor-pointer transition-colors hover:bg-panel-2 ${
                           focada ? 'bg-accent-soft' : ''
-                        } ${selecionada ? 'bg-emerald-50/50 border-l-2 border-l-emerald-500 dark:bg-emerald-900/10' : ''}`}
+                        } ${selecionada ? 'bg-success-soft border-l-2 border-l-success' : ''}`}
                       >
                         <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                           {permissions.canManage && dfe.status_manifestacao === 'pendente' && (
@@ -460,8 +485,10 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
                                 onClick={() => desconhecer(dfe.id)}
                                 disabled={submitting}
                                 title="Desconhecer (atalho: D)"
+                                aria-label={`Desconhecer a NF-e de ${dfe.nome_emitente ?? 'emitente não identificado'}`}
                               >
-                                <XCircle size={14} className="text-slate-500" />
+                                <XCircle size={14} className="text-muted-foreground" aria-hidden />
+                                <span className="ml-1 text-xs">Desconhecer</span>
                               </Button>
                               <Button
                                 size="sm"
@@ -470,8 +497,10 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
                                 onClick={() => naoRealizada(dfe.id)}
                                 disabled={submitting}
                                 title="Não realizada (atalho: R)"
+                                aria-label={`Marcar a NF-e de ${dfe.nome_emitente ?? 'emitente não identificado'} como não realizada`}
                               >
-                                <Ban size={14} className="text-orange-500" />
+                                <Ban size={14} className="text-warning-fg" aria-hidden />
+                                <span className="ml-1 text-xs">Não realizada</span>
                               </Button>
                             </div>
                           )}
@@ -516,6 +545,7 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
           <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono">/</kbd> buscar
         </div>
       </div>
+      {dialogo}
     </>
   )
 }

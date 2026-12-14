@@ -12,6 +12,11 @@ use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\PortalAssociada;
 
 /**
+ * ⚠️ LEGADO desde 2026-12-05: o link antigo da área saiu por decisão [W] ("pode remover o link antigo, ninguém
+ * vai usar mais"). Nenhuma tela aceita mais este token (a `PortaDaAssociada` só abre com o link do app) e
+ * ninguém emite link novo por aqui: a associação entrega o link do app (`LinkDoAppDaAssociada`). O que segue
+ * em uso é `revogar` (derrubar link antigo que ainda esteja vivo); as tabelas ficam (nenhum dado apagado).
+ *
  * Link + PIN da área da associada no app (ADR 0451 D6 · US-ASSOC-005). Réplica mínima do
  * `Modules\Fisio\Services\PortalTokenService` (US-FISIO-007a), que roda no mesmo app da Play.
  * Não foi extraído para um serviço comum porque o do Fisio está acoplado ao paciente, ao pacote

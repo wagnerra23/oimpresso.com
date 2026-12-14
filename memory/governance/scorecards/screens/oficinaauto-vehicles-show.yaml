@@ -6,22 +6,20 @@ screen: OficinaAuto/Vehicles/Show
 path: resources/js/Pages/OficinaAuto/Vehicles/Show.tsx
 archetype: detail
 persona: tecnico
-nota: 76
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 68   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 76   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Detalhe de veiculo fechou os 3 gaps do baseline: charter criado, VehicleStatusBadge no topo + CTA Nova OS no PageHeader, e historico de OS com ServiceOrderStatusBadge canon — tela limpa 100% em tokens DS."
-dimensoes: { density: 74, discoverability: 78, speed_to_task: 78, error_recovery: 70, cognitive_load: 80, aesthetic_usability: 76, affordance: 78, brand_confidence: 76, mobile_fit: 76, a11y_wcag: 74, i18n_ptbr: 82, performance_perceived: 80, information_hierarchy: 78, microcopy: 76, internal_consistency: 80, preflight_conformance: 78 }
-gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Sells/Create (casos.md)"
-    fix: "sem Show.casos.md — contrato de nao-regressao da tela nao existe (irmaos ServiceOrders ja tem)"
+source: regrade-ux-oficina-2026-12-06
+graded_at: "2026-12-06"
+resumo: "'Nova OS' da ficha passa ?vehicle= e o drawer já abre com o veículo (antes ?vehicle_id=, que o Create não lia — UC-OVS-03), histórico ordenado do mais recente e limitado a 8 com 'Ver todas' (UC-OVS-04). Show.casos.md já existia (gap velho creditado). Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 84, discoverability: 78, speed_to_task: 86, error_recovery: 76, cognitive_load: 80, aesthetic_usability: 76, affordance: 78, brand_confidence: 76, mobile_fit: 76, a11y_wcag: 74, i18n_ptbr: 82, performance_perceived: 80, information_hierarchy: 78, microcopy: 76, internal_consistency: 80, preflight_conformance: 82 }
+gaps:   # o que falta para 97,5 (regrade 2026-12-06)
+  - dim: "Error-recovery"
+    fix: "Sem estado de erro (página só de leitura) — ok; falta link de volta para a OS ativa no topo"
     esforco: baixo
-    origin: regrade-onda1-2026-07-05
-  - dim: "Density"
-    best_of_class: "Linear"
-    fix: "historico de OS renderiza a lista inteira sem paginacao/limite — veiculo com dezenas de OS estoura a coluna; paginar ou limitar com 'ver todas'"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
+    origin: regrade-ux-oficina-2026-12-06
+  - dim: "Information-hierarchy"
+    fix: "Ficha técnica e histórico com o mesmo peso visual; destacar OS ativa"
+    esforco: medio
+    origin: regrade-ux-oficina-2026-12-06

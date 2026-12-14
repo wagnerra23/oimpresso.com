@@ -658,6 +658,8 @@ interface EditFormBodyProps {
 }
 
 function EditFormBody({ data, setData, errors, processing, permissions, urls, form, onSubmit, onAddProduct, onUpdateProduct, onRemoveProduct }: EditFormBodyProps) {
+  // Anexo acima de 5 MB: aviso no próprio campo (antes era window.alert).
+  const [erroAnexo, setErroAnexo] = useState<string | null>(null);
   if (!form) {
     return <FormSkeleton />;
   }
@@ -1003,19 +1005,27 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
             <input
               id="sell_document"
               type="file"
+              aria-invalid={erroAnexo ? true : undefined}
+              aria-describedby={erroAnexo ? 'sell_document-erro' : undefined}
               accept=".pdf,.csv,.zip,.doc,.docx,.jpg,.jpeg,.png"
               onChange={(e) => {
                 const file = e.target.files?.[0] ?? null;
                 if (file && file.size > 5 * 1024 * 1024) {
-                  alert('Arquivo maior que 5MB. Tente comprimir antes de enviar.');
+                  setErroAnexo(`O arquivo "${file.name}" passa de 5 MB. Comprima ou escolha outro.`);
                   e.target.value = '';
                   return;
                 }
+                setErroAnexo(null);
                 setData('sell_document', file);
               }}
               disabled={!permissions.update}
               className="mt-1 block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded file:border file:border-input file:bg-background file:text-foreground file:text-xs hover:file:bg-muted disabled:opacity-50"
             />
+            {erroAnexo && (
+              <p id="sell_document-erro" role="alert" className="text-xs text-destructive-fg mt-1">
+                {erroAnexo}
+              </p>
+            )}
             <p className="text-xs text-muted-foreground mt-1">
               Aceita .pdf, .csv, .zip, .doc, .docx, .jpg, .png — máx 5MB.
             </p>

@@ -184,6 +184,7 @@ it('rejeita plano de outro business (Tier 0 ADR 0093)', function () {
 
     $planoCrossTenant = planoContaCreatePlano($otherBizId, '3.1.01.XTN', 'receita');
     $titulo = planoContaCreateTitulo($business->id, $user->id, 'receber');
+    $planoAntes = $titulo->plano_conta_id; // D4: nasce com a conta "a classificar"
 
     $response = $this->actingAs($user)->put("/financeiro/unificado/{$titulo->id}", [
         'cliente_descricao' => 'Tentativa cross-tenant',
@@ -203,7 +204,8 @@ it('rejeita plano de outro business (Tier 0 ADR 0093)', function () {
     // Laravel ValidationException retorna 302 com errors flash (Inertia/HTTP).
     expect(in_array($response->status(), [302, 422], true))->toBeTrue();
     $titulo->refresh();
-    expect($titulo->plano_conta_id)->toBeNull();
+    expect($titulo->plano_conta_id)->toBe($planoAntes);
+    expect($titulo->plano_conta_id)->not->toBe($planoCrossTenant->id);
 
     epcCleanup($titulo);
     $planoCrossTenant->forceDelete();
@@ -215,6 +217,7 @@ it('rejeita plano de tipo incompatível (receber + despesa)', function () {
 
     $planoDespesa = planoContaCreatePlano($business->id, '5.1.99.TST', 'despesa');
     $titulo = planoContaCreateTitulo($business->id, $user->id, 'receber');
+    $planoAntes = $titulo->plano_conta_id; // D4: nasce com a conta "a classificar"
 
     $response = $this->actingAs($user)->put("/financeiro/unificado/{$titulo->id}", [
         'cliente_descricao' => 'Tentativa incoerente',
@@ -232,7 +235,8 @@ it('rejeita plano de tipo incompatível (receber + despesa)', function () {
 
     expect($response->status())->toBe(422);
     $titulo->refresh();
-    expect($titulo->plano_conta_id)->toBeNull();
+    expect($titulo->plano_conta_id)->toBe($planoAntes);
+    expect($titulo->plano_conta_id)->not->toBe($planoDespesa->id);
 
     epcCleanup($titulo);
     $planoDespesa->forceDelete();

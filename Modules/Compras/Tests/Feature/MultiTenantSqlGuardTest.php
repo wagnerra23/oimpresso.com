@@ -64,7 +64,7 @@ function comprasGuardNormalizeSql(string $sql): string
     return str_replace(['`', '"'], '', $sql);
 }
 
-it('US-COM-009 cenario 5: getListPurchases SQL inclui scope contacts.business_id + BS.business_id no JOIN', function () {
+it('UC-CMP-04 · US-COM-009 cenario 5: getListPurchases SQL inclui scope contacts.business_id + BS.business_id no JOIN', function () {
     $util = app(\App\Utils\TransactionUtil::class);
 
     $query = $util->getListPurchases(1);

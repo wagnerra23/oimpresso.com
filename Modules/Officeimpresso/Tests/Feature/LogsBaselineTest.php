@@ -266,6 +266,28 @@ it('UC-TL-09 · timeline preserva o was_blocked do metadata (tri-estado da colun
     $user->forceDelete();
 });
 
+it('UC-LOGS-17 · a lista mostra Bloqueada no último login quando o acesso foi recusado', function () {
+    $business = $this->seededTenant();
+    $user = actingAsOiLeitor($this, $business->id);
+
+    $recusada = criaMaquinaOi($this, $business->id, ['user_win' => $this->oiMarcador . '-RECUSADA']);
+    $liberada = criaMaquinaOi($this, $business->id, ['user_win' => $this->oiMarcador . '-LIBERADA']);
+    $semLog   = criaMaquinaOi($this, $business->id, ['user_win' => $this->oiMarcador . '-SEMLOG']);
+    criaLogOi($recusada, $business->id, ['metadata' => ['was_blocked' => true, 'licenca_blocked' => true]]);
+    criaLogOi($liberada, $business->id, ['metadata' => ['was_blocked' => false]]);
+
+    $porId = collect($this->get('/officeimpresso/licenca_log?q=' . $this->oiMarcador)->viewData('maquinas'))
+        ->keyBy('licenca_id');
+
+    // Antes do conserto a lista só lia `metadata` se viesse string; pelo cast `array`
+    // do LicencaLog ela vem array, e a máquina recusada aparecia como liberada.
+    expect($porId[$recusada]->was_blocked_last)->toBeTrue()
+        ->and($porId[$liberada]->was_blocked_last)->toBeFalse()
+        ->and($porId[$semLog]->was_blocked_last)->toBeNull();
+
+    $user->forceDelete();
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Caminho dual da LISTA (F3) — @covers-us US-OI-002
 //

@@ -6,27 +6,27 @@ screen: Atendimento/Channels/Index
 path: Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/Index.tsx
 archetype: list
 persona: larissa
-nota: 80
+nota: 84
 nivel: "Advanced"
-baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "CRUD de canais rico: cards com health, dialogs DS, QR/pairing com auto-close pos-pareamento (fix #2979/#2983), emoji migrado pra Lucide e charter live; ainda perde por alert()/confirm() nativos no import-history e emerald/amber crus no healthColor."
-dimensoes: { density: 80, discoverability: 74, speed_to_task: 82, error_recovery: 73, cognitive_load: 80, aesthetic_usability: 83, affordance: 84, brand_confidence: 81, mobile_fit: 78, a11y_wcag: 78, i18n_ptbr: 93, performance_perceived: 84, information_hierarchy: 82, microcopy: 84, internal_consistency: 80, preflight_conformance: 76 }
+source: regrade-ux-atendimento-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Importar histórico trocou alert()/confirm() por AlertDialog do DS + toast (sonner) com mensagem acionável (o que fazer em cada falha); healthColor e avisos amber/emerald/red viraram tokens success/warning/destructive; tipo, conexão e situação do canal em PT (rótulos compartilhados com o detalhe); busca por nome/número/tipo/situação quando há mais de 4 canais; aria-label no remover."
+dimensoes: { density: 80, discoverability: 80, speed_to_task: 82, error_recovery: 86, cognitive_load: 84, aesthetic_usability: 83, affordance: 84, brand_confidence: 81, mobile_fit: 78, a11y_wcag: 80, i18n_ptbr: 96, performance_perceived: 84, information_hierarchy: 84, microcopy: 89, internal_consistency: 84, preflight_conformance: 82 }
 gaps:
-  - dim: "Error-recovery"
-    best_of_class: "Stripe usa toast/Dialog DS, nunca window.alert pra resultado de acao"
-    fix: "Trocar alert()/confirm() de import-history pelo Dialog + toast (sonner ja no projeto)"
+  - dim: "Mobile-fit"
+    best_of_class: "Intercom (cards de canal com ação primária em largura total no mobile)"
+    fix: "Botões Conectar/Importar/Remover espremidos no topo do card abaixo de 400px"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4 cor semantica tokenizada"
-    fix: "Tokenizar healthColor emerald/amber cru remanescente (linhas 522-523 e avisos amber-700)"
+    origin: regrade-ux-atendimento-2026-12-06
+  - dim: "A11y-WCAG"
+    best_of_class: "Linear"
+    fix: "Dialog de QR anuncia mudança de estado (pareado/erro) sem role=status"
     esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-atendimento-2026-12-06
   - dim: "Discoverability"
-    best_of_class: "Shopify mostra filtro/busca quando lista de canais cresce"
-    fix: "Adicionar busca/filtro por status/health quando N canais"
+    best_of_class: "Front (filtro por situação em chips)"
+    fix: "Chips de situação (conectado/desconectado/pendente) além da busca"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-atendimento-2026-12-06

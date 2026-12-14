@@ -1,0 +1,39 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Acompanhamentos/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
+nota: 83
+nivel: "Advanced"
+baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Lista com três abas, sete filtros, contagens por status e tipo, gaveta, formulários e exclusão confirmada. Gaps sem backend."
+dimensoes: { density: 84, discoverability: 82, speed_to_task: 82, error_recovery: 84, cognitive_load: 72, aesthetic_usability: 82, affordance: 82, brand_confidence: 82, mobile_fit: 72, a11y_wcag: 84, i18n_ptbr: 90, performance_perceived: 88, information_hierarchy: 78, microcopy: 84, internal_consistency: 84, preflight_conformance: 90 }
+gaps:
+  - dim: "Cognitive-load"
+    best_of_class: "Linear (uma ação primária, o resto num menu Mais)"
+    fix: "Quatro botões na barra (Recorrente, Antecipado, Adicionar, Densidade). Manter Adicionar e mover Recorrente e Antecipado para um menu."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information-hierarchy"
+    best_of_class: "HubSpot (filtros recolhidos com chips do que está ativo)"
+    fix: "Sete filtros abertos empurram a lista para baixo. Recolher por padrão e mostrar chips dos ativos."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Mobile-fit"
+    best_of_class: "Linear (primeira coluna fixa ao rolar)"
+    fix: "Tabela rola na horizontal a 1280. Fixar Ação e Contato."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe (estado vazio que diz o que fazer)"
+    fix: "Nada com esses filtros sem saída. Texto com o filtro ativo e Limpar filtros."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

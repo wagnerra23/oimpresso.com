@@ -7,6 +7,8 @@
 // fin_titulos.valor_aberto + fin_contas_bancarias.saldo_cached (não tentar
 // derivar PL via plano de contas — F1 simplificado).
 
+import { Info } from 'lucide-react';
+import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { Card } from '@/Components/ui/card';
 
 interface AtivoCirculante {
@@ -51,7 +53,7 @@ function formatDataPtBr(yyyymmdd: string): string {
 export function BalancoView({ balanco }: { balanco: BalancoData | null | undefined }) {
   if (!balanco) {
     return (
-      <Card className="mx-6 mt-4 mb-4 p-8 text-center text-[13px] text-stone-500">
+      <Card className="mx-6 mt-4 mb-4 p-8 text-center text-[13px] text-[var(--text-dim)]">
         Carregando Balanço Patrimonial gerencial…
       </Card>
     );
@@ -60,20 +62,17 @@ export function BalancoView({ balanco }: { balanco: BalancoData | null | undefin
   return (
     <>
       {/* Banner aviso versão gerencial — Wagner 2026-05-21 obrigatório */}
-      <div
-        style={{
-          background: 'var(--color-warning-soft)',
-          border: '1px solid color-mix(in oklch, var(--color-warning) 40%, transparent)',
-          borderRadius: 8,
-          padding: '12px 16px',
-          margin: '16px 24px',
-          fontSize: 13,
-          color: 'var(--color-foreground)',
-        }}
-      >
-        ⓘ <strong>Versão gerencial</strong> · usa dados disponíveis em contas a
-        pagar/receber + saldos sincronizados. Para contabilidade fiscal
-        (CFC-compliant) consulte balancete do contador externo.
+      {/* QA 2026-12-10: style inline → Alert do DS com os mesmos tokens de aviso. */}
+      <div className="px-6 pt-4">
+        <Alert role="note" className="border-warning/40 bg-warning-soft text-foreground [&>svg]:text-warning-fg">
+          <Info />
+          <AlertDescription className="text-foreground">
+            <p>
+              <strong>Versão gerencial</strong> · usa as contas a pagar e a receber e os saldos bancários
+              sincronizados. Para contabilidade fiscal (CFC), consulte o balancete do contador.
+            </p>
+          </AlertDescription>
+        </Alert>
       </div>
 
       {/* KPI grid — 4 cards: Ativo / Passivo / PL / Equação */}
@@ -106,55 +105,55 @@ export function BalancoView({ balanco }: { balanco: BalancoData | null | undefin
 
       {/* Card principal: Balanço em 2 colunas (Ativo | Passivo+PL) */}
       <Card className="mx-6 mt-4 mb-4 overflow-hidden">
-        <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-3">
+        <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-3">
           <div className="min-w-0">
-            <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium whitespace-nowrap">
+            <div className="text-[10px] uppercase tracking-widest text-[var(--text-dim)] font-medium whitespace-nowrap">
               Balanço Patrimonial Gerencial
             </div>
             <div className="text-[16px] font-semibold mt-0.5 whitespace-nowrap">
               Posição em {formatDataPtBr(balanco.data_referencia)}
             </div>
           </div>
-          <div className="ml-auto text-[11.5px] text-stone-500 whitespace-nowrap shrink-0">
+          <div className="ml-auto text-[11.5px] text-[var(--text-dim)] whitespace-nowrap shrink-0">
             {balanco.meta.business_name}
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-0">
           {/* ATIVO */}
-          <div className="border-r border-stone-200">
-            <div className="px-6 py-3 bg-stone-50/60 border-b border-stone-200">
-              <div className="text-[11px] uppercase tracking-widest font-semibold text-stone-700">
+          <div className="border-r border-[var(--border)]">
+            <div className="px-6 py-3 bg-[var(--bg-2)] border-b border-[var(--border)]">
+              <div className="text-[11px] uppercase tracking-widest font-semibold text-[var(--text)]">
                 Ativo
               </div>
             </div>
             <table className="w-full text-[12.5px] tabular-nums">
               <tbody>
-                <tr className="border-b border-stone-100">
-                  <td className="pl-6 pr-2 py-2 font-medium text-stone-900">
+                <tr className="border-b border-[var(--border-2)]">
+                  <td className="pl-6 pr-2 py-2 font-medium text-[var(--text)]">
                     Ativo Circulante
                   </td>
                   <td className="pr-6 py-2 text-right font-semibold">
                     {brl(balanco.ativo_circulante.total)}
                   </td>
                 </tr>
-                <tr className="border-b border-stone-100 row-hover">
-                  <td className="pl-12 pr-2 py-1.5 text-stone-600">
+                <tr className="border-b border-[var(--border-2)] hover:bg-[var(--bg-2)]">
+                  <td className="pl-12 pr-2 py-1.5 text-[var(--text-dim)]">
                     Saldo em Contas Bancárias
                   </td>
-                  <td className="pr-6 py-1.5 text-right text-stone-700">
+                  <td className="pr-6 py-1.5 text-right text-[var(--text)]">
                     {brl(balanco.ativo_circulante.saldo_bancos)}
                   </td>
                 </tr>
-                <tr className="border-b border-stone-100 row-hover">
-                  <td className="pl-12 pr-2 py-1.5 text-stone-600">
+                <tr className="border-b border-[var(--border-2)] hover:bg-[var(--bg-2)]">
+                  <td className="pl-12 pr-2 py-1.5 text-[var(--text-dim)]">
                     Contas a Receber
                   </td>
-                  <td className="pr-6 py-1.5 text-right text-stone-700">
+                  <td className="pr-6 py-1.5 text-right text-[var(--text)]">
                     {brl(balanco.ativo_circulante.contas_a_receber)}
                   </td>
                 </tr>
-                <tr className="border-y-2 border-stone-200 bg-stone-50">
+                <tr className="border-y-2 border-[var(--border)] bg-[var(--bg-2)]">
                   <td className="pl-6 pr-2 py-2.5 font-semibold">
                     Total do Ativo
                   </td>
@@ -168,31 +167,31 @@ export function BalancoView({ balanco }: { balanco: BalancoData | null | undefin
 
           {/* PASSIVO + PL */}
           <div>
-            <div className="px-6 py-3 bg-stone-50/60 border-b border-stone-200">
-              <div className="text-[11px] uppercase tracking-widest font-semibold text-stone-700">
+            <div className="px-6 py-3 bg-[var(--bg-2)] border-b border-[var(--border)]">
+              <div className="text-[11px] uppercase tracking-widest font-semibold text-[var(--text)]">
                 Passivo + Patrimônio Líquido
               </div>
             </div>
             <table className="w-full text-[12.5px] tabular-nums">
               <tbody>
-                <tr className="border-b border-stone-100">
-                  <td className="pl-6 pr-2 py-2 font-medium text-stone-900">
+                <tr className="border-b border-[var(--border-2)]">
+                  <td className="pl-6 pr-2 py-2 font-medium text-[var(--text)]">
                     Passivo Circulante
                   </td>
                   <td className="pr-6 py-2 text-right font-semibold">
                     {brl(balanco.passivo_circulante.total)}
                   </td>
                 </tr>
-                <tr className="border-b border-stone-100 row-hover">
-                  <td className="pl-12 pr-2 py-1.5 text-stone-600">
+                <tr className="border-b border-[var(--border-2)] hover:bg-[var(--bg-2)]">
+                  <td className="pl-12 pr-2 py-1.5 text-[var(--text-dim)]">
                     Contas a Pagar
                   </td>
-                  <td className="pr-6 py-1.5 text-right text-stone-700">
+                  <td className="pr-6 py-1.5 text-right text-[var(--text)]">
                     {brl(balanco.passivo_circulante.contas_a_pagar)}
                   </td>
                 </tr>
-                <tr className="border-b border-stone-100">
-                  <td className="pl-6 pr-2 py-2 font-medium text-stone-900">
+                <tr className="border-b border-[var(--border-2)]">
+                  <td className="pl-6 pr-2 py-2 font-medium text-[var(--text)]">
                     Patrimônio Líquido
                   </td>
                   <td
@@ -203,15 +202,15 @@ export function BalancoView({ balanco }: { balanco: BalancoData | null | undefin
                     {brl(balanco.patrimonio_liquido)}
                   </td>
                 </tr>
-                <tr className="border-b border-stone-100 row-hover">
-                  <td className="pl-12 pr-2 py-1.5 text-stone-600">
+                <tr className="border-b border-[var(--border-2)] hover:bg-[var(--bg-2)]">
+                  <td className="pl-12 pr-2 py-1.5 text-[var(--text-dim)]">
                     Derivado (Ativo − Passivo)
                   </td>
-                  <td className="pr-6 py-1.5 text-right text-stone-500 text-[11.5px]">
+                  <td className="pr-6 py-1.5 text-right text-[var(--text-dim)] text-[11.5px]">
                     F1 simplificado
                   </td>
                 </tr>
-                <tr className="border-y-2 border-stone-200 bg-stone-50">
+                <tr className="border-y-2 border-[var(--border)] bg-[var(--bg-2)]">
                   <td className="pl-6 pr-2 py-2.5 font-semibold">
                     Total Passivo + PL
                   </td>
@@ -231,7 +230,7 @@ export function BalancoView({ balanco }: { balanco: BalancoData | null | undefin
         </div>
 
         {/* Footer com validação da equação */}
-        <div className="px-6 py-3 border-t border-stone-200 bg-stone-50/40 flex items-center gap-3 text-[12px]">
+        <div className="px-6 py-3 border-t border-[var(--border)] bg-[var(--bg-2)] flex items-center gap-3 text-[12px]">
           <span
             className={`inline-flex items-center gap-1.5 font-medium ${
               balanco.equacao_ok ? 'text-success' : 'text-destructive'
@@ -240,7 +239,7 @@ export function BalancoView({ balanco }: { balanco: BalancoData | null | undefin
             <span className="w-2 h-2 rounded-full bg-current" />
             {balanco.equacao_ok ? 'Equação patrimonial OK' : 'Equação patrimonial inconsistente'}
           </span>
-          <span className="text-stone-500">
+          <span className="text-[var(--text-dim)]">
             Ativo (R$ {balanco.ativo_total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}) = Passivo
             (R$ {balanco.passivo_total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}) + PL (R${' '}
             {balanco.patrimonio_liquido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})

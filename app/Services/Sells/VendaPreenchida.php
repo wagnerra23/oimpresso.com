@@ -163,7 +163,7 @@ final class VendaPreenchida
             ->leftJoin('customer_groups as cg', 'cg.id', '=', 'contacts.customer_group_id')
             ->where('contacts.id', $contactId)
             ->first(['contacts.id', 'contacts.name', 'contacts.supplier_business_name', 'contacts.pay_term_number',
-                'contacts.pay_term_type', 'contacts.shipping_address', 'cg.selling_price_group_id']);
+                'contacts.pay_term_type', 'contacts.shipping_address', 'contacts.balance', 'cg.selling_price_group_id']);
 
         if ($c === null) {
             return null;
@@ -178,6 +178,9 @@ final class VendaPreenchida
             'pay_term_type' => $c->getAttribute('pay_term_type'),
             'shipping_address' => $c->getAttribute('shipping_address'),
             'selling_price_group_id' => $grupo !== null ? (int) $grupo : null,
+            // Crédito do cliente (saldo de Adiantamento): a venda aberta pelo link também abate
+            // o crédito sozinha (UC-SADI-02), como quando o cliente é escolhido na busca.
+            'balance' => (string) $c->getAttribute('balance'),
         ];
     }
 

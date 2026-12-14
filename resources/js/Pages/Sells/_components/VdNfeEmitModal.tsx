@@ -130,6 +130,11 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [status, setStatus] = useState<EmitStatus>('idle');
   const [protocolo, setProtocolo] = useState<string | null>(null);
+  // Onda E: o que a SEFAZ (ou a falha) disse, e a nota gravada — para mostrar o motivo real e levar
+  // à gaveta da nota em /fiscal/nfe, em vez de uma frase genérica.
+  const [detalhe, setDetalhe] = useState<string | null>(null);
+  const [emissaoId, setEmissaoId] = useState<number | null>(null);
+  const [semResposta, setSemResposta] = useState<'pendente' | 'falha'>('falha');
   const naturezas = useNaturezasLancamento(open);
   const [natureza, setNatureza] = useState(NATUREZA_PADRAO);
 
@@ -174,6 +179,8 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
       });
       const json = await res.json().catch(() => ({}));
       const em = json?.emissao;
+      setEmissaoId(typeof em?.id === 'number' ? em.id : null);
+      setDetalhe(typeof em?.motivo === 'string' && em.motivo ? em.motivo : (json?.message || json?.error || null));
 
       if (res.ok && em?.status === 'autorizada') {
         const prot = em.chave_44 || em.numero || String(em.id);
@@ -183,6 +190,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
         dispatchEmitted(venda.id, prot);
         onSuccess?.(prot);
       } else if (res.ok && em?.status === 'pendente') {
+        setSemResposta('pendente');
         setStatus('contingency');
         toast.info('NF-e transmitida · aguardando autorização da SEFAZ');
       } else {
@@ -190,6 +198,8 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
         toast.error(json?.message || json?.error || 'NF-e rejeitada pela SEFAZ');
       }
     } catch {
+      setSemResposta('falha');
+      setDetalhe(null);
       setStatus('contingency');
       toast.info('Falha de comunicação com a SEFAZ · tente novamente');
     }
@@ -337,21 +347,36 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
                   <CheckCircle2 size={32} />
                   <h3>NF-e autorizada</h3>
                   <p>Protocolo: <code>{protocolo}</code></p>
-                  <p className="vd-emit-hint">Título lançado no contas a receber.</p>
                 </div>
               )}
               {status === 'rejected' && (
                 <div className="vd-emit-result vd-emit-bad">
                   <AlertCircle size={32} />
-                  <h3>NF-e rejeitada</h3>
-                  <p>SEFAZ retornou erro de validação fiscal. Revise CFOP/NCM/CST.</p>
+                  <h3>NF-e não autorizada</h3>
+                  <p>{detalhe ?? 'A SEFAZ recusou a nota. Confira o cadastro do cliente, do produto e a tributação.'}</p>
+                  {emissaoId !== null && (
+                    <p className="vd-emit-hint">
+                      <a href={`/fiscal/nfe?tab=todos&status=rejeitadas&nota=${emissaoId}`}>Abrir a nota em Notas Fiscais</a> para ver o que fazer e reenviar.
+                    </p>
+                  )}
                 </div>
               )}
               {status === 'contingency' && (
                 <div className="vd-emit-result vd-emit-warn-r">
                   <AlertCircle size={32} />
-                  <h3>SEFAZ indisponível</h3>
-                  <p>Modo contingência ativado — XML armazenado pra transmissão posterior.</p>
+                  {/* Antes: "Modo contingência ativado — XML armazenado". Não havia contingência nem XML
+                      guardado neste caminho (auditoria Fiscal 2026-12-11, A8). */}
+                  {semResposta === 'pendente' ? (
+                    <>
+                      <h3>Nota enviada, sem resposta ainda</h3>
+                      <p>A SEFAZ ainda não respondeu. Acompanhe a situação em Notas Fiscais antes de emitir de novo.</p>
+                    </>
+                  ) : (
+                    <>
+                      <h3>SEFAZ indisponível</h3>
+                      <p>A nota não foi enviada. Tente de novo em alguns minutos.</p>
+                    </>
+                  )}
                 </div>
               )}
             </div>

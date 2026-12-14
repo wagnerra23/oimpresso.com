@@ -13,9 +13,22 @@ vi.mock('@inertiajs/react', () => ({
   Deferred: ({ children }: { children: unknown }) => children,
   Link: ({ children }: { children: unknown }) => children,
   router: { get: vi.fn(), reload: vi.fn(), replace: vi.fn() },
+  // A tela ganhou as abas do módulo (ModuleTabs lê o menu do shell); menu vazio = sem abas.
+  usePage: () => ({ props: { shell: { menu: [] } }, url: '/comunicacao-visual' }),
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+
+// Os cartões do gerente (UC-CVGER-01) buscam no servidor ao abrir o orçamento salvo; aqui não interessam,
+// e a busca deles roubaria a primeira resposta do fetch de mentira.
+vi.mock('../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho', () => ({
+  default: () => null,
+}));
+
+// O campo de cliente (UC-CVCLI-02) busca no servidor com react-query; aqui não interessa a busca.
+vi.mock('@/Pages/Sells/_components/CustomerSearchAutocomplete', () => ({
+  default: () => <input aria-label="Cliente do orçamento" />,
 }));
 
 import Index from '@/Pages/ComunicacaoVisual/Index';

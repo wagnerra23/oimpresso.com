@@ -5,7 +5,7 @@ irmaos: MinhaAposentadoria.charter.md (lei) · MinhaAposentadoria.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: o associado com deficiência quer saber quanto falta sem depender de ninguém, e a conta não pode prometer o que só o INSS decide.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest publicar o manifesto."
 related_us: [US-ASSOC-038]
 ---

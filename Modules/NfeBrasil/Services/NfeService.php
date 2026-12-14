@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Services;
 
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
+use App\Support\BR\CasasDecimais;
 use App\Support\BR\Cnpj;
 use App\Transaction;
 use App\Util\OtelHelper;
@@ -244,6 +245,8 @@ class NfeService
             'pag'         => [['tpag' => '99', 'vpag' => (float) $invoice->valor]], // 99 = "outros" — gateway info não fica no XML
             'valor_total' => (float) $invoice->valor,
             'inf_cpl'     => "Cobranca recorrente referente a {$invoice->numero_documento}.",
+            // US-FIN-091: transaction_id aqui é rb_invoices.id — quem manda o e-mail precisa saber.
+            'metadata'    => ['origem' => 'fatura'],
         ];
 
         return $this->emitir($businessId, $dadosNfe);
@@ -413,6 +416,9 @@ class NfeService
             destinatarioContribuinte: $contribuinte,
             crtEmitente:    $emitente['crt'] ?? null,
             operacaoId:     $natureza?->id ?? ($bonificacao ? $this->operacaoDaBonificacao($businessId) : null),
+            // UC-V425: casas decimais da empresa (Configurações > Empresa).
+            casasUnitario:  CasasDecimais::ajusteDoUnitario($business->unit_price_precision ?? null),
+            casasQuantidade: isset($business->quantity_precision) ? (int) $business->quantity_precision : null,
         );
         if ($cfop !== null) {
             $itens['dets'] = self::comCfop($itens['dets'], $cfop);
@@ -474,6 +480,10 @@ class NfeService
         if ($avisos !== []) {
             $dadosNfe['metadata'] = array_merge((array) $dadosNfe['metadata'], ['avisos_fiscais' => $avisos]);
         }
+
+        // US-FIN-091: transaction_id aqui é transactions.id (a venda). O e-mail da nota acha o cliente
+        // pela venda e anexa os boletos dela; sem a marca, cai no caminho da fatura recorrente.
+        $dadosNfe['metadata'] = array_merge((array) ($dadosNfe['metadata'] ?? []), ['origem' => 'venda']);
 
         return $this->emitir($businessId, $dadosNfe);
     }
@@ -937,6 +947,8 @@ class NfeService
         ?bool $destinatarioContribuinte = null,
         ?int $crtEmitente = null,
         ?int $operacaoId = null,
+        ?int $casasUnitario = null,
+        ?int $casasQuantidade = null,
     ): array {
         // R-NFE-024 controle: sem NCM padrão válido não há saída — mesma recusa do
         // R-NFE-022 em emitirParaTransaction (defesa em profundidade, sem DB).
@@ -1063,7 +1075,10 @@ class NfeService
                 'utrib'   => substr((string) $it['unidade'], 0, 6),
                 'qtrib'   => (float) $it['quantidade'],
                 'vuntrib' => $it['vuncom'],
-                'dec_vun' => 10,
+                // UC-V425: casas do ajuste da empresa, sem cortar o que o valor gravado tem (rejeição 629).
+                // Sem ajuste = 10 no unitário e 4 na quantidade, como antes.
+                'dec_vun' => CasasDecimais::doUnitarioNaNota($casasUnitario, $it['vuncom']),
+                'dec_q'   => CasasDecimais::daQuantidadeNaNota($casasQuantidade, (float) $it['quantidade']),
                 'vdesc'   => $descontos[$i] / 100.0,
                 'vfrete'  => $fretes[$i] / 100.0,
                 'voutro'  => $outros[$i] / 100.0,
@@ -2609,7 +2624,15 @@ class NfeService
         // O mesmo modo governa a serialização do grupo UB (IBS/CBS) nos itens (PR-D).
         // ADR 0442: o CRT decide antes do Make (mesma conta do bloco emit, abaixo).
         $schemaReforma = $this->schemaReforma($business->id, (int) ($emitOverride['crt'] ?? $business->regime ?? 1));
-        $nfe = new Make($schemaReforma);
+        // Onda 2 Devolução V3.2 · a referência por item (det/DFeReferenciado, NT 2025.002-RTC VC02-14)
+        // só existe no leiaute PL_010: a lib descarta o grupo no PL_009 sem avisar. Nota de devolução
+        // com referência por item sai no PL_010 mesmo em empresa fora da reforma; o grupo IBS/CBS dos
+        // itens continua decidido só pelo opt-in da empresa ($reformaAtiva, abaixo).
+        $temDfeReferenciado = collect($dadosNfe['dets'] ?? [])->contains(fn ($d) => ! empty($d['dfe_referenciado']));
+        // Onda 4 Devolução V3.2 · Nota de Crédito/Débito (finNFe 5/6, NT 2025.002-RTC v1.52): o
+        // tpNFCredito/tpNFDebito só existe no PL_010, então ela sai nele em qualquer empresa.
+        $creditoOuDebito = in_array((int) ($dadosNfe['fin_nfe'] ?? 1), [5, 6], true);
+        $nfe = new Make($schemaReforma ?? (($temDfeReferenciado || $creditoOuDebito) ? 'PL_010_V1' : null));
 
         $std         = new \stdClass();
         $std->versao = '4.00';
@@ -2636,7 +2659,12 @@ class NfeService
         $stdIde->dhSaiEnt  = now()->format('Y-m-d\TH:i:sP');
         // Thread 20 · devolução de venda é nota de ENTRADA (tpNF=0). Sem a chave = 1, XML de sempre.
         $stdIde->tpNF      = (int) ($dadosNfe['tp_nf'] ?? 1);
-        $stdIde->idDest    = $this->resolverIdDest($emitOverride, $dadosNfe['dest'] ?? [], $business);
+        // Onda 2 Devolução V3.2 · a devolução espelha a operação da origem (5xxx → 1, 6xxx → 2): o
+        // consumidor da NFC-e com endereço em outra UF continua numa devolução interna, e o CFOP 1xxx
+        // não pode sair com idDest 2. Sem a chave, a UF do destinatário decide, como antes.
+        $stdIde->idDest    = isset($dadosNfe['id_dest'])
+            ? (int) $dadosNfe['id_dest']
+            : $this->resolverIdDest($emitOverride, $dadosNfe['dest'] ?? [], $business);
         $stdIde->cMunFG    = $codMunEmit;
         // tpImp depende do modelo (rejeição "DANFE invalido" comum quando NFC-e usa tpImp=1):
         //   modelo 55 NFe: 1=Retrato, 2=Paisagem
@@ -2655,6 +2683,11 @@ class NfeService
         $stdIde->tpAmb     = (int) ($emitOverride['ambiente'] ?? $business->ambiente ?? 2);
         // Thread 20 · finNFe=4 na devolução (R-NFE-026). Sem a chave = 1 (normal), XML de sempre.
         $stdIde->finNFe    = (int) ($dadosNfe['fin_nfe'] ?? 1);
+        // Onda 4 Devolução V3.2 · Nota de Crédito: tipo do crédito (04 = redução de valores; B25-110
+        // exige com finNFe 5, rejeição 1164). Sem a chave, a tag não vai (XML de sempre).
+        if (! empty($dadosNfe['tp_nf_credito'])) {
+            $stdIde->tpNFCredito = (string) $dadosNfe['tp_nf_credito'];
+        }
         // indFinal: 1 = consumidor final, 0 = não consumidor final.
         //   - NFC-e (modelo 65): SEMPRE 1 (rejeição cstat 717)
         //   - NFe (modelo 55) + ind_ie_dest=9 (não contribuinte): 1 (rejeição cstat 696
@@ -2665,6 +2698,11 @@ class NfeService
         $destNaoContribuinte = ($dadosNfe['dest']['ind_ie_dest'] ?? '') === '9';
         $destTemCpf = isset($dadosNfe['dest']['cpf']) && $dadosNfe['dest']['cpf'] !== '';
         $stdIde->indFinal  = ($isNfceManual || $destNaoContribuinte || $destTemCpf) ? 1 : 0;
+        // Onda 6 Devolução V3.2 · devolução de compra de uso/consumo ou ativo sai com indFinal 1
+        // (protótipo, `indFinal`). Só a chave `ind_final` = 1 liga; sem ela, a regra acima, como antes.
+        if ((int) ($dadosNfe['ind_final'] ?? 0) === 1) {
+            $stdIde->indFinal = 1;
+        }
         $stdIde->indPres   = 1;
         $stdIde->procEmi   = '0';
         $stdIde->verProc   = '1.0';
@@ -2774,7 +2812,9 @@ class NfeService
         $temIbsCbs    = false;
         foreach ($dadosNfe['dets'] as $idx => $det) {
             $item = $idx + 1;
-            if ($this->adicionarItem($nfe, $item, $det, $crt, $reformaAtiva)) {
+            // Nota de Crédito/Débito: o IBS/CBS proporcional da origem vai mesmo em empresa fora do
+            // opt-in (o grupo só existe quando a origem o tinha: sem CST, nada sai).
+            if ($this->adicionarItem($nfe, $item, $det, $crt, $reformaAtiva || $creditoOuDebito)) {
                 $temIbsCbs = true;
             }
         }
@@ -2885,7 +2925,9 @@ class NfeService
         }
         $stdProd->CFOP   = (string) ($det['cfop'] ?? '5102');
         $stdProd->uCom   = (string) ($det['ucm'] ?? 'UN');
-        $stdProd->qCom   = $this->fmt((float) ($det['qcom'] ?? 1), 4);
+        // UC-V425: `dec_q` = casas da quantidade da empresa; sem a chave = 4, igual a antes.
+        $decQ            = (int) ($det['dec_q'] ?? 4);
+        $stdProd->qCom   = $this->fmt((float) ($det['qcom'] ?? 1), $decQ);
         // `dec_vun` (thread 17): preço unitário real pode ter >2 casas; o leiaute aceita até 10.
         // Sem a chave = 2 casas, igual a antes (cobrança recorrente inalterada).
         $decVun          = (int) ($det['dec_vun'] ?? 2);
@@ -2893,7 +2935,7 @@ class NfeService
         $stdProd->vProd  = $this->fmt((float) ($det['vprod'] ?? 0));
         $stdProd->cEANTrib = $stdProd->cEAN;
         $stdProd->uTrib  = (string) ($det['utrib'] ?? 'UN');
-        $stdProd->qTrib  = $this->fmt((float) ($det['qtrib'] ?? 1), 4);
+        $stdProd->qTrib  = $this->fmt((float) ($det['qtrib'] ?? 1), $decQ);
         $stdProd->vUnTrib = $this->fmt((float) ($det['vuntrib'] ?? 0), $decVun);
         $stdProd->indTot = (int) ($det['ind_tot'] ?? 1);
         if (($det['vdesc'] ?? 0) > 0) {
@@ -2904,6 +2946,10 @@ class NfeService
         }
         if (($det['voutro'] ?? 0) > 0) {
             $stdProd->vOutro = $this->fmt((float) $det['voutro']);
+        }
+        // Onda 2 Devolução V3.2 · seguro do item (a devolução copia a fração do da origem).
+        if (($det['vseg'] ?? 0) > 0) {
+            $stdProd->vSeg = $this->fmt((float) $det['vseg']);
         }
         $nfe->tagprod($stdProd);
         // Convênio ICMS 142/2018: CEST no item com ST. Sem CEST no cadastro, a tag não vai (como antes)
@@ -2920,12 +2966,19 @@ class NfeService
         $stdImp->item  = $item;
         $nfe->tagimposto($stdImp);
 
+        // Onda 4 Devolução V3.2 · Nota de Crédito sem ICMS, PIS e COFINS (decisão do Luiz em
+        // 2026-12-08: valor + IBS/CBS; a NT 2025.002 aceita os grupos clássicos no tipo 04, mas não os
+        // exige). Sem a chave, o item sai como antes.
+        $semClassicos = ! empty($det['sem_tributos_classicos']);
+
         // ICMS
         $icms = $det['icms'] ?? [];
         $cstCsosn = (string) ($icms['cst_csosn'] ?? '102');
         $orig     = (int) ($icms['orig'] ?? 0);
 
-        if ($crt === 3) {
+        if ($semClassicos) {
+            // nada de ICMS/PIS/COFINS: segue para IPI, DIFAL, referências e IBS/CBS
+        } elseif ($crt === 3) {
             // Regime Normal — CST
             $stdICMS         = new \stdClass();
             $stdICMS->item   = $item;
@@ -2940,6 +2993,7 @@ class NfeService
             $stdICMS->pICMS  = $this->fmt((float) ($icms['picms'] ?? 0));
             $stdICMS->vICMS  = $this->fmt((float) ($icms['vicms'] ?? 0));
             $this->preencherSt($stdICMS, $icms['st'] ?? null);
+            $this->copiarCamposIcms($stdICMS, $icms, 'CST');
             $nfe->tagICMS($stdICMS);
         } else {
             // Simples Nacional — CSOSN
@@ -2962,28 +3016,31 @@ class NfeService
                 $stdICMSSN->pCredSN     = $this->fmt(0, 4);
                 $stdICMSSN->vCredICMSSN = $this->fmt(0);
             }
+            $this->copiarCamposIcms($stdICMSSN, $icms, 'CSOSN');
             $nfe->tagICMSSN($stdICMSSN);
         }
 
-        // PIS
-        $pis         = $det['pis'] ?? [];
-        $stdPIS      = new \stdClass();
-        $stdPIS->item = $item;
-        $stdPIS->CST  = (string) ($pis['cst'] ?? '07');
-        $stdPIS->vBC  = $this->fmt((float) ($pis['vbc'] ?? 0));
-        $stdPIS->pPIS = $this->fmt((float) ($pis['ppis'] ?? 0));
-        $stdPIS->vPIS = $this->fmt((float) ($pis['vpis'] ?? 0));
-        $nfe->tagPIS($stdPIS);
+        if (! $semClassicos) {
+            // PIS
+            $pis         = $det['pis'] ?? [];
+            $stdPIS      = new \stdClass();
+            $stdPIS->item = $item;
+            $stdPIS->CST  = (string) ($pis['cst'] ?? '07');
+            $stdPIS->vBC  = $this->fmt((float) ($pis['vbc'] ?? 0));
+            $stdPIS->pPIS = $this->fmt((float) ($pis['ppis'] ?? 0));
+            $stdPIS->vPIS = $this->fmt((float) ($pis['vpis'] ?? 0));
+            $nfe->tagPIS($stdPIS);
 
-        // COFINS
-        $cofins         = $det['cofins'] ?? [];
-        $stdCOFINS      = new \stdClass();
-        $stdCOFINS->item = $item;
-        $stdCOFINS->CST  = (string) ($cofins['cst'] ?? '07');
-        $stdCOFINS->vBC  = $this->fmt((float) ($cofins['vbc'] ?? 0));
-        $stdCOFINS->pCOFINS = $this->fmt((float) ($cofins['pcofins'] ?? 0));
-        $stdCOFINS->vCOFINS = $this->fmt((float) ($cofins['vcofins'] ?? 0));
-        $nfe->tagCOFINS($stdCOFINS);
+            // COFINS
+            $cofins         = $det['cofins'] ?? [];
+            $stdCOFINS      = new \stdClass();
+            $stdCOFINS->item = $item;
+            $stdCOFINS->CST  = (string) ($cofins['cst'] ?? '07');
+            $stdCOFINS->vBC  = $this->fmt((float) ($cofins['vbc'] ?? 0));
+            $stdCOFINS->pCOFINS = $this->fmt((float) ($cofins['pcofins'] ?? 0));
+            $stdCOFINS->vCOFINS = $this->fmt((float) ($cofins['vcofins'] ?? 0));
+            $nfe->tagCOFINS($stdCOFINS);
+        }
 
         // IPI (grupo O). Só com a chave (natureza da tela); sem ela o item sai como antes, sem IPI.
         if (! empty($det['ipi'])) {
@@ -3016,6 +3073,26 @@ class NfeService
             $stdDifal->vICMSUFDest    = $this->fmt((float) $d['v_difal']);
             $stdDifal->vICMSUFRemet   = $this->fmt(0);
             $nfe->tagICMSUFDest($stdDifal);
+        }
+
+        // Onda 2 Devolução V3.2 · IPI devolvido (grupo U50 impostoDevol). Na NF-e de devolução o IPI
+        // da venda volta aqui, e não no grupo O; a lib soma o vIPIDevol no total.
+        if (! empty($det['ipi_devol'])) {
+            $stdDevol            = new \stdClass();
+            $stdDevol->item      = $item;
+            $stdDevol->pDevol    = $this->fmt((float) $det['ipi_devol']['p_devol']);
+            $stdDevol->vIPIDevol = $this->fmt((float) $det['ipi_devol']['v_ipi_devol']);
+            $nfe->tagimpostoDevol($stdDevol);
+        }
+
+        // Onda 2 Devolução V3.2 · referência ao documento de origem POR ITEM (det/DFeReferenciado,
+        // NT 2025.002-RTC VC02-14: sem ela a SEFAZ rejeita a devolução com 321 "[nItem:N]").
+        if (! empty($det['dfe_referenciado'])) {
+            $stdRef              = new \stdClass();
+            $stdRef->item        = $item;
+            $stdRef->chaveAcesso = (string) $det['dfe_referenciado']['chave'];
+            $stdRef->nItem       = (int) $det['dfe_referenciado']['n_item'];
+            $nfe->tagDFeReferenciado($stdRef);
         }
 
         // ── IBS/CBS (Reforma Tributária · grupo UB · NT 2025.002 · PL_010_V1) ──
@@ -3096,8 +3173,15 @@ class NfeService
                 'chave_44'   => $chNFe,
                 'xml_path'   => $xmlPath,
                 'emitido_em' => $dhRecbto ? \Carbon\Carbon::parse($dhRecbto) : now(),
-                'metadata'   => ['nProt' => $nProt, 'cstat_lote' => $loteStatus]
-                    + ($xmlAutorizado === null ? ['xml_sem_protocolo' => true] : []),
+                // Onda 2 Devolução V3.2: SOMA ao metadata de criação em vez de trocar. Antes, a
+                // autorização apagava `devolucao` (origem e itens da NF-e de devolução) e
+                // `separacao`; com isso a trava "venda com NF-e de devolução" e o saldo já
+                // declarado só enxergavam as notas ainda não autorizadas.
+                'metadata'   => array_merge(
+                    (array) ($emissao->metadata ?? []),
+                    ['nProt' => $nProt, 'cstat_lote' => $loteStatus],
+                    $xmlAutorizado === null ? ['xml_sem_protocolo' => true] : [],
+                ),
             ]);
 
             // US-ARQ-021 (ADR 0123) — double-write XML pra Modules/Arquivos backbone.
@@ -3315,6 +3399,65 @@ class NfeService
         $ufEmit = $emitOverride['uf'] ?? $this->resolverUF($business);
         $ufDest = $dest['uf'] ?? $ufEmit;
         return $ufEmit !== $ufDest ? 2 : 1;
+    }
+
+    /**
+     * Onda 2 Devolução V3.2 · campos do grupo ICMS copiados tal qual da nota de origem (`icms.xml`:
+     * nome da tag do leiaute => valor já formatado), para a devolução repetir o grupo inteiro: ST
+     * nos três modos, ST retido (CST 60/CSOSN 500), FCP, FCP-ST e redução de base. Sem a chave, nada
+     * muda. Recusa grupo de outro regime: a nota de origem saiu no Simples e a empresa hoje está no
+     * Regime Normal (ou o contrário) — o contador decide essa devolução.
+     *
+     * @param  array<string, mixed>  $icms
+     */
+    private function copiarCamposIcms(\stdClass $std, array $icms, string $campoDoRegime): void
+    {
+        $campos = (array) ($icms['xml'] ?? []);
+        if ($campos === []) {
+            return;
+        }
+        $outro = $campoDoRegime === 'CST' ? 'CSOSN' : 'CST';
+        if (isset($campos[$outro])) {
+            throw new RuntimeException(
+                "A nota de origem saiu com {$outro} e a empresa hoje emite com {$campoDoRegime} (o regime mudou) — emita esta devolução com o contador."
+            );
+        }
+        foreach ($campos as $tag => $valor) {
+            if ($tag === 'orig' || $tag === $campoDoRegime) {
+                continue;
+            }
+            $std->{$tag} = $valor;
+        }
+    }
+
+    /**
+     * Onda 2 Devolução V3.2 · prévia do XML que `emitir()` mandaria, SEM reservar número, sem gravar
+     * em `nfe_emissoes`, sem assinar e sem falar com a SEFAZ. O número é o próximo da série no
+     * momento (só leitura); a nota real pode sair com outro, se alguém emitir antes.
+     *
+     * @param  array<string, mixed>  $dadosNfe  o mesmo array de `emitir()`
+     */
+    public function previaXml(int $businessId, array $dadosNfe): string
+    {
+        $business = DB::table('business')->where('id', $businessId)->first();
+        if (! $business) {
+            throw new RuntimeException("Business {$businessId} não encontrado.");
+        }
+        $modelo = (string) ($dadosNfe['modelo'] ?? '55');
+        $serie  = (string) ($dadosNfe['serie'] ?? ($business->numero_serie_nfe ?? '1'));
+        $ultimo = (int) NfeEmissao::where('business_id', $businessId)
+            ->where('modelo', $modelo)
+            ->where('serie', $serie)
+            ->max('numero');
+
+        $emissao = new NfeEmissao();
+        $emissao->business_id = $businessId;
+        $emissao->modelo      = $modelo;
+        $emissao->serie       = $serie;
+        $emissao->numero      = $ultimo + 1;
+        $emissao->tp_emis     = NfeEmissao::TP_EMIS_NORMAL;
+
+        return $this->buildXml($business, $emissao, $dadosNfe, (array) ($dadosNfe['emit'] ?? []));
     }
 
     private function fmt(float $value, int $dec = 2): string

@@ -336,8 +336,18 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
   // Rótulo do formulário de endereço do protótipo (`.cli-addr-f span`, medido: 9.5px/600, caixa alta, .04em).
   const rotulo = 'mb-[3px] text-[9.5px] font-semibold uppercase tracking-[.04em] leading-normal text-[var(--text-mute)]';
 
+  // É o endereço da nota fiscal, então leva o destaque do cartão de entrega do protótipo
+  // (`.cli-addr-card.is-entrega`): borda com 35% de `--accent` e faixa roxa de 3px à esquerda (2026-12-04).
   const principal = (
-    <li className="rounded-lg border p-[10px_12px]" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} data-testid="endereco-principal">
+    <li
+      className="rounded-lg border p-[10px_12px]"
+      style={{
+        borderColor: 'color-mix(in oklch, var(--accent) 35%, var(--border))',
+        boxShadow: 'inset 3px 0 0 var(--accent)',
+        background: 'var(--surface)',
+      }}
+      data-testid="endereco-principal"
+    >
       <Inline gap={2} align="start" justify="between">
         <Inline wrap gap={0} className="gap-1.5">
           <span className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: 'var(--text)' }}>

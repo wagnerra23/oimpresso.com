@@ -6,8 +6,8 @@ contains:
   - "Perfil CREF e plano individual assinado — AcompanhamentoController"
   - "Passagem do paciente da fisio para o educador físico — AcompanhamentoController"
   - "Motor de dose por regra explícita — MotorDose"
-  - "Bateria de testes (TC6, sentar-levantar 30 s, TUG) com Borg e dor"
-  - "Turmas com check-in por QR Code e lista de espera"
+  - "Bateria de testes com reavaliação (BateriasController; TC6, sentar-levantar 30 s, TUG, Borg e dor)"
+  - "Turmas com lista de espera e check-in por QR Code (TurmasController; Services/Turmas)"
 not_contains:
   - "Gestão completa de academia (catraca, contratos de musculação)"
   - "Prescrição sem encaminhamento"
@@ -35,8 +35,8 @@ sua documentação.
 - Perfil CREF e plano individual assinado — AcompanhamentoController
 - Passagem do paciente da fisio para o educador físico — AcompanhamentoController
 - Motor de dose por regra explícita — MotorDose
-- Bateria de testes (TC6, sentar-levantar 30 s, TUG) com Borg e dor
-- Turmas com check-in por QR Code e lista de espera
+- Bateria de testes com reavaliação (`BateriasController`; TC6, sentar-levantar 30 s, TUG, Borg e dor)
+- Turmas com lista de espera e check-in por QR Code (`TurmasController`; `Services/Turmas`)
 
 ## Não contém
 

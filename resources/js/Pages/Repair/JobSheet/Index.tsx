@@ -7,7 +7,8 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link } from '@inertiajs/react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Input } from '@/Components/ui/input';
 import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
@@ -80,6 +81,24 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
   const [status, setStatus] = useState<string>(ALL);
   const [customer, setCustomer] = useState<string>(ALL);
   const [recorte, setRecorte] = useState<Recorte>('pendentes');
+  // Busca local por nº da OS, cliente ou aparelho sobre o que já veio do servidor (o endpoint
+  // DataTables não muda). "/" leva o foco até ela.
+  const [busca, setBusca] = useState('');
+  const buscaRef = useRef<HTMLInputElement>(null);
+  // Incrementa para refazer a busca depois de erro (botão "Tentar de novo").
+  const [tentativa, setTentativa] = useState(0);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      e.preventDefault();
+      buscaRef.current?.focus();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -105,9 +124,19 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
     return () => {
       alive = false;
     };
-  }, [datatable_url, loc, status, customer, recorte]);
+  }, [datatable_url, loc, status, customer, recorte, tentativa]);
 
-  const hasFilters = loc !== ALL || status !== ALL || customer !== ALL;
+  const termo = busca.trim().toLowerCase();
+  const visiveis = useMemo(() => {
+    if (!termo) return rows;
+    return rows.filter((r) =>
+      [r.job_sheet_no, r.customer, r.device, r.brand, r.device_model]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(termo)),
+    );
+  }, [rows, termo]);
+
+  const hasFilters = loc !== ALL || status !== ALL || customer !== ALL || termo !== '';
   // Vazio num recorte que não é o default também é "sem resultado no filtro", não base vazia.
   const semResultadoNoFiltro = hasFilters || recorte !== 'pendentes';
   const locOpts = useMemo(() => Object.entries(filters.business_locations), [filters]);
@@ -146,6 +175,16 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
         data-contract="repair-jobsheet-filtros"
         className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3"
       >
+        <Input
+          ref={buscaRef}
+          type="search"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Nº da OS, cliente ou aparelho  ( / )"
+          aria-label="Buscar OS por número, cliente ou aparelho"
+          aria-keyshortcuts="/"
+          className="h-9 w-64"
+        />
         <FilterSelect label="Local" value={loc} onChange={setLoc} options={locOpts} allLabel="Todos os locais" />
         <FilterSelect label="Status" value={status} onChange={setStatus} options={statusOpts} allLabel="Todos os status" />
         <FilterSelect label="Cliente" value={customer} onChange={setCustomer} options={customerOpts} allLabel="Todos os clientes" />
@@ -157,6 +196,7 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
               setLoc(ALL);
               setStatus(ALL);
               setCustomer(ALL);
+              setBusca('');
             }}
           >
             Limpar
@@ -181,9 +221,14 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
             icon="alert-circle"
             variant="error"
             title="Não foi possível carregar as OS"
-            description="Tente novamente em instantes."
+            description="A conexão com o servidor falhou. Os filtros continuam como estavam."
+            action={
+              <Button variant="outline" onClick={() => setTentativa((n) => n + 1)}>
+                Tentar de novo
+              </Button>
+            }
           />
-        ) : rows.length === 0 ? (
+        ) : visiveis.length === 0 ? (
           <EmptyState
             icon="wrench"
             variant={semResultadoNoFiltro ? 'search' : 'default'}
@@ -207,7 +252,7 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {visiveis.map((r) => {
                 const device = r.device || [r.brand, r.device_model].filter(Boolean).join(' ') || '—';
                 return (
                   <tr key={r.id} className="border-t border-border hover:bg-muted/30">
@@ -221,7 +266,12 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
                     <td className="px-4 py-3">
                       {r.status ? (
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
+                          {/* Cor que a empresa deu ao status (cadastro de status); sem cor, primary. */}
+                          <span
+                            className="h-2 w-2 rounded-full bg-primary"
+                            style={r.status_color ? { backgroundColor: r.status_color } : undefined}
+                            aria-hidden
+                          />
                           {r.status}
                         </span>
                       ) : (
@@ -240,7 +290,8 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
 
       {!loading && !error && rows.length > 0 && (
         <p data-contract="repair-jobsheet-rodape" className="text-xs text-muted-foreground">
-          {rows.length} OS exibida(s).
+          {termo ? `${visiveis.length} de ${rows.length} OS` : `${rows.length} OS exibida(s)`}
+          {rows.length >= 200 ? ' — a lista traz no máximo 200 OS; use as abas ou os filtros para achar as outras.' : '.'}
         </p>
       )}
     </div>
@@ -268,7 +319,7 @@ function FilterSelect({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>{allLabel}</SelectItem>
-        {options.map(([id, name]) => (
+        {options.filter(([id]) => Boolean(id)).map(([id, name]) => (
           <SelectItem key={id} value={id}>
             {name}
           </SelectItem>

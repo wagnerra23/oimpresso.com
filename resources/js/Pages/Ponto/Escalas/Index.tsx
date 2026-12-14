@@ -198,7 +198,7 @@ export default function EscalasIndex({ escalas }: Props) {
                               <td className="px-3 py-2 text-right font-mono">
                                 <Inline gap={1} justify="end">
                                   <Button size="sm" variant="ghost" asChild>
-                                    <Link href={`/ponto/escalas/${e.id}/edit`} className="text-[13px]">Editar</Link>
+                                    <Link href={`/ponto/escalas/${e.id}/edit`} aria-label={`Editar escala ${e.nome}`} className="text-[13px]">Editar</Link>
                                   </Button>
                                   {/* D-ESC-DESTROY ([W] 2026-09-14): entra na UI, mas INDISPONÍVEL com vínculo
                                       — "com o motivo escrito", porque botão desabilitado não recebe foco e o

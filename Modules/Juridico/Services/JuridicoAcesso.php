@@ -5,11 +5,14 @@ namespace Modules\Juridico\Services;
 use App\Utils\ModuleUtil;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Modules\Juridico\Entities\Advogado;
 use Modules\Juridico\Entities\Autorizacao;
 use Modules\Juridico\Entities\Caso;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
+use Modules\Superadmin\Entities\Subscription;
 
 /**
  * Regra única de acesso do Juridico (ADR 0461 · US-JURIDICO-001/002). Usada pelo middleware, pelo menu e por
@@ -31,6 +34,9 @@ class JuridicoAcesso
     /** Modo escritório (AdvPerícia · US-JURIDICO-013 · ADR 0468 D1): o escritório e os próprios clientes, sem LinhaCuidado. */
     public const PACOTE_ESCRITORIO = 'juridico_escritorio';
 
+    /** Aviso do escritório em só leitura (US-JURIDICO-020): o teste ou a assinatura acabou, nada foi apagado. */
+    public const AVISO_SOMENTE_LEITURA = 'O escritório está em modo somente leitura: o teste grátis ou a assinatura do AdvPerícia acabou. Você continua vendo e baixando os casos; nada foi apagado. Para voltar a gravar, renove o plano.';
+
     public const PERMISSAO = 'juridico.access';
 
     public const PERMISSAO_AUTORIZAR = 'juridico.autorizar';
@@ -42,7 +48,7 @@ class JuridicoAcesso
         if ($user === null || empty($businessId)) {
             return false;
         }
-        if ($this->escritorioAtivo((int) $businessId)) {
+        if ($this->escritorioLeitura((int) $businessId)) {
             return $this->ehAdvogado($user);
         }
         if (! $this->pacoteAtivo((int) $businessId) || ! $this->linha->pacoteAtivo((int) $businessId)) {
@@ -59,6 +65,33 @@ class JuridicoAcesso
     public function escritorioAtivo(int $businessId): bool
     {
         return (bool) app(ModuleUtil::class)->hasThePermissionInSubscription($businessId, self::PACOTE_ESCRITORIO, 'superadmin_package');
+    }
+
+    /**
+     * Fim do teste ou da assinatura do escritório = só leitura, nada apagado (US-JURIDICO-020 · ADR 0468). Vale quando
+     * a empresa já teve assinatura aprovada com o pacote do escritório, ela acabou, e hoje não tem nenhum dos dois
+     * pacotes do Jurídico (com o da associação ativo, a empresa mudou de modo e o escritório não volta a abrir).
+     * Lê só datas e o `package_details` das assinaturas da própria empresa.
+     */
+    public function escritorioSomenteLeitura(int $businessId): bool
+    {
+        if ($businessId <= 0 || $this->escritorioAtivo($businessId) || $this->pacoteAtivo($businessId)) {
+            return false;
+        }
+        try {
+            return Subscription::query()->where('business_id', $businessId)->approved()
+                ->whereDate('end_date', '<', Carbon::today()->toDateString())
+                ->orderByDesc('end_date')->limit(24)->get(['package_details'])
+                ->contains(fn (Subscription $s) => ! empty(((array) $s->package_details)[self::PACOTE_ESCRITORIO] ?? null));
+        } catch (QueryException) {
+            return false; // ambiente sem o Superadmin
+        }
+    }
+
+    /** O escritório pode ser lido: assinatura ativa ou em só leitura. Gravar exige {@see escritorioAtivo}. */
+    public function escritorioLeitura(int $businessId): bool
+    {
+        return $this->escritorioAtivo($businessId) || $this->escritorioSomenteLeitura($businessId);
     }
 
     /**
@@ -137,7 +170,7 @@ class JuridicoAcesso
         if ($daAssociacao !== null) {
             return $daAssociacao;
         }
-        abort_unless($this->escritorioAtivo((int) session('user.business_id')), 404);
+        abort_unless($this->escritorioLeitura((int) session('user.business_id')), 404);
 
         return $this->casoDoEscritorioOuFalha($id);
     }

@@ -337,7 +337,9 @@ class Transaction extends Model
 
         if (in_array($payment_status, ['partial', 'due']) && ! empty($transaction->pay_term_number) && ! empty($transaction->pay_term_type)) {
             $transaction_date = \Carbon::parse($transaction->transaction_date);
-            $due_date = $transaction->pay_term_type == 'days' ? $transaction_date->addDays($transaction->pay_term_number) : $transaction_date->addMonths($transaction->pay_term_number);
+            // (int): o prazo chega do formulário como texto ("30") e o Carbon 3 recusa texto (TypeError).
+            $prazo = (int) $transaction->pay_term_number;
+            $due_date = $transaction->pay_term_type == 'days' ? $transaction_date->addDays($prazo) : $transaction_date->addMonths($prazo);
             $now = \Carbon::now();
             if ($now->gt($due_date)) {
                 $payment_status = $payment_status == 'due' ? 'overdue' : 'partial-overdue';
@@ -354,7 +356,9 @@ class Transaction extends Model
     {
         $transaction_date = \Carbon::parse($this->transaction_date);
         if (! empty($this->pay_term_type) && ! empty($this->pay_term_number)) {
-            $due_date = $this->pay_term_type == 'days' ? $transaction_date->addDays($this->pay_term_number) : $transaction_date->addMonths($this->pay_term_number);
+            // (int): o prazo chega do formulário como texto ("30") e o Carbon 3 recusa texto (TypeError).
+            $prazo = (int) $this->pay_term_number;
+            $due_date = $this->pay_term_type == 'days' ? $transaction_date->addDays($prazo) : $transaction_date->addMonths($prazo);
         } else {
             $due_date = $transaction_date->addDays(0);
         }

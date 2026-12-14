@@ -37,6 +37,8 @@ interface Props {
   aviso: string;
   tipos: Opcao[];
   situacoes: Opcao[];
+  resultados: Opcao[];
+  avisos_associado: Opcao[];
   dossie: Record<string, ParteDoDossie>;
   pode_importar_cnis: boolean;
   simulacao: SimulacaoLc142 | null;
@@ -50,14 +52,16 @@ interface Props {
 
 
 
-function SituacaoDoCaso({ caso, tipos, situacoes }: { caso: CasoJuridico; tipos: Opcao[]; situacoes: Opcao[] }) {
-  const form = useForm({ tipo: caso.tipo, situacao: caso.situacao });
+function SituacaoDoCaso({ caso, tipos, situacoes, resultados }: { caso: CasoJuridico; tipos: Opcao[]; situacoes: Opcao[]; resultados: Opcao[] }) {
+  const form = useForm({ tipo: caso.tipo, situacao: caso.situacao, resultado: caso.resultado ?? '' });
+  const encerrado = form.data.situacao === 'encerrado';
   const enviar = (e: FormEvent) => {
     e.preventDefault();
+    form.transform((d) => ({ ...d, resultado: d.situacao === 'encerrado' && d.resultado !== '' ? d.resultado : null }));
     form.post(`/juridico/casos/${caso.id}/situacao`, OPCOES);
   };
   return (
-    <Grid gap={3} className="grid-cols-1 md:grid-cols-3 items-end" asChild>
+    <Grid gap={3} className="grid-cols-1 md:grid-cols-4 items-end" asChild>
       <form onSubmit={enviar}>
         <CampoJuridico id="jr-tipo" rotulo="Tipo do caso" erro={form.errors.tipo}>
           <Select value={form.data.tipo} onValueChange={(v) => form.setData('tipo', v)}>
@@ -71,6 +75,16 @@ function SituacaoDoCaso({ caso, tipos, situacoes }: { caso: CasoJuridico; tipos:
             <SelectContent>{situacoes.map((s) => <SelectItem key={s.valor} value={s.valor}>{s.rotulo}</SelectItem>)}</SelectContent>
           </Select>
         </CampoJuridico>
+        {encerrado ? (
+          <CampoJuridico id="jr-resultado" rotulo="Como terminou" erro={form.errors.resultado}>
+            <Select value={form.data.resultado} onValueChange={(v) => form.setData('resultado', v)}>
+              <SelectTrigger id="jr-resultado"><SelectValue placeholder="Escolha" /></SelectTrigger>
+              <SelectContent>{resultados.map((r) => <SelectItem key={r.valor} value={r.valor}>{r.rotulo}</SelectItem>)}</SelectContent>
+            </Select>
+          </CampoJuridico>
+        ) : (
+          <span aria-hidden />
+        )}
         <Inline justify="end">
           <Button type="submit" variant="outline" disabled={form.processing || !form.isDirty}>Salvar</Button>
         </Inline>
@@ -150,9 +164,15 @@ export default function JuridicoCaso(props: Props) {
               <dd>{caso.finalidade}</dd>
               <dt className="text-muted-foreground">Partes liberadas</dt>
               <dd>{caso.escopo.map((e) => ROTULO_ESCOPO_CURTO[e] ?? e).join(', ')}</dd>
+              <dt className="text-muted-foreground">Aviso das datas</dt>
+              <dd data-contract="aviso-pedido">
+                {caso.aviso_pedido
+                  ? 'O associado pediu aviso pelo WhatsApp: marque perícia, recurso ou audiência no prazo.'
+                  : 'O associado não pediu aviso pelo WhatsApp.'}
+              </dd>
             </dl>
           </Grid>
-          <SituacaoDoCaso caso={caso} tipos={props.tipos} situacoes={props.situacoes} />
+          <SituacaoDoCaso caso={caso} tipos={props.tipos} situacoes={props.situacoes} resultados={props.resultados} />
         </SecaoJuridica>
 
         <SecaoJuridica titulo="Dossiê liberado" id="dossie">
@@ -167,7 +187,7 @@ export default function JuridicoCaso(props: Props) {
 
         <SecaoDocumentos casoId={caso.id} documentos={documentos} modelos={props.modelos} poderesPadrao={props.poderes_padrao} />
 
-        <SecaoPrazos casoId={caso.id} prazos={prazos} tipos={props.tipos_prazo} />
+        <SecaoPrazos casoId={caso.id} prazos={prazos} tipos={props.tipos_prazo} avisos={props.avisos_associado} />
       </Stack>
     </div>
   );

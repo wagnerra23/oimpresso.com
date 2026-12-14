@@ -32,6 +32,10 @@ export interface CasoJuridico {
   meio: string;
   finalidade: string;
   escopo: string[];
+  /** Resultado do caso encerrado (US-JURIDICO-008). */
+  resultado?: string | null;
+  /** O associado pediu no app o aviso das datas pelo WhatsApp (US-JURIDICO-007). */
+  aviso_pedido?: boolean;
 }
 
 export interface VinculoCnis {
@@ -79,6 +83,10 @@ export interface ModeloJuridico {
   valor: string;
   rotulo: string;
   campos: CampoDoModelo[];
+  /** Peça do caso (requerimento, recurso, petição · US-JURIDICO-010): só o advogado assina. */
+  peca?: boolean;
+  /** Rascunho com o que o advogado já pode ver no caso; ele revisa cada campo antes de gerar. */
+  sugestao?: Record<string, string>;
 }
 
 export interface AssinanteDoDocumento {
@@ -111,6 +119,9 @@ export interface PrazoJuridico {
   dias: number;
   contagem: string;
   vence_em: string;
+  /** Perícia, recurso ou audiência: vira aviso ao associado que pediu (US-JURIDICO-007). */
+  aviso_associado?: string | null;
+  levar?: string | null;
   cumprido_em: string | null;
 }
 
@@ -121,6 +132,8 @@ export interface AutorizacaoDoPlano {
   escopo: string[];
   concedida_em: string;
   revogada_em: string | null;
+  /** Escolhida pelo próprio associado no app (US-JURIDICO-011). */
+  pelo_associado?: boolean;
 }
 
 export interface PlanoParaAutorizar {

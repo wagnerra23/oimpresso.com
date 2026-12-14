@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
- * Associada de teste com link + PIN da área da associada, para o e2e-gate (US-ASSOC-005 · ADR 0451 D6).
+ * Associada de teste com link + PIN, para o e2e-gate (US-ASSOC-005 · ADR 0451 D6 · ADR 0488). O link é o do
+ * app do paciente (`LinkDoAppDaAssociada`): o link antigo da área, com PIN próprio, saiu em 2026-12-05 ([W]).
  *
- * POR QUE EXISTE: o PIN é sorteado e devolvido UMA vez por `PortalAssociadaService::emitir()` (o banco
+ * POR QUE EXISTE: o PIN é sorteado e devolvido UMA vez por `LinkDoAppDaAssociada::emitir()` (o banco
  * guarda só o hash). O spec `e2e/portal-associada/acesso.spec.ts` precisa do link e do PIN em claro,
  * então este seeder emite pelo Service real e grava os dois em `storage/app/e2e/portal-associada.json`
  * (gitignored, só existe no runner). Sem esse arquivo o spec se pula.
@@ -24,8 +25,8 @@ use RuntimeException;
  * `associacoes_module` ao package_details da assinatura ativa do biz=1, em vez de criar outra (uma
  * segunda assinatura esconderia o `ponto_module` do VisregPontoSubscriptionSeeder). Rode depois dele.
  *
- * LINKS: `aberto` (válido) e `vencido` (expires_at no passado, gravado direto na linha — o Service
- * não emite link vencido), lidos por acesso.spec.ts; `trava`, `revoga` e `filiacao`, um por teste de
+ * LINKS: `aberto` (válido) e `vencido` (expires_at no passado, gravado direto na linha de
+ * `fisio_portal_tokens` — o Service não emite link vencido), lidos por acesso.spec.ts; `trava`, `revoga` e `filiacao`, um por teste de
  * escrita.spec.ts, os dois últimos com todas as finalidades da config autorizadas. Cada link numa
  * associada própria: emitir de novo revoga o link anterior da mesma associada.
  *
@@ -36,7 +37,7 @@ use RuntimeException;
  */
 class VisregAssociacoesPortalSeeder extends Seeder
 {
-    private const SERVICO = 'Modules\\Associacoes\\Services\\PortalAssociadaService';
+    private const SERVICO = 'Modules\\Associacoes\\Services\\LinkDoAppDaAssociada';
 
     private const ARQUIVO = 'e2e/portal-associada.json';
 
@@ -46,7 +47,7 @@ class VisregAssociacoesPortalSeeder extends Seeder
             throw new RuntimeException(static::class . ': seeder de fixture NAO roda em producao (APP_ENV=production).');
         }
 
-        if (! class_exists(self::SERVICO) || ! Schema::hasTable('assoc_portal_tokens')) {
+        if (! class_exists(self::SERVICO) || ! Schema::hasTable('assoc_associadas') || ! Schema::hasTable('fisio_portal_tokens')) {
             $this->command?->info('Area da associada ausente (aguardando #10880): sem fixture.');
 
             return;
@@ -62,12 +63,11 @@ class VisregAssociacoesPortalSeeder extends Seeder
         $aberta = $this->associada('Associada E2E Aberta');
         $vencida = $this->associada('Associada E2E Vencida');
 
-        $link = $servico->emitir($aberta, 1);
-        $velho = $servico->emitir($vencida, 1);
-        DB::table('assoc_portal_tokens')
+        $link = $servico->emitir($aberta);
+        $velho = $servico->emitir($vencida);
+        DB::table('fisio_portal_tokens')
             ->where('business_id', 1)
-            ->where('associada_id', $vencida->id)
-            ->whereNull('revogado_em')
+            ->where('token_hash', hash('sha256', $velho['token']))
             ->update(['expires_at' => now()->subDay()]);
 
         // Uma associada por teste que grava (escrita.spec.ts): a trava de um e a autorização retirada
@@ -99,7 +99,7 @@ class VisregAssociacoesPortalSeeder extends Seeder
     /** @return array{token: string, pin: string, associada_id: int} */
     private function link(object $servico, object $associada): array
     {
-        $l = $servico->emitir($associada, 1);
+        $l = $servico->emitir($associada);
 
         return ['token' => $l['token'], 'pin' => $l['pin'], 'associada_id' => (int) $associada->id];
     }

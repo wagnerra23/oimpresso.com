@@ -802,6 +802,15 @@ class StockTransferController extends Controller
         if (! auth()->user()->can('purchase.delete')) {
             abort(403, 'Unauthorized action.');
         }
+
+        // Tier 0 (ADR 0093): a transferência é procurada na empresa da sessão. Antes a busca era só pelo
+        // id, e um usuário de outra empresa excluía a transferência (e mexia no estoque dela) pelo número.
+        // Fora do try: o catch abaixo engoliria o 404 e responderia 200.
+        $business_id = request()->session()->get('user.business_id');
+        if (! Transaction::where('business_id', $business_id)->where('type', 'sell_transfer')->whereKey($id)->exists()) {
+            abort(404);
+        }
+
         try {
             if (request()->ajax()) {
                 $edit_days = request()->session()->get('business.transaction_edit_days');
@@ -812,6 +821,7 @@ class StockTransferController extends Controller
 
                 //Get sell transfer transaction
                 $sell_transfer = Transaction::where('id', $id)
+                                    ->where('business_id', $business_id)
                                     ->where('type', 'sell_transfer')
                                     ->with(['sell_lines'])
                                     ->first();

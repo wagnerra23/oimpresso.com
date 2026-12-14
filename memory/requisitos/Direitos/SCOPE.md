@@ -8,6 +8,7 @@ contains:
   - "Gerador de documentos com instrução campo a campo — DocumentosController, ModelosDeDocumento"
   - "Simulador de tempo da LC 142 — SimuladorController, SimuladorLc142"
   - "Pedidos e prazos com aviso pelo WhatsApp — PedidosController, AcompanhamentoDePedido"
+  - "Exportar o dossiê de direitos em PDF com a autorização do paciente no app — DossieController::exportar, ExportacaoDoDossie, Portal/AutorizacaoDoDossie (contrato AutorizacoesDoPortal do NucleoPaciente; consentimento no ConsentimentoDoApp do dono, saída na auditoria do núcleo) — US-DIREITOS-009"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"
 not_contains:
   - "Parecer jurídico, petição, recurso pronto e valor de benefício → advogado (Juridico)"
@@ -15,11 +16,13 @@ not_contains:
   - "Laudo médico, atestado PcD e relatório para a CNH → Medicina"
   - "Plano de cuidado, equipe, paciente e o Dossiê do paciente → Modules/LinhaCuidado (os pedidos e prazos entram no dossiê como seção, pelo contrato SecaoDoDossie implementado em SecaoDireitosDoDossie — ADR 0485 D2)"
   - "Envio de WhatsApp → Modules/Whatsapp (contrato AvisaClienteWhatsapp)"
+  - "Consentimento do paciente e auditoria de quem levou os dados → Modules/NucleoPaciente (Models ConsentimentoDoApp e Auditoria; sem tabela própria)"
   - "Páginas públicas do site da Uniafibro (/direitos) → routes/web.php (UniafibroConteudoController)"
 depends_on:
   - "LinhaCuidado"
   - "ServicoSocial"
   - "Whatsapp"
+  - "NucleoPaciente"
 owner: W
 status: ativo
 related_adrs:

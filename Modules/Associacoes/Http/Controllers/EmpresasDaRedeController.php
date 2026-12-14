@@ -71,6 +71,9 @@ class EmpresasDaRedeController extends Controller
         /** @var \Illuminate\Database\Eloquent\Collection<int, Associacao> $fichas */
         $fichas = $query->orderBy('nome')->get();
         $nomes = DB::table('business')->whereIn('id', $fichas->pluck('empresa_id')->filter()->all())->pluck('name', 'id');
+        // US-ASSOC-006: o aceite do termo de operador mora na empresa da associação; aqui só data e versão.
+        $contratos = app(\Modules\Associacoes\Services\ContratoDeOperador::class)
+            ->porFicha($fichas->mapWithKeys(fn (Associacao $a) => [(int) $a->id => $a->empresa_id !== null ? (int) $a->empresa_id : null])->all());
 
         return $fichas->map(fn (Associacao $a) => [
             'id' => (int) $a->id,
@@ -80,6 +83,7 @@ class EmpresasDaRedeController extends Controller
             'empresa_id' => $a->empresa_id,
             'empresa' => $a->empresa_id !== null ? (string) ($nomes[$a->empresa_id] ?? '') : null,
             'vinculada_em' => $a->vinculada_em?->toDateString(),
+            'contrato_operador' => $contratos[(int) $a->id] ?? ['aceito' => false, 'aceito_em' => null, 'versao_aceita' => null],
         ])->values()->all();
     }
 

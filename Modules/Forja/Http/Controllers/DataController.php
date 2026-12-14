@@ -79,10 +79,45 @@ class DataController extends Controller
     }
 
     /**
+     * "Decisões do dia" (ADR 0496, motor de decisão) — para o DONO de cada empresa.
+     *
+     * Fica FORA do gate de assinatura/permissão do time logo abaixo, de propósito:
+     * o motor é produto do tenant (piloto em todas as empresas, decisão [W]
+     * 2026-12-11), não ferramenta do time. Aparece para o papel Admin#<empresa>
+     * e para o superadmin; o controller repete a checagem.
+     *
+     * order 8: livre no main (medido 2026-12-12) e perto do topo — é a primeira
+     * coisa que o dono deve ver no dia. Grupo `ia` (SidebarGroup::Ia).
+     */
+    private function menuDecisoesDoDia(): void
+    {
+        $user = auth()->user();
+        $businessId = (int) session()->get('user.business_id');
+        if (! $user || $businessId <= 0) {
+            return;
+        }
+
+        $ehDono = (method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId)) || $user->can('superadmin');
+        if (! $ehDono) {
+            return;
+        }
+
+        Menu::modify('admin-sidebar-menu', function ($menu) {
+            $menu->url('/forja/motor', 'Decisões do dia', [
+                'icon'   => 'fa fas fa-lightbulb',
+                'active' => request()->is('forja/motor*'),
+                'group'  => 'ia',
+            ])->order(8);
+        });
+    }
+
+    /**
      * Injeta o item do módulo na sidebar do AdminLTE.
      */
     public function modifyAdminMenu()
     {
+        $this->menuDecisoesDoDia();
+
         $module_util = new ModuleUtil();
 
         if (auth()->user()->can('superadmin')) {

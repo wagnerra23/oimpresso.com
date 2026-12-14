@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-JURIDICO-017
-// Cobre UC-ESQUE-00..04 (resources/js/Pages/Juridico/EscritorioQuesitos.casos.md).
+// Cobre UC-ESQUE-00..04 e UC-ESQUE-07 (resources/js/Pages/Juridico/EscritorioQuesitos.casos.md).
 
 use App\Contact;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -139,6 +139,25 @@ it('UC-ESQUE-02 · sugestão é rascunho e só aceita prova do caso, quesito do 
         ->and($rascunhos->first()->quesito_id)->toBe((int) $this->pcd['D06']->id)
         ->and(ProvaQuesito::query()->where('prova_id', $laudo->id)->count())->toBe(0)
         ->and(app(PainelDoCaso::class)->montar($this->caso)['completude'])->toBe($antes['completude']);
+});
+
+it('UC-ESQUE-07 · provedor de IA fora da lista dos que não treinam: nenhum dado sai e nada é gravado', function () {
+    config(['juridico.ia_sugestao_matriz' => true, 'juridico.ia_sugestao_envia_texto' => true]);
+    jrQsProva($this->b98, $this->caso->id, 'laudo', 'Laudo mobilidade', ['texto_lido' => 'texto de saúde', 'leitura' => 'conferida']);
+    SugestaoMatrizAgent::fake([])->preventStrayPrompts();
+    J::como($this, $this->adv);
+
+    // O caminho com provedor permitido (a IA é chamada e o rascunho é gravado) é o UC-ESQUE-02.
+    config(['ai.default' => 'anthropic', 'juridico.ocr.provedores_sem_treino' => ['outro']]);
+    $this->post('/juridico/escritorio/casos/'.$this->caso->id.'/matriz/sugestoes')
+        ->assertRedirect()
+        ->assertSessionHas('status', fn ($st) => $st['success'] === false && str_contains($st['msg'], 'indisponível'));
+    SugestaoMatrizAgent::assertNeverPrompted();
+    expect(app(SugestoesDaMatriz::class)->provedorPermitido())->toBeFalse()
+        ->and(SugestaoDaMatriz::query()->where('caso_id', $this->caso->id)->count())->toBe(0);
+
+    config(['juridico.ocr.provedores_sem_treino' => ['anthropic']]);
+    expect(app(SugestoesDaMatriz::class)->provedorPermitido())->toBeTrue();
 });
 
 it('UC-ESQUE-03 · aceitar grava a ligação com quem e quando; descartar fica no histórico; a 99 não decide', function () {

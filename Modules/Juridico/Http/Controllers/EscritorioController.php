@@ -161,7 +161,10 @@ class EscritorioController extends Controller
                 'cliente' => $nomes[$caso->contact_id] ?? '—',
                 'beneficio' => (string) (config('juridico.beneficios_alvo')[$caso->beneficio_alvo] ?? '—'),
                 'situacao' => (string) (config('juridico.situacoes_caso')[$caso->situacao] ?? $caso->situacao),
+                // US-JURIDICO-021: encerrar pede o resultado; exportar vale sempre (nada é apagado).
+                'encerrado' => $caso->situacao === 'encerrado',
             ],
+            'resultados' => collect((array) config('juridico.resultados_caso'))->map(fn ($rotulo, $valor) => ['value' => (string) $valor, 'label' => (string) $rotulo])->values(),
             // Painel da aba Visão geral: só conta o que existe (sem dado → null e a tela mostra a ação).
             'painel' => Inertia::defer(fn () => $this->painel->montar($caso)),
             'abas' => collect(self::ABAS)->map(fn ($rotulo, $chave) => ['chave' => $chave, 'rotulo' => $rotulo])->values(),

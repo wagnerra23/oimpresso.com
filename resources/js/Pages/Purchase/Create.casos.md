@@ -5,9 +5,15 @@ irmaos: Create.charter.md (lei) · Create.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o contrato da grade (1 célula = 1 variation_id, 1 POST único) e o ownership das variations são duráveis — não mudam quando a tela ganhar campo novo.
 owner: wagner
-last_run: "2026-11-09"
+last_run: "2026-12-14"
 last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 7 UC desta tela tem lane; 3 com defesa de COMPORTAMENTO (PurchaseGradeMatrixTest, que emite request e cujo bloco cross-tenant hoje roda em MySQL real) e 4 ESTRUTURAL (Wave2Create*, presence-gate LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. ⚠ O TEXTO A SEGUIR ESTA SUPERADO e fica como fato datado - os dois numeros dele ja nasciam falsos (a pasta tem 10 arquivos, nao 8; e 4 ja rodavam quando foi escrito): 🔴 A DIVIDA CONTINUA ABERTA — NENHUM teste de tests/Feature/Purchase/ roda em lane alguma (8 arquivos orfaos de CI); o uc-lane-coverage reprova estes UC por isso e esta certo. Ver §Divida de prova. O bump de 2026-09-04 -> 2026-09-05 NAO paga essa divida e nao afirma execucao: ele registra a REVISAO exigida pelo G-6 depois que o .tsx foi tocado. O que foi revisado, e verificavel: o diff contra 153a65b558 (commit que criou este arquivo) e exatamente 5 atributos `data-contract` em <Card>, zero mudanca de logica/props/copy; e nenhum dos 7 UC depende de atributo/DOM/seletor (grep por data-contract|atributo|DOM|seletor|className neste arquivo: rc=1, zero hits) — os 7 sao de backend/tenant/dado. TENTATIVA DE PROVA REAL, e por que ela NAO vale como recibo: rodei tests/Feature/Purchase/ no CT 100 (90 passed, 6 failed, 6 skipped, 214 assertions), mas o checkout do container esta em c1abe9548f (2026-08-26) e NAO contem as ancoras (grep -c data-contract = 0). Run de outra arvore nao prova esta — citar aquele numero aqui seria medir a coisa errada."
 ---
+
+> ℹ️ **`last_run` 2026-12-07 → 2026-12-14 (onda E parte 3): entrou o UC-PURCRE-20.** O botão "Receber" da lista de pedidos abre `/purchases/create?pedido={id}`: a tela entra com o fornecedor e a filial do pedido e traz as linhas pelo mesmo caminho do UC-PURCRE-13. Nenhum UC antigo mudou nem foi reexecutado.
+
+> ℹ️ **`last_run` 2026-12-06 → 2026-12-07 (G-6): só `className` em 10 `<Label>`.** As classes de tamanho e cor nunca tiveram efeito: o `.cw-label` do componente (11px, `--cw-text-dim`, fora de `@layer`) vence o utilitário. Foram tiradas para o código dizer o que a tela mostra (decisão [W] 2026-12-07: manter o rótulo padrão de 11px). Nada muda na tela; nenhum UC mudou nem foi reexecutado.
+
+> ℹ️ **`last_run` 2026-11-09 → 2026-12-06 (G-6): só cor e tipografia no `Create.tsx`.** O #11993 trocou `className`: cinzas fixos `stone-*` por cores do tema (`--text-mute`, `--text-dim`, `text-muted-foreground`, `border-border`, `bg-muted`) e o espaçamento/altura de linha dos títulos, para seguir o protótipo e o tema escuro. Nenhum UC mudou nem foi reexecutado: os UC são de backend, tenant e dado, e nenhum depende de cor ou tipografia.
 
 > ℹ️ **`last_run` 2026-10-27 → 2026-11-09 (G-6): acessibilidade.** `Create.tsx` ganhou `id`/`htmlFor` em Valor desconto e Frete (#10626). Nenhum UC depende disso; nenhum foi reexecutado.
 
@@ -668,6 +674,20 @@ O saldo fiscal do produto e o aviso na emissão estão em `Produto/Index.casos.m
 - **Teste:** [`tests/purchase-receber-do-pedido.test.tsx`](../../../../tests/purchase-receber-do-pedido.test.tsx)
   (vitest; mutação `quantity: l.pedido` derruba o assert com `expected 10 to be 6`).
 - **Contrato:** SPEC US-COM-013. Quem grava é o UC-PURCRE-12.
+- **Status: 🧪 comportamento**
+
+## UC-PURCRE-20 · "Receber" da lista de pedidos abre a compra com o pedido certo · `must` `[T0]`
+
+- **Persona:** quem recebe o material na gráfica e lança a compra a partir do pedido atrasado.
+- **Aceite:** Dado um pedido de compra aberto (`ordered`/`partial`) da empresa 98, com fornecedor · Quando a pessoa
+  abre `/purchases/create?pedido={id}` (botão "Receber" da lista de pedidos) · Então a tela recebe `pedido_inicial`
+  com o id, a referência, o fornecedor (razão social, ou o nome) e a filial do pedido, e traz as linhas que faltam
+  pelo `GET /purchases/pedidos-abertos` do UC-PURCRE-13 · E sem o parâmetro abre vazia · E pedido da empresa 99,
+  pedido concluído, compra comum ou pedido de um local que o usuário não pode usar devolvem `pedido_inicial` nulo ·
+  E sem `purchase.create` a tela responde 403.
+- **Teste:** [`ReceberPedidoNaCompraTest`](../../../../tests/Feature/Purchase/ReceberPedidoNaCompraTest.php)
+  (lane purchase-pest, MySQL).
+- **Contrato:** ADR 0093 (o id vem da URL, a empresa da sessão). Quem grava continua sendo o UC-PURCRE-12.
 - **Status: 🧪 comportamento**
 
 ---

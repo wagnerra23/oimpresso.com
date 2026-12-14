@@ -5,8 +5,23 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-07"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-07 (G-6: o .tsx mudou — UC-S09, atalho "Restante em <método>").
+     `handleAddPayment` passou a receber o método (padrão 'cash'); a linha do valor não mudou, e o botão
+     "Adicionar pagamento" chama `handleAddPayment()` sem argumento, gravando a mesma linha de antes. O card
+     "Status pgto" e o aviso de saldo trocaram a paleta crua (amber/blue/emerald) pelos tokens de status
+     (warning/info/success), sem mudar a regra falta/troco/exato. Total, desconto, itens e envio idênticos:
+     UC-S01..S08, UC-VST-*, UC-SRP-*, UC-SBON-01, UC-SDUP-*, UC-SCOND-* e UC-SPRE-* mantêm o status. UC-S09 nasce ⬜. -->
+
+<!-- REVALIDAÇÃO 2026-12-04 (G-6: o .tsx mudou — pagamento "Adiantamento" com o crédito do cliente).
+     O form guarda o crédito do cliente escolhido (`creditoCliente`, de `contacts.balance`) e, só quando
+     um pagamento troca para a forma "Adiantamento", preenche o valor com `adiantamentoSugerido`. Sem
+     cliente com crédito, ou com outra forma, o pagamento segue igual. Nenhum outro UC muda de status.
+     UC-SADI-01 nasce ⬜. Na mesma data (P-011): ao escolher um cliente com crédito, a venda abate o
+     crédito sozinha (linha "Adiantamento" na frente do envio), com "Não usar o crédito" para recusar.
+     Sem cliente com crédito, o envio e os totais ficam iguais. UC-SADI-02 nasce ⬜. -->
 
 <!-- REVALIDAÇÃO 2026-12-01 (G-6: o .tsx mudou — US-SELL-080, venda aberta com cliente e produto do link).
      O form passa a nascer de `props.prefill` (cliente, itens e origem do link). Sem os parâmetros na URL
@@ -179,6 +194,23 @@ last_run: "2026-12-01"
 - **Teste:** `tests/Feature/Sells/SellsRepairSubtipoContratoTest.php` (UC-S07, tenant 98, lane `sells-pest`) + `tests/js/sells-reparo-venda.test.ts` (peças → carrinho, vínculo no envio).
 - **Status: 🧪** _(nasce sem run.)_
 - **Diferenças conscientes do Blade:** o técnico da OS (`service_staff` → `res_waiter_id`) não é trazido — o PDV React não tem esse campo; a venda da OS não usa rascunho no `localStorage` (recuperar outra venda por cima misturaria origens).
+
+## UC-S08 · Buscar o 2º item logo depois de adicionar o 1º mostra os resultados
+- **Persona:** Larissa no balcão, adicionando vários itens seguidos pelo nome ("Jaqueta…", item, "Jaqueta…" de novo).
+- **Como usa:** digita o nome, escolhe o produto, e já digita o próximo.
+- **Aceite:** Dado que acabei de adicionar um produto pela busca · Quando digito o mesmo termo em seguida (menos de meio segundo depois) · Então a lista abre com o produto em até 2 s. Antes, o resultado que chegava nessa janela era descartado e, como o termo repetido vem do cache com o mesmo objeto, nunca mais era aplicado: a lista ficava fechada (achado do teste de usabilidade por tarefa, Playwright 1280px, 2026-12-06: "Jaqueta…" não apareceu em 15 s numa das rodadas).
+- **Valor:** não muda. O conserto só decide QUANDO a lista abre; preço e item vêm do mesmo `/products/list` de sempre.
+- **Teste:** `tests/js/sells-busca-produto-segundo-item.test.tsx` (`UC-S08 …`) — falha no código anterior, passa com o conserto. Até 2026-12-07 o arquivo não rodava em lane nenhuma; passou a rodar no Vitest do `Frontend / Vite build`.
+- **Status: 🧪**
+
+## UC-S09 · Pagar o que falta com 1 clique no método `[must]`
+- **Persona:** Larissa no balcão — cliente paga uma parte em dinheiro e o resto no cartão (ou PIX).
+- **Como usa:** digita o valor do 1º pagamento; no aviso "Falta R$ X pra fechar" clica em **Cartão** (ou Dinheiro / PIX).
+- **Aceite:** Dado uma venda com saldo a pagar · Quando a pessoa clica em "Restante em <método>" · Então entra uma linha de pagamento com o saldo que falta e aquele método — a mesma linha que "Adicionar pagamento" + escolher o método no select produziria · E os atalhos só aparecem enquanto falta pagar · E só oferecem dinheiro, cartão e o que a empresa chamar de PIX, entre os métodos dela · E o botão "Adicionar pagamento" continua lá, com o mesmo nome.
+- **Valor:** não muda. O valor da linha nova sai do `handleAddPayment` da tela, que não mudou (`amount: Math.max(-saldoPagamento, 0)`); o atalho só passa o método. Prova por dois caminhos: (a) o diff do `handleAddPayment` toca só a linha `method`; (b) o teste exige que o clique entregue exatamente a chave do método (`card`), que é o mesmo valor que o select grava.
+- **Âncora de contrato:** JTBD da Larissa "registrar venda + pagamento em ≤5 cliques" (`memory/clientes/rota-livre/personas/larissa.yml`) · teste de usabilidade por tarefa T1 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md` §7: o 2º pagamento custa 3 cliques — adicionar, abrir o select, escolher) · protótipo da tela (`prototipo-ui/cowork/Wagner/vendas-create-page.jsx`, `vc-pay-grid`: método escolhido com 1 clique).
+- **Teste:** `tests/js/sells-create-pagar-restante.test.tsx` — `UC-S09 …` (lane Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; local 2026-12-07: 4/4 verdes com o conserto e vermelho com o código de `origin/main` (o componente não existia). Ganho medido na T1 só quando o roteiro `e2e/usabilidade-tarefas/tarefas.spec.ts` usar o atalho (7 → 5 cliques); o roteiro é de outra sessão.
 
 ---
 
@@ -554,6 +586,27 @@ last_run: "2026-12-01"
 - **Regressão que defende:** O Fisio sem como achar a venda do pacote renovado.
 - **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
 
+## UC-SADI-01 · Escolher "Adiantamento" já traz o crédito do cliente `[V0]` `[must]`
+- **Persona:** Larissa (ROTA LIVRE), vendendo para um cliente que tem vale-troca.
+- **Aceite:** Dado um cliente com 60,00 de crédito (saldo de Adiantamento) · Quando escolho a forma "Adiantamento" num pagamento de uma venda de 100,00 · Então o valor vem 60,00 e faltam 40,00 em outra forma · Dado uma venda de 45,50 · Então vem 45,50 e sobram 14,50 de crédito · Dado 70,00 já pagos em outra forma · Então vem 30,00 · Dado o cliente padrão (sem crédito) · Então o valor não muda. Conta em centavos, 2 casas. O valor pode ser alterado; o servidor recusa o que passar do saldo. A busca de cliente mostra esse saldo como "de crédito", não como dívida. (ROTA LIVRE 2026-12-04; parte do backlog P-011.)
+- **Teste:** `tests/js/sells-adiantamento-sugerido.test.ts` — `UC-SADI-01`.
+- **Regressão que defende:** A loja digitando o crédito à mão, ou lendo o vale-troca como dívida.
+- **Status: ⬜** — não verificado: aguarda o primeiro run no CI.
+
+## UC-SADI-02 · Escolher o cliente já abate o crédito dele, e dá para recusar `[V0]` `[must]`
+- **Persona:** Larissa (ROTA LIVRE), vendendo para um cliente que tem vale-troca.
+- **Aceite:** Dado um cliente com 60,00 de crédito · Quando escolho o cliente numa venda de 100,00 · Então aparece "Crédito do cliente abatido: 60,00", o total pago já conta 60,00 e faltam 40,00 · Quando a venda cai para 30,00 · Então o abatido vira 30,00 · Quando clico "Não usar o crédito" · Então nada é abatido e o crédito fica intacto, e "Usar o crédito" volta a abater · Quando troco de cliente · Então vale o crédito do novo cliente · Dado o cliente padrão · Então nada aparece · Dado a venda aberta pelo link com o cliente (`?contact_id=`) · Então o crédito dele também é abatido. Ao salvar, o abatido vai ao servidor como um pagamento "Adiantamento" na frente dos outros; o servidor recusa se passar do saldo. Conta em centavos, 2 casas. (P-011; decisão [W] verificada em 2026-10-23: o abatimento é automático, recusar é a exceção.)
+- **Teste:** `tests/js/sells-adiantamento-sugerido.test.ts` — `UC-SADI-02` · `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SADI-02` (venda aberta pelo link `?contact_id=` traz o crédito).
+- **Regressão que defende:** O vendedor esquecendo de usar o crédito do cliente, ou o crédito passando do total da venda.
+- **Status: ⬜** — não verificado: aguarda o primeiro run no CI.
+
+## UC-SADI-03 · O servidor confere a soma das linhas "Adiantamento" contra o saldo `[V0]` `[must]`
+- **Persona:** Larissa (ROTA LIVRE), com o crédito abatido sozinho e mais uma linha "Adiantamento" lançada à mão.
+- **Aceite:** Dado um cliente com 60,00 de saldo · Quando a venda grava duas linhas "Adiantamento" de 40,00 e 20,00 · Então as duas são gravadas · Quando grava 40,00 e 40,00 · Então a venda é recusada por saldo insuficiente e nenhuma linha é gravada · Dado saldo 0,30 · Então 0,10 + 0,20 é aceito (conta em centavos). Antes cada linha era conferida sozinha e 40,00 + 40,00 passava.
+- **Teste:** `tests/Feature/Sells/AdiantamentoSomaContratoTest.php` — `UC-SADI-03`.
+- **Regressão que defende:** O cliente usando mais crédito do que tem, com o saldo ficando negativo.
+- **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens abaixo SEM token de UC de
@@ -589,7 +642,7 @@ last_run: "2026-12-01"
   - Pedido: P-011
   - Âncora: Protótipo do drawer do cliente · US-VEST-021
   - Fazer: Abater o saldo ao escolher o cliente, com o botão de recusar; nunca passar do saldo nem do total.
-  - Hoje: part | Em parte | Pagar com Adiantamento existe; a venda não oferece
+  - Hoje: yes | Feito em 2026-12-04 na venda nova (Sells/Create): UC-SADI-02, abatimento automático com "Não usar o crédito". A Venda V3 ainda não
   - Comunicação visual: gray | Pouco | veio do vestuário
   - Clientes: NewPrint
   - Etiquetas: valor, part
@@ -915,3 +968,6 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-10-29 · [W+C] Pedido P-153 "O ICMS-ST de cada item sai certo para o supermercado em SP" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
 - 2026-10-29 · [W+C] Pedido P-154 "Bonificação sai como nota de bonificação, sem cobrança" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
 - 2026-10-29 · [W+C] **UC-SBON-01** (P-154, parte 1 de 3): a venda pode ser marcada como bonificação e grava `sub_type='bonificacao'`, com o mesmo valor e a mesma baixa de estoque da venda comum; o `store()` passou a aceitar só `repair` e `bonificacao` como tipo. Nota CFOP 5910 e Financeiro sem título seguem pendentes. Teste `SellsBonificacaoContratoTest.php`.
+- 2026-12-04 · [W+C] **UC-SADI-01**: escolher a forma "Adiantamento" preenche o valor com o crédito do cliente, limitado ao que falta receber; a busca de cliente mostra o saldo como "de crédito" em vez de "devedor". Revalidado (G-6): last_run 2026-12-01 → 2026-12-04.
+- 2026-12-04 · [W+C] **UC-SADI-02** (P-011): escolher o cliente abate o crédito dele sozinho, com "Não usar o crédito"; o abatido vai como pagamento "Adiantamento" na frente do envio.
+- 2026-12-04 · [W+C] **UC-SADI-03**: o servidor (`TransactionUtil::createOrUpdatePaymentLines`) passa a conferir a soma das linhas "Adiantamento" contra o saldo do cliente, não cada linha sozinha.

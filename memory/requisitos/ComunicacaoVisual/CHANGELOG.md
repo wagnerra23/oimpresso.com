@@ -6,6 +6,33 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-11 — orçamento por m² pronto para o primeiro cliente (I2, I3, D-2)
+
+### Added
+
+- **Acabamentos por peça na calculadora**: escolha do catálogo ativo da empresa (bainha, ilhós, solda…), com metros ou quantidade quando o tipo pede; o servidor calcula e a tela mostra área cobrada e emenda. UC-CVACB-01, UC-CVACB-04, UC-CVACB-05.
+- **Instalação e entrega em campos próprios** ao lado de "Outros acréscimos" e "Desconto", com o total quebrado em linhas. UC-CVACB-02.
+- **PDF do orçamento** (`GET /comunicacao-visual/orcamentos/{id}/pdf` e `GET /orcamento-cv/{token}/pdf`), sem custo, margem nem nota interna. `Services/OrcamentoParaCliente`. UC-CVPDF-01/02.
+- **Página do aceite** mostra acabamentos por peça e as linhas do total, com "Baixar em PDF". UC-CVACEP-07/08.
+
+### Fixed
+
+- Reabrir e salvar de novo um orçamento não perde mais os acabamentos nem instalação e entrega. UC-CVACB-03.
+- Numeração do orçamento trava a empresa antes de ler o próximo número (SDD §9 D-2). UC-CVNUM-01.
+
+## [Unreleased] - 2026-12-06 — bloqueadores de uso da auditoria (B2, B3, B4, I1)
+
+### Added
+
+- **Tela `/comunicacao-visual/materiais`** (US-COMVIS-002): cadastro de materiais (venda e custo por m², mínimo, perda, bobina, emenda) e de acabamentos, por empresa; desativa em vez de apagar. `CatalogoController`. UC-CVMAT-01..05.
+- **Tela `/comunicacao-visual/ordens`**: OS da gráfica por etapa e avanço até "Entregue" (`POST /api/os/{os}/etapa`, só para a frente, atalho entrega→entregue sem instalação). `OrdemController`. UC-CVOSL-01..05.
+- **Cliente na calculadora** (reuso do combobox de cliente da venda): grava `contato_id`; "Abrir no WhatsApp" abre no celular do cliente. UC-CVCLI-01..03.
+- **Abas do módulo no menu** (Orçamento, Ordens, Agenda, Materiais), por permissão. UC-CVMENU-01.
+
+### Changed
+
+- **Catálogo inicial por empresa** (`Services/CatalogoInicial`): o `InstallController` não semeia mais a empresa da sessão (era a do superadmin); a empresa recebe os 5 materiais padrão ao abrir o módulo pela 1ª vez, nunca pelo superadmin navegando. UC-CVCAT-01..03.
+
 ## [Unreleased] - 2026-05-17 — Wave 26 SATURATION FINAL forensic D7 raiz tripla
 
 ### Added

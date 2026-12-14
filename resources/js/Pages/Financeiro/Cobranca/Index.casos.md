@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-10-07"
+last_run: "2026-12-11"
 ---
 
 > ℹ️ **`last_run` 2026-09-23 → 2026-10-07 (G-6), e o que mudou NÃO foi comportamento.**
@@ -38,12 +38,12 @@ Personas: **Eliana [E]** + **Larissa [Cliente Piloto]**. Tela de acompanhamento 
 
 ## UC-COB-01 — "Quem pagou hoje? O que vence amanhã?"
 Status: 🧪 (`CobrancaControllerTest` — shape `cobrancas/kpis/funil/contas/gateways/filtros` · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`; eixo RENDER em `CobrancaIndexTest` — Browser)
-Quando Eliana abre a tela · Então vê os 4 KPIs (Pago no mês · Vencido · Em aberto · 1 contextual) e a tabela densa por vencimento com pagador, chip composto gateway+tipo, conta destino, nosso nº, valor e status com ícone.
+Quando Eliana abre a tela · Então vê o funil (1ª etapa "Em aberto" com quantidade e valor — o único lugar dela desde 2026-12-09, decisão [W]) e os 3 KPIs (Pago no mês · Vencido · 1 contextual) e a tabela densa por vencimento com pagador, chip composto gateway+tipo, conta destino, nosso nº, valor e status com ícone.
 
 ## UC-COB-02 — Funil de 5 etapas espelha o estado real
 Status: 🧪 (`CobrancaControllerTest` — funil `aberto/lembrete/cobranca_ativa/vencido_5d/protesto` · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`; eixo RENDER + concordância funil×KPI em `CobrancaIndexTest` — Browser)
 As 5 etapas somam as cobranças do período; "Protesto" é derivação de UI (sem job real — Non-Goal declarado).
-Resíduo: nenhum dos dois prova a ARITMÉTICA da soma — o servidor prova o shape, o Browser prova que a etapa "Em aberto" e o KPI homônimo não se contradizem na tela.
+Resíduo: nenhum dos dois prova a ARITMÉTICA da soma — o servidor prova o shape, o Browser prova que "Em aberto" aparece uma vez só, como 1ª etapa do funil, com quantidade.
 
 ## UC-COB-03 — O servidor filtra pela querystring; o cliente restaura a preferência salva
 Status: 🧪 eixo CLIENTE (`tests/js/cobranca-filtros-deeplink.test.tsx` — 8 casos vitest, mordida provada por mutação; **não é ✅ por um motivo declarado, não por falta de prova:** o manifesto G-7 (`scripts/casos-test-results.json`) é alimentado por `casos-results-publish`, que colhe **JUnit das lanes Pest** — vitest não é colhido hoje, então nenhum spec JS consegue carimbar ✅. O `casos-gate` me barrou nisso e ele está certo: colar run id na prosa não conta) · 🧪 eixo SERVIDOR (`CobrancaControllerTest` — filtro por status/tipo/gateway/conta/origem via querystring · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`)
@@ -62,7 +62,9 @@ Status: 🧪 (`OnCobrancaPagaCreateFinanceiroTituloTest`)
 Dado cobrança emitida · Quando o gateway confirma o pagamento · Então nasce/quita o título correspondente no Financeiro com a **forma realizada** (read-only na Unificada).
 
 ## UC-COB-05 — Boleto/PIX emitido tem artefato conferível no drawer
-Status: 🧪 (`BoletoMockEmissaoTest` — emissão mock 21 bancos)
+Status: 🧪 (`BBApiDriverTest` — o banco devolve linha digitável e código de barras, e o PDF só sai se o código de barras bate com o calculado)
+
+> 2026-12-10: a prova era o `BoletoMockEmissaoTest`, que testava a emissão antiga do Financeiro (`CnabDirectStrategy`). Essa emissão não tinha chamador e foi removida; ele estava em quarentena, com 0 asserções. A prova passa a ser a emissão viva, do PaymentGateway.
 Boleto mostra linha digitável + código de barras; PIX mostra BR Code; cartão mostra last4 — cada tipo com seu drawer condicional.
 
 ## UC-COB-06 — Webhook do banco é idempotente
@@ -73,6 +75,56 @@ Re-entrega do mesmo webhook não duplica baixa nem título.
 Status: 🧪 (`CobrancaControllerTest` — global scope + GET não muta · em quarentena na lane financeiro-pest em 2026-09-03 — estado vivo em `.github/financeiro-pest-quarantine.list`)
 Abrir a tela não dispara e-mail/WhatsApp, não chama API de gateway e não enxerga outro business ([ADR 0093]). Redirect 301 de `/financeiro/boletos` preservado.
 
+## UC-COB-08 — Boleto pago que não baixou nenhum título aparece para o financeiro decidir
+Status: 🧪 (`CobrancaPagamentosSemDestinoTest` · US-FIN-089)
+Dado um boleto pago cujo título já estava quitado ou cancelado, ou sem conta bancária para a baixa · Quando o financeiro abre a Cobrança · Então vê um aviso recolhido, de uma linha, "N boletos pagos que não baixaram nenhum título · R$ total" (desde 2026-12-09, decisão [W]); ao clicar em "Ver pagamentos" (`aria-expanded`), vê cada um com data, cliente, título, motivo e valor; o número do título abre o título na Visão Unificada (sem título, sem link). Só da própria empresa; os já resolvidos não entram; abrir a tela não muda nada. Sem pendência, o aviso não aparece.
+
+## UC-COB-09 — Aplicar o pagamento sem título em outro título a receber
+Status: 🧪 (`PagamentoSemDestinoAcoesContratoTest` · US-FIN-089)
+Dado um boleto pago que não baixou nenhum título · Quando o financeiro escolhe "Baixar em outro título" e um título a receber aberto da própria empresa (o mesmo cliente aparece primeiro) · Então a baixa entra nesse título na conta bancária da cobrança (sem conta resolvida, ele escolhe uma conta da própria empresa), com principal = menor entre o aberto e o pago, sem juros; o que passar do aberto continua no aviso com o valor que falta. A baixa grava a cobrança de origem; a pendência registra quem decidiu, quando e o título/baixa de destino. Duplo clique não baixa duas vezes. Exige a permissão de baixa do contas a receber.
+
+## UC-COB-10 — Devolver ao cliente o pagamento sem título
+Status: 🧪 (`PagamentoSemDestinoAcoesContratoTest` · US-FIN-089)
+Dado um boleto pago que não baixou nenhum título · Quando o financeiro escolhe "Devolver ao cliente" · Então o dinheiro que entrou fica registrado (título a receber quitado com baixa na conta da cobrança) e nasce um título a PAGAR ao cliente, aberto, no valor que faltava destinar. Nada sai do banco sozinho: a devolução é paga pelo contas a pagar. A pendência fecha com quem decidiu, quando e o título a pagar. Exige a permissão de baixa do contas a receber.
+
+## UC-COB-11 — Cobrança emitida que venceu há mais de 5 dias conta como vencida
+Status: 🧪 (`CobrancaVencidaPorDataContratoTest` · US-FIN-090)
+Dado uma cobrança emitida cujo vencimento passou há mais de 5 dias e que o banco nunca marcou como vencida (cobrança importada, sem banco ligado) · Quando Eliana abre a tela · Então ela aparece com status Vencida, soma no KPI "Vencido" e em "Vencidos há mais de 5 dias" do funil, sai de "Em aberto", e os filtros Vencidas e Em aberto seguem a mesma regra. Até 5 dias de atraso ela segue em "Cobrança ativa". A regra é só de leitura: nada é gravado, e o status que o banco mandar continua valendo.
+
+## UC-COB-12 — Baixar ou reimprimir o PDF do boleto (2ª via) pelo painel
+Status: 🧪 (`CobrancaBoletoPdfContratoTest` — rota, 404 de outra empresa, 403, `tem_boleto_pdf` sem vazar URL/caminho · `tests/js/cobranca-drawer-boleto-pdf.test.tsx` — botão no painel)
+Pedido [W] 2026-12-11: *"Consigo reimprimir boleto pelo financeiro?"* → *"Sim, faça o botão"*.
+Dado um boleto emitido que tem PDF · Quando Eliana abre o painel da cobrança · Então vê **"Baixar PDF / 2ª via"**, que abre o PDF em nova aba quantas vezes ela quiser: boleto de gateway (Asaas, Inter) vai para o PDF que o banco devolveu; boleto por arquivo (CNAB/BB) baixa o PDF salvo da empresa. Boleto sem PDF e PIX não mostram o botão. Basta a permissão da tela (`financeiro.dashboard.view`), não a de configurações. Cobrança de outra empresa responde 404 sem dizer que existe; arquivo fora da pasta da empresa não é servido. Só leitura: não chama o banco nem grava nada.
+
+## UC-COB-13 — O aviso do banco dá baixa sozinho, com o valor que o banco diz
+Status: 🧪 (`Modules/PaymentGateway/Tests/Feature/AvisoDoBancoDaBaixaTest` — 6 casos, verdes no CT 100 em 2026-12-11)
+Pedido [W] 2026-12-11: *"Sim, comece"* (baixa automática do boleto e do Pix) e *"deve criar os casos de uso e seus testes"*.
+Dado uma cobrança emitida de 100,00 · Quando o banco manda o aviso (webhook assinado) · Então o sistema **pergunta ao banco** a situação da cobrança e, se o banco diz paga, a cobrança vira **paga** com o valor, a data e a forma **que o banco informou** (ex.: 103,50 com juros, não os 100,00 originais) e a baixa segue para o Financeiro e a venda pelo `CobrancaPaga`, uma vez só. O nome do evento não decide: se o banco diz que ainda não pagou, nada muda. Cobrança já paga ou cancelada não é consultada. Banco fora do ar: nada muda e o aviso fica pendente para nova tentativa. O mesmo aviso reenviado pelo banco não consulta de novo; aviso com assinatura inválida não consulta. **[T0]** a conferência de uma empresa nunca toca a cobrança de outra.
+
+## UC-COB-14 — Boleto do título da venda pago: a venda fica paga e o dinheiro entra uma vez
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/BoletoDoTituloPagaAVendaContratoTest` — 5 casos)
+Pedido [W] 2026-12-11: *"Sim, siga"* (o boleto gerado pelo título chegar à venda).
+Dado uma venda de 150,00 cujo título gerou o boleto ("Gerar boleto" do Financeiro ou parcela) · Quando o banco avisa que foi pago · Então o título recebe **uma** baixa (com o rastro da cobrança) e a venda recebe **um** pagamento marcado `PG-TIT-<cobrança>` e fica paga. A baixa vem **antes** do pagamento na venda (venda paga cancela o título dela; se a ordem fosse outra, o dinheiro viraria pendência sem destino), e o Financeiro não gera outra baixa para esse pagamento — o mesmo dinheiro nunca entra duas vezes, nem com o aviso repetido. Pago com juros (153,50): a venda recebe 150,00 e o título 150,00 + 3,50 de juros. Título que não é de venda: só a baixa. **[T0]** cobrança de outra empresa nunca paga a venda. Vale com `paymentgateway.lancar_pagamento_na_venda` ligada.
+
+## UC-COB-15 — Cancelar cobrança no banco exige permissão própria e motivo `[T0]`
+Status: ⬜ (`tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest` — aguarda o run da lane `sells-pest`)
+Decisão [W] 2026-12-11: *"Sim, faça"* — o cancelamento avulso fica com o Financeiro, com permissão própria, motivo e registro de quem cancelou (auditoria `memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md`, lacuna 1b).
+Dado um usuário que vê o Financeiro mas não tem `financeiro.cobranca.cancelar` · Quando pede `POST /api/app/pagamentos/{id}/cancelar` · Então recebe 403 e o banco não é chamado. Com a permissão e sem motivo (ou com menos de 5 letras) · 422 `motivo_obrigatorio`, e o banco não é chamado. Com a permissão e o motivo · a cobrança é cancelada no banco com esse motivo, e o log da cobrança guarda **quem** cancelou, o motivo e a empresa. Cobrança paga continua recusada (409); já cancelada não chama o banco nem grava outro registro. **[T0]** cobrança de outra empresa → 404, nada muda e nada é registrado.
+
+## UC-COBENV-01..10 — A cobrança emitida vai ao cliente (e-mail e WhatsApp)
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest` — 10 casos)
+Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap (...) cliente que pede em pix, e mandar por email"* → *"pode fazer agora faça em lotes"*. US-RB-060/061.
+- **UC-COBENV-01** · Emitir boleto ou Pix dispara `CobrancaEmitida` uma vez; emitir de novo com a mesma chave devolve a cobrança existente **sem** novo aviso.
+- **UC-COBENV-02** · Com "Enviar a cobrança ao emitir" desligado (padrão, em Configuração da empresa › Financeiro) nada sai e nada é registrado.
+- **UC-COBENV-03** · Ligado e cliente sem preferência: sai por e-mail e, com "Também por WhatsApp" ligado, pelo WhatsApp que atende cobrança. A mensagem leva o valor formatado em reais (com milhar e vírgula, sem float), vencimento, descrição e o meio de pagar da cobrança (linha digitável, Pix copia e cola, link do PDF quando o banco devolve um). Reprocessar não manda de novo: uma linha por canal em `fin_cobranca_envios`.
+- **UC-COBENV-04** · Pix Automático e cartão não mandam mensagem: o débito é automático.
+- **UC-COBENV-05** · **[T0]** O aviso com a empresa vizinha não envia a cobrança de outra empresa.
+- **UC-COBENV-06** · Quem prefere WhatsApp recebe só por ele; se o WhatsApp não sai (sem canal, sem celular, opt-out), vai o e-mail, registrado como `fallback_whatsapp`.
+- **UC-COBENV-07** · No drawer, "Enviar ao cliente" › **WhatsApp** ou **E-mail** manda a 2ª via pelo canal escolhido, com o mesmo texto do envio ao emitir. Vale com "Enviar a cobrança ao emitir" desligado e sem olhar a preferência do cliente: quem escolhe é o atendente. Pode mandar de novo quantas vezes o cliente pedir; cada envio fica em `fin_cobranca_envios` com `origem = manual` e quem mandou. US-RB-062.
+- **UC-COBENV-08** · A 2ª via não desliga a trava do envio automático: o aviso repetido da emissão continua sem mandar de novo.
+- **UC-COBENV-09** · O botão só aparece em boleto ou Pix em aberto (emitida ou vencida) com cliente cadastrado; paga ou cancelada volta 422 e nada sai. Quando não sai (ex.: cliente sem e-mail), o motivo volta para a tela em português.
+- **UC-COBENV-10** · **[T0]** Usuário de outra empresa recebe 404; sem a permissão da tela (`financeiro.dashboard.view`), 403. Nos dois casos nada sai nem é registrado.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -81,6 +133,15 @@ Abrir a tela não dispara e-mail/WhatsApp, não chama API de gateway e não enxe
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-11 · [CC] `UC-COBENV-07..10`: "Enviar ao cliente" no drawer (US-RB-062). A trava de um envio por canal passou para `chave_auto`, preenchida só no envio automático, para a 2ª via poder repetir.
+- 2026-12-11 · [CC] `UC-COB-15`: cancelar cobrança pelo app passa a exigir a permissão `financeiro.cobranca.cancelar` (antes bastava ver o Financeiro) e motivo; quem cancelou e o motivo ficam no log da cobrança.
+- 2026-12-11 · [CC] `UC-COBENV-01..06`: o `PaymentGatewayService::emitir()` passa a disparar `CobrancaEmitida` (antes só declarado) e o Financeiro manda a cobrança ao cliente se a empresa ligou "Enviar a cobrança ao emitir". Boleto por arquivo (CNAB) ainda sai sem link do PDF: o arquivo fica na pasta da empresa e a rota da 2ª via pede login.
+- 2026-12-11 · [CC] `UC-COB-14`: o boleto do título da venda passa a pagar a venda (`PG-TIT-<cobrança>`), e o `TituloAutoService` não gera baixa para esse pagamento — a do título já existe.
+- 2026-12-11 · [CC] `UC-COB-13`: o aviso do banco passa a consultar o banco e dar baixa com o valor dele (`ConferirCobrancaDoAvisoJob`). Antes o aviso só era guardado. Em produção não chegou nenhum aviso até hoje (tabela vazia), então nada muda no que já existe.
+- 2026-12-11 · [CC] `UC-COB-12`: botão "Baixar PDF / 2ª via" volta ao painel com a rota `GET /financeiro/cobranca/{id}/boleto` (gateway → redirect para o PDF do banco; CNAB → download do arquivo da empresa). Tinha saído em 2026-05-31 por falta de rota (B6 "botões honestos").
+- 2026-12-09 · [CC] Redesenho de forma pelo Design System (meta [W] "premium"): `Button`/`Badge`/`KpiCard`/`EmptyState` no lugar dos átomos locais; layout responsivo com cartões abaixo de 768px; estados vazios com a próxima ação. Sem mudança de dado nem de cálculo. Os UCs não mudam; o texto do vazio com filtro passou de "Nenhuma cobrança encontrada" para "Nenhuma cobrança com esses filtros" e o `tests/js/cobranca-filtros-deeplink.test.tsx` foi reescrito junto (UI-0029). `UC-COB-01` ganhou o caso de 375px no `CobrancaIndexTest`.
+- 2026-12-09 · [CC] `UC-COB-09`/`UC-COB-10` (US-FIN-089 PR 3): ações por linha no aviso — baixar em outro título e devolver ao cliente. A terceira saída (usar como crédito do cliente) espera decisão [W]: o saldo de Adiantamento (`contacts.balance`) existe, mas lançar nele pelo Financeiro mexe em tabela do núcleo.
+- 2026-12-09 · [CC] `UC-COB-08` (US-FIN-089): aviso "boletos pagos sem título aberto" entre o funil e os KPIs, prop adiada `pagamentosSemDestino`. Só leitura; resolver (devolver, crédito, baixar em outro título) é o próximo PR.
 - 2026-09-03 · [CC] **`UC-COB-03` reescrito — a contestação do #6632 fechou com PROVA, e o perdedor foi o contrato.** A hipótese ("o localStorage vence a querystring") **procede**, medida por execução em `tests/js/cobranca-filtros-deeplink.test.tsx` (8 casos, mordida por mutação). `Index.tsx` **não foi tocado**: ele cumpre a linha 45 do charter. **Achado colateral, reportado e não consertado aqui:** o `CobrancaIndexTest` (Browser) do próprio #6632 já executou uma vez — run `33762382505`, 03/09 13:52Z — e falhou **6 de 6** com `RuntimeException: "Nao estabilizou: as 3 linhas de fixture montarem — esperado '3', ultimo '0'"`. O step aparece `success` na API do GitHub porque tem `continue-on-error: true` (`visual-regression.yml:787`). Ou seja: hoje esta tela de DINHEIRO não tem **nenhuma** cobertura de execução verde — o servidor está em quarentena e o Browser está vermelho-mascarado. Consertar o E2E é outro intent.
 - 2026-09-03 · [CC] E2E de render `tests/Browser/Financeiro/CobrancaIndexTest.php` (fecha o `e2e (Browser) ✗` do `screen-coverage-map`), wirado ADVISORY no `visual-regression.yml`. `UC-COB-02`/`UC-COB-07` saíram do docblock pro TÍTULO do `CobrancaControllerTest`. **Achado que reenquadra a tela:** o "7/7 UC citados por teste" é string-match — 5 dos 7 (`UC-COB-01/02/03/05/07`) apontam pra arquivo em `.github/financeiro-pest-quarantine.list`, e o manifesto G-7 (`scripts/casos-test-results.json`) só tem `UC-COB-04` e `UC-COB-06`: **2 de 7 com prova de execução**. Sair da quarentena exige consertar os 4 vermelhos anotados na lista — decisão [W].
 - 2026-08-17 · [CC] criado no espelho Cowork (preparo da leva 2). Charter v1 rico, 0 `casos.md` — os `it()` do `CobrancaControllerTest` precisam citar os ids (G-2).

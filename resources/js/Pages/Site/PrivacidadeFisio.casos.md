@@ -1,10 +1,10 @@
 ---
-casos: Site/PrivacidadeFisio — política do Portal do Paciente do Fisio e do app Uniafibro
+casos: Site/PrivacidadeFisio — política do Portal do Paciente do Fisio e do app VivaFibro
 irmaos: PrivacidadeFisio.charter.md (lei) · PrivacidadeFisio.tsx (código) · tests/Feature/Site/PrivacidadeFisioContratoTest.php (defesa)
 tecnica: Caso de uso = o que a loja e o paciente precisam ver + critério de aceite verificável (Dado/Quando/Então)
 por_que: o Google Play reprova o app sem URL de privacidade que cubra dado de saúde, e o texto não pode prometer o que a lei proíbe
 owner: wagner
-last_run: "2026-11-13"
+last_run: "2026-12-08"
 ---
 
 # Casos de Uso & Aceite — Site/PrivacidadeFisio (`/fisio/privacidade`)

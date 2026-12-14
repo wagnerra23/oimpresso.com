@@ -8,7 +8,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
@@ -129,8 +129,22 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
     return `/ponto/relatorios/${chave}${qs ? `?${qs}` : ''}`;
   };
 
+  // Feedback do "Gerar": o link abre o relatório direto e, em relatório pesado, a tela
+  // ficava muda até o arquivo chegar. Marca o card como "Gerando…" e anuncia na região
+  // viva; volta ao normal sozinho (o download não avisa a página quando termina).
+  const [gerando, setGerando] = useState<string | null>(null);
+  useEffect(() => {
+    if (!gerando) return;
+    const id = setTimeout(() => setGerando(null), 10000);
+    return () => clearTimeout(id);
+  }, [gerando]);
+  const tituloGerando = relatorios.find((r) => r.chave === gerando)?.titulo;
+
   return (
     <>
+      <p role="status" aria-live="polite" className="sr-only">
+        {tituloGerando ? `Gerando ${tituloGerando}. O arquivo abre quando ficar pronto.` : ''}
+      </p>
       <div className="mx-auto max-w-7xl p-6 space-y-4">
         {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
         <PontoAreaHeader active="relatorios" />
@@ -221,7 +235,14 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
                         className="w-full"
                       >
                         {podeGerar ? (
-                          <a href={hrefGerar(r.chave)}>Gerar</a>
+                          <a
+                            href={hrefGerar(r.chave)}
+                            aria-label={`Gerar ${r.titulo}`}
+                            aria-busy={gerando === r.chave || undefined}
+                            onClick={() => setGerando(r.chave)}
+                          >
+                            {gerando === r.chave ? 'Gerando…' : 'Gerar'}
+                          </a>
                         ) : (
                           <span>{rotuloTravado}</span>
                         )}

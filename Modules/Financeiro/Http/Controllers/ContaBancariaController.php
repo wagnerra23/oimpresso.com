@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Financeiro\Http\Requests\UpsertContaBancariaRequest;
 use Modules\Financeiro\Models\ContaBancaria;
-use Modules\Financeiro\Strategies\CnabDirectStrategy;
+use Modules\Financeiro\Support\BancosBoleto;
 
 /**
  * Tela /financeiro/contas-bancarias.
@@ -57,6 +57,28 @@ class ContaBancariaController extends Controller
         $businessId = (int) $request->session()->get('business.id');
         $encerradas = $request->query('situacao') === 'encerrada';
 
+        // array_values: força reindexação 0..N. Sem isso, Inertia serializa como
+        // objeto {0:..., 2:..., 5:...} (chaves não-sequenciais), e React quebra
+        // com `bancos_suportados.join is not a function` (detectado 2026-05-10).
+        $bancosSuportados = array_values(array_unique(array_merge(
+            BancosBoleto::CODIGOS,
+            self::GATEWAY_ONLY_BANKS,
+        )));
+
+        // Lista e tipos de conta vêm adiados (Inertia::defer — regra do projeto para prop com consulta):
+        // a tela pinta cabeçalho, filtro e esqueleto na hora e a lista chega num 2º pedido.
+        // Constante e estado do filtro seguem imediatos.
+        return Inertia::render('Financeiro/ContasBancarias/Index', [
+            'accounts'          => Inertia::defer(fn () => $this->listarContas($request, $contas, $businessId, $encerradas)),
+            'bancos_suportados' => $bancosSuportados,
+            'situacao'          => $encerradas ? 'encerrada' : 'ativa',
+            'tipos_conta'       => Inertia::defer(fn () => $this->tiposConta($businessId)),
+        ]);
+    }
+
+    /** Linhas da lista: conta do núcleo + complemento de boleto, com o saldo formatado pelo servidor. */
+    private function listarContas(Request $request, ContasDoNucleo $contas, int $businessId, bool $encerradas): \Illuminate\Support\Collection
+    {
         // Saldo e filtro por local: o mesmo SQL das contas do núcleo (ContasDoNucleo::consulta) — não há 2ª conta dele.
         $linhas = $contas->consulta($businessId, $request->user())
             ->where('is_closed', $encerradas ? 1 : 0)
@@ -101,32 +123,25 @@ class ContaBancariaController extends Controller
             );
         })->values();
 
-        // array_values: força reindexação 0..N. Sem isso, Inertia serializa como
-        // objeto {0:..., 2:..., 5:...} (chaves não-sequenciais), e React quebra
-        // com `bancos_suportados.join is not a function` (detectado 2026-05-10).
-        $bancosSuportados = array_values(array_unique(array_merge(
-            array_keys(CnabDirectStrategy::BANCO_MAP),
-            self::GATEWAY_ONLY_BANKS,
-        )));
+        return $accounts;
+    }
 
-        return Inertia::render('Financeiro/ContasBancarias/Index', [
-            'accounts'          => $accounts,
-            'bancos_suportados' => $bancosSuportados,
-            'situacao'          => $encerradas ? 'encerrada' : 'ativa',
-            'tipos_conta'       => AccountType::where('business_id', $businessId)
-                ->whereNull('parent_account_type_id')
-                ->with('sub_types')
-                ->orderBy('name')
-                ->get()
-                ->map(fn (AccountType $t) => [
-                    'id' => (int) $t->id,
-                    'nome' => (string) $t->name,
-                    'subtipos' => $t->sub_types
-                        ->map(fn (AccountType $s) => ['id' => (int) $s->id, 'nome' => (string) $s->name])
-                        ->values()
-                        ->all(),
-                ])->values(),
-        ]);
+    /** Tipos de conta da empresa (raiz + subtipos) para o select do painel Nova/Editar conta. */
+    private function tiposConta(int $businessId): \Illuminate\Support\Collection
+    {
+        return AccountType::where('business_id', $businessId)
+            ->whereNull('parent_account_type_id')
+            ->with('sub_types')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (AccountType $t) => [
+                'id' => (int) $t->id,
+                'nome' => (string) $t->name,
+                'subtipos' => $t->sub_types
+                    ->map(fn (AccountType $s) => ['id' => (int) $s->id, 'nome' => (string) $s->name])
+                    ->values()
+                    ->all(),
+            ])->values();
     }
 
     /** Nova conta (core `accounts`) + saldo de abertura opcional, pelo mesmo caminho do cadastro do núcleo. */

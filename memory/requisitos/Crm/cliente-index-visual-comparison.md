@@ -541,3 +541,27 @@ leituras com 700ms entre elas (a primeira tentativa sem isso leu um valor de mei
 Controle: no mesmo tema, `text-muted-foreground` resolve para oklch(0.55 0.012 90) no claro e
 oklch(0.74 0.008 240) no escuro — a sonda distingue as duas cores. Resultado: **igual ao protótipo**
 (`--text-dim`). Pendência C-04 (cor) fechada.
+
+## Medição 2026-12-04 — folga acima da tabela e cartão de endereço da nota fiscal, pós-deploy do #11956
+
+Pedido de [M] sobre o protótipo: a tabela estava colada na linha da barra de filtros, e o cartão do endereço na
+aba Endereço da gaveta não tinha o destaque roxo.
+
+Protótipo (render local de `oimpresso.com.html`, rota `clientes`, 1440px): `.cli-toolbar-v2` → `.os-table-wrap`
+com `padding-top: 14px`, logo 14px entre a barra e a tabela. O cartão do endereço de entrega/nota fiscal é
+`.cli-addr-card.is-entrega`: borda `color-mix(in oklch, var(--accent) 35%, var(--border))` e
+`box-shadow: inset 3px 0 0 var(--accent)`.
+
+Produção, deploy do merge `f85f6e29d4`, `getComputedStyle`, tema trocado em `.cockpit[data-theme]`:
+
+| Item | Antes | Claro | Escuro |
+|---|---|---|---|
+| Linha da barra de filtros → tabela | 0px (`mt-0`) | 14px | 14px |
+| Cartão "Endereço do cadastro" — faixa à esquerda | nenhuma | `oklch(0.55 0.15 295) 3px 0 0 0 inset` | `oklch(0.7 0.15 295) 3px 0 0 0 inset` |
+| Cartão — borda | `--border` | oklch(0.7775 0.0551 35.75) | oklch(0.466 0.0577 259.25) |
+
+Contato medido: `[TESTE] Receita Federal`. Resultado: **igual ao protótipo** nos dois pontos.
+
+A borda do cartão no claro sai rosada (matiz ~36), não lilás: a mistura em oklch de `--accent` (matiz 295) com
+`--border` (matiz 90) passa pelo vermelho. O protótipo usa a mesma fórmula com os mesmos tokens
+(`colors_and_type.css`: `--border` claro oklch(0.90 0.004 90)), então o tom é o dele, não um desvio da produção.

@@ -81,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
         // forceRootUrl trava na config app.url, eliminando hierarquia duplicada.
         // Ref: tighten/ziggy #110, #205, #410.
         if (! empty(config('app.url'))) {
-            \URL::forceRootUrl(config('app.url'));
+            \URL::forceRootUrl(self::raizDaRequisicao((string) config('app.url'), request()->getHost()));
         }
 
         $url = parse_url(config('app.url'));
@@ -364,6 +364,20 @@ class AppServiceProvider extends ServiceProvider
         // Projetos e emendas da Captação vistos pela associação (D5 · ADR 0485): a Captação registra
         // a implementação real; sem ela, a associação não mostra projeto nem emenda.
         $this->app->bindIf(\App\Contracts\Rede\ProjetosDaCaptacao::class, \App\Contracts\Rede\Nulo\SemProjetosDaCaptacao::class);
+        // A Jana pergunta ao motor de decisão, só leitura (UC-MOTOR-179): a Forja registra a
+        // implementação real; sem ela, ninguém tem o motor e a Jana nem oferece a pergunta.
+        $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
+        // Núcleo da gráfica V3 (US-SELL-083): a gaveta da venda mostra o painel da produção e o
+        // cartão do gerente. A Produção e a Forja registram as implementações reais; sem elas, a
+        // gaveta não mostra nem um nem outro.
+        $this->app->bindIf(\App\Contracts\Producao\ProducaoDaVenda::class, \App\Contracts\Producao\Nulo\SemProducaoDaVenda::class);
+        $this->app->bindIf(\App\Contracts\Motor\CartoesDoTrabalho::class, \App\Contracts\Motor\Nulo\SemCartoesDoTrabalho::class);
+        // Rascunhos do gerente para a tela dona (US-FORJA-014, onda D): proposta de preço do orçamento e
+        // do produto, lista de ligação. Só leitura; a Forja registra a real, sem ela nenhum rascunho.
+        $this->app->bindIf(\App\Contracts\Motor\RascunhosDoGerente::class, \App\Contracts\Motor\Nulo\SemRascunhosDoGerente::class);
+        // Mensagem do motor a FUNCIONÁRIO, depois da aprovação do dono no cartão (US-FORJA-014, onda B):
+        // o Whatsapp registra o canal de verdade; sem ele, só fica no log e nada sai.
+        $this->app->bindIf(\App\Contracts\Atendimento\AvisaFuncionarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoFuncionario::class);
     }
 
     /**
@@ -378,5 +392,24 @@ class AppServiceProvider extends ServiceProvider
             ClientCommand::class,
             KeysCommand::class,
         ]);
+    }
+
+    /**
+     * Raiz das URLs (assets, redirect, route) de uma requisição. Nos sites da rede (config uniafibro.sites:
+     * vivafibro.com.br, uniafibro.com.br, servidos por este app) a raiz é o próprio site: o app do paciente
+     * abre lá (ADR 0488) e o navegador bloqueia o JavaScript em módulo vindo de outra origem sem CORS, o que
+     * deixava a tela em branco (incidente 2026-12-05). O mesmo vale para o endereço do sistema com a marca
+     * (config uniafibro.apps: app.vivafibro.com.br), senão todo link depois do login voltaria para
+     * oimpresso.com. Fora deles, `app.url`.
+     */
+    public static function raizDaRequisicao(string $appUrl, string $host): string
+    {
+        $sites = array_map('strtolower', array_merge(
+            array_keys((array) config('uniafibro.sites', [])),
+            array_keys((array) config('uniafibro.apps', [])),
+        ));
+        $host = strtolower($host);
+
+        return $host !== '' && in_array($host, $sites, true) ? 'https://'.$host : $appUrl;
     }
 }

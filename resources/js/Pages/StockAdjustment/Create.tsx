@@ -11,6 +11,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { paraNumUf } from '@/Lib/numberPtBR';
 import LinhasDeEstoque from '@/Pages/Estoque/_components/LinhasDeEstoque';
+import PendenciasDoFormulario from '@/Pages/Estoque/_components/PendenciasDoFormulario';
 import {
   type LinhaEstoque,
   erroDaLinha,
@@ -106,6 +107,13 @@ function StockAdjustmentCreate({
 
   const localOptions = Object.entries(business_locations);
 
+  // UC-AJCRT-06: o porquê do "Salvar" desativado, escrito (antes o botão só ficava cinza).
+  // Só lê os mesmos booleanos que já desativam o botão — nenhuma regra nova.
+  const motivosParaSalvar = [
+    ...(recuperadoExcede ? ['o valor recuperado passa do total ajustado'] : []),
+    ...(linhasComErro ? ['corrija as linhas marcadas em vermelho'] : []),
+  ];
+
   return (
     <form onSubmit={enviar}>
       <PageHeader
@@ -117,23 +125,26 @@ function StockAdjustmentCreate({
             <Button type="button" variant="outline" size="sm" onClick={() => router.visit('/stock-adjustments')}>
               <ArrowLeft className="h-4 w-4 mr-1" /> Cancelar
             </Button>
-            <Button type="submit" size="sm" disabled={form.processing || recuperadoExcede || linhasComErro}>
+            <Button type="submit" size="sm" disabled={form.processing || recuperadoExcede || linhasComErro} aria-describedby="aj-pendencias">
               <Save className="h-4 w-4 mr-1" /> {form.processing ? 'Salvando…' : 'Salvar ajuste'}
             </Button>
           </div>
         }
       />
 
+      <PendenciasDoFormulario id="aj-pendencias" motivos={motivosParaSalvar} errosDoServidor={form.errors} />
+
       <Card className="mt-4">
         <CardHeader className="pb-2 pt-3 px-4">
-          <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Dados gerais</h3>
+          <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Dados gerais</h3>
         </CardHeader>
         <CardContent className="px-4 pb-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <Label className="text-[12px] text-stone-600">Filial *</Label>
+              <Label htmlFor="aj-local" className="text-[12px] text-[var(--text-dim)]">Filial *</Label>
               <select
-                className="mt-1 w-full h-9 px-2 rounded-md border border-stone-200 text-[13px]"
+                id="aj-local"
+                className="mt-1 w-full h-9 px-2 rounded-md border border-border bg-background text-foreground text-[13px]"
                 value={form.data.location_id}
                 onChange={(e) => trocarLocal(e.target.value)}
                 required
@@ -145,8 +156,9 @@ function StockAdjustmentCreate({
               </select>
             </div>
             <div>
-              <Label className="text-[12px] text-stone-600">Ref. Nº</Label>
+              <Label htmlFor="aj-ref" className="text-[12px] text-[var(--text-dim)]">Ref. Nº</Label>
               <Input
+                id="aj-ref"
                 className="mt-1 h-9 text-[13px]"
                 placeholder="(auto-gerado)"
                 value={form.data.ref_no}
@@ -154,8 +166,9 @@ function StockAdjustmentCreate({
               />
             </div>
             <div>
-              <Label className="text-[12px] text-stone-600">Data *</Label>
+              <Label htmlFor="aj-data" className="text-[12px] text-[var(--text-dim)]">Data *</Label>
               <Input
+                id="aj-data"
                 type="datetime-local"
                 className="mt-1 h-9 text-[13px]"
                 value={form.data.transaction_date.replace(' ', 'T').slice(0, 16)}
@@ -164,10 +177,11 @@ function StockAdjustmentCreate({
               />
             </div>
             <div>
-              <Label className="text-[12px] text-stone-600">Tipo de ajuste *</Label>
+              <Label htmlFor="aj-tipo" className="text-[12px] text-[var(--text-dim)]">Tipo de ajuste *</Label>
               <select
+                id="aj-tipo"
                 className={`mt-1 w-full h-9 px-2 rounded-md border text-[13px] ${
-                  form.data.adjustment_type === 'abnormal' ? 'border-destructive/40 bg-destructive/5' : 'border-stone-200'
+                  form.data.adjustment_type === 'abnormal' ? 'border-destructive/40 bg-destructive/5' : 'border-border bg-background'
                 }`}
                 value={form.data.adjustment_type}
                 onChange={(e) => form.setData('adjustment_type', e.target.value as AdjustmentType)}
@@ -184,8 +198,8 @@ function StockAdjustmentCreate({
 
       <Card className="mt-3">
         <CardHeader className="pb-2 pt-3 px-4 flex flex-row items-center gap-2">
-          <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium flex-1">Itens ajustados</h3>
-          <span className="text-[11px] text-stone-500">{linhas.length} {linhas.length === 1 ? 'item' : 'itens'}</span>
+          <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium flex-1">Itens ajustados</h3>
+          <span className="text-[11px] text-muted-foreground">{linhas.length} {linhas.length === 1 ? 'item' : 'itens'}</span>
         </CardHeader>
         <CardContent className="px-4 pb-4">
           <LinhasDeEstoque
@@ -204,13 +218,13 @@ function StockAdjustmentCreate({
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card>
           <CardHeader className="pb-2 pt-3 px-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Valor recuperado + Total</h3>
+            <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Valor recuperado + Total</h3>
           </CardHeader>
           <CardContent className="px-4 pb-4 space-y-3">
             {permissions.view_purchase_price && (
               <>
                 <div>
-                  <Label className="text-[12px] text-stone-600">Valor recuperado (R$)</Label>
+                  <Label className="text-[12px] text-[var(--text-dim)]">Valor recuperado (R$)</Label>
                   <NumericInputPtBR
                     aria-label="Valor recuperado (R$)"
                     className={`mt-1 h-9 text-[13px] tabular-nums ${recuperadoExcede ? 'border-destructive/40' : ''}`}
@@ -225,12 +239,12 @@ function StockAdjustmentCreate({
                     </p>
                   )}
                 </div>
-                <div className="space-y-1 text-[13px] pt-2 border-t border-stone-200">
+                <div className="space-y-1 text-[13px] pt-2 border-t border-border">
                   {/* Rótulo do protótipo (`estoque-forms.jsx`, fecho do FormAjuste) — o
                       número e o cálculo seguem intactos; só a palavra muda. */}
-                  <div className="flex justify-between"><span className="text-stone-500">Valor ajustado</span><span className="tabular-nums">{brl(totalFinal)}</span></div>
-                  <div className="flex justify-between"><span className="text-stone-500">Recuperado</span><span className="tabular-nums text-success-fg">- {brl(form.data.total_amount_recovered)}</span></div>
-                  <div className="flex justify-between pt-2 mt-1 border-t border-stone-100">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Valor ajustado</span><span className="tabular-nums">{brl(totalFinal)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Recuperado</span><span className="tabular-nums text-success-fg">- {brl(form.data.total_amount_recovered)}</span></div>
+                  <div className="flex justify-between pt-2 mt-1 border-t border-border">
                     <span className="font-semibold">Perda líquida</span>
                     <span className="tabular-nums font-semibold text-[15px] text-destructive-fg">{brl(Math.max(0, totalFinal - (form.data.total_amount_recovered || 0)))}</span>
                   </div>
@@ -238,17 +252,18 @@ function StockAdjustmentCreate({
               </>
             )}
             {!permissions.view_purchase_price && (
-              <p className="text-stone-400 text-[12px]">Sem permissão pra ver preços de compra.</p>
+              <p className="text-muted-foreground text-[12px]">Sem permissão pra ver preços de compra.</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2 pt-3 px-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Motivo / Notas</h3>
+            <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Motivo / Notas</h3>
           </CardHeader>
           <CardContent className="px-4 pb-4">
             <Textarea
+              aria-label="Motivo do ajuste"
               placeholder="Razão do ajuste (perda, quebra, inventário)…"
               value={form.data.additional_notes}
               onChange={(e) => form.setData('additional_notes', e.target.value)}

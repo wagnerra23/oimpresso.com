@@ -96,7 +96,15 @@ export default function ConfiguracoesIndex({ config }: Props) {
       <div className="mx-auto max-w-6xl p-6 space-y-4">
         {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
         <PontoAreaHeader active="configuracoes" />
-        <Inline gap={2} justify="end">
+        <Inline gap={2} justify="between" wrap>
+          {/* Charter §Non-Goals: a tela não edita parâmetro. Sem este aviso os cards pareciam
+              formulários; o rótulo diz de onde vem o valor e quem altera. */}
+          <Inline asChild gap={2} className="text-xs text-muted-foreground">
+            <p data-contract="configuracoes-somente-leitura">
+              <Badge variant="outline" className="text-[10px]">Somente leitura</Badge>
+              Valores da configuração do sistema — para alterar, fale com o suporte.
+            </p>
+          </Inline>
           <Button asChild variant="outline">
             <Link href="/ponto/configuracoes/reps">Gerenciar REPs</Link>
           </Button>
@@ -170,7 +178,7 @@ export default function ConfiguracoesIndex({ config }: Props) {
             </CardContent>
           </Card>
 
-          <Card className="border-t-4 border-t-amber-500" data-contract="configuracoes-afd-importacao-esocial">
+          <Card className="border-t-4 border-t-warning" data-contract="configuracoes-afd-importacao-esocial">
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
                 <FileSpreadsheet size={16} /> AFD & eSocial

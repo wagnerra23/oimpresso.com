@@ -3,6 +3,7 @@ module: LinhaCuidado
 purpose: "Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o NucleoPaciente), plano de cuidado, equipe, metas, instrumentos comuns e painel de evolução. Não tem prontuário de nenhuma profissão. Planejado pela ADR 0461; lote 1 em construção em Modules/LinhaCuidado."
 migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
+  - "AlcanceDaLinha — implementa o contrato AlcanceDosPacientes do NucleoPaciente com a regra do Dossiê (carteira ou equipe) para a lista /pacientes (US-NP-017)"
   - "DossieController — Dossiê do paciente em /linha-cuidado/pacientes/{id} (ADR 0471)"
   - "Linha — a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
   - "Plano — plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
@@ -20,6 +21,10 @@ contains:
   - "ProfissionaisController — tela /linha-cuidado/profissionais: convite de profissional e registro de conselho conferido (ADR 0472)"
   - "EmpresasDoProfissionalController — seletor de empresa do profissional: lista e entrada na associação (ADR 0472)"
   - "AssinaturasController — documento a assinar, assinatura e situação por alvo (ADR 0472)"
+  - "RespostasController — respostas dos instrumentos comuns nos marcos basal, 4, 8 e 12 semanas, com escore e agenda (US-LC-003)"
+  - "EvolucoesController — evolução publicada no plano e consentimento LGPD da equipe (registrar e revogar), pela porta PublicacaoNaLinha (US-LC-006)"
+  - "MuralController — mural de discussão de caso, só profissional da equipe escreve, só inclusão (US-LC-007)"
+  - "TrilhaController — trilha educativa de neurociência da dor: lições concluídas pelo paciente (US-LC-009)"
   - "DossieController — Dossiê do paciente: tudo o que a equipe sabe, com a origem de cada dado, lido pela porta PacientesDaLinha (ADR 0466 D5 · ADR 0467 D1)"
 not_contains:
   - "Prontuário de qualquer profissão → Medicina, Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial"

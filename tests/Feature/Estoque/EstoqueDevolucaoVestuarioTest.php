@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// @covers-us UC-EST-04
+// @covers-us UC-EST-04 CU-DEV-09
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -105,4 +105,127 @@ it('UC-EST-04 · Tier 0: devolver sell_line de OUTRO business é rejeitado (não
 
     // Saldo do biz=2 intocado (transação abortada — nada reintegrado).
     expect(EstoqueFixture::currentStock($prod2, 0, $loc2))->toBe(8.0);
+});
+
+// ── CU-DEV-09 · Devolução do Vestuário precisa de lastro na venda ([W] 2026-12-08 "corrija") ──
+// Regra: CASOS-USO-DEVOLUCAO.md §CU-DEV-09 (mesma do núcleo, CU-DEV-08, e da ADR 0465 R1).
+// Conta à mão em cada caso; leitura do banco em qty_available e vestuario_devolucoes.
+
+function vestDevolver(int $biz, int $userId, array $venda, int $qtd, array $extra = []): array
+{
+    return app(DevolucaoService::class)->registrarDevolucao($biz, array_merge([
+        'transaction_id' => $venda['transaction_id'],
+        'transaction_sell_line_id' => $venda['sell_line_id'],
+        'quantidade_devolvida' => $qtd,
+        'valor_devolvido' => 20.0 * $qtd,
+        'tipo' => 'estorno_dinheiro',
+        'aprovacao_supervisor' => true,
+        'motivo' => 'CU-DEV-09',
+        'processed_by_user_id' => $userId,
+    ], $extra));
+}
+
+function vestDevolucoesDaLinha(int $biz, int $sellLineId): int
+{
+    return (int) DB::table('vestuario_devolucoes')
+        ->where('business_id', $biz)
+        ->where('transaction_sell_line_id', $sellLineId)
+        ->count();
+}
+
+it('CU-DEV-09 · venda de 5: devolver 3 e depois 2 passa (saldo exato); o estoque sobe 5', function () {
+    $loc = EstoqueFixture::locationId($this->biz);
+    $produto = EstoqueFixture::singleProduct($this->biz);
+    EstoqueFixture::setStock($produto, 0, $loc, 10.0);
+    $venda = EstoqueFixture::saleWithLine($produto, 0, $loc, 5.0);
+
+    vestDevolver($this->biz, $this->userId, $venda, 3);
+    vestDevolver($this->biz, $this->userId, $venda, 2);
+
+    expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(15.0); // 10 + 3 + 2
+    expect(vestDevolucoesDaLinha($this->biz, $venda['sell_line_id']))->toBe(2);
+});
+
+it('CU-DEV-09 · venda de 5: devolver 6 é recusado e nada é gravado nem creditado', function () {
+    $loc = EstoqueFixture::locationId($this->biz);
+    $produto = EstoqueFixture::singleProduct($this->biz);
+    EstoqueFixture::setStock($produto, 0, $loc, 10.0);
+    $venda = EstoqueFixture::saleWithLine($produto, 0, $loc, 5.0);
+
+    expect(fn () => vestDevolver($this->biz, $this->userId, $venda, 6))
+        ->toThrow(InvalidArgumentException::class, 'Devolução acima do vendido: vendido 5, já devolvido 0, pedido 6.');
+
+    expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(10.0);
+    expect(vestDevolucoesDaLinha($this->biz, $venda['sell_line_id']))->toBe(0);
+});
+
+it('CU-DEV-09 · depois de devolver 4 de 5, devolver 2 é recusado (o saldo é 1)', function () {
+    $loc = EstoqueFixture::locationId($this->biz);
+    $produto = EstoqueFixture::singleProduct($this->biz);
+    EstoqueFixture::setStock($produto, 0, $loc, 10.0);
+    $venda = EstoqueFixture::saleWithLine($produto, 0, $loc, 5.0);
+
+    vestDevolver($this->biz, $this->userId, $venda, 4); // 10 → 14
+
+    expect(fn () => vestDevolver($this->biz, $this->userId, $venda, 2))
+        ->toThrow(InvalidArgumentException::class, 'já devolvido 4, pedido 2');
+
+    expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(14.0);
+    expect(vestDevolucoesDaLinha($this->biz, $venda['sell_line_id']))->toBe(1);
+});
+
+it('CU-DEV-09 · o que o núcleo já devolveu (quantity_returned) conta no saldo', function () {
+    $loc = EstoqueFixture::locationId($this->biz);
+    $produto = EstoqueFixture::singleProduct($this->biz);
+    EstoqueFixture::setStock($produto, 0, $loc, 10.0);
+    $venda = EstoqueFixture::saleWithLine($produto, 0, $loc, 5.0);
+    DB::table('transaction_sell_lines')->where('id', $venda['sell_line_id'])->update(['quantity_returned' => 5]);
+
+    expect(fn () => vestDevolver($this->biz, $this->userId, $venda, 1))
+        ->toThrow(InvalidArgumentException::class, 'já devolvido 5, pedido 1');
+
+    expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(10.0);
+});
+
+it('CU-DEV-09 · linha inexistente ou de outra venda é recusada, sem crédito ao cliente', function () {
+    $loc = EstoqueFixture::locationId($this->biz);
+    $produto = EstoqueFixture::singleProduct($this->biz);
+    EstoqueFixture::setStock($produto, 0, $loc, 10.0);
+    $vendaA = EstoqueFixture::saleWithLine($produto, 0, $loc, 5.0);
+    $vendaB = EstoqueFixture::saleWithLine($produto, 0, $loc, 5.0);
+    $contactId = (int) (DB::table('contacts')->where('business_id', $this->biz)->value('id') ?? 1);
+    $credito = fn () => (float) DB::table('vestuario_creditos_cliente')
+        ->where('business_id', $this->biz)->where('contact_id', $contactId)->value('saldo_credito');
+    $antes = $credito();
+
+    $inexistente = ['transaction_id' => $vendaA['transaction_id'], 'sell_line_id' => 999999999];
+    expect(fn () => vestDevolver($this->biz, $this->userId, $inexistente, 1, ['tipo' => 'credito_ficha', 'contact_id' => $contactId]))
+        ->toThrow(InvalidArgumentException::class, 'Linha da venda não encontrada');
+
+    $trocada = ['transaction_id' => $vendaA['transaction_id'], 'sell_line_id' => $vendaB['sell_line_id']];
+    expect(fn () => vestDevolver($this->biz, $this->userId, $trocada, 1, ['tipo' => 'credito_ficha', 'contact_id' => $contactId]))
+        ->toThrow(InvalidArgumentException::class, 'não é desta venda');
+
+    expect($credito())->toBe($antes);
+    expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(10.0);
+});
+
+it('CU-DEV-09 · quantidade fracionada é recusada (a coluna é inteira)', function () {
+    $loc = EstoqueFixture::locationId($this->biz);
+    $produto = EstoqueFixture::singleProduct($this->biz);
+    EstoqueFixture::setStock($produto, 0, $loc, 10.0);
+    $venda = EstoqueFixture::saleWithLine($produto, 0, $loc, 5.0);
+
+    expect(fn () => app(DevolucaoService::class)->registrarDevolucao($this->biz, [
+        'transaction_id' => $venda['transaction_id'],
+        'transaction_sell_line_id' => $venda['sell_line_id'],
+        'quantidade_devolvida' => 1.5,
+        'valor_devolvido' => 30.0,
+        'tipo' => 'estorno_dinheiro',
+        'aprovacao_supervisor' => true,
+        'motivo' => 'CU-DEV-09',
+        'processed_by_user_id' => $this->userId,
+    ]))->toThrow(InvalidArgumentException::class, 'número inteiro');
+
+    expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(10.0);
 });

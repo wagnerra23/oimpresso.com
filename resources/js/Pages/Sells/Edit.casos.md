@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-11-04"
+last_run: "2026-12-06"
 ---
 
 <!-- REVALIDAÇÃO 2026-10-20 (US-SELL-072, trava após nota). Este PR não muda o .tsx; a última
@@ -258,3 +258,6 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
   entrega `current_stage_key => null` fixo (`SellController@edit:2955`, comentado como "FSM ADR
   0143 (lazy)"). Contrato do charter à frente do código — pela precedência (`proibicoes.md`),
   corrigir o perdedor é ato de quem fechar esse item, não conserto silencioso aqui.
+
+## Trilha do tempo
+- 2026-12-06 · [CL] revalidação G-6 (lote ux-vendas): o aviso de anexo acima de 5 MB saiu do `window.alert` para mensagem no próprio campo (`role="alert"` + `aria-describedby`). O limite de 5 MB e o envio não mudam — nenhum UC desta tela muda. Não toca cálculo de valor nem estoque. A pergunta "recuperar rascunho" segue no `window.confirm` de propósito: tela Tier 0, fora deste lote de baixo risco.

@@ -1,0 +1,194 @@
+// Onda 3 · bloco "Financeiro" do registro de devolução de venda: as parcelas da venda, o "caixa"
+// (prazo de edição da empresa) e o que fazer com o valor desta ocorrência — abater (desde
+// 2026-12-09: parcela a pagar que o Financeiro agrupa com a da venda; a parcela da venda não muda),
+// crédito com validade, vale-troca, parcela a
+// pagar (forma e vencimento), estorno na adquirente (venda no cartão) ou cobrar normalmente (venda
+// sem nota). Protótipo Devolução V3.2, `blocoFinanceiro`.
+//
+// REGRA MESTRE: a tela não decide valor. As opções e os bloqueios vêm do servidor
+// (FinanceiroDaDevolucao::situacao). O servidor confere a escolha de novo ao concluir.
+
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Badge } from '@/Components/ui/badge';
+import { Inline, Stack } from '@/Components/layout';
+import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
+import { fmtBRL } from './ocorrencia';
+
+export type OpcaoFinanceira = 'abater' | 'credito' | 'vale' | 'parcela' | 'estorno' | 'cobrar';
+
+export interface ParcelaDaVenda {
+  titulo_id: number;
+  numero: string;
+  vencimento: string;
+  valor: number;
+  aberto: number;
+  status: string;
+  boleto: boolean;
+  boleto_a_reemitir: { valor_boleto: number; valor_aberto: number } | null;
+}
+
+/** DevolucaoVendaController@registrar → `financeiro` (FinanceiroDaDevolucao::situacao). */
+export interface SituacaoFinanceira {
+  opcoes: { valor: OpcaoFinanceira; rotulo: string; descricao: string; bloqueio: string | null }[];
+  padrao: OpcaoFinanceira | null;
+  parcelas: ParcelaDaVenda[];
+  em_aberto: number;
+  prazo: { aberto: boolean; dias: number | null; ate: string | null };
+  cartao_estornavel: number;
+  sem_nota: boolean;
+  credito: { meses: number; vence_em: string };
+  formas_parcela: { valor: string; rotulo: string }[];
+}
+
+/** Parcela na prévia do servidor: o abatimento desta devolução em cada uma. */
+export interface ParcelaNaPrevia {
+  titulo_id: number;
+  numero: string;
+  vencimento: string;
+  aberto: number;
+  abate: number;
+  depois: number;
+  boleto: boolean;
+}
+
+export interface Escolha {
+  opcao: OpcaoFinanceira | null;
+  forma: string;
+  vencimento: string;
+  autorizacao: string;
+}
+
+interface Props {
+  situacao: SituacaoFinanceira;
+  escolha: Escolha;
+  onChange: (e: Escolha) => void;
+  /** Total desta ocorrência (prévia da tela; o servidor confere). */
+  valor: number;
+  receberAgora: boolean;
+}
+
+const hojeIso = (): string => new Date().toISOString().slice(0, 10);
+
+/** O que a escolha faz, em duas linhas (protótipo `efeitoFin`). */
+function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, string] {
+  const forma = s.formas_parcela.find((f) => f.valor === e.forma)?.rotulo ?? '';
+  switch (e.opcao) {
+    case 'cobrar':
+      return ['Nada muda no contas a receber.', 'Use quando o valor do que voltou já está acertado na venda, por exemplo produto trocado ou avaria por conta do cliente.'];
+    case 'credito':
+      return [`Crédito de ${fmtBRL(valor)} para o cliente.`, `Aparece no caixa na próxima venda. Vence em ${fmtData(s.credito.vence_em)} (${s.credito.meses} meses).`];
+    case 'vale':
+      return [`Vale-troca de ${fmtBRL(valor)} no saldo do cliente.`, 'Aparece no caixa como Adiantamento e não vence.'];
+    case 'estorno':
+      return [`Estorno de ${fmtBRL(valor)} na adquirente.`, `Pago no cartão nesta venda e ainda não estornado: ${fmtBRL(s.cartao_estornavel)}. Faça o estorno na maquininha ou no portal antes de concluir.`];
+    case 'parcela':
+      return [
+        `Conta a pagar nova: ${fmtBRL(valor)}, vence em ${e.vencimento ? fmtData(e.vencimento) : '—'}.`,
+        `${s.prazo.aberto ? '' : 'O caixa da venda continua fechado; a devolução entra no Financeiro de hoje. '}Forma: ${forma.toLowerCase()}.`,
+      ];
+    case 'abater': {
+      // 2026-12-09: a parcela da venda não muda; o Financeiro agrupa as duas (+aberto − valor).
+      const saldo = s.em_aberto - valor;
+      return [
+        `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada. A parcela da venda não muda.`,
+        saldo >= -0.005
+          ? `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): fica ${fmtBRL(saldo)} a receber.`
+          : `No Financeiro, agrupada com o que está em aberto (${fmtBRL(s.em_aberto)}): sobra ${fmtBRL(-saldo)} a pagar ao cliente.`,
+      ];
+    }
+    default:
+      return ['Escolha o que fazer com o valor.', ''];
+  }
+}
+
+export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receberAgora }: Props) {
+  const mudar = (parcial: Partial<Escolha>) => onChange({ ...escolha, ...parcial });
+  const pagas = s.parcelas.filter((p) => p.aberto <= 0.005).length;
+  const situacaoTitulo = s.parcelas.length === 0 ? null : pagas === s.parcelas.length ? 'Pago' : pagas > 0 ? 'Parcial' : 'Em aberto';
+  const [ef1, ef2] = efeito(s, escolha, valor);
+
+  return (
+    <Stack gap={3} className="text-sm" data-contract="escolha-financeira">
+      {s.parcelas.length > 0 ? (
+        <Stack gap={1} data-contract="parcelas">
+          <Inline justify="between" className="items-center">
+            <span className="text-xs text-muted-foreground">Conta a receber da venda</span>
+            <Inline gap={1}>
+              {situacaoTitulo && <Badge variant={situacaoTitulo === 'Pago' ? 'success' : 'warning'}>{situacaoTitulo}</Badge>}
+              <Badge variant={s.prazo.aberto ? 'success' : 'danger'} data-contract="caixa">
+                {s.prazo.aberto ? 'Caixa aberto' : `Caixa fechado ${s.prazo.ate ? fmtData(s.prazo.ate) : ''}`}
+              </Badge>
+            </Inline>
+          </Inline>
+          {s.parcelas.map((p) => (
+            <Inline key={p.titulo_id} justify="between" className={`text-xs ${p.aberto <= 0.005 ? 'text-muted-foreground line-through' : ''}`}>
+              <span className="font-mono">{p.numero}</span>
+              <span>{fmtData(p.vencimento)}</span>
+              <span className="font-mono">{fmtBRL(p.aberto)}</span>
+              <span>{p.aberto <= 0.005 ? 'paga' : 'em aberto'}</span>
+            </Inline>
+          ))}
+        </Stack>
+      ) : (
+        <span className="text-xs text-muted-foreground">A venda não tem conta a receber no Financeiro.</span>
+      )}
+
+      <span className="text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]">O que fazer com {fmtBRL(valor)}</span>
+      <RadioGroup value={escolha.opcao ?? ''} onValueChange={(v) => mudar({ opcao: v as OpcaoFinanceira })} className="gap-2" aria-label="O que fazer com o valor da devolução">
+        {s.opcoes.map((o) => (
+          <Inline key={o.valor} gap={2} className="items-start" data-contract={`opcao-${o.valor}`}>
+            <RadioGroupItem id={`fin-${o.valor}`} value={o.valor} disabled={o.bloqueio !== null} />
+            <Label htmlFor={`fin-${o.valor}`} className={`font-normal ${o.bloqueio ? 'text-muted-foreground' : ''}`}>
+              {o.rotulo}
+              <span className="block text-xs text-muted-foreground">{o.bloqueio ?? o.descricao}</span>
+            </Label>
+          </Inline>
+        ))}
+      </RadioGroup>
+
+      {escolha.opcao === 'parcela' && (
+        <Inline gap={2} className="ml-6" data-contract="parcela-campos">
+          <Stack gap={1}>
+            <Label htmlFor="fin-vencimento" className="text-xs">
+              Vencimento
+            </Label>
+            <Input id="fin-vencimento" type="date" className="h-[35px]" min={hojeIso()} value={escolha.vencimento} onChange={(ev) => mudar({ vencimento: ev.target.value })} />
+          </Stack>
+          <Stack gap={1}>
+            <Label className="text-xs">Forma</Label>
+            <Select value={escolha.forma} onValueChange={(v) => mudar({ forma: v })}>
+              <SelectTrigger className="h-[35px] w-48" aria-label="Forma de pagamento da parcela">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {s.formas_parcela.map((f) => (
+                  <SelectItem key={f.valor} value={f.valor}>
+                    {f.rotulo}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Stack>
+        </Inline>
+      )}
+
+      {escolha.opcao === 'estorno' && (
+        <Stack gap={1} className="ml-6" data-contract="estorno-campos">
+          <Label htmlFor="fin-autorizacao" className="text-xs">
+            Código da autorização do estorno
+          </Label>
+          <Input id="fin-autorizacao" className="h-[35px] w-56" maxLength={60} value={escolha.autorizacao} onChange={(ev) => mudar({ autorizacao: ev.target.value })} />
+        </Stack>
+      )}
+
+      <div className="rounded-md border border-[var(--border)] bg-[var(--bg-2)] p-2" data-contract="efeito">
+        <strong className="block">{ef1}</strong>
+        {ef2 && <span className="text-xs text-muted-foreground">{ef2}</span>}
+        {!receberAgora && <span className="block text-xs text-muted-foreground">Sem a mercadoria, nada muda no Financeiro agora: a escolha vale quando ela for recebida.</span>}
+      </div>
+    </Stack>
+  );
+}

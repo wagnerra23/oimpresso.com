@@ -93,7 +93,7 @@ beforeEach(function () {
     $this->bizId = (int) $this->seededTenant()->id;
 });
 
-it('GET comum (como o menu navega) abre a Page React da lista e da nova compra', function () {
+it('UC-PURIDX-01 · GET comum (como o menu navega) abre a Page React da lista e da nova compra', function () {
     foreach (csxTelas() as $nome => [$rota, $componente, , $permissoes]) {
         $resp = csxLogin($this, csxUsuario($this->bizId, $permissoes))->get($rota);
         $resp->assertOk();
@@ -101,7 +101,7 @@ it('GET comum (como o menu navega) abre a Page React da lista e da nova compra',
     }
 });
 
-it('?classico=1 mantém o Blade da lista e da nova compra', function () {
+it('UC-PURIDX-01 · ?classico=1 mantém o Blade da lista e da nova compra', function () {
     foreach (csxTelas() as $nome => [$rota, , $blade, $permissoes]) {
         csxLogin($this, csxUsuario($this->bizId, $permissoes))
             ->get($rota . '?classico=1')

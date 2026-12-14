@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool                            $ver_documentos
  * @property bool                            $ver_etapas
  * @property bool                            $ver_evolucao
+ * @property bool                            $ver_diario
  * @property bool                            $escrever_plano
  * @property \Illuminate\Support\Carbon      $aceito_em
  * @property \Illuminate\Support\Carbon|null $revogado_em
@@ -28,22 +29,26 @@ class Compartilhamento extends Model
 {
     use HasBusinessScope;
 
-    /** As 4 permissões, na ordem da tela, com o texto que o paciente lê. */
+    /**
+     * As 5 permissões, na ordem da tela, com o texto que o paciente lê. A 5ª, "Diário e remédios"
+     * (US-ASSOC-047 · UC-AAEQ-01), nasce desligada e só a pessoa liga.
+     */
     public const PERMISSOES = [
         'ver_documentos' => 'Ver meus documentos',
         'ver_etapas' => 'Ver as etapas do meu laudo',
         'ver_evolucao' => 'Ver o que a equipe registrou',
         'escrever_plano' => 'Escrever no meu plano',
+        'ver_diario' => 'Diário e remédios',
     ];
 
-    /** O que vem marcado no convite: ver o andamento e registrar no plano; documentos e evolução, o paciente marca. */
-    public const PADRAO = ['ver_documentos' => false, 'ver_etapas' => true, 'ver_evolucao' => false, 'escrever_plano' => true];
+    /** O que vem marcado no convite: ver o andamento e registrar no plano; documentos, evolução e diário, o paciente marca. */
+    public const PADRAO = ['ver_documentos' => false, 'ver_etapas' => true, 'ver_evolucao' => false, 'escrever_plano' => true, 'ver_diario' => false];
 
     protected $table = 'np_compartilhamentos';
 
     protected $fillable = [
         'business_id', 'contact_id', 'convite_id', 'destino_business_id', 'destino_user_id', 'destino_contact_id',
-        'ver_documentos', 'ver_etapas', 'ver_evolucao', 'escrever_plano', 'aceito_em', 'revogado_em',
+        'ver_documentos', 'ver_etapas', 'ver_evolucao', 'escrever_plano', 'ver_diario', 'aceito_em', 'revogado_em',
     ];
 
     protected $casts = [
@@ -51,6 +56,7 @@ class Compartilhamento extends Model
         'ver_etapas' => 'boolean',
         'ver_evolucao' => 'boolean',
         'escrever_plano' => 'boolean',
+        'ver_diario' => 'boolean',
         'aceito_em' => 'datetime',
         'revogado_em' => 'datetime',
     ];
@@ -72,7 +78,7 @@ class Compartilhamento extends Model
     }
 
     /**
-     * Só as 4 chaves conhecidas, como booleano. Chave fora da lista é ignorada.
+     * Só as chaves conhecidas, como booleano. Chave fora da lista é ignorada.
      *
      * @param  array<string, mixed>  $entrada
      * @return array<string, bool>

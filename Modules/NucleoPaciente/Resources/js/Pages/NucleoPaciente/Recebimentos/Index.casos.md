@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem recebe + critério de aceite verificável (Dado/Quando/Então)
 por_que: o histórico só passa a ser registro da clínica de destino depois do aceite (ADR 0459 D2/D6); aceitar o pacote errado ou de outra empresa seria vazamento de dado de saúde.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-04"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL rodar NpCaixaEntradaTest."
 related_us: [US-NP-008]
 ---
@@ -27,6 +27,7 @@ related_us: [US-NP-008]
 | UC-NPR-05 | aceito materializa + `Provenance`, sha256 igual ao do envio | must | `NpCaixaEntradaTest` |
 | UC-NPR-06 | recusado não materializa | must | `NpCaixaEntradaTest` |
 | UC-NPR-07 | pacote adulterado é recusado com auditoria | must | `NpCaixaEntradaTest` |
+| UC-NPR-08 | "Históricos recebidos" no menu da SAÚDE, só com pacote e permissão | must | `NpCaixaEntradaTest` |
 
 ---
 
@@ -62,5 +63,11 @@ related_us: [US-NP-008]
 
 ## UC-NPR-07 · Pacote adulterado `[T0]` · `must`
 - **Aceite:** Dado um pacote cujo sha256 não confere com o texto · Quando tenta aceitar · Então é recusado, nada materializa e a auditoria grava `pacote_adulterado`; o pacote íntegro segue aceitável.
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/NpCaixaEntradaTest.php`
+- **Status: 🧪**
+
+
+## UC-NPR-08 · Chego à caixa pelo menu `[T0]` · `must`
+- **Aceite:** Dado o pacote `nucleopaciente_module` e `np.recebimento.decidir` · Quando abre o sistema · Então "Históricos recebidos" aparece na SAÚDE e leva a `/nucleo-paciente/recebimentos`. Sem o pacote, ou sem a permissão, o item não aparece.
 - **Teste:** `Modules/NucleoPaciente/Tests/Feature/NpCaixaEntradaTest.php`
 - **Status: 🧪**

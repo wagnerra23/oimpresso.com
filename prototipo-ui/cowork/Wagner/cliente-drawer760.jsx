@@ -61,6 +61,8 @@ function cdTabelas() {
   return [{ value: "", label: "Sem tabela (preço padrão)" }, ...grupos.map((g) => ({ value: g.id, label: g.nome }))];
 }
 const CD_CANAIS = ["WhatsApp", "E-mail", "Telefone", "Presencial"];
+// US-RB-059 — por onde vão boleto, Pix e lembretes (contacts.canal_cobranca). Vazio = os dois.
+const CD_COBRANCA = ["WhatsApp e e-mail", "Só WhatsApp", "Só e-mail"];
 const CD_UFS = ["SP", "MG", "RJ", "PR", "SC", "RS", "BA", "GO", "DF"];
 
 // Data operacional em dd/mm/aaaa (aceita ISO gravado no lançamento).
@@ -247,7 +249,7 @@ function CdIdentificacao({ client, derived, tipo, setTipo, onAviso }) {
 function CdContato({ client }) {
   const { f, set, blur, pick, st } = useCdFields({
     tel: client.phone || "", tel2: "", tel3: "", whats: client.phone || "",
-    email: "", emailCom: "", emailCont: "", site: "", canal: "WhatsApp" });
+    email: "", emailCom: "", emailCont: "", site: "", canal: "WhatsApp", cobranca: "WhatsApp e e-mail" });
   const validaEmail = (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : "E-mail inválido.";
   const validaTel = (v) => {
     const d = String(v).replace(/\D/g, "");
@@ -263,6 +265,7 @@ function CdContato({ client }) {
           <CdInput value={f.whats} onChange={set("whats")} onBlur={blur("whats", validaTel)} placeholder="(00) 0 0000-0000" />
         </CdField>
         <CdField label="Canal preferido" st={st.canal}><CdSelect value={f.canal} onChange={pick("canal")} options={CD_CANAIS} /></CdField>
+        <CdField label="Cobrança por" st={st.cobranca} help="boleto, Pix e lembretes · se o WhatsApp não sair, vai o e-mail"><CdSelect value={f.cobranca} onChange={pick("cobranca")} options={CD_COBRANCA} /></CdField>
         <CdField label="E-mail" st={st.email}><CdInput value={f.email} onChange={set("email")} onBlur={blur("email", validaEmail)} placeholder="contato@exemplo.com.br" /></CdField>
         <CdField label="E-mail comercial" help="opcional · vendedor" st={st.emailCom}><CdInput value={f.emailCom} onChange={set("emailCom")} onBlur={blur("emailCom", validaEmail)} placeholder="comercial@exemplo.com.br" /></CdField>
         <CdField label="E-mail NF-e" help="opcional · contador" st={st.emailCont}><CdInput value={f.emailCont} onChange={set("emailCont")} onBlur={blur("emailCont", validaEmail)} placeholder="contador@exemplo.com.br" /></CdField>

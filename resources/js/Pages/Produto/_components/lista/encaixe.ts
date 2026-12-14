@@ -10,6 +10,11 @@
 // - enquanto a soma cabe, valem as larguras do protótipo (tela larga não muda nada);
 // - quando não cabe, cada coluna que pode encolher cede a MESMA fração da sua folga
 //   (largura do protótipo − piso): as largas cedem mais, nenhuma passa do piso;
+// - Produto é a ÚLTIMA a ceder: só encolhe depois que as outras chegaram ao piso. Medido em produção
+//   em 2026-12-04 (1280px, menu aberto, empresa 1): com a fração igual para todas, Produto, a de
+//   maior folga, ia primeiro ao piso e o nome aparecia com 8 a 10 letras ("ACM AZUL …"). O nome é
+//   o que a pessoa lê para achar o produto; no piso ele também quebra em até duas linhas
+//   (ver `colunas.tsx`);
 // - Ação e Imagem não encolhem (o protótipo as fixa) e a coluna que a pessoa arrastou também não —
 //   a escolha dela vale;
 // - se nem os pisos cabem, a tabela fica nos pisos e a sobra rola para o lado.
@@ -29,6 +34,9 @@
 //   MARCA 64, IMPOSTO 60 (não ordena, sem seta), SKU 50 → 58.
 // Nos pisos, as 12 colunas de saída somam 974px (804 das que encolhem + Ação 96 + Imagem 74); com a
 // seleção (34) e a barra de rolagem vertical da grade (16), 1.024px — cabem nos 1.034px de 1366.
+
+/** Colunas que só cedem largura depois que todas as outras chegaram ao piso. */
+export const ENCOLHE_POR_ULTIMO: ReadonlySet<string> = new Set(['produto']);
 
 /** Piso de cada coluna que encolhe. Coluna fora desta lista não encolhe. */
 export const PISO_DA_COLUNA: Record<string, number> = {
@@ -79,16 +87,26 @@ export function encaixarColunas(
 
   const piso = (c: ColunaParaEncaixe) => PISO_DA_COLUNA[c.id] ?? c.largura;
   const folga = (c: ColunaParaEncaixe) => Math.max(0, c.largura - piso(c));
-  const folgaTotal = encolhem.reduce((s, c) => s + folga(c), 0);
-  if (folgaTotal <= 0) return {};
-  const fracao = Math.min(1, falta / folgaTotal);
 
+  // Primeiro cedem as colunas comuns; o que ainda faltar sai das que encolhem por último.
+  const grupos = [
+    encolhem.filter((c) => !ENCOLHE_POR_ULTIMO.has(c.id)),
+    encolhem.filter((c) => ENCOLHE_POR_ULTIMO.has(c.id)),
+  ];
   const out: Record<string, number> = {};
-  for (const c of encolhem) {
-    // Arredonda a largura para BAIXO: assim a soma nunca passa do disponível por arredondamento
-    // (o resto, menos de 1px por coluna, sobra no fim da tabela).
-    const nova = Math.max(piso(c), Math.floor(c.largura - folga(c) * fracao));
-    if (nova !== c.largura) out[c.id] = nova;
+  let resta = falta;
+  for (const grupo of grupos) {
+    if (resta <= 0) break;
+    const folgaTotal = grupo.reduce((s, c) => s + folga(c), 0);
+    if (folgaTotal <= 0) continue;
+    const fracao = Math.min(1, resta / folgaTotal);
+    for (const c of grupo) {
+      // Arredonda a largura para BAIXO: assim a soma nunca passa do disponível por arredondamento
+      // (o resto, menos de 1px por coluna, sobra no fim da tabela).
+      const nova = Math.max(piso(c), Math.floor(c.largura - folga(c) * fracao));
+      if (nova !== c.largura) out[c.id] = nova;
+      resta -= c.largura - nova;
+    }
   }
   return out;
 }

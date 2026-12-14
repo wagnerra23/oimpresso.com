@@ -5,8 +5,8 @@ irmaos: RegraForm.charter.md (lei) · SDD-emissao-fiscal-v1.0.md (§5.3 F7 · §
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: esta regra decide a alíquota que sai na nota — errar aqui é multa fiscal, não bug de tela.
 owner: wagner
-last_run: "2026-11-26"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (NfeBrasil · MySQL)"
+last_run: "2026-12-06"
+last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo e aria nos campos; dica MVA/FCP; envio e payload iguais; nfe-tributacao-regra-regime.test.tsx verde. Anterior: 0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (NfeBrasil · MySQL)"
 ---
 
 > ℹ️ **`last_run` 2026-11-13 → 2026-11-23 (G-6).** O `RegraForm.tsx` mudou em 2026-11-15 (#10879,

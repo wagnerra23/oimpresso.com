@@ -78,7 +78,7 @@ class VisregClinicaC4Seeder extends Seeder
         ]);
         app('Modules\\Associacoes\\Services\\PedidoDeCarteirinha')->registrar(1, (int) $associada->id, 3, null);
         // SUPERADMIN: idem — recarrega com a situação default do banco (ativa).
-        $link = app('Modules\\Associacoes\\Services\\PortalAssociadaService')->emitir($modelo::withoutGlobalScopes()->findOrFail($associada->id), 1);
+        $link = app('Modules\\Associacoes\\Services\\LinkDoAppDaAssociada')->emitir($modelo::withoutGlobalScopes()->findOrFail($associada->id));
 
         $destino = storage_path('app/'.self::ARQUIVO);
         File::ensureDirectoryExists(dirname($destino));

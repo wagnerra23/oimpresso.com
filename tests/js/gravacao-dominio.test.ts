@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { montarPayloadVenda, totalParaGravar, type VendaParaGravar } from '@/Pages/Sells/_components/v3/gravacao-dominio';
+import { METODO_CREDITO, montarPayloadVenda, totalParaGravar, type VendaParaGravar } from '@/Pages/Sells/_components/v3/gravacao-dominio';
 import {
   ENDERECO_VAZIO,
   codigoModFrete,
@@ -265,5 +265,32 @@ describe('UC-V413 · o transporte da entrega vai na gravação', () => {
       }),
     ).toBe('Rua da Obra, 10 - Galpão 2 · Centro · Joinville/SC · CEP 89201-601');
     expect(textoDoEnderecoEntrega(ENDERECO_VAZIO)).toBe('');
+  });
+});
+
+// UC-V3ADI-01: "Adiantamento do cliente" (crédito/vale-troca, rótulo do protótipo) grava como
+// `advance`, e a soma dessas linhas não passa do crédito do cliente. Vetores de teste.
+describe('UC-V3ADI-01 · o crédito do cliente grava como Adiantamento, até o crédito', () => {
+  it('UC-V3ADI-01 · dentro do crédito vai como method advance, com o valor em 2 casas', () => {
+    const r = montarPayloadVenda({ ...fixture.entrada, creditoCliente: 60, pagamentos: [{ m: METODO_CREDITO, v: '60,00' }] });
+    expect(r.ok && r.payload.payment).toEqual([{ amount: 60, method: 'advance', paid_on: '', account_id: null, note: '' }]);
+  });
+
+  it('UC-V3ADI-01 · crédito + dinheiro: cada linha com a sua forma', () => {
+    const r = montarPayloadVenda({
+      ...fixture.entrada,
+      creditoCliente: 60,
+      pagamentos: [{ m: METODO_CREDITO, v: '60,00' }, { m: 'Dinheiro', v: '96,23' }],
+    });
+    expect(r.ok && (r.payload.payment as { method: string }[]).map((p) => p.method)).toEqual(['advance', 'cash']);
+  });
+
+  it('UC-V3ADI-01 · acima do crédito (ou sem crédito) recusa com o motivo, somando as linhas', () => {
+    const motivo = { ok: false, motivo: 'O Adiantamento do cliente passa do crédito que ele tem.' };
+    expect(montarPayloadVenda({ ...fixture.entrada, creditoCliente: 60, pagamentos: [{ m: METODO_CREDITO, v: '60,01' }] })).toEqual(motivo);
+    expect(
+      montarPayloadVenda({ ...fixture.entrada, creditoCliente: 60, pagamentos: [{ m: METODO_CREDITO, v: '40,00' }, { m: METODO_CREDITO, v: '40,00' }] }),
+    ).toEqual(motivo);
+    expect(montarPayloadVenda({ ...fixture.entrada, pagamentos: [{ m: METODO_CREDITO, v: '1,00' }] })).toEqual(motivo);
   });
 });

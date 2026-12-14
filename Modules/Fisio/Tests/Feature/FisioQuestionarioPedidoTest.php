@@ -94,7 +94,7 @@ it('UC-FPS-44 · cancelar tira o pedido da ficha e do portal; outra empresa não
     F::como($this, $this->u98);
     $this->deleteJson("/fisio/pacientes/{$this->p->id}/questionarios/pedidos/{$id}")->assertOk();
     $this->deleteJson("/fisio/pacientes/{$this->p->id}/questionarios/pedidos/{$id}")->assertNotFound(); // já cancelado
-    expect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}?aba=avaliacao", 'Fisio/Pacientes/Show', 'pedidos_questionario'))->toBe([])
+    expect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'pedidos_questionario'))->toBe([])
         ->and(QuestionnaireRequest::query()->findOrFail($id)->cancelled_at)->not->toBeNull(); // guardado, não apagado
 });
 
@@ -131,7 +131,7 @@ it('UC-FPP-66 · o paciente responde, o servidor pontua, o número não volta e 
     $this->postJson("/fisio/p/{$token}/questionarios/{$id}", fqpRespostas([1]))->assertStatus(409);
     expect(Questionnaire::query()->withoutGlobalScopes()->where('patient_id', $this->p->id)->count())->toBe(1); // SUPERADMIN: conferência.
 
-    $hist = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}?aba=avaliacao", 'Fisio/Pacientes/Show', 'questionarios');
+    $hist = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'questionarios');
     expect($hist[0]['origem'])->toBe('portal')->and((float) $hist[0]['score'])->toBe(7.0);
 });
 
@@ -170,7 +170,7 @@ it('UC-FPS-45 · o histórico da ficha diz quem preencheu, do mais novo para o m
     $token = F::portalPronto($this, $this->p);
     $this->postJson("/fisio/p/{$token}/questionarios/{$id}", fqpRespostas(range(1, 12)))->assertCreated();
 
-    $hist = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}?aba=avaliacao", 'Fisio/Pacientes/Show', 'questionarios');
+    $hist = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'questionarios');
     expect(array_column($hist, 'instrumento'))->toBe(['rmdq', 'eva'])
         ->and(array_column($hist, 'origem'))->toBe(['portal', 'clinica'])
         ->and((float) $hist[0]['score'])->toBe(12.0);
@@ -208,7 +208,7 @@ it('UC-FQC-05 · a clínica desliga um questionário: some da ficha, não regist
 
     $this->postJson("/fisio/pacientes/{$this->p->id}/questionarios", fqRmdqClinica([1]))->assertStatus(422)->assertJsonValidationErrors('instrumento');
     fqpPedir($this, $this->p->id)->assertStatus(422);
-    $fic = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}?aba=avaliacao", 'Fisio/Pacientes/Show', 'instrumentos');
+    $fic = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'instrumentos');
     expect(array_column($fic, 'codigo'))->not->toContain('rmdq')->toContain('eva');
 
     // Ligar de novo devolve tudo como antes.

@@ -69,6 +69,9 @@ class ProntidaoDaRede
             ->where('business_id', $businessId)
             ->whereNull('removido_em')
             ->whereIn('associacao_id', $associacoes->pluck('id'))
+            // US-ASSOC-007: recusado e versão substituída não contam; documento da associada não é da associação.
+            ->when(Schema::hasColumn('assoc_documentos', 'situacao'), fn ($q) => $q->where('situacao', '!=', 'recusado')
+                ->whereNull('substituido_em')->whereNull('associada_id'))
             ->get(['associacao_id', 'tipo', 'validade'])
             ->groupBy('associacao_id');
 

@@ -12,7 +12,7 @@ use Modules\Associacoes\Entities\Aposentadoria;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 use Modules\Juridico\Tests\Support\CnisFixture;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
@@ -23,10 +23,11 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *
  * O extrato é o CNIS FICTÍCIO do {@see CnisFixture}, transformado em PDF aqui (mPDF) para o caminho ser o
  * mesmo do associado: envia o PDF, o servidor lê o texto e guarda só os vínculos.
+ * Entrada pelo link do app do paciente e o PIN dele (ADR 0488; o link antigo da área saiu em 2026-12-05).
  * Tenant 98 × 99 (ADR 0358). ⚠️ SKIP em SQLite: schema UltimatePOS. A lane é verticais-pest (MySQL).
  */
 beforeEach(function () {
-    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('assoc_aposentadoria')) {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('assoc_aposentadoria') || ! Schema::hasTable('np_pacientes') || ! Schema::hasTable('fisio_portal_tokens')) {
         $this->markTestSkipped('Exige MySQL com as migrations do Modules/Associacoes (ADR 0358).');
     }
     $this->b98 = (int) $this->seededTenant()->id;
@@ -40,7 +41,7 @@ beforeEach(function () {
     $this->u98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededTenant());
     $this->u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededSupportClientTenant());
     $this->a98 = aposAssociada($this->b98, (int) $this->u98->id);
-    $this->servico = app(PortalAssociadaService::class);
+    $this->servico = app(LinkDoAppDaAssociada::class);
 });
 
 function aposAssociada(int $biz, int $userId): Associada
@@ -72,10 +73,10 @@ function aposPdf(?string $texto = null): UploadedFile
 
 function aposEntrar($t, array $g): void
 {
-    $t->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $t->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 }
 
-it('UC-AMAPOS-01 · UC-AMB-20 · sem PIN nada sai: a tela volta para o PIN e as ações dão 403', function () {
+it('UC-AMAPOS-01 · UC-AMB-23 · sem PIN nada sai: a tela volta para o PIN e as ações dão 403', function () {
     $g = $this->servico->emitir($this->a98);
     $this->get('/associacoes/m/'.$g['token'].'/aposentadoria')->assertRedirect('/associacoes/m/'.$g['token']);
     $this->postJson('/associacoes/m/'.$g['token'].'/aposentadoria/dados', ['sexo' => 'F'])->assertStatus(403);
@@ -85,7 +86,7 @@ it('UC-AMAPOS-01 · UC-AMB-20 · sem PIN nada sai: a tela volta para o PIN e as 
     expect(Aposentadoria::withoutGlobalScopes()->where('associada_id', $this->a98->id)->exists())->toBeFalse();
 });
 
-it('UC-AMAPOS-02 · UC-AMB-20 · sem extrato a tela pede o extrato e os dados', function () {
+it('UC-AMAPOS-02 · UC-AMB-23 · sem extrato a tela pede o extrato e os dados', function () {
     $g = $this->servico->emitir($this->a98);
     aposEntrar($this, $g);
     $r = $this->get('/associacoes/m/'.$g['token'].'/aposentadoria', ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',

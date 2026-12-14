@@ -47,6 +47,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('/', [DossieController::class, 'index'])->name('index');
         Route::get('planos/{id}', [DossieController::class, 'show'])->whereNumber('id')->name('dossie');
 
+        // ── US-DIREITOS-009 · exportar o dossiê com a autorização do paciente no app ──
+        Route::get('planos/{id}/exportar', [DossieController::class, 'exportar'])->whereNumber('id')->name('dossie.exportar');
+
         // ── US-DIREITOS-004 · gerador de documentos ──
         Route::get('planos/{id}/documentos/{modelo}', [DocumentosController::class, 'create'])->whereNumber('id')->where('modelo', '[a-z_]{1,40}')->name('documentos.create');
         Route::post('planos/{id}/documentos/{modelo}', [DocumentosController::class, 'store'])->whereNumber('id')->where('modelo', '[a-z_]{1,40}')->name('documentos.store');

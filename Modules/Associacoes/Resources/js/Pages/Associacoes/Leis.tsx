@@ -59,7 +59,7 @@ function Formulario({ lei, cidades, onClose }: { lei: Lei | null; cidades: strin
     const opcoes = { preserveScroll: true, onSuccess: onClose };
     if (lei) form.put(`/associacoes/leis/${lei.id}`, opcoes); else form.post('/associacoes/leis', opcoes);
   };
-  const erro = (k: keyof typeof form.data) => form.errors[k] && <p className="text-xs text-destructive">{form.errors[k]}</p>;
+  const erro = (k: keyof typeof form.data) => form.errors[k] && <p role="alert" className="text-xs text-destructive">{form.errors[k]}</p>;
 
   return (
     <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
@@ -70,8 +70,8 @@ function Formulario({ lei, cidades, onClose }: { lei: Lei | null; cidades: strin
         </SheetHeader>
         <form onSubmit={enviar} className="flex flex-col gap-4 px-4 pb-6">
           <div className="flex flex-col gap-1.5">
-            <Label>Vale em</Label>
-            <Segmented value={form.data.nivel} onValueChange={(v) => form.setData('nivel', v)}
+            <Label id="lei-nivel">Vale em</Label>
+            <Segmented aria-labelledby="lei-nivel" value={form.data.nivel} onValueChange={(v) => form.setData('nivel', v)}
               options={Object.entries(NIVEL).map(([value, label]) => ({ value, label }))} />
           </div>
           {form.data.nivel !== 'federal' && (
@@ -98,14 +98,14 @@ function Formulario({ lei, cidades, onClose }: { lei: Lei | null; cidades: strin
           <div className="flex flex-col gap-1.5"><Label htmlFor="como_usar">Como usar</Label>
             <Textarea id="como_usar" rows={3} value={form.data.como_usar} onChange={(e) => form.setData('como_usar', e.target.value)} /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5"><Label>Situação</Label>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="lei-situacao">Situação</Label>
               <Select value={form.data.situacao} onValueChange={(v) => form.setData('situacao', v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="lei-situacao"><SelectValue /></SelectTrigger>
                 <SelectContent>{Object.entries(SITUACAO).map(([k, s]) => <SelectItem key={k} value={k}>{s.rotulo}</SelectItem>)}</SelectContent>
               </Select></div>
-            <div className="flex flex-col gap-1.5"><Label>Confiança</Label>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="lei-confianca">Confiança</Label>
               <Select value={form.data.confianca} onValueChange={(v) => form.setData('confianca', v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="lei-confianca"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="alta">Alta</SelectItem><SelectItem value="media">Média</SelectItem><SelectItem value="baixa">Baixa</SelectItem></SelectContent>
               </Select></div>
           </div>
@@ -149,13 +149,13 @@ export default function Leis({ leis, cidadesDaRede, podeEditar }: Props) {
         actions={podeEditar ? (
           <div className="flex gap-2">
             {leis.length === 0 && <Button variant="outline" onClick={() => router.post('/associacoes/leis/importar-site', {}, { preserveScroll: true })}>Trazer leis do site</Button>}
-            <Button onClick={() => setAberta('nova')}><Plus className="size-4" /> Nova lei</Button>
+            <Button onClick={() => setAberta('nova')}><Plus className="size-4" aria-hidden="true" /> Nova lei</Button>
           </div>
         ) : undefined}
       />
       <div className="flex flex-col gap-4 p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented value={nivel} onValueChange={setNivel} options={[
+          <Segmented aria-label="Filtrar por onde a lei vale" value={nivel} onValueChange={setNivel} options={[
             { value: 'todas', label: `Todas · ${leis.length}` },
             { value: 'federal', label: `Federais · ${contagem('federal')}` },
             { value: 'estadual', label: `Estaduais · ${contagem('estadual')}` },
@@ -163,16 +163,20 @@ export default function Leis({ leis, cidadesDaRede, podeEditar }: Props) {
             { value: 'outro', label: `Referências · ${contagem('outro')}` },
           ]} />
           <div className="relative min-w-60 flex-1">
-            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-            <Input className="pl-8" placeholder="Buscar número, assunto ou cidade" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden="true" />
+            <Input type="search" aria-label="Buscar lei por número, assunto ou cidade" className="pl-8" placeholder="Buscar número, assunto ou cidade" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
         </div>
         <Card>
           <CardContent className="p-0">
             {filtradas.length === 0 ? (
-              <p className="p-6 text-sm text-muted-foreground">{leis.length === 0 ? 'Biblioteca vazia. Traga as leis do site ou cadastre a primeira.' : 'Nenhuma lei com esse filtro.'}</p>
+              <div className="flex flex-wrap items-center gap-3 p-6" role="status">
+                <p className="text-sm text-muted-foreground">{leis.length === 0 ? 'Biblioteca vazia. Traga as leis do site ou cadastre a primeira.' : 'Nenhuma lei com esse filtro.'}</p>
+                {leis.length > 0 && <Button size="sm" variant="outline" onClick={() => { setBusca(''); setNivel('todas'); }}>Limpar filtro</Button>}
+                {leis.length === 0 && podeEditar && <Button size="sm" onClick={() => setAberta('nova')}>Cadastrar a primeira lei</Button>}
+              </div>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border" aria-label={`${filtradas.length} ${filtradas.length === 1 ? 'lei' : 'leis'}`}>
                 {filtradas.map((l) => {
                   const s = SITUACAO[l.situacao] ?? SEM_SITUACAO;
                   return (
@@ -187,19 +191,19 @@ export default function Leis({ leis, cidadesDaRede, podeEditar }: Props) {
                         {l.titulo !== l.numero && <p className="text-sm font-medium">{l.titulo}</p>}
                         {l.resumo && <p className="text-sm text-muted-foreground">{l.resumo}</p>}
                         {l.como_usar && <p className="text-sm"><span className="font-medium">Como usar: </span>{l.como_usar}</p>}
-                        {l.oficial && <a href={l.oficial} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">Texto oficial / fonte</a>}
+                        {l.oficial && <a href={l.oficial} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline" aria-label={`Texto oficial da ${l.numero} (abre em nova aba)`}>Texto oficial / fonte</a>}
                       </div>
                       {podeEditar && (
                         <div className="flex shrink-0 gap-1">
                           {apagando === l.id ? (
                             <>
-                              <Button size="sm" variant="destructive" onClick={() => router.delete(`/associacoes/leis/${l.id}`, { preserveScroll: true, onFinish: () => setApagando(null) })}>Confirmar</Button>
+                              <Button size="sm" variant="destructive" aria-label={`Confirmar: tirar a ${l.numero} da biblioteca`} onClick={() => router.delete(`/associacoes/leis/${l.id}`, { preserveScroll: true, onFinish: () => setApagando(null) })}>Confirmar</Button>
                               <Button size="sm" variant="ghost" onClick={() => setApagando(null)}>Cancelar</Button>
                             </>
                           ) : (
                             <>
-                              <Button size="sm" variant="outline" onClick={() => setAberta(l)}>Editar</Button>
-                              <Button size="sm" variant="ghost" onClick={() => setApagando(l.id)}>Tirar</Button>
+                              <Button size="sm" variant="outline" onClick={() => setAberta(l)} aria-label={`Editar a ${l.numero}`}>Editar</Button>
+                              <Button size="sm" variant="ghost" onClick={() => setApagando(l.id)} aria-label={`Tirar a ${l.numero}`}>Tirar</Button>
                             </>
                           )}
                         </div>

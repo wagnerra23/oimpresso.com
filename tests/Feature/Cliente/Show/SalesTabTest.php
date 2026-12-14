@@ -20,7 +20,7 @@ test('SalesTab.tsx — estrutura mínima componente', function () {
         ->not->toContain(': any');
 });
 
-test('SalesTab.tsx — todas 7 colunas requisitadas', function () {
+test('UC-CSHW-02 · SalesTab.tsx — todas 7 colunas requisitadas', function () {
     $tsxPath = __DIR__ . '/../../../../resources/js/Pages/Cliente/_show/SalesTab.tsx';
     $contents = file_get_contents($tsxPath);
 

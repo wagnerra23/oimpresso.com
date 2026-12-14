@@ -52,6 +52,9 @@ Servir como **cockpit operacional de Compras** entregando 4 KPIs (a pagar / em t
 - Permission gate `compras.view` — sem permission, retorna 403
 - Multi-tenant Tier 0 ADR 0093 IRREVOGÁVEL — `business_id` derivado de `auth()->user()->business_id` (não `session()` — US-COM-007) escopa todas as queries <!-- reconciliação factual 2026-07-31 — ver §Reconciliação -->
 - `abort_if($businessId <= 0, 403)` + cross-check `session` × `auth` (defense-in-depth, US-COM-007)
+- Onda E parte 3: cartões do gerente das compras no topo (pedido atrasado e estoque mínimo, até 5, propostas primeiro) —
+  `GET /compras/cartoes-do-gerente` (rota `compras.cartoes-do-gerente`, `ComprasController@cartoesDoGerente`, `compras.view`).
+  Sem o Forja o contrato nulo devolve lista vazia e nada aparece (UC-CMP-14).
 
 ---
 

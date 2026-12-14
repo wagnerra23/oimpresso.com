@@ -14,7 +14,7 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 505 arquivos em 20 papéis.
+**Total mapeado:** 507 arquivos em 20 papéis.
 
 ## Controllers — 48
 
@@ -72,7 +72,7 @@ module: Fisio
 - [FisioLiberado.php](../../../Modules/Fisio/Http/Middleware/FisioLiberado.php)
 - [FisioRecepcaoLiberada.php](../../../Modules/Fisio/Http/Middleware/FisioRecepcaoLiberada.php)
 
-## Services — 91
+## Services — 92
 
 - [AdesaoCalculator.php](../../../Modules/Fisio/Services/AdesaoCalculator.php)
 - [AgendaDaSemana.php](../../../Modules/Fisio/Services/Agenda/AgendaDaSemana.php)
@@ -143,6 +143,7 @@ module: Fisio
 - [ExportacaoEstudo.php](../../../Modules/Fisio/Services/Pesquisa/ExportacaoEstudo.php)
 - [AgendaDaFisioterapia.php](../../../Modules/Fisio/Services/Portal/AgendaDaFisioterapia.php)
 - [CartaoDaFisioterapia.php](../../../Modules/Fisio/Services/Portal/CartaoDaFisioterapia.php)
+- [SaudeDaFisioterapia.php](../../../Modules/Fisio/Services/Portal/SaudeDaFisioterapia.php)
 - [PortalTokenService.php](../../../Modules/Fisio/Services/PortalTokenService.php)
 - [PreAnamneseDoPortal.php](../../../Modules/Fisio/Services/PreAnamneseDoPortal.php)
 - [CifDorGeneralizada.php](../../../Modules/Fisio/Services/Prontuario/CifDorGeneralizada.php)
@@ -440,7 +441,7 @@ module: Fisio
 - 23 em [Modules/Fisio/Tests/Unit/](../../../Modules/Fisio/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 29
+## Demais arquivos (manifestos, docs, assets e misc) — 30
 
 - [AssistentePesquisaAgent.php](../../../Modules/Fisio/Ai/Agents/AssistentePesquisaAgent.php)
 - [TranscricaoDocumentoAgent.php](../../../Modules/Fisio/Ai/Agents/TranscricaoDocumentoAgent.php)
@@ -466,6 +467,7 @@ module: Fisio
 - [novoPaciente.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/novoPaciente.ts)
 - [salvarSecao.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/salvarSecao.ts)
 - [semNulo.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/semNulo.ts)
+- [teclasRadio.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/teclasRadio.ts)
 - [fisio.php](../../../Modules/Fisio/Resources/lang/pt/fisio.php)
 - [README.md](../../../Modules/Fisio/Tests/README.md)
 - [composer.json](../../../Modules/Fisio/composer.json)

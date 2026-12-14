@@ -63,6 +63,8 @@ material é necessário — com o mesmo escopo e as mesmas datas que a Blade mos
 | R3 | Sem `access_all_locations`, só requisições dos locais permitidos | `consultaRequisicoes` (`permitted_locations`) |
 | R4 | Com `view_own` sem `view_all`, só requisições que o usuário criou | `consultaRequisicoes` |
 | R5 | "Necessário até" = `delivery_date` pela expressão do `@format_datetime`; vazio sai vazio | `formatarDataComoBlade` |
+| R6 | Cartão do gerente do estoque mínimo (`GET /purchase-requisition/cartoes-do-gerente`, rota `purchase-requisition.cartoes-do-gerente`) só da empresa da sessão e com `purchase_requisition.view_all`/`view_own` | `CartoesDoGerenteDasComprasController@estoque` + `CartoesDoTrabalho` (origem `estoque_minimo`) |
+| R7 | "Comprar" em cada linha da necessidade só com `purchase.create`; abre `/purchases/create?produto={id}` | `PurchaseRequisitionController::index` (`permissoes.comprar`) |
 
 ## Refs
 

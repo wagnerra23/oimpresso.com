@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: o que dura e o CONTRATO — "a fila e de venda-de-reparo, nao de JobSheet" e "quem so tem view_own nao ve a fila inteira" valem em qualquer refactor da tela
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-11-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Ordens de Serviço (fila)
@@ -156,3 +156,7 @@ last_run: "2026-11-06"
 - **[BACKLOG]** Os KPIs de topo (`meta.totals`) são calculados **sobre o filtro aplicado**, não sobre
   a base inteira. O charter só diz "KPIs de topo resumindo a fila" — qual das duas leituras é a
   desejada é decisão de [W], não minha; sem essa definição um teste aqui fixaria um palpite.
+
+## Revalidação — 2026-12-14 (usabilidade, só apresentação)
+
+Pílulas de status, pagamento e "Atrasada" no `Badge` do DS com tokens (sem paleta crua nem texto branco sobre a cor livre do status: a cor vai num ponto), cabeçalho da tabela fixo com rolagem própria da lista e `scope="col"`. Textos do `repair-index.contract.json` intactos; nenhum UC mudou de comportamento.

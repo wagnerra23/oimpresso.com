@@ -6,27 +6,17 @@ screen: StockTransfer/Create
 path: resources/js/Pages/StockTransfer/Create.tsx
 archetype: form
 persona: eliana
-nota: 82
+nota: 86
 nivel: "Advanced"
-baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Transfer com PageHeader canon e guard origem≠destino (bloqueia submit + filtra destino), total+frete ao vivo; #2666 tokenizou parte da paleta mas restam stone/emerald crus, 3 <select> nativos e product-picker fake."
-dimensoes: { density: 82, discoverability: 82, speed_to_task: 74, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 80, affordance: 82, brand_confidence: 80, mobile_fit: 76, a11y_wcag: 78, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 84, microcopy: 84, internal_consistency: 82, preflight_conformance: 70 }
+source: regrade-ux-estoque-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Regrade 2026-12-06 (lote ux-estoque): o porquê do 'Salvar' desativado (origem = destino, linha com erro) aparece escrito e ligado ao botão, e o erro do servidor aparece num alerta (UC-TRCRT-09); rótulos ligados aos 5 campos; observações com nome acessível; bloco DE→PARA e todos os stone-* em tokens. Busca real de produto e saldo na origem já estavam no main (gap de julho velho). Nenhum cálculo mudou. Falta p/ 97,5: 3 <select> nativos (status, origem, destino) mantidos de propósito — form grava estoque, troca em janela controlada; sem atalho de salvar."
+dimensoes: { density: 87, discoverability: 86, speed_to_task: 86, error_recovery: 87, cognitive_load: 86, aesthetic_usability: 85, affordance: 85, brand_confidence: 85, mobile_fit: 82, a11y_wcag: 87, i18n_ptbr: 91, performance_perceived: 84, information_hierarchy: 88, microcopy: 88, internal_consistency: 86, preflight_conformance: 81 }
 gaps:
-  - dim: "Speed-to-task"
-    best_of_class: "Bling combobox"
-    fix: "Produto e Input texto puro (product_id null) — sem autocomplete real nem validacao de estoque na origem"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Pre-Flight-conformance"
     best_of_class: "DS v4 tokens"
-    fix: "3 <select> nativos + paleta stone/emerald hardcoded fora do token v4 (rose ja tokenizado no #2666)"
+    fix: "3 <select> nativos (status, origem, destino) — trocar por Select do DS preservando required e o filtro origem≠destino, em janela controlada"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Aesthetic-usability"
-    best_of_class: "Linear"
-    fix: "Bloco DE→PARA bom, mas badges DE/PARA com bg-stone-200/emerald-100 cru; preferir token + Badge DS"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-estoque-2026-12-06

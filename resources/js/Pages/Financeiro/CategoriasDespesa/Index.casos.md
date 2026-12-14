@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-11-03"
+last_run: "2026-12-09"
 ---
 
 # Casos de Uso & Aceite — Financeiro/CategoriasDespesa/Index
@@ -52,3 +52,8 @@ last_run: "2026-11-03"
 ## Trilha do tempo
 - 2026-10-14 · [CL] carimbado por criar-tela.mjs e preenchido na US-MWART-018 parte 2 (thread financeiro/13).
 - 2026-11-03 · [W+C] UC-CATD-06: o redirect da Fase 2 do Financeiro passa a respeitar a flag e o `?classico=1` (smoke prod empresa 1).
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.

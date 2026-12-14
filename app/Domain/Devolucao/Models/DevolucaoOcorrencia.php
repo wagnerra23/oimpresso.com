@@ -35,6 +35,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $total
  * @property \Illuminate\Support\Carbon|null $efetivada_em
  * @property \Illuminate\Support\Carbon|null $cancelada_em
+ * @property string|null $financeiro_opcao
+ * @property array<string, mixed>|null $financeiro_dados
+ * @property \Illuminate\Support\Carbon|null $financeiro_aplicado_em
+ * @property int|null $financeiro_pagamento_id
+ * @property int|null $financeiro_titulo_id
+ * @property string $abatimento_total
+ * @property string|null $refacao_tipo
+ * @property string|null $refacao_motivo
+ * @property int|null $refacao_venda_id
+ * @property string|null $refacao_os_modulo oficina | reparo: a refação abriu OS no módulo do setor (2026-12-09)
+ * @property int|null $refacao_os_id a OS nova no módulo do setor
  */
 class DevolucaoOcorrencia extends Model
 {
@@ -73,6 +84,56 @@ class DevolucaoOcorrencia extends Model
 
     public const CANAL_LEGADO = 'legado';
 
+    // ── Onda 3 · o que fazer com o valor (financeiro_opcao) ──────────────────────────────────
+    // Null = ocorrência de antes da onda 3, da API ou do caminho antigo: o Financeiro abate o que
+    // ficar devido, como sempre fez.
+
+    /** Abater das parcelas em aberto da venda, da última para a primeira; a sobra vira crédito. */
+    public const FIN_ABATER = 'abater';
+
+    /** Crédito do cliente com validade (meses da empresa, padrão 6). */
+    public const FIN_CREDITO = 'credito';
+
+    /** Vale-troca: saldo do cliente que não vence (US-VEST-021). */
+    public const FIN_VALE = 'vale';
+
+    /** Parcela a pagar ao cliente no Financeiro, com forma e vencimento. */
+    public const FIN_PARCELA = 'parcela';
+
+    /** Estorno feito na adquirente do cartão, registrado com o código da autorização. */
+    public const FIN_ESTORNO = 'estorno';
+
+    /** Cobrar normalmente (só venda sem nota): o retorno não mexe no financeiro. */
+    public const FIN_COBRAR = 'cobrar';
+
+    /** Rótulos da tela, na ordem do protótipo. */
+    public const FIN_OPCOES = [
+        self::FIN_COBRAR => 'Cobrar normalmente',
+        // 2026-12-09 (Luiz): não abate mais a parcela; gera a parcela a pagar para o Financeiro agrupar.
+        self::FIN_ABATER => 'Abater: parcela a pagar agrupada com a da venda',
+        self::FIN_CREDITO => 'Crédito do cliente com validade',
+        self::FIN_VALE => 'Vale-troca (não vence)',
+        self::FIN_PARCELA => 'Parcela de devolução a pagar',
+        self::FIN_ESTORNO => 'Estorno na adquirente do cartão',
+    ];
+
+    // ── Onda 4 · refação (vale para a ocorrência toda, como no protótipo) ───────────────────
+
+    /** Refação em garantia: sem cobrança; o custo da OS é perda de qualidade. */
+    public const REFACAO_GARANTIA = 'garantia';
+
+    /** Refação cobrável: a OS nasce e os itens viram uma venda nova em rascunho (decisão 3). */
+    public const REFACAO_COBRAVEL = 'cobravel';
+
+    /** Motivos da refação (protótipo Devolução V3.2, MOTIVOS_REFACAO). */
+    public const MOTIVOS_REFACAO = [
+        'Erro de arte',
+        'Defeito de impressão',
+        'Medida errada',
+        'Avaria na instalação',
+        'Cor fora do aprovado',
+    ];
+
     /** Prefixo do número por área: DV-0001 (venda), DC-0001 (compra). */
     public const PREFIXO = [
         self::AREA_VENDA => 'DV',
@@ -91,6 +152,11 @@ class DevolucaoOcorrencia extends Model
         'total' => 'decimal:4',
         'efetivada_em' => 'datetime',
         'cancelada_em' => 'datetime',
+        'financeiro_dados' => 'array',
+        // Onda 6 · regime e parâmetros da NF-e de devolução de compra (DevolucaoCompraService::parametros).
+        'fiscal_parametros' => 'array',
+        'financeiro_aplicado_em' => 'datetime',
+        'abatimento_total' => 'decimal:4',
     ];
 
     /**

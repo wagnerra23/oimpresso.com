@@ -7,7 +7,9 @@ namespace Modules\Financeiro\Http\Controllers;
 use App\Account;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
+use App\Contact;
 use DateTimeImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -15,6 +17,8 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Financeiro\Models\ContaBancaria;
+use Modules\Financeiro\Services\EnvioDeCobrancaAoCliente;
+use Modules\Financeiro\Services\PagamentosSemDestinoAbertos;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Exceptions\CardDeclinedException;
@@ -24,8 +28,11 @@ use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\IdempotencyConflictException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Exceptions\PaymentGatewayException;
+use Modules\PaymentGateway\Http\Controllers\Settings\CobrancaCnabArquivosController;
+use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Repositories\CobrancaQuery;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
 /**
@@ -86,9 +93,92 @@ class CobrancaController extends Controller
             'gateways' => $query->gateways($businessId),
 
             // Defer props caras (Inertia::defer DEFAULT — RUNBOOK pattern)
-            'cobrancas' => Inertia::defer(fn () => $query->listar($businessId, $filtros)),
+            'cobrancas' => Inertia::defer(fn () => $query->listar($businessId, $filtros, $hoje)),
             'kpis' => Inertia::defer(fn () => $query->kpis($businessId, $hoje)),
             'funil' => Inertia::defer(fn () => $query->funil($businessId, $hoje)),
+            // US-FIN-089: boleto pago que não teve título aberto para baixar — o financeiro decide.
+            'pagamentosSemDestino' => Inertia::defer(fn () => app(PagamentosSemDestinoAbertos::class)->listar($businessId)),
+        ]);
+    }
+
+    /**
+     * UC-COB-12 — baixar / reimprimir o PDF do boleto (2ª via).
+     *
+     *  - Boleto de gateway (Asaas, Inter…): o banco devolveu `boleto_pdf_url` → redireciona para ela.
+     *  - Boleto por arquivo (CNAB/BB): o PDF está no disco da empresa → reaproveita o download do
+     *    PaymentGateway (`CobrancaCnabArquivosController::boleto`), que confere a pasta `biz-{id}`.
+     *
+     * Permissão: a da tela (`financeiro.dashboard.view`), não a de configurações — quem vê a
+     * cobrança pode reimprimir o boleto dela.
+     *
+     * Multi-tenant Tier 0 (ADR 0093): a cobrança é buscada pela empresa da sessão; de outra
+     * empresa → 404, sem dizer que existe. Só leitura: não chama o banco nem grava nada.
+     */
+    public function boleto(Request $request, int $id): SymfonyResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id', $request->session()->get('business.id', 0));
+
+        $cobranca = Cobranca::query()
+            ->where('business_id', $businessId)
+            ->where('id', $id)
+            ->where('tipo', 'boleto')
+            ->first();
+
+        if ($businessId <= 0 || $cobranca === null) {
+            abort(404);
+        }
+
+        $url = trim((string) $cobranca->boleto_pdf_url);
+        if ($url !== '' && preg_match('#^https://#i', $url) === 1) {
+            return redirect()->away($url);
+        }
+
+        if (trim((string) ($cobranca->payload_gateway['boleto_pdf_path'] ?? '')) !== '') {
+            return app(CobrancaCnabArquivosController::class)->boleto($request, $id);
+        }
+
+        abort(404);
+    }
+
+    /**
+     * US-RB-062 — "Enviar ao cliente" no drawer: manda a 2ª via por WhatsApp ou e-mail, na hora em
+     * que o cliente pede.
+     *
+     * Usa o mesmo texto e o mesmo histórico do envio ao emitir ({@see EnvioDeCobrancaAoCliente}), com
+     * `origem = manual` e quem mandou. Vale mesmo com "Enviar a cobrança ao emitir" desligado e sem
+     * olhar a preferência do cliente: quem escolhe o canal aqui é o atendente.
+     *
+     * Só boleto e Pix para pagar, em aberto (`emitida`/`vencida`) e com cliente cadastrado; paga ou
+     * cancelada → 422. Permissão da tela, como a 2ª via em PDF. Tier 0 (ADR 0093): cobrança e contato
+     * buscados pela empresa da sessão; de outra empresa → 404.
+     */
+    public function enviar(Request $request, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id', $request->session()->get('business.id', 0));
+        $canal = $request->validate(['canal' => 'required|string|in:whatsapp,email'])['canal'];
+
+        $cobranca = Cobranca::query()->where('business_id', $businessId)->where('id', $id)->first();
+        if ($businessId <= 0 || $cobranca === null) {
+            abort(404);
+        }
+        if (! in_array($cobranca->tipo, EnvioDeCobrancaAoCliente::TIPOS_A_PAGAR, true)
+            || ! in_array($cobranca->status, EnvioDeCobrancaAoCliente::STATUS_A_PAGAR, true)) {
+            return response()->json(['message' => 'Esta cobrança não está em aberto para enviar ao cliente.'], 422);
+        }
+
+        $contato = Contact::query()->where('business_id', $businessId)->find((int) $cobranca->contact_id);
+        if ($contato === null) {
+            return response()->json(['message' => 'A cobrança não tem cliente cadastrado.'], 422);
+        }
+
+        $resultado = app(EnvioDeCobrancaAoCliente::class)->enviar(
+            $cobranca, $contato, [$canal], EnvioDeCobrancaAoCliente::ORIGEM_MANUAL, (int) $request->user()->id,
+        )[$canal];
+
+        return response()->json([
+            'enviado' => $resultado['status'] === 'enviado',
+            'canal' => $canal,
+            'motivo' => $resultado['motivo'],
         ]);
     }
 

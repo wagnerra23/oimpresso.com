@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/espelho
 //   module: PontoWr2
 //   status: implementada
@@ -13,6 +13,7 @@ import { Deferred, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Database } from 'lucide-react';
 import { Inline } from '@/Components/layout';
+import EmptyState from '@/Components/shared/EmptyState';
 import Toolbar from '@/Components/shared/Toolbar';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -107,9 +108,16 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
                 </CardHeader>
                 <CardContent>
                   {rows.length === 0 ? (
-                    <div className="p-12 text-center text-[12.5px] text-[var(--text-dim)]">
-                      Nenhum colaborador com controle de ponto ativo.
-                    </div>
+                    <EmptyState
+                      icon="Users"
+                      title="Nenhum colaborador com controle de ponto ativo"
+                      description="O espelho é gerado para quem tem cadastro de ponto. Cadastre os colaboradores e as escalas para ver o espelho do mês."
+                      action={
+                        <Button asChild size="sm">
+                          <Link href="/ponto/colaboradores">Ir para Colaboradores</Link>
+                        </Button>
+                      }
+                    />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-[12.5px]">
@@ -132,7 +140,7 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
                               <td className={`${td} font-mono text-[11.5px]`}>{c.cpf ?? '—'}</td>
                               <td className={`${td} text-right`}>
                                 <Button size="sm" asChild>
-                                  <Link href={`/ponto/espelho/${c.id}?mes=${mes}`} className="text-xs">
+                                  <Link href={`/ponto/espelho/${c.id}?mes=${mes}`} aria-label={`Ver espelho de ${c.nome}`} className="text-xs">
                                     Ver espelho
                                   </Link>
                                 </Button>
@@ -160,6 +168,7 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
                               size="sm"
                               className="h-7 min-w-8 px-2 text-xs"
                               disabled={!link.url}
+                              aria-current={link.active ? 'page' : undefined}
                               // D-14: partial reload — paginação só re-busca a página da lista
                               onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['colaboradores', 'mes'] })}
                             >

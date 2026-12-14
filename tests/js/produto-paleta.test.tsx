@@ -52,7 +52,7 @@ describe('Paleta Ctrl+K da lista de produtos', () => {
     expect(screen.queryByText('Todas as vendas')).toBeNull();
   });
 
-  it('Ctrl+K abre com as telas do módulo, e escolher uma navega para ela', async () => {
+  it('UC-PIDX-51 · Ctrl+K abre com as telas do módulo, e escolher uma navega para ela', async () => {
     const irPara = vi.fn();
     render(<PaletaProduto irPara={irPara} abrirProduto={vi.fn()} />);
     expect(screen.queryByText('Importar produtos')).toBeNull();
@@ -71,7 +71,7 @@ describe('Paleta Ctrl+K da lista de produtos', () => {
     expect(visto).toBe(true);
   });
 
-  it('busca o produto a partir de 2 letras e abre o escolhido', async () => {
+  it('UC-PIDX-51 · busca o produto a partir de 2 letras e abre o escolhido', async () => {
     const f = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify([{ id: 42, name: 'Camiseta Azul', sku: 'CAM-01' }]), { status: 200 }),
     );

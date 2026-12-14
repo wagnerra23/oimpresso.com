@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $situacao
  * @property ?int $responsavel_user_id
  * @property ?\Illuminate\Support\Carbon $blocked_at
+ * @property ?\Illuminate\Support\Carbon $created_at
  */
 class Paciente extends Model
 {

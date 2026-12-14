@@ -90,6 +90,8 @@ class ProducaoServiceProvider extends ServiceProvider
 
         // UC-FLX-33 · US-COMVIS-019: o orçamento da CV guarda o custo da hora de máquina do dia.
         $this->app->bind(\App\Contracts\Producao\CustoHoraDoPosto::class, \Modules\Producao\Services\CustoHoraDoPostoService::class);
+        // A gráfica fictícia da CV cadastra as máquinas como postos do PCP sem tocar `pcp_postos` direto.
+        $this->app->bind(\App\Contracts\Producao\CadastroDeMaquina::class, \Modules\Producao\Services\CadastroDeMaquinaService::class);
         // US-COMVIS-003 (decisão [W] 2026-10-26): a OS da CV entra no quadro com o roteiro padrão da empresa.
         $this->app->bind(\App\Contracts\Producao\ProgramacaoDaOs::class, \Modules\Producao\Services\ProgramacaoDoRoteiro::class);
         // US-COMVIS-005: o pós-cálculo da OS da CV lê as horas e o m² impresso apontados.
@@ -100,6 +102,13 @@ class ProducaoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Producao\ReservaDeInsumo::class, \Modules\Producao\Services\ReservaDeInsumoDaOs::class);
         // UC-FLX-07 · UC-FLX-08: a consulta de produto (núcleo) mostra o roteiro com o setor de cada etapa.
         $this->app->bind(\App\Contracts\Producao\RoteiroDoProduto::class, \Modules\Producao\Services\RoteiroDoProdutoService::class);
+        // US-SELL-083 · a gaveta da venda (núcleo) mostra as OS da venda, a prova e o material, só leitura.
+        $this->app->bind(\App\Contracts\Producao\ProducaoDaVenda::class, \Modules\Producao\Services\ProducaoDaVendaService::class);
+        // Onda D do gerente (US-FORJA-014): o motor da Forja lê a arte parada e o refugo por contrato do núcleo.
+        $this->app->tag([
+            \Modules\Producao\Services\Motor\ArteEsperandoClienteSinal::class,
+            \Modules\Producao\Services\Motor\RefugoAcimaDoNormalSinal::class,
+        ], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     protected function registerConfig(): void

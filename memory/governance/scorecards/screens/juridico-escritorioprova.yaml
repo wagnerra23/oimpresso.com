@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Juridico e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Juridico/EscritorioProva
+path: resources/js/Pages/Juridico/EscritorioProva.tsx
+archetype: detalhe
+persona: nao-resolvida   # público do charter: advogado que confere a prova lida pela IA antes de usar no dossiê
+nota: 84
+nivel: "Advanced"
+baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Texto lido com os trechos citados marcados e numerados, aviso de rascunho da IA, erro de leitura explicado, conferência ao lado e hash. Falta ir para a próxima prova sem voltar à lista, e conferir não dá retorno na tela. Nenhum gap exige backend se a lista de ids vier na prop existente; caso contrário exige prop nova."
+dimensoes: { density: 82, discoverability: 82, speed_to_task: 76, error_recovery: 84, cognitive_load: 80, aesthetic_usability: 84, affordance: 82, brand_confidence: 86, mobile_fit: 76, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 86, microcopy: 90, internal_consistency: 86, preflight_conformance: 86 }
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Superhuman (próximo item sem voltar à lista)"
+    fix: "Depois de conferir, o advogado volta à lista para abrir a próxima. Botões Anterior/Próxima prova pendente (exige ids vizinhos na prop)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (confirmação inline)"
+    fix: "Marcar como conferida não mostra retorno. Mensagem role=\"status\" e foco no próximo passo."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "A11y WCAG"
+    best_of_class: "WCAG 1.4.1 (não depender só de cor)"
+    fix: "Trecho marcado se distingue por fundo amarelo e número pequeno. Garantir contraste do <mark> e anunciar \"trecho N\" para leitor de tela."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Mobile fit"
+    best_of_class: "Notion (painel lateral recolhível)"
+    fix: "A coluna de conferência vai para baixo de um texto longo no celular. Botão fixo \"Conferir\" que leva ao formulário."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

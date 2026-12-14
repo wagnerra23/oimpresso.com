@@ -20,6 +20,7 @@ import { aplicarEncaixe, colunasDaLista, filtrosParaATabela } from '@/Pages/Prod
 import { PISO_DA_COLUNA, encaixarColunas } from '@/Pages/Produto/_components/lista/encaixe';
 import MenuColunas from '@/Pages/Produto/_components/lista/MenuColunas';
 import FiltrosListaProdutos from '@/Pages/Produto/_components/lista/FiltrosLista';
+import { ALTURA_PARA_FILTROS_ABERTOS, CHAVE_FILTROS_ABERTOS } from '@/Pages/Produto/_components/lista/filtros-abertos';
 import { useLargurasGuardadas } from '@/Pages/Produto/_components/lista/useLargurasGuardadas';
 import {
   CHAVE_LARGURAS,
@@ -92,16 +93,46 @@ describe('UC-PIDX-26 · as colunas encaixam no espaço da tela', () => {
     expect(encaixarColunas(paraEncaixe(), 2400)).toEqual({});
   });
 
-  it('em 1366px as 12 colunas de saída cabem: cada uma cede a mesma fração da folga até o piso', () => {
+  it('em 1366px as 12 colunas de saída cabem: as comuns cedem até o piso antes de Produto', () => {
     const encaixe = encaixarColunas(paraEncaixe(), DISPONIVEL_1366);
 
+    // Com 12 colunas as comuns vão todas ao piso, e Produto fica com o que sobra (122, acima do piso de 112).
     expect(encaixe).toEqual({
-      produto: 114, locais: 63, compra: 92, venda: 92, estoque: 88, tipo: 96, categoria: 81, marca: 64, imposto: 60, sku: 58,
+      produto: 122, locais: 62, compra: 92, venda: 92, estoque: 88, tipo: 96, categoria: 80, marca: 64, imposto: 60, sku: 58,
     });
     // Ação (96) e Imagem (74) não encolhem — o protótipo as fixa.
     const soma = paraEncaixe().reduce((s, c) => s + (encaixe[c.id] ?? c.largura), 0);
-    expect(soma).toBe(978);
+    expect(soma).toBe(984);
     expect(soma).toBeLessThanOrEqual(DISPONIVEL_1366);
+  });
+
+  // Medido em produção em 2026-12-04 (1280px, menu aberto, empresa 1): com a fração igual para todas,
+  // Produto ia ao piso (112px) e o nome aparecia com 8 a 10 letras. Produto passa a ser a última a ceder.
+  it('Produto é a última a encolher: enquanto outra coluna tem folga, o nome fica com a largura', () => {
+    // As colunas de saída sem Tipo nem Imposto (as duas nascem desligadas), no espaço de 1280px com menu aberto.
+    const saida = paraEncaixe().filter((c) => c.id !== 'tipo' && c.id !== 'imposto');
+    const encaixe = encaixarColunas(saida, 913);
+    for (const c of saida) {
+      const piso = PISO_DA_COLUNA[c.id];
+      if (piso !== undefined && c.id !== 'produto') expect(encaixe[c.id], c.id).toBe(piso);
+    }
+    expect(encaixe.produto).toBe(207);
+    const soma = saida.reduce((s, c) => s + (encaixe[c.id] ?? c.largura), 0);
+    expect(soma).toBeLessThanOrEqual(913);
+    // Com espaço sobrando, Produto fica inteira e só as outras cedem.
+    const folgado = encaixarColunas(saida, 1300);
+    expect(folgado.produto).toBeUndefined();
+    expect(folgado.locais).toBeLessThan(150);
+  });
+
+  it('o nome do produto quebra em até duas linhas antes do "…", e o inteiro fica no title', () => {
+    render(<DataTable<LinhaProduto> caption="Produtos" columns={colunasDoPrototipo()} data={LINHAS} density="grid" rowKey={(l) => l.id} />);
+    const nome = screen.getByTitle('Camiseta gola polo manga curta azul marinho');
+    expect(nome.className).toContain('line-clamp-2');
+    // A célula da tabela é `nowrap`: sem `whitespace-normal` no nome, ele não quebra e o "…" some
+    // (medido em produção em 2026-12-04, depois do #11986).
+    expect(nome.className).toContain('whitespace-normal');
+    expect(nome.className).not.toContain('truncate');
   });
 
   // Medido em produção em 2026-10-18 (largura que o <th> pede, com a seta de ordenar): palavra única
@@ -147,7 +178,7 @@ describe('UC-PIDX-26 · as colunas encaixam no espaço da tela', () => {
       />,
     );
 
-    expect(larguras()).toEqual(['96px', '74px', '114px', '63px', '92px', '92px', '88px', '96px', '81px', '64px', '60px', '58px']);
+    expect(larguras()).toEqual(['96px', '74px', '122px', '62px', '92px', '92px', '88px', '96px', '80px', '64px', '60px', '58px']);
     expect(Number.parseInt((document.querySelector('table') as HTMLElement).style.minWidth, 10)).toBeLessThanOrEqual(1034);
   });
 
@@ -296,5 +327,67 @@ describe('UC-PIDX-34 · coluna e filtro Imposto só com alíquota cadastrada', (
     expect(screen.getByRole('combobox', { name: 'Marca' })).toBeTruthy(); // anti-vácuo: os filtros estão lá
     expect(screen.queryByRole('combobox', { name: 'Alíquota de imposto' })).toBeNull();
     expect(screen.getByText(/Mesmos filtros do índice de produtos/).textContent).not.toContain('imposto');
+  });
+});
+
+describe('UC-PIDX-55 · em janela baixa o painel de filtros nasce recolhido, e a escolha fica guardada', () => {
+  // Medido em produção em 2026-12-04 (1280×800, empresa 1): com o painel aberto a lista começava em
+  // 740px e nenhum produto aparecia sem rolar.
+  const FILTROS: FiltrosLista = {
+    type: null, category_id: null, brand_id: null, unit_id: null, tax_id: null, location_id: null, active_state: null,
+    not_for_selling: false, woocommerce_enabled: false, repair_model_id: null, q: '', sort: 'name', dir: 'asc',
+    per_page: 25, page: 1, aba: 'lista', estoque_pagina: 1, estoque_por_pagina: 25,
+  };
+  const OPCOES: OpcoesLista = {
+    categorias: [], marcas: [], unidades: [], impostos: [], locais: [{ id: '1', nome: 'Matriz' }], modelos_dispositivo: null,
+  };
+  const alturaOriginal = window.innerHeight;
+  const comAltura = (h: number) => Object.defineProperty(window, 'innerHeight', { value: h, configurable: true });
+  afterEach(() => comAltura(alturaOriginal));
+  const painel = (adaptarAltura = true) =>
+    render(<FiltrosListaProdutos filtros={FILTROS} opcoes={OPCOES} woocommerce={false} aplicar={() => undefined} adaptarAltura={adaptarAltura} />);
+  const aberto = () => screen.queryByRole('combobox', { name: 'Marca' }) !== null;
+
+  it('janela baixa, sem escolha guardada: nasce recolhido', () => {
+    comAltura(800);
+    painel();
+    expect(aberto()).toBe(false);
+    expect(screen.getByText('recolhidos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Expandir' })).toBeTruthy();
+  });
+
+  it('janela alta, sem escolha guardada: nasce aberto, como no protótipo', () => {
+    comAltura(ALTURA_PARA_FILTROS_ABERTOS);
+    painel();
+    expect(aberto()).toBe(true);
+  });
+
+  it('"Expandir" fica guardado: na próxima visita abre mesmo em janela baixa', () => {
+    comAltura(800);
+    const { unmount } = painel();
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir' }));
+    expect(aberto()).toBe(true);
+    expect(localStorage.getItem(CHAVE_FILTROS_ABERTOS)).toBe('1');
+    unmount();
+    painel();
+    expect(aberto()).toBe(true);
+  });
+
+  it('"Recolher" fica guardado: na próxima visita nasce recolhido mesmo em janela alta', () => {
+    comAltura(1400);
+    const { unmount } = painel();
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher' }));
+    expect(localStorage.getItem(CHAVE_FILTROS_ABERTOS)).toBe('0');
+    unmount();
+    painel();
+    expect(aberto()).toBe(false);
+  });
+
+  it('sem a opção, o painel abre sempre e não grava nada (outras telas que usem o componente)', () => {
+    comAltura(600);
+    painel(false);
+    expect(aberto()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher' }));
+    expect(localStorage.getItem(CHAVE_FILTROS_ABERTOS)).toBeNull();
   });
 });

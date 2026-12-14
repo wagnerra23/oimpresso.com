@@ -1,0 +1,39 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Marketplace/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Marketplace/Index.tsx
+archetype: form
+persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Formulário da integração com erros por campo, lista de usuários marcáveis e importação. Gaps com backend/rota: sim (marcados exige)."
+dimensoes: { density: 80, discoverability: 78, speed_to_task: 80, error_recovery: 74, cognitive_load: 82, aesthetic_usability: 78, affordance: 74, brand_confidence: 76, mobile_fit: 82, a11y_wcag: 76, i18n_ptbr: 84, performance_perceived: 90, information_hierarchy: 80, microcopy: 80, internal_consistency: 78, preflight_conformance: 84 }
+gaps:
+  - dim: "A11y-WCAG"
+    best_of_class: "GitHub Primer (erro ligado ao campo)"
+    fix: "Erros aparecem abaixo do campo sem aria-invalid nem aria-describedby; a lista de usuários não é um grupo rotulado. Ligar os erros e usar fieldset com legend."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Affordance"
+    best_of_class: "GitHub (botão desativado explicado na tela)"
+    fix: "Importar leads desativado explica só no title, que teclado e toque não veem. Texto ao lado do botão."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "HubSpot (importação com progresso e resumo)"
+    fix: "Importar dispara sem confirmação nem resumo do que entrou. Confirmar e mostrar quantos leads vieram (exige backend)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "i18n-PTBR"
+    best_of_class: "Linear (exemplo no idioma do usuário)"
+    fix: "Placeholder site_key é nome técnico. Cole a chave do painel."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

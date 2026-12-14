@@ -41,8 +41,9 @@ Módulo Produção no pacote e `producao.desempenho.ver` (D6). Nada de schema: l
 ## 4. Divergências declaradas
 
 - **Coluna "Hora de pessoa"** a mais que o protótipo (D7): sem ela o lucro não fecha.
-- **Sem os KPIs do topo** do protótipo (receita das OS, custo total, lucro, margem média do período): o rodapé
-  soma a página, como os demais relatórios. Somar o período exige calcular todas as OS; fica para depois.
+- **KPIs do topo** (receita das OS, custo total, lucro, margem média do período) como no protótipo, desde
+  2026-12-07: somam todas as OS do filtro e chegam por `Inertia::defer`, porque calculam OS por OS. O rodapé da
+  tabela segue somando só a página.
 - **Período** pela data da venda; a coluna "Pronta em" mostra quando a OS ficou pronta (o protótipo chama de "Entrega").
 - OS concluída mostra o custo **congelado**; as colunas são recalculadas hoje. Se a soma das colunas não bater
   com o congelado, a linha avisa ("não confere") em vez de esconder.
@@ -50,4 +51,4 @@ Módulo Produção no pacote e `producao.desempenho.ver` (D6). Nada de schema: l
 
 ## 5. Falta
 
-Smoke F4, os KPIs do período e o item no índice de relatórios do protótipo.
+Smoke F4 e o item no índice de relatórios do protótipo.

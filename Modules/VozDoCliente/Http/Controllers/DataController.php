@@ -92,6 +92,10 @@ class DataController extends Controller
             $menu->url(url('/voz-do-cliente'), 'Voz do Cliente', [
                 'icon'   => 'fa fa-comment',
                 'active' => $segmento_ativo,
+                // Grupo SISTEMA, entre "Fluxos e regras" e "Usuários", como no protótipo
+                // `data.jsx` ([W] 2026-12-11). Sem `group`, o label não está na lista de
+                // fallback do Sidebar.tsx e o item caía em MAIS.
+                'group'  => 'sistema',
             ]);
         });
     }

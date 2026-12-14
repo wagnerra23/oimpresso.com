@@ -66,6 +66,51 @@ return [
         'recomenda_encaminhamento' => 'A equipe recomenda o encaminhamento aos direitos da pessoa com deficiência?',
     ],
 
+    /*
+     * Encaminhamentos à rede (US-SS-004). As regras são do Modules/Direitos (ChecklistDireitos); aqui fica só o
+     * destino padrão de cada direito na rede, que o assistente social pode trocar ao encaminhar.
+     */
+    'encaminhamentos' => [
+        'destinos' => [
+            'pedir_avaliacao' => 'UBS',
+            'cipf' => 'FCEE',
+            'prioridade' => 'Rede de atendimento',
+            'beneficio_incapacidade' => 'INSS',
+            'aposentadoria_pcd' => 'INSS',
+            'bpc' => 'CRAS / INSS',
+            'isencao_veiculo' => 'Receita Federal / Sefaz',
+            'horario_especial' => 'Órgão empregador',
+            'passe_livre' => 'Ministério dos Transportes / órgão estadual',
+        ],
+    ],
+
+    /*
+     * Ficha socioeconômica compatível com o CadÚnico (US-SS-005), digitada da folha resumo. Listas FECHADAS:
+     * valor fora delas é recusado. `validade_meses`: depois disso a tela avisa que o CadÚnico precisa ser
+     * atualizado no CRAS.
+     */
+    'cadunico' => [
+        'validade_meses' => 24,
+        'faixas' => [
+            'extrema_pobreza' => 'Extrema pobreza',
+            'pobreza' => 'Pobreza',
+            'baixa_renda' => 'Baixa renda',
+            'acima' => 'Acima da baixa renda',
+        ],
+        'beneficios' => [
+            'bolsa_familia' => 'Bolsa Família',
+            'bpc' => 'BPC',
+            'tarifa_social' => 'Tarifa social de energia',
+            'outro' => 'Outro benefício',
+        ],
+        'moradias' => [
+            'propria' => 'Própria',
+            'alugada' => 'Alugada',
+            'cedida' => 'Cedida',
+            'outra' => 'Outra',
+        ],
+    ],
+
     // Modelos do estudo social e do parecer social (US-SS-002): campo => rótulo.
     'documentos' => [
         'estudo_social' => [

@@ -6,11 +6,11 @@ related_prototype: prototipo-ui/cowork/Wagner/compras-extras.jsx
 related_us: [US-MWART-008]
 owner: wagner
 status: draft
-last_validated: "2026-10-13"
+last_validated: "2026-12-10"
 parent_module: Compras
-related_adrs: [66, 93, 104, 358]
+related_adrs: [66, 93, 104, 358, 465]
 tier: A
-charter_version: 1
+charter_version: 2
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/compras-extras.jsx"
   blueprint_screenshot_approval: "pendente [W]"
@@ -27,6 +27,11 @@ related_runbook: memory/requisitos/Compras/_telas/RUNBOOK-purchase-return-index.
 > Âncora de design: `compras-extras.jsx` → `telaDevs()` (rota `cmp-devolucoes`), alvo medido em
 > `governance/design/targets/compras--devolucoes--index.alvo.json` (thread A2).
 > **Tela de valor** (regra mestre): os números vêm do servidor, já formatados; a tela não calcula nem soma.
+
+> **Onda 5 (2026-12-10, roteiro Devolução V3.2):** cada devolução ao fornecedor é uma **ocorrência DC-xxxx**
+> (ADR 0465 item 11), com estado (rascunho → concluída → cancelada), várias parciais por compra até o saldo. A tela
+> abre nas ocorrências (abas por estado, KPIs, busca, gaveta) e a lista de antes ficou na aba **"Por compra"**, sem
+> mudança. Registrar é a tela irmã [`Registrar.tsx`](./Registrar.tsx) ([charter](./Registrar.charter.md)).
 
 ## Mission
 
@@ -57,6 +62,10 @@ devido — com os mesmos números que a Blade mostra.
 | R3 | Sem `access_all_locations`, só devoluções dos locais permitidos | `consultaDevolucoes` (`permitted_locations`) |
 | R4 | Devido = `final_total − SUM(pagamentos)`, pago nulo vale zero — a mesma conta da DataTable | `devolucoesDaTela` |
 | R5 | Valor chega formatado pelo `num_f`; o navegador só mostra | `devolucoesDaTela` |
+| R6 | Ocorrências DC só do negócio e dos locais permitidos; `?ver=` de outra empresa é null | `ConsultaDevolucoesCompra::base` |
+| R7 | Cancelar devolve ao estoque do local da compra e recalcula a devolução da compra; precisa de motivo e de `purchase.delete` | `OcorrenciaDevolucaoCompra::cancelar` |
+| R8 | Empresa sem ocorrência abre em "Por compra"; `estado=todas` fica em "Todas" | `PurchaseReturnController::index` |
+| R9 | A tela antiga não grava nem exclui devolução de compra com ocorrência | `PurchaseReturnController::store`/`destroy` |
 
 ## Refs
 

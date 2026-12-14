@@ -1,32 +1,26 @@
-# Gerado por scripts/qa/screen-grade-seed.mjs a partir do baseline canônico
-# screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
-# A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
-# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Nota 16-dim LLM-as-judge (método SCREEN-GRADE) — regrade do lote de usabilidade do Essentials (2026-12-12).
+# LEITURA DE CÓDIGO entregue no PR (.tsx + charter + casos + controller). Sem smoke em prod nesta medição.
+# Agregação: média simples das 16 dimensões. Cada ponto ganho cita um conserto no `resumo`.
 screen: Essentials/Knowledge/Edit
 path: resources/js/Pages/Essentials/Knowledge/Edit.tsx
 archetype: form
 persona: misto
-nota: 75
-nivel: "Advanced"
-baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
+nota: 86
+nivel: "Leader"
+baseline_anterior: 75   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Edição espelha o Create com mesmos campos e DS limpo; código idêntico ao baseline de 30/mai — segue sem editor rich-text, sem dirty-guard, sem charter e com form duplicado (não extraído em KbForm)."
-dimensoes: { density: 78, discoverability: 77, speed_to_task: 78, error_recovery: 68, cognitive_load: 77, aesthetic_usability: 78, affordance: 65, brand_confidence: 76, mobile_fit: 76, a11y_wcag: 74, i18n_ptbr: 85, performance_perceived: 78, information_hierarchy: 77, microcopy: 75, internal_consistency: 70, preflight_conformance: 66 }
+source: regrade-lote-usabilidade-2026-12-12-leitura-codigo
+graded_at: "2026-12-12"
+resumo: "Subiu por: mesmo KbFormulario do Create (o form duplicado foi extraído — gap DRY fechado); PageHeader canon modo FOCO com o título atual de subtítulo; seletor de acesso com busca e aria-pressed já com os usuários marcados (UC-EKBE-01); aviso ao sair sem salvar + Ctrl+S; 'Salvar alterações' com estado 'Salvando…' e indicador 'alterações não salvas'. Editor rich-text segue fora (Non-Goal do charter)."
+dimensoes: { density: 82, discoverability: 87, speed_to_task: 90, error_recovery: 84, cognitive_load: 87, aesthetic_usability: 86, affordance: 77, brand_confidence: 86, mobile_fit: 82, a11y_wcag: 88, i18n_ptbr: 89, performance_perceived: 82, information_hierarchy: 89, microcopy: 89, internal_consistency: 86, preflight_conformance: 88 }
 gaps:
-  - dim: "Affordance"
-    best_of_class: "Notion edita rich-text WYSIWYG"
-    fix: "Trocar Textarea de conteudo por editor rich-text com preview"
+  - dim: "Speed-to-task"
+    best_of_class: "Notion: editor de bloco com preview"
+    fix: "Conteúdo segue textarea de HTML cru — Non-Goal do charter hoje; muda só com decisão [W]"
     esforco: alto
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-lote-usabilidade-2026-12-12
   - dim: "Error-recovery"
-    best_of_class: "Linear protege edicao nao salva"
-    fix: "Detectar dirty e confirmar antes de sair/cancelar"
+    best_of_class: "Google Docs: rascunho automático"
+    fix: "Sem rascunho local: fechar o navegador depois de confirmar o aviso perde o texto"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Internal-consistency"
-    best_of_class: "Stripe extrai form compartilhado"
-    fix: "Extrair form compartilhado Create/Edit pra um KbForm unico (DRY)"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-lote-usabilidade-2026-12-12

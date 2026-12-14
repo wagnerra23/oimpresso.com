@@ -90,11 +90,17 @@ class DreController extends Controller
             // a mesma regra do endpoint; sem ela, a aba mostra o fechamento sem a tabela.
             $custeio = $aba === 'custeio' ? $this->montarCusteio($businessId, $mesCusteio, $user) : null;
 
+            // Inertia::defer (regra "defer DEFAULT em props caras", RUNBOOK-inertia-defer-pattern):
+            // o montar() agrega os títulos de 2 meses; sem defer ele segurava o primeiro paint.
+            // As 4 props ficam no MESMO grupo (default) → 1 request só, e o $shapeCache acima
+            // garante 1 montar() por request. A troca de aba (only: aba/balanco/balancete/custeio)
+            // não as pede — mesmo comportamento D-14 de antes. Valores intocados: o defer só muda
+            // QUANDO o payload chega, não o que ele contém.
             return Inertia::render('Financeiro/Dre/Index', [
-                'meta'                   => fn () => $shape()['meta'],
-                'linhas'                 => fn () => $shape()['linhas'],
-                'margem_operacional'     => fn () => $shape()['margem_operacional'],
-                'top_categorias_receita' => fn () => $shape()['top_categorias_receita'],
+                'meta'                   => Inertia::defer(fn () => $shape()['meta']),
+                'linhas'                 => Inertia::defer(fn () => $shape()['linhas']),
+                'margem_operacional'     => Inertia::defer(fn () => $shape()['margem_operacional']),
+                'top_categorias_receita' => Inertia::defer(fn () => $shape()['top_categorias_receita']),
                 'aba'       => $aba,
                 'balanco'   => $balanco,
                 'balancete' => $balancete,

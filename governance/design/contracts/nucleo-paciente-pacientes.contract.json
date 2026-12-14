@@ -1,0 +1,40 @@
+{
+  "_nota": "Contrato de tela GERADO por criar-tela.mjs junto com o PT-01 Lista de NucleoPaciente/Pacientes (2026-12-04). Roda em `node scripts/contrato-de-tela.mjs --contract <este-arquivo>`, no mesmo job que já varre todos os *.contract.json. As seções são as do ARQUÉTIPO e as âncoras data-contract correspondentes já nascem no .tsx — âncora e ordem são wiring do agente. A COPY não: veja _pendente_w.",
+  "tela": "NucleoPaciente/Pacientes",
+  "fonte": "Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Pacientes/Index.tsx",
+  "_nota_fonte": "`fonte` aponta pra própria tela porque esta não tem protótipo Cowork: a estrutura vem do arquétipo PT-01 materializado no .tsx. Mesma situação (e mesma redação) do jana-painel.contract.json. Quando a tela ganhar protótipo versionado, aponte aqui.",
+  "alvo": [
+    "Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Pacientes/Index.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Pacientes"
+      ]
+    },
+    {
+      "id": "filtros",
+      "copy": [
+        "Ativos",
+        "Bloqueados",
+        "Todos"
+      ]
+    },
+    {
+      "id": "lista",
+      "copy": [
+        "Abrir dossiê"
+      ]
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "filtros",
+    "lista"
+  ],
+  "_pendente_w": [
+    "COPY — preenchida com o rótulo do título, dos filtros e da ação da linha (US-NP-017). Copy além disso é decisão [W].",
+    "ESTADOS — omitido: o vazio é a mensagem padrão da DataTable."
+  ]
+}

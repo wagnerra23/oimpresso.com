@@ -48,6 +48,7 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 | UC-NFIM-12 | O resumo da conferência aparece na tela | must `[V0]` | charter §Goals (preview com amostras e erros) · SDD `CU-NFE-07` item 2 | `ImportRegrasCsvArquivoTest` · vitest `nfe-import-csv-confirmacao` | 🧪 |
 | UC-NFIM-13 | Aplicar pede confirmação; cancelar não envia nada | must `[V0]` | charter §Goals (aplicação sob `confirm()`) · §Anti-hooks | vitest `nfe-import-csv-confirmacao` | 🧪 |
 | UC-NFIM-14 | Abrir a tela de import por CSV exige a permissão fiscal | must `[T0]` | charter §Backend · US-NFE-010 · decisão do dono 2026-11-24 | `TributacaoAbrirTelaPermissaoTest` | 🧪 |
+| UC-NFIM-16 | Baixar o modelo CSV com o cabeçalho esperado, sem chamar o servidor | should | charter §Goals (cabeçalho esperado) | vitest `nfe-import-csv-confirmacao` | 🧪 |
 | UC-NFIM-15 | A sessão do usuário não cresce com o tamanho do CSV conferido | must `[T0]` | charter §UX (5 MB) · ADR 0093 · medição 2026-11-24 | `ImportRegrasCsvSessaoTest` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé. O UC-NFIM-04 nasceu `❌` (o achado) e foi fechado em 2026-10-06 pela thread 19 do playbook Fiscal.
@@ -335,6 +336,19 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Status: 🧪** — verde no CT 100 (7 passed, 53 assertions); veredito da lane `nfebrasil-pest`.
 
 ---
+
+
+## UC-NFIM-16 · Baixar o modelo CSV com o cabeçalho esperado, sem chamar o servidor · `should`
+
+- **Persona:** quem vai montar o CSV pela primeira vez e não quer digitar o cabeçalho à mão.
+- **Aceite:** Quando clico em "Baixar modelo CSV" · Então baixa um arquivo cuja 1ª linha é exatamente o
+  cabeçalho que a tela mostra, seguido da linha de exemplo (só se ela tiver o mesmo número de colunas),
+  e nada é enviado ao servidor.
+- **Teste:** [`nfe-import-csv-confirmacao.test.tsx`](../../../../../tests/js/nfe-import-csv-confirmacao.test.tsx)
+  — `UC-NFIM-16 …`.
+- **Contrato:** charter §Goals (cabeçalho esperado vem de `colunas_obrigatorias`). O modelo é gerado no
+  navegador, a partir da mesma prop — não há rota nova.
+- **Status: 🧪** — veredito do passo Vitest do `ci.yml` ("Importar regras por CSV …").
 
 ## Backlog — sem UC até ganhar teste ou contrato
 

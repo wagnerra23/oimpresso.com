@@ -2,7 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\EducacaoFisica\Http\Controllers\AcompanhamentoController;
+use Modules\EducacaoFisica\Http\Controllers\BateriasController;
 use Modules\EducacaoFisica\Http\Controllers\InstallController;
+use Modules\EducacaoFisica\Http\Controllers\TurmasController;
 use Modules\EducacaoFisica\Http\Middleware\EducacaoFisicaLiberado;
 
 /*
@@ -35,7 +37,20 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('planos/{id}/prescricoes', [AcompanhamentoController::class, 'prescrever'])->whereNumber('id')->name('prescricoes.store');
         Route::post('planos/{id}/ajustes', [AcompanhamentoController::class, 'ajustar'])->whereNumber('id')->name('ajustes.store');
 
-        // ── US-EF-004 · bateria de testes (TC6, sentar-levantar 30 s, TUG) com reavaliação (próximo PR) ──
+        // ── US-EF-004 · bateria de testes (TC6, sentar-levantar 30 s, TUG) com reavaliação ──
+        Route::post('planos/{id}/baterias', [BateriasController::class, 'store'])->whereNumber('id')->name('baterias.store');
 
-        // ── US-EF-005 · turmas, check-in por QR Code e lista de espera (próximo PR) ──
+        // ── US-EF-005 · turmas, check-in por QR Code e lista de espera ──
+        Route::post('turmas', [TurmasController::class, 'criar'])->name('turmas.store');
+        Route::get('turmas/{turma}/qr', [TurmasController::class, 'qr'])->whereNumber('turma')->name('turmas.qr');
+        Route::post('planos/{id}/matriculas', [TurmasController::class, 'matricular'])->whereNumber('id')->name('matriculas.store');
+        Route::post('planos/{id}/matriculas/{matricula}/sair', [TurmasController::class, 'sair'])->whereNumber('id')->whereNumber('matricula')->name('matriculas.sair');
     });
+
+/*
+ * Check-in da aula pelo app do paciente (US-EF-005): rota pública, sem auth, protegida pela
+ * assinatura da URL do QR (vence no fim da aula) e pelo token + PIN do portal do Fisio.
+ */
+Route::middleware(['web', 'signed', 'throttle:30,1'])
+    ->post('educacao-fisica/aulas/{turma}/{aula}/checkin', [TurmasController::class, 'checkin'])
+    ->whereNumber('turma')->where('aula', '\d{4}-\d{2}-\d{2}')->name('educacaofisica.aulas.checkin');

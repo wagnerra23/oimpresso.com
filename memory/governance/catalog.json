@@ -26,28 +26,28 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1324,
-    "edges": 1803,
+    "nodes": 1406,
+    "edges": 1902,
     "by_node_type": {
       "module": 63,
-      "table": 156,
-      "adr": 169,
-      "component": 812,
-      "api": 124
+      "table": 179,
+      "adr": 178,
+      "component": 860,
+      "api": 126
     },
     "by_edge_type": {
-      "ownsTable": 129,
+      "ownsTable": 152,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 128,
+      "providesApi": 130,
       "charteredByAdr": 30,
-      "governedByAdr": 102,
-      "hasComponent": 814,
-      "dependsOn": 230,
-      "delegatesTo": 184,
+      "governedByAdr": 103,
+      "hasComponent": 869,
+      "dependsOn": 237,
+      "delegatesTo": 189,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 86,
+      "supersedesPartially": 92,
       "supersededBy": 31
     },
     "dangling": 0
@@ -895,6 +895,13 @@
       "exists": true
     },
     {
+      "id": "adr:0376",
+      "type": "adr",
+      "num": "0376",
+      "slug": "0376-sec5-derivado-limite-no-contexto-arqueologia-na-fonte",
+      "exists": true
+    },
+    {
       "id": "adr:0384",
       "type": "adr",
       "num": "0384",
@@ -1154,6 +1161,13 @@
       "exists": true
     },
     {
+      "id": "adr:0450",
+      "type": "adr",
+      "num": "0450",
+      "slug": "0450-fisio-notificar-componente-clinico-classe-ii-anvisa",
+      "exists": true
+    },
+    {
       "id": "adr:0451",
       "type": "adr",
       "num": "0451",
@@ -1231,10 +1245,59 @@
       "exists": true
     },
     {
+      "id": "adr:0485",
+      "type": "adr",
+      "num": "0485",
+      "slug": "0485-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457",
+      "exists": true
+    },
+    {
       "id": "adr:0486",
       "type": "adr",
       "num": "0486",
       "slug": "0486-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
+      "exists": true
+    },
+    {
+      "id": "adr:0487",
+      "type": "adr",
+      "num": "0487",
+      "slug": "0487-app-associado-remedios-receita-pela-foto-e-anvisa-exercicios",
+      "exists": true
+    },
+    {
+      "id": "adr:0488",
+      "type": "adr",
+      "num": "0488",
+      "slug": "0488-associado-entra-pelo-app-do-paciente-um-link-so",
+      "exists": true
+    },
+    {
+      "id": "adr:0489",
+      "type": "adr",
+      "num": "0489",
+      "slug": "0489-calculo-previdenciario-proprio-do-juridico-emenda-0461",
+      "exists": true
+    },
+    {
+      "id": "adr:0491",
+      "type": "adr",
+      "num": "0491",
+      "slug": "0491-carteira-cipf-laudo-do-associado-em-qualquer-associacao-emenda-0451",
+      "exists": true
+    },
+    {
+      "id": "adr:0492",
+      "type": "adr",
+      "num": "0492",
+      "slug": "0492-proibicoes-boot-sem-limites-das-lapides",
+      "exists": true
+    },
+    {
+      "id": "adr:0493",
+      "type": "adr",
+      "num": "0493",
+      "slug": "0493-financeiro-abas-por-assunto",
       "exists": true
     },
     {
@@ -1960,6 +2023,22 @@
       ]
     },
     {
+      "id": "api:/paciente/{token}/saude/*",
+      "type": "api",
+      "prefix": "/paciente/{token}/saude/*",
+      "providers": [
+        "NucleoPaciente"
+      ]
+    },
+    {
+      "id": "api:/pacientes",
+      "type": "api",
+      "prefix": "/pacientes",
+      "providers": [
+        "NucleoPaciente"
+      ]
+    },
+    {
       "id": "api:/page/{slug}",
       "type": "api",
       "prefix": "/page/{slug}",
@@ -2465,11 +2544,32 @@
       "desc": "fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\\\Services\\\\VivaFibro\\\\Planos — ADR 0476"
     },
     {
+      "id": "component:Associacoes/ConferenciaDoLaudoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ConferenciaDoLaudoController",
+      "desc": "conferência dos 7 itens do laudo (US-ASSOC-013)"
+    },
+    {
+      "id": "component:Associacoes/ConferirVoucherController + VouchersDosParceiros",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ConferirVoucherController + VouchersDosParceiros",
+      "desc": "voucher dos parceiros: o associado pede pelo app, imprime com QR e o parceiro confere em /associacoes/voucher/{codigo} (só iniciais) e marca o uso com o código de 6 números do associado — US-ASSOC-048/049"
+    },
+    {
       "id": "component:Associacoes/Consentimentos",
       "type": "component",
       "module": "Associacoes",
       "name": "Consentimentos",
       "desc": "conceder, revogar e vigente por finalidade e versão da config; usado pelo cadastro e pelo app da onda 6 — US-ASSOC-003"
+    },
+    {
+      "id": "component:Associacoes/ContratoOperadorController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ContratoOperadorController",
+      "desc": "termo de operador LGPD versionado e aceite (US-ASSOC-006)"
     },
     {
       "id": "component:Associacoes/DataController",
@@ -2591,6 +2691,20 @@
       "desc": "painel da associação em /associacoes e painel da plataforma em /associacoes/plataforma (só superadmin): números por situação, cidades, associadas ativas, planos, plano associacao/premium, módulos ligados e pendências de documentação — US-ASSOC-004 · US-ASSOC-026"
     },
     {
+      "id": "component:Associacoes/PainelDaParceriaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PainelDaParceriaController",
+      "desc": "painel do gabinete por link assinado, só agregados (US-ASSOC-011)"
+    },
+    {
+      "id": "component:Associacoes/ParaOAssociadoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ParaOAssociadoController",
+      "desc": "parceiros de exame (um a um ou a tabela colada de uma vez) e aulas do Premium (US-ASSOC-044/046/050)"
+    },
+    {
       "id": "component:Associacoes/PendenciaDiretoria",
       "type": "component",
       "module": "Associacoes",
@@ -2619,6 +2733,20 @@
       "desc": "na área do associado: carteirinha digital com QR conferível em /associacoes/carteirinha/{codigo}, laudo da equipe (só situação e profissões que assinaram), guia de direitos e documentos — C2, US-ASSOC-027"
     },
     {
+      "id": "component:Associacoes/PortalDocumentosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalDocumentosController",
+      "desc": "documentos e negativas da associada pelo link + PIN (US-ASSOC-007/014)"
+    },
+    {
+      "id": "component:Associacoes/PortalExtrasController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalExtrasController",
+      "desc": "descontos, pesquisas e aulas da associada pelo link + PIN (US-ASSOC-044/045/046)"
+    },
+    {
       "id": "component:Associacoes/PortalLinkController + PortalAssociadaService",
       "type": "component",
       "module": "Associacoes",
@@ -2631,6 +2759,13 @@
       "module": "Associacoes",
       "name": "PortalProfissionaisController",
       "desc": "\\\"Meus profissionais\\\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
+    },
+    {
+      "id": "component:Associacoes/ProcessosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ProcessosController",
+      "desc": "motor de processos (US-ASSOC-008/009/012)"
     },
     {
       "id": "component:Associacoes/ProfissionaisDoAssociadoController",
@@ -3158,6 +3293,27 @@
       "desc": "PR 16 propostas-app)"
     },
     {
+      "id": "component:ComunicacaoVisual/CartoesDoOrcamentoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "CartoesDoOrcamentoController",
+      "desc": "cartões do gerente (motor da Forja) sobre o orçamento salvo e as OS dele, pelo contrato CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-300..310)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "CatalogoController + Services/CatalogoInicial",
+      "desc": "/comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-padrao, US-COMVIS-002 · UC-CVMAT-01..05, UC-CVCAT-01..03)"
+    },
+    {
+      "id": "component:ComunicacaoVisual/Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento",
+      "desc": "US-COMVIS-008 · UC-CVFATP-01..03)"
+    },
+    {
       "id": "component:ComunicacaoVisual/DataController",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -3268,6 +3424,13 @@
       "module": "ComunicacaoVisual",
       "name": "OrcamentoController",
       "desc": ""
+    },
+    {
+      "id": "component:ComunicacaoVisual/OrdemController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "OrdemController",
+      "desc": "/comunicacao-visual/ordens, POST /comunicacao-visual/api/os/{os}/etapa, UC-CVOSL-01..05)"
     },
     {
       "id": "component:ComunicacaoVisual/OsPosCalculoController + Services/PosCalculoDaOs",
@@ -3893,6 +4056,13 @@
       "desc": "DossieController, LaudosDoDossie"
     },
     {
+      "id": "component:Direitos/Exportar o dossiê de direitos em PDF com a autorização do paciente no app",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Exportar o dossiê de direitos em PDF com a autorização do paciente no app",
+      "desc": "DossieController::exportar, ExportacaoDoDossie, Portal/AutorizacaoDoDossie (contrato AutorizacoesDoPortal do NucleoPaciente; consentimento no ConsentimentoDoApp do dono, saída na auditoria do núcleo) — US-DIREITOS-009"
+    },
+    {
       "id": "component:Direitos/Gerador de documentos com instrução campo a campo",
       "type": "component",
       "module": "Direitos",
@@ -3928,10 +4098,10 @@
       "desc": "SimuladorController, SimuladorLc142"
     },
     {
-      "id": "component:EducacaoFisica/Bateria de testes",
+      "id": "component:EducacaoFisica/Bateria de testes com reavaliação",
       "type": "component",
       "module": "EducacaoFisica",
-      "name": "Bateria de testes",
+      "name": "Bateria de testes com reavaliação",
       "desc": ""
     },
     {
@@ -3956,10 +4126,10 @@
       "desc": "AcompanhamentoController"
     },
     {
-      "id": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "id": "component:EducacaoFisica/Turmas com lista de espera e check-in por QR Code",
       "type": "component",
       "module": "EducacaoFisica",
-      "name": "Turmas com check-in por QR Code e lista de espera",
+      "name": "Turmas com lista de espera e check-in por QR Code",
       "desc": ""
     },
     {
@@ -4173,20 +4343,6 @@
       "desc": ""
     },
     {
-      "id": "component:Financeiro/ContaPagarController",
-      "type": "component",
-      "module": "Financeiro",
-      "name": "ContaPagarController",
-      "desc": ""
-    },
-    {
-      "id": "component:Financeiro/ContaReceberController",
-      "type": "component",
-      "module": "Financeiro",
-      "name": "ContaReceberController",
-      "desc": ""
-    },
-    {
       "id": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "component",
       "module": "Financeiro",
@@ -4271,6 +4427,13 @@
       "desc": ""
     },
     {
+      "id": "component:Financeiro/PagamentoSemDestinoController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "PagamentoSemDestinoController",
+      "desc": "US-FIN-089 PR 3 (2026-12-09): destino do boleto pago sem título aberto, a partir do aviso da Cobrança (lista de títulos, baixar em outro título, devolver ao cliente)"
+    },
+    {
       "id": "component:Financeiro/PlanoContaController",
       "type": "component",
       "module": "Financeiro",
@@ -4324,7 +4487,7 @@
       "type": "component",
       "module": "Financeiro",
       "name": "UnificadoController",
-      "desc": ""
+      "desc": "tela Unificada /financeiro/unificado; atende as abas A pagar e A receber (ContaPagarController e ContaReceberController removidos nos PRs #12185 e #12187, as rotas antigas redirecionam para cá) e trava a aba pela permissão financeiro.contas_pagar.view / financeiro.contas_receber.view"
     },
     {
       "id": "component:Fiscal/AcoesController",
@@ -5034,11 +5197,32 @@
       "desc": "KB de sessões Claude Code do time"
     },
     {
+      "id": "component:Forja/CelularController + LinkDoCelular + AvisoAoDonoNoCelular",
+      "type": "component",
+      "module": "Forja",
+      "name": "CelularController + LinkDoCelular + AvisoAoDonoNoCelular",
+      "desc": "decisões do dia no celular do dono (/forja/motor/celular, motor fase 4): link assinado de 12 h (GET forja/motor/celular/entrar/{business}/{user}, middleware signed) que NÃO faz login e só abre esta tela; aprovar pelo hash do texto visto, editar texto, recusar com motivo e aprovar as mensagens em lote pela mesma DecisaoDoDono, com origem celular no recibo; avisos no WhatsApp do dono (US-FORJA-014: forja:motor:aviso-celular a cada 15 min; resumo da manhã na hora escolhida no fuso da empresa, check-in de 3 em 3 horas 9h–22h só com cartão urgente novo e link novo quando o dono responde, que nunca aprova nada; desligado por padrão na política da empresa, a config é só a chave geral de emergência; uma linha por aviso em forja_motor_avisos_dono) pelo contrato AvisaUsuarioWhatsapp, implementado pelo módulo Whatsapp (sem ele, só registra no log)"
+    },
+    {
+      "id": "component:Forja/ConferenciaController + ConferenciaDeCobrancas",
+      "type": "component",
+      "module": "Forja",
+      "name": "ConferenciaController + ConferenciaDeCobrancas",
+      "desc": "conferência das cobranças (/forja/motor/conferencia, motor fase 4): lista os títulos a receber suspeitos (vencido há mais de 1 ano, possível duplicado, pagamentos que cobrem o valor, pagamento maior que o título, cliente sem celular, valor zero ou negativo, vencimento fora do normal, valor errado dito pelo dono na recusa); o motor não cobra nenhum deles até alguém corrigir ou marcar como certo (POST forja/motor/conferencia/{titulo}, tabela forja_motor_conferencias)"
+    },
+    {
       "id": "component:Forja/DataController + InstallController",
       "type": "component",
       "module": "Forja",
       "name": "DataController + InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:Forja/EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda",
+      "type": "component",
+      "module": "Forja",
+      "name": "EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda",
+      "desc": "o gerente lê o e-mail e a agenda do dono (onda C, US-FORJA-018): OAuth só de leitura com Google (Gmail e Google Agenda) e Microsoft (Outlook e calendário pelo Graph), sem Socialite; desligado até o administrador configurar e o dono conectar; forja:motor:email-agenda a cada 15 min lê só o que mudou e guarda só o mínimo; e-mail de contato sem resposta vira cartão (EmailSemRespostaFonte), compromissos e choque de horário entram no resumo da manhã. Nunca envia e-mail nem mexe na agenda"
     },
     {
       "id": "component:Forja/Entities/CoworkHandoff + HandoffIngestService + HandoffLeverService + GitMainResolver; `cowork_handoffs` é cross-tenant POR DESIGN",
@@ -5069,11 +5253,25 @@
       "desc": "6 abas do loop Cowork"
     },
     {
+      "id": "component:Forja/GerenteController + TrabalhosDoGerente + RotinasDoDono + PaginaDasTarefas",
+      "type": "component",
+      "module": "Forja",
+      "name": "GerenteController + TrabalhosDoGerente + RotinasDoDono + PaginaDasTarefas",
+      "desc": "gerente de gabinete do motor (onda B, US-FORJA-014): tarefas de vários passos (forja_motor_trabalhos) com estado trabalhando, precisa de você, parado ou feito, na seção de /forja/motor e na página /forja/motor/tarefas; lembretes, rotinas e vigias pedidos na conversa (forja_motor_rotinas), disparados por forja:motor:gerente a cada 15 min. Só o dono da empresa; o que sai da empresa continua sendo cartão aprovado pelo dono"
+    },
+    {
       "id": "component:Forja/Http/Requests/StoreActorRequest · Database/Seeders/McpActorsSeeder · comandos mcp:seed-actors e mcp:rotate-token",
       "type": "component",
       "module": "Forja",
       "name": "Http/Requests/StoreActorRequest · Database/Seeders/McpActorsSeeder · comandos mcp:seed-actors e mcp:rotate-token",
       "desc": ""
+    },
+    {
+      "id": "component:Forja/JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo",
+      "type": "component",
+      "module": "Forja",
+      "name": "JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo",
+      "desc": "o gerente escreve do jeito do dono (onda C, US-FORJA-016): cada mensagem aprovada pelo dono vira uma linha em forja_motor_edicoes (o par rascunho e texto aprovado quando ele editou); os traços de estilo (saudação, despedida, tratamento, tamanho, emoji, exclamação, frases cortadas e acrescentadas) saem por regra, com 3 edições que concordam, em forja_motor_jeito_tracos; o texto por regra já sai com eles e a IA do recado os recebe como instrução, sem mudar número, valor ou data. Seção Seu jeito de escrever em /forja/motor (POST forja/motor/jeito/{traco}/esquecer e forja/motor/jeito/recomecar), só o dono"
     },
     {
       "id": "component:Forja/Mcp/CcIngestController + CcIngestService + CcIngestRequest",
@@ -5102,6 +5300,20 @@
       "module": "Forja",
       "name": "Mcp/Tools/Handoff{Pending,Ack,Submit,Lever}",
       "desc": "registradas pelo OimpressoMcpServer da Jana; URLs/nomes de tool inalterados"
+    },
+    {
+      "id": "component:Forja/MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
+      "type": "component",
+      "module": "Forja",
+      "name": "MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
+      "desc": "memória única do dono (onda C, US-FORJA-015): o que o dono disse e o motivo de cada não ficam em forja_motor_memoria; cada recusa baixa o peso do aviso (piso de 50%), dois nãos em 60 dias viram palpite para o dono confirmar, e o já falei vale 7 dias. Seção O que o gerente sabe de você em /forja/motor, só o dono edita ou apaga; a Jana só lê"
+    },
+    {
+      "id": "component:Forja/MotorController + CicloDoMotor + DecisaoDoDono",
+      "type": "component",
+      "module": "Forja",
+      "name": "MotorController + CicloDoMotor + DecisaoDoDono",
+      "desc": "motor de decisão (/forja/motor, ADR 0496): ciclo diário 05:30 (forja:motor:ciclo) lê títulos vencidos e faturamento de cada empresa, propõe cobranças em ordem de R$ × chance × urgência ÷ minutos × (1 − risco), separa 10% como grupo de controle e mede em 14 dias o que rendeu. Tela do DONO da empresa (Admin#<empresa>); aprovar grava recibo em jana_acao_aprovacoes com o hash da mensagem que o dono viu. Fase 2: 12 fontes nos 5 objetivos (caixa, vendas, entrega, margem, fiscal) via FonteDeTarefas/RegistroDeFontes, conflitos entre ações, resumo da manhã 06:00 (forja:motor:resumo, ResumoDaManha), ciclo de eventos a cada 15 min (forja:motor:ciclo --eventos) e apuração diária das metas da Jana (forja:motor:metas). Fase 3: execução das tarefas aprovadas (forja:motor:executar), leitor de respostas por regra (forja:motor:respostas), prior entre empresas por somas anônimas (forja:motor:pesos-globais), relatório mensal tratado × controle (forja:motor:relatorio) e conversa do dono com o motor (POST forja/motor/conversa). Fase 4 (ADR 0497/0498): envio ao cliente com a chave da empresa (POST forja/motor/envio), mensagem exata no cartão com edição do dono, aprovação pelo hash e em lote (POST forja/motor/lote), recusa com motivo rápido, estado do cartão, regras do dono por cliente (nao_cobrar, tom) e regra de envio sem perguntar dentro dos limites do dono. Cartão no título (GET forja/motor/titulo/{titulo}/cartao, CartaoDoTitulo): o mesmo cartão em JSON para o título a receber da Visão Unificada do financeiro, ligado só no front"
     },
     {
       "id": "component:Forja/RoadmapController",
@@ -5172,6 +5384,13 @@
       "module": "Forja",
       "name": "TrabalhoController + TrabalhoService",
       "desc": "lista única (/forja/trabalho): funde os TRÊS backlogs que respondiam a mesma pergunta com escopos diferentes (Pages/Forja/Backlog rica project=FORJA · _components/ForjaBacklog enxuta · team-mcp/Tasks todas). Base é a NATIVA (filtros/KPIs/memoização) + a projeção forja_* do cockpit + escopo sem recorte de projeto. US-FORJA-006 DECIDIDA por [W] em 2026-09-02 (PARIDADE §11): venceu o protótipo. A Onda 11 revogou a implementação de /project-mgmt (Pages/Forja/Backlog e Board); as do cockpit (_components/ForjaBacklog e ForjaQuadro) seguem no ar porque o Cockpit ainda as importa — só saem na Onda 3, quando Aprovações virar a landing"
+    },
+    {
+      "id": "component:Forja/TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob",
+      "type": "component",
+      "module": "Forja",
+      "name": "TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob",
+      "desc": "trabalho longo do gerente (onda C, US-FORJA-017): o dono pede um levantamento que leva tempo e o gerente faz num job na fila forja-motor, só com ferramentas de leitura da própria empresa, com limite de passos, de tempo e teto de custo de IA por dia (forja_motor_gastos_ia); o resultado fica no cartão da tarefa e ação sugerida vira cartão de proposta, que espera o sim do dono"
     },
     {
       "id": "component:Governance/ActionGate middleware",
@@ -5412,6 +5631,13 @@
       "desc": "AutorizacoesController, Autorizacoes, RegistroDeAcesso"
     },
     {
+      "id": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "desc": "AvisosDePrazo, juridico:avisar-prazos (US-JURIDICO-007)"
+    },
+    {
       "id": "component:Juridico/Caixa de casos do advogado e perfil OAB",
       "type": "component",
       "module": "Juridico",
@@ -5419,11 +5645,25 @@
       "desc": "CasosController"
     },
     {
+      "id": "component:Juridico/CalculoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "CalculoController",
+      "desc": "cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0489), com Services/Calculo e LeitorRemuneracoesCnis"
+    },
+    {
       "id": "component:Juridico/EscritorioDossieController",
       "type": "component",
       "module": "Juridico",
       "name": "EscritorioDossieController",
       "desc": "prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
+    },
+    {
+      "id": "component:Juridico/EscritorioEncerramentoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioEncerramentoController",
+      "desc": "encerrar o caso com resultado e exportar o caso inteiro em .zip, sem apagar nada; EncerramentoDoCaso (US-JURIDICO-021)"
     },
     {
       "id": "component:Juridico/EscritorioGestaoController",
@@ -5475,6 +5715,27 @@
       "desc": "EscritorioController, ADR 0468"
     },
     {
+      "id": "component:Juridico/Peças pré-preenchidas com o que o advogado pode ver",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Peças pré-preenchidas com o que o advogado pode ver",
+      "desc": "PecasDoCaso, ModelosJuridicos (US-JURIDICO-010)"
+    },
+    {
+      "id": "component:Juridico/PortalAssociadoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "PortalAssociadoController",
+      "desc": "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas; PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
+    },
+    {
+      "id": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Prazos e perícias na agenda da associação, só data e título genérico",
+      "desc": "AgendaDaAssociacao, DataController::calendarEvents (US-JURIDICO-012)"
+    },
+    {
       "id": "component:Juridico/Prazos processuais e administrativos",
       "type": "component",
       "module": "Juridico",
@@ -5487,6 +5748,13 @@
       "module": "Juridico",
       "name": "Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
       "desc": "DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
+    },
+    {
+      "id": "component:Juridico/RelatorioController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "RelatorioController",
+      "desc": "relatório para a associação, só contagens e sem identificar ninguém; RelatorioDaAssociacao (US-JURIDICO-008)"
     },
     {
       "id": "component:KB/Admin/GraphController",
@@ -5580,6 +5848,13 @@
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
     },
     {
+      "id": "component:LinhaCuidado/AlcanceDaLinha",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "AlcanceDaLinha",
+      "desc": "implementa o contrato AlcanceDosPacientes do NucleoPaciente com a regra do Dossiê (carteira ou equipe) para a lista /pacientes (US-NP-017)"
+    },
+    {
       "id": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
       "type": "component",
       "module": "LinhaCuidado",
@@ -5629,6 +5904,13 @@
       "desc": "o resumo que cada profissional libera no seu módulo"
     },
     {
+      "id": "component:LinhaCuidado/EvolucoesController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "EvolucoesController",
+      "desc": "evolução publicada no plano e consentimento LGPD da equipe (registrar e revogar), pela porta PublicacaoNaLinha (US-LC-006)"
+    },
+    {
       "id": "component:LinhaCuidado/Instrumento comum",
       "type": "component",
       "module": "LinhaCuidado",
@@ -5664,6 +5946,13 @@
       "desc": ""
     },
     {
+      "id": "component:LinhaCuidado/MuralController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "MuralController",
+      "desc": "mural de discussão de caso, só profissional da equipe escreve, só inclusão (US-LC-007)"
+    },
+    {
       "id": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
       "type": "component",
       "module": "LinhaCuidado",
@@ -5697,6 +5986,20 @@
       "module": "LinhaCuidado",
       "name": "Registro do conselho conferido",
       "desc": "serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/RespostasController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "RespostasController",
+      "desc": "respostas dos instrumentos comuns nos marcos basal, 4, 8 e 12 semanas, com escore e agenda (US-LC-003)"
+    },
+    {
+      "id": "component:LinhaCuidado/TrilhaController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "TrilhaController",
+      "desc": "trilha educativa de neurociência da dor: lições concluídas pelo paciente (US-LC-009)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -5874,6 +6177,13 @@
       "desc": "pacote medicina_module, permissões e menu no grupo SAÚDE"
     },
     {
+      "id": "component:Medicina/DocumentosController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "DocumentosController",
+      "desc": "documentos médicos (laudo Lei 15.176, exames, encaminhamento, atestado) assinados com ICP-Brasil (US-MED-004/006/007)"
+    },
+    {
       "id": "component:Medicina/EscoresController",
       "type": "component",
       "module": "Medicina",
@@ -5909,6 +6219,20 @@
       "desc": "prontuário SOAP com CID-10 (M79.7 favorito), adendo, sigilo da nota de psiquiatria e log de acesso"
     },
     {
+      "id": "component:Medicina/PublicacaoController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "PublicacaoController",
+      "desc": "publica no plano da equipe o resumo e os escores que o médico liberar (US-MED-014)"
+    },
+    {
+      "id": "component:Medicina/ReceitaController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "ReceitaController",
+      "desc": "receita pela Memed atrás de medicina.memed.habilitado: iniciar e trazer os itens como medicamentos em uso, sem dose (US-MED-002)"
+    },
+    {
       "id": "component:Medicina/Services/AvaliacaoAcrAssinada",
       "type": "component",
       "module": "Medicina",
@@ -5921,6 +6245,13 @@
       "module": "Medicina",
       "name": "Services/MedicinaAcesso",
       "desc": "regra única de acesso: só o médico da equipe com CRM escreve; psiquiatria só para médico"
+    },
+    {
+      "id": "component:Medicina/VerificacaoController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "VerificacaoController",
+      "desc": "verificação pública do documento médico pelo código do QR, só metadados (US-MED-007)"
     },
     {
       "id": "component:NfeBrasil/CertificadoController",
@@ -6224,6 +6555,13 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/DocumentoDeSaude",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "DocumentoDeSaude",
+      "desc": "documento da própria pessoa, foto nova aponta a anterior, nada se apaga; exame digitado sem faixa — US-ASSOC-041/042"
+    },
+    {
       "id": "component:NucleoPaciente/FonteDeAutoria",
       "type": "component",
       "module": "NucleoPaciente",
@@ -6236,6 +6574,20 @@
       "module": "NucleoPaciente",
       "name": "HistoricoLegivel",
       "desc": "linhas legíveis do mesmo Bundle, uma por recurso, para a cópia em PDF (D7) — US-NP-010"
+    },
+    {
+      "id": "component:NucleoPaciente/Hoje do app",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Hoje do app",
+      "desc": "HojeDoAppController (/paciente/{token}/diario, /lembretes, /autorizacoes), DiarioDoDia (np_diario, o diário da pessoa, sem clínica), LembreteDoApp (np_lembretes) + LembretesDoApp + EnviarLembretesDoAppJob + nucleopaciente:lembretes, contrato AutorizacoesDoPortal + AutorizacoesDasOrigens"
+    },
+    {
+      "id": "component:NucleoPaciente/HojeDoAppController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "HojeDoAppController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/Importacao",
@@ -6259,6 +6611,13 @@
       "desc": "único ponto em que a clínica lê dado da empresa do paciente, na hora, em FHIR, só a seção liberada — US-NP-011 · ADR 0474 D4"
     },
     {
+      "id": "component:NucleoPaciente/Lista Pacientes da SAÚDE",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Lista Pacientes da SAÚDE",
+      "desc": "PacientesController (/pacientes) + contrato AlcanceDosPacientes (quem vê quem; o LinhaCuidado implementa) — US-NP-017 · ADR 0466 item 5"
+    },
+    {
       "id": "component:NucleoPaciente/MontadorBundle",
       "type": "component",
       "module": "NucleoPaciente",
@@ -6271,6 +6630,13 @@
       "module": "NucleoPaciente",
       "name": "Paciente",
       "desc": "o paciente comum da empresa, um por contato; a ficha de cada profissão fica no módulo dela com o mesmo id (US-NP-013 · ADR 0466 lote N2)"
+    },
+    {
+      "id": "component:NucleoPaciente/PacientesController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "PacientesController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/ProntuarioPortatil",
@@ -6287,11 +6653,39 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/RelatorioDoApp + FontesDeSaude",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "RelatorioDoApp + FontesDeSaude",
+      "desc": "contagens de 30/90 dias em PDF e linha do tempo da pessoa — US-ASSOC-043"
+    },
+    {
+      "id": "component:NucleoPaciente/Remedio",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Remedio",
+      "desc": "Meus remédios só da pessoa; receita pela foto conferida item a item, desligada por padrão — US-ASSOC-041 · ADR 0487"
+    },
+    {
       "id": "component:NucleoPaciente/RevogacaoConsentimento",
       "type": "component",
       "module": "NucleoPaciente",
       "name": "RevogacaoConsentimento",
       "desc": "quem recebeu os dados do paciente e revogação (D6): preenche revoked_at e cancela no destino só os pacotes pendentes daquele consentimento; lê do destino só a situação dos próprios pacotes — US-NP-009"
+    },
+    {
+      "id": "component:NucleoPaciente/SaudeDoAppController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "SaudeDoAppController",
+      "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/Telas de saúde do app",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Telas de saúde do app",
+      "desc": "SaudeDoAppController (/paciente/{token}/saude/*: Meus exercícios, Documentos e Meus remédios, exame digitado, Relatório e Linha do tempo) + contrato FonteDeSaudeDoApp (o Fisio implementa: programa, diário, histórico) + LeitorDeReceita (sem implementação; leitura desligada) — US-ASSOC-040 a 043 · ADR 0488 D2 · ADR 0487"
     },
     {
       "id": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
@@ -6315,13 +6709,6 @@
       "desc": ""
     },
     {
-      "id": "component:Nutricao/Prescrição de suplementos",
-      "type": "component",
-      "module": "Nutricao",
-      "name": "Prescrição de suplementos",
-      "desc": ""
-    },
-    {
       "id": "component:Nutricao/Prontuário",
       "type": "component",
       "module": "Nutricao",
@@ -6329,10 +6716,17 @@
       "desc": "ProntuarioController"
     },
     {
-      "id": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "id": "component:Nutricao/Recordatório 24h e plano alimentar por porções",
       "type": "component",
       "module": "Nutricao",
-      "name": "Recordatório 24h e plano alimentar calculado",
+      "name": "Recordatório 24h e plano alimentar por porções",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Termo de telenutrição e prescrição de suplementos com ICP-Brasil",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Termo de telenutrição e prescrição de suplementos com ICP-Brasil",
       "desc": ""
     },
     {
@@ -6826,6 +7220,13 @@
       "desc": "simulador de aproveitamento de mídia na bobina (US-PCP-024 · UC-FLX-13): pcp_bobinas (largura útil, margem, giro por mídia), arranjo em faixas com metros, perda e o uma a uma; aceitar grava pcp_arranjos + pcp_arranjo_os (consumo previsto por OS, rateio pela área) e gera o romaneio de cada OS; simular com producao.access, aceitar com o papel producao.liberar, JSON"
     },
     {
+      "id": "component:Producao/CartoesDaOsController",
+      "type": "component",
+      "module": "Producao",
+      "name": "CartoesDaOsController",
+      "desc": "cartões do gerente (motor da Forja) na Ficha da OS, pelo contrato CartoesDoTrabalho (UC-PCOSF-11 · UC-MOTOR-307)"
+    },
+    {
       "id": "component:Producao/ColaboradorCustoController",
       "type": "component",
       "module": "Producao",
@@ -6938,6 +7339,13 @@
       "desc": "ações de tela da OS por item em JSON: Liberar, Refazer e Cancelar item (POST ordens/{id}/liberar|refazer|cancelar); pacote + producao.access na rota, papel do motor FSM (producao.liberar · vendas.gerente) na ação; a Ficha da OS chama"
     },
     {
+      "id": "component:Producao/OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "type": "component",
+      "module": "Producao",
+      "name": "OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "desc": "\\\"1 OS por produto\\\" da venda vira OS do PCP (US-SELL-082 · UC-PCROT-10..12): POST /producao/vendas/{id}/criar-os cria uma pcp_ordens por item com o roteiro do produto ou o padrão da empresa (pcp_roteiros.padrao, RoteirosController::padrao) e as medidas do item (sell_line_producao), idempotente; pacote Producao (sem flag desde 2026-12-13), senão caminho=oficina; sell.update, direct_sell.update ou producao.access; JSON"
+    },
+    {
       "id": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
       "type": "component",
       "module": "Producao",
@@ -6971,6 +7379,13 @@
       "module": "Producao",
       "name": "PrevistoRealizadoController + PrevistoRealizadoDaOrdem",
       "desc": "previsto × realizado por OS e por venda: custo guardado na linha da venda × custo real congelado, diferença e margem, JSON só com producao.desempenho.ver (US-COMVIS-005 · UC-FLX-15)"
+    },
+    {
+      "id": "component:Producao/ProducaoDaVendaService",
+      "type": "component",
+      "module": "Producao",
+      "name": "ProducaoDaVendaService",
+      "desc": "implementa app/Contracts/Producao/ProducaoDaVenda.php (US-SELL-083 · UC-SH-01..05): o painel da produção na gaveta da venda, só leitura — OS da venda e placar pelo OsDaVenda, Entregue travado pela própria guarda OsDaVenda::guardar, prova mais recente de pcp_aprovacoes_arte com a ação do botão (o link é gerado pelo AprovacaoArteController) e material somado de pcp_consumos, sem custo"
     },
     {
       "id": "component:Producao/PrometerPrazoDaVenda",
@@ -7027,6 +7442,13 @@
       "module": "Producao",
       "name": "RoteirosController",
       "desc": "roteiros por família, até 2 trilhas com junção nomeada (UC-PCV-13, thread 03), e os produtos ligados ao roteiro (US-PCP-026, UC-FLX-07)"
+    },
+    {
+      "id": "component:Producao/Sells/ProducaoDaVendaController",
+      "type": "component",
+      "module": "Producao",
+      "name": "Sells/ProducaoDaVendaController",
+      "desc": "núcleo, frente F3 do núcleo da gráfica V3): GET /sells/{id}/producao e /sells/{id}/cartoes-do-gerente, leitura com a permissão de ver a venda; lê a Produção pelo contrato ProducaoDaVenda e o motor da Forja pelo contrato Motor/CartoesDoTrabalho"
     },
     {
       "id": "component:Producao/SinalDaOrdem",
@@ -7099,17 +7521,17 @@
       "desc": ""
     },
     {
-      "id": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "id": "component:Psicologia/Documentos da Res. CFP 06/2019 assinados com ICP-Brasil",
       "type": "component",
       "module": "Psicologia",
-      "name": "Documentos da Res. CFP 06/2019",
+      "name": "Documentos da Res. CFP 06/2019 assinados com ICP-Brasil",
       "desc": ""
     },
     {
-      "id": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "id": "component:Psicologia/Escalas PHQ-9, GAD-7 e PCS com alerta restrito",
       "type": "component",
       "module": "Psicologia",
-      "name": "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "name": "Escalas PHQ-9, GAD-7 e PCS com alerta restrito",
       "desc": ""
     },
     {
@@ -7323,18 +7745,11 @@
       "desc": "caso do assistente social: compartimento sigiloso, estudo social e parecer social"
     },
     {
-      "id": "component:ServicoSocial/Checklist de direitos",
+      "id": "component:ServicoSocial/Checklist de direitos com encaminhamentos à rede",
       "type": "component",
       "module": "ServicoSocial",
-      "name": "Checklist de direitos",
-      "desc": ""
-    },
-    {
-      "id": "component:ServicoSocial/Encaminhamentos à rede com status",
-      "type": "component",
-      "module": "ServicoSocial",
-      "name": "Encaminhamentos à rede com status",
-      "desc": ""
+      "name": "Checklist de direitos com encaminhamentos à rede",
+      "desc": "Encaminhamentos (serviço), Encaminhamento (ss_encaminhamentos), CasoController::encaminhar/atualizarEncaminhamento; regras lidas do Modules/Direitos (ChecklistDireitos), sem catálogo próprio — US-SS-004"
     },
     {
       "id": "component:ServicoSocial/Estudo social e parecer social no modelo CFESS, assinados com ICP-Brasil",
@@ -7344,11 +7759,11 @@
       "desc": ""
     },
     {
-      "id": "component:ServicoSocial/Ficha socioeconômica",
+      "id": "component:ServicoSocial/Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo",
       "type": "component",
       "module": "ServicoSocial",
-      "name": "Ficha socioeconômica",
-      "desc": ""
+      "name": "Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo",
+      "desc": "FichasSocioeconomicas, FichaSocioeconomica (ss_fichas_socioeconomicas, só inclusão), CasoController::registrarFicha — US-SS-005"
     },
     {
       "id": "component:ServicoSocial/Laudo conjunto em seções",
@@ -8077,7 +8492,7 @@
       "id": "module:ComunicacaoVisual",
       "type": "module",
       "module": "ComunicacaoVisual",
-      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS, cadastro de materiais e FSM própria não existem.",
+      "purpose": "Vertical gráfica rápida BR (CNAE 1813-0/01), em construção sem piloto registrado: orçamento por m2 server-authoritative (salvar, aceite do cliente por link, aprovar), OS que nasce do orçamento e entra no quadro do PCP do Modules/Producao, agenda da instalação com aviso ao cliente, pós-cálculo da OS em JSON e o spool de apontamento sem tela. Faturamento da OS e FSM própria não existem; o catálogo de materiais e acabamentos existe (CatalogoController).",
       "trust": "L2",
       "owner": "wagner",
       "permission_prefix": "comvis.*",
@@ -8858,6 +9273,17 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:check",
+      "type": "table",
+      "name": "check",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:cnab_retorno_uploads",
       "type": "table",
       "name": "cnab_retorno_uploads",
@@ -9047,6 +9473,39 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:dentro",
+      "type": "table",
+      "name": "dentro",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:dia",
+      "type": "table",
+      "name": "dia",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:dono",
+      "type": "table",
+      "name": "dono",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:failed_jobs",
       "type": "table",
       "name": "failed_jobs",
@@ -9056,6 +9515,171 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:forja_motor_avisos_dono",
+      "type": "table",
+      "name": "forja_motor_avisos_dono",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_compromissos",
+      "type": "table",
+      "name": "forja_motor_compromissos",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_contas_email",
+      "type": "table",
+      "name": "forja_motor_contas_email",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_conversas",
+      "type": "table",
+      "name": "forja_motor_conversas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_emails",
+      "type": "table",
+      "name": "forja_motor_emails",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_pesos",
+      "type": "table",
+      "name": "forja_motor_pesos",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_pesos_globais",
+      "type": "table",
+      "name": "forja_motor_pesos_globais",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_politicas",
+      "type": "table",
+      "name": "forja_motor_politicas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_regras_cliente",
+      "type": "table",
+      "name": "forja_motor_regras_cliente",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_regras_envio",
+      "type": "table",
+      "name": "forja_motor_regras_envio",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_relatorios",
+      "type": "table",
+      "name": "forja_motor_relatorios",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_resultados",
+      "type": "table",
+      "name": "forja_motor_resultados",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_resumos",
+      "type": "table",
+      "name": "forja_motor_resumos",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_sinais",
+      "type": "table",
+      "name": "forja_motor_sinais",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_tarefas",
+      "type": "table",
+      "name": "forja_motor_tarefas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:gateway_webhook_events",
@@ -10336,6 +10960,17 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:por",
+      "type": "table",
+      "name": "por",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:product_variations",
       "type": "table",
       "name": "product_variations",
@@ -10367,6 +11002,17 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:sem",
+      "type": "table",
+      "name": "sem",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:subscriptions",
@@ -10424,6 +11070,17 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:tom",
+      "type": "table",
+      "name": "tom",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:transaction_sell_lines",
       "type": "table",
       "name": "transaction_sell_lines",
@@ -10444,6 +11101,17 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:um",
+      "type": "table",
+      "name": "um",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:units",
@@ -11345,6 +12013,42 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0487",
+      "to": "adr:0450",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0488",
+      "to": "adr:0485",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0489",
+      "to": "adr:0461",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0491",
+      "to": "adr:0451",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0492",
+      "to": "adr:0376",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0493",
+      "to": "adr:0313",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -11858,7 +12562,37 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/ConferenciaDoLaudoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ConferenciaDoLaudoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ConferirVoucherController + VouchersDosParceiros",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/Consentimentos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ContratoOperadorController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ContratoOperadorController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11966,6 +12700,30 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/PainelDaParceriaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PainelDaParceriaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ParaOAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ParaOAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/PendenciaDiretoria",
       "type": "hasComponent",
       "source": "contains"
@@ -11990,6 +12748,30 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalDocumentosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalDocumentosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalExtrasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalExtrasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/PortalLinkController + PortalAssociadaService",
       "type": "hasComponent",
       "source": "contains"
@@ -11997,6 +12779,18 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/PortalProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ProcessosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ProcessosController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13078,6 +13872,24 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/CartoesDoOrcamentoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -13169,6 +13981,12 @@
     {
       "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/OrcamentoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/OrdemController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13999,6 +14817,13 @@
     },
     {
       "from": "module:Direitos",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Consentimento do paciente e auditoria de quem levou os dados"
+    },
+    {
+      "from": "module:Direitos",
       "to": "module:Whatsapp",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14016,6 +14841,19 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Plano de cuidado, equipe, paciente e o Dossiê do paciente"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Consentimento do paciente e auditoria de quem levou os dados"
     },
     {
       "from": "module:Direitos",
@@ -14051,6 +14889,12 @@
     {
       "from": "module:Direitos",
       "to": "component:Direitos/Dossiê do paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Exportar o dossiê de direitos em PDF com a autorização do paciente no app",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14118,7 +14962,7 @@
     },
     {
       "from": "module:EducacaoFisica",
-      "to": "component:EducacaoFisica/Bateria de testes",
+      "to": "component:EducacaoFisica/Bateria de testes com reavaliação",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14142,7 +14986,7 @@
     },
     {
       "from": "module:EducacaoFisica",
-      "to": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "to": "component:EducacaoFisica/Turmas com lista de espera e check-in por QR Code",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14444,18 +15288,6 @@
     },
     {
       "from": "module:Financeiro",
-      "to": "component:Financeiro/ContaPagarController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Financeiro",
-      "to": "component:Financeiro/ContaReceberController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Financeiro",
       "to": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "hasComponent",
       "source": "contains"
@@ -14523,6 +15355,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/PagamentoSemDestinoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15646,7 +16484,25 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/CelularController + LinkDoCelular + AvisoAoDonoNoCelular",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/ConferenciaController + ConferenciaDeCobrancas",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/DataController + InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15676,7 +16532,19 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/GerenteController + TrabalhosDoGerente + RotinasDoDono + PaginaDasTarefas",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/Http/Requests/StoreActorRequest · Database/Seeders/McpActorsSeeder · comandos mcp:seed-actors e mcp:rotate-token",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15701,6 +16569,18 @@
     {
       "from": "module:Forja",
       "to": "component:Forja/Mcp/Tools/Handoff{Pending,Ack,Submit,Lever}",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/MotorController + CicloDoMotor + DecisaoDoDono",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15766,7 +16646,127 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:check",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
       "to": "table:cowork_handoffs",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:dentro",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:dia",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:dono",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_avisos_dono",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_compromissos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_contas_email",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_conversas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_emails",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_pesos_globais",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_pesos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_politicas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_regras_cliente",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_regras_envio",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_relatorios",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_resultados",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_resumos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_sinais",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_tarefas",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },
@@ -16073,6 +17073,30 @@
     {
       "from": "module:Forja",
       "to": "table:mcp_workflows",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:por",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:sem",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:tom",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:um",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },
@@ -16991,6 +18015,13 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:Jana",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Aviso de dado oficial do cálculo vencido"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:NucleoPaciente",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -17014,6 +18045,13 @@
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Aviso de dado oficial do cálculo vencido"
     },
     {
       "from": "module:Juridico",
@@ -17049,7 +18087,19 @@
     },
     {
       "from": "module:Juridico",
+      "to": "adr:0489",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Autorização do associado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17061,7 +18111,19 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/CalculoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/EscritorioDossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioEncerramentoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17109,6 +18171,24 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/Peças pré-preenchidas com o que o advogado pode ver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/PortalAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Prazos processuais e administrativos",
       "type": "hasComponent",
       "source": "contains"
@@ -17116,6 +18196,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/RelatorioController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17489,6 +18575,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/AlcanceDaLinha",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
       "type": "hasComponent",
       "source": "contains"
@@ -17537,6 +18629,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/EvolucoesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Instrumento comum",
       "type": "hasComponent",
       "source": "contains"
@@ -17567,6 +18665,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/MuralController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
       "type": "hasComponent",
       "source": "contains"
@@ -17592,6 +18696,18 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Registro do conselho conferido",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/RespostasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/TrilhaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17984,6 +19100,13 @@
     },
     {
       "from": "module:Medicina",
+      "to": "module:ServicoSocial",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Laudo biopsicossocial conjunto"
+    },
+    {
+      "from": "module:Medicina",
       "to": "module:Fisio (Documentos e assinatura, lote G)",
       "type": "dependsOn",
       "source": "depends_on"
@@ -18009,6 +19132,13 @@
     },
     {
       "from": "module:Medicina",
+      "to": "module:ServicoSocial",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Laudo biopsicossocial conjunto"
+    },
+    {
+      "from": "module:Medicina",
       "to": "adr:0461",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -18028,6 +19158,12 @@
     {
       "from": "module:Medicina",
       "to": "component:Medicina/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/DocumentosController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18063,6 +19199,18 @@
     },
     {
       "from": "module:Medicina",
+      "to": "component:Medicina/PublicacaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/ReceitaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
       "to": "component:Medicina/Services/AvaliacaoAcrAssinada",
       "type": "hasComponent",
       "source": "contains"
@@ -18070,6 +19218,12 @@
     {
       "from": "module:Medicina",
       "to": "component:Medicina/Services/MedicinaAcesso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/VerificacaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18130,6 +19284,13 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "module:PaymentGateway",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "module:Fiscal",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -18176,6 +19337,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Schema nfse_emissoes"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "module:PaymentGateway",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
     },
     {
       "from": "module:NfeBrasil",
@@ -18644,10 +19812,24 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "module:Arquivos",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Arquivo do documento e do exame da pessoa (foto/PDF, cofre cifrado)"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Adaptadores reais (Fisio"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "module:Arquivos",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Arquivo do documento e do exame da pessoa (foto/PDF, cofre cifrado)"
     },
     {
       "from": "module:NucleoPaciente",
@@ -18730,6 +19912,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/DocumentoDeSaude",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/FonteDeAutoria",
       "type": "hasComponent",
       "source": "contains"
@@ -18737,6 +19925,18 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/HistoricoLegivel",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Hoje do app",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/HojeDoAppController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18760,6 +19960,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Lista Pacientes da SAÚDE",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
       "type": "hasComponent",
       "source": "contains"
@@ -18767,6 +19973,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/PacientesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18784,7 +19996,31 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/RelatorioDoApp + FontesDeSaude",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Remedio",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/RevogacaoConsentimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/SaudeDoAppController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Telas de saúde do app",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18802,7 +20038,19 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "api:/paciente/{token}/saude/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "api:/paciente/{token}",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "api:/pacientes",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -18852,19 +20100,19 @@
     },
     {
       "from": "module:Nutricao",
-      "to": "component:Nutricao/Prescrição de suplementos",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Nutricao",
       "to": "component:Nutricao/Prontuário",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Nutricao",
-      "to": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "to": "component:Nutricao/Recordatório 24h e plano alimentar por porções",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Termo de telenutrição e prescrição de suplementos com ICP-Brasil",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19800,6 +21048,12 @@
     },
     {
       "from": "module:Producao",
+      "to": "component:Producao/CartoesDaOsController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
       "to": "component:Producao/ColaboradorCustoController",
       "type": "hasComponent",
       "source": "contains"
@@ -19896,6 +21150,12 @@
     },
     {
       "from": "module:Producao",
+      "to": "component:Producao/OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
       "to": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
       "type": "hasComponent",
       "source": "contains"
@@ -19921,6 +21181,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/PrevistoRealizadoController + PrevistoRealizadoDaOrdem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/ProducaoDaVendaService",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19969,6 +21235,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/RoteirosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/Sells/ProducaoDaVendaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20106,13 +21378,13 @@
     },
     {
       "from": "module:Psicologia",
-      "to": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "to": "component:Psicologia/Documentos da Res. CFP 06/2019 assinados com ICP-Brasil",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Psicologia",
-      "to": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "to": "component:Psicologia/Escalas PHQ-9, GAD-7 e PCS com alerta restrito",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20495,6 +21767,12 @@
     },
     {
       "from": "module:ServicoSocial",
+      "to": "module:Direitos",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:ServicoSocial",
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -20534,13 +21812,7 @@
     },
     {
       "from": "module:ServicoSocial",
-      "to": "component:ServicoSocial/Checklist de direitos",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:ServicoSocial",
-      "to": "component:ServicoSocial/Encaminhamentos à rede com status",
+      "to": "component:ServicoSocial/Checklist de direitos com encaminhamentos à rede",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20552,7 +21824,7 @@
     },
     {
       "from": "module:ServicoSocial",
-      "to": "component:ServicoSocial/Ficha socioeconômica",
+      "to": "component:ServicoSocial/Ficha socioeconômica compatível com o CadÚnico, digitada da folha resumo",
       "type": "hasComponent",
       "source": "contains"
     },

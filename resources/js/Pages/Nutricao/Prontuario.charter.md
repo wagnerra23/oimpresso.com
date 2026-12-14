@@ -5,6 +5,7 @@ owner: wagner
 status: draft
 parent_module: Nutricao
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
+related_runbook: memory/requisitos/Nutricao/RUNBOOK-prontuario.md
 alcance:
   rota: /nutricao/planos/{id}
   rota_nome: nutricao.prontuario        # name() da rota — é o que o guard procura

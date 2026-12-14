@@ -5,7 +5,7 @@ irmaos: CadastroPeloLink.charter.md (lei) · CadastroPeloLink.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 por_que: o QR é a porta da associação. Só quem cuida dela pode ver e trocar.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — CadastroPeloLinkE1ContratoTest entra na lane verticais-pest (MySQL) neste PR."
 related_us: [US-ASSOC-034]
 ---

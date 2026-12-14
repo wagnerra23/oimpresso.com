@@ -6,22 +6,27 @@ screen: Atendimento/Macros/Index
 path: Modules/Whatsapp/Resources/js/Pages/Atendimento/Macros/Index.tsx
 archetype: list
 persona: misto
-nota: 81
+nota: 84
 nivel: "Advanced"
-baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista de macros completa (Deferred+skeleton+empty+a11y labels, charter live); vermelho cru do excluir migrado pra token destructive no sweep DS (#2666); ainda pesa confirm() nativo no destroy e table hand-rolled."
-dimensoes: { density: 82, discoverability: 80, speed_to_task: 84, error_recovery: 70, cognitive_load: 82, aesthetic_usability: 82, affordance: 80, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 82, microcopy: 82, internal_consistency: 76, preflight_conformance: 82 }
+source: regrade-ux-atendimento-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Remover macro agora pede confirmação no AlertDialog do DS (verbo 'Remover macro', foco no Cancelar) em vez do confirm() nativo; busca local por nome, /atalho ou texto com contador 'N de M' e 'Limpar busca'; coluna Ações em PT ('Aplica tag'); title nos botões de ícone. UC-MAC-05/06 + vitest. Segue table hand-rolled."
+dimensoes: { density: 82, discoverability: 87, speed_to_task: 88, error_recovery: 86, cognitive_load: 84, aesthetic_usability: 82, affordance: 84, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 83, i18n_ptbr: 95, performance_perceived: 84, information_hierarchy: 82, microcopy: 87, internal_consistency: 80, preflight_conformance: 82 }
 gaps:
-  - dim: "Error-recovery"
-    best_of_class: "Linear (modal de confirmacao com undo, nao window.confirm)"
-    fix: "destroy() usa confirm() nativo; trocar por AlertDialog de @/Components/ui"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Internal-consistency"
-    best_of_class: "Shopify (DataTable unica reutilizada)"
-    fix: "Tabela hand-rolled <table> em vez de componente lista compartilhado; alinhar c/ pattern PT-01"
+    best_of_class: "Linear (lista densa com componente de lista compartilhado)"
+    fix: "Tabela <table> hand-rolled; migrar para o componente de lista do PT-01 (DataGrid) mantendo as colunas"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-atendimento-2026-12-06
+  - dim: "Mobile-fit"
+    best_of_class: "Intercom (macros em cards empilhados no mobile)"
+    fix: "Tabela de 6 colunas rola na horizontal abaixo de 640px; empilhar em cards"
+    esforco: medio
+    origin: regrade-ux-atendimento-2026-12-06
+  - dim: "Speed-to-task"
+    best_of_class: "Front (editar a macro clicando na linha)"
+    fix: "Linha inteira abrir a edição + atalho N para nova macro"
+    esforco: baixo
+    origin: regrade-ux-atendimento-2026-12-06

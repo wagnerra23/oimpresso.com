@@ -6,14 +6,14 @@ screen: NfeBrasil/Tributacao/ConfigDefault
 path: resources/js/Pages/NfeBrasil/Tributacao/ConfigDefault.tsx
 archetype: config
 persona: eliana
-nota: 80
+nota: 82
 nivel: "Advanced"
 baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Form de defaults fiscais Nivel 4 muito bom: wizard 'Aplicar pelo regime', toggle CSOSN/CST, mascaras numericas, hints por regime; charter presente. Sem mudanca material desde o baseline — segue perdendo em a11y de erro e cascade discoverability."
-dimensoes: { density: 80, discoverability: 74, speed_to_task: 82, error_recovery: 78, cognitive_load: 80, aesthetic_usability: 82, affordance: 82, brand_confidence: 80, mobile_fit: 76, a11y_wcag: 72, i18n_ptbr: 88, performance_perceived: 82, information_hierarchy: 82, microcopy: 74, internal_consistency: 84, preflight_conformance: 82 }
+source: regrade-ux-fiscal-2026-12-06
+graded_at: "2026-12-06"
+resumo: 'Regrade 2026-12-06 (UX Fiscal): selo ''Nível 4 de 4 · último recurso'' no título com a ordem de prioridade no title; dica do regime, das alíquotas e erros ligados aos campos por aria-describedby/aria-invalid; seletor de código tributário com label e explicação CSOSN × CST. Falta para 97,5: NCM sem explicação para usuário não fiscal e sem busca de NCM.'
+dimensoes: { density: 80, discoverability: 82, speed_to_task: 82, error_recovery: 78, cognitive_load: 80, aesthetic_usability: 82, affordance: 82, brand_confidence: 80, mobile_fit: 76, a11y_wcag: 82, i18n_ptbr: 88, performance_perceived: 82, information_hierarchy: 82, microcopy: 80, internal_consistency: 84, preflight_conformance: 82 }
 gaps:
   - dim: "Discoverability"
     best_of_class: "Bling (mostra onde esse default cai no cascade)"

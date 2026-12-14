@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: comportamento e duravel — "modelo de outra empresa da 404, nao o dado dela" vale em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-09-05"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Editar modelo de aparelho

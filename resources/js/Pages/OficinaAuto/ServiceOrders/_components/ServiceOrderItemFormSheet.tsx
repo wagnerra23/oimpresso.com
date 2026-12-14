@@ -28,6 +28,7 @@ import {
 } from '@/Components/ui/sheet';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
+import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
 import { Label } from '@/Components/ui/label';
 import { PageHeaderPrimary } from '@/Components/PageHeader/PageHeaderPrimary';
 import type { ItemTipo, ServiceOrderItemDto } from './ServiceOrderItemRow';
@@ -51,12 +52,22 @@ function getCsrfToken(): string {
   return meta?.getAttribute('content') ?? '';
 }
 
-function toFloat(value: string): number {
-  if (!value) return 0;
-  // Aceita "1,5" (BR) ou "1.5" — normaliza pra ponto
-  const normalized = value.replace(/\./g, '').replace(',', '.');
-  const n = parseFloat(normalized);
-  return Number.isNaN(n) ? 0 : n;
+/**
+ * Valor vindo do SERVIDOR (cast decimal do Eloquent = string com PONTO: "850.50", "1.000") ou
+ * número do controller. NÃO é texto digitado pt-BR: o `toFloat` antigo tirava todo ponto antes
+ * de ler e transformava "850.50" em 85050 e "1.000" em 1000 — editar um item sem mexer no preço
+ * gravava o valor inflado (provado em tests/js/oficina-item-valor-ptbr.test.tsx, UC-OED-13).
+ */
+function numeroDoServidor(value: number | string | null | undefined): number {
+  if (value === null || value === undefined || value === '') return 0;
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Arredonda no envio (regra mestre de valor: nada de float locale-ambíguo pro servidor). */
+function arredondar(n: number, casas: number): number {
+  const f = 10 ** casas;
+  return Math.round(n * f) / f;
 }
 
 function formatBRL(num: number): string {
@@ -74,8 +85,9 @@ export default function ServiceOrderItemFormSheet({
 
   const [tipo, setTipo] = useState<ItemTipo>('peca');
   const [descricao, setDescricao] = useState('');
-  const [quantidade, setQuantidade] = useState('1');
-  const [valorUnitario, setValorUnitario] = useState('');
+  // Números, não texto: a digitação pt-BR ("1.234,56") é lida pelo NumericInputPtBR do DS.
+  const [quantidade, setQuantidade] = useState<number>(1);
+  const [valorUnitario, setValorUnitario] = useState<number>(0);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -86,21 +98,21 @@ export default function ServiceOrderItemFormSheet({
     if (item) {
       setTipo(item.tipo);
       setDescricao(item.descricao);
-      setQuantidade(String(item.quantidade));
-      setValorUnitario(String(item.valor_unitario));
+      setQuantidade(numeroDoServidor(item.quantidade));
+      setValorUnitario(numeroDoServidor(item.valor_unitario));
       setNotes(item.notes ?? '');
     } else {
       setTipo('peca');
       setDescricao('');
-      setQuantidade('1');
-      setValorUnitario('');
+      setQuantidade(1);
+      setValorUnitario(0);
       setNotes('');
     }
     setFieldErrors({});
   }, [open, item]);
 
   const totalCalculado = useMemo(() => {
-    return toFloat(quantidade) * toFloat(valorUnitario);
+    return quantidade * valorUnitario;
   }, [quantidade, valorUnitario]);
 
   const handleSubmit = useCallback(
@@ -113,8 +125,8 @@ export default function ServiceOrderItemFormSheet({
       const payload = {
         tipo,
         descricao: descricao.trim(),
-        quantidade: toFloat(quantidade),
-        valor_unitario: toFloat(valorUnitario),
+        quantidade: arredondar(quantidade, 3),
+        valor_unitario: arredondar(valorUnitario, 2),
         notes: notes.trim() || null,
       };
 
@@ -258,13 +270,11 @@ export default function ServiceOrderItemFormSheet({
                 <Label htmlFor="item-quantidade" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Quantidade *
                 </Label>
-                <Input
+                <NumericInputPtBR
                   id="item-quantidade"
-                  type="number"
-                  step="0.001"
-                  min="0.001"
+                  precision={3}
                   value={quantidade}
-                  onChange={(e) => setQuantidade(e.target.value)}
+                  onChange={setQuantidade}
                   required
                   className="mt-1 tabular-nums"
                 />
@@ -276,13 +286,11 @@ export default function ServiceOrderItemFormSheet({
                 <Label htmlFor="item-valor-unitario" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Valor unit. (R$) *
                 </Label>
-                <Input
+                <NumericInputPtBR
                   id="item-valor-unitario"
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  precision={2}
                   value={valorUnitario}
-                  onChange={(e) => setValorUnitario(e.target.value)}
+                  onChange={setValorUnitario}
                   placeholder="0,00"
                   required
                   className="mt-1 tabular-nums"

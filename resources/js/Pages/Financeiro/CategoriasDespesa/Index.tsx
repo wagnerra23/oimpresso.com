@@ -29,7 +29,7 @@ import DataTable from '@/Components/shared/DataTable';
 import EmptyState from '@/Components/shared/EmptyState';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Inline, Stack } from '@/Components/layout';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 
 export interface Categoria { id: number; nome: string; codigo: string | null; pai: number | null }
 interface Props { categorias?: Categoria[] }
@@ -103,9 +103,10 @@ function CategoriasDespesaIndex({ categorias }: Props) {
   return (
     <div className="fin-curadoria">
       <div data-contract="cabecalho">
-        <PageHeader title="Categorias de despesa" subtitle={<>Categorias e subcategorias que classificam as despesas</>}>
+        <PageHeader title="Categorias de despesa" subtitle={<>Categorias e subcategorias que classificam as despesas</>}
+          below={<FinanceiroAbas active="categorias-despesa" />}
+        >
           <Inline className="ml-auto flex-shrink-0">
-            <FinanceiroSubNav active="categorias-despesa" hidePrimary />
             <PageHeaderPrimary label="Nova categoria" onClick={() => setEdicao({ nome: '', codigo: '', sub: false, pai: '' })} />
           </Inline>
         </PageHeader>

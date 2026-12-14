@@ -26,6 +26,8 @@ export type ClienteDaBusca = {
   selling_price_group_id?: number | string | null;
   sinal_minimo_pct?: number | string | null;
   contact_id?: string | null;
+  /** `contacts.balance`: crédito do cliente (saldo de Adiantamento), não dívida. */
+  balance?: number | string | null;
 };
 
 /** O cliente da venda gravando: o cadastro para a tela e o que vai no payload. */
@@ -37,6 +39,8 @@ export type ClienteDaGravacao = {
   grupoPrecoId: number | null;
   /** `contacts.sinal_minimo_pct` — o Create preenche a venda com ele; '' = sem sinal. */
   sinal: string;
+  /** Crédito do cliente (saldo de Adiantamento, vale-troca); 0 = sem crédito (UC-V3ADI-01). */
+  credito: number;
 };
 
 const vazio = (v: unknown): boolean => v === null || v === undefined || String(v).trim() === '';
@@ -84,6 +88,10 @@ export function clienteDaBusca(c: ClienteDaBusca): ClienteDaGravacao {
     prazo: { numero: vazio(c.pay_term_number) ? null : c.pay_term_number ?? null, tipo },
     grupoPrecoId: temTabela ? grupo : null,
     sinal: vazio(c.sinal_minimo_pct) ? '' : String(Number(c.sinal_minimo_pct)),
+    credito: (() => {
+      const n = Number.parseFloat(String(c.balance ?? ''));
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    })(),
   };
 }
 

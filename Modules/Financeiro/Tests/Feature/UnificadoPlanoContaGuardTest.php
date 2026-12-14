@@ -245,6 +245,7 @@ it('GUARD G5: Edit rejeita plano de tipo incompatível com título (receber + de
 
     $planoDespesa = guardCreatePlano($business->id, '5.1.99.G5', 'despesa');
     $titulo = guardCreateTitulo($business->id, $user->id, 'receber');
+    $planoAntes = $titulo->plano_conta_id; // D4: nasce com a conta "a classificar"
 
     $response = $this->actingAs($user)->put("/financeiro/unificado/{$titulo->id}", [
         'cliente_descricao' => $titulo->cliente_descricao,
@@ -262,7 +263,8 @@ it('GUARD G5: Edit rejeita plano de tipo incompatível com título (receber + de
 
     expect($response->status())->toBe(422);
     $titulo->refresh();
-    expect($titulo->plano_conta_id)->toBeNull();
+    expect($titulo->plano_conta_id)->toBe($planoAntes);
+    expect($titulo->plano_conta_id)->not->toBe($planoDespesa->id);
 
     guardCleanupTitulo($titulo);
     $planoDespesa->forceDelete();
@@ -326,6 +328,7 @@ it('GUARD G7: PlanoConta cross-tenant rejeitado em Update + Store', function () 
 
     $planoCrossTenant = guardCreatePlano($otherBizId, '3.1.01.XT7', 'receita');
     $titulo = guardCreateTitulo($business->id, $user->id, 'receber');
+    $planoAntes = $titulo->plano_conta_id; // D4: nasce com a conta "a classificar"
 
     // Update — deve rejeitar (302 com errors OU 422)
     $resp1 = $this->actingAs($user)->put("/financeiro/unificado/{$titulo->id}", [
@@ -347,7 +350,8 @@ it('GUARD G7: PlanoConta cross-tenant rejeitado em Update + Store', function () 
 
     // Cleanup antes do skip-check
     $titulo->refresh();
-    expect($titulo->plano_conta_id)->toBeNull('Update aceitou plano cross-tenant — VIOLAÇÃO TIER 0');
+    expect($titulo->plano_conta_id)->toBe($planoAntes, 'Update mudou o plano numa edição recusada');
+    expect($titulo->plano_conta_id)->not->toBe($planoCrossTenant->id, 'Update aceitou plano cross-tenant — VIOLAÇÃO TIER 0');
 
     $created = Titulo::where('business_id', $business->id)
         ->where('cliente_descricao', 'GUARD G7 store cross-tenant')

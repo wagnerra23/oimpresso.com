@@ -40,7 +40,7 @@ declare(strict_types=1);
  *    `Model::delete()` (override em runtime — DomainException). Purge real
  *    fica reservada a job superadmin com `withoutGlobalScopes` documentado.
  *  - `activity_log` (LogsActivity em Titulo/CaixaMovimento/ContaBancaria/
- *    BoletoRemessa/TituloBaixa — D7.b Wave 14) é AUDITORIA — NUNCA purgada
+ *    TituloBaixa — D7.b Wave 14) é AUDITORIA — NUNCA purgada
  *    junto com o dado-fonte. Tem janela própria de 10 anos (CC Art. 206).
  *
  * **Status atual (2026-05-16):** declaração canônica + base pra auditoria
@@ -90,26 +90,6 @@ return [
         'pii_fields' => ['cliente_descricao', 'observacoes'],
         'preserve_fields' => ['valor_total', 'valor_aberto', 'status', 'business_id'],
         'legal_basis' => 'CTN Art. 195 (5 anos prescrição tributária) + CC Art. 206 §3 V (cobrança líquida 5 anos)',
-        'strategy' => 'anonymize',
-    ],
-
-    /**
-     * Boletos (`fin_boleto_remessas`) — PDFs gerados / payload CNAB / linha
-     * digitável. PDF/CNAB têm vida útil curta pós-pagamento.
-     *
-     * Base: Lei 5.474/68 Art. 18 (duplicatas 3 anos) + buffer operacional.
-     * 730d = 2 anos cobre disputa típica + janela contestação cliente.
-     *
-     * NOTA: registro `fin_titulos` permanece 1825d (prescrição maior);
-     * boletos são "cópia operacional" — podem ser regenerados a partir
-     * do Titulo se necessário.
-     */
-    'boletos' => [
-        'days' => env('FINANCEIRO_RETENTION_BOLETOS_DAYS', 730),
-        'tables' => ['fin_boleto_remessas'],
-        'pii_fields' => ['linha_digitavel', 'codigo_barras', 'nosso_numero', 'pdf_path'],
-        'preserve_fields' => ['titulo_id', 'business_id', 'status', 'valor_total', 'vencimento'],
-        'legal_basis' => 'Lei 5.474/68 Art. 18 (duplicatas 3 anos) — boleto = cópia operacional do titulo',
         'strategy' => 'anonymize',
     ],
 

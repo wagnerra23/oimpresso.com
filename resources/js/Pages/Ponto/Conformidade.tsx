@@ -144,12 +144,12 @@ export default function Conformidade({ mes, painel }: Props) {
             <table className="w-full text-sm">
               <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                 <tr>
-                  <th className="text-left p-3 font-medium">Colaborador</th>
-                  <th className="text-left p-3 font-medium">Dia</th>
-                  <th className="text-left p-3 font-medium">Apurado</th>
-                  <th className="text-left p-3 font-medium">Limite</th>
-                  <th className="text-left p-3 font-medium">Detalhe</th>
-                  <th className="text-right p-3 font-medium">Ação</th>
+                  <th scope="col" className="text-left p-3 font-medium">Colaborador</th>
+                  <th scope="col" className="text-left p-3 font-medium">Dia</th>
+                  <th scope="col" className="text-left p-3 font-medium">Apurado</th>
+                  <th scope="col" className="text-left p-3 font-medium">Limite</th>
+                  <th scope="col" className="text-left p-3 font-medium">Detalhe</th>
+                  <th scope="col" className="text-right p-3 font-medium">Ação</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -176,8 +176,8 @@ export default function Conformidade({ mes, painel }: Props) {
                     <td className="p-3 text-xs text-muted-foreground">{c.detalhe}</td>
                     <td className="p-3 text-right">
                       <Button size="sm" variant="outline" asChild>
-                        <Link href={`/ponto/espelho/${c.colaborador_id}?mes=${mes}`} className="text-xs gap-1">
-                          Ver espelho <ArrowRight size={12} />
+                        <Link href={`/ponto/espelho/${c.colaborador_id}?mes=${mes}`} aria-label={`Ver espelho de ${c.nome}`} className="text-xs gap-1">
+                          Ver espelho <ArrowRight size={12} aria-hidden />
                         </Link>
                       </Button>
                     </td>

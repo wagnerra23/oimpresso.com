@@ -20,7 +20,7 @@ final class SemCobrancaDoApp implements CobrancaDoApp
         throw new FalhaCobranca('sem_configuracao');
     }
 
-    public function cancelar(int $businessId, int $cobrancaId): void
+    public function cancelar(int $businessId, int $cobrancaId, string $motivo = 'Cancelada pelo app', ?int $userId = null): void
     {
         throw new FalhaCobranca('sem_configuracao');
     }

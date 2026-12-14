@@ -28,8 +28,17 @@ it('UC-CTB-01 · index responde 200 e nao quebra em accounts account type', func
     $payload = json_decode($response->getContent(), true);
     $this->assertIsArray($payload);
     $this->assertArrayHasKey('props', $payload);
-    $this->assertArrayHasKey('accounts', $payload['props']);
     $this->assertArrayHasKey('bancos_suportados', $payload['props']);
+    // A lista é adiada (Inertia::defer): no 1º render ela é anunciada em deferredProps, não vem nos props.
+    $adiadas = collect($payload['deferredProps'] ?? [])->flatten()->all();
+    $this->assertContains('accounts', $adiadas);
+
+    // O 2º pedido (o que o navegador faz para buscar a prop adiada) responde 200 e traz a lista.
+    $parcial = $this->inertiaDeferredGet('/financeiro/contas-bancarias', 'Financeiro/ContasBancarias/Index', ['accounts', 'tipos_conta']);
+    $parcial->assertStatus(200);
+    $props = json_decode($parcial->getContent(), true)['props'] ?? [];
+    $this->assertArrayHasKey('accounts', $props);
+    $this->assertArrayHasKey('tipos_conta', $props);
 
 });
 
@@ -40,7 +49,8 @@ it('resposta nao inclui coluna removida account type', function () {
         'created_by' => $this->admin->id, 'is_closed' => 0, 'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    $response = $this->inertiaGet('/financeiro/contas-bancarias');
+    // A lista é adiada (Inertia::defer): lida pelo partial reload, como o navegador faz.
+    $response = $this->inertiaDeferredGet('/financeiro/contas-bancarias', 'Financeiro/ContasBancarias/Index', ['accounts']);
     \Illuminate\Support\Facades\DB::table('accounts')->where('id', $accountId)->delete();
     $response->assertStatus(200);
 

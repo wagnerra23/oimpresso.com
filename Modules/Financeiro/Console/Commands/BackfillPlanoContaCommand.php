@@ -6,6 +6,7 @@ namespace Modules\Financeiro\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Services\ContaAClassificar;
 
 /**
  * Backfill plano_conta_id em fin_titulos NULL.
@@ -39,11 +40,6 @@ class BackfillPlanoContaCommand extends Command
 
     protected $description = 'Backfill plano_conta_id em fin_titulos NULL (DRE depende disso)';
 
-    private const CODIGO_RECEITA_ACL = '3.1.01.999';
-    private const NOME_RECEITA_ACL = 'Vendas (a classificar)';
-    private const CODIGO_DESPESA_ACL = '5.1.99.999';
-    private const NOME_DESPESA_ACL = 'Despesas (a classificar)';
-
     public function handle(): int
     {
         $businessId = (int) $this->option('business');
@@ -57,25 +53,13 @@ class BackfillPlanoContaCommand extends Command
         $this->info(($dry ? '[DRY-RUN] ' : '') . "Backfill plano_conta_id em business={$businessId}");
 
         // 1) Garantir/criar contas "(a classificar)"
-        $receitaId = $this->ensureConta(
-            $businessId,
-            self::CODIGO_RECEITA_ACL,
-            self::NOME_RECEITA_ACL,
-            'receita',
-            'credito',
-            '3.1.01', // parent_codigo (RECEITA OPERACIONAL > Receita Bruta de Vendas)
-            $dry
-        );
-
-        $despesaId = $this->ensureConta(
-            $businessId,
-            self::CODIGO_DESPESA_ACL,
-            self::NOME_DESPESA_ACL,
-            'despesa',
-            'debito',
-            '5.1', // parent_codigo (DESPESAS OPERACIONAIS)
-            $dry
-        );
+        // Fonte única das contas "a classificar" (ADR 0482 D4) — a mesma que o Titulo::creating usa.
+        $receitaId = $dry
+            ? (ContaAClassificar::existente($businessId, ContaAClassificar::CODIGO_RECEITA) ?? 0)
+            : ContaAClassificar::idParaTitulo($businessId, 'receber');
+        $despesaId = $dry
+            ? (ContaAClassificar::existente($businessId, ContaAClassificar::CODIGO_DESPESA) ?? 0)
+            : ContaAClassificar::idParaTitulo($businessId, 'pagar');
 
         if ($dry) {
             $this->line("  → receita conta ID seria criada (ou existe): {$receitaId}");
@@ -133,56 +117,5 @@ class BackfillPlanoContaCommand extends Command
         $this->info("  Eliana pode reatribuir plano correto via UI (/financeiro/plano-contas) ou query SQL.");
 
         return self::SUCCESS;
-    }
-
-    /**
-     * Cria conta no fin_planos_conta se não existir. Retorna o id.
-     * Idempotente: re-roda devolve o mesmo id.
-     */
-    private function ensureConta(
-        int $businessId,
-        string $codigo,
-        string $nome,
-        string $tipo,
-        string $natureza,
-        string $parentCodigo,
-        bool $dry
-    ): int {
-        $existing = DB::table('fin_planos_conta')
-            ->where('business_id', $businessId)
-            ->where('codigo', $codigo)
-            ->value('id');
-
-        if ($existing) {
-            return (int) $existing;
-        }
-
-        if ($dry) {
-            return 0;
-        }
-
-        $parentId = DB::table('fin_planos_conta')
-            ->where('business_id', $businessId)
-            ->where('codigo', $parentCodigo)
-            ->value('id');
-
-        $id = DB::table('fin_planos_conta')->insertGetId([
-            'business_id'       => $businessId,
-            'codigo'            => $codigo,
-            'nome'              => $nome,
-            'tipo'              => $tipo,
-            'nivel'             => 4,
-            'parent_id'         => $parentId,
-            'natureza'          => $natureza,
-            'aceita_lancamento' => true,
-            'protegido'         => false,
-            'ativo'             => true,
-            'created_at'        => now(),
-            'updated_at'        => now(),
-        ]);
-
-        $this->line("  + Conta criada: {$codigo} \"{$nome}\" (id={$id}, business_id={$businessId})");
-
-        return (int) $id;
     }
 }

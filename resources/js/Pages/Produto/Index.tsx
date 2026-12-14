@@ -562,7 +562,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
             </Deferred>
           </div>
 
-          <FiltrosListaProdutos filtros={filtros} opcoes={opcoes} woocommerce={contexto.woocommerce} naturezaFiscal={contexto.natureza_fiscal === true} emiteNota={contexto.emite_nota === true} usos={contexto.usos ?? []} aplicar={ir} container={cockpit} />
+          <FiltrosListaProdutos filtros={filtros} opcoes={opcoes} woocommerce={contexto.woocommerce} naturezaFiscal={contexto.natureza_fiscal === true} emiteNota={contexto.emite_nota === true} usos={contexto.usos ?? []} aplicar={ir} container={cockpit} adaptarAltura />
 
           <section
             className="pb-widget"

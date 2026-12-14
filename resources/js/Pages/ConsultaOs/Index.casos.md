@@ -6,7 +6,7 @@ tecnica: Caso de uso = o que o cliente final faz + critério de aceite verificá
 por_que: é a única tela do ERP que fala com o cliente final sem login — o que ela expõe e o que ela recusa não pode mudar sem alguém ver.
 owner: wagner
 related_us: [US-CONSULTA-001, US-CONSULTA-004]
-last_run: "2026-11-17"
+last_run: "2026-12-06"
 last_run_ci: "2026-11-17: ci.yml run 44088901109 (PHP / Pest (Unit)) — ConsultaOsIndexContratoTest 11 passed · 0 skipped · 75 assertions; verticais-pest run 44088901247 — ClienteAcompanhaStatusContratoTest 5 passed · 0 skipped · 34 assertions; modules-pest run 44082879187 (Pest Repair) — UC-COS-14"
 ---
 

@@ -34,6 +34,7 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
+import { useConfirmar } from './_components/ConfirmarAcao';
 import { dataBR, nomeCurto, ondeFica, ordinal, rotuloContato, varianteContato, type EntidadeFicha } from './_components/entidades';
 
 type Aba = 'dados' | 'pesquisa' | 'documentos' | 'contatos' | 'ativar';
@@ -229,9 +230,20 @@ function ProximoPasso({ e, onClose }: { e: EntidadeFicha; onClose: () => void })
 
 function Oportunidades({ e, situacoes, podeEditar }: { e: EntidadeFicha; situacoes: Record<string, string>; podeEditar: boolean }) {
   const form = useForm({ titulo: '', detalhe: '', situacao: 'a_avaliar' });
-  const tirar = (id?: string) => { if (id && window.confirm('Tirar esta oportunidade da lista?')) router.delete(`/associacoes/mapa/${e.id}/oportunidades/${id}`, { preserveScroll: true }); };
+  const [pedirConfirmacao, dialogoConfirmacao] = useConfirmar();
+  const tirar = (id?: string) => {
+    if (!id) return;
+    pedirConfirmacao({
+      titulo: 'Tirar esta oportunidade da lista?',
+      descricao: 'Ela deixa de aparecer na ficha da entidade. Se precisar dela de novo, anote outra vez.',
+      rotulo: 'Tirar da lista',
+      destrutiva: true,
+      aoConfirmar: () => router.delete(`/associacoes/mapa/${e.id}/oportunidades/${id}`, { preserveScroll: true }),
+    });
+  };
   return (
     <Stack gap={3}>
+      {dialogoConfirmacao}
       {e.oportunidades.length === 0
         ? <Text size="sm" tone="muted">Nenhuma oportunidade anotada. Emenda de vereador, edital estadual, parceria com a UBS…</Text>
         : (
@@ -516,9 +528,17 @@ function AbaPesquisa({ entidade: e, niveis, utilidadePublica, cadastroEstadual, 
 function AbaDocumentos({ entidade: e, podeEditar }: Props) {
   const form = useForm({ nome: '', url: '', tipo: '', validade: '' });
   const enviar = (ev: FormEvent) => { ev.preventDefault(); form.post(`/associacoes/mapa/${e.id}/documentos`, { preserveScroll: true, onSuccess: () => form.reset() }); };
-  const tirar = (doc: string) => { if (window.confirm('Tirar este documento da lista? O arquivo no link não é apagado.')) router.delete(`/associacoes/mapa/${e.id}/documentos/${doc}`, { preserveScroll: true }); };
+  const [pedirConfirmacao, dialogoConfirmacao] = useConfirmar();
+  const tirar = (doc: string) => pedirConfirmacao({
+    titulo: 'Tirar este documento da lista?',
+    descricao: 'O arquivo no link não é apagado; só deixa de aparecer aqui.',
+    rotulo: 'Tirar da lista',
+    destrutiva: true,
+    aoConfirmar: () => router.delete(`/associacoes/mapa/${e.id}/documentos/${doc}`, { preserveScroll: true }),
+  });
   return (
     <Grid cols={3} gap={4} className="items-start p-4">
+      {dialogoConfirmacao}
       <Card className="col-span-3 p-0 lg:col-span-2" data-contract="documentos">
         {e.documentos.length === 0 ? (
           <EmptyState icon="folder-open" title="Nenhum documento anexado" description="Estatuto, ata, cartão CNPJ e certidões: cole o link (Drive, site da associação, Receita)." />

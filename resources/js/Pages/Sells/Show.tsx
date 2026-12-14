@@ -8,7 +8,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   CreditCard,
@@ -37,6 +37,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
 import VdNextActionPanel from './_components/VdNextActionPanel';
 import FsmActionPanel from './_components/FsmActionPanel';
@@ -200,9 +209,10 @@ const PAYMENT_STATUS_LABEL: Record<string, string> = {
 };
 
 const PAYMENT_STATUS_TONE: Record<string, string> = {
-  paid: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300',
-  due: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300',
-  partial: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300',
+  // Tokens de estado do DS (pares -soft/-fg já carregam claro+escuro), mesmos do `badge.tsx`.
+  paid: 'bg-success-soft text-success-fg border-success/20',
+  due: 'bg-warning-soft text-warning-fg border-warning/20',
+  partial: 'bg-info-soft text-info-fg border-info/20',
 };
 
 const PAYMENT_METHOD_LABEL: Record<string, string> = {
@@ -249,6 +259,7 @@ export default function SellsShow(props: SellsShowPageProps) {
   const { headline, urls, permissions, journey } = props;
   const [isPrinting, setIsPrinting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   // KB-9.75 P0 gaps #2/#3 — emit modals abertos via VdNextActionPanel gate.
   const [emitModalKind, setEmitModalKind] = useState<'nfe' | 'nfse' | null>(null);
   // KB-9.75 P2 gaps #8/#9 — printMode controla render dos overlays Cowork (Recibo 80mm + Orçamento A4)
@@ -277,6 +288,8 @@ export default function SellsShow(props: SellsShowPageProps) {
   // Render via iframe oculto + CSS legacy (Bootstrap 3 + .print_section) — pattern equivale
   // ao legacy public/js/app.js:1656 (a.print-invoice → __print_receipt). 3 modos do legacy
   // sale_pos/show.blade.php:413/416 (invoice / packing_slip / delivery_note).
+  // Ref para o "Tentar de novo" do toast chamar a versão atual (o callback muda com isPrinting).
+  const handlePrintRef = useRef<((mode?: PrintSaleMode) => Promise<void>) | null>(null);
   const handlePrint = useCallback(
     async (mode: PrintSaleMode = 'invoice') => {
       if (!permissions.print || isPrinting) return;
@@ -285,13 +298,18 @@ export default function SellsShow(props: SellsShowPageProps) {
         await printSaleReceipt({ printUrl: urls.print, invoiceNo: headline.invoice_no, mode });
       } catch (err) {
         console.error('Falha ao imprimir venda', err);
-        window.alert(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+        // Toast com o motivo e a saída (tentar de novo), em vez do alert nativo que trava a tela.
+        toast.error(
+          `Não foi possível imprimir a venda #${headline.invoice_no}: ${err instanceof Error ? err.message : 'erro ao gerar o recibo.'}`,
+          { action: { label: 'Tentar de novo', onClick: () => { void handlePrintRef.current?.(mode); } } },
+        );
       } finally {
         setIsPrinting(false);
       }
     },
     [headline.invoice_no, isPrinting, permissions.print, urls.print],
   );
+  handlePrintRef.current = handlePrint;
 
   // KB-9.75 Cowork P2 gaps #8/#9 — abrir overlay print-only (não usa rota /sells/{id}/print legacy)
   const handleCoworkPrint = useCallback((mode: Exclude<CoworkPrintMode, null>) => {
@@ -305,10 +323,8 @@ export default function SellsShow(props: SellsShowPageProps) {
   // Mesmo padrão fetch+CSRF de FsmActionPanel. On success volta pra listagem (/sells).
   const handleDelete = useCallback(async () => {
     if (!permissions.delete || isDeleting) return;
-    const ok = window.confirm(
-      `Excluir a venda #${headline.invoice_no}? Esta ação não pode ser desfeita.`,
-    );
-    if (!ok) return;
+    // A confirmação agora é o AlertDialog (botão Excluir → confirmarExclusao=true); o
+    // window.confirm nativo não dizia o que some nem seguia o tema.
     setIsDeleting(true);
     try {
       const csrf = getCsrfToken();
@@ -332,8 +348,9 @@ export default function SellsShow(props: SellsShowPageProps) {
       toast.error(e instanceof Error ? e.message : 'Erro ao excluir a venda.');
     } finally {
       setIsDeleting(false);
+      setConfirmarExclusao(false);
     }
-  }, [permissions.delete, isDeleting, headline.invoice_no, urls.destroy, urls.back]);
+  }, [permissions.delete, isDeleting, urls.destroy, urls.back]);
 
   // Atalhos teclado E (edit) + P (print) + ? (cheat-sheet KB-9.75 gap #12) + Esc (back/close).
   // Quando cheatOpen, todos os outros atalhos ficam suprimidos — o próprio
@@ -447,7 +464,7 @@ export default function SellsShow(props: SellsShowPageProps) {
               <Button
                 variant="destructive"
                 size="sm"
-                onClick={handleDelete}
+                onClick={() => setConfirmarExclusao(true)}
                 disabled={isDeleting}
               >
                 <Trash2 className="h-4 w-4 mr-2" />
@@ -675,6 +692,29 @@ export default function SellsShow(props: SellsShowPageProps) {
         onClose={() => setEmitModalKind(null)}
         onSuccess={() => router.reload({ only: ['detail', 'headline'] })}
       />
+
+      <AlertDialog
+        open={confirmarExclusao}
+        onOpenChange={(aberto) => {
+          if (!aberto && !isDeleting) setConfirmarExclusao(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir a venda #{headline.invoice_no}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A venda sai da lista e não dá para desfazer. Se o servidor recusar a exclusão,
+              o motivo aparece num aviso.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
+              {isDeleting ? 'Excluindo…' : 'Excluir venda'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* KB-9.75 Cowork P2 gaps #8/#9 — overlays print-only.
           Wrapper `sells-cowork` aplica os tokens CSS canon (`.sells-cowork .vd-receipt-paper`).

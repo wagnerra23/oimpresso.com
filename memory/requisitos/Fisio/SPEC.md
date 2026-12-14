@@ -29,9 +29,11 @@ related_adrs:
 
 ### US-FISIO-001 · Trio SDD da F1 e US no SPEC — **P0**
 
-**Implementado em:** _pendente_ — o trio está em `memory/requisitos/Fisio/features/f1-constancia/` e `npm run feature:lint:check` sai sem erro (2026-10-19), mas nenhum teste declara `@covers-us US-FISIO-001`; por ser documento, a âncora fecha junto com a US-FISIO-012
+**Implementado em:** `memory/requisitos/Fisio/features/f1-constancia/requirements.md` · `memory/requisitos/Fisio/features/f1-constancia/plan.md` · `memory/requisitos/Fisio/features/f1-constancia/tasks.md` · verificado@b5fcc98 (2026-12-08) — o trio liga as US-FISIO-001..012 e passa no `feature-lint`; prova em `scripts/governance/fisio-f1-loop.test.mjs` (roda o lint real sobre a pasta, com controle de trio quebrado)
 
-> owner: wagner · priority: p0 · estimate: 2h · status: doing · type: story
+**Testado em:** `scripts/governance/fisio-f1-loop.test.mjs`
+
+> owner: wagner · priority: p0 · estimate: 2h · status: done · type: story
 > `npm run sdd:init -- Fisio/f1-constancia --us US-FISIO-001 ...` e `feature-lint --check` verde. Concilia os 4 ajustes do HANDOFF (XP por config, justificativa de contraindicação, busca na F1 condicionada, WhatsApp pelo `ChannelDriverFactory`).
 
 **DoD:** trio `requirements.md` · `plan.md` · `tasks.md` em `features/f1-constancia/` com as US-FISIO-001..012 ligadas, e `npm run feature:lint:check` sem erro.
@@ -164,10 +166,14 @@ Implementado em `Modules/Fisio/Http/Controllers/ResponsavelController.php` · `M
 
 ### US-FISIO-012 · Fecha o loop da F1 — **P1**
 
-**Implementado em:** _pendente_ — em 2026-12-01 a US-FISIO-011 tem âncora (verificado@f61dc8d) e 002 a 010 já tinham; falta a âncora da US-FISIO-001 (trio da F1, documento, sem `@covers-us`), que fecha junto com esta. O texto literal das versões BR é conteúdo (config), não bloqueia o código.
+**Implementado em:** `memory/requisitos/Fisio/SPEC.md` (âncoras das US-FISIO-001..011) · `scripts/governance/fisio-f1-loop.test.mjs` · verificado@b5fcc98 (2026-12-08) — as 12 US da F1 com âncora fechada; o teste lê cada âncora do SPEC e reprova se alguma voltar a `_pendente_`. O texto literal das versões BR é conteúdo (config), não bloqueia o código.
 
-> owner: wagner · priority: p1 · estimate: 1h · status: doing · type: story
+**Testado em:** `scripts/governance/fisio-f1-loop.test.mjs`
+
+> owner: wagner · priority: p1 · estimate: 1h · status: done · type: story
 > blocked_by: US-FISIO-001. Âncoras `Implementado em:` com `verificado@sha7` (ADR 0273).
+
+**DoD:** as US-FISIO-001..012 da F1 com `**Implementado em:**` fechada no SPEC (nenhuma em `_pendente_`) e ao menos uma com `verificado@sha7`; o teste lê cada âncora e reprova se alguma reabrir.
 
 ## User Stories — Lote 5 · entrada (canvas Prescreve Pro, 2026-11-04)
 
@@ -624,7 +630,7 @@ Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada 
 - marcos: T0 = primeira resposta; T4 = mais perto de 28 dias (21 a 35); T12 = mais perto de 84 dias (70 a 98); sem resposta na janela, o marco fica vazio;
 - só números, sem "melhorou" nem faixa de gravidade (ADR 0437 §5).
 
-**Pendência (licença):** a licença da TSK-17 e da versão brasileira (Siqueira et al. 2007) para software comercial **não está confirmada**. O motor de pontuação está pronto; o instrumento fica atrás de `fisio.instrumentos_liberados` (ligado só em local, staging e testes) e o texto dos itens não vem no produto — a clínica cola o texto conferido (`texto_pendente`). Liberar em produção = PR na chave, depois da licença. O FIQR segue com a pendência da Mapi Research Trust (P-01).
+**Licença:** a licença da TSK-17 e da versão brasileira (Siqueira et al. 2007) para software comercial **foi obtida** (decisão [W] 2026-12-08); até essa data estava pendente. O motor de pontuação está pronto; o instrumento fica atrás de `fisio.instrumentos_liberados` (ligado só em local, staging e testes) e o texto dos itens não vem no produto — a clínica cola o texto conferido (`texto_pendente`). Liberar em produção = PR na chave, agora destravado pela licença. A licença do FIQR também foi obtida na mesma decisão.
 
 ### US-FISIO-081 · Prontuário da Res. COFFITO 414/2012 com diagnóstico cinesiológico e CIF — **P0**
 

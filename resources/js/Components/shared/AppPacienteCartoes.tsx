@@ -4,12 +4,67 @@
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { Inline, Stack } from '@/Components/layout';
 
+export interface ItemDoCartao {
+  rotulo: string;
+  valor: string | null;
+  tom: 'pos' | 'neg' | null;
+  /** Tela que a linha abre (a mesma porta do app: o token do núcleo). */
+  href?: string | null;
+}
+
+function ValorDoItem({ i }: { i: ItemDoCartao }) {
+  if (i.valor === null) return null;
+  const classe = i.tom === 'neg'
+    ? 'rounded-full bg-destructive/10 px-3 py-0.5 text-base font-semibold text-destructive'
+    : i.tom === 'pos'
+      ? 'rounded-full bg-success/10 px-3 py-0.5 text-base font-semibold text-success-fg'
+      : 'text-base font-semibold';
+  return <span className={classe}>{i.valor}</span>;
+}
+
 export interface CartaoExtensao {
   chave: string;
   titulo: string;
   descricao: string;
-  href: string;
+  href: string | null;
   alerta: boolean;
+  /** De quem vem o cartão (a clínica, a associação), em cima do conteúdo (ADR 0488 D2). */
+  origem?: string;
+  /** Linhas curtas dentro do cartão; quando vêm, substituem a descrição. */
+  itens?: ItemDoCartao[];
+}
+
+/** Cartão com origem e linhas (ADR 0488 D2, protótipo aprovado em 2026-12-04): um por origem. */
+function CartaoComItens({ c }: { c: CartaoExtensao }) {
+  return (
+    <Stack asChild gap={1} className="rounded-lg border border-border bg-card px-4 py-3">
+    <section aria-label={c.origem ?? c.titulo} data-contract={`fisio-portal-extensao-${c.chave}`}>
+      <span className="text-base font-semibold text-muted-foreground">{c.origem ?? c.titulo}</span>
+      <Stack asChild gap={0} className="divide-y divide-border">
+      <ul>
+        {(c.itens ?? []).map((i) => (
+          <li key={i.rotulo}>
+            {i.href ? (
+              <Inline asChild gap={3} align="center" justify="between" className="min-h-11">
+                <a href={i.href}>
+                  <span>{i.rotulo}</span>
+                  <Inline asChild gap={1} align="center">
+                    <span><ValorDoItem i={i} /><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
+                  </Inline>
+                </a>
+              </Inline>
+            ) : (
+              <Inline asChild gap={3} align="center" justify="between" className="min-h-11">
+                <span><span>{i.rotulo}</span><ValorDoItem i={i} /></span>
+              </Inline>
+            )}
+          </li>
+        ))}
+      </ul>
+      </Stack>
+    </section>
+    </Stack>
+  );
 }
 
 export function OutrosCuidados({ cartoes }: { cartoes: CartaoExtensao[] }) {
@@ -18,7 +73,9 @@ export function OutrosCuidados({ cartoes }: { cartoes: CartaoExtensao[] }) {
   return (
     <Stack gap={2} asChild>
     <section aria-label="Outros cuidados da sua equipe" data-contract="fisio-portal-extensoes">
-      {cartoes.map((c) => (
+      {cartoes.map((c) => (c.itens && c.itens.length > 0) || c.href === null ? (
+        <CartaoComItens key={c.chave} c={c} />
+      ) : (
         <Inline key={c.chave} gap={3} asChild>
         <a
           href={c.href}

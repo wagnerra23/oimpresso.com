@@ -46,6 +46,62 @@ return [
     // ligar é decisão do dono (manda e-mail para fora). O comando à mão roda sempre.
     'envio_xml_contador_enabled' => env('NFEBRASIL_ENVIO_XML_CONTADOR', false),
 
+    // Onda 2 Devolução V3.2 (ADR 0465) · NF-e de devolução de venda. Ficam aqui, e não em
+    // Modules/NfeBrasil/Config, porque env() só vale em config/ com o cache de config (Larastan).
+    /**
+     * Onda 2 Devolução V3.2 · devolução de venda feita com NFC-e (modelo 65): a NF-e 55 de entrada
+     * referencia a NFC-e. Desligada por padrão, mesmo com `nfebrasil.devolucao_pela_venda` ligada: em SC, quem é credenciado
+     * na NFC-e emite essa nota pelo PAF-NFC-e (RICMS/SC Anexo 11, art. 94, §8º). O [W] liga depois
+     * de confirmar que o oimpresso é o PAF credenciado do cliente e de testar em homologação.
+     */
+    'devolucao_nfce' => env('NFEBRASIL_DEVOLUCAO_NFCE', false),
+
+    /**
+     * Onda 2 · onde a NF-e de devolução referencia a nota de origem. `item` (padrão): grupo
+     * det/DFeReferenciado em cada item (NT 2025.002-RTC VC02-14; em produção desde 16/11/2026, a SEFAZ
+     * rejeita com 321 "[nItem:N]" a devolução só com a referência no cabeçalho). `cabecalho`: o
+     * NFref/refNFe de antes. Nunca os dois (rejeição 1010).
+     */
+    'devolucao_referencia' => env('NFEBRASIL_DEVOLUCAO_REFERENCIA', 'item'),
+
+    /**
+     * Onda 2 · PIS/COFINS da NF-e de devolução (CST de ENTRADA). `credito` (padrão): item que pagou
+     * PIS/COFINS na venda volta com CST 50 e a fração da base, da alíquota e do valor; o resto, CST
+     * 98 zerado. `sem_credito`: tudo CST 98 zerado (empresa no regime cumulativo, que só exclui a
+     * devolução da receita). [VAR] validar com o contador antes de ligar a emissão.
+     */
+    'devolucao_pis_cofins' => env('NFEBRASIL_DEVOLUCAO_PIS_COFINS', 'credito'),
+
+    /**
+     * Onda 4 Devolução V3.2 · "Abater" com Nota de Crédito (finNFe 5, tpNFCredito 04 · redução de
+     * valores, NT 2025.002-RTC v1.52). DESLIGADA: venda com NF-e 55 autorizada não pode abater até o
+     * contador e o [W] validarem a nota em homologação (decisão do Luiz em 2026-12-08: a nota sai
+     * sem ICMS/PIS/COFINS, com valor + IBS/CBS proporcionais; CFOP espelho da devolução [VAR]).
+     * Exige também `nfebrasil.devolucao_pela_venda` ligada para a empresa. Por empresa:
+     * `NFEBRASIL_NOTA_CREDITO_BIZ=1` liga só a empresa 1 (lista vazia = todas). Venda sem NF-e 55
+     * abate só no financeiro, com a chave ligada ou não.
+     */
+    'nota_credito' => env('NFEBRASIL_NOTA_CREDITO', false),
+    'nota_credito_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('NFEBRASIL_NOTA_CREDITO_BIZ', ''))
+    ))),
+
+    /**
+     * Onda 6 Devolução V3.2 · NF-e de devolução de COMPRA (saída, finNFe 4, tpNF 1) por ocorrência
+     * DC-xxxx, emitida a partir do XML da nota do fornecedor (DevolucaoCompraService). DESLIGADA:
+     * mexe em imposto declarado (REGRA MESTRE). O [W] liga depois da homologação de cada caso de
+     * compra (UC-01..12, 14 e 19) e da validação do contador ([VAR] PIS/COFINS CST 49, CSOSN 900 no
+     * Simples, ST retido por UF). Ligar para todas as empresas é a decisão 8 do roteiro. Por empresa:
+     * `NFEBRASIL_DEVOLUCAO_COMPRA_BIZ=1` liga só a empresa 1 (lista vazia = todas). Desligada, a
+     * devolução de compra segue como na onda 5 (só lançamentos) e as rotas da NF-e respondem 404.
+     */
+    'devolucao_compra' => env('NFEBRASIL_DEVOLUCAO_COMPRA', false),
+    'devolucao_compra_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('NFEBRASIL_DEVOLUCAO_COMPRA_BIZ', ''))
+    ))),
+
     /*
     |---------------------------------------------------------------------------
     | Matriz UFs suportadas pelo SEFAZ ConsultaCadastro (ADR 0186 §Decisão)

@@ -6,22 +6,20 @@ screen: Repair/DeviceModels/Create
 path: resources/js/Pages/Repair/DeviceModels/Create.tsx
 archetype: form
 persona: tecnico
-nota: 78
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 74   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 78   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Form DS completo: Select DS em brand/device, erros text-destructive por campo (PR #3396), charter ao lado. Limita o checklist como Textarea separada por '|'."
-dimensoes: { density: 78, discoverability: 78, speed_to_task: 77, error_recovery: 78, cognitive_load: 78, aesthetic_usability: 78, affordance: 70, brand_confidence: 80, mobile_fit: 73, a11y_wcag: 79, i18n_ptbr: 85, performance_perceived: 80, information_hierarchy: 78, microcopy: 78, internal_consistency: 81, preflight_conformance: 82 }
-gaps:
+source: regrade-ux-oficina-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Botão de salvar mostra spinner e 'Salvando…' durante o envio. + Cabeçalho migrado para @/Components/PageHeader. Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 78, discoverability: 78, speed_to_task: 77, error_recovery: 82, cognitive_load: 78, aesthetic_usability: 78, affordance: 70, brand_confidence: 80, mobile_fit: 73, a11y_wcag: 79, i18n_ptbr: 85, performance_perceived: 82, information_hierarchy: 78, microcopy: 78, internal_consistency: 81, preflight_conformance: 86 }
+gaps:   # o que falta para 97,5 (regrade 2026-12-06)
   - dim: "Affordance"
-    best_of_class: "Linear — checklist como tag/chips, não texto com '|'"
-    fix: "repair_checklist é Textarea separada por '|'; trocar por input de chips/lista editável (touch-friendly p/ técnico)"
+    fix: "Checklist como Textarea separada por '|'; editor de lista com chips"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-oficina-2026-12-06
   - dim: "Mobile-fit"
-    best_of_class: "Shopify — alvos de toque ≥44px no balcão/oficina"
-    fix: "Densidade desktop; usar combobox de marca pesquisável pra listas longas"
+    fix: "Combobox pesquisável para marca"
     esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-oficina-2026-12-06

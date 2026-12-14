@@ -22,6 +22,7 @@ import { SecaoCnis, SecaoDocumentos, SecaoPrazos } from './_components/AcoesDoCa
 import { LinhaDoTempo, Provas, type ItemDaLinha, type ProvaListada } from './_components/ProvasDoCaso';
 import { Lacunas, Matriz, type CompletudeDoBeneficio, type LinhaDaMatriz, type OpcaoForca, type ProvaDoCaso, type SugestaoPendente } from './_components/MatrizDoCaso';
 import type { CalculoDeLacunas } from './_components/LacunasDoCaso';
+import { ExportarCaso, SecaoEncerramento, type OpcaoResultado } from './_components/EncerramentoDoCaso';
 import type { DocumentoJuridico, ModeloJuridico, Opcao, ParteDoDossie, PrazoJuridico, SimulacaoLc142, TipoDePrazo } from './_components/tipos';
 
 interface Caso {
@@ -29,6 +30,7 @@ interface Caso {
   cliente: string;
   beneficio: string;
   situacao: string;
+  encerrado: boolean;
 }
 
 interface Aba {
@@ -52,6 +54,7 @@ interface Props {
   caso: Caso;
   abas: Aba[];
   aba: string;
+  resultados: OpcaoResultado[];
   painel?: Painel;
   // CNIS, procuração e contrato e prazos do J1 — só vêm na aba Visão geral.
   cnis?: ParteDoDossie;
@@ -148,7 +151,16 @@ export default function JuridicoEscritorioCaso(props: Props) {
   return (
     <div data-screen-label="Caso do escritório">
       <div data-contract="cabecalho">
-        <PageHeader title={caso.cliente} subtitle={caso.beneficio} actions={<Badge variant="secondary">{caso.situacao}</Badge>} />
+        <PageHeader
+          title={caso.cliente}
+          subtitle={caso.beneficio}
+          actions={
+            <Inline gap={2} align="center">
+              <Badge variant="secondary">{caso.situacao}</Badge>
+              <ExportarCaso casoId={caso.id} />
+            </Inline>
+          }
+        />
       </div>
       <Stack gap={4} className="p-4">
         <p className="text-xs text-muted-foreground">{aviso}</p>
@@ -175,6 +187,7 @@ export default function JuridicoEscritorioCaso(props: Props) {
                 simulacao={props.simulacao ?? null}
               />
               <SecaoDocumentos casoId={caso.id} documentos={props.documentos ?? []} modelos={props.modelos ?? []} poderesPadrao={props.poderes_padrao ?? ''} />
+              <SecaoEncerramento casoId={caso.id} encerrado={caso.encerrado} resultados={props.resultados ?? []} />
             </Stack>
           ) : atual?.chave === 'provas' && props.provas_do_caso ? (
             <Stack gap={3}>

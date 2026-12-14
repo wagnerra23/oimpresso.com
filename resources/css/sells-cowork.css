@@ -1944,7 +1944,7 @@
 .sells-cowork .os-head-r { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .sells-cowork .os-kpis {
   display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));
-  gap:10px; padding:0 24px 14px;
+  gap:10px; padding:14px 24px 14px; /* 14px em cima: respiro abaixo da barra AbasVendas, como o .mfg-kpis da Fabricação */
 }
 .sells-cowork .os-kpi {
   background:#fff; border:1px solid var(--border, oklch(0.93 0.01 250));
@@ -3650,7 +3650,7 @@
 /* Toolbar limpa abaixo do header */
 .sells-cowork .vendas-aplus .vd-toolbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
-  padding: 8px 0 14px;
+  padding: 8px 24px 14px; /* 24px dos lados: alinha com as abas, os KPIs e a tabela ([L] 2026-12-10) */
   border-bottom: 1px solid var(--border-2);
   margin-bottom: 14px;
 }

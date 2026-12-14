@@ -105,6 +105,22 @@ class WebhookProcessor
                 'payload_redacted' => $this->redactor->redact((string) json_encode($payload)),
             ]);
 
+            // UC-COB-13: aviso novo, assinado e com cobrança → pergunta ao banco e dá baixa com o
+            // valor dele. Duplicado (o banco reenviou) não chega aqui: cai no catch abaixo.
+            // Falha aqui (fila síncrona, banco fora do ar) nunca derruba o 200: o aviso já está gravado
+            // e segue sem processed_at para nova tentativa.
+            if ($signatureValid && $cobrancaId !== null) {
+                try {
+                    \Modules\PaymentGateway\Jobs\ConferirCobrancaDoAvisoJob::dispatch($businessId, (int) $event->id);
+                } catch (\Throwable $e) {
+                    Log::warning('paymentgateway.webhook.conferencia_falhou', [
+                        'business_id'    => $businessId,
+                        'webhook_row_id' => $event->id,
+                        'error'          => substr($e->getMessage(), 0, 200),
+                    ]);
+                }
+            }
+
             return response()->json([
                 'ok'             => true,
                 'webhook_row_id' => $event->id,

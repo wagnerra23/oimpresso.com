@@ -45,7 +45,7 @@ function devServicoFalso(ArrayObject $chamadas): DevolucaoService
     {
         public function __construct(private ArrayObject $log) {}
 
-        public function emitirDevolucao(int $businessId, int $origemEmissaoId, array $quantidades, array $destOverride = []): NfeEmissao
+        public function emitirDevolucao(int $businessId, int $origemEmissaoId, array $quantidades, array $destOverride = [], array $contexto = []): NfeEmissao
         {
             $this->log[] = [$businessId, $origemEmissaoId, $quantidades];
             $n = new NfeEmissao();

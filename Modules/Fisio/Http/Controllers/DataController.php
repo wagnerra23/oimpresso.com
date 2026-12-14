@@ -5,6 +5,7 @@ namespace Modules\Fisio\Http\Controllers;
 use Illuminate\Routing\Controller;
 use Menu;
 use Modules\Fisio\Services\FisioAcesso;
+use Modules\NucleoPaciente\Contracts\AlcanceDosPacientes;
 
 /**
  * DataController — Modules/Fisio (ADR 0437).
@@ -134,9 +135,15 @@ class DataController extends Controller
         }
 
         $segmento_ativo = request()->segment(1) === 'fisio';
-        $em_pacientes = $segmento_ativo && request()->segment(2) === 'pacientes';
+        $em_pacientes = ($segmento_ativo && request()->segment(2) === 'pacientes') || request()->segment(1) === 'pacientes';
 
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo, $em_pacientes) {
+        // Lote N2 (ADR 0466 item 5 · US-NP-017): com a Linha de cuidado ligada, "Pacientes" abre a lista
+        // única do NucleoPaciente (todas as profissões, cada linha abre o Dossiê). Sem ela, a lista do Fisio.
+        $alcance = app()->bound(AlcanceDosPacientes::class) ? app(AlcanceDosPacientes::class) : null;
+        $lista_unica = $alcance !== null && $alcance->liberado(auth()->user(), (int) session()->get('user.business_id'));
+        $href_pacientes = $lista_unica ? '/pacientes' : '/fisio/pacientes';
+
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo, $em_pacientes, $href_pacientes) {
             // Navegação padronizada (ADR 0182 · ADR 0418, mesmo molde do Ponto): o Fisio é UM
             // link para o Painel + `ghosts`. As abas de toda tela da clínica (`FisioSubNav`,
             // dentro do `FisioAreaHeader`) são montadas a partir desta lista — menu e abas
@@ -173,8 +180,8 @@ class DataController extends Controller
             ));
 
             // Lote N1 (ADR 0462 · [W] 2026-12-02): Pacientes é o cadastro da SAÚDE, não uma aba do Fisio.
-            // Por enquanto abre a lista do Fisio; passa para o NucleoPaciente no lote N2 (cadastro único).
-            $menu->url(url('/fisio/pacientes'), 'Pacientes', [
+            // Até o lote N2 abria sempre a lista do Fisio; agora segue $href_pacientes (acima).
+            $menu->url(url($href_pacientes), 'Pacientes', [
                 'icon' => 'fa fa-id-card',
                 'active' => $em_pacientes,
                 'group' => 'saude',

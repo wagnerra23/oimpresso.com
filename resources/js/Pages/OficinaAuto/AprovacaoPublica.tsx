@@ -214,15 +214,18 @@ export default function AprovacaoPublica({ erro, mensagem, token, os, orcamento,
           </div>
         )}
 
-        {/* Flash messages */}
+        {/* Aviso do servidor — anunciado ao leitor de tela (erro interrompe, os outros esperam) */}
         {aviso && (
           <div
+            data-testid="aprovacao-aviso"
+            role={aviso.tipo === 'error' ? 'alert' : 'status'}
+            aria-live={aviso.tipo === 'error' ? 'assertive' : 'polite'}
             className={`rounded-md border p-3 text-sm ${
               aviso.tipo === 'success'
-                ? 'bg-green-50 border-green-200 text-green-900'
+                ? 'bg-success-soft border-success/20 text-success-fg'
                 : aviso.tipo === 'error'
                   ? 'bg-destructive/10 border-destructive/30 text-destructive'
-                  : 'bg-blue-50 border-blue-200 text-blue-900'
+                  : 'bg-muted border-border text-foreground'
             }`}
           >
             {aviso.texto}
@@ -251,10 +254,21 @@ export default function AprovacaoPublica({ erro, mensagem, token, os, orcamento,
               <span className="font-medium">Digite o PIN recebido</span>
             </div>
 
+            {lockedOut && (
+              <p
+                data-testid="aprovacao-pin-travado"
+                role="alert"
+                className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                O PIN foi digitado errado 5 vezes e a conferência travou. Peça à oficina um novo link de
+                aprovação.
+              </p>
+            )}
+
             <form className="space-y-3" onSubmit={(e) => enviar(e, 'conferir')}>
               <div>
                 <Label htmlFor="pin" className="sr-only">
-                  PIN
+                  PIN de 4 dígitos
                 </Label>
                 <Input
                   id="pin"
@@ -267,11 +281,18 @@ export default function AprovacaoPublica({ erro, mensagem, token, os, orcamento,
                   value={data.pin}
                   onChange={(e) => setData('pin', e.target.value.replace(/\D/g, '').slice(0, 4))}
                   disabled={processing || lockedOut}
+                  autoFocus={!lockedOut}
+                  aria-invalid={errors.pin ? true : undefined}
+                  aria-describedby={errors.pin ? 'pin-erro pin-tentativas' : 'pin-tentativas'}
                   className="text-center text-2xl tracking-[0.5em] font-mono h-14"
                 />
-                {errors.pin && <p className="text-xs text-destructive mt-1">{errors.pin}</p>}
+                {errors.pin && (
+                  <p id="pin-erro" role="alert" className="text-xs text-destructive mt-1">
+                    {errors.pin}
+                  </p>
+                )}
                 {!lockedOut && tentativasRestantes < 5 && (
-                  <p className="text-xs text-muted-foreground mt-1.5 text-center">
+                  <p id="pin-tentativas" className="text-xs text-muted-foreground mt-1.5 text-center">
                     {tentativasRestantes} tentativa(s) restante(s)
                   </p>
                 )}

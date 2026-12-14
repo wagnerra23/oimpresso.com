@@ -5,7 +5,7 @@ owner: wagner
 status: draft
 parent_module: LinhaCuidado
 related_us: [US-ASSOC-020]
-related_prototype: n/a (desenho aprovado no canvas Claude Design "Dossiê do paciente", artefato 6fc22ac3, perfil paciente — fora do espelho prototipo-ui; segue o PT-03)
+related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
   rota: /linha-cuidado/pacientes/{id}
   rota_nome: linha-cuidado.paciente.dossie        # name() da rota — é o que o guard procura

@@ -6,7 +6,7 @@ module: Compras
 tela: PurchaseReturn/Index
 owner: W
 status: ativo
-last_validated: "2026-10-13"
+last_validated: "2026-12-11"
 related_adrs:
   - '0104-processo-mwart-canonico-unico-caminho'
   - '0093-multi-tenant-isolation-tier-0'
@@ -70,6 +70,31 @@ Só tokens do DS. Estados: lista com devoluções · filtro sem resultado · vaz
   (sem); **pagar** e **ver pagamentos** são modais do `TransactionPaymentController`.
 - **Protótipo × Blade.** O protótipo tem o KPI "Por status de pagamento" e o aviso "devolução nasce de uma compra"; a
   contagem por status existe no rodapé da Blade. Entram só com decisão [W] se exigirem soma de valor.
+
+## 10b. Onda 6 do roteiro Devolução V3.2 · NF-e de devolução de compra (gaveta e registro)
+
+Vale para `PurchaseReturn/Index.tsx` (gaveta) e `PurchaseReturn/Registrar.tsx` (registro), que declaram este RUNBOOK.
+
+- **Flag própria, desligada por padrão:** `NFEBRASIL_DEVOLUCAO_COMPRA` (+ `NFEBRASIL_DEVOLUCAO_COMPRA_BIZ` para ligar
+  por empresa; `config/fiscal.php`). Desligada: as rotas novas respondem 404 e a seção some. Usuário sem
+  `fiscal.nfe.acoes` (nem superadmin): a seção some e as rotas respondem 403.
+- **Motor:** `Modules/NfeBrasil/Services/DevolucaoCompraService.php` (NF-e de saída, finNFe 4, ao fornecedor,
+  referenciando a nota de entrada item a item; CFOP pela finalidade: 5/6/7 + 201/202/210/553/556 ou 410/411/413 com ST).
+  A tela de compra fala com ele por `App\Domain\Devolucao\Services\NfeDaDevolucaoCompra` (flag, permissão, trava de
+  emissão, bloqueio do cancelamento da ocorrência com nota valendo).
+- **Compra sem NF-e** (decisão do Luiz): a devolução só faz os lançamentos (o estoque sai), sem nota. **Compra com NF-e
+  sem o XML:** botão "Importar XML da nota" (`POST /purchase-return/compra/{id}/xml`, guarda em
+  `devolucao-compra/{biz}/{chave}.xml` depois de conferir chave, destinatário e autorização).
+- **Parâmetros na ocorrência** (decisão do Luiz): `devolucao_ocorrencias.fiscal_parametros` (json). Vão junto ao salvar
+  o rascunho e ao concluir; na gaveta, "Regime e parâmetros" troca enquanto não há nota valendo.
+- **Registro:** painel `_components/PainelNfeRegistro.tsx` (prop adiada `fiscal`), "Emitir a NF-e ao concluir" ligado por
+  padrão; falha na emissão não desfaz a devolução.
+- **Gaveta:** `_components/NfeDevolucaoCompra.tsx` (prop `detalhe.nfe`): situação, recusa, prévia (itens, totais, texto
+  complementar, alertas UC, XML), emitir, cancelar a NF-e (justificativa 15-255). Com nota valendo, "Cancelar devolução"
+  some (a nota antes).
+- **Tela de valor:** a prévia manda os valores já formatados (`*_texto`, `totais_texto`); a tela não calcula imposto.
+- `data-contract` novos: `nfe-registro`, `nfe-parametros`, `nfe-emitir-ao-concluir`, `nfe-devolucao`, `nfe-previa`,
+  `nfe-emitir`, `nfe-cancelar`, `nfe-alerta`.
 
 ## 11. ADR de origem
 

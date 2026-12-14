@@ -39,6 +39,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null    $vendedor_id
  * @property int|null    $responsavel_producao_id
  * @property float       $valor_total
+ * @property int|null    $transaction_id             venda do core gerada ao concluir (OsViraVenda)
  * @property string|null $observacoes
  *
  * @see memory/requisitos/ComunicacaoVisual/SPEC.md
@@ -78,6 +79,7 @@ class Os extends Model
         'vendedor_id',
         'responsavel_producao_id',
         'valor_total',
+        'transaction_id',
         'observacoes',
     ];
 
@@ -90,6 +92,7 @@ class Os extends Model
         'data_prazo'              => 'date',
         'data_conclusao'          => 'date',
         'valor_total'             => 'decimal:2',
+        'transaction_id'          => 'integer',
     ];
 
     /** Etapas em ordem canônica — usado pelo Controller pra validar transições. */
@@ -116,6 +119,24 @@ class Os extends Model
             if ($row->business_id === null) {
                 $row->business_id = session('user.business_id') ?? session('business.id')
                     ?? throw new \LogicException('Comunicação Visual: sem business_id para criar '.$row::class.' (sem sessão). Passe o business_id explícito.');
+            }
+        });
+
+        // B1 (auditoria 2026-12-06): OS que chega a `concluida` vira venda, se a flag estiver ligada.
+        // Falha no faturamento não desfaz a conclusão da OS (mesma postura do ServiceOrderObserver da
+        // OficinaAuto): fica no log e a OS segue sem `transaction_id`, pronta para tentar de novo.
+        static::updated(function (Os $os) {
+            if (! $os->wasChanged('status_etapa') || $os->status_etapa !== 'concluida'
+                || ! (bool) config('comunicacao-visual.faturamento.ligado')) {
+                return;
+            }
+            try {
+                app(\Modules\ComunicacaoVisual\Services\OsViraVenda::class)
+                    ->faturar((int) $os->business_id, (int) $os->id, auth()->id());
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('ComunicacaoVisual: OS concluída não virou venda', [
+                    'business_id' => $os->business_id, 'os_id' => $os->id, 'motivo' => $e->getMessage(),
+                ]);
             }
         });
     }

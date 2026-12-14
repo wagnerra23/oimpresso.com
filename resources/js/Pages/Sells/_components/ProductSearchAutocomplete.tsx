@@ -273,16 +273,30 @@ export default function ProductSearchAutocomplete({
   // Espelha o resultado do useQuery em `results` (consumido por `groups` + dropdown).
   // R7 defesa-em-profundidade (mantida na transição — ADR 0211 §"cinto + suspensório"):
   // ignora dado tardio que reabriria o dropdown logo após uma seleção (POST_SELECT_GRACE_MS).
+  //
+  // UC-S08 (2026-12-06) — o dado que cai DENTRO da janela não é descartado: é aplicado quando
+  // ela termina. Antes ele era só ignorado, e como o efeito roda apenas quando `data` muda de
+  // referência, o termo repetido (2º item "Jaqueta", servido do cache = mesmo objeto) nunca era
+  // reaplicado e a lista não abria mais. A guarda contra o dropdown fantasma continua: depois da
+  // seleção o termo vira '' → `data` vira undefined → o cleanup cancela o timer pendente.
   useEffect(() => {
-    if (productQuery.data === undefined) return;
-    if (Date.now() - lastSelectedAtRef.current < POST_SELECT_GRACE_MS) return;
-    setResults(productQuery.data);
-    setOpen(true);
-    setExpandedProductId(null);
-    // G3 — dado novo zera o destaque de teclado (índice antigo ficaria stale).
-    setHighlightedIndex(-1);
-    setVariationHighlightedIndex(-1);
-  }, [productQuery.data]);
+    const data = productQuery.data;
+    if (data === undefined) return;
+    const aplicar = () => {
+      setResults(data);
+      setOpen(true);
+      setExpandedProductId(null);
+      // G3 — dado novo zera o destaque de teclado (índice antigo ficaria stale).
+      setHighlightedIndex(-1);
+      setVariationHighlightedIndex(-1);
+    };
+    const restante = POST_SELECT_GRACE_MS - (Date.now() - lastSelectedAtRef.current);
+    if (restante > 0) {
+      const t = setTimeout(aplicar, restante);
+      return () => clearTimeout(t);
+    }
+    aplicar();
+  }, [productQuery.data, debouncedQuery]);
 
   // Limpa results quando o termo cai abaixo do mínimo (debounce já zerou a key).
   useEffect(() => {

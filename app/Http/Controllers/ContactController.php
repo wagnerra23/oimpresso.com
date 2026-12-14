@@ -29,6 +29,9 @@ use Inertia\Inertia;
 
 class ContactController extends Controller
 {
+    /** Anexos do cliente: documentos e imagens. Fora de propósito: html, svg, xml, js (abrem como página). */
+    private const ANEXO_EXTENSOES = 'pdf,jpg,jpeg,png,gif,webp,heic,doc,docx,xls,xlsx,odt,ods,rtf,txt,csv,zip';
+
     /**
      * W1-B3 — Helper MWART pra checar feature flag `cliente_*` por business.
      * Vazia em business_ids = todos os businesses; lista = só os listados.
@@ -883,6 +886,11 @@ class ContactController extends Controller
             $selectCols[] = 'contacts.email_billing';
             $selectCols[] = 'contacts.email_nfe';
         }
+        // US-RB-059 — por onde a cobrança chega (aba Contato). Coluna da migration do Financeiro.
+        $hasCanalCobranca = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'canal_cobranca');
+        if ($hasCanalCobranca) {
+            $selectCols[] = 'contacts.canal_cobranca';
+        }
         // Wave SEFAZ 2026-05-23 — campos derivados ConsultaCadastro (badge alertas
         // IdentificacaoTab). Graceful pra ambiente pré-Wave.
         $hasSefazCols = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'sefaz_cad_sit');
@@ -1104,7 +1112,7 @@ class ContactController extends Controller
                 ->keyBy('contact_id');
         }
 
-        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
+        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
             $totalOs = $row ? (int) $row->total_os : 0;
             $abertas = $row ? (int) $row->os_abertas : 0;
@@ -1226,6 +1234,7 @@ class ContactController extends Controller
             $payload['canal'] = $payload['canal_preferido'];
             $payload['email_billing'] = $hasEmailsExtras ? ($contact->email_billing ?? null) : null;
             $payload['email_nfe'] = $hasEmailsExtras ? ($contact->email_nfe ?? null) : null;
+            $payload['canal_cobranca'] = $hasCanalCobranca ? ($contact->canal_cobranca ?? null) : null;
 
             // ── ComercialTab: limite, prazo, tabela, pgto, obs ───────────────
             // UPOS canon + Wave drawer enums. Aliases PT-BR pro tab que declara
@@ -1322,6 +1331,7 @@ class ContactController extends Controller
         if (! auth()->user()->can('customer.view') && ! auth()->user()->can('customer.view_own')) {
             abort(403, 'Sem permissão pra exportar clientes.');
         }
+        $user = auth()->user();
 
         $businessId = (int) $request->session()->get('user.business_id');
         if (! $businessId) {
@@ -1334,7 +1344,7 @@ class ContactController extends Controller
         // colunas ficam vazias no CSV em vez de erro SQL).
         $hasWaveBCols = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'tipo');
 
-        return response()->stream(function () use ($businessId, $hasWaveBCols) {
+        return response()->stream(function () use ($businessId, $hasWaveBCols, $user) {
             $out = fopen('php://output', 'w');
             // BOM UTF-8 — Excel-BR abre acentuação OK (Larissa biz=4 usa Excel local).
             fwrite($out, "\xEF\xBB\xBF");
@@ -1353,8 +1363,13 @@ class ContactController extends Controller
                 'VIP',
             ], ';');
 
-            Contact::where('business_id', $businessId)
-                ->whereIn('type', ['customer', 'both'])
+            // "Só os próprios" igual à lista: antes quem via só os próprios exportava todos.
+            \App\Services\Pessoas\PessoaEscopo::viewOwn(
+                Contact::where('contacts.business_id', $businessId)
+                    ->whereIn('contacts.type', ['customer', 'both']),
+                'customer',
+                $user
+            )
                 ->orderBy('name', 'asc')
                 ->chunk(500, function ($contacts) use ($out, $hasWaveBCols) {
                     foreach ($contacts as $c) {
@@ -1675,7 +1690,9 @@ class ContactController extends Controller
                     $html .= '<li><a href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'getPayContactDue'], [$row->id]).'?type=sell" class="pay_sale_due"><i class="fas fa-money-bill-alt" aria-hidden="true"></i>'.__('lang_v1.pay').'</a></li>';
                     $return_due = $row->total_sell_return - $row->sell_return_paid;
                     if ($return_due > 0) {
-                        $html .= '<li><a href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'getPayContactDue'], [$row->id]).'?type=sell_return" class="pay_purchase_due"><i class="fas fa-money-bill-alt" aria-hidden="true"></i>'.__('lang_v1.pay_sell_return_due').'</a></li>';
+                        // Devolução V3.2, onda 3: o reembolso da devolução saiu do modal antigo e é feito
+                        // na gaveta de Vendas › Devoluções (a busca já traz as devoluções do cliente).
+                        $html .= '<li><a href="'.url('/vendas/devolucoes').'?q='.urlencode((string) ($row->supplier_business_name ?: $row->name)).'"><i class="fas fa-money-bill-alt" aria-hidden="true"></i>'.__('lang_v1.pay_sell_return_due').'</a></li>';
                     }
 
                     if (auth()->user()->can('customer.view') || auth()->user()->can('customer.view_own')) {
@@ -1987,7 +2004,13 @@ class ContactController extends Controller
         $this->exigirPermissaoDeVerContato();
 
         $request->validate([
-            'file' => 'required|file|max:25600', // 25 MB
+            // Só documento e imagem. O arquivo vai para public/uploads e é servido sem login:
+            // .html/.svg/.js abririam como página do próprio sistema e rodariam script com a
+            // sessão de quem clicasse no link. Vale a extensão do nome, porque é por ela que o
+            // servidor escolhe o Content-Type ao servir o arquivo.
+            'file' => 'required|file|max:25600|extensions:'.self::ANEXO_EXTENSOES, // 25 MB
+        ], [
+            'file.extensions' => 'Tipo de arquivo não aceito. Envie PDF, imagem, planilha, texto ou documento do Office.',
         ]);
 
         $business_id = request()->session()->get('user.business_id');
@@ -2699,6 +2722,7 @@ class ContactController extends Controller
             $business_id = request()->user()->business_id;
             // Tier 0 (ADR 0093): fora do try, para outra empresa responder 404 e não "algo deu errado".
             $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+            $this->exigirAcaoNoContato($contact, 'delete');
 
             if ($contact->is_default) {
                 return ['success' => false, 'msg' => 'O cliente padrão não pode ser excluído.'];
@@ -2758,6 +2782,7 @@ class ContactController extends Controller
 
         $business_id = request()->user()->business_id;
         $contact = Contact::onlyTrashed()->where('business_id', $business_id)->findOrFail($id);
+        $this->exigirAcaoNoContato($contact, 'delete');
 
         $contact->restore();
         $this->contactUtil->activityLog($contact, 'contact_restored', [
@@ -2789,7 +2814,24 @@ class ContactController extends Controller
      */
     private function exigirAcessoAoContato(Contact $contact): void
     {
-        if (! \App\Services\Pessoas\PessoaEscopo::podeVerContato($contact, auth()->user())) {
+        $user = auth()->user();
+        // A permissão tem de ser do papel do contato: quem só vê fornecedores não abre cliente.
+        if (! \App\Services\Pessoas\PessoaEscopo::temPermissaoNoPapel($contact, $user, 'view')
+            || ! \App\Services\Pessoas\PessoaEscopo::podeVerContato($contact, $user)) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+
+    /**
+     * Excluir, restaurar e ativar/desativar: a permissão tem de ser do papel do contato
+     * (`customer.update` não mexe em fornecedor) e quem vê só os próprios não age no
+     * cadastro de outro vendedor pelo número.
+     */
+    private function exigirAcaoNoContato(Contact $contact, string $acao): void
+    {
+        $user = auth()->user();
+        if (! \App\Services\Pessoas\PessoaEscopo::temPermissaoNoPapel($contact, $user, $acao)
+            || ! \App\Services\Pessoas\PessoaEscopo::podeVerContato($contact, $user)) {
             abort(403, 'Unauthorized action.');
         }
     }
@@ -3669,6 +3711,7 @@ class ContactController extends Controller
             $business_id = request()->session()->get('user.business_id');
             // Outra empresa (ou id inexistente) é 404; antes o null virava erro 500.
             $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+            $this->exigirAcaoNoContato($contact, 'update');
 
             // A ficha React manda o estado que o usuário confirmou ("Desativar" → inactive).
             // Sem ele, inverter o estado atual reativava um cadastro que outra pessoa já

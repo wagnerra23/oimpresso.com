@@ -29,7 +29,7 @@ Deixar o responsável fiscal cadastrar/atualizar muitas regras tributárias de u
 ## Goals — Features (faz)
 - Passo 1: form de upload de CSV (máx 5 MB, `.csv`/`.txt`) com `useForm` + `forceFormData`, mostrando o cabeçalho esperado (`colunas_obrigatorias`) e exemplo.
 - Passo 2: preview vindo do flash (`preview`): contagem de válidas/erros, tabela de erros (linha + motivo) e amostra das primeiras 10 linhas válidas com alíquotas formatadas em %.
-- Aplicação idempotente sob `confirm()`, que persiste as linhas válidas guardadas em sessão (sem re-upload) e redireciona pro índice com resumo (criadas/atualizadas/falhas).
+- Aplicação idempotente sob confirmação explícita (diálogo `ConfirmarAcao` do DS desde 2026-12-06; antes `confirm()` nativo), que persiste as linhas válidas guardadas em sessão (sem re-upload) e redireciona pro índice com resumo (criadas/atualizadas/falhas).
 - Toasts de sucesso/erro em preview e aplicar; link de voltar pra `/nfe-brasil/tributacao`.
 - Explica as regras do formato: `uf_destino` vazio = "todas" (Nível 3), CSOSN ou CST mutuamente exclusivos, alíquotas em decimal.
 
@@ -55,7 +55,7 @@ Deixar o responsável fiscal cadastrar/atualizar muitas regras tributárias de u
 ---
 
 ## Anti-hooks (NÃO faz automaticamente)
-- ❌ Não aplica o import sem `confirm()` explícito do usuário.
+- ❌ Não aplica o import sem confirmação explícita do usuário (diálogo do DS; o `confirm()` nativo foi trocado em 2026-12-06 sem mudar a regra).
 - ❌ Preview nunca grava — upload/preview é read-only sobre o arquivo.
 - ❌ Não reprocessa nem reenvia sozinho em caso de falha (erro retorna sem mudanças).
 

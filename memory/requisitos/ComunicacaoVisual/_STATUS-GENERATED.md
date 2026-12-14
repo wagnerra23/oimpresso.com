@@ -18,10 +18,10 @@ authority: generated
 |---|---:|
 | US no SPEC | 23 |
 | CU no SDD | 10 |
-| Telas (.tsx) | 4 |
-| Telas com `casos.md` | 4 |
-| UC declarados | 119 |
-| UC com teste que os cita | 119 |
+| Telas (.tsx) | 6 |
+| Telas com `casos.md` | 6 |
+| UC declarados | 151 |
+| UC com teste que os cita | 151 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -36,9 +36,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 
 | US | status | Título |
 |---|---|---|
-| US-COMVIS-002 | `desconhecido` | Cadastro de material com preço por gramatura — **P0** |
 | US-COMVIS-006 | `desconhecido` | Tabela tributária CNAE 1813-0/01 (CFOP/CSOSN/NCM padrão) — **P0** |
-| US-COMVIS-008 | `desconhecido` | NFSe automática pra serviço de instalação — **P1** |
 | US-COMVIS-009 | `desconhecido` | NFe automática a partir de boleto pago — **P0** (já entregue no núcleo) |
 | US-COMVIS-010 | `desconhecido` | Provador de orçamento online (formulário web público) — **P2** |
 | US-COMVIS-011 | `desconhecido` | Comissão por OS (vendedor + instalador) — **P1** |
@@ -94,6 +92,9 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVARQ-05 | Index | 🧪 aguarda veredito da lane |
 | UC-CVARQ-06 | Index | 🧪 aguarda veredito da lane |
 | UC-CVARQ-07 | Index | 🧪 aguarda veredito da lane |
+| UC-CVCAT-01 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVCAT-02 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVCAT-03 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVCEL-01 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-02 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-03 | Instalacao | 🧪 aguarda veredito da lane |
@@ -104,10 +105,23 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVCEL-08 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-09 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-10 | Instalacao | 🧪 aguarda veredito da lane |
+| UC-CVCLI-01 | Index | 🧪 aguarda veredito da lane |
+| UC-CVCLI-02 | Index | 🧪 aguarda veredito da lane |
+| UC-CVCLI-03 | Index | 🧪 aguarda veredito da lane |
 | UC-CVEMP-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVEMP-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVEMP-03 | Index | 🧪 aguarda veredito da lane |
 | UC-CVEMP-04 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-01 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-02 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-03 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-04 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-05 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-06 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-07 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFATP-01 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFATP-02 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFATP-03 | Index | 🧪 aguarda veredito da lane |
 | UC-CVHIG-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVHIG-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVHIG-03 | Index | 🧪 aguarda veredito da lane |
@@ -130,6 +144,12 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVINST-17 | Index | 🧪 aguarda veredito da lane |
 | UC-CVINST-18 | Index | 🧪 aguarda veredito da lane |
 | UC-CVINST-19 | Index | 🧪 aguarda veredito da lane |
+| UC-CVMAT-01 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVMAT-02 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVMAT-03 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVMAT-04 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVMAT-05 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVMENU-01 | Ordens | 🧪 aguarda veredito da lane |
 | UC-CVMRG-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVMRG-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVMRG-03 | Index | 🧪 aguarda veredito da lane |
@@ -147,6 +167,11 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVOS-09 | Index | 🧪 aguarda veredito da lane |
 | UC-CVOS-10 | Index | 🧪 aguarda veredito da lane |
 | UC-CVOS-11 | Index | 🧪 aguarda veredito da lane |
+| UC-CVOSL-01 | Ordens | 🧪 aguarda veredito da lane |
+| UC-CVOSL-02 | Ordens | 🧪 aguarda veredito da lane |
+| UC-CVOSL-03 | Ordens | 🧪 aguarda veredito da lane |
+| UC-CVOSL-04 | Ordens | 🧪 aguarda veredito da lane |
+| UC-CVOSL-05 | Ordens | 🧪 aguarda veredito da lane |
 | UC-CVPAC-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPAC-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPAC-03 | Index | 🧪 aguarda veredito da lane |
@@ -159,6 +184,11 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVPRC-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPRC-03 | Index | 🧪 aguarda veredito da lane |
 | UC-CVPRC-04 | Index | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-01 | Index | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-02 | Index | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-03 | Ordens | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-04 | Ordens | 🧪 aguarda veredito da lane |
+| UC-CVPRZ-05 | Agenda | 🧪 aguarda veredito da lane |
 | UC-CVSAL-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-03 | Index | 🧪 aguarda veredito da lane |

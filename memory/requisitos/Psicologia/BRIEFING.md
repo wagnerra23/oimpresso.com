@@ -1,7 +1,7 @@
 ---
 id: requisitos-psicologia-briefing
 module: Psicologia
-status: ativo
+status: em-construcao
 status_nota: "Lote 3 em construção: US-PSI-001, 002 e 003 entregues em Modules/Psicologia; 004 e 005 planejadas (MVP todo); Premium backlog."
 updated_at: "2026-12-01"
 owner: W
@@ -36,7 +36,7 @@ CFP 001/2009 e 005/2010 (guarda de 5 anos), 06/2019 (documentos), 09/2024 (atend
 
 ## Riscos e pendências [a conferir]
 
-Mostrar a evolução na tela do plano do LinhaCuidado depende do consentimento LGPD (US-LC-006); licença do HADS e das escalas de sono; ICP-Brasil dos documentos; validar com o CRP-12.
+Mostrar a evolução na tela do plano do LinhaCuidado depende do consentimento LGPD (US-LC-006); ICP-Brasil dos documentos; validar com o CRP-12.
 
 ## Fonte
 

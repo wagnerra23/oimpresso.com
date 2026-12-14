@@ -32,6 +32,11 @@ last_run: "2026-10-07"
   de outro negócio · Dado usuário sem a permissão · Então 403, na tela nova e na Blade.
 - **Status: 🧪**
 
+## UC-COM-05 · O abatimento da devolução sai da base da comissão · `must` `[T0]` `[valor]`
+- **Aceite:** Dado o vendedor com uma venda de 10 × 100,00 + 1 × 500,00 = 1.500,00 · Quando uma devolução devolve 2 un e abate 10% do item de 500,00 · Então `total_sales_with_commission` = (10 − 2) × 100,00 + 500,00 − 50,00 = 1.250,00 · O abatimento entra pelo preço sem imposto (proporção `unit_price / unit_price_inc_tax`) e só conta de ocorrência efetivada (nem rascunho nem cancelada) · A mesma base vale no relatório do app (`/api/app/relatorios`) e na folha do Essentials · A consulta pela outra empresa dá 0 · Sem abatimento, nada muda no número de hoje.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-COM-05`.
+- **Status: 🧪**
+
 ## UC-SBCOM-01 · A venda nasce com o % de comissão do cliente congelado · `must` `[T0]` `[valor]`
 - **Medido antes (Delphi Sabor Brasil, `COMISSAO_FINANCEIRO`, 2026-10-29):** o % do lançamento é o gravado na
   venda (`VENDA.COMISSAO_REPRESENTANTE`) em 1.318 de 1.643 lançamentos, e o % atual do cliente em só 1.105 —

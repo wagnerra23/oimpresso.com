@@ -5,7 +5,7 @@
 // layout validado cliente Martinho). Espelha Create #1676 pattern drawer.
 // RUNBOOK: memory/requisitos/OficinaAuto/RUNBOOK-edit.md
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Wrench, Save, Package } from 'lucide-react';
@@ -13,6 +13,14 @@ import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Textarea } from '@/Components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/Components/ui/select';
 import {
   Sheet,
   SheetContent,
@@ -26,6 +34,21 @@ import ServiceOrderItemRow, {
 } from './_components/ServiceOrderItemRow';
 import ServiceOrderItemFormSheet from './_components/ServiceOrderItemFormSheet';
 import EntryCheckinFields from './_components/EntryCheckinFields';
+import { ConfirmarAcaoDialog } from '../_components/ConfirmarAcaoDialog';
+import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
+
+/** Rótulo de cada campo, na ordem do formulário — alimenta o resumo de erros do topo. */
+const ROTULOS_CAMPOS: Record<string, string> = {
+  vehicle_id: 'Veículo',
+  status: 'Status',
+  mileage_at_service: 'KM na entrada',
+  entered_at: 'Entrada',
+  expected_completion: 'Previsão',
+  completed_at: 'Concluída em',
+  delivered_at: 'Entregue em',
+  notes: 'Observações',
+  fuel_level_at_entry: 'Nível de combustível',
+};
 
 interface ServiceOrder {
   id: number;
@@ -40,6 +63,7 @@ interface ServiceOrder {
   completed_at: string | null;
   delivered_at: string | null;
   notes: string | null;
+  current_stage_id?: number | null;
   items?: ServiceOrderItemDto[];
 }
 
@@ -77,10 +101,12 @@ function formatBRL(value: number | string | null | undefined): string {
 }
 
 export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) {
+  // OS no fluxo de etapas e ainda não concluída: concluir só pela ação do fluxo (UC-OED-16).
+  const concluirSoPeloFluxo = order.current_stage_id != null && order.status !== 'concluida';
   // Sheet abre por default (rota /edit dedicada); fechar volta pra Show ou Producao
   const [open, setOpen] = useState(true);
 
-  const { data, setData, put, processing, errors } = useForm({
+  const { data, setData, put, processing, errors, isDirty } = useForm({
     vehicle_id: String(order.vehicle_id),
     transaction_id: order.transaction_id ? String(order.transaction_id) : '',
     mileage_at_service: order.mileage_at_service?.toString() ?? '',
@@ -99,6 +125,9 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ServiceOrderItemDto | null>(null);
   const [busyItemId, setBusyItemId] = useState<number | null>(null);
+  // Item aguardando confirmação de exclusão (AlertDialog do DS no lugar do window.confirm).
+  const [itemAExcluir, setItemAExcluir] = useState<ServiceOrderItemDto | null>(null);
+  const [confirmarDescarte, setConfirmarDescarte] = useState(false);
 
   const totalOs = useMemo(
     () => items.reduce((sum, it) => sum + toFloat(it.valor_total), 0),
@@ -129,7 +158,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
 
   const handleDelete = useCallback(
     async (item: ServiceOrderItemDto) => {
-      if (!window.confirm(`Excluir item "${item.descricao}"?`)) return;
+      setItemAExcluir(null);
       setBusyItemId(item.id);
       const previousItems = items;
       setItems((prev) => prev.filter((it) => it.id !== item.id));
@@ -163,12 +192,46 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
     [items, order.id],
   );
 
+  const formRef = useRef<HTMLFormElement>(null);
+  // Ctrl+Enter (ou ⌘+Enter) salva de qualquer campo, inclusive do texto livre. Listener nativo
+  // no <form> (o atalho é do formulário inteiro, não de um campo).
+  const salvarRef = useRef<() => void>(() => {});
+  salvarRef.current = () => {
+    if (!processing) put(`/oficina-auto/ordens-servico/${order.id}`);
+  };
+  // O <form> nasce dentro do portal do Sheet num render posterior: guarda o nó em estado para o
+  // efeito rodar quando ele existir (ref.current no 1º efeito ainda é null).
+  const [formEl, setFormEl] = useState<HTMLFormElement | null>(null);
+  useEffect(() => {
+    const form = formEl;
+    if (!form) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        salvarRef.current();
+      }
+    }
+    form.addEventListener('keydown', onKey);
+    return () => form.removeEventListener('keydown', onKey);
+  }, [formEl]);
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     put(`/oficina-auto/ordens-servico/${order.id}`);
   }
 
+
+  // Fechar com alteração não salva pede confirmação (itens já são gravados um a um).
+  function pedirFechamento() {
+    if (isDirty && !processing) {
+      setConfirmarDescarte(true);
+      return;
+    }
+    handleClose();
+  }
+
   function handleClose() {
+    setConfirmarDescarte(false);
     setOpen(false);
     // Aguardar animação de fechamento antes de navegar (200ms shadcn default)
     setTimeout(() => {
@@ -185,7 +248,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
   return (
     <AppShellV2>
       <Head title={`Editar OS #${order.id} · Oficina Auto`} />
-      <Sheet open={open} onOpenChange={(o) => !o && handleClose()}>
+      <Sheet open={open} onOpenChange={(o) => !o && pedirFechamento()}>
         <SheetContent
           side="right"
           className="w-full sm:max-w-[720px] overflow-y-auto"
@@ -200,24 +263,32 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
             </SheetDescription>
           </SheetHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4 pt-4 px-1 pb-24">
+          <form
+            ref={(el) => {
+              formRef.current = el;
+              setFormEl(el);
+            }}
+            onSubmit={handleSubmit}
+            aria-keyshortcuts="Control+Enter"
+            className="space-y-4 pt-4 px-1 pb-24"
+          >
+            <ResumoDeErros erros={errors} rotulos={ROTULOS_CAMPOS} />
+
             <div>
               <Label htmlFor="vehicle_id">Veículo *</Label>
-              <select
-                id="vehicle_id"
-                value={data.vehicle_id}
-                onChange={(e) => setData('vehicle_id', e.target.value)}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                required
-              >
-                {vehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.plate}
-                    {v.secondary_plate ? ` + ${v.secondary_plate}` : ''}{' '}
-                    ({v.vehicle_type})
-                  </option>
-                ))}
-              </select>
+              <Select value={data.vehicle_id} onValueChange={(v) => setData('vehicle_id', v)}>
+                <SelectTrigger id="vehicle_id" aria-invalid={!!errors.vehicle_id}>
+                  <SelectValue placeholder="Selecione o veículo…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {vehicles.map((v) => (
+                    <SelectItem key={v.id} value={String(v.id)}>
+                      {v.plate}
+                      {v.secondary_plate ? ` + ${v.secondary_plate}` : ''} ({v.vehicle_type})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {errors.vehicle_id && (
                 <p className="text-sm text-destructive mt-1">{errors.vehicle_id}</p>
               )}
@@ -226,18 +297,27 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="status">Status *</Label>
-                <select
-                  id="status"
-                  value={data.status}
-                  onChange={(e) => setData('status', e.target.value)}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                >
-                  {Object.entries(statuses).map(([k, label]) => (
-                    <option key={k} value={k}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                {/* Gap D1 (2026-12-07): numa OS que está no fluxo de etapas, "Concluída" sai
+                    pela ação "Concluir serviço" (ConcluirOsOficina), que é o que gera a venda e
+                    baixa o estoque. O select esconde a opção — e o servidor recusa
+                    (UpdateServiceOrderRequest) — salvo se a OS já está concluída ou está fora
+                    do pipeline (sem etapa por onde passar). UC-OED-16. */}
+                <Select value={data.status} onValueChange={(v) => setData('status', v)}>
+                  <SelectTrigger id="status" aria-invalid={!!errors.status}>
+                    <SelectValue placeholder="Selecione o status…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(statuses)
+                      .filter(([k]) => Boolean(k))
+                      .filter(([k]) => k !== 'concluida' || !concluirSoPeloFluxo)
+                      .map(([k, label]) => (
+                        <SelectItem key={k} value={k}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                {errors.status && <p className="text-sm text-destructive mt-1">{errors.status}</p>}
               </div>
               <div>
                 <Label htmlFor="mileage_at_service">KM na entrada</Label>
@@ -247,58 +327,53 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
                   value={data.mileage_at_service}
                   onChange={(e) => setData('mileage_at_service', e.target.value)}
                   min={0}
+                  aria-invalid={!!errors.mileage_at_service}
                 />
+                {errors.mileage_at_service && (
+                  <p className="text-sm text-destructive mt-1">{errors.mileage_at_service}</p>
+                )}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="entered_at">Entrada</Label>
-                <Input
-                  id="entered_at"
-                  type="datetime-local"
-                  value={data.entered_at}
-                  onChange={(e) => setData('entered_at', e.target.value)}
-                />
+            {/* As 4 datas da OS agrupadas: antes eram 4 campos soltos lado a lado. */}
+            <fieldset className="rounded-md border p-3">
+              <legend className="px-1 text-xs font-medium text-muted-foreground">Datas da OS</legend>
+              <div className="grid grid-cols-2 gap-4">
+                {(
+                  [
+                    ['entered_at', 'Entrada'],
+                    ['expected_completion', 'Previsão'],
+                    ['completed_at', 'Concluída em'],
+                    ['delivered_at', 'Entregue em'],
+                  ] as const
+                ).map(([campo, rotulo]) => (
+                  <div key={campo}>
+                    <Label htmlFor={campo}>{rotulo}</Label>
+                    <Input
+                      id={campo}
+                      type="datetime-local"
+                      value={data[campo]}
+                      onChange={(e) => setData(campo, e.target.value)}
+                      aria-invalid={!!errors[campo]}
+                    />
+                    {errors[campo] && (
+                      <p className="text-sm text-destructive mt-1">{errors[campo]}</p>
+                    )}
+                  </div>
+                ))}
               </div>
-              <div>
-                <Label htmlFor="expected_completion">Previsão</Label>
-                <Input
-                  id="expected_completion"
-                  type="datetime-local"
-                  value={data.expected_completion}
-                  onChange={(e) => setData('expected_completion', e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="completed_at">Concluída em</Label>
-                <Input
-                  id="completed_at"
-                  type="datetime-local"
-                  value={data.completed_at}
-                  onChange={(e) => setData('completed_at', e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="delivered_at">Entregue em</Label>
-                <Input
-                  id="delivered_at"
-                  type="datetime-local"
-                  value={data.delivered_at}
-                  onChange={(e) => setData('delivered_at', e.target.value)}
-                />
-              </div>
-            </div>
+            </fieldset>
 
             <div>
               <Label htmlFor="notes">Observações</Label>
-              <textarea
+              <Textarea
                 id="notes"
                 value={data.notes}
                 onChange={(e) => setData('notes', e.target.value)}
                 rows={4}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                aria-invalid={!!errors.notes}
               />
+              {errors.notes && <p className="text-sm text-destructive mt-1">{errors.notes}</p>}
             </div>
 
             <EntryCheckinFields
@@ -337,7 +412,7 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
                         key={item.id}
                         item={item}
                         onEdit={handleEditItem}
-                        onDelete={handleDelete}
+                        onDelete={setItemAExcluir}
                         busy={busyItemId === item.id}
                       />
                     ))}
@@ -366,12 +441,16 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
 
             {/* Footer sticky bottom — cockpit pattern (Create PR 1676) */}
             <div className="flex justify-end gap-2 pt-4 border-t sticky bottom-0 bg-background -mx-1 px-1 pb-2">
-              <Button variant="outline" type="button" onClick={handleClose}>
+              <span className="mr-auto self-center text-xs text-muted-foreground">
+                <kbd className="rounded border px-1 font-mono">Ctrl</kbd>+
+                <kbd className="rounded border px-1 font-mono">Enter</kbd> salva
+              </span>
+              <Button variant="outline" type="button" onClick={pedirFechamento}>
                 Cancelar
               </Button>
               <Button type="submit" disabled={processing}>
                 <Save className="size-4 mr-1" />
-                Salvar alterações
+                {processing ? 'Salvando…' : 'Salvar alterações'}
               </Button>
             </div>
           </form>
@@ -384,6 +463,30 @@ export default function ServiceOrdersEdit({ order, vehicles, statuses }: Props) 
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         onSaved={handleSaved}
+      />
+
+      <ConfirmarAcaoDialog
+        aberto={itemAExcluir !== null}
+        titulo="Excluir item da OS?"
+        descricao={
+          itemAExcluir
+            ? `"${itemAExcluir.descricao}" sai da OS e o total é refeito. Esta ação não pode ser desfeita.`
+            : ''
+        }
+        confirmar="Excluir item"
+        destrutivo
+        onConfirmar={() => itemAExcluir && handleDelete(itemAExcluir)}
+        onFechar={() => setItemAExcluir(null)}
+      />
+      <ConfirmarAcaoDialog
+        aberto={confirmarDescarte}
+        titulo="Sair sem salvar?"
+        descricao="As alterações da OS que você fez neste formulário não foram salvas. Os itens já lançados continuam gravados."
+        confirmar="Sair sem salvar"
+        cancelar="Continuar editando"
+        destrutivo
+        onConfirmar={handleClose}
+        onFechar={() => setConfirmarDescarte(false)}
       />
     </AppShellV2>
   );

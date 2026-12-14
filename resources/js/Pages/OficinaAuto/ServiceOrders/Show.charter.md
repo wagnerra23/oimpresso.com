@@ -47,8 +47,10 @@ Conferido em `Show.tsx` e `ServiceOrderController@show` (2026-11-05):
 
 - `PageHeader` com o número da OS e ações Voltar, Editar e Imprimir (A4 via `printServiceOrder`, US-OFICINA-037).
 - Resumo da OS: veículo, cliente, tipo, datas e check-in de entrada (combustível, avarias).
-- **Etapa FSM só leitura**: `ServiceOrderStagePipeline`. O painel de ações FSM e a linha do tempo
-  ficam no drawer do quadro (`ServiceOrderRichSheet`), não nesta página.
+- **Etapa FSM**: `ServiceOrderStagePipeline` (onde a OS está) + `ServiceOrderFsmActionPanel` (avançar
+  etapa, o mesmo painel do drawer do quadro — `ExecuteStageActionService`, RBAC e confirmação nas
+  críticas). _Até 2026-12-06 as ações ficavam só no drawer do quadro; ligadas aqui pelo achado do
+  teste por tarefa (UC-OSH-26)._ A linha do tempo segue no drawer do quadro.
 - **Gate de aprovação do cliente**: `ApprovalGateCard` (US-OFICINA-041).
 - **Vistoria → orçamento**: `DviBudgetSection` (US-OFICINA-035/040).
 - **Itens da OS** inline (peça, mão de obra, serviço) com editar/excluir por linha e

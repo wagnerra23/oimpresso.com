@@ -78,7 +78,7 @@ class TransactionUtil extends Util
      *
      * @param  int  $business_id
      * @param  array  $input
-     * @param  float  $invoice_total
+     * @param  array<string, mixed>  $invoice_total  chaves `total_before_tax` e `tax` (o corpo lê as duas)
      * @param  int  $user_id
      * @return object
      */
@@ -331,7 +331,7 @@ class TransactionUtil extends Util
      *
      * @param object/int $transaction
      * @param  array  $products
-     * @param  array  $location_id
+     * @param  int    $location_id
      * @param  bool  $return_deleted = false
      * @param  array  $extra_line_parameters = []
      *   Example: ['database_trasnaction_linekey' => 'products_line_key'];
@@ -803,6 +803,9 @@ class TransactionUtil extends Util
             $prefix_type = 'purchase_payment';
         }
         $contact_balance = Contact::where('id', $transaction->contact_id)->value('balance');
+        // Soma das linhas "Adiantamento" novas desta gravação. Cada linha passava sozinha contra o
+        // saldo, então duas linhas que juntas passavam do saldo eram aceitas (UC-SADI-03).
+        $advance_somado = 0.0;
         $denominations = [];
         foreach ($payments as $payment) {
             //Check if transaction_sell_lines_id is set.
@@ -811,8 +814,12 @@ class TransactionUtil extends Util
                 $this->editPaymentLine($payment, $transaction, $uf_data);
             } else {
                 $payment_amount = $uf_data ? $this->num_uf($payment['amount']) : $payment['amount'];
-                if ($payment['method'] == 'advance' && $payment_amount > $contact_balance) {
-                    throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+                if ($payment['method'] == 'advance') {
+                    $advance_somado += (float) $payment_amount;
+                    // Em centavos, para 0,1 + 0,2 não passar de 0,30 por arredondamento de float.
+                    if (round($advance_somado * 100) > round((float) $contact_balance * 100)) {
+                        throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+                    }
                 }
                 //If amount is 0 then skip.
                 if ($payment_amount != 0) {
@@ -3119,6 +3126,17 @@ class TransactionUtil extends Util
         $status = $this->calculatePaymentStatus($transaction_id, $final_amount);
 
         $transaction = Transaction::find($transaction_id);
+        // UC-SH-19: venda recebida pelo Financeiro (baixa sem transaction_payments) não volta a `due`
+        // quando o núcleo recalcula. Só segura a situação que o Financeiro gravou e ainda sustenta.
+        if ($transaction->type === 'sell') {
+            $status = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->manter(
+                (int) $transaction->business_id,
+                (int) $transaction->id,
+                (string) $transaction->payment_status,
+                $status,
+                $final_amount ?? $transaction->final_total,
+            );
+        }
         $transaction->payment_status = $status;
         $transaction->save();
 
@@ -3981,7 +3999,8 @@ class TransactionUtil extends Util
                             ->where('t.business_id', $business_id)
                             ->where('t.type', 'sell')
                             ->where('t.status', 'final')
-                            ->select(DB::raw('SUM( (transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price ) as final_total'));
+                            // Devolução onda 4 (2026-12-09): o abatimento também sai da base da comissão.
+                            ->select(DB::raw('SUM( (transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('transaction_sell_lines', 't').' ) as final_total'));
 
         //Check for permitted locations of a user
         $permitted_locations = auth()->user()->permitted_locations();

@@ -5,9 +5,9 @@ irmaos: Prontuario.charter.md (lei) · Prontuario.tsx (tela)
 tecnica: Caso de uso = narrativa do nutricionista da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: prontuário apagado ou alterado fere a Res. CFN 594/2017; prescrição por quem não tem CRN é exercício ilegal; outra profissão lendo o prontuário é quebra de sigilo; IMC digitado à mão diverge do peso.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-08"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar NutricaoProntuarioContratoTest."
-related_us: [US-NUT-001, US-NUT-002, US-NUT-005, US-LC-017, US-LC-018]
+related_us: [US-NUT-001, US-NUT-002, US-NUT-003, US-NUT-005, US-NUT-006, US-LC-017, US-LC-018]
 ---
 
 # Casos de Uso & Aceite — Prontuário nutricional (`/nutricao/planos/{id}`)
@@ -27,6 +27,8 @@ related_us: [US-NUT-001, US-NUT-002, US-NUT-005, US-LC-017, US-LC-018]
 | UC-NUTP-05 | antropometria: IMC calculado, data futura e peso fora da faixa recusados, série por data na tela | must | `NutricaoProntuarioContratoTest` |
 | UC-NUTP-06 | o autor assina o registro com ICP-Brasil; o documento é o texto exato; quem não escreveu não assina | must | `ProfissionalFluxoCompletoContratoTest` (C3-07) |
 | UC-NUTP-07 | na associação com linha de cuidado, CRN sem conferência, suspenso ou vencido lê e não escreve | must | `ConselhoConferidoContratoTest` (C3-03) |
+| UC-NUTP-08 | recordatório 24h e plano alimentar por alimento e porção com o CRN; vigente é o mais recente já começado; sem TACO embutida | must | `NutricaoPlanoAlimentarContratoTest` |
+| UC-NUTP-09 | termo de telenutrição aceito por versão do texto; prescrição de suplementos da Res. CFN 656/2020 com CRN, assinada com ICP-Brasil só pelo autor | must | `NutricaoTelenutricaoContratoTest` |
 
 ---
 
@@ -67,12 +69,26 @@ related_us: [US-NUT-001, US-NUT-002, US-NUT-005, US-LC-017, US-LC-018]
 - **Teste:** `ConselhoConferidoContratoTest` — `C3-03 · UC-NUTP-07`.
 - **Status: 🧪**
 
+## UC-NUTP-08 · Recordatório 24h e plano alimentar por porções · `must`
+- **Âncora:** SPEC US-NUT-003 (DoD: a TACO só entra com os termos de reuso conferidos; sem eles, o plano sai por texto e porções).
+- **Aceite:** Dado a nutricionista com CRN 12345/SC · Quando grava o recordatório do dia anterior com refeição, horário, alimento e quantidade · Então ele aparece no prontuário. Dia futuro, item sem alimento e refeição sem itens são recusados. Quando prescreve o plano por refeição com alimento e porção · Então o plano grava com o CRN carimbado; entre três planos (há 10 dias, hoje e mês que vem) o vigente é o de hoje; nenhum se altera nem se apaga. A tela informa `taco_liberada` falso e não calcula nutrientes. Nutricionista sem CRN lê e recebe 403 ao gravar; a fisioterapeuta da equipe e a nutricionista da 99 recebem 404, e nada é gravado.
+- **Teste:** `NutricaoPlanoAlimentarContratoTest` — `UC-NUTP-08`.
+- **Status: 🧪**
+
+## UC-NUTP-09 · Termo de telenutrição e suplementos com ICP-Brasil · `must`
+- **Âncora:** SPEC US-NUT-006 (DoD: termo conforme a Res. CFN 760/2023; prescrição conforme a Res. CFN 656/2020).
+- **Aceite:** Dado a nutricionista com CRN 12345/SC · Quando abre o prontuário sem aceite · Então a tela mostra o termo da versão atual e "sem aceite". Registrar o aceite sem confirmar que o paciente leu, ou com forma fora de papel/eletrônica, é recusado; confirmado, o aceite vale para aquela versão, e mudar o texto do termo exige aceite novo. Quando prescreve suplemento · Então cada item exige composição, forma, dose, frequência e duração; a prescrição grava com o CRN carimbado e não se altera nem se apaga. O documento a assinar traz a Res. CFN 656/2020 e o CRN; assinada, a tela mostra a assinatura válida. A colega da equipe não baixa para assinar a prescrição de outra (403); sem CRN não prescreve nem registra o termo (403); a 99 recebe 404.
+- **Teste:** `NutricaoTelenutricaoContratoTest` — `UC-NUTP-09`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Recordatório 24h e plano alimentar (US-NUT-003); diário do app com sintomas intestinais e dor (US-NUT-004); termo de telenutrição e suplementos com ICP-Brasil (US-NUT-006).
+- **[BACKLOG]** Cálculo de nutrientes do plano pela TACO, quando os termos forem conferidos (US-NUT-003); diário do app com sintomas intestinais e dor (US-NUT-004).
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] criado com a US-NUT-001/002/005 (lote 4 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-02 · [CC] UC-NUTP-06 (assinatura ICP-Brasil do registro) e UC-NUTP-07 (CRN conferido) — lote C3 do VivaFibro, ADR 0472.
+- 2026-12-08 · [CC] UC-NUTP-08 recordatório 24h e plano por porções (US-NUT-003, sem TACO).
+- 2026-12-08 · [CC] UC-NUTP-09 termo de telenutrição e suplementos com ICP-Brasil (US-NUT-006).

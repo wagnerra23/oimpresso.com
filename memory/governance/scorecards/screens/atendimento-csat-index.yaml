@@ -6,27 +6,27 @@ screen: Atendimento/Csat/Index
 path: Modules/Whatsapp/Resources/js/Pages/Atendimento/Csat/Index.tsx
 archetype: dashboard
 persona: larissa
-nota: 78
+nota: 81
 nivel: "Advanced"
 baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "CSAT limpo e sem mudanca material desde o baseline: KpiGrid 4 cards tonalizados, distribuicao em barras, tabela com Deferred, EmptyState e StarRow a11y; segue com emerald/amber crus nas barras, prop 'actions' fora do padrao e sem charter."
-dimensoes: { density: 80, discoverability: 72, speed_to_task: 80, error_recovery: 74, cognitive_load: 80, aesthetic_usability: 82, affordance: 78, brand_confidence: 78, mobile_fit: 76, a11y_wcag: 78, i18n_ptbr: 92, performance_perceived: 82, information_hierarchy: 80, microcopy: 80, internal_consistency: 74, preflight_conformance: 70 }
+source: regrade-ux-atendimento-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Bug real: o seletor de período era passado em 'actions' e o PageHeader compartilhado só lê 'action' — o filtro 7/30/90 dias nunca aparecia (UC-ACSAT-02 só era exercido pela URL). Corrigido; estrelas e barras em tokens warning/success; estrelas com role=img; microcopy sem 'range'/'parseada'."
+dimensoes: { density: 80, discoverability: 82, speed_to_task: 84, error_recovery: 74, cognitive_load: 80, aesthetic_usability: 82, affordance: 80, brand_confidence: 78, mobile_fit: 76, a11y_wcag: 81, i18n_ptbr: 94, performance_perceived: 82, information_hierarchy: 80, microcopy: 84, internal_consistency: 80, preflight_conformance: 78 }
 gaps:
-  - dim: "Internal-consistency"
-    best_of_class: "PageHeader canon usa prop 'action' (singular) como nas outras telas"
-    fix: "Alinhar prop actions->action do PageHeader; criar charter CSAT"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4 escala semantica de cor nas barras de distribuicao"
-    fix: "Tokenizar bg-emerald-500/amber-500 das barras e thresholds de tone"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Discoverability"
-    best_of_class: "Zendesk CSAT permite filtrar por canal/atendente alem do range"
-    fix: "Adicionar filtros canal/atendente ao lado do range selector"
+    best_of_class: "Chatwoot (filtro por canal e atendente no CSAT)"
+    fix: "Filtros de canal/atendente ao lado do período (exige prop nova do backend)"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-atendimento-2026-12-06
+  - dim: "Information-hierarchy"
+    best_of_class: "Zendesk (tendência do CSAT no período)"
+    fix: "Série diária do score médio"
+    esforco: alto
+    origin: regrade-ux-atendimento-2026-12-06
+  - dim: "Mobile-fit"
+    best_of_class: "Intercom"
+    fix: "Tabela de 6 colunas rola na horizontal no mobile"
+    esforco: medio
+    origin: regrade-ux-atendimento-2026-12-06

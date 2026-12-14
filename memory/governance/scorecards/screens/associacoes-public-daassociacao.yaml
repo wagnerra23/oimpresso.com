@@ -1,0 +1,39 @@
+# Scorecard de tela — primeira medição (2026-12-06), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# ⚠️ AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + controller + charter), NÃO teste com usuário:
+# sem browser de prod, sem E2E/axe/smoke. Cada dimensão cita arquivo:linha medido por grep.
+# Dimensões sem evidência de código ficam FORA da nota (lista nao_avaliadas) — não foram chutadas.
+# Persona NÃO resolvida: o charter não declara personas_alvo, personas-por-modulo.yml não tem o
+# módulo Associacoes e memory/clientes/uniafibro/ não tem personas/ → peso uniforme.
+# nota = média simples das dimensões avaliadas, arredondada. Rubrica fixa (mesma regra nas 28 telas).
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Associacoes/Public/DaAssociacao
+path: Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx
+archetype: list
+persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 78   # nota antes do lote de usabilidade de 2026-12-12
+peso_real: 1.0
+source: leitura-codigo-rubrica-associacoes-2026-12-12-lote-usabilidade
+graded_at: "2026-12-12"
+resumo: 'Pedido de voucher confirmado na tela, falhas silenciosas agora avisam, grupos e botões rotulados. Nota 78→80 sobre as mesmas dimensões (rubrica por leitura do código entregue, sem render); brand_confidence 70 segue preso ao gate visual [W] e performance_perceived das telas sem defer não mudou.'
+dimensoes: { performance_perceived: 75, error_recovery: 82, a11y_wcag: 82, mobile_fit: 85, i18n_ptbr: 90, microcopy: 82, information_hierarchy: 78, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 78 }
+nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
+evidencias:
+  performance_perceived: "portal público: props eager de um associado só — payload pequeno, não medido em runtime"
+  error_recovery: 'Public/DaAssociacao.tsx: retirar resposta e sair da aula avisam a falha (antes silenciosos); erros com destaque visual'
+  a11y_wcag: 'Public/DaAssociacao.tsx: pedido anunciado em role=status; opções da pesquisa em role=group com a pergunta; botões com o nome do exame/aula; "Quero participar" desligado ligado ao aviso da avaliação'
+  mobile_fit: "Public/DaAssociacao.tsx: 6 text-base, 5 alvos min-h-11"
+  i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
+  microcopy: 'Public/DaAssociacao.tsx: confirmação do pedido diz onde o voucher aparece; vazios dizem quando algo vai aparecer; "Pedindo…"'
+  information_hierarchy: "Public/DaAssociacao.tsx:176 h1 por tela"
+  internal_consistency: "usa primitivos do DS (@/Components/ui, layout) e o header do módulo; Public/DaAssociacao.tsx:176"
+  brand_confidence: "Public/DaAssociacao.charter.md: status draft — gate visual [W] não fechado"
+  preflight_conformance: "charter (draft) + casos.md ao lado; 0 âncoras data-contract"
+gaps:
+  - dim: "Brand-confidence"
+    best_of_class: "Linear: tela promovida a live só depois da aprovação visual"
+    fix: "Fechar o gate visual [W] (charter draft → live, ADR 0107/0114)"
+    esforco: baixo
+    origin: leitura-codigo-rubrica-associacoes-2026-12-06

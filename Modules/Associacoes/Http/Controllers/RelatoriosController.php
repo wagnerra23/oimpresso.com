@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use App\Contracts\Rede\ProjetosDaCaptacao;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Associacoes\Entities\Assembleia;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\Atividade;
 use Modules\Associacoes\Entities\DocumentoAssociacao;
+use Modules\Associacoes\Entities\Pesquisa;
 use Modules\Associacoes\Services\AssociacoesAcesso;
+use Modules\Associacoes\Services\AtividadesDaAssociacao;
+use Modules\Associacoes\Services\PesquisasDaAssociacao;
 use Modules\Associacoes\Services\MensalidadesDaAssociada;
 
 /**
@@ -40,7 +47,100 @@ class RelatoriosController extends Controller
             'ano' => $ano,
             // Contagens de 4 tabelas + situação da mensalidade: deferido (Inertia::defer padrão).
             'painel' => Inertia::defer(fn () => $this->painel($request, $ano)),
+            'pode_editar' => $this->podeEditar($request),
+            // US-ASSOC-045: pesquisas com totais só a partir de 5 respostas. US-ASSOC-011: parcerias, só números.
+            'pesquisas' => Inertia::defer(fn () => $this->pesquisas($request)),
+            'parcerias' => Inertia::defer(fn () => $this->parcerias($request)),
         ]);
+    }
+
+    /** Pesquisa nova da associação (US-ASSOC-045). */
+    public function criarPesquisa(Request $request): RedirectResponse
+    {
+        abort_unless($this->podeEditar($request), 403);
+        $associacao = $this->associacaoDoPedido($request);
+        $dados = $request->validate(PesquisasDaAssociacao::regras(), PesquisasDaAssociacao::mensagens());
+        app(PesquisasDaAssociacao::class)->criar($associacao, $dados, (int) $request->user()->id);
+
+        return back()->with('success', 'Pesquisa aberta. Os associados respondem pelo app, se quiserem.');
+    }
+
+    public function encerrarPesquisa(Request $request, int $pesquisa): RedirectResponse
+    {
+        $p = $this->acesso->restringir(Pesquisa::query(), $request->user())->where('business_id', $this->empresa($request))->findOrFail($pesquisa);
+        abort_unless($this->podeEditar($request), 403);
+        app(PesquisasDaAssociacao::class)->encerrar($p);
+
+        return back()->with('success', 'Pesquisa encerrada.');
+    }
+
+    /**
+     * Link assinado do painel da parceria para o gabinete (US-ASSOC-011), válido por 90 dias.
+     * Só projeto da Captação desta empresa (lido pelo contrato, ADR 0485 D5).
+     */
+    public function linkDaParceria(Request $request, int $projeto): JsonResponse
+    {
+        abort_unless($this->podeEditar($request), 403);
+        $biz = $this->empresa($request);
+        abort_unless(array_key_exists($projeto, app(ProjetosDaCaptacao::class)->titulos($biz)), 404);
+
+        return response()->json(['url' => URL::temporarySignedRoute('associacoes.parceria.painel', now()->addDays(90), ['empresa' => $biz, 'projeto' => $projeto])]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function pesquisas(Request $request): array
+    {
+        if (! Schema::hasTable('assoc_pesquisas')) {
+            return [];
+        }
+        $servico = app(PesquisasDaAssociacao::class);
+
+        return $this->acesso->restringir(Pesquisa::query(), $request->user())
+            ->where('business_id', $this->empresa($request))->orderByDesc('id')->limit(30)->get()
+            ->map(fn (Pesquisa $p) => $servico->resultado($p))->values()->all();
+    }
+
+    /** @return list<array<string, mixed>> projetos da Captação com atividade ligada, só em número */
+    private function parcerias(Request $request): array
+    {
+        $biz = $this->empresa($request);
+        $servico = app(AtividadesDaAssociacao::class);
+        $out = [];
+        foreach (array_keys(app(ProjetosDaCaptacao::class)->titulos($biz)) as $id) {
+            $n = $servico->numerosDaParceria($biz, (int) $id);
+            if ($n !== null && $n['atividades'] > 0) {
+                $out[] = ['id' => (int) $id] + $n;
+            }
+        }
+
+        return $out;
+    }
+
+    private function associacaoDoPedido(Request $request): \Modules\Associacoes\Entities\Associacao
+    {
+        $fichas = $this->acesso->restringir(\Modules\Associacoes\Entities\Associacao::query(), $request->user(), 'id')
+            ->where('business_id', $this->empresa($request))->orderBy('nome')->get();
+        if ($fichas->isEmpty()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['pergunta' => 'Cadastre a associação desta empresa antes.']);
+        }
+        $escolhida = $fichas->count() === 1 ? $fichas->first() : $fichas->firstWhere('id', (int) $request->input('associacao_id', 0));
+        if ($escolhida === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['associacao_id' => 'Escolha a associação.']);
+        }
+
+        return $escolhida;
+    }
+
+    private function empresa(Request $request): int
+    {
+        return (int) $request->session()->get('user.business_id');
+    }
+
+    private function podeEditar(Request $request): bool
+    {
+        $u = $request->user();
+
+        return (bool) ($u?->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $u?->can('superadmin'));
     }
 
     /** @return array<string, mixed> */
@@ -114,6 +214,8 @@ class RelatoriosController extends Controller
                 'atividades' => $atividades->count(),
             ],
             'relatorios' => $relatorios,
+            // US-ASSOC-014: onde os pedidos travaram, por órgão e etapa. Só números, sem nome.
+            'negativas' => app(\Modules\Associacoes\Services\NegativasDosPedidos::class)->agrupadas($biz, $this->acesso->associacoesVisiveis($u)),
             // "Antes de gerar o relatório do ano": o que falta, cada item com a tela que resolve.
             'checklist' => [
                 ['titulo' => 'Associadas e mensalidades', 'detalhe' => count($ativas).' ativas · '.$emDia.' em dia', 'ok' => count($ativas) > 0, 'href' => '/associacoes/mensalidades'],

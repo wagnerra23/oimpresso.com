@@ -5,10 +5,14 @@ use Modules\LinhaCuidado\Http\Controllers\AssinaturasController;
 use Modules\LinhaCuidado\Http\Controllers\DossieController;
 use Modules\LinhaCuidado\Http\Controllers\EmpresasDoProfissionalController;
 use Modules\LinhaCuidado\Http\Controllers\EquipeController;
+use Modules\LinhaCuidado\Http\Controllers\EvolucoesController;
 use Modules\LinhaCuidado\Http\Controllers\InstallController;
 use Modules\LinhaCuidado\Http\Controllers\MetasController;
+use Modules\LinhaCuidado\Http\Controllers\MuralController;
 use Modules\LinhaCuidado\Http\Controllers\PlanosController;
 use Modules\LinhaCuidado\Http\Controllers\ProfissionaisController;
+use Modules\LinhaCuidado\Http\Controllers\RespostasController;
+use Modules\LinhaCuidado\Http\Controllers\TrilhaController;
 use Modules\LinhaCuidado\Http\Middleware\LinhaCuidadoLiberado;
 
 /*
@@ -57,9 +61,19 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('profissionais/vinculos/{id}/remocao', [ProfissionaisController::class, 'remover'])->whereNumber('id')->name('profissionais.vinculos.remover');
         Route::post('profissionais/registros', [ProfissionaisController::class, 'registrar'])->name('profissionais.registros.store');
         Route::post('profissionais/registros/{id}/conferencia', [ProfissionaisController::class, 'conferir'])->whereNumber('id')->name('profissionais.registros.conferir');
-        // ── US-LC-003 · instrumentos comuns (próximo PR) ──
+        // ── US-LC-003 · instrumentos comuns nos marcos ──
+        Route::post('planos/{id}/respostas', [RespostasController::class, 'store'])->whereNumber('id')->name('respostas.store');
 
-        // ── US-LC-005 · painel de evolução (próximo PR) ──
+        // ── US-LC-006 · consentimento e evolução publicada ──
+        Route::post('planos/{id}/consentimento', [EvolucoesController::class, 'consentir'])->whereNumber('id')->name('consentimento.store');
+        Route::post('planos/{id}/consentimento/revogacao', [EvolucoesController::class, 'revogar'])->whereNumber('id')->name('consentimento.revogar');
+        Route::post('planos/{id}/evolucoes', [EvolucoesController::class, 'store'])->whereNumber('id')->name('evolucoes.store');
+
+        // ── US-LC-007 · mural de discussão de caso ──
+        Route::post('planos/{id}/mural', [MuralController::class, 'store'])->whereNumber('id')->name('mural.store');
+
+        // ── US-LC-009 · trilha educativa de dor ──
+        Route::post('planos/{id}/trilha', [TrilhaController::class, 'store'])->whereNumber('id')->name('trilha.store');
     });
 
 /*

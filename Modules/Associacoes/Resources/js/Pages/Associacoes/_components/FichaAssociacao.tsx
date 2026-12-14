@@ -12,6 +12,7 @@ import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import BuscaContatoRepresentante from './BuscaContatoRepresentante';
 import { SITUACOES, TIPOS_DOCUMENTO, VARIANTE_PENDENCIA, dataBR, rotuloPendencia, type Ficha } from './tipos';
 
 interface Props {
@@ -50,7 +51,9 @@ function Dados({ ficha, podeEditar, podeGerir, onCriada }: Props) {
     fundada_em: ficha?.fundada_em ?? '',
     situacao: ficha?.situacao ?? 'em_adesao',
     representantes: ficha?.representantes ?? [],
+    representante_contact_id: ficha?.representante_contact_id ?? (null as number | null),
   });
+  const [nomeRep, setNomeRep] = useState<string | null>(ficha?.representante_contato ?? null);
   const travado = !podeEditar;
   const enviar = (e: FormEvent) => {
     e.preventDefault();
@@ -104,6 +107,13 @@ function Dados({ ficha, podeEditar, podeGerir, onCriada }: Props) {
           <Erro msg={form.errors.situacao} />
         </div>
       </Secao>
+      {ficha && (
+        <Secao titulo="Representante da associação">
+          <BuscaContatoRepresentante fichaId={ficha.id} valor={form.data.representante_contact_id} nome={nomeRep} travado={travado}
+            onEscolher={(c) => { form.setData('representante_contact_id', c?.id ?? null); setNomeRep(c?.nome ?? null); }} />
+          <Erro msg={form.errors.representante_contact_id} />
+        </Secao>
+      )}
       {podeGerir && ficha && (
         <Secao titulo="Representantes no sistema">
           <p className="text-xs text-muted-foreground">Quem marcar aqui entra no sistema e vê só esta associação.</p>

@@ -6,27 +6,27 @@ screen: Atendimento/Channels/Show
 path: Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/Show.tsx
 archetype: detail
 persona: larissa
-nota: 75
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 74   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Detalhe com tabs role-tab acessiveis, Deferred por aba, re-parear com poll e PageHeader; cores cruas tokenizadas nos sweeps DS (#2666/#3410), mas segue sem Tabs do DS, com confirm() nativo e sem charter."
-dimensoes: { density: 78, discoverability: 72, speed_to_task: 76, error_recovery: 68, cognitive_load: 76, aesthetic_usability: 76, affordance: 74, brand_confidence: 74, mobile_fit: 72, a11y_wcag: 74, i18n_ptbr: 90, performance_perceived: 78, information_hierarchy: 74, microcopy: 78, internal_consistency: 72, preflight_conformance: 68 }
+source: regrade-ux-atendimento-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Re-parear usa AlertDialog do DS (antes confirm() nativo); abas com setas/Home/End, tabindex móvel, aria-controls/tabpanel e anel de foco; aba guardada na URL (?aba=usuarios); tipo/situação/conexão em PT no cabeçalho e nos detalhes ('Configuração' no lugar de 'Config')."
+dimensoes: { density: 78, discoverability: 76, speed_to_task: 78, error_recovery: 80, cognitive_load: 78, aesthetic_usability: 76, affordance: 74, brand_confidence: 74, mobile_fit: 72, a11y_wcag: 82, i18n_ptbr: 94, performance_perceived: 78, information_hierarchy: 76, microcopy: 84, internal_consistency: 74, preflight_conformance: 68 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "shadcn Tabs canonico + charter ao lado"
-    fix: "Criar Components/ui/tabs e charter; migrar TabButton hand-rolled"
+  - dim: "Internal-consistency"
+    best_of_class: "Linear"
+    fix: "TabButton hand-rolled (role=tablist inline); migrar para <SubNav> do DS (lint ds/no-inline-tablist)"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Error-recovery"
-    best_of_class: "Vercel re-pair em Dialog com confirm tipado"
-    fix: "Substituir window.confirm do re-parear por Dialog DS"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-atendimento-2026-12-06
   - dim: "Information-hierarchy"
-    best_of_class: "Twilio detail mostra metricas do canal (msgs 24h) alem de config estatica"
-    fix: "Enriquecer ConfigTab com saude/uso recente do canal"
+    best_of_class: "Twilio (saúde e uso recente do número no topo)"
+    fix: "ConfigTab só lista campos; mostrar última verificação de saúde e volume recente"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-atendimento-2026-12-06
+  - dim: "Mobile-fit"
+    best_of_class: "Intercom"
+    fix: "Abas rolam na horizontal; cabeçalho com tipo+situação+número quebra mal <400px"
+    esforco: baixo
+    origin: regrade-ux-atendimento-2026-12-06

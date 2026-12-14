@@ -2,7 +2,7 @@
   "ledger": [
     {
       "screen": "Captacao",
-      "note": "9 arquivo(s)",
+      "note": "10 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -46,7 +46,7 @@
     },
     {
       "screen": "Associacoes",
-      "note": "28 arquivo(s)",
+      "note": "49 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -79,7 +79,7 @@
     },
     {
       "screen": "Cliente",
-      "note": "41 arquivo(s)",
+      "note": "43 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -90,7 +90,7 @@
     },
     {
       "screen": "Clinica",
-      "note": "8 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -123,7 +123,7 @@
     },
     {
       "screen": "ComunicacaoVisual",
-      "note": "5 arquivo(s)",
+      "note": "8 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -135,6 +135,17 @@
     {
       "screen": "Configuracoes",
       "note": "11 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "ConsultaOs",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -200,7 +211,18 @@
     },
     {
       "screen": "EducacaoFisica",
-      "note": "3 arquivo(s)",
+      "note": "5 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "Essentials",
+      "note": "22 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -211,7 +233,7 @@
     },
     {
       "screen": "Estoque",
-      "note": "2 arquivo(s)",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -222,7 +244,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "69 arquivo(s)",
+      "note": "81 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -233,7 +255,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "37 arquivo(s)",
+      "note": "38 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -244,7 +266,7 @@
     },
     {
       "screen": "Fisio",
-      "note": "76 arquivo(s)",
+      "note": "80 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -299,7 +321,7 @@
     },
     {
       "screen": "Juridico",
-      "note": "9 arquivo(s)",
+      "note": "23 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -321,7 +343,7 @@
     },
     {
       "screen": "LinhaCuidado",
-      "note": "6 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -354,7 +376,7 @@
     },
     {
       "screen": "Medicina",
-      "note": "3 arquivo(s)",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -376,7 +398,7 @@
     },
     {
       "screen": "NucleoPaciente",
-      "note": "1 arquivo(s)",
+      "note": "10 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -387,7 +409,7 @@
     },
     {
       "screen": "Nutricao",
-      "note": "3 arquivo(s)",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -419,8 +441,19 @@
       }
     },
     {
+      "screen": "Plataforma",
+      "note": "2 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "Producao",
-      "note": "23 arquivo(s)",
+      "note": "24 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -442,7 +475,7 @@
     },
     {
       "screen": "Psicologia",
-      "note": "3 arquivo(s)",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -475,7 +508,7 @@
     },
     {
       "screen": "PurchaseReturn",
-      "note": "1 arquivo(s)",
+      "note": "6 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -486,7 +519,7 @@
     },
     {
       "screen": "RecurringBilling",
-      "note": "20 arquivo(s)",
+      "note": "21 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -497,7 +530,7 @@
     },
     {
       "screen": "Relatorios",
-      "note": "22 arquivo(s)",
+      "note": "23 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -508,7 +541,7 @@
     },
     {
       "screen": "Repair",
-      "note": "14 arquivo(s)",
+      "note": "15 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -552,7 +585,7 @@
     },
     {
       "screen": "SellReturn",
-      "note": "6 arquivo(s)",
+      "note": "14 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -563,7 +596,7 @@
     },
     {
       "screen": "Sells",
-      "note": "95 arquivo(s)",
+      "note": "105 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -574,7 +607,7 @@
     },
     {
       "screen": "ServicoSocial",
-      "note": "5 arquivo(s)",
+      "note": "9 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -585,7 +618,7 @@
     },
     {
       "screen": "Site",
-      "note": "5 arquivo(s)",
+      "note": "6 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "no",
@@ -683,30 +716,8 @@
       }
     },
     {
-      "screen": "ConsultaOs",
-      "note": "3 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "yes",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
-    },
-    {
-      "screen": "Essentials",
-      "note": "17 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "yes",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
-    },
-    {
       "screen": "Forja",
-      "note": "33 arquivo(s)",
+      "note": "60 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -750,7 +761,7 @@
     },
     {
       "screen": "OficinaAuto",
-      "note": "32 arquivo(s)",
+      "note": "36 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -772,7 +783,7 @@
     },
     {
       "screen": "Produto",
-      "note": "75 arquivo(s)",
+      "note": "76 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -787,6 +798,28 @@
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "StockAdjustment",
+      "note": "3 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "no",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "StockTransfer",
+      "note": "4 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "no",
         "probe": "na",
         "dark": "na",
         "approved": "no"
@@ -816,7 +849,7 @@
     },
     {
       "screen": "Whatsapp",
-      "note": "48 arquivo(s)",
+      "note": "52 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -846,42 +879,20 @@
         "dark": "na",
         "approved": "no"
       }
-    },
-    {
-      "screen": "StockAdjustment",
-      "note": "3 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "no",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
-    },
-    {
-      "screen": "StockTransfer",
-      "note": "4 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "no",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
     }
   ],
-  "progressPct": 70,
+  "progressPct": 73,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "c2d419bd74",
-  "generatedAt": "2026-12-03T11:57:57.181Z",
+  "measuredAgainstSha": "fa91962432",
+  "generatedAt": "2026-12-14T01:16:15.973Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
-    "screens": 79,
-    "done": 55,
+    "screens": 80,
+    "done": 58,
     "references": 0
   }
 }

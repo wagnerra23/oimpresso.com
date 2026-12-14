@@ -7,6 +7,7 @@
 // Material (entra em receita da Fabricação) ou Serviço (natureza fiscal) — só as opções que a empresa tem.
 
 import { useState } from 'react';
+import { CHAVE_FILTROS_ABERTOS, filtrosAbertosAoEntrar } from './filtros-abertos';
 import { Search } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -31,6 +32,11 @@ interface Props {
   aplicar: (patch: Partial<FiltrosLista>) => void;
   /** Onde os seletores abrem: o `.cockpit`, que entrega a fonte e os tokens (lápide §5 2026-10-19). */
   container?: HTMLElement | null;
+  /**
+   * UC-PIDX-55: em janela baixa o painel nasce recolhido, para a lista aparecer sem rolar, e a
+   * escolha "Recolher"/"Expandir" fica guardada no navegador. Sem a opção, abre sempre (protótipo).
+   */
+  adaptarAltura?: boolean;
 }
 
 function Campo({
@@ -72,8 +78,18 @@ function Campo({
   );
 }
 
-export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, naturezaFiscal = false, emiteNota = false, usos = [], aplicar, container = null }: Props) {
-  const [aberto, setAberto] = useState(true);
+export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, naturezaFiscal = false, emiteNota = false, usos = [], aplicar, container = null, adaptarAltura = false }: Props) {
+  const [aberto, setAberto] = useState(() => filtrosAbertosAoEntrar(adaptarAltura));
+  const alternar = () => {
+    const proximo = !aberto;
+    setAberto(proximo);
+    if (!adaptarAltura) return;
+    try {
+      window.localStorage.setItem(CHAVE_FILTROS_ABERTOS, proximo ? '1' : '0');
+    } catch {
+      // Sem localStorage a escolha vale só nesta visita.
+    }
+  };
   const campo = (k: ChaveSelect) => (v: string | null) => aplicar({ [k]: v } as Partial<FiltrosLista>);
 
   return (
@@ -86,7 +102,7 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
           <span className="pb-help">
             Mesmos filtros do índice de produtos: tipo, categoria, unidade, {opcoes.impostos.length > 0 && 'imposto, '}marca, local e situação.
           </span>
-          <Button variant="ghost" size="sm" onClick={() => setAberto((a) => !a)}>
+          <Button variant="ghost" size="sm" onClick={alternar}>
             {aberto ? 'Recolher' : 'Expandir'}
           </Button>
         </div>

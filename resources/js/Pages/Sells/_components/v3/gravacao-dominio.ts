@@ -25,6 +25,63 @@ import {
 } from './config-business-dominio';
 import { parseBR, submitSafe } from './numeros';
 import { camposDoTransporte, type TransporteDaVenda } from './entrega-dominio';
+import { numeroParaEnvio } from '../edicaoVenda';
+
+/**
+ * Medidas e produção de uma linha (US-SELL-081 · UC-V417). Vão em `producao_linhas[]`, alinhado por
+ * posição com `products[]`, e o servidor guarda em `sell_line_producao` (MedidasDaLinhaV3). Nenhum
+ * destes campos entra em valor: a quantidade faturada continua sendo `qtd`.
+ */
+export type ProducaoDaLinha = {
+  pecas: number;
+  altura: number | null;
+  largura: number | null;
+  /** Peças × área da peça — o que virou a quantidade do item dimensional. */
+  area: number | null;
+  tipoImpressao: string | null;
+  localAplicacao: string | null;
+  /** Usuário da empresa; executante de cena (`fun-01`) não é usuário e não grava. */
+  funcionarioId: number | null;
+};
+
+/** Medidas de um item dimensional, como o lançamento as coleta (LancarItem). */
+export type Dimensoes = { pecas: number; altura: number | null; largura: number | null; area: number | null };
+
+/** O que a linha da tela guarda de produção → o que grava; null quando não há nada a guardar. */
+export function producaoDaTela(l: {
+  dimensoes?: Dimensoes | null;
+  impressao?: string;
+  local?: string;
+  executanteId?: string | null;
+}): ProducaoDaLinha | null {
+  const texto = (v: string | undefined) => (v ?? '').trim() || null;
+  const funcionarioId = l.executanteId && /^\d+$/.test(l.executanteId) ? Number(l.executanteId) : null;
+  const p: ProducaoDaLinha = {
+    pecas: l.dimensoes ? Math.max(Math.floor(l.dimensoes.pecas), 1) : 1,
+    altura: l.dimensoes?.altura ?? null,
+    largura: l.dimensoes?.largura ?? null,
+    area: l.dimensoes?.area ?? null,
+    tipoImpressao: texto(l.impressao),
+    localAplicacao: texto(l.local),
+    funcionarioId,
+  };
+  const vazia = !l.dimensoes && !p.tipoImpressao && !p.localAplicacao && p.funcionarioId === null;
+  return vazia ? null : p;
+}
+
+/** Linha de `producao_linhas[]` no formato do servidor (snake_case, números crus). */
+function producaoParaEnvio(p: ProducaoDaLinha | null | undefined): Record<string, unknown> | null {
+  if (!p) return null;
+  return {
+    pecas: p.pecas,
+    altura: p.altura,
+    largura: p.largura,
+    area: p.area,
+    tipo_impressao: p.tipoImpressao,
+    local_aplicacao: p.localAplicacao,
+    funcionario_id: p.funcionarioId,
+  };
+}
 
 export type ItemParaGravar = {
   productId: number | null;
@@ -40,6 +97,10 @@ export type ItemParaGravar = {
   /** Preço de venda do cadastro (piso com `enable_msp`) e saldo na busca; só com config. */
   precoVenda?: number | null;
   estoque?: number | null;
+  /** Medidas e produção (UC-V417). Ausente = item comum, como antes. */
+  producao?: ProducaoDaLinha | null;
+  /** Linha já gravada, ao reabrir a venda (UC-V419). Ausente = linha nova. */
+  sellLineId?: number | null;
 };
 
 export type VendaParaGravar = {
@@ -70,6 +131,11 @@ export type VendaParaGravar = {
    */
   orcamento?: boolean;
   /**
+   * Crédito do cliente (saldo de Adiantamento) para conferir a forma "Adiantamento do cliente"
+   * (UC-V3ADI-01). Ausente = 0: sem crédito, a forma não grava.
+   */
+  creditoCliente?: number;
+  /**
    * Notas da gaveta "Observações e produção" (UC-V403), como o Create: a nota da venda vai em
    * `sale_note` e `additional_notes` (o store grava `sale_note` em `transactions.additional_notes`,
    * que sai no documento) e a nota interna em `staff_note`. Ausente = vazias, como antes.
@@ -99,9 +165,14 @@ export function descontoAcimaDoTeto(v: Pick<VendaParaGravar, 'itens' | 'descTipo
 }
 
 /** Rótulo da tela → chave de `Util::payment_types`. Só o que é à vista sem integração. */
+/** Forma de pagamento que usa o crédito do cliente (rótulo do protótipo `venda-v3.jsx`). */
+export const METODO_CREDITO = 'Adiantamento do cliente';
+
 export const METODO_DO_PAGAMENTO: Record<string, string> = {
   Dinheiro: 'cash',
   'Cartão de crédito': 'card',
+  // UC-V3ADI-01: o crédito do cliente (saldo de Adiantamento, vale-troca) — o rótulo é o do protótipo.
+  [METODO_CREDITO]: 'advance',
 };
 
 /** Total da linha como o Create.tsx: bruto − desconto da linha, nunca negativo. */
@@ -163,6 +234,14 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
   const metodoDesconhecido = pagamentosDaVenda.find((p) => !METODO_DO_PAGAMENTO[p.m]);
   if (metodoDesconhecido) {
     return { ok: false, motivo: `${metodoDesconhecido.m} ainda não é gravado — use Dinheiro ou Cartão.` };
+  }
+
+  // UC-V3ADI-01: a soma das linhas de crédito não passa do crédito do cliente (em centavos).
+  // O servidor confere de novo ao gravar; aqui a venda nem sai, com o motivo na tela.
+  const centavos = (n: number) => Math.round(n * 100);
+  const creditoUsado = pagamentosDaVenda.filter((p) => p.m === METODO_CREDITO).reduce((s, p) => s + centavos(parseBR(p.v)), 0);
+  if (creditoUsado > centavos(Math.max(v.creditoCliente ?? 0, 0))) {
+    return { ok: false, motivo: 'O Adiantamento do cliente passa do crédito que ele tem.' };
   }
 
   const { total, diferenca } = totalEArredondamento(v);
@@ -249,6 +328,93 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       origem_tela: 'venda_v3',
       // Só com arredondamento: o store grava round_off_amount (TransactionUtil:131).
       ...(diferenca !== 0 ? { round_off_amount: diferenca } : {}),
+      // UC-V417: medidas e produção alinhadas com `products`. Só quando alguma linha tem: a venda
+      // comum segue com o payload de sempre.
+      ...(v.itens.some((l) => l.producao) ? { producao_linhas: v.itens.map((l) => producaoParaEnvio(l.producao)) } : {}),
     },
   };
+}
+
+/** Orçamento reaberto na V3 (US-SELL-081 · UC-V419/V420), gravado pelo update de sempre. */
+export type EdicaoParaGravar = {
+  saleId: number;
+  /** `BaseEdicaoVendaV3::daVenda`: o que o update sobrescreveria sem a tela ter controle dele. */
+  base: Record<string, unknown>;
+  /** true = o orçamento vira venda (status final), pelo mesmo PUT /pos/{id}. */
+  converter: boolean;
+};
+
+export type ResultadoEdicao =
+  | { ok: true; total: number; url: string; payload: Record<string, unknown> }
+  | { ok: false; motivo: string };
+
+/**
+ * O que a tela controla na edição e passa por cima da base. O resto (endereços de entrega, campos
+ * personalizados, despesas adicionais, data…) volta da base intacto: a V3 ainda não carrega esses
+ * campos e mandar vazio apagaria o que a venda tinha.
+ */
+const CAMPOS_DA_TELA_NA_EDICAO = [
+  'contact_id', 'pay_term_number', 'pay_term_type', 'sinal_minimo_pct', 'commission_agent',
+  'price_group', 'default_price_group', 'discount_type', 'discount_amount', 'sale_note',
+  'additional_notes', 'staff_note', 'shipping_charges', 'final_total', 'origem_tela',
+] as const;
+
+/**
+ * Payload do `SellPosController@update` (PUT /pos/{id}) para o orçamento reaberto.
+ *
+ * As regras de valor são as da criação (`montarPayloadVenda`, mesma fórmula do total, mesmas
+ * recusas); muda o destino e o formato das linhas:
+ * - linha já gravada leva `transaction_sell_lines_id` (o update altera a mesma linha; a que saiu da
+ *   tela é apagada pelo próprio update);
+ * - os números das linhas vão como texto pt-BR de 4 casas: `1.125` m² como número seria lido como
+ *   milhar pelo num_uf (incidente de 2026-06-05) — a regra da edição React (`edicaoVenda.ts`);
+ * - `producao_linhas` vai sempre, para a medida apagada na tela sair também do banco.
+ *
+ * Converter não lança recebimento: a venda nasce a prazo (`is_credit_sale`) e o recebimento segue o
+ * fluxo de pagamentos da venda. Com pagamento na tela, recusa em vez de sumir com ele.
+ */
+/**
+ * Preço unitário para o `num_uf` do servidor: vírgula decimal, sem milhar, até 10 casas (o banco
+ * guarda decimal(28,10) desde o UC-V424) e no mínimo 4, como o `numeroParaEnvio`. Com vírgula o
+ * `num_uf` nunca lê o ponto como milhar (incidente de 2026-06-05).
+ */
+export function unitarioParaEnvio(n: number): string {
+  const v = Number.isFinite(n) ? n : 0;
+  const [inteiro, dec = ''] = v.toFixed(10).split('.');
+  return `${inteiro},${dec.replace(/0+$/, '').padEnd(4, '0')}`;
+}
+
+export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar): ResultadoEdicao {
+  if (e.converter && v.pagamentos.length > 0) {
+    return { ok: false, motivo: 'Ao transformar o orçamento em venda o recebimento não é lançado aqui — tire os pagamentos e receba pela venda depois de gravar.' };
+  }
+  const r = montarPayloadVenda({ ...v, orcamento: !e.converter, pagamentos: [] });
+  if (!r.ok) return r;
+  const criado = r.payload;
+  const payload: Record<string, unknown> = { ...structuredClone(e.base) };
+  for (const k of CAMPOS_DA_TELA_NA_EDICAO) {
+    if (k in criado) payload[k] = criado[k];
+  }
+  // A base traz o arredondamento antigo; sem arredondamento agora, ele zera.
+  payload.round_off_amount = criado.round_off_amount ?? 0;
+  if (v.transporte) Object.assign(payload, camposDoTransporte(v.transporte));
+  payload.status = e.converter ? 'final' : String(e.base.status ?? 'quotation');
+  // A venda ganha o número de venda; com o número do orçamento na base, o update o manteria.
+  if (e.converter) payload.invoice_no = '';
+  payload.products = (criado.products as Record<string, unknown>[]).map((linha, i) => {
+    const sellLineId = v.itens[i]?.sellLineId ?? null;
+    return {
+      ...linha,
+      quantity: numeroParaEnvio(Number(linha.quantity)),
+      // UC-V424/V425: o unitário guarda até 10 casas; `numeroParaEnvio` corta em 4 (é o da edição React).
+      unit_price: unitarioParaEnvio(Number(linha.unit_price)),
+      unit_price_inc_tax: unitarioParaEnvio(Number(linha.unit_price_inc_tax)),
+      discount: numeroParaEnvio(Number(linha.discount)),
+      line_discount_amount: numeroParaEnvio(Number(linha.line_discount_amount)),
+      ...(sellLineId ? { transaction_sell_lines_id: sellLineId } : {}),
+    };
+  });
+  payload.producao_linhas = v.itens.map((l) => producaoParaEnvio(l.producao));
+  payload.is_credit_sale = 1;
+  return { ok: true, total: r.total, url: `/pos/${e.saleId}`, payload };
 }

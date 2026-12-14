@@ -13,14 +13,14 @@ use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
 use Modules\Associacoes\Entities\Associada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Services\MinhaAposentadoria;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\Portal\EntradaDaAssociada;
+use Modules\Associacoes\Services\Portal\PortaDaAssociada;
 
 /**
  * "Minha aposentadoria" na área do associado — `/associacoes/m/{token}/aposentadoria` (US-ASSOC-038 · ADR 0486 D3).
  *
- * Mesmo link + PIN da área (`PortalAssociadaService`): sem PIN, nada sai — volta para a tela do PIN. A empresa
+ * Mesmo link + PIN da área (`PortaDaAssociada`: o link da área ou o do app do paciente, ADR 0488): sem PIN, nada sai — volta para a tela do PIN. A empresa
  * e o associado vêm SEMPRE da linha do token. Conta só tempo, pela LC 142, sobre o extrato do CNIS que o
  * associado envia; o resultado é estimativa. A associação não vê esta conta.
  */
@@ -29,7 +29,7 @@ class PortalAposentadoriaController extends Controller
     public const PAGINA = 'Associacoes/Public/MinhaAposentadoria';
 
     public function __construct(
-        private readonly PortalAssociadaService $tokens,
+        private readonly PortaDaAssociada $porta,
         private readonly MinhaAposentadoria $aposentadoria,
     ) {}
 
@@ -111,19 +111,15 @@ class PortalAposentadoriaController extends Controller
         return response()->json($this->aposentadoria->estado($a));
     }
 
-    private function linhaComPin(Request $request, string $token): ?PortalAssociada
+    private function linhaComPin(Request $request, string $token): ?EntradaDaAssociada
     {
-        $linha = $this->tokens->resolver($token);
-
-        return $linha !== null && $request->session()->get(PortalAssociadaService::chaveSessao($linha)) === true ? $linha : null;
+        // ADR 0488: os dois links (o da área e o do app do paciente) pela mesma porta.
+        return $this->porta->liberada($request, $token);
     }
 
-    private function associada(PortalAssociada $linha): Associada
+    private function associada(EntradaDaAssociada $linha): Associada
     {
-        /** @var Associada $a */
-        $a = $linha->getRelation('associada');
-
-        return $a;
+        return $linha->associada;
     }
 
     private function nomeDaAssociacao(Associada $a): ?string

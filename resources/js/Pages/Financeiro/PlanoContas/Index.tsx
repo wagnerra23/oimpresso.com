@@ -11,7 +11,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Lock, FileText, Search, BookOpen } from 'lucide-react';
 import { Deferred, router } from '@inertiajs/react';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import FinStatStrip, { FinStat } from '@/Pages/Financeiro/_shared/FinStatStrip';
 import { useBusiness, usePageProps } from '@/Hooks/usePageProps';
@@ -182,9 +182,9 @@ function FinanceiroPlanoContas({ planos, stats, movimento, pode_classificar_cust
         title="Financeiro"
         suffix=" · Plano de contas"
         subtitle={empresa ? `${empresa} · caixa unificado` : 'caixa unificado'}
+        below={<FinanceiroAbas active="plano-contas" />}
       >
         <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-          <FinanceiroSubNav active="plano-contas" hidePrimary />
           <PageHeaderPrimary
             label="Novo título"
             onClick={() => router.visit('/financeiro/unificado/novo')}

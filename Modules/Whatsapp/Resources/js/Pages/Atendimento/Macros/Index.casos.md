@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: macro é texto que sai em nome da empresa para o cliente; se a lista ou a edição cruzar business, um tenant manda a resposta do outro. O atalho único por business é o que faz o `/atalho` do composer achar a macro certa.
 owner: wagner
-last_run: "2026-09-30"
+last_run: "2026-12-06"
 ---
 
 # Casos de Uso & Aceite — Macros (gestão)
@@ -64,3 +64,19 @@ last_run: "2026-09-30"
 - `[BACKLOG]` **Charter × código divergem em "remover".** O charter pede *"Toggle ativo/inativo sem hard delete"*; o `MacrosController::destroy` apaga a linha (UC-MAC-04 descreve o que existe). Qual dos dois vale é decisão [W] — não foi resolvido aqui.
 - `[BACKLOG]` Filtro por categoria e métricas por macro (enviadas/dia, taxa de resposta 30d) estão nos Goals do charter e não existem no controller (só `used_count`).
 - `[BACKLOG]` Atalho `N` para nova macro e placeholders vindos de `MacroPlaceholders::all()` — não verificados nesta rodada.
+
+## UC-MAC-05 · Remover pede confirmação na própria tela, com o verbo da ação
+- **Persona:** admin do atendimento limpando macros antigas.
+- **Aceite:** Dado a macro "Saudação" · Quando clico em remover · Então abre a confirmação do sistema com o nome dela e o botão "Remover macro"; Quando clico em Cancelar · Então nada é removido; Quando confirmo · Então o pedido de remoção é enviado.
+- **Teste:** `tests/js/atendimento-macros-confirmar-e-busca.test.tsx` — `UC-MAC-05 · remover pede confirmação na própria tela; Cancelar não remove e confirmar remove` (lane `ci.yml`, vitest).
+- **Regressão que defende:** remoção acidental — antes era o `confirm()` do navegador, com "OK" sem dizer o que fazia.
+- **Status: 🧪** — passou no vitest local (2026-12-06); ✅ quando o CI rodar.
+
+---
+
+## UC-MAC-06 · Achar a macro pelo nome, pelo /atalho ou pelo texto
+- **Persona:** admin com muitas macros procurando a que pede o CNPJ.
+- **Aceite:** Dado as macros "Saudação" e "Pedir CNPJ" · Quando busco `/cnpj` · Então só "Pedir CNPJ" fica na lista e aparece "1 de 2"; Quando a busca não casa · Então há um botão "Limpar busca" que volta a lista inteira. A coluna Ações mostra o efeito em português ("Aplica tag"), não o código.
+- **Teste:** `tests/js/atendimento-macros-confirmar-e-busca.test.tsx` — `UC-MAC-06 · a busca filtra por nome, /atalho ou texto e mostra quantas sobraram` e `UC-MAC-06 · a coluna Ações mostra o efeito em português, não o código`.
+- **Regressão que defende:** charter Goal "Listar macros do business" — com a lista crescendo, achar a macro certa sem rolar.
+- **Status: 🧪** — passou no vitest local (2026-12-06); ✅ quando o CI rodar.

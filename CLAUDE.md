@@ -26,7 +26,14 @@
 6. (S5+) `decide(domain, intent, payload)` se mudança custosa
 7. Commit conventional + `Refs: SPRINT-N PASSO M` (skill `commit-discipline` Tier A)
 
-@memory/how-trabalhar.md
+**Resumo de [`memory/how-trabalhar.md`](memory/how-trabalhar.md)** — leia o arquivo quando precisar do detalhe (sai do boot desde 2026-12-10, P4 do diagnóstico de contexto `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`):
+- **MCP antes de filesystem:** `brief-fetch` · `my-work` · `tasks-list`/`tasks-detail` · `decisions-search`/`decisions-fetch` · `sessions-recent` · `memoria-search`.
+- **Mapa de arquivos de uma tela é COMANDO, não arquivo:** `npm run screen-coverage:report` e `npm run casos:report`. Número datado em session log é fóssil: re-rode o comando.
+- **Pedido do [W] chega pelo chat.** Tela nova: `node scripts/governance/criar-tela.mjs`. Pedido que ainda não é UC: `npm run casos:novo`.
+- **Contrato de tela = trio** charter + `casos.md` + teste, ao lado do `.tsx` e linkados entre si. **Ordem de fonte do caso:** (1) SDD `§6 CU`/SPEC/charter → (2) código, só para confirmar → (3) Delphi legado (`ANTI-REGRESSAO-*`) → (4) concorrentes, traduzindo a premissa → (5) sem fonte: **perguntar ao [W]**, nunca inventar.
+- **Agents em paralelo:** áreas isoladas, zero git ops nos agents, o parent consolida.
+- **Ao terminar:** skill `encerrar-sessao` (tasks via MCP, handoff append-only, session log).
+- **SSH** Hostinger (warm-up + retry) e CT 100 (`tailscale ssh root@ct100-mcp`): receitas no arquivo.
 
 ## Skills — Tier A (núcleo always-on) + auto-trigger (ADR 0225)
 
@@ -73,7 +80,9 @@ Hierarquia: **Fundações** (tokens cor/tipo/espaço · imutável via ADR) → *
 Regra-mestre: pedido vago = agente **pergunta** antes de implementar (skill `wagner-request-refiner` + agente `wagner-understand` operacionalizam). Sidebar **PRETA (dark-fixo)** nos dois modos — **DEFINITIVO** ([UI-0023](memory/requisitos/_DesignSystem/adr/ui/0023-sidebar-dark-fixo-preto-definitivo-supersede-0019.md) — Wagner 2026-07-16 "sidebar é como esta black então"; supersede UI-0019 + UI-0009 + UI-0014, que afirmavam "light" e estavam **erradas**; fonte da verdade = `resources/css/cockpit.css` bloco `Sidebar — DARK FIXO` (Wagner 2026-05-05); dark-sidebar de protótipo está **DE ACORDO**, não gera gap).
 
 ## Proibições (Tier 0 — sem ADR mãe nova é proibido)
-@memory/proibicoes.md
+@memory/proibicoes-essencial.md
+
+> Versão de boot, gerada ([ADR 0492](memory/decisions/0492-proibicoes-boot-sem-limites-das-lapides.md)): tudo do [`proibicoes.md`](memory/proibicoes.md) menos o corpo das lápides §5, que entram só como índice de títulos. Antes de propor gate, hook, script ou mecanismo novo, leia o limite da lápide que bater no §5 do `proibicoes.md`. Edite sempre o `proibicoes.md` (ou `licoes-rejeitadas.md`) e rode `node scripts/governance/sec5-derive.mjs --write`.
 
 ## Time e responsabilidades
 @memory/regras-time.md

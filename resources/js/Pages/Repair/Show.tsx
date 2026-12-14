@@ -6,8 +6,11 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, Deferred } from '@inertiajs/react';
 import { Edit3, Printer, FileText, ShoppingCart, Wrench } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 import EmptyState from '@/Components/shared/EmptyState';
+import FsmActionPanel from '@/Pages/Sells/_components/FsmActionPanel';
+import { TimelineAtividades } from './_components/TimelineAtividades';
 
 interface SellPayload {
   id: number;
@@ -57,16 +60,24 @@ interface Props {
   };
 }
 
+// Nome de cor que o status traz (legado UltimatePOS) → token semântico do DS (sem paleta crua).
 const STAGE_COLOR_MAP: Record<string, string> = {
-  gray: 'bg-gray-100 text-gray-700',
-  slate: 'bg-slate-100 text-slate-700',
-  blue: 'bg-blue-100 text-blue-700',
-  green: 'bg-green-100 text-green-700',
-  amber: 'bg-amber-100 text-amber-700',
-  red: 'bg-red-100 text-red-700',
+  gray: 'bg-muted text-muted-foreground',
+  slate: 'bg-muted text-foreground',
+  blue: 'bg-primary/10 text-primary',
+  green: 'bg-success-soft text-success-fg',
+  amber: 'bg-warning-soft text-warning-fg',
+  red: 'bg-destructive-soft text-destructive-fg',
 };
 
-export default function RepairShow({ sell, warranty_expires_in, is_warranty_enabled, checklists, fsm }: Props) {
+// Situação do pagamento chega na chave do UltimatePOS (inglês) — rótulo em PT-BR na tela.
+const PAGAMENTO_ROTULO: Record<string, string> = {
+  paid: 'Pago',
+  partial: 'Parcial',
+  due: 'Em aberto',
+};
+
+export default function RepairShow({ sell, payment_types, warranty_expires_in, is_warranty_enabled, checklists, fsm, activities }: Props) {
   const statusClass =
     STAGE_COLOR_MAP[sell.status?.color ?? 'gray'] ?? STAGE_COLOR_MAP.gray;
 
@@ -74,10 +85,10 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
     <AppShellV2>
       <div className="container mx-auto p-4 space-y-4">
         <PageHeader
-          icon="wrench"
+          leading={<Icon name="wrench" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
           title={`Venda de Reparo #${sell.invoice_no ?? sell.id}`}
-          description={sell.contact_name ?? 'Sem cliente'}
-          action={
+          subtitle={sell.contact_name ?? 'Sem cliente'}
+          actions={
             <div className="flex gap-2">
               <Button variant="outline" size="sm" asChild>
                 <Link href={`/repair/repair/${sell.id}/edit`}>
@@ -118,7 +129,7 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">Pagamento</dt>
-                  <dd className="capitalize">{sell.payment_status ?? '—'}</dd>
+                  <dd>{sell.payment_status ? (PAGAMENTO_ROTULO[sell.payment_status] ?? sell.payment_status) : '—'}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">Data da venda</dt>
@@ -161,10 +172,10 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left text-xs text-muted-foreground">
-                      <th className="py-2 px-2">Produto</th>
-                      <th className="py-2 px-2 w-20 text-right">Qtd</th>
-                      <th className="py-2 px-2 w-32 text-right">Preço</th>
-                      <th className="py-2 px-2 w-32 text-right">Total</th>
+                      <th scope="col" className="py-2 px-2">Produto</th>
+                      <th scope="col" className="py-2 px-2 w-20 text-right">Qtd</th>
+                      <th scope="col" className="py-2 px-2 w-32 text-right">Preço</th>
+                      <th scope="col" className="py-2 px-2 w-32 text-right">Total</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -199,12 +210,12 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
 
             <section className="rounded-lg border bg-card p-4 space-y-2">
               <h2 className="text-sm font-semibold flex items-center gap-2">
-                <FileText className="h-4 w-4" /> Timeline
+                <FileText className="h-4 w-4" aria-hidden="true" /> Histórico
               </h2>
               <Deferred data="activities" fallback={
-                <p className="text-xs text-muted-foreground italic">Carregando timeline…</p>
+                <p className="text-xs text-muted-foreground italic">Carregando histórico…</p>
               }>
-                <ActivitiesList />
+                <TimelineAtividades atividades={activities} vazio="Histórico aparece após mudanças na venda." testId="repair-show-timeline" />
               </Deferred>
             </section>
           </div>
@@ -216,7 +227,7 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
                 <ul className="text-sm space-y-2">
                   {sell.payments.map((pay) => (
                     <li key={pay.id} className="flex justify-between border-b pb-1">
-                      <span className="capitalize text-xs text-muted-foreground">{pay.method}</span>
+                      <span className="text-xs text-muted-foreground">{payment_types?.[pay.method] ?? pay.method}</span>
                       <span className="font-medium tabular-nums">{pay.amount}</span>
                     </li>
                   ))}
@@ -228,24 +239,17 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
 
             {fsm.enabled && (
               <section className="rounded-lg border bg-card p-4 space-y-3">
-                <h2 className="text-sm font-semibold">Pipeline FSM (Sells)</h2>
-                <p className="text-xs text-muted-foreground">
-                  Panel FSM Sells via componente shared. Sale ID #{fsm.sale_id}.
-                </p>
-                <p className="text-xs italic text-muted-foreground">
-                  (Importar `&lt;FsmActionPanel saleId={fsm.sale_id} enabled /&gt;` em iteração futura.)
-                </p>
+                <h2 className="text-sm font-semibold">Etapas da venda</h2>
+                {/* Painel FSM real da venda (charter: opcional pela flag
+                    mwart.repair_show_fsm_panel.enabled). As ações passam pelo
+                    ExecuteStageActionService no servidor, com o RBAC da etapa — o mesmo
+                    painel da tela de Vendas. Antes aqui havia só um texto de "iteração futura". */}
+                <FsmActionPanel saleId={fsm.sale_id} enabled />
               </section>
             )}
           </aside>
         </div>
       </div>
     </AppShellV2>
-  );
-}
-
-function ActivitiesList() {
-  return (
-    <EmptyState icon="clock" title="Sem atividades" description="Histórico aparece após mudanças na venda." />
   );
 }

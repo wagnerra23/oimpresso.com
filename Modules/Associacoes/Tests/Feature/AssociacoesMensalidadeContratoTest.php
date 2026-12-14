@@ -245,3 +245,36 @@ it('UC-ASSOCI-18 · a página da associada (dossiê do paciente) traz a aba Mens
     ])->get('/associacoes/associadas?mensalidade=inadimplentes')->assertOk()->json('props.contagem_mensalidade');
     expect($c['todas'])->toBeGreaterThanOrEqual(1)->and($c['em_dia'])->toBeGreaterThanOrEqual(1);
 });
+/**
+ * Reprodução determinística da mensalidade em dobro (CI 2026-12-06, run 47683419919).
+ *
+ * `gerar()` fatura quando o próximo vencimento está a até ANTECEDENCIA_DIAS (35) de hoje. A 1ª
+ * chamada fatura o vencimento do mês e avança a assinatura um ciclo; a 2ª olha o vencimento SEGUINTE.
+ * Com dia 10 num mês de 31 dias, de 6 a 10 o vencimento seguinte cai a ≤ 35 dias (06/12 → 10/01 =
+ * 35), e a 2ª chamada fatura o mês seguinte: 2 faturas, 2 títulos. Antes do dia 6 (05/12 → 10/01 =
+ * 36) não fatura — por isso a lane passou em 05/12 e caiu em 06/12. Não é intermitente: depende do
+ * dia do calendário. Fuso da app (America/Sao_Paulo), o mesmo que `Carbon::today()` usa.
+ */
+function assocmGerarDuasVezesEm(string $instante, $t): int
+{
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse($instante, config('app.timezone')));
+    try {
+        $associada = assocmAssociada($t->b98, (int) $t->a98->id, (int) $t->editor98->id);
+        assocmComo($t, $t->editor98);
+        $servico = app(MensalidadesDaAssociada::class);
+        $servico->gerar($associada);
+        $servico->gerar($associada);
+
+        return assocmTitulos($t->b98, (int) $associada->contact_id)->count();
+    } finally {
+        \Illuminate\Support\Carbon::setTestNow();
+    }
+}
+
+it('UC-ASSOCI-12 · gerar duas vezes em 06/12 (vencimento seguinte a 35 dias) não cria a mensalidade do mês seguinte', function () {
+    expect(assocmGerarDuasVezesEm('2026-12-06 15:18:00', $this))->toBe(1);
+});
+
+it('UC-ASSOCI-12 · controle: gerar duas vezes em 05/12 (vencimento seguinte a 36 dias) mantém um título', function () {
+    expect(assocmGerarDuasVezesEm('2026-12-05 15:18:00', $this))->toBe(1);
+});

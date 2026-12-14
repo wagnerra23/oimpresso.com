@@ -4,6 +4,7 @@ declare(strict_types=1);
 // @covers-us US-ASSOC-033
 
 use App\Casts\CifradoEmRepouso;
+use App\Casts\CifradoEmRepousoJson;
 use App\Support\Clinico\CamposCifrados;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
@@ -23,7 +24,7 @@ it('C1-09 todo campo do catálogo clínico é cifrado pelo Model dono da linha',
         $casts = (new $model)->getCasts();
         expect((new $model)->getTable())->toBe($mapa['tabela']);
         foreach ($mapa['campos'] as $campo) {
-            expect($casts[$campo] ?? null)->toBe(CifradoEmRepouso::class, "{$model}::{$campo} sem cifra");
+            expect($casts[$campo] ?? null)->toBeIn([CifradoEmRepouso::class, CifradoEmRepousoJson::class], "{$model}::{$campo} sem cifra");
         }
     }
 });
@@ -126,4 +127,38 @@ it('C1-09 o backup leva os anexos (Arquivos, vault, fiscal) e nunca o .env', fun
         expect(in_array(config("filesystems.disks.{$disk}.root"), $inclui, true))->toBeTrue("o backup não leva o disk {$disk}");
     }
     expect(in_array(base_path('.env'), (array) config('backup.backup.source.files.include'), true))->toBeFalse();
+});
+
+it('C1-09 lista clínica (JSON) é gravada cifrada e o legado em JSON puro continua legível', function () {
+    $cast = new CifradoEmRepousoJson;
+    $model = new \Modules\Nutricao\Entities\Recordatorio;
+    $itens = [['refeicao' => 'café', 'alimento' => 'Pão fixture C1-09', 'quantidade' => '1 unidade']];
+
+    $gravado = (string) $cast->set($model, 'itens', $itens, []);
+    expect($gravado)->not->toContain('Pão fixture')
+        ->and(CifradoEmRepouso::pareceCifrado($gravado))->toBeTrue()
+        ->and($cast->get($model, 'itens', $gravado, []))->toBe($itens)
+        ->and($cast->get($model, 'itens', json_encode($itens, JSON_UNESCAPED_UNICODE), []))->toBe($itens)
+        ->and($cast->get($model, 'itens', null, []))->toBeNull()
+        ->and($cast->set($model, 'itens', null, []))->toBeNull();
+});
+
+it('C1-09 as colunas do catálogo cabem o texto cifrado (LONGTEXT/TEXT, nunca VARCHAR ou JSON)', function () {
+    if (DB::connection()->getDriverName() !== 'mysql') {
+        $this->markTestSkipped('Lê o schema real (information_schema): só MySQL (ADR 0358).');
+    }
+    $conferidas = 0;
+    foreach (CamposCifrados::MAPA as $mapa) {
+        if (! Schema::hasTable($mapa['tabela'])) {
+            continue;
+        }
+        foreach ($mapa['campos'] as $campo) {
+            $tipo = (string) DB::table('information_schema.columns')
+                ->where('table_schema', DB::connection()->getDatabaseName())
+                ->where('table_name', $mapa['tabela'])->where('column_name', $campo)->value('data_type');
+            expect($tipo)->toBeIn(['text', 'mediumtext', 'longtext'], "{$mapa['tabela']}.{$campo} é {$tipo}");
+            $conferidas++;
+        }
+    }
+    expect($conferidas)->toBeGreaterThan(0);
 });

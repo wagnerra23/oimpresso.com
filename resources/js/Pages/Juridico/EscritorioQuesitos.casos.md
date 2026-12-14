@@ -53,6 +53,11 @@ related_us: [US-JURIDICO-017, US-JURIDICO-018]
 - **Teste:** `LacunasContratoTest` — `UC-ESQUE-06`.
 - **Status: 🧪**
 
+## UC-ESQUE-07 · Provedor de IA fora da lista dos que não treinam: nada é enviado · `must`
+- **Aceite:** Dado a flag ligada, uma prova conferida com texto lido e o provedor de IA fora de `juridico.ocr.provedores_sem_treino` · Quando o advogado pede sugestões · Então a IA não é chamada (nem com título, tipo e data), a tela avisa que a sugestão está indisponível e nenhum rascunho é gravado. É a mesma trava da leitura por OCR (UC-ESPROV-02).
+- **Teste:** `QuesitosContratoTest` — `UC-ESQUE-07`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

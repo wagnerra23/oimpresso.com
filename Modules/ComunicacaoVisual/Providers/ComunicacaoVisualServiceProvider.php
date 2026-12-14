@@ -6,6 +6,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Modules\ComunicacaoVisual\Console\Commands\ComvisHealthCommand;
 use Modules\ComunicacaoVisual\Console\Commands\DemoSeedCommand;
+use Modules\ComunicacaoVisual\Console\Commands\PrepararFaturamentoCommand;
 
 /**
  * ServiceProvider Modules/ComunicacaoVisual (ADR 0121 §P7).
@@ -39,6 +40,7 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
             $this->commands([
                 DemoSeedCommand::class,
                 ComvisHealthCommand::class,
+                PrepararFaturamentoCommand::class,
             ]);
         }
 
@@ -51,6 +53,9 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+
+        // Onda D do gerente (US-FORJA-014): o motor da Forja lê a instalação em risco por contrato do núcleo.
+        $this->app->tag([\Modules\ComunicacaoVisual\Services\Motor\InstalacaoEmRiscoSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     protected function registerConfig(): void

@@ -12,7 +12,7 @@ alcance:
   menu_hook: n/a (abre pela lista de Casos do escritório — o id vai na URL)
   pacote: juridico_escritorio              # superadmin_package
 tier: B
-related_us: [US-JURIDICO-013, US-JURIDICO-014]
+related_us: [US-JURIDICO-013, US-JURIDICO-014, US-JURIDICO-021]
 charter_version: 1
 ---
 
@@ -33,6 +33,7 @@ dossiê (ADR 0468 · US-JURIDICO-013/014).
 - Cabeçalho com cliente, benefício pretendido e situação
 - Uma aba por parte do caso (Visão geral, Provas, Matriz, Lacunas, Linha do tempo, Dossiê), cada uma preenchida pela sua onda do
   lote J2; sem dado, a aba diz o que falta e qual é a próxima ação
+- Encerrar o caso com um resultado da lista e exportar o caso inteiro num .zip (dados, provas, matriz, dossiês, registro de acesso); encerrar não apaga nada (US-JURIDICO-021)
 - Aviso fixo de que a análise é do advogado
 - PT-BR em todo label/mensagem
 

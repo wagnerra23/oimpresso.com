@@ -39,7 +39,7 @@ beforeEach(function () {
     session(['user.business_id' => $this->business->id, 'business.id' => $this->business->id]);
 });
 
-test('GET /contacts/import renderiza Inertia Cliente/Import mesmo com a chave desligada', function () {
+test('UC-CIMP-01 · GET /contacts/import renderiza Inertia Cliente/Import mesmo com a chave desligada', function () {
     // Versão de assets pedida ao próprio middleware: com '1' fixo, o servidor (que usa o md5
     // do manifest) via versão diferente e respondia 409 pedindo recarga da página.
     $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());

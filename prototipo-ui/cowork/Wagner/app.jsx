@@ -360,14 +360,23 @@ function PageHeaderNav({ route }) {
   const ghosts = hubItem && hubItem.ghosts || [];
   const go = (id) => window.__selectRoute && window.__selectRoute(id);
   const onColor = "var(--accent)",onBorder = "var(--accent)";
-  // FINANÇAS — barra UNIFICADA do vivo (ADR 0313): a mesma em toda tela do Financeiro,
-  // 8 abas visíveis + ⋯ com os destinos legacy. Substitui o acoplamento "ghosts da entry ativa".
-  if (group.group === "FINANÇAS" && (MOCK.FIN_SUBNAV || []).length) {
+  // FINANÇAS — abas por assunto ([W] 2026-12-10): Banco tem as dele, o Caixa não tem barra,
+  // o resto do Financeiro mostra FIN_SUBNAV + "Configurar" (FinNavOverflow).
+  if (group.group === "FINANÇAS" && (MOCK.FIN_SUBNAV || []).length && hubItem?.id !== "recurring") {
+    if (hubItem?.id === "venda-caixa") return null;
+    const banco = hubItem?.id === "fin-extrato";
+    const abas = banco ? MOCK.FIN_SUBNAV_BANCO || [] : MOCK.FIN_SUBNAV;
+    // ADR 0494: aba de grupo (Relatórios) fica marcada em qualquer tela dele, e a segunda linha
+    // leva às outras telas do grupo.
+    const doGrupo = (t) => route === t.id || (t.grupo || []).indexOf(route) >= 0;
+    const grupoAberto = abas.find((t) => t.grupo && doGrupo(t));
+    const segunda = grupoAberto ? (MOCK.FIN_SUBNAV_RELATORIOS || []) : [];
     return (
-      <nav className="ph-nav ph-nav--fin" aria-label="Financeiro">
-        {MOCK.FIN_SUBNAV.map((t) => {
+      <>
+      <nav className="ph-nav ph-nav--fin" aria-label={banco ? "Banco" : "Financeiro"}>
+        {abas.map((t) => {
           const Icon = I[t.icon];
-          const isActive = route === t.id;
+          const isActive = doGrupo(t);
           return (
             <button key={t.id} className={"topbar-tab" + (isActive ? " active" : "")}
             onClick={() => go(t.id)}
@@ -376,8 +385,21 @@ function PageHeaderNav({ route }) {
             </button>);
 
         })}
-        <FinNavOverflow go={go} />
-      </nav>);
+        {!banco && <FinNavOverflow go={go} />}
+      </nav>
+      {segunda.length > 0 &&
+      <nav className="ph-nav ph-nav--fin-2" aria-label={`Telas de ${grupoAberto.label}`}
+      style={{ gap: 4, paddingTop: 8 }}>
+        {segunda.map((t) =>
+        <button key={t.id} className={"topbar-tab topbar-tab--ghost" + (route === t.id ? " active" : "")}
+        aria-current={route === t.id ? "page" : undefined}
+        onClick={() => go(t.id)}
+        style={route === t.id ? { borderBottomColor: onBorder, color: onColor } : { opacity: 0.66 }}>
+              <span>{t.label}</span>
+            </button>
+        )}
+      </nav>}
+      </>);
 
   }
   return (
@@ -452,7 +474,7 @@ function GhostTabs({ ghosts, route, go, onBorder, onColor, hubLabel }) {
     </div>);
 }
 
-// ⋯ do FIN_SUBNAV — destinos legacy do vivo (nada se perde). Sem rota no Cowork = item
+// "Configurar" do FIN_SUBNAV — configuração do Financeiro ([W] 2026-12-10). Sem rota no Cowork = item
 // inerte que declara o caminho do vivo, em vez de fingir uma tela que não existe aqui.
 function FinNavOverflow({ go }) {
   const [open, setOpen] = useStateA(false);
@@ -473,7 +495,7 @@ function FinNavOverflow({ go }) {
   return (
     <div className="ph-nav-more" ref={ref}>
       <button className={"topbar-tab" + (open ? " active" : "")} onClick={() => setOpen((o) => !o)}
-      aria-haspopup="menu" aria-expanded={open} title="Mais destinos do Financeiro">⋯</button>
+      aria-haspopup="menu" aria-expanded={open} title="Configuração do Financeiro">Configurar</button>
       {open &&
       <div className="ph-nav-more-menu" role="menu" style={pos ? { top: pos.top, right: pos.right } : null}>
           {items.map((it) =>

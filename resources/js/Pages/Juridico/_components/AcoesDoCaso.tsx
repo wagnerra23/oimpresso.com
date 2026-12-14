@@ -248,9 +248,11 @@ function SimuladorDoCaso({ paginaUrl, vinculos, simulacao }: { paginaUrl: string
 }
 
 export function GerarDocumento({ casoId, modelos, poderesPadrao, onClose }: { casoId: number; modelos: ModeloJuridico[]; poderesPadrao: string; onClose: () => void }) {
-  const form = useForm<{ modelo: string; campos: Record<string, string> }>({ modelo: modelos[0]?.valor ?? '', campos: { poderes: poderesPadrao } });
+  const camposDe = (modelo: string): Record<string, string> => ({ poderes: poderesPadrao, ...(modelos.find((m) => m.valor === modelo)?.sugestao ?? {}) });
+  const form = useForm<{ modelo: string; campos: Record<string, string> }>({ modelo: modelos[0]?.valor ?? '', campos: camposDe(modelos[0]?.valor ?? '') });
   const erros = form.errors as Record<string, string | undefined>;
   const atual = modelos.find((m) => m.valor === form.data.modelo);
+  const trocarModelo = (modelo: string) => form.setData({ modelo, campos: camposDe(modelo) });
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     form.post(`/juridico/casos/${casoId}/documentos`, { ...OPCOES, onSuccess: onClose });
@@ -265,16 +267,21 @@ export function GerarDocumento({ casoId, modelos, poderesPadrao, onClose }: { ca
         <Stack gap={4} className="px-4 pb-4" asChild>
           <form onSubmit={enviar}>
             <CampoJuridico id="jr-modelo" rotulo="Modelo" erro={erros.modelo}>
-              <Select value={form.data.modelo} onValueChange={(v) => form.setData('modelo', v)}>
+              <Select value={form.data.modelo} onValueChange={trocarModelo}>
                 <SelectTrigger id="jr-modelo"><SelectValue /></SelectTrigger>
                 <SelectContent>{modelos.map((m) => <SelectItem key={m.valor} value={m.valor}>{m.rotulo}</SelectItem>)}</SelectContent>
               </Select>
             </CampoJuridico>
+            {atual?.peca && (
+              <p className="text-xs text-muted-foreground" data-contract="peca-rascunho">
+                Rascunho montado com o que você vê no caso. Revise cada campo — a peça só vale assinada por você.
+              </p>
+            )}
             {(atual?.campos ?? []).map((c) => (
               <CampoJuridico key={c.campo} id={`jr-campo-${c.campo}`} rotulo={c.rotulo} erro={erros[`campos.${c.campo}`]}>
                 <Textarea
                   id={`jr-campo-${c.campo}`}
-                  rows={c.campo === 'poderes' || c.campo === 'honorarios' ? 4 : 2}
+                  rows={['poderes', 'honorarios', 'fatos', 'razoes', 'direito', 'pedidos', 'pedido', 'provas'].includes(c.campo) ? 5 : 2}
                   value={form.data.campos[c.campo] ?? ''}
                   onChange={(e) => form.setData('campos', { ...form.data.campos, [c.campo]: e.target.value })}
                 />
@@ -311,38 +318,69 @@ export function EnviarAssinatura({ casoId, documento, papel }: { casoId: number;
   );
 }
 
-export function NovoPrazo({ casoId, tipos }: { casoId: number; tipos: TipoDePrazo[] }) {
-  const form = useForm({ tipo: tipos[0]?.valor ?? '', descricao: '', inicio: hoje(), dias: '30' });
+const SEM_AVISO = 'nenhum';
+
+export function NovoPrazo({ casoId, tipos, avisos = [] }: { casoId: number; tipos: TipoDePrazo[]; avisos?: Opcao[] }) {
+  const form = useForm({ tipo: tipos[0]?.valor ?? '', descricao: '', inicio: hoje(), dias: '30', aviso_associado: SEM_AVISO, levar: '' });
   const contagem = tipos.find((t) => t.valor === form.data.tipo)?.contagem;
+  const comAviso = form.data.aviso_associado !== SEM_AVISO;
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    form.post(`/juridico/casos/${casoId}/prazos`, { ...OPCOES, onSuccess: () => form.reset('descricao') });
+    form.transform((d) => ({ ...d, aviso_associado: d.aviso_associado === SEM_AVISO ? null : d.aviso_associado, levar: d.aviso_associado === SEM_AVISO ? null : d.levar }));
+    form.post(`/juridico/casos/${casoId}/prazos`, { ...OPCOES, onSuccess: () => form.reset('descricao', 'aviso_associado', 'levar') });
   };
   return (
-    <Grid gap={3} className="grid-cols-1 md:grid-cols-5 items-end" asChild>
+    <Stack gap={3} asChild>
       <form onSubmit={enviar}>
-        <CampoJuridico id="jr-prazo-tipo" rotulo="Tipo" erro={form.errors.tipo}>
-          <Select value={form.data.tipo} onValueChange={(v) => form.setData('tipo', v)}>
-            <SelectTrigger id="jr-prazo-tipo"><SelectValue /></SelectTrigger>
-            <SelectContent>{tipos.map((t) => <SelectItem key={t.valor} value={t.valor}>{t.rotulo}</SelectItem>)}</SelectContent>
-          </Select>
-        </CampoJuridico>
-        <CampoJuridico id="jr-prazo-desc" rotulo="O que vence" erro={form.errors.descricao}>
-          <Input id="jr-prazo-desc" placeholder="Recurso ao CRPS, contestação…" value={form.data.descricao} onChange={(e) => form.setData('descricao', e.target.value)} />
-        </CampoJuridico>
-        <CampoJuridico id="jr-prazo-inicio" rotulo="Intimação / ciência" erro={form.errors.inicio}>
-          <Input id="jr-prazo-inicio" type="date" value={form.data.inicio} onChange={(e) => form.setData('inicio', e.target.value)} />
-        </CampoJuridico>
-        <CampoJuridico id="jr-prazo-dias" rotulo={contagem === 'uteis' ? 'Dias úteis' : 'Dias corridos'} erro={form.errors.dias}>
-          <Input id="jr-prazo-dias" type="number" min={1} value={form.data.dias} onChange={(e) => form.setData('dias', e.target.value)} />
-        </CampoJuridico>
-        <Inline justify="end">
-          <Button type="submit" disabled={form.processing || form.data.descricao.trim() === ''}>
-            <Plus className="size-4" aria-hidden /> Incluir prazo
-          </Button>
-        </Inline>
+        <Grid gap={3} className="grid-cols-1 md:grid-cols-5 items-end">
+          <CampoJuridico id="jr-prazo-tipo" rotulo="Tipo" erro={form.errors.tipo}>
+            <Select value={form.data.tipo} onValueChange={(v) => form.setData('tipo', v)}>
+              <SelectTrigger id="jr-prazo-tipo"><SelectValue /></SelectTrigger>
+              <SelectContent>{tipos.map((t) => <SelectItem key={t.valor} value={t.valor}>{t.rotulo}</SelectItem>)}</SelectContent>
+            </Select>
+          </CampoJuridico>
+          <CampoJuridico id="jr-prazo-desc" rotulo="O que vence" erro={form.errors.descricao}>
+            <Input id="jr-prazo-desc" placeholder="Recurso ao CRPS, contestação…" value={form.data.descricao} onChange={(e) => form.setData('descricao', e.target.value)} />
+          </CampoJuridico>
+          <CampoJuridico id="jr-prazo-inicio" rotulo="Intimação / ciência" erro={form.errors.inicio}>
+            <Input id="jr-prazo-inicio" type="date" value={form.data.inicio} onChange={(e) => form.setData('inicio', e.target.value)} />
+          </CampoJuridico>
+          <CampoJuridico id="jr-prazo-dias" rotulo={contagem === 'uteis' ? 'Dias úteis' : 'Dias corridos'} erro={form.errors.dias}>
+            <Input id="jr-prazo-dias" type="number" min={1} value={form.data.dias} onChange={(e) => form.setData('dias', e.target.value)} />
+          </CampoJuridico>
+          <Inline justify="end">
+            <Button type="submit" disabled={form.processing || form.data.descricao.trim() === ''}>
+              <Plus className="size-4" aria-hidden /> Incluir prazo
+            </Button>
+          </Inline>
+        </Grid>
+        {avisos.length > 0 && (
+          <Grid gap={3} className="grid-cols-1 md:grid-cols-5 items-end" data-contract="prazo-aviso-associado">
+            <CampoJuridico id="jr-prazo-aviso" rotulo="Avisar o associado" erro={form.errors.aviso_associado}>
+              <Select value={form.data.aviso_associado} onValueChange={(v) => form.setData('aviso_associado', v)}>
+                <SelectTrigger id="jr-prazo-aviso"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SEM_AVISO}>Não avisar</SelectItem>
+                  {avisos.map((a) => <SelectItem key={a.valor} value={a.valor}>{a.rotulo}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </CampoJuridico>
+            {comAviso && (
+              <div className="md:col-span-4">
+                <CampoJuridico id="jr-prazo-levar" rotulo="O que levar (vai na mensagem)" erro={form.errors.levar}>
+                  <Input id="jr-prazo-levar" maxLength={160} placeholder="Documento com foto, laudos e exames recentes" value={form.data.levar} onChange={(e) => form.setData('levar', e.target.value)} />
+                </CampoJuridico>
+              </div>
+            )}
+          </Grid>
+        )}
+        {comAviso && (
+          <p className="text-xs text-muted-foreground">
+            Só sai se o associado pediu o aviso no app. A mensagem leva o tipo, a data do vencimento e o que levar; nunca a descrição do prazo.
+          </p>
+        )}
       </form>
-    </Grid>
+    </Stack>
   );
 }
 
@@ -352,7 +390,7 @@ export function SecaoDocumentos({ casoId, documentos, modelos, poderesPadrao }: 
   return (
     <>
       <SecaoJuridica
-        titulo="Procuração e contrato"
+        titulo="Procuração, contrato e peças"
         id="documentos"
         acao={
           <Button size="sm" onClick={() => setGerando(true)}>
@@ -391,9 +429,20 @@ export function SecaoDocumentos({ casoId, documentos, modelos, poderesPadrao }: 
 }
 
 /** Prazos do caso (US-JURIDICO-005): vencimento calculado no servidor, marcar cumprido. */
-export function SecaoPrazos({ casoId, prazos, tipos }: { casoId: number; prazos: PrazoJuridico[]; tipos: TipoDePrazo[] }) {
+export function SecaoPrazos({ casoId, prazos, tipos, avisos = [] }: { casoId: number; prazos: PrazoJuridico[]; tipos: TipoDePrazo[]; avisos?: Opcao[] }) {
+  const rotuloAviso = (v: string) => avisos.find((a) => a.valor === v)?.rotulo ?? v;
   const colunas: ColumnDef<PrazoJuridico, unknown>[] = [
-    { id: 'descricao', accessorFn: (p) => p.descricao, header: 'Prazo' },
+    {
+      id: 'descricao',
+      accessorFn: (p) => p.descricao,
+      header: 'Prazo',
+      cell: ({ row: { original: p } }) => (
+        <Stack gap={1}>
+          <span>{p.descricao}</span>
+          {p.aviso_associado && <span className="text-xs text-muted-foreground">Aviso ao associado: {rotuloAviso(p.aviso_associado)}{p.levar ? ` · levar: ${p.levar}` : ''}</span>}
+        </Stack>
+      ),
+    },
     { id: 'contagem', accessorFn: (p) => p.contagem, header: 'Contagem', cell: ({ row: { original: p } }) => `${p.dias} ${p.contagem === 'uteis' ? 'dias úteis' : 'dias corridos'} desde ${fmtDataBr(p.inicio)}` },
     { id: 'vence', accessorFn: (p) => p.vence_em, header: 'Vence em', cell: ({ row: { original: p } }) => <span className="font-mono tabular-nums">{fmtDataBr(p.vence_em)}</span> },
     {
@@ -410,7 +459,7 @@ export function SecaoPrazos({ casoId, prazos, tipos }: { casoId: number; prazos:
   ];
   return (
     <SecaoJuridica titulo="Prazos" id="prazos">
-      <NovoPrazo casoId={casoId} tipos={tipos} />
+      <NovoPrazo casoId={casoId} tipos={tipos} avisos={avisos} />
       <p className="text-xs text-muted-foreground">
         Processual: dias úteis, sem o recesso de 20/12 a 20/01. Administrativo: dias corridos. Confira feriado local e suspensões no tribunal ou no órgão.
       </p>

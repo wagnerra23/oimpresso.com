@@ -90,6 +90,8 @@ jobs:
       #     importa; sem isso o check seria tautologico -- §5 2026-06-05);
       # (2) SINCRONIA -- o §5 no disco e byte-identico ao que o gerador produz (anti-drift
       #     de quem editar o derivado a mao em vez da fonte).
+      # (3) BOOT -- memory/proibicoes-essencial.md (o que o CLAUDE.md importa, ADR 0492)
+      #     e byte-identico ao gerado do proibicoes.md atual.
       - name: §5 derivado == fonte (nao-perda de limite + anti-drift)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/sec5-derive.mjs --check
@@ -119,6 +121,12 @@ jobs:
       - name: baseline-folga bite-test (aperta MORDE · afrouxa/misto REVERTE · quebrado = NAO_MEDIDO)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/baseline-folga.mjs --selftest
+      # Régua da nota de usabilidade por tarefa + catraca do e2e-gate (job advisory). O bite-test
+      # prova que a catraca MORDE (fixture com queda de 1,5 → exit 1), passa com a boa (exit 0) e
+      # não vira verde quando não mede (JSON ilegível / pasta ausente → exit 2). Zero deps.
+      - name: usabilidade-historico bite-test (queda MORDE · boa passa · não medido = exit 2)
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/usabilidade-historico.mjs --selftest
       # O contrato de completude da ADR 0277 ("migrado = route Blade morto") foi decidido em
       # 2026-06-13 e NUNCA ganhou maquina — medido: 0 scripts, 0 workflows contavam route Blade
       # vivo, e o censo A-L do roadmap era digitado a mao. Este selftest defende o MEDIDOR;
@@ -963,6 +971,12 @@ jobs:
       - name: SPEC encerrado sai do gate morde/solta (contrato morto ≠ dívida)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/spec-encerrado.test.mjs
+      # Fisio F1 (US-FISIO-001 + 012): roda o feature-lint REAL sobre features/f1-constancia e
+      # confere que as 12 US da F1 têm âncora fechada no SPEC. Controles negativos no próprio
+      # arquivo (trio sem tasks.md reprova; âncora _pendente_ é lida como aberta).
+      - name: Fisio F1 fecha o loop (trio + âncoras US-FISIO-001..012)
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/fisio-f1-loop.test.mjs
       - name: Selftest-registry CATRACA morde/solta (P15 · fixtures herméticas)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/selftest-registry-check.mjs --selftest

@@ -45,6 +45,11 @@ class InicioController extends Controller
             'pode_editar' => (bool) ($user->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $user->can('superadmin')),
             'passos' => Inertia::defer(fn () => $this->inicio->passos($user, $biz)),
             'blocos' => Inertia::defer(fn () => $this->inicio->blocos($user, $biz)),
+            // US-ASSOC-008: etapas atrasadas dos processos abertos. Só aviso; nada trava.
+            'processos_atrasados' => Inertia::defer(fn () => app(\Modules\Associacoes\Services\MotorDeProcessos::class)
+                ->atrasados($biz, app(AssociacoesAcesso::class)->associacoesVisiveis($user))),
+            // US-ASSOC-046: Plano da associação (o que o Premium inclui). Só para a associação, nunca para o associado.
+            'plano' => Inertia::defer(fn () => $associacao === null ? null : app(\Modules\Associacoes\Services\PlanoDaAssociacao::class)->estado($associacao)),
         ]);
     }
 }

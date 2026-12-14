@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-14"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-07 (G-6): `Index.tsx` mudou só num comentário (renumeração UC-SIDX-09 → UC-SIDX-10,
+id repetido). `SellsTabelaUnificada.tsx` ganhou caption, scope e aria-busy (UC-SIDX-12) e `SaleSheet.tsx` o título
+da gaveta durante a carga (UC-SIDX-11): nenhum dado, filtro, ação ou valor muda, então os demais UCs mantêm o status. -->
 
 <!-- REVALIDAÇÃO 2026-12-03 (G-6, ADR 0465 onda 1 passo 4): `SellsTabelaUnificada.tsx` só trocou o link
 do item "Devolução" das ações da venda de `/sell-return/add/{id}` para `/vendas/devolucoes/venda/{id}` (UC-S11,
@@ -209,7 +213,39 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Teste:** `tests/js/sells-index-excluir-recusa.test.tsx` — `UC-SIDX-08 …` (lane Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane Vitest.
 
+## UC-SIDX-09 · O ícone de imprimir da linha reimprime o recibo `[must]`
+- **Persona:** balcão (Larissa, ROTA LIVRE) — cliente volta pedindo a segunda via do recibo.
+- **Como usa:** acha a venda na lista e clica no ícone de impressora da linha ("Imprimir recibo (R)").
+- **Aceite:** Dado uma venda na lista · Quando a pessoa clica no ícone de imprimir da linha · Então o recibo da venda é pedido a `/sells/{id}/print` e impresso, sem abrir a venda · E quando o servidor não devolve o recibo a tela mostra a mensagem dele.
+- **Âncora de contrato:** teste de usabilidade por tarefa T6 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md`, conserto 2: o botão não tinha ação) · mesma ação do Imprimir do detalhe da venda (`Show.tsx::handlePrint` → `printSaleReceipt`, `SellPosController::printInvoice`).
+- **Teste:** `tests/js/sells-index-imprimir-recibo-linha.test.tsx` — `UC-SIDX-09 …` (lane Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane Vitest (local, 2026-12-06: 2/2 verdes com o conserto e 2/2 vermelhos com o `SellsTabelaUnificada.tsx` de `origin/main`).
+
 ---
+
+## UC-SIDX-10 · A busca acha a venda que a visão salva esconde, e a tela avisa `[should]`
+- **Id:** nasceu como `UC-SIDX-09`, número já usado pelo ícone de imprimir da linha (os dois PRs saíram no mesmo dia). Renumerado em 2026-12-07 para que um teste não credite o outro.
+- **Persona:** quem precisa reimprimir ou consultar uma venda de dias atrás.
+- **Como usa:** digita o número ou o cliente na busca da lista.
+- **Aceite:** Dado a lista na visão "Hoje" (a inicial de quem nunca escolheu outra) · Quando busco o número de uma venda de semana passada e o servidor a devolve · Então aparece acima da tabela "1 venda encontrada está fora da visão Hoje" com o botão "Mostrar em Todas" · E clicar troca a visão para "Todas" e a venda aparece · E sem busca, ou já em "Todas", o aviso não aparece · E o filtro de origem escolhido continua valendo na contagem.
+- **Origem:** teste de usabilidade por tarefa (Playwright, tenant 98, 1280px, 2026-12-06): a tarefa "reimprimir uma venda antiga" travou em "achar a venda na lista" — a visão filtra no navegador depois da busca do servidor.
+- **Teste:** `tests/js/sells-index-busca-fora-da-visao.test.tsx` — `UC-SIDX-10 …` (contagem, aviso e ligação na tela; a ligação é conferida no fonte, não renderizando a tela inteira). Até 2026-12-07 o arquivo não rodava em lane nenhuma; passou a rodar no Vitest do `Frontend / Vite build`.
+- **Status: 🧪**
+
+## UC-SIDX-11 · A gaveta da venda tem título enquanto carrega `[must]`
+- **Persona:** balcão (Larissa) e quem usa leitor de tela — abre uma venda da lista.
+- **Como usa:** clica na linha; a gaveta abre e carrega a venda.
+- **Aceite:** Dado a gaveta aberta enquanto a venda ainda carrega · Então ela tem o nome "Carregando a venda" · E se a carga falha o nome passa a "Não foi possível carregar a venda" · E nos dois casos o console não acusa "DialogContent requires a DialogTitle" · E com a venda carregada o nome segue "Venda <número>", como antes.
+- **Âncora de contrato:** teste de usabilidade por tarefa T6 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md` §5: 2 erros de console na tela, um deles `DialogContent` sem `DialogTitle`) · WCAG 2.1 4.1.2 (nome, função, valor) · UX target do charter "0 erros JS console".
+- **Teste:** `tests/js/sells-sale-sheet-titulo-carregando.test.tsx` — `UC-SIDX-11 …` (lane Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; local 2026-12-07: 2/2 verdes com o conserto e 2/2 vermelhos com o `SaleSheet.tsx` de `origin/main`. O 2º erro de console da T6 (um 404 de recurso não identificado) não foi tocado.
+
+## UC-SIDX-12 · A tabela de vendas se anuncia para o leitor de tela `[should]`
+- **Persona:** quem usa leitor de tela ou navegação por teclado na lista.
+- **Aceite:** Dado a lista de vendas · Então a tabela tem o nome "Vendas — N vendas na visão atual" · E todo cabeçalho declara que é de coluna · E enquanto carrega a tabela diz que está ocupada (`aria-busy`), e deixa de dizer quando termina.
+- **Âncora de contrato:** scorecard da tela (`memory/governance/scorecards/screens/sells-index.yaml`, gap A11y-WCAG) · WCAG 2.1 1.3.1 (informação e relações).
+- **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — `UC-SIDX-12 …` (lane Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; local 2026-12-07: 2/2 verdes com o conserto e 2/2 vermelhos com o `SellsTabelaUnificada.tsx` de `origin/main`.
 
 ## UC-SDUP-04 · A venda duplicada mostra na linha de qual venda veio `[must]`
 - **Persona:** vendedor que repete o pedido de um cliente (recompra) — Sabor Brasil, Zoom, Techpress.
@@ -648,3 +684,136 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-07-01 · [CC] UC-S11 "Da lista, iniciar devolução" + spec no `sells-index.spec.ts` — fecha o gap por onde o menu de Ações sumiu no #1032 (adversário ancorado em ADR 0264/0256 + L-24: o que pega a regressão é UC+teste de comportamento, não gate de presença de charter). Refs #3488/#3494/#3499.
 - 2026-06-11 · [CL] criado na Onda Q2 (mandato ONDAS-QUALIDADE) com UC-S10 + spec `sells-index.spec.ts`.
 - 2026-06-22 · [CL] link "Caixa do dia" (`/vendas/caixa`) adicionado ao dropdown Visões de `Index.tsx` (tela viva órfã de navegação — `SellController@inertiaCaixa` → `Sells/Caixa/Index`, ADR 0192 Onda 6). `last_run` bumpado e UC-S10 rebaixado ✅→🧪 (G-7: prova e2e stale, não re-rodável fora do harness CI). Refs ADR 0264, ADR 0192.
+- 2026-12-06 · [CL] UC-SIDX-09 (lote ux-vendas): aviso de busca fora da visão salva. Os UCs anteriores não mudam.
+- 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), fecha com a linha de baixo (`linhaInferior`), e os KPIs ganharam 14px de respiro abaixo dela (`.os-kpis`). Só espaçamento; nenhum UC desta tela descreve o cabeçalho nem a barra, então nenhum muda. PR #12201.
+
+---
+
+## Núcleo da gráfica V3: painel da produção na gaveta da venda (US-SELL-083)
+
+Bloco da frente F3 do núcleo da gráfica na Venda V3. A gaveta da venda (`SaleSheet.tsx`) ganhou o cartão do gerente
+(`sale-sheet/CartaoDoGerente.tsx`), o painel das OS do PCP (`sale-sheet/ProducaoDaVenda.tsx`) e a vaga de faturar e
+receber (`sale-sheet/FaturarReceber.tsx`, vazia até outra frente preencher). Os casos do cartão são UC-MOTOR-280..283
+(`Modules/Forja/Resources/js/Pages/Forja/Motor/Index.casos.md`). Registrado em 2026-12-13 por [C], sem tela nova.
+
+## UC-SH-01 · A gaveta mostra cada OS da venda com a etapa, a prova da arte e o material `[must]`
+- **Persona:** balcão e vendedor da gráfica que abre a venda para responder "como está meu pedido?".
+- **Como usa:** clica na linha da venda; abaixo do pipeline aparece "Produção (N OS)" com uma linha por OS.
+- **Aceite:** Dado a venda V-900 com a OP 5 pronta (prova v2 aprovada, 3,75 m² de lona baixados) e a OP 6 na etapa "Aprovação do cliente" · Quando abro a gaveta · Então cada OS mostra a situação, a etapa atual com feitas × total (etapa cancelada não conta), o prazo, a prova mais recente e o material somado por material, só a quantidade · E venda sem OS não mostra o painel.
+- **Âncora de contrato:** `App\Contracts\Producao\ProducaoDaVenda` · `Modules\Producao\Services\ProducaoDaVendaService` · `GET /sells/{id}/producao`.
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-01 …` (lista sqlite do CI).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-02 · "Entregue" travado diz quantas OS faltam `[must]`
+- **Persona:** quem tenta passar a venda para Entregue e recebe a recusa sem saber por quê.
+- **Como usa:** abre a gaveta; acima das OS aparece "\"Entregue\" travado: 1 de 2 OS prontas".
+- **Aceite:** Dado a venda num processo de venda de modelo com 1 de 2 OS prontas · Quando abro a gaveta · Então o painel diz que Entregue está travado e o motivo é o mesmo texto da guarda (`OsDaVenda::guardar`) · E com a OS que faltava cancelada o painel libera (cancelada não segura) · E no processo legado só conta as prontas, sem travar · E abrir o painel não muda etapa nenhuma.
+- **Âncora de contrato:** `Modules\Producao\Services\OsDaVenda::placar` e `::guardar` (decisão do processo de venda do protótipo: "OS pronta ou entregue").
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-02 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-03 · "Gerar link da prova" usa a Produção e a loja manda o link `[must]`
+- **Persona:** vendedor ou arte-finalista que precisa mandar a prova ao cliente sem sair da venda.
+- **Como usa:** na OS sem prova clica "Gerar link da prova", cola o link do arquivo e gera; depois copia o link ou clica "Abrir no WhatsApp", que abre a conversa do cliente com a mensagem pronta. Esperando o cliente: "Gerar link novo" (o anterior deixa de valer). Ajuste pedido: "Enviar nova prova", com o arquivo novo.
+- **Aceite:** Dado uma OS sem prova com a etapa "Aprovação do cliente" pendente · Então a ação é `solicitar` com essa etapa · E esperando o cliente é `reenviar`, vencido sem resposta mostra "Link vencido" e segue `reenviar`, ajuste é `nova_prova` com o comentário do cliente, aprovada ou OS encerrada não tem botão · E o botão só aparece para quem tem `producao.access` · E a tela chama `POST /producao/ordens/{id}/aprovacao-arte` (ou `/reenviar`) da Produção, sem endpoint novo · E nada vai ao cliente sozinho: o envio automático segue a flag `PRODUCAO_ARTE_WHATSAPP` da Produção, desligada por padrão.
+- **Âncora de contrato:** `Modules\Producao\Http\Controllers\AprovacaoArteController` · `EnvioDaProva` · regra 2 do núcleo da gráfica ("link é gerado e a loja copia ou abre o wa.me").
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-03 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-04 · A produção da venda fica dentro da empresa e de quem vê a venda `[T0]` `[must]`
+- **Persona:** qualquer empresa; o vendedor que só vê as próprias vendas.
+- **Como usa:** não usa: é a garantia por trás do UC-SH-01..03.
+- **Aceite:** Dado uma OS de outra empresa apontando para o mesmo número de venda · Quando abro a gaveta · Então ela não aparece · E venda de outra empresa ou inexistente responde 404 · E sem permissão de ver venda responde 403 · E quem só vê as próprias abre a dele e recebe 404 na de outro vendedor; o comissionado abre a venda em que comissiona.
+- **Âncora de contrato:** [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) · as permissões do `SellController::sheetData` (`direct_sell.view`, `view_own_sell_only`, `view_commission_agent_sell`).
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-04 [T0] …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-05 · Sem a Produção instalada a gaveta segue como antes `[must]`
+- **Persona:** empresa que não usa o PCP (oficina, varejo).
+- **Como usa:** abre a gaveta; nada de produção aparece.
+- **Aceite:** Dado o módulo Producao desligado · Quando abro a gaveta · Então o contrato vazio do núcleo (`SemProducaoDaVenda`, `bindIf` no `AppServiceProvider`) responde sem OS e o painel não aparece · E o mesmo vale para o cartão do gerente sem a Forja (UC-MOTOR-283).
+- **Âncora de contrato:** padrão dos contratos do núcleo com implementação no módulo (`App\Contracts\Motor\ConversaDoMotor` e o seu `Nulo`).
+- **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-05 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-06 · O dono decide o cartão do gerente na gaveta da venda e do orçamento `[must]`
+- **Persona:** dono da gráfica que abre a venda (ou o orçamento) e vê ali o que o gerente propõe.
+- **Como usa:** na gaveta, o bloco "O gerente propõe" mostra cada cartão com a mensagem exata que sairia; o dono aprova com o texto que viu, edita o texto e aprova, parqueia ou recusa escolhendo o motivo, sem ir à tela do motor. Decidido, o cartão continua ali com o estado novo.
+- **Aceite:** Dado a venda V-70 com o lembrete do orçamento e o atraso da OP 6 · Quando o dono abre a gaveta · Então vê os dois cartões inteiros (texto, destinatário mascarado, estado) · E aprovar grava o mesmo recibo da tela do motor, com o hash do que ele viu · E o texto editado é o que vale · E hash de mensagem que mudou não aprova · E o vendedor não vê o bloco, outra empresa recebe 404 e o grupo de controle nunca aparece. Onda D do gerente (UC-MOTOR-300..310).
+- **Âncora de contrato:** `App\Contracts\Motor\CartoesDoTrabalho` (passo 1: `GET /sells/{id}/cartoes-do-gerente`) · `GET /forja/motor/cartoes-do-trabalho` (passo 2) · `POST /forja/motor/{id}/decidir` · componente `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho.tsx` dentro de `sale-sheet/CartaoDoGerente.tsx`.
+- **Teste:** `Modules/Forja/Tests/Feature/Motor/CartaoQueDecideNoTrabalhoTest.php` — `UC-MOTOR-300 …` a `UC-MOTOR-306 …` (lista sqlite do CI).
+- **Status: ⬜** — Pest escrito em 2026-12-14; veredito pendente da lane.
+
+<!-- Núcleo da gráfica V3: faturar e receber (frente F4, US-SELL-084). Bloco próprio, no fim do arquivo, para não
+cruzar com os casos de outras frentes da gaveta. Faixa UC-SH-10..17 (começa 10 acima do último UC-SH, que não havia). -->
+
+## Núcleo da gráfica V3 · faturar e receber na gaveta (US-SELL-084)
+
+Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/FaturarReceber.tsx`), lido de
+`GET /sells/{id}/faturar-receber`. Aparece só com a flag da venda V3 (`useV3SellsGravar`). Teste de todos:
+`tests/Feature/Sells/SellsFaturarReceberContratoTest.php` (Pest, lane `PHP / Pest (Sells · MySQL)`).
+
+## UC-SH-10 · O checklist diz o que falta para a nota, cada linha com onde arrumar `[must]`
+- **Persona:** dona da gráfica (Wagner) ou o balcão — abre a venda entregue e quer saber se já dá para emitir a nota.
+- **Como usa:** abre a venda na lista; na gaveta, o bloco "Pronto para faturar" lista o que está certo e o que falta.
+- **Aceite:** Dado um orçamento sem entrega e a empresa sem certificado A1 · Quando abro a gaveta · Então as linhas "venda finalizada", "entregue" e "certificado" aparecem como falta, cada uma com onde arrumar, e o resumo conta as faltas · E a linha "Nota fiscal emitida manualmente: emissão automática desligada." aparece como aviso, sem contar como falta · Quando a venda está finalizada, entregue, com a natureza fiscal decidida e certificado no prazo · Então o bloco diz que está tudo certo e nenhuma linha traz onde arrumar.
+- **Âncora de contrato:** pedido do núcleo da gráfica na V3, frente F4 (2026-12-13) · porte do `ProntidaoDoFaturamento` (US-COMVIS-027).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-10 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-11 · A linha da produção só aparece com OS do PCP e fica pronta com todas as OS concluídas `[must]`
+- **Persona:** gráfica que produz por OS (banner, adesivo) e só fatura o que saiu da produção.
+- **Aceite:** Dado uma venda sem OS · Então não há linha de produção · Dado a venda com 3 OS, uma concluída, uma em produção e uma cancelada · Então a linha diz "Produção por terminar: 1 de 2 OS prontas." com o painel da produção para acompanhar · Quando a segunda OS conclui · Então a linha fica pronta ("2 de 2").
+- **Âncora de contrato:** `App\Contracts\Producao\ProducaoDaVenda::placar`, que a Produção responde com `Modules/Producao/Services/OsDaVenda::placar` (cancelada não conta), lido sem mudar a Produção.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-11 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-12 · Os dados fiscais do cliente que faltam aparecem por nome, com o cadastro para arrumar `[must]`
+- **Persona:** balcão que cadastrou o cliente às pressas e só descobre na emissão que falta o CEP.
+- **Aceite:** Dado o cliente sem CPF/CNPJ, com UF escrita por extenso e CEP incompleto · Então a linha diz "Faltam dados fiscais do cliente: CPF/CNPJ, UF, CEP." e abre o cadastro do cliente · Dado um cliente contribuinte sem inscrição estadual · Então falta a inscrição estadual · Dado o consumidor final · Então a linha pede um cliente cadastrado · Dado o cliente completo · Então a linha fica pronta.
+- **Âncora de contrato:** os campos que a NF-e lê do cliente (`NfeService::destinatarioDoContato`).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-12 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-13 · Entregue vale pela entrega marcada ou pela etapa Entregue do processo `[must]`
+- **Aceite:** Dado a entrega "Enviada" · Então a linha "entregue" falta e diz onde marcar · Dado a entrega "Entregue" · Então fica pronta · Dado a venda sem entrega marcada mas na etapa `entregue` do processo · Então também fica pronta.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-13 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-14 · Natureza fiscal, local com série e certificado A1 dizem o que falta e onde `[must]`
+- **Aceite:** Dado o local da venda sem série desta empresa e sem série padrão · Então a linha do local falta e abre as séries de numeração · Dado um produto da venda com natureza pendente · Então a linha aponta o produto para o contador decidir · Dado o certificado A1 vencido (e um válido só em outra empresa) · Então a linha diz a data em que venceu e abre a configuração fiscal.
+- **Âncora de contrato:** `NaturezaFiscalService` (D-NATUREZA, o contador decide) · regra do local com série do `OsViraVenda`.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-14 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-15 · A receber, vencido, recebido em parte e recebido saem do Financeiro, e "Receber" é a baixa de lá `[V0]` `[must]`
+- **Persona:** quem cobra o cliente na retirada do banner.
+- **Como usa:** ao lado do checklist vê a situação do título; com acesso ao Financeiro, informa valor e forma e clica em "Receber".
+- **Aceite:** Dado a venda de 60,00 com título aberto vencendo em 10 dias · Então "A receber", 60,00 em aberto · Com o vencimento ontem · Então "Vencido" · Quando o Financeiro baixa 25,00 · Então "A receber (recebido em parte)", 35,00 em aberto e 25,00 recebidos, conferido também pela soma das baixas gravadas · Quitado · Então "Recebido" com a data da baixa · Dado a venda paga no caixa, sem título vivo · Então "Recebido no caixa.".
+- **Âncora de contrato:** baixa do Financeiro (`UnificadoController::baixar`, baixa parcial vira título filho quitado) · porte do `RecebimentoDaOs` (US-COMVIS-027).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — os dois `UC-SH-15 …` (leitura e o POST real da baixa).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-16 · Venda e título de outra empresa não aparecem `[T0]` `[must]`
+- **Aceite:** Dado uma venda de outra empresa · Quando peço o faturamento dela · Então 404 · E um título gravado na outra empresa com o id desta venda não vira a receber aqui. Controle positivo: a venda da própria empresa abre.
+- **Âncora de contrato:** [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-16 [T0] …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-17 · Permissão e flag: quem não vê vendas não lê; o botão Receber segue o Financeiro; o bloco segue a V3 `[must]`
+- **Aceite:** Dado um usuário sem permissão de ver vendas · Então 403 · Dado quem só vê as próprias vendas · Então a venda de outro vendedor é 404 e a dele abre · Dado um vendedor sem acesso ao Financeiro · Então o botão "Receber" não aparece · E com a flag `useV3SellsGravar` desligada (padrão) o bloco não aparece; ligada, aparece.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-17 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-18 · Orçamento abre na Venda V3 pela gaveta `[must]`
+- **Aceite:** Dado um orçamento gravado e quem pode alterar venda · Quando abro a venda na gaveta · Então aparece "Abrir na V3", que reabre o orçamento na V3 com as medidas de cada item (UC-V419) · E numa venda final o botão não aparece · E sem permissão de alterar venda também não.
+- **Teste:** `SellsEditV3MedidasContratoTest.php` — `UC-SH-18 …` (cobre orçamento × venda final; a permissão de alterar segue `direct_sell.update`/`so.update`, sem teste próprio).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-19 · Recebeu no Financeiro, a venda fica paga (ou paga em parte) na lista, sem pagamento inventado `[V0]` `[T0]` `[must]`
+- **Persona:** quem cobra pelo Financeiro (Visão Unificada ou o botão "Receber" da gaveta) e depois olha a lista de vendas.
+- **Como usa:** baixa o título da venda no Financeiro; a lista de vendas, os KPIs "a receber" e o filtro de pagamento passam a mostrar a venda paga ou paga em parte.
+- **Aceite:** Dado a venda final de 60,00 com título de 60,00 · Quando o Financeiro baixa 60,00 · Então `payment_status = paid`, a soma das baixas é 60,00 e a venda não ganha `transaction_payments` · E o título segue quitado (não é cancelado) · Quando baixa só 25,00 · Então `partial`, e o título original fica em 35,00 mesmo depois de o núcleo recalcular a venda · Quando a baixa é estornada · Então volta a `due` · Dado 20,00 já pagos no caixa (que viraram baixa) · Quando o Financeiro baixa os 40,00 restantes · Então `paid`, com 60,00 de baixas (não 80,00) e só o pagamento do caixa na venda · E título ou venda de outra empresa nunca muda.
+- **Âncora de contrato:** `App\Services\Sells\PagamentoDaVendaPeloFinanceiro` (só grava a situação, pela mais avançada entre Financeiro e núcleo, por UPDATE direto sem evento de modelo) · chamado por `UnificadoController::baixar` e pela baixa em lote · `TransactionUtil::updatePaymentStatus` mantém a situação que o Financeiro gravou e ainda sustenta. Fecha a lacuna do passo 8 do UC-V421.
+- **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os cinco `UC-SH-19 …`; e o passo 8 do `GraficaVirtualJornadaTest.php` (UC-V421).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

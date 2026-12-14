@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: requisição de outro negócio ou de local vetado, ou prazo diferente do da Blade, leva o comprador a repor errado.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-14"
 ---
+
+> ℹ️ **`last_run` 2026-12-07 → 2026-12-14 (onda E parte 3):** a tela ganhou o cartão do gerente do estoque mínimo e o botão "Comprar" em cada linha da necessidade (UC-REQC-09 e UC-REQC-10). Os UCs novos têm teste; os antigos não mudaram de comportamento.
+>
+> ℹ️ **`last_run` 2026-10-27 → 2026-12-07 (G-6): só `className` no `Index.tsx`.** Cartões de resumo com o tamanho, as maiúsculas, as cores e os cantos do protótipo `compras-extras.jsx` (decisão [W] 2026-12-07: só aviso e cartões; a tabela compartilhada fica). Nenhum texto, dado ou comportamento mudou; nenhum UC foi reexecutado.
 
 # Casos de Uso & Aceite — Requisições de compra
 
@@ -136,6 +140,23 @@ last_run: "2026-10-27"
 - **Contrato:** ADR 0093. Auditoria Compras 2026-11-05, achado A6.
 - **Status: 🧪**
 
+## UC-REQC-09 · O cartão do gerente do estoque mínimo aparece nas requisições · `[T0]`
+- **Persona:** o comprador da gráfica que abre a tela para ver o que falta.
+- **Aceite:** Dado o gerente (onda D, `EstoqueMinimoFonte`) com a proposta de repor o estoque da empresa · Quando a
+  tela pede `GET /purchase-requisition/cartoes-do-gerente` · Então recebe o cartão "Fazer o rascunho de compra dos
+  itens que faltam" com o motivo "N itens abaixo do mínimo, Z zerado(s)" · E outra ação do gerente com a mesma chave
+  `empresa` não entra · E sem `purchase_requisition.view_all`/`view_own` responde 403 · E o contrato pedido com o id de
+  outra empresa devolve lista vazia.
+- **Teste:** `Modules/Forja/Tests/Feature/Motor/CartaoNasComprasTest.php` (lane sqlite)
+- **Status: 🧪**
+
+## UC-REQC-10 · "Comprar" na necessidade abre a compra com o insumo
+- **Aceite:** Dado o insumo abaixo do mínimo na necessidade · Quando a lista carrega · Então a linha traz o
+  `product_id` do insumo (o botão "Comprar" abre `/purchases/create?produto={id}`, que já entra com o produto pelo
+  UC-PURCRE-09) · E `permissoes.comprar` só é verdadeiro para quem tem `purchase.create`.
+- **Teste:** `tests/Feature/Purchase/RequisicoesNecessidadeContratoTest.php`
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Ver o detalhe e excluir pela tela nova (PR próprio).
 - [BACKLOG] KPI "Itens requisitados" e coluna "Pedido gerado" — decisão [W].
@@ -172,3 +193,4 @@ last_run: "2026-10-27"
 - 2026-10-21 · [CC] UC-REQMIN-07/08 (fornecedor e preço da última compra) e UC-REQC-06 (coluna Fornecedor).
   A regra liga na tela Fluxos (UC-FLXT-24).
 - 2026-10-28 · [CC] `last_run` 2026-10-26 → 2026-10-27, a data do commit que mudou o `.tsx` (db703989b3, MRP). Ele mexeu no `.tsx` e no casos.md no mesmo commit; ao ligar os pedidos do documento a este arquivo, o commit do casos.md deixou de ser o do `.tsx` e o G-6 passou a cobrar. Prova: os 15 UCs desta tela com veredito pass no manifesto do main (`scripts/casos-test-results.json`). Nenhum caso foi reexecutado agora.
+- 2026-12-14 · [CL] UC-REQC-09 e UC-REQC-10 (onda E parte 3: cartão do gerente e "Comprar" na necessidade).

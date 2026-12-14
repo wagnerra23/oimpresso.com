@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-11"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -13,6 +13,19 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 > ℹ️ **`last_run` 2026-09-25 → 2026-10-14 (G-6) — tema escuro, thread 03 do playbook `cowork-inbox/tema-escuro`: só COR.**
 > O [#9319](https://github.com/wagnerra23/oimpresso.com/pull/9319) passou as cores da pílula de direção (Receber/Pagar) de `style` inline para classes com par `dark:`, e a borda e a sombra para `currentColor`. No modo claro as cores são as mesmas oklch de antes. Zero handler, prop, rota, cálculo ou copy alterado.
 > **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, decisão do Luiz no PR #12132 · agrupamento): com duas ou mais
+     linhas selecionadas, a barra de lote ganha "Agrupar (n)", que abre a confirmação com a conta
+     (+ a receber − a pagar = saldo) e o vencimento da parcela nova; grava pela ação `agrupar` do
+     POST /financeiro/unificado/bulk (permissão financeiro.titulo.agrupar). O drawer ganha o bloco
+     "Agrupamento": o grupo, a composição, "Desfazer agrupamento" (POST
+     /financeiro/unificado/agrupamentos/{id}/desfazer) e o selo "Parcela a pagar da devolução DV-…".
+     Novos: UC-FSELO-03 e UC-FAGR-01. -->
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4 da Devolução · pontos do Wagner): o drawer do título ganha o
+     bloco "Baixa por devolução" (FinSeloDevolucao): a ocorrência (DV-…, link para a gaveta), o motivo
+     e o valor abatido. A baixa feita pela devolução passa a gravar `devolucao_ocorrencia_id` e uma
+     observação legível; baixas antigas não mudam. Nenhum handler de baixa mudou na tela.
+     UC-FUNI-01..04 intactos. Novos: UC-FSELO-01 e 02. -->
 
 # Casos de Uso & Aceite — Financeiro Unificado
 
@@ -68,6 +81,37 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 - **Teste:** `UnificadoContaIndefinidaGuardTest` ("GUARD G1..G3") — DB MySQL real, lane `financeiro-pest.yml`.
 - **Status: 🧪** (vira ✅ com veredito `pass` no manifesto G-7)
 
+## Jornada venda a prazo → recebimento, pelo caminho real (2026-12-09)
+
+> **Âncora:** `CU-FIN-08` + `US-FIN-003` e a regra D2 da [ADR 0482](../../../../../memory/decisions/0482-regras-contabeis-dos-relatorios-nenhum-valor-se-perde.md)
+> ("pagar não desfaz a venda"), ligada **por empresa**. Ao registrar o pagamento na venda, o
+> `TransactionPaymentController@store` faz dois passos: cria o pagamento e chama
+> `TransactionUtil::updatePaymentStatus()`, que grava a venda como paga. O teste do UC-F02 para
+> no primeiro passo, um estado que o usuário nunca vê. Estes casos leem o título **depois dos dois
+> passos**, que é o que a Visão Unificada mostra. Achado do roteiro de usabilidade do Financeiro.
+> Prova: `Modules/Financeiro/Tests/Feature/JornadaVendaRecebimentoContratoTest.php` (tenant 98, 2099-06).
+> VALOR: cada aberto confere por dois caminhos (`valor_aberto` gravado × bruto − Σ baixas).
+
+## UC-FJV-01 · Chave D2 desligada: venda a prazo recebida termina com título cancelado `[V0]` `[must]`
+**Dado** uma venda final a prazo de 800,00 com título aberto, numa empresa com a D2 desligada **Quando** o
+pagamento de 800,00 entra pela venda (pagamento + venda gravada como paga) **Então** o título termina
+**cancelado**, e a baixa de 800,00 e a entrada no caixa continuam gravadas. É o comportamento antigo que a
+D2 corrige; enquanto a chave estiver desligada, quem procura o título recebido não o acha como "quitado".
+
+Status: 🧪
+
+## UC-FJV-02 · Chave D2 ligada: venda a prazo recebida termina com título quitado `[V0]` `[must]`
+**Dado** a mesma venda numa empresa com a D2 ligada **Quando** o pagamento de 800,00 entra pela venda
+**Então** o título termina **quitado**, com aberto 0,00 (e bruto − Σ baixas = 0,00) e a entrada no caixa.
+
+Status: 🧪
+
+## UC-FJV-03 · Pagamento parcial deixa o título parcial com o aberto certo, nas duas chaves `[V0]` `[must]`
+**Dado** uma venda a prazo de 1.000,00 **Quando** entram 400,00 pela venda **Então** a venda fica `partial` e o
+título fica **parcial** com 600,00 em aberto (e bruto − Σ baixas = 600,00), com a D2 desligada ou ligada.
+
+Status: 🧪
+
 ---
 
 ## Rastreabilidade UC → CU → US
@@ -82,6 +126,13 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 | UC-FUNI-02 | Baixa acima do aberto quita exatamente o aberto | must `[V0]` | `CU-FIN-03` + `US-FIN-003` | `BaixaConservacaoValorContratoTest` | 🧪 |
 | UC-FUNI-03 | Quitado/cancelado recusa baixa | must | `CU-FIN-04` + `US-FIN-003` | `BaixaConservacaoValorContratoTest` | 🧪 |
 | UC-FUNI-04 | Conta de outro business recusada | must `[T0]` | `CU-FIN-05` + ADR 0093 | `BaixaConservacaoValorContratoTest` | 🧪 |
+| UC-FUNI-05 | Quem só vê contas a receber fica preso na aba A receber | must `[T0]` | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
+| UC-FUNI-06 | Quem só vê contas a pagar não lê nem baixa título a receber | must `[T0]` | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
+| UC-FUNI-07 | Quem vê os dois tipos tem as três abas, como antes | must | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
+| UC-FUNI-08 | /financeiro/contas-pagar abre a aba A pagar | must | pedido [W] 2026-12-10 | `UnificadoLentePermissaoContratoTest` | 🧪 |
+| UC-FUNI-09 | Título a receber com retenção da NFS-e mostra bruto, retido e líquido | must | US-FIN-072 · pedido [W] 2026-12-10 | `UnificadoReceberContratoTest` | 🧪 |
+| UC-FUNI-10 | Lembretes de cobrança na aba A receber, só da empresa | must `[T0]` | US-FIN-071 · pedido [W] 2026-12-10 | `UnificadoReceberContratoTest` | 🧪 |
+| UC-FUNI-11 | Gavetas de título (criar, editar, baixar, ler boleto) acessíveis por teclado e leitor de tela | must | QA de tela 2026-12-10 · PT-02 R4/R6/R9 | `financeiro-unificado-gavetas.test.tsx` | 🧪 |
 | UC-PAGBAN-01 | Desligado, nada vai ao banco | must | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-02 | Valor confirmado diferente do aberto não envia | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
 | UC-PAGBAN-03 | Pedir não baixa; a trilha guarda quem, quanto e para onde | must `[V0]` | `US-FIN-079` | `PagamentoBancoContratoTest` | ⬜ |
@@ -104,6 +155,15 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 | UC-DDA-05 | Outra empresa não decide a sugestão | must `[T0]` | `US-FIN-078` | `DdaContasPagarSugeridasTest` | ⬜ |
 | UC-DDA-06 | Descartar encerra sem título | must | `US-FIN-078` | `DdaContasPagarSugeridasTest` | ⬜ |
 | UC-DDA-07 | Sync falha visível sem flag ou sem fonte | must | `US-FIN-078` | `DdaContasPagarSugeridasTest` | ⬜ |
+| UC-FJV-01 | D2 desligada: venda a prazo recebida termina com título cancelado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FJV-02 | D2 ligada: venda a prazo recebida termina com título quitado | must `[V0]` | `CU-FIN-08` + ADR 0482 D2 | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FJV-03 | Pagamento parcial deixa o título parcial com o aberto certo | must `[V0]` | `CU-FIN-08` + `US-FIN-003` | `JornadaVendaRecebimentoContratoTest` | 🧪 |
+| UC-FCAN-01 | Título sem pagamento cancela | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
+| UC-FCAN-02 | Título com pagamento ativo não cancela | must `[V0]` | `CU-FIN-07` + `US-FIN-031` · decisão [W] 2026-12-10 | `CancelarTituloComBaixaContratoTest` | 🧪 |
+| UC-FCAN-03 | Pagamento estornado libera o cancelamento | must | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
+| UC-FCAN-04 | Lote misto cancela só os livres e diz quantos pulou e por quê | must `[V0]` | `CU-FIN-07` + `US-FIN-031` | `CancelarTituloComBaixaContratoTest` | 🧪 |
+| UC-FCAN-05 | Na tela, Cancelar desabilitado com a explicação | must | `US-FIN-031` · decisão [W] 2026-12-10 | `financeiro-cancelar-com-pagamento.test.tsx` | 🧪 |
+| UC-FCAN-06 | A trava lê só a empresa do usuário | must `[T0]` | `CU-FIN-07` + ADR 0093 | `CancelarTituloComBaixaContratoTest` | 🧪 |
 
 > ⚠️ Os ids legados `UC-F0N` **não casam** com a régua estrita do `requisitos-status.mjs`
 > (`UC-[A-Z0-9]{2,10}-\d{2,3}` exige o 2º hífen). Por isso esta tabela os cita **nominalmente**
@@ -243,6 +303,368 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 
 ---
 
+## A aba vem da permissão (pedido [W] 2026-12-10)
+
+> Contas a Pagar virou a aba **A pagar** desta tela (redirect), e a baixa própria dela saiu.
+> [W]: *"não pode ter escolha para ver tudo"*, decidido **pela permissão**: ver contas a receber →
+> aba A receber; ver contas a pagar → aba A pagar; **Caixa** (tudo) só para quem vê os dois. Quem
+> tem o painel do Financeiro sem nenhuma das duas segue vendo tudo, como antes.
+> Prova: `Modules/Financeiro/Tests/Feature/UnificadoLentePermissaoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FUNI-05 · Quem só vê contas a receber fica preso na aba A receber `[T0]` `[must]`
+**Dado** uma pessoa com `financeiro.contas_receber.view` e sem `contas_pagar.view`, e um título de cada tipo
+**Quando** ela abre a tela pedindo `?lente=pagar` (ou Caixa)
+**Então** a lente volta para `receber`, a lista só traz o título a receber, os cartões de A pagar, Pago e
+saldo previsto chegam zerados e as abas liberadas são só `['receber']`.
+- **Status: 🧪**
+
+## UC-FUNI-06 · Quem só vê contas a pagar não lê nem baixa título a receber `[T0]` `[must]`
+**Dado** uma pessoa com `contas_pagar.view` + `contas_pagar.pagar`, sem o painel do Financeiro
+**Quando** ela abre a tela, dá baixa no título a pagar, e tenta ler os comentários ou dar baixa no título a receber
+**Então** a tela abre na aba A pagar, a baixa do título a pagar passa, e o título a receber devolve 403 sem
+gravar baixa.
+- **Status: 🧪**
+
+## UC-FUNI-07 · Quem vê os dois tipos tem as três abas, como antes `[must]`
+**Dado** uma pessoa com as duas permissões de ver
+**Quando** ela abre a tela sem lente
+**Então** a lente é `caixa`, a lista traz os dois tipos e as abas liberadas são Caixa, A receber e A pagar.
+- **Status: 🧪**
+
+## UC-FUNI-08 · /financeiro/contas-pagar abre a aba A pagar `[must]`
+**Dado** a tela antiga de Contas a Pagar
+**Quando** alguém abre `/financeiro/contas-pagar`
+**Então** recebe redirect para `/financeiro/unificado?lente=pagar`.
+- **Status: 🧪**
+
+### Vindos da Contas a Receber (antes do redirect dela, [W] 2026-12-10)
+
+> Prova: `Modules/Financeiro/Tests/Feature/UnificadoReceberContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FUNI-09 · Título a receber com retenção da NFS-e mostra bruto, retido e líquido `[must]`
+**Dado** um título a receber de 1.000,00 com retenção lançada de 150,00 na autorização da NFS-e, um sem
+retenção e um com a retenção estornada
+**Quando** a pessoa abre a aba A receber
+**Então** o primeiro traz `retencao` = bruto 1.000,00 · retido 150,00 · líquido 850,00, e a gaveta mostra
+as três linhas na seção Fiscal; os outros dois trazem `retencao` nulo e a gaveta segue com a estimativa.
+O título não muda (só exibição, a conta é a de `RetencaoNfseTituloService::valoresDoTitulo`).
+- **Status: 🧪**
+
+## UC-FUNI-10 · Lembretes de cobrança na aba A receber, só da empresa `[T0]` `[must]`
+**Dado** um lembrete da régua num título da empresa e outro num título de outra empresa
+**Quando** quem vê contas a receber abre "Lembretes de cobrança" no `⋯` (recarrega só `lembretes`)
+**Então** a carga normal não calcula o painel; o recarregar traz o estado da régua e o lembrete da empresa,
+nunca o da outra; quem só vê contas a pagar recebe `lembretes` nulo.
+- **Status: 🧪**
+
+## UC-FUNI-11 · Gavetas de título acessíveis por teclado e leitor de tela `[must]`
+**Dado** a gaveta de criar, editar, baixar ou ler boleto aberta
+**Quando** a pessoa navega por teclado ou com leitor de tela, ou o servidor devolve erro num campo
+**Então** o diálogo tem nome e descrição ligados; todo rótulo aponta para o seu campo; o erro aparece junto
+do campo com `role="alert"` e o campo fica `aria-invalid`, ligado ao erro por `aria-describedby`; erro sem
+campo na gaveta aparece num aviso; enquanto salva, o envio fica desligado e diz "Salvando…"; Esc fecha; a
+baixa sem conta bancária desliga o envio e oferece o link para cadastrar; a leitura de boleto só aceita
+imagem (o servidor recusa PDF). O título da baixa segue o `<h2>` "Receber/Pagar lançamento" que o coletor de
+usabilidade lê.
+- **Teste:** `tests/js/financeiro-unificado-gavetas.test.tsx` (componentes reais, vitest). Mordida medida em
+  2026-12-10: com as quatro gavetas de antes, 8 dos 10 casos ficam vermelhos; os 2 que passam (Esc e
+  "Salvando…") já funcionavam e ficam como guarda.
+- **Não prova:** valor (os payloads não mudaram e são do Pest: `UnificadoStoreTest`,
+  `UnificadoBaixaDialogGuardTest`, `BaixaConservacaoValorContratoTest`), leitor de tela real, render a 1280.
+- **Status: 🧪**
+
+### Regras do contas a receber (vindas da tela Contas a Receber, aposentada em 2026-12-10)
+
+> A tela `/financeiro/contas-receber` virou redirect para a aba A receber. Os casos abaixo são regra de
+> negócio do título a receber (job, serviço, relatório), não da tela, e continuam provados pelos mesmos
+> testes. Movidos sem mudar texto nem status; UC-CRISS-08 e UC-CRREG-08 passam a falar desta tela; saiu só
+> UC-CRBX-01 (o link de lá para cá).
+
+#### Retenção da NFS-e entra como baixa (US-FIN-072 · UC-FLX-30)
+
+> **Âncora:** [US-FIN-072](../../../../../memory/requisitos/Financeiro/SPEC.md) e o UC-FLX-30 do
+> catálogo de fluxos (estágio "NFS-e Autorizada"). **Decisão [W] 2026-10-20:** "venda parcial não
+> deveria existir" — a retenção é **baixa**, não redução do título. Quando a NFS-e da venda é
+> autorizada com retenção, a venda recebe um pagamento `retencao` no valor retido (ISS retido + PIS +
+> COFINS + CSLL) e o título, que mantém o bruto, recebe a baixa `retencao` (sem movimento de caixa).
+> ⚠️ REGRA MESTRE de valor: chave **por business, desligada por padrão**
+> (`business.common_settings['financeiro_iss_retido_ajuste']`); só age na mudança de status da nota;
+> a baixa vai só até o que falta pagar, a diferença fica como pendência. Para notas já autorizadas, só
+> a prévia `financeiro:iss-retido-ajuste --dry-run --business=N`, que não grava. Desde 2026-10-21 a
+> tela mostra Bruto · Retido · Líquido (hoje na gaveta da aba A receber, UC-FUNI-09); IR/INSS e o "aplicar" nas notas antigas seguem
+> como follow-up da US.
+> Prova: `Modules/Financeiro/Tests/Feature/IssRetidoAjusteTituloContratoTest.php`.
+> Caso-base: venda 1.000,00 · ISS 5% retido 50,00 · PIS/COFINS/CSLL 46,50 → baixa 96,50 · aberto 903,50.
+
+## UC-CRISS-01 · Chave desligada não lança retenção · `must`
+
+**Dado** um business sem a chave (o padrão) e a venda V de 1.000,00 a receber **Quando** a NFS-e de V
+com ISS retido é autorizada **Então** o título segue 1.000,00 em aberto, sem baixa nem pagamento de
+retenção.
+
+Status: 🧪
+
+## UC-CRISS-02 · Chave ligada: baixa de retenção 96,50, uma vez só · `must` valor
+
+**Dado** a chave ligada e a venda V de 1.000,00 com título aberto **Quando** a NFS-e de V é autorizada
+com ISS 5% retido e PIS/COFINS/CSLL de 6,50/30,00/10,00 **Então** o título mantém 1.000,00 de total,
+recebe uma baixa `retencao` de 96,50 (sem movimento de caixa) e fica com 903,50 em aberto; reprocessar
+a autorização não lança outra.
+
+Status: 🧪
+
+## UC-CRISS-03 · Cliente paga o líquido e tudo fica pago · `must` valor
+
+**Dado** o título de V com a baixa de retenção de 96,50 **Quando** o cliente paga 903,50 **Então** a
+venda fica `paid` e o título `quitado` com 0,00 em aberto — nunca parcial.
+
+Status: 🧪
+
+## UC-CRISS-04 · Aberto menor que o retido: baixa até o aberto, diferença pendente · `must` valor
+
+**Dado** a venda V já com 950,00 pagos (falta 50,00) **Quando** a NFS-e com 96,50 retidos é autorizada
+**Então** a baixa de retenção é de 50,00, os 46,50 restantes ficam como pendência no registro do título,
+a venda fica `paid` e o título quitado — nunca saldo negativo.
+
+Status: 🧪
+
+## UC-CRISS-05 · Cancelar a NFS-e estorna a baixa de retenção · `must` valor
+
+**Dado** o título de V com a baixa de retenção de 96,50 **Quando** a NFS-e é cancelada **Então** o
+pagamento de retenção sai da venda, o título ganha a baixa de estorno (−96,50, append-only), volta a
+1.000,00 em aberto, a venda volta a `due` e o registro fica `estornado`.
+
+Status: 🧪
+
+## UC-CRISS-06 · Nota de um business não toca venda de outro · `must` Tier 0
+
+**Dado** os businesses A (98) e B (99) com a chave ligada e uma nota de A apontando para a venda de B
+**Quando** a nota de A é autorizada **Então** a venda e o título de B ficam sem pagamento e sem baixa de
+retenção.
+
+Status: 🧪
+
+## UC-CRISS-07 · Prévia das notas já autorizadas não grava nada · `must` valor
+
+**Dado** uma NFS-e autorizada com a chave desligada e a venda ainda com 1.000,00 em aberto **Quando**
+rodo `financeiro:iss-retido-ajuste --dry-run --business=A` **Então** a saída mostra a baixa de 96,50 e o
+aberto indo a 903,50 com ação `baixa`, nada é gravado, e sem `--dry-run` o comando recusa.
+
+Status: 🧪
+
+
+## UC-CRISS-08 · O serviço dá bruto, retido e líquido · `must` valor
+
+**Dado** o título de V com a retenção de 96,50 lançada **Quando** a tela pede os valores (hoje a gaveta da aba A receber, UC-FUNI-09) **Então**
+vêm Bruto 1.000,00 · Retido 96,50 · Líquido 903,50 (conta no servidor, em centavos, a partir de
+`metadata.retencao_nfse.retido_total`). Sem retenção, ou com a chave desligada, Retido mostra "—" e o
+Líquido é o bruto; cancelada a nota (retenção estornada), Retido volta a 0 e o Líquido a 1.000,00. Só
+exibe: nada é gravado.
+
+Status: 🧪
+
+#### Aberto do título parcial (US-FIN-073)
+
+> **Âncora:** SPEC US-FIN-073 (achado do PR #9638, decisão [W] 2026-10-20). O saldo que esta tela
+> mostra na coluna "Em aberto" é o `valor_aberto` do título; ele não pode voltar ao bruto quando o core
+> regrava o `payment_status` da venda. Prova: `Modules/Financeiro/Tests/Feature/AbertoVendaParcialContratoTest.php`.
+> VALOR: regra mestre — cada número confere por dois caminhos (Σ baixas do título e
+> `final_total − Σ transaction_payments`).
+
+## UC-CRAB-01 · Venda parcial mantém o que já foi pago · `must` valor
+
+**Dado** uma venda de 1.000,00 com um pagamento de 400,00 **Quando** o core grava `payment_status = partial`
+(e qualquer re-sincronização depois, como mudar o vencimento) **Então** o título fica com 600,00 em aberto e
+status "parcial", nunca de volta a 1.000,00 "aberto".
+
+Status: 🧪
+
+## UC-CRAB-02 · Compra parcial idem · `must` valor
+
+**Dado** uma compra de 500,00 com 200,00 pago **Quando** o core grava `partial` **Então** o título a pagar fica
+com 300,00 em aberto, status "parcial".
+
+Status: 🧪
+
+## UC-CRAB-03 · Relatório dos títulos já gravados é só leitura · `must`
+
+**Dado** um título parcial gravado antes do conserto (aberto de volta no bruto) **Quando** rodo
+`financeiro:resync-from-core --business=N --aberto` **Então** ele aparece com aberto atual → correto e o status
+atual → correto, e nada é gravado; com `--apply` o comando recusa — corrigir os existentes é decisão [W].
+
+Status: 🧪
+
+## UC-CRAB-04 · Relatório não mostra título de outro business · `must` Tier 0
+
+**Dado** um título parcial divergente no business B **Quando** rodo o relatório para o business A **Então** ele
+não aparece; rodando para B, aparece.
+
+Status: 🧪
+
+---
+
+#### Régua de cobrança do título vencido (US-FIN-071 · UC-FLX-29)
+
+> **Âncora:** [US-FIN-071](../../../../../memory/requisitos/Financeiro/SPEC.md) e o UC-FLX-29 do
+> catálogo de fluxos (transição "Vencido → Em cobrança": lembretes D+1, D+5 e D+15 e tarefa ao
+> vendedor). Nesta entrega é o job diário por business (`ReguaCobrancaJob`, agendado via
+> `financeiro:regua-cobranca`). O histórico aparece em "Lembretes de cobrança" na aba A receber (UC-FUNI-10) e a
+> régua liga na aba Financeiro de `/business/settings`; WhatsApp e estado "em cobrança" no título são
+> follow-up da US. Régua **desligada
+> por padrão** (`business.common_settings['financeiro_regua_cobranca']`). Prova:
+> `Modules/Financeiro/Tests/Feature/ReguaCobrancaContratoTest.php`. Não mexe em valor de título.
+
+## UC-CRREG-01 · Lembrete em D+1, D+5 e D+15, não em D+2 · `must`
+
+**Dado** régua ligada com os dias padrão e hoje = 20/03, quatro títulos a receber em aberto vencidos
+em 19/03 (D+1), 18/03 (D+2), 15/03 (D+5) e 05/03 (D+15), cada um com cliente que tem e-mail
+**Quando** o job do dia roda **Então** saem 3 e-mails e ficam 3 lembretes `enviado` (etapas 1, 5 e
+15); o título de D+2 não recebe nada.
+
+Status: 🧪
+
+## UC-CRREG-02 · Rodar duas vezes no mesmo dia não duplica · `must`
+
+**Dado** um título vencido há 5 dias **Quando** o job roda duas vezes no mesmo dia **Então** existe
+1 lembrete para a etapa 5 e sai 1 e-mail só.
+
+Status: 🧪
+
+## UC-CRREG-03 · Opt-out de e-mail não recebe, e o motivo fica registrado · `must` LGPD
+
+**Dado** um título vencido há 1 dia cujo cliente tem `email_consent = false` **Quando** o job roda
+**Então** nenhum e-mail sai e o lembrete da etapa 1 fica `nao_enviado` com motivo `opt_out_email`.
+
+Status: 🧪
+
+## UC-CRREG-04 · Última etapa vira tarefa para o vendedor · `must`
+
+**Dado** dois títulos vencidos há 15 dias — um de venda com vendedor comissionado V, outro manual — e
+um vencido há 5 dias **Quando** o job roda **Então** o da venda gera tarefa no CRM (pelo contrato
+`AgendaDeTarefas`) atribuída a V e ligada à venda, o manual gera tarefa para o dono do business, e o de 5 dias não gera tarefa.
+
+Status: 🧪
+
+## UC-CRREG-05 · Régua desligada não faz nada · `must`
+
+**Dado** um business sem a chave da régua (o padrão) e um título vencido há 1 dia **Quando** o job
+roda **Então** nenhum lembrete é registrado e nenhum e-mail sai.
+
+Status: 🧪
+
+## UC-CRREG-06 · Um business não toca títulos de outro · `must` Tier 0
+
+**Dado** os businesses A (98) e B (99) com a régua ligada, cada um com 1 título vencido há 1 dia
+**Quando** roda o job de A **Então** só o título de A tem lembrete e sai 1 e-mail; o de B fica sem
+nada.
+
+Status: 🧪
+
+## UC-CRREG-07 · Sem o módulo Crm, o lembrete sai e não há tarefa · `must`
+
+**Dado** a agenda de tarefas (contrato `App\Contracts\Crm\AgendaDeTarefas`) não ligada e um título
+vencido há 15 dias **Quando** o job roda **Então** o e-mail sai, o lembrete da etapa 15 fica `enviado`
+sem tarefa e nenhuma linha nova aparece em `crm_schedules`.
+
+Status: 🧪
+
+## UC-CRREG-08 · "Lembretes de cobrança" mostra o que saiu e o que não saiu · `must` Tier 0
+
+**Dado** a régua ligada em A (98) e em B (99), um título de A vencido há 1 dia com cliente que tem
+e-mail, outro de A vencido há 5 dias com cliente que recusou e-mail, e um título de B vencido há 1 dia,
+e o job do dia rodou nos dois **Quando** abro a aba A receber de A **Então** a carga normal não traz os
+lembretes (prop `Inertia::optional`) **E quando** abro "Lembretes de cobrança" no `⋯` (reload parcial `only:
+['lembretes']`) **Então** vejo a régua ligada com D+1, D+5 e D+15, o título de D+1 como `enviado`, o
+de D+5 como `nao_enviado` com motivo `opt_out_email`, e nada de B. A régua liga na aba Financeiro de
+`/business/settings` (UC-EMP-15). A régua chega com `dias_antes` (vazio por padrão, US-FIN-033) e cada item com
+`fase` (`antes`|`apos`); o painel mostra `D-3` para aviso antes do vencimento e `D+3` para o lembrete depois.
+
+Status: 🧪
+
+## UC-CRREG-09 · Aviso antes do vencimento só com `dias_antes`, sem tarefa · `must`
+
+Fonte: SPEC US-FIN-033 (avisar o cliente X dias antes do vencimento).
+**Dado** régua ligada sem `dias_antes` (o padrão) e um título que vence em 3 dias **Quando** o job roda
+**Então** nada é registrado. **Dado** `dias_antes = [3]`, um título que vence em 3 dias e outro em 2
+**Quando** o job roda **Então** o de 3 dias recebe 1 lembrete `fase = antes`, etapa 3, `enviado`, com
+assunto "vence em 3 dia(s)" e **sem** tarefa no CRM; o de 2 dias não recebe nada.
+
+Status: 🧪
+
+## UC-CRREG-10 · Aviso D-3 e lembrete D+3 do mesmo título convivem · `must`
+
+Fonte: SPEC US-FIN-033 (idempotência por título, tipo e etapa).
+**Dado** `dias = [3]` e `dias_antes = [3]` e um título que vence em 3 dias **Quando** o job roda hoje e
+de novo (duas vezes) 6 dias depois **Então** o título tem 2 lembretes — `antes:3` e `apos:3` — e saem 2
+e-mails: rodar duas vezes no mesmo dia não duplica.
+
+Status: 🧪
+
+## UC-CRREG-11 · A mensagem leva o meio de pagar da cobrança aberta · `must` Tier 0
+
+Fonte: lacuna P0 "régua com link de pagamento" (levantamento 2026-10-25) + SPEC US-FIN-033.
+**Dado** um título com cobrança `emitida` dele (`origem_type = fin_titulo`) com Pix copia e cola, outro cuja única
+cobrança está `paga` (e uma cobrança de OUTRO business aponta para o mesmo id), e um título de venda cuja venda tem
+cobrança `vencida` com linha digitável **Quando** o job roda **Então** o primeiro e-mail traz o Pix copia e cola, o
+segundo não traz meio de pagar nenhum, e o terceiro traz a linha digitável da cobrança da venda.
+
+Status: 🧪
+
+## UC-CRREG-12 · WhatsApp da régua desligado por padrão: só o e-mail sai · `must`
+
+Fonte: SPEC US-FIN-033 (falta o WhatsApp) + US-RB-059 (pedido [W] 2026-12-11).
+> Prova: `Modules/Financeiro/Tests/Feature/ReguaCobrancaWhatsappContratoTest.php` (lane Financeiro · MySQL).
+**Dado** a régua ligada sem marcar "Também por WhatsApp" e um cliente que prefere WhatsApp **Quando** o job roda
+**Então** só o e-mail sai e o lembrete tem uma linha, `email`: empresa com a régua já ligada não passa a mandar
+WhatsApp por efeito de deploy.
+
+Status: 🧪
+
+## UC-CRREG-13 · Ligado e cliente sem preferência: e-mail e WhatsApp, um registro por canal · `must`
+
+**Dado** "Também por WhatsApp" ligado e um cliente sem `canal_cobranca` **Quando** o job roda duas vezes no dia
+**Então** o lembrete tem uma linha `email` e uma `whatsapp`, as duas `enviado`, e saem um e-mail e um WhatsApp só.
+O WhatsApp vai pelo canal marcado "atende cobrança" (`AvisaClienteCobrancaWhatsapp`, evento `billing`).
+
+Status: 🧪
+
+## UC-CRREG-14 · Cliente que prefere e-mail não recebe WhatsApp · `must`
+
+**Dado** WhatsApp ligado e cliente com `canal_cobranca = email` **Quando** o job roda **Então** só a linha `email`.
+
+Status: 🧪
+
+## UC-CRREG-15 · Quem prefere WhatsApp recebe por ele; se não sair, recebe o e-mail · `must`
+
+Fonte: US-RB-061 (fallback de canal).
+**Dado** WhatsApp ligado e cliente com `canal_cobranca = whatsapp` **Quando** o WhatsApp sai **Então** só a linha
+`whatsapp`, sem e-mail **E quando** o WhatsApp não sai (ex.: `sem_celular`) **Então** a linha `whatsapp` fica
+`nao_enviado` com o motivo e o e-mail sai, registrado com motivo `fallback_whatsapp`.
+
+Status: 🧪
+
+## UC-CRREG-16 · WhatsApp da régua só avisa clientes da própria empresa · `must` Tier 0
+
+**Dado** WhatsApp ligado em A (98) e desligado em B (99), um título de A e um de B vencidos há 15 dias (última etapa)
+**Quando** o job roda nas duas **Então** o WhatsApp só é chamado com a empresa A e o cliente de A, B recebe só e-mail,
+e o título de A tem uma tarefa só (com o Crm ligado), não uma por canal.
+
+Status: 🧪
+
+---
+
+## Rastro da baixa automática (US-FIN-086, 2026-12-09)
+
+> Prova: `Modules/Financeiro/Tests/Feature/BaixaRastroCobrancaContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-05 · A baixa automática guarda a cobrança que pagou `[V0]` `[must]`
+**Dado** um título de 150,00 pago por boleto, ou uma cobrança avulsa paga na empresa dona **Quando** o banco avisa
+**Então** a baixa de 150,00 grava o `cobranca_id`, e o log de atividade da baixa também. Baixa manual fica sem cobrança.
+
+Status: 🧪
+
+---
+
 ## Contrato do DDA (US-FIN-078)
 
 > Derivam da **US-FIN-078** (`memory/requisitos/Financeiro/SPEC.md`): boleto emitido contra o CNPJ
@@ -341,6 +763,31 @@ Status: 🧪
 
 ---
 
+## De qual banco sai o boleto do título (US-FIN-087, 2026-12-09)
+
+> **Âncora:** levantamento bb_api (#12130) × Financeiro: o "Gerar boleto" e a reemissão só aceitavam conta do
+> Banco Inter (077). A conta que emite sai de `ContaBancaria::paraBoleto()`, o driver da credencial dela.
+> Prova: `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-01 · O boleto sai da conta com credencial, em qualquer banco `[must]`
+**Dado** uma empresa com conta Caixa sem credencial e conta BB com credencial `bb_api` **Quando** gera o boleto do título
+**Então** sai pela conta BB, sem exigir Inter. Com duas contas com credencial, sai a de menor id (regra estável).
+
+Status: 🧪
+
+## UC-FBT-02 · Sem credencial ligada, a emissão avisa `[must]`
+**Dado** contas ativas para boleto sem credencial **Quando** gera o boleto **Então** a 1ª conta é escolhida e a emissão
+devolve "credencial do banco não configurada", sem emitir.
+
+Status: 🧪
+
+## UC-FBT-03 · Conta de outra empresa nunca é escolhida `[T0]` `[must]`
+**Dado** só a empresa 99 com conta e credencial **Quando** a 98 gera o boleto **Então** nenhuma conta é escolhida.
+
+Status: 🧪
+
+---
+
 ## Boleto pago no banco baixa o título migrado (Sabor Brasil, 2026-11-04)
 
 > **Âncora:** pedido [F] 2026-11-04 — *"o Ricardo esquece de baixar alguns boletos; o financeiro não pode
@@ -383,6 +830,208 @@ Status: 🧪
 **Dado** o mesmo nosso número em outra empresa **Quando** o recebimento desta empresa chega **Então** só o título desta é baixado.
 
 Status: 🧪
+
+---
+
+## Baixa por devolução (onda 4 da Devolução, 2026-12-09)
+
+> Sem escolha financeira (API, tela antiga), o abatimento da devolução ainda é uma baixa no título da
+> venda, e agora sabe de onde veio: `fin_titulo_baixas.devolucao_ocorrencia_id` + observação
+> "DV-0012 · abatimento 10% banner · atraso (Comercial)". Com a escolha "abater", desde 2026-12-09
+> (decisão do Luiz) a devolução não mexe na parcela: gera a parcela a pagar e o Financeiro agrupa
+> (UC-FSELO-03). Só de hoje pra frente: nenhuma baixa antiga é alterada.
+
+## UC-FSELO-01 · A baixa da devolução leva a ocorrência e o título mostra o selo `[V0]` `[must]`
+- **Aceite:** Dado uma venda de 1.600,00 com o título aberto · Quando a ocorrência devolve 3 placas e abate 10% do banner (350,00) · Então o título cai para 1.250,00, a baixa tem `devolucao_ocorrencia_id` da ocorrência e a observação começa por "DV-" · E a lista do Financeiro traz no título `devolucoes` com o número, o link `/vendas/devolucoes?ver=…` e o valor abatido.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FSELO-01`.
+- **Status: 🧪**
+
+## UC-FSELO-02 · Baixa feita fora da devolução não ganha origem `[must]`
+- **Aceite:** Dado uma baixa comum no mesmo título (recebimento no caixa) · Então ela fica sem `devolucao_ocorrencia_id` e o título sem selo · A origem só vale dentro do lote da devolução.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FSELO-02`.
+- **Status: 🧪**
+
+## Agrupamento de parcelas (decisão do Luiz, 2026-12-09)
+
+> A devolução não abate a parcela original. A nota de entrada (NF-e de devolução ou comprovante não
+> fiscal) gera uma parcela A PAGAR ao cliente; o Financeiro agrupa: +300,00 − 50,00 = +250,00 a
+> receber. As originais não mudam de valor: cada uma recebe uma baixa de compensação (sem caixa) com
+> a data de hoje, e a composição fica guardada (`fin_titulo_agrupamento_itens`). Desfazer estorna.
+
+## UC-FSELO-03 · Parcela a pagar da devolução com selo, agrupada pelo saldo `[V0]` `[must]`
+- **Aceite:** Dado uma venda de 1.600,00 com o título aberto · Quando a ocorrência de 350,00 escolhe "abater" · Então o título continua 1.600,00, sem baixa, e nasce a parcela a pagar de 350,00 com o selo "Parcela a pagar da devolução DV-…" · Quando o Financeiro agrupa as duas · Então nasce a parcela de 1.250,00 a receber, as originais ficam com aberto 0 (valor intacto) e o drawer mostra o grupo e a composição · Quando desfaz · Então voltam 1.600,00 e 350,00 e a parcela nova é cancelada · Empresa 99 não vê o grupo.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FSELO-03`.
+- **Status: 🧪**
+
+## UC-FAGR-01 · Agrupar pela tela: permissão, empresa e cliente `[T0]` `[must]`
+- **Aceite:** Sem a permissão `financeiro.titulo.agrupar` · Então 403 e nada muda · Com uma parcela de outra empresa no pedido · Então 422 e nada muda · Parcelas de clientes diferentes · Então 422 ("mesmo cliente") · Desfazer um agrupamento de outra empresa · Então 404 e o grupo segue ativo.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-FAGR-01`.
+- **Status: 🧪**
+
+---
+
+## Boleto gerado do título, pago no banco (US-FIN-088, 2026-12-09)
+
+> **Âncora:** CU-FIN-09 do SDD ("boleto do título não duplica o recebível") + decisão [W] 2026-12-09,
+> *"pode ligar para todos clientes"*: a baixa automática vale em qualquer empresa, não só na dona do
+> SaaS nem só com link de pagamento. Escolha do banco que emite: US-FIN-087 (#12153). Rastro da baixa
+> até a cobrança: US-FIN-086 (#12152). VALOR: regra mestre. Recebido = principal + juros − desconto,
+> conferido à mão e pela soma gravada.
+> Prova: `Modules/Financeiro/Tests/Feature/BoletoDoTituloPagoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-04 · Boleto do título pago quita o mesmo título, em qualquer empresa `[V0]` `[must]`
+**Dado** um título de 150,00 numa empresa que não é a dona, sem link de pagamento **Quando** o banco avisa o
+boleto pago com 150,00 **Então** o título fica quitado com uma baixa de 150,00 na conta da credencial e nenhum título novo nasce.
+
+Status: 🧪
+
+## UC-FBT-06 · Aviso repetido do banco não gera segunda baixa `[V0]` `[must]`
+**Dado** o boleto já baixado **Quando** o banco avisa de novo **Então** continua uma baixa só.
+
+Status: 🧪
+
+## UC-FBT-07 · Pago a menor baixa o que entrou `[V0]` `[must]`
+**Dado** o título de 150,00 **Quando** o cliente pagou 50,00 **Então** a baixa é 50,00 e ficam 100,00 em aberto.
+
+Status: 🧪
+
+## UC-FBT-08 · Pago com juros `[V0]` `[must]`
+**Dado** o título de 150,00 **Quando** o cliente pagou 153,50 depois do vencimento **Então** a baixa é 150,00 de
+principal + 3,50 de juros, e o título quita. Antes, os 153,50 entravam inteiros como principal.
+
+Status: 🧪
+
+## UC-FBT-09 · Sem conta bancária, nada baixa e o aberto não muda `[V0]` `[must]`
+**Dado** uma empresa sem conta ligada à credencial nem conta ativa para boleto **Quando** o banco avisa o pagamento
+**Então** não sai baixa, o título segue com 150,00 em aberto e fica marcado para conferir. Antes, o aberto caía sem baixa.
+
+Status: 🧪
+
+## UC-FBT-10 · Cobrança de uma empresa não baixa título de outra `[T0]` `[must]`
+**Dado** uma cobrança da empresa 99 apontando para um título da 98 **Quando** o aviso chega **Então** o título da 98 não muda.
+
+Status: 🧪
+
+## UC-FBT-11 · Título cancelado ou quitado não recebe baixa `[must]`
+**Dado** um título cancelado e outro já quitado **Quando** chega o aviso de boleto pago **Então** nenhum recebe baixa.
+
+Status: 🧪
+
+## UC-FBT-16 · Baixar ou reimprimir o PDF do boleto do título (2ª via) `[T0]` `[must]`
+Pedido [W] 2026-12-11 (*"Sim, coloque"*), depois do mesmo botão na Cobrança (UC-COB-12 em `Financeiro/Cobranca/Index.casos.md`).
+**Dado** um título a receber cujo boleto foi gerado e tem PDF (do banco ou arquivo CNAB) **Quando** Eliana abre o
+título **Então** vê **"PDF / 2ª via"** ao lado de "Copiar boleto", que abre o PDF em nova aba pela rota da Cobrança
+(`GET /financeiro/cobranca/{id}/boleto`), quantas vezes quiser. Boleto sem PDF, PIX, ou `cobranca_id` de outra empresa
+no metadata não ligam o botão. A tela recebe só o id da cobrança e `tem_pdf` — nunca a URL do banco nem o caminho do arquivo.
+Só leitura. Prova: `Modules/Financeiro/Tests/Feature/BoletoPdfDosTitulosContratoTest.php` (lane Financeiro · MySQL);
+o download e o 404 entre empresas são de `CobrancaBoletoPdfContratoTest`.
+
+Status: 🧪
+
+## UC-FBT-17 · Gerar boleto só para título de boleto; Recibo só com pagamento `[must]`
+Pedido [W] 2026-12-11 (*"Sim, faça"*), depois de *"parece que está sempre visível"* sobre o botão de boleto.
+**Dado** um título a receber em aberto **Quando** Eliana abre o título **Então** vê **"Gerar boleto"** só se a forma
+prevista é boleto ou ainda não foi escolhida; previsto para Pix, dinheiro, cartão etc. não oferece boleto. Boleto já
+emitido segue com **"Copiar boleto"** (e "PDF / 2ª via", UC-FBT-16) qualquer que seja a forma gravada. **"Recibo"**
+(ícone de recibo, não de impressora) só aparece quando já entrou pagamento: quitado ou com baixa ativa.
+Prova: `tests/js/financeiro-botoes-titulo.test.ts`.
+
+Status: 🧪
+
+---
+
+## Boleto pago sem título aberto vira pendência (US-FIN-089, 2026-12-09)
+
+> **Âncora:** CU-FIN-09 do SDD (o boleto do título não duplica o recebível) + o lado que ele deixava
+> mudo: quando não há o que baixar, o dinheiro entrou e nada ficava gravado. A pendência fica em
+> `fin_pagamentos_sem_destino`; não baixa, não cria título, não muda o aberto. Quem decide o destino
+> (devolver, crédito, baixar em outro título) é o financeiro. VALOR: regra mestre.
+> Prova: `Modules/Financeiro/Tests/Feature/PagamentoSemDestinoContratoTest.php` (lane Financeiro · MySQL).
+
+## UC-FBT-12 · Segundo boleto pago de título já quitado vira pendência `[V0]` `[must]`
+**Dado** um título de 150,00 com dois boletos (reemissão), o primeiro já pago e baixado **Quando** o banco avisa o
+segundo pago com 150,00 **Então** não sai segunda baixa, nenhum título nasce, e fica uma pendência de 150,00
+"título já quitado". O aviso repetido não duplica a pendência; o aviso repetido do primeiro boleto não cria pendência.
+
+Status: 🧪
+
+## UC-FBT-13 · Boleto pago de título cancelado vira pendência `[V0]` `[must]`
+**Dado** um título cancelado cujo boleto seguiu vivo no banco **Quando** o cliente paga 150,00 **Então** o título
+segue cancelado, sem baixa, e fica uma pendência de 150,00 "título cancelado".
+
+Status: 🧪
+
+## UC-FBT-14 · Sem conta bancária, o pagamento vira pendência `[V0]` `[must]`
+**Dado** uma empresa sem conta resolvida para a baixa **Quando** o banco avisa 150,00 pago **Então** o título segue
+com 150,00 em aberto e fica uma pendência de 150,00 "sem conta bancária". Antes, só uma marca no título que nenhuma tela lia.
+
+Status: 🧪
+
+## UC-FBT-15 · Pendência fica na empresa da cobrança, nunca na do título alheio `[T0]` `[must]`
+**Dado** uma cobrança da empresa 99 apontando para um título da 98 **Quando** o aviso chega **Então** a pendência
+nasce só na 99, sem título, "título não encontrado"; a 98 não ganha pendência nem baixa.
+
+Status: 🧪
+
+---
+
+## Cancelar título com pagamento (decisão [W] 2026-12-10)
+
+> **Âncora:** `CU-FIN-07` + `US-FIN-031` (cancelar em lote, UC-F04) e a decisão do [W] de 2026-12-10
+> ("Sim, siga"): **título com pagamento registrado não se cancela; estorna o pagamento antes**. Antes,
+> o cancelar em lote cancelava título `parcial` com a baixa valendo: o dinheiro que entrou ficava num
+> título cancelado e o recebido/pago divergia entre telas (esta tela tira do KPI a baixa de título
+> cancelado). "Pagamento ativo" é a mesma noção do resto do módulo: baixa que não é estorno e que
+> nenhum estorno aponta (`Titulo::idsComBaixaAtiva`). O app já recusava excluir com pagamento
+> (`FinanceiroLancamentoAcoesController::excluir`). VALOR: nenhum valor muda; só o status deixa de mudar.
+> Prova: `Modules/Financeiro/Tests/Feature/CancelarTituloComBaixaContratoTest.php` (tenant 98 × 99,
+> lane Financeiro · MySQL) e `tests/js/financeiro-cancelar-com-pagamento.test.tsx` (vitest).
+
+## UC-FCAN-01 · Título sem pagamento cancela `[must]`
+**Dado** um título aberto sem baixa **Quando** o cancelar em lote roda **Então** ele fica `cancelado` (append-only).
+
+Status: 🧪
+
+## UC-FCAN-02 · Título com pagamento ativo não cancela `[V0]` `[must]`
+**Dado** um título parcial com uma baixa valendo **Quando** o cancelar em lote roda só com ele **Então** a resposta é
+erro de validação "Este título tem pagamento registrado. Estorne o pagamento antes de cancelar." e o título segue
+`parcial`, com o mesmo aberto.
+
+Status: 🧪
+
+## UC-FCAN-03 · Pagamento estornado libera o cancelamento `[must]`
+**Dado** um título cuja baixa tem o estorno lançado **Quando** o cancelar em lote roda **Então** ele cancela.
+
+Status: 🧪
+
+## UC-FCAN-04 · Lote misto cancela só os livres e diz quantos pulou e por quê `[V0]` `[must]`
+**Dado** um lote com um título livre, um com pagamento e um quitado **Quando** o cancelar em lote roda **Então** só o
+livre cancela, a mensagem diz "1 pulado por ter pagamento registrado (estorne o pagamento antes de cancelar)" e
+"1 pulados (já quitados/cancelados)", e a confirmação na tela já mostra "Cancelar 1 título" com a contagem dos
+que têm pagamento. Nada cancela pela metade em silêncio.
+
+Status: 🧪
+
+## UC-FCAN-05 · Na tela, só títulos com pagamento → Cancelar desabilitado com a explicação `[must]`
+**Dado** a seleção só com títulos que têm pagamento **Quando** a confirmação do cancelar em lote abre **Então** o
+botão Cancelar fica desabilitado e a explicação aparece no texto e no `title` do botão.
+
+Status: 🧪
+
+## UC-FCAN-06 · A trava lê só a empresa do usuário `[T0]` `[must]`
+**Dado** um título com pagamento na empresa 99 **Quando** a 98 consulta a trava ou manda esse id no lote **Então** a
+98 não enxerga a baixa da 99, e o lote com o id alheio é recusado inteiro (422), sem mudar nenhum dos dois.
+
+Status: 🧪
+
+## UC-FMOT-01 · O financeiro decide a cobrança do motor sem sair do título `[T0]` `[must]`
+**Dado** um título a receber que está numa proposta de cobrança do motor **Quando** o dono da empresa abre o drawer
+dele **Então** vê o cartão com a mensagem exata, pode editar o texto, aprovar com o texto visto, parquear ou recusar
+com motivo, e a decisão vai pelo mesmo `POST /forja/motor/{tarefa}/decidir` da tela do motor. Título suspeito na
+conferência mostra "O motor não cobra este título" com o motivo e o link para a conferência. Título a pagar, título
+sem tarefa e usuário que não é dono (403) não mostram nada. Título de outra empresa responde 404.
+
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOTOR-140..146; a exibição no navegador não tem teste)
 
 ---
 
@@ -569,7 +1218,46 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 1. **Pest (MySQL real):** lane `financeiro-pest.yml` (check required `PHP / Pest (Financeiro · MySQL)`) — JUnit vira manifesto via `npm run casos:results` (merge per-UC).
 2. **Cadência:** rodar ao fim de toda mexida no Financeiro. UC ❌ = regressão → lição + conserto.
 
+## Pedidos de clientes
+
+> Pedidos de clientes registrados com `node scripts/casos-backlog/novo.mjs`. Cada um aparece na
+> página "Casos de uso por tela"; quando ganhar teste, vira caso de uso com id e a linha `Pedido de origem`.
+
+- `[BACKLOG]` **Parcela migrada vencida há mais de 30 dias entra marcada para revisão do dono** `[V0]` `[T0]` — Dado
+  uma parcela a receber migrada do Delphi, em aberto e vencida há mais de 30 dias na data do corte da
+  migração, Quando a migração grava o título, Então ele entra em aberto marcado "a revisar (migrado)", fora da
+  régua de cobrança e do aviso de atraso ao cliente, e aparece num filtro próprio do Financeiro agrupado por
+  cliente; Quando o dono baixa, cancela ou confirma que segue em aberto, Então a marca sai e fica o registro
+  de quem decidiu e quando; E o boleto pago que chegar pelo banco baixa o título normalmente (UC-FBOL-01). No
+  Delphi são 553 parcelas nessa situação, de 112 clientes, de 2019 a 2026 (estudo
+  06-sabor-brasil/04-casos-de-uso.md §4). Pedido de Sabor Brasil. Corte de 30 dias vencida na data da migração:
+  decisão [W] 2026-12-08. Mexe em valor ou estoque: Regra Mestre.
+  - Pedido: P-259
+  - Âncora: UC-FUNI-01 · UC-FBOL-01
+  - Fazer: A marca nova substitui a metadata.is_write_off_candidate do import-financeiro.py (hoje ninguém a lê); a régua (ReguaCobrancaJob) passa a ignorar as marcadas; filtro e decisão com autor no Financeiro. Depende de os títulos migrados terem cliente_id. Testes: 31 dias vencida no corte é marcada, 30 e 29 não; título marcado com vencimento em data de etapa da régua não é cobrado e o controle sem marca na mesma data é; baixar tira a marca e grava o autor; tenant 98 não vê as de outra empresa.
+  - Hoje: gray | Descartado | Decisão [W] 2026-12-08: as parcelas migram do jeito que estão, sem marca nem revisão; a implementação (#12115) foi fechada sem merge
+  - Clientes: Sabor Brasil
+  - Etiquetas: valor, miss
+
 ## Trilha do tempo
+
+- 2026-12-12 · [CC] UC-FMOT-01: o drawer do título a receber mostra o cartão do motor (Forja) abaixo do veredito, com as ações de sempre do motor, ou o aviso de título suspeito na conferência. Ligação só no front, por HTTP; nenhum PHP do Financeiro mudou.
+- 2026-12-11 · [W+C] UC-FBT-17: "Gerar boleto" some do título previsto para Pix, dinheiro ou cartão; "Recibo" só com pagamento e com ícone de recibo, para não parecer "imprimir boleto".
+- 2026-12-11 · [CC] UC-FBT-16: botão "PDF / 2ª via" no drawer do título, ao lado de "Copiar boleto", reaproveitando a rota da Cobrança (UC-COB-12). Service `BoletoPdfDosTitulos` decide `tem_pdf` numa consulta por página.
+- 2026-12-10 · [W+C] UC-FCAN-01..06: título com pagamento não se cancela (decisão [W] "Sim, siga"). O cancelar em lote
+  pula o título com baixa ativa e diz quantos pulou e por quê; lote só com pagos vira erro de validação. A confirmação
+  da tela desabilita o Cancelar com a explicação. UC-F04 segue valendo (o quitado continua pulado).
+- 2026-12-10 · [CC] QA das gavetas (UC-FUNI-11): criar, editar, baixar e ler boleto passam a usar o cabeçalho
+  do DS (o `os-drawer-head` era escopado em `.fin-cowork` e não alcançava o portal), rótulo + erro anunciado por
+  campo (`FinCampo`), rodapé fixo com um botão primário e spinner, tokens no lugar de `oklch` e `stone-*`,
+  texto sem jargão. A gaveta de editar põe valor e vencimento logo após a descrição, como a de criar. Nova
+  entrada `?novo=receber|pagar` abre a gaveta de criar (destino do hub `/financeiro/unificado/novo`, UC-NOV-01).
+  Na própria Index: o "!" de anomalia na aba IA ganha texto para leitor de tela (antes só `title`), o campo
+  "Motivo da rejeição" ganha rótulo, e três cores cruas viram token (`--color-destructive-fg`,
+  `--color-warning-fg`, `--color-info-fg`).
+  Nenhum cálculo, máscara, parsing ou payload mudou; UC-FUNI-01..10 intocados.
+- 2026-12-10 · [W+C] UC-FUNI-09/10: a aba A receber ganha "Lembretes de cobrança" no `⋯` e Bruto · Retido ·
+  Líquido na gaveta (vindos da Contas a Receber). Os outros UCs não mudam: o resto da tela é o mesmo.
 - 2026-10-30 · [W+C] Decisões pendentes D-13, D-14, D-15, D-16, D-17, D-18 do documento "Casos de uso por tela", para casos marcados como decisão do [W] que não tinham pergunta.
 - 2026-10-30 · [W+C] UC-F01 ganha a exceção da bonificação (P-154): venda bonificada não gera título. O teste do UC-F01 não mudou.
 - 2026-10-29 · [W+C] Pedido P-154: UC-FBON-01..05 (bonificação não vira título a receber), provados por `BonificacaoSemTituloContratoTest` na lane financeiro-pest.
@@ -622,3 +1310,8 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   clareia para o `--accent` 0,70. `Index.tsx`: o "+ Novo título" troca a cor fixa 0,55 por `var(--accent)` (no claro
   segue 0,55); `fin-cowork.css`: o `--accent` da gaveta passa a ler `--color-primary`. Só cor; nenhum handler, prop,
   rota ou texto mudou. Nenhum UC deste arquivo cobre a cor do botão; UC-F01..05 e UC-FUNI-01..04 seguem intocados.
+- 2026-12-08 · [W+C] Pedido P-259 "Parcela migrada vencida há mais de 30 dias entra marcada para revisão do dono" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
+- 2026-12-08 · [W+C] P-259: corte passa de 30 para 90 dias (decisão [W]); no Delphi, 514 parcelas de 110 clientes.
+- 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
+- 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.
+- 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.

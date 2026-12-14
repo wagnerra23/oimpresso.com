@@ -40,7 +40,7 @@ Listar cotações (status=draft + sub_status=quotation) — propostas formais en
 - Search inline por nº / cliente
 - Tabela 7 cols (data + nº cotação + cliente + local + itens + aberto + ações) — "aberto" é a primeira abertura do link público pelo cliente e quantas vezes (UC-QUO-10 · US-SELL-070 · UC-FLX-04)
 - Endpoint AJAX DataTables legacy preservado (`/sells/quotations?is_quotation=1`)
-- Actions específicas: Editar + Enviar (PDF cotação no print blade)
+- Actions específicas: Editar + Imprimir / PDF (PDF cotação no print blade — o rótulo era "Enviar", mas não envia; UC-QUO-16) + Converter em venda
 - Customers dropdown deferred
 - Atalho `N` (nova cotação), `Esc` (voltar)
 - Multi-tenant Tier 0 backend

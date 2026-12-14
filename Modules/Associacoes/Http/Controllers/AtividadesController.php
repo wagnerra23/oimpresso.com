@@ -81,6 +81,37 @@ class AtividadesController extends Controller
         return $this->voltar($a, 'Lista de presença anexada. Ela também fica em Documentos.');
     }
 
+    /**
+     * Presença marcada pelo celular no encontro (US-ASSOC-012): +1 ou −1 no número, sem nome.
+     * Mesmo alcance e permissão de editar a atividade.
+     */
+    public function presenca(Request $request, int $atividade): \Illuminate\Http\JsonResponse
+    {
+        $a = $this->atividade($request, $atividade);
+        $this->exigirEdicao($request);
+        $d = $request->validate(['delta' => ['required', 'integer', 'in:1,-1']], ['delta.in' => 'Use +1 ou −1.']);
+
+        return response()->json(['presentes' => $this->atividades->marcarPresenca($a, (int) $d['delta'])]);
+    }
+
+    /** Relatório do mês em PDF A4, montado só do que foi lançado (US-ASSOC-012 · US-ASSOC-011). */
+    public function relatorioMes(Request $request): HttpResponse
+    {
+        $associacao = $this->associacaoDoPedido($request);
+        $mes = (string) $request->query('mes', now()->format('Y-m'));
+        if (! preg_match('/^(20\d{2})-(0[1-9]|1[0-2])$/', $mes, $m)) {
+            abort(422, 'Mês inválido.');
+        }
+        $pdf = $this->atividades->relatorioMesPdf($associacao, (int) $m[1], (int) $m[2]);
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="relatorio-do-mes-'.$mes.'.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     /** Prévia do relatório do ano em PDF A4 (abre no navegador). */
     public function relatorio(Request $request): HttpResponse
     {
@@ -133,6 +164,7 @@ class AtividadesController extends Controller
                 'associadas_presentes' => $a->associadas_presentes,
                 'captacao_projeto_id' => $a->captacao_projeto_id,
                 'projeto' => $a->captacao_projeto_id !== null ? ($projetos[(int) $a->captacao_projeto_id] ?? null) : null,
+                'plano_item' => $a->plano_item,
                 'observacao' => $a->observacao,
                 'lista_url' => $a->lista_documento_id !== null ? "/associacoes/documentos/{$a->lista_documento_id}/arquivo" : null,
                 'associacao' => $a->associacao?->nome,

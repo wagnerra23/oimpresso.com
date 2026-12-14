@@ -3,7 +3,7 @@ page: /vendas/devolucoes/configuracao
 component: resources/js/Pages/SellReturn/Ocorrencias/Destinos.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-03"
+last_validated: "2026-12-08"
 parent_module: Sells
 related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 alcance:
@@ -34,6 +34,7 @@ Escolher, por empresa, para qual depósito vai o item devolvido conforme o motiv
 - G1 Os 6 motivos com o padrão de cada um (personalizado → Perdas; os demais → local da venda).
 - G2 Para cada motivo: local da venda, outro local da empresa ou Perdas.
 - G3 Salva tudo numa transação; local de outra empresa é recusado e nada fica gravado.
+- G4 Validade do crédito do cliente dado na devolução, em meses (1 a 60, padrão 6; onda 3). Vale para os créditos dados daqui em diante.
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)

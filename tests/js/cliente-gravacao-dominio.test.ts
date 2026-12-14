@@ -69,6 +69,14 @@ describe('UC-V393 · a consulta escolhe o cliente de verdade, e ele vai no paylo
     expect(c.consulta.doc).toBe('—');
   });
 
+  it('UC-V3ADI-01 · o crédito do cliente vem do balance da busca; vazio, inválido ou negativo é 0', () => {
+    expect(clienteDaBusca({ ...daBusca, balance: '385.8000' }).credito).toBe(385.8);
+    expect(clienteDaBusca({ ...daBusca, balance: 20 }).credito).toBe(20);
+    expect(clienteDaBusca(daBusca).credito).toBe(0);
+    expect(clienteDaBusca({ ...daBusca, balance: '-5' }).credito).toBe(0);
+    expect(clienteDaBusca({ ...daBusca, balance: 'abc' }).credito).toBe(0);
+  });
+
   it('UC-V393 · prazo só vale com tipo days/months, como o handleCustomerSelect do Create', () => {
     expect(clienteDaBusca({ ...daBusca, pay_term_type: 'weeks' }).prazo.tipo).toBeNull();
     expect(clienteDaBusca({ ...daBusca, pay_term_number: null, pay_term_type: null }).prazo).toEqual({ numero: null, tipo: null });

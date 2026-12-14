@@ -8,6 +8,7 @@ use App\Contact;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -85,6 +86,12 @@ class ClienteAutosaveController extends Controller
     /** Enum canal_preferido. */
     private const CANAIS = ['whatsapp', 'email', 'telefone', 'presencial'];
 
+    /**
+     * Por onde a cobrança (boleto, Pix, lembretes) chega ao cliente — US-RB-059. Separado do
+     * `canal_preferido`, que é o contato em geral. NULL = os dois. Quem lê: `CanaisDeCobranca` (Financeiro).
+     */
+    private const CANAIS_COBRANCA = ['whatsapp', 'email', 'ambos'];
+
     /** Enum contact_status. */
     private const CONTACT_STATUSES = ['active', 'inactive', 'blocked'];
 
@@ -147,13 +154,39 @@ class ClienteAutosaveController extends Controller
 
         // Cria placeholder vazio — `name` vazio sinaliza modo 'novo' pro frontend.
         // contact_status='active' pra aparecer na listagem default + index.
-        $contact = Contact::create([
+        $dados = [
             'business_id' => $businessId,
             'created_by' => $userId,
             'type' => $type,
             'name' => '',
             'contact_status' => 'active',
-        ]);
+        ];
+
+        // UC-CIDX-36 — o rascunho nasce com o papel do tipo (ADR 0188 Onda 4). Sem isso a aba
+        // Clientes, que filtra por `is_customer` (PessoaEscopo::papel), não mostrava o cadastro
+        // novo — só "Todos". Mesma regra do cadastro pelo app (Api/App/PessoasController):
+        // customer|both → is_customer, supplier|both → is_supplier.
+        if (Schema::hasColumn('contacts', 'is_customer')) {
+            $dados['is_customer'] = in_array($type, ['customer', 'both'], true) ? 1 : 0;
+            $dados['is_supplier'] = in_array($type, ['supplier', 'both'], true) ? 1 : 0;
+
+            // UC-CIDX-45 — "Novo funcionário", "Novo representante" e "Novo cadastro" (Outros)
+            // mandam `papel`: o rascunho nasce com esse papel, não como cliente. Antes nascia
+            // `is_customer=1` e caía na aba Clientes, fora da aba onde foi criado. O `type` segue
+            // `customer` (o UPOS não tem tipo para esses papéis; permissão customer.*, ADR 0188).
+            $flagDoPapel = match ((string) $request->input('papel', '')) {
+                'employee' => 'is_employee',
+                'representative' => 'is_representative',
+                'other' => 'is_other',
+                default => null,
+            };
+            if ($type === 'customer' && $flagDoPapel !== null && Schema::hasColumn('contacts', $flagDoPapel)) {
+                $dados['is_customer'] = 0;
+                $dados[$flagDoPapel] = 1;
+            }
+        }
+
+        $contact = Contact::create($dados);
 
         return response()->json([
             'success' => true,
@@ -301,13 +334,20 @@ class ClienteAutosaveController extends Controller
             // "exemplo.com.br" sem https:// -- aceitamos.
             'site_url' => ['nullable', 'string', 'max:120', 'regex:/^(https?:\/\/)?[a-zA-Z0-9][a-zA-Z0-9-]{0,61}(\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61})+\/?.*$/'],
             'canal_preferido' => ['nullable', 'string', 'in:' . implode(',', self::CANAIS)],
+            'canal_cobranca' => ['nullable', 'string', 'in:' . implode(',', self::CANAIS_COBRANCA)],
         ], $this->messages());
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        return $this->updateAndRespond($contact, $validator->validated());
+        $dados = $validator->validated();
+        // A coluna nasce na migration do Financeiro (2026_12_11_120000); sem ela, ignora o campo.
+        if (array_key_exists('canal_cobranca', $dados) && ! Schema::hasColumn('contacts', 'canal_cobranca')) {
+            unset($dados['canal_cobranca']);
+        }
+
+        return $this->updateAndRespond($contact, $dados);
     }
 
     /**
@@ -556,6 +596,21 @@ class ClienteAutosaveController extends Controller
             ], 422);
         }
 
+        // UC-CIDX-43 — o `type` acompanha os papéis de cliente e fornecedor. A aba Fornecedores lê
+        // `is_supplier`, mas a busca de fornecedor da compra (`Contact::scopeOnlySuppliers`) e o
+        // resto do UPOS leem `type` (supplier|both) — "type permanece authoritative" (ADR 0188).
+        // Marcar "Fornecedor" aqui mudava só a flag, e o fornecedor seguia fora da compra (ROTA
+        // LIVRE, 2026-12-08). Sem papel de cliente nem de fornecedor, o `type` fica como está.
+        $tipoPelosPapeis = match (true) {
+            $finalFlags['is_customer'] === 1 && $finalFlags['is_supplier'] === 1 => 'both',
+            $finalFlags['is_supplier'] === 1 => 'supplier',
+            $finalFlags['is_customer'] === 1 => 'customer',
+            default => null,
+        };
+        if ($tipoPelosPapeis !== null && $tipoPelosPapeis !== (string) $contact->type) {
+            $data['type'] = $tipoPelosPapeis;
+        }
+
         return $this->updateAndRespond($contact, $data);
     }
 
@@ -679,6 +734,7 @@ class ClienteAutosaveController extends Controller
             'email_nfe' => $contact->email_nfe ?? null,
             'site_url' => $contact->site_url ?? null,
             'canal_preferido' => $contact->canal_preferido ?? null,
+            'canal_cobranca' => $contact->canal_cobranca ?? null,
             'zip_code' => $contact->zip_code ?? null,
             'address_line_1' => $contact->address_line_1 ?? null,
             'address_line_2' => $contact->address_line_2 ?? null,

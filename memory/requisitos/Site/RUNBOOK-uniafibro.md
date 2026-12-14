@@ -150,3 +150,25 @@ Smoke pós-deploy:
 - `curl -sI https://vivafibro.com.br/ | head -1` → `200`
 - `curl -sI https://uniafibro.com.br/rede | grep -i '^location'` → `https://vivafibro.com.br/rede`
 - `curl -sI https://www.vivafibro.com.br/ | grep -i '^location'` → `https://vivafibro.com.br/`
+
+## 9. Sistema com a marca em app.vivafibro.com.br (desde 2026-12-08)
+
+Decisão [W] 2026-12-08: a associação entra e trabalha em `app.vivafibro.com.br`. Antes o Entrar levava a
+`oimpresso.com/entrar/vivafibro` e, depois do login, a barra do navegador mostrava oimpresso.com.
+
+- **Mesmo app, mesmos módulos.** O domínio decide só a marca da pele: `config('uniafibro.apps')` e
+  `app/Support/Uniafibro/MarcaDoApp.php`. Os módulos seguem vindo do pacote da empresa e das permissões.
+- **oimpresso.com não muda.** `oimpresso.com/entrar/vivafibro` continua funcionando.
+- **Hospedagem (feita pela API da Hostinger em 2026-12-08):** `app.vivafibro.com.br` estacionado no site
+  `oimpresso.com` (`POST /api/hosting/v1/accounts/u906587222/websites/oimpresso.com/parked-domains`, campo
+  `parked_domain`). O estacionamento criou sozinho o DNS `app` (ALIAS para a CDN, igual ao oimpresso.com);
+  criar `A`/`AAAA` à mão em cima dá erro 422. O SSL vitalício foi pedido pela própria Hostinger
+  (`GET .../websites/app.vivafibro.com.br/ssl/status`).
+- **Sessão:** `SESSION_DOMAIN` vazio no `.env`, então cada endereço tem o seu login. Quem usa oimpresso.com e
+  app.vivafibro.com.br entra nos dois.
+- Casos: `resources/js/Pages/Site/LoginVivaFibro.casos.md` (UC-VFLOG-02 a 05).
+
+Smoke pós-deploy:
+- `curl -sI https://app.vivafibro.com.br/ | grep -i '^location'` → termina em `/login`
+- `curl -s https://app.vivafibro.com.br/login | grep -o 'Site/LoginVivaFibro'` → encontra
+- `curl -sI https://oimpresso.com/login | head -1` → `200` (regressão do principal)

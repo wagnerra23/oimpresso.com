@@ -2,7 +2,7 @@
 id: requisitos-nucleopaciente-briefing
 module: NucleoPaciente
 status: em-construcao
-status_nota: "ADR 0459 aceita por [W] em 2026-11-28; PRs 1 e 2 da D10: np_auditoria, contrato de adaptador e Baixar meu histórico (Bundle FHIR com Patient + Observation) pela rota do portal do Fisio, ainda sem botão na tela."
+status_nota: "ADR 0459 aceita por [W] em 2026-11-28; PRs 1 e 2 da D10: np_auditoria, contrato de adaptador e Baixar meu histórico (Bundle FHIR com Patient + Observation) pela rota do portal do Fisio, com os botões Baixar meu histórico e Baixar em PDF no portal (Progresso.tsx)."
 updated_at: "2026-12-04"
 ---
 

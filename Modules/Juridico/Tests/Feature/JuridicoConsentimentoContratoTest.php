@@ -3,6 +3,7 @@
 declare(strict_types=1);
 // @covers-us US-JURIDICO-001
 // @covers-us US-JURIDICO-002
+// @covers-us US-JURIDICO-008
 // Cobre UC-JUR-00..03 (resources/js/Pages/Juridico/Index.casos.md) e UC-JURA-01..05 (Autorizacoes.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -90,7 +91,8 @@ it('UC-JUR-00 · menu Jurídico no grupo REDE: advogado cai na caixa, equipe nas
 
     J::como($this, $this->equipe);
     expect(parse_url((string) jrConMenu()['href'], PHP_URL_PATH))->toBe('/juridico/autorizacoes');
-    expect(collect(jrConMenu()['ghosts'] ?? [])->pluck('href')->all())->toBe(['/juridico/autorizacoes']);
+    // US-JURIDICO-008: a equipe também tem a aba do relatório (mesmo portão das autorizações).
+    expect(collect(jrConMenu()['ghosts'] ?? [])->pluck('href')->all())->toBe(['/juridico/autorizacoes', '/juridico/relatorio']);
     $this->get('/juridico/autorizacoes')->assertOk();
     $this->get('/juridico')->assertForbidden();
 

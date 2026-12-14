@@ -6,22 +6,20 @@ screen: Repair/JobSheet/Index
 path: resources/js/Pages/Repair/JobSheet/Index.tsx
 archetype: list
 persona: tecnico
-nota: 74
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 52   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 74   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Score-up 05-31 fechou os 3 gaps do baseline: tabela real via endpoint DataTables AJAX, filtros funcionais em Select DS (local/status/cliente + Limpar) e EmptyStates de erro/vazio/busca. Sem paginação (200 fixo) nem busca textual."
-dimensoes: { density: 72, discoverability: 76, speed_to_task: 75, error_recovery: 76, cognitive_load: 76, aesthetic_usability: 75, affordance: 74, brand_confidence: 74, mobile_fit: 70, a11y_wcag: 72, i18n_ptbr: 85, performance_perceived: 72, information_hierarchy: 74, microcopy: 76, internal_consistency: 76, preflight_conformance: 76 }
-gaps:
+source: regrade-ux-oficina-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Busca local por nº/cliente/aparelho com atalho '/' e contagem 'N de M' (UC-JSIDX-09), ponto de status na cor que a empresa deu ao status, erro de carga com 'Tentar de novo' (UC-JSIDX-10), aviso quando a lista bate no teto de 200, opções de filtro sem valor vazio. Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 76, discoverability: 82, speed_to_task: 84, error_recovery: 86, cognitive_load: 76, aesthetic_usability: 75, affordance: 74, brand_confidence: 74, mobile_fit: 70, a11y_wcag: 76, i18n_ptbr: 85, performance_perceived: 72, information_hierarchy: 82, microcopy: 80, internal_consistency: 76, preflight_conformance: 76 }
+gaps:   # o que falta para 97,5 (regrade 2026-12-06)
   - dim: "Speed-to-task"
-    best_of_class: "Linear"
-    fix: "Fetch fixo em length=200 sem paginação nem busca textual por OS/cliente; adicionar paginação e input de busca"
+    fix: "Paginação real no servidor (hoje teto fixo de 200 no DataTables) — muda o contrato do endpoint"
+    esforco: alto
+    origin: regrade-ux-oficina-2026-12-06
+  - dim: "Mobile-fit"
+    fix: "Tabela de 6 colunas sem modo cartão"
     esforco: medio
-    origin: regrade-onda1-2026-07-05
-  - dim: "Information-hierarchy"
-    best_of_class: "Bling OS — status com cor semântica"
-    fix: "Endpoint devolve status_color mas o dot da tabela usa bg-primary genérico; mapear cor do status pra leitura rápida"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
+    origin: regrade-ux-oficina-2026-12-06

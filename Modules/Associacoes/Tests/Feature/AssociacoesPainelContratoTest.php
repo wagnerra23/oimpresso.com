@@ -261,3 +261,94 @@ it('UC-PAINEL-00 · a tela tem entrada no menu "Associações", com a mesma regr
     expect(route('associacoes.painel', [], false))->toBe('/associacoes')
         ->and(route('associacoes.plataforma', [], false))->toBe('/associacoes/plataforma');
 });
+
+/** Abre o painel como o browser: 1ª visita (props deferidas fora) + partial reload das pedidas. */
+function assocPainelVisita(User $user, string $parciais): array
+{
+    $biz = (int) $user->business_id;
+    $sessao = ['user.business_id' => $biz, 'user' => ['business_id' => $biz, 'id' => $user->id], 'business.date_format' => 'd/m/Y'];
+
+    test()->flushHeaders();
+    $inicial = test()->actingAs($user)->withSession($sessao)->get('/associacoes');
+    expect($inicial->status())->toBe(200);
+    $page = (array) $inicial->viewData('page');
+
+    $r = test()->actingAs($user)->withSession($sessao)->withHeaders([
+        'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) data_get($page, 'version'),
+        'X-Inertia-Partial-Component' => 'Associacoes/Painel',
+        'X-Inertia-Partial-Data' => $parciais,
+    ])->get('/associacoes');
+    expect($r->status())->toBe(200);
+
+    return ['inicial' => $page, 'props' => (array) data_get($r->json(), 'props')];
+}
+
+it('UC-PAINEL-10 · o bloco da ficha no Painel traz só a associação, as contas e as assembleias da própria empresa', function () {
+    // Duas empresas, cada uma com a sua ficha, conta e assembleia: o isolamento vem da consulta.
+    $u98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededTenant());
+    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededSupportClientTenant());
+    $a98 = assocPainelAssociacao($this->b98, 'Associação Ficha 98', 'Cidade Ficha 98');
+    $a99 = assocPainelAssociacao($this->b99, 'Associação Ficha 99', 'Cidade Ficha 99');
+    // `diretoria` não é fillable (ADR 0470: confirmada pela ata) — a fixture grava direto. Nomes fictícios.
+    foreach ([[$a98, '98'], [$a99, '99']] as [$a, $n]) {
+        DB::table('assoc_associacoes')->where('id', $a->id)->update(['diretoria' => json_encode([['cargo' => 'Presidente', 'nome' => 'Diretora Ficticia '.$n]])]);
+    }
+    // Representante da própria ficha: na empresa da plataforma o alcance é exatamente ela (D4).
+    // SUPERADMIN: fixture do vínculo.
+    Representante::withoutGlobalScopes()->create(['business_id' => $this->b98, 'associacao_id' => $a98->id, 'user_id' => $u98->id]);
+    Representante::withoutGlobalScopes()->create(['business_id' => $this->b99, 'associacao_id' => $a99->id, 'user_id' => $u99->id]);
+    $asm99 = null;
+    if (Schema::hasTable('assoc_assembleias')) {
+        // SUPERADMIN: fixture da assembleia na empresa 99.
+        $asm99 = \Modules\Associacoes\Entities\Assembleia::withoutGlobalScopes()->create([
+            'business_id' => $this->b99, 'associacao_id' => $a99->id, 'tipo' => 'ordinaria', 'data' => now()->addDays(5),
+            'local' => 'Sede Fixture 99', 'pauta' => '1. Contas', 'situacao' => 'convocada',
+        ]);
+    }
+
+    foreach ([[$u98, $this->b98, $a99, $asm99], [$u99, $this->b99, $a98, null]] as [$user, $biz, $alheia, $asmAlheia]) {
+        $ficha = assocPainelVisita($user, 'ficha')['props']['ficha'] ?? null;
+
+        // Controle: a ficha vem preenchida — sem isso os `not` abaixo passariam com ela nula.
+        expect($ficha)->toBeArray()->and($ficha['id'] ?? null)->toBeInt();
+        expect((int) DB::table('assoc_associacoes')->where('id', $ficha['id'])->value('business_id'))->toBe($biz);
+        expect($ficha['id'])->not->toBe((int) $alheia->id);
+        expect($ficha['nome'])->not->toBe($alheia->nome);
+        expect(json_encode($ficha['diretoria'] ?? []))->not->toContain('Diretora Ficticia '.($biz === $this->b98 ? '99' : '98'));
+
+        // Contas do Financeiro: todas da empresa da sessão.
+        $contas = collect($ficha['contas'] ?? [])->pluck('id')->map('intval')->all();
+        if ($contas !== []) {
+            expect(DB::table('fin_contas_bancarias')->whereIn('id', $contas)->where('business_id', '!=', $biz)->count())->toBe(0);
+        }
+        // Atalhos: nenhuma assembleia da outra empresa.
+        $hrefs = collect($ficha['atalhos']['assembleias'] ?? [])->pluck('href')->all();
+        if ($asmAlheia !== null) {
+            expect($hrefs)->not->toContain('/associacoes/assembleias?ver='.$asmAlheia->id);
+        }
+    }
+
+});
+
+it('UC-PAINEL-11 · tudo que consulta chega deferido: a 1ª resposta do Painel não carrega os números', function () {
+    $user = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededTenant());
+    $a = assocPainelAssociacao($this->b98, 'Associação Painel Defer', 'Cidade Painel Defer');
+    // SUPERADMIN: fixture do vínculo.
+    Representante::withoutGlobalScopes()->create(['business_id' => $this->b98, 'associacao_id' => $a->id, 'user_id' => $user->id]);
+
+    $consultas = ['kpis', 'associadasPorAssociacao', 'pendencias', 'prontidao', 'ficha'];
+    $visita = assocPainelVisita($user, implode(',', $consultas));
+    $inicial = (array) data_get($visita['inicial'], 'props');
+    $diferidas = collect((array) data_get($visita['inicial'], 'deferredProps'))->flatten()->all();
+
+    // Controle positivo: a 1ª resposta é o Painel e traz as props baratas.
+    expect(data_get($visita['inicial'], 'component'))->toBe('Associacoes/Painel')
+        ->and($inicial)->toHaveKey('alcance')->and($inicial['alcance'])->toBe('associacao');
+    foreach ($consultas as $prop) {
+        expect(array_key_exists($prop, $inicial))->toBeFalse("'{$prop}' veio na 1ª resposta — devia ser Inertia::defer");
+        expect(in_array($prop, $diferidas, true))->toBeTrue("'{$prop}' não está em deferredProps");
+        expect(array_key_exists($prop, $visita['props']))->toBeTrue("'{$prop}' não chegou no partial reload");
+    }
+});

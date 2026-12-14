@@ -31,18 +31,18 @@ it('Blade legacy edit.blade.php existe', function () {
     expect(file_exists(base_path(EDIT_BLADE_LEGACY)))->toBeTrue();
 });
 
-it('Controller edit() PRESERVA return view("purchase.edit") (fallback legacy)', function () {
+it('UC-PUREDT-01 · Controller edit() PRESERVA return view("purchase.edit") (fallback legacy)', function () {
     $source = readPurchaseEditController();
     expect($source)->toContain("return view('purchase.edit')");
 });
 
-it('Controller edit() PRESERVA permission purchase.update + canBeEdited time-gate', function () {
+it('UC-PUREDT-03 · UC-PUREDT-05 · Controller edit() PRESERVA permission purchase.update + canBeEdited time-gate', function () {
     $source = readPurchaseEditController();
     expect($source)->toContain("auth()->user()->can('purchase.update')");
     expect($source)->toContain("canBeEdited(\$id, \$edit_days)");
 });
 
-it('Controller edit() PRESERVA isReturnExist bloqueio', function () {
+it('UC-PUREDT-04 · Controller edit() PRESERVA isReturnExist bloqueio', function () {
     $source = readPurchaseEditController();
     expect($source)->toContain("isReturnExist(\$id)");
 });

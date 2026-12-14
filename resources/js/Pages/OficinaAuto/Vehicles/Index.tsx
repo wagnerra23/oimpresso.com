@@ -5,12 +5,13 @@
 // labels "Locada"→"Em serviço" / "Disponível"→"No pátio" (keys do enum Tier 0 intactas).
 // Refs: ADR 0137 (OficinaAuto qualificada), ADR 0110 (Cockpit V2),
 //       Mockup memory/requisitos/OficinaAuto/demo-martinho-2026-05-13/mockup.html
-//       Pattern Pages/Sells/Index.tsx (KPI cards + filter pills + toggle Lista/Grade)
+//       Pattern Pages/Sells/Index.tsx (KPI cards + filter pills). O toggle Lista/Grade saiu em
+//       2026-12: as duas opções renderizavam a mesma tabela (afordância falsa).
 // RUNBOOK: memory/requisitos/OficinaAuto/RUNBOOK-index.md
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -19,9 +20,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Layers,
-  LayoutList,
   Plus,
-  Table2,
   Truck,
   Wrench,
 } from 'lucide-react';
@@ -163,6 +162,21 @@ export default function VehiclesIndex({ vehicles, kpis, filters }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput]);
 
+  // "/" leva à busca de qualquer ponto da tela (mesmo atalho do quadro de OS), sem roubar a
+  // tecla de quem já está digitando num campo.
+  const buscaRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      e.preventDefault();
+      buscaRef.current?.focus();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // Drawer ServiceOrder state — clicar num veículo com OS ativa abre a OS no drawer
   // (US-OFICINA-OS-DRAWER, espelha pattern Sells).
   const [openOsId, setOpenOsId] = useState<number | null>(null);
@@ -182,21 +196,6 @@ export default function VehiclesIndex({ vehicles, kpis, filters }: Props) {
     router.reload({ only: ['vehicles', 'kpis'], preserveScroll: true, preserveState: true });
   }, []);
 
-  // viewMode (Lista | Grade Avançada) — persistido em localStorage.
-  // Default Grade Avançada conforme briefing (mockup é Grade).
-  const [viewMode, setViewMode] = useState<'lista' | 'grade'>(() => {
-    if (typeof window === 'undefined') return 'grade';
-    try {
-      const v = window.localStorage.getItem('oimpresso.oficinaauto.veiculos.viewMode');
-      if (v === 'lista' || v === 'grade') return v;
-    } catch (_) { /* localStorage indisponível */ }
-    return 'grade';
-  });
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('oimpresso.oficinaauto.veiculos.viewMode', viewMode);
-    } catch (_) { /* localStorage indisponível */ }
-  }, [viewMode]);
 
   // Pills de status (deep-link via query string) — labels de REPARO (ADR 0265);
   // keys do filtro espelham o enum Tier 0 vehicles.current_status (intacto).
@@ -312,46 +311,13 @@ export default function VehiclesIndex({ vehicles, kpis, filters }: Props) {
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Buscar veículo ou cliente…"
+              ref={buscaRef}
+              placeholder="Buscar veículo ou cliente…  ( / )"
               className="h-8 w-64"
               aria-label="Buscar veículo ou cliente"
+              aria-keyshortcuts="/"
             />
 
-            {/* Toggle Lista | Grade Avançada (à direita) */}
-            <div
-              role="group"
-              aria-label="Modo de visualização"
-              className="ml-auto inline-flex rounded-md border border-border overflow-hidden bg-background text-xs"
-            >
-              <button
-                type="button"
-                onClick={() => setViewMode('lista')}
-                aria-pressed={viewMode === 'lista'}
-                className={
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 font-medium transition-colors ' +
-                  (viewMode === 'lista'
-                    ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground')
-                }
-              >
-                <LayoutList size={13} />
-                Lista
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grade')}
-                aria-pressed={viewMode === 'grade'}
-                className={
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 font-medium transition-colors border-l border-border ' +
-                  (viewMode === 'grade'
-                    ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground')
-                }
-              >
-                <Table2 size={13} />
-                Grade Avançada
-              </button>
-            </div>
           </div>
 
           {/* Tabela */}
@@ -514,30 +480,32 @@ function KpiCard({
 }) {
   // Conforme mockup: Disponíveis/Locadas têm bg-white; Em manutenção/Atrasada
   // têm bg colorido leve (chama atenção). Mantemos esse contraste semantic.
+  // Tokens semânticos do DS (sem paleta crua): neutro em primary, atenção em warning, erro em
+  // destructive — mesmo vocabulário do VehicleStatusBadge e do ServiceOrderStatusBadge.
   const styles = {
     emerald: {
       card: 'border-border bg-background',
       label: 'text-muted-foreground',
-      value: 'text-emerald-700 dark:text-emerald-400',
-      icon: 'text-emerald-300 dark:text-emerald-600',
+      value: 'text-success-fg',
+      icon: 'text-success/50',
     },
     blue: {
       card: 'border-border bg-background',
       label: 'text-muted-foreground',
-      value: 'text-blue-700 dark:text-blue-400',
-      icon: 'text-blue-300 dark:text-blue-600',
+      value: 'text-primary',
+      icon: 'text-primary/40',
     },
     amber: {
-      card: 'border-amber-200 bg-amber-50/70 dark:border-amber-900/40 dark:bg-amber-950/30',
-      label: 'text-amber-700 dark:text-amber-400',
-      value: 'text-amber-700 dark:text-amber-300',
-      icon: 'text-amber-400 dark:text-amber-600',
+      card: 'border-warning/40 bg-warning-soft',
+      label: 'text-warning-fg',
+      value: 'text-warning-fg',
+      icon: 'text-warning',
     },
     rose: {
-      card: 'border-rose-200 bg-rose-50/70 dark:border-rose-900/40 dark:bg-rose-950/30',
-      label: 'text-rose-700 dark:text-rose-400',
-      value: 'text-rose-700 dark:text-rose-300',
-      icon: 'text-rose-400 dark:text-rose-600',
+      card: 'border-destructive/20 bg-destructive-soft',
+      label: 'text-destructive-fg',
+      value: 'text-destructive-fg',
+      icon: 'text-destructive',
     },
   }[tone];
 

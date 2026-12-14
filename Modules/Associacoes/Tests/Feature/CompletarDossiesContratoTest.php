@@ -3,6 +3,7 @@
 declare(strict_types=1);
 // @covers-us US-ASSOC-030
 // @covers-us US-ASSOC-032
+// @covers-us US-ASSOC-015
 // Cobre UC-ENT-08..12 (Entidade.casos.md) e UC-ASSOCX-01, UC-ASSOCX-03..04 (Dossie.casos.md). ADR 0477 D8.
 
 use App\Utils\ModuleUtil;

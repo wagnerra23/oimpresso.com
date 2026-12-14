@@ -219,6 +219,7 @@ class DreService
             ->where('fin_titulos.business_id', $businessId)
             ->whereIn('fin_titulos.competencia_mes', $meses)
             ->where('fin_titulos.status', '!=', 'cancelado')
+            ->where(fn ($q) => $this->semParcelaDeAgrupamento($q, 'fin_titulos.origem_chave'))
             ->select(
                 'fin_titulos.competencia_mes AS competencia_mes',
                 'fin_titulos.tipo AS titulo_tipo',
@@ -317,6 +318,17 @@ class DreService
     }
 
     /**
+     * A parcela nova de um agrupamento (`origem_chave = agrupamento:{id}`) não é receita nem despesa:
+     * ela só junta, num título só, valores que já estão nas parcelas de origem (a venda já contou como
+     * receita; a devolução, como dedução). Contá-la de novo dobrava a receita (Devolução onda 4,
+     * 2026-12-09). Mesma base no DRE, no balancete e no movimento do mês.
+     */
+    private function semParcelaDeAgrupamento($q, string $coluna)
+    {
+        return $q->whereNull($coluna)->orWhere($coluna, 'not like', AgrupamentoDeTitulos::PREFIXO_CHAVE.'%');
+    }
+
+    /**
      * Resolve mês âncora + mês anterior.
      *
      * @return array{0: Carbon, 1: Carbon}
@@ -373,6 +385,19 @@ class DreService
         }
 
         return true; // tem titulos mas nenhum bate com prefixos
+    }
+
+    /**
+     * Resultado operacional de um conjunto de títulos agrupados, pela MESMA regra da tela (DRE_TEMPLATE +
+     * rowPertenceALinha). Existe para a simulação da ADR 0482 (D-G6), que monta os títulos de cada cenário
+     * e precisa da conta da DRE sem copiá-la. Cada item: plano_codigo, plano_nome, plano_tipo,
+     * plano_dre_linha, titulo_tipo e total. Só calcula; não lê nem grava nada.
+     */
+    public function resultadoOperacionalDe(\Illuminate\Support\Collection $rows): float
+    {
+        [, $totais] = $this->materializarLinhas($rows, collect());
+
+        return round((float) ($totais['resultado_operacional']['atual'] ?? 0.0), 2);
     }
 
     /**
@@ -837,6 +862,7 @@ class DreService
             ->whereNull('deleted_at')
             ->where('status', '!=', 'cancelado')
             ->where('competencia_mes', $mes)
+            ->where(fn ($q) => $this->semParcelaDeAgrupamento($q, 'origem_chave'))
             ->whereNotNull('plano_conta_id')
             ->select(
                 'plano_conta_id',
@@ -979,6 +1005,7 @@ class DreService
             ->whereNull('deleted_at')
             ->where('status', '!=', 'cancelado')
             ->whereIn('competencia_mes', $mesesRange)
+            ->where(fn ($q) => $this->semParcelaDeAgrupamento($q, 'origem_chave'))
             ->whereNotNull('plano_conta_id')
             ->select('plano_conta_id', DB::raw('SUM(valor_total) as total'))
             ->groupBy('plano_conta_id')

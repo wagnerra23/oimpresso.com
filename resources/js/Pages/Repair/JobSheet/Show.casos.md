@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "o técnico só vê a OS que atende" e "o painel FSM aponta para o Repair" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-09-05"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Detalhe da OS
@@ -66,6 +66,20 @@ last_run: "2026-09-05"
 - **Teste:** `JobSheetShowContratoTest` — *"UC-JSS-05: usuário sem permissão de OS recebe 403 no detalhe"*.
 - **Status: 🧪** _passou no CT 100 e **na lane**_
 
+## UC-JSS-06 · Peças, anexos e timeline aparecem na folha
+- **Persona:** técnico conferindo o que já foi feito na OS.
+- **Aceite:** Dado `parts`, `anexos` e `activities` (props deferidas do controller) com itens · Então a folha lista as peças com quantidade, os anexos como link e a timeline com data, descrição e quem fez. Vazias, cada seção segue explicando o vazio.
+- **Regressão que defende:** as três seções desenhavam sempre o vazio, ignorando o payload.
+- **Teste:** `tests/js/repair-jobsheet-show-ux.test.tsx`
+- **Status: 🧪**
+
+## UC-JSS-07 · Ação de etapa crítica confirma num dialog acessível
+- **Persona:** técnico movendo a OS de etapa.
+- **Aceite:** Dado uma ação crítica ou que exige confirmação · Quando clica nela · Então abre um dialog (`role=dialog`, foco preso, Esc fecha) com o nome da ação; Cancelar fecha sem executar.
+- **Regressão que defende:** overlay feito à mão sem foco preso nem Esc.
+- **Teste:** `tests/js/repair-jobsheet-show-ux.test.tsx`
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade
@@ -76,6 +90,7 @@ last_run: "2026-09-05"
 | 02, 05 | `JobSheetShowContratoTest` | permissão e escopo de visibilidade |
 | 03 | `JobSheetShowContratoTest` | risco R1 do RUNBOOK — reuso entre módulos |
 | 04 | `JobSheetShowContratoTest` | coexistência legado × pipeline (ADR 0143) |
+| 06, 07 | `tests/js/repair-jobsheet-show-ux.test.tsx` | leitura do payload deferido e confirmação acessível |
 
 ## Onde estes casos são provados — e onde **não** são
 
@@ -158,3 +173,7 @@ Durante a revisão, um destes testes ficou verde por engano meu: `not->toHaveKey
 compara CHAVE + VALOR, então o texto virou o valor esperado e o assert deixou de morder. Corrigido
 para comparar a lista de chaves, e re-medido — voltou a acusar. É a família da lápide §5 2026-07-28
 (mensagem passada como needle), e fica registrado porque um falso verde é pior que um vermelho.
+
+## Revalidação — 2026-12-14 (usabilidade, só apresentação)
+
+Botão "Add Peças" virou "Adicionar peças", "Status legacy" virou "Status", "Timeline" virou "Histórico", o painel de etapa ("Etapa da OS") sobe para logo abaixo do cabeçalho no celular e fica fixo na lateral a partir de lg, e os dados do aparelho usam 3 colunas a partir de md. Ações da FSM, endpoints e listas deferidas intactos; UC-JSS-06/07 seguem verdes no vitest local.

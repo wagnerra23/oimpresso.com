@@ -4,7 +4,7 @@ irmaos: Create.charter.md (lei) · Create.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o ajuste baixa saldo; o formulário não pode oferecer filial de outra empresa nem abrir para quem não pode lançar.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-06"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -46,6 +46,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Aceite:** Dado o local escolhido · Quando busco o produto (mesma busca `/products/list` da Blade, no local) e escolho a variação · Então a linha vem de `GET /stock-transfers/produto-linha` com o saldo daquele local e o último custo, e não aceita quantidade acima do saldo (ou do lote), zero, fração em unidade inteira nem a mesma variação duas vezes. Ao salvar, quantidade, custo e valor recuperado saem com vírgula decimal e sem milhar (`paraNumUf`), e `final_total` sai com ponto em 2 casas (entra cru). Trocar o local limpa as linhas.
 - **Teste:** [`tests/js/estoque-linhas-dominio.test.ts`](../../../../tests/js/estoque-linhas-dominio.test.ts) — o caso `UC-AJCRT-05`. O segundo caminho é o `EstoqueAjusteStoreTest` (UC-AJCRT-03), que grava esse formato no MySQL e confere a baixa.
 - **Regressão que defende:** até 2026-10-27 a tela, aberta por padrão pelo menu desde o #9096, criava linha de texto livre com `product_id` nulo: não havia como ajustar um produto real pelo React.
+- **Status: 🧪**
+
+## UC-AJCRT-06 · O porquê de não poder salvar aparece escrito `[should]`
+- **Persona:** quem lança a perda e não entende por que o botão "Salvar ajuste" ficou cinza.
+- **Aceite:** Dado o valor recuperado acima do total, ou uma linha com erro · Quando olho o formulário · Então leio "Para salvar: …" com o motivo, ligado ao botão por `aria-describedby`; Dado que o servidor recusou o envio · Então as mensagens dele aparecem num alerta "Não foi possível salvar". Sem motivo nem erro, nada aparece.
+- **Fonte:** checklist de formulário (salvar bloqueado sem motivo escrito é defeito) do agente `screen-qa-specialist`. Só lê os booleanos que já desativam o botão — nenhuma regra nova, nenhum valor recalculado.
+- **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-AJCRT-06 · UC-TRCRT-09 · …')` (exercita o componente `Pages/Estoque/_components/PendenciasDoFormulario`).
 - **Status: 🧪**
 
 ## Backlog

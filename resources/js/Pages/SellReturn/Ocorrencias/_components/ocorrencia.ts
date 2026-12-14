@@ -9,6 +9,8 @@ export const ESTADOS: Record<string, { rotulo: string; tom: 'outline' | 'warning
   em_producao: { rotulo: 'Em produção', tom: 'warning' },
   concluida: { rotulo: 'Concluída', tom: 'success' },
   cancelada: { rotulo: 'Cancelada', tom: 'outline' },
+  // Devolução gravada antes das ocorrências (aba "Anteriores"): só consulta.
+  anterior: { rotulo: 'Anterior', tom: 'outline' },
 };
 
 /** Situação do pagamento da devolução ao cliente (payment_status do sell_return), como na lista antiga. */
@@ -49,6 +51,22 @@ export async function enviar<T = unknown>(url: string, metodo: 'POST' | 'PUT' | 
     const json = await res.json().catch(() => null);
     const erros = json?.errors ? Object.values(json.errors as Record<string, string[]>).flat() : [];
     const mensagem = json?.mensagem ?? erros[0] ?? (res.ok ? 'Feito.' : `Não foi possível concluir (HTTP ${res.status}).`);
+    return { ok: res.ok, status: res.status, mensagem: String(mensagem), dados: res.ok ? (json as T) : null };
+  } catch {
+    return { ok: false, status: 0, mensagem: 'Erro de rede. Tente de novo.', dados: null };
+  }
+}
+
+/** Leitura JSON (GET) das rotas de devolução, com a mesma resposta de `enviar`. */
+export async function buscar<T = unknown>(url: string): Promise<Resposta<T>> {
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const json = await res.json().catch(() => null);
+    const mensagem = json?.mensagem ?? (res.ok ? 'Feito.' : `Não foi possível concluir (HTTP ${res.status}).`);
     return { ok: res.ok, status: res.status, mensagem: String(mensagem), dados: res.ok ? (json as T) : null };
   } catch {
     return { ok: false, status: 0, mensagem: 'Erro de rede. Tente de novo.', dados: null };

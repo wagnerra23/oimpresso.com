@@ -24,7 +24,7 @@ use LogicException;
  * @property string                          $finalidade
  * @property string                          $meio
  * @property \Illuminate\Support\Carbon      $concedida_em
- * @property int                             $registrada_por
+ * @property int|null                        $registrada_por      vazio quando o associado escolheu no app
  * @property \Illuminate\Support\Carbon|null $revogada_em
  * @property int|null                        $revogada_por
  * @property string|null                     $motivo_revogacao
@@ -41,6 +41,9 @@ class Autorizacao extends Model
     private const REVOGACAO = ['revogada_em', 'revogada_por', 'motivo_revogacao', 'updated_at'];
 
     protected $table = 'jr_autorizacoes';
+
+    /** Escolha feita pelo próprio associado no app do paciente (US-JURIDICO-011): sem usuário da equipe. */
+    public const MEIO_APP = 'app_do_associado';
 
     protected $fillable = [
         'business_id', 'plano_id', 'paciente_id', 'advogado_id', 'escopo', 'finalidade', 'meio', 'concedida_em',
@@ -66,8 +69,12 @@ class Autorizacao extends Model
             if ($escopo === [] || array_diff($escopo, $validos) !== []) {
                 throw new InvalidArgumentException('Escopo da autorização inválido.');
             }
-            if (! array_key_exists($a->meio, (array) config('juridico.meios'))) {
+            if ($a->meio !== self::MEIO_APP && ! array_key_exists($a->meio, (array) config('juridico.meios'))) {
                 throw new InvalidArgumentException("Meio de autorização desconhecido: {$a->meio}.");
+            }
+            // Só a escolha feita no app fica sem quem registrou; a da equipe sempre tem o usuário.
+            if ($a->meio !== self::MEIO_APP && empty($a->getAttribute('registrada_por'))) {
+                throw new InvalidArgumentException('A autorização registrada pela equipe precisa de quem registrou.');
             }
         });
         static::updating(static function (self $a) {
@@ -105,6 +112,17 @@ class Autorizacao extends Model
     public function ativa(): bool
     {
         return $this->revogada_em === null;
+    }
+
+    public function peloAssociado(): bool
+    {
+        return $this->meio === self::MEIO_APP;
+    }
+
+    /** Rótulo de como o associado manifestou a escolha. */
+    public function rotuloDoMeio(): string
+    {
+        return $this->peloAssociado() ? (string) config('juridico.meio_app') : (string) config("juridico.meios.{$this->meio}", $this->meio);
     }
 
     public function libera(string $parte): bool

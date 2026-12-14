@@ -7,6 +7,20 @@
 // linha inteira clicável · gaveta. As ações da gaveta (receber, cancelar, excluir rascunho) não
 // estão no protótipo; vêm do serviço de ocorrências (OcorrenciaDevolucaoVenda).
 // REGRA MESTRE: a tela só lê; toda gravação vai ao servidor, que é quem mexe em valor e estoque.
+// Aba "Anteriores" (2026-12-04): devoluções gravadas antes das ocorrências, lidas como estão no
+// banco, SÓ CONSULTA (imprimir). Dado real de cliente não ganha linha nem muda ([F]).
+// Onda 2 (2026-12-04): a gaveta da ocorrência mostra a NF-e de devolução DELA (prévia com itens,
+// totais, texto complementar e XML; emitir; nota emitida ou recusada). Antes era uma NF-e só para a
+// devolução da venda inteira.
+// Onda 3 (2026-12-08): a gaveta mostra o Financeiro da ocorrência — a escolha gravada (crédito com
+// validade, parcela a pagar, estorno, abatimento), as parcelas da venda com "Reemitir boleto" e o
+// reembolso ao cliente (antes era o modal "Pagar devolução" da tela de contatos, aposentado).
+// Onda 4 (2026-12-08): a gaveta mostra a resolução de cada item (devolver, refazer, abater), o
+// abatimento no valor, a refação (OS de retrabalho e a venda nova em rascunho), a Nota de Crédito e
+// "Gerar documentos pendentes" para o que não saiu na conclusão.
+// Revisão do Wagner (2026-12-09): o item pode vir em PARTES (cada uma com a causa = setor
+// responsável) e a gaveta ganha a aba "Rastro" (RastroDaGaveta): cada efeito → para onde foi →
+// valor, com os links para o título no Financeiro, a NF-e, a Nota de Crédito e a OS.
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
 
 import { useEffect, useState } from 'react';
@@ -23,12 +37,16 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
+import { Segmented } from '@/Components/ui/segmented';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
-import { ESTADOS, SITUACAO_PAGAMENTO, enviar, fmtBRL } from './_components/ocorrencia';
+import { ESTADOS, SITUACAO_PAGAMENTO, buscar, enviar, fmtBRL } from './_components/ocorrencia';
+import { FinanceiroDaGaveta, type FinanceiroGaveta } from './_components/FinanceiroDaGaveta';
+import { RefazerAbaterDaGaveta, type NotaCreditoGaveta, type RefacaoGaveta } from './_components/RefazerAbaterDaGaveta';
+import { RastroDaGaveta, type RastroGaveta } from './_components/RastroDaGaveta';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@index
@@ -66,6 +84,13 @@ interface ItemDetalhe {
   destino: string;
   destino_tipo: string;
   movimento_id: number | null;
+  // Onda 4: a resolução do item (devolver, refazer ou abater) e o percentual do abatimento.
+  resolucao: 'devolver' | 'refazer' | 'abater';
+  percentual: number | null;
+  base_abatimento: number | null;
+  // Partes: o mesmo item pode ter várias linhas; a causa é o setor responsável.
+  parte: number;
+  causa: string | null;
 }
 
 interface Detalhe {
@@ -83,9 +108,14 @@ interface Detalhe {
   efetivada_em: string | null;
   cancelada_em: string | null;
   motivo_cancelamento: string | null;
-  totais: { antes_imposto: number; imposto: number; desconto: number; total: number };
+  totais: { antes_imposto: number; imposto: number; desconto: number; total: number; abatimento: number };
   itens: ItemDetalhe[];
+  refacao: RefacaoGaveta | null;
+  nota_credito: NotaCreditoGaveta | null;
   devolucao_venda: DevolucaoVenda | null;
+  nfe: NfeOcorrencia | null;
+  financeiro: FinanceiroGaveta;
+  rastro: RastroGaveta;
   acoes: {
     continuar: boolean;
     excluir: boolean;
@@ -93,6 +123,8 @@ interface Detalhe {
     cancelar: boolean;
     vale_troca: boolean;
     imprimir: boolean;
+    reembolsar: boolean;
+    documentos: boolean;
   };
 }
 
@@ -105,20 +137,58 @@ interface DevolucaoVenda {
   a_pagar: number;
   situacao: string;
   cliente_aceita_vale: boolean;
-  nfe: NfeDevolucao | null;
 }
 
-/** O servidor responde com a mesma checagem da rota de emissão: a tela não promete o que ela recusa. */
-interface NfeDevolucao {
-  devolucao_id: number;
+/** Uma NF-e (de devolução) em `nfe_emissoes`. */
+interface NotaFiscal {
+  id: number;
+  numero: string;
+  serie: string;
+  status: string;
+  chave: string | null;
+  motivo: string | null;
+}
+
+/**
+ * NF-e de devolução da ocorrência (onda 2). O servidor responde com a mesma checagem da rota de
+ * emissão: a tela não promete o que ela recusa. Null = flag desligada ou sem permissão fiscal.
+ */
+interface NfeOcorrencia {
+  emitida: NotaFiscal | null;
+  recusa: NotaFiscal | null;
   disponivel: boolean;
   motivo: string | null;
-  itens: number;
-  nota_origem: string | null;
+  avisos: string[];
 }
+
+/** Prévia da NF-e de devolução (DevolucaoService::previaDaOcorrencia). */
+interface PreviaNfe {
+  origem: { modelo: string; numero: string; serie: string; chave: string };
+  referencia: 'item' | 'cabecalho';
+  destinatario: { nome: string; documento: string };
+  itens: { descricao: string; cfop: string; cst: string; quantidade: number; valor: number; icms: number; st: number; ipi: number }[];
+  totais: { produtos: number; desconto: number; icms: number; st: number; ipi: number; nota: number };
+  inf_cpl: string;
+  avisos: string[];
+  xml: string | null;
+  erro_xml: string | null;
+}
+
+const STATUS_NFE: Record<string, string> = {
+  autorizada: 'Autorizada',
+  pendente: 'Pendente',
+  enviando: 'Enviando',
+  contingencia: 'Em contingência',
+  rejeitada: 'Rejeitada',
+  erro_envio: 'Erro no envio',
+  denegada: 'Denegada',
+  cancelada: 'Cancelada',
+  inutilizada: 'Inutilizada',
+};
 
 interface Props {
   abas: Aba[];
+  anteriores: number;
   kpis: { registradas_mes: number; em_andamento: number; valor_mes: number; a_pagar: number };
   ocorrencias: PaginatorShape<Linha>;
   detalhe: Detalhe | null;
@@ -133,6 +203,17 @@ const NAV_VENDAS = [
 ];
 
 const CANAL: Record<string, string> = { tela: 'Tela', api: 'API', legado: 'Anterior às ocorrências' };
+
+/** Aba das devoluções anteriores às ocorrências (DevolucaoVendaController::ANTERIORES). */
+const ANTERIORES = 'anteriores';
+
+async function imprimirAnterior(l: Linha) {
+  try {
+    await printSaleReceipt({ printUrl: `/sell-return/print/${l.id}`, invoiceNo: l.numero });
+  } catch (e) {
+    toast.error((e as Error)?.message || 'Não foi possível imprimir a devolução.');
+  }
+}
 
 function SituacaoBadge({ situacao }: { situacao: string }) {
   const s = SITUACAO_PAGAMENTO[situacao] ?? { rotulo: situacao, tom: 'outline' as const };
@@ -197,18 +278,30 @@ const colunas: ColumnDef<Linha>[] = [
   },
 ];
 
+/** Anteriores: o valor como está no banco (pode ser negativo no legado) e só a impressão. */
+const colunasAnteriores: ColumnDef<Linha>[] = [
+  ...colunas.filter((c) => (c as { accessorKey?: string }).accessorKey !== 'total'),
+  {
+    accessorKey: 'total',
+    header: 'Valor',
+    meta: { align: 'right', mono: true },
+    cell: ({ row }) => fmtBRL(row.original.total),
+  },
+  {
+    id: 'acoes',
+    header: '',
+    cell: ({ row }) => (
+      <Button size="sm" variant="outline" onClick={() => imprimirAnterior(row.original)}>
+        Imprimir
+      </Button>
+    ),
+  },
+];
+
 // ──────────────────────────────────────────────────────────────
 // DEVOLUÇÃO DA VENDA (pagamento ao cliente e NF-e) — vinham da lista e do registro antigos
 // ──────────────────────────────────────────────────────────────
-function SecaoDevolucaoDaVenda({
-  dv,
-  enviando,
-  onEmitirNfe,
-}: {
-  dv: DevolucaoVenda;
-  enviando: boolean;
-  onEmitirNfe: (nfe: NfeDevolucao) => void;
-}) {
+function SecaoDevolucaoDaVenda({ dv }: { dv: DevolucaoVenda }) {
   return (
     <section aria-labelledby="gav-devolucao" data-contract="devolucao-venda">
       <Inline justify="between" gap={2} className="mb-1">
@@ -232,21 +325,173 @@ function SecaoDevolucaoDaVenda({
           Vale-troca indisponível: a venda é do Cliente padrão. Cadastre o cliente na venda para dar vale-troca.
         </p>
       )}
-      {dv.nfe && (
-        <Stack gap={1} className="mt-3" data-contract="nfe-devolucao">
-          <span className="text-xs font-semibold uppercase text-muted-foreground">NF-e de devolução</span>
-          {dv.nfe.disponivel ? (
-            <Inline justify="between" gap={3} wrap>
-              <p className="text-xs">
-                Declara {dv.nfe.itens} {dv.nfe.itens === 1 ? 'item' : 'itens'} da devolução
-                {dv.nfe.nota_origem ? `, referenciando a NF-e ${dv.nfe.nota_origem}` : ''}. Base e alíquotas vêm da nota de origem.
-              </p>
-              <Button size="sm" disabled={enviando} onClick={() => onEmitirNfe(dv.nfe!)}>
-                Emitir NF-e de devolução
-              </Button>
-            </Inline>
+    </section>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────
+// NF-E DE DEVOLUÇÃO DA OCORRÊNCIA (onda 2)
+// ──────────────────────────────────────────────────────────────
+function SecaoNfe({ ocorrenciaId, nfe, onEmitida }: { ocorrenciaId: number; nfe: NfeOcorrencia; onEmitida: () => void }) {
+  const [previa, setPrevia] = useState<PreviaNfe | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [verXml, setVerXml] = useState(false);
+
+  useEffect(() => {
+    setPrevia(null);
+    setVerXml(false);
+  }, [ocorrenciaId]);
+
+  const verPrevia = async () => {
+    setCarregando(true);
+    const r = await buscar<PreviaNfe>(`/vendas/devolucoes/${ocorrenciaId}/nfe/previa`);
+    setCarregando(false);
+    if (!r.ok || !r.dados) {
+      toast.error(r.mensagem);
+      return;
+    }
+    setPrevia(r.dados);
+  };
+
+  const emitir = async () => {
+    setCarregando(true);
+    const r = await enviar(`/vendas/devolucoes/${ocorrenciaId}/nfe`, 'POST');
+    setCarregando(false);
+    if (!r.ok) {
+      toast.error(r.mensagem);
+    } else {
+      toast.success(r.mensagem);
+    }
+    onEmitida();
+  };
+
+  return (
+    <section aria-labelledby="gav-nfe" data-contract="nfe-devolucao">
+      <h3 id="gav-nfe" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">NF-e de devolução</h3>
+      {nfe.emitida ? (
+        <Stack gap={1} data-contract="nfe-emitida">
+          <Inline gap={2}>
+            <Badge variant={nfe.emitida.status === 'autorizada' ? 'success' : 'warning'}>{STATUS_NFE[nfe.emitida.status] ?? nfe.emitida.status}</Badge>
+            <span className="font-mono">
+              nº {nfe.emitida.numero} · série {nfe.emitida.serie}
+            </span>
+          </Inline>
+          {nfe.emitida.chave && <span className="break-all font-mono text-xs text-muted-foreground">{nfe.emitida.chave}</span>}
+          {nfe.emitida.status !== 'autorizada' && nfe.emitida.motivo && <span className="text-xs text-muted-foreground">{nfe.emitida.motivo}</span>}
+        </Stack>
+      ) : (
+        <Stack gap={2}>
+          {nfe.recusa && (
+            <p className="text-xs text-destructive" data-contract="nfe-recusa">
+              A última tentativa (nº {nfe.recusa.numero}) foi {(STATUS_NFE[nfe.recusa.status] ?? nfe.recusa.status).toLowerCase()}
+              {nfe.recusa.motivo ? `: ${nfe.recusa.motivo}` : '.'}
+            </p>
+          )}
+          {nfe.disponivel ? (
+            <>
+              {nfe.avisos.map((a) => (
+                <p key={a} className="text-xs text-warning-fg" data-contract="nfe-aviso">
+                  {a}
+                </p>
+              ))}
+              <Inline gap={2} wrap>
+                <Button size="sm" variant="outline" disabled={carregando} onClick={verPrevia} data-contract="nfe-ver-previa">
+                  Ver prévia da nota
+                </Button>
+                <Button size="sm" disabled={carregando} onClick={emitir} data-contract="nfe-emitir">
+                  Emitir NF-e de devolução
+                </Button>
+              </Inline>
+            </>
           ) : (
-            <p className="text-xs text-muted-foreground">{dv.nfe.motivo}</p>
+            <p className="text-xs text-muted-foreground" data-contract="nfe-indisponivel">
+              {nfe.motivo}
+            </p>
+          )}
+        </Stack>
+      )}
+
+      {previa && !nfe.emitida && (
+        <Stack gap={2} className="mt-3 rounded-md border border-[var(--border-2)] p-3" data-contract="nfe-previa">
+          <p className="text-xs">
+            Referencia a {previa.origem.modelo === '65' ? 'NFC-e' : 'NF-e'} nº {previa.origem.numero} série {previa.origem.serie}
+            {previa.referencia === 'item' ? ', item a item' : ', no cabeçalho'}. Base e alíquotas vêm da nota de origem.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Destinatário: {previa.destinatario.nome} · {previa.destinatario.documento}
+          </p>
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="font-normal">Item</th>
+                <th className="font-normal">CFOP</th>
+                <th className="text-right font-normal">Qtd.</th>
+                <th className="text-right font-normal">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {previa.itens.map((i, n) => (
+                <tr key={n} className="align-top">
+                  <td className="min-w-0 break-words pr-2">
+                    {i.descricao}
+                    <span className="block text-muted-foreground">
+                      CST {i.cst} · ICMS {fmtBRL(i.icms)}
+                      {i.st > 0 ? ` · ST ${fmtBRL(i.st)}` : ''}
+                      {i.ipi > 0 ? ` · IPI ${fmtBRL(i.ipi)}` : ''}
+                    </span>
+                  </td>
+                  <td className="font-mono">{i.cfop}</td>
+                  <td className="text-right font-mono">{fmtQtd(i.quantidade)}</td>
+                  <td className="text-right font-mono">{fmtBRL(i.valor)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Grid asChild gap={1} className="grid-cols-[1fr_auto] gap-x-4 text-xs">
+            <dl>
+              <dt>Produtos</dt>
+              <dd className="text-right font-mono">{fmtBRL(previa.totais.produtos)}</dd>
+              {previa.totais.desconto > 0 && (
+                <>
+                  <dt>Desconto</dt>
+                  <dd className="text-right font-mono">− {fmtBRL(previa.totais.desconto)}</dd>
+                </>
+              )}
+              {previa.totais.st > 0 && (
+                <>
+                  <dt>ICMS-ST</dt>
+                  <dd className="text-right font-mono">{fmtBRL(previa.totais.st)}</dd>
+                </>
+              )}
+              {previa.totais.ipi > 0 && (
+                <>
+                  <dt>IPI devolvido</dt>
+                  <dd className="text-right font-mono">{fmtBRL(previa.totais.ipi)}</dd>
+                </>
+              )}
+              <dt className="font-semibold">Total da nota</dt>
+              <dd className="text-right font-mono font-semibold">{fmtBRL(previa.totais.nota)}</dd>
+            </dl>
+          </Grid>
+          <Stack gap={1}>
+            <span className="text-xs font-semibold">Texto complementar</span>
+            <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground" data-contract="nfe-inf-cpl">
+              {previa.inf_cpl}
+            </p>
+          </Stack>
+          {previa.xml ? (
+            <>
+              <Button size="sm" variant="ghost" className="self-start" onClick={() => setVerXml((v) => !v)}>
+                {verXml ? 'Esconder XML' : 'Ver XML'}
+              </Button>
+              {verXml && (
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-xs" data-contract="nfe-xml">
+                  {previa.xml}
+                </pre>
+              )}
+            </>
+          ) : (
+            previa.erro_xml && <p className="text-xs text-destructive">O XML não pôde ser montado: {previa.erro_xml}</p>
           )}
         </Stack>
       )}
@@ -261,10 +506,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
   const [cancelando, setCancelando] = useState(false);
   const [motivoCancelamento, setMotivoCancelamento] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [aba, setAba] = useState<'resumo' | 'rastro'>('resumo');
 
   useEffect(() => {
     setCancelando(false);
     setMotivoCancelamento('');
+    setAba('resumo');
   }, [detalhe?.id]);
 
   const imprimir = async (dv: DevolucaoVenda) => {
@@ -275,26 +522,21 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
     }
   };
 
-  const emitirNfe = (nfe: NfeDevolucao) => {
-    setEnviando(true);
-    router.post(`/fiscal/acoes/venda-devolucao/${nfe.devolucao_id}/nfe`, {}, {
-      preserveScroll: true,
-      onFinish: () => {
-        setEnviando(false);
-        router.reload({ only: ['detalhe'] });
-      },
-    });
-  };
-
   const agir = async (url: string, metodo: 'POST' | 'DELETE', corpo?: Record<string, unknown>) => {
     setEnviando(true);
-    const r = await enviar(url, metodo, corpo);
+    const r = await enviar<{ documentos?: Record<string, { ok: boolean; mensagem: string } | null> }>(url, metodo, corpo);
     setEnviando(false);
     if (!r.ok) {
       toast.error(r.mensagem);
       return;
     }
     toast.success(r.mensagem);
+    // Onda 4: ao receber, a Nota de Crédito e a OS de retrabalho da ocorrência saem junto.
+    for (const doc of Object.values(r.dados?.documentos ?? {})) {
+      if (!doc) continue;
+      if (doc.ok) toast.success(doc.mensagem);
+      else toast.error(`A ocorrência foi salva, mas: ${doc.mensagem}`);
+    }
     if (metodo === 'DELETE') {
       onFechar();
     } else {
@@ -319,6 +561,20 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
             </SheetHeader>
 
             <Stack gap={4} className="px-4 text-sm">
+              <Segmented
+                aria-label="Ver resumo ou rastro da ocorrência"
+                value={aba}
+                onValueChange={(v) => v && setAba(v as 'resumo' | 'rastro')}
+                options={[
+                  { value: 'resumo', label: 'Resumo' },
+                  { value: 'rastro', label: 'Rastro' },
+                ]}
+                data-contract="aba-gaveta"
+              />
+              {aba === 'rastro' ? (
+                <RastroDaGaveta rastro={detalhe.rastro} />
+              ) : (
+              <>
               <section aria-labelledby="gav-origem">
                 <h3 id="gav-origem" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Origem</h3>
                 <p>
@@ -334,7 +590,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
               </section>
 
               <section aria-labelledby="gav-itens">
-                <h3 id="gav-itens" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Itens · motivo → destino</h3>
+                <h3 id="gav-itens" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Itens · resolução → destino</h3>
                 <ul className="divide-y divide-[var(--border-2)]">
                   {detalhe.itens.map((i) => (
                     <li key={i.id} className="py-2">
@@ -342,8 +598,14 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                         <strong className="min-w-0 break-words">{i.produto}</strong>
                         <span className="font-mono">{fmtBRL(i.total)}</span>
                       </Inline>
-                      <span className="text-xs text-muted-foreground">
-                        {fmtQtd(i.quantidade)} {i.unidade} · {i.motivo ?? 'sem motivo'} → {i.destino}
+                      <span className="text-xs text-muted-foreground" data-contract="item-resolucao" data-resolucao={i.resolucao}>
+                        {i.parte > 1 ? `Parte ${i.parte} · ` : ''}
+                        {i.resolucao === 'abater'
+                          ? `Abater ${fmtQtd(i.percentual ?? 0)}% de ${fmtBRL(i.base_abatimento ?? 0)} · ${i.motivo ?? 'sem motivo'} → fica com o cliente`
+                          : i.resolucao === 'refazer'
+                            ? `Refazer ${fmtQtd(i.quantidade)} ${i.unidade} · ${i.motivo ?? 'sem motivo'} → OS de retrabalho`
+                            : `${fmtQtd(i.quantidade)} ${i.unidade} · ${i.motivo ?? 'sem motivo'} → ${i.destino}`}
+                        {i.causa ? ` · causa ${i.causa}` : ''}
                       </span>
                     </li>
                   ))}
@@ -360,13 +622,39 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   <dd className="text-right font-mono">− {fmtBRL(detalhe.totais.desconto)}</dd>
                   <dt>Imposto</dt>
                   <dd className="text-right font-mono">{fmtBRL(detalhe.totais.imposto)}</dd>
+                  {detalhe.totais.abatimento > 0 && (
+                    <>
+                      <dt>Abatimento</dt>
+                      <dd className="text-right font-mono">{fmtBRL(detalhe.totais.abatimento)}</dd>
+                    </>
+                  )}
                   <dt className="font-semibold">Total</dt>
                   <dd className="text-right font-mono font-semibold">{fmtBRL(detalhe.totais.total)}</dd>
                 </dl>
                 </Grid>
               </section>
 
-              {detalhe.devolucao_venda && <SecaoDevolucaoDaVenda dv={detalhe.devolucao_venda} enviando={enviando} onEmitirNfe={emitirNfe} />}
+              {detalhe.devolucao_venda && <SecaoDevolucaoDaVenda dv={detalhe.devolucao_venda} />}
+
+              <FinanceiroDaGaveta
+                ocorrenciaId={detalhe.id}
+                fin={detalhe.financeiro}
+                podeReembolsar={detalhe.acoes.reembolsar}
+                onMudou={() => router.reload({ only: ['abas', 'kpis', 'ocorrencias', 'detalhe'] })}
+              />
+
+              {detalhe.nfe && (
+                <SecaoNfe ocorrenciaId={detalhe.id} nfe={detalhe.nfe} onEmitida={() => router.reload({ only: ['abas', 'ocorrencias', 'detalhe'] })} />
+              )}
+
+              <RefazerAbaterDaGaveta
+                ocorrenciaId={detalhe.id}
+                refacao={detalhe.refacao}
+                notaCredito={detalhe.nota_credito}
+                produtos={Object.fromEntries(detalhe.itens.map((i) => [i.id, i.produto]))}
+                podeGerar={detalhe.acoes.documentos}
+                onMudou={() => router.reload({ only: ['abas', 'kpis', 'ocorrencias', 'detalhe'] })}
+              />
 
               <section aria-labelledby="gav-linha">
                 <h3 id="gav-linha" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Linha do tempo</h3>
@@ -381,6 +669,8 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   )}
                 </ul>
               </section>
+              </>
+              )}
 
               {cancelando && (
                 <Stack gap={1} data-contract="cancelar-motivo">
@@ -459,8 +749,9 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
 // ──────────────────────────────────────────────────────────────
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
-export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, filtros, permissions }: Props) {
+export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, detalhe, filtros, permissions }: Props) {
   const total = abas.reduce((s, a) => s + a.n, 0);
+  const vendoAnteriores = filtros.estado === ANTERIORES;
   // Protótipo: "Todas" e, depois, só os estados com registro (mais o escolhido, para não sumir).
   const visiveis = abas.filter((a) => a.n > 0 || a.estado === filtros.estado);
 
@@ -506,7 +797,7 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
         />
       </div>
 
-      <Grid data-contract="kpis" min="sm" gap={4} className="mt-4">
+      <Grid data-contract="kpis" min="sm" gap={4} className="mt-4 px-6">
         <KpiCard label="Registradas" value={kpis.registradas_mes} description="devoluções no mês" />
         <KpiCard
           label="Em andamento"
@@ -518,9 +809,13 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
         <KpiCard label="A pagar ao cliente" value={kpis.a_pagar} description="vendas com devolução não paga" />
       </Grid>
 
-      <Inline asChild wrap gap={1} align="end" className="mt-6 border-b border-[var(--border)]">
+      <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">
       <nav aria-label="Filtrar por estado" data-contract="abas">
-        {[{ estado: '', rotulo: 'Todas', n: total }, ...visiveis].map((a) => {
+        {[
+          { estado: '', rotulo: 'Todas', n: total },
+          ...visiveis,
+          ...(anteriores > 0 || vendoAnteriores ? [{ estado: ANTERIORES, rotulo: 'Anteriores', n: anteriores }] : []),
+        ].map((a) => {
           const ativa = a.estado === filtros.estado;
           return (
             <button
@@ -539,7 +834,13 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
       </nav>
       </Inline>
 
-      <div data-contract="lista" className="mt-4">
+      <div data-contract="lista" className="mt-4 px-6 pb-6">
+        {vendoAnteriores && (
+          <p data-contract="aviso-anteriores" className="mb-3 text-sm text-muted-foreground">
+            Devoluções registradas antes desta tela, mostradas como estão gravadas. Aqui é só consulta e
+            impressão; os valores não são recalculados.
+          </p>
+        )}
         {ocorrencias.data.length === 0 && !filtros.q ? (
           <EmptyState
             icon="rotate-ccw"
@@ -548,7 +849,7 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
           />
         ) : (
           <DataTable
-            columns={colunas}
+            columns={vendoAnteriores ? colunasAnteriores : colunas}
             data={ocorrencias.data}
             pagination={ocorrencias}
             endpoint="/vendas/devolucoes"
@@ -556,9 +857,9 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
             initialSearch={filtros.q}
             searchPlaceholder="Número, cliente ou venda"
             emptyMessage="Nada com essa busca. Confira o número ou o nome."
-            caption="Ocorrências de devolução de venda"
+            caption={vendoAnteriores ? 'Devoluções anteriores às ocorrências' : 'Ocorrências de devolução de venda'}
             rowKey={(l) => l.id}
-            onRowClick={(l) => abrir(l.id)}
+            onRowClick={vendoAnteriores ? undefined : (l) => abrir(l.id)}
           />
         )}
       </div>

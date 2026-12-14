@@ -18,7 +18,7 @@ uses(Tests\TestCase::class);
 
 /**
  * US-FIN-072 · UC-FLX-30 — decisão [W] 2026-10-20: retenção é BAIXA, o título mantém o bruto.
- * Contrato: resources/js/Pages/Financeiro/ContasReceber/Index.casos.md (UC-CRISS-01..07).
+ * Contrato: resources/js/Pages/Financeiro/Unificado/Index.casos.md (UC-CRISS-01..07).
  * REGRA MESTRE — valor: cada número é provado por DOIS caminhos.
  *
  * Caso-base, conta à mão:
@@ -245,7 +245,7 @@ it('UC-CRISS-07 · dry-run mostra a baixa de retenção que seria lançada e nã
     expect(Artisan::call('financeiro:iss-retido-ajuste', ['--business' => $this->bizA]))->toBe(1);
 });
 
-it('UC-CRISS-08 · a lista mostra bruto 1.000,00, retido 96,50 e líquido 903,50; estornada volta a retido 0', function () {
+it('UC-CRISS-08 · o serviço dá bruto 1.000,00, retido 96,50 e líquido 903,50; estornada volta a retido 0', function () {
     $svc = app(RetencaoNfseTituloService::class);
     $modelo = fn (int $txId) => \Modules\Financeiro\Models\Titulo::withoutGlobalScopes()->find((int) issTitulo($this->bizA, $txId)->id);
 

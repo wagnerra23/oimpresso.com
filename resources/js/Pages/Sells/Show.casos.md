@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-10-21"
+last_run: "2026-12-11"
 ---
 
 # Casos de Uso & Aceite — Detalhe da venda
@@ -328,6 +328,18 @@ last_run: "2026-10-21"
 - **Teste:** `tests/Feature/Sells/CancelamentoDaVendaContratoTest.php` — `UC-VCAN-16`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
+## UC-VCAN-17 · Cancelar a venda cancela no banco a cobrança aberta dela `[V0]` `[must]`
+- **Fonte:** decisão [W] 2026-12-11 — "o boleto cai junto com a venda" (quem pode cancelar a venda tem a autoridade sobre a cobrança dela). Auditoria: `memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md`, lacuna 1.
+- **Aceite:** Dado uma venda com boleto ou Pix emitido e não pago, ligado à venda ou ao título dela · Quando a venda é cancelada · Então, depois de gravado o cancelamento, a cobrança é cancelada no banco e fica `cancelada`; cobrança já paga não é tocada. Se o banco não responder, a fila tenta de novo só as que ficaram abertas e, esgotadas as tentativas, fica um alerta `cobranca_cancelamento_falhou` da empresa, um por venda.
+- **Teste:** `tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php` — `UC-VCAN-17`.
+- **Regressão que defende:** o cliente pagar o boleto de uma venda cancelada, com o dinheiro caindo num título cancelado.
+- **Status: ⬜** — aguarda o run da lane `sells-pest`.
+
+## UC-VCAN-18 · Cobrança de outra empresa não é tocada `[T0]` `[must]`
+- **Aceite:** Dado uma cobrança da empresa 99 apontando o mesmo id de venda · Quando a venda da 98 é cancelada · Então só as cobranças da 98 são canceladas; a da 99 segue como estava.
+- **Teste:** `tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php` — `UC-VCAN-18`.
+- **Status: ⬜** — aguarda o run da lane `sells-pest`.
+
 ## Comissão por regra da venda (US-COMM-015 · lacunas [W] 2026-10-27)
 
 > Só o cálculo, pelo servidor (`GET /sells/{id}/comissao-por-regra`), atrás da flag `SELLS_COMISSAO_POR_REGRA`
@@ -393,6 +405,19 @@ Na venda finalizada, para quem vê custo, o detalhe traz a margem pelo custo mé
 
 ---
 
+## UC-VSHOW-27 · Excluir a venda pede confirmação no diálogo do DS, e cancelar não chama o servidor · `should`
+
+**Dado** quem tem permissão de excluir, na tela da venda
+**Quando** clica em "Excluir"
+**Então** abre o diálogo "Excluir a venda #<nº>?" dizendo que não dá para desfazer (antes era o `window.confirm` do navegador)
+**E** "Cancelar" fecha sem chamar o servidor; "Excluir venda" envia o mesmo `DELETE` de antes.
+**E** falha ao imprimir vira toast com o motivo e "Tentar de novo" (antes `window.alert`).
+
+- **Âncora:** Constituição UI v2 / PRE-MERGE-UI (confirmação e aviso pelos componentes do DS) · PT-01 §Estados (erro com saída). O servidor do `DELETE` não muda.
+- **Teste:** `tests/js/sells-show-confirmacoes.test.tsx` — `UC-VSHOW-27 …` (2 casos).
+
+Status: 🧪
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão (e o `casos-gate` é required com
@@ -423,3 +448,4 @@ Na venda finalizada, para quem vê custo, o detalhe traz a margem pelo custo mé
 - 2026-10-20 · [CL] `last_run` 2026-07-27 → 2026-10-20 por conferência, não por run novo: desde o `last_run` o `Show.tsx` mudou só em a456273f41 (#9612, US-SELL-068), que acrescenta a faixa de custo do orçamento do UC-VSHOW-08 (63 linhas, só adições). UC-VSHOW-01..08 seguem batendo com a tela; nenhum teste foi re-rodado aqui.
 - 2026-07-27 · [CC] criado — trio fechado pra `Sells/Show` (alvo #1 do débito Tier-0 de `exposicao-tier0.mjs`) com UC-VSHOW-01..07 + `SellsShowContratoTest.php` + lane `sells-pest.yml` (nenhuma das 9 lanes MySQL rodava `tests/Feature/Sells/**`). Casos derivados do charter §Goals/§Non-Goals + RUNBOOK-show + §CU-07; o Controller foi lido só pra confirmar. Ref [ADR 0264](../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md).
 - 2026-10-20 · [CC] + UC-ENTR-01..04 (volumes no protocolo de entrega, US-SELL-073 · UC-FLX-23) e `last_run` revalidado: a única mudança do `Show.tsx` depois de 2026-07-27 é a faixa de custo do orçamento (#9612, 2026-10-19), que é aditiva e já tem caso próprio (UC-VSHOW-08); os UC-VSHOW-01..07 tratam de isolamento, permissão, números, carga adiada, leitura sem efeito e trilha, que aquele diff não toca. Os testes rodam na lane `sells-pest`.
+- 2026-12-06 · [CL] usabilidade (lote ux-vendas): excluir confirma no AlertDialog (UC-VSHOW-27), falha de impressão em toast com "Tentar de novo", tom do status de pagamento em tokens do DS (`success`/`warning`/`info` soft). Os UCs anteriores não mudam.

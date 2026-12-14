@@ -44,9 +44,12 @@ class AcessoDoPortal
      *
      * @return array{token: string, pin: string, expires_at: \Illuminate\Support\Carbon}
      *
+     * `$expiraEm` troca a validade padrão (`validade_dias`). Só o acesso do revisor das lojas usa
+     * (`nucleopaciente:acesso-revisor`): o Google exige um login que continue valendo depois da revisão.
+     *
      * @throws DomainException paciente bloqueado não recebe acesso ao portal (UC-FPS-07)
      */
-    public function emitir(Paciente $paciente): array
+    public function emitir(Paciente $paciente, ?\DateTimeInterface $expiraEm = null): array
     {
         if ($paciente->estaBloqueado()) {
             throw new DomainException('Paciente bloqueado não recebe acesso ao portal.');
@@ -55,7 +58,9 @@ class AcessoDoPortal
         $biz = (int) $paciente->business_id;
         $token = $this->montarToken($biz, (int) $paciente->id);
         $pin = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
-        $expira = now()->addDays(max(1, (int) $this->parametro('validade_dias', 30)));
+        $expira = $expiraEm !== null
+            ? \Illuminate\Support\Carbon::instance($expiraEm)
+            : now()->addDays(max(1, (int) $this->parametro('validade_dias', 30)));
 
         DB::transaction(function () use ($paciente, $biz, $token, $pin, $expira): void {
             $this->revogarAtivos($biz, (int) $paciente->id);

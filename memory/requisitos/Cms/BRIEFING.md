@@ -47,6 +47,7 @@ Stack: Laravel + Inertia/React (migração MWART em curso); tabelas `cms_pages`,
 | Home pública `/` Inertia | ✅ | `SiteHomeTest.php` (6 cases) |
 | Pricing público `/pricing` | ✅ | `SiteHomeTest` |
 | Páginas dinâmicas `/c/page/{slug}` | 🟡 (sem isolamento) | `SitePageTest.php` |
+| Páginas por ramo com o texto de venda (`/c/page/Sistema-para-loja-de-roupa`, `…comunicação-visual`) | ✅ (2026-12-11, migration idempotente, só bloco Micro com promessa provada) | `CmsPaginasRamoMigrationTest.php` · fonte `TEXTOS-DE-VENDA.md` |
 | Site home dinâmico per-config | 🟡 | `SiteHomeDinamicoTest.php` |
 | Pricing dinâmico | 🟡 | `SitePricingDinamicoTest.php` |
 | Auth social (Google/Facebook) | 🟡 | `AuthSocialTest.php` |

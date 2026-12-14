@@ -26,6 +26,10 @@ use Modules\Financeiro\Services\TituloAutoService;
  * 2026-11-03: type='sell_return' abate o título da venda devolvida
  * (DevolucaoVendaTituloService — decisão [W] "Abater o título aberto").
  *
+ * 2026-12-08 (Devolução V3.2, onda 3): dentro de `DevolucaoVendaTituloService::emLote()` a
+ * devolução só é anotada e o abate roda uma vez no fim, com o acumulado e o pagamento da escolha
+ * (crédito, parcela a pagar...) já gravados.
+ *
  * US-FIN-059 (2026-11-05): o Financeiro é módulo opcional e não derruba a venda. Cada
  * reação roda em `semDerrubarATransacao()`: dentro de um `DB::transaction` próprio (que
  * vira savepoint quando o core já abriu transação, como no SellPosController) e num
@@ -43,7 +47,10 @@ class TransactionObserver
     {
         $this->semDerrubarATransacao($tx, 'created', function () use ($tx): void {
             if (DevolucaoVendaTituloService::ehDevolucao($tx)) {
-                app(DevolucaoVendaTituloService::class)->sincronizar($tx);
+                // Onda 3: dentro de uma ocorrência de devolução o abate roda uma vez, no fim do lote.
+                if (! DevolucaoVendaTituloService::adiar($tx)) {
+                    app(DevolucaoVendaTituloService::class)->sincronizar($tx);
+                }
 
                 return;
             }
@@ -62,7 +69,10 @@ class TransactionObserver
 
         $this->semDerrubarATransacao($tx, 'updated', function () use ($tx): void {
             if (DevolucaoVendaTituloService::ehDevolucao($tx)) {
-                app(DevolucaoVendaTituloService::class)->sincronizar($tx);
+                // Onda 3: dentro de uma ocorrência de devolução o abate roda uma vez, no fim do lote.
+                if (! DevolucaoVendaTituloService::adiar($tx)) {
+                    app(DevolucaoVendaTituloService::class)->sincronizar($tx);
+                }
 
                 return;
             }
@@ -75,7 +85,9 @@ class TransactionObserver
     {
         $this->semDerrubarATransacao($tx, 'deleted', function () use ($tx): void {
             if (DevolucaoVendaTituloService::ehDevolucao($tx)) {
-                app(DevolucaoVendaTituloService::class)->estornarSeExistir($tx);
+                if (! DevolucaoVendaTituloService::adiar($tx)) {
+                    app(DevolucaoVendaTituloService::class)->estornarSeExistir($tx);
+                }
 
                 return;
             }

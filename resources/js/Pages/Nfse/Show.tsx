@@ -138,7 +138,17 @@ export default function NfseShow({ nfse, venda, ambiente }: Props) {
               {nfse.status === 'processando' && (
                 <span className="text-xs text-[color:var(--text-mute)] flex items-center gap-1">
                   <RefreshCw size={12} className="animate-spin" />
-                  Processando na prefeitura — atualize a página em instantes.
+                  {nfse.erro_mensagem
+                    ? 'A prefeitura ainda não confirmou esta nota.'
+                    : 'Processando na prefeitura — atualize a página em instantes.'}
+                </span>
+              )}
+              {/* Nota parada em processamento com mensagem gravada (DPS duplicada, tempo esgotado):
+                  a mensagem aparece aqui, não só no estado de erro (auditoria 2026-12-11, A15). */}
+              {nfse.status === 'processando' && nfse.erro_mensagem && (
+                <span data-contract="nfse-processando-mensagem" className="text-xs text-warning-fg">
+                  <AlertTriangle size={12} className="mr-1 inline align-[-2px]" />
+                  {nfse.erro_mensagem}
                 </span>
               )}
               {nfse.status === 'cancelada' && nfse.cancelada_em && (

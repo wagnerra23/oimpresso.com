@@ -38,7 +38,7 @@ Wagner (dono) e Eliana (financeiro) respondem **"deu lucro este mês?"** em <60s
 - ❌ **Comparativo Realizado vs Orçado** — Wagner não fez orçamento formal ainda. Backlog US-FIN-DRE-ORC.
 - ❌ **Edição inline de categorias / DRE_TEMPLATE customizável** — F1 usa template hardcode Comunicação Visual; tela de edição vira `/financeiro/dre/mapping` em F2+.
 - ❌ **Atalhos teclado J/K/1-4 / drill-down drawer** — F1 é read-only puro; interação F2+.
-- ❌ **Skeleton loading custom** — SSR Inertia padrão; skeleton vira F2 se p95 ≥ 400ms.
+- ~~❌ **Skeleton loading custom** — SSR Inertia padrão; skeleton vira F2 se p95 ≥ 400ms.~~ — _superado em 2026-12-10: a regra do projeto "`Inertia::defer` DEFAULT em props caras" (proibicoes.md §Sempre fazer) vale acima deste Non-goal; o demonstrativo chega deferido, com esqueleto (UC-DRE-07). Ver Decision log._
 - ❌ **Histórico > mês anterior** — só `prev = M-1`. Média 3m / YoY entram em F2 via `?compare=avg3m|yoy`.
 
 ## UX targets
@@ -65,6 +65,8 @@ Wagner (dono) e Eliana (financeiro) respondem **"deu lucro este mês?"** em <60s
 - **2026-05-20** — Q1-Q8b aprovados por Wagner ("ok pode fazer", "pode fazer todos em paralelo"). Visual-comparison `dre-visual-comparison.md` → `status: approved`. Screenshot canon TelaDRE aprovado em chat (gate F1.5 ADR 0107 cumprido).
 - **2026-05-20** — Decisão Q8b: deprecar tab DRE em `Relatorios/Index.tsx`, mantendo Fluxo+Resumo na Relatorios. PR D fecha o cleanup.
 - **2026-05-20** — Decisão Q8a: topnav contextual = copy-paste inline em F1 (de `Unificado/Index.tsx:963-1043 (verificado@d4afe95)`). Extração `<FinModuleTopnav>` vira backlog US-FIN-TOPNAV-COMPONENT (gatilho: 3ª tela usar mesmos 7 botões).
+
+- **2026-12-10** — QA da tela para a meta de nota 97,5 ([W] 2026-12-10: subir a média das telas, sem consulta por detalhe). (a) Demonstrativo em `Inertia::defer` + esqueleto — o Non-goal "skeleton" acima perde para a regra Tier 0 de defer. (b) Navegação de mês (setas no cabeçalho do cartão, `?anchor=YYYY-MM` que o controller já aceitava) e export do mesmo mês — UC-DRE-10. Não toca o Non-goal "Histórico > mês anterior": a comparação continua sendo só com M-1. (c) "Resultado operacional" destacado com `--text`/`--surface` (tinta do tema) no lugar de dois `oklch` literais. (d) Aviso de plano de contas no `Alert` do DS, apontando para `/financeiro/plano-contas`. Contrato de Props e DRE_TEMPLATE intocados; nenhum valor recalculado.
 
 ## Quem pode mexer
 

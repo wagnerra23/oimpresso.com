@@ -45,6 +45,12 @@ export const ACOES_LOG: Record<string, string> = {
   meta_criada: 'incluiu uma meta',
   meta_alterada: 'alterou uma meta',
   dossie_visto: 'abriu o dossiê do paciente',
+  resposta_registrada: 'registrou um instrumento no marco',
+  evolucao_publicada: 'publicou uma evolução',
+  consentimento_registrado: 'registrou o consentimento do paciente',
+  consentimento_revogado: 'revogou o consentimento do paciente',
+  mural_mensagem: 'escreveu no mural do caso',
+  trilha_licao_concluida: 'marcou uma lição da trilha de dor',
 };
 
 export interface LinhaPlano {
@@ -119,3 +125,6 @@ export const dataBR = (d: string | null | undefined) => (d ? `${d.slice(8, 10)}/
 /** ISO com hora → DD/MM HH:MM no horário de Brasília. */
 export const quandoBR = (iso: string) =>
   new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+
+/** Rótulo dos marcos da agenda de instrumentos (basal, 4, 8 e 12 semanas). */
+export const ROTULO_MARCO: Record<string, string> = { basal: 'Basal', s4: '4 semanas', s8: '8 semanas', s12: '12 semanas' };

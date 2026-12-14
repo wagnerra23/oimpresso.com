@@ -17,6 +17,7 @@ use Modules\ComunicacaoVisual\Services\AceiteDoOrcamento;
 use Modules\ComunicacaoVisual\Services\MargemDoOrcamento;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OrcamentoParaCliente;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
 
 /**
@@ -31,6 +32,7 @@ use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
  *   GET  /comunicacao-visual/api/orcamentos/{id} → retorna com itens
  *   PUT  /comunicacao-visual/api/orcamentos/{id} → regrava o orçamento reaberto (sem OS)
  *   POST /comunicacao-visual/api/orcamentos/{id}/aprovar → aprova e cria a OS (UC-FLX-01)
+ *   GET  /comunicacao-visual/orcamentos/{id}/pdf → o orçamento em PDF para o cliente (UC-CVPDF-01)
  *
  * Princípio server-side authoritative: valores area_m2 / subtotal / total vindos
  * do frontend são DESCARTADOS. O Service recalcula tudo antes de persistir.
@@ -153,6 +155,9 @@ class OrcamentoController extends Controller
         $itens = OrcamentoItem::query()->where('business_id', $businessId)->where('orcamento_id', $o->id)
             ->orderBy('ordem')->orderBy('id')->get();
         $os = Os::query()->where('business_id', $businessId)->where('orcamento_id', $o->id)->first(['id', 'numero']);
+        // UC-CVCLI-01: cliente do orçamento, para reabrir e mandar o link no WhatsApp dele (Tier 0: mesma empresa).
+        $cliente = $o->contato_id ? DB::table('contacts')->where('business_id', $businessId)
+            ->where('id', $o->contato_id)->whereNull('deleted_at')->first(['id', 'name', 'mobile']) : null;
 
         return [
             'id'               => $o->id,
@@ -163,8 +168,11 @@ class OrcamentoController extends Controller
             'custo_instalacao' => (float) $o->custo_instalacao,
             'custo_entrega'    => (float) $o->custo_entrega,
             'total'            => (float) $o->total,
+            // UC-CVPRZ-01: o prazo prometido volta ao reabrir (null = sem prazo).
+            'data_prazo'       => $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null,
             // UC-FLX-01: a OS que o orçamento gerou ao ser aprovado (null antes disso).
             'os'               => $os ? ['id' => $os->id, 'numero' => $os->numero] : null,
+            'cliente'          => $cliente ? ['id' => (int) $cliente->id, 'nome' => (string) $cliente->name, 'celular' => $cliente->mobile] : null,
             'arquivos'         => OrcamentoArquivoController::doOrcamento($businessId, $o->id),
             'itens'            => $itens->map(fn (OrcamentoItem $i) => [
                 'material_id'       => $i->material_id,
@@ -235,6 +243,24 @@ class OrcamentoController extends Controller
             ->findOrFail($id);
 
         return response()->json($orcamento, 200);
+    }
+
+    // ------------------------------------------------------------------
+    // GET /comunicacao-visual/orcamentos/{id}/pdf
+    // UC-CVPDF-01 (I3 do BRIEFING): o orçamento salvo em PDF para mandar ao cliente. Mesmo conteúdo da
+    // página do aceite (OrcamentoParaCliente): valores gravados, nunca custo ou margem.
+    // 404 = orçamento de outra empresa ou apagado (não 403: não confirma que o id existe — UC-CV-05).
+    // ------------------------------------------------------------------
+
+    public function pdf(int $id): \Illuminate\Http\Response
+    {
+        $this->exigirVer();
+        $businessId = $this->businessId();
+        $orcamento = Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)->find($id);
+        abort_if($orcamento === null || $businessId <= 0, 404);
+
+        return OrcamentoParaCliente::pdf($businessId, (int) $orcamento->id)
+            ->stream(OrcamentoParaCliente::nomeDoArquivo((string) $orcamento->numero));
     }
 
     // ------------------------------------------------------------------
@@ -324,6 +350,8 @@ class OrcamentoController extends Controller
             // Cabeçalho
             'data_emissao'   => ['required', 'date'],
             'data_validade'  => ['nullable', 'date', 'after_or_equal:data_emissao'],
+            // CR-EXT-08: prazo de entrega prometido ao cliente; vira o prazo da OS.
+            'data_prazo'     => ['nullable', 'date', 'after_or_equal:data_emissao'],
             'contato_id'     => $this->regraCliente(),
             'vendedor_id'    => $this->regraVendedor(),
             'desconto'       => ['nullable', 'numeric', 'min:0'],
@@ -354,6 +382,8 @@ class OrcamentoController extends Controller
             'data_emissao.required'    => 'A data de emissão é obrigatória.',
             'data_emissao.date'        => 'A data de emissão deve ser uma data válida.',
             'data_validade.after_or_equal' => 'A data de validade deve ser igual ou posterior à data de emissão.',
+            'data_prazo.date'          => 'O prazo de entrega deve ser uma data válida.',
+            'data_prazo.after_or_equal' => 'O prazo de entrega não pode ser antes da data do orçamento.',
             'contato_id.exists'        => 'O cliente informado não existe nesta empresa.',
             'vendedor_id.exists'       => 'O vendedor informado não existe nesta empresa.',
             'desconto.min'             => 'O desconto não pode ser negativo.',

@@ -41,16 +41,21 @@ export function DossieCabecalho({ nome, trilha, linha, etiquetas, tranca, respon
           </div>
         </Inline>
         <Stack align="end" gap={2}>
-          {tranca && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">
-              <Lock className="size-3.5 text-warning-fg" aria-hidden="true" />{tranca}
-            </span>
-          )}
+          {tranca && <DossieQuemVe texto={tranca} />}
           {responsavel && <span className="text-xs text-muted-foreground">{responsavel}</span>}
           {acoes && <Inline wrap justify="end" gap={2}>{acoes}</Inline>}
         </Stack>
       </header>
     </Inline>
+  );
+}
+
+/** Quem lê este dossiê, com cadeado. O texto tem de dizer o acesso que o backend aplica, não o desejado. */
+export function DossieQuemVe({ texto }: { texto: string }) {
+  return (
+    <span data-contract="dossie-quem-ve" className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">
+      <Lock className="size-3.5 text-warning-fg" aria-hidden="true" />{texto}
+    </span>
   );
 }
 

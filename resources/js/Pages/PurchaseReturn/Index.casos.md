@@ -5,8 +5,26 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é dinheiro — devolução de outro negócio na tela, ou devido diferente do da Blade, faz cobrar ou pagar errado o fornecedor.
 owner: wagner
-last_run: "2026-10-13"
+last_run: "2026-12-11"
 ---
+
+> ℹ️ **`last_run` 2026-10-13 → 2026-12-07 (G-6): só `className` no `Index.tsx`.** Cartões de resumo e caixa de aviso com o tamanho, as maiúsculas, as cores e os cantos do protótipo `compras-extras.jsx` (decisão [W] 2026-12-07: só aviso e cartões; a tabela compartilhada fica). Nenhum texto, dado ou comportamento mudou; nenhum UC foi reexecutado.
+
+<!-- REVALIDAÇÃO 2026-12-10 (G-6, onda 5 do roteiro Devolução V3.2, "Compras: achar a nota do
+     fornecedor"): o Index.tsx passou a listar as ocorrências DC-xxxx (ADR 0465 item 11) com abas por
+     estado, KPIs, busca e gaveta (itens, nota de entrada, devolução da compra, cancelar/excluir). A
+     lista de antes virou a aba "Por compra", com a MESMA prop `devolucoes` e os mesmos data-contract
+     (devolucoes-aviso, devolucoes-kpis, devolucoes-filtros, devolucoes-table): UC-DEVC-01..05 seguem
+     valendo como estavam. Empresa sem nenhuma ocorrência abre direto em "Por compra". Novos:
+     UC-DEVC-09..11, teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php. -->
+
+<!-- REVALIDAÇÃO 2026-12-11 (G-6, onda 6 do roteiro Devolução V3.2, "Compras: NF-e de devolução de
+     compra"): o Index.tsx ganhou a seção "NF-e de devolução" na gaveta (_components/NfeDevolucaoCompra.tsx),
+     atrás da flag NFEBRASIL_DEVOLUCAO_COMPRA (desligada por padrão) e da permissão fiscal.nfe.acoes. Com
+     a flag desligada a prop `detalhe.nfe` é null e a gaveta fica como estava: UC-DEVC-01..11 seguem
+     valendo. Com a NF-e de devolução valendo, "Cancelar devolução" some (acoes.cancelar false) e a rota
+     recusa. Novos: UC-DEVC-12..15, teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php;
+     o imposto (c1..c5 do protótipo) em Modules/NfeBrasil/Tests/Feature/NfeDevolucaoCompraTest.php. -->
 
 # Casos de Uso & Aceite — Devoluções de compra
 
@@ -75,12 +93,73 @@ last_run: "2026-10-13"
 - **Contrato:** regra mestre de valor e estoque. Onda 0 do roteiro "Devolução V3.2 em produção" (2026-12-02).
 - **Status: 🧪**
 
+## UC-DEVC-09 · As devoluções DC por estado, com a gaveta · `[T0]`
+- **Persona:** o comprador que devolveu parte de uma compra e quer ver em que pé está cada devolução.
+- **Aceite:** Dado uma devolução concluída pela tela nova (DC-xxxx) · Quando abro `/purchase-return` · Então a aba
+  "Concluída" conta mais uma · E a linha traz o número, a compra, o fornecedor, a nota de entrada e o valor que o
+  servidor gravou · E `?ver=` abre a gaveta com os itens, a compra, a devolução da compra (total, recebido, a receber)
+  e as ações do estado · E a ocorrência de outra empresa não aparece na lista, não abre na gaveta e cancelar/excluir
+  dela é 404 · E a empresa que só tem devoluções de antes abre direto na aba "Por compra".
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php` (testes `UC-DEVC-09`).
+- **Contrato:** ADR 0465 item 11 · ADR 0093. Onda 5 do roteiro "Devolução V3.2 em produção" (2026-12-10).
+- **Status: 🧪**
+
+## UC-DEVC-10 · Cancelar na gaveta devolve a mercadoria e desfaz o valor · `[valor]` `[estoque]`
+- **Aceite:** Dado a DC de 3 un de uma compra de 10 un × 12,50, estoque 50 → 47 e devolução da compra 37,50 · Quando
+  cancelo com um motivo · Então o estoque volta a 50, o devolvido da linha volta a 0 e a devolução da compra some
+  (soma zero) · E sem motivo é recusado · E cancelar de novo é recusado.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php` (teste `UC-DEVC-10`).
+- **Contrato:** regra mestre de valor e estoque · ADR 0465 (C4).
+- **Status: 🧪**
+
+## UC-DEVC-11 · A tela antiga não mexe em compra que já tem DC · `[estoque]`
+- **Aceite:** Dado uma compra com devolução pela tela nova · Quando a tela antiga tenta gravar (`POST /purchase-return`)
+  ou excluir a devolução da compra · Então nada muda (estoque, devolvido e valor) e a mensagem manda para
+  Compras › Devoluções. A tela antiga reescreve a quantidade devolvida inteira e apagaria as ocorrências.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php` (teste `UC-DEVC-11`).
+- **Status: 🧪**
+
+## UC-DEVC-12 · A NF-e de devolução da DC sai da nota do fornecedor, só nesta empresa · `[T0]` `[valor]`
+- **Persona:** o comprador que devolveu mercadoria e precisa mandar a nota de devolução ao fornecedor.
+- **Aceite:** Dado a DC-xxxx concluída de 3 un de uma compra de 10 un × 12,50 com a NF-e do fornecedor (ICMS 17%) e o
+  XML guardado · Quando abro a prévia na gaveta · Então a nota é de saída (tpNF 1), de devolução (finNFe 4), CFOP 5202,
+  referencia o item 1 da nota do fornecedor, e traz vProd 37,50, base 37,50 e ICMS 6,38 (21,25 × 3/10) · E montar a
+  prévia não grava nada · E a ocorrência, a compra e o XML de outra empresa são 404 · E com a flag desligada as rotas
+  são 404 e a gaveta não mostra a seção; sem `fiscal.nfe.acoes`, 403.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php` (testes `UC-DEVC-12`).
+- **Contrato:** onda 6 do roteiro "Devolução V3.2 em produção" · ADR 0093 · regra mestre de valor.
+- **Status: 🧪**
+
+## UC-DEVC-13 · Não declara duas vezes · `[valor]`
+- **Aceite:** Dado a NF-e da primeira DC (3 un) já valendo · Quando monto a da segunda DC (2 un) · Então ela vai pela
+  fração acumulada (25,00 e ICMS 4,25; 6,38 + 4,25 = 10,63 = 21,25 × 5/10) · E se as notas já declaradas mais esta
+  passarem do que voltou na linha, a emissão é recusada.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php` (teste `UC-DEVC-13`).
+- **Status: 🧪**
+
+## UC-DEVC-14 · Emitir pela gaveta, uma vez; com a nota valendo a DC não cancela
+- **Aceite:** Dado a DC concluída sem nota · Quando emito · Então o emissor recebe a nota uma vez · E a segunda tentativa
+  é recusada ("já tem a NF-e de devolução") · E "Cancelar devolução" some da gaveta e a rota recusa ("Cancele a NF-e
+  antes") · E os parâmetros não mudam mais · E cancelar a NF-e só vale para a autorizada (justificativa de 15 a 255).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php` (teste `UC-DEVC-14`).
+- **Status: 🧪**
+
+## UC-DEVC-15 · Regime e parâmetros na gaveta
+- **Aceite:** Dado a DC concluída sem nota · Quando troco a finalidade para industrialização e escolho o item da nota ·
+  Então fica guardado na ocorrência, valores fora da lista voltam ao padrão, e a nota passa a CFOP 5201.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php` (teste `UC-DEVC-15`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+- [BACKLOG] Homologação real da NF-e de devolução de compra na SEFAZ (precisa de certificado; roteiro no handoff, seção 22).
 - [BACKLOG] Total devolvido e total devido (rodapé/KPIs) — decisão [W], com dupla prova.
 - [BACKLOG] Registrar pagamento, editar e excluir pela tela nova (PR próprio, regra mestre de valor).
+- [BACKLOG] Cancelar com o fornecedor já tendo pago mais do que a devolução valeria depois: o serviço recusa (C4), falta o teste.
 
 ## Trilha do tempo
 - 2026-10-13 · [CL] criado com a F3 da thread `compras/playbook/08`.
 - 2026-11-05 · [CL] UC-DEVC-06 (lote 0 da auditoria de Compras, PR 0.5).
 - 2026-12-02 · [F+C] UC-DEVC-07 e UC-DEVC-08 (onda 0 do roteiro "Devolução V3.2 em produção").
 - 2026-12-04 · [C] UC-DEVC-07 🧪 → ✅ (teste entrou na lane de Purchase no #11905; 5 pass no manifesto).
+- 2026-12-10 · [F+C] UC-DEVC-09..11 (onda 5 do roteiro "Devolução V3.2": ocorrências DC, abas, gaveta, cancelar).
+- 2026-12-11 · [F+C] UC-DEVC-12..15 (onda 6: NF-e de devolução de compra na gaveta).

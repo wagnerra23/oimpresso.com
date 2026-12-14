@@ -30,3 +30,8 @@ related_us: [US-JURIDICO-020]
 - **Aceite:** Dado quem tem a permissão de cada tela · Quando o menu é montado · Então Plano e cobrança, Equipe e acessos e Auditoria aparecem no grupo Sistema; o advogado sem essas permissões não vê nenhum dos três.
 - **Teste:** `GestaoContratoTest` — `UC-ESCPLA-02`.
 - **Status: 🧪**
+
+## UC-ESCPLA-03 · Fim da assinatura do escritório: só leitura, nada apagado · `must`
+- **Aceite:** Dado a 98 com uma assinatura do AdvPerícia que acabou ontem e nenhum pacote do Jurídico ativo · Quando o advogado abre os casos · Então a tela abre; quando tenta gravar (abrir caso), recebe 403 com o aviso de somente leitura (na visita Inertia, volta à tela com o aviso) e nada é gravado. A 99, que nunca teve o AdvPerícia, recebe 403 até para ler. Com o pacote da associação ativo, a empresa mudou de modo e o escritório não volta a abrir.
+- **Teste:** `GestaoContratoTest` — `UC-ESCPLA-03`.
+- **Status: 🧪**

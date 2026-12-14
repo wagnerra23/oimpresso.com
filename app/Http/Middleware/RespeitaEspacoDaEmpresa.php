@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Services\Espaco\EspacoDaEmpresa;
+use App\Support\Uniafibro\RecorteDaMarca;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,6 +29,24 @@ class RespeitaEspacoDaEmpresa
         $user = $request->user();
         if ($user === null) {
             return $next($request);
+        }
+
+        // Pedido [W] 2026-12-08: pelo endereço com a marca (app.vivafibro.com.br) só abrem os módulos dela,
+        // também para quem não está em espaço nenhum (ex.: a empresa da plataforma). Regra em
+        // config/uniafibro.php `recortes`; em oimpresso.com não há recorte.
+        $recorte = RecorteDaMarca::doHost($request->getHost());
+        if ($recorte !== null && RecorteDaMarca::foraDaRota($recorte, $request)) {
+            $inicio = (string) ($recorte['inicio'] ?? '/');
+            // Início também fora do recorte (configuração errada) responderia em laço: 404 no lugar.
+            $noInicio = '/'.trim($request->path(), '/') === '/'.trim($inicio, '/');
+            if ($noInicio || ($request->expectsJson() && ! $request->header('X-Inertia'))) {
+                abort(404);
+            }
+            if ($request->segment(1) === 'home') {
+                return redirect($inicio);
+            }
+
+            return redirect($inicio)->with('info', 'Essa área não faz parte da VivaFibro. Você voltou para o início.');
         }
 
         $chave = $this->espacos->chave($this->espacos->empresaDe($user));

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { Button } from '@/Components/ui/button'
 import { Input } from '@/Components/ui/input'
@@ -29,6 +29,12 @@ export function OsLookupForm({ onBuscar, loading, buscaPorCelular }: Props) {
   const [numero, setNumero] = useState('')
   const [serie, setSerie] = useState('')
   const [touched, setTouched] = useState(false)
+  // A tarefa da página é digitar o número: o campo já nasce com o foco, e volta para ele
+  // ao trocar o tipo de busca ou limpar (o cliente não precisa clicar antes de digitar).
+  const numeroRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    numeroRef.current?.focus()
+  }, [tipo])
 
   // Celular só com nº de série (decisão [W] 2026-11-17): o servidor recusa com 422 sem ela.
   const serieObrigatoria = tipo === 'mobile_num'
@@ -38,7 +44,10 @@ export function OsLookupForm({ onBuscar, loading, buscaPorCelular }: Props) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setTouched(true)
-    if (!numero.trim()) return
+    if (!numero.trim()) {
+      numeroRef.current?.focus()
+      return
+    }
     if (serieObrigatoria && !serie.trim()) return
     onBuscar(tipo, numero.trim(), serie.trim())
   }
@@ -48,6 +57,7 @@ export function OsLookupForm({ onBuscar, loading, buscaPorCelular }: Props) {
     setNumero('')
     setSerie('')
     setTouched(false)
+    numeroRef.current?.focus()
   }
 
   return (
@@ -85,7 +95,10 @@ export function OsLookupForm({ onBuscar, loading, buscaPorCelular }: Props) {
             {TIPO_BUSCA_LABEL[tipo]}
           </Label>
           <Input
+            ref={numeroRef}
             id="os-numero"
+            inputMode={tipo === 'mobile_num' ? 'tel' : 'text'}
+            autoComplete="off"
             type="text"
             placeholder={PLACEHOLDER[tipo]}
             maxLength={20}

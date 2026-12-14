@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $presentes
  * @property int|null $associadas_presentes
  * @property int|null $captacao_projeto_id
+ * @property int|null $plano_item item do plano de trabalho (meta) no projeto ligado
  * @property int|null $lista_documento_id
  * @property string|null $observacao
  * @property int|null $created_by
@@ -45,7 +46,7 @@ class Atividade extends Model
 
     protected $fillable = [
         'business_id', 'associacao_id', 'data', 'titulo', 'tipo', 'local', 'duracao_min', 'responsavel',
-        'presentes', 'associadas_presentes', 'captacao_projeto_id', 'lista_documento_id', 'observacao', 'created_by',
+        'presentes', 'associadas_presentes', 'captacao_projeto_id', 'plano_item', 'lista_documento_id', 'observacao', 'created_by',
     ];
 
     protected $casts = [
@@ -53,6 +54,7 @@ class Atividade extends Model
         'duracao_min' => 'integer',
         'presentes' => 'integer',
         'associadas_presentes' => 'integer',
+        'plano_item' => 'integer',
     ];
 
     public function associacao(): BelongsTo

@@ -489,9 +489,12 @@ it('UC-SRADD-09 [V0] a prévia diz quanto abate do título da venda e quanto vir
     $previaE = sraddPrevia($this, $payloadE);
     expect($previaE['total'])->toEqual(2222.10);
     expect($previaE['devido_ao_cliente'])->toEqual(2222.10);
-    expect($previaE['financeiro'])->toEqual([
+    expect(collect($previaE['financeiro'])->except('parcelas')->all())->toEqual([
         'tem_titulo' => true, 'em_aberto_na_venda' => 3333.15, 'ja_abatido' => 0, 'abate' => 2222.10, 'credito' => 0,
     ]);
+    // Onda 3: a prévia lista as parcelas abatidas — aqui uma só, com os 2.222,10 inteiros.
+    expect($previaE['financeiro']['parcelas'])->toHaveCount(1);
+    expect($previaE['financeiro']['parcelas'][0]['abate'])->toEqual(2222.10);
     // A prévia não grava nada.
     expect(sraddAbertoDoTitulo($e['transaction_id']))->toBe(3333.15);
     expect(DB::table('transactions')->where('type', 'sell_return')->where('return_parent_id', $e['transaction_id'])->exists())->toBeFalse();
@@ -517,7 +520,7 @@ it('UC-SRADD-09 [V0] a prévia diz quanto abate do título da venda e quanto vir
 
     // Reabrir a venda E: a prévia reconhece o que já foi abatido e não conta duas vezes.
     $previaE2 = sraddPrevia($this, sraddPayloadPage(sraddVenda($this, $e['transaction_id']), '2'));
-    expect($previaE2['financeiro'])->toEqual([
+    expect(collect($previaE2['financeiro'])->except('parcelas')->all())->toEqual([
         'tem_titulo' => true, 'em_aberto_na_venda' => 3333.15, 'ja_abatido' => 2222.10, 'abate' => 2222.10, 'credito' => 0,
     ]);
 });

@@ -193,7 +193,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 0 16px;
+  padding: 0; /* o recuo de 24px vem do .os-tabs (sells-cowork.css); com 16px aqui as pílulas ficavam 16px à direita */
   border-bottom: 1px solid var(--border);
 }
 .sells-cowork .vd-tabs-grow { flex: 1 1 auto; border-bottom: 0; }
@@ -223,7 +223,7 @@
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  padding: 12px 16px;
+  padding: 12px 24px;
   background: var(--bg-2);
   border-bottom: 1px solid var(--border);
 }
@@ -240,7 +240,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 14px;
-  margin: 8px 0;
+  margin: 8px 24px;
   border-radius: 6px;
   border: 1px solid oklch(0.85 0.05 240);
   background: oklch(0.97 0.04 240);

@@ -4,13 +4,14 @@ namespace Modules\Financeiro\Services;
 
 use App\Transaction;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 
 /**
- * Devolução de venda (`transactions.type = sell_return`) abate o título a receber da venda.
+ * Devolução de venda (`transactions.type = sell_return`) abate os títulos a receber da venda.
  *
  * Regra decidida pelo [W] em 2026-11-03 ("Abater o título aberto"): a devolução dá baixa no
  * título da venda até o valor que ainda está em aberto. O que sobra é crédito do cliente e
@@ -21,16 +22,55 @@ use Modules\Financeiro\Models\TituloBaixa;
  * - A baixa é `meio_pagamento = compensacao`, sem movimento de caixa: não entrou dinheiro.
  * - O que a devolução já pagou ao cliente (`transaction_payments` do sell_return) não abate:
  *   o dinheiro voltou, então o cliente segue devendo a venda.
- * - Append-only: mudar o valor da devolução estorna a baixa ativa e cria outra; excluir a
- *   devolução só estorna.
+ * - Append-only: mudar o valor da devolução estorna baixa e cria outra; excluir a devolução só
+ *   estorna.
  * - Título cancelado (venda paga no caixa ou excluída) não recebe baixa.
+ *
+ * Onda 3 da Devolução V3.2 (2026-12-08):
+ * - **Parcelas, da última para a primeira.** Os títulos da venda são o título da venda (e as
+ *   parcelas dela, quando houver) mais os "restantes" de pagamento parcial (títulos filhos por
+ *   `titulo_pai_id`). O abatimento vai do vencimento mais distante para o mais próximo.
+ * - **Por diferença.** Quando o devido muda, só a diferença mexe nas baixas: aumento cria baixa
+ *   nova nas parcelas ainda abertas; redução estorna as baixas mais novas primeiro. O que já
+ *   estava certo não é estornado e recriado.
+ * - **Em lote.** `emLote()` adia o abatimento enquanto a ocorrência de devolução grava o
+ *   acumulado e o pagamento da escolha dela (crédito, parcela a pagar...). Sem isso o título
+ *   recebia uma baixa e um estorno no mesmo segundo.
+ * - **Boleto.** Parcela abatida com boleto emitido fica marcada "boleto a reemitir"
+ *   (ReemissaoBoletoDoTitulo); a reemissão é um clique, porque o banco pode cobrar tarifa.
+ *
+ * Onda 4 · origem (revisão do Wagner no PR #12132, 2026-12-09):
+ * - **A baixa diz de onde veio.** Dentro do lote, a ocorrência de devolução avisa quem ela é
+ *   (`origem()`): as baixas criadas no fim do lote gravam `devolucao_ocorrencia_id` e a observação
+ *   legível ("DV-0012 · abatimento 10% Banner · atraso (Comercial)"). A chave `dv_{id}` continua a
+ *   mesma (é ela que agrupa as baixas da devolução da venda).
+ * - **Estorno pela origem.** Ao cancelar uma ocorrência, a redução estorna primeiro as baixas DELA
+ *   (as mais novas antes); a baixa recriada menor herda a origem da que foi estornada, e o estorno
+ *   leva a mesma origem.
+ * - Fora de um lote (tela antiga, observer direto) nada muda: origem NULL e o texto de sempre. As
+ *   baixas antigas não são tocadas.
  */
 class DevolucaoVendaTituloService
 {
     public const MEIO = 'compensacao';
 
-    public function __construct(private TituloAutoService $titulos)
-    {
+    /** Profundidade máxima da cadeia de "restantes" (título → restante → restante...). */
+    private const NIVEIS_DE_RESTANTE = 12;
+
+    private static int $lote = 0;
+
+    /** @var array<int, Transaction> devoluções com abatimento adiado, pelo id */
+    private static array $adiadas = [];
+
+    /** @var array{ocorrencia_id:int, observacao:string}|null a ocorrência que está mexendo no lote */
+    private static ?array $origem = null;
+
+    private static ?bool $temColunaOrigem = null;
+
+    public function __construct(
+        private TituloAutoService $titulos,
+        private ReemissaoBoletoDoTitulo $boletos,
+    ) {
     }
 
     /**
@@ -42,7 +82,81 @@ class DevolucaoVendaTituloService
         return (string) $tx->getAttribute('type') === 'sell_return';
     }
 
-    /** Abate o título da venda pelo valor devido da devolução. Idempotente. */
+    /**
+     * Roda `$trabalho` com o abatimento adiado: o observer só anota as devoluções que mudaram e o
+     * abatimento roda uma vez, no fim, com tudo já gravado. Exceção dentro do lote descarta o que
+     * foi anotado (a transação do chamador desfaz o resto).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $trabalho
+     * @return T
+     */
+    public static function emLote(callable $trabalho): mixed
+    {
+        self::$lote++;
+        try {
+            $resultado = $trabalho();
+        } catch (\Throwable $e) {
+            self::$lote--;
+            if (self::$lote === 0) {
+                self::$adiadas = [];
+                self::$origem = null;
+            }
+            throw $e;
+        }
+        self::$lote--;
+
+        if (self::$lote === 0 && self::$adiadas !== []) {
+            $adiadas = self::$adiadas;
+            self::$adiadas = [];
+            $servico = app(self::class);
+            try {
+                foreach ($adiadas as $id => $devolucao) {
+                    // SUPERADMIN: fim do lote, sem session — a devolução pelo id e business_id anotados
+                    $atual = Transaction::query()->withoutGlobalScopes()
+                        ->where('business_id', $devolucao->business_id)
+                        ->find($id);
+                    $atual === null ? $servico->estornarSeExistir($devolucao) : $servico->sincronizar($atual);
+                }
+            } finally {
+                self::$origem = null;
+            }
+        }
+        if (self::$lote === 0) {
+            self::$origem = null;
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Dentro de um lote: as baixas (e estornos) do fim do lote vêm desta ocorrência de devolução.
+     * Fora de um lote não faz nada (a baixa segue sem origem, como sempre).
+     */
+    public static function origem(int $ocorrenciaId, string $observacao): void
+    {
+        if (self::$lote === 0 || $ocorrenciaId <= 0) {
+            return;
+        }
+        self::$origem = ['ocorrencia_id' => $ocorrenciaId, 'observacao' => mb_substr(trim($observacao), 0, 250)];
+    }
+
+    /** Dentro de um lote, anota a devolução e diz ao observer para não abater agora. */
+    public static function adiar(Transaction $devolucao): bool
+    {
+        if (self::$lote === 0 || ! self::ehDevolucao($devolucao) || empty($devolucao->id)) {
+            return false;
+        }
+        self::$adiadas[(int) $devolucao->id] = $devolucao;
+
+        return true;
+    }
+
+    /**
+     * Abate os títulos da venda pelo valor devido da devolução. Idempotente: com o valor certo
+     * já abatido, não grava nada. Devolve a última baixa criada (ou a ativa mais nova).
+     */
     public function sincronizar(Transaction $devolucao): ?TituloBaixa
     {
         if (! self::ehDevolucao($devolucao) || empty($devolucao->return_parent_id)) {
@@ -50,54 +164,78 @@ class DevolucaoVendaTituloService
         }
 
         return DB::transaction(function () use ($devolucao) {
-            $titulo = $this->tituloDaVenda($devolucao);
-            $ativa = $this->baixaAtiva($devolucao);
+            $titulos = $this->titulosDaVenda($devolucao, true);
+            $vivos = $titulos->keyBy('id');
+            $tocados = [];
 
-            if (! $titulo || $titulo->status === 'cancelado') {
-                if ($ativa) {
-                    $this->estornar($ativa, $devolucao, 'título da venda cancelado');
-                    $this->recalcular((int) $ativa->titulo_id);
+            // Baixa ativa em título que deixou de valer (venda paga no caixa, excluída...): estorna.
+            $ativas = $this->baixasAtivas($devolucao);
+            foreach ($ativas as $b) {
+                if (! $vivos->has((int) $b->titulo_id)) {
+                    $this->estornar($b, $devolucao, 'título da venda cancelado');
+                    $this->recalcular((int) $b->titulo_id);
                 }
-
+            }
+            $ativas = $ativas->filter(fn (TituloBaixa $b) => $vivos->has((int) $b->titulo_id))->values();
+            if ($titulos->isEmpty()) {
                 return null;
             }
 
-            $valor = $this->valorAAbater($devolucao, $titulo, $ativa);
-
-            if ($ativa && abs((float) $ativa->valor_baixa - $valor) < 0.005) {
-                return $ativa;
+            $abatido = round((float) $ativas->sum(fn (TituloBaixa $b) => (float) $b->valor_baixa), 2);
+            $alvo = $this->alvo($devolucao, $titulos, $abatido);
+            $diferenca = round($alvo - $abatido, 2);
+            if (abs($diferenca) < 0.005) {
+                return $ativas->last();
             }
 
-            if ($ativa) {
-                $this->estornar($ativa, $devolucao, 'devolução alterada');
+            $ultima = null;
+            if ($diferenca > 0) {
+                // Aumentou: baixa nova nas parcelas abertas, da última para a primeira.
+                foreach ($titulos as $titulo) {
+                    if ($diferenca < 0.005) {
+                        break;
+                    }
+                    $aberto = $this->titulos->abertoPorBaixas((int) $titulo->id, (float) $titulo->valor_total);
+                    $parte = round(min($diferenca, $aberto), 2);
+                    if ($parte < 0.005) {
+                        continue;
+                    }
+                    $ultima = $this->baixar($devolucao, $titulo, $parte);
+                    $diferenca = round($diferenca - $parte, 2);
+                    $tocados[(int) $titulo->id] = $titulo;
+                }
+            } else {
+                // Diminuiu: estorna as baixas mais novas primeiro; a última estornada pode voltar
+                // menor, com o que ainda vale.
+                $tirar = -$diferenca;
+                foreach ($this->ordemDeEstorno($ativas) as $b) {
+                    if ($tirar < 0.005) {
+                        break;
+                    }
+                    $titulo = $vivos->get((int) $b->titulo_id);
+                    $this->estornar($b, $devolucao, 'devolução alterada');
+                    $tocados[(int) $titulo->id] = $titulo;
+                    $valor = (float) $b->valor_baixa;
+                    if ($valor > $tirar + 0.005) {
+                        // O que sobra da baixa estornada continua sendo da ocorrência dela.
+                        $ultima = $this->baixar($devolucao, $titulo, round($valor - $tirar, 2), $b);
+                        $tirar = 0.0;
+                    } else {
+                        $tirar = round($tirar - $valor, 2);
+                    }
+                }
             }
 
-            $nova = null;
-            if ($valor > 0) {
-                // SUPERADMIN: Observer sem session — INSERT com business_id da devolução
-                $nova = TituloBaixa::query()
-                    ->withoutGlobalScope(BusinessScopeImpl::class)
-                    ->create([
-                        'business_id' => $devolucao->business_id,
-                        'titulo_id' => $titulo->id,
-                        'conta_bancaria_id' => null,
-                        'valor_baixa' => $valor,
-                        'data_baixa' => Carbon::parse($devolucao->transaction_date ?? now(), config('app.timezone'))->toDateString(),
-                        'meio_pagamento' => self::MEIO,
-                        'idempotency_key' => $this->chave($devolucao),
-                        'transaction_payment_id' => null,
-                        'observacoes' => sprintf('Devolução %s abatida da venda', $devolucao->invoice_no ?: '#'.$devolucao->id),
-                        'created_by' => $devolucao->created_by ?? 1,
-                    ]);
+            foreach ($tocados as $titulo) {
+                $this->titulos->recalcularTitulo($titulo->refresh());
+                $this->boletos->marcarSePreciso($titulo);
             }
 
-            $this->titulos->recalcularTitulo($titulo->refresh());
-
-            return $nova;
+            return $ultima;
         });
     }
 
-    /** Devolução excluída: estorna a baixa que ela fez. */
+    /** Devolução excluída: estorna as baixas que ela fez. */
     public function estornarSeExistir(Transaction $devolucao): ?TituloBaixa
     {
         if (! self::ehDevolucao($devolucao)) {
@@ -105,36 +243,96 @@ class DevolucaoVendaTituloService
         }
 
         return DB::transaction(function () use ($devolucao) {
-            $ativa = $this->baixaAtiva($devolucao);
-            if (! $ativa) {
-                return null;
+            $estorno = null;
+            foreach ($this->baixasAtivas($devolucao) as $ativa) {
+                $estorno = $this->estornar($ativa, $devolucao, 'devolução excluída');
+                $this->recalcular((int) $ativa->titulo_id);
             }
-
-            $estorno = $this->estornar($ativa, $devolucao, 'devolução excluída');
-            $this->recalcular((int) $ativa->titulo_id);
 
             return $estorno;
         });
     }
 
     /**
-     * Quanto esta devolução abate: o devido da devolução (total − já pago ao cliente),
-     * limitado ao aberto do título sem contar a própria baixa ativa.
+     * Quanto a devolução abate no total: o devido dela (total − já pago ao cliente), limitado ao
+     * aberto dos títulos da venda sem contar as baixas desta devolução.
+     *
+     * @param  Collection<int, Titulo>  $titulos
      */
-    public function valorAAbater(Transaction $devolucao, Titulo $titulo, ?TituloBaixa $ativa = null): float
+    public function alvo(Transaction $devolucao, Collection $titulos, float $abatido): float
+    {
+        $disponivel = $abatido;
+        foreach ($titulos as $titulo) {
+            $disponivel += $this->titulos->abertoPorBaixas((int) $titulo->id, (float) $titulo->valor_total);
+        }
+
+        return round(max(0.0, min($this->devido($devolucao), $disponivel)), 2);
+    }
+
+    /** O que a devolução ainda deve ao cliente: total − pagamentos dela (dinheiro, vale, crédito...). */
+    public function devido(Transaction $devolucao): float
     {
         // Pagamentos da devolução = dinheiro já devolvido ao cliente (transaction_id é da própria devolução).
-        $pagoAoCliente = (float) DB::table('transaction_payments')
+        $pagoAoCliente = empty($devolucao->id) ? 0.0 : (float) DB::table('transaction_payments')
             ->where('transaction_id', $devolucao->id)
             ->sum('amount');
 
-        $devido = max(0.0, (float) $devolucao->final_total - $pagoAoCliente);
-        $abertoSemEsta = $this->titulos->abertoPorBaixas((int) $titulo->id, (float) $titulo->valor_total)
-            + (float) ($ativa?->valor_baixa ?? 0);
-
-        return round(max(0.0, min($devido, $abertoSemEsta)), 2);
+        return max(0.0, (float) $devolucao->final_total - $pagoAoCliente);
     }
 
+    /**
+     * Prévia do abatimento (só leitura): o que esta devolução, como está em memória, abateria e em
+     * quais parcelas. Usada pela prévia financeira do registro e pela escolha "Abater".
+     *
+     * @return array{tem_titulo:bool, em_aberto_na_venda:float, ja_abatido:float, abate:float, parcelas:list<array{titulo_id:int, numero:string, vencimento:string, valor:float, aberto:float, abate:float, depois:float, boleto:bool}>}
+     */
+    public function previa(Transaction $devolucao): array
+    {
+        $titulos = $this->titulosDaVenda($devolucao, false);
+        if ($titulos->isEmpty()) {
+            return ['tem_titulo' => false, 'em_aberto_na_venda' => 0.0, 'ja_abatido' => 0.0, 'abate' => 0.0, 'parcelas' => []];
+        }
+
+        $ativas = $this->baixasAtivas($devolucao);
+        $jaPorTitulo = [];
+        foreach ($ativas as $b) {
+            $jaPorTitulo[(int) $b->titulo_id] = ($jaPorTitulo[(int) $b->titulo_id] ?? 0.0) + (float) $b->valor_baixa;
+        }
+        $jaAbatido = round(array_sum($jaPorTitulo), 2);
+        $alvo = $this->alvo($devolucao, $titulos, $jaAbatido);
+
+        // Simula a distribuição sem gravar, com o aberto de cada parcela antes desta devolução.
+        $resto = $alvo;
+        $parcelas = [];
+        $emAberto = 0.0;
+        foreach ($titulos as $titulo) {
+            $semEsta = $this->titulos->abertoPorBaixas((int) $titulo->id, (float) $titulo->valor_total) + ($jaPorTitulo[(int) $titulo->id] ?? 0.0);
+            $emAberto += $semEsta;
+            $parte = round(min($resto, $semEsta), 2);
+            $resto = round($resto - $parte, 2);
+            $parcelas[] = [
+                'titulo_id' => (int) $titulo->id,
+                'numero' => (string) $titulo->numero,
+                'vencimento' => $titulo->vencimento->toDateString(),
+                'valor' => round((float) $titulo->valor_total, 2),
+                'aberto' => round($semEsta, 2),
+                'abate' => $parte,
+                'depois' => round($semEsta - $parte, 2),
+                'boleto' => $this->boletos->temBoletoPagavel($titulo),
+            ];
+        }
+
+        // Na tela, da primeira para a última (como o protótipo lista as parcelas).
+        return [
+            'tem_titulo' => true,
+            'em_aberto_na_venda' => round($emAberto, 2),
+            'ja_abatido' => $jaAbatido,
+            'abate' => $alvo,
+            'parcelas' => array_reverse($parcelas),
+        ];
+    }
+
+    /** O título principal da venda (sem parcela). Mantido para o comando antigo e quem lê um só. */
     public function tituloDaVenda(Transaction $devolucao): ?Titulo
     {
         // SUPERADMIN: Observer sem session — título da venda pelo business_id da devolução
@@ -148,16 +346,64 @@ class DevolucaoVendaTituloService
             ->first();
     }
 
-    public function baixaAtiva(Transaction $devolucao): ?TituloBaixa
+    /**
+     * Os títulos a receber da venda que valem (não cancelados), da ÚLTIMA parcela para a
+     * primeira (vencimento mais distante antes): os da venda (com ou sem número de parcela) e os
+     * "restantes" de pagamento parcial, que descendem deles por `titulo_pai_id`.
+     *
+     * @return Collection<int, Titulo>
+     */
+    public function titulosDaVenda(Transaction $devolucao, bool $travar): Collection
+    {
+        $businessId = (int) $devolucao->business_id;
+        // SUPERADMIN: Observer sem session — títulos da venda pelo business_id da devolução
+        $base = Titulo::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $businessId)
+            ->where('tipo', 'receber')
+            ->where('origem', 'venda')
+            ->where('origem_id', $devolucao->return_parent_id);
+        $todos = ($travar ? $base->lockForUpdate() : $base)->get();
+
+        $fronteira = $todos->pluck('id')->all();
+        for ($nivel = 0; $nivel < self::NIVEIS_DE_RESTANTE && $fronteira !== []; $nivel++) {
+            // SUPERADMIN: Observer sem session — restantes pelo business_id da devolução
+            $filhos = Titulo::query()
+                ->withoutGlobalScope(BusinessScopeImpl::class)
+                ->where('business_id', $businessId)
+                ->where('tipo', 'receber')
+                ->whereIn('titulo_pai_id', $fronteira)
+                ->whereNotIn('id', $todos->pluck('id')->all());
+            $filhos = ($travar ? $filhos->lockForUpdate() : $filhos)->get();
+            $todos = $todos->concat($filhos);
+            $fronteira = $filhos->pluck('id')->all();
+        }
+
+        return $todos
+            ->filter(fn (Titulo $t) => $t->status !== 'cancelado')
+            ->sort(function (Titulo $a, Titulo $b) {
+                $porVencimento = $b->vencimento->toDateString() <=> $a->vencimento->toDateString();
+
+                return $porVencimento !== 0 ? $porVencimento : ((int) $b->id <=> (int) $a->id);
+            })
+            ->values();
+    }
+
+    /**
+     * Baixas de abatimento desta devolução que valem (não estornadas), da mais antiga à mais nova.
+     *
+     * @return Collection<int, TituloBaixa>
+     */
+    public function baixasAtivas(Transaction $devolucao): Collection
     {
         $businessId = (int) $devolucao->business_id;
 
-        // SUPERADMIN: Observer sem session — baixa ativa da devolução pelo business_id dela
+        // SUPERADMIN: Observer sem session — baixas da devolução pelo business_id dela
         return TituloBaixa::query()
             ->withoutGlobalScope(BusinessScopeImpl::class)
             ->where('business_id', $businessId)
             ->where('meio_pagamento', self::MEIO)
-            ->whereIn('idempotency_key', $this->chavesPossiveis($devolucao))
+            ->where(fn ($q) => $this->dasChaves($q, $devolucao))
             ->whereNull('estorno_de_id')
             ->whereNotIn('id', function ($q) use ($businessId) {
                 $q->select('estorno_de_id')
@@ -165,27 +411,98 @@ class DevolucaoVendaTituloService
                     ->where('business_id', $businessId)
                     ->whereNotNull('estorno_de_id');
             })
-            ->first();
+            ->orderBy('id')
+            ->get();
+    }
+
+    /** A baixa ativa mais nova desta devolução (compatibilidade com quem lia uma só). */
+    public function baixaAtiva(Transaction $devolucao): ?TituloBaixa
+    {
+        return $this->baixasAtivas($devolucao)->last();
+    }
+
+    /**
+     * @param  TituloBaixa|null  $herdaDe  baixa estornada cuja sobra esta recria: a origem é a dela
+     */
+    protected function baixar(Transaction $devolucao, Titulo $titulo, float $valor, ?TituloBaixa $herdaDe = null): TituloBaixa
+    {
+        if ($herdaDe !== null) {
+            $ocorrenciaId = $herdaDe->getAttribute('devolucao_ocorrencia_id');
+            $origem = $ocorrenciaId === null ? null : ['ocorrencia_id' => (int) $ocorrenciaId, 'observacao' => (string) $herdaDe->observacoes];
+        } else {
+            $origem = self::$origem;
+        }
+        $dados = [
+            'business_id' => $devolucao->business_id,
+            'titulo_id' => $titulo->id,
+            'conta_bancaria_id' => null,
+            'valor_baixa' => $valor,
+            'data_baixa' => Carbon::parse($devolucao->transaction_date ?? now(), config('app.timezone'))->toDateString(),
+            'meio_pagamento' => self::MEIO,
+            'idempotency_key' => $this->chave($devolucao),
+            'transaction_payment_id' => null,
+            'observacoes' => $origem !== null
+                ? $origem['observacao']
+                : sprintf('Devolução %s abatida da venda', $devolucao->invoice_no ?: '#'.$devolucao->id),
+            'created_by' => $devolucao->created_by ?? 1,
+        ];
+        if ($origem !== null && $this->temColunaOrigem()) {
+            $dados['devolucao_ocorrencia_id'] = $origem['ocorrencia_id'];
+        }
+
+        // SUPERADMIN: Observer sem session — INSERT com business_id da devolução
+        return TituloBaixa::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->create($dados);
+    }
+
+    /**
+     * Ordem do estorno na redução: as mais novas primeiro; com uma ocorrência no lote, as baixas
+     * DELA antes das outras (cancelar a DV-0012 estorna o que a DV-0012 abateu).
+     *
+     * @param  Collection<int, TituloBaixa>  $ativas
+     * @return Collection<int, TituloBaixa>
+     */
+    private function ordemDeEstorno(Collection $ativas): Collection
+    {
+        $ordem = $ativas->sortByDesc('id')->values();
+        $origemId = self::$origem['ocorrencia_id'] ?? null;
+        if ($origemId === null || ! $this->temColunaOrigem()) {
+            return $ordem;
+        }
+
+        return $ordem->sortBy(fn (TituloBaixa $b) => (int) $b->getAttribute('devolucao_ocorrencia_id') === $origemId ? 0 : 1)->values();
+    }
+
+    private function temColunaOrigem(): bool
+    {
+        return self::$temColunaOrigem ??= \Illuminate\Support\Facades\Schema::hasColumn('fin_titulo_baixas', 'devolucao_ocorrencia_id');
     }
 
     protected function estornar(TituloBaixa $ativa, Transaction $devolucao, string $motivo): TituloBaixa
     {
+        $dados = [
+            'business_id' => $ativa->business_id,
+            'titulo_id' => $ativa->titulo_id,
+            'conta_bancaria_id' => null,
+            'valor_baixa' => -1 * (float) $ativa->valor_baixa,
+            'data_baixa' => Carbon::now(config('app.timezone'))->toDateString(),
+            'meio_pagamento' => self::MEIO,
+            'idempotency_key' => 'dv_est_'.$ativa->id,
+            'transaction_payment_id' => null,
+            'estorno_de_id' => $ativa->id,
+            'observacoes' => 'Estorno de abatimento por devolução: '.(self::$origem['observacao'] ?? $motivo),
+            'created_by' => $devolucao->created_by ?? 1,
+        ];
+        // O estorno é da mesma ocorrência da baixa estornada (a origem que ela tinha).
+        if ($this->temColunaOrigem() && $ativa->getAttribute('devolucao_ocorrencia_id') !== null) {
+            $dados['devolucao_ocorrencia_id'] = (int) $ativa->getAttribute('devolucao_ocorrencia_id');
+        }
+
         // SUPERADMIN: Observer sem session — INSERT estorno com business_id da baixa original
         return TituloBaixa::query()
             ->withoutGlobalScope(BusinessScopeImpl::class)
-            ->create([
-                'business_id' => $ativa->business_id,
-                'titulo_id' => $ativa->titulo_id,
-                'conta_bancaria_id' => null,
-                'valor_baixa' => -1 * (float) $ativa->valor_baixa,
-                'data_baixa' => Carbon::now(config('app.timezone'))->toDateString(),
-                'meio_pagamento' => self::MEIO,
-                'idempotency_key' => 'dv_est_'.$ativa->id,
-                'transaction_payment_id' => null,
-                'estorno_de_id' => $ativa->id,
-                'observacoes' => 'Estorno de abatimento por devolução: '.$motivo,
-                'created_by' => $devolucao->created_by ?? 1,
-            ]);
+            ->create($dados);
     }
 
     protected function recalcular(int $tituloId): void
@@ -194,19 +511,21 @@ class DevolucaoVendaTituloService
         $titulo = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->find($tituloId);
         if ($titulo) {
             $this->titulos->recalcularTitulo($titulo);
+            $this->boletos->marcarSePreciso($titulo);
         }
     }
 
-    /** Chaves `dv_{id}`, `dv_{id}_v2`… — uma por versão do abatimento desta devolução. */
-    private function chavesPossiveis(Transaction $devolucao): array
+    /**
+     * Chaves desta devolução: `dv_{id}` e `dv_{id}_vN` (uma por baixa). O `_` do LIKE é escapado
+     * para `dv_1` não pegar as baixas da devolução 12.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<TituloBaixa>  $q
+     */
+    private function dasChaves($q, Transaction $devolucao): void
     {
         $base = 'dv_'.$devolucao->id;
-        $chaves = [$base];
-        for ($v = 2; $v <= 50; $v++) {
-            $chaves[] = $base.'_v'.$v;
-        }
-
-        return $chaves;
+        $q->where('idempotency_key', $base)
+            ->orWhere('idempotency_key', 'like', str_replace('_', '\\_', $base).'\\_v%');
     }
 
     protected function chave(Transaction $devolucao): string
@@ -215,7 +534,7 @@ class DevolucaoVendaTituloService
         $versoes = TituloBaixa::query()
             ->withoutGlobalScope(BusinessScopeImpl::class)
             ->where('business_id', $devolucao->business_id)
-            ->whereIn('idempotency_key', $this->chavesPossiveis($devolucao))
+            ->where(fn ($q) => $this->dasChaves($q, $devolucao))
             ->count();
 
         return $versoes === 0 ? 'dv_'.$devolucao->id : 'dv_'.$devolucao->id.'_v'.($versoes + 1);

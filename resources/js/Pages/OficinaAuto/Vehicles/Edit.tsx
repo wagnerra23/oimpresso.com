@@ -6,7 +6,7 @@
 import * as React from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Loader2, Save, Search } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -20,6 +20,11 @@ import {
 } from '@/Components/ui/select';
 import { PageHeader } from '@/Components/PageHeader';
 import MercosulPlate from '@/Components/shared/MercosulPlate';
+import { Inline } from '@/Components/layout';
+import { useConsultaPlaca } from './_components/useConsultaPlaca';
+import { RetornoConsultaPlaca } from './_components/RetornoConsultaPlaca';
+import { ROTULOS_VEICULO } from './_components/rotulosVeiculo';
+import { ResumoDeErros } from '@/Components/shared/ResumoDeErros';
 
 interface Vehicle {
   id: number;
@@ -83,6 +88,11 @@ export default function VehiclesEdit({ vehicle, vehicleTypes }: Props) {
     notes: vehicle.notes ?? '',
   });
 
+  // Mesma consulta de placa do Create: corrigir a placa e re-buscar os dados técnicos.
+  const { buscar, buscando, retorno } = useConsultaPlaca(
+    setData as unknown as Parameters<typeof useConsultaPlaca>[0],
+  );
+
   // Foca + rola até o primeiro campo inválido quando o servidor responde com erros.
   React.useEffect(() => {
     const firstInvalid = FIELD_ORDER.find((field) => errors[field]);
@@ -117,19 +127,41 @@ export default function VehiclesEdit({ vehicle, vehicleTypes }: Props) {
         />
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+          <ResumoDeErros erros={errors} rotulos={ROTULOS_VEICULO} />
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="plate">Placa principal *</Label>
-              <Input
-                id="plate"
-                value={data.plate}
-                onChange={(e) => setData('plate', e.target.value.toUpperCase())}
-                maxLength={10}
-                required
-                aria-invalid={!!errors.plate}
-              />
+              <Inline gap={2} align="start">
+                <Input
+                  id="plate"
+                  value={data.plate}
+                  onChange={(e) => setData('plate', e.target.value.toUpperCase())}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void buscar(data.plate);
+                    }
+                  }}
+                  maxLength={10}
+                  required
+                  className="flex-1"
+                  aria-describedby="plate-dica"
+                  aria-invalid={!!errors.plate}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void buscar(data.plate)}
+                  disabled={buscando || !data.plate}
+                  title="Buscar dados do veículo pela placa"
+                >
+                  {buscando ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+                  <span className="ml-1">Buscar</span>
+                </Button>
+              </Inline>
               {data.plate.trim() && <MercosulPlate plate={data.plate.trim()} size="sm" className="mt-2" />}
-              {errors.plate &&<p className="text-sm text-destructive mt-1">{errors.plate}</p>}
+              {errors.plate && <p className="text-sm text-destructive mt-1">{errors.plate}</p>}
+              <RetornoConsultaPlaca retorno={retorno} />
             </div>
             <div>
               <Label htmlFor="secondary_plate">Placa secundária (cavalo+reboque)</Label>
@@ -338,7 +370,7 @@ export default function VehiclesEdit({ vehicle, vehicleTypes }: Props) {
             </Link>
             <Button type="submit" disabled={processing}>
               <Save className="size-4 mr-1" />
-              Salvar alterações
+              {processing ? 'Salvando…' : 'Salvar alterações'}
             </Button>
           </div>
         </form>

@@ -1,0 +1,39 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Funil/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Funil/Index.tsx
+archetype: kanban
+persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
+nota: 84
+nivel: "Advanced"
+baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Kanban PT-05 com KPIs, gaveta com botões de etapa (alternativa ao arrasto), confirmação para ganho e perdido e criação em Sheet. Gaps com backend/rota: sim (marcados exige)."
+dimensoes: { density: 82, discoverability: 84, speed_to_task: 84, error_recovery: 80, cognitive_load: 84, aesthetic_usability: 86, affordance: 86, brand_confidence: 84, mobile_fit: 74, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 86, internal_consistency: 84, preflight_conformance: 90 }
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Pipedrive (card volta à coluna e avisa quando o servidor recusa)"
+    fix: "Mover etapa não trata erro: sem onError, o card some do lugar sem explicação se o servidor recusar. Toast de erro e recarregar negocios."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Speed-to-task"
+    best_of_class: "Pipedrive (filtro por responsável e busca no topo do funil)"
+    fix: "Sem busca nem filtro por responsável. Filtro de responsável e busca por título ou cliente (exige backend)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "A11y-WCAG"
+    best_of_class: "GitHub Primer (erro ligado ao campo)"
+    fix: "Erros do Novo negócio aparecem como small sem aria-describedby nem aria-invalid. Ligar cada erro ao campo."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Mobile-fit"
+    best_of_class: "Trello (colunas com rolagem própria e cabeçalho fixo)"
+    fix: "Com muitas etapas o kanban rola na horizontal a 1280. Coluna mais estreita e contador fixo no cabeçalho."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12

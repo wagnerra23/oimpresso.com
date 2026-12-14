@@ -6,22 +6,16 @@ screen: Repair/DeviceModels/Edit
 path: resources/js/Pages/Repair/DeviceModels/Edit.tsx
 archetype: form
 persona: misto
-nota: 79
+nota: 80
 nivel: "Advanced"
-baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 79   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Form de modelo limpo com useForm/charter/AppShellV2; gap de conformidade fechado — rose-600 virou text-destructive (PR #3396) e selects usam Select DS."
-dimensoes: { density: 79, discoverability: 79, speed_to_task: 78, error_recovery: 74, cognitive_load: 80, aesthetic_usability: 79, affordance: 78, brand_confidence: 80, mobile_fit: 76, a11y_wcag: 79, i18n_ptbr: 85, performance_perceived: 80, information_hierarchy: 79, microcopy: 79, internal_consistency: 76, preflight_conformance: 84 }
-gaps:
+source: regrade-ux-oficina-2026-12-06
+graded_at: "2026-12-06"
+resumo: "Botão de salvar mostra spinner e 'Salvando…' durante o envio (gap Error-recovery do scorecard). + Cabeçalho migrado para @/Components/PageHeader. Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
+dimensoes: { density: 79, discoverability: 79, speed_to_task: 78, error_recovery: 80, cognitive_load: 80, aesthetic_usability: 79, affordance: 78, brand_confidence: 80, mobile_fit: 76, a11y_wcag: 79, i18n_ptbr: 85, performance_perceived: 82, information_hierarchy: 79, microcopy: 79, internal_consistency: 76, preflight_conformance: 88 }
+gaps:   # o que falta para 97,5 (regrade 2026-12-06)
   - dim: "Internal-consistency"
-    best_of_class: "Notion drawer cadastral"
-    fix: "PT cadastral pede drawer-760, nao container max-w-3xl full-page"
+    fix: "PT cadastral pede drawer-760, não página max-w-3xl"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Error-recovery"
-    best_of_class: "Linear"
-    fix: "Sem estado processing visivel alem do disabled; add inline saving spinner"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-oficina-2026-12-06

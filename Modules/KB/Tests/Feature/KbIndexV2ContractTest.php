@@ -56,7 +56,7 @@ afterEach(function () {
 });
 
 // ── UC-KBV2-01 — rota viva exige autenticação ──────────────────────────────
-it('V1: GET /kb/v2 anonimo redireciona login (nunca 200 nem 500)', function () {
+it('UC-KBV2-01 · V1: GET /kb/v2 anonimo redireciona login (nunca 200 nem 500)', function () {
     $response = $this->get('/kb/v2');
 
     expect($response->status())->not->toBe(200);
@@ -65,7 +65,7 @@ it('V1: GET /kb/v2 anonimo redireciona login (nunca 200 nem 500)', function () {
     expect(in_array($response->status(), [302, 401, 403], true))->toBeTrue();
 });
 
-it('V1b: GET /sops anonimo tambem exige auth', function () {
+it('UC-KBV2-01 · V1b: GET /sops anonimo tambem exige auth', function () {
     $response = $this->get('/sops');
 
     expect($response->status())->not->toBe(200);
@@ -84,7 +84,7 @@ it('V2: rotas kb.v2 e sops.index estao registradas nomeadas', function () {
 // testes autenticados concedem a permissão ao user biz=1.
 $permKb = ['jana.mcp.memory.manage'];
 
-it('V2b: GET /kb/v2 autenticado renderiza Inertia kb/Index.v2', function () use ($permKb) {
+it('UC-KBV2-02 · V2b: GET /kb/v2 autenticado renderiza Inertia kb/Index.v2', function () use ($permKb) {
     kbActAsUser(bizId: 1, permissions: $permKb);
 
     $response = $this->get('/kb/v2');
@@ -93,7 +93,7 @@ it('V2b: GET /kb/v2 autenticado renderiza Inertia kb/Index.v2', function () use 
     $response->assertInertia(fn (AssertableInertia $p) => $p->component('kb/Index.v2'));
 });
 
-it('V2c: alias /sops renderiza o MESMO componente kb/Index.v2', function () use ($permKb) {
+it('UC-KBV2-02 · V2c: alias /sops renderiza o MESMO componente kb/Index.v2', function () use ($permKb) {
     kbActAsUser(bizId: 1, permissions: $permKb);
 
     $response = $this->get('/sops');
@@ -103,7 +103,7 @@ it('V2c: alias /sops renderiza o MESMO componente kb/Index.v2', function () use 
 });
 
 // ── UC-KBV2-03 — GET é read-only (não muta estado) ─────────────────────────
-it('V3: GET /kb/v2 nao escreve em kb_nodes nem kb_node_versions (read-only)', function () use ($permKb) {
+it('UC-KBV2-03 · V3: GET /kb/v2 nao escreve em kb_nodes nem kb_node_versions (read-only)', function () use ($permKb) {
     kbActAsUser(bizId: 1, permissions: $permKb);
 
     $nodesAntes    = DB::table('kb_nodes')->count();
@@ -116,7 +116,7 @@ it('V3: GET /kb/v2 nao escreve em kb_nodes nem kb_node_versions (read-only)', fu
 });
 
 // ── UC-KBV2-04 — abrir a tela não dispara Jobs nem IA ──────────────────────
-it('V4: GET /kb/v2 nao enfileira nenhum Job (sem IA/email/whatsapp no render)', function () use ($permKb) {
+it('UC-KBV2-04 · V4: GET /kb/v2 nao enfileira nenhum Job (sem IA/email/whatsapp no render)', function () use ($permKb) {
     kbActAsUser(bizId: 1, permissions: $permKb);
     Queue::fake();
 
@@ -126,7 +126,7 @@ it('V4: GET /kb/v2 nao enfileira nenhum Job (sem IA/email/whatsapp no render)', 
 });
 
 // ── UC-KBV2-05 — Tier 0: rota não vaza nós de outro business_id (PROVA FORTE) ─
-it('V5: payload servido a biz=1 nao contem no de biz=99 (ADR 0093)', function () use ($permKb) {
+it('UC-KBV2-05 · V5: payload servido a biz=1 nao contem no de biz=99 (ADR 0093)', function () use ($permKb) {
     // Nó seedado no tenant CLIENTE fictício (biz=99), NUNCA biz=4 (ROTA LIVRE prod).
     kbActAsUser(bizId: 99, permissions: $permKb);
     DB::table('kb_nodes')->insert([

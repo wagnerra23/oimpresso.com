@@ -17,7 +17,7 @@ use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Http\Controllers\DossieController;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\MensalidadesDaAssociada;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 use Modules\Financeiro\Contracts\CriaTituloAReceber;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
@@ -283,8 +283,8 @@ it('UC-ASSOCG-11 · "Avisar por WhatsApp" prepara a mensagem e o link wa.me, sem
 it('UC-ASSOCG-12 · "Mostrar no portal" desligado tira a assembleia do portal da associada', function () {
     $assoc = agccAssociada($this->b98, (int) $this->a98->id, (int) $this->editor98->id);
     $oculta = agccAssembleia($this->b98, (int) $this->a98->id, ['mostrar_no_portal' => false, 'data' => now()->addDays(3)->setTime(14, 0)]);
-    $g = app(PortalAssociadaService::class)->emitir($assoc);
-    $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $g = app(LinkDoAppDaAssociada::class)->emitir($assoc);
+    $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
     $versao = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
 
     expect($this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $versao])->get('/associacoes/m/'.$g['token'])->json('props.assembleia'))->toBeNull();
@@ -312,8 +312,8 @@ it('UC-ASSOCL-03 · quem só tem acesso cai em "Esta área é da diretoria" nos 
 
 it('UC-AMB-17 · no portal, sem mensalidade e sem assembleia, a associada vê o porquê do vazio', function () {
     $assoc = agccAssociada($this->b98, (int) $this->a98->id, (int) $this->editor98->id);
-    $g = app(PortalAssociadaService::class)->emitir($assoc);
-    $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $g = app(LinkDoAppDaAssociada::class)->emitir($assoc);
+    $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
     $props = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
         ->get('/associacoes/m/'.$g['token'])->assertOk()->json('props');
     expect($props['assembleia'])->toBeNull()->and($props['mensalidade']['situacao'])->toBe('sem_mensalidade');

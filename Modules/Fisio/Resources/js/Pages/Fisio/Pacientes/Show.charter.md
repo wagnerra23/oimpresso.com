@@ -2,7 +2,7 @@
 id: modules-fisio-pages-fisio-pacientes-show-charter
 page: /fisio/pacientes/{id}
 component: Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show.tsx
-related_prototype: "n/a (o canvas Prescreve Pro não desenha o editor de programa; herda o padrão Cockpit)"
+related_prototype: prototipo-ui/cowork/Wagner/prototipos/fisio/Evolucao.dc.html
 owner: wagner
 status: draft
 last_validated: "2026-12-01"

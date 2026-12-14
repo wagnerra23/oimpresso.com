@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista é onde se confere perda e quebra; se ela mistura empresa ou não filtra, o inventário é conferido errado.
 owner: wagner
-last_run: "2026-10-13"
+last_run: "2026-12-06"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -36,6 +36,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Teste:** `MovimentacoesTelasContratoTest` — `UC-AJIDX-03 [T0] o Ver da lista de ajustes devolve o detalhe em JSON, só do próprio business`.
 - **Regressão que defende:** o botão fazia `router.visit` e o `show()` devolvia o fragmento de modal da tela Blade, que não é resposta Inertia (achado 2026-10-13, depois do cutover #9096). E id de outro business caía em 500 em vez de 404.
 - **Status: ⬜**
+
+## UC-AJIDX-04 · Filtro ligado tem saída visível; "/" leva à busca `[should]`
+- **Persona:** quem confere ajustes do dia e precisa voltar à lista inteira sem caçar cada filtro.
+- **Aceite:** Dado um filtro ligado (filial, datas ou busca) · Quando a lista aparece · Então há o botão "Limpar filtros" na barra (e no estado vazio), que zera os filtros do servidor num só pedido e limpa a busca local; sem filtro ligado o botão não aparece. Teclar "/" fora de um campo põe o foco na busca; dentro de um campo a tecla é digitada.
+- **Fonte:** padrão PT-01 Lista (filtros encontráveis, estado vazio com saída) + atalho do protótipo de Estoque (`aria-label="Buscar na lista"`, `estoque-page.jsx`).
+- **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-AJIDX-04 · …')`.
+- **Status: 🧪**
 
 ## Backlog
 - [BACKLOG] O filtro de filial/período não volta a página: `index()` testa `request()->ajax()` antes de `X-Inertia`, e o Inertia 3.6.1 manda `X-Requested-With` em toda visita XHR — o `router.get(..., { only: ['rows','filters'] })` recebe o JSON do DataTables. Achado por leitura em 2026-10-06; conserto é só de leitura, fora desta thread. **Consertado em 2026-10-09** no cutover pelo menu · thread 04: a decisão React/Blade passou pra antes do ramo `ajax()`; a visita Inertia com `X-Requested-With` recebe a Page (`tests/Feature/CutoverMenu/EstoqueSemXInertiaTest.php`). Vira UC quando um caso citar o filtro.

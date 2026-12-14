@@ -72,11 +72,15 @@ interface NfeProps {
   counts: Counts;
   sefazCodes: SefazCodesMap;
   rows?: RowsPayload;
+  // Onda E · `?nota={id}` (destino do cartão "nota rejeitada" do gerente): a linha daquela nota,
+  // lida no servidor com o filtro da empresa. Null quando não existe nesta empresa.
+  notaFoco?: NotaRow | null;
 }
 
-export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows }: NfeProps) {
+export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows, notaFoco = null }: NfeProps) {
   const [filters, setFilters] = useState<Filters>(initialFilters);
-  const [opened, setOpened] = useState<NotaRow | null>(null);
+  // A gaveta já abre na nota pedida pelo link; fechar segue normal.
+  const [opened, setOpened] = useState<NotaRow | null>(notaFoco);
   const [cursor, setCursor] = useState(0);
   const [inutOpen, setInutOpen] = useState(false);
   // Seleção e lote (backend dos UC-FCKP-22..24): o mesmo backend e a mesma confirmação do Painel.
@@ -176,9 +180,8 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
         ]}
         actions={
           <>
-            <Button variant="cowork-ghost" disabled title="PR seguinte">
-              Importar XML
-            </Button>
+            {/* Saiu o "Importar XML" desabilitado com a dica "PR seguinte" (auditoria 2026-12-11 B1):
+                botão morto. A nota de fornecedor chega sozinha em Manifestação; a de entrada é lançada em Compras. */}
             {/* Tom "warn" não existe como variante do Button, e NÃO uso `cowork-ghost`
                 + utilitária de cor: `.cw-btn-*` mora unlayered e VENCE a Tailwind, que é
                 layered (armadilha documentada em cowork-fields.css:168-176). Por isso

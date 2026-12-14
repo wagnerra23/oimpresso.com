@@ -11,10 +11,10 @@
 // crítica em prod biz=1 (10k+ msgs/dia).
 
 import { router, Deferred } from '@inertiajs/react';
-import { Loader2 } from 'lucide-react';
+import { BarChart3, Loader2 } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Card } from '@/Components/ui/card';
@@ -139,10 +139,10 @@ export default function MetricasIndex({
     <AppShellV2 title="Métricas de atendimento">
       <div className="space-y-6">
         <PageHeader
-          icon="bar-chart-3"
+          leading={<BarChart3 className="h-5 w-5 text-primary" aria-hidden="true" />}
           title="Métricas de atendimento"
-          description={`Período: ${formatDate(startDate)} → ${formatDate(endDate)} (${range} dias)`}
-          action={
+          subtitle={`Período: ${formatDate(startDate)} → ${formatDate(endDate)} (${range} dias)`}
+          actions={
             <div className="flex gap-2" role="group" aria-label="Filtro de período">
               {allowedRanges.map((r) => (
                 <Button
@@ -150,6 +150,7 @@ export default function MetricasIndex({
                   type="button"
                   variant={r === range ? 'default' : 'outline'}
                   size="sm"
+                  aria-pressed={r === range}
                   onClick={() => setRange(r)}
                 >
                   Últimos {r} dias
@@ -216,7 +217,7 @@ export default function MetricasIndex({
                 value={formatReais(totals.total_cost_centavos)}
                 icon="dollar-sign"
                 tone="default"
-                description="Soma de cost_centavos no período"
+                description="Soma do custo das mensagens no período"
               />
             </div>
           )}
@@ -229,16 +230,16 @@ export default function MetricasIndex({
                 Volume de mensagens por dia
               </h2>
               <p className="text-sm text-muted-foreground">
-                Linha azul = entrada · Linha verde = saída
+                Passe o mouse num ponto para ver o número do dia.
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-sm bg-blue-500" />
+                <span className="inline-block h-3 w-3 rounded-sm bg-info" aria-hidden />
                 Entrada
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="inline-block h-3 w-3 rounded-sm bg-emerald-500" />
+                <span className="inline-block h-3 w-3 rounded-sm bg-success" aria-hidden />
                 Saída
               </span>
             </div>
@@ -248,7 +249,7 @@ export default function MetricasIndex({
             <EmptyState
               icon="bar-chart-3"
               title="Sem dados no período"
-              description="Aguardando snapshot diário do cron whatsapp:metrics-aggregate (02:30 BRT)."
+              description="Os números são consolidados toda madrugada (02:30). Se o atendimento começou hoje, volte amanhã ou escolha um período maior."
             />
           ) : (
             <div className="w-full overflow-x-auto">
@@ -256,7 +257,7 @@ export default function MetricasIndex({
                 viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                 className="w-full h-auto min-w-[600px]"
                 role="img"
-                aria-label="Gráfico de mensagens por dia"
+                aria-label={`Gráfico de mensagens por dia: ${series.reduce((a, s) => a + s.inbound, 0).toLocaleString('pt-BR')} de entrada e ${series.reduce((a, s) => a + s.outbound, 0).toLocaleString('pt-BR')} de saída no período. A tabela com os números de cada dia está logo abaixo.`}
               >
                 {/* Grid lines horizontais */}
                 {[0, 0.25, 0.5, 0.75, 1].map((frac) => (
@@ -290,16 +291,34 @@ export default function MetricasIndex({
                 {/* Linhas inbound + outbound */}
                 <polyline
                   fill="none"
-                  stroke="#3b82f6"
+                  stroke="var(--color-info)"
                   strokeWidth="2"
                   points={pointsFor('inbound')}
                 />
                 <polyline
                   fill="none"
-                  stroke="#10b981"
+                  stroke="var(--color-success)"
                   strokeWidth="2"
                   points={pointsFor('outbound')}
                 />
+
+                {/* Pontos por dia com o valor no hover (title nativo do SVG). */}
+                {series.map((s, i) => {
+                  const x = padX + i * stepX;
+                  const yIn = padY + innerH - (s.inbound / chartMax) * innerH;
+                  const yOut = padY + innerH - (s.outbound / chartMax) * innerH;
+                  const dia = formatDate(s.date);
+                  return (
+                    <g key={s.date}>
+                      <circle cx={x} cy={yIn} r={series.length > 45 ? 2 : 3.5} fill="var(--color-info)">
+                        <title>{`${dia} · entrada: ${s.inbound.toLocaleString('pt-BR')}`}</title>
+                      </circle>
+                      <circle cx={x} cy={yOut} r={series.length > 45 ? 2 : 3.5} fill="var(--color-success)">
+                        <title>{`${dia} · saída: ${s.outbound.toLocaleString('pt-BR')}`}</title>
+                      </circle>
+                    </g>
+                  );
+                })}
 
                 {/* X-axis labels — primeiro, meio e último */}
                 {series.length > 0 && (
@@ -338,6 +357,31 @@ export default function MetricasIndex({
                   </>
                 )}
               </svg>
+              <details className="mt-3 text-sm">
+                <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                  Ver os números de cada dia
+                </summary>
+                <div className="mt-2 max-h-64 overflow-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-left text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                        <th className="py-1.5 pr-4">Dia</th>
+                        <th className="py-1.5 pr-4 text-right">Entrada</th>
+                        <th className="py-1.5 text-right">Saída</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {series.map((s) => (
+                        <tr key={s.date} className="border-b border-border/50">
+                          <td className="py-1.5 pr-4">{formatDate(s.date)}</td>
+                          <td className="py-1.5 pr-4 text-right tabular-nums">{s.inbound.toLocaleString('pt-BR')}</td>
+                          <td className="py-1.5 text-right tabular-nums">{s.outbound.toLocaleString('pt-BR')}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
             </div>
           )}
         </Card>
@@ -347,7 +391,7 @@ export default function MetricasIndex({
         <Card className="p-6">
           <div className="mb-4">
             <h2 className="text-base font-semibold tracking-tight">
-              Breakdown por canal
+              Por canal
             </h2>
             <p className="text-sm text-muted-foreground">
               Soma do período por canal · ordem decrescente de mensagens entrada
@@ -375,7 +419,7 @@ export default function MetricasIndex({
             <EmptyState
               icon="message-circle-off"
               title="Sem dados de canais no período"
-              description="Métricas per-canal aparecem aqui após o cron 02:30 BRT processar."
+              description="Os números por canal aparecem depois da consolidação da madrugada (02:30)."
             />
           ) : (
             <div className="overflow-x-auto">

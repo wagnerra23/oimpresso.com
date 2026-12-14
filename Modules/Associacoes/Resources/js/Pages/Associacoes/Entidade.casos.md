@@ -5,7 +5,7 @@ irmaos: Entidade.charter.md (lei) · Entidade.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado interno de uma entidade aberto a quem não é superadmin; empresa criada duas vezes; prazo do MROSC prometido antes da hora.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-06"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest (MySQL) rodar EntidadesDaPlataformaContratoTest, PrioridadeDaEntidadeTest e CompletarDossiesContratoTest."
 related_us: [US-ASSOC-030]
 ---

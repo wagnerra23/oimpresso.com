@@ -66,7 +66,8 @@ describe('Vendas · barra de abas do módulo', () => {
 
   it('cada tela do módulo mostra a barra com a sua própria aba ativa', () => {
     for (const [chave, arquivo] of Object.entries(TELAS)) {
-      expect(ler(arquivo), arquivo).toContain(`<AbasVendas ativa="${chave}" />`);
+      // `linhaInferior`: lista de vendas e Caixa do dia, onde a barra fica fora do `PageHeader`.
+      expect(ler(arquivo), arquivo).toMatch(new RegExp(`<AbasVendas ativa="${chave}"( linhaInferior)? />`));
     }
   });
 

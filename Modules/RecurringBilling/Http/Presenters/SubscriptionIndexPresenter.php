@@ -131,8 +131,10 @@ class SubscriptionIndexPresenter
         $tomorrow = $now->copy()->addDay()->toDateString();
         $nextCharges = $active->filter(fn ($s) => optional($s->next_due_date)->toDateString() === $tomorrow);
 
-        $failed = $subs->filter(fn ($s) => self::deriveVisualStatus($s) === 'falhou')->count();
-        $retrying = $subs->filter(fn ($s) => self::deriveVisualStatus($s) === 'retentando')->count();
+        // Uma passada só por deriveVisualStatus (ela consulta tentativas por assinatura).
+        $statusCounts = self::statusCounts($subs);
+        $failed = $statusCounts['falhou'];
+        $retrying = $statusCounts['retentando'];
 
         return [
             'mrr'               => round($mrr, 2),
@@ -147,7 +149,24 @@ class SubscriptionIndexPresenter
             'active_count'      => $active->count(),
             'paused_count'      => $subs->where('status', 'paused')->count(),
             'total_ltv'         => round($subs->sum('total_revenue_cached'), 2),
+            // Filtro em linha (2026-12-10 [W]): contagem por status visual pros chips —
+            // sobre a carteira inteira (igual ao rótulo, não muda ao filtrar).
+            'status_counts'     => $statusCounts,
         ];
+    }
+
+    /**
+     * @param  Collection<int, Subscription>  $subs
+     * @return array{em_dia:int, retentando:int, falhou:int, pausada:int, cancelada:int}
+     */
+    public static function statusCounts(Collection $subs): array
+    {
+        $counts = ['em_dia' => 0, 'retentando' => 0, 'falhou' => 0, 'pausada' => 0, 'cancelada' => 0];
+        foreach ($subs as $s) {
+            $counts[self::deriveVisualStatus($s)]++;
+        }
+
+        return $counts;
     }
 
     public static function deriveVisualStatus(Subscription $sub): string

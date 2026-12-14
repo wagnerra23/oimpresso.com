@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — isolamento por business, filtro por status e troca rápida de status não mudam quando o visual do protótipo for aplicado.
 owner: wagner
-last_run: "2026-09-23"
+last_run: "2026-12-12"
 ---
 
 # Casos de Uso & Aceite — Essentials/Todo/Index

@@ -15,6 +15,7 @@ use Modules\ComunicacaoVisual\Entities\OsItem;
  * Aprovar o orçamento: marca `aprovado` e cria a OS (`comvis_os`, etapa `arte`) com
  *  - um item por item do orçamento, com descrição, material, largura, altura, quantidade, área;
  *  - os arquivos anexados ao orçamento (`media` do core), apontando para o mesmo arquivo;
+ *  - `data_prazo` = prazo de entrega prometido ao cliente no orçamento (CR-EXT-08), ou nulo;
  *  - `valor_total` = `total` do orçamento. Nenhum preço é recalculado e o orçamento não muda de
  *    valor (regra mestre de valor, proibicoes.md): só o `status` dele é gravado.
  *
@@ -64,6 +65,8 @@ final class OrcamentoViraOs
                 'numero'       => $this->proximoNumero($businessId),
                 'status_etapa' => 'arte',
                 'data_inicio'  => now()->toDateString(),
+                // CR-EXT-08: o prazo prometido ao cliente no orçamento é o prazo da OS.
+                'data_prazo'   => $orc->data_prazo,
                 'vendedor_id'  => $orc->vendedor_id,
                 'valor_total'  => $orc->total,
                 'observacoes'  => $orc->observacoes,

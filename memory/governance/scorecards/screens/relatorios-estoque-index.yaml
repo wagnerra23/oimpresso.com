@@ -1,0 +1,44 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Relatorios → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Relatorios/Estoque/Index
+path: resources/js/Pages/Relatorios/Estoque/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: dono e gerente que conferem o período (relatório de leitura)
+nota: 77
+nivel: "Advanced"
+baseline_anterior: 77   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Tabela da família Relatórios com PageHeader, filtros que aplicam na hora, legenda só para leitor de tela, estado vazio e Paginacao do DS. Estoque por produto e local com até 13 colunas e linha de alerta só por cor. Gaps com backend/prop: sim (marcados exige backend/prop)."
+dimensoes: { density: 82, discoverability: 74, speed_to_task: 70, error_recovery: 70, cognitive_load: 74, aesthetic_usability: 78, affordance: 72, brand_confidence: 76, mobile_fit: 66, a11y_wcag: 76, i18n_ptbr: 92, performance_perceived: 76, information_hierarchy: 78, microcopy: 86, internal_consistency: 80, preflight_conformance: 86 }
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Bling (busca por nome ou SKU no topo do relatório de estoque)"
+    fix: "Sem busca por nome ou SKU: achar um produto exige paginar. Campo de busca enviando q ao servidor (exige backend)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "A11y-WCAG"
+    best_of_class: "GitHub Primer (estado com ícone e texto, nunca só cor)"
+    fix: "Produto abaixo do alerta é marcado só pelo fundo vermelho da linha. Acrescentar selo com texto (abaixo do mínimo) e legenda."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Mobile-fit"
+    best_of_class: "Notion (escolher colunas visíveis e fixar a primeira)"
+    fix: "Tabela larga demais para 1280: rola na horizontal e a coluna do produto some. Fixar a primeira coluna e permitir esconder colunas."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information-hierarchy"
+    best_of_class: "Tiny (valor total do estoque em destaque)"
+    fix: "Sem total do valor em estoque nem do lucro potencial. Mostrar os totais do recorte prontos do servidor (exige backend; é exibição de valor)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Performance-perceived"
+    best_of_class: "Linear (barra de progresso no topo + tabela esmaecida durante a troca)"
+    fix: "Filtro e página navegam sem sinal de carregando: a tabela antiga fica na tela até o servidor responder. Usar onStart/onFinish do router para aria-busy e opacidade na tabela."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

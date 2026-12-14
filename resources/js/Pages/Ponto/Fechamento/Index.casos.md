@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · ADR 0413 (contrato)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: fechar competência é irreversível por lei — o contrato defende o que NÃO pode acontecer.
 owner: wagner
-last_run: "2026-09-28"
+last_run: "2026-12-12"
 ---
 
 # Casos de Uso & Aceite — Fechamento da competência
@@ -76,3 +76,5 @@ last_run: "2026-09-28"
 
 ## Trilha do tempo
 - 2026-09-25 · [CL] criado na thread 04 (PR 5), UC derivados da ADR 0413. UC-PTF-07 no PR 6 (rota GET).
+
+- 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.

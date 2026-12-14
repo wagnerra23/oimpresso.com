@@ -48,4 +48,22 @@ class CarteirinhaController extends Controller
 
         return back()->with('success', 'Etapa da carteirinha atualizada: '.PedidoDeCarteirinha::ETAPAS[(int) $dados['etapa']]['titulo'].'.');
     }
+
+    /** "Lançado no Argus" na etapa da emissão (US-ASSOC-010): marca feito pela pessoa da associação. */
+    public function argus(Request $request, int $id): RedirectResponse
+    {
+        $u = $request->user();
+        abort_unless($u?->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $u?->can('superadmin'), 403);
+        $biz = (int) $request->session()->get('user.business_id');
+        $query = Associada::query()->where('assoc_associadas.business_id', $biz);
+        $this->acesso->restringir($query, $u);
+        /** @var Associada $associada */
+        $associada = $query->findOrFail($id);
+
+        if (! $this->pedidos->marcarArgus($biz, (int) $associada->id, (int) $u->id)) {
+            return back()->withErrors(['argus' => 'Marque o lançamento no Argus só quando o pedido estiver na etapa da emissão da carteirinha.']);
+        }
+
+        return back()->with('success', 'Marcado: lançado no Argus.');
+    }
 }

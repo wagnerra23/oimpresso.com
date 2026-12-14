@@ -2,11 +2,14 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Juridico\Http\Controllers\AutorizacoesController;
+use Modules\Juridico\Http\Controllers\CalculoController;
 use Modules\Juridico\Http\Controllers\CasosController;
 use Modules\Juridico\Http\Controllers\CnisController;
 use Modules\Juridico\Http\Controllers\DocumentosController;
 use Modules\Juridico\Http\Controllers\InstallController;
+use Modules\Juridico\Http\Controllers\PortalAssociadoController;
 use Modules\Juridico\Http\Controllers\PrazosController;
+use Modules\Juridico\Http\Controllers\RelatorioController;
 use Modules\Juridico\Http\Middleware\JuridicoLiberado;
 
 /*
@@ -40,6 +43,8 @@ Route::middleware([...$base, JuridicoLiberado::class.':advogado'])
 
         Route::post('casos/{id}/cnis', [CnisController::class, 'importar'])->whereNumber('id')->name('casos.cnis');
         Route::get('casos/{id}/exportar/{destino}', [CnisController::class, 'exportar'])->whereNumber('id')->whereIn('destino', ['calculo_juridico', 'previdenciarista'])->name('casos.exportar');
+        // US-JURIDICO-009 · cálculo previdenciário próprio (flag juridico.calculo.ligado; desligada por padrão).
+        Route::get('casos/{id}/calculo', [CalculoController::class, 'show'])->whereNumber('id')->name('casos.calculo');
 
         Route::post('casos/{id}/documentos', [DocumentosController::class, 'gerar'])->whereNumber('id')->name('casos.documentos.store');
         Route::get('casos/{id}/documentos/{doc}/texto', [DocumentosController::class, 'texto'])->whereNumber(['id', 'doc'])->name('casos.documentos.texto');
@@ -60,4 +65,31 @@ Route::middleware([...$base, JuridicoLiberado::class.':autorizar'])
         Route::get('/', [AutorizacoesController::class, 'index'])->name('index');
         Route::post('/', [AutorizacoesController::class, 'store'])->name('store');
         Route::post('{id}/revogar', [AutorizacoesController::class, 'revogar'])->whereNumber('id')->name('revogar');
+    });
+
+/*
+ * Relatório para a associação (US-JURIDICO-008): só contagens. Mesmo portão das autorizações (a equipe da
+ * associação), nunca o do advogado.
+ */
+Route::middleware([...$base, JuridicoLiberado::class.':autorizar'])
+    ->prefix('juridico/relatorio')
+    ->name('juridico.relatorio.')
+    ->group(function () {
+        Route::get('/', [RelatorioController::class, 'index'])->name('index');
+    });
+
+/*
+ * "Meu advogado" no app do paciente (US-JURIDICO-011 e US-JURIDICO-007): pública, como as outras telas do app
+ * (/fisio/p/{token}). Sem auth e sem SetSessionData; o business vem assinado no token e os portões (PIN, pacotes,
+ * plano aberto) são os do PortalDoAssociado. Throttle por IP como o do app.
+ */
+Route::middleware(['web', 'throttle:60,1'])
+    ->prefix('juridico/p/{token}')
+    ->name('juridico.portal.')
+    ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
+    ->group(function () {
+        Route::get('/', [PortalAssociadoController::class, 'show'])->name('show');
+        Route::post('autorizacoes', [PortalAssociadoController::class, 'autorizar'])->name('autorizar');
+        Route::post('autorizacoes/{id}/revogar', [PortalAssociadoController::class, 'revogar'])->whereNumber('id')->name('revogar');
+        Route::post('autorizacoes/{id}/aviso', [PortalAssociadoController::class, 'aviso'])->whereNumber('id')->name('aviso');
     });

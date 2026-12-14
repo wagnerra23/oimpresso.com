@@ -1,0 +1,308 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ComunicacaoVisual\Services;
+
+use App\Business;
+use App\BusinessLocation;
+use App\Contact;
+use App\InvoiceScheme;
+use App\Product;
+use App\Utils\ContactUtil;
+use App\Utils\TransactionUtil;
+use App\Variation;
+use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\Orcamento;
+use Modules\ComunicacaoVisual\Entities\OrcamentoItem;
+use Modules\ComunicacaoVisual\Entities\Os;
+use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
+
+/**
+ * OS de comunicação visual concluída → UMA venda do core (B1 da auditoria de uso, 2026-12-06).
+ *
+ * Desenho aprovado pelo [W]: uma venda (`transactions`, type=sell, status=final) com as linhas
+ * separadas em dois produtos que a empresa cadastra no core, achados pelo SKU da config:
+ *   - MATERIAL (`sku_material`): uma linha por peça do orçamento = subtotal da peça + acabamentos
+ *     dela; e uma linha "Adicionais" com o `extras` positivo. Sai na NF-e (ICMS).
+ *   - SERVIÇO  (`sku_servico`):  uma linha "Instalação" com o `custo_instalacao`. Sai na NFS-e (ISS).
+ *   - `custo_entrega` vira o frete da venda (`shipping_charges`), que a separação da NF-e/NFS-e já
+ *     manda inteiro para a NF-e (SeparacaoNotasDaVenda, regra [W] 2026-10-21).
+ *   - `desconto` (e `extras` negativo) vira o desconto fixo da venda.
+ * Quem separa a venda em NF-e + NFS-e é o NfeBrasil (SeparacaoNotasDaVenda); quem cria o título a
+ * receber é o Financeiro (TransactionObserver). Nada disso é reimplementado aqui.
+ *
+ * REGRA MESTRE de valor (proibicoes.md): NENHUM preço é recalculado. As linhas copiam os valores já
+ * gravados no orçamento aceito; o `final_total` da venda É o `total` do orçamento, lido do banco. A
+ * soma em centavos (linhas + frete − desconto) tem de bater com esse total, ou a venda não nasce.
+ * Uma linha por produto, quantidade 1: o núcleo não aceita dois itens do mesmo produto numa venda
+ * (UNIQUE `uk_tsl_dup_prevent` = transaction_id + product_id + variation_id). Então as peças e os
+ * adicionais somam numa linha de material, e a nota da linha lista cada peça com o seu valor; a
+ * instalação é a linha de serviço. Dividir por m² arredondaria centavo, por isso quantidade 1.
+ *
+ * Estoque: não mexe. Produto com controle de estoque é recusado (a baixa de material da CV é outra
+ * conversa, com dupla prova própria).
+ *
+ * Tributação: só classifica a linha (material × serviço). TODO(contador · US-COMVIS-006): natureza
+ * fiscal dos dois produtos, item da LC 116, CFOP, CST e alíquota do CNAE 1813. Este serviço só chama
+ * `NaturezaFiscalService::marcarPendente`, que nunca decide e nunca desfaz decisão (D-NATUREZA).
+ *
+ * Idempotente: trava a OS (`lockForUpdate`); OS com `transaction_id` devolve a mesma venda.
+ * Tier 0 (ADR 0093): toda leitura tem `business_id` explícito; nada de outra empresa entra.
+ */
+final class OsViraVenda
+{
+    public const SOURCE = 'comunicacao_visual';
+
+    public function __construct(
+        private readonly TransactionUtil $transactionUtil,
+        private readonly ContactUtil $contactUtil,
+    ) {}
+
+    /**
+     * @return array{0: int, 1: bool} id da venda e se ela foi criada agora
+     *
+     * @throws \DomainException motivo de não faturar (flag desligada, OS não concluída, cadastro faltando, total não bate)
+     */
+    public function faturar(int $businessId, int $osId, ?int $userId = null): array
+    {
+        if (! (bool) config('comunicacao-visual.faturamento.ligado')) {
+            throw new \DomainException('Faturamento da Comunicação Visual desligado.');
+        }
+
+        return DB::transaction(function () use ($businessId, $osId, $userId) {
+            $os = Os::query()->where('business_id', $businessId)->whereKey($osId)->lockForUpdate()->firstOrFail();
+            if ($os->transaction_id !== null) {
+                return [(int) $os->transaction_id, false];
+            }
+            if ($os->status_etapa !== 'concluida') {
+                throw new \DomainException("OS {$os->numero} ainda não está concluída.");
+            }
+            if ($os->orcamento_id === null) {
+                throw new \DomainException("OS {$os->numero} não tem orçamento aceito: não há valor para faturar.");
+            }
+
+            $orc = Orcamento::query()->where('business_id', $businessId)->whereKey($os->orcamento_id)->firstOrFail();
+            if ($orc->status !== 'aprovado') {
+                throw new \DomainException("Orçamento {$orc->numero} não está aprovado.");
+            }
+            $itens = OrcamentoItem::query()->where('business_id', $businessId)
+                ->where('orcamento_id', $orc->id)->orderBy('ordem')->orderBy('id')->get();
+
+            $plano = self::montar(
+                $itens->map(fn (OrcamentoItem $i) => [
+                    'descricao' => (string) $i->descricao,
+                    'largura_m' => $i->largura_m, 'altura_m' => $i->altura_m,
+                    'quantidade' => (int) $i->quantidade, 'area_m2' => $i->area_m2,
+                    'subtotal' => (string) $i->subtotal, 'valor_acabamentos' => (string) ($i->valor_acabamentos ?? 0),
+                ])->all(),
+                [
+                    'extras' => (string) $orc->extras, 'custo_instalacao' => (string) $orc->custo_instalacao,
+                    'custo_entrega' => (string) $orc->custo_entrega, 'desconto' => (string) $orc->desconto,
+                    'total' => (string) $orc->total,
+                ],
+            );
+
+            $material = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_material'));
+            $servico = $this->produto($businessId, (string) config('comunicacao-visual.faturamento.sku_servico'));
+
+            $local = $this->localQueNumera($businessId);
+            $cliente = $this->cliente($businessId, $orc->contato_id);
+            $business = Business::query()->findOrFail($businessId);
+            $autor = $userId ?? (int) $business->owner_id;
+
+            $linhas = array_map(fn (array $l) => [
+                'product_id' => $l['natureza'] === 'servico' ? $servico['product_id'] : $material['product_id'],
+                'variation_id' => $l['natureza'] === 'servico' ? $servico['variation_id'] : $material['variation_id'],
+                'quantity' => 1,
+                'unit_price' => $l['valor'],
+                'unit_price_inc_tax' => $l['valor'],
+                'item_tax' => 0,
+                'tax_id' => null,
+                'sell_line_note' => $l['nota'],
+            ], $plano['linhas']);
+
+            $venda = $this->transactionUtil->createSellTransaction($businessId, [
+                'location_id' => (int) $local->id,
+                'status' => 'final',
+                'contact_id' => (int) $cliente->id,
+                'transaction_date' => now()->format('Y-m-d H:i:s'),
+                'final_total' => $plano['final_total'],
+                'discount_type' => 'fixed',
+                'discount_amount' => $plano['desconto'],
+                'shipping_charges' => $plano['frete'],
+                'source' => self::SOURCE,
+                'staff_note' => "OS {$os->numero} · orçamento {$orc->numero}",
+                'is_direct_sale' => 1,
+            ], ['total_before_tax' => $plano['soma_linhas'], 'tax' => 0], $autor, false);
+
+            $this->transactionUtil->createOrUpdateSellLines($venda, $linhas, (int) $local->id, false, null, [], false);
+            // Sem pagamento lançado: o próprio núcleo deixa a venda "a receber" e o Financeiro cria o título.
+            $this->transactionUtil->updatePaymentStatus($venda->id, $venda->final_total);
+
+            // Só aponta o caso para o contador; nunca decide nem desfaz decisão (D-NATUREZA).
+            if (NaturezaFiscalService::disponivel()) {
+                $natureza = app(NaturezaFiscalService::class);
+                $natureza->marcarPendente($businessId, $material['product_id']);
+                $natureza->marcarPendente($businessId, $servico['product_id']);
+            }
+
+            $os->forceFill(['transaction_id' => (int) $venda->id])->save();
+
+            return [(int) $venda->id, true];
+        });
+    }
+
+    /**
+     * O plano da venda a partir do orçamento aceito, sem banco. Tudo em centavos inteiros.
+     * `pecas` é o detalhe de cada parcela; `linhas` agrupa as parcelas por natureza (uma por produto).
+     *
+     * @param  list<array{descricao:string,largura_m:mixed,altura_m:mixed,quantidade:int,area_m2:mixed,subtotal:string,valor_acabamentos:string}>  $itens
+     * @param  array{extras:string,custo_instalacao:string,custo_entrega:string,desconto:string,total:string}  $cab
+     * @return array{pecas: list<array{natureza:string,valor:float,nota:string}>, linhas: list<array{natureza:string,valor:float,nota:string}>, soma_linhas: float, frete: float, desconto: float, final_total: float}
+     *
+     * @throws \DomainException a soma não bate com o total aceito
+     */
+    public static function montar(array $itens, array $cab): array
+    {
+        $linhas = [];
+        foreach ($itens as $i) {
+            $cent = self::centavos($i['subtotal']) + self::centavos($i['valor_acabamentos']);
+            if ($cent <= 0) {
+                continue;
+            }
+            $medida = ($i['largura_m'] !== null && $i['altura_m'] !== null)
+                ? sprintf(' · %s × %s m × %d (%s m²)', self::num($i['largura_m'], 3), self::num($i['altura_m'], 3), $i['quantidade'], self::num($i['area_m2'] ?? 0, 3))
+                : sprintf(' · %d un', $i['quantidade']);
+            $linhas[] = ['natureza' => 'mercadoria', 'cent' => $cent, 'nota' => $i['descricao'].$medida];
+        }
+
+        $extras = self::centavos($cab['extras']);
+        if ($extras > 0) {
+            $linhas[] = ['natureza' => 'mercadoria', 'cent' => $extras, 'nota' => 'Adicionais do orçamento'];
+        }
+        $instalacao = self::centavos($cab['custo_instalacao']);
+        if ($instalacao > 0) {
+            $linhas[] = ['natureza' => 'servico', 'cent' => $instalacao, 'nota' => 'Instalação'];
+        }
+        if ($linhas === []) {
+            throw new \DomainException('Orçamento sem valor a faturar.');
+        }
+
+        $frete = max(self::centavos($cab['custo_entrega']), 0);
+        $desconto = max(self::centavos($cab['desconto']), 0) + max(-$extras, 0);
+        $soma = (int) array_sum(array_column($linhas, 'cent'));
+        $total = self::centavos($cab['total']);
+
+        if ($soma + $frete - $desconto !== $total) {
+            throw new \DomainException(sprintf(
+                'Linhas (%s) + frete (%s) − desconto (%s) não batem com o total aceito do orçamento (%s). Venda não criada.',
+                self::num($soma / 100, 2), self::num($frete / 100, 2), self::num($desconto / 100, 2), self::num($total / 100, 2)
+            ));
+        }
+
+        $agrupadas = [];
+        foreach (['mercadoria', 'servico'] as $natureza) {
+            $doLado = array_values(array_filter($linhas, fn (array $l) => $l['natureza'] === $natureza));
+            if ($doLado === []) {
+                continue;
+            }
+            $agrupadas[] = [
+                'natureza' => $natureza,
+                'valor' => (float) (array_sum(array_column($doLado, 'cent')) / 100),
+                'nota' => implode("\n", array_map(fn (array $l) => $l['nota'].' = '.self::num($l['cent'] / 100, 2), $doLado)),
+            ];
+        }
+
+        return [
+            'pecas' => array_map(fn (array $l) => ['natureza' => $l['natureza'], 'valor' => (float) ($l['cent'] / 100), 'nota' => $l['nota']], $linhas),
+            'linhas' => $agrupadas,
+            'soma_linhas' => (float) ($soma / 100),
+            'frete' => (float) ($frete / 100),
+            'desconto' => (float) ($desconto / 100),
+            'final_total' => (float) ($total / 100),
+        ];
+    }
+
+    /** Valor decimal gravado (string "123.45") em centavos, sem passar por float. */
+    private static function centavos(mixed $v): int
+    {
+        $s = trim((string) ($v ?? '0'));
+        if ($s === '') {
+            return 0;
+        }
+        $neg = str_starts_with($s, '-');
+        $s = ltrim($s, '-+');
+        [$int, $dec] = array_pad(explode('.', $s, 2), 2, '');
+        $dec = substr(str_pad($dec, 3, '0'), 0, 3);
+        $c = ((int) $int) * 100 + intdiv((int) $dec, 10) + (((int) $dec) % 10 >= 5 ? 1 : 0);
+
+        return $neg ? -$c : $c;
+    }
+
+    private static function num(mixed $v, int $casas): string
+    {
+        return number_format((float) $v, $casas, ',', '.');
+    }
+
+    /** @return array{product_id:int, variation_id:int} */
+    private function produto(int $businessId, string $sku): array
+    {
+        $produto = $sku === '' ? null : Product::query()->where('business_id', $businessId)->where('sku', $sku)->first();
+        if ($produto === null) {
+            throw new \DomainException("Cadastre no core o produto de SKU {$sku} para faturar a Comunicação Visual.");
+        }
+        if ((int) $produto->enable_stock === 1) {
+            throw new \DomainException("O produto {$sku} controla estoque; a venda da CV não baixa estoque. Desligue o controle nesse produto.");
+        }
+        $variacao = Variation::query()->where('product_id', $produto->id)->orderBy('id')->value('id');
+        if ($variacao === null) {
+            throw new \DomainException("O produto {$sku} não tem variação.");
+        }
+
+        return ['product_id' => (int) $produto->id, 'variation_id' => (int) $variacao];
+    }
+
+    /**
+     * Primeiro local ativo da empresa que consegue numerar a venda.
+     *
+     * O núcleo numera a venda final pela série do local (`invoice_scheme_id`) ou, sem ela, pela série
+     * padrão da empresa (`TransactionUtil::getInvoiceScheme`); sem nenhuma das duas ele lê propriedade
+     * de nulo e a venda quebra no meio. Local sem série válida é pulado; nenhum local que numere = recusa.
+     */
+    private function localQueNumera(int $businessId): BusinessLocation
+    {
+        $temPadrao = InvoiceScheme::query()->where('business_id', $businessId)->where('is_default', 1)->exists();
+        $locais = BusinessLocation::query()->where('business_id', $businessId)
+            ->where('is_active', 1)->orderBy('id')->get(['id', 'invoice_scheme_id']);
+        foreach ($locais as $local) {
+            $serieDoLocal = (int) $local->invoice_scheme_id > 0
+                && InvoiceScheme::query()->where('business_id', $businessId)->whereKey($local->invoice_scheme_id)->exists();
+            if ($serieDoLocal || $temPadrao) {
+                return $local;
+            }
+        }
+
+        throw new \DomainException('Empresa sem local de venda ativo com numeração de venda (série) configurada.');
+    }
+
+    /** O cliente do orçamento, se for desta empresa; sem cliente, o consumidor final da empresa. */
+    private function cliente(int $businessId, ?int $contatoId): Contact
+    {
+        if ($contatoId !== null) {
+            $c = Contact::query()->where('business_id', $businessId)->whereKey($contatoId)
+                ->whereIn('type', ['customer', 'both'])->first();
+            if ($c === null) {
+                throw new \DomainException('O cliente do orçamento não é cliente desta empresa.');
+            }
+
+            return $c;
+        }
+        $walkIn = $this->contactUtil->getWalkInCustomer($businessId, false);
+        if ($walkIn === null) {
+            throw new \DomainException('Orçamento sem cliente e empresa sem consumidor final.');
+        }
+
+        return $walkIn;
+    }
+}

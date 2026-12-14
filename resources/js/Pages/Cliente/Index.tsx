@@ -92,6 +92,7 @@ import PlacasMainTab from './_drawer/PlacasMainTab';
 // Wave G — listagem turbinada (avatar HSL hash + Pills semânticos).
 import { Avatar as ClienteAvatar } from './_components/Avatar';
 import { ActiveChip } from './_components/ActiveChip';
+import { tipoDoRascunho } from './_drawer/tipo-do-rascunho';
 import { TipoPill, TagChip, FrescorPill, SaldoCell } from './_components/Pills';
 // PTDP Onda 2 — KPI strip clicável (5 cards-filtro · substitui 4 KpiCard estáticos).
 import {
@@ -698,7 +699,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
     setCreatingDraft(true);
     try {
       const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
-      const draftType = activeType === 'fornecedor' ? 'supplier' : 'customer';
+      const draftType = tipoDoRascunho(activeType);
       const r = await fetch('/cliente/draft', {
         method: 'POST',
         headers: {
@@ -707,7 +708,9 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
           'X-CSRF-TOKEN': csrf,
           'X-Requested-With': 'XMLHttpRequest',
         },
-        body: JSON.stringify({ type: draftType }),
+        // UC-CIDX-45 — `papel` faz o rascunho das abas Funcionários/Representantes/Outros
+        // nascer no papel da aba (o servidor ignora nas demais).
+        body: JSON.stringify({ type: draftType, papel: activeType }),
       });
       if (!r.ok) {
          
@@ -1003,7 +1006,14 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         {/* Wagner 2026-05-25: BLOCO 1 header padding canon Vendas (referência /sells):
             pt-6 px-6 pb-3.5 (24px topo+lateral · 14px rodapé). Bottom menor pra underline
             da tab ativa casar com border-bottom do card via -mb-px (pattern canon). */}
-        <div className="flex items-center gap-4 pt-6 px-6 pb-3.5 min-h-[60px]">
+        {/* Linha embaixo da faixa do título, acima das abas — a mesma da Fabricação
+            (`.mfg-root .os-page-h{border-bottom:1px solid var(--border)}`). No protótipo
+            (`clientes-page.jsx`) o título é o `PageHeader` do DS, que traz essa linha, e as abas
+            vêm logo depois. Até 2026-12-10 só existia a linha de baixo das abas ([F]). */}
+        <div
+          className="flex items-center gap-4 pt-6 px-6 pb-3.5 min-h-[60px] border-b"
+          style={{ borderBottomColor: 'var(--border)' }}
+        >
           {/* ZONA L · identidade */}
           <div className="flex-1 min-w-0">
             {/* H1 22px peso 600 — o do protótipo (`clientes-page.jsx`, cabeçalho `.os-page-h`),
@@ -1321,8 +1331,11 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
               pra evitar borders coladas.
               canon v3.9 (Wagner 2026-05-25 polish #5): `mt-0` — lista COLADA na
               linha separadora da toolbar (Wagner: "remova o espaço entre lista
-              e a linha, cole nela"). 0px gap · borders compartilham · cleaner. */}
-          <div className="rounded-[8px] border border-border bg-[var(--surface)] overflow-hidden" data-contract="tabela-linhas">
+              e a linha, cole nela"). 0px gap · borders compartilham · cleaner.
+              2026-12-04 (UI-0029, o protótipo manda na forma): volta a folga de 14px entre a linha da barra
+              de filtros e a tabela — o `padding-top` do `.os-table-wrap` do protótipo (medido no render local,
+              1440px: 14px). Colada, a moldura da tabela encostava na linha e no contador. */}
+          <div className="mt-[14px] rounded-[8px] border border-border bg-[var(--surface)] overflow-hidden" data-contract="tabela-linhas">
             <div className="overflow-x-auto">
               {/* Wave G — Tabela turbinada (paridade Cowork blueprint score 9,4/10).
                   Colunas: Avatar HSL · Cliente+sub · Tipo · Documento · Cidade/UF ·

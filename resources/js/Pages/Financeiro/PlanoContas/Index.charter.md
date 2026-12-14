@@ -34,7 +34,7 @@ Visão da estrutura contábil BR (plano de contas hierárquico, ~47 entries seed
 - Filtro por tipo (radiogroup client-side) + busca por código/nome (`useMemo` client-side).
 - Empty state com instrução de seed quando o business ainda não tem plano.
 - **Lanç. mês** e **Saldo mês** por conta (FIN-6b, decisão [W] 2026-09-23 — colunas do protótipo `TelaPContas`): LEITURA do movimento do mês corrente por competência, sem cancelados; saldo com sinal (receber +, pagar −); conta pai soma tudo abaixo dela. Prop deferida `movimento` (`DreService::movimentoMesPorConta`). Provas: `UC-FPC-05..07`.
-- Header canon `<PageHeader>` v3.8 + `FinanceiroSubNav` + primary "Novo título" → `/financeiro/unificado/novo` (FIN-6, 2026-09-23: igual ao protótipo e às outras telas do Financeiro; o primário anterior, "Nova conta", apontava para `/financeiro/plano-contas/create`, rota que não existe — 404 medido em prod).
+- Header canon `<PageHeader>` v3.8 + `FinanceiroAbas` (barra de abas em linha própria abaixo do título, via `below` do PageHeader; envolve o `FinanceiroSubNav`) + primary "Novo título" → `/financeiro/unificado/novo` (FIN-6, 2026-09-23: igual ao protótipo e às outras telas do Financeiro; o primário anterior, "Nova conta", apontava para `/financeiro/plano-contas/create`, rota que não existe — 404 medido em prod).
 
 ---
 

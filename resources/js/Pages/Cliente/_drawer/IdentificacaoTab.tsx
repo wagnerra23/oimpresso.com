@@ -23,6 +23,7 @@ import { Label } from '@/Components/ui/label';
 import { Grid, Inline } from '@/Components/layout';
 import { maskCPF, maskCNPJ, onlyDigits } from '@/Lib/br-mask';
 import { validateCPF, validateCNPJ } from '@/Lib/br-validate';
+import { ehCadastroNovo, lembrarTipo, lerTipoLembrado, tipoInicial } from './tipo-lembrado';
 
 export interface ContactInfo {
   id: number;
@@ -107,7 +108,7 @@ export default function IdentificacaoTab({
   disabled = false,
 }: IdentificacaoTabProps) {
   // ── State local (optimistic UI — atualiza ANTES do fetch) ────────────
-  const [tipo, setTipo] = useState<'PF' | 'PJ'>(contact.tipo ?? 'PJ');
+  const [tipo, setTipo] = useState<'PF' | 'PJ'>(() => tipoInicial(contact));
   const [nome, setNome] = useState<string>(contact.name ?? '');
   const [fantasia, setFantasia] = useState<string>(contact.fantasia ?? '');
   const [doc, setDoc] = useState<string>(contact.cpf_cnpj_masked ?? '');
@@ -133,7 +134,7 @@ export default function IdentificacaoTab({
 
   // Resincroniza quando muda de contato (drawer reabre com outro id)
   useEffect(() => {
-    setTipo(contact.tipo ?? 'PJ');
+    setTipo(tipoInicial(contact));
     setNome(contact.name ?? '');
     setFantasia(contact.fantasia ?? '');
     setDoc(contact.cpf_cnpj_masked ?? '');
@@ -248,6 +249,15 @@ export default function IdentificacaoTab({
     [performSave]
   );
 
+  // UC-CIDX-41 — cadastro novo aberto em PF pela memória: grava o tipo, como se a pessoa tivesse
+  // clicado. Sem isso o banco ficaria sem tipo e, ao reabrir, a gaveta voltaria em PJ com um CPF
+  // no campo de CNPJ. PJ não grava nada: é o mesmo padrão de sempre, sem chamada nova.
+  useEffect(() => {
+    if (disabled || !ehCadastroNovo(contact)) return;
+    if (lerTipoLembrado() === 'PF') performSave('tipo', 'PF', 'PJ');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contact.id]);
+
   // Flush ao desmontar (não perde último digit)
   useEffect(() => {
     return () => {
@@ -277,6 +287,7 @@ export default function IdentificacaoTab({
       const previous = tipo;
       if (previous === newTipo) return;
       setTipo(newTipo);
+      lembrarTipo(newTipo); // UC-CIDX-41 — próximo "Novo cliente" abre neste tipo
       // Tipo é mutação imediata (não tem "digitação")
       performSave('tipo', newTipo, previous);
     },

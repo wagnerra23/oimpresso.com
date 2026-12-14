@@ -85,7 +85,7 @@ beforeEach(function () {
 });
 
 // UC-BKP-07 — sem permissao, a tela nao existe
-test('as quatro rotas devolvem 403 sem a permissao backup', function () {
+test('UC-BKP-07 · as quatro rotas devolvem 403 sem a permissao backup', function () {
     $this->actingAs($this->semPermissao);
 
     $this->get('/backup')->assertForbidden();
@@ -104,13 +104,13 @@ dataset('nomes recusados', [
     'barra crua no nome' => 'sub/2026-08-19-03-00-04.zip',
 ]);
 
-test('download recusa nome fora do padrao e nao entrega arquivo vizinho', function (string $nome) {
+test('UC-BKP-06 · download recusa nome fora do padrao e nao entrega arquivo vizinho', function (string $nome) {
     $this->get('/backup/download/'.$nome)->assertNotFound();
 
     expect(Storage::disk('local')->get('vizinho.png'))->toBe('arquivo-de-outro-tenant');
 })->with('nomes recusados');
 
-test('delete recusa nome fora do padrao e nao apaga arquivo vizinho', function (string $nome) {
+test('UC-BKP-06 · delete recusa nome fora do padrao e nao apaga arquivo vizinho', function (string $nome) {
     $this->get('/backup/'.$nome.'/delete')->assertNotFound();
 
     expect(Storage::disk('local')->exists('vizinho.png'))->toBeTrue();
@@ -118,7 +118,7 @@ test('delete recusa nome fora do padrao e nao apaga arquivo vizinho', function (
 })->with('nomes recusados');
 
 // UC-BKP-05 — nao conseguir apagar o unico backup
-test('nao exclui quando e o unico backup do disco', function () {
+test('UC-BKP-05 · nao exclui quando e o unico backup do disco', function () {
     Storage::disk('local')->delete($this->pasta.'/2026-08-18-03-00-04.zip');
 
     $this->from('/backup')->get('/backup/2026-08-19-03-00-04.zip/delete')
@@ -144,7 +144,7 @@ test('download entrega o zip como attachment', function () {
     expect($r->headers->get('content-disposition'))->toContain('2026-08-19-03-00-04.zip');
 });
 
-test('em demo o download e bloqueado sem 500', function () {
+test('UC-BKP-10 · em demo o download e bloqueado sem 500', function () {
     config(['app.env' => 'demo']);
 
     $this->from('/backup')->get('/backup/download/2026-08-19-03-00-04.zip')

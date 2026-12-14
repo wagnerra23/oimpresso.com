@@ -8,6 +8,7 @@ status: draft
 last_validated: "2026-07-11"
 parent_module: Financeiro
 related_adrs: [114, 101, 93]
+related_us: [US-FIN-002, US-FIN-005]
 tier: C
 charter_version: 1
 ---
@@ -16,7 +17,7 @@ charter_version: 1
 
 > **Status:** draft criado em 2026-07-11 no lote de cobertura de charters. Wagner aprova **Non-Goals + Anti-hooks** ANTES de virar `status: live`.
 >
-> **Stub (não é capacidade viva de formulário):** o Controller declara explicitamente "Stub — formulário unificado ainda não implementado; oferece picker receber/pagar e redireciona". A Page é só um hub de 2 cards que linkam pra `/financeiro/contas-receber/novo` e `/financeiro/contas-pagar/novo`. Por isso `tier: C` e PT silencioso — NÃO há `useForm`/`<form>` (declarar PT-02 seria count-pump).
+> **Stub (não é capacidade viva de formulário):** o Controller declara explicitamente "Stub — formulário unificado ainda não implementado; oferece picker receber/pagar e redireciona". A Page é só um hub de 2 cards que linkam pra `/financeiro/unificado?novo=receber` e `/financeiro/unificado?novo=pagar`, que abrem a gaveta de criar da Visão unificada (UC-NOV-01; até 2026-12-10 apontavam para `/financeiro/contas-receber/novo` e `/financeiro/contas-pagar/novo`, removidas em #12185 e #12187). Por isso `tier: C` e PT silencioso — NÃO há `useForm`/`<form>` (declarar PT-02 seria count-pump).
 >
 > Backend: `Modules/Financeiro/Http/Controllers/UnificadoController@novo` (rota `financeiro.unificado.novo`, grupo `web/auth/language/timezone/AdminSidebarMenu`).
 
@@ -28,14 +29,14 @@ Ponto de entrada pra registrar um novo lançamento no Financeiro: o usuário esc
 ---
 
 ## Goals — Features (faz)
-- Mostra 2 cards de opção (receber/pagar) com ícone, título e descrição, cada um `<Link>` pra a rota de criação correspondente.
-- Header canon `PageHeader` (shared) + `FinanceiroSubNav` (active `unificado`).
+- Mostra 2 cards de opção (receber/pagar) com ícone, título e descrição, cada um `<Link>` pra `/financeiro/unificado?novo=receber|pagar`, que abre a gaveta de criar da Visão unificada no tipo escolhido (UC-NOV-01). _(Até 2026-12-10 linkavam `/contas-receber/novo` e `/contas-pagar/novo`, que deixaram de existir e davam 404.)_
+- Header canon `PageHeader` (shared) + `FinanceiroAbas` (active `unificado`; barra em linha própria, envolve o `FinanceiroSubNav`).
 
 ---
 
 ## Non-Goals — Features (NÃO faz)
 - ❌ NÃO altera cálculo, valor, saldo, baixa ou estoque — é só navegação; nenhum dado é escrito nesta tela.
-- ❌ NÃO tem formulário próprio nem submit — apenas encaminha pros formulários `/contas-receber/novo` e `/contas-pagar/novo`.
+- ❌ NÃO tem formulário próprio nem submit — apenas encaminha pra gaveta de criar da Visão unificada.
 - ❌ NÃO usa a prop `tipos?` (chega opcional do Controller mas não é renderizada) — inferência pendente Wagner.
 - ❌ NÃO cruza dados entre businesses — não faz query; a criação real (nas telas destino) escopa por `business_id` (session, nunca do payload — ADR 0093).
 

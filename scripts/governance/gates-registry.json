@@ -11,6 +11,14 @@
     }
   },
   "workflows": {
+    "uc-critico-guard.yml": {
+      "nome": "Casos críticos (aviso) — comentário no PR quando um caso [T0]/[V0]/[E0] é removido, perde a marca, muda o Aceite, ou perde/pula o teste que o cita. Autorização = rótulo uc-critico-W aplicado pela conta do [W] (o workflow confere quem aplicou).",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-01-31",
+      "anchor": "Decisão [W] 2026-12-11 (\"para mudar tem que pedir minha autorização\") + FP medido antes: 30 de 4.655 commits do main em 3 meses, nenhum acidental (memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md). Script scripts/governance/uc-critico-guard.mjs, teste de mordida com 9 cenários e 5 mutantes mortos.",
+      "promote_by_razao": "Required só por decisão [W] depois de algumas semanas de aviso (ADR 0275). Na promoção: tirar o paths: do workflow (required-always-run.mjs) e re-postar a branch protection só via gh api --input com arquivo UTF-8 sem BOM (o nome tem U+00B7 e acento)."
+    },
     "deadlink-gate.yml": {
       "nome": "deadlink-gate (ratchet · integridade referencial) — catraca de integridade referencial doc↔doc: links markdown internos mortos no corpo VIVO (memory/** menos história append-only + *.md da raiz). Ratchet POR ARQUIVO vs governance/deadlink-baseline.json (dívida grandfathered; reprova só quem PIORA). Case-sensitive sempre (paridade Linux). Require-safe (sem paths-filter, roda em todo PR). GENERALIZA o Check V do memory-health (warn num subconjunto front-facing) pro corpus vivo inteiro com mordida — Check V segue como sentinela do subconjunto; este é a catraca do todo.",
       "classe": "gate",
@@ -268,7 +276,7 @@
       "classe": "gate"
     },
     "e2e-gate.yml": {
-      "nome": "E2E Playwright (UCs críticos) — G-3",
+      "nome": "E2E Playwright (UCs críticos) — G-3 · + job advisory `Usabilidade por tarefa · catraca (advisory)`: compara a nota das 6 tarefas (e2e/usabilidade-tarefas) com o último valor de governance/usabilidade-historico.json e acusa queda > 0,25 com o motivo; push no main roda só as tarefas de usabilidade",
       "classe": "gate"
     },
     "eslint-gate.yml": {
@@ -712,6 +720,12 @@
       "terminal": "cron",
       "anchor": "ADR 0264 (G-7: Status do UC vem do veredito REAL do teste) · custo medido 2026-07-16: manifesto alimentado À MÃO fazia exec_backed_pct medir CADÊNCIA DE BOOKKEEPING, não qualidade — UC-F04/UC-F05 com Pest verde na lane required financeiro-pest valiam 0, e UC-S02 (vetor da venda inflada ×100k, fix #2279) idem; colheita real dos 7 JUnits: 15 → 25 UCs (10% → 17%)"
     },
+    "usabilidade-historico-publish.yml": {
+      "nome": "Usabilidade por tarefa — série histórica: colhe o artifact usabilidade-tarefas de TODOS os runs do e2e-gate no main (push + agendamento) ainda fora da série, aterrissa em governance/usabilidade-historico.json e regera a seção gerada do USABILIDADE-POR-TAREFA.md; auto-PR diário + auto-merge só sem queda > 0,25",
+      "classe": "automacao",
+      "terminal": "cron",
+      "anchor": "PR #12024 (teste de usabilidade por tarefa, 6 tarefas, nota 0–10) — [W] 2026-12-07 pediu a nota medida e acompanhada sem ninguém pedir. Custo medido: a nota só existia como tabela escrita à mão no doc a partir de UM run de PR; consertos de usabilidade entraram no main no mesmo dia (#12043, #12023, ícone de imprimir da T6) e nenhum número registrou o efeito. Script dono da régua: scripts/governance/usabilidade-historico.mjs (--selftest com fixture boa/ruim na lane governance-script-tests)."
+    },
     "negocio-vs-governanca-ratio.yml": {
       "nome": "Ratio negócio × governança (sentinela anti-atrofia) — mede o FLUXO de merges (first-parent, janela 4 semanas) classificado em NEGÓCIO (A+B) × GOVERNANÇA-META (C) × INFRA, e emite ::warning + summary quando governança domina. Cron semanal (seg 09h50 UTC). NÃO bloqueia: a ADR 0334 §5 rejeitou o teto rígido ≤35% (criminalizaria CAPEX legítimo) — é trend-alarm, aponta onde olhar.",
       "classe": "automacao",
@@ -794,6 +808,14 @@
       "promote_by": "2026-11-27",
       "anchor": "tests/Feature/Home/ nao rodava em lane NENHUMA — varredura contada 2026-08-27 sobre as 18 lanes *-pest.yml: git grep -l \"tests/Feature/Home\" -- .github/workflows devolveu VAZIO. Sem lane o teste nasce mudo: registro no phpunit.xml nao e execucao (sec.5 2026-08-02) e skip sai exit 0 (LC-13). Provado neste PR: 122 checks VERDES com os 9 casos novos do GradesDoPainelTest jamais executados, e o HomeIndexInertiaTest (6 casos, US-DASH-001) mudo desde que nasceu. Cobre o gate de dashboard.data, o gate por permissao E por setting de cada uma das 8 abas, a resolucao de aba vinda da query string, o isolamento Tier 0 (ADR 0093) da grade, a paridade com o endpoint legado e o guard dos 4 endpoints AJAX que o charter manda preservar intactos. MySQL e nao sqlite porque os casos autenticam usuario, montam permissao Spatie e batem em rota HTTP com sessao de negocio; a action pest-mysql-setup semeia mais de um tenant, sem o que o caso cross-tenant nao existe.",
       "promote_by_razao": "Nasce advisory (ADR 0275) porque a area nunca teve execucao conhecida — promocao so com mordida provada (ADR 0336). O conteudo tem peca Tier 0 (vazamento cross-tenant na grade) e e candidato natural a required assim que a lane acumular mordida; o flip e de [W]. Sem continue-on-error de proposito: advisory = nao bloqueia merge, nunca = nao pode ficar vermelha (lapide 2026-07-09)."
+    },
+    "textos-de-venda-promessas.yml": {
+      "nome": "Textos de venda · promessas provadas — roda usabilidade-historico.mjs --promessas no memory/requisitos/Cms/TEXTOS-DE-VENDA.md contra governance/usabilidade-historico.json: acusa promessa sem tarefa [Tn], tarefa fora da série, abaixo do piso 8,5, que não concluiu, ou que promete menos cliques que o medido; série ou texto ausente = NÃO MEDIDO (exit 2), nunca verde",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-01-11",
+      "anchor": "[W] 2026-12-11 pediu os textos de venda por ramo e porte; promessa como \"poucos cliques\" não tinha prova. Bite medido no corpus real: a primeira versão do texto (66f2523f51) dava 55 acusações (rc=1); a versão com as tags dá 16 promessas, rc=0. Selftest com fixture boa/ruim/ausente na lane governance-script-tests.",
+      "promote_by_razao": "nasce advisory (ADR 0275) com amostra zero de runs; promoção a required é flip [W] com mordida provada (ADR 0336)."
     },
     "cobranca-filtros-gate.yml": {
       "nome": "Cobrança filtros gate — precedência localStorage × querystring (UC-COB-03). Trava o comportamento reescrito com prova em 2026-09-03: o servidor filtra pela querystring e o cliente aplica por cima a preferência salva dos 5 filtros que o charter exige (linha 45). vitest determinístico (jsdom, sem browser, sem rede); componente e lsGet REAIS, mocks só na casca.",
@@ -925,6 +947,12 @@
       "promote_by": "2027-02-28",
       "anchor": "ADR 0458 D5 (envelope de mudancas do dispositivo DiagnosticoFibro) + US-DFIB-002: PR que toca Modules/DiagnosticoFibro/Core/**, Resources/js/Regulado/** ou as dependencias visuais congeladas exige registro de mudanca novo qms/mudancas/CR-DFIB-NNNN.md (tipo T1-T4, justificativa, resultado da suite, revisao de risco). Script scripts/governance/dfib-classifica-pr.mjs, --selftest com 6 casos (inclui base invalida = exit 2).",
       "promote_by_razao": "required por decisão de [W] após morder (ADR 0458 D5). Nasce advisory (ADR 0275): o nucleo ainda nao existe, entao o gate nao teve chance de morder. Na promocao: tirar o paths: do workflow (required-always-run.mjs) e re-postar branch protection so via gh api --input com arquivo UTF-8 sem BOM (o nome tem U+00B7)."
+    },
+    "playwright-deps-cache.yml": {
+      "nome": "Playwright deps cache — produtor no main (push em package-lock/action + semanal) do cache de .deb que visual-regression e e2e-gate só restauram via .github/actions/playwright-system-deps",
+      "classe": "automacao",
+      "terminal": "cron",
+      "anchor": "2026-12-07: o passo `Install Playwright system dependencies` caiu no teto de 8 min em 3 de 51 execuções dos últimos 120 runs do visual-regression (47877394924 · 47879328332 · 47883598370 — 128 MB a ~50 kB/s do espelho apt) e o e2e-gate levou 1min49s no mesmo apt (47879327054). Reabre o cache de .deb na condição que o comentário de 2026-10-01 do visual-regression.yml registrou: produtor em main + restore-only no PR."
     }
   }
 }

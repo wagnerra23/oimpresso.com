@@ -14,15 +14,16 @@ module: Producao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Producao/**` + `resources/js/Pages/Producao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 196 arquivos em 17 papéis.
+**Total mapeado:** 217 arquivos em 17 papéis.
 
-## Controllers — 26
+## Controllers — 28
 
 - [AlocacaoController.php](../../../Modules/Producao/Http/Controllers/AlocacaoController.php)
 - [AppApontamentoController.php](../../../Modules/Producao/Http/Controllers/Api/AppApontamentoController.php)
 - [ApontamentoController.php](../../../Modules/Producao/Http/Controllers/ApontamentoController.php)
 - [AprovacaoArteController.php](../../../Modules/Producao/Http/Controllers/AprovacaoArteController.php)
 - [AproveitamentoMidiaController.php](../../../Modules/Producao/Http/Controllers/AproveitamentoMidiaController.php)
+- [CartoesDaOsController.php](../../../Modules/Producao/Http/Controllers/CartoesDaOsController.php)
 - [ColaboradorCustoController.php](../../../Modules/Producao/Http/Controllers/ColaboradorCustoController.php)
 - [ExigePacoteProducao.php](../../../Modules/Producao/Http/Controllers/Concerns/ExigePacoteProducao.php)
 - [DataController.php](../../../Modules/Producao/Http/Controllers/DataController.php)
@@ -35,6 +36,7 @@ module: Producao
 - [OrdemFichaController.php](../../../Modules/Producao/Http/Controllers/OrdemFichaController.php)
 - [OrdemMaterialController.php](../../../Modules/Producao/Http/Controllers/OrdemMaterialController.php)
 - [OrdemSituacaoController.php](../../../Modules/Producao/Http/Controllers/OrdemSituacaoController.php)
+- [OsDaVendaController.php](../../../Modules/Producao/Http/Controllers/OsDaVendaController.php)
 - [PainelController.php](../../../Modules/Producao/Http/Controllers/PainelController.php)
 - [PostoOperadoresController.php](../../../Modules/Producao/Http/Controllers/PostoOperadoresController.php)
 - [PostosController.php](../../../Modules/Producao/Http/Controllers/PostosController.php)
@@ -49,7 +51,7 @@ module: Producao
 
 - [SalvarRoteiroRequest.php](../../../Modules/Producao/Http/Requests/SalvarRoteiroRequest.php)
 
-## Services — 41
+## Services — 47
 
 - [AlocacaoDaEtapa.php](../../../Modules/Producao/Services/AlocacaoDaEtapa.php)
 - [ApontamentoOperadorService.php](../../../Modules/Producao/Services/ApontamentoOperadorService.php)
@@ -57,6 +59,7 @@ module: Producao
 - [AprovacaoArteService.php](../../../Modules/Producao/Services/AprovacaoArteService.php)
 - [AproveitamentoDeMidia.php](../../../Modules/Producao/Services/AproveitamentoDeMidia.php)
 - [ArteDasOrdens.php](../../../Modules/Producao/Services/ArteDasOrdens.php)
+- [CadastroDeMaquinaService.php](../../../Modules/Producao/Services/CadastroDeMaquinaService.php)
 - [CalendarioDeProducao.php](../../../Modules/Producao/Services/CalendarioDeProducao.php)
 - [ColunaDoQuadro.php](../../../Modules/Producao/Services/ColunaDoQuadro.php)
 - [ConsumoMaterialService.php](../../../Modules/Producao/Services/ConsumoMaterialService.php)
@@ -72,13 +75,18 @@ module: Producao
 - [LinhaDaProducao.php](../../../Modules/Producao/Services/LinhaDaProducao.php)
 - [LucroPorOs.php](../../../Modules/Producao/Services/LucroPorOs.php)
 - [MateriaisDaEtapa.php](../../../Modules/Producao/Services/MateriaisDaEtapa.php)
+- [MedidasDoItemDaVenda.php](../../../Modules/Producao/Services/MedidasDoItemDaVenda.php)
+- [ArteEsperandoClienteSinal.php](../../../Modules/Producao/Services/Motor/ArteEsperandoClienteSinal.php)
+- [RefugoAcimaDoNormalSinal.php](../../../Modules/Producao/Services/Motor/RefugoAcimaDoNormalSinal.php)
 - [OperadoresDoPosto.php](../../../Modules/Producao/Services/OperadoresDoPosto.php)
 - [OsDaVenda.php](../../../Modules/Producao/Services/OsDaVenda.php)
+- [OsDeRetrabalho.php](../../../Modules/Producao/Services/OsDeRetrabalho.php)
 - [PainelDaProducao.php](../../../Modules/Producao/Services/PainelDaProducao.php)
 - [PrazoPelaFila.php](../../../Modules/Producao/Services/PrazoPelaFila.php)
 - [PrevisaoCustoDaOrdem.php](../../../Modules/Producao/Services/PrevisaoCustoDaOrdem.php)
 - [PrevistoRealizadoDaOrdem.php](../../../Modules/Producao/Services/PrevistoRealizadoDaOrdem.php)
 - [ProcessoDaOrdem.php](../../../Modules/Producao/Services/ProcessoDaOrdem.php)
+- [ProducaoDaVendaService.php](../../../Modules/Producao/Services/ProducaoDaVendaService.php)
 - [ProgramacaoDoRoteiro.php](../../../Modules/Producao/Services/ProgramacaoDoRoteiro.php)
 - [PrometerPrazoDaVenda.php](../../../Modules/Producao/Services/PrometerPrazoDaVenda.php)
 - [PropsDaFicha.php](../../../Modules/Producao/Services/PropsDaFicha.php)
@@ -131,7 +139,7 @@ module: Producao
 
 - [web.php](../../../Modules/Producao/Routes/web.php)
 
-## Migrations (schema) — 17
+## Migrations (schema) — 19
 
 - [2026_10_15_000001_create_pcp_fundo_tables.php](../../../Modules/Producao/Database/Migrations/2026_10_15_000001_create_pcp_fundo_tables.php)
 - [2026_10_16_000001_create_pcp_cadastros_tables.php](../../../Modules/Producao/Database/Migrations/2026_10_16_000001_create_pcp_cadastros_tables.php)
@@ -150,6 +158,8 @@ module: Producao
 - [2026_11_06_000001_add_versao_to_pcp_aprovacoes_arte.php](../../../Modules/Producao/Database/Migrations/2026_11_06_000001_add_versao_to_pcp_aprovacoes_arte.php)
 - [2026_11_16_000001_add_append_only_triggers_to_pcp_romaneios.php](../../../Modules/Producao/Database/Migrations/2026_11_16_000001_add_append_only_triggers_to_pcp_romaneios.php)
 - [2026_11_17_180000_add_composicao_etapa1_to_pcp_bobinas_and_pcp_ordens.php](../../../Modules/Producao/Database/Migrations/2026_11_17_180000_add_composicao_etapa1_to_pcp_bobinas_and_pcp_ordens.php)
+- [2026_12_08_160100_add_retrabalho_to_pcp_ordens.php](../../../Modules/Producao/Database/Migrations/2026_12_08_160100_add_retrabalho_to_pcp_ordens.php)
+- [2026_12_15_210000_add_padrao_to_pcp_roteiros_and_medidas_to_pcp_ordens.php](../../../Modules/Producao/Database/Migrations/2026_12_15_210000_add_padrao_to_pcp_roteiros_and_medidas_to_pcp_ordens.php)
 
 ## Config — 1
 
@@ -170,14 +180,18 @@ module: Producao
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.tsx)
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.tsx)
 
-## Componentes / apoio de tela — 9
+## Componentes / apoio de tela — 13
 
 - [AcaoDaProva.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Painel/_components/AcaoDaProva.tsx)
+- [CustoPessoa.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/_components/CustoPessoa.tsx)
 - [EditorPosto.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/_components/EditorPosto.tsx)
 - [Alocar.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_components/Alocar.tsx)
+- [QuadroVazio.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_components/QuadroVazio.tsx)
 - [SimuladorBobina.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_components/SimuladorBobina.tsx)
 - [EditorRoteiro.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/_components/EditorRoteiro.tsx)
 - [ProdutosDoRoteiro.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/_components/ProdutosDoRoteiro.tsx)
+- [RoteiroVazio.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/_components/RoteiroVazio.tsx)
+- [ErroAoCarregar.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/ErroAoCarregar.tsx)
 - [FichaDaOs.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.tsx)
 - [PainelDaFicha.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/PainelDaFicha.tsx)
 - [ProducaoAbas.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/ProducaoAbas.tsx)
@@ -204,16 +218,18 @@ module: Producao
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.casos.md)
 - [FichaDaOs.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.casos.md)
 
-## Testes (Pest) — 40
+## Testes (Pest) — 45
 
-- 40 em [Modules/Producao/Tests/Feature/](../../../Modules/Producao/Tests/Feature)
+- 45 em [Modules/Producao/Tests/Feature/](../../../Modules/Producao/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 13
+## Demais arquivos (manifestos, docs, assets e misc) — 15
 
 - [ApontamentoRecusado.php](../../../Modules/Producao/Exceptions/ApontamentoRecusado.php)
+- [camera.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_lib/camera.ts)
 - [fila.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_lib/fila.ts)
 - [quantidade.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_lib/quantidade.ts)
+- [umPorVez.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_lib/umPorVez.ts)
 - [json.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_lib/json.ts)
 - [tipos.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_lib/tipos.ts)
 - [falhaDoDeferido.ts](../../../Modules/Producao/Resources/js/Pages/Producao/_lib/falhaDoDeferido.ts)

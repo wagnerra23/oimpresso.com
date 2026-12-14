@@ -12,6 +12,9 @@
 // A lista vem do mesmo SQL da Blade (PurchaseRequisitionController::consultaRequisicoes). As datas chegam formatadas
 // pelo controller com a mesma expressão do @format_datetime (shift da ADR 0066): a tela não formata data.
 // Ver e excluir seguem no modal da Blade (?legacy=1).
+//
+// Onda E parte 3: o bloco "O gerente aponta" com o cartão "repor estoque" dos itens abaixo do mínimo (`CartoesNoTrabalho`,
+// só o dono vê; aprovado, o rascunho cai nesta lista como requisição) e o "Comprar" em cada linha da necessidade.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
@@ -27,6 +30,7 @@ import DataTable from '@/Components/shared/DataTable';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Inline, Stack } from '@/Components/layout';
 import NecessidadeDeCompra, { type LinhaNecessidade } from './_components/NecessidadeDeCompra';
+import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 
 export interface Requisicao {
   id: number;
@@ -52,7 +56,7 @@ interface Opcoes {
 type Filtros = { location_id: string | null; status: string | null };
 interface Props {
   filtros: Filtros;
-  permissoes: { criar: boolean };
+  permissoes: { criar: boolean; comprar?: boolean };
   requisicoes?: Lista;
   opcoes?: Opcoes;
   /** US-COM-030 (MRP). Nulo quando o módulo Compras não está no código. */
@@ -76,10 +80,10 @@ function FiltroSelect({ rotulo, valor, lista, onChange }: { rotulo: string; valo
 
 function Kpi({ rotulo, valor, nota }: { rotulo: string; valor: number; nota: string }) {
   return (
-    <Stack gap={0} className="min-w-48 rounded-md border p-4">
-      <span className="text-sm text-muted-foreground">{rotulo}</span>
-      <strong className="text-2xl">{valor}</strong>
-      <span className="text-xs text-muted-foreground">{nota}</span>
+    <Stack gap={0} className="min-w-48 rounded-[8px] border bg-[var(--surface)] px-3 py-2.5">
+      <span className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-mute)]">{rotulo}</span>
+      <strong className="text-[19px] font-semibold tracking-[-0.01em]">{valor}</strong>
+      <span className="text-[11.5px] text-[var(--text-mute)]">{nota}</span>
     </Stack>
   );
 }
@@ -138,6 +142,8 @@ function RequisicoesIndex({ filtros, permissoes, requisicoes, opcoes, necessidad
       </div>
 
       <Stack gap={4} className="px-6 pt-4">
+        <CartoesNoTrabalho fonte="/purchase-requisition/cartoes-do-gerente" />
+
         <Deferred data="requisicoes" fallback={null}>
           {requisicoes ? (
             <Inline data-contract="requisicoes-kpis" gap={4} wrap>
@@ -166,7 +172,7 @@ function RequisicoesIndex({ filtros, permissoes, requisicoes, opcoes, necessidad
         </Inline>
 
         <Deferred data="necessidade" fallback={null}>
-          <NecessidadeDeCompra linhas={necessidade ?? []} />
+          <NecessidadeDeCompra linhas={necessidade ?? []} podeComprar={!!permissoes.comprar} />
         </Deferred>
 
         <Deferred data="requisicoes" fallback={<p className="py-6 text-sm text-muted-foreground">Carregando requisições…</p>}>

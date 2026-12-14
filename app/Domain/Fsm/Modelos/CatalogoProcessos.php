@@ -36,6 +36,9 @@ final class CatalogoProcessos
         ConsumirEstoque::class => 'Baixa o estoque reservado',
         LiberarReserva::class => 'Libera a reserva de estoque',
         CancelarVendaCascade::class => 'Cancela em cascata: nota, cobrança e aviso ao cliente',
+        // Side effects da Oficina (#12049). Chave em texto: o núcleo não importa de Modules/.
+        'Modules\OficinaAuto\SideEffects\ConcluirOsOficina' => 'Conclui a OS: gera a venda e baixa o estoque',
+        'Modules\OficinaAuto\SideEffects\EntregarOsOficina' => 'Entrega a OS e fatura a que ainda não gerou venda',
     ];
 
     /** Rota que executa as ações do motor para o documento de cada processo semeado. */
@@ -111,7 +114,7 @@ final class CatalogoProcessos
         'pagar' => [
             'Aprovar' => ['parcial', 'UnificadoController@aprovar (POST /financeiro/unificado/{id}/aprovar) aprova de verdade, mas o único filtro é a permissão financeiro.titulo.aprovar: não existe alçada por valor.'],
             'Agendar no banco' => ['nao', 'Não existe estado Agendado (o título só tem aberto, parcial, quitado e cancelado), nem envio de pagamento ao banco, nem conferência de saldo projetado.'],
-            'Retorno do banco' => ['nao', 'O retorno automático do banco só cria título a receber. Para conta a pagar só há a baixa manual (ContaPagarController@pagar), que não cria pagamento na compra: a compra não fica paga.'],
+            'Retorno do banco' => ['nao', 'O retorno automático do banco só cria título a receber. Para conta a pagar só há a baixa manual (UnificadoController@baixar), que não cria pagamento na compra: a compra não fica paga.'],
             'Conciliar' => ['parcial', 'ConciliacaoController@match marca a linha do extrato como conciliada, ligada ao título; o título não ganha estado Conciliado e a sugestão automática só procura títulos ainda em aberto.'],
         ],
         // Compra = núcleo UltimatePOS (purchase_requisition, purchase_order, purchase): não há estado Cancelado nem Conferido.

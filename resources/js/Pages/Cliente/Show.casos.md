@@ -46,7 +46,7 @@ last_run_ci: "UC-CSHW-03 nasce em 2026-07-27 — veredito pendente da lane PHP /
 - **Regressão que defende:** duas de uma vez. (1) **PII bancária** — este é o **único** ponto do módulo Cliente com redação real (`'****' . substr($n, -4)`, `ContactController::paymentsJson`); todo o resto chama `maskTaxNumber`, que só **formata** (SDD §5.4.3). (2) **Tier 0 sem rede** — `App\Contact` não tem global scope (0 ocorrências de `addGlobalScope` em `app/Contact.php`); o isolamento aqui é o `where('business_id')->findOrFail()` manual do controller, e nada o defendia.
 - **Nota de método:** a asserção varre o **JSON cru inteiro**, não a chave `bank_account_number` — o contrato é *"a conta não vaza"*, não *"a chave se chama X"* (renomear a chave não pode fazer o vazamento passar). E cada asserção de ausência é precedida da prova de que o pagamento **viajou** — asserção de ausência sobre lista vazia é verde por não-execução ([proibicoes §5](../../../../memory/proibicoes.md) 2026-07-24).
 - **Deriva de:** SDD [§6.3 CU-CLI-10](../../../../memory/requisitos/Cliente/SDD-cadastro-cliente-v1.0.md) + US-CRM-063 (*"PII bancária mascarada"*) + Anti-hook dos charters `Index`/`Show` (*"Dados bancários nunca plain"*) — **não** do payload atual.
-- **Status: 🧪** — teste nasce neste PR; veredito da lane `PHP / Pest (Cliente · MySQL)` (**advisory**). Se vier vermelho, o vermelho **é o achado**.
+- **Status: ✅** — passa no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-06).
 
 ---
 

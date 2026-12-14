@@ -4,7 +4,7 @@ page: /financeiro/contas-bancarias
 component: resources/js/Pages/Financeiro/ContasBancarias/Index.tsx
 owner: wagner
 status: live
-last_validated: "2026-05-19"
+last_validated: "2026-12-10"
 parent_module: Financeiro
 parent_capterra: memory/requisitos/Financeiro/CAPTERRA-INVENTARIO.md
 related_adrs: [101, 144, 170]
@@ -30,11 +30,13 @@ Listar contas bancárias do business + permitir configurar dados pra emissão de
 ## Goals — Features (faz)
 
 - Listar accounts com beneficiário + carteira + status
-- StatusBadge contextual: "Faltam dados" | "Inativo" | "Ativo · Cart. X"
+- Badge contextual do DS: "Faltam dados" | "Boleto desligado" | "Ativo · Carteira X" (UC-CTB-01)
 - Sheet "Configurar boleto" pra editar dados bancários da conta (`ConfigurarBoletoSheet`)
 - Suporta bancos CNAB tradicionais (BB, Caixa, Sicoob, Inter etc) + conta virtual PJ (Asaas)
 - Link rápido pro cadastro de credenciais em `/settings/payment-gateways`
 - Tela única de contas (decisão [W] 2026-10-27, opção A): Nova conta, Editar conta, Encerrar e Reativar pelos endpoints do `ContaBancariaController` (UC-CTB-05..11), com tipo · subtipo, saldo formatado pelo servidor e filtro Ativa/Encerrada
+- Lista e tipos de conta por `Inertia::defer`, com esqueleto na tabela; vazio com ação ("Cadastrar a primeira conta" · "Ver contas ativas") — UC-CTB-16
+- Painéis (Nova/Editar conta, Configurar/Editar boleto) com título + descrição, rótulo ligado, erro junto do campo e anunciado, "Salvando…" e foco devolvido ao botão que abriu — UC-CTB-17
 - Multi-tenant: `business_id` global scope
 
 ---
@@ -92,10 +94,13 @@ Listar contas bancárias do business + permitir configurar dados pra emissão de
 
 ## Métricas vivas (Pest GUARD)
 
-- `FinanceiroContasBancariasCharterTest::it_isolates_by_business_id()` — Tier 0
-- `FinanceiroContasBancariasCharterTest::it_does_not_persist_credential_plaintext()` — após 2026-05-19, validar que request sem campos `gateway_*` ainda salva fin_contas_bancarias
-- `FinanceiroContasBancariasCharterTest::it_does_not_render_credentials_section()` — snapshot do Sheet
-- TODO F1.5: testes integrados upsert + reverse-lookup PaymentGatewayCredential pela conta
+> Corrigido em 2026-12-10: os nomes `FinanceiroContasBancariasCharterTest::*` que estavam aqui nunca existiram (âncora podre apontada no `casos.md` em 2026-08-17). As provas reais:
+
+- `Modules/Financeiro/Tests/Feature/ContaBancariaIndexTest.php` — UC-CTB-01 (render + lista adiada)
+- `Modules/Financeiro/Tests/Feature/UpsertContaBancariaRequestTest.php` — UC-CTB-02 (validação do boleto)
+- `tests/Feature/Configuracoes/ContasNoFinanceiroContratoTest.php` — UC-CTB-05..11 (Tier 0 98×99, saldo por dois caminhos)
+- `tests/js/financeiro-contas-categorias-paineis.test.tsx` — UC-CTB-16/17 (eixo cliente)
+- Pendente: teste que poste campo `gateway_*` e prove o descarte ([BACKLOG] no `casos.md`)
 
 ---
 
@@ -107,3 +112,4 @@ Listar contas bancárias do business + permitir configurar dados pra emissão de
 | 2026-05-19 | Opus + Wagner | v2 — removidos campos gateway_* (credencial API). PaymentGateway extraído (ADR 0170). FK canon agora é `payment_gateway_credentials.conta_bancaria_id` (PR #1154). Tela passa a ser CNAB-only + beneficiário. |
 | 2026-07-20 | Claude + Wagner | Piloto migração PT (US-COPI-146): saiu da ilha `.fin-cowork`/`.fin-curadoria`/`.vendas-aplus` → layout via tokens do tema global (`.cockpit`); botão "Nova conta" `oklch` inline → `<Button variant="default">` (roxo canon 295 por token, dark-aware). Config-only, zero mudança de comportamento. Conteúdo já usava tokens shadcn. |
 | 2026-11-03 | Claude + Wagner | v3 — tela única de contas (decisão [W] 2026-10-27, opção A; forma do protótipo `financeiro-contas-bancarias-page.jsx`): lista com tipo · subtipo, saldo do servidor e filtro Ativa/Encerrada; menu da linha com Editar conta, Configurar/Editar boleto e Encerrar/Reativar; painel Nova/Editar conta. "Tipos de conta" fica para outro PR. |
+| 2026-12-10 | Claude (QA de tela) | Lista/tipos por `Inertia::defer` + esqueleto; vazio com ação; banco pelo nome; badges do DS; colunas que cedem abaixo de 768px; painéis com erro ligado e anunciado, foco devolvido; "Nova conta" pelo `PageHeaderPrimary`. Métricas vivas apontam para os testes reais. Nada muda no que é salvo nem na validação. |

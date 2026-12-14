@@ -129,7 +129,7 @@ it('gerarEtiqueta aceita ean13 customizado', function () {
     expect($result['zpl'])->toContain($eanCustom);
 });
 
-it('gerarLote concatena múltiplas etiquetas ZPL', function () {
+it('UC-VET-04 · gerarLote concatena múltiplas etiquetas ZPL', function () {
     $svc = new EtiquetaTagService();
 
     $items = [
@@ -145,7 +145,7 @@ it('gerarLote concatena múltiplas etiquetas ZPL', function () {
     expect($zpl)->toContain('P1')->toContain('P2')->toContain('P3');
 });
 
-it('gerarLote rejeita array vazio', function () {
+it('UC-VET-04 · gerarLote rejeita array vazio', function () {
     (new EtiquetaTagService())->gerarLote([]);
 })->throws(InvalidArgumentException::class, 'items vazio');
 

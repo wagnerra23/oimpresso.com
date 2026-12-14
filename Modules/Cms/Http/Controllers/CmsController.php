@@ -44,7 +44,7 @@ class CmsController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return Response
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function index()
     {
@@ -57,6 +57,14 @@ class CmsController extends Controller
         // com fallback={null} pra cada seÃ§Ã£o (Modules/Cms/Resources/js/Pages/Site/Home.tsx).
         //
         // SoC: payload continua thin via SiteContentService (D4.a ADR 0094 Â§5).
+        //
+        // app.vivafibro.com.br (config uniafibro.apps) não tem vitrine: abre direto o sistema. Esta rota
+        // `/` do módulo é registrada depois da `/` do core (routes/web.php) e vence ela, então a regra mora
+        // aqui também — senão o endereço do sistema mostrava a home do oimpresso (UC-VFLOG-04).
+        if (\App\Support\Uniafibro\MarcaDoApp::doHost(request()->getHost()) !== null) {
+            return redirect(auth()->check() ? '/home' : '/login');
+        }
+
         return Inertia::render('Site/Home', [
             'page' => Inertia::defer(fn () => $this->buildHomePagePayload()),
             'testimonials' => Inertia::defer(fn () => $this->buildHomeTestimonialsPayload()),

@@ -55,6 +55,11 @@ class LoginController extends Controller
 
     public function showLoginForm()
     {
+        // Em app.vivafibro.com.br o /login é a entrada com a marca (também depois do logout, que limpa a sessão).
+        if (\App\Support\Uniafibro\MarcaDoApp::doHost(request()->getHost()) === 'vivafibro') {
+            return $this->showLoginVivaFibro(request());
+        }
+
         // PR3: tela de login redesenhada em Inertia (com login social Google + Microsoft).
         // O Blade legado (/login/old) foi removido em 2026-10-27, por decisão [W].
         return Inertia::render('Site/Login', [

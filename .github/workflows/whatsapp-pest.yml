@@ -169,6 +169,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/CentrifugoPublishTest.php \
             Modules/Whatsapp/Tests/Feature/CentrifugoTokenIssuerTest.php \
             Modules/Whatsapp/Tests/Feature/ChannelDisplayIdentifierIndexTest.php \
+            Modules/Whatsapp/Tests/Feature/ChannelStatusConvergeSaudeContratoTest.php \
             Modules/Whatsapp/Tests/Feature/DanfePorWhatsappContratoTest.php \
             Modules/Whatsapp/Tests/Feature/EmployeePerformanceDiasAtivosTest.php \
             Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php \
@@ -182,6 +183,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/RegisterWhatsappPermissionsCommandTest.php \
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoConfigContratoTest.php \
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/TranscricaoPorCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/Wave23SaturationTest.php \
             Modules/Whatsapp/Tests/Feature/Wave25WhatsappSaturationTest.php \
             Modules/Whatsapp/Tests/Feature/Wave26WhatsappSaturationTest.php \
@@ -191,10 +193,13 @@ jobs:
             Modules/Whatsapp/Tests/Feature/WebhookSignatureCheckerTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowAuthHeaderTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowHealthProbeDecisionTest.php \
+            Modules/Whatsapp/Tests/Feature/WhatsmeowHistorySyncTest.php \
+            Modules/Whatsapp/Tests/Feature/WhatsmeowImportarHistoricoCommandTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowInboundTimezoneTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowReconcilerTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowSessionStatusParseTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowSubscribeLoggedOutTest.php \
+            Modules/Whatsapp/Tests/Feature/WhatsmeowWebhookSegredoTest.php \
             --colors=always
 
       - name: Sumario JUnit (prova de EXECUÇÃO — skip sai exit 0, leia assertions)

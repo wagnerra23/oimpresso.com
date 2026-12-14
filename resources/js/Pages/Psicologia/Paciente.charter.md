@@ -5,6 +5,7 @@ owner: wagner
 status: draft
 parent_module: Psicologia
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
+related_runbook: memory/requisitos/Psicologia/RUNBOOK-paciente.md
 alcance:
   rota: /psicologia/planos/{id}
   rota_nome: psicologia.paciente        # name() da rota — é o que o guard procura
@@ -12,7 +13,7 @@ alcance:
   menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: psicologia_module              # superadmin_package
 tier: B
-related_us: [US-PSI-001, US-PSI-002, US-PSI-003]
+related_us: [US-PSI-001, US-PSI-002, US-PSI-003, US-PSI-004, US-PSI-005]
 charter_version: 1
 ---
 

@@ -19,7 +19,7 @@ use Throwable;
 /**
  * Leitura das provas do caso do escritório por OCR e a conferência do advogado (US-JURIDICO-016 · ADR 0468 D5).
  *
- *  - Desligada por padrão: `juridico.ocr.ligado` nasce false. Desligada, a prova fica `pendente` e o advogado confere
+ *  - Liga e desliga por `juridico.ocr.ligado` (ligada por decisão [W] em 2026-12-03). Desligada, a prova fica `pendente` e o advogado confere
  *    abrindo o original (a conferência não depende da IA).
  *  - Só manda o documento a provedor da lista `juridico.ocr.provedores_sem_treino` (contrato de não treinar com o
  *    conteúdo), como no Fisio. Fora da lista, a leitura falha antes de enviar o arquivo.

@@ -327,7 +327,15 @@ class LicencaLogController extends Controller
 
         $maquinas = $maquinas->map(function ($m) use ($lastByLicenca, $locationsById) {
             $last = $lastByLicenca[$m->licenca_id] ?? null;
-            $meta = $last && is_string($last->metadata) ? json_decode($last->metadata, true) : [];
+            // `LicencaLog` declara `metadata` com cast `array`: pelo Eloquent ele chega ARRAY, nunca
+            // string. A versão antiga só lia quando era string, então `was_blocked` caía sempre em
+            // false e a coluna "Estado no último login" mostrava "Liberada" para máquina recusada
+            // (medido 2026-12-07: 4 máquinas com todos os acessos recusados exibidas como liberadas).
+            $meta = $last ? $last->metadata : [];
+            if (is_string($meta)) {
+                $meta = json_decode($meta, true);
+            }
+            $meta = is_array($meta) ? $meta : [];
             // last_login_ts: usa log se existir, senao dt_ultimo_acesso do cadastro
             $effectiveTs = $last?->created_at ?? $m->dt_ultimo_acesso;
             $lastLocation = $last && $last->business_location_id ? ($locationsById[$last->business_location_id] ?? null) : null;

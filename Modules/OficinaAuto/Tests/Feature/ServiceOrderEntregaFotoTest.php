@@ -172,21 +172,31 @@ it('UC-OSH-15 · foto de outra empresa apontando para a OS não conta [T0]', fun
     expect($gate['satisfied'])->toBeTrue();
 });
 
-it('UC-OSH-16 · pelo app a regra é a mesma: bloqueado sem foto, sem override; com foto entrega', function () {
+it('UC-OSH-16 · no app a entrega não acontece: "entregar" fatura (#12049), então é só na web', function () {
     session()->forget(['user.business_id', 'business.id']);
     $app = app(AcoesOs::class);
 
-    $acao = collect($app->acoes($this->user, $this->biz, $this->os))->firstWhere('chave', 'entregar');
-    expect($acao['bloqueio'] ?? '')->toContain('Foto do serviço feito');
+    // Pré-condição: o seeder liga o efeito que fatura na ação (é isso que tira a ação do app).
+    $efeito = DB::table('sale_stage_actions')
+        ->where('stage_id', ($this->etapa)($this->biz, 'pronto_retirada'))
+        ->where('key', 'entregar')
+        ->value('side_effect_class');
+    expect($efeito)->toBe(\Modules\OficinaAuto\SideEffects\EntregarOsOficina::class);
+
+    // A lista do app não oferece a entrega; a mesma etapa ainda oferece outra ação (a lista não veio vazia).
+    $chaves = collect($app->acoes($this->user, $this->biz, $this->os))->pluck('chave')->all();
+    expect($chaves)->not->toContain('entregar')
+        ->and($chaves)->toContain('acionar_garantia');
 
     $r = $app->executar($this->user, $this->biz, $this->os, 'entregar');
-    expect($r['resultado'])->toBe('bloqueado')
+    expect($r['resultado'])->toBe('nao_suportada')
         ->and(entregaFotoEtapaAtual($this))->toBe(($this->etapa)($this->biz, 'pronto_retirada'));
 
     // Outra empresa não alcança a OS.
     expect($app->executar($this->user, $this->outra, $this->os, 'entregar')['resultado'])->toBe('nao_encontrado');
 
+    // Com a foto do serviço, o app continua sem entregar: o motivo é o efeito, não o gate.
     entregaFotoAnexo($this->biz, $this->os, 'image/jpeg', now()->subMinutes(10));
-    expect($app->executar($this->user, $this->biz, $this->os, 'entregar')['resultado'])->toBe('ok')
-        ->and(entregaFotoEtapaAtual($this))->toBe(($this->etapa)($this->biz, 'entregue'));
+    expect($app->executar($this->user, $this->biz, $this->os, 'entregar')['resultado'])->toBe('nao_suportada')
+        ->and(entregaFotoEtapaAtual($this))->toBe(($this->etapa)($this->biz, 'pronto_retirada'));
 });

@@ -7,7 +7,11 @@ namespace App\Http\Controllers;
 use App\Domain\Devolucao\Models\DevolucaoMotivoDestino;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
+use App\Domain\Devolucao\Services\FinanceiroDaDevolucao;
+use App\Domain\Devolucao\Services\NotaDeCreditoDaOcorrencia;
 use App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda;
+use App\Domain\Devolucao\Services\RazaoDaDevolucao;
+use App\Domain\Devolucao\Services\RefacaoDaDevolucao;
 use App\Exceptions\SellReturnExceedsSold;
 use App\Services\Sells\PreviaFinanceiraDevolucao;
 use App\Services\Sells\ValeTrocaException;
@@ -20,7 +24,9 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -28,12 +34,25 @@ use Inertia\Response as InertiaResponse;
  * Telas das ocorrências de devolução de VENDA (ADR 0465, onda 1, passo 3).
  *
  *   GET    /vendas/devolucoes                        lista com abas por estado, KPIs e gaveta (?ver=)
+ *          ?estado=anteriores                        devoluções gravadas antes das ocorrências, SÓ LEITURA
  *   GET    /vendas/devolucoes/venda/{venda}          registro: saldo por linha, "já voltou N na DV-x",
  *                                                    motivo e depósito por item (?rascunho= retoma)
  *   POST   /vendas/devolucoes/venda/{venda}/rascunho salva o rascunho no servidor (cria ou atualiza)
  *   POST   /vendas/devolucoes/venda/{venda}/concluir confirma (e recebe, no balcão)
  *   POST   /vendas/devolucoes/{ocorrencia}/confirmar|receber|cancelar
  *   DELETE /vendas/devolucoes/{ocorrencia}           exclui rascunho
+ *   POST   /vendas/devolucoes/{ocorrencia}/reembolso paga ao cliente o que falta (aposenta o modal antigo)
+ *   POST   /vendas/devolucoes/{ocorrencia}/boleto/{titulo}  reemite o boleto da parcela abatida
+ *   POST   /vendas/devolucoes/{ocorrencia}/documentos refaz os documentos pendentes (onda 4)
+ *
+ * Onda 3 (financeiro da devolução): ao concluir, a pessoa escolhe o que fazer com o valor
+ * (FinanceiroDaDevolucao): abater as parcelas, crédito com validade, vale-troca, parcela a pagar,
+ * estorno na adquirente ou cobrar normalmente (venda sem nota).
+ *
+ * Onda 4 (Refazer e Abater): cada item escolhe Não entra, Devolver, Refazer ou Abater. Depois de
+ * efetivada a ocorrência, os documentos saem nesta ordem: NF-e de devolução → Nota de Crédito
+ * (abatimento de venda com NF-e) → OS de retrabalho (e a venda em rascunho, na refação cobrável).
+ * Documento que falhar fica pendente e a gaveta oferece "Gerar documentos pendentes".
  *
  * REGRA MESTRE: este controller NÃO calcula valor nem mexe em estoque. Tudo o que grava passa pelo
  * OcorrenciaDevolucaoVenda (o único que escreve no acumulado da devolução). Os números que a tela
@@ -46,6 +65,13 @@ use Inertia\Response as InertiaResponse;
 class DevolucaoVendaController extends Controller
 {
     private const POR_PAGINA = 25;
+
+    /**
+     * Aba das devoluções anteriores às ocorrências: o `sell_return` que nenhuma ocorrência usa como
+     * acumulador (o backfill não rodou para ele). Decisão do [F] em 2026-12-04: dado real de cliente
+     * não ganha linha nem muda; a tela LÊ o legado como está, inclusive total negativo herdado.
+     */
+    public const ANTERIORES = 'anteriores';
 
     /** Rótulos dos estados da venda (protótipo Devolução V3.2, ESTADOS_DEV). */
     public const ESTADOS = [
@@ -61,6 +87,10 @@ class DevolucaoVendaController extends Controller
     public function __construct(
         private readonly OcorrenciaDevolucaoVenda $ocorrencias,
         private readonly TransactionUtil $transactionUtil,
+        private readonly FinanceiroDaDevolucao $financeiro,
+        private readonly RefacaoDaDevolucao $refacao,
+        private readonly NotaDeCreditoDaOcorrencia $notaDeCredito,
+        private readonly RazaoDaDevolucao $razao,
     ) {
     }
 
@@ -72,7 +102,7 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
 
         $estado = (string) $request->query('estado', '');
-        if ($estado !== '' && ! array_key_exists($estado, self::ESTADOS)) {
+        if ($estado !== '' && $estado !== self::ANTERIORES && ! array_key_exists($estado, self::ESTADOS)) {
             $estado = '';
         }
         $q = trim((string) $request->query('q', ''));
@@ -80,8 +110,11 @@ class DevolucaoVendaController extends Controller
 
         return Inertia::render('SellReturn/Ocorrencias/Index', [
             'abas' => fn () => $this->abas($businessId),
+            'anteriores' => fn () => $this->baseAnteriores($businessId)->count(),
             'kpis' => fn () => $this->kpis($businessId),
-            'ocorrencias' => fn () => $this->linhas($businessId, $estado, $q),
+            'ocorrencias' => fn () => $estado === self::ANTERIORES
+                ? $this->linhasAnteriores($businessId, $q)
+                : $this->linhas($businessId, $estado, $q),
             'detalhe' => fn () => $ver > 0 ? $this->detalhe($businessId, $ver) : null,
             'filtros' => ['estado' => $estado, 'q' => $q],
             'permissions' => [
@@ -219,6 +252,86 @@ class DevolucaoVendaController extends Controller
             ]);
     }
 
+    /**
+     * Devoluções de venda gravadas antes das ocorrências (o `sell_return` sem ocorrência que o use como
+     * acumulador). Mesmo escopo da lista: empresa, locais permitidos e "só as minhas" (autor do
+     * `sell_return`). SÓ LEITURA: nenhuma consulta aqui grava, e o total é o `final_total` como está.
+     */
+    private function baseAnteriores(int $businessId): Builder
+    {
+        $query = DB::table('transactions as sr')
+            ->join('transactions as v', function ($j) use ($businessId) {
+                $j->on('v.id', '=', 'sr.return_parent_id')->where('v.business_id', '=', $businessId);
+            })
+            ->where('sr.business_id', $businessId)
+            ->where('sr.type', 'sell_return')
+            ->whereNotExists(function ($s) use ($businessId) {
+                $s->select(DB::raw(1))
+                    ->from('devolucao_ocorrencias as o')
+                    ->whereColumn('o.acumulador_transaction_id', 'sr.id')
+                    ->where('o.business_id', $businessId);
+            });
+
+        $permitidos = auth()->user()->permitted_locations($businessId);
+        if ($permitidos !== 'all') {
+            $query->whereIn('v.location_id', $permitidos);
+        }
+        if ($this->soAsProprias()) {
+            $query->where('sr.created_by', (int) auth()->id());
+        }
+
+        return $query;
+    }
+
+    private function linhasAnteriores(int $businessId, string $q): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        $query = $this->baseAnteriores($businessId)
+            ->leftJoin('contacts as c', 'c.id', '=', 'v.contact_id')
+            ->select(
+                'sr.id',
+                'sr.invoice_no',
+                'sr.transaction_date',
+                'sr.final_total',
+                'sr.payment_status',
+                'v.id as venda_id',
+                'v.invoice_no as venda_numero',
+                'c.name as contato_nome',
+                'c.supplier_business_name as contato_empresa',
+                DB::raw('(SELECT COUNT(*) FROM transaction_sell_lines l WHERE l.transaction_id = v.id AND l.quantity_returned > 0) as n_itens')
+            );
+
+        if ($q !== '') {
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            $query->where(function ($w) use ($like) {
+                $w->where('sr.invoice_no', 'like', $like)
+                    ->orWhere('v.invoice_no', 'like', $like)
+                    ->orWhere('c.name', 'like', $like)
+                    ->orWhere('c.supplier_business_name', 'like', $like);
+            });
+        }
+
+        return $query->orderByDesc('sr.transaction_date')
+            ->orderByDesc('sr.id')
+            ->paginate(self::POR_PAGINA)
+            ->withQueryString()
+            ->through(fn ($r) => [
+                'id' => (int) $r->id,
+                'numero' => (string) $r->invoice_no,
+                'estado' => 'anterior',
+                'canal' => 'legado',
+                'data' => (string) $r->transaction_date,
+                'efetivada_em' => (string) $r->transaction_date,
+                'venda_id' => (int) $r->venda_id,
+                'venda_numero' => (string) $r->venda_numero,
+                'cliente' => $r->contato_empresa ?: $r->contato_nome,
+                'itens' => (int) $r->n_itens,
+                'motivo' => null,
+                // Como está no banco, sem recalcular (pode ser negativo no legado).
+                'total' => round((float) $r->final_total, 2),
+                'situacao_pagamento' => $r->payment_status === null ? null : (string) $r->payment_status,
+            ]);
+    }
+
     /** Gaveta: a ocorrência, os itens e o que cada um gerou. Fora do escopo do usuário: null. */
     private function detalhe(int $businessId, int $id): ?array
     {
@@ -284,14 +397,25 @@ class DevolucaoVendaController extends Controller
                         : ((int) $i->destino_location_id === (int) $o->venda_location_id ? (string) $o->venda_local : (string) ($i->destino_local ?? '—')),
                     'destino_tipo' => (string) $i->destino_tipo,
                     'movimento_id' => $i->movimento_transaction_id === null ? null : (int) $i->movimento_transaction_id,
+                    // Onda 4: devolver, refazer ou abater (com o percentual e a base do abatimento).
+                    'resolucao' => (string) ($i->resolucao ?? DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER),
+                    'percentual' => $i->percentual_abatimento === null ? null : round((float) $i->percentual_abatimento, 2),
+                    'base_abatimento' => $i->base_abatimento === null ? null : round((float) $i->base_abatimento, 2),
+                    // Partes: o mesmo item pode ter várias linhas, cada uma com a causa (setor).
+                    'parte' => (int) ($i->parte ?? 1),
+                    'causa' => isset($i->causa) ? (DevolucaoOcorrenciaItem::CAUSAS[$i->causa] ?? (string) $i->causa) : null,
                 ];
             })
             ->all();
 
         $efetivada = $o->efetivada_em !== null && $o->estado !== DevolucaoOcorrencia::ESTADO_CANCELADA;
+        $modelo = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->findOrFail((int) $o->id);
+        $refacao = $this->refacao->resumo($businessId, $modelo);
+        $notaCredito = $this->notaDeCreditoDaGaveta($businessId, $modelo, $efetivada);
         $devolucaoVenda = $o->acumulador_transaction_id === null
             ? null
             : $this->devolucaoDaVenda($businessId, (int) $o->acumulador_transaction_id, (int) $o->origem_transaction_id);
+        $financeiro = $this->financeiroDaGaveta($businessId, (int) $o->id, (int) $o->origem_transaction_id, $devolucaoVenda, $efetivada);
 
         return [
             'id' => (int) $o->id,
@@ -313,9 +437,16 @@ class DevolucaoVendaController extends Controller
                 'imposto' => round((float) $o->imposto, 2),
                 'desconto' => round((float) $o->desconto_valor, 2),
                 'total' => round((float) $o->total, 2),
+                'abatimento' => round((float) ($o->abatimento_total ?? 0), 2),
             ],
             'itens' => $itens,
+            'refacao' => $refacao,
+            'nota_credito' => $notaCredito,
             'devolucao_venda' => $devolucaoVenda,
+            'nfe' => $this->nfeDaOcorrencia($businessId, (int) $o->id, $efetivada),
+            'financeiro' => $financeiro,
+            // Aba "Rastro": cada efeito → para onde foi → valor, com links; baixas e totais por causa.
+            'rastro' => $this->razao->rastro($businessId, $modelo),
             'acoes' => [
                 'vale_troca' => $efetivada && $devolucaoVenda !== null && $devolucaoVenda['a_pagar'] > 0 && $devolucaoVenda['cliente_aceita_vale'],
                 'imprimir' => $devolucaoVenda !== null,
@@ -323,7 +454,75 @@ class DevolucaoVendaController extends Controller
                 'excluir' => $o->estado === DevolucaoOcorrencia::ESTADO_RASCUNHO,
                 'receber' => $o->estado === DevolucaoOcorrencia::ESTADO_AGUARDANDO_RECEBIMENTO,
                 'cancelar' => ! in_array($o->estado, [DevolucaoOcorrencia::ESTADO_RASCUNHO, DevolucaoOcorrencia::ESTADO_CANCELADA], true),
+                'reembolsar' => $efetivada && $financeiro['a_pagar_ao_cliente'] > 0 && (bool) auth()->user()?->can('sell.payments'),
+                // Onda 4: Nota de Crédito ou OS/venda da refação que não saíram na conclusão.
+                'documentos' => $efetivada && (($notaCredito['pendente'] ?? false) || ($refacao['pendente'] ?? false)),
             ],
+        ];
+    }
+
+    /**
+     * Onda 4 · bloco "Nota de Crédito" da gaveta. Null quando a ocorrência não tem item abatido.
+     * `modo`: nota (abate com Nota de Crédito), financeiro (venda sem NF-e 55: só no financeiro) ou
+     * bloqueado (a chave da Nota de Crédito foi desligada depois do abatimento, por exemplo).
+     *
+     * @return array{modo:string, motivo:?string, emitida:?array<string, mixed>, recusa:?string, pendente:bool}|null
+     */
+    private function notaDeCreditoDaGaveta(int $businessId, DevolucaoOcorrencia $o, bool $efetivada): ?array
+    {
+        $temAbater = DevolucaoOcorrenciaItem::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where('ocorrencia_id', $o->id)
+            ->where('resolucao', DevolucaoOcorrenciaItem::RESOLUCAO_ABATER)
+            ->exists();
+        if (! $temAbater) {
+            return null;
+        }
+        $emitida = $this->notaDeCredito->valendo($businessId, (int) $o->id);
+        $situacao = $this->notaDeCredito->situacao($businessId, (int) $o->origem_transaction_id);
+        $modo = $emitida !== null ? NotaDeCreditoDaOcorrencia::MODO_NOTA : $situacao['modo'];
+
+        return [
+            'modo' => $modo,
+            'motivo' => $situacao['motivo'],
+            'emitida' => $emitida,
+            'recusa' => $emitida === null ? $this->notaDeCredito->ultimaRecusa($businessId, (int) $o->id) : null,
+            'pendente' => $efetivada && $emitida === null && $modo === NotaDeCreditoDaOcorrencia::MODO_NOTA,
+        ];
+    }
+
+    /**
+     * Onda 3 · bloco "Financeiro" da gaveta: a escolha da ocorrência e o que ela gravou, as parcelas
+     * da venda (com "boleto a reemitir") e o que ainda falta pagar ao cliente, já descontado o que
+     * está abatido na venda. Formas e contas do reembolso vêm junto.
+     *
+     * @param  array<string, mixed>|null  $devolucaoVenda
+     * @return array<string, mixed>
+     */
+    private function financeiroDaGaveta(int $businessId, int $ocorrenciaId, int $vendaId, ?array $devolucaoVenda, bool $efetivada): array
+    {
+        $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->findOrFail($ocorrenciaId);
+        $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->find($vendaId);
+        $sr = $devolucaoVenda === null ? null : Transaction::where('business_id', $businessId)->where('type', 'sell_return')->find($devolucaoVenda['id']);
+        $aPagar = $sr === null ? 0.0 : $this->financeiro->aPagarAoCliente($businessId, $sr);
+
+        $formas = [];
+        $contas = [];
+        if ($efetivada && $sr !== null && $aPagar > 0) {
+            foreach ($this->transactionUtil->payment_types($sr->location_id, false, $businessId) as $valor => $rotulo) {
+                $formas[] = ['valor' => (string) $valor, 'rotulo' => (string) $rotulo];
+            }
+            $contas = DB::table('accounts')->where('business_id', $businessId)->where('is_closed', 0)
+                ->orderBy('name')->get(['id', 'name'])
+                ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->all();
+        }
+
+        return [
+            'escolha' => $this->financeiro->resumo($businessId, $o),
+            'parcelas' => $venda === null ? [] : $this->financeiro->parcelas($businessId, $venda),
+            'a_pagar_ao_cliente' => $aPagar,
+            'formas_reembolso' => $formas,
+            'contas' => $contas,
         ];
     }
 
@@ -346,6 +545,26 @@ class DevolucaoVendaController extends Controller
             'motivos' => $this->motivosDaEmpresa($businessId),
             'locais' => $this->locaisPermitidos($businessId),
             'rascunho' => $rascunho,
+            // Onda 3: o que fazer com o valor (opções, parcelas da venda, "caixa", cartão, nota).
+            'financeiro' => $this->financeiro->situacao($businessId, $origem),
+            // Onda 2: a venda pode ter NF-e de devolução ao concluir? Null = flag desligada ou sem
+            // permissão fiscal (a opção nem aparece).
+            'nfe' => $this->nfeLigadaParaUsuario($businessId)
+                ? app(\Modules\NfeBrasil\Services\DevolucaoService::class)->situacaoDaVenda($businessId, (int) $origem->id)
+                : null,
+            // Onda 4: como esta venda abate (nota, financeiro ou bloqueado) e se a refação está ligada.
+            'abatimento' => $this->notaDeCredito->situacao($businessId, (int) $origem->id),
+            'refacao' => $this->refacao->situacaoDaVenda($businessId, (int) $origem->id) + [
+                'motivos' => DevolucaoOcorrencia::MOTIVOS_REFACAO,
+            ],
+            // Troca no balcão (2026-12-09): o prazo da troca por desistência e o cliente para a venda
+            // nova da troca (o vale vira saldo que o caixa aceita).
+            'troca' => app(\App\Domain\Devolucao\Services\PrazoDaTroca::class)->situacao($businessId, $origem) + [
+                'motivos_com_prazo' => \App\Domain\Devolucao\Services\PrazoDaTroca::MOTIVOS_COM_PRAZO,
+                'contact_id' => $origem->contact_id === null ? null : (int) $origem->contact_id,
+            ],
+            // Revisão do Wagner: a causa (setor responsável) de cada parte, separada do motivo.
+            'causas' => array_map(fn ($valor, $rotulo) => ['valor' => $valor, 'rotulo' => $rotulo], array_keys(DevolucaoOcorrenciaItem::CAUSAS), DevolucaoOcorrenciaItem::CAUSAS),
         ]);
     }
 
@@ -354,6 +573,8 @@ class DevolucaoVendaController extends Controller
     {
         $saldos = $this->ocorrencias->saldoPorLinha($businessId, (int) $venda->id);
         $porLinha = $this->ocorrenciasPorLinha($businessId, (int) $venda->id);
+        // Onda 4 (A1/A2): o que cada unidade já perdeu em abatimentos efetivados.
+        $abatidoPorUnidade = $this->ocorrencias->abatidoPorUnidadeBase($businessId, (int) $venda->id);
         $precisao = (int) (DB::table('business')->where('id', $businessId)->value('currency_precision') ?? 2);
 
         $contato = DB::table('contacts')->where('business_id', $businessId)->where('id', $venda->contact_id)->first(['name', 'supplier_business_name']);
@@ -404,6 +625,9 @@ class DevolucaoVendaController extends Controller
                 'unidade' => $unidade,
                 'permite_decimal' => $permiteDecimal,
                 'preco_unitario' => round($preco, $precisao),
+                // Onda 4: quanto cada unidade (da linha) já perdeu em abatimentos; a devolução e o
+                // próximo abatimento usam o preço que sobrou (preco_unitario − abatido_unitario).
+                'abatido_unitario' => round(($abatidoPorUnidade[(int) $linha->id] ?? 0.0) * $multiplicador, $precisao),
                 // Na unidade da LINHA (a sub-unidade, quando a venda usou uma), como a pessoa digita.
                 'vendida' => round($s['vendida'] / $multiplicador, 4),
                 'devolvida' => round($s['devolvida'] / $multiplicador, 4),
@@ -520,7 +744,7 @@ class DevolucaoVendaController extends Controller
             ->all();
     }
 
-    /** @return array{id:int, numero:string, motivo_geral:mixed, desconto_tipo:string, desconto_valor:float, antes_imposto:float, total:float, itens:array<int, array<string, mixed>>} */
+    /** @return array{id:int, numero:string, motivo_geral:mixed, desconto_tipo:string, desconto_valor:float, antes_imposto:float, total:float, itens:array<int, array<string, mixed>>, refacao_tipo:?string, refacao_motivo:?string} */
     private function rascunhoDaVenda(int $businessId, int $id, int $vendaId): array
     {
         $existe = $this->base($businessId)
@@ -537,7 +761,10 @@ class DevolucaoVendaController extends Controller
             ->where('i.business_id', $businessId)
             ->where('i.ocorrencia_id', $id)
             ->orderBy('i.id')
-            ->get(['i.transaction_sell_line_id', 'i.quantidade', 'i.sub_unit_id', 'su.base_unit_multiplier', 'i.motivo', 'i.destino_tipo', 'i.destino_location_id'])
+            ->get(array_merge(
+                ['i.transaction_sell_line_id', 'i.quantidade', 'i.sub_unit_id', 'su.base_unit_multiplier', 'i.motivo', 'i.destino_tipo', 'i.destino_location_id', 'i.resolucao', 'i.percentual_abatimento'],
+                $this->razao->temPartes() ? ['i.causa'] : []
+            ))
             ->map(function ($i) {
                 $multiplicador = $i->sub_unit_id !== null && (float) $i->base_unit_multiplier > 0 ? (float) $i->base_unit_multiplier : 1.0;
 
@@ -547,6 +774,9 @@ class DevolucaoVendaController extends Controller
                     'motivo' => $i->motivo,
                     'destino_tipo' => (string) $i->destino_tipo,
                     'destino_location_id' => $i->destino_location_id === null ? null : (int) $i->destino_location_id,
+                    'resolucao' => (string) ($i->resolucao ?? DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER),
+                    'percentual' => $i->percentual_abatimento === null ? null : round((float) $i->percentual_abatimento, 2),
+                    'causa' => isset($i->causa) ? (string) $i->causa : null,
                 ];
             })
             ->all();
@@ -563,6 +793,8 @@ class DevolucaoVendaController extends Controller
             'antes_imposto' => round($antes, 2),
             'total' => round((float) $o->total, 2),
             'itens' => $itens,
+            'refacao_tipo' => $o->refacao_tipo,
+            'refacao_motivo' => $o->refacao_motivo,
         ];
     }
 
@@ -600,11 +832,21 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
         $origem = $this->vendaDoUsuario($businessId, $venda);
         $dados = $this->validarPedido($request);
-        $receberAgora = $request->boolean('receber_agora', true);
+        // Onda 4: sem item "Devolver" não há mercadoria a esperar; a ocorrência efetiva na hora.
+        $temDevolver = collect($dados['itens'])->contains(fn (array $i) => $i['resolucao'] === DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER);
+        $receberAgora = ! $temDevolver || $request->boolean('receber_agora', true);
         // O vale só existe para o que entrou no acumulado: sem a mercadoria, nada a creditar.
         $valeTroca = $receberAgora && $request->boolean('vale_troca');
+        // Onda 2: a NF-e de devolução sai no recebimento, dentro do fluxo (não num passo separado).
+        $emitirNfe = $receberAgora && $temDevolver && $request->boolean('emitir_nfe') && $this->nfeLigadaParaUsuario($businessId);
+
+        // Onda 3: com a escolha do financeiro, o vale antigo ("vale_troca") não é mais usado.
+        $valeTroca = $valeTroca && $dados['escolha'] === null;
 
         $resposta = $this->responder(function () use ($businessId, $origem, $dados, $receberAgora) {
+            // Prazo da troca por desistência (2026-12-09): fora dele, só o administrador conclui.
+            app(\App\Domain\Devolucao\Services\PrazoDaTroca::class)->conferir($businessId, $origem, $dados['itens']);
+
             return DB::transaction(function () use ($businessId, $origem, $dados, $receberAgora) {
                 if ($dados['rascunho_id'] !== null) {
                     $this->rascunhoDaVenda($businessId, $dados['rascunho_id'], (int) $origem->id);
@@ -615,21 +857,132 @@ class DevolucaoVendaController extends Controller
                         'created_by' => (int) auth()->id(),
                     ]);
                 }
+                $this->financeiro->guardarEscolha($businessId, $ocorrencia, $dados['escolha']);
                 $ocorrencia = $this->ocorrencias->confirmar($businessId, (int) $ocorrencia->id);
 
                 return $receberAgora ? $this->ocorrencias->receber($businessId, (int) $ocorrencia->id) : $ocorrencia;
             });
         }, $receberAgora ? 'Devolução registrada.' : 'Devolução confirmada; aguardando o recebimento.');
 
-        if (! $valeTroca || $resposta->getStatusCode() !== 200) {
+        if ($resposta->getStatusCode() !== 200) {
             return $resposta;
         }
-        // Depois do commit, como na tela antiga: a devolução fica salva mesmo se o vale for recusado,
-        // e a resposta diz por quê. O vale pode ser dado depois pela gaveta.
+        // Depois do commit, como na tela antiga: a devolução fica salva mesmo se o vale ou um
+        // documento forem recusados, e a resposta diz por quê. Tudo pode ser refeito pela gaveta.
         $dadosResposta = (array) $resposta->getData(true);
-        $dadosResposta['vale'] = $this->creditarVale($businessId, (int) $origem->id);
+        $ocorrenciaId = (int) $dadosResposta['ocorrencia']['id'];
+        if ($valeTroca) {
+            $dadosResposta['vale'] = $this->creditarVale($businessId, (int) $origem->id);
+        }
+        // Onda 4 · ordem de emissão: NF-e de devolução → Nota de Crédito → OS de retrabalho.
+        $nfe = null;
+        if ($emitirNfe) {
+            $nfe = $this->emitirNfeDaOcorrencia($businessId, $ocorrenciaId);
+            $dadosResposta['nfe'] = $nfe;
+        }
+        if ($receberAgora) {
+            $dadosResposta['documentos'] = $this->gerarDocumentos($businessId, $ocorrenciaId, $nfe);
+        }
 
         return response()->json($dadosResposta);
+    }
+
+    /**
+     * Onda 4 · os documentos da ocorrência efetivada que ainda faltam, na ordem: Nota de Crédito
+     * (só depois da NF-e de devolução, quando ela foi pedida e saiu) e a OS de retrabalho com a venda
+     * em rascunho. Idempotente. Nunca lança: a ocorrência já está salva.
+     *
+     * @param  array{ok:bool, mensagem:string}|null  $nfe  resultado da NF-e pedida agora (null = não pedida)
+     * @return array{nota_credito:?array{ok:bool, mensagem:string}, refacao:?array{ok:bool, mensagem:string}}
+     */
+    private function gerarDocumentos(int $businessId, int $ocorrenciaId, ?array $nfe): array
+    {
+        $saida = ['nota_credito' => null, 'refacao' => null];
+        $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->find($ocorrenciaId);
+        if ($o === null || $o->efetivada_em === null || $o->estado === DevolucaoOcorrencia::ESTADO_CANCELADA) {
+            return $saida;
+        }
+
+        if ($this->notaDeCredito->precisaDeNota($businessId, $o) && $this->notaDeCredito->valendo($businessId, $ocorrenciaId) === null) {
+            if ($nfe !== null && ! $nfe['ok']) {
+                $saida['nota_credito'] = ['ok' => false, 'mensagem' => 'A Nota de Crédito sai depois da NF-e de devolução: emita a NF-e e gere os documentos pendentes pela gaveta.'];
+            } elseif (! $this->nfeLigadaParaUsuario($businessId)) {
+                $saida['nota_credito'] = ['ok' => false, 'mensagem' => 'A Nota de Crédito ficou pendente: quem tem a permissão fiscal gera pela gaveta.'];
+            } else {
+                $trava = Cache::lock("devolucao:nc:{$businessId}:{$ocorrenciaId}", 120);
+                if (! $trava->get()) {
+                    $saida['nota_credito'] = ['ok' => false, 'mensagem' => 'A Nota de Crédito desta ocorrência já está sendo emitida.'];
+                } else {
+                    try {
+                        $saida['nota_credito'] = $this->notaDeCredito->emitir($businessId, $ocorrenciaId);
+                        $nc = $this->notaDeCredito->valendo($businessId, $ocorrenciaId);
+                        if ($nc !== null) {
+                            $this->razao->anotarDocumento($businessId, $ocorrenciaId, RazaoDaDevolucao::EFEITO_ABATIMENTO, RazaoDaDevolucao::DOC_NOTA_CREDITO, $nc['id'], $nc['numero']);
+                        }
+                    } catch (\Throwable $e) {
+                        report($e);
+                        $saida['nota_credito'] = ['ok' => false, 'mensagem' => 'Não foi possível emitir a Nota de Crédito agora. A ocorrência está salva; tente de novo pela gaveta.'];
+                    } finally {
+                        $trava->release();
+                    }
+                }
+            }
+        }
+
+        $temRefazer = DevolucaoOcorrenciaItem::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where('ocorrencia_id', $ocorrenciaId)
+            ->where('resolucao', DevolucaoOcorrenciaItem::RESOLUCAO_REFAZER)
+            ->exists();
+        if ($temRefazer) {
+            try {
+                $r = $this->refacao->abrir($businessId, $ocorrenciaId, (int) auth()->id());
+                $this->anotarOrdens($businessId, $o);
+                $ordens = count($r['ordens']);
+                $saida['refacao'] = [
+                    'ok' => true,
+                    'mensagem' => ($ordens === 1 ? 'OS de retrabalho aberta' : "{$ordens} OS de retrabalho abertas")
+                        . ($r['venda_id'] !== null ? ' e venda nova em rascunho.' : '.'),
+                ];
+            } catch (SellReturnExceedsSold $e) {
+                $saida['refacao'] = ['ok' => false, 'mensagem' => $e->getMessage()];
+            } catch (\Throwable $e) {
+                report($e);
+                $saida['refacao'] = ['ok' => false, 'mensagem' => 'Não foi possível abrir a OS de retrabalho agora. A ocorrência está salva; tente de novo pela gaveta.'];
+            }
+        }
+
+        return $saida;
+    }
+
+    /** Razão: cada parte "refazer" com a OS dela (o número é o id da OS). */
+    private function anotarOrdens(int $businessId, DevolucaoOcorrencia $o): void
+    {
+        $efeito = $o->refacao_tipo === DevolucaoOcorrencia::REFACAO_COBRAVEL ? RazaoDaDevolucao::EFEITO_REFACAO_COBRAVEL : RazaoDaDevolucao::EFEITO_RETRABALHO;
+        DevolucaoOcorrenciaItem::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where('ocorrencia_id', $o->id)
+            ->where('resolucao', DevolucaoOcorrenciaItem::RESOLUCAO_REFAZER)
+            ->whereNotNull('ordem_id')
+            ->get(['id', 'ordem_id'])
+            ->each(fn (DevolucaoOcorrenciaItem $i) => $this->razao->anotarDocumento($businessId, (int) $o->id, $efeito, RazaoDaDevolucao::DOC_OS, (int) $i->ordem_id, (string) $i->ordem_id, (int) $i->id));
+    }
+
+    /** Onda 4 · "Gerar documentos pendentes" pela gaveta (Nota de Crédito e OS/venda da refação). */
+    public function documentos(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        $documentos = $this->gerarDocumentos($businessId, $ocorrencia, null);
+        $falhas = array_filter($documentos, fn ($d) => $d !== null && ! $d['ok']);
+        $feitos = array_filter($documentos, fn ($d) => $d !== null && $d['ok']);
+        $mensagem = $falhas !== []
+            ? implode(' ', array_column($falhas, 'mensagem'))
+            : ($feitos !== [] ? implode(' ', array_column($feitos, 'mensagem')) : 'Nada pendente nesta ocorrência.');
+
+        return response()->json(['mensagem' => $mensagem, 'documentos' => $documentos], $falhas === [] ? 200 : 422);
     }
 
     /**
@@ -655,6 +1008,8 @@ class DevolucaoVendaController extends Controller
 
         return response()->json([
             'ocorrencia_total' => round((float) $totais['total'], 2),
+            // Onda 4: a parte do total que é abatimento (o resto é devolução).
+            'ocorrencia_abatimento' => round((float) $totais['abatimento_total'], 2),
             'acumulado_antes' => $antes,
         ] + app(PreviaFinanceiraDevolucao::class)->paraTotal($businessId, (int) $origem->id, $depois));
     }
@@ -705,7 +1060,7 @@ class DevolucaoVendaController extends Controller
         return $contato !== null && ! (bool) $contato->is_default;
     }
 
-    /** @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool, nfe:?array<string, mixed>}|null */
+    /** @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null */
     private function devolucaoDaVendaPorOrigem(int $businessId, int $vendaId): ?array
     {
         $id = (int) Transaction::where('business_id', $businessId)->where('type', 'sell_return')
@@ -716,10 +1071,10 @@ class DevolucaoVendaController extends Controller
 
     /**
      * A devolução da venda (o sell_return que acumula as ocorrências efetivadas): total, quanto já
-     * foi pago ao cliente, situação do pagamento e se pode virar NF-e de devolução. Era a linha da
-     * lista antiga /sell-return; uma venda tem uma só.
+     * foi pago ao cliente e situação do pagamento. Era a linha da lista antiga /sell-return; uma
+     * venda tem uma só. A NF-e de devolução é por ocorrência desde a onda 2 (`nfeDaOcorrencia`).
      *
-     * @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool, nfe:?array<string, mixed>}|null
+     * @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool}|null
      */
     private function devolucaoDaVenda(int $businessId, int $sellReturnId, int $vendaId): ?array
     {
@@ -746,47 +1101,233 @@ class DevolucaoVendaController extends Controller
             'a_pagar' => round(max(0.0, $total - $pago), 2),
             'situacao' => (string) $sr->payment_status,
             'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $sr->contact_id),
-            'nfe' => $this->nfeDaDevolucao($businessId, (int) $sr->id),
         ];
     }
 
     /**
-     * Se a devolução da venda pode virar NF-e de devolução (veio da tela antiga /sell-return/add,
-     * RUNBOOK-sell-return-add §6.2). Null esconde a seção: flag NFEBRASIL_DEVOLUCAO_PELA_VENDA
-     * desligada para a empresa ou sem permissão fiscal. A resposta usa a MESMA checagem da rota de
-     * emissão (DevolucaoService::planoDaDevolucaoDeVenda): a tela não promete o que a rota recusa.
+     * Onda 2 · NF-e de devolução da ocorrência, para a gaveta (ADR 0465 decisão 8). Null esconde a
+     * seção: flag NFEBRASIL_DEVOLUCAO_PELA_VENDA desligada para a empresa ou sem permissão fiscal.
+     * `disponivel` usa a MESMA checagem da rota de emissão (`planoDaOcorrencia`): a tela não promete
+     * o que a rota recusa.
      *
-     * @return array{disponivel:bool, motivo:?string, itens:int, nota_origem:?string, devolucao_id:int}|null
+     * @return array{emitida:?array<string, mixed>, recusa:?array<string, mixed>, disponivel:bool, motivo:?string, avisos:list<string>}|null
      */
-    private function nfeDaDevolucao(int $businessId, int $sellReturnId): ?array
+    private function nfeDaOcorrencia(int $businessId, int $ocorrenciaId, bool $efetivada): ?array
     {
-        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoService::class)
-            || ! \Modules\NfeBrasil\Services\DevolucaoService::ligadaPara($businessId)) {
+        if (! $this->nfeLigadaParaUsuario($businessId)) {
             return null;
         }
-        if (! auth()->user()->can('superadmin') && ! auth()->user()->can('fiscal.nfe.acoes')) {
-            return null;
+        $servico = app(\Modules\NfeBrasil\Services\DevolucaoService::class);
+        $nota = fn (?\Modules\NfeBrasil\Models\NfeEmissao $e) => $e === null ? null : [
+            'id' => (int) $e->id,
+            'numero' => (string) $e->numero,
+            'serie' => (string) $e->serie,
+            'status' => (string) $e->status,
+            'chave' => $e->chave_44 === null ? null : (string) $e->chave_44,
+            'motivo' => $e->motivo === null ? null : (string) $e->motivo,
+        ];
+
+        $emitida = $servico->nfeDaOcorrencia($businessId, $ocorrenciaId);
+        $base = [
+            'emitida' => $nota($emitida),
+            'recusa' => $emitida === null ? $nota($servico->ultimaRecusaDaOcorrencia($businessId, $ocorrenciaId)) : null,
+            'avisos' => [],
+        ];
+        if ($emitida !== null) {
+            return $base + ['disponivel' => false, 'motivo' => null];
+        }
+        if (! $efetivada) {
+            return $base + ['disponivel' => false, 'motivo' => 'A NF-e de devolução sai depois do recebimento da mercadoria.'];
         }
 
-        $base = ['devolucao_id' => $sellReturnId, 'itens' => 0, 'nota_origem' => null];
         try {
-            $plano = app(\Modules\NfeBrasil\Services\DevolucaoService::class)
-                ->planoDaDevolucaoDeVenda($businessId, $sellReturnId);
+            $plano = $servico->planoDaOcorrencia($businessId, $ocorrenciaId);
         } catch (\RuntimeException $e) {
             return $base + ['disponivel' => false, 'motivo' => $e->getMessage()];
         }
 
-        $origem = \Modules\NfeBrasil\Models\NfeEmissao::where('business_id', $businessId)
-            ->where('id', $plano['origem_id'])
-            ->first(['numero', 'serie']);
-
-        return [
-            'devolucao_id' => $sellReturnId,
-            'itens' => count($plano['itens']),
-            'nota_origem' => $origem === null ? null : "{$origem->numero} série {$origem->serie}",
+        return array_merge($base, [
             'disponivel' => true,
             'motivo' => null,
+            'avisos' => $servico->situacaoDaVenda($businessId, (int) $plano['venda_id'])['avisos'],
+        ]);
+    }
+
+    /** Prévia da NF-e de devolução da ocorrência (itens, totais, texto complementar e XML). Só leitura. */
+    public function previaNfe(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->exigirNfe($businessId);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        try {
+            return response()->json(app(\Modules\NfeBrasil\Services\DevolucaoService::class)->previaDaOcorrencia($businessId, $ocorrencia));
+        } catch (\RuntimeException $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+    }
+
+    /** Emite a NF-e de devolução da ocorrência pela gaveta. */
+    public function emitirNfe(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->exigirNfe($businessId);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        $resultado = $this->emitirNfeDaOcorrencia($businessId, $ocorrencia);
+
+        return response()->json(['mensagem' => $resultado['mensagem'], 'nfe' => $resultado], $resultado['ok'] ? 200 : 422);
+    }
+
+    /**
+     * Emite e traduz o resultado para a tela. A devolução já está salva: falha aqui não desfaz nada.
+     * Uma emissão por ocorrência de cada vez (duplo clique não gera duas notas).
+     *
+     * @return array{ok:bool, mensagem:string, numero:?string, status:?string}
+     */
+    private function emitirNfeDaOcorrencia(int $businessId, int $ocorrenciaId): array
+    {
+        $trava = Cache::lock("devolucao:nfe:{$businessId}:{$ocorrenciaId}", 120);
+        if (! $trava->get()) {
+            return ['ok' => false, 'mensagem' => 'A NF-e de devolução desta ocorrência já está sendo emitida.', 'numero' => null, 'status' => null];
+        }
+
+        try {
+            $nota = app(\Modules\NfeBrasil\Services\DevolucaoService::class)->emitirDaOcorrencia($businessId, $ocorrenciaId);
+        } catch (\RuntimeException $e) {
+            return ['ok' => false, 'mensagem' => $e->getMessage(), 'numero' => null, 'status' => null];
+        } catch (\Throwable $e) {
+            Log::error('Devolucao.nfe_da_ocorrencia falhou', [
+                'business_id' => $businessId,
+                'ocorrencia_id' => $ocorrenciaId,
+                'error' => $e->getMessage(),
+            ]);
+            report($e);
+
+            return ['ok' => false, 'mensagem' => 'Não foi possível emitir a NF-e de devolução agora. A devolução está salva; tente de novo pela gaveta.', 'numero' => null, 'status' => null];
+        } finally {
+            $trava->release();
+        }
+
+        if (in_array($nota->status, \Modules\NfeBrasil\Services\DevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true)) {
+            DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+                ->where('business_id', $businessId)
+                ->where('id', $ocorrenciaId)
+                ->update(['modo' => DevolucaoOcorrencia::MODO_COM_NFE]);
+            // Razão: as partes "devolver" com a NF-e de devolução.
+            $this->razao->anotarDocumento($businessId, $ocorrenciaId, RazaoDaDevolucao::EFEITO_DEVOLUCAO, RazaoDaDevolucao::DOC_NFE,
+                $nota->id === null ? null : (int) $nota->id, $nota->numero === null ? null : (string) $nota->numero);
+        }
+        Log::info('Devolucao.nfe_da_ocorrencia', [
+            'business_id' => $businessId,
+            'ocorrencia_id' => $ocorrenciaId,
+            'nfe_id' => $nota->id,
+            'status' => $nota->status,
+        ]);
+
+        $autorizada = $nota->status === 'autorizada';
+
+        return [
+            'ok' => in_array($nota->status, \Modules\NfeBrasil\Services\DevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true),
+            'mensagem' => $autorizada
+                ? "NF-e de devolução nº {$nota->numero} autorizada."
+                : "NF-e de devolução nº {$nota->numero}: {$nota->status}" . ($nota->motivo ? " · {$nota->motivo}" : '') . '.',
+            'numero' => $nota->numero === null ? null : (string) $nota->numero,
+            'status' => (string) $nota->status,
         ];
+    }
+
+    /** Flag da emissão ligada para a empresa e usuário com a permissão fiscal. */
+    private function nfeLigadaParaUsuario(int $businessId): bool
+    {
+        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoService::class) || ! \Modules\NfeBrasil\Services\DevolucaoService::ligadaPara($businessId)) {
+            return false;
+        }
+        $user = auth()->user();
+
+        return $user->can('superadmin') || $user->can('fiscal.nfe.acoes');
+    }
+
+    private function exigirNfe(int $businessId): void
+    {
+        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoService::class) || ! \Modules\NfeBrasil\Services\DevolucaoService::ligadaPara($businessId)) {
+            abort(404);
+        }
+        $user = auth()->user();
+        if (! $user->can('superadmin') && ! $user->can('fiscal.nfe.acoes')) {
+            abort(403, 'Sem permissão fiscal.nfe.acoes');
+        }
+    }
+
+    /**
+     * Onda 3 · reembolso pela gaveta: paga ao cliente o que a devolução da venda ainda deve, em
+     * dinheiro, PIX, transferência... (o que o modal antigo "Pagar devolução" fazia).
+     */
+    public function reembolso(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        if (! auth()->user()->can('sell.payments')) {
+            abort(403, 'Unauthorized action.');
+        }
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        $v = $request->validate([
+            'valor' => ['required', 'numeric', 'gt:0'],
+            'metodo' => ['required', 'string', 'max:30'],
+            'data' => ['required', 'date_format:Y-m-d'],
+            'conta_id' => ['nullable', 'integer', 'min:1'],
+            'observacao' => ['nullable', 'string', 'max:255'],
+        ]);
+        $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->findOrFail($ocorrencia);
+        $sr = $o->acumulador_transaction_id === null || ! $o->contaNoAcumulado() ? null
+            : Transaction::where('business_id', $businessId)->where('type', 'sell_return')->find($o->acumulador_transaction_id);
+        if ($sr === null) {
+            return response()->json(['mensagem' => 'O reembolso só vale para devolução recebida.'], 422);
+        }
+
+        try {
+            $pagamento = $this->financeiro->reembolsar($businessId, $sr, [
+                'valor' => (float) $v['valor'],
+                'metodo' => (string) $v['metodo'],
+                'data' => (string) $v['data'],
+                'conta_id' => isset($v['conta_id']) ? (int) $v['conta_id'] : null,
+                'observacao' => $v['observacao'] ?? null,
+            ], (int) auth()->id());
+        } catch (SellReturnExceedsSold $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'mensagem' => 'Reembolso registrado.',
+            'pagamento' => ['id' => (int) $pagamento->id, 'valor' => round((float) $pagamento->amount, 2)],
+            'a_pagar_ao_cliente' => $this->financeiro->aPagarAoCliente($businessId, $sr->refresh()),
+        ]);
+    }
+
+    /**
+     * Onda 3 · "Reemitir boleto" da parcela abatida (decisão do Luiz: avisar e botão). Cancela o
+     * boleto antigo no banco e emite outro com o valor aberto. Só parcela da venda desta ocorrência.
+     */
+    public function reemitirBoleto(Request $request, int $ocorrencia, int $titulo): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        if (! class_exists(\Modules\Financeiro\Services\ReemissaoBoletoDoTitulo::class)) {
+            abort(404);
+        }
+        $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->findOrFail($ocorrencia);
+        $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->findOrFail($o->origem_transaction_id);
+        $daVenda = array_column($this->financeiro->parcelas($businessId, $venda), 'titulo_id');
+        if (! in_array($titulo, $daVenda, true)) {
+            abort(404);
+        }
+
+        $r = app(\Modules\Financeiro\Services\ReemissaoBoletoDoTitulo::class)->reemitir($businessId, $titulo);
+
+        return response()->json(['mensagem' => $r['mensagem'], 'linha_digitavel' => $r['linha_digitavel']], $r['ok'] ? 200 : 422);
     }
 
     public function confirmar(Request $request, int $ocorrencia): JsonResponse
@@ -804,7 +1345,15 @@ class DevolucaoVendaController extends Controller
         $businessId = $this->empresa($request);
         $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
 
-        return $this->responder(fn () => $this->ocorrencias->receber($businessId, $ocorrencia), 'Mercadoria recebida; devolução concluída.');
+        $resposta = $this->responder(fn () => $this->ocorrencias->receber($businessId, $ocorrencia), 'Mercadoria recebida; devolução concluída.');
+        if ($resposta->getStatusCode() !== 200) {
+            return $resposta;
+        }
+        // Onda 4: abatimento e refação da mesma ocorrência efetivam junto; os documentos saem agora.
+        $dados = (array) $resposta->getData(true);
+        $dados['documentos'] = $this->gerarDocumentos($businessId, $ocorrencia, null);
+
+        return response()->json($dados);
     }
 
     public function cancelar(Request $request, int $ocorrencia): JsonResponse
@@ -833,7 +1382,7 @@ class DevolucaoVendaController extends Controller
     }
 
     /**
-     * @return array{rascunho_id:int|null, itens:list<array{sell_line_id:int, quantidade:float, motivo:?string, destino_tipo?:string, destino_location_id?:int}>, opcoes:array{desconto_tipo:string, desconto_valor:float, motivo_geral:?string}}
+     * @return array{rascunho_id:int|null, itens:list<array{sell_line_id:int, quantidade:float, resolucao:string, percentual:?float, motivo:?string, causa:?string, destino_tipo?:string, destino_location_id?:int}>, opcoes:array{desconto_tipo:string, desconto_valor:float, motivo_geral:?string, refacao_tipo:?string, refacao_motivo:?string}, escolha:?array{opcao:string, forma:?string, vencimento:?string, autorizacao:?string}}
      */
     private function validarPedido(Request $request): array
     {
@@ -841,13 +1390,25 @@ class DevolucaoVendaController extends Controller
             'rascunho_id' => ['nullable', 'integer', 'min:1'],
             'itens' => ['required', 'array', 'min:1'],
             'itens.*.sell_line_id' => ['required', 'integer', 'min:1'],
-            'itens.*.quantidade' => ['required', 'numeric', 'gt:0'],
+            // Onda 4: "Abater" não tem quantidade (vai o percentual); o serviço confere o resto.
+            'itens.*.quantidade' => ['nullable', 'numeric', 'min:0'],
+            'itens.*.resolucao' => ['nullable', 'string', 'in:' . implode(',', [...DevolucaoOcorrenciaItem::RESOLUCOES, DevolucaoOcorrenciaItem::RESOLUCAO_NAO_ENTRA])],
+            'itens.*.percentual' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'refacao_tipo' => ['nullable', 'string', 'in:' . DevolucaoOcorrencia::REFACAO_GARANTIA . ',' . DevolucaoOcorrencia::REFACAO_COBRAVEL],
+            'refacao_motivo' => ['nullable', 'string', 'max:120'],
             'itens.*.motivo' => ['nullable', 'string', 'in:' . implode(',', array_keys(DevolucaoOcorrenciaItem::MOTIVOS))],
+            'itens.*.causa' => ['nullable', 'string', 'in:' . implode(',', array_keys(DevolucaoOcorrenciaItem::CAUSAS))],
             'itens.*.destino_tipo' => ['nullable', 'string', 'in:' . DevolucaoOcorrenciaItem::DESTINO_ESTOQUE . ',' . DevolucaoOcorrenciaItem::DESTINO_PERDA],
             'itens.*.destino_location_id' => ['nullable', 'integer', 'min:1'],
             'desconto_tipo' => ['nullable', 'string', 'in:fixed,percentage'],
             'desconto_valor' => ['nullable', 'numeric', 'min:0'],
             'motivo_geral' => ['nullable', 'string', 'max:255'],
+            // Onda 3: o que fazer com o valor. Sem o campo, o Financeiro segue como sempre.
+            'financeiro' => ['nullable', 'array'],
+            'financeiro.opcao' => ['required_with:financeiro', 'string', 'in:' . implode(',', array_keys(DevolucaoOcorrencia::FIN_OPCOES))],
+            'financeiro.forma' => ['nullable', 'string', 'in:' . implode(',', array_keys(FinanceiroDaDevolucao::FORMAS_PARCELA))],
+            'financeiro.vencimento' => ['nullable', 'date_format:Y-m-d'],
+            'financeiro.autorizacao' => ['nullable', 'string', 'max:60'],
         ]);
 
         // permitted_locations() devolve 'all' ou a lista de ids (o docblock dele diz só "string").
@@ -856,10 +1417,17 @@ class DevolucaoVendaController extends Controller
         $idsPermitidos = $todosOsLocais ? [] : array_map('intval', (array) $permitidos);
         $itens = [];
         foreach ($v['itens'] as $item) {
+            $resolucao = isset($item['resolucao']) && $item['resolucao'] !== '' ? (string) $item['resolucao'] : DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER;
+            if ($resolucao === DevolucaoOcorrenciaItem::RESOLUCAO_NAO_ENTRA) {
+                continue;
+            }
             $montado = [
                 'sell_line_id' => (int) $item['sell_line_id'],
-                'quantidade' => (float) $item['quantidade'],
+                'quantidade' => (float) ($item['quantidade'] ?? 0),
+                'resolucao' => $resolucao,
+                'percentual' => isset($item['percentual']) ? (float) $item['percentual'] : null,
                 'motivo' => isset($item['motivo']) && $item['motivo'] !== '' ? (string) $item['motivo'] : null,
+                'causa' => isset($item['causa']) && $item['causa'] !== '' ? (string) $item['causa'] : null,
             ];
             if (! empty($item['destino_tipo'])) {
                 $montado['destino_tipo'] = (string) $item['destino_tipo'];
@@ -874,6 +1442,9 @@ class DevolucaoVendaController extends Controller
             }
             $itens[] = $montado;
         }
+        if ($itens === []) {
+            throw new HttpResponseException(response()->json(['mensagem' => 'Escolha ao menos um item: devolver, refazer ou abater.'], 422));
+        }
 
         return [
             'rascunho_id' => isset($v['rascunho_id']) ? (int) $v['rascunho_id'] : null,
@@ -882,6 +1453,14 @@ class DevolucaoVendaController extends Controller
                 'desconto_tipo' => (string) ($v['desconto_tipo'] ?? 'fixed'),
                 'desconto_valor' => (float) ($v['desconto_valor'] ?? 0),
                 'motivo_geral' => isset($v['motivo_geral']) && $v['motivo_geral'] !== '' ? (string) $v['motivo_geral'] : null,
+                'refacao_tipo' => isset($v['refacao_tipo']) && $v['refacao_tipo'] !== '' ? (string) $v['refacao_tipo'] : null,
+                'refacao_motivo' => isset($v['refacao_motivo']) && $v['refacao_motivo'] !== '' ? (string) $v['refacao_motivo'] : null,
+            ],
+            'escolha' => empty($v['financeiro']['opcao']) ? null : [
+                'opcao' => (string) $v['financeiro']['opcao'],
+                'forma' => isset($v['financeiro']['forma']) ? (string) $v['financeiro']['forma'] : null,
+                'vencimento' => isset($v['financeiro']['vencimento']) ? (string) $v['financeiro']['vencimento'] : null,
+                'autorizacao' => isset($v['financeiro']['autorizacao']) ? (string) $v['financeiro']['autorizacao'] : null,
             ],
         ];
     }
@@ -905,6 +1484,7 @@ class DevolucaoVendaController extends Controller
                 'imposto' => round((float) $ocorrencia->imposto, 2),
                 'desconto' => round((float) $ocorrencia->desconto_valor, 2),
                 'total' => round((float) $ocorrencia->total, 2),
+                'abatimento' => round((float) ($ocorrencia->abatimento_total ?? 0), 2),
             ],
         ]);
     }

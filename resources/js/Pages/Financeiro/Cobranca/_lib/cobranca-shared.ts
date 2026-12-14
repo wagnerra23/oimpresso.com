@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 export type CobrancaTipo = 'boleto' | 'pix_cob' | 'pix_cobv' | 'pix_recv' | 'card';
 export type CobrancaStatus = 'emitida' | 'paga' | 'vencida' | 'cancelada' | 'erro' | 'pending';
-export type OrigemType = 'sale' | 'invoice' | 'subscription_license';
+export type OrigemType = 'sale' | 'invoice' | 'subscription_license' | 'fin_titulo';
 export type GatewayKey =
   // API REST drivers
   | 'inter' | 'c6' | 'asaas' | 'bcb_pix' | 'pagarme'
@@ -34,6 +34,10 @@ export interface Cobranca {
   nosso_numero: string | null;
   linha_digitavel: string | null;
   codigo_barras: string | null;
+  /** UC-COB-12: há PDF do boleto para baixar/reimprimir (rota /financeiro/cobranca/{id}/boleto). */
+  tem_boleto_pdf?: boolean;
+  /** US-RB-062: boleto/Pix em aberto com cliente cadastrado — o drawer oferece "Enviar ao cliente". */
+  pode_enviar_ao_cliente?: boolean;
   pix_emv: string | null;
   pix_qr_code_path: string | null;
   mandato_ciclo: string | null;
@@ -416,6 +420,7 @@ export const ORIGENS: Record<OrigemType, { label: string; bg: string; fg: string
   sale:                 { label: 'Venda',          bg: 'bg-amber-50',   fg: 'text-amber-700' },
   invoice:              { label: 'Recorrente',     bg: 'bg-violet-50',  fg: 'text-violet-700' },
   subscription_license: { label: 'SaaS Oimpresso', bg: 'bg-fuchsia-50', fg: 'text-fuchsia-700' },
+  fin_titulo:           { label: 'Título',         bg: 'bg-stone-100',  fg: 'text-stone-700' }, // boleto gerado a partir de um título do Financeiro (US-FIN-081/088)
 };
 
 // ───────────────── helpers ─────────────────
@@ -441,8 +446,8 @@ export const fmtDateRel = (iso: string | null | undefined, today: string = new D
   if (days === 0) return 'hoje';
   if (days === 1) return 'amanhã';
   if (days === -1) return 'ontem';
-  if (days > 0 && days <= 30) return `em ${days}d`;
-  if (days < 0 && days >= -30) return `há ${-days}d`;
+  if (days > 0 && days <= 30) return `em ${days} dias`;
+  if (days < 0 && days >= -30) return `há ${-days} dias`;
   return fmtDate(iso);
 };
 

@@ -4,9 +4,9 @@ title: "Guia do Sistema — mapa do oimpresso + como usar (Claude Code)"
 type: guide
 authority: canonical
 lifecycle: ativo
-version: "1.8.0"
+version: "1.9.0"
 maintained_by: wagner
-last_updated: "2026-11-05"
+last_updated: "2026-12-08"
 related:
   - 0094-constituicao-v2-7-camadas-8-principios
   - 0121-oimpresso-modular-especializado-por-vertical
@@ -203,6 +203,39 @@ Todos passam pelo mesmo portão — e é isso que os torna auditáveis.
 **As etapas de cada empresa vêm do modelo de fluxo que ela escolhe** em Sistema › Fluxos e regras (`/fluxos`): um processo por assunto (venda, produção, compra, entrega, financeiro), com regras do tipo "ao entrar em X, faz Y". Quem não escolheu segue no processo de sempre ([ADR 0435](decisions/0435-fluxos-por-modelo-porte-atividade.md), proposta). Para ver as etapas, abra a tela; nenhum texto deste guia as lista. Leitura mais longa em [Domínio — Estágio](reference/DOMINIO-ESTAGIO.md).
 
 **O fio que une os quatro:** um portão único, efeitos com nome próprio, histórico que não se reescreve, permissão checada por empresa. Quando algo dá errado, *"o que aconteceu aqui?"* tem resposta — e essa é a diferença entre um ERP que se opera e um que se adivinha.
+
+### A14. Marcas, domínios e módulos compartilhados
+
+Um só sistema atende várias marcas. O que muda de uma para outra é a **pele**; o código, os módulos e as regras são os mesmos.
+
+**O domínio decide a marca e a porta de entrada. Nunca decide os módulos.**
+
+| Endereço | O que é | Marca |
+|---|---|---|
+| `oimpresso.com` | o sistema (login e telas) | oimpresso |
+| `vivafibro.com.br` | site comercial da plataforma de saúde, sem login | VivaFibro |
+| `uniafibro.com.br` | site institucional da rede de associações, mesmas páginas | Uniafibro |
+| `app.vivafibro.com.br` | o sistema, com a marca VivaFibro do login ao fim (entra com o [PR #12108](https://github.com/wagnerra23/oimpresso.com/pull/12108)) | VivaFibro |
+
+- Os domínios e as marcas estão em [`config/uniafibro.php`](../config/uniafibro.php): `sites` (servem as páginas do site) e `apps` (servem o sistema). As rotas presas a domínio estão em [`routes/web.php`](../routes/web.php), no bloco do Uniafibro. Hospedagem, DNS e smoke de cada um: [RUNBOOK-uniafibro](requisitos/Site/RUNBOOK-uniafibro.md).
+- Em cada domínio os links, os arquivos da tela e os redirecionamentos saem do próprio domínio (`AppServiceProvider::raizDaRequisicao`). Se a tela carregasse o JavaScript de outro domínio, o navegador bloquearia e ela ficaria em branco.
+- Cada domínio tem o seu login: o cookie de sessão vale só para o endereço onde foi criado. Quem usa `oimpresso.com` e `app.vivafibro.com.br` entra nos dois.
+
+**O que decide os módulos que uma empresa vê** são três camadas independentes, todas pela tela, sem deploy ([detalhe](reference/feedback-habilitar-modulo-por-business.md)):
+
+1. o **pacote** da empresa, no Superadmin (módulos de `Modules/<X>`);
+2. os **recursos ligados no negócio**, nas configurações da empresa (módulos do núcleo, como despesas);
+3. as **permissões** do papel do usuário.
+
+Esconder ou liberar módulo por domínio, ou por número de empresa no código, é proibido ([proibicoes.md](proibicoes.md), multi-tenant).
+
+**Módulos compartilhados — o exemplo da mensalidade.** A mensalidade da associada não tem cobrança própria: ela é montada com três módulos que o sistema inteiro usa, cada um dono de uma parte.
+
+1. **Associações** decide quem paga, qual plano e quando vence ([`MensalidadesDaAssociada`](../Modules/Associacoes/Services/MensalidadesDaAssociada.php)).
+2. **Cobrança Recorrente** (`Modules/RecurringBilling`) cria a assinatura e gera a fatura do mês.
+3. **Financeiro** recebe cada fatura como título a receber, pela porta pública dele (`CriaTituloAReceber`). Sem o Financeiro ativo a mensalidade não é criada.
+
+O código é o mesmo para a gráfica, a oficina e a associação; os dados não. Tudo é filtrado por empresa (`business_id`), então o Financeiro de uma associação é o caixa dela, e um conserto no Financeiro vale para todas ao mesmo tempo. A documentação segue a mesma divisão: cada módulo tem a sua em `requisitos/<Módulo>/` (SPEC e BRIEFING), e a de Associações aponta para a do Financeiro e a da Cobrança Recorrente em vez de repeti-las.
 
 ---
 
@@ -864,6 +897,7 @@ flowchart LR
 | Linhas vermelhas | [proibicoes.md](proibicoes.md) |
 | Time e papéis | [regras-time.md](regras-time.md) · [TEAM.md](../TEAM.md) |
 | Responsabilidade de um módulo | `memory/requisitos/<X>/SCOPE.md` + `BRIEFING.md` |
+| Qual marca aparece, e por que um módulo aparece ou não para uma empresa | [A14 deste guia](#a14-marcas-dominios-e-modulos-compartilhados) |
 | Saber o que falta numa tela (protótipo × produção) | [FLUXO-DESIGN § E3 · Comparação](reference/FLUXO-DESIGN.md) — a tabela de falsos verdes diz o que **não** serve de prova |
 | Planejar uma feature complexa por SDD | [B7 deste guia](#b7) · [template do trio](requisitos/_TEMPLATE_FEATURE/BRIEFING.md) |
 | Conectar um dev novo ao MCP | [MEMORY_TEAM_ONBOARDING.md](../MEMORY_TEAM_ONBOARDING.md) |

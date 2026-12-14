@@ -65,6 +65,10 @@ import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
 import CobrancaChip, { type CobrancaState } from './CobrancaChip';
+// Núcleo da gráfica V3 (US-SELL-083) — cartão do gerente (decide na gaveta), painel da produção e a vaga de faturar/receber.
+import { CartaoDoGerente } from './sale-sheet/CartaoDoGerente';
+import { ProducaoDaVenda } from './sale-sheet/ProducaoDaVenda';
+import { FaturarReceber } from './sale-sheet/FaturarReceber';
 
 interface Customer {
   id: number;
@@ -116,6 +120,8 @@ interface SaleDetail {
     print: string;
     /** Devolução (venda retorno). null/ausente quando sem permissão access_sell_return. */
     sell_return_add?: string | null;
+    /** UC-SH-18 — orçamento reaberto na Venda V3. null/ausente fora de orçamento ou sem permissão de alterar. */
+    editar_v3?: string | null;
   };
   /** F3 PaymentGateway — cobrança vinculada (ADR 0144 + 0170). null = não emitida. */
   cobranca?: CobrancaState | null;
@@ -328,9 +334,21 @@ export default function SaleSheet({
         side="right"
         className="w-full sm:max-w-xl flex flex-col p-0 overflow-hidden"
       >
+        {/* UC-SIDX-11 — enquanto carrega (ou se a carga falha) a gaveta também precisa de título:
+            sem ele o Radix acusa "DialogContent requires a DialogTitle" no console e o leitor de
+            tela anuncia uma janela sem nome (T6 do teste de usabilidade por tarefa). */}
+        {(loading || !data) && (
+          <SheetTitle className="sr-only">
+            {error && !loading ? 'Não foi possível carregar a venda' : 'Carregando a venda'}
+          </SheetTitle>
+        )}
+        {(loading || !data) && (
+          <SheetDescription className="sr-only">Detalhes da venda selecionada na lista.</SheetDescription>
+        )}
+
         {loading && (
-          <div className="flex-1 flex items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <div className="flex-1 flex items-center justify-center" aria-busy="true">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
           </div>
         )}
 
@@ -766,6 +784,20 @@ export default function SaleSheet({
                 />
               </Section>
 
+              {/* Núcleo da gráfica V3 (US-SELL-083): o que o gerente propõe sobre a venda e as OS dela
+                  (só o dono vê, e decide ali mesmo: onda D, UC-MOTOR-300..310), e o painel das OS do
+                  PCP — etapa, prova da arte, material e "Entregue" travado. Os dois somem quando não
+                  há nada a mostrar. */}
+              <CartaoDoGerente transactionId={data.id} enabled={open} />
+              <ProducaoDaVenda
+                transactionId={data.id}
+                enabled={open}
+                numeroVenda={data.invoice_no}
+                nomeCliente={data.customer?.name ?? null}
+                celularCliente={data.customer?.mobile ?? null}
+              />
+              <FaturarReceber transactionId={data.id} />
+
               {/* US-OFICINA-OS-LINK — Criar OS a partir da venda (Martinho/ComVis) */}
               <section>
                 <div className="flex items-center justify-between mb-2">
@@ -905,6 +937,11 @@ export default function SaleSheet({
                     <Undo2 size={14} className="mr-1.5" />
                     Devolução
                   </Link>
+                </Button>
+              )}
+              {data.urls.editar_v3 && (
+                <Button size="sm" variant="outline" asChild title="Reabre o orçamento na Venda V3, com as medidas de cada item">
+                  <Link href={data.urls.editar_v3}>Abrir na V3</Link>
                 </Button>
               )}
               <Button size="sm" asChild>

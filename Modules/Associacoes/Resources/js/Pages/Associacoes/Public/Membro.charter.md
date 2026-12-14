@@ -3,7 +3,7 @@ id: modules-associacoes-pages-associacoes-public-membro-charter
 page: /associacoes/m/{token}
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx
 related_prototype: "n/a (sem protótipo Cowork; gerado ancorado no Design System e no visual do portal do paciente do Fisio, Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx, que roda no mesmo app)"
-related_us: [US-ASSOC-005, US-ASSOC-027]
+related_us: [US-ASSOC-005, US-ASSOC-024, US-ASSOC-027]
 owner: wagner
 status: draft
 parent_module: Associacoes

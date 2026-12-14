@@ -24,7 +24,7 @@ related_us: [US-SS-003, US-SS-010]
 | UC-SSL-02 | cada seção é editável só pelo seu profissional; a equipe lê | must | `ServicoSocialLaudoConjuntoContratoTest` |
 | UC-SSL-03 | assinatura ICP-Brasil trava a seção; certificado de fora e documento adulterado recusados | must | `ServicoSocialLaudoConjuntoContratoTest` |
 | UC-SSL-04 | 4 seções por 4 profissionais; a conclusão só fecha com todas as assinaturas | must | `ServicoSocialLaudoConjuntoContratoTest` |
-| UC-SSL-05 | a seção do fisio vem do Model do Fisio; sem módulo, texto livre; o laudo SES-SC segue intacto | must | `ServicoSocialLaudoConjuntoContratoTest` |
+| UC-SSL-05 | a seção do fisio vem do Model do Fisio (e a do médico, da Medicina); sem módulo, texto livre; o laudo SES-SC segue intacto | must | `ServicoSocialLaudoConjuntoContratoTest` |
 | UC-SSL-06 | o laudo sai como subsídio técnico, nunca certificação | must | `ServicoSocialLaudoConjuntoContratoTest` |
 | UC-SSL-07 | sem autorização nada vai para a IA; com ela, rascunho só do registrado | must | `LaudoQueSeMontaE1ContratoTest` |
 | UC-SSL-08 | o texto da IA nunca diz diagnóstico nem promete cura | must | `LaudoQueSeMontaE1ContratoTest` |
@@ -56,7 +56,7 @@ related_us: [US-SS-003, US-SS-010]
 - **Status: 🧪**
 
 ## UC-SSL-05 · Seção do módulo dono · `must`
-- **Aceite:** Dado um laudo SES-SC finalizado no Fisio · Quando a fisioterapeuta salva a sua seção · Então ela guarda a referência ao laudo do Fisio, lido pelo Model do Fisio. Médico e psicólogo são texto livre (módulos ainda não existem). O laudo do Fisio continua finalizado e intacto.
+- **Aceite:** Dado um laudo SES-SC finalizado no Fisio · Quando a fisioterapeuta salva a sua seção · Então ela guarda a referência ao laudo do Fisio, lido pelo Model do Fisio. A seção do médico também vem do módulo dono desde a US-MED-004 (`SecaoMedicaDoLaudo`, registrada pelo provider da Medicina); a do psicólogo segue texto livre (sem fonte registrada). O laudo do Fisio continua finalizado e intacto.
 - **Teste:** `ServicoSocialLaudoConjuntoContratoTest` — `UC-SSL-05`.
 - **Status: 🧪**
 

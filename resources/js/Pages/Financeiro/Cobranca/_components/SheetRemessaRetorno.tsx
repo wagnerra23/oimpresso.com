@@ -1,7 +1,7 @@
 // SheetRemessaRetorno.tsx — sheet C6 CNAB 240 remessa+retorno (UI-only F3)
 import { useEffect } from 'react';
 import { X, Download, Upload, AlertCircle } from 'lucide-react';
-import { Btn } from './atoms';
+import { Button } from '@/Components/ui/button';
 import { brl, fmtDate, cn } from '../_lib/cobranca-shared';
 
 interface RemessaArquivo {
@@ -35,7 +35,7 @@ export default function SheetRemessaRetorno({ remessas = REMESSAS_MOCK, onClose 
   return (
     <div className="fixed inset-0 z-30 flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label="Remessa e retorno CNAB 240">
       <div className="absolute inset-0 bg-stone-900/30" />
-      <div className="relative w-[560px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
+      <div className="relative w-full max-w-[560px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-2">
           <div className="flex-1">
             <div className="text-[10px] uppercase tracking-widest text-stone-500 font-medium">Remessa &amp; Retorno · CNAB 240</div>
@@ -47,8 +47,8 @@ export default function SheetRemessaRetorno({ remessas = REMESSAS_MOCK, onClose 
         </div>
 
         <div className="px-5 py-3 border-b border-stone-200 grid grid-cols-2 gap-2">
-          <Btn variant="primary"><Download className="h-3 w-3" />Gerar remessa do dia</Btn>
-          <Btn variant="outline"><Upload className="h-3 w-3" />Importar arquivo retorno</Btn>
+          <Button size="sm" variant="default"><Download className="h-3 w-3" />Gerar remessa do dia</Button>
+          <Button size="sm" variant="outline"><Upload className="h-3 w-3" />Importar arquivo retorno</Button>
         </div>
 
         <div className="flex-1 overflow-auto">
@@ -66,7 +66,7 @@ export default function SheetRemessaRetorno({ remessas = REMESSAS_MOCK, onClose 
                   {fmtDate(r.ts.slice(0, 10))} {r.ts.slice(11, 16)} · {r.qtd} títulos · {brl(r.total)}
                 </div>
               </div>
-              <Btn variant="ghost" size="xs"><Download className="h-3 w-3" /></Btn>
+              <Button variant="ghost" size="icon-xs" aria-label="Baixar arquivo"><Download /></Button>
             </div>
           ))}
         </div>

@@ -3,9 +3,9 @@ id: requisitos-oficina-auto-briefing
 module: OficinaAuto
 status: piloto
 status_nota: "piloto LIVE em produção (Martinho, mecânica pesada)"
-updated_at: "2026-11-05"
-distilled_at: "2026-11-05"
-distilled_by: "auditoria do módulo 2026-11-05 (lote 5, docs)"
+updated_at: "2026-12-07"
+distilled_at: "2026-12-06"
+distilled_by: "agente (2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
 related_adrs:
   - "0171-oficinaauto-ativacao-piloto-martinho-faseada"
   - "0194-correcao-dominio-oficinaauto-martinho-mecanica-pesada"
@@ -43,8 +43,11 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 - **Aprovação pública** por link com token HMAC + PIN de 4 dígitos com lockout (`/aprovar-os/{token}`,
   `Public/AprovacaoOsController`, `AprovacaoPublica.tsx`, `EnviarLinkAprovacaoWhatsappJob`; US-OFICINA-014).
 - **Venda derivada da OS**: o `ServiceOrderObserver` cria a venda e baixa o estoque quando a coluna
-  `status` vira `concluida` (ver o gap D1 abaixo). A OS não devolve venda de outra empresa (#10146).
-- **Veículos** com placa Mercosul e lookup de placa pluggable (`Services/PlacaLookup/*`).
+  `status` vira `concluida`, o que hoje acontece pela ação "Concluir serviço" do fluxo (D1, 2026-12-07). A OS não devolve venda de outra empresa (#10146).
+- **Veículos** com placa Mercosul e lookup de placa pluggable (`Services/PlacaLookup/*`), no cadastro e
+  também na edição (`Vehicles/_components/useConsultaPlaca.ts`, UC-OVE-04).
+- **Cadastro rápido de veículo dentro da nova OS** (o `QuickAddVehicleSheet` da venda, ADR 0251): o
+  veículo novo entra selecionado sem sair do drawer (UC-OCR-09).
 - **Lembrete de revisão** por km estimado e por data (#9888; `oficinaauto:lembretes-revisao`,
   atrás de `OFICINA_LEMBRETE_REVISAO_ENABLED`, desligado por padrão).
 - **Catálogo de peças compatíveis** por veículo, marca e modelo em texto
@@ -57,12 +60,13 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 - Importer Firebird do Martinho + comandos de limpeza, relatório e sanity-check da migração.
 
 ## Gaps
-- **D1 — dois donos do estado da OS (decisão [W] aberta).** A venda derivada e a baixa de estoque
-  disparam pela coluna `status === 'concluida'` (`ServiceOrderObserver.php:72-75`); o pipeline FSM
-  `oficina_mecanica_os` termina em `entregue` e nenhuma ação escreve `status`. O `status` é gravado pelo
-  select do `Edit.tsx`. Levar a OS a `entregue` pelo quadro, pelo código, não gera venda nem baixa
-  estoque (não medido em produção). Descrição em
-  [`RUNBOOK-fsm-pipeline.md`](RUNBOOK-fsm-pipeline.md); o SDD do fluxo espera a decisão.
+- **D1 — fechado em 2026-12-07 (conclusão pelo fluxo).** A conclusão passa pela ação "Concluir serviço"
+  (`oficina_mecanica_os.concluir_servico`, side effect `ConcluirOsOficina`), que grava `status = concluida` e
+  dispara o `ServiceOrderObserver` (venda derivada + baixa de estoque, uma vez). "Entregar" (`EntregarOsOficina`)
+  fatura a OS que chegou pronta antes do deploy e grava `status = entregue`. No legado `cacamba_manutencao`, o
+  `ConcluirServicoCacamba` também conclui. O select do Edit não oferece mais "Concluída" para OS no fluxo e o
+  servidor recusa (UC-OED-16); OS **fora** do fluxo (sem etapa) segue concluindo pelo select. Migration de dados
+  `2026_12_07_120000` só liga as ações, não mexe em OS. Contrato: UC-OED-14..18.
 - **Resíduo de locação no schema**: `vehicles.current_status` (`disponivel|locada|…`),
   `vehicles.vehicle_type` com valores de caçamba e o processo FSM `cacamba_locacao` ainda seedado.
   Aguarda ADR própria ([W]); medição no RUNBOOK de erradicação.
@@ -72,6 +76,13 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   locação" contrário à ADR 0265 — em revisão no lote 5 da auditoria.
 
 ## Última mudança
+Dez/2026 (#12028): usabilidade das telas da OS e de veículos — resumo de erros no topo, confirmação
+ao descartar o drawer, AlertDialog do DS ao excluir item, Ctrl+Enter, cabeçalho canônico no Show
+(placa, Imprimir e Editar voltaram a aparecer). **Correção de valor no drawer de item** (UC-OED-13):
+valor e quantidade passam a usar `NumericInputPtBR` — o campo aceitava só ponto decimal, e editar um
+item carregado do servidor ("850.50") sem mexer reenviava 85050. O select de status do Edit foi
+**mantido** de propósito: é o único escritor de `status` (gap D1).
+
 Out–nov/2026: trava FSM no `ServiceOrder` (#9840), entrega exige foto (#9660) e assinatura (#9711),
 lembrete de revisão (#9888), catálogo de peças atrás de flag (#9979), API do app (#8607…#8784),
 correção Tier 0 da venda de outra empresa no Show (#10146) e saída dos testes da quarentena da lane
