@@ -11,6 +11,19 @@ use Modules\Financeiro\Models\Concerns\BusinessScope;
  * (decisão [W] 2026-12-14). O título só muda quando o dono confirma.
  *
  * Tier 0: BusinessScope filtra pela empresa da sessão.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $titulo_id
+ * @property string $valor_anterior
+ * @property string $valor_novo
+ * @property string $status
+ * @property int $solicitado_por
+ * @property int|null $decidido_por
+ * @property \Illuminate\Support\Carbon|null $decidido_em
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read Titulo|null $titulo
  */
 class TituloValorPendencia extends Model
 {
@@ -34,6 +47,7 @@ class TituloValorPendencia extends Model
         'decidido_em' => 'datetime',
     ];
 
+    /** @return BelongsTo<Titulo, $this> */
     public function titulo(): BelongsTo
     {
         return $this->belongsTo(Titulo::class, 'titulo_id');
