@@ -5,12 +5,15 @@ declare(strict_types=1);
 use App\Contracts\Motor\MemoriaDoDono as Contrato;
 use App\Contracts\Motor\Nulo\SemMemoriaDoDono;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
 use Modules\Forja\Services\Motor\Memoria\MemoriaDoDono;
 use Modules\Forja\Services\Motor\Memoria\MemoriaDoDonoParaJana;
+use Modules\Jana\Ai\Agents\ExtrairFatosAgent;
 use Modules\Jana\Contracts\MemoriaContrato;
 use Modules\Jana\Contracts\MemoriaPersistida;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Jobs\ExtrairFatosDaConversaJob;
 use Modules\Jana\Services\Ai\LaravelAiSdkDriver;
 
 uses(Tests\TestCase::class);
@@ -150,4 +153,43 @@ it('UC-MEM-11 · sem o motor, a Jana segue só com a memória dela', function ()
     expect(mnjRecall(98, 7))->toBe('')
         ->and(mnj()->guardarPalpite(98, 7, 'Qualquer', 'contexto', 1))->toBeFalse()
         ->and(mnj()->resumo(98, 7))->toBeNull();
+});
+
+it('UC-MEM-12 · a extração de verdade: do dono vira palpite, do funcionário vai para a memória de sempre', function () {
+    Schema::create('jana_conversas', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('user_id');
+        $t->softDeletes();
+        $t->timestamps();
+    });
+    Schema::create('jana_mensagens', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('conversa_id');
+        $t->string('role');
+        $t->text('content');
+        $t->timestamps();
+    });
+    try {
+        config(['copiloto.dry_run' => false, 'copiloto.memoria.relevancia_min' => 3, 'jana.memoria.supersede_detection.enabled' => false]);
+        foreach ([1 => 7, 2 => 50] as $conversa => $usuario) {
+            DB::table('jana_conversas')->insert(['id' => $conversa, 'business_id' => 98, 'user_id' => $usuario]);
+            DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => 'user', 'content' => 'Não abrimos aos sábados', 'created_at' => now()]);
+        }
+        $resposta = ['fatos' => [['fato' => 'Não abre aos sábados', 'categoria' => 'restricao', 'relevancia' => 8]]];
+        ExtrairFatosAgent::fake([$resposta, $resposta]);
+        $memoria = Mockery::mock(MemoriaContrato::class);
+        $memoria->shouldReceive('lembrar')->once()
+            ->withArgs(fn (int $b, int $u, string $f): bool => [$b, $u, $f] === [98, 50, 'Não abre aos sábados'])
+            ->andReturn(new MemoriaPersistida(1, 98, 50, 'Não abre aos sábados'));
+
+        (new ExtrairFatosDaConversaJob(conversaId: 1, businessId: 98, userId: 7))->handle($memoria);
+        expect(app(MemoriaDoDono::class)->paraTela(98)['palpites'])->toHaveCount(1);
+
+        (new ExtrairFatosDaConversaJob(conversaId: 2, businessId: 98, userId: 50))->handle($memoria);
+        expect(app(MemoriaDoDono::class)->paraTela(98)['palpites'])->toHaveCount(1);
+    } finally {
+        Schema::dropIfExists('jana_mensagens');
+        Schema::dropIfExists('jana_conversas');
+    }
 });
