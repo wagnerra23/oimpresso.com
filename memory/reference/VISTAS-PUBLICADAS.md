@@ -381,6 +381,14 @@ Nesta primeira publicação o build rodou numa cópia fora do checkout, então o
 |---|---|---|
 | 2026-12-03 | 👁 [Estoque · Movimentação — protótipo Wagner](https://claude.ai/artifact/LvJSpuPYbFFGsUSsnREDsC) | **viva** (retrato do commit `2c6a45f05f`) |
 
+**Recorte da Jana em tela única** (tema `prototipo-jana-unica`). O mesmo protótipo inteiro, aberto na rota
+`jana-unica`: `node scripts/design/build-artefato-prototipo.mjs --out <pasta> --rota-inicial jana-unica --titulo "Jana no menu — protótipo"`.
+Declara `dictation` e `tts` (voz). Plano: [`RUNBOOK-tela-unica.md`](../requisitos/Jana/RUNBOOK-tela-unica.md).
+
+| Medido em | Vista | Estado |
+|---|---|---|
+| 2026-12-14 | 👁 [Jana no menu — protótipo](https://claude.ai/artifact/YbVCbppmmDSEEXjUESHgis) | **viva** (retrato do commit `31b4454bda`) |
+
 > Até 2026-10-22 esta página era um recorte montado à mão, com os `.jsx` crus e só os módulos da
 > Produção. Em 2026-10-28 ela estava atrás do git: faltavam a aba Postos e cadastros e as decisões de
 > 20 a 27/10, e foi refeita pelo build.

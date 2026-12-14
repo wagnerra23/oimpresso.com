@@ -32,8 +32,8 @@ if (!document.getElementById("proto-html-page-css")) {
 
 function escopar(css) {
   return css
-    .replace(/:root:not\(\[data-theme="light"\]\)/g, ':host(:not([data-theme="light"]))')
-    .replace(/:root\[data-theme="(dark|light)"\]/g, ':host([data-theme="$1"])')
+    .replace(/:root:not\(\[data-theme="?light"?\]\)/g, ':host(:not([data-theme="light"]))')
+    .replace(/:root\[data-theme="?(dark|light)"?\]/g, ':host([data-theme="$1"])')
     .replace(/:root/g, ":host")
     .replace(/(^|[\s,{}>])(html|body)(?=\s*[{,.:\[>~+]|\s+[^\s{])/gm, "$1.proto-body");
 }
@@ -47,13 +47,15 @@ function nomesChamados(html) {
   return [...nomes];
 }
 
-function montar(host, texto) {
+// opts.css: regras que entram depois das do protótipo. opts.eventosNaRaiz: `document.addEventListener` escuta na
+// shadow root (tela com delegação de eventos: fora dela o alvo vira o host, e submit/change nem saem).
+function montar(host, texto, opts = {}) {
   const parsed = new DOMParser().parseFromString(texto, "text/html");
   const root = host.shadowRoot || host.attachShadow({ mode: "open" });
   root.innerHTML = "";
   const style = document.createElement("style");
   style.textContent = ":host{display:block;min-height:100%}.proto-body{min-height:100%}\n" +
-    [...parsed.querySelectorAll("style")].map((s) => escopar(s.textContent)).join("\n");
+    [...parsed.querySelectorAll("style")].map((s) => escopar(s.textContent)).join("\n") + "\n" + (opts.css || "");
   root.appendChild(style);
   const corpo = document.createElement("div");
   corpo.className = ("proto-body " + (parsed.body.className || "")).trim();
@@ -73,6 +75,7 @@ function montar(host, texto) {
       if (k === "querySelectorAll") return (s) => root.querySelectorAll(s);
       if (k === "activeElement") return root.activeElement;
       if (k === "body") return corpo;
+      if (k === "addEventListener" && opts.eventosNaRaiz) return root.addEventListener.bind(root);
       const v = Reflect.get(t, k);
       return typeof v === "function" ? v.bind(t) : v;
     },
@@ -90,7 +93,13 @@ function montar(host, texto) {
       el.addEventListener(a.name.slice(2), function (ev) { return fn.call(el, ns, ev); });
     });
   });
+  // Fora da shadow root o alvo da tecla é o host, e o shell leria o que a pessoa digita como atalho ("G C").
+  if (opts.eventosNaRaiz) root.addEventListener("keydown", (ev) => {
+    if (!ev.ctrlKey && !ev.metaKey && ev.target.closest("input,textarea,select,[contenteditable]")) ev.stopPropagation();
+  });
+  return root;
 }
+window.montarProtoHtml = montar;
 
 // `chave` = id da rota; o HTML vem de window.PROTO_HTML[chave], registrado pelo *-page.jsx da tela.
 function ProtoHtmlPage({ chave, titulo }) {

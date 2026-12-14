@@ -332,6 +332,8 @@ const LIG=[
  [['Comparei as notas de compra do papel','Recalculei a margem'],['Mudar a tabela','Avisar o balcão'],[['Cadastro › Produtos','Cartão de visita, milheiro',[['Preço hoje','R$ 89'],['Preço novo','R$ 94'],['Margem hoje','18%']],1]]],
  [['Achei o pedido do ano passado','Conferi que a arte está salva','Escrevi a mensagem'],['Mandar pelo WhatsApp','Montar o pedido se ela aceitar'],[['Comercial › Pedidos','Pedido do ano passado',[['Cliente','Escola Aprender'],['Item','160 agendas'],['Valor','R$ 640'],['Arte','Salva']],1]]]];
 
+/* dentro do sistema (window.__go), a tela ligada abre a tela de verdade pelo caminho dela no menu */
+const ROTA={'Finanças › Contas a receber':'fin-receber','Finanças › Contas a pagar':'fin-pagar','Cadastro › Clientes':'clientes','Cadastro › Produtos':'produtos','Produção › Ordens de serviço':'os','Estoque › Produtos':'estoque','Compras › Pedidos':'cmp-pedidos','Comercial › Orçamentos':'venda-cotacoes','Comercial › Pedidos':'venda-pedidos','Fiscal › Notas':'nfe'};
 /* passos: 1 feito · 2 agora · 0 depois. ver = o que ela está olhando */
 const TAR=[
  {t:'Levantar clientes que pararam de comprar',p:'Lendo os últimos pedidos',ver:['Vendas › Pedidos',['Farmácia Vida|último pedido em março','Academia Força|último pedido em abril','Pet Amigo|último pedido em maio']],d:[[1,'Separar quem comprou no ano'],[1,'Tirar quem tem pedido aberto'],[2,'Ler os últimos pedidos'],[0,'Montar a lista com uma sugestão para cada um']]},
@@ -450,7 +452,7 @@ const P={
   <div><p class="gp">Telas ligadas</p><div class="telas">${tl.map((x,j)=>`<button class="arq" data-sub="tela|${i}|${j}">${miniTela}<span><strong>${x[1]}</strong><small>${x[0]}</small></span></button>`).join('')}</div></div>
   <div><p class="gp">Etapas</p>${passos([...f.map(t=>[1,t]),...d.n.map(t=>[1,'Você disse: '+t]),[d.s==='aberta'?2:d.s==='sim'?1:0,'Você decidir'],...g.map(t=>[0,t])])}</div>
   <div class="pq"><dl class="fatos">${d.f.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${d.s==='aberta'?`<p><b>Se você esperar:</b> ${d.e}</p>`:''}<p class="dim">Vi em ${d.src}.${d.s0?' '+d.s0:d.r?' Se quiser, posso fazer sozinha: '+min(d.r)+'.':''}</p></div>${manda('fr','Responder à tarefa','Responder à tarefa')}`];},
- tela(i,j){const [c,t,l,h]=LIG[i][2][j];return [t,`<p class="dim">${c}</p><dl class="ficha">${l.map(([a,b],k)=>`<div class="${k===h?'vivo':''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="dim">O destaque é o dado que a Jana usou nesta decisão.</p>`];},
+ tela(i,j){const [c,t,l,h]=LIG[i][2][j];return [t,`<p class="dim">${c}</p><dl class="ficha">${l.map(([a,b],k)=>`<div class="${k===h?'vivo':''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="dim">O destaque é o dado que a Jana usou nesta decisão.</p>${window.__go&&ROTA[c]?`<button class="btn" data-rota="${ROTA[c]}">Abrir em ${c.split(' › ')[1]}</button>`:''}`];},
  conferir(){return ['Conferir cobranças',`<p class="dim">${CONF.some(c=>!c.r)?'Não cobro estes clientes até você conferir.':'Todas conferidas. Já posso seguir.'}</p><div>${CONF.map((c,i)=>`<div class="row cl"><span><strong>${c.n} · ${c.v}</strong><small>${c.r||c.m}</small></span><span class="bt">${c.r?`<button class="lk" data-cf="${i}|">Desfazer</button>`:`<button class="btn m1" data-cf="${i}|Pode cobrar">Pode cobrar</button><button class="btn m1" data-cf="${i}|Já foi paga">Já foi paga</button><button class="btn q m1" data-cf="${i}|Não cobrar este cliente">Não cobrar</button>`}</span></div>`).join('')}</div>`];},
  lote(){const l=abertas().filter(d=>d.k==='msg'),o=abertas().length-l.length;return ['Aprovar várias',`<div>${l.map(d=>`<label class="row"><span><strong>${d.t}</strong><small>${esc(d.m)}</small></span><input class="ck" type="checkbox" data-lt="${d.id}" checked></label>`).join('')}</div>${o?`<p class="dim">${pl(o,'decisão fica de fora: envolve','decisões ficam de fora: envolvem')} dinheiro, nota ou preço.</p>`:''}<button class="btn p" data-a="lotesim">Aprovar ${pl(l.length,'mensagem','mensagens')}</button>`];},
  hist(){return ['Conversas anteriores',`<input type="search" class="cp" id="bh" placeholder="Procurar nas conversas" aria-label="Procurar nas conversas"><div id="rh">${hist('')}</div>`];},
@@ -531,7 +533,8 @@ const nova=(t,p,d)=>{TAR.unshift({t:esc(t),p,d:d.map((x,i)=>[i?0:2,x])});};
 
 document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.parentNode;if(dt?.dataset.aj)ABER[dt.open?'delete':'add'](dt.dataset.aj);
  const b=e.target.closest('button');if(menu&&!e.target.closest('#faz')&&b?.dataset.a!=='mais'){menu=false;conversa();if(!b)return;}if(!b)return;const s=b.dataset,d=DEC[atual],a=s.a;
- if(s.pn){if(s.pn==='ag'){seg='ag';abrir('tarefas');}else if(s.pn==='conferir')abrir('tarefas','conferir');else if(pn===s.pn&&!sub&&!s.fica&&b.closest('#abre')){pn='';topo();painel();$('#ab-'+s.pn).focus();}else abrir(s.pn);}
+ if(s.rota)window.__go(s.rota);
+ else if(s.pn){if(s.pn==='ag'){seg='ag';abrir('tarefas');}else if(s.pn==='conferir')abrir('tarefas','conferir');else if(pn===s.pn&&!sub&&!s.fica&&b.closest('#abre')){pn='';topo();painel();$('#ab-'+s.pn).focus();}else abrir(s.pn);}
  else if(s.sub){if(s.sub.startsWith('tela'))volta=sub;abrir(pn||'tarefas',s.sub);}
  else if(s.doc!==undefined)abrir(pn==='tarefas'?'tarefas':'prontos','doc|'+s.doc);
  else if(a==='fecha'){const k=pn;pn='';sub=null;topo();painel();$('#ab-'+k).focus();}

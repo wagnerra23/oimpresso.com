@@ -15,7 +15,8 @@ const COMPANIES = [
 // Auditoria: AUDITORIA_MODULOS.md. Cada item.id casa com a chave em MIGRATION_INFO (app.jsx).
 const MENU = [
   // ── Shortcuts de topo (não-grupos) — IA · Visão geral · Atendimento (ordem do vivo) ──
-  { id: "chat",     icon: "chat",  label: "IA",          shortcut: true },
+  // "Jana" = tela única (jana-tela-unica.html): junta a Jana em abas e o Gerente. [W] 2026-12-14
+  { id: "jana-unica", icon: "bot", label: "Jana",        shortcut: true },
   { id: "dash-legacy", icon: "chart", label: "Visão geral", shortcut: true },
   { id: "inbox",    icon: "inbox", label: "Atendimento", shortcut: true },
 
@@ -357,14 +358,14 @@ const FOOTER_LINKS = [
 // null = tudo. Afordância de protótipo — não vai pro F3.
 const SIDEBAR_PAPEIS = {
   "wagner (admin)": null,
-  "larissa (balcão)": ["chat","inbox","dash-legacy","tarefas","clientes","produtos","venda-cotacoes","crm","vendas","oficinaauto","os","brief"],
-  "eliana (financeiro)": ["chat","dash-legacy","clientes","venda-caixa","financeiro","cobranca","recurring","nfe","nfse","compras","relatorios","auditoria"],
-  "técnico (produção)": ["chat","tarefas","os","repair","estoque","assets","ponto","kb"],
+  "larissa (balcão)": ["jana-unica","inbox","dash-legacy","tarefas","clientes","produtos","venda-cotacoes","crm","vendas","oficinaauto","os","brief"],
+  "eliana (financeiro)": ["jana-unica","dash-legacy","clientes","venda-caixa","financeiro","cobranca","recurring","nfe","nfse","compras","relatorios","auditoria"],
+  "técnico (produção)": ["jana-unica","tarefas","os","repair","estoque","assets","ponto","kb"],
 };
 
 // ─── ATALHOS — padrão "G X" do contrato do vivo. Só os hubs de uso diário levam atalho. ───
 const MENU_SHORTCUTS = {
-  chat: "I", inbox: "A", tarefas: "T", "dash-legacy": "D",
+  "jana-unica": "I", inbox: "A", tarefas: "T", "dash-legacy": "D",
   clientes: "C", produtos: "P", crm: "R", vendas: "V",
   "venda-cotacoes": "O", financeiro: "F", "venda-caixa": "X", estoque: "E",
 };
@@ -382,6 +383,7 @@ const ROUTE_STATE_LABEL = { mock: "Esqueleto — tela ainda não desenhada", stu
 // Flatten p/ roteamento: grupos + ghosts + shortcuts topo + user-menu (tudo resolvível)
 // Destinos que existem mas não aparecem no sidebar (espelha o __hidden__ do vivo) — seguem no ⌘K.
 const FORA_DA_NAV = [
+  { id: "chat", icon: "chat", label: "Jana em abas (como está hoje)" },
   { id: "tarefas", icon: "inbox", label: "Tarefas" },
   { id: "equipe",  icon: "users", label: "Equipe" },
 ];

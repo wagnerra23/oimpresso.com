@@ -785,7 +785,7 @@ function ClienteDrawer760({ client, stats, derived, osList, abaInicial, subInici
           </div>
           <div className="cd-head-r">
             <button className="cd-btn ghost" onClick={() => window.print()}>Imprimir ficha</button>
-            <button className="cd-btn primary" title="Abre a Jana com o contexto deste cliente" onClick={() => {onClose?.();window.__go?.("chat");}}>Falar com a Jana →</button>
+            <button className="cd-btn primary" title="Abre a Jana com o contexto deste cliente" onClick={() => {onClose?.();window.__go?.("jana-unica");}}>Falar com a Jana →</button>
             <button className="cd-x" onClick={onClose} aria-label="Fechar">{I.close ? <I.close size={16} /> : "✕"}</button>
           </div>
         </div>
