@@ -162,6 +162,11 @@ class PaymentGatewayService implements PaymentGatewayContract
 
     public function emitirBoleto(EmitirCobrancaInput $input): CobrancaEmitidaResult
     {
+        // Pagador do cadastro do cliente, conferido ANTES de gravar a cobrança pending: sem
+        // CPF/CNPJ e endereço o banco registraria um pagador inventado (PagadorDoBoleto).
+        $input = PagadorDoBoleto::completar($input);
+        PagadorDoBoleto::exigir($input, $this->driverFor($this->requireCredential()));
+
         return $this->emitir($input, 'boleto', function ($driver, $cred) use (&$input) {
             $input = $this->comJurosMultaDaCarteira($this->comDescontoPontualidade($input, $driver), $driver, $cred);
 

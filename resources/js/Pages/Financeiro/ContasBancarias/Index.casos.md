@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /financeiro/contas-bancarias
@@ -147,6 +147,13 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
 - **Regressão que defende:** erro solto sem ligação ao campo; payload do boleto mudando por refactor de tela.
 - **Status: 🧪** — mesmo motivo do UC-CTB-16.
 
+## UC-CTB-18 · Caixa e cartão de crédito não mostram situação de boleto
+- **Persona:** dono olhando a lista de contas.
+- **Aceite:** Dado uma conta do tipo Caixa ou Cartão de crédito (nome do tipo, sem diferença de acento ou maiúscula) ou a conta-mãe do caixa do PDV (`tipo_conta='caixa'`) · Então a coluna do boleto diz "Não emite boleto", em texto discreto, sem "Falta configurar em Gateways" nem "Faltam dados". Conta de banco segue com o badge do UC-CTB-01.
+- **Teste:** `tests/js/financeiro-contas-categorias-paineis.test.tsx` — `UC-CTB-18 · …`.
+- **Origem:** smoke em produção 2026-12-14 (WR2 Sistemas): o aviso aparecia em "CAIXA 1" e "CARTÃO DE CRÉDITO MASTER", que nunca emitem boleto.
+- **Status: 🧪** — mesmo motivo do UC-CTB-16.
+
 ---
 
 ## Backlog de casos (sem id)
@@ -170,6 +177,7 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
   - Etiquetas: part
 
 ## Trilha do tempo
+- 2026-12-14 · [CC] `UC-CTB-18`: caixa e cartão de crédito mostram "Não emite boleto" no lugar do aviso de Gateways.
 - 2026-08-17 · [CC] criado no espelho Cowork; achada a âncora podre do charter.
 - 2026-10-27 · [CL] UC-CTB-05..11: cadastro da conta do núcleo nesta tela (decisão [W], opção A).
 

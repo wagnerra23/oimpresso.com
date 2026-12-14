@@ -8,7 +8,8 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { baixarRelatorio } from '@/Pages/Ponto/_shared/baixarRelatorio';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
@@ -133,21 +134,37 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
     return `/ponto/relatorios/${chave}${qs ? `?${qs}` : ''}`;
   };
 
-  // Feedback do "Gerar": o link abre o relatório direto e, em relatório pesado, a tela
-  // ficava muda até o arquivo chegar. Marca o card como "Gerando…" e anuncia na região
-  // viva; volta ao normal sozinho (o download não avisa a página quando termina).
+  // Gerar (onda F backend, 2026-12-14): o pedido sai por fetch, e não mais pela navegação do link,
+  // para a tela SABER o desfecho. Antes, um 422 ("AFD indisponível: …"), um 404 ou um 500 abriam a página
+  // de erro crua do navegador, e um relatório lento deixava a tela muda. Agora:
+  //  - erro do gerador → a mensagem que o servidor mandou aparece no próprio cartão (role="alert");
+  //  - passou de LIMITE_MS → o pedido é cancelado e a tela diz que demorou demais;
+  //  - deu certo → o arquivo é baixado com o nome que o servidor deu.
+  // O endpoint é o mesmo GET de leitura (nada é gravado ao gerar); o `href` segue no link para quem abre
+  // em nova aba.
   const [gerando, setGerando] = useState<string | null>(null);
-  useEffect(() => {
-    if (!gerando) return;
-    const id = setTimeout(() => setGerando(null), 10000);
-    return () => clearTimeout(id);
-  }, [gerando]);
+  const [erros, setErros] = useState<Record<string, string>>({});
+  const [prontos, setProntos] = useState<Record<string, boolean>>({});
   const tituloGerando = relatorios.find((r) => r.chave === gerando)?.titulo;
+
+  const gerar = async (r: Relatorio, ev: MouseEvent<HTMLAnchorElement>) => {
+    // Ctrl/⌘/clique do meio: deixa o navegador abrir o link como sempre.
+    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
+    ev.preventDefault();
+    if (gerando) return;
+    setGerando(r.chave);
+    setErros((e) => { const n = { ...e }; delete n[r.chave]; return n; });
+    setProntos((p) => ({ ...p, [r.chave]: false }));
+    const resultado = await baixarRelatorio(hrefGerar(r.chave), `${r.chave}-${periodo}`);
+    setGerando(null);
+    if (resultado.ok) setProntos((p) => ({ ...p, [r.chave]: true }));
+    else setErros((e) => ({ ...e, [r.chave]: resultado.erro }));
+  };
 
   return (
     <>
       <p role="status" aria-live="polite" className="sr-only">
-        {tituloGerando ? `Gerando ${tituloGerando}. O arquivo abre quando ficar pronto.` : ''}
+        {tituloGerando ? `Gerando ${tituloGerando}. O arquivo é baixado quando ficar pronto.` : ''}
       </p>
       <div className="mx-auto max-w-7xl p-6 space-y-4">
         {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
@@ -247,7 +264,8 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
                             href={hrefGerar(r.chave)}
                             aria-label={`Gerar ${r.titulo}`}
                             aria-busy={gerando === r.chave || undefined}
-                            onClick={() => setGerando(r.chave)}
+                            aria-describedby={erros[r.chave] ? `relatorio-erro-${r.chave}` : undefined}
+                            onClick={(ev) => gerar(r, ev)}
                           >
                             {gerando === r.chave ? 'Gerando…' : 'Gerar'}
                           </a>
@@ -255,6 +273,14 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
                           <span>{rotuloTravado}</span>
                         )}
                       </Button>
+                      {erros[r.chave] && (
+                        <p id={`relatorio-erro-${r.chave}`} role="alert" className="text-xs text-destructive">
+                          {erros[r.chave]}
+                        </p>
+                      )}
+                      {prontos[r.chave] && !erros[r.chave] && (
+                        <p className="text-xs text-muted-foreground">Arquivo gerado — confira seus downloads.</p>
+                      )}
                       {precisaEscolher && !semColaboradores && (
                         <p className="text-xs text-muted-foreground">
                           Sai por colaborador — escolha um no filtro acima.

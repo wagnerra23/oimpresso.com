@@ -2,12 +2,27 @@
 id: requisitos-ponto-briefing
 module: Ponto
 status: parcial
-updated_at: "2026-10-26"
-distilled_at: "2026-10-26"
-distilled_by: "manual [C] — redestilação PARCIAL (2026-10-26): só §Capacidades canon (Entregue + Backlog) foi re-lida, contra os PRs do fechamento, app, conformidade, AFD e AEJ. O resto do corpo NÃO foi re-lido. Antes: redestilação PARCIAL (2026-10-19): só a seção nova **App Links** foi escrita, contra o #9583 (o assetlinks.json do Ponto passa a publicar também o app Fisio). O resto do corpo NÃO foi re-lido. Antes: redestilação PARCIAL (2026-10-08): só a linha **Apuracao HE 100%** do §Wip foi re-lida, contra o #9066 (feriado do HRM na apuração). O resto do corpo NÃO foi re-lido. Antes: redestilação PARCIAL (2026-09-28): só a linha de **importação AFD** de §Capacidades foi re-lida, contra os PRs #7992/#8011/#8024/#8036 (saiu de Wip para pronto). O resto do corpo NÃO foi re-lido. Antes: redestilação PARCIAL (2026-09-23): só a linha **Frontend** de §Stack e arquitetura foi re-lida, contra a remoção das 25 Blades mortas (thread 11 do playbook). O resto do corpo segue nos retratos abaixo e NÃO foi re-lido. Antes: redestilação PARCIAL (2026-09-15): UMA seção re-lida contra conhecimento novo — §Capacidades canon/Backlog ganhou o **Fechamento de competência** a partir da US-PONTO-015, com as 3 restrições [W] de 2026-09-14 e o estado medido (domínio inexistente em `origin/main`). O RESTO do corpo NÃO foi re-lido: §Cobertura de teste e §Atributos fantasma seguem no retrato de 2026-09-05 (PR #6802), §Contratos de tela no de 2026-08-21, e as demais no de 2026-07-27 (PR #4865). Gatilho: o `distiller_freshness` do sdd-scorecard acusou a porta 10d atrás dos eventos do módulo — eu adicionei a US e não refleti aqui; re-carimbar sem re-ler seria gaming."
+updated_at: "2026-12-14"
+distilled_at: "2026-12-14"
+distilled_by: "manual [C] — redestilação PARCIAL (2026-12-14): só a seção nova **Listas no servidor (onda F backend)** foi escrita, contra o PR da branch claude/onda-f-backend-ponto. O resto do corpo NÃO foi re-lido. Antes: redestilação PARCIAL (2026-10-26): só §Capacidades canon (Entregue + Backlog) foi re-lida, contra os PRs do fechamento, app, conformidade, AFD e AEJ. O resto do corpo NÃO foi re-lido. Antes: redestilação PARCIAL (2026-10-19): só a seção nova **App Links** foi escrita, contra o #9583 (o assetlinks.json do Ponto passa a publicar também o app Fisio). O resto do corpo NÃO foi re-lido. Antes: redestilação PARCIAL (2026-10-08): só a linha **Apuracao HE 100%** do §Wip foi re-lida, contra o #9066 (feriado do HRM na apuração). O resto do corpo NÃO foi re-lido. Antes: redestilação PARCIAL (2026-09-28): só a linha de **importação AFD** de §Capacidades foi re-lida, contra os PRs #7992/#8011/#8024/#8036 (saiu de Wip para pronto). O resto do corpo NÃO foi re-lido. Antes: redestilação PARCIAL (2026-09-23): só a linha **Frontend** de §Stack e arquitetura foi re-lida, contra a remoção das 25 Blades mortas (thread 11 do playbook). O resto do corpo segue nos retratos abaixo e NÃO foi re-lido. Antes: redestilação PARCIAL (2026-09-15): UMA seção re-lida contra conhecimento novo — §Capacidades canon/Backlog ganhou o **Fechamento de competência** a partir da US-PONTO-015, com as 3 restrições [W] de 2026-09-14 e o estado medido (domínio inexistente em `origin/main`). O RESTO do corpo NÃO foi re-lido: §Cobertura de teste e §Atributos fantasma seguem no retrato de 2026-09-05 (PR #6802), §Contratos de tela no de 2026-08-21, e as demais no de 2026-07-27 (PR #4865). Gatilho: o `distiller_freshness` do sdd-scorecard acusou a porta 10d atrás dos eventos do módulo — eu adicionei a US e não refleti aqui; re-carimbar sem re-ler seria gaming."
 ---
 
 # BRIEFING — Modules/Ponto
+
+## Listas no servidor (onda F backend) — estado em 2026-12-14
+
+Busca, filtro e ordem das listas **Espelho, Banco de horas, Importações, Intercorrências e
+Colaboradores** passaram a valer para todas as páginas, no servidor (só leitura, ordem por lista
+permitida, paginação que mantém os filtros). O aviso "só a página carregada" da onda F (#12356) saiu.
+- **Espelho:** coluna *Divergências no mês* e filtro *Só com divergência*, lidos das apurações já
+  gravadas em estado divergência — nenhuma apuração é recalculada.
+- **Banco de horas:** os totais do topo seguem sendo da empresa toda (a busca não mexe neles).
+- **Colaborador (editar):** a prop `escalas` traz `permite_banco_horas`; o switch de banco de horas
+  fica travado, com o motivo, quando a escala não permite (quem já usa só pode desligar).
+- **Relatórios:** o gerador é síncrono (não há job); a tela baixa o arquivo sem sair dela e mostra
+  erro, falta de permissão, indisponível, sem conexão e tempo esgotado (60 s).
+- Contrato: `ListasFiltroServidorContratoTest` (lane `ponto-pest.yml`) + `tests/js/ponto-onda-f-backend.test.tsx`.
+  Nenhuma regra de marcação, apuração, banco de horas, HE, tolerância ou fechamento mudou.
 
 ## App Links — estado em 2026-10-19
 
