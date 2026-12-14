@@ -14,9 +14,9 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 600 arquivos em 19 papéis.
+**Total mapeado:** 603 arquivos em 19 papéis.
 
-## Controllers — 12
+## Controllers — 13
 
 - [AcaoHitlController.php](../../../Modules/Jana/Http/Controllers/AcaoHitlController.php)
 - [JanaProController.php](../../../Modules/Jana/Http/Controllers/Admin/JanaProController.php)
@@ -26,6 +26,7 @@ module: Jana
 - [IndexController.php](../../../Modules/Jana/Http/Controllers/IndexController.php)
 - [InstallController.php](../../../Modules/Jana/Http/Controllers/InstallController.php)
 - [MetasController.php](../../../Modules/Jana/Http/Controllers/MetasController.php)
+- [ModulosController.php](../../../Modules/Jana/Http/Controllers/ModulosController.php)
 - [PeriodosController.php](../../../Modules/Jana/Http/Controllers/PeriodosController.php)
 - [ProController.php](../../../Modules/Jana/Http/Controllers/ProController.php)
 - [SuperadminController.php](../../../Modules/Jana/Http/Controllers/SuperadminController.php)
@@ -45,7 +46,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 99
+## Services — 100
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -109,6 +110,7 @@ module: Jana
 - [WeeklyDigestService.php](../../../Modules/Jana/Services/MemoriaAutonoma/WeeklyDigestService.php)
 - [GabaritoEvaluator.php](../../../Modules/Jana/Services/Metricas/GabaritoEvaluator.php)
 - [MetricasApurador.php](../../../Modules/Jana/Services/Metricas/MetricasApurador.php)
+- [ModulosConectados.php](../../../Modules/Jana/Services/Modulos/ModulosConectados.php)
 - [PesoRealService.php](../../../Modules/Jana/Services/Peso/PesoRealService.php)
 - [RelevanciaMetaInferer.php](../../../Modules/Jana/Services/Peso/RelevanciaMetaInferer.php)
 - [RetentionPurgeService.php](../../../Modules/Jana/Services/Privacy/RetentionPurgeService.php)
@@ -361,9 +363,9 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 203
+## Testes (Pest) — 204
 
-- 43 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 44 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 12 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)

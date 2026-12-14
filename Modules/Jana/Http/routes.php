@@ -78,6 +78,12 @@ Route::group(
         Route::get('/conversa', [\Modules\Jana\Http\Controllers\ChatController::class, 'index'])
             ->name('jana.chat.index');
 
+        // ---- Configurações dos módulos conectados (ADR 0501) ----------------
+        // A permissão é a do módulo dono, conferida em ModulosConectados.
+        Route::post('/modulos/{modulo}/ajustes/{ajuste}', [\Modules\Jana\Http\Controllers\ModulosController::class, 'salvar'])
+            ->where(['modulo' => '[A-Za-z]+', 'ajuste' => '[a-z0-9_]+'])
+            ->name('jana.modulos.ajustes.salvar');
+
         // ---- Tela única (RUNBOOK-tela-unica, etapa 2) ------------------------
         // Conversa no centro; Tarefas, Metas e Ajustes ao lado. Com a chave da empresa
         // desligada (padrão) volta para o Painel. Só troca a raiz `/ia` na etapa 8.

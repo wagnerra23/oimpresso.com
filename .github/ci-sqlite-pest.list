@@ -954,6 +954,8 @@ Modules/Forja/Tests/Feature/Motor/MotorAcoesDasRevisoesTest.php
 tests/Feature/Console/AgendadorSoltaTravaDoCronTest.php
 # Agendador: rotina diária que perdeu o minuto roda depois, uma vez só, e o vigia acusa a que não começou.
 tests/Feature/Console/AgendaRecuperaRotinaPerdidaTest.php
+# Jana núcleo (ADR 0501): módulos entregam as configurações; [T0] permissão do módulo e só a empresa pedida.
+Modules/Jana/Tests/Feature/ModulosConectadosTest.php
 # Jana numa tela só (RUNBOOK-tela-unica, etapa 2): chave por empresa, [T0] parte do dono só para o dono.
 Modules/Jana/Tests/Feature/TelaUnicaTest.php
 # Contador de decisões no item Jana do menu (UC-SB-23): [T0] só da empresa da sessão, só para o dono.
