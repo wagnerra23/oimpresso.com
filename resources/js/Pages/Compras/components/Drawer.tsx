@@ -505,7 +505,7 @@ function DocumentosTab({ compra }: { compra: CompraDetalhe }) {
         <b style={{ color: 'var(--cmp-ink-2)', fontSize: 13, display: 'block', marginBottom: 3 }}>
           Nenhuma NF-e vinculada
         </b>
-        <small style={{ fontSize: 11 }}>Importe o XML pela tela Fiscal (Wave 6 vai trazer atalho aqui)</small>
+        <small style={{ fontSize: 11 }}>A NF-e do fornecedor é recebida e manifestada na tela Fiscal (Notas recebidas).</small>
       </div>
     );
   }
@@ -524,7 +524,7 @@ function DocumentosTab({ compra }: { compra: CompraDetalhe }) {
       <div
         style={{ fontSize: 11, color: 'var(--cmp-ink-3)', marginTop: 8, lineHeight: 1.5 }}
       >
-        Download de XML / DANFE e manifestação fiscal ficam na tela Fiscal. Wave 6 traz atalhos integrados aqui.
+        Download de XML / DANFE e manifestação fiscal ficam na tela Fiscal (Notas recebidas).
       </div>
     </div>
   );
