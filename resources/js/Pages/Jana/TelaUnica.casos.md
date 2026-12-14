@@ -47,19 +47,19 @@ Status: 🧪 (`TelaUnicaTest`)
 **Aceite:** `jana.unica` responde em `/ia/unica` com login, dados da sessão e `can:jana.access`.
 
 ## UC-JUNICA-06 — O painel abre ao lado, e a conversa não sai do lugar
-Status: ✅ (`tests/js/jana-tela-unica.test.tsx`)
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** O dono começa com Tarefas aberto em tela larga, e o botão diz quantas decisões esperam. Trocar
 para Metas e fechar não remonta a conversa. A escolha fica guardada para a próxima visita.
 
 ## UC-JUNICA-07 — Usuário comum vê Metas e Ajustes, sem Tarefas
-Status: ✅ (`tests/js/jana-tela-unica.test.tsx`)
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** Sem botão Tarefas, sem estado do motor e sem Pausar, mesmo com "tarefas" guardado no navegador.
 Em Ajustes há o acesso à memória.
 
 ## UC-JUNICA-08 — No celular cabe tudo na barra
-Status: ✅ (`tests/js/jana-tela-unica.test.tsx`)
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** Abaixo de 680 px a frase do estado sai da barra (empurrava Ajustes para fora da tela) e não há
 divisa. "Em pausa" continua à vista.
