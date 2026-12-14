@@ -3550,7 +3550,7 @@ class ReportController extends Controller
      * Tela nova de Pagamentos de compra: as mesmas linhas da consulta acima, 25 por página, e o total
      * da página como o tfoot da Blade (sum_table_col da página).
      */
-    private function telaPagamentosDeCompra(Request $request, int $business_id): \Inertia\Response
+    private function telaPagamentosDeCompra(Request $request, int $business_id): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
         $filtros = array_filter($request->only(self::FILTROS_PAGAMENTOS_COMPRA), fn ($v) => $v !== null && $v !== '');
@@ -3788,7 +3788,7 @@ class ReportController extends Controller
      *
      * @param  array<string, string>  $payment_types
      */
-    private function telaPagamentosDeVenda(Request $request, int $business_id, array $payment_types): \Inertia\Response
+    private function telaPagamentosDeVenda(Request $request, int $business_id, array $payment_types): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $filtros = array_filter($request->only(self::FILTROS_PAGAMENTOS_VENDA), fn ($v) => $v !== null && $v !== '');
         // Sem período = todos os pagamentos, como a Blade (o campo de data dela nasce vazio).
