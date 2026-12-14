@@ -40,7 +40,7 @@ import {
 
 // ── tipos do backend Copiloto ──────────────────────────────────────────
 
-interface MensagemBackend {
+export interface MensagemBackend {
   id: number;
   role: 'user' | 'assistant' | 'system';
   content: string;
@@ -58,7 +58,7 @@ interface Proposta {
   dependencias: string[];
 }
 
-interface Sugestao {
+export interface Sugestao {
   id: number;
   payload_json: Proposta;
 }
@@ -181,7 +181,7 @@ function adaptarMensagem(m: MensagemBackend): CockpitMensagem {
 
 // ── PropostaCard (componente especifico do Copiloto, mantido inline) ───
 
-function PropostaCard({ sugestao }: { sugestao: Sugestao }) {
+export function PropostaCard({ sugestao }: { sugestao: Sugestao }) {
   const p = sugestao.payload_json;
   const dif = DIFICULDADE_CONFIG[p.dificuldade] ?? DIFICULDADE_CONFIG['realista']!;
 
@@ -492,6 +492,7 @@ export function ConvSidePanel({
   aberto,
   estreito,
   onToggle,
+  hrefNova = '/ia/conversas/nova',
 }: {
   fixadas: ConversaResumo[];
   recentes: ConversaResumo[];
@@ -500,6 +501,8 @@ export function ConvSidePanel({
   aberto: boolean;
   estreito: boolean;
   onToggle: () => void;
+  /** Para onde leva "Nova conversa" (a tela única volta para ela mesma). */
+  hrefNova?: string;
 }) {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<ConvTab>('todas');
@@ -629,7 +632,7 @@ export function ConvSidePanel({
         </button>
         <h2>Conversas</h2>
         <span className="cs-count">{visiveis.length}</span>
-        <a href="/ia/conversas/nova" className="cs-iconbtn primary" title="Nova conversa · ⌘N" aria-label="Nova conversa">
+        <a href={hrefNova} className="cs-iconbtn primary" title="Nova conversa · ⌘N" aria-label="Nova conversa">
           <Plus size={14} />
         </a>
       </header>

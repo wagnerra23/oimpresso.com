@@ -154,7 +154,7 @@ class HandleInertiaRequests extends Middleware
                 // quando a página pede `shell.sidebar_counts`. Try/catch
                 // envolve cada count separadamente (módulos podem estar
                 // desinstalados / migrations ausentes).
-                'sidebar_counts' => fn () => $user && $businessId ? $this->sidebarCounts((int) $businessId, $user->id) : null,
+                'sidebar_counts' => fn () => $user && $businessId ? $this->sidebarCounts((int) $businessId, $user->id) + ['jana' => $this->decisoesEsperando($request)] : null,
                 // Wagner 2026-05-18: visibilidade dos shortcuts topo
                 // (Tarefas / IA / Atendimento). Cliente sem o módulo →
                 // shortcut some do topo. Lazy: só computa quando a página
@@ -479,6 +479,16 @@ class HandleInertiaRequests extends Middleware
             // Módulo desinstalado / migration ausente / cert corrompido — render
             // do shell continua sem badge.
             return null;
+        }
+    }
+
+    /** Decisões do motor esperando o dono: contador da Jana no menu. Sem motor, ou com erro, fica 0. */
+    protected function decisoesEsperando(Request $request): int
+    {
+        try {
+            return app(\App\Contracts\Motor\TelaDoDono::class)->esperando($request);
+        } catch (\Throwable $e) {
+            return 0;
         }
     }
 

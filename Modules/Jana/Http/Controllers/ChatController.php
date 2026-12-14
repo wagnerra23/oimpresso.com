@@ -45,6 +45,12 @@ class ChatController extends Controller
         $businessId = $request->session()->get('user.business_id');
         $userId     = auth()->id();
 
+        return $this->renderChat($this->conversaAtiva($businessId, $userId), $businessId, $userId);
+    }
+
+    /** A conversa aberta da pessoa; sem nenhuma, cria uma já com o resumo de boas-vindas. */
+    protected function conversaAtiva($businessId, $userId): Conversa
+    {
         $conversa = Conversa::where('user_id', $userId)
             ->where('business_id', $businessId)
             ->where('status', 'ativa')
@@ -75,7 +81,7 @@ class ChatController extends Controller
             ]);
         }
 
-        return $this->renderChat($conversa, $businessId, $userId);
+        return $conversa;
     }
 
     public function show($id)
@@ -385,6 +391,11 @@ class ChatController extends Controller
             'status'      => 'ativa',
             'iniciada_em' => now(),
         ]);
+
+        // Aberta a partir da tela única: volta para ela, já na conversa nova.
+        if ($request->query('volta') === 'unica') {
+            return redirect()->route('jana.unica', ['conversa' => $conversa->id]);
+        }
 
         return redirect()->route('jana.conversas.show', $conversa->id);
     }
