@@ -117,6 +117,11 @@ function tuMotor(bool $dono): object
             return $this->dono;
         }
 
+        public function esperando(Request $request): int
+        {
+            return $this->dono ? 1 : 0;
+        }
+
         public function dados(Request $request): array
         {
             $this->montagens++;

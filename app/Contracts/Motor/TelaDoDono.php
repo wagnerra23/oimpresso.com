@@ -30,6 +30,9 @@ interface TelaDoDono
 
     public function disponivelPara(Request $request): bool;
 
+    /** Quantas decisões esperam o dono, para o contador do menu. Quem não é dono recebe 0. */
+    public function esperando(Request $request): int;
+
     /** @return array<string, mixed> */
     public function dados(Request $request): array;
 }

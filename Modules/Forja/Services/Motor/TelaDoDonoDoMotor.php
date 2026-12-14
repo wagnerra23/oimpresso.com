@@ -6,6 +6,7 @@ namespace Modules\Forja\Services\Motor;
 
 use App\Contracts\Motor\TelaDoDono;
 use Illuminate\Http\Request;
+use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
 
 /**
@@ -19,6 +20,20 @@ final class TelaDoDonoDoMotor implements TelaDoDono
     public function disponivelPara(Request $request): bool
     {
         return $this->motor->podeDecidir($request);
+    }
+
+    /** Mesma conta do número "Para decidir" da tela: proposta do grupo que pede decisão. */
+    public function esperando(Request $request): int
+    {
+        if (! $this->disponivelPara($request)) {
+            return 0;
+        }
+
+        return Tarefa::query()
+            ->where('business_id', (int) $request->session()->get('user.business_id'))
+            ->where('status', Tarefa::PROPOSTA)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->count();
     }
 
     public function dados(Request $request): array

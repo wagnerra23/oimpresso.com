@@ -15,6 +15,11 @@ final class SemTelaDoDono implements TelaDoDono
         return false;
     }
 
+    public function esperando(Request $request): int
+    {
+        return 0;
+    }
+
     public function dados(Request $request): array
     {
         return [];
