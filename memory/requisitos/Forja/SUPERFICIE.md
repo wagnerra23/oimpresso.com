@@ -242,6 +242,7 @@ module: Forja
 - [ResumoDaManha.php](../../../Modules/Forja/Services/Motor/ResumoDaManha.php)
 - [SugestoesDoDono.php](../../../Modules/Forja/Services/Motor/SugestoesDoDono.php)
 - [TelaDoCartao.php](../../../Modules/Forja/Services/Motor/TelaDoCartao.php)
+- [TelaDoDonoDoMotor.php](../../../Modules/Forja/Services/Motor/TelaDoDonoDoMotor.php)
 - [PrChecksResolver.php](../../../Modules/Forja/Services/PrChecksResolver.php)
 - [ProjectDecomposerService.php](../../../Modules/Forja/Services/ProjectDecomposerService.php)
 - [ProjectService.php](../../../Modules/Forja/Services/ProjectService.php)

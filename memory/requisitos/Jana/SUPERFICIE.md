@@ -14,9 +14,9 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 592 arquivos em 19 papéis.
+**Total mapeado:** 600 arquivos em 19 papéis.
 
-## Controllers — 11
+## Controllers — 12
 
 - [AcaoHitlController.php](../../../Modules/Jana/Http/Controllers/AcaoHitlController.php)
 - [JanaProController.php](../../../Modules/Jana/Http/Controllers/Admin/JanaProController.php)
@@ -29,6 +29,7 @@ module: Jana
 - [PeriodosController.php](../../../Modules/Jana/Http/Controllers/PeriodosController.php)
 - [ProController.php](../../../Modules/Jana/Http/Controllers/ProController.php)
 - [SuperadminController.php](../../../Modules/Jana/Http/Controllers/SuperadminController.php)
+- [TelaUnicaController.php](../../../Modules/Jana/Http/Controllers/TelaUnicaController.php)
 
 ## Requests (validação) — 7
 
@@ -308,7 +309,7 @@ module: Jana
 - [weekly-digest.blade.php](../../../Modules/Jana/Resources/views/emails/weekly-digest.blade.php)
 - [index.blade.php](../../../Modules/Jana/Resources/views/metas/index.blade.php)
 
-## Telas (Inertia/React) — 7
+## Telas (Inertia/React) — 8
 
 - [Acoes.tsx](../../../resources/js/Pages/Jana/Acoes.tsx)
 - [Alertas.tsx](../../../resources/js/Pages/Jana/Alertas.tsx)
@@ -317,8 +318,9 @@ module: Jana
 - [Memoria.tsx](../../../resources/js/Pages/Jana/Memoria.tsx)
 - [Plataforma.tsx](../../../resources/js/Pages/Jana/Plataforma.tsx)
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
+- [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 15
+## Componentes / apoio de tela — 16
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -334,9 +336,10 @@ module: Jana
 - [JanaMetaDrawer.tsx](../../../resources/js/Pages/Jana/_components/JanaMetaDrawer.tsx)
 - [JanaMetaNovaDrawer.tsx](../../../resources/js/Pages/Jana/_components/JanaMetaNovaDrawer.tsx)
 - [JanaPlanoBadge.tsx](../../../resources/js/Pages/Jana/_components/JanaPlanoBadge.tsx)
+- [PainelAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx)
 - [JanaSubNav.tsx](../../../resources/js/Pages/Jana/_shared/JanaSubNav.tsx)
 
-## Charters (lei da tela) — 7
+## Charters (lei da tela) — 8
 
 - [Acoes.charter.md](../../../resources/js/Pages/Jana/Acoes.charter.md)
 - [Alertas.charter.md](../../../resources/js/Pages/Jana/Alertas.charter.md)
@@ -345,8 +348,9 @@ module: Jana
 - [Memoria.charter.md](../../../resources/js/Pages/Jana/Memoria.charter.md)
 - [Plataforma.charter.md](../../../resources/js/Pages/Jana/Plataforma.charter.md)
 - [Pro.charter.md](../../../resources/js/Pages/Jana/Pro.charter.md)
+- [TelaUnica.charter.md](../../../resources/js/Pages/Jana/TelaUnica.charter.md)
 
-## Casos (contrato UC) — 7
+## Casos (contrato UC) — 8
 
 - [Acoes.casos.md](../../../resources/js/Pages/Jana/Acoes.casos.md)
 - [Alertas.casos.md](../../../resources/js/Pages/Jana/Alertas.casos.md)
@@ -355,10 +359,11 @@ module: Jana
 - [Memoria.casos.md](../../../resources/js/Pages/Jana/Memoria.casos.md)
 - [Plataforma.casos.md](../../../resources/js/Pages/Jana/Plataforma.casos.md)
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
+- [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 202
+## Testes (Pest) — 203
 
-- 42 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 43 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 12 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)
@@ -384,7 +389,7 @@ module: Jana
 - 15 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 101
+## Demais arquivos (manifestos, docs, assets e misc) — 103
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -485,5 +490,7 @@ module: Jana
 - [start.php](../../../Modules/Jana/start.php)
 - [SCOPE.md](../../../memory/requisitos/Jana/SCOPE.md)
 - [metaFormat.ts](../../../resources/js/Pages/Jana/_components/metaFormat.ts)
+- [lado.ts](../../../resources/js/Pages/Jana/_components/unica/lado.ts)
+- [partesDoDono.ts](../../../resources/js/Pages/Jana/_components/unica/partesDoDono.ts)
 - [useJanaConfig.ts](../../../resources/js/Pages/Jana/_components/useJanaConfig.ts)
 - [useJanaPro.ts](../../../resources/js/Pages/Jana/_components/useJanaPro.ts)

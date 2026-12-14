@@ -78,6 +78,12 @@ Route::group(
         Route::get('/conversa', [\Modules\Jana\Http\Controllers\ChatController::class, 'index'])
             ->name('jana.chat.index');
 
+        // ---- Tela única (RUNBOOK-tela-unica, etapa 2) ------------------------
+        // Conversa no centro; Tarefas, Metas e Ajustes ao lado. Com a chave da empresa
+        // desligada (padrão) volta para o Painel. Só troca a raiz `/ia` na etapa 8.
+        Route::get('/unica', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'index'])
+            ->name('jana.unica');
+
         // ---- Cockpit — DESATIVADO na onda 3, arquivo removido na onda 4 ------
         // O `ChatController@cockpit` renderizava `Jana/Cockpit`, que responde MOCK
         // em rota live (`startMockStream`, Cockpit.tsx:707/780 — é a US-COPI-123,

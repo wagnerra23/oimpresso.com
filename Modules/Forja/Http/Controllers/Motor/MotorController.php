@@ -843,14 +843,21 @@ class MotorController extends Controller
     /** Empresa da sessão, e só para o dono dela (ou superadmin). */
     private function empresaDoDono(Request $request): int
     {
+        abort_unless($this->podeDecidir($request), 403, 'Só o dono da empresa decide as tarefas do motor.');
+
+        return (int) $request->session()->get('user.business_id');
+    }
+
+    /** É o dono da empresa da sessão (ou superadmin)? Uma regra só para abrir a tela e para decidir. */
+    public function podeDecidir(Request $request): bool
+    {
         $businessId = (int) $request->session()->get('user.business_id');
         $user = $request->user();
-        abort_if($businessId <= 0 || $user === null, 403);
+        if ($businessId <= 0 || $user === null) {
+            return false;
+        }
 
-        $ehDono = (method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId)) || $user->can('superadmin');
-        abort_unless($ehDono, 403, 'Só o dono da empresa decide as tarefas do motor.');
-
-        return $businessId;
+        return (method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId)) || $user->can('superadmin');
     }
 
     /**
