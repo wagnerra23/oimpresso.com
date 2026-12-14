@@ -144,7 +144,7 @@ class SemanticCacheService
                 'resposta' => $resposta,
                 'metadata' => array_merge($metadata, [
                     'gravado_em' => now()->toIso8601String(),
-                    'modelo' => config('copiloto.openai.model_chat', 'gpt-6-luna'),
+                    'modelo' => config('copiloto.openai.model_chat', 'gpt-4o-mini'),
                 ]),
                 'hits' => 0,
                 'tokens_in' => $tokensIn,

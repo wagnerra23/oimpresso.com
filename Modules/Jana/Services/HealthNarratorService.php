@@ -40,7 +40,7 @@ class HealthNarratorService
     private function narrateInternal(array $snapshot): HealthNarrative
     {
         $hash = hash('sha256', json_encode($snapshot) ?: '');
-        $model = (string) config('copiloto.openai.model_chat', 'gpt-6-luna');
+        $model = (string) config('copiloto.openai.model_chat', 'gpt-4o-mini');
 
         if (config('copiloto.dry_run')) {
             return $this->persist($snapshot, $hash, $model, $this->fixture($snapshot), null, null);

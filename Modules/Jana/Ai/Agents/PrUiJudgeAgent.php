@@ -69,7 +69,7 @@ use Stringable;
  * @see Modules/Jana/Ai/UiJudgeConsensus.php (agregação mediana + confiança)
  */
 #[Provider('openai')]
-#[Model('gpt-6-luna')]
+#[Model('gpt-4o-mini')]
 #[Temperature(0.7)]
 #[MaxSteps(3)]
 class PrUiJudgeAgent implements Agent

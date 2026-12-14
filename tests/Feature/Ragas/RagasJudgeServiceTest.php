@@ -76,7 +76,7 @@ it('context_recall retorna 0 quando ground_truth vazio', function () {
 });
 
 it('config ragas.php carrega defaults sensatos', function () {
-    expect(config('ragas.judge_model'))->toBe('gpt-6-luna');
+    expect(config('ragas.judge_model'))->toBe('gpt-4o-mini');
     expect(config('ragas.sample_size'))->toBeGreaterThanOrEqual(5);
     expect(config('ragas.thresholds.faithfulness'))->toBeGreaterThanOrEqual(0.5);
     expect(config('ragas.thresholds.answer_relevancy'))->toBeGreaterThanOrEqual(0.5);

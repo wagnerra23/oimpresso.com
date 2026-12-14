@@ -25,7 +25,7 @@ uses(Tests\TestCase::class);
  * Estes testes TRAVAM a consistência model↔anúncio pra não regredir a "mentira".
  *
  *  001. provider declarado = openai (canon pós-migração)
- *  002. model declarado = gpt-6-luna ([W] 2026-12-14 "Mude tudo")
+ *  002. model declarado = gpt-4o-mini (modelo com acesso confirmado)
  *  003. instructions() carrega contrato G-Eval (rationale ANTES do score)
  *  004. instructions() ainda carrega a Constituição UI v2 (4 camadas + AP1-AP8)
  *  005. declara #[Temperature] >0 (self-consistency precisa de variância · 2026-06-23)
@@ -40,11 +40,11 @@ it('R-JANA-UI-JUDGE-001 — declara provider openai (canon pós-migração)', fu
     expect($attrs[0]->getArguments()[0])->toBe('openai');
 });
 
-it('R-JANA-UI-JUDGE-002 — declara model gpt-6-luna (padrão da Jana desde 2026-12-14)', function () {
+it('R-JANA-UI-JUDGE-002 — declara model gpt-4o-mini (modelo com acesso no projeto OpenAI)', function () {
     $attrs = (new ReflectionClass(PrUiJudgeAgent::class))->getAttributes(Model::class);
 
     expect($attrs)->not->toBeEmpty();
-    expect($attrs[0]->getArguments()[0])->toBe('gpt-6-luna');
+    expect($attrs[0]->getArguments()[0])->toBe('gpt-4o-mini');
 });
 
 it('R-JANA-UI-JUDGE-003 — instructions() exige rationale ANTES do score (G-Eval)', function () {

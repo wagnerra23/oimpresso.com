@@ -57,7 +57,7 @@ it('SaleInsightAgent tem #[Provider] + #[Model] attributes (ADR 0035)', function
     $source = janaReadAgent();
     expect($source)
         ->toContain("#[Provider('openai')]")
-        ->toContain("#[Model('gpt-6-luna')]");
+        ->toContain("#[Model('gpt-4o-mini')]");
 });
 
 it('SaleInsightAgent ctor recebe mode + contextoVenda readonly', function () {

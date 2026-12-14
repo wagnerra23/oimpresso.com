@@ -71,7 +71,7 @@ class AutoSummarizerService
         // D9.a (Wave 18 SATURATION) — span auto-summarize; size+model essenciais.
         return OtelHelper::spanBiz('jana.auto_summarizer.summarize', fn () => $this->summarizeInternal($text, $opts), [
             'text_chars' => strlen($text),
-            'model' => (string) ($opts['model'] ?? config('copiloto.auto_summarizer.model', 'gpt-6-luna')),
+            'model' => (string) ($opts['model'] ?? config('copiloto.auto_summarizer.model', 'gpt-4o-mini')),
             'force' => (bool) ($opts['force'] ?? false),
         ]);
     }
@@ -82,7 +82,7 @@ class AutoSummarizerService
             ?? config('copiloto.auto_summarizer.threshold_chars', 8000));
 
         $model = (string) ($opts['model']
-            ?? config('copiloto.auto_summarizer.model', 'gpt-6-luna'));
+            ?? config('copiloto.auto_summarizer.model', 'gpt-4o-mini'));
 
         // Threshold: doc pequeno passa direto (zero custo)
         if (! ($opts['force'] ?? false) && mb_strlen($text) < $threshold) {

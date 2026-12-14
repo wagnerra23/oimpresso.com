@@ -285,7 +285,7 @@ test('HandoffDraftTool tracka custo em mcp_handoff_drafts', function () {
 
     $row = DB::table('mcp_handoff_drafts')->first();
     expect($row)->not->toBeNull();
-    expect($row->model)->toBe('gpt-6-luna');
+    expect($row->model)->toBe('gpt-4o-mini');
     // Custo positivo (mesmo mock — calculado por proxy mb_strlen)
     expect((float) $row->cost_brl)->toBeGreaterThanOrEqual(0.0);
     expect($row->filename)->toContain('cost-test');

@@ -38,7 +38,7 @@ return [
          * Default Brain A barato (gpt-4o-mini ~$0.0003/call).
          * Brain B (gpt-4o) sob demanda — ~10x mais caro, só pra suggest crítico.
          */
-        'model' => env('SELLS_AI_MODEL', 'gpt-6-luna'),
+        'model' => env('SELLS_AI_MODEL', 'gpt-4o-mini'),
 
         /*
          * Timeout em segundos pra cada chamada. laravel/ai default 60s,

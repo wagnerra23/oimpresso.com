@@ -36,7 +36,7 @@ return [
     | (~$0.00015 input / $0.0006 output por 1k tokens em 2026-05).
     | Alternativas: gpt-4o (4x mais caro, +5% acurácia), gpt-4.1-mini.
     */
-    'judge_model' => env('RAGAS_JUDGE_MODEL', 'gpt-6-luna'),
+    'judge_model' => env('RAGAS_JUDGE_MODEL', 'gpt-4o-mini'),
 
     /*
     |--------------------------------------------------------------------------

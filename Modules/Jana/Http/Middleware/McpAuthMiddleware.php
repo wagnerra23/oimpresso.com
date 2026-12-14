@@ -228,7 +228,7 @@ class McpAuthMiddleware
      */
     public static function estimarCustoBrl(int $tokensIn, int $tokensOut): float
     {
-        $modelo = config('copiloto.ai.pricing_default_model', 'gpt-6-luna');
+        $modelo = config('copiloto.ai.pricing_default_model', 'gpt-4o-mini');
         // Pricing canônico vive em copiloto.ai.pricing (USD por 1k tokens).
         $pricing = config(
             "copiloto.ai.pricing.{$modelo}",

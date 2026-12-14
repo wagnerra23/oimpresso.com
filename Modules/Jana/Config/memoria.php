@@ -51,7 +51,7 @@ return [
         // qualquer falha cai pro fallback e, se ambos falharem, o fato é só
         // apendado (FAILSAFE — detecção nunca quebra a extração).
         'model' => (string) env('JANA_SUPERSEDE_DETECTION_MODEL', 'claude-haiku-4-5-20251001'),
-        'fallback_model' => (string) env('JANA_SUPERSEDE_DETECTION_FALLBACK_MODEL', 'gpt-6-luna'),
+        'fallback_model' => (string) env('JANA_SUPERSEDE_DETECTION_FALLBACK_MODEL', 'gpt-4o-mini'),
     ],
 
 ];

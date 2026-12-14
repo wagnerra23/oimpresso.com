@@ -115,9 +115,9 @@ return [
             'url' => env('OPENAI_URL', 'https://api.openai.com/v1'),
             'models' => [
                 'text' => [
-                    'default'  => env('AI_OPENAI_TEXT_DEFAULT', 'gpt-6-luna'),
-                    'cheapest' => env('AI_OPENAI_TEXT_CHEAPEST', 'gpt-6-luna'),
-                    'smartest' => env('AI_OPENAI_TEXT_SMARTEST', 'gpt-6-luna'),
+                    'default'  => env('AI_OPENAI_TEXT_DEFAULT', 'gpt-4o-mini'),
+                    'cheapest' => env('AI_OPENAI_TEXT_CHEAPEST', 'gpt-4o-mini'),
+                    'smartest' => env('AI_OPENAI_TEXT_SMARTEST', 'gpt-4o'),
                 ],
                 'image' => [
                     'default' => env('AI_OPENAI_IMAGE_DEFAULT', 'gpt-image-1'),

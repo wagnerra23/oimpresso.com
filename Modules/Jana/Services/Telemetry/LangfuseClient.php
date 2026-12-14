@@ -37,7 +37,7 @@ use Modules\Jana\Jobs\Telemetry\LangfuseTraceJob;
  *   ]);
  *   $client->recordGeneration($traceId, [
  *       'name' => 'chat-response',
- *       'model' => 'gpt-6-luna',
+ *       'model' => 'gpt-4o-mini',
  *       'input' => $prompt,
  *       'output' => $resposta,
  *       'usage' => ['input' => $tokensIn, 'output' => $tokensOut],

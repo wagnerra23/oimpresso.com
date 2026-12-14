@@ -31,7 +31,7 @@ use Stringable;
  * @see memory/decisions/0035-stack-ai-canonica-wagner-2026-04-26.md
  */
 #[Provider('openai')]
-#[Model('gpt-6-luna')]
+#[Model('gpt-4o-mini')]
 class KbAnswerAgent implements Agent
 {
     use Promptable;

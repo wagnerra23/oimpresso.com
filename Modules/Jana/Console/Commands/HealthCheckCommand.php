@@ -1862,7 +1862,7 @@ class HealthCheckCommand extends Command
      * 06:54, um por execução — e continuou sendo UMA task, que é a idempotência do
      * `HitlEscalationService` provada em produção.
      */
-    public const QUOTA_PROBE_MODEL = 'gpt-6-luna';
+    public const QUOTA_PROBE_MODEL = 'gpt-4o-mini';
 
     /**
      * Check 10g — Provedor LLM sem crédito (incidente 2026-08-31 20:02 → 2026-09-02).
@@ -1900,7 +1900,7 @@ class HealthCheckCommand extends Command
      *   K=$(grep -m1 '^OPENAI_API_KEY=' .env | cut -d= -f2-)
      *   curl -s -w '\nHTTP=%{http_code}\n' -H "Authorization: Bearer $K" \
      *     -H 'Content-Type: application/json' \
-     *     -d '{"model":"gpt-6-luna","max_tokens":1,"messages":[{"role":"user","content":"ping"}]}' \
+     *     -d '{"model":"gpt-4o-mini","max_tokens":1,"messages":[{"role":"user","content":"ping"}]}' \
      *     https://api.openai.com/v1/chat/completions
      *
      * @see Modules\Jana\Services\TaskRegistry\HitlEscalationService

@@ -64,7 +64,7 @@ class OpenAiDirectDriver implements AiAdapter
         // (driver pode rodar fora de HTTP context — CT 100 queue worker).
         return OtelHelper::span('jana.openai.gerar_briefing', [
             'business_id' => $ctx->businessId,
-            'model'       => (string) config('copiloto.openai.model_chat', 'gpt-6-luna'),
+            'model'       => (string) config('copiloto.openai.model_chat', 'gpt-4o-mini'),
         ], function () use ($prompt, $ctx) {
             return $this->doGerarBriefing($prompt, $ctx);
         });
@@ -74,7 +74,7 @@ class OpenAiDirectDriver implements AiAdapter
     {
         try {
             $response = OpenAI::chat()->create([
-                'model'       => config('copiloto.openai.model_chat', 'gpt-6-luna'),
+                'model'       => config('copiloto.openai.model_chat', 'gpt-4o-mini'),
                 'max_tokens'  => config('copiloto.openai.max_tokens_chat', 2000),
                 'temperature' => (float) config('copiloto.openai.temperature', 0.7),
                 'messages'    => [
@@ -135,7 +135,7 @@ class OpenAiDirectDriver implements AiAdapter
 
         try {
             $response = OpenAI::chat()->create([
-                'model'           => config('copiloto.openai.model_suggestions', 'gpt-6-luna'),
+                'model'           => config('copiloto.openai.model_suggestions', 'gpt-4o'),
                 'max_tokens'      => config('copiloto.openai.max_tokens_suggest', 4000),
                 'temperature'     => (float) config('copiloto.openai.temperature', 0.7),
                 'response_format' => [
@@ -206,7 +206,7 @@ class OpenAiDirectDriver implements AiAdapter
 
         try {
             $response = OpenAI::chat()->create([
-                'model'       => config('copiloto.openai.model_chat', 'gpt-6-luna'),
+                'model'       => config('copiloto.openai.model_chat', 'gpt-4o-mini'),
                 'max_tokens'  => config('copiloto.openai.max_tokens_chat', 2000),
                 'temperature' => (float) config('copiloto.openai.temperature', 0.7),
                 'messages'    => $messages,
@@ -277,7 +277,7 @@ class OpenAiDirectDriver implements AiAdapter
 
         try {
             $stream = OpenAI::chat()->createStreamed([
-                'model'         => config('copiloto.openai.model_chat', 'gpt-6-luna'),
+                'model'         => config('copiloto.openai.model_chat', 'gpt-4o-mini'),
                 'max_tokens'    => config('copiloto.openai.max_tokens_chat', 2000),
                 'temperature'   => (float) config('copiloto.openai.temperature', 0.7),
                 'messages'      => $messages,
