@@ -4,6 +4,7 @@ namespace Modules\Jana\Http\Controllers;
 
 use App\Contracts\Motor\TelaDoDono;
 use App\Services\FeatureFlagService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
@@ -44,6 +45,14 @@ class TelaUnicaController extends ChatController
             ],
             $this->parteDoDono($request)
         ));
+    }
+
+    /** As tarefas da Jana agora, para a conversa avisar quando uma termina. Só o dono. */
+    public function trabalhos(Request $request, TelaDoDono $tela): JsonResponse
+    {
+        abort_unless($tela->disponivelPara($request), 403);
+
+        return response()->json(['trabalhos' => $tela->trabalhos($request)]);
     }
 
     public static function ligada(int $businessId): bool

@@ -27,9 +27,11 @@ import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import { JanaConversaHeader } from './_components/JanaConversaHeader';
 import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
+import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
+import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import { chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
@@ -72,7 +74,9 @@ function useCabeAoLado() {
   return { ref, cabe };
 }
 
-export default function TelaUnica(props: Props) {
+export default function TelaUnica(daTela: Props) {
+  const trabalhos = useTrabalhosVivos(daTela.trabalhos);
+  const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono));
   const [historico, setHistorico] = useState(false);
@@ -205,7 +209,10 @@ export default function TelaUnica(props: Props) {
                   compacto
                   fimDaConversa={(enviadas) =>
                     ehDono && chegou(props) ? (
-                      <DecisaoNaConversa dono={props} enviadas={enviadas} onVerMetas={() => abrir('metas')} />
+                      <>
+                        <DecisaoNaConversa dono={props} enviadas={enviadas} onVerMetas={() => abrir('metas')} />
+                        <AvisoDeTermino trabalhos={props.trabalhos ?? []} />
+                      </>
                     ) : null
                   }
                   belowThread={

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor;
 
 use App\Contracts\Motor\TelaDoDono;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
+use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 
 /**
  * A parte do dono na tela única da Jana: entrega a mesma montagem de /forja/motor
@@ -39,5 +41,12 @@ final class TelaDoDonoDoMotor implements TelaDoDono
     public function dados(Request $request): array
     {
         return array_intersect_key($this->motor->dadosDaTela($request), array_flip(self::PARTES));
+    }
+
+    public function trabalhos(Request $request): array
+    {
+        abort_unless($this->disponivelPara($request), 403);
+
+        return app(TrabalhosDoGerente::class)->lista((int) $request->session()->get('user.business_id'), CarbonImmutable::now());
     }
 }

@@ -24,4 +24,9 @@ final class SemTelaDoDono implements TelaDoDono
     {
         return [];
     }
+
+    public function trabalhos(Request $request): array
+    {
+        return [];
+    }
 }

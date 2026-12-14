@@ -34,7 +34,7 @@ function abertura(hoje: number, depois: number): string {
   return 'Nada precisa de você agora.';
 }
 
-function Fala({ children }: { children: ReactNode }) {
+export function Fala({ children }: { children: ReactNode }) {
   return (
     <Inline gap={3} align="start" className="px-4 py-2">
       <Inline justify="center" gap={0} aria-hidden className="h-8 w-8 shrink-0 rounded-full bg-primary/10 text-xs font-semibold text-primary">
