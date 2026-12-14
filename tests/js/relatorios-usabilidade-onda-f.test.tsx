@@ -12,6 +12,7 @@ import { PeriodoRelatorio } from '@/Pages/Relatorios/_shared/PeriodoRelatorio';
 import { dataCompleta } from '@/Pages/Relatorios/_shared/periodo';
 import { EstadoDaConsulta, LinhaVazia } from '@/Pages/Relatorios/_shared/EstadoDaConsulta';
 import { useCarregando } from '@/Pages/Relatorios/_shared/useCarregando';
+import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import ImpostosIndex from '@/Pages/Relatorios/Impostos/Index';
 import LucroAbasIndex from '@/Pages/Relatorios/LucroAbas/Index';
 import VendasAgrupadoIndex from '@/Pages/Relatorios/VendasAgrupado/Index';
@@ -275,8 +276,8 @@ describe('Telas que buscam por JSON · erro com "Tentar de novo"', () => {
     render(<SalesRepresentativeIndex vendedores={[]} locais={[]} periodo={{ inicio: '2026-12-01', fim: '2026-12-14' }} base_comissao="invoice_value" moeda={moeda} />);
     expect(screen.getByText('Vendedor')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Semana' })).toBeTruthy();
-    await waitFor(() => expect(screen.getByTestId('sr-total-venda').textContent).toBe('R$ 90,00'));
-    expect(screen.getByTestId('sr-total-despesa').textContent).toBe('R$ 7,00');
+    await waitFor(() => expect(screen.getByTestId('sr-total-venda').textContent).toBe(`${moeda.simbolo} ${formatDecimalPtBR(90, 2)}`));
+    expect(screen.getByTestId('sr-total-despesa').textContent).toBe(`${moeda.simbolo} ${formatDecimalPtBR(7, 2)}`);
     expect(screen.getByText('Escolha um vendedor no filtro acima para ver a comissão.')).toBeTruthy();
   });
 });
