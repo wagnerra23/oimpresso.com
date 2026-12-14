@@ -144,7 +144,7 @@ function Sparkline({ dados }: { dados: Apuracao[] }) {
 // do Painel (R5 do `Index-visual-comparison.md`, ordem 1). O destino não se
 // perdeu: virou "Abrir a meta" no rodapé do drawer, junto da série de 12 janelas
 // e da origem do número.
-function MetaCard({ meta, onOpen }: { meta: Meta; onOpen: (meta: Meta, periodo: string | null) => void }) {
+export function MetaCard({ meta, onOpen }: { meta: Meta; onOpen: (meta: Meta, periodo: string | null) => void }) {
   const farol        = farolDaMeta(meta)
   const realizado    = meta.ultima_apuracao?.valor_realizado ?? null
   const alvo         = meta.periodo_atual?.valor_alvo ?? null

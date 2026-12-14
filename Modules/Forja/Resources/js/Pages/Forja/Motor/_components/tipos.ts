@@ -293,3 +293,6 @@ export const ROTULO_TIPO_ROTINA: Record<RotinaDoDono['tipo'], string> = {
   rotina: 'Rotina',
   vigia: 'Vigia',
 };
+
+// Contagem de propostas por objetivo (Caixa, Vendas, Entrega...).
+export type Objetivo = { chave: string; rotulo: string; total: number; rs_em_jogo: number };

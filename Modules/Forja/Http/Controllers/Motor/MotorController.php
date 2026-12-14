@@ -104,6 +104,17 @@ class MotorController extends Controller
 
     public function index(Request $request): Response
     {
+        return Inertia::render('Forja/Motor/Index', $this->dadosDaTela($request));
+    }
+
+    /**
+     * Tudo que a tela do dono mostra. Uma montagem só para /forja/motor e para a tela única da Jana.
+     * Quem não é dono recebe 403 daqui: nada disto vai para o navegador de outra pessoa.
+     *
+     * @return array<string, mixed>
+     */
+    public function dadosDaTela(Request $request): array
+    {
         $businessId = $this->empresaDoDono($request);
         $chave = app(ChaveDeEnvio::class);
         $envioLigado = $chave->ligado($businessId);
@@ -159,7 +170,7 @@ class MotorController extends Controller
         $user = $request->user();
         $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
 
-        return Inertia::render('Forja/Motor/Index', [
+        return [
             'resumo'     => $painel->resumoDoDia($businessId, $abertoPeloDono),
             'objetivos'  => $painel->objetivos($businessId),
             'propostas'  => $propostas,
@@ -198,7 +209,7 @@ class MotorController extends Controller
             'jeito'         => app(JeitoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
             // Onda C: e-mail e agenda do dono (null para quem não é o dono)
             'emailEAgenda'  => app(\Modules\Forja\Services\Motor\EmailEAgenda\ConexaoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
-        ]);
+        ];
     }
 
     /**
