@@ -18,6 +18,7 @@ import { type FormEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import FxShell from './_components/FxShell';
+import { situacaoValidade } from './_lib/validade-certificado';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 
@@ -248,7 +249,11 @@ export default function Config({
       uploadForm.setError('certificado', 'Certificado muito grande (máx 100 KB — verifique se é um cert A1 e não A3).');
     }
   };
-  const certExpirado = certificado != null && !(certificado.diasRestantes != null && certificado.diasRestantes > 0);
+  // Vence HOJE (0) ainda emite; validade que o servidor não leu (null) não é "expirado" — só abaixo
+  // de zero é (auditoria Fiscal 2026-12-11, M7 · UC-FCFG-21).
+  const validade = situacaoValidade(certificado?.diasRestantes ?? null);
+  const certExpirado = certificado != null && validade.expirado;
+  const restamCert = validade.restam;
 
   const submitUpload = (e: FormEvent) => {
     e.preventDefault();
@@ -456,9 +461,7 @@ export default function Config({
   };
 
   const crumb = certificado
-    ? (certificado.diasRestantes != null && certificado.diasRestantes > 0
-        ? `Cert A1 vence em ${certificado.diasRestantes}d · ambiente ${painel.ambiente === 1 ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO'}`
-        : `Cert A1 EXPIRADO · ambiente ${painel.ambiente === 1 ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO'}`)
+    ? `Cert A1 ${validade.resumo} · ambiente ${painel.ambiente === 1 ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO'}`
     : `Sem certificado A1 ativo · ambiente ${painel.ambiente === 1 ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO'}`;
 
   return (
@@ -575,9 +578,7 @@ export default function Config({
                   <div>
                     <dt>Restam</dt>
                     <dd style={{ color: certTone === 'bad' ? 'var(--bad)' : certTone === 'warn' ? 'var(--warn)' : 'var(--ok)' }}>
-                      {certificado.diasRestantes != null && certificado.diasRestantes > 0
-                        ? `${certificado.diasRestantes}d`
-                        : 'EXPIRADO'}
+                      {restamCert}
                     </dd>
                   </div>
                   <div>
@@ -605,7 +606,7 @@ export default function Config({
             <p className="lead">Resumo pra contadora externa.</p>
             <ul className="fx-help-list">
               <li><b>A1 (arquivo):</b> certificado em <code>.pfx</code> + senha. Fica no servidor (MemCofre). Renova a cada 12 meses.</li>
-              <li><b>A3 (token/cartão):</b> exige hardware presente no servidor. Mais seguro mas dificulta automação.</li>
+              <li><b>Só A1:</b> o sistema aceita o certificado em arquivo (.pfx). O A3 (token ou cartão) não funciona aqui; peça um A1 à sua certificadora.</li>
               <li><b>Vence em &lt; 30 dias?</b> SEFAZ continua aceitando até a data final, mas a emissão deve ser pausada se renovação atrasar.</li>
               <li><b>Onde fica a senha?</b> sempre em <code>MemCofre</code>, nunca em variável de ambiente.</li>
             </ul>
