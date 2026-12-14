@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /essentials/reminder
 //   module: Essentials
 //   status: implementada
@@ -7,9 +7,9 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router, useForm } from '@inertiajs/react';
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { Bell, ChevronLeft, ChevronRight, Edit, Plus, Repeat, Trash2 } from 'lucide-react';
+import { Bell, ChevronLeft, ChevronRight, Edit, Plus, Repeat, Search, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,8 +21,9 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Badge } from '@/Components/ui/badge';
+import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
-import { Inline } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import { Card, CardContent } from '@/Components/ui/card';
 import {
   Dialog,
@@ -102,8 +103,11 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
 
   const form = useForm<FormData>(emptyForm);
 
-  const openCreate = () => {
-    form.setData(emptyForm);
+  // `dataInicial` vem do dia da grade (Enter / duplo clique num dia): o lembrete
+  // já nasce no dia escolhido, sem redigitar a data.
+  const openCreate = (dataInicial?: string) => {
+    form.clearErrors();
+    form.setData(dataInicial ? { ...emptyForm, date: dataInicial } : emptyForm);
     setEditTarget(null);
     setDialogOpen(true);
   };
@@ -111,14 +115,35 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
   const openEdit = (r: Reminder) => {
     form.setData({
       name: r.name,
-      date: r.date,
+      date: soData(r.date),
       time: r.time ?? '09:00',
       end_time: r.end_time ?? '',
       repeat: r.repeat,
     });
+    form.clearErrors();
     setEditTarget(r);
     setDialogOpen(true);
   };
+
+  const [busca, setBusca] = useState('');
+  const campoBusca = useRef<HTMLInputElement>(null);
+
+  // Atalhos (padrão da casa, Todo/Index e Knowledge/Index): N cria, / busca no mês.
+  // Não disparam com foco num campo, com modificador nem com diálogo aberto.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (dialogOpen || detalhe || deleteTarget) return;
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openCreate(); }
+      else if (e.key === '/') { e.preventDefault(); campoBusca.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // openCreate só lê emptyForm e setters estáveis
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dialogOpen, detalhe, deleteTarget]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -130,7 +155,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
         toast.success(editTarget ? 'Lembrete atualizado.' : 'Lembrete criado.');
         setDialogOpen(false);
       },
-      onError: () => toast.error('Verifique os campos.'),
+      onError: () => toast.error('Não salvou: revise os campos marcados em vermelho.'),
     });
   };
 
@@ -142,7 +167,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
         toast.success('Lembrete removido.');
         setDeleteTarget(null);
       },
-      onError: () => toast.error('Falha ao remover.'),
+      onError: () => toast.error('Não foi possível remover o lembrete. Tente de novo.'),
     });
   };
 
@@ -197,39 +222,56 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
     }
     if (e.key === 'Enter' || e.key === ' ') {
       const primeiro = doDia(dia)[0];
-      if (primeiro) { e.preventDefault(); setDetalhe(primeiro); }
+      e.preventDefault();
+      // Dia com lembrete abre o 1º; dia vazio abre o "Novo lembrete" já naquele dia.
+      if (primeiro) setDetalhe(primeiro);
+      else openCreate(isoDoDia(dia));
     }
   };
+
+  const isoDoDia = (dia: number) =>
+    `${ano}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+
+  // Agenda do mês: as mesmas ocorrências da grade, em lista e filtráveis por nome.
+  // É a leitura que cabe no celular (a grade de 7 colunas aperta abaixo de 640px) e
+  // a que o leitor de tela percorre sem navegar célula a célula.
+  const termo = busca.trim().toLowerCase();
+  const agenda = Array.from({ length: diasNoMes }, (_, i) => i + 1)
+    .map((dia) => ({
+      dia,
+      itens: doDia(dia).filter((r) => !termo || r.name.toLowerCase().includes(termo)),
+    }))
+    .filter((d) => d.itens.length > 0);
+  const fimAntesDoInicio =
+    !!form.data.end_time && !!form.data.time && form.data.end_time <= form.data.time;
 
   return (
     <>
       <div className="mx-auto max-w-4xl p-6 space-y-4">
-        <header className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
-              <Bell size={22} /> Lembretes
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Avisos pessoais com data e repetição (cada usuário vê só os seus).
-            </p>
-          </div>
-          <Button onClick={openCreate}>
-            <Plus size={14} className="mr-1.5" /> Adicionar lembrete
-          </Button>
-        </header>
+        <PageHeader
+          leading={<Bell size={18} aria-hidden />}
+          title="Lembretes"
+          subtitle="Avisos pessoais com data e repetição (cada usuário vê só os seus)."
+          actions={
+            <Button onClick={() => openCreate()} aria-keyshortcuts="N" title="Adicionar lembrete (atalho N)">
+              <Plus size={14} aria-hidden /> Adicionar lembrete
+              <kbd className="ml-1 hidden rounded border border-current/30 px-1 text-[10px] opacity-70 sm:inline">N</kbd>
+            </Button>
+          }
+        />
 
         {/* -- navegacao de mes (essenciais-page.jsx:485-495) -- */}
         <Card>
           <CardContent className="py-3" data-contract="toolbar-mes">
             <Inline gap={2} align="center" wrap>
               <Button variant="outline" size="sm" onClick={() => mudarMes(-1)} aria-label="Mês anterior">
-                <ChevronLeft size={14} />
+                <ChevronLeft size={14} aria-hidden />
               </Button>
-              <span className="min-w-44 text-center text-sm font-medium">
+              <span className="min-w-44 text-center text-sm font-medium" aria-live="polite">
                 {MESES[mes]} de {ano}
               </span>
               <Button variant="outline" size="sm" onClick={() => mudarMes(1)} aria-label="Próximo mês">
-                <ChevronRight size={14} />
+                <ChevronRight size={14} aria-hidden />
               </Button>
               {(mes !== hoje.getMonth() || ano !== hoje.getFullYear()) && (
                 <Button
@@ -286,6 +328,8 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
                     aria-label={`${dia} de ${MESES[mes]}, ${eventos.length} lembrete(s)`}
                     onFocus={() => setFoco(dia)}
                     onKeyDown={(e) => teclas(e, dia)}
+                    onDoubleClick={() => openCreate(isoDoDia(dia))}
+                    title={eventos.length === 0 ? 'Duplo clique para criar um lembrete neste dia' : undefined}
                     className={[
                       'flex min-h-26 min-w-0 flex-col gap-1 border-b border-r border-border p-1.5',
                       'focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-primary',
@@ -323,14 +367,97 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
         </Card>
 
         {reminders.length === 0 ? (
-          <p className="text-sm text-muted-foreground" data-contract="vazio">
-            Nenhum lembrete cadastrado. Use <strong>Adicionar lembrete</strong> — ele aparece no dia
-            marcado, e repete conforme a recorrência escolhida.
-          </p>
+          <Card>
+            <CardContent className="py-6" data-contract="vazio">
+              <Stack gap={3} align="start">
+                <p className="text-sm text-muted-foreground">
+                  Nenhum lembrete cadastrado. Use <strong>Adicionar lembrete</strong> — ele aparece no dia
+                  marcado, e repete conforme a recorrência escolhida.
+                </p>
+                <Button variant="outline" size="sm" onClick={() => openCreate()}>
+                  <Plus size={14} aria-hidden /> Criar o primeiro lembrete
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
         ) : (
-          <p className="text-xs text-muted-foreground">
-            Setas percorrem os dias · Enter abre o primeiro lembrete do dia
-          </p>
+          <>
+            <p className="text-xs text-muted-foreground">
+              Setas percorrem os dias · Enter abre o primeiro lembrete do dia (ou cria um, se o dia estiver
+              vazio) · N novo lembrete · / busca
+            </p>
+
+            <Card>
+              <CardContent className="space-y-3 py-4" data-contract="agenda-mes">
+                <Inline gap={2} align="center" wrap>
+                  <h2 className="text-sm font-semibold">Agenda de {MESES[mes]}</h2>
+                  <div className="relative ml-auto w-full sm:w-64">
+                    <Search
+                      size={14}
+                      aria-hidden
+                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                      ref={campoBusca}
+                      type="search"
+                      value={busca}
+                      onChange={(e) => setBusca(e.target.value)}
+                      placeholder="Buscar lembrete pelo nome  /"
+                      aria-label="Buscar lembrete pelo nome"
+                      aria-keyshortcuts="/"
+                      className="pl-8"
+                    />
+                  </div>
+                </Inline>
+                {agenda.length === 0 ? (
+                  <Inline gap={2} wrap className="text-sm text-muted-foreground">
+                    {termo ? (
+                      <>
+                        Nenhum lembrete com "{busca.trim()}" em {MESES[mes]}.
+                        <Button variant="ghost" size="sm" onClick={() => setBusca('')}>Limpar busca</Button>
+                      </>
+                    ) : (
+                      <>Nenhum lembrete em {MESES[mes]}. Use as setas do mês para ver outros meses.</>
+                    )}
+                  </Inline>
+                ) : (
+                  <ul className="divide-y divide-border" aria-label={`Lembretes de ${MESES[mes]} de ${ano}`}>
+                    {agenda.map(({ dia, itens }) => (
+                      <Inline key={dia} asChild gap={3} align="start">
+                      <li className="py-2">
+                        <span
+                          className={`w-16 shrink-0 text-xs tabular-nums ${ehHoje(dia) ? 'font-semibold text-primary' : 'text-muted-foreground'}`}
+                        >
+                          {String(dia).padStart(2, '0')} · {DIAS_SEMANA[new Date(ano, mes, dia).getDay()]}
+                          {ehHoje(dia) && <span className="block">hoje</span>}
+                        </span>
+                        <Stack gap={1} className="min-w-0 flex-1">
+                          {itens.map((r) => (
+                            <Inline key={`${r.id}-${dia}`} asChild gap={2}>
+                            <button
+                              type="button"
+                              onClick={() => setDetalhe(r)}
+                              className="min-h-8 min-w-0 rounded px-2 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{r.time ?? '—'}</span>
+                              <span className="truncate">{r.name}</span>
+                              {r.repeat !== 'one_time' && (
+                                <Badge variant="secondary" className="ml-auto shrink-0 gap-1 text-[10px]">
+                                  <Repeat size={10} aria-hidden /> {repeatLabel(r.repeat)}
+                                </Badge>
+                              )}
+                            </button>
+                            </Inline>
+                          ))}
+                        </Stack>
+                      </li>
+                      </Inline>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </>
         )}
       </div>
 
@@ -374,6 +501,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
                     onChange={(e) => form.setData('time', e.target.value)}
                     required
                   />
+                  {form.errors.time && <p className="text-xs text-destructive">{form.errors.time}</p>}
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="r-end-time">Fim (opcional)</Label>
@@ -382,9 +510,16 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
                     type="time"
                     value={form.data.end_time}
                     onChange={(e) => form.setData('end_time', e.target.value)}
+                    aria-describedby={fimAntesDoInicio ? 'r-end-time-aviso' : undefined}
                   />
+                  {form.errors.end_time && <p className="text-xs text-destructive">{form.errors.end_time}</p>}
                 </div>
               </div>
+              {fimAntesDoInicio && (
+                <p id="r-end-time-aviso" className="text-xs text-muted-foreground" role="status">
+                  O horário de fim está antes (ou igual) ao de início — confira se é isso mesmo.
+                </p>
+              )}
 
               <div className="space-y-1">
                 <Label htmlFor="r-repeat">Repetição</Label>
@@ -401,6 +536,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
                     ))}
                   </SelectContent>
                 </Select>
+                {form.errors.repeat && <p className="text-xs text-destructive">{form.errors.repeat}</p>}
               </div>
             </div>
             <DialogFooter>
@@ -408,7 +544,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
                 Cancelar
               </Button>
               <Button type="submit" disabled={form.processing}>
-                Salvar
+                {form.processing ? 'Salvando…' : 'Salvar'}
               </Button>
             </DialogFooter>
           </form>
@@ -422,7 +558,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
         <DialogContent data-contract="drawer">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Bell size={16} /> {detalhe?.name}
+              <Bell size={16} aria-hidden /> {detalhe?.name}
             </DialogTitle>
           </DialogHeader>
           {detalhe && (
@@ -436,7 +572,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
               <dt className="text-muted-foreground">Repetição</dt>
               <dd>
                 <Badge variant="secondary" className="gap-1 text-[10px]">
-                  <Repeat size={10} /> {repeatLabel(detalhe.repeat)}
+                  <Repeat size={10} aria-hidden /> {repeatLabel(detalhe.repeat)}
                 </Badge>
               </dd>
             </dl>
@@ -447,13 +583,13 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
               variant="outline"
               onClick={() => { const r = detalhe; setDetalhe(null); if (r) openEdit(r); }}
             >
-              <Edit size={14} className="mr-1.5" /> Editar
+              <Edit size={14} aria-hidden /> Editar
             </Button>
             <Button
               variant="destructive"
               onClick={() => { const r = detalhe; setDetalhe(null); if (r) setDeleteTarget(r); }}
             >
-              <Trash2 size={14} className="mr-1.5" /> Excluir
+              <Trash2 size={14} aria-hidden /> Excluir
             </Button>
           </DialogFooter>
         </DialogContent>

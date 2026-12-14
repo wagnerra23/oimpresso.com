@@ -6,27 +6,17 @@ screen: Ponto/Intercorrencias/Show
 path: resources/js/Pages/Ponto/Intercorrencias/Show.tsx
 archetype: detail
 persona: tecnico
-nota: 80
-nivel: "Advanced"
+nota: 85
+nivel: "Leader"
 baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Detalhe com maquina de estados (canEdit/Submit/Cancel) e alerts de aprovacao/rejeicao; alert aprovado tokenizado no #2666 (success) — segue com confirm() nativo e header canon orfao."
-dimensoes: { density: 82, discoverability: 82, speed_to_task: 82, error_recovery: 70, cognitive_load: 82, aesthetic_usability: 82, affordance: 74, brand_confidence: 82, mobile_fit: 82, a11y_wcag: 80, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 82, microcopy: 84, internal_consistency: 80, preflight_conformance: 70 }
+source: regrade-ux-ponto-2026-12-12
+graded_at: "2026-12-12"
+resumo: "2026-12-12: confirm() nativo de Submeter/Cancelar virou AlertDialog do DS (useConfirmarAcao) dizendo o que acontece depois; Cancelar ganhou peso destrutivo e rótulo explícito ('Cancelar intercorrência'); estado sai humano ('Aguardando aprovação') em vez do enum; subtítulo com token no lugar da paleta crua. Falta: header da área ainda divide atenção com o h2 da entidade."
+dimensoes: { density: 82, discoverability: 82, speed_to_task: 82, error_recovery: 76, cognitive_load: 82, aesthetic_usability: 82, affordance: 80, brand_confidence: 82, mobile_fit: 82, a11y_wcag: 83, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 82, microcopy: 89, internal_consistency: 84, preflight_conformance: 74 }
 gaps:
-  - dim: "Error-recovery"
-    best_of_class: "Linear usa modal/dialog com motivo em vez de window.confirm"
-    fix: "Submeter/cancelar usam confirm() nativo; trocar por AlertDialog @/Components/ui"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Pre-Flight-conformance"
     best_of_class: "Header canon estilizado"
     fix: "os-page-h orfao sem scope ponto — header sem estilo"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Affordance"
-    best_of_class: "Stripe agrupa acao destrutiva separada com confirmacao tipada"
-    fix: "Cancelar (irreversivel) so com text-destructive em botao outline; pouco peso visual"
-    esforco: baixo
     origin: screen-grades-baseline-2026-05-30

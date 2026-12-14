@@ -6,25 +6,15 @@ screen: Ponto/Configuracoes/Reps
 path: resources/js/Pages/Ponto/Configuracoes/Reps.tsx
 archetype: form
 persona: wagner
-nota: 79
+nota: 84
 nivel: "Advanced"
 baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Split form+lista bom para REPs (Portaria 671), sem mudanca material desde o baseline — CRUD incompleto (so create), validacao fraca do identificador e sem charter."
-dimensoes: { density: 80, discoverability: 72, speed_to_task: 78, error_recovery: 70, cognitive_load: 80, aesthetic_usability: 80, affordance: 80, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 78, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 82, microcopy: 84, internal_consistency: 80, preflight_conformance: 72 }
+source: regrade-ux-ponto-2026-12-12
+graded_at: "2026-12-12"
+resumo: "2026-12-12: contador ao vivo do identificador (x/17, faltam N) ligado ao campo, botão Cadastrar travado com o motivo escrito até completar; erro de descrição no campo; o form não se apaga mais quando o servidor recusa (reset só no sucesso); lista vazia virou EmptyState com o próximo passo; plural certo. Falta: editar/desativar REP por linha."
+dimensoes: { density: 80, discoverability: 72, speed_to_task: 78, error_recovery: 79, cognitive_load: 80, aesthetic_usability: 80, affordance: 80, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 83, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 82, microcopy: 89, internal_consistency: 84, preflight_conformance: 77 }
 gaps:
-  - dim: "Error-recovery"
-    best_of_class: "Stripe"
-    fix: "Identificador 17ch sem validacao de formato CNPJ+seq inline; valida client antes do post"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "charter live"
-    fix: "Sem charter.md; lista REPs sem empty-state component (div hand-roll)"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Discoverability"
     best_of_class: "Bling CRUD"
     fix: "Lista nao permite editar/desativar REP (so cadastra) — add acao por linha"

@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-006, US-NFSE-010]
-last_run: "2026-11-16"
+last_run: "2026-12-14"
 last_run_ci: "UC-NFSD-01..04 na lane sqlite do ci.yml; UC-NFSD-05/06 na lane nfse-pest (MySQL) — veredito pendente deste PR"
 ---
 
@@ -91,6 +91,15 @@ Nunca biz=4.
 - **Limite declarado:** a nota não grava o ambiente em que saiu (`xml_envio` nunca é preenchido).
   A tela mostra o configurado **hoje** e diz isso no rótulo.
 - **Teste:** `NfseShowTelaTest` — *"UC-NFSD-06 · o detalhe diz o ambiente do provedor da empresa da nota"*.
+- **Status: 🧪**
+
+## UC-NFSD-07 · Nota ainda sem resposta da prefeitura mostra o que a prefeitura disse · `must`
+
+- **Persona:** operador do business 98.
+- **Aceite:** Dado uma NFS-e em processamento com `erro_mensagem` gravada · Quando o detalhe abre · Então a tela
+  diz "A prefeitura ainda não confirmou esta nota." e mostra a mensagem (auditoria 2026-12-11, A15: antes só
+  aparecia o selo "processando"). Sem mensagem, nada a mais aparece.
+- **Teste:** `fiscal-onda-e-telas.test.tsx` — *"UC-NFSD-07 · …"* (vitest, ci.yml).
 - **Status: 🧪**
 
 ## Fora do contrato por enquanto

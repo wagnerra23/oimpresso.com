@@ -448,7 +448,7 @@
     "a11y": true,
     "component": "Ponto/Importacoes/Create",
     "route": "/ponto/importacoes/novo",
-    "anchor": "Envie arquivo AFD",
+    "anchor": "Upload do arquivo",
     "baseline": "it_Ponto_Importacoes_Create_bate_com_a_baseline_de_pixel__núcleo_6_.snap"
   },
   {

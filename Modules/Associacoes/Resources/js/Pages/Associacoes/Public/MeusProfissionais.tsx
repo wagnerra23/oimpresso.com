@@ -14,6 +14,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
+import { useConfirmar } from '../_components/ConfirmarAcao';
 
 type Permissoes = Record<string, boolean>;
 interface Acesso { quando: string; evento: string; secao: string | null }
@@ -63,30 +64,55 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
   const [e, setE] = useState<Estado>(inicial);
   const [form, setForm] = useState({ nome: '', canal: 'whatsapp' as 'whatsapp' | 'email', contato: '', permissoes: inicial.padrao });
   const [msg, setMsg] = useState<string | null>(null);
+  // Erro separado do aviso de sucesso: o erro é anunciado na hora (role=alert), o aviso não interrompe.
+  const [erro, setErro] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const [pedir, dialogo] = useConfirmar();
+  const falhou = 'Não deu certo agora. Confira a internet e tente de novo; nada foi mudado.';
   const base = `/associacoes/m/${token}/profissionais`;
 
   const aplicar = (j: Partial<Estado>) => setE((o) => ({ ...o, ...j }));
   const convidar = async (ev: FormEvent) => {
     ev.preventDefault();
+    setErro(null);
     const r = await chamar('POST', `${base}/convites`, form);
-    if (!r.ok) return setMsg((r.json.errors ? Object.values(r.json.errors)[0]?.[0] : undefined) ?? 'Não deu para enviar agora. Tente de novo.');
+    if (!r.ok) return setErro((r.json.errors ? Object.values(r.json.errors)[0]?.[0] : undefined) ?? 'Não deu para enviar agora. Tente de novo.');
     aplicar(r.json);
     setLink(r.json.link ?? null);
     setMsg(r.json.envio?.enviado ? `Convite enviado para ${form.nome}.` : 'O convite está pronto, mas não saiu sozinho: copie o link abaixo e mande você mesmo.');
     setForm({ nome: '', canal: 'whatsapp', contato: '', permissoes: e.padrao });
   };
   const mudar = async (id: number, p: string, v: boolean) => {
+    setErro(null);
     const r = await chamar('PATCH', `${base}/${id}`, { permissoes: { [p]: v } });
-    if (r.ok) aplicar(r.json);
+    if (r.ok) aplicar(r.json); else setErro(falhou);
   };
   const revogar = async (id: number) => {
+    setErro(null);
     const r = await chamar('DELETE', `${base}/${id}`);
-    if (r.ok) { aplicar(r.json); setMsg('Pronto: esse profissional não vê mais nada seu a partir de agora.'); }
+    if (r.ok) { aplicar(r.json); setMsg('Pronto: esse profissional não vê mais nada seu a partir de agora.'); } else setErro(falhou);
   };
+  // Retirar o acesso corta o profissional na hora: pede confirmação antes (antes era um toque só).
+  const pedirRevogar = (p: Profissional) => pedir({
+    titulo: `Retirar o acesso de ${p.nome}?`,
+    descricao: 'A partir de agora ele não vê mais nada seu. Para voltar, você manda um convite novo.',
+    rotulo: 'Retirar o acesso',
+    destrutiva: true,
+    aoConfirmar: () => void revogar(p.id),
+  });
   const cancelar = async (id: number) => {
+    setErro(null);
     const r = await chamar('DELETE', `${base}/convites/${id}`);
-    if (r.ok) aplicar(r.json);
+    if (r.ok) aplicar(r.json); else setErro(falhou);
+  };
+  const copiar = async (texto: string) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado('Link copiado. Cole na conversa com o profissional.');
+    } catch {
+      setCopiado('Não deu para copiar sozinho. Toque e segure no link para copiar.');
+    }
   };
 
   return (
@@ -96,19 +122,21 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
         <p className="text-base text-muted-foreground">Convide quem cuida de você. Você escolhe o que cada um vê e pode mudar ou retirar quando quiser.</p>
         <a href={`/associacoes/m/${token}`} className="mt-1 inline-flex min-h-11 items-center text-base underline underline-offset-4">Voltar para a minha área</a>
       </header>
+      {erro && <p role="alert" className="rounded-lg border border-destructive bg-card p-3 text-base text-destructive">{erro}</p>}
       {msg && <p role="status" className="rounded-lg border bg-card p-3 text-base">{msg}</p>}
       {link && (
         <div className="flex items-center gap-2 rounded-lg border bg-card p-3" data-contract="link-convite">
-          <code className="min-w-0 flex-1 truncate text-base">{link}</code>
-          <Button type="button" variant="outline" className="h-11" onClick={() => void navigator.clipboard?.writeText(link)}><Copy className="size-4" aria-hidden="true" /> Copiar</Button>
+          <code className="min-w-0 flex-1 truncate text-base select-all">{link}</code>
+          <Button type="button" variant="outline" className="h-11" aria-label="Copiar o link do convite" onClick={() => void copiar(link)}><Copy className="size-4" aria-hidden="true" /> Copiar</Button>
         </div>
       )}
+      {link && <p role="status" aria-live="polite" className="text-base text-muted-foreground">{copiado ?? ''}</p>}
 
       <section aria-labelledby="mp-lista" className="flex flex-col gap-3" data-contract="profissionais">
         <h2 id="mp-lista" className="flex items-center gap-2 text-lg font-semibold"><Stethoscope className="size-5" aria-hidden="true" /> Quem já aceitou</h2>
         {e.profissionais.length === 0 && <p className="text-base text-muted-foreground">Ninguém ainda. Convide o seu profissional abaixo.</p>}
         {e.profissionais.map((p) => (
-          <article key={p.id} className="flex flex-col gap-3 rounded-lg border bg-card p-4" data-profissional={p.id}>
+          <article key={p.id} className="flex flex-col gap-3 rounded-lg border bg-card p-4" data-profissional={p.id} aria-label={p.nome}>
             <div>
               <p className="font-medium">{p.nome}</p>
               <p className="text-base text-muted-foreground" data-contract="etapa">
@@ -116,10 +144,10 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
               </p>
             </div>
             {p.vigente && (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-2" aria-label={`O que ${p.nome} vê`}>
                 {Object.entries(e.rotulos).map(([k, r]) => (
                   <li key={k} className="flex min-h-11 items-center justify-between gap-3">
-                    <Label htmlFor={`mp-${p.id}-${k}`} className="text-base font-normal">{r}</Label>
+                    <Label htmlFor={`mp-${p.id}-${k}`} className="text-base font-normal">{r}<span className="sr-only"> ({p.nome})</span></Label>
                     <Switch id={`mp-${p.id}-${k}`} checked={p.permissoes[k]} onCheckedChange={(v) => void mudar(p.id, k, v)} />
                   </li>
                 ))}
@@ -133,13 +161,13 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
                 </ul>
               </details>
             )}
-            {p.vigente && <Button type="button" variant="outline" className="h-11 self-start" onClick={() => void revogar(p.id)}>Retirar o acesso</Button>}
+            {p.vigente && <Button type="button" variant="outline" className="h-11 self-start" aria-label={`Retirar o acesso de ${p.nome}`} onClick={() => pedirRevogar(p)}>Retirar o acesso</Button>}
           </article>
         ))}
         {e.convites.map((c) => (
           <div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border border-dashed p-3 text-base">
             <span>{c.nome} · convite por {c.canal === 'email' ? 'e-mail' : 'WhatsApp'} ({c.contato}) · vale até {dataBr(c.expira_em)}</span>
-            <Button type="button" variant="ghost" className="h-11" onClick={() => void cancelar(c.id)}>Cancelar</Button>
+            <Button type="button" variant="ghost" className="h-11" aria-label={`Cancelar o convite de ${c.nome}`} onClick={() => void cancelar(c.id)}>Cancelar</Button>
           </div>
         ))}
       </section>
@@ -153,8 +181,8 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
         </section>
       )}
 
-      <form onSubmit={convidar} className="flex flex-col gap-3 rounded-lg border bg-card p-4" data-contract="convidar">
-        <h2 className="text-lg font-semibold">Convidar meu profissional</h2>
+      <form onSubmit={convidar} className="flex flex-col gap-3 rounded-lg border bg-card p-4" data-contract="convidar" aria-labelledby="mp-convidar">
+        <h2 id="mp-convidar" className="text-lg font-semibold">Convidar meu profissional</h2>
         <div>
           <Label htmlFor="mp-nome">Nome do profissional</Label>
           <Input id="mp-nome" className="h-12 text-base" value={form.nome} onChange={(ev) => setForm({ ...form, nome: ev.target.value })} />
@@ -180,8 +208,12 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
           ))}
         </fieldset>
         <p className="text-base text-muted-foreground">O link funciona uma vez e vence em 7 dias. O profissional cria a conta grátis e o registro dele no conselho é conferido.</p>
-        <Button type="submit" className="h-12" disabled={!form.nome || !form.contato}><Send className="size-4" aria-hidden="true" /> Enviar convite</Button>
+        <Button type="submit" className="h-12" disabled={!form.nome || !form.contato} aria-describedby={!form.nome || !form.contato ? 'mp-falta' : undefined}><Send className="size-4" aria-hidden="true" /> Enviar convite</Button>
+        {(!form.nome || !form.contato) && (
+          <p id="mp-falta" className="text-base text-muted-foreground">Preencha o nome e o {form.canal === 'whatsapp' ? 'celular' : 'e-mail'} para enviar.</p>
+        )}
       </form>
+      {dialogo}
     </Moldura>
   );
 }

@@ -16,9 +16,12 @@
 // cartão "Todos os leads" com contador, Confortável/Compacto e Lista/Kanban em seletores,
 // coluna Ação, estágio e último acompanhamento em selo colorido, os dois campos personalizados
 // com o rótulo do negócio, e a gaveta do protótipo (`CrmGaveta`, 480px) com o Tipo PJ/PF.
+//
+// Onda F de usabilidade (2026-12-14): contador de filtros ligados, estado vazio que diz o próximo passo
+// (ou "Limpar filtros" quando há filtro) e carga adiada que falha com "Tentar de novo".
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
@@ -30,18 +33,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
 import CrmCabecalho from '../_components/CrmCabecalho';
-import { CRM_BOTAO, CrmBusca, CrmCartao, CrmFiltros, CrmGaveta, CrmMini, CrmPilula, CrmSecao } from '../_components/CrmBlocos';
+import { CRM_BOTAO, CrmBusca, CrmCartao, CrmFiltros, CrmGaveta, CrmLimparFiltros, CrmMini, CrmPilula, CrmSecao } from '../_components/CrmBlocos';
 import { frescor, moverEstagio, tomDoEstagio } from '../_components/lead';
 import { toast } from 'sonner';
 import LeadsKanban from './_components/LeadsKanban';
 import ConverterLead from './_components/ConverterLead';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import { useCockpit } from '@/Hooks/useCockpit';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
+import { contarFiltros } from '../_components/filtros';
 
 const ROTA = '/crm/leads';
 // Formulário de lead = Cliente/Create parametrizado (thread Crm/06, D2).
 const NOVO = `${ROTA}/create`;
 const TODOS = '__todos';
+const CAMPOS_SELECAO = ['source', 'life_stage', 'user_id'];
+const CAMPOS_FILTRO = [...CAMPOS_SELECAO, 'q'];
 
 interface Opcao { value: string; label: string }
 interface Opcoes { fontes: Opcao[]; estagios: Opcao[]; usuarios: Opcao[] }
@@ -106,14 +113,14 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
           O cabeçalho já tem o próprio px-6; sem este corpo os blocos encostavam nas bordas do painel. */}
       <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
 
-      <CrmFiltros data-contract="crm-filtros">
-        <Deferred data="opcoes" fallback={<Skeleton className="h-16 w-full" />}>
+      <CrmFiltros data-contract="crm-filtros" ativos={contarFiltros(filtros, CAMPOS_SELECAO)}>
+        <DeferredComErro data="opcoes" titulo="Não foi possível carregar os filtros." fallback={<Skeleton className="h-16 w-full" />}>
           <div className="grid gap-3 sm:grid-cols-3">
             <Filtro rotulo="Fonte" campo="source" lista={opcoes?.fontes} filtros={filtros} />
             {vista === 'lista' && <Filtro rotulo="Etapa do funil" campo="life_stage" lista={opcoes?.estagios} filtros={filtros} />}
             <Filtro rotulo="Atribuído a" campo="user_id" lista={opcoes?.usuarios} filtros={filtros} />
           </div>
-        </Deferred>
+        </DeferredComErro>
       </CrmFiltros>
 
       <CrmCartao
@@ -144,16 +151,16 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
           </div>
 
           {vista === 'kanban' ? (
-            <Deferred data={['kanban', 'opcoes']} fallback={<Skeleton className="h-64 w-full" />}>
+            <DeferredComErro data={['kanban', 'opcoes']} titulo="Não foi possível carregar o kanban." fallback={<Skeleton className="h-64 w-full" />}>
               <LeadsKanban
                 leads={(kanban ?? []).map((l) => (movidos[l.id] ? { ...l, estagio_id: movidos[l.id] } : l))}
                 estagios={estagios}
                 onMover={(l, e) => { const inteiro = kanban?.find((k) => k.id === l.id); if (inteiro) void mover(inteiro, e); }}
                 onAbrir={(id) => verLead(filtros, id)}
               />
-            </Deferred>
+            </DeferredComErro>
           ) : (
-          <Deferred data="leads" fallback={<Skeleton className="h-64 w-full" />}>
+          <DeferredComErro data="leads" titulo="Não foi possível carregar os leads." fallback={<Skeleton className="h-64 w-full" />}>
             {leads ? (
               <>
                 <DataTable<Lead>
@@ -164,19 +171,20 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
                   endpoint={ROTA}
                   filters={filtros}
                   showSearch={false}
-                  emptyMessage="Nada com esses filtros"
+                  emptyMessage={contarFiltros(filtros, CAMPOS_FILTRO) ? 'Nada com esses filtros' : 'Nenhum lead ainda. Use Adicionar para cadastrar o primeiro.'}
                   rowKey={(r) => r.id}
                   onRowClick={(r) => verLead(filtros, r.id)}
                   density={compacta ? 'grid' : 'grid-relaxed'}
                   zebra={false}
                   tableWrapperClassName="overflow-hidden rounded-md border border-border"
                 />
+                {leads.data.length === 0 ? <CrmLimparFiltros rota={ROTA} filtros={filtros} campos={CAMPOS_FILTRO} /> : null}
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-contract="crm-rodape">
                   <span>Total: {leads.total}</span>
                 </div>
               </>
             ) : null}
-          </Deferred>
+          </DeferredComErro>
           )}
         </div>
       </CrmCartao>

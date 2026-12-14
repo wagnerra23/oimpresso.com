@@ -31,8 +31,10 @@ class ConfigDefaultController extends Controller
             'config' => $config ? [
                 'regime' => $config->regime,
                 'tributacao_default' => $config->tributacao_default,
+                'reforma_tributaria_modo' => $config->reforma_tributaria_modo ?: 'legacy',
             ] : [
                 'regime' => 'simples',
+                'reforma_tributaria_modo' => 'legacy',
                 'tributacao_default' => [
                     'ncm_default'     => '00000000',
                     'cfop_default'    => '5102',
@@ -73,13 +75,19 @@ class ConfigDefaultController extends Controller
         // (CoerenciaFiscalDoItem); o cálculo da nota não lê esta chave.
         $tributacao['substituto_tributario'] = (bool) ($data['substituto_tributario'] ?? false);
 
-        NfeBusinessConfig::updateOrCreate(
-            ['business_id' => $businessId],
-            [
-                'regime'             => $data['regime'],
-                'tributacao_default' => $tributacao,
-            ],
-        );
+        $valores = [
+            'regime'             => $data['regime'],
+            'tributacao_default' => $tributacao,
+        ];
+        // US-FISCAL-021 / ADR 0321: a chave da reforma só muda quando o form a manda. Quem salva
+        // sem ela (outro caminho de escrita, cliente antigo) não desliga o grupo IBS/CBS sem querer.
+        if (array_key_exists('reforma_tributaria_modo', $data)) {
+            $valores['reforma_tributaria_modo'] = $data['reforma_tributaria_modo'];
+        }
+
+        $antes = NfeBusinessConfig::where('business_id', $businessId)->value('reforma_tributaria_modo') ?: 'legacy';
+
+        NfeBusinessConfig::updateOrCreate(['business_id' => $businessId], $valores);
 
         activity('nfe.tributacao')
             ->causedBy($request->user())
@@ -87,6 +95,7 @@ class ConfigDefaultController extends Controller
                 'business_id' => $businessId,
                 'regime'      => $data['regime'],
                 'ncm_default' => $data['ncm_default'],
+                'reforma_tributaria_modo' => ['antes' => $antes, 'depois' => $valores['reforma_tributaria_modo'] ?? $antes],
             ])
             ->log('config_default.upserted');
 

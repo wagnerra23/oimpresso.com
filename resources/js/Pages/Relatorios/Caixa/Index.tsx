@@ -5,12 +5,15 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number | string; nome: string };
 type Forma = { chave: string; rotulo: string };
@@ -33,6 +36,7 @@ const TODOS = 'todos';
 const STATUS: Opcao[] = [{ id: 'open', nome: 'Aberto' }, { id: 'close', nome: 'Fechado' }];
 
 function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
 
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
@@ -42,7 +46,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: 'user_id' | 'status') => (
-    <div className="w-52">
+    <CampoFiltro rotulo={rotulo} largura="w-52">
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -50,7 +54,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   // Cartão e cheque mostram também a quantidade, como a Blade: "valor (n)".
@@ -69,42 +73,43 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
         <Inline data-contract="filtros" wrap gap={2}>
           {filtro('Usuário', 'Todos os usuários', usuarios, 'user_id')}
           {filtro('Status', 'Todos', STATUS, 'status')}
-          <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => navegar({ start_date: e.target.value })} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
+          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Caixas, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Abertura</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Fechamento</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Local</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Usuário</th>
-                {formas.map(f => <th key={f.chave} scope="col" className="px-3 py-2 text-right font-semibold whitespace-nowrap">{f.rotulo}</th>)}
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Total</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Abertura</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Fechamento</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Local</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Usuário</th>
+                {formas.map(f => <th key={f.chave} scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap">{f.rotulo}</th>)}
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total</th>
               </tr>
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={5 + formas.length} className="px-3 py-6 text-center text-muted-foreground">Nenhum caixa no período.</td></tr>
+                <LinhaVazia colSpan={5 + formas.length} texto="Nenhum caixa no período." />
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
-                  <td className="px-3 py-2 whitespace-nowrap">{l.aberto_em}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{l.aberto ? <span className="text-muted-foreground">aberto</span> : l.fechado_em}</td>
-                  <td className="px-3 py-2">{l.local}</td>
-                  <td className="px-3 py-2">{l.usuario}</td>
-                  {formas.map(f => <td key={f.chave} className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{celula(l, f.chave)}</td>)}
-                  <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap">{dinheiro(l.total)}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.aberto_em}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.aberto ? <span className="text-muted-foreground">aberto</span> : l.fechado_em}</td>
+                  <td className="px-[10px] py-[5px]">{l.local}</td>
+                  <td className="px-[10px] py-[5px]">{l.usuario}</td>
+                  {formas.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{celula(l, f.chave)}</td>)}
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap">{dinheiro(l.total)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={4} className="px-3 py-2 text-left">Total desta página</th>
-                {formas.map(f => <td key={f.chave} className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{dinheiro(rodape[f.chave] ?? 0)}</td>)}
-                <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap" data-testid="cx-total-pagina">{dinheiro(rodape.total ?? 0)}</td>
+                <th scope="row" colSpan={4} className="px-[10px] py-[7px] text-left">Total desta página</th>
+                {formas.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(rodape[f.chave] ?? 0)}</td>)}
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap" data-testid="cx-total-pagina">{dinheiro(rodape.total ?? 0)}</td>
               </tr>
             </tfoot>
           </table>

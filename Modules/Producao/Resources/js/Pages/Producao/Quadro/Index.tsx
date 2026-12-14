@@ -15,6 +15,8 @@
 // teclado) ou arrastando o cartão, como no protótipo. Só a coluna muda; o evento fica no histórico da OS.
 // UC-PCOSF-08: o número da OS por item abre a Ficha no painel lateral (decisão [W] no #10850) e a URL guarda a OS
 // (`?os={id}`), para o F5 e o link copiado reabrirem o painel. Fora deste corte: o painel de eventos ao lado do quadro.
+// Onda E (2026-12-14): carga que falha vira estado de erro com "Tentar de novo" (UC-PCQUA-01); quadro vazio diz de onde
+// a OS vem (a venda, pelo Criar OS) e leva a Vendas e aos Roteiros (UC-PCQUA-02).
 import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
@@ -30,8 +32,12 @@ import { Input } from '@/Components/ui/input';
 import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Inline } from '@/Components/layout';
+import ErroAoCarregar from '../_components/ErroAoCarregar';
+import { useFalhaDoDeferido } from '../_lib/falhaDoDeferido';
 import ProducaoAbas from '../_components/ProducaoAbas';
 import Alocar from './_components/Alocar';
+import QuadroVazio from './_components/QuadroVazio';
 import SimuladorBobina from './_components/SimuladorBobina';
 import PainelDaFicha from '../_components/PainelDaFicha';
 import { usePainelDaFicha } from '../_lib/usePainelDaFicha';
@@ -170,15 +176,17 @@ function Conteudo({ p, cartoes, midias, pessoas, abrir }: { p: Props; cartoes: C
           options={[{ value: 'setor', label: 'Por setor' }, { value: 'maquina', label: 'Por máquina' }]} />
         <span className="pcv-help">{lista.length} de {cartoes.length} OS. A OS anda sozinha quando o operador fecha a etapa.{podeMover ? ' Para mover à mão: arraste o cartão ou use o menu ⋮.' : ''}</span>
         {selecionados.length > 0 && (
-          <span className="flex items-center gap-2" data-contract="producao-quadro-lote">
+          <Inline gap={2} asChild><span data-contract="producao-quadro-lote">
             <Badge variant="outline">{selecionados.length} marcada(s)</Badge>
             <Button size="sm" onClick={() => setSimulando(true)}>Simular bobina</Button>
             <Button size="sm" variant="ghost" onClick={() => setMarcados([])}>Desmarcar</Button>
-          </span>
+          </span></Inline>
         )}
       </div>
-      {aviso && <Alert><AlertDescription className="flex items-center gap-3">{aviso}<Button size="sm" variant="ghost" onClick={() => setAviso(null)}>Fechar</Button></AlertDescription></Alert>}
-      {cartoes.length === 0 ? <p className="pcv-help">Nenhuma OS com etapa aberta. As OS entram aqui quando o roteiro gera as etapas.</p> : (
+      {aviso && <Alert><AlertDescription><Inline gap={3} wrap>{aviso}<Button size="sm" variant="ghost" onClick={() => setAviso(null)}>Fechar</Button></Inline></AlertDescription></Alert>}
+      {cartoes.length === 0 ? (
+        <QuadroVazio />
+      ) : (
         <div className="pcv-board" role="list" aria-label={agrupar === 'setor' ? 'Quadro por setor' : 'Quadro por máquina'}>
           {cols.map((c) => (
             <section key={c.id} data-col={agrupar === 'setor' ? c.id : undefined} role="listitem" aria-label={`${c.nome}, ${c.itens.length} OS`} style={{ ['--c' as string]: 'var(--accent)' }}
@@ -203,10 +211,13 @@ function Conteudo({ p, cartoes, midias, pessoas, abrir }: { p: Props; cartoes: C
 
 export default function QuadroIndex(props: Props) {
   const painel = usePainelDaFicha('/producao/quadro'); // UC-PCOSF-08
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido(['cartoes', 'midias', 'pessoas'], props.cartoes === undefined); // UC-PCQUA-01
   return (
     <div className="pcv-root" data-screen-label="Produção · Quadro">
       <div className="pcv-ph"><PageHeader title="Produção" suffix=" · Quadro" below={<ProducaoAbas ativa="/producao/quadro" />} /></div>
-      <Deferred data={['cartoes', 'midias', 'pessoas']} fallback={<div className="pcv-body"><Skeleton className="h-64 w-full" /></div>}>
+      <Deferred data={['cartoes', 'midias', 'pessoas']} fallback={falhou
+        ? <ErroAoCarregar titulo="Não foi possível carregar o quadro" tentarDeNovo={tentarDeNovo} />
+        : <div className="pcv-body"><Skeleton className="h-64 w-full" /></div>}>
         <Conteudo p={props} cartoes={props.cartoes ?? []} midias={props.midias ?? []} pessoas={props.pessoas ?? { pessoas: [], por_posto: {} }} abrir={painel.abrir} />
       </Deferred>
       <PainelDaFicha osId={painel.osAberta} ficha={props.ficha} carregando={painel.carregando} onFechar={painel.fechar} atualizar={['cartoes', 'midias']} />

@@ -10,7 +10,7 @@
 // "Baixar PDF (A4)". Os blocos chegam prontos do DossieDaEntidade (os mesmos do PDF).
 // Layout só por primitivos (Stack/Grid — ADR 0253); cores só por token do DS.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { Grid, Stack } from '@/Components/layout';
@@ -41,18 +41,22 @@ interface Props {
 
 export default function EntidadeDossie({ dossie, urls }: Props) {
   const { entidade: e, cliente } = dossie;
+  // O toast some sozinho; o resultado da cópia fica também na tela (e é anunciado ao leitor de tela).
+  const [copia, setCopia] = useState<{ ok: boolean; texto: string } | null>(null);
 
   async function levarParaConversa() {
     try {
       await navigator.clipboard.writeText(dossie.texto_conversa);
       toast.success('Resumo copiado. Cole na conversa com a entidade.');
+      setCopia({ ok: true, texto: 'Resumo copiado. Cole na conversa com a entidade (WhatsApp ou e-mail).' });
     } catch {
       toast.error('Não deu para copiar. Baixe o PDF e envie na conversa.');
+      setCopia({ ok: false, texto: 'Não deu para copiar o resumo. Use "Baixar PDF (A4)" e envie o arquivo na conversa.' });
     }
   }
 
   return (
-    <Stack gap={4} className="mx-auto w-full max-w-6xl p-6" data-screen-label="Dossiê da entidade">
+    <Stack gap={4} className="mx-auto w-full max-w-6xl p-3 sm:p-6" data-screen-label="Dossiê da entidade">
       <DossieCabecalho
         nome={e.titulo}
         trilha={`Plataforma › Entidades › ${e.titulo} › Dossiê`}
@@ -66,6 +70,10 @@ export default function EntidadeDossie({ dossie, urls }: Props) {
           </>
         }
       />
+
+      <p role={copia && !copia.ok ? 'alert' : 'status'} aria-live="polite" className={copia ? (copia.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive') : 'sr-only'}>
+        {copia?.texto ?? ''}
+      </p>
 
       {cliente ? (
         <DossieFaixa titulo="Já é cliente.">

@@ -6,22 +6,22 @@ screen: Financeiro/Advisor/Dashboard
 path: resources/js/Pages/Financeiro/Advisor/Dashboard.tsx
 archetype: dashboard
 persona: eliana
-nota: 72
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 52   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 72   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Portal contador reescrito em DS v4 (Card/Button/Badge/KpiCard/EmptyState + tokens primary roxo, lucide Icon, Alert LGPD); charter live, portal isolado justificado — falta casos.md e cobertura de contrato."
-dimensoes: { density: 70, discoverability: 74, speed_to_task: 72, error_recovery: 66, cognitive_load: 76, aesthetic_usability: 74, affordance: 72, brand_confidence: 74, mobile_fit: 66, a11y_wcag: 68, i18n_ptbr: 82, performance_perceived: 70, information_hierarchy: 74, microcopy: 74, internal_consistency: 76, preflight_conformance: 70 }
+source: regrade-ux-financeiro-onda2-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Onda 2 (72→79): busca por nome quando há mais de 6 clientes, com contagem anunciada (role=status) e 'Limpar busca' no vazio (testado); cartão sem nenhuma visão liberada explica o que pedir ao cliente em vez de ficar sem ação (testado); código de indicação visível também no celular, cabeçalho quebra linha e padding menor <640px; links com aria-label que inclui a empresa; Sair com estado. Abaixo de 85: props eager sem defer/skeleton, charter draft e mobile não fotografado."
+dimensoes: { density: 76, discoverability: 82, speed_to_task: 80, error_recovery: 76, cognitive_load: 80, aesthetic_usability: 78, affordance: 80, brand_confidence: 78, mobile_fit: 78, a11y_wcag: 80, i18n_ptbr: 84, performance_perceived: 72, information_hierarchy: 80, microcopy: 82, internal_consistency: 80, preflight_conformance: 74 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Cobranca: charter + casos.md ao lado"
-    fix: "Sem casos.md — 0 UC de comportamento defendido (grants read-only, consent LGPD) apesar do redesign DS v4 completo"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
+  - dim: "Performance-perceived"
+    best_of_class: "Dashboard Financeiro (Deferred+skeleton)"
+    fix: "clientes eager sem Inertia::defer"
+    esforco: medio
+    origin: regrade-ux-financeiro-onda2-2026-12-13
   - dim: "Mobile-fit"
     best_of_class: "Stripe portal: grid responsivo verificado"
-    fix: "Grid de cards de clientes sem verificação <768px; contador pode acessar do celular"
+    fix: "Não fotografado a 375px nesta rodada"
     esforco: baixo
-    origin: regrade-onda1-2026-07-05
+    origin: regrade-ux-financeiro-onda2-2026-12-13

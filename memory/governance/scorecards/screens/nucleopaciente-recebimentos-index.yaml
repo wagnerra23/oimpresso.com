@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo NucleoPaciente e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: NucleoPaciente/Recebimentos/Index
+path: Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: equipe da clínica que aceita o histórico enviado por outra clínica
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Caixa de entrada clara: quem mandou, quantos itens, de que tipo, e a regra de que o sistema não junta pacientes sozinho. A busca de paciente faz um pedido por tecla sem debounce e sem erro quando falha, a lista de achados é feita à mão, recusar usa window.confirm e aceitar não confirma na tela. Nenhum gap exige backend."
+dimensoes: { density: 78, discoverability: 76, speed_to_task: 76, error_recovery: 70, cognitive_load: 80, aesthetic_usability: 74, affordance: 74, brand_confidence: 78, mobile_fit: 80, a11y_wcag: 72, i18n_ptbr: 92, performance_perceived: 76, information_hierarchy: 78, microcopy: 88, internal_consistency: 74, preflight_conformance: 80 }
+gaps:
+  - dim: "Performance percebida"
+    best_of_class: "Linear (busca com debounce)"
+    fix: "Um fetch por tecla, sem cancelar o anterior: respostas fora de ordem podem trocar a lista. Debounce de 250 ms + AbortController."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (erro de busca visível)"
+    fix: "Se a busca falha, nada aparece. Mensagem \"Não deu para buscar agora\"."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "A11y WCAG"
+    best_of_class: "WAI-ARIA Combobox"
+    fix: "Lista de achados feita com <button> soltos, sem role listbox nem setas. Usar o Combobox/Command do DS."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Internal consistency"
+    best_of_class: "GitHub (AlertDialog em vez de confirm nativo)"
+    fix: "window.confirm para recusar. AlertDialog do DS."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

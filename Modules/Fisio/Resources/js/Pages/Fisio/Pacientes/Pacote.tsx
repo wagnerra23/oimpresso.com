@@ -20,6 +20,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { FieldError } from '@/Components/ui/field-state';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 
 interface Sessao { id: number; n: number; data: string | null; nota: string | null; estornada: boolean }
 interface VendaDoPacote { acao: 'vender' | 'renovar'; link: string; com_servico: boolean }
@@ -43,6 +45,12 @@ interface Props {
 
 const data = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR') : '—');
 const moeda = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// Rótulos em português para o estado que vem cru do Financeiro e do NFSe (só apresentação;
+// estado desconhecido aparece como veio).
+// Estados de fin_titulos (enum aberto · parcial · quitado · cancelado).
+const ROTULO_TITULO: Record<string, string> = { aberto: 'em aberto', parcial: 'pago em parte', quitado: 'pago', cancelado: 'cancelado' };
+const ROTULO_NOTA: Record<string, string> = { emitida: 'autorizada', erro: 'rejeitada', processando: 'enviando', rascunho: 'rascunho', cancelada: 'cancelada' };
+const ERROS_PACOTE = ['title', 'sessions_total', 'valid_until', 'product_id'] as const;
 
 function AbrirPacote({ pacienteId, servicos }: { pacienteId: number; servicos: Servico[] }) {
   const form = useForm<{ title: string; sessions_total: number; sessions_per_week: number; valid_until: string; product_id: number | null }>(
@@ -55,11 +63,17 @@ function AbrirPacote({ pacienteId, servicos }: { pacienteId: number; servicos: S
   return (
     <form onSubmit={enviar} className="grid gap-3 sm:grid-cols-4">
       <div className="grid gap-1 sm:col-span-2"><Label htmlFor="pac-titulo">Nome do pacote</Label>
-        <Input id="pac-titulo" value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} placeholder="10 sessões · 2× por semana" /></div>
+        <Input id="pac-titulo" value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} placeholder="10 sessões · 2× por semana"
+          aria-invalid={form.errors.title ? true : undefined} aria-describedby={form.errors.title ? 'pac-titulo-erro' : undefined} />
+        <FieldError id="pac-titulo-erro">{form.errors.title}</FieldError></div>
       <div className="grid gap-1"><Label htmlFor="pac-sessoes">Sessões</Label>
-        <Input id="pac-sessoes" type="number" min={1} max={200} value={form.data.sessions_total} onChange={(e) => form.setData('sessions_total', Number(e.target.value))} /></div>
+        <Input id="pac-sessoes" type="number" min={1} max={200} value={form.data.sessions_total} onChange={(e) => form.setData('sessions_total', Number(e.target.value))}
+          aria-invalid={form.errors.sessions_total ? true : undefined} aria-describedby={form.errors.sessions_total ? 'pac-sessoes-erro' : undefined} />
+        <FieldError id="pac-sessoes-erro">{form.errors.sessions_total}</FieldError></div>
       <div className="grid gap-1"><Label htmlFor="pac-validade">Validade</Label>
-        <Input id="pac-validade" type="date" value={form.data.valid_until} onChange={(e) => form.setData('valid_until', e.target.value)} /></div>
+        <Input id="pac-validade" type="date" value={form.data.valid_until} onChange={(e) => form.setData('valid_until', e.target.value)}
+          aria-invalid={form.errors.valid_until ? true : undefined} aria-describedby={form.errors.valid_until ? 'pac-validade-erro' : undefined} />
+        <FieldError id="pac-validade-erro">{form.errors.valid_until}</FieldError></div>
       <div className="grid gap-1 sm:col-span-4"><Label htmlFor="pac-servico">Serviço vendido (para renovar pela venda)</Label>
         <Select value={form.data.product_id === null ? 'nenhum' : String(form.data.product_id)}
           onValueChange={(v) => form.setData('product_id', v === 'nenhum' ? null : Number(v))}>
@@ -68,20 +82,39 @@ function AbrirPacote({ pacienteId, servicos }: { pacienteId: number; servicos: S
             <SelectItem value="nenhum">Sem serviço: a venda abre só com o paciente</SelectItem>
             {servicos.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.nome}</SelectItem>)}
           </SelectContent>
-        </Select></div>
-      {Object.values(form.errors)[0] && <p className="text-sm text-destructive sm:col-span-4">{Object.values(form.errors)[0]}</p>}
+        </Select>
+        <FieldError>{form.errors.product_id}</FieldError></div>
+      {/* Erro que não é de um campo do formulário continua visível aqui. */}
+      <FieldError className="sm:col-span-4">{Object.entries(form.errors).find(([k]) => !(ERROS_PACOTE as readonly string[]).includes(k))?.[1]}</FieldError>
       <div className="sm:col-span-4"><Button type="submit" disabled={form.processing}>Abrir pacote</Button></div>
     </form>
   );
 }
 
 function Sessoes({ pacote, podeEditar }: { pacote: PacoteAtual; podeEditar: boolean }) {
-  const devolver = (id: number) => {
-    const motivo = window.prompt('Por que devolver esta sessão ao pacote?');
-    if (motivo) router.post(`/fisio/pacotes/lancamentos/${id}/estornar`, { motivo }, { preserveScroll: true });
-  };
+  // Só apresentação: diálogo do DS no lugar do window.prompt e confirmação antes de baixar o saldo.
+  // Os POSTs, o payload e o cálculo do saldo (no servidor) são os mesmos de antes.
+  const { pedir, dialogo } = useConfirmarAcao();
+  const devolver = (s: Sessao) =>
+    pedir({
+      titulo: `Devolver a sessão ${s.n} ao pacote?`,
+      descricao: 'A sessão volta para o saldo do pacote e fica marcada como devolvida, com o motivo, no histórico.',
+      rotuloConfirmar: 'Devolver sessão',
+      justificativa: { rotulo: 'Por que devolver esta sessão ao pacote?', minimo: 1, maximo: 255 },
+      onConfirmar: (motivo) => {
+        if (motivo) router.post(`/fisio/pacotes/lancamentos/${s.id}/estornar`, { motivo }, { preserveScroll: true });
+      },
+    });
+  const registrar = () =>
+    pedir({
+      titulo: 'Registrar uma sessão hoje?',
+      descricao: `Baixa 1 sessão do pacote "${pacote.title}". Saldo atual: ${pacote.saldo}. Se registrar por engano, use "Devolver" na sessão.`,
+      rotuloConfirmar: 'Registrar sessão',
+      onConfirmar: () => router.post(`/fisio/pacotes/${pacote.id}/consumir`, {}, { preserveScroll: true }),
+    });
   return (
     <section className="grid gap-3">
+      {dialogo}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pacote atual</h2>
@@ -111,13 +144,14 @@ function Sessoes({ pacote, podeEditar }: { pacote: PacoteAtual; podeEditar: bool
             <span>{data(s.data)}</span>
             <span className="min-w-0 flex-1 truncate">{s.nota ?? 'Sessão'}</span>
             <Badge variant={s.estornada ? 'outline' : 'secondary'}>{s.estornada ? 'devolvida' : 'realizada'}</Badge>
-            {podeEditar && !s.estornada && <Button size="sm" variant="ghost" onClick={() => devolver(s.id)}>Devolver</Button>}
+            {podeEditar && !s.estornada && <Button size="sm" variant="ghost" onClick={() => devolver(s)} aria-label={`Devolver a sessão ${s.n} ao pacote`}>Devolver</Button>}
           </li>
         ))}
       </ul>
       {podeEditar && (
-        <div><Button variant="outline" disabled={pacote.saldo < 1}
-          onClick={() => router.post(`/fisio/pacotes/${pacote.id}/consumir`, {}, { preserveScroll: true })}>Registrar sessão</Button></div>
+        <div className="flex flex-wrap items-center gap-2"><Button variant="outline" disabled={pacote.saldo < 1} onClick={registrar}
+          aria-describedby={pacote.saldo < 1 ? 'pac-sem-saldo' : undefined}>Registrar sessão</Button>
+          {pacote.saldo < 1 && <span id="pac-sem-saldo" className="text-xs text-muted-foreground">Sem saldo: renove o pacote para registrar novas sessões.</span>}</div>
       )}
     </section>
   );
@@ -186,7 +220,7 @@ export default function PacotePaciente({ paciente, pode_editar, pacote, cobranca
               : <ul className="divide-y rounded-md border">{(cobranca ?? []).map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
                     <span className="font-mono">{t.numero}</span><span>vence {data(t.vencimento)}</span>
-                    <span className="flex-1 font-mono tabular-nums">{moeda(t.valor)}</span><Badge variant="secondary">{t.status}</Badge>
+                    <span className="flex-1 font-mono tabular-nums">{moeda(t.valor)}</span><Badge variant="secondary">{ROTULO_TITULO[t.status] ?? t.status}</Badge>
                   </li>))}</ul>}
           </Deferred>
           {pacote && pode_editar && <VenderOuRenovar venda={pacote.venda} />}
@@ -201,7 +235,7 @@ export default function PacotePaciente({ paciente, pode_editar, pacote, cobranca
         <Card><CardContent className="grid gap-2 pt-6">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Fiscal</h2>
           <Deferred data="nota" fallback={<Skeleton className="h-8 w-full" />}>
-            {nota ? <p className="text-sm">NFS-e {nota.numero ?? ''} · <Badge variant="secondary">{nota.status}</Badge>{nota.erro && <span className="block text-destructive">{nota.erro}</span>}</p>
+            {nota ? <p className="text-sm">NFS-e {nota.numero ?? ''} · <Badge variant={nota.status === 'erro' ? 'destructive' : 'secondary'}>{ROTULO_NOTA[nota.status] ?? nota.status}</Badge>{nota.erro && <span className="block text-destructive">{nota.erro}</span>}</p>
               : <p className="text-sm text-muted-foreground">Nenhuma nota para a venda deste pacote.</p>}
           </Deferred>
         </CardContent></Card>

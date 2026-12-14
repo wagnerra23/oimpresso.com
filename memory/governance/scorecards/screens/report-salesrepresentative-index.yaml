@@ -1,0 +1,33 @@
+# Scorecard de tela — primeira medição (2026-12-14, nota 74) e regrade no mesmo dia (onda F), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Comissao → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Report/SalesRepresentative/Index
+path: resources/js/Pages/Report/SalesRepresentative/Index.tsx
+archetype: dashboard
+persona: nao-resolvida   # público do charter: dono e gerente que conferem a comissão do vendedor no período
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 74   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
+peso_real: 1.0
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Onda F (2026-12-14), só apresentação: vendedor e local com o rótulo do DS em cima (CampoFiltro dos Relatórios) e a barra de período com atalhos Dia/Semana/Mês; um cartão por total (vendas − devoluções, comissão em destaque, despesas) com skeleton no lugar das reticências e o detalhe da conta em texto pequeno; sem vendedor, o cartão da comissão diz o que fazer; falha com o próximo passo e \"Tentar de novo\" que refaz as buscas; \"Atualizando o resumo…\" anunciado. Nenhum endpoint, conta ou prop mudou."
+dimensoes: { density: 78, discoverability: 80, speed_to_task: 78, error_recovery: 82, cognitive_load: 78, aesthetic_usability: 76, affordance: 74, brand_confidence: 70, mobile_fit: 76, a11y_wcag: 81, i18n_ptbr: 92, performance_perceived: 80, information_hierarchy: 82, microcopy: 85, internal_consistency: 80, preflight_conformance: 84 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
+  - dim: "Affordance"
+    best_of_class: "Stripe Reports (o total abre a lista que o compõe)"
+    fix: "Os totais não abrem as vendas, despesas e pagamentos que os compõem: as 4 abas de listagem da Blade ainda não existem na tela nova (backlog do casos; exige as listagens prontas do servidor)."
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Speed-to-task"
+    best_of_class: "Linear (filtro na URL)"
+    fix: "Vendedor, local e período ficam só no estado da tela: recarregar volta ao padrão. Guardar os filtros na URL, como o Compras e vendas."
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    fix: "Contido até o gate visual do [W] (charter segue draft): só código não leva a tela a 98."
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14

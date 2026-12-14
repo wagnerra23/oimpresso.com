@@ -1178,6 +1178,7 @@ jobs:
             Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php \
             Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
+            Modules/Cms/Tests/Feature/CmsPaginasRamoMigrationTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
@@ -1216,6 +1217,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoViraOsContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrdensCvContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsConcluidaPelaTelaViraVendaTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OsFichaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsPosCalculoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsRoteiroPadraoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsViraVendaContratoTest.php \
@@ -1501,6 +1503,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoOperadoresDoPostoContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoOrdemPorItemContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoOrdemSituacaoRotasContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoPostosOperadoresTelaTest.php \
             Modules/Producao/Tests/Feature/ProducaoPrazoPelaFilaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoPrevistoRealizadoContratoTest.php \
@@ -1514,6 +1517,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoRoteirosContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoSinalPagoLiberaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoSituacaoDaOrdemContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoVendaExigeOsProntaContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaDocumentosContratoTest.php \

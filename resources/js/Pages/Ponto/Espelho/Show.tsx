@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/espelho/show
 //   module: PontoWr2
 //   status: implementada
@@ -17,10 +17,8 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   Printer,
 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
@@ -29,6 +27,8 @@ import { Badge } from '@/Components/ui/badge';
 import { Input } from '@/Components/ui/input';
 import { cn, formatMinutes } from '@/Lib/utils';
 import MonthHeatmap from '../_components/MonthHeatmap';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
+import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 
 interface Colaborador {
   id: number;
@@ -128,6 +128,7 @@ export default function EspelhoShow({ colaborador, mes, totais, linhas, ciencia 
   // undefined no first render.
   const t = totais ?? TOTAIS_FALLBACK;
   const rows = linhas ?? [];
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido(['totais', 'linhas'], linhas === undefined);
   // Tabela é o default porque ela É o documento; a grade é leitura de relance.
   const [modo, setModo] = useState<'tabela' | 'grade'>('tabela');
 
@@ -141,7 +142,7 @@ export default function EspelhoShow({ colaborador, mes, totais, linhas, ciencia 
   };
 
   const navegarMes = (delta: number) => {
-    const [y, m] = mes.split('-').map(Number);
+    const [y = 1970, m = 1] = mes.split('-').map(Number);
     const d = new Date(y, m - 1 + delta, 1);
     const novo = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     onMesChange(novo);
@@ -155,7 +156,7 @@ export default function EspelhoShow({ colaborador, mes, totais, linhas, ciencia 
         <PontoAreaHeader active="espelho" />
         <Inline justify="between" align="center" gap={3}>
           <div>
-            <h2 className="text-lg font-semibold">Espelho <span className="text-stone-400 font-normal">· {colaborador.nome}</span></h2>
+            <h2 className="text-lg font-semibold">Espelho <span className="text-muted-foreground font-normal">· {colaborador.nome}</span></h2>
             <p className="text-sm text-muted-foreground">
               {colaborador.matricula && <span>mat. {colaborador.matricula}</span>}
               {colaborador.escala && <span className="ml-2">· Escala: {colaborador.escala}</span>}
@@ -226,7 +227,9 @@ export default function EspelhoShow({ colaborador, mes, totais, linhas, ciencia 
 
         <Deferred
           data={['totais', 'linhas']}
-          fallback={(
+          fallback={falhou ? (
+            <PontoErroCarga titulo="Não foi possível carregar o espelho do mês" tentarDeNovo={tentarDeNovo} />
+          ) : (
             <div className="space-y-4">
               <Grid cols={6} gap={3}>
                 {Array.from({ length: 6 }).map((_, i) => (
@@ -325,14 +328,14 @@ export default function EspelhoShow({ colaborador, mes, totais, linhas, ciencia 
               <table className="w-full text-xs">
                 <thead className="border-b border-border bg-muted/30 text-muted-foreground">
                   <tr>
-                    <th className="text-left p-2 font-medium">Dia</th>
-                    <th className="text-right p-2 font-medium">Previsto</th>
-                    <th className="text-right p-2 font-medium">Realizado</th>
-                    <th className="text-left p-2 font-medium">Marcações</th>
-                    <th className="text-right p-2 font-medium">Atraso</th>
-                    <th className="text-right p-2 font-medium">HE</th>
-                    <th className="text-right p-2 font-medium">BH (+/−)</th>
-                    <th className="text-left p-2 font-medium">Estado</th>
+                    <th scope="col" className="text-left p-2 font-medium">Dia</th>
+                    <th scope="col" className="text-right p-2 font-medium">Previsto</th>
+                    <th scope="col" className="text-right p-2 font-medium">Realizado</th>
+                    <th scope="col" className="text-left p-2 font-medium">Marcações</th>
+                    <th scope="col" className="text-right p-2 font-medium">Atraso</th>
+                    <th scope="col" className="text-right p-2 font-medium">HE</th>
+                    <th scope="col" className="text-right p-2 font-medium">BH (+/−)</th>
+                    <th scope="col" className="text-left p-2 font-medium">Estado</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

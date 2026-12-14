@@ -108,5 +108,11 @@ Dado uma venda de 1.500,00 (título no plano 3.1.01.001) e uma devolução de 25
   (antes `/financeiro/categorias`). Valores e cálculo intocados. Testes alterados/criados não rodados
   (CT 100/CI only).
 
+- 2026-12-11 · [CC] Aviso "sem mapping" reescrito: dizia "ajuste os códigos no plano de contas" e linkava
+  `/financeiro/plano-contas`, que é tela só de consulta (o dono não consegue ajustar nada lá). O aviso agora
+  explica que a DRE usa a conta do plano escolhida em cada lançamento e leva a `/financeiro/unificado`
+  ("Classificar os lançamentos"), onde a conta do plano é escolhida por lançamento ou em lote — é o
+  `fin_titulos.plano_conta_id` que o `DreService::detectarSemMapping` lê. Sem UC com id afetado; valores intocados.
+
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md

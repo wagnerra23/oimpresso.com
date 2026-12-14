@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Configuracoes e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Configuracoes/Taxonomias/Index
+path: resources/js/Pages/Configuracoes/Taxonomias/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: dono/administrador do negócio que configura o sistema
+nota: 77
+nivel: "Advanced"
+baseline_anterior: 77   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Adicionar em linha, editar no lugar, Excluir travado quando o item está em uso com o motivo e retorno em role=\"status\". Tabela feita à mão, window.confirm para excluir, PageHeader diferente do cabeçalho das outras telas de Configurações e sem busca. Nenhum gap exige backend."
+dimensoes: { density: 78, discoverability: 74, speed_to_task: 80, error_recovery: 72, cognitive_load: 82, aesthetic_usability: 72, affordance: 78, brand_confidence: 72, mobile_fit: 74, a11y_wcag: 76, i18n_ptbr: 86, performance_perceived: 84, information_hierarchy: 76, microcopy: 82, internal_consistency: 66, preflight_conformance: 78 }
+gaps:
+  - dim: "Internal consistency"
+    best_of_class: "Shopify Polaris (mesmo cabeçalho no grupo)"
+    fix: "Usa PageHeader e Card enquanto as outras oito telas usam ConfiguracoesCabecalho e as abas do grupo. Trocar para o cabeçalho comum."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Pré-Flight conformance"
+    best_of_class: "DS do projeto (DataTable)"
+    fix: "<table> montada à mão. Trocar por DataTable do DS (caption, ordenação, vazio)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "GitHub (AlertDialog em vez de confirm nativo)"
+    fix: "window.confirm para excluir. AlertDialog do DS."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Speed-to-task"
+    best_of_class: "Linear (busca ao digitar)"
+    fix: "Sem busca na lista. Campo de busca no cliente."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

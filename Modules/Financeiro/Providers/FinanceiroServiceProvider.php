@@ -123,6 +123,13 @@ class FinanceiroServiceProvider extends ServiceProvider
         );
         // Wave 18 RETRY D4 saturação granular — BaixaRepository agrupa baixas (read-side).
         $this->app->singleton(\Modules\Financeiro\Repositories\BaixaRepository::class);
+
+        // Onda D do gerente (US-FORJA-014): o Financeiro conta ao motor da Forja as contas a pagar sem
+        // saldo e o extrato sem conciliar. Só leitura; a Forja não lê as tabelas fin_* destes sinais.
+        $this->app->tag([
+            \Modules\Financeiro\Services\Motor\ContasAPagarSemSaldoSinal::class,
+            \Modules\Financeiro\Services\Motor\ExtratoSemConciliarSinal::class,
+        ], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**

@@ -69,8 +69,33 @@ export const brl = (n: number | null | undefined): string =>
  * arredondaria pra zero. Exibir mais casas é decisão de LEITURA — o cálculo
  * continua sendo `quantidadeFaturada`, e não muda por causa disto.
  */
-export const fmtQtd = (n: number): string => {
+export const fmtQtd = (n: number, casas = 2): string => {
   const v = Number(n);
-  if (v !== 0 && Math.abs(v) < 0.005) return formatDecimalPtBR(v, 4);
-  return fmtBR(v);
+  const c = Math.max(0, Math.min(4, Math.trunc(casas)));
+  if (v !== 0 && Math.abs(v) < 0.5 * 10 ** -c) return formatDecimalPtBR(v, 4);
+  return formatDecimalPtBR(v, c);
+};
+
+/**
+ * Casas decimais da empresa (UC-V425): quantidade 0 a 4 (`quantity_precision`) e preço
+ * unitário 2 a 10 (`unit_price_precision`). O banco guarda até 4 e 10 (UC-V424); o ajuste
+ * decide o que se digita e o que se mostra. Totais são dinheiro: seguem com 2 casas.
+ */
+export type Casas = { quantidade: number; unitario: number };
+
+/** Sem configuração da empresa (tela de cena): o que a V3 sempre fez. */
+export const CASAS_PADRAO: Casas = { quantidade: 2, unitario: 2 };
+
+/**
+ * Formata o PREÇO UNITÁRIO nas casas da empresa: arredonda nelas e mostra ao menos 2,
+ * sem zeros à direita depois da 2ª (10 casas não viram `5,0000000000`). Com 2 casas é
+ * igual ao `fmtBR` de antes.
+ */
+export const fmtUnit = (n: number, casas = 2): string => {
+  const c = Math.max(2, Math.min(10, Math.trunc(casas)));
+  const cheio = formatDecimalPtBR(Number(n), c);
+  if (c === 2) return cheio;
+  const [inteiro, dec = ''] = cheio.split(',');
+  const aparado = dec.replace(/0+$/, '').padEnd(2, '0');
+  return `${inteiro},${aparado}`;
 };

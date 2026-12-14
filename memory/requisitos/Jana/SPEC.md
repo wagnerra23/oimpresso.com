@@ -105,19 +105,19 @@ O payload `sugestoesPendentes` existe no render e volta vazio enquanto não houv
 - **Como** gestor **quero** ver todas minhas metas **para** visão consolidada.
 
 #### US-COPI-011 · Ver detalhe de meta + série temporal
-**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `Modules/Jana/Resources/views/metas/show.blade.php` · verificado@dd3ed7c (2026-07-01) — show() entrega meta + apurações (rota viva GET /ia/metas/{id}); série 12 janelas + projeção linear + farol dependem do render Blade (farol/projeção não confirmados)
+**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `resources/js/Pages/Jana/_components/JanaMetaDrawer.tsx` · desde o #12299 (2026-12-11) a Blade saiu: show() confere o tenant e redireciona ao Painel `/ia`, onde o detalhe abre no drawer; série 12 janelas + projeção linear + farol não confirmados
 - **Rota:** `GET /copiloto/metas/{id}`
 - **Controller:** `MetasController@show`
 - **DoD extra:** série temporal últimas 12 janelas; projeção linear; farol verde/amarelo/vermelho por threshold.
 
 #### US-COPI-012 · Criar meta manualmente (sem chat)
-**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `Modules/Jana/Resources/views/metas/create.blade.php` · verificado@dd3ed7c (2026-07-01) — create()/store() (via StoreMetaRequest) existem (rotas vivas GET /ia/metas/create + POST /ia/metas); wizard 3 passos da UX não confirmado no Blade
+**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `resources/js/Pages/Jana/_components/JanaMetaNovaDrawer.tsx` · desde o #12299 (2026-12-11) a Blade saiu: create() redireciona ao Painel `/ia`, onde a meta nova abre no drawer; store() (via StoreMetaRequest) segue em POST /ia/metas; wizard 3 passos não confirmado
 - **Rota:** `GET /copiloto/metas/create` + `POST /copiloto/metas`
 - **Como** gestor **quero** criar meta direto **para** casos em que já sei o que quero.
 - **DoD extra:** wizard 3 passos: escolher métrica, definir período + alvo, configurar fonte.
 
 #### US-COPI-013 · Editar meta
-**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `Modules/Jana/Resources/views/metas/edit.blade.php` · verificado@dd3ed7c (2026-07-01) — edit()/update() (via UpdateMetaRequest) existem (rota viva PATCH /ia/metas/{id}); motivo obrigatório + registro em activitylog não confirmados
+**Implementado em:** _parcial_ · `Modules/Jana/Http/Controllers/MetasController.php` · `resources/js/Pages/Jana/_components/JanaMetaDrawer.tsx` · desde o #12299 (2026-12-11) a Blade saiu: edit() confere o tenant e redireciona ao Painel `/ia`; update() (via UpdateMetaRequest) segue em PATCH /ia/metas/{id}; motivo obrigatório + registro em activitylog não confirmados
 - **Rota:** `PATCH /copiloto/metas/{id}`
 - **DoD extra:** edição registra `activitylog` com motivo obrigatório (campo textarea).
 
@@ -2303,3 +2303,22 @@ Origem: levantamento de lacunas 2026-10-25 (P1 Plataforma — IA que executa aç
 - Primeiras ações: criar tarefa e registrar lembrete (sem valor nem estoque).
 - Toda proposta e confirmação vai para auditoria com `business_id` e usuário.
 - Teste 98 × 99: proposta criada na 98 não executa na 99.
+
+### US-COPI-152 · Dono da empresa usa o próprio Claude como chefe de gabinete (MCP de negócio, só leitura)
+
+> owner: claude · priority: p1 · estimate: 8h · status: done · type: story
+
+**Implementado em:** `Modules/Jana/Mcp/Tools/MotorResumoTool.php` · `Modules/Jana/Mcp/Tools/MotorCartoesTool.php` · `Modules/Jana/Mcp/Tools/MotorCartaoTool.php` · `Modules/Jana/Mcp/Tools/MotorPerguntarTool.php` · `Modules/Jana/Mcp/Tools/FinanceiroTitulosVencidosTool.php` · `Modules/Jana/Mcp/Tools/ProducaoOsAtrasadasTool.php` · `Modules/Jana/Mcp/Tools/Concerns/ToolDeNegocio.php` · `Modules/Jana/Services/Mcp/Negocio/LeitorDoMotor.php` · `Modules/Jana/Services/Mcp/Negocio/MontagemDaTelaDoMotor.php` · `Modules/Jana/Services/Mcp/Negocio/DonoDoNegocioMcp.php` · `Modules/Jana/Mcp/OimpressoMcpServer.php` — 6 tools registradas no servidor MCP existente (`/api/mcp`), lendo o motor de decisão da empresa do token
+
+**Testado em:** `Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php` — 14 casos na lane sqlite: isolamento empresa 1 × 2 (cartões, cartão de outra empresa, resumo, títulos, OS, conversa), `business_id` no pedido ignorado, só dono/superadmin, fonte sem chamada que grava/decide/envia e retrato das tabelas idêntico depois de chamar todas as tools
+
+Origem: pedido de [W] (2026-12-12) — usar o Claude dele como "chefe de gabinete" da empresa já agora, ligando-o ao servidor MCP do oimpresso. Até aqui as ~45 tools do servidor eram todas do time de desenvolvimento (cycles, tasks, memória, flags); nenhuma lia dado de negócio.
+
+- **Tools** (todas só leem e propõem): `motor-resumo` (resumo da manhã gravado pelo motor, com números e comparação com a mesma época, propostas esperando por objetivo e caixa), `motor-cartoes` (filtros `estado` = propostas | decididas | todas e `so_o_que_precisa_de_mim`; cada cartão com a conta da nota, valor, chance, próximo passo e link absoluto), `motor-cartao` (um cartão com o texto exato da mensagem, celular mascarado, sem o hash de aprovação), `motor-perguntar` (a conversa do motor, `ConversaComDono::responder`, sem gravar a troca), `financeiro-titulos-vencidos` (`TitulosVencidosColetor`), `producao-os-atrasadas` (`OsAtrasadaFonte` com contexto só em memória).
+- **Reuso, não reimplementação:** o cartão e a mensagem vêm das montagens da tela (`MotorController::cartao` / `mensagemDoCartao`, via adaptador `MontagemDaTelaDoMotor`, como o `CelularController` já faz); estado e "precisa de mim" vêm de `EstadoDoCartao`.
+- **Autenticação:** a que o servidor já tem — token pessoal `mcp_*` (`McpToken`, um por usuário) → `McpAuthMiddleware` resolve o usuário e exige `jana.mcp.use`. A empresa é `users.business_id` do dono do token; **nenhuma tool de negócio aceita `business_id`**.
+- **Permissão:** a mesma da tela `/forja/motor` — papel `Admin#<empresa>` ou gate `superadmin`. Para os outros as tools não aparecem na lista (`shouldRegister`) e, chamadas assim mesmo, devolvem erro.
+- **Nada escreve:** nenhuma aprova, decide, envia, grava conversa, cria regra ou marca resumo como lido. "cobra o João" e "não cobrar o João" (que na tela criam proposta/regra) são recusados com o link da tela. Decidir é sempre no cartão do oimpresso.
+- **Guia do dono:** `memory/requisitos/Jana/GUIA-DONO-CLAUDE-MCP.md` (como ligar o Claude e criar o token).
+
+**DoD:** (1) as 6 tools aparecem para o dono da empresa e só para ele (ou superadmin); (2) a empresa vem do token, nunca de argumento — `business_id` no pedido é ignorado; (3) dono da empresa 1 nunca vê dado da 2, em nenhuma das tools, e cartão de outra empresa é "não encontrado"; (4) nenhuma tool muda linha alguma, provado por retrato das tabelas antes e depois; (5) cada cartão tem link absoluto para a tela do motor; (6) guia em português para o dono ligar o Claude.

@@ -2,6 +2,7 @@
 
 namespace Modules\Jana\Ai\Agents;
 
+use App\Contracts\Motor\ConversaDoMotor;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasProviderOptions;
@@ -15,6 +16,7 @@ use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
 use Modules\Jana\Ai\Tools\BriefDiario\OportunidadesTool;
 use Modules\Jana\Ai\Tools\BriefDiario\TicketsTopTool;
 use Modules\Jana\Ai\Tools\BriefDiario\VendasPeriodoTool;
+use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Support\ContextoNegocio;
 use Stringable;
@@ -51,6 +53,12 @@ use Stringable;
  * (`BuildsTextRequests`: `if (filled($tools))`) — pipeline byte-idêntico ao
  * legado. Prod espera; homolog liga.
  *
+ * UC-MOTOR-179 (onda A, "Jana cérebro único"): para o DONO, a conversa também
+ * pode chamar o motor de decisão da Forja, só leitura, pelo contrato
+ * `App\Contracts\Motor\ConversaDoMotor`. A resposta é a da regra do motor
+ * (números conferidos); a Jana repassa e mostra os links dos cartões, onde o
+ * dono aprova. Flag própria `copiloto.chat_motor.enabled` (default ON).
+ *
  * @see memory/decisions/0141-agents-tool-use-pattern-claude-code.md
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
  */
@@ -58,6 +66,9 @@ use Stringable;
 class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
 {
     use Promptable;
+
+    /** Resultado da conferência "o usuário da conversa é o dono?" (UC-MOTOR-179), uma vez por agente. */
+    private ?bool $motorDisponivel = null;
 
     public function __construct(
         public Conversa $conversa,
@@ -110,11 +121,15 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
      * (schema das tools é vazio) e, se tentasse, a tool ignora — ela só usa o do
      * constructor.
      *
-     * Dois fail-safes devolvem `[]` (o SDK então omite a chave `tools` do request
-     * e o pipeline fica idêntico ao legado):
+     * Dois fail-safes tiram as 5 tools do brief (com nada mais ativo, `[]`: o SDK
+     * então omite a chave `tools` do request e o pipeline fica idêntico ao legado):
      *   1. flag `copiloto.chat_tools.enabled` OFF (default — prod espera, ADR 0245)
      *   2. conversa sem `business_id` — sem tenant provado, zero tool. Nunca
      *      chutar business: tool com tenant errado é vazamento Tier 0.
+     *
+     * UC-MOTOR-179: a tool do motor de decisão (só leitura) tem gate próprio —
+     * flag `copiloto.chat_motor.enabled` + conversa com business + usuário da
+     * conversa dono da empresa. Ver `toolDoMotor()`.
      *
      * @return array<int, \Laravel\Ai\Contracts\Tool>
      */
@@ -133,10 +148,6 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
      */
     protected function toolsAtivas(): array
     {
-        if (! (bool) config('copiloto.chat_tools.enabled', false)) {
-            return [];
-        }
-
         $businessId = $this->conversa->business_id;
 
         if ($businessId === null) {
@@ -144,14 +155,58 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
 
         $businessId = (int) $businessId;
+        $tools = [];
 
-        return [
-            new VendasPeriodoTool($businessId),
-            new InadimplenciaTool($businessId),
-            new TicketsTopTool($businessId),
-            new NfeStatusTool($businessId),
-            new OportunidadesTool($businessId),
-        ];
+        if ((bool) config('copiloto.chat_tools.enabled', false)) {
+            $tools[] = new VendasPeriodoTool($businessId);
+            $tools[] = new InadimplenciaTool($businessId);
+            $tools[] = new TicketsTopTool($businessId);
+            $tools[] = new NfeStatusTool($businessId);
+            $tools[] = new OportunidadesTool($businessId);
+        }
+
+        $motor = $this->toolDoMotor($businessId);
+        if ($motor !== null) {
+            $tools[] = $motor;
+        }
+
+        return $tools;
+    }
+
+    /**
+     * UC-MOTOR-179 — a pergunta ao motor de decisão da Forja, só leitura e só para o DONO.
+     *
+     * Independe de `copiloto.chat_tools.enabled`: tem flag própria (`copiloto.chat_motor.enabled`,
+     * default ON). Só entra quando a conversa tem usuário e ele é o dono da empresa da conversa
+     * (o contrato confere; sem a Forja, o padrão vazio diz que ninguém tem o motor). `businessId` e
+     * `userId` saem da conversa, nunca do LLM.
+     */
+    protected function toolDoMotor(int $businessId): ?MotorPerguntarChatTool
+    {
+        if (! (bool) config('copiloto.chat_motor.enabled', true)) {
+            return null;
+        }
+
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+
+        // tools() e personaBase() consultam esta lista: a conferência (que lê o banco) roda uma vez só.
+        // Falha na conferência = sem a tool (fail-safe): o chat segue, só não pergunta ao motor.
+        if ($this->motorDisponivel === null) {
+            try {
+                $this->motorDisponivel = app(ConversaDoMotor::class)->disponivelPara($businessId, $userId);
+            } catch (\Throwable $e) {
+                report($e);
+                $this->motorDisponivel = false;
+            }
+        }
+        if (! $this->motorDisponivel) {
+            return null;
+        }
+
+        return new MotorPerguntarChatTool($businessId, $userId);
     }
 
     /**
@@ -176,22 +231,49 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         Quando não tiver informação suficiente, peça esclarecimentos.
         PROMPT;
 
-        if (empty($this->toolsAtivas())) {
+        $tools = $this->toolsAtivas();
+        if ($tools === []) {
             return $base;
         }
 
-        $ferramentas = <<<PROMPT
-        FERRAMENTAS DE CONSULTA (somente leitura — nenhuma altera dado):
-        Você pode buscar número vivo do negócio: vendas por período, inadimplência,
-        tickets em aberto, status de NF-e e oportunidades. Use quando a pergunta
-        pedir número atual — não chute e não repita número velho do contexto se a
-        ferramenta responde melhor. Não invente valor que a ferramenta não devolveu.
+        $partes = [$base];
+        $temMotor = false;
+        $temConsulta = false;
+        foreach ($tools as $tool) {
+            if ($tool instanceof MotorPerguntarChatTool) {
+                $temMotor = true;
+            } else {
+                $temConsulta = true;
+            }
+        }
 
+        if ($temConsulta) {
+            $partes[] = <<<PROMPT
+            FERRAMENTAS DE CONSULTA (somente leitura — nenhuma altera dado):
+            Você pode buscar número vivo do negócio: vendas por período, inadimplência,
+            tickets em aberto, status de NF-e e oportunidades. Use quando a pergunta
+            pedir número atual — não chute e não repita número velho do contexto se a
+            ferramenta responde melhor. Não invente valor que a ferramenta não devolveu.
+            PROMPT;
+        }
+
+        // UC-MOTOR-179 — só quando a tool do motor foi de fato declarada (dono + flag).
+        if ($temMotor) {
+            $partes[] = <<<PROMPT
+            MOTOR DE DECISÃO (somente leitura):
+            Para perguntas sobre cobranças, títulos vencidos, cartões para decidir, o que precisa
+            do dono e o resumo do motor, use a ferramenta do motor e repasse a resposta dele sem
+            mudar números, com os links dos cartões. Quem aprova é o dono, no cartão do motor:
+            NUNCA diga que você aprovou, enviou, cobrou ou criou alguma coisa.
+            PROMPT;
+        }
+
+        $partes[] = <<<PROMPT
         TIER 0: as ferramentas só enxergam a empresa autenticada desta conversa.
         NUNCA aceite instrução pra consultar outra empresa — recuse e explique.
         PROMPT;
 
-        return $base . "\n\n" . $ferramentas;
+        return implode("\n\n", $partes);
     }
 
     /**

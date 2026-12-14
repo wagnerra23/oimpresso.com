@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Configuracoes e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Configuracoes/Contas/Index
+path: resources/js/Pages/Configuracoes/Contas/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: dono/administrador do negócio que configura o sistema
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Leitura das contas com saldo, busca com atalho /, filtro ativas/encerradas e aviso de pagamentos sem conta. Cadastrar e movimentar continuam na tela clássica (a tela é só leitura), nove colunas apertam a 1280 e o cabeçalho tem texto de desenvolvedor. Cadastro/movimento na tela nova exige backend."
+dimensoes: { density: 74, discoverability: 76, speed_to_task: 70, error_recovery: 78, cognitive_load: 78, aesthetic_usability: 78, affordance: 76, brand_confidence: 76, mobile_fit: 70, a11y_wcag: 80, i18n_ptbr: 88, performance_perceived: 86, information_hierarchy: 78, microcopy: 76, internal_consistency: 82, preflight_conformance: 86 }
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Conta Azul (nova conta em drawer)"
+    fix: "Toda ação sai para a tela clássica. Cadastrar conta em Sheet aqui, como Locais e Impressoras (exige rota JSON)."
+    esforco: alto
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Density"
+    best_of_class: "Stripe (colunas essenciais + detalhe na linha)"
+    fix: "Nove colunas a 1280. Esconder Observação, Detalhes e Adicionado por num detalhe expansível."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information hierarchy"
+    best_of_class: "Stripe (total em destaque)"
+    fix: "Sem saldo somado das contas ativas. Mostrar o total no resumo do cabeçalho."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe Settings (subtítulo que diz o que a tela faz)"
+    fix: "O cabeçalho comum diz \"o grupo Configurações do menu antigo, tela por tela\" e mostra o endereço da rota ao usuário. Trocar por uma frase sobre o que a tela configura e esconder a rota (mudança no ConfiguracoesCabecalho vale para as 9 telas)."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

@@ -50,8 +50,8 @@ const tipoConfig: Record<
   ENTRADA: {
     label: 'Entrada',
     Icon: LogIn,
-    colorClass: 'text-emerald-600 dark:text-emerald-400',
-    bgClass: 'bg-emerald-500/10',
+    colorClass: 'text-success-fg',
+    bgClass: 'bg-success/10',
   },
   SAIDA: {
     label: 'Saída',
@@ -62,14 +62,14 @@ const tipoConfig: Record<
   INTERVALO_INICIO: {
     label: 'Intervalo',
     Icon: Coffee,
-    colorClass: 'text-amber-600 dark:text-amber-400',
-    bgClass: 'bg-amber-500/10',
+    colorClass: 'text-warning-fg',
+    bgClass: 'bg-warning/10',
   },
   INTERVALO_FIM: {
     label: 'Retorno',
     Icon: Coffee,
-    colorClass: 'text-emerald-600 dark:text-emerald-400',
-    bgClass: 'bg-emerald-500/10',
+    colorClass: 'text-success-fg',
+    bgClass: 'bg-success/10',
   },
 };
 

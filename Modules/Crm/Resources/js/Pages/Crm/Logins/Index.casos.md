@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela lista credenciais de acesso ao portal do contato. Errar o escopo expõe login de outro negócio ou da equipe; errar as props vaza hash de senha para o browser.
 owner: wagner
-last_run: "2026-11-25"
-last_run_nota: "2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
+last_run: "2026-12-14"
+last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): molde de Leads (filtros recolhíveis com contador, cartão \"x de y\", busca na barra, Confortável/Compacto), vazio com \"Limpar filtros\", carga adiada com \"Tentar de novo\". Nenhuma prop, rota ou consulta mudou. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
 last_run_ci: "_pendente_ — o trio nasce na thread Crm/16. O veredito por UC entra no manifesto quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -70,3 +70,14 @@ Status: 🧪
 **Então** a lista mostra só o login correspondente.
 
 Status: 🧪
+
+---
+
+## UC-CRMLOG-06 · Lista vazia diz o próximo passo · `should`
+
+**Dado** filtros ligados (contato e/ou busca) e nenhum login
+**Quando** a lista volta vazia
+**Então** a tela diz quantos filtros estão ligados e oferece "Limpar filtros", que volta à mesma rota sem eles ·
+**Sem** filtro, o vazio explica que nenhum contato tem login e manda usar "Adicionar".
+
+Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.

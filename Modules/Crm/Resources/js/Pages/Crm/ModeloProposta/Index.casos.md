@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o modelo de proposta é o e-mail comercial que a empresa manda aos contatos. Errar o escopo mostra o modelo de outra empresa; errar a permissão deixa quem não pode editar ou mandar a proposta.
 owner: felipe
-last_run: "2026-11-27"
+last_run: "2026-12-14"
+last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): cartão e corpo do CRM, \"Cópia\"/\"Cópia oculta\" no lugar de Cc/Bcc, \"Exibir\" e \"Mandar\" com o rótulo do protótipo e o destino no title, vazio que explica o modelo com \"Adicionar modelo\" em destaque. Nenhuma prop mudou."
 last_run_ci: "_pendente_ — o trio nasce na Onda 1 do RUNBOOK-modelo-proposta. O veredito por UC entra quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -63,3 +64,13 @@ Status: 🧪
 **Então** recebo 403, como na Blade.
 
 Status: 🧪
+
+---
+
+## UC-CRMMOD-06 · Sem modelo, a tela explica e leva a criar · `should`
+
+**Dado** a empresa sem modelo de proposta
+**Então** a tela diz para que serve o modelo e que sem ele "Propostas" não envia ·
+**E** quem pode editar vê "Adicionar modelo"; quem não pode vê a quem pedir.
+
+Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.

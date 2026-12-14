@@ -3126,6 +3126,17 @@ class TransactionUtil extends Util
         $status = $this->calculatePaymentStatus($transaction_id, $final_amount);
 
         $transaction = Transaction::find($transaction_id);
+        // UC-SH-19: venda recebida pelo Financeiro (baixa sem transaction_payments) não volta a `due`
+        // quando o núcleo recalcula. Só segura a situação que o Financeiro gravou e ainda sustenta.
+        if ($transaction->type === 'sell') {
+            $status = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->manter(
+                (int) $transaction->business_id,
+                (int) $transaction->id,
+                (string) $transaction->payment_status,
+                $status,
+                $final_amount ?? $transaction->final_total,
+            );
+        }
         $transaction->payment_status = $status;
         $transaction->save();
 
