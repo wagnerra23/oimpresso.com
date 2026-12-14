@@ -1,0 +1,32 @@
+{
+  "id": "Arquivos/Index",
+  "module": "Arquivos",
+  "source": "arquivos-page.jsx",
+  "target": "resources/js/Pages/Arquivos/Index.tsx",
+  "token": "arquivos",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/arquivos-index.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "27830a18cd0ec2e12f191e4a41c6dc5d899b9ec6756e2f83a0b8eaff14ed6e6a",
+  "prodSha": "a02df702da93be633a2edba13e2c337f2f1b5de53e223030cb2a77453ac923b4",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/arquivos",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-12-14T08:01:37.348Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}
