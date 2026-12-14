@@ -13,6 +13,8 @@ vi.mock('@inertiajs/react', () => ({
   Deferred: ({ children }: { children: unknown }) => children,
   Link: ({ children }: { children: unknown }) => children,
   router: { get: vi.fn(), reload: vi.fn(), replace: vi.fn() },
+  // A tela ganhou as abas do módulo (ModuleTabs lê o menu do shell); menu vazio = sem abas.
+  usePage: () => ({ props: { shell: { menu: [] } }, url: '/comunicacao-visual' }),
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

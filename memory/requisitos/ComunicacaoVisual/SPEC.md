@@ -152,16 +152,24 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 
 **Implementado em:** _parcial_ · `Modules/ComunicacaoVisual/Http/Controllers/ApontamentoController.php` · `Modules/ComunicacaoVisual/Services/ApontamentoTracker.php` · verificado@0bb65dd (2026-07-02) — API JSON (iniciar/finalizar/cancelar/em-andamento) viva; falta form mobile-first + dashboard máquina (ocupação/m² dia)
 
-**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ApontamentoTrackerTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/ApontamentoControllerTest.php`
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ApontamentoTrackerTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/ApontamentoControllerTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/OsFichaContratoTest.php`
 
-> Contrato: SDD §6 `CU-CV-06` · `UC-CV-06` do `Index.casos.md`.
+> Contrato: SDD §6 `CU-CV-06` · `UC-CV-06` do `Index.casos.md` · `UC-CVOSF-04` do `Ordem.casos.md`.
+
+> **2026-12-14 (onda E, parte 1) — a tela do apontamento existe:** a ficha da OS (`GET /comunicacao-visual/ordens/{id}`,
+> `OrdemController::show` + `Services/FichaDaOs`, tela `ComunicacaoVisual/Ordem`) tem o cartão Produção: iniciar
+> (peça e máquina opcionais), finalizar com os m² produzidos e cancelar com motivo, pela API acima; um apontamento
+> aberto por pessoa, e com ele aberto noutra OS a tela leva até lá. A mesma ficha mostra as peças da OS (medida,
+> material, nome dos acabamentos, sem preço), os arquivos, as instalações e a venda gerada (UC-CVOSF-01..07).
+> O hub deixou de dizer "Apontamentos — em breve". O item de menu passou a aparecer para quem abre ao menos uma aba
+> e a levar à primeira delas (UC-CVMENU-02). Ainda falta: consumo de tinta/mídia e o dashboard da máquina.
 
 **Como** operador de plotter
 **Quero** registrar início/fim do trabalho + m² impresso + consumo tinta (CMYK ml)
 **Para** alimentar pós-cálculo (custo real vs orçado) e relatório produtividade máquina
 
 **DoD:**
-- [ ] Form mobile-first (operador usa celular ao lado da máquina)
+- [x] Form mobile-first (operador usa celular ao lado da máquina) — cartão Produção da ficha da OS, 2026-12-14 (UC-CVOSF-04)
 - [ ] Campo: maquina_id, os_id, inicio, fim, m2_impresso, consumo_tinta_ml{c,m,y,k}, mídia_consumida_m2 (lona/vinil)
 - [ ] Cálculo automático: `tempo_minutos = fim - inicio`; `m2_por_hora = m2 / (tempo/60)`
 - [ ] Dashboard máquina: ocupação (%), m²/dia, custo tinta/m², custo mídia/m²
