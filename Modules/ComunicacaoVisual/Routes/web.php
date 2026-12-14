@@ -3,6 +3,7 @@
 use Inertia\Inertia;
 use Modules\ComunicacaoVisual\Http\Controllers\AgendaController;
 use Modules\ComunicacaoVisual\Http\Controllers\ApontamentoController;
+use Modules\ComunicacaoVisual\Http\Controllers\CartoesDoOrcamentoController;
 use Modules\ComunicacaoVisual\Http\Controllers\CatalogoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoCampoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoComprovanteController;
@@ -128,6 +129,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // UC-CVPDF-01: o orçamento salvo em PDF, para mandar ao cliente (I3 do BRIEFING).
         Route::get('orcamentos/{id}/pdf', [OrcamentoController::class, 'pdf'])
             ->whereNumber('id')->name('comunicacao-visual.orcamento.pdf');
+        // Onda D do gerente · UC-CVGER-01: cartões do gerente do orçamento e das OS dele, para decidir na tela (JSON).
+        Route::get('orcamentos/{id}/cartoes-do-gerente', [CartoesDoOrcamentoController::class, 'index'])
+            ->whereNumber('id')->name('comunicacao-visual.orcamento.cartoes-do-gerente');
 
         // UC-PCV-25 (1c): protocolo da instalação concluída em PDF — fotos, assinatura e horários.
         Route::get('instalacoes/{id}/protocolo', [InstalacaoCampoController::class, 'protocolo'])
