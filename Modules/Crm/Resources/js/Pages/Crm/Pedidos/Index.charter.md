@@ -35,7 +35,8 @@ contato, local, status, quantidade restante e total — e a soma do que está fi
 
 ## Non-Goals (nesta fase)
 
-- ❌ Escrever. Mudar o status do pedido segue na Blade (`?classico=1`).
+- ❌ Escrever, exceto o status: desde a onda F-backend (2026-12-14) o Admin troca o status na própria
+  linha (`PATCH /crm/order-request/{id}/status`, UC-CRMPED-07/08). Valor, itens e cliente não se editam aqui.
 - ❌ "Adicionar solicitação de pedido" do protótipo: é ação do portal, não da equipe.
 - ❌ A lista do portal (`/contact/order-request`): fica na Blade.
 

@@ -200,6 +200,11 @@ export default function NfeDevolucaoCompra({ ocorrenciaId, compraId, nfe }: { oc
 
       {nfe.emitida ? (
         <Stack gap={2} data-contract="nfe-emitida">
+          {nfe.avisos.map((a) => (
+            <p key={a} className="text-xs text-warning-fg" data-contract="nfe-valor-diferente">
+              {a}
+            </p>
+          ))}
           <Inline gap={2}>
             <Badge variant={nfe.emitida.status === 'autorizada' ? 'success' : 'warning'}>{STATUS_NFE[nfe.emitida.status] ?? nfe.emitida.status}</Badge>
             <span className="font-mono">

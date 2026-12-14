@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 518 arquivos em 21 papéis.
+**Total mapeado:** 522 arquivos em 21 papéis.
 
 ## Controllers — 26
 
@@ -62,7 +62,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 43
+## Services — 45
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [InterPagadorBanco.php](../../../Modules/Financeiro/Services/Banking/InterPagadorBanco.php)
@@ -97,6 +97,7 @@ module: Financeiro
 - [PagamentoSemDestinoRecusado.php](../../../Modules/Financeiro/Services/PagamentoSemDestinoRecusado.php)
 - [PagamentosSemDestinoAbertos.php](../../../Modules/Financeiro/Services/PagamentosSemDestinoAbertos.php)
 - [ParcelaDeDevolucaoAPagar.php](../../../Modules/Financeiro/Services/ParcelaDeDevolucaoAPagar.php)
+- [ParcelaDeDevolucaoAReceber.php](../../../Modules/Financeiro/Services/ParcelaDeDevolucaoAReceber.php)
 - [RateioService.php](../../../Modules/Financeiro/Services/RateioService.php)
 - [ReemissaoBoletoDoTitulo.php](../../../Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php)
 - [RegrasDreDaEmpresa.php](../../../Modules/Financeiro/Services/RegrasDreDaEmpresa.php)
@@ -107,8 +108,9 @@ module: Financeiro
 - [SimuladorRegrasDre.php](../../../Modules/Financeiro/Services/Simulacao/SimuladorRegrasDre.php)
 - [TituloAutoService.php](../../../Modules/Financeiro/Services/TituloAutoService.php)
 - [UnificadoService.php](../../../Modules/Financeiro/Services/UnificadoService.php)
+- [ValorDoTituloPeloDono.php](../../../Modules/Financeiro/Services/ValorDoTituloPeloDono.php)
 
-## Models / Entities — 24
+## Models / Entities — 25
 
 - [AccountsLegacyMap.php](../../../Modules/Financeiro/Models/AccountsLegacyMap.php)
 - [Advisor.php](../../../Modules/Financeiro/Models/Advisor.php)
@@ -134,6 +136,7 @@ module: Financeiro
 - [TituloBaixa.php](../../../Modules/Financeiro/Models/TituloBaixa.php)
 - [TituloComment.php](../../../Modules/Financeiro/Models/TituloComment.php)
 - [TituloRateio.php](../../../Modules/Financeiro/Models/TituloRateio.php)
+- [TituloValorPendencia.php](../../../Modules/Financeiro/Models/TituloValorPendencia.php)
 
 ## Observers — 4
 
@@ -191,7 +194,7 @@ module: Financeiro
 - [api.php](../../../Modules/Financeiro/Routes/api.php)
 - [web.php](../../../Modules/Financeiro/Routes/web.php)
 
-## Migrations (schema) — 49
+## Migrations (schema) — 50
 
 - [2026_04_24_140001_create_fin_planos_conta_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140001_create_fin_planos_conta_table.php)
 - [2026_04_24_140002_create_fin_categorias_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140002_create_fin_categorias_table.php)
@@ -242,6 +245,7 @@ module: Financeiro
 - [2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php](../../../Modules/Financeiro/Database/Migrations/2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php)
 - [2026_12_11_130000_create_fin_cobranca_envios_table.php](../../../Modules/Financeiro/Database/Migrations/2026_12_11_130000_create_fin_cobranca_envios_table.php)
 - [2026_12_11_140000_envio_manual_em_fin_cobranca_envios.php](../../../Modules/Financeiro/Database/Migrations/2026_12_11_140000_envio_manual_em_fin_cobranca_envios.php)
+- [2026_12_14_210000_create_fin_titulo_valor_pendencias_table.php](../../../Modules/Financeiro/Database/Migrations/2026_12_14_210000_create_fin_titulo_valor_pendencias_table.php)
 
 ## Seeders — 3
 

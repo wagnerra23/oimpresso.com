@@ -211,6 +211,67 @@ class ProposalTemplateController extends Controller
         //
     }
 
+    /**
+     * Gaveta do modelo de proposta na tela React (onda F-backend, UC-CRMMOD-07). Devolve o que a
+     * gaveta edita, com o corpo já em texto (como a tela mostra). Só o modelo da empresa da sessão.
+     */
+    public function dados()
+    {
+        abort_unless(auth()->user()->can('crm.add_proposal_template'), 403);
+        $business_id = (int) request()->session()->get('user.business_id');
+        $modelo = $this->__getProposalTemplate($business_id);
+        abort_if(empty($modelo), 404);
+
+        $tela = $this->modeloParaTela($modelo);
+
+        return response()->json([
+            'assunto' => $tela['assunto'],
+            'cc' => $tela['cc'],
+            'bcc' => $tela['bcc'],
+            'corpo' => $tela['corpo'],
+        ]);
+    }
+
+    /**
+     * Grava a gaveta (UC-CRMMOD-07). O corpo chega como texto e é guardado como HTML escapado
+     * (um parágrafo por bloco, quebra de linha vira `<br>`): nada do que o usuário digita vira tag.
+     * Anexos seguem no editor completo (`/crm/edit-proposal-template`).
+     */
+    public function salvarDados(Request $request)
+    {
+        abort_unless(auth()->user()->can('crm.add_proposal_template'), 403);
+        $business_id = (int) $request->session()->get('user.business_id');
+        $modelo = ProposalTemplate::where('business_id', $business_id)->first();
+        abort_if(empty($modelo), 404);
+
+        $dados = $request->validate([
+            'assunto' => ['required', 'string', 'max:191'],
+            'cc' => ['nullable', 'string', 'max:191'],
+            'bcc' => ['nullable', 'string', 'max:191'],
+            'corpo' => ['required', 'string', 'max:65000'],
+        ], [], ['assunto' => 'assunto', 'corpo' => 'corpo', 'cc' => 'cópia', 'bcc' => 'cópia oculta']);
+
+        $modelo->subject = $dados['assunto'];
+        $modelo->cc = $dados['cc'] ?? null;
+        $modelo->bcc = $dados['bcc'] ?? null;
+        $modelo->body = self::textoParaHtml($dados['corpo']);
+        $modelo->save();
+
+        return response()->json(['success' => true, 'msg' => 'Modelo de proposta salvo.']);
+    }
+
+    /** Texto da gaveta → HTML seguro: blocos separados por linha em branco viram `<p>`, o resto `<br>`. */
+    public static function textoParaHtml(string $texto): string
+    {
+        $blocos = preg_split('/\R{2,}/', trim(str_replace("\r\n", "\n", $texto)));
+
+        return collect($blocos)
+            // `<br>` sem o "\n" que o nl2br deixa, e `\n` entre parágrafos: a leitura (`modeloParaTela`)
+            // devolve exatamente o texto digitado — ida e volta sem dobrar linha.
+            ->map(fn ($b) => '<p>'.str_replace("\n", '', nl2br(e(trim($b)), false)).'</p>')
+            ->implode("\n");
+    }
+
     private function __getProposalTemplate($business_id)
     {
         $proposal_template = ProposalTemplate::with(['media'])

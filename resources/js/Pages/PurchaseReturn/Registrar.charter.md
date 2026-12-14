@@ -40,14 +40,30 @@ Achar a NF-e de entrada do fornecedor e devolver parte (ou tudo) do que veio nel
 - G3 Na compra sem nota, ligar a chave ali mesmo; recusa CNPJ de outro fornecedor e nota já ligada a outra compra.
 - G4 Por linha: comprado, vendido/ajustado, já devolvido ("3 na DC-0001") e o SALDO; quantidade até o saldo.
 - G5 Prévia do total pelo servidor (a mesma conta que grava); rascunho salvo no servidor com o mesmo DC; `?rascunho=` retoma.
+- G5b O desconto do total da compra volta na proporção do que é devolvido, e a prévia mostra a linha do desconto.
+- G5c (onda 7) O frete e as despesas da compra voltam na mesma proporção, depois do imposto: devolver tudo vale o total
+  da compra. Compra com frete: "O fornecedor devolve o frete" (marcado); desmarcado, o frete fica fora do valor e as
+  despesas continuam. IPI e ST entram se foram lançados na compra (despesa ou preço); o que só está na nota é avisado (R13).
 - G6 Concluir: a mercadoria sai do estoque do local da compra e a devolução da compra soma o valor.
+- G7 (onda 7, chave `COMPRAS_DEVOLUCAO_EXPEDICAO`) Coluna "Sai de": cada item sai do local escolhido (só locais
+  permitidos ao usuário; padrão = o da compra). Compra sem nota: sai ao concluir e já nasce "Expedida". Compra com a
+  NF-e de devolução de compra ligada: concluir separa, e o estoque sai quando a NF-e é autorizada
+  (`ExpedicaoDaDevolucaoCompra`). Item de outro local passa por uma transferência até o local da compra; sem saldo
+  no local escolhido, é recusado.
+- G7b (onda 7) Compra já vendida: saindo de um local que não é o da compra, o vendido também conta no limite (a peça
+  voltou do cliente e está na garantia). Vale só o que existe nesse local, e os lotes são acertados na transferência.
+- G8 (onda 7) Bloco "Financeiro": mostra a parcela a pagar da compra e pede o acerto — abater (parcela a receber para
+  o Financeiro agrupar), o fornecedor devolve o dinheiro (conta a receber com forma e vencimento) ou crédito com o
+  fornecedor (`FinanceiroDaDevolucaoCompra`). Concluir só libera com o acerto escolhido. Compra sem nota: lançado ao
+  concluir. Compra com NF-e: lançado quando a mercadoria sai (nota autorizada ou saída registrada à mão).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não decide valor nem estoque: conta e saldo são do servidor, com as linhas da compra travadas.
-- ❌ NF-e de devolução de compra (onda 6), expedição/quando o estoque sai (onda 7, decisão 1) e conta a pagar
-  (onda 7). Até a onda 7, a mercadoria sai do estoque ao concluir.
+- ❌ Não mexe na parcela a pagar da compra: o abatimento é uma parcela a receber, que o Financeiro agrupa.
+- ❌ Não dá validade ao crédito com o fornecedor ("a regra é deles" — Luiz, 2026-12-11).
+- ❌ Com a chave da onda 7 desligada, nada de G7/G8: a mercadoria sai do local da compra ao concluir, como antes.
 - ❌ Não guarda o XML quando a entrada por XML (`nfebrasil.entrada_xml_enabled`) está desligada: só lê para achar a compra.
 
 ## UX Targets

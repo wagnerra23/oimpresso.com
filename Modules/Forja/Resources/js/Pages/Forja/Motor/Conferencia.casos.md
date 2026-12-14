@@ -69,7 +69,7 @@ Dado um título suspeito, o link "Arrumar no financeiro" abre a Visão Unificada
 Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
 
 ## UC-MOTOR-393 · Título arrumado sai da lista sozinho e o motor volta a cobrar
-Dado na empresa 98 um título de valor zero, um com vencimento digitado três anos à frente, dois títulos repetidos e um de cliente sem celular, o motor não cobra nenhum. Quando o financeiro corrige o valor e o vencimento na gaveta da Visão Unificada, cancela um dos repetidos lá e grava o celular na linha, cada título sai da lista na hora, nada fica bloqueado e a cobrança do motor do próximo ciclo leva os quatro clientes, com o valor corrigido.
+Dado na empresa 98 um título de valor zero, um com vencimento digitado três anos à frente, dois títulos repetidos e um de cliente sem celular, o motor não cobra nenhum. Quando o financeiro corrige o vencimento na gaveta da Visão Unificada, cancela um dos repetidos lá e grava o celular na linha, cada título sai da lista na hora. O valor que ele corrige espera o dono (decisão [W] 2026-12-14, UC-MOTOR-410): o título zerado segue na lista até o dono confirmar e sai em seguida. No fim nada fica bloqueado e a cobrança do motor do próximo ciclo leva os quatro clientes, com o valor confirmado.
 Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
 
 ## UC-MOTOR-394 · Outra empresa não vê nem grava celular nos clientes desta

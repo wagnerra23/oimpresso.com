@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é dinheiro — devolução de outro negócio na tela, ou devido diferente do da Blade, faz cobrar ou pagar errado o fornecedor.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-14"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-14 (G-6, correções da onda 7): Index.tsx: "Registrar saída" na gaveta (_components/RegistrarSaida.tsx) e o aviso de quando o acerto
+     entra no Financeiro. Com a chave da onda 7 desligada, nenhum dos dois aparece. -->
 
 > ℹ️ **`last_run` 2026-10-13 → 2026-12-07 (G-6): só `className` no `Index.tsx`.** Cartões de resumo e caixa de aviso com o tamanho, as maiúsculas, as cores e os cantos do protótipo `compras-extras.jsx` (decisão [W] 2026-12-07: só aviso e cartões; a tabela compartilhada fica). Nenhum texto, dado ou comportamento mudou; nenhum UC foi reexecutado.
 
@@ -25,6 +28,13 @@ last_run: "2026-12-11"
      valendo. Com a NF-e de devolução valendo, "Cancelar devolução" some (acoes.cancelar false) e a rota
      recusa. Novos: UC-DEVC-12..15, teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php;
      o imposto (c1..c5 do protótipo) em Modules/NfeBrasil/Tests/Feature/NfeDevolucaoCompraTest.php. -->
+
+<!-- REVALIDAÇÃO 2026-12-11 (G-6, onda 7 do roteiro Devolução V3.2, "Compras: expedição e conta a
+     pagar"): o Index.tsx ganhou o estado "Expedida", e a gaveta as seções "Expedição" e "Financeiro"
+     (_components/ExpedicaoEAcertoGaveta.tsx), atrás da chave COMPRAS_DEVOLUCAO_EXPEDICAO (desligada por
+     padrão). Com a chave desligada nenhuma ocorrência nova ganha expedição nem acerto; as de antes
+     mostram "o estoque saiu ao concluir" e nada muda no que já valia: UC-DEVC-01..15 seguem valendo.
+     Novos: UC-DEVC-16..17, teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php. -->
 
 # Casos de Uso & Aceite — Devoluções de compra
 
@@ -150,16 +160,70 @@ last_run: "2026-12-11"
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php` (teste `UC-DEVC-15`).
 - **Status: 🧪**
 
+## UC-DEVC-16 · Com NF-e, o estoque sai na autorização e volta no cancelamento · `[T0]` `[estoque]`
+- **Persona:** o estoquista que só deve baixar a mercadoria quando a nota de devolução sai ("emitiu a nota, baixou do
+  estoque" — Luiz, 2026-12-11).
+- **Aceite:** Dado a compra com NF-e do fornecedor · Quando concluo a devolução de 16 un do local G · Então ela fica
+  "Concluída", a expedir: o saldo da compra já conta e o estoque de G não muda · E com a nota ainda a caminho nada sai ·
+  E com a nota autorizada G vai de 20 a 4 e a devolução fica "Expedida" (uma vez só) · E com a nota cancelada, ao
+  abrir a gaveta, G volta a 20 e a devolução fica a expedir de novo · E a nota de uma empresa não mexe no estoque da
+  outra.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DEVC-16`).
+- **Status: 🧪**
+
+## UC-DEVC-17 · A gaveta mostra o acerto, e cancelar o desfaz
+- **Aceite:** Dado a devolução concluída com crédito com o fornecedor · Quando abro a gaveta · Então vejo a opção, o
+  valor e que foi aplicada · E depois de cancelar, a gaveta mostra o acerto desfeito e o estoque de volta · E uma opção
+  fora da lista é recusada sem gravar nada.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DEVC-17`).
+- **Status: 🧪**
+
+## UC-DEVC-18 · Com NF-e, o que está separado não é prometido duas vezes, e falta de saldo avisa · `[estoque]`
+- **Aceite:** Dado 20 un em G e 16 separadas numa devolução à espera da NF-e · Quando concluo outra de 5 un de G · Então é
+  recusada (sobram 4) · E sem a mercadoria em G a nota não é enviada · E se a nota for autorizada assim mesmo, o estoque
+  não sai pela metade, a gaveta avisa, e a saída acontece ao abri-la com o saldo acertado.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DEVC-18`).
+- **Status: 🧪**
+
+## UC-DEVC-19 · Nota e acerto com valores diferentes são avisados · `[T0]` `[valor]`
+- **Aceite:** Dado a devolução de 200,00 · Quando a NF-e dela dá 215,00 (IPI do fornecedor) · Então a prévia, a emissão e
+  a gaveta dizem os dois valores e a diferença · E com valores iguais não há aviso · E a devolução de outra empresa não é lida.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DEVC-19`).
+- **Status: 🧪**
+
+## UC-DEVC-20 · Registrar a saída quando a NF-e não sai por aqui · `[T0]` `[estoque]` `[valor]`
+- **Persona:** o estoquista cuja nota de devolução foi emitida pelo contador, ou que recusou a carga na entrega.
+- **Aceite:** Dado a devolução de 16 un de G a expedir · Quando registro a saída com a chave da nota emitida fora · Então G
+  vai de 20 a 4, a devolução fica "Expedida", a parcela de 200,00 nasce e a NF-e deixa de ser oferecida · E sem nota
+  pede o motivo · E chave com dígito errado, a da nota de entrada, uma já usada, ou a devolução com NF-e a caminho são
+  recusadas sem gravar nada · E cancelar devolve tudo · E a devolução de outra empresa não é achada.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DEVC-20`).
+- **Status: 🧪**
+
+## UC-DEVC-21 · Com NF-e, o acerto só entra no Financeiro quando a mercadoria sai · `[valor]`
+- **Persona:** o financeiro que não pode abater uma devolução cuja nota a SEFAZ rejeitou.
+- **Aceite:** Dado a compra de 1.000,00 com NF-e · Quando concluo a devolução de 200,00 com "Abater" e a nota é rejeitada ·
+  Então não há parcela a receber · E com a nota autorizada nasce a parcela de 200,00, uma vez só · E com a nota cancelada
+  a parcela é cancelada, e outra nota autorizada a reabre · E com crédito o saldo do fornecedor segue o mesmo caminho ·
+  E com a parcela já agrupada ou o crédito usado a NF-e não é cancelada por aqui.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DEVC-21`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Homologação real da NF-e de devolução de compra na SEFAZ (precisa de certificado; roteiro no handoff, seção 22).
 - [BACKLOG] Total devolvido e total devido (rodapé/KPIs) — decisão [W], com dupla prova.
 - [BACKLOG] Registrar pagamento, editar e excluir pela tela nova (PR próprio, regra mestre de valor).
+- [BACKLOG] Cancelar com a conta a receber já baixada no Financeiro: o serviço recusa ("estorne a baixa antes"), falta o teste.
 - [BACKLOG] Cancelar com o fornecedor já tendo pago mais do que a devolução valeria depois: o serviço recusa (C4), falta o teste.
 
 ## Trilha do tempo
+- 2026-12-14 · [W+C] UC-DEVC-17 ampliado: devolução cancelada não aparece "A expedir" e diz se a mercadoria chegou a sair.
+- 2026-12-14 · [W+C] UC-DEVC-20..21 (saída registrada à mão; acerto lançado só quando a mercadoria sai).
+- 2026-12-14 · [W+C] UC-DEVC-18..19 (reserva e falta de saldo na saída pela NF-e; diferença entre a nota e o acerto).
 - 2026-10-13 · [CL] criado com a F3 da thread `compras/playbook/08`.
 - 2026-11-05 · [CL] UC-DEVC-06 (lote 0 da auditoria de Compras, PR 0.5).
 - 2026-12-02 · [F+C] UC-DEVC-07 e UC-DEVC-08 (onda 0 do roteiro "Devolução V3.2 em produção").
 - 2026-12-04 · [C] UC-DEVC-07 🧪 → ✅ (teste entrou na lane de Purchase no #11905; 5 pass no manifesto).
 - 2026-12-10 · [F+C] UC-DEVC-09..11 (onda 5 do roteiro "Devolução V3.2": ocorrências DC, abas, gaveta, cancelar).
 - 2026-12-11 · [F+C] UC-DEVC-12..15 (onda 6: NF-e de devolução de compra na gaveta).
+- 2026-12-11 · [F+C] UC-DEVC-16..17 (onda 7: expedição pela NF-e e acerto no Financeiro na gaveta).

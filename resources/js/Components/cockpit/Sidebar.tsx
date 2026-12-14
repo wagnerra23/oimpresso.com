@@ -17,7 +17,7 @@ import {
   TrendingUp, UserCog, Users, Utensils, User, Vault, Wallet, Wrench,
   Apple, Brain, ChartColumn, CircleDollarSign, Coins, Dumbbell, FlaskConical, FolderOpen, Gavel, Hand,
   HandHeart, HeartHandshake, Landmark, LayoutDashboard, ListOrdered, PersonStanding, PiggyBank, Route,
-  Signature, Stethoscope, UsersRound, ContactRound, ClipboardCheck, IdCard,
+  Signature, Stethoscope, UsersRound, ContactRound, ClipboardCheck, IdCard, ListChecks,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -70,6 +70,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   // eixo + 3 barras crescentes — que é exatamente o BarChart3 do Lucide.
   iniciar: Home, início: Home, home: Home, dashboard: Home,
   'visão geral': BarChart3, 'visao geral': BarChart3, overview: BarChart3,
+  'decisões do dia': ListChecks,
   contatos: Users, clientes: Users, crm: Users,
   produtos: Package,
   compras: ShoppingCart,
@@ -996,7 +997,7 @@ function SidebarShortcuts({
         // via aba "Copiloto" do PageHeader + FAB.
         <a href="/ia/dashboard" className="sb-shortcut">
           <Bot size={16} strokeWidth={1.6} />
-          <span className="label">IA</span>
+          <span className="label">Jana</span>
           {!!chatCount && <span className="badge">{chatCount}</span>}
         </a>
       )}
@@ -1161,8 +1162,13 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
   // Items com group ia/atendimento/equipe caem em __hidden__ (Wagner 2026-05-22 —
   // shortcuts topo já cobrem, não duplicar) e são descartados depois.
   const groupedItems: Record<string, ShellMenuItem[]> = {};
+  // "Decisões do dia" (grupo `ia`, sem abas) é coberta pelo atalho da Jana, onde é uma aba. Quem
+  // não tem a Jana no menu ficava sem porta nenhuma para ela (produção, 2026-12-14): aí o item
+  // sobe para o topo, ao lado da Visão geral.
+  const temJana = principais.some((i) => i.group === 'ia' && !!i.ghosts?.length);
   for (const item of principais) {
-    const key = findGroupKey(item);
+    const semPorta = item.group === 'ia' && !temJana && !!item.href;
+    const key = semPorta ? LANDING_GROUP : findGroupKey(item);
     if (key === HIDDEN_GROUP) continue; // skip — shortcut topo cobre
     if (!groupedItems[key]) groupedItems[key] = [];
     groupedItems[key].push(item);
@@ -1401,8 +1407,8 @@ function SidebarMenuRail({
         <a
           href="/ia/dashboard"
           className="sb-rail-btn"
-          data-tip="IA"
-          aria-label="IA"
+          data-tip="Jana"
+          aria-label="Jana"
           onClick={() => setFlyout(null)}
         >
           <Bot size={18} className="ic" />

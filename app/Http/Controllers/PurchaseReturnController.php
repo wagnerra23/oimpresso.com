@@ -216,7 +216,7 @@ class PurchaseReturnController extends Controller
                 'abas' => $abas,
                 'kpis' => fn () => $consulta->kpis((int) $business_id),
                 'ocorrencias' => fn () => $estado === 'por_compra' ? null : $consulta->linhas((int) $business_id, $estado, $q),
-                'detalhe' => fn () => $ver > 0 ? $this->comNfe((int) $business_id, $consulta->detalhe((int) $business_id, $ver, [
+                'detalhe' => fn () => $ver > 0 ? $this->comNfe((int) $business_id, $consulta->detalhe((int) $business_id, $this->expedicaoEmDia((int) $business_id, $ver), [
                     'cancelar' => $user->can('purchase.delete'),
                     'editar' => $user->can('purchase.update'),
                 ])) : null,
@@ -229,6 +229,21 @@ class PurchaseReturnController extends Controller
         $business_locations = BusinessLocation::forDropdown($business_id);
 
         return view('purchase_return.index')->with(compact('business_locations'));
+    }
+
+    /**
+     * Onda 7 · antes de abrir a gaveta, acerta o estoque pela NF-e de devolução (autorizada ou
+     * cancelada por outra tela, sem passar pelo evento). Idempotente; falha aqui só fica no log.
+     */
+    private function expedicaoEmDia(int $business_id, int $ocorrenciaId): int
+    {
+        try {
+            app(\App\Domain\Devolucao\Services\ExpedicaoDaDevolucaoCompra::class)->sincronizar($business_id, $ocorrenciaId);
+        } catch (\Throwable $e) {
+            \Log::warning('DevolucaoCompra.expedicao_na_gaveta', ['business_id' => $business_id, 'ocorrencia_id' => $ocorrenciaId, 'error' => $e->getMessage()]);
+        }
+
+        return $ocorrenciaId;
     }
 
     /**
