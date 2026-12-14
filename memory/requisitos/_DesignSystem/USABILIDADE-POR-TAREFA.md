@@ -228,16 +228,16 @@ que a tela mostra (o WhatsApp da prova, `PRODUCAO_ARTE_WHATSAPP`, é desligado p
 
 | # | Persona | Tarefa | Meta (cliques) | Fonte da meta | Resultado |
 |---|---|---|---|---|---|
-| T8 | Vendedor (1280) | orçamento de adesivo de vitrine 2×1,5 m em vinil com laminação fosca do catálogo, conferir, salvar, aprovar e criar a OS | 8 — material 2 + acabamento 2 + conferir 1 + salvar 1 + aprovar 1 + confirmar 1 | `ComunicacaoVisual/Index.casos.md` UC-CVACB-01 (acabamento do catálogo) + UC-FLX-01 (aprovar cria a OS, dois passos) | medido no CI |
-| T9 | Produção / PCP (1280) + cliente no celular | reenviar o link da prova pela fila do Painel e o cliente aprovar a arte sem login | 2 — reenviar 1 + aprovar 1 | `Producao/Painel/Index.casos.md` UC-PCART-07 + `Producao/Apontamento/Index.casos.md` UC-PCART-01 | medido no CI |
-| T10 | Operador (1280) | iniciar e concluir a etapa de Impressão que a arte liberou | 2 — iniciar 1 + concluir 1 | `Producao/Apontamento/Index.casos.md` UC-PCV-19 + UC-PCV-21 | medido no CI |
-| T11 | PCP (1280) | levar a OS da arte até a instalação, uma etapa por vez | 4 — uma etapa por clique: Produção → Acabamento → Pronta para entrega → Instalação | `ComunicacaoVisual/Ordens.casos.md` UC-CVOSL-02 | medido no CI |
-| T12 | PCP (1280) | abrir a ficha da OS, ir à agenda por ela, marcar o instalador, agendar e abrir a instalação | 5 — ficha 1 + agendar pela ficha 1 + instalador 1 + agendar 1 + abrir 1 | `ComunicacaoVisual/Ordem.casos.md` UC-CVOSF-05 + `Agenda.casos.md` UC-CVAG-02/05 | medido no CI |
-| T13 | Compras (1280) | lançar a compra de 5 rolos de vinil já recebida (filial, fornecedor, status, item, salvar) | 8 — nova 1 + filial 2 + fornecedor 1 + status 2 + produto 1 + salvar 1 | `Purchase/Create.casos.md` UC-PURCRE-01/05 (mínimo lógico do formulário) | medido no CI |
-| T14 | Financeiro (1280) | preencher a NFS-e da instalação até a prévia, **sem transmitir** | 1 — abrir a emissão (o resto é digitação) | `Nfse/Emitir.casos.md` UC-NFSEM-01 (dados mínimos) | medido no CI |
-| T15 | Financeiro (1280) | abrir o título vencido da padaria e chegar ao botão de cobrança, **sem enviar** | 1 — abrir o título | `Financeiro/Unificado/Index.casos.md` UC-FBT-17 (o rodapé mostra o boleto) | medido no CI |
-| T16 | Dono no celular (390) | ler o resumo da manhã, aprovar um lembrete, desfazer na janela, aprovar outro, anotar na memória e perguntar ao gerente | 5 — aprovar 1 + desfazer 1 + aprovar 1 + anotar 1 + perguntar 1 | `Forja/Motor/Index.casos.md` UC-MOTOR-40, UC-MOTOR-50, UC-MOTOR-181, UC-MOTOR-236, UC-MOTOR-89 | medido no CI |
-| — | Isolamento (Tier 0) | o admin do tenant 99 abre Agenda, Motor e Financeiro e não vê nada "UX98" do tenant 98 (controle positivo: o 98 vê) | não é tarefa medida | [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) | passa/falha no CI |
+| T8 | Vendedor (1280) | orçamento de adesivo de vitrine 2×1,5 m em vinil com laminação fosca do catálogo, conferir, salvar, aprovar e criar a OS | 8 — material 2 + acabamento 2 + conferir 1 + salvar 1 + aprovar 1 + confirmar 1 | `ComunicacaoVisual/Index.casos.md` UC-CVACB-01 (acabamento do catálogo) + UC-FLX-01 (aprovar cria a OS, dois passos) | **10** · 8 cliques |
+| T9 | Produção / PCP (1280) + cliente no celular | reenviar o link da prova pela fila do Painel e o cliente aprovar a arte sem login | 2 — reenviar 1 + aprovar 1 | `Producao/Painel/Index.casos.md` UC-PCART-07 + `Producao/Apontamento/Index.casos.md` UC-PCART-01 | **10** · 2 |
+| T10 | Operador (1280) | iniciar e concluir a etapa de Impressão que a arte liberou | 2 — iniciar 1 + concluir 1 | `Producao/Apontamento/Index.casos.md` UC-PCV-19 + UC-PCV-21 | **10** · 2 |
+| T11 | PCP (1280) | levar a OS da arte até a instalação, uma etapa por vez | 4 — uma etapa por clique: Produção → Acabamento → Pronta para entrega → Instalação | `ComunicacaoVisual/Ordens.casos.md` UC-CVOSL-02 | **10** · 4 |
+| T12 | PCP (1280) | abrir a ficha da OS, ir à agenda por ela, marcar o instalador, agendar e abrir a instalação | 5 — ficha 1 + agendar pela ficha 1 + instalador 1 + agendar 1 + abrir 1 | `ComunicacaoVisual/Ordem.casos.md` UC-CVOSF-05 + `Agenda.casos.md` UC-CVAG-02/05 | **10** · 5 |
+| T13 | Compras (1280) | lançar a compra de 5 rolos de vinil já recebida (filial, fornecedor, status, item, salvar) | 8 — nova 1 + filial 2 + fornecedor 1 + status 2 + produto 1 + salvar 1 | `Purchase/Create.casos.md` UC-PURCRE-01/05 (mínimo lógico do formulário) | **10** · 6 (antes: travou, nota 4) |
+| T14 | Financeiro (1280) | preencher a NFS-e da instalação até a prévia, **sem transmitir** | 1 — abrir a emissão (o resto é digitação) | `Nfse/Emitir.casos.md` UC-NFSEM-01 (dados mínimos) | **10** · 1 |
+| T15 | Financeiro (1280) | abrir o título vencido da padaria e chegar ao botão de cobrança, **sem enviar** | 1 — abrir o título | `Financeiro/Unificado/Index.casos.md` UC-FBT-17 (o rodapé mostra o boleto) | **10** · 1 |
+| T16 | Dono no celular (390) | ler o resumo da manhã, aprovar um lembrete, desfazer na janela, aprovar outro, anotar na memória e perguntar ao gerente | 5 — aprovar 1 + desfazer 1 + aprovar 1 + anotar 1 + perguntar 1 | `Forja/Motor/Index.casos.md` UC-MOTOR-40, UC-MOTOR-50, UC-MOTOR-181, UC-MOTOR-236, UC-MOTOR-89 | **10** · 5 |
+| — | Isolamento (Tier 0) | o admin do tenant 99 abre Agenda, Motor e Financeiro e não vê nada "UX98" do tenant 98 (controle positivo: o 98 vê) | não é tarefa medida | [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) | **passou** |
 
 **Dados da semana** (`VisregUsabilidadeTarefasSeeder`, bloco "semana da gráfica"; nomes fictícios com
 o marcador `UX98`): acabamentos Ilhós e Laminação fosca; 1 OP do PCP com a prova já enviada (Arte →
@@ -281,7 +281,57 @@ dizem em qual tela o atrito aconteceu (o passo nomeia a tela). Mapa tarefa → t
 Este mapa é a leitura; ele não vira nota gerada até a série ter as T8+ medidas. Se a leitura servir,
 o passo seguinte é o `--resumo` agrupar por tela com este mapa — decisão a tomar com os números na mão.
 
+### Resultado medido (CI, 2026-12-14, PR #12354, head `f40bf948`)
+
+Fonte: linhas `USABILIDADE_TAREFA` do job "E2E Playwright · UCs críticos" (id 151557775174), nota pelo
+`calcularNota` (começa em 10; −0,25 por clique acima da meta, até −3; −1 por contorno; −0,5 por erro de
+console, até −1,5; −0,5 por defeito; tarefa não concluída fica em 4). Zero erro de console nas 16.
+
+| Recorte | Tarefas | Nota |
+|---|---|---|
+| **Semana da gráfica** | T4, T7–T16 (12) | **9,96** |
+| Sistema inteiro | T1–T16 (16) | 9,61 — quem puxa para baixo é a T3 (oficina, fora da gráfica) |
+
+A T13 passou de **4 → 10** neste PR: a compra não achava o vinil (produto sem controle de estoque some
+da busca da compra) e a filial não vinha marcada numa empresa de filial única. Os dois foram
+consertados (`filialInicial.ts`, UC-PURCRE-21) e o seeder passou a cadastrar o vinil com estoque.
+
+**Nota por tela** (a menor nota entre as tarefas que a atravessam): 10 em `ComunicacaoVisual/Ordens`,
+`Ordem`, `Agenda`, `Instalacao`, `AceitePublico`, `Producao/Painel`, `Producao/Apontamento`, `/arte/{token}`,
+`Purchase/Create`, `Nfse/Emitir`, `Financeiro/Unificado`, `Forja/Motor/Index` (390 px) · 9,5 em
+`ComunicacaoVisual/Index` (T4) e `Sells/Create` (T1) · 9 em `Cliente` (T5) e `Sells/Index` (T6) · 6,75
+nas telas da Oficina (T3).
+
+**Gerente (motor da Forja), por função:**
+
+| Função | Como foi provado | Nota |
+|---|---|---|
+| Resumo da manhã no celular | T16 a 390 px: o resumo já cita os orçamentos parados | 10 |
+| Aprovar / desfazer / memória / pergunta | T16, 5 cliques na meta, sem erro | 10 |
+| **Onde você usa:** dono responde no WhatsApp com o código do cartão | Pest `MotorCodigoDoCartaoTest` UC-MOTOR-378..389 (provedor simulado): código de 4 caracteres, só do número do dono, uso único, 30 min, preso ao texto do cartão, trava após 5 erros; cobrança e pagamento seguem só pelo link assinado | antes: só pelo link (abrir, achar o cartão, aprovar). Depois: responder 4 caracteres, sem abrir nada. Contagem de passos; o WhatsApp não roda no navegador do teste |
+| **Confere antes de cobrar:** financeiro corrige o título suspeito, o motor só cobra depois | Pest `ConferenciaFinanceiroSimulacaoTest` + `ConferenciaTest` + jsdom `forja-conferencia-celular` (6/6), UC-MOTOR-390..395 | antes: o financeiro não entrava na tela (só o dono). Depois: entra pelo menu "Conferir cobranças", corrige o celular ali e abre o título na lente A receber; "Está certo" segue só do dono |
+
+**Isolamento:** o admin do tenant 99 abriu Agenda, Motor e Financeiro e não viu nada "UX98"; o 98 viu.
+
+### 10 atritos que sobraram, por ganho de nota por hora
+
+| # | Atrito (medido) | Tarefa · ganho | Esforço | Quem decide |
+|---|---|---|---|---|
+| 1 | Cadastro de cliente abre em Pessoa jurídica; o de balcão é CPF | T5 · +0,5 | 0,5 h | código |
+| 2 | "Salvar orçamento" desligado até "Conferir no servidor" | T4 · +0,5 | 1 h | código (a conferência é regra de preço: manter o cálculo, só juntar os cliques) |
+| 3 | Lista de vendas abre numa visão sem a venda; precisa trocar a pílula | T6 · +0,5 | 1 h | código |
+| 4 | OS nova sem atalho para cadastrar veículo quando já existe outro | T3 · +1 | 1,5 h | código |
+| 5 | "Voltar" da OS leva à lista, não ao Quadro onde se avança a etapa | T3 · +1 | 1 h | código |
+| 6 | Venda de balcão: 7 cliques para meta 5 | T1 · +0,5 | 2 h | código |
+| 7 | OS de caminhão: 21 cliques para meta 16 | T3 · +1,25 | 3 h | código |
+| 8 | Cliente novo não aparece na lista até buscar | T5 · achado | 0,5 h | código |
+| 9 | Conferência: o link para a Unificada não abre o título direto; quem só tem `contas_receber.view` não corrige; título sem cliente não tem conserto ali | Confere antes de cobrar | 2 h | código |
+| 10 | Financeiro muda o valor na Unificada sem a dupla confirmação do dono | Confere antes de cobrar | — | **[W]** (regra de valor) |
+
+A semana da gráfica já passou de 9,75. Os itens 1 a 8 levam o sistema inteiro de 9,61 para perto de 9,97.
+
 ---
 Evolução: 2026-12-06 — criado (PR #12024), 6 tarefas, números do CI.
 2026-12-07 — medição automática: nota calculada pelo script, série histórica no main (push + agendamento), catraca advisory em PR; T6 passou a esperar a lista carregar (a leitura anterior era antes do `fetch`).
 2026-12-14 — §10 semana da gráfica: T8–T16 (vendedor, produção, PCP, compras, financeiro a 1280; dono no celular com o gerente a 390) + teste de isolamento do tenant 99; nota fiscal só até a prévia e cobrança sem envio; mapa tarefa → tela.
+2026-12-14 — resultado medido da §10: semana da gráfica 9,96, sistema inteiro 9,61; T13 de 4 para 10; nota por tela e por função do gerente; 10 atritos por ganho/hora.
