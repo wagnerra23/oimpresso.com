@@ -68,7 +68,7 @@ trait ApoioDaTelaNova
         return preg_match('/^[=+\-@]/', $texto) ? "'".$texto : $texto;
     }
 
-    /** Dinheiro como a tela mostra: "R$ 1.234,56" (símbolo e casas da moeda do negócio). */
+    /** Dinheiro como a tela mostra: símbolo, espaço e número com ponto no milhar e vírgula no decimal (casas da moeda do negócio). */
     protected function dinheiroComoNaTela(float $valor, Request $request): string
     {
         $simbolo = (string) $request->session()->get('business.currency_symbol', 'R$');

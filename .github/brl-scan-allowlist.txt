@@ -385,3 +385,8 @@ vencido em 28/11/2026: R$ 105,00')
 ->toContain('Total em aberto: R$ 105,00.');
 ->toContain('Total em aberto: R$ 104,00.');
 TracosDeEstilo::conteudoIntacto('Total R$ 1,00 em 20/12',
+# Onda F-backend Relatórios (2026-12-14): vetores de asserção de fixture fictícia do tenant 98 (pagamentos 10..35).
+toContain('"R$ 35,00"')
+getByText('R$ 565,00')
+getByTestId('pv-total-pagina').textContent).toBe('R$ 20,00')
+getByText('R$ 585,00')

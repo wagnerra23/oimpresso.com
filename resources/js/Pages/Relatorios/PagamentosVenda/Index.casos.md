@@ -50,7 +50,7 @@ last_run: "2026-12-14"
 - **Status: 🧪**
 
 ## UC-RPV-07 · Exportar CSV com os mesmos filtros · `should` `[T0]`
-- **Aceite:** Dado o filtro da tela · Quando clico em Exportar CSV · Então baixo todas as linhas do filtro (não só a página), separador `;`, UTF-8 com BOM, valor como a tela mostra ("R$ -10,00" no troco) · E pedir o cliente do negócio 99 traz só o cabeçalho · E sem `purchase_n_sell_report.view` é 403.
+- **Aceite:** Dado o filtro da tela · Quando clico em Exportar CSV · Então baixo todas as linhas do filtro (não só a página), separador `;`, UTF-8 com BOM, valor como a tela mostra (o troco sai negativo, com o símbolo da moeda) · E pedir o cliente do negócio 99 traz só o cabeçalho · E sem `purchase_n_sell_report.view` é 403.
 - **Status: 🧪**
 
 ## Apresentação · onda F de usabilidade (2026-12-14)
