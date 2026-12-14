@@ -268,6 +268,14 @@ it('mantém uma raiz ativa nos chunks e persiste resultado completo sem PII em a
     expect(json_encode($events))->not->toContain($cpf);
 });
 
+it('UC-JUNICA-15: o fim do fluxo diz quais cartões o motor montou, e vem vazio quando não montou', function () {
+    app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['Pronto.'], streamOutcome() + ['cartoes' => [7]]));
+    expect(consumeObservedStream($this, $this->user, $this->conversa, 'cobra o João'))->toContain('"cartoes":[7]');
+
+    app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['Oi.'], streamOutcome()));
+    expect(consumeObservedStream($this, $this->user, $this->conversa, 'oi'))->toContain('"cartoes":[]');
+});
+
 it('cache hit produz somente raiz Langfuse, sem generation inventada', function () {
     app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(
         ['resposta do cache'],

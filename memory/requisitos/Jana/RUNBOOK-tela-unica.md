@@ -167,7 +167,8 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 
 **Estado em 2026-12-14.** Etapa 1 no main (#12390, #12391). Etapa 2 construída: peças (#12396), tela em
 `/ia/unica` com a chave `useV2JanaTelaUnica` desligada (#12397) e contador no menu. Falta nela: ligar a chave na
-empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais.
+empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais. Etapa 3 começada: "cobra o João" e
+recado montam a decisão na conversa (UC-JUNICA-15). Falta nela juntar o histórico das duas conversas.
 
 ### Módulos ajustados
 

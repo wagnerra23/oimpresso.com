@@ -589,6 +589,8 @@ class ChatController extends Controller
                             'type' => 'end',
                             'assistant_message_id' => $msgAssistant->id,
                             'chars' => mb_strlen($textoCompleto),
+                            // Cartões que o motor montou por este pedido: a tela única os mostra na conversa.
+                            'cartoes' => $outcome['cartoes'] ?? [],
                         ]);
                     }
 
