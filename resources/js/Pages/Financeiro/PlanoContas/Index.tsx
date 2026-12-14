@@ -321,7 +321,7 @@ function FinanceiroPlanoContas({ planos, stats, movimento, pode_classificar_cust
               <tr>
                 <td colSpan={9} className="py-12 text-center text-[var(--text-dim)]">
                   {planos.length === 0
-                    ? 'Plano de contas ainda não seedado pra este business. Rode `php artisan tinker --execute=\"(new \\Modules\\Financeiro\\Database\\Seeders\\PlanoContasBrSeeder)->run({biz_id});\"` no SSH.'
+                    ? 'O plano de contas da sua empresa ainda não foi criado. Fale com o suporte do oimpresso e peça para ativar o plano de contas padrão — é rápido e você não precisa fazer nada aqui.'
                     : 'Nenhuma conta com os filtros atuais.'}
                 </td>
               </tr>
