@@ -280,18 +280,17 @@ it('mantém uma raiz ativa nos chunks e persiste resultado completo sem PII em a
     expect(json_encode($events))->not->toContain($cpf);
 });
 
-it('UC-JUNICA-15: o fim do fluxo diz quais cartões o motor montou, e vem vazio quando não montou', function () {
-    $fim = function (array $outcome, string $pergunta): array {
-        app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['Pronto.'], $outcome));
-        app()->instance(ChatController::class, $controller = app(RecordingChatController::class));
-        consumeObservedStream($this, $this->user, $this->conversa, $pergunta);
+// Um pedido por teste: a rota guarda o controller do primeiro.
+it('UC-JUNICA-15: o fim do fluxo diz quais cartões o motor montou, e vem vazio quando não montou', function (array $extra, array $cartoes) {
+    app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['Pronto.'], streamOutcome() + $extra));
+    app()->instance(ChatController::class, $controller = app(RecordingChatController::class));
+    consumeObservedStream($this, $this->user, $this->conversa, 'cobra o João');
 
-        return collect($controller->eventos)->last();
-    };
-
-    expect($fim(streamOutcome() + ['cartoes' => [7]], 'cobra o João'))->toMatchArray(['type' => 'end', 'cartoes' => [7]])
-        ->and($fim(streamOutcome(), 'oi'))->toMatchArray(['type' => 'end', 'cartoes' => []]);
-});
+    expect(collect($controller->eventos)->last())->toMatchArray(['type' => 'end', 'cartoes' => $cartoes]);
+})->with([
+    'montou' => [['cartoes' => [7]], [7]],
+    'não montou' => [[], []],
+]);
 
 it('cache hit produz somente raiz Langfuse, sem generation inventada', function () {
     app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(

@@ -203,7 +203,8 @@ beforeEach(function () {
         $this->markTestSkipped('era-sqlite: tabelas sintéticas só no sqlite :memory:');
     }
     Carbon::setTestNow(Carbon::parse('2026-12-12 10:00:00'));
-    config(['projectmgmt.motor.conversa_ia' => false]);
+    // Sem a tabela do registro de atividades: ele não é o que se testa aqui.
+    config(['projectmgmt.motor.conversa_ia' => false, 'activitylog.enabled' => false]);
     conversaMotorDerrubar();
     foreach (conversaMotorMigrations() as $m) {
         $m->up();
