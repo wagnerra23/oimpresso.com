@@ -1,4 +1,4 @@
-// Um registro de um módulo (título, por exemplo) ao lado da conversa, como a "tela ligada" do protótipo:
+// Um registro de um módulo (título ou cliente) ao lado da conversa, como a "tela ligada" do protótipo:
 // caminho no menu, campos, o dado que pesou em destaque e o link para a tela de verdade. Só leitura; a
 // permissão é conferida no servidor, pelo módulo dono.
 
@@ -29,7 +29,7 @@ export function TelasLigadas({ ligadas, onAbrir }: { ligadas: RegistroLigado[]; 
     <Inline wrap gap={2} role="group" aria-label="Telas ligadas" data-contract="telas-ligadas">
       {visiveis.map((r) => (
         <Button key={`${r.tipo}-${r.id}`} size="sm" variant="outline" className="min-h-11 md:min-h-8" onClick={() => onAbrir(r)}>
-          {r.rotulo} de {brl(r.valor)}
+          <span className="max-w-64 overflow-hidden text-ellipsis whitespace-nowrap">{r.valor == null ? r.rotulo : `${r.rotulo} de ${brl(r.valor)}`}</span>
         </Button>
       ))}
       {visiveis.length < ligadas.length && (
