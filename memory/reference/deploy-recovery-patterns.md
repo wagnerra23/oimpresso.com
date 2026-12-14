@@ -644,3 +644,8 @@ for p in /proc/[0-9]*; do ls -l $p/fd 2>/dev/null | grep -q cron_lock_ && tr '\0
 - Não mexer na frequência no hPanel: ela já é de 1 minuto.
 - Não deslocar rotina de um minuto par para um ímpar: a paridade troca sozinha e a rotina volta a sumir.
 - Não disparar à mão a rotina perdida que envia ou cobra sem o ok do [W].
+
+### Se uma rotina diária perder o minuto mesmo assim
+
+- **Recuperação:** `app/Console/Scheduling/RegistroDaAgenda.php` grava cada rotina de hora fixa em `agenda_execucoes`. A que não começou roda na próxima chamada, no mesmo dia e com até 60 minutos de atraso (`AGENDA_RECUPERAR_ATE_MINUTOS`; 0 desliga). A chave única (rotina + horário devido) impede a segunda execução. Rotina que começou e falhou não é repetida.
+- **Vigia:** `php artisan agenda:vigia` lista a rotina diária que não começou nas últimas 26 horas. O workflow `agenda-vigia.yml` lê isso todo dia às 11:40 BRT, de fora do agendador, e fica vermelho.
