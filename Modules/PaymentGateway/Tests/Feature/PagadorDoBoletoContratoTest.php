@@ -149,7 +149,7 @@ it('UC-COB-19 · documento todo igual (00000000000) não conta como CPF', functi
     $contato = pagContato($this->bizId, $this->userId, array_merge(pagEnderecoCompleto(), ['tax_number' => null]));
 
     expect(fn () => PagadorDoBoleto::exigir(
-        PagadorDoBoleto::completar(pagInput($this->bizId, $contato, ['payer_cpf_cnpj' => '000.000.000-00'])),
+        PagadorDoBoleto::completar(pagInput($this->bizId, $contato, ['payer_cpf_cnpj' => '000.000.000-00'])), // pii-allowlist — fixture
         new BBCnabDriver(),
     ))->toThrow(InvalidPayerException::class, 'CPF ou CNPJ');
 });
