@@ -7,6 +7,10 @@ related_adrs: ["0062-separacao-runtime-hostinger-ct100"]
 ---
 # Agendador rodava só em minutos alternados
 
+## TL;DR
+
+Os workers de fila seguravam a trava do cron e o agendador só rodava em minutos alternados. Backup, cobrança, financeiro e fiscal perderam dias. O conserto solta a trava; a recuperação e o vigia vêm em PR separado.
+
 ## Causa, com medida
 
 O cron do hPanel chama o `schedule:run` todo minuto, dentro de `flock -w 1`. Os workers em segundo plano herdavam a trava e viviam até 55 segundos, então a chamada do minuto seguinte desistia. Às 12:31:05 UTC não havia `schedule:run` vivo e 24 processos de fila seguravam a trava; ela só soltou às 12:31:47. Na amostra das 12:29 às 12:43 UTC o cron foi chamado em todos os minutos e o `schedule:run` só rodou nos pares.
@@ -52,6 +56,6 @@ As rotinas que enviam ou cobram (régua de cobrança, lembrete de pagamento, ger
 
 ## Pendente
 
-- Backup: o último é de 12/12. Rodar um agora depende do ok do [W].
+- Backup: com o ok do [W], rodado à mão em 14/12 às 10:14 BRT; código 0 e arquivo íntegro. Segue sem cópia fora da Hostinger (DR-01 da auditoria de DR).
 - Conferir em produção depois do deploy: cerca de 288 linhas por dia em `channel_health_snapshots`.
 - Fora do escopo: `brief:generate` falha por falta de crédito na OpenAI; `jana:health-check`, `system-audit`, `governance:audit` e `seed-adrs` saem com código 1.
