@@ -11,6 +11,7 @@
    COLOUR tokens do Design System oimpresso (roxo 295 só na ação e no estado ativo; sidebar preta fixa)
    TYPE IBM Plex Sans (DS), números tabulares
    LAYOUT menu | conversa no centro | painel ao lado (lista, tarefa, tela ligada), que abre e fecha; no celular o painel cobre a conversa
+   LARGURA quem decide é o espaço da própria tela (@container), não a janela: ao lado do menu do sistema sobra menos. Até 679 o painel cobre; de 680 em diante ficam lado a lado; conversa com 740 ou mais põe o caixa ao lado das prioridades ([W] 2026-12-14: "responsividade", "cada pixel é importante"). A divisa entre conversa e painel arrasta e fica guardada ("barra no meio para split ajustável e salvar"); no sistema, guardar por usuário
    Protótipo: pedido [W] 2026-12-14 ("tudo na mesma tela com fácil uso", "quero seguir o Duet da Claude", "o duet é muito mais fácil o uso", "tarefas abre do lado", "sub tarefas, ou telas vinculadas a processos abre do lado", ícones só na tela pequena, voz e conversas por assunto).
    Junta Jana (/ia*) e Gerente (/forja/motor*). Dados de exemplo. Fonte = este arquivo (ADR 0438). */
 :root{color-scheme:light dark;
@@ -61,8 +62,8 @@ small{font-size:var(--t1);color:var(--text-dim)}
 .sb hr{border:0;border-top:1px solid var(--sb-border);margin:10px}
 .sb .g{color:var(--sb-dim);padding:5px 10px;display:flex;justify-content:space-between}
 
-.main{display:flex;flex-direction:column;height:100%;overflow:hidden}
-.top{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 18px}
+.main{display:flex;flex-direction:column;height:100%;overflow:hidden;container:jana/inline-size}
+.top{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 16px}
 .av{width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:600;flex:none}
 h1{font-size:var(--t3);font-weight:600}
 .st{display:flex;align-items:center;gap:7px;font-size:var(--t1);color:var(--text-dim);white-space:nowrap}
@@ -74,12 +75,12 @@ h1{font-size:var(--t3);font-weight:600}
 .abre button:hover{background:var(--bg-2);color:var(--text)}
 .abre button[aria-expanded=true]{background:var(--accent-soft);color:var(--accent-tx)}
 .abre svg{width:17px;height:17px}
-.corpo{flex:1;display:flex;overflow:hidden}
+.corpo{flex:1;display:flex;overflow:hidden;position:relative}
 
-.chat{flex:1;display:flex;flex-direction:column;overflow:hidden}
-.thread{flex:1;overflow-y:auto;padding:2px 24px 20px;position:relative;scrollbar-width:thin}
-.in{max-width:660px;margin:0 auto;display:flex;flex-direction:column;gap:12px;font-size:var(--t3)}
-.ass{display:flex;gap:4px;align-items:center;max-width:708px;width:100%;margin:0 auto;padding:2px 24px 8px;overflow-x:auto;scrollbar-width:none;flex:none}
+.chat{flex:1;display:flex;flex-direction:column;overflow:hidden;container:chat/inline-size}
+.thread{flex:1;overflow-y:auto;padding:2px 16px 12px;position:relative;scrollbar-width:thin}
+.in{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:10px;font-size:var(--t3)}
+.ass{display:flex;gap:4px;align-items:center;max-width:952px;width:100%;margin:0 auto;padding:0 16px 6px;overflow-x:auto;scrollbar-width:none;flex:none}
 .ass button{display:flex;align-items:center;gap:6px;flex:none;border:0;background:none;border-radius:99px;min-height:32px;padding:3px 12px;font-weight:500;color:var(--text-dim);white-space:nowrap}
 .ass button:hover{background:var(--bg-2);color:var(--text)}
 .ass button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-tx)}
@@ -90,7 +91,7 @@ h1{font-size:var(--t3);font-weight:600}
 .lk.de{display:block;font-size:var(--t1)}
 .pe.voz{display:block!important;color:var(--accent-tx)}
 .hora{text-align:center;font-size:var(--t1);color:var(--text-dim)}
-.manha{background:var(--bg-2);border-radius:12px;padding:16px 20px;display:grid;gap:9px}
+.manha{background:var(--bg-2);border-radius:12px;padding:12px 16px;display:grid;gap:8px}
 .manha h2{font-size:var(--t5);font-weight:600;letter-spacing:-.02em;line-height:1.2}
 .pri{display:grid;gap:8px}
 .pri li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px}
@@ -118,7 +119,7 @@ h1{font-size:var(--t3);font-weight:600}
 .feito svg{width:16px;height:16px}
 .ok{color:var(--pos)}
 
-.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:grid;gap:10px}
 .card.novo{animation:entra .3s var(--ease)}
 @keyframes entra{from{opacity:0;transform:translateY(8px)}}
 .c1{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:var(--t2);color:var(--text-dim)}
@@ -149,8 +150,8 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .fatos dt{font-size:var(--t1);color:var(--text-dim)}
 .fatos dd{font-weight:500}
 
-.comp{padding:4px 24px calc(10px + env(safe-area-inset-bottom,0px));position:relative}
-.comp .in{gap:8px}
+.comp{padding:4px 16px calc(6px + env(safe-area-inset-bottom,0px));position:relative}
+.comp .in{gap:6px}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .chips button{flex:none;border:1px solid var(--border);background:none;border-radius:99px;padding:3px 12px;min-height:30px;font-size:var(--t2);white-space:nowrap;color:var(--text-dim)}
 .chips button:hover{color:var(--text);background:var(--bg-2)}
@@ -164,24 +165,31 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .campo button.on{color:var(--neg)}
 .campo svg{width:18px;height:18px}
 .pe{text-align:center;font-size:var(--t1);color:var(--text-dim)}
-.faz{position:absolute;bottom:calc(100% + 4px);left:0;right:0;margin:0 auto;width:min(100% - 48px,660px);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 34px -14px rgb(0 0 0/.45);padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;z-index:2}
+.faz{position:absolute;bottom:calc(100% + 4px);left:0;right:0;margin:0 auto;width:min(100% - 32px,920px);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 34px -14px rgb(0 0 0/.45);padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;z-index:2}
 .faz button{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;text-align:left;border:0;background:none;border-radius:8px;padding:9px 10px;line-height:1.35}
 .faz button:hover{background:var(--bg-2)}
 .faz svg{width:20px;height:20px;color:var(--accent-tx);grid-row:1/3}
 .faz strong{font-weight:500}
 
-.lado{width:390px;flex:none;border-left:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
-.lado.larga{width:min(48%,600px)}
+.lado{width:clamp(300px,32%,500px);flex:none;border-left:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
+.lado.larga{width:min(50%,820px)}
 .lado{transition:width .22s var(--ease)}
+.corpo.puxa .lado{transition:none}.corpo.puxa{cursor:col-resize;user-select:none}
+/* divisa: arrasta para dividir conversa e painel; a medida fica guardada */
+.divisa{flex:none;width:13px;margin-inline:-6px;z-index:2;display:grid;place-items:center;cursor:col-resize;touch-action:none;outline:0}
+.divisa::before{content:"";width:4px;height:36px;border-radius:4px;background:var(--text-dim);transition:background .15s var(--ease),height .15s var(--ease)}
+.divisa:hover::before,.divisa:focus-visible::before,.corpo.puxa .divisa::before{background:var(--accent);height:64px}
+.divisa:has(+.lado[hidden]){display:none}
+@container jana (min-width:680px){.corpo.medida .lado{width:clamp(300px,var(--div),calc(100% - 360px))}}
 .lado.novo{animation:lado .24s var(--ease)}
 @keyframes lado{from{opacity:0;transform:translateX(18px)}}
-.lt{display:flex;align-items:center;gap:6px;min-height:52px;padding:0 10px 0 18px}
+.lt{display:flex;align-items:center;gap:6px;min-height:46px;padding:0 8px 0 16px}
 .lt h2{flex:1;font-size:var(--t3);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lt button{border:0;background:none;border-radius:8px;width:36px;height:36px;display:grid;place-items:center;color:var(--text-dim);flex:none}
 .lt button:hover{background:var(--bg-2);color:var(--text)}
 .lt button:first-child{margin-left:-10px}
 .lt svg{width:18px;height:18px}
-.lc{flex:1;overflow-y:auto;padding:2px 18px calc(28px + env(safe-area-inset-bottom,0px));scrollbar-width:thin;display:grid;gap:12px;align-content:start}
+.lc{flex:1;overflow-y:auto;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));scrollbar-width:thin;display:grid;gap:10px;align-content:start}
 .lado .campo{background:none;border-radius:8px;padding:2px}
 .lado .campo input{font-size:var(--t2)}
 .seg{display:flex;gap:4px}
@@ -191,7 +199,7 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .gp{display:flex;align-items:center;gap:8px;min-height:30px;font-weight:600}
 .gp span{font-weight:400;color:var(--text-dim)}
 .gp .lk{margin-left:auto}
-.t{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:0 11px;width:calc(100% + 20px);margin:0 -10px;text-align:left;border:0;background:none;border-radius:8px;padding:8px 10px;line-height:1.4}
+.t{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:0 11px;width:calc(100% + 20px);margin:0 -10px;text-align:left;border:0;background:none;border-radius:8px;padding:6px 10px;line-height:1.4}
 .t:hover{background:var(--bg-2)}
 .t[aria-current=true]{background:var(--accent-soft)}
 .t .an{width:18px;height:18px;margin-top:1px}
@@ -261,22 +269,34 @@ th{color:var(--text-dim);font-weight:500}
 .num3{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px}
 .num3 b{display:block;font-size:var(--t3);font-weight:600;white-space:nowrap}
 
-/* tela pequena: só o ícone; o nome fica no título ao passar o mouse e para leitor de tela */
-@media(max-width:1180px){.abre button{width:44px;min-height:44px;padding:0;justify-content:center}.abre button span,.ex span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.abre svg{width:20px;height:20px}.st{display:none}.lado{width:340px}.lado.larga{width:46%}}
+/* conversa larga: o caixa da semana vai para o lado das prioridades */
+@container chat (min-width:740px){.dia{grid-template-columns:minmax(0,1fr) minmax(280px,40%);column-gap:24px;align-items:start}
+.dia>*{grid-column:1/-1}.dia>.mt+p,.dia>.pri{grid-column:1}.dia>.pri{grid-row:3/5}.dia>.sem{grid-column:2;grid-row:2/4;align-self:end;border:0;padding:0}.dia>.sem~p{grid-column:2;grid-row:4}}
+/* falta espaço no topo: some o estado, depois o nome dos botões (fica no título e para leitor de tela) */
+@container jana (max-width:859px){.st{display:none}}
+@container jana (max-width:639px){.abre button{width:44px;min-height:44px;padding:0;justify-content:center}.abre button span,.ex span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.abre svg{width:20px;height:20px}}
 .telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:4px}
 .ficha{border:1px solid var(--border);border-radius:8px;overflow:hidden}
 .ficha div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:10px 14px}
 .ficha div+div{border-top:1px solid var(--border)}
 .ficha dt{color:var(--text-dim)}.ficha dd{font-weight:500}
-@media(max-width:980px){.app{grid-template-columns:58px minmax(0,1fr)}.emp,.sb a span,.sb .g,.sb hr{display:none}.sb a{justify-content:center;position:relative;min-height:44px}.sb a b{position:absolute;top:0;right:0;margin:0}.sb{padding-inline:6px}
-.corpo{position:relative}.lado{position:absolute;inset:0;width:100%;border:0;z-index:3}.lado.larga{width:100%}}
-@media(max-width:600px){:root{--t1:var(--fs-4);--t2:var(--fs-5)}
-.app{grid-template-columns:minmax(0,1fr)}.sb{display:none}
-.top{gap:8px;padding:4px 8px 4px 16px}.abre{gap:0}.abre button{width:42px}
-.thread{padding:8px 16px 14px}.comp{padding-inline:16px}.com-cartao+.comp .chips,.pe{display:none}.faz{width:calc(100% - 32px)}
-.manha{padding:16px}.manha h2{font-size:var(--t4)}.sem{gap:3px;padding-inline:4px}.sem em{font-size:var(--fs-3);margin-inline:-4px}
-.card{padding:14px 16px}.card .bt .btn{min-height:44px}.card .bt .btn.p{flex:1 1 100%}.card .bt .btn:not(.p){flex:1 1 auto;padding-inline:6px;white-space:nowrap}.sp{margin:0}
-.ass{padding-inline:12px}.ass button,.ass .cp{min-height:40px;font-size:var(--fs-5)}.ass .mais1{width:40px}.btn.m1,.seg button,.gx .btn{min-height:40px}.lk{min-height:30px}.campo input,.lado .campo input,.cp,.row select{font-size:16px}.campo button{width:42px;height:42px}.t{padding-block:11px}}
+/* o menu deste arquivo aberto sozinho; no sistema quem manda é o menu do sistema */
+@media(max-width:1180px){.app{grid-template-columns:58px minmax(0,1fr)}.emp,.sb a span,.sb .g,.sb hr{display:none}.sb a{justify-content:center;position:relative;min-height:44px}.sb a b{position:absolute;top:0;right:0;margin:0}.sb{padding-inline:6px}}
+@media(max-width:600px){.app{grid-template-columns:minmax(0,1fr)}.sb{display:none}}
+/* sem espaço para os dois: o painel cobre a conversa */
+@container jana (max-width:679px){.lado,.lado.larga{position:absolute;inset:0;width:100%;border:0;z-index:3}.divisa{display:none}}
+/* conversa estreita ao lado do painel: o botão principal ocupa a linha e os outros dividem a de baixo */
+@container chat (max-width:520px){.card .bt .btn.p{flex:1 1 100%}.card .bt .btn:not(.p){flex:1 1 auto;padding-inline:6px;white-space:nowrap}.sp{margin:0}}
+@container jana (max-width:600px){.top,.corpo{--t1:var(--fs-4);--t2:var(--fs-5);font-size:var(--t2)}
+.top{gap:8px;padding:2px 6px 2px 12px;min-height:56px}.abre{gap:0}.abre button{width:42px}
+.thread{padding:4px 12px 10px}.comp{padding-inline:12px}.com-cartao+.comp .chips,.pe{display:none}.faz{width:calc(100% - 24px)}
+.manha{padding:12px}.manha h2{font-size:var(--t4)}.sem{gap:3px}.sem em{font-size:var(--fs-3);margin-inline:-4px}
+.card{padding:12px}.card .bt .btn.p{flex:1 1 100%}.card .bt .btn:not(.p){flex:1 1 auto;padding-inline:6px;white-space:nowrap}.sp{margin:0}
+.ass{padding-inline:12px}.lc{padding-inline:12px}.lt{padding-left:12px}.campo input,.lado .campo input,.cp,.row select{font-size:16px}}
+/* toque: alvo de dedo em qualquer largura; com mouse fica compacto */
+@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.ass button,.ass .cp,.btn.m1,.seg button,.gx .btn{min-height:40px}.ass .mais1{width:40px}.nav button{min-width:40px;min-height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.t{padding-block:10px}}
+/* tela baixa (celular deitado): a altura vai para a conversa */
+@media(max-height:500px){.top,.lt{min-height:40px}.abre button,.lt button{min-height:38px}.comp .chips,.pe:not(.voz){display:none}.ass{padding-bottom:2px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -291,7 +311,7 @@ th{color:var(--text-dim);font-weight:500}
 </nav>
 <div class="main">
   <header class="top"><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div></header>
-  <div class="corpo"><section class="chat" id="chat" aria-label="Conversa com a Jana"></section><aside class="lado" id="lado" hidden></aside></div>
+  <div class="corpo"><section class="chat" id="chat" aria-label="Conversa com a Jana"></section><div class="divisa" id="divisa" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="lado" aria-label="Largura do painel" title="Arraste para dividir. Dois cliques voltam ao padrão."></div><aside class="lado" id="lado" hidden></aside></div>
 </div>
 </div>
 <div id="live" class="so-leitor" aria-live="polite"></div>
@@ -393,7 +413,7 @@ const NOTA=`<svg class="nota" viewBox="0 0 120 76" role="img" aria-label="Foto d
 const miniTela=`<svg viewBox="0 0 96 54" aria-hidden="true"><rect width="96" height="54" fill="var(--surface)"/><rect width="17" height="54" fill="var(--sb-bg)"/><path d="M24 11h24" stroke="var(--text-dim)" stroke-width="3.5"/><path d="M24 22h20M56 22h32M24 31h16M56 31h26M24 40h22M56 40h30" stroke="var(--border)" stroke-width="3"/></svg>`;
 const arq=(i,c='')=>`<button class="arq ${c}" data-doc="${i}"${c?` aria-label="Abrir ${esc(DOCS[i].t)}"`:''}>${mini(DOCS[i])}<span><strong>${esc(DOCS[i].t)}</strong><small>${DOCS[i].q}</small></span></button>`;
 const manha=()=>{const h=new Date().getHours(),l=abertas().filter(d=>d.h),ch=AG.findIndex(a=>a[3]),mx=Math.max(...CX.map(c=>c[1]));
- return `<div class="manha"><div class="mt"><h2>${h<12?'Bom dia!':h<18?'Boa tarde!':'Boa noite!'}</h2>${TTS?`<button class="lk" data-a="ler">${falando?'Parar':'Ouvir'}</button>`:''}<span class="hora">Hoje às 6h</span></div>
+ return `<div class="manha dia"><div class="mt"><h2>${h<12?'Bom dia!':h<18?'Boa tarde!':'Boa noite!'}</h2>${TTS?`<button class="lk" data-a="ler">${falando?'Parar':'Ouvir'}</button>`:''}<span class="hora">Hoje às 6h</span></div>
  <p>${l.length?`${pl(l.length,'coisa precisa','coisas precisam')} de você hoje. Comece por ${l.length>1?'estas':'esta'}:`:'O que era para hoje já está resolvido.'}</p>
  ${l.length||ch>=0?`<ul class="pri">${l.slice(0,2).map(d=>`<li>${ic(BAL)}<span><button class="lk" data-ir="${d.id}">${d.t}</button><br><span class="dim">${d.q}${d.v?' · '+d.v:''}</span></span></li>`).join('')}${ch>=0?`<li>${RELOGIO}<span>Às 14h a instalação na Prefeitura e a entrega no Studio Fit usam o mesmo carro. <button class="lk" data-ag="${ch}">Passar a entrega para 16h</button></span></li>`:''}</ul>`:''}
  <button class="sem" data-pn="metas" aria-label="Caixa da semana: R$ 18.420 hoje, R$ 6.200 na quinta, R$ 24.800 no domingo. Abrir Metas">${CX.map(([d,v],i)=>`<span class="${i===3?'min':i?'':'hoje'}"><em>${i===0||i===3||i===6?v.toLocaleString('pt-BR')+' mil':''}</em><i style="height:${Math.round(v/mx*34)}px"></i>${d}</span>`).join('')}</button>
@@ -496,7 +516,8 @@ const ligarVoz=async()=>{const usa=window.claude?.use;if(!usa)return;
  d.onFinal(({text})=>{base=(base+text).trimStart();campoVoz(base);clearTimeout(pausaVoz);if(ouv==='listening')pausaVoz=setTimeout(terminar,1600);});
  d.onState(({state})=>{ouv=state;if(state==='idle'){clearTimeout(pausaVoz);const q=base.trim();base='';if(enviarVoz&&q){enviarVoz=false;perguntar(q,true);return;}enviarVoz=false;}conversa();});
  conversa();};
-const praConversa=()=>{if(innerWidth<=980&&pn){pn='';sub=null;}};
+const larg=()=>$('.main').clientWidth||innerWidth,cobre=()=>larg()<680;
+const praConversa=()=>{if(cobre()&&pn){pn='';sub=null;}};
 
 /* ---- ações ---- */
 const enviar=c=>{c.s='indo';c.tm=setTimeout(()=>{c.h=agora();c.s=c.ids.length===1&&c.ids[0]===7&&!DEC[7].dx?'erro':'ok';const e=$(`[data-log="${c.n}"]`);if(e)e.outerHTML=registro(c);diz(c.s==='erro'?'Não consegui enviar. Escolha outro contato.':'Feito.');},7000);};
@@ -540,7 +561,7 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(a==='fecha'){const k=pn;pn='';sub=null;topo();painel();$('#ab-'+k).focus();}
  else if(a==='sobe'){abrir(pn,sub?.startsWith('tela')?volta:null);conversa();}
  else if(s.seg){seg=s.seg;painel();$(`[data-seg="${seg}"]`).focus();}
- else if(s.ir!==undefined){atual=+s.ir;if(!aqui(atual))as='tudo';modo='';if(innerWidth<=980)praConversa();else if(pn){pn='tarefas';sub='dec|'+atual;}tudo(true);}
+ else if(s.ir!==undefined){atual=+s.ir;if(!aqui(atual))as='tudo';modo='';if(cobre())praConversa();else if(pn){pn='tarefas';sub='dec|'+atual;}tudo(true);}
  else if(s.det!==undefined){const k='dec|'+s.det;if(pn==='tarefas'&&sub===k){sub=null;painel();}else abrir('tarefas',k);conversa();}
  else if(s.passo)andar(+s.passo);
  else if(s.q)perguntar(s.q);
@@ -600,8 +621,26 @@ document.addEventListener('keydown',e=>{const x=e.target;
  if(x.closest?.('#lado'))return;
  if(e.ctrlKey&&e.key==='Enter'&&x.id!=='q'&&modo!=='nao'&&modo!=='depois'&&fila().length){e.preventDefault();aprovar();}
  else if(!x.matches?.('input,textarea,select')&&!e.ctrlKey&&!e.altKey&&/^Arrow(Left|Right)$/.test(e.key))andar(e.key==='ArrowRight'?1:-1);});
-const rota=()=>{const k=location.hash.slice(1);pn=LADO.some(l=>l[0]===k)?k:innerWidth>1180?'tarefas':'';sub=null;tudo();};
+const rota=()=>{const k=location.hash.slice(1);pn=LADO.some(l=>l[0]===k)?k:cobre()?'':'tarefas';sub=null;tudo();};
 window.addEventListener('hashchange',rota);
+/* a lista que estava ao lado não tapa a conversa quando a tela encolhe; ela volta quando cabe de novo */
+let cobria=cobre(),guardado=false;
+new ResizeObserver(()=>{if(!$('.main').clientWidth)return;const c=cobre();if(c===cobria)return;cobria=c;
+ if(c&&pn==='tarefas'&&!sub&&!$('#lado').contains(document.activeElement)){guardado=true;pn='';topo();painel();}
+ else if(!c&&guardado){guardado=false;if(!pn){pn='tarefas';topo();painel();}}}).observe($('.main'));
+/* ---- divisa ajustável: parte do painel na largura da tela, guardada neste navegador ---- */
+const DIV='jana.divisa',corpo=$('.corpo'),dv=$('#divisa');
+const divide=(v,grava)=>{const w=corpo.clientWidth;if(v&&w)v=Math.min(Math.max(v,300/w),Math.max(300/w,1-360/w));
+ corpo.classList.toggle('medida',!!v);if(v){corpo.style.setProperty('--div',(v*100).toFixed(2)+'%');dv.setAttribute('aria-valuenow',Math.round(v*100));}else{corpo.style.removeProperty('--div');dv.removeAttribute('aria-valuenow');}
+ if(grava)try{v?localStorage.setItem(DIV,v.toFixed(4)):localStorage.removeItem(DIV)}catch{}};
+const parte=()=>$('#lado').offsetWidth/corpo.clientWidth;
+let puxou=0;
+dv.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();dv.focus({preventScroll:true});dv.setPointerCapture(e.pointerId);corpo.classList.add('puxa');puxou=0;});
+dv.addEventListener('pointermove',e=>{if(!corpo.classList.contains('puxa'))return;puxou=1;const r=corpo.getBoundingClientRect();divide((r.right-e.clientX)/r.width);});
+dv.addEventListener('lostpointercapture',()=>{corpo.classList.remove('puxa');if(puxou)divide(parte(),1);});
+dv.addEventListener('dblclick',()=>divide(0,1));
+dv.addEventListener('keydown',e=>{const p={ArrowLeft:.02,ArrowRight:-.02}[e.key];if(p){e.preventDefault();e.stopPropagation();corpo.classList.add('puxa');divide(parte()+p,1);parte();corpo.classList.remove('puxa');}else if(e.key==='Home'){e.preventDefault();divide(0,1);}});
+try{const v=+localStorage.getItem(DIV);if(v>0&&v<1){corpo.classList.add('medida');corpo.style.setProperty('--div',v*100+'%');dv.setAttribute('aria-valuenow',Math.round(v*100));}}catch{}
 document.documentElement.lang='pt-BR';
 rota();
 ligarVoz().catch(()=>{});
