@@ -15,7 +15,7 @@ class ProdutoFornecedor(unittest.TestCase):
             ("A", "M", "RL", 50, "S"), ("B", "PC", "PC", 1, "S"), ("C", "PC", None, 1, "S"), ("D", "PC", None, 1, "S")])
         # Documentos fictícios: dígitos repetidos.
         self.delphi.tabela("PESSOAS", ["CODIGO", "CNPJCPF"],
-                           [(1, "11.111.111/1111-11"), (2, None)])
+                           [(1, "11.111.111/1111-11"), (2, None)])  # pii-allowlist: fictício
         self.delphi.tabela("PRODUTO_FORNECEDOR", [
             "CODPRODUTO", "PESSOA_RESPONSAVEL_CODIGO", "CODFABRICA_ORIGINAL", "CODFABRICA", "ATIVO"], [
             ("A", 1, "X-100/A", "X100", None), ("B", 1, "R7", "R7", "S"), ("C", 1, "r7", "r7", "S"),
