@@ -10,12 +10,13 @@ Mapping mínimo viable (pra demo + linkage com transaction_sell_lines):
   - PRODUTO.DESCRICAO → products.name
   - PRODUTO.VALOR → products.unit_price (preço default tabela)
   - PRODUTO.UNIDADE → products.unit_id (via lookup tabela units, fallback id=1)
-  - PRODUTO.ATIVO≠'S' → products.is_inactive=1 (só com --incluir-inativos)
+  - PRODUTO.ATIVO='S' → products.not_for_selling=0
 
 Cria também 1 default `variation` por product (DUMMY variation_id 1 padrão UltimatePOS,
 mas precisa criar real per product pra FK do transaction_sell_lines funcionar).
 
 Multi-tenant Tier 0 (ADR 0093). Idempotente via (business_id, sku).
+Com --incluir-inativos, PRODUTO.ATIVO≠'S' entra com products.is_inactive=1.
 
 Uso:
     python import-produtos.py --alias "Martinho online" --target-business 164 --target prod --confirm
