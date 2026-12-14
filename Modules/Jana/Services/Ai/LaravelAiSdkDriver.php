@@ -515,7 +515,7 @@ class LaravelAiSdkDriver implements AiAdapter
             $sistema = (string) config('ai.default', 'openai');
             $modelo  = (string) config(
                 "ai.providers.{$sistema}.models.text.default",
-                config('copiloto.openai.model_chat', 'gpt-4o-mini'),
+                config('copiloto.openai.model_chat', 'gpt-6-luna'),
             );
 
             $traceId = $client->startTrace([
@@ -586,7 +586,7 @@ class LaravelAiSdkDriver implements AiAdapter
             $sistema = (string) config('ai.default', 'openai');
             $modelo  = (string) config(
                 "ai.providers.{$sistema}.models.text.default",
-                config('copiloto.openai.model_chat', 'gpt-4o-mini'),
+                config('copiloto.openai.model_chat', 'gpt-6-luna'),
             );
 
             $attrs = [
