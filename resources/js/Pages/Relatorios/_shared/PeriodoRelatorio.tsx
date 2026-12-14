@@ -3,9 +3,10 @@
 // Os campos de data são o `Input` do sistema (30 px · 12,5 px), na altura compacta decidida pelo
 // Wagner (2026-05-27, mantida nos relatórios em 2026-12-03). O DS já prevê o campo de data nativo
 // quando não há DatePicker, que é o caso da produção.
+import { useEffect, useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
-import { ATALHOS, ajustarIntervalo, atalhoAtivo, janelaDoAtalho } from './periodo';
+import { ATALHOS, ajustarIntervalo, atalhoAtivo, dataCompleta, janelaDoAtalho } from './periodo';
 
 const rotuloDS = 'text-[10.5px] font-semibold uppercase leading-none tracking-[.06em] text-[var(--text-mute)]';
 
@@ -22,8 +23,16 @@ export function PeriodoRelatorio({
   aceitaVazio?: boolean;
 }) {
   const ativo = atalhoAtivo(inicio, fim);
+  // Rascunho do que está no campo: enquanto o ano é digitado o campo mostra o parcial, mas só a data
+  // completa consulta. Volta a seguir as props quando o filtro aplicado muda.
+  const [rascunho, setRascunho] = useState({ inicio, fim });
+  useEffect(() => setRascunho({ inicio, fim }), [inicio, fim]);
+
   const mudar = (lado: 'inicio' | 'fim', valor: string) => {
     if (!valor && !aceitaVazio) return;
+    setRascunho((r) => ({ ...r, [lado]: valor }));
+    // Ano ainda sendo digitado (0002, 0020, 0202…): espera a data completa para consultar.
+    if (valor && !dataCompleta(valor)) return;
     const r = ajustarIntervalo(lado === 'inicio' ? valor : inicio, lado === 'fim' ? valor : fim, lado);
     onChange(r.inicio, r.fim);
   };
@@ -62,11 +71,11 @@ export function PeriodoRelatorio({
       </Stack>
       <Stack gap={1} className="w-[152px]">
         <span className={rotuloDS}>De</span>
-        <Input type="date" aria-label="Início" value={inicio} onChange={(e) => mudar('inicio', e.target.value)} />
+        <Input type="date" aria-label="Início" value={rascunho.inicio} onChange={(e) => mudar('inicio', e.target.value)} />
       </Stack>
       <Stack gap={1} className="w-[152px]">
         <span className={rotuloDS}>Até</span>
-        <Input type="date" aria-label="Fim" value={fim} onChange={(e) => mudar('fim', e.target.value)} />
+        <Input type="date" aria-label="Fim" value={rascunho.fim} onChange={(e) => mudar('fim', e.target.value)} />
       </Stack>
     </Inline>
   );

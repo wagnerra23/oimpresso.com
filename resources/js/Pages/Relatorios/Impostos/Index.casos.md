@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra imposto por alíquota; valor diferente da Blade, ou transação de outro negócio, é incidente fiscal.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Relatório de impostos (abas)
@@ -47,6 +47,14 @@ last_run: "2026-12-04"
 - **Aceite:** Dado uma compra com imposto 5 e um item com 2 de imposto (3 comprados, 1 devolvido), uma venda finalizada
   com imposto 12 e um item com 1 de imposto (2 vendidos), uma venda em rascunho e uma despesa com imposto 3 · Quando abro
   `/reports/tax-report?tela=nova` e peço o JSON do topo da Blade · Então a diferença é a mesma nos dois: 14 − 9 − 3 = 2.
+- **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
+
+## UC-RIM-06 · As três abas de imposto à vista · `should`
+- **Aceite:** Dado a tela de impostos · Então entrada, saída e despesa aparecem como abas, a atual marcada (`aria-selected`) · Quando clico outra aba · Então a tela pede a mesma rota com o `tipo` novo, mantendo local, contato e período, na página 1 · E sem transação o vazio diz o próximo passo.
+- **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RIM-06`.
 - **Status: 🧪**
 
 ## Backlog

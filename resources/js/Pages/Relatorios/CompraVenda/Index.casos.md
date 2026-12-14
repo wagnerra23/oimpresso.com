@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto o negócio comprou, vendeu e deve; número diferente da Blade ou de outro negócio é incidente.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Compras e vendas
@@ -30,6 +30,19 @@ last_run: "2026-12-04"
 - **Aceite:** Dado as mesmas transações também no negócio 99 · Quando o 98 pede o JSON · Então os totais
   não mudam · E `locais` da Page não traz local do 99 · Dado usuário sem `purchase_n_sell_report.view` ·
   Então 403 na tela nova, no JSON e na Blade.
+- **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhum endpoint, conta ou prop mudou; os UCs acima seguem valendo como estão.
+
+## UC-RCV-03 · Falha na busca mostra o erro e "Tentar de novo" · `should`
+- **Aceite:** Dado que `/reports/purchase-sell` falha · Então a tela diz "Não foi possível carregar os totais." com o próximo passo · Quando clico "Tentar de novo" · Então a mesma busca é refeita com o mesmo filtro.
+- **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RCV-03`.
+- **Status: 🧪**
+
+## UC-RCV-04 · O recorte fica na URL · `should`
+- **Aceite:** Dado local e período escolhidos · Então a URL guarda `location_id`, `start_date` e `end_date` · Quando recarrego ou abro o link · Então a tela volta com o mesmo recorte e busca com ele.
+- **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RCV-04`.
 - **Status: 🧪**
 
 ## Backlog

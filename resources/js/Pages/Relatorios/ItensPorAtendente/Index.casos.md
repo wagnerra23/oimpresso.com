@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra o que cada atendente vendeu; valor diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Equipe de serviço, itens por atendente
@@ -40,6 +40,9 @@ last_run: "2026-12-04"
   local A e no local B · Quando um usuário que só pode ver o A pede o JSON ou abre a tela nova · Então vê só o item do A ·
   Dado usuário sem local nenhum · Então não vê nada · Dado usuário com todos os locais · Então vê os dois, como antes.
 - **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
 ## Backlog
 - [BACKLOG] Aba "pedidos por atendente" (vem do `SellController`, fora do `ReportController`).

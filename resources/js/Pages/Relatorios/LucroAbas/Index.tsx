@@ -5,6 +5,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import SubNav from '@/Components/shared/SubNav';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
@@ -12,6 +13,8 @@ import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Aba = 'product' | 'category' | 'brand' | 'location' | 'invoice' | 'date' | 'customer' | 'day';
 type Opcao = { id: number; nome: string };
@@ -41,6 +44,7 @@ const ABAS: [AbaLucro, ...AbaLucro[]] = [
 ];
 
 function LucroAbasIndex({ aba, linhas, rodape, paginacao, filtros, locais, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const atual = ABAS.find(a => a.valor === aba) ?? ABAS[0];
 
@@ -57,16 +61,15 @@ function LucroAbasIndex({ aba, linhas, rodape, paginacao, filtros, locais, moeda
         <PageHeader title="Lucro bruto por…" subtitle="De onde vem o lucro: produto, categoria, cliente e mais" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
+        {/* As oito leituras à vista (antes escondidas num select "Aba"): a atual fica marcada. */}
+        <SubNav
+          ariaLabel="Lucro bruto por"
+          value={aba}
+          onChange={v => v !== aba && navegar({ aba: v as Aba })}
+          items={ABAS.map(a => ({ value: a.valor, label: a.nome, testId: `aba-${a.valor}` }))}
+        />
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
-          <CampoFiltro rotulo="Aba" largura="w-52">
-            <Select value={aba} onValueChange={v => navegar({ aba: v as Aba })}>
-              <SelectTrigger aria-label="Aba"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {ABAS.map(a => <SafeSelectItem key={a.valor} value={a.valor}>{a.nome}</SafeSelectItem>)}
-              </SelectContent>
-            </Select>
-          </CampoFiltro>
           <CampoFiltro rotulo="Local" largura="w-52">
             <Select value={filtros.location_id || TODOS} onValueChange={v => navegar({ location_id: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Local"><SelectValue /></SelectTrigger>
@@ -79,7 +82,9 @@ function LucroAbasIndex({ aba, linhas, rodape, paginacao, filtros, locais, moeda
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Lucro bruto {atual.nome.toLowerCase()}, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -90,7 +95,7 @@ function LucroAbasIndex({ aba, linhas, rodape, paginacao, filtros, locais, moeda
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={2} className="px-3 py-6 text-center text-muted-foreground">Nenhuma venda no período.</td></tr>
+                <LinhaVazia colSpan={2} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.rotulo}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.rotulo}</td>

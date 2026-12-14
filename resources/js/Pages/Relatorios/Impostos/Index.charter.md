@@ -14,7 +14,7 @@ mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/relatorios-page.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Relatorios/Impostos]
-  divergence_from_blueprint: "abas como seletor; resumo de diferença de imposto e abas de módulos ficam para o PR seguinte"
+  divergence_from_blueprint: "abas como barra de abas (SubNav) desde a onda F 2026-12-14; abas de módulos ficam para o PR seguinte"
 related_runbook: memory/requisitos/Relatorios/RUNBOOK-impostos.md
 ---
 

@@ -5,12 +5,15 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import { Badge } from '@/Components/ui/badge';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string };
@@ -41,6 +44,7 @@ type Props = {
 const TODOS = 'todos';
 
 function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, filtros, locais, categorias, marcas, unidades, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number | null) => (v === null ? '' : `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`);
   const qtd = (v: number, unidade = '') => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
 
@@ -93,7 +97,9 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Estoque por produto e local, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -119,11 +125,15 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={colunas} className="px-3 py-6 text-center text-muted-foreground">Nenhum produto com os filtros escolhidos.</td></tr>
+                <LinhaVazia colSpan={colunas} texto="Nenhum produto com os filtros escolhidos." dica="Tire algum filtro para ver mais produtos." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.local}-${i}`} className={l.alerta ? 'border-t bg-destructive/10' : 'border-t'}>
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
-                  <td className="px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px]">
+                    {l.produto}
+                    {/* O fundo vermelho sozinho não diz o porquê (nem para quem não distingue cor): selo com texto. */}
+                    {l.alerta ? <Badge variant="danger" className="ml-2 align-middle text-[10.5px]">abaixo do mínimo</Badge> : null}
+                  </td>
                   <td className="px-[10px] py-[5px]">{l.variacao}</td>
                   <td className="px-[10px] py-[5px]">{l.categoria}</td>
                   <td className="px-[10px] py-[5px]">{l.local}</td>

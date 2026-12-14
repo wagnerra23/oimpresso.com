@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto entrou de cada produto e a que custo; número diferente da Blade, ou compra de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Compras por produto
@@ -33,6 +33,9 @@ last_run: "2026-12-04"
 - **Aceite:** Dado uma compra de um fornecedor do negócio 99 · Quando o 98 pede esse fornecedor · Então não vê nada · E
   `fornecedores` não traz o do 99 · Dado usuário sem `purchase_n_sell_report.view` · Então 403 na tela nova e na Blade.
 - **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
 ## Backlog
 - [BACKLOG] Filtro por produto (busca com autocompletar), como a Blade.

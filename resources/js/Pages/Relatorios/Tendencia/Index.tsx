@@ -3,7 +3,7 @@
 // gráfico da Blade. Desenho: relatorios-data.jsx `trending_products`.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
@@ -12,6 +12,8 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number | string; nome: string };
 type Filtros = {
@@ -33,6 +35,14 @@ const TODOS = 'todos';
 const TIPOS: Opcao[] = [{ id: 'single', nome: 'Simples' }, { id: 'variable', nome: 'Variável' }, { id: 'combo', nome: 'Combo' }];
 
 function TendenciaIndex({ linhas, filtros, locais, categorias, marcas, unidades }: Props) {
+  const consulta = useCarregando();
+  const [limite, setLimite] = useState(filtros.limit);
+  useEffect(() => setLimite(filtros.limit), [filtros.limit]);
+  const limiteInvalido = !(Number(limite) >= 1);
+  const aplicarLimite = () => {
+    if (Number(limite) >= 1 && limite !== filtros.limit) filtrar({ limit: limite });
+  };
+
   const filtrar = (mudanca: Partial<Filtros>) =>
     router.get('/reports/trending-products', { tela: 'nova', ...filtros, ...mudanca }, {
       preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'filtros'],
@@ -65,10 +75,24 @@ function TendenciaIndex({ linhas, filtros, locais, categorias, marcas, unidades 
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit')}
           {filtro('Tipo de produto', 'Todos os tipos', TIPOS, 'product_type')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => filtrar({ start_date, end_date })} aceitaVazio />
-          <CampoFiltro rotulo="Nº de produtos" largura="w-28"><Input type="number" min={1} aria-label="Nº de produtos" value={filtros.limit} onChange={e => Number(e.target.value) >= 1 && filtrar({ limit: e.target.value })} /></CampoFiltro>
+          {/* Aplica ao sair do campo ou com Enter (antes consultava a cada tecla e ignorava o vazio sem aviso). */}
+          <CampoFiltro rotulo="Nº de produtos" largura="w-32">
+            <Input
+              type="number" min={1} aria-label="Nº de produtos" aria-describedby="tendencia-limite-dica" aria-invalid={limiteInvalido || undefined}
+              value={limite}
+              onChange={e => setLimite(e.target.value)}
+              onBlur={aplicarLimite}
+              onKeyDown={e => { if (e.key === 'Enter') aplicarLimite(); }}
+            />
+            <span id="tendencia-limite-dica" className={`text-[11px] ${limiteInvalido ? 'text-destructive' : 'text-muted-foreground'}`}>
+              {limiteInvalido ? 'Use 1 ou mais.' : 'Enter para aplicar'}
+            </span>
+          </CampoFiltro>
         </Inline>
 
-        <div data-contract="tabela" className="overflow-hidden rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-hidden rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Produtos mais vendidos no período</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -80,7 +104,7 @@ function TendenciaIndex({ linhas, filtros, locais, categorias, marcas, unidades 
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={3} className="px-4 py-6 text-center text-muted-foreground">Nenhuma venda no período.</td></tr>
+                <LinhaVazia colSpan={3} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.produto}</td>

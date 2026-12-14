@@ -12,6 +12,8 @@ import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number | string; nome: string };
 type Filtros = { customer_group_id: string; contact_type: string; location_id: string; contact_id: string; start_date: string; end_date: string };
@@ -37,6 +39,7 @@ const COLUNAS: [Coluna, string][] = [
 ];
 
 function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, contatos, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
 
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
@@ -72,7 +75,9 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Clientes e fornecedores, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -83,7 +88,7 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={1 + COLUNAS.length} className="px-3 py-6 text-center text-muted-foreground">Nenhum contato com movimento no período.</td></tr>
+                <LinhaVazia colSpan={1 + COLUNAS.length} texto="Nenhum contato com movimento no período." />
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.nome}</td>

@@ -12,6 +12,9 @@ import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { VariantesVendas } from '../_shared/VariantesVendas';
 
 type Opcao = { id: number; nome: string };
 type Filtros = {
@@ -40,6 +43,7 @@ type Props = {
 const TODOS = 'todos';
 
 function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, clientes, grupos, locais, categorias, marcas, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
 
@@ -70,6 +74,7 @@ function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, clientes, gru
         <PageHeader title="Vendas por produto — agrupado" subtitle="Quanto de cada produto saiu por dia" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
+        <VariantesVendas atual="agrupado" filtros={filtros} />
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
           {filtro('Cliente', 'Todos os clientes', clientes, 'customer_id')}
@@ -80,7 +85,9 @@ function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, clientes, gru
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Vendas por produto agrupadas por dia, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -95,7 +102,7 @@ function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, clientes, gru
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">Nenhuma venda no período.</td></tr>
+                <LinhaVazia colSpan={6} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.data}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.produto}</td>

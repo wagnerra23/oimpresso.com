@@ -12,6 +12,8 @@ import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { location_id: string; start_date: string; end_date: string };
@@ -26,6 +28,7 @@ type Props = {
 const TODOS = 'todos';
 
 function MesasIndex({ linhas, paginacao, filtros, locais, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
 
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
@@ -53,7 +56,9 @@ function MesasIndex({ linhas, paginacao, filtros, locais, moeda }: Props) {
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Total vendido por mesa, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -64,7 +69,7 @@ function MesasIndex({ linhas, paginacao, filtros, locais, moeda }: Props) {
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={2} className="px-3 py-6 text-center text-muted-foreground">Nenhuma venda em mesa no período.</td></tr>
+                <LinhaVazia colSpan={2} texto="Nenhuma venda em mesa no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.mesa}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.mesa}</td>

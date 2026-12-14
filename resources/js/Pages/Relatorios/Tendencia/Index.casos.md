@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o ranking orienta compra e estoque; ordem ou quantidade diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Produtos em tendência
@@ -27,6 +27,14 @@ last_run: "2026-12-04"
 ## UC-RTE-02 · Só o meu negócio, com a mesma permissão da Blade · `must` `[T0]`
 - **Aceite:** Dado vendas do mesmo período no negócio 99 · Quando o 98 abre a tela · Então o ranking não muda · E
   `locais` não traz local do 99 · Dado usuário sem `trending_product_report.view` · Então 403 na tela nova e na Blade.
+- **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
+
+## UC-RTE-03 · Nº de produtos aplica ao confirmar e diz o mínimo · `should`
+- **Aceite:** Dado o campo Nº de produtos · Quando digito · Então nada é consultado · Quando aperto Enter ou saio do campo · Então a tela pede o ranking com o novo `limit` · Dado o campo vazio ou menor que 1 · Então nada é consultado e o campo diz "Use 1 ou mais." (`aria-invalid`).
+- **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RTE-03`.
 - **Status: 🧪**
 
 ## Backlog

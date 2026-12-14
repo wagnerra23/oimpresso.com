@@ -12,6 +12,8 @@ import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { supplier_id: string; location_id: string; brand_id: string; start_date: string; end_date: string };
@@ -35,6 +37,7 @@ type Props = {
 const TODOS = 'todos';
 
 function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores, locais, marcas, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
   // Como o __sum_stock da Blade: "10,00 UN, 5,00 KG".
@@ -72,7 +75,9 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Compras por produto, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -90,7 +95,7 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={9} className="px-3 py-6 text-center text-muted-foreground">Nenhuma compra no período.</td></tr>
+                <LinhaVazia colSpan={9} texto="Nenhuma compra no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.compra}-${l.sku}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.produto}</td>

@@ -13,6 +13,8 @@ import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import RastreioDoLoteSheet, { type AlvoRastreio } from './_components/RastreioDoLoteSheet';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string; product_id?: string };
@@ -39,6 +41,7 @@ type Props = {
 const TODOS = 'todos';
 
 function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto, locais, categorias, marcas, unidades }: Props) {
+  const consulta = useCarregando();
   const [rastreio, setRastreio] = useState<AlvoRastreio | null>(null);
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
   // Como o __sum_stock da Blade: "10,00 UN, 5,00 KG".
@@ -88,7 +91,9 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
           )}
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Lotes, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -105,7 +110,7 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={podeRastrear ? 8 : 7} className="px-3 py-6 text-center text-muted-foreground">Nenhum lote.</td></tr>
+                <LinhaVazia colSpan={podeRastrear ? 8 : 7} texto="Nenhum lote." dica="Tire algum filtro para ver mais lotes." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.lote}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>

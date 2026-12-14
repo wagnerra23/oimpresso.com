@@ -8,6 +8,9 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Button } from '@/Components/ui/button';
+import { Skeleton } from '@/Components/ui/skeleton';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 
@@ -28,16 +31,33 @@ type Totais = {
 
 const TODOS = 'todos';
 
+/** Filtro guardado na URL (local, de, até): recarregar ou mandar o link mantém o recorte. */
+function daUrl(chave: string): string | null {
+  if (typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get(chave);
+}
+
 function CompraVendaIndex({ locais, periodo, moeda }: Props) {
-  const [local, setLocal] = useState('');
-  const [inicio, setInicio] = useState(periodo.inicio);
-  const [fim, setFim] = useState(periodo.fim);
+  const [local, setLocal] = useState(() => daUrl('location_id') ?? '');
+  const [inicio, setInicio] = useState(() => daUrl('start_date') ?? periodo.inicio);
+  const [fim, setFim] = useState(() => daUrl('end_date') ?? periodo.fim);
+  const [tentativa, setTentativa] = useState(0);
   const [dados, setDados] = useState<Totais | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   // null do SUM (período sem movimento) vira 0, como o __currency_trans_from_en da Blade.
   const dinheiro = (v: Num | undefined) =>
     dados === null ? '…' : `${moeda.simbolo} ${formatDecimalPtBR(Number(v ?? 0), moeda.casas)}`;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('tela', 'nova');
+    url.searchParams.set('location_id', local);
+    url.searchParams.set('start_date', inicio);
+    url.searchParams.set('end_date', fim);
+    window.history.replaceState(window.history.state, '', url);
+  }, [local, inicio, fim]);
 
   useEffect(() => {
     let vivo = true;
@@ -55,7 +75,7 @@ function CompraVendaIndex({ locais, periodo, moeda }: Props) {
       .then(d => { if (vivo) setDados(d); })
       .catch(() => { if (vivo) setErro('Não foi possível carregar os totais.'); });
     return () => { vivo = false; };
-  }, [local, inicio, fim]);
+  }, [local, inicio, fim, tentativa]);
 
   const painel = (titulo: string, linhas: [string, Num | undefined, string][]) => (
     <section className="overflow-hidden rounded-lg border bg-card" aria-label={titulo}>
@@ -64,7 +84,7 @@ function CompraVendaIndex({ locais, periodo, moeda }: Props) {
         {linhas.map(([rotulo, valor, id]) => (
           <Inline key={id} align="baseline" justify="between" gap={3} className="border-b px-4 py-2 last:border-b-0">
             <dt className="text-sm text-muted-foreground">{rotulo}</dt>
-            <dd className="font-mono tabular-nums" data-testid={id}>{dinheiro(valor)}</dd>
+            <dd className="font-mono tabular-nums" data-testid={id}>{dados === null && !erro ? <Skeleton className="h-4 w-24" aria-hidden="true" /> : dinheiro(valor)}</dd>
           </Inline>
         ))}
       </dl>
@@ -78,7 +98,9 @@ function CompraVendaIndex({ locais, periodo, moeda }: Props) {
     return (
       <Stack gap={1} className="rounded-lg border bg-muted px-4 py-3">
         <span className="text-xs uppercase tracking-wider text-muted-foreground">{rotulo}</span>
-        <span className={`font-mono text-2xl font-semibold tabular-nums ${tom}`} data-testid={id}>{dinheiro(valor)}</span>
+        {dados === null && !erro
+          ? <Skeleton className="h-8 w-36" aria-hidden="true" />
+          : <span className={`font-mono text-2xl font-semibold tabular-nums ${tom}`} data-testid={id}>{dinheiro(valor)}</span>}
       </Stack>
     );
   };
@@ -104,7 +126,15 @@ function CompraVendaIndex({ locais, periodo, moeda }: Props) {
         </Inline>
 
         <div aria-live="polite" className="sr-only">{dados === null && !erro ? 'Carregando totais' : ''}</div>
-        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+        {erro && (
+          <Alert variant="destructive" data-contract="erro-consulta">
+            <AlertTitle>{erro}</AlertTitle>
+            <AlertDescription>
+              <p>Confira a conexão e tente de novo; o filtro escolhido continua valendo.</p>
+              <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => setTentativa(t => t + 1)}>Tentar de novo</Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
         <Grid data-contract="resumo" fit="md" gap={3}>
           {painel('Compras', [

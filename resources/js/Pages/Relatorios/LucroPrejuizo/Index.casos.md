@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela diz se o negócio deu lucro; número diferente da Blade, ou movimento de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Lucro e prejuízo
@@ -36,6 +36,14 @@ last_run: "2026-12-04"
 ## UC-RLP-03 · Estoque pelo preço de venda só com a permissão do relatório de lucro · `must` `[T0]`
 - **Aceite:** Dado usuário com `profit_loss_report.view` · Quando pede `/reports/get-stock-by-sell-price` · Então 200 com
   o estoque inicial e final · Dado usuário só com `stock_report.view`, ou sem nenhuma das duas · Então 403.
+- **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
+
+## UC-RLP-04 · Blocos com título visível e prejuízo dito em palavra · `should`
+- **Aceite:** Dado a tela · Então os dois blocos (saídas e estoque inicial · entradas e estoque final) têm título visível · Dado lucro líquido negativo · Então ele aparece em vermelho e com a palavra "prejuízo no período" (não só a cor).
+- **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RLP-04`.
 - **Status: 🧪**
 
 ## Backlog

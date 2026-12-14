@@ -35,3 +35,12 @@ export function ajustarIntervalo(inicio: string, fim: string, mudou: 'inicio' | 
   if (inicio && fim && inicio > fim) return mudou === 'inicio' ? { inicio, fim: inicio } : { inicio: fim, fim };
   return { inicio, fim };
 }
+
+/**
+ * Data completa e plausível ('AAAA-MM-DD' com ano ≥ 1900). Digitando o ano no campo nativo, o navegador
+ * emite datas parciais válidas (0002-…, 0020-…, 0202-…) a cada tecla: sem esta guarda, cada uma virava
+ * uma consulta ao servidor. O calendário do navegador sempre entrega a data completa.
+ */
+export function dataCompleta(valor: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(valor) && Number(valor.slice(0, 4)) >= 1900;
+}

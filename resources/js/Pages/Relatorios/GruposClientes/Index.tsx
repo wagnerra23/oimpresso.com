@@ -11,6 +11,8 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { customer_group_id: string; location_id: string; start_date: string; end_date: string };
@@ -25,6 +27,7 @@ type Props = {
 const TODOS = 'todos';
 
 function GruposClientesIndex({ linhas, filtros, grupos, locais, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
 
   const filtrar = (mudanca: Partial<Filtros>) =>
@@ -58,7 +61,9 @@ function GruposClientesIndex({ linhas, filtros, grupos, locais, moeda }: Props) 
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => filtrar({ start_date, end_date })} />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-hidden rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-hidden rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Total vendido por grupo de clientes no período</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -69,7 +74,7 @@ function GruposClientesIndex({ linhas, filtros, grupos, locais, moeda }: Props) 
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={2} className="px-4 py-6 text-center text-muted-foreground">Nenhuma venda no período.</td></tr>
+                <LinhaVazia colSpan={2} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.grupo ?? 'sem-grupo'}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.grupo || 'Sem grupo'}</td>

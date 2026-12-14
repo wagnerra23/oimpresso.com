@@ -11,6 +11,8 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
 type Faixa = { valor: string; nome: string };
@@ -35,6 +37,7 @@ type Props = {
 const TODOS = 'todos';
 
 function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias, marcas, unidades, faixas }: Props) {
+  const consulta = useCarregando();
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
 
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
@@ -80,7 +83,9 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
           </CampoFiltro>
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Validade de estoque, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -96,7 +101,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">Nenhum lote com saldo.</td></tr>
+                <LinhaVazia colSpan={7} texto="Nenhum lote com saldo." dica="Tire algum filtro ou escolha outra faixa de validade." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.lote}-${l.validade}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.produto}</td>

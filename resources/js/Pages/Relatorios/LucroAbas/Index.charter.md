@@ -14,7 +14,7 @@ mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/relatorios-page.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Relatorios/LucroAbas]
-  divergence_from_blueprint: "seletor de aba em vez de abas na página de lucro (hub D2 pendente)"
+  divergence_from_blueprint: "abas na página como barra de abas (SubNav) desde a onda F 2026-12-14; hub D2 pendente"
 related_runbook: memory/requisitos/Relatorios/RUNBOOK-lucro-abas.md
 ---
 
