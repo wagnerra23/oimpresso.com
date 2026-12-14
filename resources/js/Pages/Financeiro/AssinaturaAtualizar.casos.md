@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-08-17"
+last_run: "2026-12-12"
 ---
 
 # Casos de uso — /financeiro/assinatura/atualizar
@@ -20,9 +20,9 @@ Charter em **draft** (FIN-004 / US-FIN-063). Tela que mexe em **cobrança de cli
 Status: 🧪 (`AssinaturaAtualizarGuardTest`)
 Quando o operador abre a tela · Então lista as assinaturas ativas do business (status, valor atual, ciclo, forma, próximo vencimento) e o formulário só aparece após selecionar uma.
 
-## [BACKLOG] Preview do impacto antes de salvar
-Status: ⬜ sem prova — AssinaturaAtualizarGuardTest tem só 2 testes (A1 render, A2 guest) — não há prova do preview de diff. Vira `UC-ASS-02` quando existir teste citando o id (G-2).
-Quando altera valor/ciclo/forma · Então vê o diff campo a campo antes de confirmar; nada é enviado por mudança de campo.
+## UC-ASS-02 — Preview do impacto e confirmação antes de salvar
+Status: 🧪 (`tests/js/financeiro-usabilidade-onda2.test.tsx`)
+Quando altera valor/ciclo/forma · Então vê o diff campo a campo (com rótulos legíveis) antes de confirmar; nada é enviado por mudança de campo, e o `PATCH` só sai depois de "Confirmar alteração" no diálogo.
 
 ## UC-ASS-03 — Sem mudança real, nada é gravado
 Status: 🧪 (`AssinaturaPermissaoPatchContratoTest`)
@@ -50,3 +50,4 @@ Sem a permissão, 403 e nada muda. Com ela, grava valor e forma. Assinatura de o
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
+- 2026-12-12 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: rótulos legíveis de ciclo/forma, data pt-BR, erro por campo, foco no formulário ao selecionar e confirmação no AlertDialog antes do PATCH. O payload do PATCH não mudou; UC-ASS-02 sai do backlog com prova em `tests/js/financeiro-usabilidade-onda2.test.tsx`.

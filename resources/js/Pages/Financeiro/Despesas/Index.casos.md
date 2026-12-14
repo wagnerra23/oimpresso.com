@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-12"
 ---
 
 # Casos de Uso & Aceite — Financeiro/Despesas/Index
@@ -86,3 +86,4 @@ last_run: "2026-12-09"
   para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+- 2026-12-12 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: "Limpar filtros", vazio que explica o filtro, erro de exclusão anunciado como alerta e diálogo de excluir com estado e `variant=destructive` do DS. A soma do rodapé (D-DESP-TOTAL) não foi tocada.

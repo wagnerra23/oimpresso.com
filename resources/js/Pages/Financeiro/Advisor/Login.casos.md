@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-08-17"
+last_run: "2026-12-12"
 ---
 
 # Casos de uso — /advisor/login
@@ -41,3 +41,4 @@ Status: 🧪 (`Advisor/AdvisorRotasContratoTest`)
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
+- 2026-12-12 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: mostrar/esconder senha, aviso de Caps Lock, erro ligado ao campo (`aria-describedby` + `role=alert`) e dica de senha esquecida apontando para o cliente (sem rota de reset, Non-Goal mantido). POST e campos iguais.
