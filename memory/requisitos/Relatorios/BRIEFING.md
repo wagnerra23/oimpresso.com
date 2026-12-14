@@ -37,4 +37,16 @@ abas à vista; as três leituras de vendas por produto se ligam por uma barra qu
 `resources/js/Pages/Relatorios/_shared/` (`useCarregando`, `EstadoDaConsulta`, `VariantesVendas`); teste em
 `tests/js/relatorios-usabilidade-onda-f.test.tsx`.
 
+**Itens de servidor da onda F (onda F-backend, 2026-12-14 — PR draft, valor espera o [W]):** Pagamentos de venda e de
+compra ganharam o **total do período** acima da tabela (prop deferida: a mesma consulta somada em todas as páginas; o
+rodapé "Total desta página" não mudou), o número da venda/compra como link (`/sells/{id}`, `/purchases/{id}`), ordem por
+coluna no servidor (whitelist `pago_em`/`valor`) e **Exportar CSV** (mesma URL com `formato=csv`, mesmos filtros e
+permissão, `;` e UTF-8 com BOM, valor como a tela). Estoque: busca por nome ou SKU (`q`) e ordem por SKU/produto, no
+servidor. Despesas, Grupos de clientes e Mesas: **participação** de cada linha no total do período (Mesas com o total do
+período deferido, porque pagina). Validade: dias até vencer contados no servidor no fuso do negócio, com selo "vencido há
+N dias" / "vence hoje" / "vence em N dias". Caixa: a linha abre o detalhe do caixa (`/cash-register/{id}`) em outra aba,
+só com `view_cash_register`. Peças em `app/Http/Controllers/Relatorios/ApoioDaTelaNova.php` (ordem, CSV, participação) e
+`resources/js/Pages/Relatorios/_shared/Relatorios*.tsx`; testes nos `*ReportPageTest.php` de cada tela (UCs novos) e em
+`tests/js/relatorios-onda-f-backend.test.tsx`.
+
 **Falta:** o hub com os grupos e os demais relatórios; a F5 (Blade sai) de cada um é decisão [W].

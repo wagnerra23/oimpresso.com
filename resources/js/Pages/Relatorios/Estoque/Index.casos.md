@@ -46,6 +46,16 @@ last_run: "2026-12-14"
   pela venda e lucro potencial (84 · 140 · 56) · Dado usuário sem a permissão · Então as três colunas vêm vazias.
 - **Status: 🧪**
 
+> Onda F-backend (2026-12-14): consulta e prop mudaram só onde está dito abaixo; nenhuma fórmula de valor existente mudou.
+
+## UC-RES-07 · Busca por nome ou SKU no servidor · `should` `[T0]`
+- **Aceite:** Dado produtos com o termo no nome ou no SKU · Quando busco · Então vêm só os do meu negócio que casam, em todas as páginas, e a paginação conta só o resultado · E `%`/`_` na busca são texto.
+- **Status: 🧪**
+
+## UC-RES-08 · Ordem por SKU ou por produto · `should`
+- **Aceite:** Dado produtos com SKU e nome em ordens opostas · Quando ordeno por produto ou por SKU decrescente · Então a tabela segue a ordem pedida · E coluna fora da whitelist volta para SKU crescente.
+- **Status: 🧪**
+
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 

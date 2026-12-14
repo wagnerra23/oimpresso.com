@@ -40,6 +40,12 @@ last_run: "2026-12-14"
   `stock_report.view` · Então 403 na tela nova e na Blade.
 - **Status: 🧪**
 
+> Onda F-backend (2026-12-14): consulta e prop mudaram só onde está dito abaixo; nenhuma fórmula de valor existente mudou.
+
+## UC-RVL-05 · Vencido e vence em N dias · `should`
+- **Aceite:** Dado lotes que venceram há 3 dias, vencem hoje, em 10 e em 60 dias · Quando abro a tela nova · Então cada linha traz os dias até vencer contados no servidor no fuso do negócio (-3, 0, 10, 60) · E a tela mostra o selo "vencido há 3 dias", "vence hoje" e "vence em 10 dias" (o de 60 fica sem selo).
+- **Status: 🧪**
+
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
