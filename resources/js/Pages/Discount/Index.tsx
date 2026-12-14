@@ -396,6 +396,7 @@ export default function DiscountIndex({ descontos, opcoes: op, formatoData, perm
                 endpoint="/discount"
                 caption="Descontos"
                 showSearch={false}
+                density="lista"
                 rowKey={(d) => d.id}
                 rowState={(d) => (d.ativo ? undefined : 'archived')}
               />

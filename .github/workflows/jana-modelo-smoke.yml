@@ -1,7 +1,8 @@
 name: Jana — modelo em produção (smoke só leitura)
 
 # Pedido [W] 2026-12-14: depois do deploy da troca para gpt-6-luna (#12399, 67741eae),
-# testar a Jana em produção sem mudar dados. Roda `php scripts/deploy/jana-modelo-smoke.php`
+# testar a Jana em produção sem mudar dados. Reteste 2026-12-14 20:40: gpt-6-luna liberado
+# no projeto da OpenAI depois do 403 model_not_found do 1º run. Roda `php scripts/deploy/jana-modelo-smoke.php`
 # no Hostinger: lista as linhas do .env cujo NOME fixa modelo (nome de modelo não é segredo;
 # chave e token não saem), a config resolvida e uma chamada de chat e uma de sugestão pelo
 # laravel/ai, o mesmo caminho do adapter canônico da Jana. Não grava no banco.
