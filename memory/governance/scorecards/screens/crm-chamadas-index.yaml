@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Chamadas/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Chamadas/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Registro de chamadas com DataTable, busca, filtros e exclusão em massa por seleção. Gaps sem backend."
+dimensoes: { density: 80, discoverability: 76, speed_to_task: 78, error_recovery: 70, cognitive_load: 80, aesthetic_usability: 76, affordance: 78, brand_confidence: 74, mobile_fit: 72, a11y_wcag: 78, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 76, microcopy: 84, internal_consistency: 72, preflight_conformance: 82 }
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "GitHub (exclusão em massa com diálogo do produto)"
+    fix: "Exclusão em massa usa window.confirm do navegador. AlertDialog do DS com a quantidade e aviso de sucesso."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Internal-consistency"
+    best_of_class: "Shopify Polaris (um molde de lista no módulo inteiro)"
+    fix: "Card cru e botões de densidade, diferente de Leads. Migrar para CrmFiltros, CrmCartao e Segmented."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information-hierarchy"
+    best_of_class: "Aircall (duração e tipo em destaque, início e fim juntos)"
+    fix: "Início, término e duração ocupam três colunas. Uma coluna Quando com a duração ao lado."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

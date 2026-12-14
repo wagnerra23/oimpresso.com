@@ -46,13 +46,24 @@ abertos e `ListAgents` (ninguém já no módulo — §5 2026-09-30 e 2026-10-05)
 3. Consertos reais: ação visível com rótulo claro, atalhos, estado vazio útil, erro acionável, foco/aria/contraste,
    densidade, filtros encontráveis, menos cliques. Componentes de `@/Components/ui` e tokens do DS; `node scripts/design/ds-guard.mjs <arquivos>`.
 4. **Proibido:** cálculo de valor/estoque/imposto, contrato de dado/endpoint, biz=4, remover teste ou caso, texto em inglês.
-5. Antes do push (são os três required que derrubaram as levas de 2026-12-07):
-   `node scripts/governance/module-surface.mjs <Mod> --write` (SUPERFICIE.md) · primitivos de layout canônicos e
-   `PageHeader` canônico (skill `pageheader-canon`) sem subir baseline · UC novo com teste citando o UC no título do `it()`.
+5. Antes do push — os required que derrubaram PRs de usabilidade (levas de 2026-12-07 e onda 1 de 2026-12-12):
+   - `node scripts/governance/module-surface.mjs <Mod> --write` (SUPERFICIE.md);
+   - primitivos de layout canônicos e `PageHeader` canônico (skill `pageheader-canon`), sem subir baseline;
+   - `npx eslint <cada .tsx tocado>` sem issue novo — nunca `lint:baseline:write` (ESLint · ratchet, #12322);
+   - `.casos.md` de toda tela tocada revalidado com `last_run` do dia, Status honesto — senão `stale:` (Casos-coverage, #12322);
+     UC novo com teste citando o UC no título do `it()`; conferir com `node scripts/casos-coverage-guard.mjs --report`;
+   - texto literal exigido pelo `*.contract.json` da tela fica igual (pode acrescentar, não trocar) — nunca editar o contrato (Contratos de tela, #12323);
+   - nenhum exemplo com dígitos de CPF/CNPJ em scorecard ou caso, nem como máscara (PII scan, #12321).
 6. Re-gradear cada tela tocada com nota honesta do código **entregue**: `baseline_anterior` = nota antiga, cada ponto ganho
    cita o conserto. Tela que só passa do alvo migrando Blade: dizer e não forçar.
 7. **Um PR só** por agente, PT-BR conventional, trailers da sessão. `gh pr checks` verde antes de reportar.
 8. Reporte em ≤10 linhas: notas antes→depois por tela, PR, e o que não deu (com o motivo).
+
+## Tetos conhecidos (medidos na onda 1, 2026-12-12)
+
+- **`brand_confidence` fica em 70 até o gate visual do [W]** (charter `draft → live`): só código não leva tela a 98; o teto prático é ~97 e as últimas casas dependem da aprovação visual dele, tela a tela.
+- **Gap que pede controller/rota/prop** (`Inertia::defer`, busca nova, KPI que o backend não calcula, DELETE via GET) não entra em PR de usabilidade: vira lista de backend no relatório da onda, com Pest no CT 100.
+- **Tela que muda saldo ou quantidade** (ex.: Fisio/Pacientes/Pacote baixa sessão do pacote) vai para `JANELA` mesmo fora dos módulos Tier 0 do script.
 
 ## Cadência e economia
 

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Contracts\Atendimento\AvisaUsuarioWhatsapp;
-use App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario;
 use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -35,9 +34,11 @@ uses(Tests\TestCase::class);
  *
  * Duas empresas (1 e 2, nunca a 4). Donos: usuário 7 na empresa 1 e 8 na empresa 2 (dublê de
  * DonoDaEmpresa: a lane sqlite não tem as tabelas de papéis). Era-sqlite: tabelas sintéticas.
- * Casos em Resources/js/Pages/Forja/Motor/Celular.casos.md (UC-MOTOR-150..159).
+ * Casos em Resources/js/Pages/Forja/Motor/Celular.casos.md (UC-MOTOR-150..159; onda B, desfazer
+ * pelo celular: UC-MOTOR-220..222).
  *
  * @covers-us US-FORJA-013
+ * @covers-us US-FORJA-014
  */
 function celMotorMigrations(): array
 {
@@ -49,6 +50,8 @@ function celMotorMigrations(): array
         require $dir.'2026_12_12_300000_motor_fase3_execucao.php',
         require $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php',
         require $dir.'2026_12_12_510000_motor_fase4_aviso_dono_celular.php',
+        require $dir.'2026_12_12_600000_motor_avisos_whatsapp_do_dono.php',
+        require $dir.'2026_12_13_100000_forja_motor_desfazer_aprovacao.php',
     ];
 }
 
@@ -72,6 +75,7 @@ function celMotorMontar(): void
         $t->increments('id');
         $t->string('name');
         $t->unsignedInteger('owner_id')->nullable();
+        $t->string('time_zone')->nullable();
     });
     Schema::create('contacts', function ($t) {
         $t->increments('id');
@@ -192,9 +196,10 @@ function celMotorCartao(int $biz, Tarefa $t): array
     return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(ExecutorDeAcoes::class)->acao('cobrar_cliente')->preparar($biz, $t));
 }
 
+/** O aviso do dia virou o resumo da manhã na hora do dono (US-FORJA-014). */
 function celMotorAvisar(int $biz, string $quando): array
 {
-    return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(AvisoAoDonoNoCelular::class)->avisar($biz, CarbonImmutable::parse($quando, 'America/Sao_Paulo')));
+    return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(AvisoAoDonoNoCelular::class)->resumoDaManha($biz, CarbonImmutable::parse($quando, 'America/Sao_Paulo')));
 }
 
 function celMotorCanal(): object
@@ -217,7 +222,7 @@ beforeEach(function () {
         $this->markTestSkipped('era-sqlite: tabelas sintéticas só no sqlite :memory:');
     }
     // Segunda-feira, 10h em Brasília: dentro do horário comercial.
-    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC')->setTimezone((string) config('app.timezone')));
     config([
         'projectmgmt.motor.envio_cliente'       => true,
         'projectmgmt.motor.envio_cliente_acoes' => ['cobrar_cliente', 'lembrar_antes_vencimento'],
@@ -369,7 +374,7 @@ it('UC-MOTOR-155 · o aviso não sai com a chave do sistema ou a da empresa desl
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
     celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
 
-    // Padrão: as duas desligadas.
+    // Chave geral desligada (aqui no beforeEach; no config ela vem ligada, só para emergência).
     expect(celMotorAvisar(1, '2026-12-14 10:00')['status'])->toBe('desligado_sistema');
     Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true]);
     expect(celMotorAvisar(1, '2026-12-14 10:00')['status'])->toBe('desligado_sistema');
@@ -387,9 +392,10 @@ it('UC-MOTOR-155 · o aviso não sai com a chave do sistema ou a da empresa desl
     expect(collect($canal->chamadas)->pluck('business_id')->unique()->all())->not->toContain(1);
 });
 
-it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pendência, e o link vai só para o canal', function () {
-    config(['projectmgmt.motor.aviso_dono_celular' => true]);
-    Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true]);
+it('UC-MOTOR-156 · aviso só na hora do dono, uma vez por dia, só com pendência, e o link vai só para o canal', function () {
+    // Desde a US-FORJA-014 é o resumo da manhã: na hora escolhida pelo dono (aqui 10:00), até 3 h depois.
+    config(['projectmgmt.motor.aviso_dono_celular' => true, 'projectmgmt.motor.aviso_dono_horario' => ['dias' => [1, 2, 3, 4, 5], 'de' => '09:00', 'ate' => '22:00']]);
+    Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true, 'hora_resumo' => '10:00']);
     $canal = celMotorCanal();
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
 
@@ -399,9 +405,9 @@ it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pe
     celMotorTarefa(1, 12, [], ['acao_tipo' => 'repor_estoque', 'acao_chave' => 'repor_estoque:teste', 'chave' => 'produto:1', 'rs_em_jogo' => 900.0]);
     celMotorTarefa(1, 10, [1 => 3000.0], ['grupo' => Tarefa::GRUPO_CONTROLE, 'chave' => 'cliente:controle']);
 
-    expect(celMotorAvisar(1, '2026-12-19 10:00')['status'])->toBe('fora_do_horario')  // sábado
-        ->and(celMotorAvisar(1, '2026-12-14 07:59')['status'])->toBe('fora_do_horario')
-        ->and(celMotorAvisar(1, '2026-12-14 18:00')['status'])->toBe('fora_do_horario')
+    expect(celMotorAvisar(1, '2026-12-19 10:00')['status'])->toBe('fora_do_horario')  // sábado, fora dos dias
+        ->and(celMotorAvisar(1, '2026-12-14 09:59')['status'])->toBe('fora_do_horario')
+        ->and(celMotorAvisar(1, '2026-12-14 13:00')['status'])->toBe('fora_do_horario')  // passou a janela de 3 h
         ->and($canal->chamadas)->toBe([]);
 
     $r = celMotorAvisar(1, '2026-12-14 10:00');
@@ -410,7 +416,7 @@ it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pe
     $chamada = $canal->chamadas[0];
     expect($chamada['business_id'])->toBe(1)
         ->and($chamada['user_id'])->toBe(7)
-        ->and($chamada['texto'])->toStartWith('Você tem 2 cobranças para aprovar hoje, total R$ 3.700,00, e mais 1 decisão: ')
+        ->and($chamada['texto'])->toContain('Você tem 2 cobranças para aprovar hoje, total R$ 3.700,00, e mais 1 decisão.')
         ->and($chamada['texto'])->toContain('/forja/motor/celular/entrar/1/7')->toContain('signature=')
         ->and($chamada['gravado'])->not->toContain('signature=')->toContain(AvisoAoDonoNoCelular::MARCA_LINK);
 
@@ -419,7 +425,7 @@ it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pe
     $this->get($m[0])->assertRedirect(route('forja.motor.celular'));
 
     // Uma vez por dia, mesmo rodando de novo.
-    expect(celMotorAvisar(1, '2026-12-14 15:00')['status'])->toBe('ja_avisado')
+    expect(celMotorAvisar(1, '2026-12-14 11:00')['status'])->toBe('ja_avisado')
         ->and($canal->chamadas)->toHaveCount(1);
     $linha = DB::table('forja_motor_avisos_dono')->where('business_id', 1)->first();
     expect($linha->resultado)->toBe('enviado')->and((int) $linha->user_id)->toBe(7);
@@ -430,9 +436,11 @@ it('UC-MOTOR-156 · aviso só em horário comercial, uma vez por dia, só com pe
 
 it('UC-MOTOR-157 · sem canal de WhatsApp para usuário, o padrão só registra no log, sem o link', function () {
     config(['projectmgmt.motor.aviso_dono_celular' => true]);
-    Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true]);
+    Politica::query()->updateOrCreate(['business_id' => 1], ['ligado' => true, 'resumo_whatsapp' => true, 'hora_resumo' => '10:00']);
     celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
-    expect(app(AvisaUsuarioWhatsapp::class))->toBeInstanceOf(SoRegistraAvisoAoUsuario::class);
+    // Sem o módulo Whatsapp ninguém implementa o contrato (com ele, é o AvisoAoDonoPeloNotificador).
+    app()->offsetUnset(AvisaUsuarioWhatsapp::class);
+    expect(app()->bound(AvisaUsuarioWhatsapp::class))->toBeFalse();
     Log::spy();
 
     $r = celMotorAvisar(1, '2026-12-14 10:00');
@@ -510,10 +518,10 @@ it('UC-MOTOR-159 · recusar pelo celular pede motivo e guarda a origem; rotas e 
         expect(Route::has($nome))->toBeTrue("rota {$nome} sumiu");
         expect(Route::getRoutes()->getByName($nome)->gatherMiddleware())->not->toContain('auth');
     }
-    // Padrão desligado, e o agendamento existe no Kernel, de hora em hora, em dia útil.
+    // Chave geral ligada (só emergência; quem decide é a empresa, US-FORJA-014) e o agendamento no Kernel.
     $cfg = require base_path('Modules/Forja/Config/config.php');
-    expect($cfg['motor']['aviso_dono_celular'])->toBeFalse()
-        ->and($cfg['motor']['aviso_dono_horario'])->toBe(['dias' => [1, 2, 3, 4, 5], 'de' => '08:00', 'ate' => '18:00']);
+    expect($cfg['motor']['aviso_dono_celular'])->toBeTrue()
+        ->and($cfg['motor']['aviso_dono_horario'])->toBe(['dias' => [1, 2, 3, 4, 5, 6, 7], 'de' => '09:00', 'ate' => '22:00']);
     $kernel = (string) file_get_contents(base_path('app/Console/Kernel.php'));
     expect($kernel)->toContain("command('forja:motor:aviso-celular --business=all')")
         ->and($kernel)->toContain("name('forja-motor-aviso-celular')");
@@ -523,5 +531,149 @@ it('UC-MOTOR-159 · recusar pelo celular pede motivo e guarda a origem; rotas e 
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function avisoCelular\(.*?\n    \}/s', $src, $m))->toBe(1);
     expect($m[0])->toContain('$this->empresaDoDono($request)')
-        ->and($m[0])->toContain("updateOrCreate(['business_id' => \$businessId], ['resumo_whatsapp' => \$ligado])");
+        ->and($m[0])->toContain("\$campos = ['resumo_whatsapp' => \$ligado]")
+        ->and($m[0])->toContain("updateOrCreate(['business_id' => \$businessId], \$campos)");
+});
+
+// ── Onda B: desfazer pelo celular ───────────────────────────────────────────────
+
+/** Aprova pelo celular (link da empresa 1 já aberto), com o hash do texto visto. */
+function celMotorAprovar($t, Tarefa $tarefa): void
+{
+    $t->post('/forja/motor/celular/'.$tarefa->id.'/decidir', ['decisao' => 'aprovar', 'preparado_hash' => celMotorCartao(1, $tarefa)['hash']])
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasNoErrors();
+}
+
+it('UC-MOTOR-220 · aprovar no celular abre a janela e a tela traz o que dá para desfazer, só da própria empresa', function () {
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $ana = celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
+    $carla = celMotorTarefa(1, 12, [5 => 200.0]);
+    $daOutra = celMotorTarefa(2, 20, [3 => 7000.0]);
+    // A empresa 2 também aprovou agora: a janela dela não aparece para a empresa 1.
+    $hashOutra = celMotorCartao(2, $daOutra)['hash'];
+    app(ContextoEmpresa::class)->comEmpresa(2, fn () => app(DecisaoDoDono::class)->decidir(2, (int) $daOutra->id, 'aprovar', 8, null, $hashOutra));
+    expect($daOutra->refresh()->desfazer_ate)->not->toBeNull();
+
+    $this->get(celMotorLink())->assertRedirect();
+    expect(celMotorInertia($this, '/forja/motor/celular')->json('props.desfazer'))->toBe([]);
+
+    celMotorAprovar($this, $ana);
+    $ate = Carbon::now()->addMinutes(5);
+    expect($ana->refresh()->desfazer_ate?->equalTo($ate))->toBeTrue();
+
+    $r = celMotorInertia($this, '/forja/motor/celular')->assertOk();
+    expect($r->json('props.desfazer'))->toBe([[
+        'lote'    => null,
+        'ate'     => $ana->desfazer_ate->toIso8601String(),
+        'tarefas' => [['id' => (int) $ana->id, 'titulo' => 'Cobrar cliente 10', 'cliente' => 'Cliente 10']],
+    ]])->and(array_column($r->json('props.cartoes'), 'id'))->toBe([(int) $carla->id]);
+
+    // Lote pelo celular: um grupo só, com o mesmo lote nas tarefas, e a frase diz que dá para desfazer.
+    $this->post('/forja/motor/celular/lote', ['itens' => [['tarefa' => $carla->id, 'preparado_hash' => celMotorCartao(1, $carla)['hash']]]])
+        ->assertSessionHasNoErrors();
+    $lote = (string) $carla->refresh()->lote_id;
+    expect($lote)->not->toBe('');
+    $grupos = celMotorInertia($this, '/forja/motor/celular')->json('props.desfazer');
+    expect($grupos)->toHaveCount(2)
+        ->and(collect($grupos)->firstWhere('lote', $lote)['tarefas'])->toBe([['id' => (int) $carla->id, 'titulo' => 'Cobrar cliente 12', 'cliente' => 'Cliente 12']])
+        ->and(collect($grupos)->pluck('tarefas.*.id')->flatten()->all())->not->toContain((int) $daOutra->id);
+
+    // A empresa 2 vê só a dela, pelo link dela.
+    $this->get(celMotorLink(2, 8))->assertRedirect();
+    expect(collect(celMotorInertia($this, '/forja/motor/celular')->json('props.desfazer'))->pluck('tarefas.*.id')->flatten()->all())
+        ->toBe([(int) $daOutra->id]);
+
+    // Passado o tempo, a janela sai das props (a ação segue na rodada de sempre).
+    Carbon::setTestNow(now()->addMinutes(6));
+    expect(celMotorInertia($this, '/forja/motor/celular')->json('props.desfazer'))->toBe([]);
+});
+
+it('UC-MOTOR-221 · desfazer pelo celular devolve o cartão para decidir na mesma tela, sozinho ou o lote', function () {
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $ana = celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
+    $carla = celMotorTarefa(1, 12, [5 => 200.0]);
+    $ana2 = celMotorTarefa(1, 10, [1 => 3000.0], ['chave' => 'cliente:10b', 'pontuacao' => 10.0]);
+    $this->get(celMotorLink())->assertRedirect();
+
+    celMotorAprovar($this, $ana);
+    $recibo = (int) $ana->refresh()->aprovacao_id;
+    $this->post('/forja/motor/celular/'.$ana->id.'/desfazer')
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', ['success' => 1, 'msg' => 'Desfeito. O cartão voltou para você decidir; nada saiu.']);
+
+    expect($ana->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and($ana->desfazer_ate)->toBeNull()
+        ->and($ana->aprovacao_id)->toBeNull()
+        ->and($ana->explicacao['desfeitas'][0]['origem'])->toBe(DecisaoDoDono::ORIGEM_CELULAR)
+        ->and((int) $ana->explicacao['desfeitas'][0]['por'])->toBe(7)
+        ->and(DB::table('jana_acao_aprovacoes')->where('id', $recibo)->value('status'))->toBe(DecisaoDoDono::RECIBO_DESFEITO);
+    $r = celMotorInertia($this, '/forja/motor/celular');
+    expect($r->json('props.desfazer'))->toBe([])
+        ->and(array_column($r->json('props.cartoes'), 'id'))->toContain((int) $ana->id);
+
+    // Lote de dois: "Desfazer o lote" devolve os dois.
+    $this->post('/forja/motor/celular/lote', ['itens' => [
+        ['tarefa' => $carla->id, 'preparado_hash' => celMotorCartao(1, $carla)['hash']],
+        ['tarefa' => $ana2->id, 'preparado_hash' => celMotorCartao(1, $ana2)['hash']],
+    ]])->assertSessionHasNoErrors();
+    $lote = (string) $carla->refresh()->lote_id;
+    expect($ana2->refresh()->lote_id)->toBe($lote);
+
+    $this->post('/forja/motor/celular/lote/'.$lote.'/desfazer')
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', ['success' => 1, 'msg' => 'Desfeito: 2 cartões voltaram para você decidir. Nada saiu.']);
+    expect($carla->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and($ana2->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and($carla->explicacao['desfeitas'][0]['lote_id'])->toBe($lote)
+        ->and($carla->explicacao['desfeitas'][0]['origem'])->toBe(DecisaoDoDono::ORIGEM_CELULAR);
+    expect(array_column(celMotorInertia($this, '/forja/motor/celular')->json('props.cartoes'), 'id'))
+        ->toContain((int) $carla->id)->toContain((int) $ana2->id);
+});
+
+it('UC-MOTOR-222 · desfazer pelo celular fora da janela, já feita ou de outra empresa é recusado em português claro', function () {
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $ana = celMotorTarefa(1, 10, [1 => 3000.0, 2 => 500.0]);
+    $carla = celMotorTarefa(1, 12, [5 => 200.0]);
+    $daOutra = celMotorTarefa(2, 20, [3 => 7000.0]);
+    $hashOutra = celMotorCartao(2, $daOutra)['hash'];
+    $loteOutra = app(ContextoEmpresa::class)->comEmpresa(2, fn () => app(DecisaoDoDono::class)->aprovarLote(2, [['tarefa' => $daOutra->id, 'preparado_hash' => $hashOutra]], 8))['lote'];
+
+    // Sem o link (nem login): 403, nada volta.
+    $this->post('/forja/motor/celular/'.$daOutra->id.'/desfazer')->assertForbidden();
+    $this->post('/forja/motor/celular/lote/'.$loteOutra.'/desfazer')->assertForbidden();
+
+    $this->get(celMotorLink())->assertRedirect();
+    celMotorAprovar($this, $ana);
+    celMotorAprovar($this, $carla);
+
+    // Tarefa ou lote de outra empresa: 404 e "não achei"; a aprovação da empresa 2 fica.
+    $this->post('/forja/motor/celular/'.$daOutra->id.'/desfazer')->assertNotFound();
+    $this->post('/forja/motor/celular/lote/'.$loteOutra.'/desfazer')
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasErrors(['desfazer' => 'Não achei esse lote para desfazer.']);
+    expect($daOutra->refresh()->status)->toBe(Tarefa::APROVADA);
+
+    // Já feita: recusa com o motivo, no cartão certo.
+    DB::table('forja_motor_tarefas')->where('id', $carla->id)->update(['executada_em' => now()]);
+    $this->post('/forja/motor/celular/'.$carla->id.'/desfazer')
+        ->assertSessionHasErrors(['desfazer' => 'Esta ação já foi feita: não dá mais para desfazer.', 'tarefa' => (string) $carla->id]);
+    expect($carla->refresh()->status)->toBe(Tarefa::APROVADA);
+
+    // Tempo acabou: recusa, e a ação segue aprovada para a próxima rodada.
+    Carbon::setTestNow(now()->addMinutes(5)->addSecond());
+    $this->post('/forja/motor/celular/'.$ana->id.'/desfazer')
+        ->assertRedirect(route('forja.motor.celular'))
+        ->assertSessionHasErrors(['desfazer' => 'O tempo para desfazer acabou. A ação segue na próxima rodada.']);
+    expect($ana->refresh()->status)->toBe(Tarefa::APROVADA)
+        ->and($ana->aprovacao_id)->not->toBeNull();
+
+    // Rotas do celular, sem o login do sistema, com o lote só em formato de UUID.
+    foreach (['forja.motor.celular.desfazer', 'forja.motor.celular.lote.desfazer'] as $nome) {
+        expect(Route::has($nome))->toBeTrue("rota {$nome} sumiu");
+        expect(Route::getRoutes()->getByName($nome)->gatherMiddleware())->not->toContain('auth');
+    }
+    $this->post('/forja/motor/celular/lote/nao-e-lote/desfazer')->assertNotFound();
 });

@@ -13,6 +13,8 @@ use Modules\Forja\Console\Commands\GenerateBriefCommand;
 use Modules\Forja\Console\Commands\SkillTierReviewCommand;
 use Modules\Forja\Console\Commands\SeedActorsCommand;
 use Modules\Forja\Console\Commands\Motor\MotorAvisoCelularCommand;
+use Modules\Forja\Console\Commands\Motor\MotorGerenteCommand;
+use Modules\Forja\Console\Commands\Motor\MotorEmailAgendaCommand;
 use Modules\Forja\Console\Commands\Motor\MotorCicloCommand;
 use Modules\Forja\Console\Commands\Motor\MotorExecutarCommand;
 use Modules\Forja\Console\Commands\Motor\MotorMetasCommand;
@@ -96,9 +98,12 @@ class ForjaServiceProvider extends ServiceProvider
                 MotorRespostasCommand::class,
                 MotorPesosGlobaisCommand::class,
                 MotorRelatorioCommand::class,
-                // Aviso ao dono no celular (fase 4): de hora em hora em dia útil, 08h–18h,
-                // desligado por padrão (projectmgmt.motor.aviso_dono_celular + política da empresa).
+                // Avisos ao dono no WhatsApp (US-FORJA-014): de 15 em 15 min; resumo da manhã na hora
+                // do dono e check-in de 3 em 3 h (09h–22h, fuso da empresa). Desligado por empresa.
                 MotorAvisoCelularCommand::class,
+                MotorGerenteCommand::class,
+                // Onda C: lê (só lê) o e-mail e a agenda que o dono conectou, de 15 em 15 min.
+                MotorEmailAgendaCommand::class,
             ]);
         }
 
@@ -137,9 +142,18 @@ class ForjaServiceProvider extends ServiceProvider
         // do ADS — e o registro vem junto da classe, como o bloco acima ensina.
         $this->app->singleton(DecisionLinksService::class);
 
-        // Aviso ao dono no celular (motor fase 4): nenhum módulo manda WhatsApp a usuário interno
-        // ainda, então o padrão só registra no log. Quem ligar o canal faz `bind` no próprio provider.
+        // Avisos ao dono no WhatsApp (motor fase 4 + US-FORJA-014): sem o módulo Whatsapp, o padrão só
+        // registra no log e o canal nunca está pronto. O Whatsapp faz `bind` dos dois no provider dele,
+        // e vence em qualquer ordem de registro (aqui é `bindIf`).
         $this->app->bindIf(\App\Contracts\Atendimento\AvisaUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario::class);
+        $this->app->bindIf(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SemCanalDoUsuario::class);
+        // O dono escreveu do celular dele para o número da empresa: volta um link novo (nunca aprova nada).
+        $this->app->bind(\App\Contracts\Atendimento\RecebeMensagemDoDono::class, \Modules\Forja\Services\Motor\Celular\RespostaDoDonoNoWhatsapp::class);
+        // A Jana pergunta ao motor, só leitura e só para o dono (UC-MOTOR-179). `bind` vence o padrão
+        // vazio do núcleo (`bindIf` no AppServiceProvider) em qualquer ordem de registro.
+        $this->app->bind(\App\Contracts\Motor\ConversaDoMotor::class, \Modules\Forja\Services\Motor\ConversaDoMotorParaJana::class);
+        $this->app->bind(\App\Contracts\Motor\CartoesDoTrabalho::class, \Modules\Forja\Services\Motor\CartoesDoTrabalhoDoMotor::class); // cartão do gerente na gaveta da venda (US-SELL-083), só leitura
+        $this->app->bind(\App\Contracts\Motor\RascunhosDoGerente::class, \Modules\Forja\Services\Motor\RascunhosDoGerenteDoMotor::class); // proposta de preço e lista de ligação para a tela dona (onda D), só leitura
     }
 
     protected function registerConfig(): void

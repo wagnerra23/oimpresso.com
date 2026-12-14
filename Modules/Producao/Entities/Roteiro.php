@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $familia
  * @property string $nome
  * @property bool $ativo
+ * @property bool $padrao roteiro da OS quando o produto do item não tem roteiro (US-SELL-082)
  */
 class Roteiro extends Model
 {
@@ -22,7 +23,7 @@ class Roteiro extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['ativo' => 'boolean'];
+    protected $casts = ['ativo' => 'boolean', 'padrao' => 'boolean'];
 
     /** @return \Illuminate\Database\Eloquent\Relations\HasMany<RoteiroEtapa, $this> */
     public function etapas(): \Illuminate\Database\Eloquent\Relations\HasMany

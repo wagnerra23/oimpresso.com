@@ -27,6 +27,7 @@ use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
 use Modules\Whatsapp\Services\Notes\SlashCommandParser;
 use Modules\Whatsapp\Services\Notes\SlashCommandRegistry;
 use Modules\Whatsapp\Services\Notes\SlashCommandResult;
+use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
 /**
  * InboxController — UI omnichannel `/atendimento/inbox` (ADR 0135 Fase 0).
@@ -1617,6 +1618,9 @@ class InboxController extends Controller
      */
     protected function applyChannelAclFilter($query, int $businessId, int $userId): void
     {
+        // US-FORJA-014: a conversa do celular do dono (avisos do motor) não é de cliente — fora da caixa
+        // para todo mundo, admin incluído (antes do bypass abaixo).
+        NumerosInternos::excluirDaConsulta($query, $businessId);
         if ($this->canSeeAllChannels()) {
             return; // admin/superadmin bypass
         }

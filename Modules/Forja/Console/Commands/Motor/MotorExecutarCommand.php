@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\DecisaoDoDono;
 use Modules\Forja\Services\Motor\RegraDeEnvioDoDono;
 use Throwable;
 
@@ -17,8 +18,10 @@ use Throwable;
  * Executa as tarefas que o dono aprovou e ainda não rodaram (ADR 0496 item 4).
  *
  * Por empresa, com a empresa no contexto (ADR 0453) e try/catch por tarefa: falha de uma não para
- * as outras. Antes, a regra de envio do dono (ADR 0498), se ele criou e ligou uma, aprova as
- * propostas que cabem nos limites dela; o resto continua esperando o dono. O envio ao cliente
+ * as outras. Antes, o degrau "faz e me avisa" do dono (onda B; nasceu como a regra de envio da
+ * ADR 0498), nos tipos em que ele o ligou, aprova as propostas que cabem nas travas; o resto
+ * continua esperando o dono. Aprovação ainda na janela de desfazer (`desfazer_ate` no futuro)
+ * fica para a rodada seguinte: é esta rodada de 15 em 15 minutos que executa depois da janela. O envio ao cliente
  * segue a ADR 0497 (aceita): só sai com a chave geral e a chave da empresa ligadas, ação na lista
  * e o texto exato aprovado; com uma trava fechada, a mensagem fica preparada na tarefa e nada
  * sai. Rascunho de compra é registro interno e roda depois da aprovação.
@@ -27,7 +30,7 @@ class MotorExecutarCommand extends Command
 {
     protected $signature = 'forja:motor:executar {--business=all : id da empresa ou "all"}';
 
-    protected $description = 'Executa as tarefas aprovadas pelo dono (ou pela regra de envio dele) e ainda não executadas. Envio ao cliente só com a chave da empresa ligada (ADR 0497/0498).';
+    protected $description = 'Executa as tarefas aprovadas pelo dono (ou pelo degrau "faz e me avisa" dele) e ainda não executadas. Envio ao cliente só com a chave da empresa ligada (ADR 0497/0498).';
 
     public function handle(ExecutorDeAcoes $executor, ContextoEmpresa $contexto, RegraDeEnvioDoDono $regraDeEnvio): int
     {
@@ -49,7 +52,7 @@ class MotorExecutarCommand extends Command
                 try {
                     $pelaRegra = $regraDeEnvio->aplicar($biz);
                     if ($pelaRegra['aprovadas'] !== []) {
-                        $contagem['aprovadas_pela_regra'] = count($pelaRegra['aprovadas']);
+                        $contagem['aprovadas_pelo_degrau'] = count($pelaRegra['aprovadas']);
                     }
                 } catch (Throwable $e) {
                     $falhas++;
@@ -61,6 +64,7 @@ class MotorExecutarCommand extends Command
                     ->where('grupo', Tarefa::GRUPO_TRATADO)
                     ->whereNull('executada_em')
                     ->whereIn('acao_tipo', ExecutorDeAcoes::tipos())
+                    ->when(DecisaoDoDono::janelaInstalada(), fn ($q) => $q->where(fn ($w) => $w->whereNull('desfazer_ate')->orWhere('desfazer_ate', '<=', now())))
                     ->orderBy('id')
                     ->get();
                 foreach ($tarefas as $t) {

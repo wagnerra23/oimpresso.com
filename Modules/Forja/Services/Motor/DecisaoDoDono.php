@@ -6,11 +6,18 @@ namespace Modules\Forja\Services\Motor;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
+use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
+use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
+use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
 use Modules\Jana\Entities\AcaoAprovacao;
 
 /**
@@ -29,6 +36,17 @@ use Modules\Jana\Entities\AcaoAprovacao;
  *
  * Só tarefa `proposta` da própria empresa pode ser decidida.
  *
+ * Desfazer (onda B): aprovar uma mensagem que sai para alguém (ao cliente, ou o recado a fornecedor, funcionário ou parceiro) abre uma janela de
+ * `desfazer_minutos` (padrão 5) antes de qualquer execução (`desfazer_ate` na tarefa). Dentro dela
+ * o dono desfaz: o cartão volta a ser proposta, o recibo fica `desfeita` e a volta é anotada em
+ * `explicacao.desfeitas` (histórico). Aprovação em lote leva um `lote_id` e pode ser desfeita
+ * inteira. Ação interna (rascunho de compra, revisões) não sai da empresa: não tem janela. Fora da
+ * janela, ou já executada, desfazer é recusado. Depois da janela quem roda é o ExecutorDeAcoes, na
+ * rodada de sempre (`forja:motor-executar`).
+ *
+ * Onda C: cada mensagem aprovada pelo dono ensina o jeito de escrever dele ({@see JeitoDoDono::registrar}):
+ * o par rascunho e texto aprovado (quando ele editou) e quanto ele mudou. Só depois do hash conferido.
+ *
  * A tela do celular (motor fase 4) decide pelo mesmo caminho e passa `origem: celular`, que vai no
  * recibo (`contexto.origem`) e na recusa (`explicacao.recusa.origem`). Sem origem = tela do computador.
  */
@@ -43,14 +61,30 @@ final class DecisaoDoDono
     public const MOTIVO_VALOR_ERRADO = 'valor_errado';
     public const MOTIVO_NAO_E_HORA = 'nao_e_hora';
     public const MOTIVO_OUTRO = 'outro';
+    // Onda C (motivo do não): cada um muda o que o motor propõe depois (Memoria\MotivoDoNao).
+    public const MOTIVO_JA_PAGOU = 'ja_pagou';
+    public const MOTIVO_CEDO_DEMAIS = 'cedo_demais';
+    public const MOTIVO_NAO_COBRAR = 'nao_cobrar';
 
-    /** Motivos rápidos da recusa, na ordem da tela. */
+    /**
+     * Motivos rápidos da recusa, na ordem da tela (chips de um toque). "Cliente bom pagador" e
+     * "Não é a hora" saíram da tela na onda C, mas continuam aceitos (celular antigo, recusas guardadas).
+     */
     public const MOTIVOS = [
-        self::MOTIVO_BOM_PAGADOR  => 'Cliente bom pagador',
+        self::MOTIVO_JA_PAGOU     => 'Cliente já pagou',
         self::MOTIVO_JA_FALEI     => 'Já falei com ele',
         self::MOTIVO_VALOR_ERRADO => 'Valor errado',
+        self::MOTIVO_CEDO_DEMAIS  => 'Cedo demais',
+        self::MOTIVO_NAO_COBRAR   => 'Não cobrar este cliente',
+        self::MOTIVO_OUTRO        => 'Outro motivo',
+        self::MOTIVO_BOM_PAGADOR  => 'Cliente bom pagador',
         self::MOTIVO_NAO_E_HORA   => 'Não é a hora',
-        self::MOTIVO_OUTRO        => 'Outro',
+    ];
+
+    /** Os que aparecem como chip na recusa (os outros só são aceitos). */
+    public const MOTIVOS_DA_TELA = [
+        self::MOTIVO_JA_PAGOU, self::MOTIVO_JA_FALEI, self::MOTIVO_VALOR_ERRADO,
+        self::MOTIVO_CEDO_DEMAIS, self::MOTIVO_NAO_COBRAR, self::MOTIVO_OUTRO,
     ];
 
     public const MENSAGEM_MUDOU = 'A mensagem mudou desde que você viu. Confira de novo.';
@@ -62,6 +96,12 @@ final class DecisaoDoDono
 
     public const ORIGENS = [self::ORIGEM_CELULAR];
 
+    /** Teto da janela de desfazer, em minutos (a configuração não passa disso). */
+    public const DESFAZER_MAXIMO = 60;
+
+    /** Status do recibo de uma aprovação desfeita (o executor só aceita aprovada/executada). */
+    public const RECIBO_DESFEITO = 'desfeita';
+
     public function __construct(
         private readonly ExecutorDeAcoes $executor,
         private readonly ChaveDeEnvio $chave,
@@ -72,6 +112,7 @@ final class DecisaoDoDono
      * @param  string|null  $mensagem  o texto editado pelo dono (null = o texto do sistema)
      * @param  string|null  $motivoTipo  motivo rápido da recusa (null = texto livre, como "outro")
      * @param  string|null  $origem  de onde veio a decisão (null = tela do computador; `celular` = tela do celular)
+     * @param  string|null  $loteId  aprovação em lote (o `aprovarLote` passa; desfazer o lote volta todos)
      */
     public function decidir(
         int $businessId,
@@ -83,6 +124,7 @@ final class DecisaoDoDono
         ?string $mensagem = null,
         ?string $motivoTipo = null,
         ?string $origem = null,
+        ?string $loteId = null,
     ): Tarefa {
         if ($businessId <= 0 || $userId <= 0) {
             throw new \InvalidArgumentException('Empresa e usuário são obrigatórios.');
@@ -105,7 +147,7 @@ final class DecisaoDoDono
             }
         }
 
-        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo, $origem): Tarefa {
+        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo, $origem, $loteId): Tarefa {
             /** @var Tarefa $tarefa */
             $tarefa = Tarefa::query()
                 ->where('business_id', $businessId)
@@ -134,7 +176,7 @@ final class DecisaoDoDono
             }
 
             if ($decisao === self::APROVAR && Schema::hasTable('jana_acao_aprovacoes')) {
-                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem);
+                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem, $userId);
                 $contexto = ['tarefa_id' => $tarefa->id, 'chave' => $tarefa->chave, 'rs_em_jogo' => $tarefa->rs_em_jogo, 'aprovador' => 'dono:'.$userId];
                 $previa = $tarefa->titulo;
                 if ($aprovado !== null) {
@@ -156,6 +198,12 @@ final class DecisaoDoDono
                 $dados['aprovacao_id'] = $recibo->id;
             }
 
+            if ($decisao === self::APROVAR && self::janelaInstalada()) {
+                $minutos = $this->temJanela($tarefa) ? self::minutosParaDesfazer() : 0;
+                $dados['desfazer_ate'] = $minutos > 0 ? $agora->copy()->addMinutes($minutos) : null;
+                $dados['lote_id'] = $minutos > 0 ? $loteId : null;
+            }
+
             $tarefa->update($dados);
 
             return $tarefa->refresh();
@@ -168,14 +216,15 @@ final class DecisaoDoDono
      *
      * @param  list<array{tarefa: int, preparado_hash?: ?string, mensagem?: ?string}>  $itens
      * @param  string|null  $origem  como em `decidir` (null = tela do computador)
-     * @return array{aprovadas: list<int>, falhas: list<array{tarefa: int, erro: string}>}
+     * @return array{aprovadas: list<int>, falhas: list<array{tarefa: int, erro: string}>, lote: string}
      */
     public function aprovarLote(int $businessId, array $itens, int $userId, ?string $origem = null): array
     {
         if (count($itens) > self::LIMITE_LOTE) {
             throw new \InvalidArgumentException('Aprove no máximo '.self::LIMITE_LOTE.' de uma vez.');
         }
-        $saida = ['aprovadas' => [], 'falhas' => []];
+        $lote = (string) Str::uuid();
+        $saida = ['aprovadas' => [], 'falhas' => [], 'lote' => $lote];
         $vistos = [];
         foreach ($itens as $item) {
             $id = (int) $item['tarefa'];
@@ -184,7 +233,7 @@ final class DecisaoDoDono
             }
             $vistos[$id] = true;
             try {
-                $this->decidir($businessId, $id, self::APROVAR, $userId, null, $item['preparado_hash'] ?? null, $item['mensagem'] ?? null, null, $origem);
+                $this->decidir($businessId, $id, self::APROVAR, $userId, null, $item['preparado_hash'] ?? null, $item['mensagem'] ?? null, null, $origem, $lote);
                 $saida['aprovadas'][] = $id;
             } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
                 $saida['falhas'][] = ['tarefa' => $id, 'erro' => 'Tarefa não encontrada.'];
@@ -196,6 +245,151 @@ final class DecisaoDoDono
         return $saida;
     }
 
+    /** Minutos da janela de desfazer (0 = sem janela; nunca passa de DESFAZER_MAXIMO). */
+    public static function minutosParaDesfazer(): int
+    {
+        return min(self::DESFAZER_MAXIMO, max(0, (int) config('projectmgmt.motor.desfazer_minutos', 5)));
+    }
+
+    /** A coluna da janela já existe (a migração da onda B rodou). Sem ela, aprovar segue como antes. */
+    public static function janelaInstalada(): bool
+    {
+        return Schema::hasColumn('forja_motor_tarefas', 'desfazer_ate');
+    }
+
+    /**
+     * Desfaz uma aprovação do dono ainda dentro da janela: o cartão volta a ser proposta.
+     *
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException tarefa de outra empresa
+     * @throws \DomainException fora da janela, já executada ou sem janela
+     */
+    public function desfazer(int $businessId, int $tarefaId, int $userId, ?string $origem = null): Tarefa
+    {
+        $this->conferirQuem($businessId, $userId, $origem);
+
+        return DB::transaction(function () use ($businessId, $tarefaId, $userId, $origem): Tarefa {
+            /** @var Tarefa $tarefa */
+            $tarefa = Tarefa::query()
+                ->where('business_id', $businessId)
+                ->whereKey($tarefaId)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $this->voltar($businessId, $tarefa, $userId, $origem, Carbon::now());
+
+            return $tarefa->refresh();
+        });
+    }
+
+    /**
+     * Desfaz uma aprovação em lote inteira: todos os cartões do lote que ainda estão na janela
+     * voltam a ser proposta. Se algum já saiu da janela, nada é desfeito (o lote volta junto ou não volta).
+     *
+     * @return list<int> ids das tarefas que voltaram
+     *
+     * @throws \DomainException lote não encontrado, fora da janela ou já executado
+     */
+    public function desfazerLote(int $businessId, string $loteId, int $userId, ?string $origem = null): array
+    {
+        $this->conferirQuem($businessId, $userId, $origem);
+        if (! Str::isUuid($loteId)) {
+            throw new \InvalidArgumentException('Lote inválido.');
+        }
+
+        return DB::transaction(function () use ($businessId, $loteId, $userId, $origem): array {
+            $tarefas = Tarefa::query()
+                ->where('business_id', $businessId)
+                ->where('lote_id', $loteId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            if ($tarefas->isEmpty()) {
+                throw new \DomainException('Não achei esse lote para desfazer.');
+            }
+            $agora = Carbon::now();
+            foreach ($tarefas as $t) {
+                $this->conferirJanela($t, $agora);
+            }
+            $ids = [];
+            foreach ($tarefas as $t) {
+                $this->voltar($businessId, $t, $userId, $origem, $agora);
+                $ids[] = (int) $t->id;
+            }
+
+            return $ids;
+        });
+    }
+
+    /**
+     * Aprovação de mensagem que sai para alguém (cliente, ou fornecedor, funcionário e parceiro do
+     * recado da onda B) espera a janela de desfazer. Ação interna não espera.
+     */
+    private function temJanela(Tarefa $tarefa): bool
+    {
+        $acao = $this->executor->acao((string) $tarefa->acao_tipo);
+
+        return $acao !== null && ($acao->chegaAoCliente() || $acao instanceof AcaoAPessoa);
+    }
+
+    private function conferirQuem(int $businessId, int $userId, ?string $origem): void
+    {
+        if ($businessId <= 0 || $userId <= 0) {
+            throw new \InvalidArgumentException('Empresa e usuário são obrigatórios.');
+        }
+        if ($origem !== null && ! in_array($origem, self::ORIGENS, true)) {
+            throw new \InvalidArgumentException('Origem da decisão inválida.');
+        }
+    }
+
+    /** @throws \DomainException */
+    private function conferirJanela(Tarefa $tarefa, Carbon $agora): void
+    {
+        if ($tarefa->status !== Tarefa::APROVADA) {
+            throw new \DomainException('Só dá para desfazer uma aprovação.');
+        }
+        if ($tarefa->executada_em !== null) {
+            throw new \DomainException('Esta ação já foi feita: não dá mais para desfazer.');
+        }
+        if ($tarefa->desfazer_ate === null) {
+            throw new \DomainException('Esta aprovação não tem tempo para desfazer.');
+        }
+        if (! $tarefa->desfazer_ate->greaterThan($agora)) {
+            throw new \DomainException('O tempo para desfazer acabou. A ação segue na próxima rodada.');
+        }
+    }
+
+    /** Volta o cartão a proposta, marca o recibo como desfeito e anota no histórico. */
+    private function voltar(int $businessId, Tarefa $tarefa, int $userId, ?string $origem, Carbon $agora): void
+    {
+        $this->conferirJanela($tarefa, $agora);
+        $reciboId = $tarefa->aprovacao_id !== null ? (int) $tarefa->aprovacao_id : null;
+        if ($reciboId !== null && Schema::hasTable('jana_acao_aprovacoes')) {
+            AcaoAprovacao::query()
+                ->where('business_id', $businessId)
+                ->whereKey($reciboId)
+                ->where('status', 'aprovada')
+                ->update(['status' => self::RECIBO_DESFEITO]);
+        }
+        $explicacao = (array) $tarefa->explicacao;
+        $desfeitas = (array) ($explicacao['desfeitas'] ?? []);
+        $volta = ['em' => $agora->toIso8601String(), 'por' => $userId, 'recibo_id' => $reciboId, 'aprovada_por' => $tarefa->decidida_por, 'lote_id' => $tarefa->lote_id];
+        if ($origem !== null) {
+            $volta['origem'] = $origem;
+        }
+        $desfeitas[] = $volta;
+        $explicacao['desfeitas'] = $desfeitas;
+        $tarefa->update([
+            'status'       => Tarefa::PROPOSTA,
+            'decidida_em'  => null,
+            'decidida_por' => null,
+            'aprovacao_id' => null,
+            'motivo'       => null,
+            'desfazer_ate' => null,
+            'lote_id'      => null,
+            'explicacao'   => $explicacao,
+        ]);
+        Log::info('forja.motor.aprovacao.desfeita', ['business_id' => $businessId, 'tarefa_id' => $tarefa->id, 'recibo_id' => $reciboId, 'user_id' => $userId, 'lote_id' => $volta['lote_id']]);
+    }
+
     /**
      * Quando "valor errado": os títulos da tarefa vão para conferência. Devolve as linhas prontas
      * para a tabela de conferências do motor (`business_id`, `titulo_id`, `motivo`, `nota`;
@@ -205,13 +399,14 @@ final class DecisaoDoDono
      *
      * @return list<array{business_id: int, titulo_id: int, motivo: string, nota: ?string, pedido_por: int}>
      */
-    public function marcarTitulosParaConferencia(int $businessId, Tarefa $tarefa, int $userId, ?string $nota): array
+    public function marcarTitulosParaConferencia(int $businessId, Tarefa $tarefa, int $userId, ?string $nota, string $motivo = self::MOTIVO_VALOR_ERRADO): array
     {
+        $motivo = in_array($motivo, [self::MOTIVO_VALOR_ERRADO, self::MOTIVO_JA_PAGOU], true) ? $motivo : self::MOTIVO_VALOR_ERRADO;
         $ids = array_map('intval', array_keys((array) (((array) $tarefa->explicacao)['titulos'] ?? [])));
         $linhas = [];
         foreach ($ids as $id) {
             if ($id > 0) {
-                $linhas[] = ['business_id' => $businessId, 'titulo_id' => $id, 'motivo' => self::MOTIVO_VALOR_ERRADO, 'nota' => $nota, 'pedido_por' => $userId];
+                $linhas[] = ['business_id' => $businessId, 'titulo_id' => $id, 'motivo' => $motivo, 'nota' => $nota, 'pedido_por' => $userId];
             }
         }
 
@@ -226,17 +421,30 @@ final class DecisaoDoDono
      * @throws \InvalidArgumentException texto editado inválido
      * @throws \DomainException hash diferente do que o dono viu
      */
-    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem): ?array
+    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0): ?array
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
-        if ($acao === null || ! $acao->chegaAoCliente()) {
+        if ($acao instanceof RascunhoDoGerente) {
+            return $this->rascunhoVisto($businessId, $tarefa, $acao, $preparadoHash);
+        }
+        if (! ExecutorDeAcoes::mandaMensagem($acao)) {
             return null;
         }
         $base = $acao->preparar($businessId, $tarefa);
-        $estadoEnvio = $this->chave->estado($businessId);
-        $envio = ! $estadoEnvio['ligado']
-            ? 'desligado: '.$estadoEnvio['motivo']
-            : ($this->chave->acaoNaLista((string) $tarefa->acao_tipo) ? 'ligado (ADR 0497 aceita)' : 'ação fora da lista de envio');
+        if (($base['status'] ?? null) === MensagemAPessoaAcao::ESCOLHER) {
+            // Recado com mais de uma pessoa possível: aprovar só depois de escolher para quem vai.
+            throw new \DomainException(MensagemAPessoaAcao::MOTIVO_ESCOLHER);
+        }
+        if ($acao instanceof AcaoAPessoa) {
+            $tipo = (string) ($base['destinatario']['tipo'] ?? '');
+            $estadoEnvio = $this->chave->estadoParaPessoa($businessId, $tipo);
+            $envio = $estadoEnvio['ligado'] ? 'ligado para '.$tipo : 'desligado: '.$estadoEnvio['motivo'];
+        } else {
+            $estadoEnvio = $this->chave->estado($businessId);
+            $envio = ! $estadoEnvio['ligado']
+                ? 'desligado: '.$estadoEnvio['motivo']
+                : ($this->chave->acaoNaLista((string) $tarefa->acao_tipo) ? 'ligado (ADR 0497 aceita)' : 'ação fora da lista de envio');
+        }
 
         if (($base['status'] ?? null) !== 'pronto') {
             // Não há mensagem a mandar (título pago, cliente sem celular ou que não quer receber):
@@ -263,6 +471,7 @@ final class DecisaoDoDono
         if (! $visto) {
             throw new \DomainException(self::MENSAGEM_MUDOU);
         }
+        $this->aprenderComAAprovacao($businessId, $tarefa, $base, $editada, $userId);
 
         $contexto = [
             'preparado_hash' => (string) $final['hash'],
@@ -270,12 +479,55 @@ final class DecisaoDoDono
             'cliente_id'     => $final['destinatario']['cliente_id'] ?? null,
             'envio'          => $envio,
         ];
+        if ($acao instanceof AcaoAPessoa) {
+            // Para quem vai o recado (fornecedor, funcionário ou parceiro): tipo:id do cadastro.
+            $contexto['destinatario'] = (string) ($final['destinatario']['tipo'] ?? '').':'.(int) ($final['destinatario']['pessoa_id'] ?? 0);
+        }
         if ($editada !== null) {
             $contexto['mensagem_aprovada'] = $editada;
             $contexto['hash_sistema'] = (string) $base['hash'];
         }
 
         return ['previa' => (string) $final['mensagem'], 'contexto' => $contexto];
+    }
+
+    /**
+     * Onda D: o rascunho interno (proposta de preço, lista de ligação) que o cartão mostrou vai no
+     * recibo, com o hash. Nada sai da empresa, então o texto não se edita; se o cartão mandou o hash
+     * e o rascunho de agora é outro (os números mudaram), o dono confere de novo.
+     *
+     * @return array{previa: string, contexto: array<string, mixed>}
+     *
+     * @throws \DomainException rascunho diferente do que o dono viu
+     */
+    private function rascunhoVisto(int $businessId, Tarefa $tarefa, RascunhoDoGerente $acao, ?string $preparadoHash): array
+    {
+        $base = $acao->preparar($businessId, $tarefa);
+        $envio = 'rascunho interno: nada sai da empresa';
+        if (($base['status'] ?? null) !== 'pronto') {
+            return ['previa' => $tarefa->titulo, 'contexto' => ['preparado_status' => (string) ($base['status'] ?? 'dispensada'), 'preparado_motivo' => $base['motivo'] ?? null, 'envio' => $envio]];
+        }
+        if ($preparadoHash !== null && $preparadoHash !== '' && ! hash_equals((string) $base['hash'], $preparadoHash)) {
+            throw new \DomainException(self::MENSAGEM_MUDOU);
+        }
+
+        return ['previa' => (string) $base['mensagem'], 'contexto' => ['preparado_hash' => (string) $base['hash'], 'canal' => RascunhoDoGerente::CANAL, 'envio' => $envio]];
+    }
+
+    /**
+     * Onda C (US-FORJA-016): o gerente aprende o jeito de escrever do dono com o que ele aprovou (o par
+     * rascunho e texto aprovado, quando editou) e mede quanto ele edita. Aprender nunca derruba a
+     * aprovação: se falhar, fica no log.
+     *
+     * @param  array<string, mixed>  $base
+     */
+    private function aprenderComAAprovacao(int $businessId, Tarefa $tarefa, array $base, ?string $editada, int $userId): void
+    {
+        try {
+            app(JeitoDoDono::class)->registrar($businessId, $tarefa, $base, $editada, $userId);
+        } catch (\Throwable $e) {
+            Log::warning('[forja-motor] jeito do dono não aprendeu com a aprovação', ['business_id' => $businessId, 'tarefa_id' => $tarefa->id, 'erro' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -291,13 +543,8 @@ final class DecisaoDoDono
             $recusa['origem'] = $origem;
         }
 
-        if ($tipo === self::MOTIVO_JA_FALEI) {
-            $dias = max(1, (int) config('projectmgmt.motor.silencio_ja_falei_dias', 14));
-            $recusa['silencia_ate'] = $agora->copy()->addDays($dias)->toDateString();
-        }
-        if ($tipo === self::MOTIVO_VALOR_ERRADO) {
-            $recusa['conferencia'] = $this->marcarTitulosParaConferencia($businessId, $tarefa, $userId, $nota);
-        }
+        // O efeito de cada motivo (conferência, "já falei", "não cobrar", cedo demais, palpite) fica no recibo.
+        $recusa += app(MotivoDoNao::class)->aplicar($businessId, $tarefa, $userId, $tipo, $nota, $agora);
 
         $explicacao = (array) $tarefa->explicacao;
         $explicacao['recusa'] = $recusa;

@@ -4,6 +4,7 @@ use Modules\Producao\Http\Controllers\AlocacaoController;
 use Modules\Producao\Http\Controllers\ApontamentoController;
 use Modules\Producao\Http\Controllers\AprovacaoArteController;
 use Modules\Producao\Http\Controllers\AproveitamentoMidiaController;
+use Modules\Producao\Http\Controllers\CartoesDaOsController;
 use Modules\Producao\Http\Controllers\ColaboradorCustoController;
 use Modules\Producao\Http\Controllers\EtiquetaOsController;
 use Modules\Producao\Http\Controllers\FerramentasController;
@@ -14,6 +15,7 @@ use Modules\Producao\Http\Controllers\OrdemCustoController;
 use Modules\Producao\Http\Controllers\OrdemFichaController;
 use Modules\Producao\Http\Controllers\OrdemMaterialController;
 use Modules\Producao\Http\Controllers\OrdemSituacaoController;
+use Modules\Producao\Http\Controllers\OsDaVendaController;
 use Modules\Producao\Http\Controllers\PainelController;
 use Modules\Producao\Http\Controllers\PostoOperadoresController;
 use Modules\Producao\Http\Controllers\PostosController;
@@ -187,4 +189,17 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::post('ordens/{id}/cancelar', [OrdemSituacaoController::class, 'cancelar'])->whereNumber('id')->name('ordens.cancelar');
         // Auditoria lote 3.2 · UC-PCV-10 — a Ficha da OS (Inertia) que chama as três ações acima.
         Route::get('ordens/{id}', [OrdemFichaController::class, 'show'])->whereNumber('id')->name('ordens.show');
+        // Onda D do gerente · UC-PCOSF-11 — cartões do gerente da OS e da venda dela, para decidir na Ficha (JSON).
+        Route::get('ordens/{id}/cartoes-do-gerente', [CartoesDaOsController::class, 'index'])->whereNumber('id')->name('ordens.cartoes-do-gerente');
+    });
+
+// Núcleo da gráfica V3: F2 — venda aprovada vira uma OS da produção por item (US-SELL-082 · UC-PCROT-07..12)
+Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])
+    ->prefix('producao')
+    ->name('producao.')
+    ->group(function () {
+        // "1 OS por produto" da venda (CriarOsButton): pcp_ordens por item, idempotente (JSON).
+        Route::post('vendas/{id}/criar-os', [OsDaVendaController::class, 'criar'])->whereNumber('id')->name('vendas.criar-os');
+        // Roteiro padrão da empresa: a OS do produto sem roteiro usa este (um por empresa).
+        Route::put('roteiros/{id}/padrao', [RoteirosController::class, 'padrao'])->whereNumber('id')->name('roteiros.padrao');
     });

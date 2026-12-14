@@ -104,6 +104,47 @@ final class FuroDeCaixaColetor
         ];
     }
 
+    /**
+     * Títulos A PAGAR ainda em aberto da própria empresa, entre os ids pedidos, que vencem de `desde`
+     * até `ate` (inclusive): o maior primeiro, desempate pelo id. Para a ação do furo de caixa reler,
+     * na hora de preparar, os pagamentos que a projeção apontou (pago ou mudado de data = some).
+     *
+     * @param  list<int>  $ids
+     * @return list<array{id: int, valor_aberto: float, vencimento: string, fornecedor_id: ?int}>
+     */
+    public function titulosAPagar(int $businessId, array $ids, CarbonImmutable $desde, CarbonImmutable $ate): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0));
+        if ($businessId <= 0 || $ids === [] || ! Schema::hasTable('fin_titulos')) {
+            return [];
+        }
+
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito abaixo (CLI, sem sessão)
+        $linhas = DB::table('fin_titulos')
+            ->where('business_id', $businessId)
+            ->whereIn('id', $ids)
+            ->where('tipo', 'pagar')
+            ->whereIn('status', ['aberto', 'parcial'])
+            ->whereNull('deleted_at')
+            ->where('valor_aberto', '>', 0)
+            ->whereDate('vencimento', '>=', $desde->toDateString())
+            ->whereDate('vencimento', '<=', $ate->toDateString())
+            ->get(['id', 'valor_aberto', 'vencimento', 'cliente_id']);
+
+        $saida = [];
+        foreach ($linhas as $l) {
+            $saida[] = [
+                'id'            => (int) $l->id,
+                'valor_aberto'  => round((float) $l->valor_aberto, 2),
+                'vencimento'    => CarbonImmutable::parse((string) $l->vencimento)->toDateString(),
+                'fornecedor_id' => $l->cliente_id !== null ? (int) $l->cliente_id : null,
+            ];
+        }
+        usort($saida, static fn (array $a, array $b): int => [$b['valor_aberto'], $a['id']] <=> [$a['valor_aberto'], $b['id']]);
+
+        return $saida;
+    }
+
     /** @return array{0: float, 1: string, 2: list<int>} */
     private function saldoBancario(int $businessId): array
     {

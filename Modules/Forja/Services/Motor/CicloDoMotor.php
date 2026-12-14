@@ -15,6 +15,8 @@ use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Coletores\FaturamentoColetor;
 use Modules\Forja\Services\Motor\Coletores\OsAtrasadaBloqueio;
 use Modules\Forja\Services\Motor\Fontes\FonteDeTarefas;
+use Modules\Forja\Services\Motor\Memoria\CedoDemais;
+use Modules\Forja\Services\Motor\Memoria\MemoriaDoDono;
 
 /**
  * Um ciclo do motor para UMA empresa (ADR 0496), sobre todas as fontes do catálogo:
@@ -115,6 +117,33 @@ final class CicloDoMotor
             return true;
         }));
 
+        // ── memória do dono (onda C): "já falei com ele" e "cedo demais" ────
+        // "Já falei" vale para tudo que manda algo à pessoa (cliente, fornecedor, funcionário,
+        // parceiro); o cartão segurado fica anotado no item da memória, que é o motivo que o dono vê.
+        // "Cedo demais": o mesmo cartão espera a próxima faixa de atraso.
+        $memoria = app(MemoriaDoDono::class);
+        $emSilencio = $memoria->pessoasEmSilencio($businessId, $hoje);
+        $adiados = app(CedoDemais::class)->adiados($businessId, $hoje);
+        $candidatas = array_values(array_filter($candidatas, function (Candidata $c) use ($emSilencio, $adiados, $memoria, $businessId, $hoje, $ctx): bool {
+            if ($emSilencio !== [] && MemoriaDoDono::falaComPessoa($c->acaoTipo)) {
+                $pessoa = MemoriaDoDono::pessoaDoCartao($c->acaoTipo, $c->explicacao);
+                $chave = $pessoa !== null ? MemoriaDoDono::chavePessoa($pessoa['tipo'], $pessoa['id']) : null;
+                if ($chave !== null && isset($emSilencio[$chave])) {
+                    $ctx->anotar('ja_falei');
+                    $memoria->anotarSegurado($businessId, $emSilencio[$chave]['id'], $c->acaoTipo, $c->titulo, $hoje);
+
+                    return false;
+                }
+            }
+            if (($adiados[$c->acaoTipo.'|'.$c->chave] ?? null) === $c->acaoChave) {
+                $ctx->anotar('cedo_demais');
+
+                return false;
+            }
+
+            return true;
+        }));
+
         // ── sinais da empresa e limiar ─────────────────────────────────────
         $inadimplencia = (float) ($ctx->sinal('inadimplencia_total')['valor'] ?? 0.0);
         $limiar = Regras::limiar($fat30, (float) ($cfg['limiar_minimo'] ?? 2000), (float) ($cfg['limiar_percent'] ?? 0.03), $politica?->limiar_aviso);
@@ -148,12 +177,20 @@ final class CicloDoMotor
         $globais = PesosEntreEmpresas::globais();
         $kGlobal = (int) ($cfg['pesos_globais_peso'] ?? 4);
         $controle = (int) ($cfg['controle_percent'] ?? 10);
+        // "Cedo demais" do dono tira uma fatia da chance daquele tipo naquela faixa, com piso. Fica
+        // por cima da medição (Peso e Resultado não mudam) e não mexe no sorteio do controle.
+        $cedoDemais = app(CedoDemais::class)->contagem($businessId, $hoje);
         foreach ($filtradas as $c) {
             $peso = $pesos->get($c->acaoChave);
             $s = (int) ($peso?->sucessos ?? 0);
             $t = (int) ($peso?->tentativas ?? 0);
             $g = $globais[$c->acaoChave] ?? null;
             $c->chance = ChanceComPrior::chance($s, $t, $g['sucessos'] ?? null, $g['tentativas'] ?? null, $kGlobal);
+            if (isset($cedoDemais[$c->acaoChave])) {
+                $fator = CedoDemais::fator($cedoDemais[$c->acaoChave]);
+                $c->explicacao['cedo_demais'] = ['recusas' => $cedoDemais[$c->acaoChave], 'fator' => $fator, 'chance_medida' => round($c->chance, 4)];
+                $c->chance = round($c->chance * $fator, 4);
+            }
             $c->pontuacao = Regras::pontuacao($c->rsEmJogo, $c->chance, $c->urgencia, $c->minutosDono, $c->risco);
             $c->grupo = Regras::grupo($businessId, $c->acaoTipo === 'cobrar_cliente' ? $c->chave : $c->acaoTipo.'|'.$c->chave, $controle);
             $c->explicacao['historico'] = ['sucessos' => $s, 'tentativas' => $t];

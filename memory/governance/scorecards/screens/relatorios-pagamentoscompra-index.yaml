@@ -1,0 +1,39 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Relatorios → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Relatorios/PagamentosCompra/Index
+path: resources/js/Pages/Relatorios/PagamentosCompra/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: dono e gerente que conferem o período (relatório de leitura)
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Tabela da família Relatórios com PageHeader, filtros que aplicam na hora, legenda só para leitor de tela, estado vazio e Paginacao do DS. Pagamentos de compra com fornecedor, forma e rodapé. Gaps com backend/prop: sim (marcados exige backend/prop)."
+dimensoes: { density: 80, discoverability: 74, speed_to_task: 74, error_recovery: 70, cognitive_load: 82, aesthetic_usability: 78, affordance: 72, brand_confidence: 76, mobile_fit: 72, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 76, information_hierarchy: 78, microcopy: 86, internal_consistency: 80, preflight_conformance: 86 }
+gaps:
+  - dim: "Performance-perceived"
+    best_of_class: "Linear (barra de progresso no topo + tabela esmaecida durante a troca)"
+    fix: "Filtro e página navegam sem sinal de carregando: a tabela antiga fica na tela até o servidor responder. Usar onStart/onFinish do router para aria-busy e opacidade na tabela."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Affordance"
+    best_of_class: "Shopify (toda referência de pedido é link para o pedido)"
+    fix: "A referência da venda ou da compra é texto puro; não leva ao documento. Mandar o id e virar link para a tela do documento (exige prop nova)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information-hierarchy"
+    best_of_class: "Stripe Reports (total do período no topo, independente da página)"
+    fix: "O rodapé soma só a página atual; com várias páginas o total do período não aparece. Mandar o total do período pronto do servidor e mostrar acima da tabela (exige backend; é exibição de valor, conferir a soma por dois caminhos)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Speed-to-task"
+    best_of_class: "Stripe Reports (atalhos de período: hoje, 7 dias, este mês, mês anterior)"
+    fix: "O campo de data navega a cada mudança (digitar o ano dispara várias consultas). Aplicar ao sair do campo ou com espera de 400 ms e oferecer atalhos de período."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

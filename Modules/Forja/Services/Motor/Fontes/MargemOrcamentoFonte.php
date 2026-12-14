@@ -135,28 +135,23 @@ final class MargemOrcamentoFonte implements FonteDeTarefas
     public function medir(int $businessId, Tarefa $tarefa, CarbonImmutable $hoje): ?array
     {
         $id = (int) ($tarefa->explicacao['orcamento_id'] ?? 0);
-        if ($businessId <= 0 || $id <= 0 || ! $this->temTabelas()) {
-            return null;
-        }
         $minima = self::minima((float) ($tarefa->explicacao['margem_minima'] ?? config('projectmgmt.motor.margem_minima', 0.20)));
         $receitaAntes = (float) ($tarefa->explicacao['receita'] ?? 0);
         $falta = (float) ($tarefa->explicacao['falta'] ?? $tarefa->rs_em_jogo);
 
-        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito
-        $o = DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $id)->first();
+        $o = $this->situacao($businessId, $id, $minima);
         if ($o === null) {
             return null; // não está nesta empresa (ou foi apagado de vez): sem como medir
         }
-        $apagado = isset($o->deleted_at);
-        if ($apagado || in_array($o->status, ['recusado', 'expirado'], true)) {
+        if ($o['cancelado']) {
             return [
                 'sucesso'       => true,
                 'rs_recuperado' => 0.0,
-                'dados'         => ['desfecho' => 'cancelado', 'status' => $apagado ? 'apagado' : (string) $o->status],
+                'dados'         => ['desfecho' => 'cancelado', 'status' => $o['status']],
             ];
         }
 
-        $conta = self::conta((float) $o->subtotal, (float) $o->desconto, $this->custos($businessId, [$id])[$id] ?? null, $minima);
+        $conta = $o['conta'];
         if ($conta === null) {
             return null;
         }
@@ -165,7 +160,41 @@ final class MargemOrcamentoFonte implements FonteDeTarefas
         return [
             'sucesso'       => $repreco,
             'rs_recuperado' => $repreco ? round(max(0.0, min($falta, $conta['receita'] - $receitaAntes)), 2) : 0.0,
-            'dados'         => ['desfecho' => $repreco ? 'repreçado' : 'abaixo da mínima', 'status' => (string) $o->status, 'margem_hoje' => round($conta['margem'], 4), 'receita_hoje' => $conta['receita']],
+            'dados'         => ['desfecho' => $repreco ? 'repreçado' : 'abaixo da mínima', 'status' => $o['status'], 'margem_hoje' => round($conta['margem'], 4), 'receita_hoje' => $conta['receita']],
+        ];
+    }
+
+    /**
+     * O orçamento como está agora, com a conta da margem: usada pelo `medir` e pela ação do cartão
+     * (a proposta de preço novo, que não grava nada no orçamento). `cancelado` = recusado, expirado
+     * ou apagado com soft delete; `conta` null = item sem custo ou receita zerada. Null = o orçamento
+     * não está nesta empresa (ou foi apagado de vez).
+     *
+     * @return array{numero: string, status: string, cancelado: bool, aberto: bool, subtotal: float, desconto: float, conta: array{receita: float, custo: float, margem: float, preco_minimo: float, falta: float}|null}|null
+     */
+    public function situacao(int $businessId, int $orcamentoId, float $minima): ?array
+    {
+        if ($businessId <= 0 || $orcamentoId <= 0 || ! $this->temTabelas()) {
+            return null;
+        }
+        $minima = self::minima($minima);
+
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito
+        $o = DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $orcamentoId)->first();
+        if ($o === null) {
+            return null;
+        }
+        $apagado = isset($o->deleted_at);
+        $status = $apagado ? 'apagado' : (string) $o->status;
+
+        return [
+            'numero'    => (string) $o->numero,
+            'status'    => $status,
+            'cancelado' => $apagado || in_array($status, ['recusado', 'expirado'], true),
+            'aberto'    => ! $apagado && in_array($status, ['rascunho', 'enviado'], true),
+            'subtotal'  => round((float) $o->subtotal, 2),
+            'desconto'  => round((float) $o->desconto, 2),
+            'conta'     => self::conta((float) $o->subtotal, (float) $o->desconto, $this->custos($businessId, [$orcamentoId])[$orcamentoId] ?? null, $minima),
         ];
     }
 
@@ -237,7 +266,7 @@ final class MargemOrcamentoFonte implements FonteDeTarefas
         return DB::table('contacts')->where('business_id', $businessId)->whereIn('id', $ids)->pluck('name', 'id')->map(fn ($n) => (string) $n)->all();
     }
 
-    private static function minima(float $m): float
+    public static function minima(float $m): float
     {
         return min(0.95, max(0.0, $m));
     }

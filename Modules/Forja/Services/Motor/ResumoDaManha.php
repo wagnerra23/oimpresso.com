@@ -11,6 +11,9 @@ use Modules\Forja\Entities\Motor\Resumo;
 use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Coletores\VendasColetor;
+use Modules\Forja\Services\Motor\Memoria\MemoriaDoDono;
+use Modules\Forja\Services\Motor\EmailEAgenda\AgendaDoDono;
+use Modules\Forja\Services\Motor\EmailEAgenda\DadoDeFora;
 
 /**
  * Resumo da manhã do dono (ADR 0496 itens 3 e 6): monta POR REGRA um texto curto com
@@ -28,6 +31,13 @@ use Modules\Forja\Services\Motor\Coletores\VendasColetor;
  *   ontem são comparadas com os mesmos dias do mesmo mês no ano passado e com a média dos
  *   mesmos dias nos 3 meses anteriores. Sem venda na mesma época do ano passado, a frase some.
  *   Os números entram em `numeros` e no texto da regra, então a conferência da IA vale para eles.
+ * - Segunda-feira (onda B): o resultado da semana passada em uma linha ({@see ResultadoDaSemana}),
+ *   logo depois do bom-dia; sem dado suficiente, a linha diz isso em vez de inventar número.
+ * - "Faz e me avisa" (onda B): o que o motor aprovou sozinho ontem, nos tipos em que o dono deixou,
+ *   vira uma linha do resumo. É o "me avisa".
+ * - Agenda do dono (onda C): com a agenda conectada, uma ou duas linhas no fim (compromissos de hoje e
+ *   choque de horário, {@see AgendaDoDono}). Somadas DEPOIS da IA: título de compromisso é dado de fora.
+ *   Assunto de e-mail no título de cartão vai à IA marcado como dado ({@see DadoDeFora::paraIa}).
  */
 final class ResumoDaManha
 {
@@ -42,6 +52,8 @@ final class ResumoDaManha
     public function __construct(
         private readonly RedatorDoResumo $redator,
         private readonly VendasColetor $vendas,
+        private readonly ResultadoDaSemana $semana,
+        private readonly AgendaDoDono $agenda,
     ) {}
 
     /** Null quando o motor está desligado para a empresa. */
@@ -80,8 +92,35 @@ final class ResumoDaManha
             $numeros += $this->numerosSazonais($businessId, $hoje);
         }
 
-        $textoRegra = self::textoDaRegra($hoje, $numeros, $tarefas->all(), $total);
+        $avisos = [];
+        if ($hoje->dayOfWeekIso === 1) {
+            $semana = $this->semana->calcular($businessId, $hoje);
+            $avisos[] = $semana['texto'];
+            if ($semana['a_mais'] !== null) {
+                $numeros['semana_a_mais'] = $semana['a_mais'];
+                $numeros['semana_cartoes'] = (float) $semana['cartoes'];
+            }
+        }
+        $sozinho = self::feitasSozinhoOntem($businessId, $hoje);
+        if ($sozinho > 0) {
+            $numeros['feitas_sozinho_ontem'] = (float) $sozinho;
+            $avisos[] = sprintf('Ontem o motor fez %d %s sozinho, nos tipos que você deixou em "Faz e me avisa". Veja em Decididas.', $sozinho, $sozinho === 1 ? 'cartão' : 'cartões');
+        }
+
+        // Pendências que o dono pediu para lembrar e vencem hoje (memória do dono, onda C), numa linha.
+        $pendencias = app(MemoriaDoDono::class)->pendenciasDeHoje($businessId, $hoje);
+        if ($pendencias !== []) {
+            $numeros['pendencias_hoje'] = (float) count($pendencias);
+            $avisos[] = self::linhaDePendencias($pendencias);
+        }
+
+        $textoRegra = self::textoDaRegra($hoje, $numeros, $tarefas->all(), $total, $avisos);
         [$texto, $redigidoPor] = $this->talvezReescrever($businessId, $textoRegra);
+        // Onda C: a agenda entra por regra, depois da IA (nunca passa pelo redator).
+        $agenda = $this->agenda->linhasDoResumo($businessId, $hoje);
+        if ($agenda !== []) {
+            $texto .= "\n".implode("\n", $agenda);
+        }
 
         $dados = [
             'texto'        => $texto,
@@ -115,14 +154,31 @@ final class ResumoDaManha
     }
 
     /**
+     * "Vence hoje: ligar para a gráfica; pagar o aluguel." Até 3 pendências e quantas faltam.
+     *
+     * @param  list<string>  $pendencias
+     */
+    public static function linhaDePendencias(array $pendencias): string
+    {
+        $mostra = array_map(static fn (string $p): string => rtrim(trim($p), '.;'), array_slice($pendencias, 0, 3));
+        $resto = count($pendencias) - count($mostra);
+
+        return 'Vence hoje: '.implode('; ', $mostra).($resto > 0 ? ' e mais '.$resto : '').'.';
+    }
+
+    /**
      * O texto da regra, puro PHP: a mesma entrada dá o mesmo texto.
      *
      * @param  array<string, float>  $numeros
      * @param  list<Tarefa>  $tarefas
+     * @param  list<string>  $avisos  linhas logo depois do bom-dia (resultado da semana, o que o motor fez sozinho)
      */
-    public static function textoDaRegra(CarbonImmutable $hoje, array $numeros, array $tarefas, int $total): string
+    public static function textoDaRegra(CarbonImmutable $hoje, array $numeros, array $tarefas, int $total, array $avisos = []): string
     {
         $linhas = ['Bom dia. Decisões de '.$hoje->format('d/m/Y').'.'];
+        foreach ($avisos as $aviso) {
+            $linhas[] = $aviso;
+        }
 
         $caixa = [];
         if (isset($numeros['inadimplencia_total'])) {
@@ -235,6 +291,27 @@ final class ResumoDaManha
         return $saida;
     }
 
+    /** Cartões que o motor aprovou sozinho ontem ("faz e me avisa"), da própria empresa. */
+    private static function feitasSozinhoOntem(int $businessId, CarbonImmutable $hoje): int
+    {
+        $inicio = CarbonImmutable::parse($hoje->subDay()->toDateString(), 'America/Sao_Paulo')->setTimezone((string) config('app.timezone', 'UTC'));
+        $fim = $inicio->addDay();
+        $n = 0;
+        $tarefas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::APROVADA)
+            ->where('decidida_em', '>=', $inicio)
+            ->where('decidida_em', '<', $fim)
+            ->get(['id', 'explicacao']);
+        foreach ($tarefas as $t) {
+            if (isset(((array) $t->explicacao)['aprovada_por_degrau'])) {
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
     private static function objetivoLigado(?Politica $politica, string $objetivo): bool
     {
         $ligados = $politica?->objetivos;
@@ -277,7 +354,8 @@ final class ResumoDaManha
         }
 
         try {
-            $ia = $this->redator->reescrever($businessId, $textoRegra);
+            // assunto de e-mail no título de um cartão é dado de fora: vai marcado para o modelo
+            $ia = $this->redator->reescrever($businessId, DadoDeFora::paraIa($textoRegra));
         } catch (\Throwable $e) {
             Log::warning('[forja-motor] redator do resumo falhou; fica o texto da regra', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
 

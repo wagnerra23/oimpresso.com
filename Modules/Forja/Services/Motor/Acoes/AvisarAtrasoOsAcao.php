@@ -56,7 +56,7 @@ final class AvisarAtrasoOsAcao extends AcaoAoCliente
             'prazo_original'   => $prazo !== '' ? $prazo : null,
             'nova_data'        => $nova->toDateString(),
             'nova_data_origem' => 'regra: hoje + '.$dias.' dias úteis — confira antes de aprovar',
-        ]);
+        ], $t);
     }
 
     public static function diasUteis(CarbonImmutable $de, int $dias): CarbonImmutable

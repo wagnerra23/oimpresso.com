@@ -49,6 +49,40 @@ class RedatorDaConversa
         return $texto !== '' ? $texto : null;
     }
 
+    /**
+     * Reescreve o miolo de um rascunho a fornecedor, funcionário ou parceiro, no tom do tipo (onda B).
+     * Mesmas regras: recebe só o texto já montado por regra, sem ferramentas, uso registrado por
+     * empresa, null quando não há provedor ou a chamada falha. Quem chama confere os números.
+     * `estilo` (onda C): o jeito de escrever do dono, aprendido POR REGRA das edições dele, como instrução
+     * de estilo ({@see Escrita\JeitoDoDono::instrucao}); as regras de não mudar número continuam valendo.
+     */
+    public function reescreverMensagem(int $businessId, string $tipoDestinatario, string $textoDaRegra, ?string $estilo = null): ?string
+    {
+        if (! self::provedorConfigurado()) {
+            return null;
+        }
+
+        try {
+            $agente = new AgenteRedatorDaConversa($businessId, 'mensagem ao '.$tipoDestinatario, $tipoDestinatario, $estilo);
+            $resposta = $agente->prompt($agente->montarPrompt($textoDaRegra));
+        } catch (\Throwable $e) {
+            Log::warning('[forja-motor] IA do rascunho indisponível; fica o texto da regra', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
+
+            return null;
+        }
+
+        Log::info('[forja-motor] IA reescreveu o rascunho', [
+            'business_id' => $businessId,
+            'para'        => $tipoDestinatario,
+            'tokens_in'   => data_get($resposta, 'usage.promptTokens'),
+            'tokens_out'  => data_get($resposta, 'usage.completionTokens'),
+        ]);
+
+        $texto = trim((string) $resposta);
+
+        return $texto !== '' ? $texto : null;
+    }
+
     /** Há chave do provedor da IA e ela não está em modo de ensaio. */
     public static function provedorConfigurado(): bool
     {

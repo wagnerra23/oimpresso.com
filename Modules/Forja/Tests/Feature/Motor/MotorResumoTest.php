@@ -28,7 +28,8 @@ uses(Tests\TestCase::class);
  * com as 3 propostas do topo da própria empresa e os números do caixa do dia; a IA
  * só reescreve se ligada e não pode trazer número que a regra não tem. O ciclo de
  * eventos só chama as fontes de `acoes_eventos`. Era-sqlite: tabelas do motor pelas
- * duas migrations; só roda no sqlite :memory:.
+ * duas migrations; só roda no sqlite :memory:. Onda B (UC-MOTOR-189): na segunda-feira, o
+ * resultado da semana passada entra logo depois do bom-dia.
  */
 function resumoMotorMigrations(): array
 {
@@ -429,4 +430,27 @@ it('UC-MOTOR-49 · no primeiro dia do mês ainda não há dia completo para comp
 
     expect($r->texto)->not->toContain('Vendas do mês até ontem')
         ->and($r->numeros)->toEqual([]);
+});
+
+it('UC-MOTOR-189 · na segunda-feira o resumo traz o resultado da semana passada; nos outros dias, não', function () {
+    resumoMotorTarefa(1, 'cliente:1', 'Cobrar Gráfica Alfa', 300, 4300);
+    $controle = DB::table('forja_motor_tarefas')->insertGetId([
+        'business_id' => 2, 'ciclo_data' => '2026-12-01', 'objetivo' => 'caixa', 'acao_tipo' => 'cobrar_cliente', 'acao_chave' => 'cobrar_cliente:x',
+        'chave' => 'outra:1', 'titulo' => 'Da outra empresa', 'explicacao' => '{}', 'rs_em_jogo' => 1, 'chance' => 0.5, 'urgencia' => 1,
+        'minutos_dono' => 3, 'risco' => 0.1, 'pontuacao' => 1, 'grupo' => Tarefa::GRUPO_TRATADO, 'aviso' => null, 'status' => Tarefa::APROVADA,
+    ]);
+    DB::table('forja_motor_resultados')->insert([
+        'business_id' => 2, 'tarefa_id' => $controle, 'acao_chave' => 'cobrar_cliente:x', 'grupo' => Tarefa::GRUPO_TRATADO,
+        'contou_para_peso' => true, 'sucesso' => true, 'rs_em_jogo' => 1, 'rs_recuperado' => 900, 'medido_em' => '2026-12-09',
+    ]);
+
+    // Segunda, 14/12: a linha vem logo depois do bom-dia, honesta (a empresa 1 não teve caso medido).
+    $segunda = resumoMotorMontar(1, '2026-12-14');
+    $linhas = explode("\n", $segunda->texto);
+    expect($linhas[0])->toBe('Bom dia. Decisões de 14/12/2026.')
+        ->and($linhas[1])->toBe('Na semana passada (07/12 a 13/12), nenhum cartão aprovado teve o resultado medido ainda: sem número para comparar com o grupo de controle.')
+        ->and($segunda->numeros)->not->toHaveKey('semana_a_mais');
+
+    // Sábado: sem a linha da semana.
+    expect(resumoMotorMontar(1, '2026-12-12')->texto)->not->toContain('Na semana passada');
 });

@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Campanhas/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Campanhas/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Lista só leitura com DataTable, busca, filtro de tipo e gaveta com o corpo; excluir e enviar continuam na tela clássica. Gaps com backend/rota: sim (marcados exige)."
+dimensoes: { density: 78, discoverability: 76, speed_to_task: 78, error_recovery: 70, cognitive_load: 82, aesthetic_usability: 78, affordance: 74, brand_confidence: 76, mobile_fit: 78, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 78, microcopy: 84, internal_consistency: 72, preflight_conformance: 84 }
+gaps:
+  - dim: "Internal-consistency"
+    best_of_class: "Shopify Polaris (um molde de lista no módulo inteiro)"
+    fix: "Usa Card cru e dois botões de densidade, enquanto Leads e Acompanhamentos usam CrmFiltros, CrmCartao e Segmented. Migrar para os blocos do CRM."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Mailchimp (excluir e enviar na própria lista, com confirmação)"
+    fix: "Excluir e enviar exigem ir à tela clássica. Trazer as duas ações para a gaveta com AlertDialog (exige rota JSON)."
+    esforco: alto
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information-hierarchy"
+    best_of_class: "Mailchimp (situação da campanha como coluna)"
+    fix: "Situação enviada aparece só como selo dentro do nome. Coluna Situação ordenável."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

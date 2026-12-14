@@ -95,9 +95,33 @@ final class NfeRejeitadaFonte implements FonteDeTarefas
 
     public function medir(int $businessId, Tarefa $tarefa, CarbonImmutable $hoje): ?array
     {
-        $tabela = (string) ($tarefa->explicacao['tabela'] ?? '');
-        $id = (int) ($tarefa->explicacao['emissao_id'] ?? 0);
-        $venda = isset($tarefa->explicacao['transaction_id']) ? (int) $tarefa->explicacao['transaction_id'] : 0;
+        $s = $this->situacao(
+            $businessId,
+            (string) ($tarefa->explicacao['tabela'] ?? ''),
+            (int) ($tarefa->explicacao['emissao_id'] ?? 0),
+            isset($tarefa->explicacao['transaction_id']) ? (int) $tarefa->explicacao['transaction_id'] : 0,
+        );
+        if ($s === null) {
+            return null;
+        }
+
+        return [
+            'sucesso'       => $s['corrigida'],
+            'rs_recuperado' => $s['corrigida'] ? round((float) $tarefa->rs_em_jogo, 2) : 0.0,
+            'dados'         => ['status_hoje' => $s['status'], 'substituida_por' => $s['substituida_por']],
+        ];
+    }
+
+    /**
+     * A nota como está agora: o status da emissão e, se ela não foi autorizada, outra emissão
+     * autorizada da mesma venda (substituída). Usada pelo `medir` e pela ação do cartão (aviso ao
+     * contador), que não prepara nada para nota já corrigida. Null = sem como saber (tabela ausente,
+     * emissão de outra empresa ou apagada de vez e sem substituta).
+     *
+     * @return array{status: ?string, substituida_por: ?int, corrigida: bool}|null
+     */
+    public function situacao(int $businessId, string $tabela, int $id, int $venda = 0): ?array
+    {
         if ($businessId <= 0 || $id <= 0 || ! in_array($tabela, ['nfe_emissoes', 'nfse_emissoes'], true) || ! Schema::hasTable($tabela)) {
             return null;
         }
@@ -119,12 +143,11 @@ final class NfeRejeitadaFonte implements FonteDeTarefas
         if ($atual === null && $substituta === null) {
             return null;
         }
-        $corrigida = $autorizada || $substituta !== null;
 
         return [
-            'sucesso'       => $corrigida,
-            'rs_recuperado' => $corrigida ? round((float) $tarefa->rs_em_jogo, 2) : 0.0,
-            'dados'         => ['status_hoje' => $atual?->status, 'substituida_por' => $substituta !== null ? (int) $substituta : null],
+            'status'          => $atual !== null ? (string) $atual->status : null,
+            'substituida_por' => $substituta !== null ? (int) $substituta : null,
+            'corrigida'       => $autorizada || $substituta !== null,
         ];
     }
 

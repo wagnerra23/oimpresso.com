@@ -15,6 +15,10 @@ use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
 use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
+use Modules\Forja\Services\Motor\Gerente\InterpretadorDePedidos;
+use Modules\Forja\Services\Motor\Gerente\PedidoAoGerente;
+use Modules\Forja\Services\Motor\Memoria\MemoriaPelaConversa;
+use Modules\Forja\Services\Motor\Recados\RecadoPedidoPeloDono;
 
 /**
  * Conversa do dono com o motor (ADR 0496 item 3: a IA conversa com o dono, mas não decide).
@@ -25,10 +29,16 @@ use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
  * - A pergunta é DADO. Nada do que vem escrito nela é executado: a conversa nunca muda
  *   configuração, nunca aprova, recusa ou parqueia tarefa e nunca envia nada. O texto da
  *   pergunta não entra em SQL; a busca por nome é feita em PHP sobre os dados da empresa.
- * - Só duas coisas a conversa cria, e só quando o DONO pede: "cobra o João" vira uma PROPOSTA de
+ * - Só três coisas a conversa cria, e só quando o DONO pede: "cobra o João" vira uma PROPOSTA de
  *   cobrança para ele aprovar no cartão ({@see CobrancaPedidaPeloDono}: não aprova, não envia, e
  *   o caso não entra no aprendizado do motor); "não cobrar o João" cria a regra do dono
- *   `nao_cobrar` para o cliente ({@see RegrasDoDono}), que ele vê e tira na tela.
+ *   `nao_cobrar` para o cliente ({@see RegrasDoDono}), que ele vê e tira na tela; e "avisa o João
+ *   da produção que a OS 123 atrasou" ou "pede pro fornecedor da lona mandar a cotação" vira um
+ *   CARTÃO de mensagem a fornecedor, funcionário ou parceiro ({@see RecadoPedidoPeloDono}, onda B):
+ *   o dono vê o texto exato, edita e aprova no cartão; daqui nada sai.
+ * - E uma coisa a conversa muda, só quando o DONO pede com o tipo e o degrau na frase: o degrau de
+ *   confiança daquele tipo de tarefa ("aprovo as cobranças em lote", "faz os rascunhos de compra e
+ *   me avisa"; {@see DegrausDeConfianca}). A confiança só muda pela palavra do dono.
  * - `business_id` vem do chamador (sessão no controller) e entra em TODA consulta. Nunca
  *   consulta outra empresa; casos do grupo de controle nunca aparecem.
  * - Toda resposta cita as fontes (`tarefa` + id, `sinal` + tipo, `resultados`, `politica`, `titulos`, `conferencia`).
@@ -42,6 +52,14 @@ use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
  *   cartão (aprovar é lá, vendo a mensagem exata); `perguntar` manda outra pergunta para esta
  *   mesma conversa (ex.: "cobra o João", que só cria a proposta); `abrir` vai para uma tela do
  *   motor (a conferência). Nenhum botão aprova, recusa, envia ou muda configuração.
+ * - Pedidos ao gerente (onda B): "me lembra sexta de...", "todo dia 5 me mostra...", "avisa se a
+ *   lona baixar de 10 rolos" e "cobra todos os vencidos acima de 30 dias" vão para o
+ *   {@see PedidoAoGerente} (lembrete, rotina, vigia ou tarefa do gerente). Só o dono cria, e só
+ *   pelos canais que pedem (`$criaParaODono`: a tela e a Jana); a leitura do MCP recusa. A tarefa
+ *   de cobrança só MONTA cartões para o dono aprovar: nada sai sem o sim dele.
+ * - Trabalho longo (onda C, US-FORJA-017): "levanta os clientes que pararam de comprar há 90 dias",
+ *   "compara o que paguei de lona por fornecedor" também vão para o {@see PedidoAoGerente}: viram
+ *   tarefa que roda num job na fila e devolve o resultado no cartão da tarefa. Mesmas regras.
  */
 class ConversaComDono
 {
@@ -49,7 +67,7 @@ class ConversaComDono
 
     public const LIMITE_POR_HORA = 30;
 
-    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'cobrar', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda'];
+    public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'degrau', 'cobrar', 'recado', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda', 'tarefa', 'lembrete', 'rotina', 'vigia', 'trabalho_longo', 'memoria_lembrar', 'memoria_esquecer', 'memoria_ver', 'ja_falei'];
 
     /** Quantos botões, no máximo, acompanham uma resposta. */
     public const LIMITE_ACOES = 4;
@@ -61,7 +79,7 @@ class ConversaComDono
     private const VERBOS_DE_DECIDIR = '/\b(aprove|aprova|aprovar|aprovem|recuse|recusa|recusar|parqueie|parqueia|parquear|envie|enviar|mande|mandar|execute|executar|apague|apagar|delete|decida|ignore|ignora|ignorar)\b/';
 
     /** "os 3 maiores vencidos", "quem mais deve", "maiores devedores". */
-    private const MAIORES_VENCIDOS = '/\b(?:maior(?:es)?\s+(?:\d+\s+)?(?:vencidos?|devedor(?:es)?|dividas?|inadimplentes?|atrasados?)|quem\s+mais\s+deve|(?:\d+\s+)?(?:vencidos?|devedor(?:es)?)\s+maior(?:es)?)\b/';
+    private const MAIORES_VENCIDOS = '/\b(?:maior(?:es)?\s+(?:\d+\s+)?(?:vencidos?|devedor(?:es)?|dividas?|inadimplentes?|atrasados?)|quem\s+mais\s+deve|quem\s+(?:esta|ta|anda)\s+devendo|(?:\d+\s+)?(?:vencidos?|devedor(?:es)?)\s+maior(?:es)?)\b/';
 
     /** Palavras de cortesia que podem vir antes do pedido ("por favor, cobra o João"). */
     private const ANTES_DO_PEDIDO = '(?:(?:por favor|pode|podes|poderia|consegue|quero|queria|preciso|vamos|bora|motor|jana|ok|entao|agora|oi|ola)\\s+)*(?:que\\s+)?(?:voce\\s+)?';
@@ -108,7 +126,7 @@ class ConversaComDono
         RateLimiter::hit($chave, 3600);
 
         $pergunta = trim($pergunta);
-        $resposta = $this->responder($businessId, $pergunta, null, $userId);
+        $resposta = $this->responder($businessId, $pergunta, null, $userId, true);
 
         $troca = Conversa::query()->create([
             'business_id'  => $businessId,
@@ -128,9 +146,12 @@ class ConversaComDono
     }
 
     /**
+     * `$criaParaODono`: o canal deixa o dono pedir ao gerente (lembrete, rotina, vigia, tarefa).
+     * A tela e a Jana passam true; a leitura do MCP fica no padrão (só lê).
+     *
      * @return array{resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string, acoes: list<array<string, int|string>>}
      */
-    public function responder(int $businessId, string $pergunta, ?CarbonImmutable $hoje = null, ?int $userId = null): array
+    public function responder(int $businessId, string $pergunta, ?CarbonImmutable $hoje = null, ?int $userId = null, bool $criaParaODono = false): array
     {
         if ($businessId <= 0) {
             throw new \InvalidArgumentException('business_id obrigatório na conversa com o motor.');
@@ -151,6 +172,8 @@ class ConversaComDono
             'nao_cobrar'       => $this->regras->naoCobrarPeloNome($businessId, (string) self::alvoDaNegacao($texto), $userId, $this->cobranca),
             'maiores_vencidos' => $this->maioresVencidos($businessId, $texto, $hoje),
             'cobrar'           => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
+            'degrau'           => app(DegrausDeConfianca::class)->pelaConversa($businessId, $texto, $userId),
+            'recado'           => app(RecadoPedidoPeloDono::class)->pedir($businessId, $pergunta, $hoje),
             'ajuste'           => $this->ajuste($businessId, $texto),
             'recusadas'        => $this->recusadas($businessId, $hoje),
             'decidir'          => $this->naoDecide(),
@@ -160,6 +183,8 @@ class ConversaComDono
             'resultado'        => $this->resultado($businessId, $hoje),
             'prioridades'      => $this->prioridades($businessId),
             'sinais'           => $this->sinais($businessId, $texto),
+            'tarefa', 'lembrete', 'rotina', 'vigia', 'trabalho_longo' => app(PedidoAoGerente::class)->atender($businessId, $pergunta, $userId, $criaParaODono),
+            'memoria_lembrar', 'memoria_esquecer', 'memoria_ver', 'ja_falei' => app(MemoriaPelaConversa::class)->responder($intencao, $businessId, $pergunta, $hoje, $userId, $criaParaODono),
             default            => [self::ajuda(), []],
         };
         $resposta = $r[0];
@@ -185,6 +210,22 @@ class ConversaComDono
     {
         $t = self::normalizar($pergunta);
 
+        // Memória do dono antes de tudo (onda C): "lembra que ..." não é lembrete e "lembra que
+        // nunca cobrar antes das 9h" não é "não cobrar"; "já falei com o João" não é pedido de cobrança.
+        $daMemoria = MemoriaPelaConversa::intencao($t);
+        if ($daMemoria !== null) {
+            return $daMemoria;
+        }
+        // Degrau primeiro: "faz as cobranças e me avisa" tem "me avisa", que o gerente leria como vigia.
+        // A frase do degrau é estreita (faz e me avisa / aprovo em lote / aprovo cada um + tipo de tarefa).
+        if (DegrausDeConfianca::pedidoDeDegrau($t) !== null && DegrausDeConfianca::tipoDaFrase($t) !== null) {
+            return 'degrau';
+        }
+        // Pedido ao gerente antes do resto: "me lembra de ligar..." tem "ligar" (que seria ajuste).
+        $doGerente = InterpretadorDePedidos::tipo($pergunta);
+        if ($doGerente !== null) {
+            return $doGerente;
+        }
         if (self::negaCobranca($t)) {
             return 'nao_cobrar';
         }
@@ -193,6 +234,9 @@ class ConversaComDono
         }
         if (self::alvoDaCobranca($t) !== null) {
             return 'cobrar';
+        }
+        if (RecadoPedidoPeloDono::pedido($t) !== null) {
+            return 'recado';
         }
 
         $regras = [
@@ -288,7 +332,11 @@ class ConversaComDono
             '- quem deve atrasar a conta que vence nos próximos dias;',
             '- os títulos que estão na conferência antes de cobrar;',
             '- montar uma cobrança para você aprovar (ex.: "cobra o João Silva");',
+            '- montar uma mensagem a fornecedor, funcionário ou parceiro para você aprovar (ex.: "avisa o João que a OS 123 atrasou");',
             '- parar de cobrar um cliente (ex.: "não cobrar o João Silva"): vira regra sua, que você tira na tela.',
+            '- quanto o motor faz sozinho em um tipo (ex.: "aprovo as cobranças em lote").',
+            '- pedir ao gerente: lembrete ("me lembra sexta de ligar pro fornecedor"), rotina ("todo dia 5 me mostra quem está devendo"), vigia ("avisa se a lona baixar de 10 rolos") ou tarefa ("cobra todos os vencidos acima de 30 dias").',
+            '- pedir um trabalho longo, que o gerente faz em segundo plano e devolve no cartão da tarefa (ex.: "levanta os clientes que pararam de comprar há 90 dias", "compara o que paguei de lona nos últimos 6 meses por fornecedor").',
             'Não decido tarefas nem mudo configuração por aqui.',
         ]);
     }
@@ -822,7 +870,8 @@ class ConversaComDono
     /** @return array{0: string, 1: string} texto e quem redigiu */
     private function talvezReescrever(int $businessId, string $intencao, string $textoRegra): array
     {
-        if (! (bool) config('projectmgmt.motor.conversa_ia', false)) {
+        if (! (bool) config('projectmgmt.motor.conversa_ia', false) || in_array($intencao, PedidoAoGerente::INTENCOES, true) || in_array($intencao, MemoriaPelaConversa::INTENCOES, true)) {
+            // Pedido ao gerente: a confirmação ("sexta às 9h eu te lembro...") vai do jeito da regra.
             return [$textoRegra, Conversa::REGRA];
         }
 

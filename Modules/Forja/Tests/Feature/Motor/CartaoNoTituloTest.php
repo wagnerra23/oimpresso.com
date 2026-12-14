@@ -367,10 +367,14 @@ it('UC-MOTOR-146 · a ligação com o Financeiro é só no front: o PHP do Finan
     // a tela do título usa o componente do motor só para a receber, e ele aprova pelo endpoint de sempre
     $tela = (string) file_get_contents(base_path('resources/js/Pages/Financeiro/Unificado/Index.tsx'));
     $componente = (string) file_get_contents(base_path('Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo.tsx'));
+    // onda D (UC-MOTOR-309): a decisão saiu para o DecisaoDoCartao, o mesmo da gaveta da venda e da ficha da OS
+    $decisao = (string) file_get_contents(base_path('Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DecisaoDoCartao.tsx'));
     expect($tela)->toContain('CartaoNoTitulo')
         ->and($tela)->toMatch("/kind === 'receivable' && \\(\\s*<CartaoNoTitulo/")
         ->and($componente)->toContain('/forja/motor/titulo/')
-        ->and($componente)->toContain('/decidir')
-        ->and($componente)->toContain('preparado_hash')
-        ->and($componente)->not->toContain('/envio');
+        ->and($componente)->toContain("import DecisaoDoCartao from './DecisaoDoCartao'")
+        ->and($decisao)->toContain('/decidir')
+        ->and($decisao)->toContain('preparado_hash')
+        ->and($componente)->not->toContain('/envio')
+        ->and($decisao)->not->toContain('/envio');
 });

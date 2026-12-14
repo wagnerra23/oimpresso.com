@@ -221,6 +221,17 @@
       }
     },
     {
+      "screen": "Essentials",
+      "note": "22 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "Estoque",
       "note": "3 arquivo(s)",
       "cells": {
@@ -585,7 +596,7 @@
     },
     {
       "screen": "Sells",
-      "note": "102 arquivo(s)",
+      "note": "105 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -705,19 +716,8 @@
       }
     },
     {
-      "screen": "Essentials",
-      "note": "17 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "yes",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
-    },
-    {
       "screen": "Forja",
-      "note": "33 arquivo(s)",
+      "note": "60 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -881,18 +881,18 @@
       }
     }
   ],
-  "progressPct": 71,
+  "progressPct": 73,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "490590952a",
-  "generatedAt": "2026-12-12T02:45:06.821Z",
+  "measuredAgainstSha": "fa91962432",
+  "generatedAt": "2026-12-14T01:16:15.973Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
     "screens": 80,
-    "done": 57,
+    "done": 58,
     "references": 0
   }
 }

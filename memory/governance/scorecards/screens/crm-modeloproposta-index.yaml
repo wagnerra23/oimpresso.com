@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/ModeloProposta/Index
+path: Modules/Crm/Resources/js/Pages/Crm/ModeloProposta/Index.tsx
+archetype: form
+persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Leitura do modelo único com assunto, anexos e corpo; editar, exibir e mandar abrem a Blade. Gaps com backend/rota: sim (marcados exige)."
+dimensoes: { density: 78, discoverability: 78, speed_to_task: 74, error_recovery: 76, cognitive_load: 82, aesthetic_usability: 76, affordance: 74, brand_confidence: 74, mobile_fit: 82, a11y_wcag: 82, i18n_ptbr: 86, performance_perceived: 90, information_hierarchy: 78, microcopy: 76, internal_consistency: 76, preflight_conformance: 84 }
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Mailchimp (editar o modelo no lugar)"
+    fix: "Editar, Exibir e Mandar saem para a Blade. Edição em Sheet na própria tela (exige rota JSON)."
+    esforco: alto
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Linear (verbo e termo do usuário)"
+    fix: "Mandar, Exibir e Bcc. Enviar proposta, Pré-visualizar e Cópia oculta."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (estado vazio com a próxima ação)"
+    fix: "Sem modelo, a tela diz só que não há modelo. Estado vazio explicando para que serve, com Adicionar em destaque."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

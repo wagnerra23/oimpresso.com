@@ -14,6 +14,24 @@ export type Mensagem = {
   na_lista?: boolean;
   limite?: number;
   editada?: boolean;
+  // Recado a fornecedor, funcionário ou parceiro (onda B): para quem vai, a chave do tipo e o texto
+  // todo do dono (sem valores travados). escolher_destinatario = o dono escolhe a pessoa antes.
+  para?: 'fornecedor' | 'funcionario' | 'parceiro' | string | null;
+  para_rotulo?: string | null;
+  envio_ligado?: boolean;
+  livre?: boolean;
+  redigido_por?: 'regra' | 'ia' | string;
+  candidatos?: Candidato[];
+  // Onda C: o que o gerente já ajustou ao jeito de escrever do dono (vazio = texto no jeito padrão).
+  jeito?: string[];
+};
+
+export type Candidato = { tipo: string; id: number; nome: string; rotulo: string };
+
+// As chaves do envio de recados por tipo de pessoa (separadas da do cliente).
+export type EnvioPessoas = {
+  sistema: boolean;
+  tipos: { tipo: string; rotulo: string; ligado: boolean }[];
 };
 
 export type EstadoDoCartao = {
@@ -54,6 +72,9 @@ export type Cartao = {
   motivo: string | null;
   ciclo_data: string | null;
   decidida_em: string | null;
+  // Onda B: até quando o dono pode desfazer a aprovação (null = fora da janela ou sem janela).
+  desfazer_ate?: string | null;
+  lote_id?: string | null;
   conta: string | null;
   mensagem: Mensagem | null;
   estado: EstadoDoCartao | null;
@@ -120,6 +141,9 @@ export const ROTULO_TOM: Record<string, string> = {
   amigavel: 'Amigável',
 };
 
+// Recado a fornecedor, funcionário ou parceiro: não tem R$ em jogo nem cliente.
+export const ACAO_RECADO = 'mensagem_a_pessoa';
+
 // Ações que cobram: só nelas cabe "não cobrar este cliente".
 export const ACOES_DE_COBRANCA = ['cobrar_cliente', 'lembrar_titulo_grande', 'lembrar_antes_vencimento'];
 
@@ -127,8 +151,141 @@ export const VARIANTE_ESTADO: Record<string, 'success' | 'warning' | 'danger' | 
   resolvido: 'success',
   esperando: 'info',
   na_fila: 'info',
+  na_janela: 'info',
   feito: 'neutral',
   parqueada: 'neutral',
   recusada: 'neutral',
   parado: 'warning',
+};
+
+// ── Onda B do gerente de gabinete ────────────────────────────────────────────
+
+/** Aprovação que ainda dá para desfazer: um cartão sozinho ou um lote inteiro. */
+export type JanelaDeDesfazer = {
+  lote: string | null;
+  ate: string; // ISO 8601
+  tarefas: { id: number; titulo: string; cliente: string | null }[];
+};
+
+export type ChaveDoDegrau = 'cada_um' | 'lote' | 'avisa';
+
+export type SugestaoDeDegrau = {
+  acao: string;
+  de: ChaveDoDegrau;
+  para: ChaveDoDegrau;
+  rotulo: string;
+  aprovacoes: number;
+  texto: string;
+};
+
+/** Quanto o motor faz sozinho em um tipo de tarefa (degrau de confiança). */
+export type DegrauDoTipo = {
+  acao: string;
+  rotulo: string;
+  degrau: ChaveDoDegrau;
+  rotulo_degrau: string;
+  permitidos: ChaveDoDegrau[];
+  precisa_limites: boolean;
+  limite_valor: number | null;
+  min_titulos_pagos: number | null;
+  propostas: number;
+  sugestao: SugestaoDeDegrau | null;
+};
+
+/** O resultado da semana passada em uma linha (contra o grupo de controle). */
+export type ResultadoDaSemana = {
+  inicio: string; // AAAA-MM-DD
+  fim: string;
+  texto: string;
+  suficiente: boolean;
+  a_mais: number | null;
+  cartoes: number;
+  sem_base: number;
+};
+
+// Gerente (onda B): tarefas do próprio gerente, com passos.
+export type EstadoDoTrabalho = 'trabalhando' | 'precisa_de_voce' | 'parado' | 'feito';
+
+export type PassoDoTrabalho = {
+  texto: string;
+  quem: 'gerente' | 'dono';
+  estado: 'a_fazer' | 'feito' | 'parado';
+  detalhe: string | null;
+  resultado: string | null;
+  motivo: string | null;
+  cartoes: number[];
+};
+
+export type TrabalhoDoGerente = {
+  id: number;
+  tipo: string;
+  origem: string;
+  titulo: string;
+  pedido: string | null;
+  estado: EstadoDoTrabalho;
+  motivo: string | null;
+  resultado: string | null;
+  proxima_acao: string;
+  passos: PassoDoTrabalho[];
+  pode_marcar_feito: boolean;
+  pode_parar: boolean;
+  pode_retomar: boolean;
+  criado_em: string | null;
+  atualizado_em: string | null;
+};
+
+export const ESTADOS_DO_TRABALHO: { chave: EstadoDoTrabalho; rotulo: string; variante: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }[] = [
+  { chave: 'precisa_de_voce', rotulo: 'Precisa de você', variante: 'warning' },
+  { chave: 'trabalhando', rotulo: 'Trabalhando', variante: 'info' },
+  { chave: 'parado', rotulo: 'Parado', variante: 'danger' },
+  { chave: 'feito', rotulo: 'Feito', variante: 'success' },
+];
+
+// Página "Tarefas" (/forja/motor/tarefas): a tarefa com o que o detalhe mostra.
+export type PassoNaPagina = PassoDoTrabalho & {
+  // ✓ feito · ✱ em andamento · ○ por fazer
+  marca: '✓' | '✱' | '○';
+  atual: boolean;
+  feito_em: string | null;
+};
+
+export type TarefaNaPagina = Omit<TrabalhoDoGerente, 'passos'> & {
+  rotulo_estado: string;
+  // A segunda linha da lista: a pergunta que espera o dono, o próximo passo, o motivo ou o resultado.
+  linha: string;
+  resumo: string;
+  projeto: { chave: string; rotulo: string } | null;
+  passos: PassoNaPagina[];
+  passos_feitos: number;
+  // Só quando a tarefa espera o dono: a pergunta, os cartões ainda a decidir e se dá para marcar "Já fiz".
+  espera_o_dono: { pergunta: string; cartoes: number[]; pode_marcar_feito: boolean } | null;
+  historico: { quando: string; texto: string }[];
+  mudou_em: string | null;
+};
+
+export type SecaoDeTarefas = {
+  chave: EstadoDoTrabalho;
+  rotulo: string;
+  total: number;
+  tarefas: TarefaNaPagina[];
+};
+
+// Lembretes, rotinas e vigias que o dono pediu na conversa.
+export type RotinaDoDono = {
+  id: number;
+  tipo: 'lembrete' | 'rotina' | 'vigia';
+  estado: 'ativa' | 'pausada' | 'confirmar' | 'concluida';
+  descricao: string;
+  texto: string;
+  pedido: string | null;
+  proximo_em: string | null;
+  ultimo_em: string | null;
+  agora: string | null;
+  candidatos: { id: number; nome: string }[];
+};
+
+export const ROTULO_TIPO_ROTINA: Record<RotinaDoDono['tipo'], string> = {
+  lembrete: 'Lembrete',
+  rotina: 'Rotina',
+  vigia: 'Vigia',
 };

@@ -102,6 +102,13 @@ class ProducaoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Producao\ReservaDeInsumo::class, \Modules\Producao\Services\ReservaDeInsumoDaOs::class);
         // UC-FLX-07 · UC-FLX-08: a consulta de produto (núcleo) mostra o roteiro com o setor de cada etapa.
         $this->app->bind(\App\Contracts\Producao\RoteiroDoProduto::class, \Modules\Producao\Services\RoteiroDoProdutoService::class);
+        // US-SELL-083 · a gaveta da venda (núcleo) mostra as OS da venda, a prova e o material, só leitura.
+        $this->app->bind(\App\Contracts\Producao\ProducaoDaVenda::class, \Modules\Producao\Services\ProducaoDaVendaService::class);
+        // Onda D do gerente (US-FORJA-014): o motor da Forja lê a arte parada e o refugo por contrato do núcleo.
+        $this->app->tag([
+            \Modules\Producao\Services\Motor\ArteEsperandoClienteSinal::class,
+            \Modules\Producao\Services\Motor\RefugoAcimaDoNormalSinal::class,
+        ], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     protected function registerConfig(): void

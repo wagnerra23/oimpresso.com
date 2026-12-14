@@ -7,6 +7,7 @@
 // atualiza depois de uma ação. As ações chamam POST /producao/ordens/{id}/{liberar|refazer|cancelar} (lote 2.2),
 // que conferem o papel de novo; aqui o botão só aparece na situação em que a ação vale (ProcessoDaOrdem::ACOES).
 // Aba Custo (lote 3.3) só leitura; abas Materiais e Arte (lote 3.4) com o saldo e as versões vindas do backend.
+// Acima das ações, os cartões do gerente (onda D, UC-PCOSF-11): só o dono vê, e decide ali mesmo.
 import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/Components/ui/alert';
@@ -16,6 +17,9 @@ import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AcaoDaProva from '../Painel/_components/AcaoDaProva';
+// Onda D do gerente (UC-PCOSF-11): os cartões do gerente da OS e da venda dela, decididos aqui mesmo. A Produção só
+// diz onde estão (GET /producao/ordens/{id}/cartoes-do-gerente, pelo contrato do núcleo); o cartão é o do motor.
+import CartoesNoTrabalho from '../../../../../../Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 import { json, Recusa } from '../Quadro/_lib/json';
 
 interface Etapa {
@@ -212,6 +216,7 @@ export default function FichaDaOs(props: Props) {
         <div><span className="pcv-eyebrow">Progresso</span><div className="h-1.5 rounded bg-muted" role="progressbar" aria-label={`Progresso ${pct}%`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-1.5 rounded bg-primary" style={{ width: `${pct}%` }} /></div> <small>{pct}%</small></div>
         <div><span className="pcv-eyebrow">Tempo</span><b className="mono">{h1(real)} h</b> <small>de {h1(prev)} h previstas</small></div>
       </div>
+      <CartoesNoTrabalho fonte={`/producao/ordens/${os.id}/cartoes-do-gerente`} />
       <Acoes p={props} />
       <Segmented value={aba} onValueChange={(v) => v && setAba(v)} aria-label="Seções da OS"
         options={[{ value: 'etapas', label: `Etapas (${etapas.length})` }, { value: 'arte', label: 'Arte e arquivos' }, { value: 'materiais', label: 'Materiais' }, ...(pode.custo ? [{ value: 'custo', label: 'Custo' }] : [])]} />

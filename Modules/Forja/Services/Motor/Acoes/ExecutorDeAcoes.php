@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Forja\Entities\Motor\Degrau;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\RegrasDoDono;
 
@@ -20,9 +21,12 @@ use Modules\Forja\Services\Motor\RegrasDoDono;
  * 1. a tarefa é da empresa pedida (outra empresa = não encontrada);
  * 2. grupo `tratado`, nunca `controle` (o controle mede o ganho real: não recebe a ação);
  * 3. status `aprovada` e recibo em `jana_acao_aprovacoes` (mesma empresa, mesma ação, mesma
- *    tarefa): o recibo que o DecisaoDoDono grava, ou o que a regra de envio do dono grava
- *    (`aprovador = regra:<id>`, só enquanto a regra estiver ativa e `envio_por_regra` ligado);
- * 4. ainda não executada (`executada_em` vazio): nunca roda duas vezes.
+ *    tarefa): o recibo que o DecisaoDoDono grava, ou o que o degrau "faz e me avisa" grava
+ *    (`aprovador = degrau:<id>`, ou `regra:<id>` da regra de envio antiga, ADR 0498), só
+ *    enquanto o degrau continuar em "faz e me avisa" e `envio_por_regra` ligado;
+ * 4. ainda não executada (`executada_em` vazio): nunca roda duas vezes;
+ * 5. fora da janela de desfazer (`desfazer_ate` vencido ou vazio): na janela, o dono ainda pode
+ *    voltar atrás e nada é feito nem gravado (a rodada seguinte executa).
  *
  * Ação que chega ao cliente final pede ainda: cliente sem regra "não cobrar" (ações de
  * cobrança); as duas chaves ligadas (ChaveDeEnvio); a ação na lista `envio_cliente_acoes`; o
@@ -31,9 +35,19 @@ use Modules\Forja\Services\Motor\RegrasDoDono;
  * no máximo 1 mensagem do motor por cliente na janela (`envio_intervalo_horas`, padrão 48 h).
  * Com uma trava fechada a mensagem fica guardada em `preparado` e NADA sai.
  *
- * Ação interna (rascunho de compra) roda depois da aprovação mesmo com o envio desligado.
- * Ações só internas (revisar_*, renovar_certificado, corrigir_nfe_rejeitada, revisar_vendas_mes,
- * lembrar_titulo_grande, responder_cliente) não têm executor: a aprovação é o fim.
+ * Mensagem a fornecedor, funcionário ou parceiro (`mensagem_a_pessoa`, onda B) pede o mesmo texto
+ * exato aprovado (com a edição do dono), horário comercial e as chaves do TIPO de destinatário
+ * (`ChaveDeEnvio::estadoParaPessoa`), separadas da do cliente; não tem lista nem limite de 48 h.
+ *
+ * Os recados que nascem das fontes (onda D: pedir prorrogação ao fornecedor no furo de caixa, avisar o
+ * contador do certificado vencendo e da NF-e rejeitada) são da mesma família (`AcaoAPessoa`) e passam
+ * pelas mesmas travas. O lembrete do título grande é mensagem ao cliente, com todas as travas da
+ * cobrança (inclusive a lista `envio_cliente_acoes`).
+ *
+ * Ação interna (rascunho de compra; e, na onda D, as propostas de preço do orçamento e do produto e a
+ * lista de ligação das vendas do mês, guardadas em `forja_motor_rascunhos`) roda depois da aprovação
+ * mesmo com o envio desligado e nunca grava por cima de preço, quantidade, título ou estoque.
+ * Sem executor (a aprovação é o fim): `responder_cliente`.
  */
 final class ExecutorDeAcoes
 {
@@ -45,12 +59,24 @@ final class ExecutorDeAcoes
         AvisarAtrasoOsAcao::ACAO   => AvisarAtrasoOsAcao::class,
         RascunhoDeCompraAcao::ACAO => RascunhoDeCompraAcao::class,
         LembrarAntesVencimentoAcao::ACAO => LembrarAntesVencimentoAcao::class,
+        MensagemAPessoaAcao::ACAO  => MensagemAPessoaAcao::class,
+        // Onda D: as fontes que eram só revisão passam a deixar a ação pronta no cartão.
+        LembrarTituloGrandeAcao::ACAO       => LembrarTituloGrandeAcao::class,
+        PedirProrrogacaoAcao::ACAO          => PedirProrrogacaoAcao::class,
+        AvisarContadorCertificadoAcao::ACAO => AvisarContadorCertificadoAcao::class,
+        AvisarContadorNfeAcao::ACAO         => AvisarContadorNfeAcao::class,
+        PropostaDePrecoOrcamentoAcao::ACAO  => PropostaDePrecoOrcamentoAcao::class,
+        PropostaDePrecoProdutoAcao::ACAO    => PropostaDePrecoProdutoAcao::class,
+        ListaDeLigacaoAcao::ACAO            => ListaDeLigacaoAcao::class,
     ];
 
     /** Fecham a tarefa sem mandar nada, mas também sem erro. */
     public const PREPARADA_SEM_ENVIO = 'preparada_sem_envio';
 
     public const AGUARDA_APROVACAO = 'preparada_aguarda_aprovacao';
+
+    /** A aprovação ainda pode ser desfeita: nada roda, nada é gravado. */
+    public const NA_JANELA = 'na_janela_de_desfazer';
 
     public function __construct(private readonly ChaveDeEnvio $chave) {}
 
@@ -65,6 +91,15 @@ final class ExecutorDeAcoes
         $classe = self::ACOES[$acaoTipo] ?? null;
 
         return $classe !== null ? app($classe) : null;
+    }
+
+    /**
+     * A ação manda uma mensagem que o dono vê e aprova pelo texto: ao cliente final (ADR 0497) ou a
+     * fornecedor, funcionário ou parceiro (onda B). É o que põe o texto exato no cartão.
+     */
+    public static function mandaMensagem(?AcaoExecutavel $acao): bool
+    {
+        return $acao !== null && ($acao->chegaAoCliente() || $acao instanceof AcaoAPessoa);
     }
 
     /**
@@ -102,6 +137,10 @@ final class ExecutorDeAcoes
             if ($tarefa->getAttribute('executada_em') !== null) {
                 return ['status' => 'ja_executada'] + self::json($tarefa->getAttribute('execucao'));
             }
+            $ate = $tarefa->desfazer_ate;
+            if ($ate !== null && $ate->isFuture()) {
+                return ['status' => self::NA_JANELA, 'motivo' => 'O dono ainda pode desfazer esta aprovação: roda depois de '.$ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i').'.'];
+            }
             if ($acao === null) {
                 return ['status' => 'sem_executor', 'motivo' => 'Ação interna: a aprovação do dono é o fim.'];
             }
@@ -109,6 +148,9 @@ final class ExecutorDeAcoes
             $preparado = $acao->preparar($businessId, $tarefa);
             if (($preparado['status'] ?? null) !== 'pronto') {
                 return $this->fechar($businessId, $tarefa, $preparado, ['status' => (string) ($preparado['status'] ?? 'dispensada'), 'motivo' => $preparado['motivo'] ?? null], $userId);
+            }
+            if ($this->degrauDoRecibo($businessId, $recibo, (string) $tarefa->acao_tipo) === false) {
+                return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'parada_regra_desligada', 'motivo' => 'O "faz e me avisa" deste tipo foi desligado antes de rodar: nada saiu.'], $userId);
             }
 
             if ($acao->chegaAoCliente()) {
@@ -118,17 +160,9 @@ final class ExecutorDeAcoes
                 }
                 // O texto que o dono aprovou: o editado por ele, se editou, sempre conferido de novo
                 // contra os valores de hoje no banco.
-                $editada = isset($recibo['contexto']['mensagem_aprovada']) ? (string) $recibo['contexto']['mensagem_aprovada'] : null;
-                if ($editada !== null) {
-                    $erro = MensagemDoDono::conferir($preparado, $editada);
-                    if ($erro !== null) {
-                        return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem mudou desde a aprovação: '.$erro], $userId);
-                    }
-                    $preparado = MensagemDoDono::aplicar($preparado, $editada);
-                }
-                $regra = $this->regraDoRecibo($businessId, $recibo, (string) $tarefa->acao_tipo);
-                if ($regra === false) {
-                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'parada_regra_desligada', 'motivo' => 'A regra de envio foi desligada antes do envio: nada saiu.'], $userId);
+                $erro = $this->comOTextoAprovado($preparado, $recibo);
+                if ($erro !== null) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem mudou desde a aprovação: '.$erro], $userId);
                 }
                 $estado = $this->chave->estado($businessId);
                 if (! $estado['ligado']) {
@@ -149,12 +183,56 @@ final class ExecutorDeAcoes
                 if ($this->recebeuHaPouco($businessId, (int) $tarefa->id, $clienteId)) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'bloqueada_limite', 'motivo' => sprintf('O cliente já recebeu mensagem do motor nas últimas %d h.', self::intervaloHoras())], $userId);
                 }
+            } elseif ($acao instanceof AcaoAPessoa) {
+                // Fornecedor, funcionário ou parceiro: o texto aprovado, a chave do tipo e o horário.
+                $erro = $this->comOTextoAprovado($preparado, $recibo);
+                if ($erro !== null) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem mudou desde a aprovação: '.$erro], $userId);
+                }
+                $estado = $this->chave->estadoParaPessoa($businessId, (string) ($preparado['destinatario']['tipo'] ?? ''));
+                if (! $estado['ligado']) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => $estado['motivo']], $userId);
+                }
+                if (! hash_equals((string) ($recibo['contexto']['preparado_hash'] ?? ''), (string) $preparado['hash'])) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A mensagem de hoje não é a que foi aprovada (a pessoa ou o texto mudou): nada saiu.'], $userId);
+                }
+                if (! self::horarioComercial()) {
+                    $this->gravar($businessId, $tarefa, $preparado, ['status' => 'aguardando_horario', 'motivo' => 'Fora do horário comercial.'], null);
+
+                    return ['status' => 'aguardando_horario', 'motivo' => 'Fora do horário comercial.'];
+                }
             }
 
+            if ($acao instanceof RascunhoDoGerente) {
+                // O rascunho que o cartão mostrou na aprovação: se os números mudaram, guarda o de hoje e diz.
+                $preparado['aprovado_hash'] = isset($recibo['contexto']['preparado_hash']) ? (string) $recibo['contexto']['preparado_hash'] : null;
+            }
             $resultado = app(ContextoEmpresa::class)->comEmpresa($businessId, fn () => $acao->executar($businessId, $tarefa, $preparado));
 
             return $this->fechar($businessId, $tarefa, $preparado, $resultado, $userId);
         });
+    }
+
+    /**
+     * Põe no `preparado` o texto que o dono aprovou (o editado por ele, se editou), conferido de novo
+     * contra o `preparado` de agora. Devolve o problema, ou null quando está certo.
+     *
+     * @param  array<string, mixed>  $preparado
+     * @param  array{id: int, contexto: array<string, mixed>}  $recibo
+     */
+    private function comOTextoAprovado(array &$preparado, array $recibo): ?string
+    {
+        $editada = isset($recibo['contexto']['mensagem_aprovada']) ? (string) $recibo['contexto']['mensagem_aprovada'] : null;
+        if ($editada === null) {
+            return null;
+        }
+        $erro = MensagemDoDono::conferir($preparado, $editada);
+        if ($erro !== null) {
+            return $erro;
+        }
+        $preparado = MensagemDoDono::aplicar($preparado, $editada);
+
+        return null;
     }
 
     /** @return array{id: int, contexto: array<string, mixed>}|null */
@@ -182,31 +260,37 @@ final class ExecutorDeAcoes
     }
 
     /**
-     * Recibo gravado por uma regra de envio do dono (`aprovador = regra:<id>`, ADR 0498):
-     * a regra precisa continuar ativa, da mesma empresa e da mesma ação, com a chave de
-     * emergência `envio_por_regra` ligada.
+     * Recibo gravado pelo próprio motor, no degrau "faz e me avisa" do dono: `degrau:<id>` (onda B)
+     * ou `regra:<id>` (regra de envio antiga, ADR 0498, migrada para o degrau com `regra_envio_id`).
+     * O degrau precisa continuar em "faz e me avisa", da mesma empresa e da mesma ação, com a
+     * chave de emergência `envio_por_regra` ligada.
      *
      * @param  array{id: int, contexto: array<string, mixed>}  $recibo
-     * @return int|false|null id da regra; false = regra desligada; null = aprovação do dono
+     * @return int|false|null id do degrau; false = desligado; null = aprovação do dono
      */
-    private function regraDoRecibo(int $businessId, array $recibo, string $acaoTipo): int|false|null
+    private function degrauDoRecibo(int $businessId, array $recibo, string $acaoTipo): int|false|null
     {
         $aprovador = (string) ($recibo['contexto']['aprovador'] ?? '');
-        if (! str_starts_with($aprovador, 'regra:')) {
+        if (str_starts_with($aprovador, 'degrau:')) {
+            $coluna = 'id';
+            $id = (int) substr($aprovador, 7);
+        } elseif (str_starts_with($aprovador, 'regra:')) {
+            $coluna = 'regra_envio_id';
+            $id = (int) substr($aprovador, 6);
+        } else {
             return null;
         }
-        $id = (int) substr($aprovador, 6);
-        if ($id <= 0 || config('projectmgmt.motor.envio_por_regra', false) !== true || ! Schema::hasTable('forja_motor_regras_envio')) {
+        if ($id <= 0 || config('projectmgmt.motor.envio_por_regra', false) !== true || ! Schema::hasTable('forja_motor_degraus')) {
             return false;
         }
-        $ativa = DB::table('forja_motor_regras_envio')
+        $degrau = DB::table('forja_motor_degraus')
             ->where('business_id', $businessId)
-            ->where('id', $id)
+            ->where($coluna, $id)
             ->where('acao', $acaoTipo)
-            ->where('ativo', true)
-            ->exists();
+            ->where('degrau', Degrau::AVISA)
+            ->value('id');
 
-        return $ativa ? $id : false;
+        return $degrau !== null ? (int) $degrau : false;
     }
 
     /** Outra tarefa da mesma empresa já mandou mensagem a este cliente dentro da janela. */
@@ -279,6 +363,8 @@ final class ExecutorDeAcoes
             'motivo'      => isset($resultado['motivo']) ? mb_substr((string) $resultado['motivo'], 0, 300) : null,
             'canal'       => $resultado['canal'] ?? ($preparado['canal'] ?? null),
             'requisicoes' => $resultado['requisicoes'] ?? null,
+            'recados'     => $resultado['recados'] ?? null,
+            'rascunho_id' => $resultado['rascunho_id'] ?? null,
             'por'         => $userId,
             'em'          => $agora->toIso8601String(),
         ], fn ($v) => $v !== null);

@@ -46,13 +46,16 @@ final class ConferenciaDeCobrancas
     public const VALOR_ZERO_OU_NEGATIVO = 'valor_zero_ou_negativo';
     public const VENCIMENTO_FORA_DO_NORMAL = 'vencimento_fora_do_normal';
     public const VALOR_ERRADO_PELO_DONO = 'valor_errado_pelo_dono';
+    /** O dono recusou a cobrança dizendo que o cliente já pagou (onda C, motivo do não). */
+    public const JA_PAGO_PELO_DONO = 'ja_pago_pelo_dono';
 
-    /** Dias em que a recusa "valor errado" do dono continua marcando o título. */
+    /** Dias em que a recusa "valor errado" ou "já pagou" do dono continua marcando o título. */
     public const DIAS_VALOR_ERRADO = 180;
 
     /** Motivos na ordem da tela, com o rótulo curto de cada um. */
     public const MOTIVOS = [
         self::VALOR_ERRADO_PELO_DONO    => 'O dono disse que o valor está errado',
+        self::JA_PAGO_PELO_DONO         => 'O dono disse que o cliente já pagou',
         self::BAIXAS_COBREM_VALOR       => 'Pagamentos já cobrem o valor',
         self::BAIXA_MAIOR_QUE_VALOR     => 'Pagamento maior que o título',
         self::POSSIVEL_DUPLICADO        => 'Pode estar repetido',
@@ -391,11 +394,20 @@ final class ConferenciaDeCobrancas
             );
         }
 
-        foreach ($this->valorErradoPeloDono($businessId, $hoje) as $id => $quando) {
-            if (isset($titulos[$id])) {
+        foreach ($this->recusasDoDono($businessId, $hoje) as $id => $porMotivo) {
+            if (! isset($titulos[$id])) {
+                continue;
+            }
+            if (isset($porMotivo['valor_errado'])) {
                 $titulos[$id]['motivos'][self::VALOR_ERRADO_PELO_DONO] = sprintf(
                     'Em %s o dono recusou a cobrança deste título dizendo que o valor está errado. Corrija o valor no financeiro ou marque como certo.',
-                    $quando,
+                    $porMotivo['valor_errado'],
+                );
+            }
+            if (isset($porMotivo['ja_pagou'])) {
+                $titulos[$id]['motivos'][self::JA_PAGO_PELO_DONO] = sprintf(
+                    'Em %s o dono recusou a cobrança deste título dizendo que o cliente já pagou. Dê baixa no financeiro ou marque como conferido.',
+                    $porMotivo['ja_pagou'],
                 );
             }
         }
@@ -597,12 +609,12 @@ final class ConferenciaDeCobrancas
     }
 
     /**
-     * Títulos que o dono recusou cobrar com o motivo "valor errado" (DecisaoDoDono grava as
-     * linhas em `explicacao.recusa.conferencia`). Uma consulta, filtrada por empresa.
+     * Títulos que o dono recusou cobrar com o motivo "valor errado" ou "já pagou" (DecisaoDoDono
+     * grava as linhas em `explicacao.recusa.conferencia`). Uma consulta, filtrada por empresa.
      *
-     * @return array<int, string> titulo_id => data da recusa (d/m/Y)
+     * @return array<int, array<string, string>> titulo_id => [motivo da recusa => data (d/m/Y)]
      */
-    private function valorErradoPeloDono(int $businessId, CarbonImmutable $hoje): array
+    private function recusasDoDono(int $businessId, CarbonImmutable $hoje): array
     {
         if (! Schema::hasTable('forja_motor_tarefas')) {
             return [];
@@ -613,21 +625,24 @@ final class ConferenciaDeCobrancas
             ->where('business_id', $businessId)
             ->where('status', 'recusada')
             ->where('decidida_em', '>=', $hoje->subDays(self::DIAS_VALOR_ERRADO)->toDateTimeString())
-            ->where('explicacao', 'like', '%valor_errado%')
+            ->where(static function ($q): void {
+                $q->where('explicacao', 'like', '%valor_errado%')->orWhere('explicacao', 'like', '%ja_pagou%');
+            })
             ->get(['explicacao', 'decidida_em']);
 
         $saida = [];
         foreach ($linhas as $l) {
             $exp = json_decode((string) $l->explicacao, true);
             $recusa = is_array($exp) ? ($exp['recusa'] ?? null) : null;
-            if (! is_array($recusa) || ($recusa['tipo'] ?? null) !== 'valor_errado') {
+            $tipo = is_array($recusa) ? ($recusa['tipo'] ?? null) : null;
+            if (! in_array($tipo, ['valor_errado', 'ja_pagou'], true)) {
                 continue;
             }
             $quando = CarbonImmutable::parse((string) $l->decidida_em)->format('d/m/Y');
             foreach ((array) ($recusa['conferencia'] ?? []) as $c) {
                 $id = (int) (is_array($c) ? ($c['titulo_id'] ?? 0) : 0);
                 if ($id > 0 && (int) ($c['business_id'] ?? $businessId) === $businessId) {
-                    $saida[$id] = $quando;
+                    $saida[$id][(string) $tipo] = $quando;
                 }
             }
         }
