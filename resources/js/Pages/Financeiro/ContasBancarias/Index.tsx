@@ -29,6 +29,7 @@ import { focoAoFechar, nomeBanco } from './_lib/bancos';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';
+import { naoEmiteBoleto } from './_lib/tipo-conta';
 
 interface Account extends ContaCadastro {
   account_number: string;
@@ -73,6 +74,9 @@ interface Props {
  * (CnabBoletoAdapter), não os dados desta tela — sem credencial ligada, o badge avisa.
  */
 function StatusBoleto({ account }: { account: Account }) {
+  if (naoEmiteBoleto(account)) {
+    return <span className="text-muted-foreground">Não emite boleto</span>;
+  }
   if (!account.complemento_id) {
     return <Badge variant="warning" dot>Faltam dados</Badge>;
   }
