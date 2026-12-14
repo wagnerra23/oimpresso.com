@@ -433,6 +433,26 @@ informação), e a seção Fiscal só aparece com o número da nota ou a retenç
 DAS ou regime tributário fixos.
 - **Status: 🧪**
 
+### Quem me deve (2026-12-11)
+
+> O período default é o mês corrente. O título a receber em aberto que venceu em mês anterior sumia
+> da lista, do "Só atrasados", da busca e do cartão A receber — justo o devedor que a pessoa procura.
+
+## UC-FUNI-17 · Atrasado em aberto de meses anteriores não some `[V0]` `[T0]` `[must]`
+**Dado** um título a receber em aberto vencido há dois meses, um quitado da mesma data e um atrasado em
+aberto de outra empresa, com o período default (mês corrente)
+**Quando** a pessoa liga "Só atrasados" (ou uma faixa de atraso), ou busca por texto
+**Então** o atrasado em aberto da empresa aparece, de qualquer período; o quitado antigo e o da outra
+empresa não aparecem. Sem atraso nem busca, o período segue valendo e o antigo fica fora. O cartão
+A receber continua sendo do período; os KPIs trazem à parte `receber_em_atraso` (valor + qtd, a receber
+aberto/parcial vencido antes de hoje, de todos os períodos, só da empresa), zerado para quem não vê
+contas a receber.
+- **Teste:** `Modules/Financeiro/Tests/Feature/UnificadoQuemMeDeveContratoTest.php`, it("UC-FUNI-17 · …")
+  (dois casos: lista e KPI; o KPI é provado pela diferença antes→depois na tela e por recomputo no banco).
+- **Tela:** a dica do cartão A receber mostra "R$ X em atraso (todos os meses)" a partir de `receber_em_atraso`; sem a chave (payload antigo), cai no atraso da lista carregada.
+- **Não prova:** a renderização da dica (o teste cobre o servidor).
+- **Status: 🧪**
+
 ### Regras do contas a receber (vindas da tela Contas a Receber, aposentada em 2026-12-10)
 
 > A tela `/financeiro/contas-receber` virou redirect para a aba A receber. Os casos abaixo são regra de

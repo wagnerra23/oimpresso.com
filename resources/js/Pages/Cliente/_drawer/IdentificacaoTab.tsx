@@ -23,7 +23,7 @@ import { Label } from '@/Components/ui/label';
 import { Grid, Inline } from '@/Components/layout';
 import { maskCPF, maskCNPJ, onlyDigits } from '@/Lib/br-mask';
 import { validateCPF, validateCNPJ } from '@/Lib/br-validate';
-import { ehCadastroNovo, lembrarTipo, lerTipoLembrado, tipoInicial } from './tipo-lembrado';
+import { ehCadastroNovo, lembrarTipo, tipoInicial } from './tipo-lembrado';
 
 export interface ContactInfo {
   id: number;
@@ -249,12 +249,12 @@ export default function IdentificacaoTab({
     [performSave]
   );
 
-  // UC-CIDX-41 — cadastro novo aberto em PF pela memória: grava o tipo, como se a pessoa tivesse
-  // clicado. Sem isso o banco ficaria sem tipo e, ao reabrir, a gaveta voltaria em PJ com um CPF
-  // no campo de CNPJ. PJ não grava nada: é o mesmo padrão de sempre, sem chamada nova.
+  // UC-CIDX-41/48 — cadastro novo aberto em PF (pela memória ou pelo padrão): grava o tipo, como
+  // se a pessoa tivesse clicado. Sem isso o banco ficaria sem tipo e, ao reabrir, a gaveta voltaria
+  // em PJ com um CPF no campo de CNPJ. PJ lembrado não grava nada.
   useEffect(() => {
     if (disabled || !ehCadastroNovo(contact)) return;
-    if (lerTipoLembrado() === 'PF') performSave('tipo', 'PF', 'PJ');
+    if (tipoInicial(contact) === 'PF') performSave('tipo', 'PF', 'PJ');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contact.id]);
 
