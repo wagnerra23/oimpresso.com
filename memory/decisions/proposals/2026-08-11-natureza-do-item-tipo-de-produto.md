@@ -19,6 +19,11 @@ origem: "Maiara 2026-08-11, ao revisar o protótipo do Catálogo Unificado: 'No 
 
 ## 1 · O que existe no Delphi
 
+> **Correção (2026-12-14, revisão do [W] no #12400):** "não é lista fixa" vale para o **nome** do tipo
+> (`DESCRICAO`). O **modelo** (`CLASSIFICACAO`) é uma lista fixa de 8 opções no código do Delphi. A
+> contagem de nome × modelo em 3 clientes, que a §6 pede, está em
+> [2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md](2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md).
+
 `PRODUTO_TIPO` **não é lista fixa**: é **tabela configurável** — cada empresa cria os seus tipos. E
 cada tipo carrega um **pacote de comportamentos**, via marcações:
 
