@@ -466,6 +466,9 @@ jobs:
       - name: CT100 jana-evals invocador (US-COPI-140 · docker mock + nao-mascara-falha + drift-sentinel fora)
         if: always() && steps.setup.outcome == 'success'
         run: bash scripts/tests/ct100-jana-evals.test.sh
+      - name: Copia externa do backup (so copia conferida entra · copia boa nunca sai por uma ruim · chave so le backup)
+        if: always()
+        run: bash scripts/infra/backup-externo.test.sh
       - name: Block-test-fora-ct100 PORTE .mjs (logica + E2E · roda em Linux · card #2 cross-platform)
         if: always() && steps.setup.outcome == 'success'
         run: node .claude/hooks/block-test-fora-ct100.test.mjs

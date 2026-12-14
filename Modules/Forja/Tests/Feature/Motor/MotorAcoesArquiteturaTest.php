@@ -90,7 +90,8 @@ it('o ExecutorDeAcoes recusa controle e não aprovada e exige o recibo do dono',
     expect($src)->toContain("->where('business_id', \$businessId)");
     expect($src)->toMatch('/GRUPO_CONTROLE.*\\n\\s*throw new \\\\DomainException/');
     expect($src)->toMatch('/!== Tarefa::APROVADA.*\\n\\s*throw new \\\\DomainException/');
-    expect($src)->toContain("DB::table('jana_acao_aprovacoes')");
+    // O recibo é lido pelo Model da Jana, sempre filtrado pela empresa recebida por parâmetro.
+    expect($src)->toMatch('/AcaoAprovacao::withoutGlobalScope\\(ScopeByBusiness::class\\)\\s*->where\\(\'business_id\', \\$businessId\\)/');
     expect($src)->toContain("'forja_motor.'.\$tarefa->acao_tipo");
     expect($src)->toContain("->whereNull('executada_em')"); // idempotência no banco
     expect($src)->toContain('preparado_hash'); // a aprovação vale só para o texto mostrado

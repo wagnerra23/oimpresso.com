@@ -141,6 +141,8 @@ interface Lancamento {
   conferido_at: string | null;
   conferido_user_nome: string | null;
   valor_mutavel: boolean;
+  // Decisão [W] 2026-12-14: valor novo esperando o dono confirmar (null = nada pendente).
+  valor_pendente?: number | null;
   // Decisão [W] 2026-12-10: com pagamento ativo não se cancela (estorna antes) — UC-FCAN-05.
   tem_baixa_ativa?: boolean;
   // Onda 21 (2026-05-19) #55 — Workflow aprovação pra títulos a pagar.

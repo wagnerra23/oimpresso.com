@@ -35,7 +35,8 @@ e-mail, departamento e designação.
 
 ## Non-Goals (nesta fase)
 
-- ❌ Escrever. Adicionar, editar e excluir login seguem nos modais da Blade (`?classico=1`).
+- ❌ Adicionar e excluir login: seguem nos modais da Blade (`?classico=1`). Editar entrou na onda
+  F-backend (2026-12-14), numa gaveta que lê e grava por JSON (UC-CRMLOG-07/08).
 - ❌ "Redefinir senha" do protótipo: o ERP não envia link de senha a contato.
 - ❌ Comissões (`/crm/commissions`): outra tela, sem alvo medido.
 

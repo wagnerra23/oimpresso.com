@@ -142,3 +142,31 @@ it('UC-MOTOR-395 · quem cuida do financeiro acha "Conferir cobranças" no grupo
     $decisoes = array_filter($menu, static fn ($i) => ($i['label'] ?? null) === 'Decisões do dia');
     expect($decisoes)->toBe([]);
 });
+
+it('UC-JPAIN-38 · a aba "Decisões" da Jana é só do dono da empresa da sessão', function () {
+    forjaSidebarExigeSchema();
+
+    $business = test()->seededTenant(); // biz=98 fictício (ADR 0358)
+    $pode = static fn (): bool => \Modules\Jana\Http\Controllers\DataController::podeVerDecisoes();
+
+    // Quem usa a Jana sem ser dono não recebe a aba: a tela responderia 403.
+    $user = test()->usuarioComPermissoes(['jana.access'], $business);
+    $user->forceFill(['user_type' => 'user', 'allow_login' => 1])->save();
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    session(['user.business_id' => $business->id]);
+    $this->actingAs(User::findOrFail($user->id));
+    expect($pode())->toBeFalse();
+
+    // O mesmo usuário, agora dono da empresa.
+    $papel = \Spatie\Permission\Models\Role::firstOrCreate(
+        ['name' => 'Admin#'.$business->id, 'business_id' => $business->id, 'guard_name' => 'web']
+    );
+    $user->assignRole($papel);
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    $this->actingAs(User::findOrFail($user->id));
+    expect($pode())->toBeTrue();
+
+    // Dono da 98 não é dono da 99 (Tier 0, ADR 0093).
+    session(['user.business_id' => 99]);
+    expect($pode())->toBeFalse();
+});

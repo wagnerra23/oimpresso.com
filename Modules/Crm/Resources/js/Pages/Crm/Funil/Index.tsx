@@ -11,6 +11,10 @@
 // Onda F de usabilidade (2026-12-14): mover recusado pelo servidor avisa (toast com o motivo) e recarrega
 // o quadro, erros do Novo negócio ligados ao campo, "Criar negócio" desativado diz o que falta, e carga
 // adiada que falha com "Tentar de novo".
+//
+// Onda F-backend (2026-12-14, UC-CRMFN-06): busca por título/cliente e filtro por responsável no servidor
+// (`?q=` · `?responsavel=`). O total de cada coluna é a soma dos cartões que ela mostra; os indicadores do
+// topo seguem do funil inteiro (o resumo não é filtrado) e a tela avisa quando há filtro ligado.
 
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
@@ -33,22 +37,37 @@ import {
 import CustomerSearchAutocomplete from '@/Pages/Sells/_components/CustomerSearchAutocomplete';
 import { BRL, FunilColuna, NegocioCard, type Etapa, type Negocio } from './_components/FunilQuadro';
 import { useCockpit } from '@/Hooks/useCockpit';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { Inline } from '@/Components/layout';
 
 const ROTA = '/crm/funil';
+const TODOS = '__todos';
 
 interface ResumoEtapa { count: number; valor_total: number; valor_ponderado: number }
 interface Resumo { por_etapa: Record<string, ResumoEtapa>; previsao_mes: number }
+interface Opcao { value: string; label: string }
+type Filtros = { q?: string; responsavel?: string };
 interface Props {
   etapas: Etapa[];
   pode_editar: boolean;
+  filtros?: Filtros;
+  responsaveis?: Opcao[];
   negocios?: Negocio[];
   resumo?: Resumo;
 }
 
 interface Movimento { negocio: Negocio; para: Etapa }
 
-export default function FunilIndex({ etapas, pode_editar, negocios, resumo }: Props) {
+export default function FunilIndex({ etapas, pode_editar, filtros = {}, responsaveis, negocios, resumo }: Props) {
   const cockpit = useCockpit();
+  const [busca, setBusca] = useState(filtros.q ?? '');
+  const filtrado = !!(filtros.q || filtros.responsavel);
+  const filtrar = (mudanca: Filtros) => {
+    const proximo = { ...filtros, ...mudanca };
+    const limpo = Object.fromEntries(Object.entries(proximo).filter(([, v]) => v));
+    router.get(ROTA, limpo, { preserveState: true, preserveScroll: true, replace: true, only: ['negocios', 'filtros'] });
+  };
   const [aberto, setAberto] = useState<Negocio | null>(null);
   const [novoAberto, setNovoAberto] = useState(false);
   const [confirmar, setConfirmar] = useState<Movimento | null>(null);
@@ -106,6 +125,28 @@ export default function FunilIndex({ etapas, pode_editar, negocios, resumo }: Pr
           <KpiCard label="Previsão do mês" value={BRL.format(resumo?.previsao_mes ?? 0)} description="valor × chance da etapa" />
         </div>
       </DeferredComErro>
+
+      <Inline gap={2} wrap data-contract="funil-filtros">
+        <form onSubmit={(e) => { e.preventDefault(); filtrar({ q: busca.trim() || undefined }); }}>
+          <Input type="search" aria-label="Buscar negócio por título ou cliente" placeholder="Buscar por título ou cliente"
+            className="h-8 w-[240px]" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </form>
+        <DeferredComErro data="responsaveis" titulo="Não foi possível carregar os responsáveis." fallback={<Skeleton className="h-8 w-[200px]" />}>
+          <Select value={filtros.responsavel || TODOS} onValueChange={(v) => filtrar({ responsavel: v === TODOS ? undefined : v })}>
+            <SelectTrigger aria-label="Responsável" className="h-8 w-[200px]"><SelectValue /></SelectTrigger>
+            <SelectContent container={cockpit}>
+              <SelectItem value={TODOS}>Todos os responsáveis</SelectItem>
+              {(responsaveis ?? []).map((o) => <SafeSelectItem key={o.value} value={o.value}>{o.label}</SafeSelectItem>)}
+            </SelectContent>
+          </Select>
+        </DeferredComErro>
+        {filtrado ? (
+          <>
+            <Button variant="ghost" size="sm" onClick={() => { setBusca(''); filtrar({ q: undefined, responsavel: undefined }); }}>Limpar filtros</Button>
+            <span className="text-xs text-muted-foreground">Os indicadores acima são do funil inteiro; o quadro e o total de cada coluna seguem o filtro.</span>
+          </>
+        ) : null}
+      </Inline>
 
       <DeferredComErro data="negocios" titulo="Não foi possível carregar os negócios do funil." fallback={<Skeleton className="h-96 w-full" />}>
         <KanbanDndProvider<Negocio> onMove={onMove} renderPreview={(n) => <NegocioCard negocio={n} podeArrastar={false} onAbrir={() => {}} />}>

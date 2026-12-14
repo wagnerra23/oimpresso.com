@@ -63,12 +63,22 @@
  * deste eixo (não dá pra medir idade do que não se data). Medição de 2026-07-26:
  * 5 parados (os scorecards, 71d) · próximo mais velho 44d → limite 60d com FP=0.
  *
+ * ── EIXO 4 (2026-12-14): AGENDADOR DE PRODUÇÃO — "a rotina começou?" ─────────
+ * O parágrafo do eixo 2 dizia que para os schedules Laravel não existe API de liveness.
+ * Era verdade até `agenda_execucoes`: o app passou a anotar cada início, e
+ * `php artisan agenda:vigia --json` diz quais rotinas de hora fixa não começaram.
+ * Origem: de 18 a 28/11/2026 não houve backup e ninguém foi avisado (`backup:run` nunca
+ * começava, e rotina que não começa não falha). Quem coleta é o `agenda-vigia.yml`, por
+ * SSH, uma vez por dia; aqui fica só o julgamento. O vermelho desse workflow aparece
+ * nos PRs pelo eixo 3, e a morte dele pelo eixo 1.
+ *
  * Advisory ao nascer (ADR 0275). Sai != 0 pra ficar VERMELHO e visível — job advisory
  * pode e deve falhar; advisory = não bloqueia merge, nunca = não pode ficar vermelho.
  *
  * Uso: node scripts/governance/cron-watchdog.mjs            (os 2 eixos; eixo 1 precisa de `gh`)
  *      node scripts/governance/cron-watchdog.mjs --entrega  (só eixo 2 — sem rede)
  *      node scripts/governance/cron-watchdog.mjs --json     (só eixo 2, JSON pro Daily Brief)
+ *      node scripts/governance/cron-watchdog.mjs --agenda <arquivo.json>  (só eixo 4 — ver abaixo)
  *      node scripts/governance/cron-watchdog.mjs --selftest (núcleo puro morde e libera)
  * Refs: ADR 0317 §2 (auto-canário) · 0256 (sentinela). Molde: memory-health.yml job cron-liveness.
  */
@@ -775,6 +785,40 @@ if (EH_MAIN && ARGS.has('--heartbeat')) {
   process.exit(0);
 }
 
+// ── EIXO 4: o agendador de produção começou o que devia? ────────────────────
+/**
+ * Julga a saída de `php artisan agenda:vigia --json`. Texto que não é a medida esperada
+ * é NÃO MEDIDO (exit 2), nunca "nada faltou": SSH que falhou, comando ausente e zero
+ * rotinas acompanhadas chegam aqui como texto ruim.
+ */
+export function avaliarAgenda(texto) {
+  const linha = String(texto || '').split(/\r?\n/).find((l) => l.includes('"agenda-vigia/v1"'));
+  let j;
+  try { j = JSON.parse(linha); } catch { j = null; }
+  if (!j || !Array.isArray(j.nao_comecaram) || !(j.acompanhadas > 0)) {
+    return { exit: 2, linhas: ['⛔ NÃO MEDIDO: sem a saída de agenda:vigia. Nada se afirma sobre o agendador.'] };
+  }
+  if (!j.nao_comecaram.length) {
+    return { exit: 0, linhas: [`✓ agendador — ${j.acompanhadas} rotinas de hora fixa, todas começaram (medido em ${j.medido_em}).`] };
+  }
+  return {
+    exit: 1,
+    linhas: [
+      ...j.nao_comecaram.map((f) => `🔴 ${f.devido_em} ${f.comando} — ${f.motivo}`),
+      `✗ ${j.nao_comecaram.length} de ${j.acompanhadas} rotina(s) não começaram. Receita: memory/reference/deploy-recovery-patterns.md §13.`,
+    ],
+  };
+}
+
+if (EH_MAIN && ARGS.has('--agenda')) {
+  const arquivo = process.argv[process.argv.indexOf('--agenda') + 1];
+  let texto = '';
+  try { texto = readFileSync(arquivo, 'utf8'); } catch { /* vira NÃO MEDIDO */ }
+  const r = avaliarAgenda(texto);
+  for (const l of r.linhas) (r.exit ? console.error : console.log)(l);
+  process.exit(r.exit);
+}
+
 // ── selftest: o núcleo morde e libera (fixture ruim + fixture boa) ───────────
 if (EH_MAIN && ARGS.has('--selftest')) {
   const NOW = Date.parse('2026-07-26T00:00:00Z');
@@ -1159,6 +1203,14 @@ if (EH_MAIN && ARGS.has('--selftest')) {
   const hbBoot =confirmarHeartbeat(() => (++nBoot === 1 ? { ok: true, at: '' } : CAN_FRESCO), 'memory-health.yml', LIM_CAN, NOW_CAN);
   ok(hbBoot.at === CAN_FRESCO.at,
     'BOOTSTRAP paga re-consulta (divergência deliberada do laço principal: no canário ele sai VERDE)');
+
+  // ── EIXO 4: agendador de produção ──────────────────────────────────────────
+  const AG = { schema: 'agenda-vigia/v1', medido_em: '2026-12-14T10:00:00-03:00', acompanhadas: 60, nao_comecaram: [] };
+  ok(avaliarAgenda(JSON.stringify(AG)).exit === 0, 'agenda: todas começaram → verde');
+  const agFalta = avaliarAgenda('aviso do php\n' + JSON.stringify({ ...AG, nao_comecaram: [{ comando: 'backup:run', devido_em: '2026-12-14 01:30', motivo: 'não começou' }] }));
+  ok(agFalta.exit === 1 && agFalta.linhas[0].includes('backup:run'), 'MORDE: backup que não começou é acusado pelo nome');
+  ok([undefined, '', 'ssh: timeout', '{"schema":"agenda-vigia/v1"', JSON.stringify({ ...AG, acompanhadas: 0 })]
+    .every((t) => avaliarAgenda(t).exit === 2), 'agenda: sem medida → NÃO MEDIDO, nunca verde');
 
   console.log(falhas ? `\n✗ selftest: ${falhas} falha(s)` : '\n✓ selftest: núcleo morde e libera certo');
   process.exit(falhas ? 1 : 0);

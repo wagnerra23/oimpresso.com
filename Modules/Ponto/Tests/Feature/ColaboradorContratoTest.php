@@ -10,7 +10,7 @@ uses(PontoTestCase::class);
 
 /**
  * Contrato das duas telas de colaborador do Ponto:
- *   - `/ponto/colaboradores`               → Colaboradores/Index.casos.md  (UC-COLIDX-01..02, 04)
+ *   - `/ponto/colaboradores`               → Colaboradores/Index.casos.md  (UC-COLIDX-01..02, 04, 06)
  *   - `/ponto/colaboradores/{id}/editar`   → Colaboradores/Edit.casos.md   (UC-COLEDT-01..02)
  *
  * Cada teste cita o UC no TÍTULO do `it()` — não em docblock. É o que o manifesto G-7 alcança
@@ -247,6 +247,24 @@ it('UC-COLIDX-04 · "Sem PIS cadastrado" traz só quem não tem PIS, e nunca de 
     );
 
     $this->removerBizAlheio();
+});
+
+it('UC-COLIDX-06 · o atalho "Config" da lista abre a configuração do colaborador, não um 404', function () {
+    $this->actAsAdmin();
+    colPrecisaDe(['ponto_colaborador_config']);
+
+    // Par deste caso no front: tests/js/ponto-colaboradores-link-config.test.tsx confere que o
+    // link da linha é exatamente `/ponto/colaboradores/{id}/editar`. Aqui a outra ponta: esse
+    // mesmo caminho, num colaborador VIVO do meu negócio, abre a tela. O link apontava para
+    // `/edit`, que não existe — o gestor clicava em "Config" e caía num 404.
+    $meu = colCriarColaborador((int) $this->business->id, 'atalho');
+
+    $resp = $this->inertiaGet('/ponto/colaboradores/' . $meu['config_id'] . '/editar');
+    $resp->assertOk();
+    expect($resp->json('component'))->toBe('Ponto/Colaboradores/Edit');
+
+    // O caminho antigo do link segue sem rota: se alguém o recriar no front, este 404 é o aviso.
+    $this->get('/ponto/colaboradores/' . $meu['config_id'] . '/edit')->assertNotFound();
 });
 
 // =====================================================================
