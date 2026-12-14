@@ -42,6 +42,7 @@ Tela Inertia **no ar** (`Index.tsx`), servida pela rota `comunicacao-visual.inde
 
 - Só abre para empresa com o pacote `comunicacao_visual_module` (UC-CVPAC-01); a API também. O link público do cliente fica fora.
 - A rota entrega `bizName`, `materiais`, `acabamentos` (ativos da empresa, desde 2026-12-11), `podeCriar`, `orcamento` (reaberto, eager) e `recentes` (deferido). Até 2026-09-23 entregava só `bizName`.
+- Com o orçamento salvo ou reaberto, o bloco "O gerente propõe" mostra os cartões do motor da Forja sobre ele e sobre as OS dele, que o dono decide ali mesmo (UC-CVGER-01, desde 2026-12-14): `GET /comunicacao-visual/orcamentos/{id}/cartoes-do-gerente` (`comunicacao-visual.orcamento.cartoes-do-gerente`, permissão de abrir orçamento; lista pelo contrato do núcleo `CartoesDoTrabalho`, quem não é dono recebe lista vazia, outra empresa 404); a decisão é o `POST /forja/motor/{id}/decidir` de sempre.
 - Salvar e reabrir existem desde 2026-10-21. O link de aceite pelo WhatsApp existe desde 2026-10-26; o PDF do orçamento desde 2026-12-11. O WhatsApp leva o link, não o arquivo.
 
 ## Próximo (não está na tela — não assuma que está)

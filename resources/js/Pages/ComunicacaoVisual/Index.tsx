@@ -49,6 +49,8 @@ import { linkWhatsApp, numeroWhatsApp } from './_components/whatsapp';
 import CustomerSearchAutocomplete, {
   type CustomerSearchResult,
 } from '@/Pages/Sells/_components/CustomerSearchAutocomplete';
+// Onda D do gerente: o cartão que decide é o do motor (o Financeiro e a gaveta da venda importam do mesmo lugar).
+import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 
 interface Material {
   id: number;
@@ -1294,6 +1296,10 @@ export default function Index({
             </p>
           </CardContent>
         </Card>
+
+        {/* Onda D do gerente (UC-CVGER-01): os cartões do gerente sobre este orçamento e as OS dele. Só o dono vê,
+            e decide aqui mesmo; a tela só diz onde estão, o cartão é o do motor. */}
+        {salvo && <CartoesNoTrabalho fonte={`/comunicacao-visual/orcamentos/${salvo.id}/cartoes-do-gerente`} />}
 
         {/* Orçamentos salvos — reabrir na calculadora (deferido: lista não entra no 1º paint) */}
         <Card data-contract="orcamentos-salvos">

@@ -45,6 +45,10 @@ posto, responsável e o tempo apontado contra o previsto. Daqui o PCP libera, re
   (máquina, pessoa, material, terceiros). Os números vêm prontos do backend (UC-PCOSF-03).
 - Abas Materiais (previsto pela receita × apontado, com o que falta) e Arte e arquivos (versões, a que vale,
   trocar e reenviar pelas rotas de aprovação que já existem) — UC-PCOSF-04 e 05.
+- Cartões do gerente (motor da Forja) sobre a OS e sobre a venda que a originou, que o dono decide ali mesmo
+  (UC-PCOSF-11, onda D): `GET /producao/ordens/{id}/cartoes-do-gerente` (`producao.ordens.cartoes-do-gerente`, mesmos
+  portões da Ficha; lista pelo contrato do núcleo `CartoesDoTrabalho`, quem não é dono recebe lista vazia, OS de outra
+  empresa 404) e o componente `CartoesNoTrabalho` do motor; a decisão é o `POST /forja/motor/{id}/decidir` de sempre.
 - PT-BR em todo label e mensagem.
 
 ## Non-Goals — Features (NÃO faz)

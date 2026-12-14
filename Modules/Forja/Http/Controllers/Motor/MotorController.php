@@ -79,6 +79,8 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  *
  * Cartão dentro do título (`cartaoDoTitulo`): o mesmo cartão, em JSON, para um título a receber
  * da Visão Unificada do financeiro. Só leitura; as decisões continuam em `decidir`.
+ * Cartões na tela do trabalho (`cartoesDoTrabalho`, onda D): o mesmo cartão, pelos ids que a gaveta da
+ * venda, a ficha da OS ou o orçamento da gráfica acharam pelo contrato `CartoesDoTrabalho`.
  * O dono não precisa saber pedir: `sugestoes` traz até 4 perguntas prontas montadas por regra
  * com os dados da empresa ({@see SugestoesDoDono}); a resposta pode trazer botões (`acoes`) que
  * só levam ao cartão, a outra pergunta ou à conferência. Cada cartão traz o próximo passo
@@ -240,21 +242,7 @@ class MotorController extends Controller
         abort_if($achado === null, 404, 'Título não encontrado.');
 
         $t = $achado['tarefa'];
-        $cartao = null;
-        if ($t !== null) {
-            if ($t->status === Tarefa::PROPOSTA) {
-                $cartao = $this->cartao($t, $this->mensagemDoCartao($businessId, $t), [
-                    'chave'   => 'proposta',
-                    'rotulo'  => 'Esperando a sua decisão',
-                    'detalhe' => null,
-                    'proximo' => 'Nada vai para o cliente sem a sua aprovação.',
-                    'valor'   => null,
-                ]);
-            } else {
-                $estados = app(EstadoDoCartao::class)->estados($businessId, [$t]);
-                $cartao = $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null);
-            }
-        }
+        $cartao = $t !== null ? $this->cartaoParaFora($businessId, $t) : null;
 
         return response()->json([
             'titulo_id'      => $achado['titulo_id'],
@@ -266,8 +254,81 @@ class MotorController extends Controller
                 'href'    => '/forja/motor/conferencia',
             ] : null,
             'envio_ligado'   => app(ChaveDeEnvio::class)->ligado($businessId),
-            'motivos_recusa' => array_map(fn (string $k, string $v) => ['chave' => $k, 'rotulo' => $v], array_keys(DecisaoDoDono::MOTIVOS), DecisaoDoDono::MOTIVOS),
+            'motivos_recusa' => self::motivosDeRecusa(),
         ], 200, ['Cache-Control' => 'no-store']);
+    }
+
+    /** Quantos cartões uma tela do trabalho pede de uma vez. */
+    public const LIMITE_CARTOES_DO_TRABALHO = 10;
+
+    /**
+     * Os cartões completos que uma tela do trabalho (a gaveta da venda e do orçamento, a ficha da OS, o
+     * orçamento da gráfica) mostra para o dono decidir ali mesmo, com a mensagem exata e o hash, no mesmo
+     * formato do cartão no título (onda D · UC-MOTOR-300..310). A tela já sabe QUAIS cartões são do
+     * trabalho pelo contrato `App\Contracts\Motor\CartoesDoTrabalho`; aqui ela pede os ids e recebe o que
+     * precisa para decidir pelo `decidir` de sempre.
+     *
+     * Mesma checagem de dono da tela (403 para os outros). Id de outra empresa, do grupo de controle,
+     * expirado ou inexistente simplesmente não volta (nem confirma que existe). A ordem é a dos ids.
+     */
+    public function cartoesDoTrabalho(Request $request): JsonResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $dados = $request->validate([
+            'ids'   => ['required', 'array', 'min:1', 'max:'.self::LIMITE_CARTOES_DO_TRABALHO],
+            'ids.*' => ['required', 'integer', 'min:1'],
+        ]);
+        $ids = array_values(array_unique(array_map('intval', $dados['ids'])));
+
+        $tarefas = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('status', [Tarefa::PROPOSTA, Tarefa::APROVADA, Tarefa::PARQUEADA, Tarefa::RECUSADA])
+            ->whereIn('id', $ids)
+            ->get()
+            ->filter(static fn (Tarefa $t): bool => (int) $t->business_id === $businessId)
+            ->keyBy(static fn (Tarefa $t): int => (int) $t->id);
+
+        $cartoes = [];
+        foreach ($ids as $id) {
+            if (isset($tarefas[$id])) {
+                $cartoes[] = $this->cartaoParaFora($businessId, $tarefas[$id]);
+            }
+        }
+
+        return response()->json([
+            'cartoes'        => $cartoes,
+            'envio_ligado'   => app(ChaveDeEnvio::class)->ligado($businessId),
+            'motivos_recusa' => self::motivosDeRecusa(),
+        ], 200, ['Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * O cartão para uma tela de fora do motor: a proposta com a mensagem montada agora (o hash que o
+     * dono aprova), ou a decidida com o texto guardado e em que pé está.
+     *
+     * @return array<string, mixed>
+     */
+    private function cartaoParaFora(int $businessId, Tarefa $t): array
+    {
+        if ($t->status === Tarefa::PROPOSTA) {
+            return $this->cartao($t, $this->mensagemDoCartao($businessId, $t), [
+                'chave'   => 'proposta',
+                'rotulo'  => 'Esperando a sua decisão',
+                'detalhe' => null,
+                'proximo' => 'Nada vai para o cliente sem a sua aprovação.',
+                'valor'   => null,
+            ]);
+        }
+        $estados = app(EstadoDoCartao::class)->estados($businessId, [$t]);
+
+        return $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null);
+    }
+
+    /** @return list<array{chave: string, rotulo: string}> */
+    private static function motivosDeRecusa(): array
+    {
+        return array_map(fn (string $k, string $v) => ['chave' => $k, 'rotulo' => $v], array_keys(DecisaoDoDono::MOTIVOS), DecisaoDoDono::MOTIVOS);
     }
 
     /**

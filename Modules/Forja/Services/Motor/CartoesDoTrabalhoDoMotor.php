@@ -11,16 +11,20 @@ use Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte;
 use Modules\Forja\Services\Motor\Fontes\OsAtrasadaFonte;
 
 /**
- * Os cartões abertos do gerente sobre uma venda (ou orçamento) e as OS do PCP que nasceram dela,
- * para a gaveta da venda (US-SELL-083 · UC-MOTOR-280..283). Só leitura: aprovar é na tela do motor.
+ * Os cartões abertos do gerente sobre um trabalho, para a tela dele: a venda (ou orçamento) e as OS do
+ * PCP que nasceram dela, na gaveta da venda (US-SELL-083 · UC-MOTOR-280..283); a OS na ficha da
+ * Produção; o orçamento da gráfica e as OS dele (onda D · UC-MOTOR-300..310). Só leitura: a tela pede o
+ * cartão completo ao motor (`MotorController::cartoesDoTrabalho`) e decide pelo POST de sempre.
  *
  * Como o cartão diz de que trabalho fala: pela coluna `chave` da tarefa, que as fontes gravam
  * sempre do mesmo jeito e é a mesma que o ciclo usa para não repetir cartão aberto:
  *  - venda/orçamento: `orcamento_venda:<transaction_id>` (`OrcamentoParadoFonte`, origem `venda`),
- *    com `explicacao.orcamento_id` = id. O orçamento da gráfica antiga usa `orcamento:<id>` (outra
- *    tabela, outra sequência) e por isso nunca casa aqui;
+ *    com `explicacao.orcamento_id` = id;
+ *  - orçamento da gráfica (origem `orcamento_grafica`): `orcamento:<id>`, com `explicacao.origem` =
+ *    `grafica` (outra tabela, outra sequência: nunca casa com a venda de mesmo número);
  *  - OS do PCP: `op:<id>` (`OsAtrasadaFonte::chave('pcp_ordem', id)`), com `explicacao.os_tipo` =
- *    `pcp_ordem` e `explicacao.os_id` = id. A OS da gráfica antiga (`os:<id>`) nunca casa.
+ *    `pcp_ordem` e `explicacao.os_id` = id;
+ *  - OS da gráfica (origem `os_grafica`): `os:<id>`, com `explicacao.os_tipo` = `comvis_os`.
  * A chave corta no banco; a `explicacao` confere de novo antes de mostrar.
  *
  * Aberto = proposta esperando o dono, ou aprovada que ainda não foi executada (decidida há até
@@ -52,7 +56,12 @@ final class CartoesDoTrabalhoDoMotor implements CartoesDoTrabalho
             return [];
         }
 
-        $chave = $origem === 'op' ? OsAtrasadaFonte::chave('pcp_ordem', $id) : 'orcamento_venda:'.$id;
+        $chave = match ($origem) {
+            'op'                => OsAtrasadaFonte::chave('pcp_ordem', $id),
+            'os_grafica'        => OsAtrasadaFonte::chave('comvis_os', $id),
+            'orcamento_grafica' => 'orcamento:'.$id,
+            default             => 'orcamento_venda:'.$id,
+        };
 
         $tarefas = Tarefa::query()
             ->where('business_id', $businessId)
@@ -101,11 +110,13 @@ final class CartoesDoTrabalhoDoMotor implements CartoesDoTrabalho
     private function eDoTrabalho(Tarefa $t, string $origem, int $id): bool
     {
         $e = (array) $t->explicacao;
-        if ($origem === 'op') {
-            return ($e['os_tipo'] ?? null) === 'pcp_ordem' && (int) ($e['os_id'] ?? 0) === $id;
-        }
 
-        return ($e['origem'] ?? null) === 'venda' && (int) ($e['orcamento_id'] ?? 0) === $id;
+        return match ($origem) {
+            'op'                => ($e['os_tipo'] ?? null) === 'pcp_ordem' && (int) ($e['os_id'] ?? 0) === $id,
+            'os_grafica'        => ($e['os_tipo'] ?? null) === 'comvis_os' && (int) ($e['os_id'] ?? 0) === $id,
+            'orcamento_grafica' => ($e['origem'] ?? null) === 'grafica' && (int) ($e['orcamento_id'] ?? 0) === $id,
+            default             => ($e['origem'] ?? null) === 'venda' && (int) ($e['orcamento_id'] ?? 0) === $id,
+        };
     }
 
     /** A razão curta do cartão, tirada do que a fonte guardou. */

@@ -449,6 +449,10 @@ Route::group(
         // Cartão do motor dentro do título a receber da Visão Unificada do financeiro (só leitura).
         Route::get('/titulo/{titulo}/cartao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'cartaoDoTitulo'])
             ->whereNumber('titulo')->name('forja.motor.titulo.cartao');
+        // Onda D: os cartões completos que a tela do trabalho (venda, orçamento, OS) mostra para o dono
+        // decidir ali mesmo; a decisão vai pelo /{tarefa}/decidir de sempre.
+        Route::get('/cartoes-do-trabalho', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'cartoesDoTrabalho'])
+            ->name('forja.motor.cartoes-do-trabalho');
         // Pergunte ao motor: responde por regra, nunca decide nem muda configuração (ADR 0496 item 3).
         Route::post('/conversa', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'conversar'])
             ->name('forja.motor.conversa');
