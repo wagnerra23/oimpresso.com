@@ -120,7 +120,7 @@ test('UC-V425 a venda V3 recebe as casas da empresa; unitário sem ajuste = 2, c
     expect($comAjuste['casas'])->toBe(['quantidade' => 3, 'unitario' => 10]);
 });
 
-test('UC-V425 Configurações > Empresa mostra e grava o ajuste; vazio volta a null', function () {
+test('UC-V425 UC-EMP-19 Configurações > Empresa mostra e grava o ajuste; vazio volta a null', function () {
     if (! Schema::hasTable('business') || ! Schema::hasColumn('business', 'unit_price_precision')) {
         $this->markTestSkipped('Schema UltimatePOS ausente (sqlite memory) — rode com DB_CONNECTION=mysql.');
     }
