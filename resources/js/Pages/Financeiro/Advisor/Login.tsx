@@ -3,7 +3,8 @@
 // NÃO usa AppShellV2 — advisor é entidade global, não tem sidebar POS UltimatePOS.
 // Charter: Login.charter.md (status draft).
 
-import { FormEvent } from 'react';
+import { FormEvent, KeyboardEvent, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Head, useForm, usePage } from '@inertiajs/react';
 
 import { Alert, AlertDescription } from '@/Components/ui/alert';
@@ -21,6 +22,12 @@ interface FlashShape {
 function Login() {
   const { props } = usePage<{ flash?: FlashShape }>();
   const flash = props.flash ?? {};
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+
+  // Aviso de Caps Lock: a causa mais comum de "senha errada" que não é senha errada.
+  const lerCapsLock = (e: KeyboardEvent<HTMLInputElement>) =>
+    setCapsLock(e.getModifierState?.('CapsLock') ?? false);
 
   const form = useForm({
     email: '',
@@ -68,17 +75,17 @@ function Login() {
           <Card>
             <CardContent className="space-y-4">
               {flash.success && (
-                <Alert>
+                <Alert role="status">
                   <AlertDescription>{flash.success}</AlertDescription>
                 </Alert>
               )}
               {flash.error && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" role="alert">
                   <AlertDescription>{flash.error}</AlertDescription>
                 </Alert>
               )}
 
-              <form onSubmit={submit} className="space-y-4">
+              <form onSubmit={submit} className="space-y-4" aria-busy={form.processing || undefined}>
                 <div className="space-y-1.5">
                   <Label htmlFor="email" variant="shadcn">
                     E-mail
@@ -90,11 +97,14 @@ function Login() {
                     value={form.data.email}
                     onChange={(e) => form.setData('email', e.target.value)}
                     aria-invalid={!!form.errors.email}
+                    aria-describedby={form.errors.email ? 'email-erro' : undefined}
                     autoFocus
                     required
                   />
                   {form.errors.email && (
-                    <p className="text-xs text-destructive">{form.errors.email}</p>
+                    <p id="email-erro" role="alert" className="text-xs text-destructive">
+                      {form.errors.email}
+                    </p>
                   )}
                 </div>
 
@@ -102,17 +112,50 @@ function Login() {
                   <Label htmlFor="password" variant="shadcn">
                     Senha
                   </Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={form.data.password}
-                    onChange={(e) => form.setData('password', e.target.value)}
-                    aria-invalid={!!form.errors.password}
-                    required
-                  />
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={mostrarSenha ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      className="pr-10"
+                      value={form.data.password}
+                      onChange={(e) => form.setData('password', e.target.value)}
+                      onKeyUp={lerCapsLock}
+                      onKeyDown={lerCapsLock}
+                      onBlur={() => setCapsLock(false)}
+                      aria-invalid={!!form.errors.password}
+                      aria-describedby={
+                        [form.errors.password ? 'password-erro' : '', capsLock ? 'password-caps' : '']
+                          .filter(Boolean)
+                          .join(' ') || undefined
+                      }
+                      required
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0 h-full"
+                      onClick={() => setMostrarSenha((v) => !v)}
+                      aria-label={mostrarSenha ? 'Esconder senha' : 'Mostrar senha'}
+                      aria-pressed={mostrarSenha}
+                    >
+                      {mostrarSenha ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
+                  {capsLock && (
+                    <p id="password-caps" className="text-xs text-warning-fg">
+                      Caps Lock ligado.
+                    </p>
+                  )}
                   {form.errors.password && (
-                    <p className="text-xs text-destructive">{form.errors.password}</p>
+                    <p id="password-erro" role="alert" className="text-xs text-destructive">
+                      {form.errors.password}
+                    </p>
                   )}
                 </div>
 
@@ -128,13 +171,13 @@ function Login() {
                 </div>
 
                 <Button type="submit" className="w-full" disabled={form.processing}>
-                  {form.processing ? 'Entrando...' : 'Entrar'}
+                  {form.processing ? 'Entrando…' : 'Entrar'}
                 </Button>
               </form>
 
               <div className="border-t border-border pt-4 text-center">
                 <p className="text-xs text-muted-foreground">
-                  Não tem acesso ainda? Peça ao seu cliente para te adicionar em
+                  Não tem acesso ainda ou esqueceu a senha? Fale com o seu cliente: ele adiciona você em
                   <br />
                   <code className="text-xs text-foreground">Financeiro → Configurações → Contador</code>
                 </p>

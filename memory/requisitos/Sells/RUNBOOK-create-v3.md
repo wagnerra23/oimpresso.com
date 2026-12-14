@@ -136,6 +136,16 @@ gate de permissão idêntico ao da tela real (`superadmin` ou `sell.create`), se
 `business_id` vem de `session('user.business_id')` e é passado à view — a tela não consulta
 tabela de negócio nenhuma, então não há query a escopar (ADR 0093 satisfeito por ausência).
 
+> **Atualização 2026-12-13 — núcleo da gráfica, F1 (US-SELL-081).** O controller continua só com
+> rotas `GET`: além de `create-v3`, `GET /sells/{id}/edit-v3` (`SellsV3Controller@editar`, flag
+> sem flag desde [W] 2026-12-13) reabre um rascunho na V3 com a trava do Edit
+> (`AcessoEdicaoVenda`: `direct_sell.update`/`so.update`, venda da empresa da sessão, prazo de
+> edição) e consulta as linhas e as medidas sempre com `business_id`. A escrita fica nos caminhos
+> de produção: `POST /pos` e `PUT /pos/{id}`, cujo ramo `origem_tela` chama
+> `App\Services\Sells\MedidasDaLinhaV3` e grava em `sell_line_producao` (migration
+> `2026_12_15_200000`, `business_id` + `transaction_id` + `transaction_sell_line_id`). Fora desse
+> ramo, store e update não mudaram.
+
 ## §F3 FRONTEND
 
 - `Pages/Sells/CreateV3.tsx` — layout `AppShellV2`, componentes de `@/Components/ui/*`, ícones `lucide-react`.

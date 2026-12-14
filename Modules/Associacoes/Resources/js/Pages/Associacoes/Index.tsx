@@ -9,8 +9,9 @@
 // A coluna Diretoria mostra a pendência de ata (D7): avisa, não bloqueia.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Plus, Search, X } from 'lucide-react';
+import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import { PageHeader } from '@/Components/PageHeader';
@@ -66,10 +67,17 @@ const COLUNAS: ColumnDef<LinhaAssociacao, unknown>[] = [
 export default function AssociacoesIndex({ filtros, pode_editar, pode_gerir, pode_dossie = false, prazo_dias, associacoes, ficha }: Props) {
   const [q, setQ] = useState(filtros.q);
   const [aberta, setAberta] = useState<'nova' | 'ficha' | null>(ficha ? 'ficha' : null);
+  // Atalho "/" foca a busca (o mesmo gesto das outras listas do sistema).
+  const buscaRef = useRef<HTMLInputElement>(null);
+  useAtalhoBusca(buscaRef);
 
   const buscar = (e: FormEvent) => {
     e.preventDefault();
     router.get('/associacoes/lista', q ? { q } : {}, { preserveState: true, replace: true });
+  };
+  const limpar = () => {
+    setQ('');
+    router.get('/associacoes/lista', {}, { preserveState: true, replace: true });
   };
   const abrir = (a: LinhaAssociacao) =>
     router.reload({ data: { ver: a.id }, only: ['ficha'], onSuccess: () => setAberta('ficha') });
@@ -83,11 +91,24 @@ export default function AssociacoesIndex({ filtros, pode_editar, pode_gerir, pod
           actions={pode_editar && pode_gerir ? <Button onClick={() => setAberta('nova')}><Plus className="size-4" aria-hidden="true" /> Nova associação</Button> : undefined}
         />
       </div>
-      <div className="flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4 p-3 sm:p-4">
         <div data-contract="filtros">
-          <form onSubmit={buscar} className="flex max-w-md gap-2" role="search">
-            <Input aria-label="Buscar associação" placeholder="Nome, sigla ou cidade" value={q} onChange={(e) => setQ(e.target.value)} />
+          <form onSubmit={buscar} className="flex w-full max-w-md flex-wrap gap-2" role="search" aria-label="Buscar associação">
+            <Input
+              ref={buscaRef}
+              className="min-w-0 flex-1"
+              type="search"
+              aria-label="Buscar associação"
+              aria-keyshortcuts="/"
+              title="Atalho: tecla /"
+              placeholder="Nome, sigla ou cidade (atalho /)"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
             <Button type="submit" variant="outline"><Search className="size-4" aria-hidden="true" /> Buscar</Button>
+            {filtros.q && (
+              <Button type="button" variant="ghost" onClick={limpar}><X className="size-4" aria-hidden="true" /> Limpar busca</Button>
+            )}
           </form>
         </div>
         <div data-contract="lista">
@@ -98,7 +119,11 @@ export default function AssociacoesIndex({ filtros, pode_editar, pode_gerir, pod
               caption="Associações"
               rowKey={(a) => a.id}
               onRowClick={abrir}
-              emptyMessage={filtros.q ? `Nenhuma associação com "${filtros.q}".` : 'Nenhuma associação ao seu alcance ainda.'}
+              emptyMessage={filtros.q
+                ? `Nenhuma associação com "${filtros.q}". Confira a grafia ou limpe a busca.`
+                : pode_editar && pode_gerir
+                  ? 'Nenhuma associação ainda. Use "Nova associação" no alto da tela para cadastrar a primeira.'
+                  : 'Nenhuma associação ao seu alcance ainda.'}
             />
           </Deferred>
         </div>

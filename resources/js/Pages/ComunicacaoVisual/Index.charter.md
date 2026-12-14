@@ -32,7 +32,7 @@ Calculadora de orçamento por m² do vertical ComVis (US-COMVIS-001 · P0). É o
 3f. **Roteiro da produção** (US-COMVIS-003, decisão [W] 2026-10-26) — para quem cuida do catálogo, o cartão escolhe o roteiro padrão com que toda OS nasce no quadro do PCP (UC-CVOS-11).
 3h. **PDF do orçamento** (BRIEFING I3, 2026-12-11) — orçamento salvo e sem mudança pendente mostra "Baixar PDF"; o mesmo PDF o cliente baixa pela página do link (UC-CVPDF-01/02).
 3g. **Custo e margem por peça** (US-COMVIS-022 · UC-FLX-03) — ao conferir, quem gerencia materiais vê custo e margem de cada peça e do orçamento (peças menos desconto). Peça sem custo cadastrado fica sem margem. Preço e total não mudam (UC-CVMRG-01..06).
-4. **Outras áreas** — Ordens de serviço e Materiais e acabamentos com link para as telas que já existem; Apontamentos segue "em breve".
+4. **Outras áreas** — Ordens de serviço, Materiais e acabamentos e Apontamentos com link (o apontamento mora na ficha da OS, [`Ordem.charter.md`](Ordem.charter.md), desde 2026-12-14). As abas do módulo ficam no topo, as mesmas do menu.
 
 Contrato comportamental: [`Index.casos.md`](Index.casos.md).
 
@@ -42,6 +42,7 @@ Tela Inertia **no ar** (`Index.tsx`), servida pela rota `comunicacao-visual.inde
 
 - Só abre para empresa com o pacote `comunicacao_visual_module` (UC-CVPAC-01); a API também. O link público do cliente fica fora.
 - A rota entrega `bizName`, `materiais`, `acabamentos` (ativos da empresa, desde 2026-12-11), `podeCriar`, `orcamento` (reaberto, eager) e `recentes` (deferido). Até 2026-09-23 entregava só `bizName`.
+- Com o orçamento salvo ou reaberto, o bloco "O gerente propõe" mostra os cartões do motor da Forja sobre ele e sobre as OS dele, que o dono decide ali mesmo (UC-CVGER-01, desde 2026-12-14): `GET /comunicacao-visual/orcamentos/{id}/cartoes-do-gerente` (`comunicacao-visual.orcamento.cartoes-do-gerente`, permissão de abrir orçamento; lista pelo contrato do núcleo `CartoesDoTrabalho`, quem não é dono recebe lista vazia, outra empresa 404); a decisão é o `POST /forja/motor/{id}/decidir` de sempre.
 - Salvar e reabrir existem desde 2026-10-21. O link de aceite pelo WhatsApp existe desde 2026-10-26; o PDF do orçamento desde 2026-12-11. O WhatsApp leva o link, não o arquivo.
 
 ## Próximo (não está na tela — não assuma que está)

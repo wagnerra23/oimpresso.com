@@ -31,6 +31,8 @@ Maiara/Felipe escritório (compras pequenas/médias ~5-30 itens). **+ Larissa @ 
 ## Goals
 - Lançar compra manual rápida (filial, fornecedor, itens, totais).
 - **Modo grade (US-COM-005):** produto `variable` → matriz tam×cor → 1 POST único de N `purchase_lines` (1 célula = 1 `variation_id`).
+- **Receber um pedido (onda E parte 3):** `?pedido={id}` (botão "Receber" da lista de pedidos) entra com o fornecedor e a
+  filial do pedido aberto da empresa e traz as linhas que faltam (prop `pedido_inicial`, UC-PURCRE-20).
 - **Sugerir pela curva (US-VEST-031):** com o Vestuário no pacote, o total digitado vira quantidades por variação na grade, editáveis (UC-PURCRE-16..19).
 
 ## Non-Goals / Anti-hooks
@@ -51,6 +53,7 @@ Maiara/Felipe escritório (compras pequenas/médias ~5-30 itens). **+ Larissa @ 
 - R-PUR-002: `permitted_locations` filtra filiais visíveis.
 - R-PUR-003: `purchase.create` obrigatória, senão 403.
 - R-PUR-004: Status final só após `received` (estoque entra).
+- R-PUR-005 (Tier 0): `?pedido=` só serve pedido aberto da empresa da sessão, com fornecedor, num local permitido; fora disso a tela abre vazia.
 
 ## Dependências
 - AppShellV2 layout persistent.

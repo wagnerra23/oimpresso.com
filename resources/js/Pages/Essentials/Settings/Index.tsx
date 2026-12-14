@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /hrm/settings
 //   module: Essentials
 //   status: implementada
@@ -10,13 +10,18 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { Hash, Save, Settings as SettingsIcon, Target } from 'lucide-react';
+import { Hash, RotateCcw, Save, Target } from 'lucide-react';
+import { PageHeader } from '@/Components/PageHeader';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/Components/ui/card';
+import { FieldError } from '@/Components/ui/field-state';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import { rotuloAtalhoSalvar, useAtalhoSalvar, useAvisoAlteracoes } from '../_components/formulario';
 
 interface Settings {
   leave_ref_no_prefix: string;
@@ -30,130 +35,197 @@ interface Props {
   settings: Settings;
 }
 
+// O servidor recusa prefixo acima de 32 caracteres (UC-ESET-04). A tela avisa antes de enviar.
+const MAX_PREFIXO = 32;
+
+type ChavePrefixo = 'essentials_todos_prefix' | 'leave_ref_no_prefix' | 'payroll_ref_no_prefix';
+
+// Rótulos e ajudas literais do protótipo (`hrm-extras.jsx` → `Config`, UI-0029).
+const PREFIXOS: Record<ChavePrefixo, { id: string; rotulo: string; exemplo: string; ajuda: string }> = {
+  leave_ref_no_prefix: { id: 'leave-prefix', rotulo: 'Prefixo do número de referência', exemplo: 'Ex: LV', ajuda: `máx. ${MAX_PREFIXO} caracteres` },
+  payroll_ref_no_prefix: { id: 'payroll-prefix', rotulo: 'Prefixo da folha', exemplo: 'Ex: PY', ajuda: 'vale para as próximas folhas' },
+  essentials_todos_prefix: { id: 'todo-prefix', rotulo: 'Prefixo das tarefas', exemplo: 'Ex: TASK', ajuda: 'usado ao criar tarefa do Essentials' },
+};
+const CHAVES_PREFIXO = Object.keys(PREFIXOS) as ChavePrefixo[];
+
 export default function SettingsIndex({ settings }: Props) {
   const form = useForm<Settings>(settings);
+  useAvisoAlteracoes(form.isDirty);
+  const atalho = rotuloAtalhoSalvar();
+
+  const prefixoLongo = CHAVES_PREFIXO.some((k) => (form.data[k] ?? '').length > MAX_PREFIXO);
+
+  const salvar = () => {
+    if (form.processing) return;
+    if (prefixoLongo) {
+      toast.error(`Prefixo com mais de ${MAX_PREFIXO} caracteres — encurte o campo destacado.`);
+      return;
+    }
+    form.post('/hrm/settings', {
+      preserveScroll: true,
+      onSuccess: () => {
+        form.setDefaults();
+        toast.success('Configurações salvas. Os novos prefixos valem para os próximos registros.');
+      },
+      onError: () => toast.error('Não foi possível salvar. Corrija os campos destacados e tente de novo.'),
+    });
+  };
+
+  useAtalhoSalvar(salvar);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    form.post('/hrm/settings', {
-      onSuccess: () => toast.success('Configurações atualizadas.'),
-      onError: () => toast.error('Verifique os campos destacados.'),
-    });
+    salvar();
+  };
+
+  const erro = (chave: keyof Settings) => (form.errors as Record<string, string | undefined>)[chave];
+
+  const campoPrefixo = (chave: ChavePrefixo) => {
+    const p = PREFIXOS[chave];
+    const valor = form.data[chave] ?? '';
+    const longo = valor.length > MAX_PREFIXO;
+    const msg = erro(chave) ?? (longo ? `Use no máximo ${MAX_PREFIXO} caracteres (${valor.length} agora).` : undefined);
+    return (
+      <Stack gap={1}>
+        <Label htmlFor={p.id}>{p.rotulo}</Label>
+        <Input
+          id={p.id}
+          value={valor}
+          onChange={(e) => form.setData(chave, e.target.value)}
+          placeholder={p.exemplo}
+          aria-invalid={msg ? true : undefined}
+          aria-describedby={`${p.id}-ajuda`}
+        />
+        {msg ? (
+          <FieldError id={`${p.id}-ajuda`}>{msg}</FieldError>
+        ) : (
+          <p id={`${p.id}-ajuda`} className="text-xs text-muted-foreground">{p.ajuda}</p>
+        )}
+      </Stack>
+    );
   };
 
   return (
     <>
-      <div className="mx-auto max-w-3xl p-6 space-y-4">
-        <header>
-          <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
-            <SettingsIcon size={22} /> Configurações
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Prefixos, instruções de afastamento e preferências do módulo.
-          </p>
-        </header>
+      <PageHeader
+        title="Configurações"
+        subtitle="Prefixos de referência, instruções de afastamento e preferências do módulo"
+        below={<ModuleTabs modulo="HRM" />}
+      />
 
-        <form onSubmit={submit} className="space-y-4">
-          {/* Prefixos */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Hash size={16} /> Prefixos de referência
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Usados em códigos automáticos (tarefas, folhas, afastamentos).
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="todo-prefix">Prefixo de tarefas</Label>
-                  <Input
-                    id="todo-prefix"
-                    value={form.data.essentials_todos_prefix}
-                    onChange={(e) => form.setData('essentials_todos_prefix', e.target.value)}
-                    placeholder="Ex: TASK"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="leave-prefix">Prefixo de afastamentos</Label>
-                  <Input
-                    id="leave-prefix"
-                    value={form.data.leave_ref_no_prefix}
-                    onChange={(e) => form.setData('leave_ref_no_prefix', e.target.value)}
-                    placeholder="Ex: LV"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="payroll-prefix">Prefixo de folha</Label>
-                  <Input
-                    id="payroll-prefix"
-                    value={form.data.payroll_ref_no_prefix}
-                    onChange={(e) => form.setData('payroll_ref_no_prefix', e.target.value)}
-                    placeholder="Ex: PY"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+      <form onSubmit={submit} aria-describedby="settings-estado">
+        <Stack gap={4}>
+          <Grid fit="md" gap={4}>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Licenças</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Stack gap={4}>
+                  {campoPrefixo('leave_ref_no_prefix')}
+                  <Stack gap={1}>
+                    <Label htmlFor="leave-instr">Instruções ao colaborador</Label>
+                    <Textarea
+                      id="leave-instr"
+                      rows={4}
+                      value={form.data.leave_instructions ?? ''}
+                      onChange={(e) => form.setData('leave_instructions', e.target.value)}
+                      placeholder="Ex: Solicitações devem ser feitas com 48h de antecedência…"
+                      aria-describedby="leave-instr-ajuda"
+                      aria-invalid={erro('leave_instructions') ? true : undefined}
+                    />
+                    {erro('leave_instructions') ? (
+                      <FieldError id="leave-instr-ajuda">{erro('leave_instructions')}</FieldError>
+                    ) : (
+                      <p id="leave-instr-ajuda" className="text-xs text-muted-foreground">aparece no formulário de pedido de licença</p>
+                    )}
+                  </Stack>
+                </Stack>
+              </CardContent>
+            </Card>
 
-          {/* Afastamentos */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Instruções para afastamentos</CardTitle>
-              <CardDescription className="text-xs">
-                Texto exibido para colaboradores ao solicitar afastamento.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Textarea
-                rows={4}
-                value={form.data.leave_instructions}
-                onChange={(e) => form.setData('leave_instructions', e.target.value)}
-                placeholder="Ex: Solicitações devem ser feitas com 48h de antecedência…"
-              />
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">
+                  <Inline gap={2} asChild><span><Hash size={16} aria-hidden /> Folha e tarefas</span></Inline>
+                </CardTitle>
+                <CardDescription className="text-xs">Mudar um prefixo não renumera o que já existe.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Stack gap={4}>
+                  {campoPrefixo('payroll_ref_no_prefix')}
+                  {campoPrefixo('essentials_todos_prefix')}
+                </Stack>
+              </CardContent>
+            </Card>
 
-          {/* Tolerâncias de ponto: aposentadas em 2026-09-24 — a jornada é do Ponto (ADR 0014 emenda). */}
-
-          {/* Flags */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Comportamentos</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-start gap-3">
-                <Switch
-                  id="sw-sales"
-                  checked={form.data.calculate_sales_target_commission_without_tax}
-                  onCheckedChange={(v) => form.setData('calculate_sales_target_commission_without_tax', v)}
-                />
-                <div>
-                  <Label htmlFor="sw-sales" className="flex items-center gap-1 cursor-pointer">
-                    <Target size={12} /> Meta de vendas sem impostos
-                  </Label>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Regras</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Stack gap={3}>
+                  <Inline align="start" gap={3}>
+                    <Switch
+                      id="sw-sales"
+                      checked={form.data.calculate_sales_target_commission_without_tax}
+                      onCheckedChange={(v) => form.setData('calculate_sales_target_commission_without_tax', v)}
+                      aria-describedby="sw-sales-ajuda"
+                    />
+                    <Stack gap={0}>
+                      <Label htmlFor="sw-sales" className="cursor-pointer">
+                        <Inline gap={1} asChild><span><Target size={12} aria-hidden /> Apurar comissão de meta sem imposto</span></Inline>
+                      </Label>
+                      <p id="sw-sales-ajuda" className="text-xs text-muted-foreground">
+                        O vendido entra sem tributo no cálculo da faixa. Não recalcula comissões já apuradas.
+                      </p>
+                    </Stack>
+                  </Inline>
+                  {/* Tolerâncias de ponto: aposentadas em 2026-09-24 — a jornada é do Ponto (ADR 0014 emenda). */}
                   <p className="text-xs text-muted-foreground">
-                    Calcula comissão sobre valor líquido (sem tributos).
+                    Tolerância de marcação e localização obrigatória <b>saíram daqui</b>: a jornada é do Ponto, e lá a lei
+                    fixa as duas (CLT Art. 58 §1º · REP-P, Portaria 671).
                   </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                </Stack>
+              </CardContent>
+            </Card>
+          </Grid>
 
-          <div className="flex justify-end">
-            <Button type="submit" disabled={form.processing} className="gap-1.5">
-              <Save size={14} /> Salvar configurações
-            </Button>
+          {/* Barra de ações fixa: o botão fica à vista mesmo rolando, e diz se há algo pendente. */}
+          <div className="sticky bottom-0 z-10 rounded-md border bg-background/95 px-4 py-3 shadow-sm backdrop-blur">
+            <Inline gap={3} wrap>
+              <Button
+                type="submit"
+                disabled={form.processing || !form.isDirty}
+                className="gap-1.5"
+                aria-keyshortcuts="Control+S Meta+S"
+                title={`Salvar (${atalho})`}
+              >
+                <Save size={14} aria-hidden /> {form.processing ? 'Salvando…' : 'Salvar configurações'}
+                <kbd className="ml-1 hidden rounded border border-current/30 px-1 text-[10px] opacity-70 sm:inline">{atalho}</kbd>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={!form.isDirty || form.processing}
+                onClick={() => form.reset()}
+                className="gap-1.5"
+              >
+                <RotateCcw size={14} aria-hidden /> Descartar alterações
+              </Button>
+              <p id="settings-estado" role="status" aria-live="polite" className="text-sm text-muted-foreground">
+                {form.isDirty ? 'alterações não salvas' : 'Tudo salvo.'}
+              </p>
+            </Inline>
           </div>
-        </form>
-      </div>
+        </Stack>
+      </form>
     </>
   );
 }
 
 SettingsIndex.layout = (page: ReactNode) => (
-  <AppShellV2 title="Configurações do Essentials" breadcrumbItems={[{ label: 'HRM' }, { label: 'Configurações' }]}>
+  <AppShellV2 title="Configurações — Pessoas" breadcrumbItems={[{ label: 'Pessoas' }, { label: 'Configurações' }]}>
     {page}
   </AppShellV2>
 );

@@ -18,11 +18,14 @@
 // RUNBOOK: memory/requisitos/Essentials/RUNBOOK-tipos.md (ADR 0104 F1 PLAN)
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import EssentialsFalhaDeCarga from './_components/EssentialsFalhaDeCarga';
 import { Deferred, router } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/Components/ui/skeleton';
-import { CalendarClock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarClock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { PageHeader } from '@/Components/PageHeader';
+import { FieldError, RequiredMark } from '@/Components/ui/field-state';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -181,16 +184,20 @@ function TipoPainel({ alvo, onClose }: PainelProps) {
 
           <div className="space-y-4 px-4">
             <div className="space-y-1">
-              <Label htmlFor="tipo-nome">Nome *</Label>
+              <Label htmlFor="tipo-nome">Nome <RequiredMark /></Label>
               <Input
                 id="tipo-nome"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 maxLength={191}
                 required
+                aria-required
                 autoFocus
+                placeholder="Ex: Férias, Licença médica"
+                aria-invalid={erros.leave_type ? true : undefined}
+                aria-describedby="tipo-nome-erro"
               />
-              {erros.leave_type && <p className="text-xs text-destructive">{erros.leave_type}</p>}
+              <FieldError id="tipo-nome-erro">{erros.leave_type}</FieldError>
             </div>
 
             <div className="space-y-1">
@@ -205,9 +212,15 @@ function TipoPainel({ alvo, onClose }: PainelProps) {
                 placeholder="sem limite"
                 value={limite}
                 onChange={(e) => setLimite(e.target.value)}
+                aria-invalid={erros.max_leave_count ? true : undefined}
+                aria-describedby="tipo-limite-ajuda"
               />
-              {erros.max_leave_count && (
-                <p className="text-xs text-destructive">{erros.max_leave_count}</p>
+              {erros.max_leave_count ? (
+                <FieldError id="tipo-limite-ajuda">{erros.max_leave_count}</FieldError>
+              ) : (
+                <p id="tipo-limite-ajuda" className="text-xs text-muted-foreground">
+                  De 1 a 366. Deixe vazio para &quot;sem limite&quot; — vazio não vira zero.
+                </p>
               )}
             </div>
 
@@ -223,9 +236,11 @@ function TipoPainel({ alvo, onClose }: PainelProps) {
                   <SafeSelectItem value="year">por ano</SafeSelectItem>
                 </SelectContent>
               </Select>
-              {erros.leave_count_interval && (
-                <p className="text-xs text-destructive">{erros.leave_count_interval}</p>
-              )}
+              {erros.leave_count_interval ? (
+                <FieldError>{erros.leave_count_interval}</FieldError>
+              ) : semLimite ? (
+                <p className="text-xs text-muted-foreground">Informe o limite para escolher o intervalo.</p>
+              ) : null}
             </div>
 
             <Inline align="center" gap={2}>
@@ -239,8 +254,8 @@ function TipoPainel({ alvo, onClose }: PainelProps) {
           </div>
 
           <SheetFooter>
-            <Button type="submit" disabled={salvando}>
-              Salvar
+            <Button type="submit" disabled={salvando || nome.trim() === ''}>
+              {salvando ? 'Salvando…' : editando ? 'Salvar alterações' : 'Criar tipo'}
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
@@ -254,7 +269,12 @@ function TipoPainel({ alvo, onClose }: PainelProps) {
 }
 
 export default function TiposIndex({ tipos, can_manage }: Props) {
-  const rows = tipos ?? [];
+  const todos = useMemo(() => tipos ?? [], [tipos]);
+  const [busca, setBusca] = useState('');
+  const rows = useMemo(() => {
+    const q = busca.trim().toLocaleLowerCase('pt-BR');
+    return q ? todos.filter((t) => t.leave_type.toLocaleLowerCase('pt-BR').includes(q)) : todos;
+  }, [busca, todos]);
   const [deleteTarget, setDeleteTarget] = useState<LeaveType | null>(null);
   const [painel, setPainel] = useState<LeaveType | 'novo' | null>(null);
   // Motivo do 422 vindo do servidor. Mantém o diálogo ABERTO com a explicação —
@@ -320,66 +340,80 @@ export default function TiposIndex({ tipos, can_manage }: Props) {
 
   return (
     <>
-      <div className="mx-auto max-w-6xl p-6 space-y-4">
-        {/* `data-contract` = âncora do contrato de tela (governance/design/contracts/). NÃO remova o
-            atributo sem tirar a seção do .contract.json — o gate contrato-de-tela cobra os dois. */}
-        <Inline asChild align="start" justify="between" gap={3}>
-        <header data-contract="cabecalho">
-          <div>
-            <Inline asChild align="center" gap={2}>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              <CalendarClock size={22} /> Tipos de licença
-            </h1>
-            </Inline>
-            <p className="text-sm text-muted-foreground mt-1">
-              Sem tipo não dá para pedir licença. O limite é informativo hoje.
-            </p>
-          </div>
-        </header>
-        </Inline>
+      {/* `data-contract` = âncora do contrato de tela (governance/design/contracts/). NÃO remova o
+          atributo sem tirar a seção do .contract.json — o gate contrato-de-tela cobra os dois. */}
+      <div data-contract="cabecalho">
+        <PageHeader
+          leading={<CalendarClock size={18} aria-hidden />}
+          title="Tipos de licença"
+          subtitle="Sem tipo não dá para pedir licença. O limite é informativo hoje."
+          below={<ModuleTabs modulo="HRM" />}
+        />
+      </div>
 
-        {/* Abas do módulo: a mesma lista do sidebar ([W] 2026-11-06, ModuleTabs). */}
-        <ModuleTabs modulo="HRM" />
-
+      <Stack gap={4}>
         <Inline align="center" gap={2} data-contract="toolbar">
+          <div className="relative w-full max-w-xs">
+            <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar tipo…"
+              aria-label="Buscar tipo de licença pelo nome"
+              className="pl-8"
+            />
+          </div>
           <Deferred
             data="tipos"
             fallback={<span className="text-sm text-muted-foreground">Carregando…</span>}
           >
-            <span className="text-sm text-muted-foreground">
-              {rows.length} {rows.length === 1 ? 'tipo' : 'tipos'}
+            <span className="text-sm text-muted-foreground" role="status" aria-live="polite">
+              {busca ? `${rows.length} de ${todos.length}` : rows.length} {rows.length === 1 ? 'tipo' : 'tipos'}
             </span>
           </Deferred>
           <span className="flex-1" />
           {can_manage && (
             <Button onClick={() => setPainel('novo')}>
-              <Plus size={14} className="mr-1.5" /> Novo tipo
+              <Plus size={14} aria-hidden /> Novo tipo
             </Button>
           )}
         </Inline>
 
+        <EssentialsFalhaDeCarga titulo="Não foi possível carregar os tipos de licença." data="tipos" fallback={<Skeleton className="h-64 w-full" />}>
         <Deferred data="tipos" fallback={<Skeleton className="h-64 w-full" />}>
           <Card data-contract="lista">
             <CardContent className="p-0">
-              {rows.length === 0 ? (
+              {todos.length === 0 ? (
                 <div className="p-12 text-center text-sm text-muted-foreground">
-                  <CalendarClock size={32} className="mx-auto mb-2 opacity-50" />
+                  <CalendarClock size={32} aria-hidden className="mx-auto mb-2 opacity-50" />
                   <p className="font-medium text-foreground">Nenhum tipo de licença cadastrado</p>
                   <p className="mt-1">
                     Sem tipo não dá para pedir licença — comece por Férias (30 dias/ano) e Licença
                     médica.
                   </p>
+                  {can_manage && (
+                    <Button className="mt-4" onClick={() => setPainel('novo')}>
+                      <Plus size={14} aria-hidden /> Cadastrar o primeiro tipo
+                    </Button>
+                  )}
+                </div>
+              ) : rows.length === 0 ? (
+                <div className="p-10 text-center text-sm text-muted-foreground">
+                  <p>Nenhum tipo com &quot;{busca}&quot;.</p>
+                  <Button variant="link" size="sm" onClick={() => setBusca('')}>Limpar a busca</Button>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
+                    <caption className="sr-only">Tipos de licença cadastrados, com limite, intervalo e pedidos no ano</caption>
                     <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                       <tr>
-                        <th className="text-left p-3 font-medium">Tipo</th>
-                        <th className="text-right p-3 font-medium">Limite</th>
-                        <th className="text-left p-3 font-medium">Intervalo</th>
-                        <th className="text-right p-3 font-medium">Pedidos no ano</th>
-                        {can_manage && <th className="text-right p-3 font-medium">Ações</th>}
+                        <th className="text-left p-3 font-medium" scope="col">Tipo</th>
+                        <th className="text-right p-3 font-medium" scope="col">Limite</th>
+                        <th className="text-left p-3 font-medium" scope="col">Intervalo</th>
+                        <th className="text-right p-3 font-medium" scope="col">Pedidos no ano</th>
+                        {can_manage && <th className="text-right p-3 font-medium" scope="col">Ações</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -400,25 +434,26 @@ export default function TiposIndex({ tipos, can_manage }: Props) {
                             <td className="p-3 text-right">
                               <Inline justify="end" gap={1}>
                                 <Button
-                                  size="sm"
+                                  size="icon-sm"
                                   variant="ghost"
-                                  className="h-7 w-7 p-0"
                                   aria-label={`Editar ${t.leave_type}`}
+                                  title="Editar"
                                   onClick={() => setPainel(t)}
                                 >
-                                  <Pencil size={12} />
+                                  <Pencil size={14} aria-hidden />
                                 </Button>
                                 <Button
-                                  size="sm"
+                                  size="icon-sm"
                                   variant="ghost"
-                                  className="h-7 w-7 p-0 text-destructive"
+                                  className="text-destructive"
+                                  title="Excluir"
                                   aria-label={`Excluir ${t.leave_type}`}
                                   onClick={() => {
                                     setBlocked(null);
                                     setDeleteTarget(t);
                                   }}
                                 >
-                                  <Trash2 size={12} />
+                                  <Trash2 size={14} aria-hidden />
                                 </Button>
                               </Inline>
                             </td>
@@ -432,7 +467,8 @@ export default function TiposIndex({ tipos, can_manage }: Props) {
             </CardContent>
           </Card>
         </Deferred>
-      </div>
+        </EssentialsFalhaDeCarga>
+      </Stack>
 
       {can_manage && <TipoPainel alvo={painel} onClose={() => setPainel(null)} />}
 
@@ -474,7 +510,7 @@ export default function TiposIndex({ tipos, can_manage }: Props) {
 TiposIndex.layout = (page: ReactNode) => (
   <AppShellV2
     title="Tipos de licença"
-    breadcrumbItems={[{ label: 'HRM' }, { label: 'Tipos de licença' }]}
+    breadcrumbItems={[{ label: 'Pessoas' }, { label: 'Tipos de licença' }]}
   >
     {page}
   </AppShellV2>

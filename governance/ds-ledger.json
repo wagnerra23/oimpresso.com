@@ -221,6 +221,17 @@
       }
     },
     {
+      "screen": "Essentials",
+      "note": "22 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "Estoque",
       "note": "3 arquivo(s)",
       "cells": {
@@ -233,7 +244,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "80 arquivo(s)",
+      "note": "81 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -244,7 +255,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "37 arquivo(s)",
+      "note": "38 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -497,7 +508,7 @@
     },
     {
       "screen": "PurchaseReturn",
-      "note": "1 arquivo(s)",
+      "note": "6 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -585,7 +596,7 @@
     },
     {
       "screen": "Sells",
-      "note": "102 arquivo(s)",
+      "note": "105 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -705,19 +716,8 @@
       }
     },
     {
-      "screen": "Essentials",
-      "note": "17 arquivo(s)",
-      "cells": {
-        "tokens": "no",
-        "primitivos": "yes",
-        "probe": "na",
-        "dark": "na",
-        "approved": "no"
-      }
-    },
-    {
       "screen": "Forja",
-      "note": "33 arquivo(s)",
+      "note": "60 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -849,7 +849,7 @@
     },
     {
       "screen": "Whatsapp",
-      "note": "51 arquivo(s)",
+      "note": "52 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -881,18 +881,18 @@
       }
     }
   ],
-  "progressPct": 71,
+  "progressPct": 73,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "c67079d628",
-  "generatedAt": "2026-12-11T02:50:38.492Z",
+  "measuredAgainstSha": "fa91962432",
+  "generatedAt": "2026-12-14T01:16:15.973Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
     "screens": 80,
-    "done": 57,
+    "done": 58,
     "references": 0
   }
 }

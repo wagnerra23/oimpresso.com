@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/colaboradores/edit
 //   module: PontoWr2
 //   status: implementada
@@ -8,6 +8,7 @@
 //   tests: Modules/PontoWr2/Tests/Feature/ColaboradoresEditTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
 import { Head, useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -67,19 +68,20 @@ export default function ColaboradorEdit({ colaborador, escalas }: Props) {
   return (
     <>
       <Head title={`Config ${colaborador.nome}`} />
+      {/* PageHeader canon, modo FOCO (form: sem abas, só Voltar) — skill pageheader-canon.
+          O header antigo usava uma classe sem escopo no shell do Ponto:
+          o título saía sem estilo nenhum, com o tamanho do texto do corpo. */}
+      <PageHeader
+        title="Configuração de ponto"
+        suffix={` · ${colaborador.nome}`}
+        subtitle={colaborador.email ?? 'Sem e-mail cadastrado no RH'}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <a href="/ponto/colaboradores"><ArrowLeft size={14} className="mr-1.5" aria-hidden /> Voltar</a>
+          </Button>
+        }
+      />
       <div className="mx-auto max-w-3xl p-6 space-y-4">
-        {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
-        <header className="os-page-h">
-          <div className="os-page-h-l">
-            <h1>Configuração de Ponto <span className="text-stone-400 font-normal">· {colaborador.nome}</span></h1>
-            <p>{colaborador.email ?? '—'}</p>
-          </div>
-          <div className="os-page-h-r">
-            <Button variant="outline" size="sm" asChild>
-              <a href="/ponto/colaboradores"><ArrowLeft size={14} className="mr-1.5" /> Voltar</a>
-            </Button>
-          </div>
-        </header>
 
         <form onSubmit={submit}>
           <Card data-contract="colaboradorform-configuracao-de-ponto">
@@ -131,20 +133,22 @@ export default function ColaboradorEdit({ colaborador, escalas }: Props) {
               </div>
 
               <div className="flex flex-col gap-3 pt-2 border-t border-border">
-                <label className="flex items-center justify-between cursor-pointer">
+                {/* Rótulo associado ao Switch por htmlFor/id + descrição por aria-describedby
+                    (antes: <label> envolvendo um botão Radix, que o leitor de tela não liga). */}
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium">Controla ponto</p>
-                    <p className="text-xs text-muted-foreground">Colaborador bate ponto e participa da apuração CLT</p>
+                    <Label htmlFor="controla_ponto" className="text-sm font-medium cursor-pointer">Controla ponto</Label>
+                    <p id="controla_ponto-ajuda" className="text-xs text-muted-foreground">Colaborador bate ponto e participa da apuração CLT</p>
                   </div>
-                  <Switch checked={form.data.controla_ponto} onCheckedChange={(v) => form.setData('controla_ponto', v)} />
-                </label>
-                <label className="flex items-center justify-between cursor-pointer">
+                  <Switch id="controla_ponto" aria-describedby="controla_ponto-ajuda" checked={form.data.controla_ponto} onCheckedChange={(v) => form.setData('controla_ponto', v)} />
+                </div>
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium">Usa banco de horas</p>
-                    <p className="text-xs text-muted-foreground">HE e débitos acumulam em ledger. Exige escala com BH ativo</p>
+                    <Label htmlFor="usa_banco_horas" className="text-sm font-medium cursor-pointer">Usa banco de horas</Label>
+                    <p id="usa_banco_horas-ajuda" className="text-xs text-muted-foreground">A hora extra e os débitos vão para o saldo do banco de horas. Exige escala com banco de horas ativo.</p>
                   </div>
-                  <Switch checked={form.data.usa_banco_horas} onCheckedChange={(v) => form.setData('usa_banco_horas', v)} />
-                </label>
+                  <Switch id="usa_banco_horas" aria-describedby="usa_banco_horas-ajuda" checked={form.data.usa_banco_horas} onCheckedChange={(v) => form.setData('usa_banco_horas', v)} />
+                </div>
               </div>
             </CardContent>
           </Card>

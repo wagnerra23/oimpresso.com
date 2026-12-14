@@ -268,7 +268,7 @@ it('UC-LOS-05 · na tela, o total do período chega depois, numa recarga parcial
 });
 
 /**
- * Arranjo do UC-LOS-06 (G-6, devolução onda 5), em cima de O1 (receita 100,00, custo congelado 62,00).
+ * Arranjo do UC-LOS-08 (G-6, devolução onda 5), em cima de O1 (receita 100,00, custo congelado 62,00).
  * Pula se a base não tem o retrabalho (onda 4) ou a devolução por ocorrência.
  *
  * @return array{g1: Ordem, g2: Ordem, g3: Ordem, c1: Ordem, g99: Ordem, b99: int}
@@ -326,7 +326,7 @@ function losArranjoGarantia(object $t): array
 }
 
 /**
- * UC-LOS-06 — garantia e abatimento entram na margem da OS ORIGINAL (decisão de 2026-12-09).
+ * UC-LOS-08 — garantia e abatimento entram na margem da OS ORIGINAL (decisão de 2026-12-09).
  * Conta à mão, O1: X = receita 4 × 25,00 = 100,00 · Y = custo congelado 62,00
  *   Z = garantia = G1 concluída 15,00 (congelado) + G2 em execução 5,00 (material de hoje) = 20,00
  *       (G3 cancelada, 1.000,00, fora; a OS da empresa 99, 500,00, fora)
@@ -338,7 +338,7 @@ function losArranjoGarantia(object $t): array
  *   custo 62,00 + 7,50 + 30,00 + 7,00 = 106,50 · garantia 20,00 · abatido 10,00 ·
  *   lucro 240,00 − 106,50 − 20,00 − 10,00 = 103,50 · margem 103,50 ÷ 240,00 = 43,125% → 43,13%.
  */
-it('UC-LOS-06 · garantia e abatimento entram na margem da OS original; o retrabalho em garantia não vira linha', function () {
+it('UC-LOS-08 · garantia e abatimento entram na margem da OS original; o retrabalho em garantia não vira linha', function () {
     $a = losArranjoGarantia($this);
     $antes = DB::table('pcp_ordens')->where('business_id', $this->b98)->orderBy('id')->pluck('custo_real')->all();
 
@@ -386,7 +386,7 @@ it('UC-LOS-06 · garantia e abatimento entram na margem da OS original; o retrab
     expect(DB::table('pcp_ordens')->where('business_id', $this->b98)->orderBy('id')->pluck('custo_real')->all())->toBe($antes);
 });
 
-it('UC-LOS-06 · na tela, o total da página soma garantia e abatido e a empresa 99 não entra', function () {
+it('UC-LOS-08 · na tela, o total da página soma garantia e abatido e a empresa 99 não entra', function () {
     $this->partialMock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')
         ->andReturnUsing(fn ($b, $perm) => $perm === 'producao_module'));
     $a = losArranjoGarantia($this);

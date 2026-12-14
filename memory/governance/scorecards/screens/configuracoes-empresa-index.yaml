@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Configuracoes e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Configuracoes/Empresa/Index
+path: resources/js/Pages/Configuracoes/Empresa/Index.tsx
+archetype: config
+persona: nao-resolvida   # público do charter: dono/administrador do negócio que configura o sistema
+nota: 75
+nivel: "Advanced"
+baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Rail de abas por grupo, um botão para o formulário inteiro que só liga quando algo mudou, carregamento das opções adiado. Erros de validação do servidor não aparecem em lugar nenhum, sair com alterações não avisa, abas que ainda abrem a tela antiga se parecem com as novas e o aviso cita a rota técnica. Nenhum gap exige backend."
+dimensoes: { density: 76, discoverability: 74, speed_to_task: 74, error_recovery: 62, cognitive_load: 70, aesthetic_usability: 80, affordance: 72, brand_confidence: 80, mobile_fit: 64, a11y_wcag: 76, i18n_ptbr: 86, performance_perceived: 80, information_hierarchy: 76, microcopy: 72, internal_consistency: 80, preflight_conformance: 84 }
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Stripe Settings (erro no campo e na aba)"
+    fix: "Os errors do router.post não são lidos: um campo inválido falha calado. Mostrar o erro abaixo do campo e marcar a aba que tem erro."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Notion (sair com alterações não salvas)"
+    fix: "Sair da página com sujo=true perde tudo. beforeunload + aviso no router.on('before')."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Affordance"
+    best_of_class: "Linear (item externo marcado)"
+    fix: "Abas que ainda abrem a tela antiga só têm title=. Ícone de link externo e texto \"abre a tela antiga\" no item."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe (texto para o usuário, não para o dev)"
+    fix: "O aviso do rodapé cita POST /business/update. Trocar por \"Todas as abas salvam juntas neste botão\"."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

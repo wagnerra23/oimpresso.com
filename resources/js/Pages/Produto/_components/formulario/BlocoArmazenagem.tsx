@@ -66,17 +66,16 @@ export function BlocoArmazenagem({ valor, mudar, locais, endereco, saldos }: Pro
         className="block"
         aria-label="Local padrão"
       >
-        <table className="w-full text-[13px]">
+        {/* `.pb-tbl` do protótipo (cowork-produto-bundle.css): cabeçalho em faixa `--bg-2`, caixa alta 10px. */}
+        <table className="pb-tbl">
           <thead>
-            <tr className="text-left text-[12px] text-muted-foreground">
-              <th className="w-16 py-1 font-normal">Padrão</th>
-              <th className="py-1 font-normal">Local de estoque</th>
+            <tr>
+              <th className="w-16">Padrão</th>
+              <th>Local de estoque</th>
               {partes.map((p) => (
-                <th key={p.chave} className="py-1 font-normal">
-                  {p.rotulo}
-                </th>
+                <th key={p.chave}>{p.rotulo}</th>
               ))}
-              {saldos && <th className="py-1 pr-2 text-right font-normal">Em estoque</th>}
+              {saldos && <th className="r">Em estoque</th>}
               <th className="w-10" />
             </tr>
           </thead>
@@ -115,7 +114,7 @@ export function BlocoArmazenagem({ valor, mudar, locais, endereco, saldos }: Pro
                   </td>
                 ))}
                 {saldos && (
-                  <td className="py-1 pr-2 text-right tabular-nums" aria-label={`Em estoque, ${nomeDe(l.local)}`}>
+                  <td className="r" aria-label={`Em estoque, ${nomeDe(l.local)}`}>
                     {formatDecimalPtBR(saldoNoLocal(saldos, l.local), 2)}
                   </td>
                 )}

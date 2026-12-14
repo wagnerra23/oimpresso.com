@@ -446,7 +446,7 @@
     "resources/js/Pages/Fiscal/_components/NFSeDrawer.tsx": {
       "R1": 1
     },
-    "resources/js/Pages/Fiscal/_components/NotaDrawer.tsx": {
+    "resources/js/Pages/Fiscal/_components/AcoesNota.tsx": {
       "R1": 1
     },
     "Modules/Forja/Resources/js/Pages/Forja/Activity/Index.tsx": {

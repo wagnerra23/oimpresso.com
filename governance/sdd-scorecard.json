@@ -15,38 +15,38 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 93.6,
+      "value": 93.8,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 93.6,
+        "coverage_pct": 93.8,
         "specs_total": 71,
-        "us_total": 1529,
-        "anchor_coverage_pct": 93.6,
+        "us_total": 1541,
+        "anchor_coverage_pct": 93.8,
         "by_state": {
           "sem_campo": 86,
-          "placeholder": 8,
+          "placeholder": 9,
           "pendente": 597,
-          "parcial": 162,
-          "anchored_ok": 672,
-          "anchored_dead": 4,
+          "parcial": 165,
+          "anchored_ok": 683,
+          "anchored_dead": 1,
           "anchored_zombie": 0
         },
-        "fields_total": 1450,
-        "fields_placeholder": 8,
-        "fields_grammar_ok": 1043,
+        "fields_total": 1462,
+        "fields_placeholder": 9,
+        "fields_grammar_ok": 1040,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
-        "req_sem_aceite_total": 201,
-        "req_sem_covering_test_total": 328,
+        "req_sem_aceite_total": 204,
+        "req_sem_covering_test_total": 331,
         "req_teste_vermelho_total": 0,
         "req_sem_lane_total": 17,
         "behavior_known": false,
         "servido_total": 39,
-        "nao_servido_total": 140,
+        "nao_servido_total": 142,
         "servido_ledger": true,
         "anchor_stale_on": false,
         "anchor_stale_total": null,
@@ -108,13 +108,13 @@
     },
     "n_quarantine": {
       "status": "measured",
-      "value": 250,
+      "value": 266,
       "unit": "arquivos de teste",
       "direction": "down",
       "target": 0,
       "source": "convenção legacy-quarantine (@group | ->group() | skip) em tests/ + Modules/*/Tests (este script)",
       "detail": {
-        "quarantined_files": 250
+        "quarantined_files": 266
       },
       "stream": "FV"
     },
@@ -141,8 +141,8 @@
           "B": 0,
           "C": 0
         },
-        "with_manual_ddl": 286,
-        "effectively_guarded": 286
+        "with_manual_ddl": 313,
+        "effectively_guarded": 313
       },
       "stream": "FV"
     },
@@ -182,22 +182,22 @@
     },
     "ragas_real_uptime": {
       "status": "measured",
-      "value": 47.8,
+      "value": 45.8,
       "unit": "%",
       "direction": "up",
       "target": 95,
       "source": "governance/ragas-real-trend.json (transporte CT100→scorecard · órfã governance/ragas-real-trend · ADR 0318 + pattern ADR 0279)",
       "detail": {
-        "weeks_expected": 23,
+        "weeks_expected": 24,
         "weeks_valid": 11,
         "first_scheduled": "2026-07-05",
-        "last_week": "2026-12-06",
+        "last_week": "2026-12-13",
         "latest": {
-          "gate_status": "pass",
-          "n_evaluated": 51,
-          "faithfulness_avg": 0.8924,
-          "relevancy_avg": 0.9451,
-          "context_recall_avg": 0.4847
+          "gate_status": "skipped",
+          "n_evaluated": 0,
+          "faithfulness_avg": null,
+          "relevancy_avg": null,
+          "context_recall_avg": null
         }
       },
       "stream": "MEM"

@@ -76,6 +76,18 @@ it('o link do app do paciente abre no site, não volta ao início (ADR 0488)', f
     }
 });
 
+it('os links que a associação divulga abrem no site: cadastro, confirmação com PIN e voucher', function () {
+    // Os três saem com url_base (o site). Em 2026-12-14 o link de cadastro caía na página inicial.
+    foreach (['vivafibro.com.br', 'uniafibro.com.br'] as $site) {
+        expect(uniafibroRotaPara("https://{$site}/associacoes/entrar/abc1234567"))->toBe('associacoes.entrar.show');
+        expect(uniafibroRotaPara("https://{$site}/associacoes/confirmar/tokExemplo"))->toBe('associacoes.confirmar.show');
+        expect(uniafibroRotaPara("https://{$site}/associacoes/voucher/ABCDE-FGHIJ"))->toBe('associacoes.voucher.conferir');
+        // As telas internas da associação seguem fora do site.
+        expect(uniafibroRotaPara("https://{$site}/associacoes"))->toEndWith('.outros');
+        expect(uniafibroRotaPara("https://{$site}/associacoes/1/cadastro-pelo-link"))->toEndWith('.outros');
+    }
+});
+
 it('nos sites da rede as URLs (assets e redirect) ficam no próprio site, não em oimpresso.com', function () {
     // Incidente 2026-12-05: o app do paciente abria em vivafibro.com.br com o JavaScript vindo de
     // oimpresso.com, e o navegador bloqueava o módulo de outra origem (tela em branco).

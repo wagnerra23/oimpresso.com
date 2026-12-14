@@ -6011,7 +6011,7 @@ parameters:
 		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 88
+			count: 89
 			path: Modules/Jana/Config/config.php
 
 		-

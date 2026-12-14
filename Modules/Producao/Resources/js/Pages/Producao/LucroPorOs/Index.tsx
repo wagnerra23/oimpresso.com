@@ -3,6 +3,8 @@
 // LucroPorOs, que reusa o PrevistoRealizadoDaOrdem e o CustoRealService), 25 por página no servidor.
 // Garantia e Abatido (G-6, devolução onda 5): custo das OS de retrabalho em garantia e abatimento da devolução
 // na linha da venda; o lucro e a margem já chegam descontados deles.
+// Onda E (2026-12-14): a OS aparece com o número do Quadro e da Ficha ("OP 57", UC-LOS-06) e o total do período que não
+// carrega vira aviso com "Tentar de novo" em vez de skeleton eterno (UC-LOS-07).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -10,6 +12,9 @@ import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { Button } from '@/Components/ui/button';
+import { useFalhaDoDeferido } from '../_lib/falhaDoDeferido';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
@@ -64,6 +69,7 @@ function data(v: string | null) {
 }
 
 function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtros, clientes, locais, etapas, moeda }: Props) {
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('total_periodo', total_periodo === undefined); // UC-LOS-07
   const dinheiro = (v: string) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const pct = (v: string | null) => (v === null ? '—' : `${formatDecimalPtBR(Number(v), 2)}%`);
 
@@ -102,7 +108,12 @@ function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtr
           <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
         </Inline>
 
-        <Deferred data="total_periodo" fallback={<Skeleton className="h-24 w-full" />}>
+        <Deferred data="total_periodo" fallback={falhou ? (
+          <Alert variant="destructive" data-contract="total-periodo-erro">
+            <AlertDescription><Inline gap={3} wrap>Não foi possível somar o período. A tabela abaixo segue valendo.
+              <Button size="sm" variant="outline" onClick={tentarDeNovo}>Tentar de novo</Button></Inline></AlertDescription>
+          </Alert>
+        ) : <Skeleton className="h-24 w-full" />}>
           {total_periodo ? (
             <KpiGrid cols={5} data-contract="total-periodo">
               <KpiCard label="Receita das OS" value={dinheiro(total_periodo.receita)} tone="info"
@@ -135,7 +146,7 @@ function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtr
                 <tr><td colSpan={15} className="px-4 py-6 text-center text-muted-foreground">Nenhuma OS no período.</td></tr>
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t" data-testid={`los-linha-${l.id}`}>
-                  <td className={`${TD} font-mono text-xs`}><a className="underline-offset-2 hover:underline" href={`/producao/ordens/${l.id}`}>{l.id}</a></td>
+                  <td className={`${TD} font-mono text-xs`}><a className="underline-offset-2 hover:underline" href={`/producao/ordens/${l.id}`}>OP {l.id}</a></td>
                   <td className={`${TD} font-mono text-xs`}>{l.venda ?? ''}</td>
                   <td className={TD}>{l.cliente}</td>
                   <td className={TD}>

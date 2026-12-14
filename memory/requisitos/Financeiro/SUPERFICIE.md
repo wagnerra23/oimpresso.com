@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 511 arquivos em 21 papéis.
+**Total mapeado:** 516 arquivos em 21 papéis.
 
 ## Controllers — 26
 
@@ -62,7 +62,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 41
+## Services — 43
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [InterPagadorBanco.php](../../../Modules/Financeiro/Services/Banking/InterPagadorBanco.php)
@@ -91,6 +91,8 @@ module: Financeiro
 - [LinhaDigitavelValidator.php](../../../Modules/Financeiro/Services/LinhaDigitavelValidator.php)
 - [LinkDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/LinkDePagamentoDoTitulo.php)
 - [MeioDePagarDoTitulo.php](../../../Modules/Financeiro/Services/MeioDePagarDoTitulo.php)
+- [ContasAPagarSemSaldoSinal.php](../../../Modules/Financeiro/Services/Motor/ContasAPagarSemSaldoSinal.php)
+- [ExtratoSemConciliarSinal.php](../../../Modules/Financeiro/Services/Motor/ExtratoSemConciliarSinal.php)
 - [PagamentoBancoService.php](../../../Modules/Financeiro/Services/PagamentoBancoService.php)
 - [PagamentoSemDestinoRecusado.php](../../../Modules/Financeiro/Services/PagamentoSemDestinoRecusado.php)
 - [PagamentosSemDestinoAbertos.php](../../../Modules/Financeiro/Services/PagamentosSemDestinoAbertos.php)
@@ -283,7 +285,7 @@ module: Financeiro
 - [Index.tsx](../../../resources/js/Pages/Financeiro/Unificado/Index.tsx)
 - [Novo.tsx](../../../resources/js/Pages/Financeiro/Unificado/Novo.tsx)
 
-## Componentes / apoio de tela — 48
+## Componentes / apoio de tela — 49
 
 - [CategoriaSheet.tsx](../../../resources/js/Pages/Financeiro/Categorias/components/CategoriaSheet.tsx)
 - [AiResumoMes.tsx](../../../resources/js/Pages/Financeiro/Cobranca/_components/AiResumoMes.tsx)
@@ -306,6 +308,7 @@ module: Financeiro
 - [FinAnexosPanel.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinAnexosPanel.tsx)
 - [FinAnomalyDetector.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinAnomalyDetector.tsx)
 - [FinAuditTrail.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinAuditTrail.tsx)
+- [FinBaixaLoteConfirm.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinBaixaLoteConfirm.tsx)
 - [FinBaixaSheet.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinBaixaSheet.tsx)
 - [FinCampo.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinCampo.tsx)
 - [FinCancelarLoteSheet.tsx](../../../resources/js/Pages/Financeiro/Unificado/_components/FinCancelarLoteSheet.tsx)
@@ -391,7 +394,7 @@ module: Financeiro
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 57
+## Demais arquivos (manifestos, docs, assets e misc) — 59
 
 - [.gitkeep](../../../Modules/Financeiro/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Console/.gitkeep)
@@ -430,10 +433,12 @@ module: Financeiro
 - [cores.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/cores.ts)
 - [filtro.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/filtro.ts)
 - [cobranca-shared.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-shared.ts)
+- [cobranca-textos.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-textos.ts)
 - [bancos.ts](../../../resources/js/Pages/Financeiro/ContasBancarias/_lib/bancos.ts)
 - [total-envio.ts](../../../resources/js/Pages/Financeiro/Despesas/_lib/total-envio.ts)
 - [periodo.ts](../../../resources/js/Pages/Financeiro/Extrato/_lib/periodo.ts)
 - [Index.review.md](../../../resources/js/Pages/Financeiro/Unificado/Index.review.md)
+- [baixa-lote.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/baixa-lote.ts)
 - [botoes-titulo.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/botoes-titulo.ts)
 - [cancelar-lote.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/cancelar-lote.ts)
 - [focar-erro.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/focar-erro.ts)

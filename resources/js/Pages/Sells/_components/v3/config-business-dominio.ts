@@ -7,7 +7,7 @@
 // Vale só gravando (flag `useV3SellsGravar`): sem a flag a tela é preview de cena e
 // nada daqui é consultado.
 
-import { parseBR } from './numeros';
+import { parseBR, type Casas } from './numeros';
 
 export type ConfigVenda = {
   dataEditavel: boolean;
@@ -25,6 +25,8 @@ export type ConfigVenda = {
   /** `amount_rounding_method`: múltiplo para arredondar o total; 0 = não arredonda. */
   arredondamento: number;
   somaNaLinha: boolean;
+  /** Casas da empresa (UC-V425): quantidade 0–4 e unitário 2–10. Ausente = 2 e 2, como antes. */
+  casas?: Casas;
 };
 
 export type PrazoDoCliente = { numero: number | string | null; tipo: string | null };

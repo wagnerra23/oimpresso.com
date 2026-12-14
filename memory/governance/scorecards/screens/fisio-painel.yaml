@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Painel
+path: Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx
+archetype: dashboard
+persona: nao-resolvida   # público do charter: fisioterapeuta (adesão, dor e quem precisa de atenção hoje)
+nota: 82
+nivel: "Advanced"
+baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda1-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Painel forte: KPIs do DS, fila única de atenção com atalhos J/K/E, agenda do dia, envios falhos e prescrever via CommandDialog. Tabela de pacientes é <table> manual de 860 px e o item ativo da fila não é anunciado ao leitor de tela."
+dimensoes: { density: 84, discoverability: 86, speed_to_task: 86, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 84, affordance: 82, brand_confidence: 76, mobile_fit: 72, a11y_wcag: 76, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 86, internal_consistency: 82, preflight_conformance: 80 }
+gaps:
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "shared/DataTable"
+    fix: "Tabela de pacientes é <table> manual (min-w 860). Usar shared/DataTable (ordenação, cabeçalho fixo, vazio padrão)."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "A11y"
+    best_of_class: "WAI-ARIA listbox (aria-activedescendant)"
+    fix: "Atalhos J/K mudam o item ativo só visualmente. Anunciar o item ativo (aria-activedescendant ou aria-live) e dar foco real."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Mobile-fit"
+    best_of_class: "Stripe Dashboard (tabela vira cartão)"
+    fix: "Tabela de 860 px rola na horizontal abaixo de lg. Em telas pequenas mostrar cartões por paciente."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Brand-confidence"
+    best_of_class: "Linear (contrato visual)"
+    fix: "proto-baseline ausente. Gerar a baseline do protótipo do Painel e travar no charter."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12

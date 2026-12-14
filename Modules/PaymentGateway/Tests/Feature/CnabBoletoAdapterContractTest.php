@@ -300,7 +300,7 @@ it('emitirBoleto lança InvalidPayerException quando config_json sem agencia', f
     );
 
     expect(fn () => $this->driver->emitirBoleto($input, $bad))
-        ->toThrow(CredentialMisconfiguredException::class, 'agencia');
+        ->toThrow(CredentialMisconfiguredException::class, 'agência');
 });
 
 it('emitirBoleto valida tipo PaymentGatewayCredential', function () {

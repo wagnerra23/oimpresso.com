@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Juridico e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Juridico/Escritorio
+path: resources/js/Pages/Juridico/Escritorio.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: advogado e equipe do escritório (AdvPerícia)
+nota: 81
+nivel: "Advanced"
+baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Caixa de casos do escritório com DataTable, busca ao digitar e abertura de caso em Dialog que carrega a lista de clientes só ao abrir. Situação aparece crua em badge, Abrir caso fica travado sem OAB sem explicar, e não há contagem nem filtro por prazo. Nenhum gap exige backend."
+dimensoes: { density: 78, discoverability: 80, speed_to_task: 82, error_recovery: 76, cognitive_load: 84, aesthetic_usability: 80, affordance: 74, brand_confidence: 80, mobile_fit: 76, a11y_wcag: 78, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 80, microcopy: 86, internal_consistency: 84, preflight_conformance: 86 }
+gaps:
+  - dim: "Affordance"
+    best_of_class: "GitHub (botão desabilitado explicado)"
+    fix: "\"Abrir caso\" fica desabilitado quando falta o registro na OAB sem dizer por quê. Aviso no Dialog com link para completar o perfil."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe (rótulo legível do estado)"
+    fix: "A situação vai crua para o Badge. Mapear para rótulo em português e variante por estado, como já faz a caixa da associação."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Density"
+    best_of_class: "Linear (filtro rápido + contagem)"
+    fix: "Sem total nem filtro por prazo perto. \"N casos\" e chip \"Com prazo nos próximos dias\"."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Speed-to-task"
+    best_of_class: "Superhuman (ordenar por urgência)"
+    fix: "Ordenação inicial pelo próximo prazo, alerta primeiro."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

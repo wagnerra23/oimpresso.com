@@ -10,18 +10,23 @@
 //
 // Atrás da flag useV2CrmPropostas (default OFF). "Mandar" e "Modelo de proposta" levam às telas
 // Blade do ProposalTemplateController; `?classico=1` devolve a lista Blade.
+//
+// Onda F de usabilidade (2026-12-14): molde de Leads (CrmCartao com contador, busca de 190px na barra,
+// Confortável/Compacto no Segmented), gaveta CrmGaveta do CRM, "Cópia / Cópia
+// oculta" no lugar de Cc/Bcc, estado vazio que diz o próximo passo e carga adiada com "Tentar de novo".
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useState, type ReactNode } from 'react';
-import { Card, CardContent } from '@/Components/ui/card';
+import { Send } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import { Segmented } from '@/Components/ui/segmented';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import CrmCabecalho from '../_components/CrmCabecalho';
-import DataTable, { type DensidadeDaTabela, type PaginatorShape } from '@/Components/shared/DataTable';
-import { useCockpit } from '@/Hooks/useCockpit';
+import { CRM_BOTAO, CrmBusca, CrmCartao, CrmGaveta, CrmLimparFiltros, CrmMini, CrmSecao } from '../_components/CrmBlocos';
+import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 
 const ROTA = '/crm/proposals';
 const MODELO = '/crm/proposal-template';
@@ -49,19 +54,19 @@ function verProposta(filtros: Filtros, id: number | null) {
 }
 
 export default function PropostasIndex({ filtros, pode_enviar, propostas, proposta }: Props) {
-  const cockpit = useCockpit();
-  const [densidade, setDensidade] = useState<DensidadeDaTabela>('default');
+  const [compacta, setCompacta] = useState(false);
 
   const colunas: ColumnDef<Proposta>[] = [
     texto('Contato', (r) => r.contato, 220),
     texto('Assunto', (r) => r.assunto, 340),
     texto('Enviado por', (r) => r.enviado_por, 160),
-    texto('Data', (r) => r.data, 160),
-    texto('Anexos', (r) => String(r.anexos), 100),
+    texto('Data', (r) => r.data, 160, true),
+    { ...texto('Anexos', (r) => String(r.anexos), 100, true), meta: { width: 100, mono: true, align: 'right' } },
     {
       id: 'Ação', header: 'Ação', meta: { width: 120 },
       cell: ({ row }) => (
-        <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); verProposta(filtros, row.original.id); }}>
+        <Button variant="outline" size="sm" className={CRM_BOTAO} aria-label={`Ver proposta ${row.original.assunto ?? ''}`.trim()}
+          onClick={(e) => { e.stopPropagation(); verProposta(filtros, row.original.id); }}>
           Ver proposta
         </Button>
       ),
@@ -69,88 +74,95 @@ export default function PropostasIndex({ filtros, pode_enviar, propostas, propos
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <CrmCabecalho aba="Propostas" />
 
-      <Card data-contract="crm-propostas">
-        <CardContent className="flex flex-col gap-3 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-medium">Propostas</h3>
-            {propostas ? <span className="text-xs text-muted-foreground">{propostas.total} enviada(s)</span> : null}
-            <div className="ml-auto flex flex-wrap gap-2" data-contract="crm-toolbar">
-              <Button variant={densidade === 'default' ? 'secondary' : 'outline'} size="sm" aria-pressed={densidade === 'default'} onClick={() => setDensidade('default')}>Confortável</Button>
-              <Button variant={densidade === 'dense' ? 'secondary' : 'outline'} size="sm" aria-pressed={densidade === 'dense'} onClick={() => setDensidade('dense')}>Compacto</Button>
-              <Button asChild variant="outline" size="sm"><a href={MODELO}>Modelo de proposta</a></Button>
-              {pode_enviar ? <Button asChild size="sm"><a href={MANDAR}>Mandar</a></Button> : null}
+      {/* Corpo = `.pb-body` do protótipo, o mesmo de Leads e Acompanhamentos. */}
+      <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
+        <CrmCartao
+          data-contract="crm-propostas"
+          titulo="Propostas"
+          nota={propostas ? `${propostas.data.length} de ${propostas.total}` : null}
+          semPadding
+        >
+          <div className="flex flex-col gap-3 p-3">
+            <div className="flex flex-wrap items-center gap-2" data-contract="crm-toolbar">
+              <CrmBusca rota={ROTA} filtros={filtros} placeholder="Buscar por contato ou assunto" />
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                {/* O contrato `crm-propostas` lê "Confortável/Compacto" no arquivo da tela (como em Leads). */}
+                <Segmented
+                  aria-label="Densidade da tabela"
+                  value={compacta ? 'comp' : 'conf'}
+                  onValueChange={(v) => v && setCompacta(v === 'comp')}
+                  options={[{ value: 'conf', label: 'Confortável' }, { value: 'comp', label: 'Compacto' }]}
+                />
+                <Button asChild variant="outline" size="sm" className={CRM_BOTAO}><a href={MODELO}>Modelo de proposta</a></Button>
+                {pode_enviar ? <Button asChild size="sm" className={CRM_BOTAO}><a href={MANDAR}><Send /> Mandar</a></Button> : null}
+              </div>
             </div>
+
+            <DeferredComErro data="propostas" titulo="Não foi possível carregar as propostas." fallback={<Skeleton className="h-64 w-full" />}>
+              {propostas ? (
+                <>
+                  <DataTable<Proposta>
+                    caption="Propostas"
+                    columns={colunas}
+                    data={propostas.data}
+                    pagination={propostas}
+                    endpoint={ROTA}
+                    filters={filtros}
+                    showSearch={false}
+                    emptyMessage={filtros.q
+                      ? 'Nenhuma proposta com essa busca'
+                      : pode_enviar
+                        ? 'Nenhuma proposta enviada. Use Mandar para enviar a primeira a partir do modelo.'
+                        : 'Nenhuma proposta enviada ainda.'}
+                    rowKey={(r) => r.id}
+                    onRowClick={(r) => verProposta(filtros, r.id)}
+                    density={compacta ? 'grid' : 'grid-relaxed'}
+                    zebra={false}
+                    tableWrapperClassName="overflow-hidden rounded-md border border-border"
+                  />
+                  {propostas.data.length === 0 ? <CrmLimparFiltros rota={ROTA} filtros={filtros} campos={['q']} /> : null}
+                </>
+              ) : null}
+            </DeferredComErro>
           </div>
+        </CrmCartao>
+      </div>
 
-          <Deferred data="propostas" fallback={<Skeleton className="h-64 w-full" />}>
-            {propostas ? (
-              <DataTable<Proposta>
-                caption="Propostas"
-                columns={colunas}
-                data={propostas.data}
-                pagination={propostas}
-                endpoint={ROTA}
-                filters={filtros}
-                initialSearch={filtros.q ?? ''}
-                searchPlaceholder="Buscar por contato ou assunto"
-                emptyMessage="Nenhuma proposta enviada"
-                rowKey={(r) => r.id}
-                onRowClick={(r) => verProposta(filtros, r.id)}
-                density={densidade}
-              />
-            ) : null}
-          </Deferred>
-        </CardContent>
-      </Card>
-
-      <Sheet open={!!proposta} onOpenChange={(aberto) => { if (!aberto) verProposta(filtros, null); }}>
-        {proposta ? (
-          <SheetContent container={cockpit} side="right" className="w-full sm:max-w-[760px]">
-            <SheetHeader>
-              <SheetTitle>{proposta.assunto || '—'}</SheetTitle>
-              <SheetDescription>
-                {[proposta.contato, proposta.enviado_por, proposta.data].filter(Boolean).join(' · ') || '—'}
-              </SheetDescription>
-            </SheetHeader>
-            <div className="flex flex-col gap-4 overflow-y-auto px-4">
-              <dl className="grid grid-cols-[140px_1fr] gap-x-3 gap-y-1 text-sm">
-                {([['Enviado para', proposta.contato], ['Cc', proposta.cc], ['Bcc', proposta.bcc]] as [string, string | null][]).map(([rotulo, valor]) => (
-                  <div key={rotulo} className="contents">
-                    <dt className="text-muted-foreground">{rotulo}</dt>
-                    <dd>{valor || '—'}</dd>
-                  </div>
+      {proposta ? (
+        <CrmGaveta
+          onFechar={() => verProposta(filtros, null)}
+          titulo={proposta.assunto || '—'}
+          subtitulo={[proposta.contato, proposta.enviado_por, proposta.data].filter(Boolean).join(' · ') || '—'}
+          rodape={<Button variant="outline" onClick={() => verProposta(filtros, null)}>Fechar</Button>}
+        >
+          <CrmSecao titulo="Destinatários">
+            <CrmMini linhas={[
+              ['Enviado para', proposta.contato || '—'], ['Cópia', proposta.cc || '—'], ['Cópia oculta', proposta.bcc || '—'],
+            ]} />
+          </CrmSecao>
+          <CrmSecao titulo="Corpo do e-mail">
+            <p className="m-0 whitespace-pre-line">{proposta.corpo || '—'}</p>
+          </CrmSecao>
+          <CrmSecao titulo="Anexos">
+            {proposta.arquivos.length ? (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {proposta.arquivos.map((a) => (
+                  <li key={a.url}><a className="underline underline-offset-2" href={a.url} target="_blank" rel="noreferrer">{a.nome}</a></li>
                 ))}
-              </dl>
-              <section className="flex flex-col gap-2">
-                <h4 className="text-sm font-medium">Corpo do e-mail</h4>
-                <p className="whitespace-pre-line text-sm">{proposta.corpo || '—'}</p>
-              </section>
-              <section className="flex flex-col gap-2">
-                <h4 className="text-sm font-medium">Anexos</h4>
-                {proposta.arquivos.length ? (
-                  <ul className="flex flex-col gap-1 text-sm">
-                    {proposta.arquivos.map((a) => (
-                      <li key={a.url}><a className="underline" href={a.url} target="_blank" rel="noreferrer">{a.nome}</a></li>
-                    ))}
-                  </ul>
-                ) : <p className="text-sm text-muted-foreground">Sem anexos</p>}
-              </section>
-            </div>
-            <SheetFooter className="flex-row justify-end gap-2">
-              <Button variant="outline" onClick={() => verProposta(filtros, null)}>Fechar</Button>
-            </SheetFooter>
-          </SheetContent>
-        ) : null}
-      </Sheet>
+              </ul>
+            ) : <p className="m-0" style={{ color: 'var(--text-mute)' }}>Sem anexos</p>}
+          </CrmSecao>
+        </CrmGaveta>
+      ) : null}
     </div>
   );
 }
 
-const texto = (header: string, acc: (r: Proposta) => ReactNode, width = 150): ColumnDef<Proposta> => ({
-  id: header, header, cell: ({ row }) => acc(row.original) || '—', meta: { width },
+const texto = (header: string, acc: (r: Proposta) => ReactNode, width = 150, mono = false): ColumnDef<Proposta> => ({
+  id: header, header, cell: ({ row }) => acc(row.original) || '—', meta: { width, mono },
 });
 
 PropostasIndex.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

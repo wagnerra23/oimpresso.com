@@ -10,13 +10,16 @@
 //
 // Esta onda é LEITURA, atrás da flag useV2CrmPedidos. A mudança de status do pedido segue na Blade
 // (`?classico=1`). Valores só são MOSTRADOS: o total de cada pedido e a soma vêm prontos do servidor.
+//
+// Onda F de usabilidade (2026-12-14): blocos do CRM (CrmFiltros com contador, CrmCartao "x de y",
+// busca de 190px na barra), status no selo do CRM, sem permissão explicando a quem pedir, estado vazio
+// com "Limpar filtros" e carga adiada que falha com "Tentar de novo". A formatação do valor NÃO mudou
+// (exibição de valor é janela do [W]).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { type ReactNode } from 'react';
-import { Card, CardContent } from '@/Components/ui/card';
-import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -24,12 +27,16 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import CrmCabecalho from '../_components/CrmCabecalho';
+import { CRM_BOTAO, CrmBusca, CrmCartao, CrmFiltros, CrmLimparFiltros, CrmPilula, type TomPilula } from '../_components/CrmBlocos';
+import { contarFiltros } from '../_components/filtros';
 import { useCockpit } from '@/Hooks/useCockpit';
 
 const ROTA = '/crm/order-request';
 const CLASSICO = `${ROTA}?classico=1`;
 const TODOS = '__todos';
+const CAMPOS_FILTRO = ['location_id', 'customer_id', 'status', 'start_date', 'end_date', 'q'];
 
 interface Opcao { value: string; label: string }
 interface Opcoes { locais: Opcao[]; clientes: Opcao[]; status: Opcao[] }
@@ -44,7 +51,7 @@ interface Props {
   pedidos?: { pode_ver: boolean; lista: PaginatorShape<Pedido> | null; total: string };
 }
 
-const TOM: Record<string, 'info' | 'warning' | 'success'> = { ordered: 'info', partial: 'warning', completed: 'success' };
+const TOM: Record<string, TomPilula> = { ordered: 'info', partial: 'warn', completed: 'ok' };
 const MOEDA = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const brl = (v: string) => MOEDA.format(Number(v));
 const rotulo = (lista: Opcao[] | undefined, v: string) => lista?.find((o) => o.value === v)?.label ?? v;
@@ -59,25 +66,26 @@ function colunas(opcoes: Opcoes | undefined): ColumnDef<Pedido>[] {
   });
 
   return [
-    texto('Data', (r) => <span className="font-mono">{r.data ?? '—'}</span>),
+    texto('Data', (r) => <span className="font-mono">{r.data ?? '—'}</span>, 130),
     texto('Nº do pedido', (r) => <span className="font-mono">{r.numero}</span>),
     texto('Contato', (r) => r.contato || '—', 220),
     texto('Local', (r) => r.local, 140),
-    texto('Status', (r) => <Badge variant={TOM[r.status] ?? 'neutral'}>{rotulo(opcoes?.status, r.status)}</Badge>, 160),
+    texto('Status', (r) => <CrmPilula tom={TOM[r.status] ?? 'mute'}>{rotulo(opcoes?.status, r.status)}</CrmPilula>, 160),
     texto('Quantidade restante', (r) => <span className="font-mono">{r.restante ?? '—'}</span>, 170),
     texto('Total', (r) => <span className="font-mono">{brl(r.total)}</span>, 140),
   ];
 }
 
 export default function PedidosIndex({ filtros, opcoes, pedidos }: Props) {
+  const lista = pedidos?.lista;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <CrmCabecalho aba="Pedido de ordem" abas={false} />
 
-      <Card data-contract="crm-filtros">
-        <CardContent className="flex flex-col gap-3 p-4">
-          <h3 className="text-sm font-medium">Filtros</h3>
-          <Deferred data="opcoes" fallback={<Skeleton className="h-16 w-full" />}>
+      {/* Corpo = `.pb-body` do protótipo, o mesmo de Leads e Acompanhamentos. */}
+      <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
+        <CrmFiltros data-contract="crm-filtros" ativos={contarFiltros(filtros, ['location_id', 'customer_id', 'status', 'start_date', 'end_date'])}>
+          <DeferredComErro data="opcoes" titulo="Não foi possível carregar os filtros." fallback={<Skeleton className="h-16 w-full" />}>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <Filtro rotulo="Local do negócio" campo="location_id" lista={opcoes?.locais} filtros={filtros} />
               <Filtro rotulo="Cliente" campo="customer_id" lista={opcoes?.clientes} filtros={filtros} />
@@ -90,45 +98,58 @@ export default function PedidosIndex({ filtros, opcoes, pedidos }: Props) {
                 </div>
               </div>
             </div>
-          </Deferred>
-        </CardContent>
-      </Card>
+          </DeferredComErro>
+        </CrmFiltros>
 
-      <Card data-contract="crm-pedidos">
-        <CardContent className="flex flex-col gap-3 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-medium">Pedido de ordem</h3>
-            <div className="ml-auto flex flex-wrap gap-2" data-contract="crm-toolbar">
-              <Button asChild variant="outline" size="sm"><a href={CLASSICO}>Mudar status na tela clássica</a></Button>
+        <CrmCartao
+          data-contract="crm-pedidos"
+          titulo="Pedido de ordem"
+          nota={lista ? `${lista.data.length} de ${lista.total}` : null}
+          semPadding
+        >
+          <div className="flex flex-col gap-3 p-3">
+            <div className="flex flex-wrap items-center gap-2" data-contract="crm-toolbar">
+              <CrmBusca rota={ROTA} filtros={filtros} placeholder="Buscar por nº ou contato" />
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <Button asChild variant="outline" size="sm" className={CRM_BOTAO}>
+                  <a href={CLASSICO} title="A troca de status ainda mora na tela clássica">Mudar status na tela clássica</a>
+                </Button>
+              </div>
             </div>
-          </div>
 
-          <Deferred data="pedidos" fallback={<Skeleton className="h-64 w-full" />}>
-            {pedidos && !pedidos.pode_ver ? (
-              <p className="text-sm text-muted-foreground">Sem permissão para ver pedidos de venda.</p>
-            ) : pedidos?.lista ? (
-              <>
-                <DataTable<Pedido>
-                  caption="Pedido de ordem"
-                  columns={colunas(opcoes)}
-                  data={pedidos.lista.data}
-                  pagination={pedidos.lista}
-                  endpoint={ROTA}
-                  filters={filtros}
-                  initialSearch={filtros.q ?? ''}
-                  searchPlaceholder="Buscar por nº ou contato"
-                  emptyMessage="Nada com esses filtros"
-                  rowKey={(r) => r.id}
-                />
-                <div className="flex items-center text-xs text-muted-foreground" data-contract="crm-rodape">
-                  <span>Total dos pedidos filtrados</span>
-                  <b className="ml-auto font-mono text-foreground">{brl(pedidos.total)}</b>
-                </div>
-              </>
-            ) : null}
-          </Deferred>
-        </CardContent>
-      </Card>
+            <DeferredComErro data="pedidos" titulo="Não foi possível carregar os pedidos." fallback={<Skeleton className="h-64 w-full" />}>
+              {pedidos && !pedidos.pode_ver ? (
+                <p className="text-sm text-muted-foreground">
+                  Sem permissão para ver pedidos de venda. Peça ao administrador do negócio a permissão de ver vendas.
+                </p>
+              ) : lista ? (
+                <>
+                  <DataTable<Pedido>
+                    caption="Pedido de ordem"
+                    columns={colunas(opcoes)}
+                    data={lista.data}
+                    pagination={lista}
+                    endpoint={ROTA}
+                    filters={filtros}
+                    showSearch={false}
+                    emptyMessage={contarFiltros(filtros, CAMPOS_FILTRO)
+                      ? 'Nada com esses filtros'
+                      : 'Nenhum pedido chegou pelo portal ainda. Os pedidos aparecem aqui quando um contato pede pelo portal.'}
+                    rowKey={(r) => r.id}
+                    zebra={false}
+                    tableWrapperClassName="overflow-hidden rounded-md border border-border"
+                  />
+                  {lista.data.length === 0 ? <CrmLimparFiltros rota={ROTA} filtros={filtros} campos={CAMPOS_FILTRO} /> : null}
+                  <div className="flex items-center text-xs text-muted-foreground" data-contract="crm-rodape">
+                    <span>Total dos pedidos filtrados</span>
+                    <b className="ml-auto font-mono text-foreground">{brl(pedidos!.total)}</b>
+                  </div>
+                </>
+              ) : null}
+            </DeferredComErro>
+          </div>
+        </CrmCartao>
+      </div>
     </div>
   );
 }

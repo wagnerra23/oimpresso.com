@@ -4,7 +4,7 @@ casos: Essentials · Nova tarefa · /essentials/todo/create
 irmaos: Create.charter.md (lei) · Create.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-10-06"
+last_run: "2026-12-12"
 ---
 
 # Casos de uso — /essentials/todo/create · Nova tarefa

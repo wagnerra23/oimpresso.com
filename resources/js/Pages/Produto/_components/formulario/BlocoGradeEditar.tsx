@@ -26,16 +26,17 @@ export function BlocoGradeEditar({ gravada, linhas, mudar, aliquota }: Props) {
         Variações{gravada.modelo ? ` · ${gravada.modelo}` : ''}
       </h4>
       <div className="overflow-x-auto">
-        <table className="w-full text-[13px]" aria-label="Valores da variação">
+        {/* `.pb-tbl` do protótipo, a mesma tabela da grade do Novo produto (BlocoGrade). */}
+        <table className="pb-tbl" aria-label="Valores da variação">
           <thead>
-            <tr className="text-left text-[12px] text-muted-foreground">
-              <th className="py-1 pr-2 font-medium">Valor</th>
-              <th className="py-1 pr-2 font-medium">Sub-SKU</th>
-              <th className="py-1 pr-2 font-medium text-right">Compra sem imposto</th>
-              <th className="py-1 pr-2 font-medium text-right">Compra com imposto</th>
-              <th className="py-1 pr-2 font-medium text-right">% de lucro</th>
-              <th className="py-1 pr-2 font-medium text-right">Venda sem imposto</th>
-              <th className="py-1 font-medium text-right">Venda com imposto</th>
+            <tr>
+              <th>Valor</th>
+              <th>Sub-SKU</th>
+              <th className="r">Compra sem imposto</th>
+              <th className="r">Compra com imposto</th>
+              <th className="r">% de lucro</th>
+              <th className="r">Venda sem imposto</th>
+              <th className="r">Venda com imposto</th>
             </tr>
           </thead>
           <tbody>
@@ -62,7 +63,7 @@ export function BlocoGradeEditar({ gravada, linhas, mudar, aliquota }: Props) {
                       className="text-right"
                     />
                   </td>
-                  <td className="py-1 pr-2 text-right tabular-nums">{exibir(somarPercentual(l.preco.compra, aliquota))}</td>
+                  <td className="r">{exibir(somarPercentual(l.preco.compra, aliquota))}</td>
                   <td className="py-1 pr-2">
                     <NumericInputPtBR
                       aria-label={`% de lucro ${n}`}
@@ -81,7 +82,7 @@ export function BlocoGradeEditar({ gravada, linhas, mudar, aliquota }: Props) {
                       className="text-right"
                     />
                   </td>
-                  <td className="py-1 text-right tabular-nums">{exibir(somarPercentual(l.preco.venda, aliquota))}</td>
+                  <td className="r">{exibir(somarPercentual(l.preco.venda, aliquota))}</td>
                 </tr>
               );
             })}

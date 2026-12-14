@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Configuracoes e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Configuracoes/Impostos/Index
+path: resources/js/Pages/Configuracoes/Impostos/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: dono/administrador do negócio que configura o sistema
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Alíquotas e grupos com soma prévia do grupo, permissões respeitadas nas ações, exclusão bloqueada com o motivo para alíquota em grupo, texto em vírgula decimal para o servidor e Sheet que mantém o digitado no erro. Duas tabelas e três diálogos na mesma tela, aviso de NF-e e cabeçalho com texto de desenvolvedor. Nenhum gap exige backend."
+dimensoes: { density: 78, discoverability: 78, speed_to_task: 80, error_recovery: 82, cognitive_load: 74, aesthetic_usability: 80, affordance: 84, brand_confidence: 82, mobile_fit: 72, a11y_wcag: 78, i18n_ptbr: 88, performance_perceived: 84, information_hierarchy: 78, microcopy: 78, internal_consistency: 84, preflight_conformance: 86 }
+gaps:
+  - dim: "Cognitive load"
+    best_of_class: "Stripe Tax (separação por tipo)"
+    fix: "Alíquotas e grupos empilhados com ações parecidas. Abas Alíquotas/Grupos ou seções com título e contagem."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Density"
+    best_of_class: "Linear (busca por alíquota)"
+    fix: "A busca não alcança o percentual. Buscar também por \"18\" ou \"18,00\" na alíquota."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (validação no campo)"
+    fix: "Alíquota inválida só volta como mensagem geral. Validar 0 a 100 no campo, com erro abaixo dele."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe Settings (subtítulo que diz o que a tela faz)"
+    fix: "O cabeçalho comum diz \"o grupo Configurações do menu antigo, tela por tela\" e mostra o endereço da rota ao usuário. Trocar por uma frase sobre o que a tela configura e esconder a rota (mudança no ConfiguracoesCabecalho vale para as 9 telas)."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

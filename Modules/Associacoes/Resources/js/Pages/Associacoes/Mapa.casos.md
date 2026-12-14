@@ -5,7 +5,7 @@ irmaos: Mapa.charter.md (lei) · Mapa.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado interno vazando para associação ou para o site; fila de contato errada (entidade que não é candidata no topo, pontos trocados); import apagando o trabalho da plataforma.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-12"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest (MySQL) rodar EntidadesDaPlataformaContratoTest e PrioridadeDaEntidadeTest."
 related_us: [US-ASSOC-015, US-ASSOC-030]
 ---

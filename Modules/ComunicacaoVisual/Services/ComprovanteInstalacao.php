@@ -73,7 +73,7 @@ class ComprovanteInstalacao
             ->where('i.business_id', $businessId)
             ->whereNull('i.deleted_at')
             ->where('i.id', $instalacaoId)
-            ->first(['i.id', 'o.numero as os_numero', 'c.name as cliente', 'c.address_line_1', 'c.address_line_2',
+            ->first(['i.id', 'o.id as os_id', 'o.numero as os_numero', 'c.name as cliente', 'c.address_line_1', 'c.address_line_2',
                 'c.city', 'c.state', 'i.data_agendada', 'i.data_fim', 'i.data_realizada', 'i.equipe_user_ids_json',
                 'i.veiculo', 'i.status']);
         if ($linha === null) {
@@ -91,6 +91,8 @@ class ComprovanteInstalacao
 
         return [
             'id' => (int) $linha->id,
+            // UC-CVOSF-06: a tela do instalador leva à ficha da OS (só OS desta empresa; o join já filtra).
+            'os_id' => $linha->os_id !== null ? (int) $linha->os_id : null,
             'os_numero' => $linha->os_numero,
             'cliente' => $linha->cliente,
             'endereco' => $endereco !== '' ? $endereco : null,

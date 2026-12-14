@@ -14,7 +14,8 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { Calendar, Check, FileText, Receipt } from 'lucide-react';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Grid, Inline, Stack } from '@/Components/layout';
@@ -104,8 +105,20 @@ function CardSection({ icon: Icon, title, extra, children }: {
 }
 
 function FinanceiroImpostos({ kpis, guias, calendario, sem_nf, receita_recebida, das_rate, periodLabel, businessName }: Props) {
+  // Só apresentação: a guia em lançamento fica desabilitada e anunciada; o POST e o payload não mudam
+  // (a idempotência segue no servidor).
+  const [lancando, setLancando] = useState<string | null>(null);
   const lancar = (g: Guia) => {
-    router.post('/financeiro/impostos/lancar', { competencia: g.competencia }, { preserveScroll: true });
+    if (lancando) return;
+    setLancando(g.id);
+    router.post('/financeiro/impostos/lancar', { competencia: g.competencia }, {
+      preserveScroll: true,
+      onError: (errors) => {
+        const primeiro = Object.values(errors)[0];
+        toast.error(typeof primeiro === 'string' ? primeiro : 'Não foi possível lançar a guia no caixa. Tente de novo.');
+      },
+      onFinish: () => setLancando(null),
+    });
   };
 
   return (
@@ -149,15 +162,17 @@ function FinanceiroImpostos({ kpis, guias, calendario, sem_nf, receita_recebida,
       <Grid gap={4} className="px-6 mt-4 grid-cols-[1fr_300px] max-[1100px]:grid-cols-1 items-start">
         {/* Guias do período */}
         <CardSection icon={Receipt} title="Guias do período" extra="estimado + lançadas no caixa (6 meses)">
+          <div className="overflow-x-auto">
           <table className="w-full text-[12.5px]">
+            <caption className="sr-only">Guias de imposto do período, com vencimento, valor, status e lançamento no caixa</caption>
             <thead>
               <tr className="text-left text-[10.5px] uppercase tracking-wider text-[var(--text-mute)]">
-                <th className="px-4 py-2 font-medium">Guia</th>
-                <th className="px-2 py-2 font-medium">Competência</th>
-                <th className="px-2 py-2 font-medium">Venc.</th>
-                <th className="px-2 py-2 font-medium text-right">Valor</th>
-                <th className="px-2 py-2 font-medium">Status</th>
-                <th className="px-4 py-2 font-medium text-right">No caixa</th>
+                <th scope="col" className="px-4 py-2 font-medium">Guia</th>
+                <th scope="col" className="px-2 py-2 font-medium">Competência</th>
+                <th scope="col" className="px-2 py-2 font-medium">Venc.</th>
+                <th scope="col" className="px-2 py-2 font-medium text-right">Valor</th>
+                <th scope="col" className="px-2 py-2 font-medium">Status</th>
+                <th scope="col" className="px-4 py-2 font-medium text-right">No caixa</th>
               </tr>
             </thead>
             <tbody>
@@ -182,8 +197,16 @@ function FinanceiroImpostos({ kpis, guias, calendario, sem_nf, receita_recebida,
                           <span className="font-mono">{g.lanc}</span>
                         </span>
                       ) : g.lancavel ? (
-                        <button type="button" className="os-btn ghost" onClick={() => lancar(g)} title="Cria o título a pagar no caixa unificado">
-                          Lançar a pagar
+                        <button
+                          type="button"
+                          className="os-btn ghost"
+                          onClick={() => lancar(g)}
+                          disabled={lancando !== null}
+                          aria-busy={lancando === g.id || undefined}
+                          aria-label={`Lançar a pagar: ${g.nome} de ${g.competencia_label}`}
+                          title="Cria o título a pagar no caixa unificado"
+                        >
+                          {lancando === g.id ? 'Lançando…' : 'Lançar a pagar'}
                         </button>
                       ) : (
                         <span className="text-[11.5px] text-muted-foreground">—</span>
@@ -201,6 +224,7 @@ function FinanceiroImpostos({ kpis, guias, calendario, sem_nf, receita_recebida,
               )}
             </tbody>
           </table>
+          </div>
         </CardSection>
 
         {/* Coluna lateral: calendário + costura NF↔título */}

@@ -70,7 +70,14 @@ const STAGE_COLOR_MAP: Record<string, string> = {
   red: 'bg-destructive-soft text-destructive-fg',
 };
 
-export default function RepairShow({ sell, warranty_expires_in, is_warranty_enabled, checklists, fsm, activities }: Props) {
+// Situação do pagamento chega na chave do UltimatePOS (inglês) — rótulo em PT-BR na tela.
+const PAGAMENTO_ROTULO: Record<string, string> = {
+  paid: 'Pago',
+  partial: 'Parcial',
+  due: 'Em aberto',
+};
+
+export default function RepairShow({ sell, payment_types, warranty_expires_in, is_warranty_enabled, checklists, fsm, activities }: Props) {
   const statusClass =
     STAGE_COLOR_MAP[sell.status?.color ?? 'gray'] ?? STAGE_COLOR_MAP.gray;
 
@@ -122,7 +129,7 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">Pagamento</dt>
-                  <dd className="capitalize">{sell.payment_status ?? '—'}</dd>
+                  <dd>{sell.payment_status ? (PAGAMENTO_ROTULO[sell.payment_status] ?? sell.payment_status) : '—'}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">Data da venda</dt>
@@ -165,10 +172,10 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left text-xs text-muted-foreground">
-                      <th className="py-2 px-2">Produto</th>
-                      <th className="py-2 px-2 w-20 text-right">Qtd</th>
-                      <th className="py-2 px-2 w-32 text-right">Preço</th>
-                      <th className="py-2 px-2 w-32 text-right">Total</th>
+                      <th scope="col" className="py-2 px-2">Produto</th>
+                      <th scope="col" className="py-2 px-2 w-20 text-right">Qtd</th>
+                      <th scope="col" className="py-2 px-2 w-32 text-right">Preço</th>
+                      <th scope="col" className="py-2 px-2 w-32 text-right">Total</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -203,10 +210,10 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
 
             <section className="rounded-lg border bg-card p-4 space-y-2">
               <h2 className="text-sm font-semibold flex items-center gap-2">
-                <FileText className="h-4 w-4" /> Timeline
+                <FileText className="h-4 w-4" aria-hidden="true" /> Histórico
               </h2>
               <Deferred data="activities" fallback={
-                <p className="text-xs text-muted-foreground italic">Carregando timeline…</p>
+                <p className="text-xs text-muted-foreground italic">Carregando histórico…</p>
               }>
                 <TimelineAtividades atividades={activities} vazio="Histórico aparece após mudanças na venda." testId="repair-show-timeline" />
               </Deferred>
@@ -220,7 +227,7 @@ export default function RepairShow({ sell, warranty_expires_in, is_warranty_enab
                 <ul className="text-sm space-y-2">
                   {sell.payments.map((pay) => (
                     <li key={pay.id} className="flex justify-between border-b pb-1">
-                      <span className="capitalize text-xs text-muted-foreground">{pay.method}</span>
+                      <span className="text-xs text-muted-foreground">{payment_types?.[pay.method] ?? pay.method}</span>
                       <span className="font-medium tabular-nums">{pay.amount}</span>
                     </li>
                   ))}
