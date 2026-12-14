@@ -407,20 +407,23 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
             </Stack>
           </Grid>
 
-          <label className="flex items-start gap-2 text-sm" htmlFor="com-nota">
-            <Checkbox id="com-nota" checked={comNota} onCheckedChange={(v) => setComNota(v === true)} />
-            <span>
-              Remessa com NF-e de remessa em consignação (5.917)
-              <small className="block text-muted-foreground">Sem marcar, sai sem nota (padrão). Marcada, a nota sai na próxima etapa, depois do contador.</small>
-            </span>
-          </label>
+          <Inline asChild align="start" className="text-sm">
+            <label htmlFor="com-nota">
+              <Checkbox id="com-nota" checked={comNota} onCheckedChange={(v) => setComNota(v === true)} />
+              <span>
+                Remessa com NF-e de remessa em consignação (5.917)
+                <small className="block text-muted-foreground">Sem marcar, sai sem nota (padrão). Marcada, a nota sai na próxima etapa, depois do contador.</small>
+              </span>
+            </label>
+          </Inline>
 
           <Stack gap={2} data-contract="itens-nova">
             <Label htmlFor="prod-busca">Itens</Label>
             <Input id="prod-busca" value={buscaProd} onChange={(e) => setBuscaProd(e.target.value)} placeholder="Produto ou código" />
             <div className="max-h-40 overflow-y-auto rounded-md border border-[var(--border)]" role="listbox" aria-label="Produtos do local">
               {produtos.map((p) => (
-                <button key={p.variation_id} type="button" role="option" aria-selected={false} className="flex w-full justify-between px-3 py-1.5 text-left text-sm hover:bg-primary/5" onClick={() => incluir(p)}>
+                <Inline asChild key={p.variation_id} justify="between" className="w-full px-3 py-1.5 text-left text-sm hover:bg-primary/5">
+                <button type="button" role="option" aria-selected={false} onClick={() => incluir(p)}>
                   <span>
                     {p.nome} <span className="text-muted-foreground">{p.sku}</span>
                   </span>
@@ -428,6 +431,7 @@ function NovaRemessa({ aberta, locais, onFechar }: { aberta: boolean; locais: Lo
                     {p.estoque === null ? 'sem estoque controlado' : `${fmtQtdC(p.estoque)} ${p.unidade}`} · {fmtBRL(p.preco)}
                   </span>
                 </button>
+                </Inline>
               ))}
             </div>
 

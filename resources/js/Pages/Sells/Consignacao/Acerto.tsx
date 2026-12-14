@@ -330,13 +330,15 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
                 </div>
                 <Inline justify="between" className="text-sm"><span>Volta ao estoque</span><span className="font-mono">{fmtQtdC(T.vol)} un · {fmtBRL(T.vVol)}</span></Inline>
                 <Inline justify="between" className="text-sm"><span>Fica com o revendedor</span><span className="font-mono">{fmtQtdC(T.fica)} un</span></Inline>
-                <label className="flex items-start gap-2 text-sm" htmlFor="emitir-nfe">
-                  <Checkbox id="emitir-nfe" checked={emitirNfe} disabled={T.ven <= 0} onCheckedChange={(v) => setEmitirNfe(v === true)} />
-                  <span>
-                    Emitir NF-e de venda do vendido
-                    <small className="block text-muted-foreground">Sem marcar, o vendido fica como venda sem nota. Marcada, a nota sai pela venda do acerto.</small>
-                  </span>
-                </label>
+                <Inline asChild align="start" className="text-sm">
+                  <label htmlFor="emitir-nfe">
+                    <Checkbox id="emitir-nfe" checked={emitirNfe} disabled={T.ven <= 0} onCheckedChange={(v) => setEmitirNfe(v === true)} />
+                    <span>
+                      Emitir NF-e de venda do vendido
+                      <small className="block text-muted-foreground">Sem marcar, o vendido fica como venda sem nota. Marcada, a nota sai pela venda do acerto.</small>
+                    </span>
+                  </label>
+                </Inline>
               </Stack>
             </CardContent>
           </Card>
@@ -351,14 +353,16 @@ export default function ConsignacaoAcerto({ remessa, itens, acertos, depositos, 
                 <Stack gap={2}>
                   <RadioGroup value={forma} onValueChange={setForma} aria-label="Forma de pagamento do acerto" className="gap-2">
                   {formas.map((f) => (
-                    <label key={f.value} htmlFor={`forma-${f.value}`} className="flex items-start gap-2 text-sm">
-                      <RadioGroupItem id={`forma-${f.value}`} value={f.value} className="mt-1" />
-                      <span>
-                        {f.label}
-                        {f.value === 'credito' && <span className="font-mono text-muted-foreground"> · saldo {fmtBRL(credito)}</span>}
-                        <small className="block text-muted-foreground">{DICA_FORMA[f.value]}</small>
-                      </span>
-                    </label>
+                    <Inline asChild key={f.value} align="start" className="text-sm">
+                      <label htmlFor={`forma-${f.value}`}>
+                        <RadioGroupItem id={`forma-${f.value}`} value={f.value} className="mt-1" />
+                        <span>
+                          {f.label}
+                          {f.value === 'credito' && <span className="font-mono text-muted-foreground"> · saldo {fmtBRL(credito)}</span>}
+                          <small className="block text-muted-foreground">{DICA_FORMA[f.value]}</small>
+                        </span>
+                      </label>
+                    </Inline>
                   ))}
                   </RadioGroup>
                   {(forma === 'prazo' || (forma === 'credito' && credito < T.vVen)) && (
