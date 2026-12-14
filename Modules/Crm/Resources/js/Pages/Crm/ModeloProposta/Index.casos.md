@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: o modelo de proposta é o e-mail comercial que a empresa manda aos contatos. Errar o escopo mostra o modelo de outra empresa; errar a permissão deixa quem não pode editar ou mandar a proposta.
 owner: felipe
 last_run: "2026-12-14"
-last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): cartão e corpo do CRM, \"Cópia\"/\"Cópia oculta\" no lugar de Cc/Bcc, \"Exibir\" e \"Mandar\" com o rótulo do protótipo e o destino no title, vazio que explica o modelo com \"Adicionar modelo\" em destaque. Nenhuma prop mudou."
+last_run_nota: "2026-12-14 onda F-backend: editar o modelo numa gaveta com rota JSON (UC-CRMMOD-07). 2026-12-14 onda F de usabilidade (só apresentação): cartão e corpo do CRM, \"Cópia\"/\"Cópia oculta\" no lugar de Cc/Bcc, \"Exibir\" e \"Mandar\" com o rótulo do protótipo e o destino no title, vazio que explica o modelo com \"Adicionar modelo\" em destaque. Nenhuma prop mudou."
 last_run_ci: "_pendente_ — o trio nasce na Onda 1 do RUNBOOK-modelo-proposta. O veredito por UC entra quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -74,3 +74,16 @@ Status: 🧪
 **E** quem pode editar vê "Adicionar modelo"; quem não pode vê a quem pedir.
 
 Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.
+
+---
+
+## UC-CRMMOD-07 · Editar o modelo numa gaveta · `must` `[T0]`
+
+**Dado** que tenho `crm.add_proposal_template` e a minha empresa tem modelo (a vizinha também)
+**Quando** clico em "Editar", mudo assunto, cópia, cópia oculta ou o corpo e salvo
+**Então** a gaveta lê de `GET /crm/proposal-template/dados` e grava por `PATCH` na mesma rota, o cartão recarrega e avisa ·
+o corpo é texto: linha em branco vira parágrafo, quebra vira `<br>`, e o que se digita é escapado (nada vira tag) —
+ler de novo devolve exatamente o texto salvo · anexos seguem no "Editor completo" · o modelo da vizinha não muda ·
+sem a permissão, 403; assunto ou corpo vazio, 422 com o erro ligado ao campo.
+
+Status: 🧪 — onda F-backend 2026-12-14; `CrmModeloPropostaContratoTest` (lane Verticais).

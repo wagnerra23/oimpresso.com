@@ -34,7 +34,9 @@ editar, exibir ou mandar a proposta a partir dele.
 
 ## Non-Goals (não faz, nesta fase)
 
-- ❌ Editar, criar ou mandar dentro desta tela — Ondas 2 e 3; os botões abrem as telas Blade do mesmo controller.
+- ❌ Criar ou mandar dentro desta tela — os botões abrem as telas Blade do mesmo controller. Editar
+  assunto, cópias e corpo entrou na onda F-backend (2026-12-14), numa gaveta (UC-CRMMOD-07); anexos e
+  formatação rica seguem no editor completo.
 - ❌ Mostrar o corpo como HTML: a tela recebe só o texto (o HTML vem do editor e não é injetado cru).
 
 ## Automation Anti-hooks

@@ -152,3 +152,80 @@ it('UC-CRMMKT-05 · salvar com usuário e fonte da minha empresa grava no meu ne
     expect((int) $linha->business_id)->toBe(MKT_BIZ);
     expect((int) $linha->crm_source_id)->toBe($fonte);
 });
+
+/**
+ * Controller com a fonte do marketplace trocada por uma lista fixa: nada sai para o Exporters India
+ * em teste. O resto da importação (lead, acompanhamento, contagem) é o código de produção.
+ */
+function mktImportadorFalso(array $consultas): void
+{
+    app()->bind(\Modules\Crm\Http\Controllers\CrmMarketplaceController::class, fn ($app) => new class($app->make(\App\Utils\Util::class), $app->make(\Modules\Crm\Utils\CrmUtil::class), $consultas) extends \Modules\Crm\Http\Controllers\CrmMarketplaceController
+    {
+        public function __construct($util, $crmUtil, private array $consultas)
+        {
+            parent::__construct($util, $crmUtil);
+        }
+
+        protected function buscarConsultas(\Modules\Crm\Entities\CrmMarketplace $marketplace): array
+        {
+            return $this->consultas;
+        }
+    });
+}
+
+function mktLimpaImportacao(): void
+{
+    $ids = DB::table('crm_schedules')->where('title', 'like', '%'.MKT_TAG.'%')->pluck('id');
+    DB::table('crm_schedule_users')->whereIn('schedule_id', $ids)->delete();
+    DB::table('crm_schedules')->whereIn('id', $ids)->delete();
+    $contatos = DB::table('contacts')->where('name', 'like', '%'.MKT_TAG.'%')->pluck('id');
+    if (Schema::hasTable('crm_lead_users')) {
+        DB::table('crm_lead_users')->whereIn('contact_id', $contatos)->delete();
+    }
+    DB::table('contacts')->whereIn('id', $contatos)->delete();
+}
+
+it('UC-CRMMKT-07 · importar devolve o resumo por resultado (só contagens) e cria lead só na minha empresa [T0]', function () {
+    $admin = mktUsuario('crmmkt_admin_test', true);
+    $vizinho = mktUsuario('crmmkt_vizinho_test', true, MKT_OUTRO);
+    mktConfig(MKT_BIZ, 'chave-importa', $admin->id);
+    mktLimpaImportacao();
+
+    $existente = 'existente-'.uniqid().'@test.local';
+    $soNoVizinho = 'vizinho-'.uniqid().'@test.local';
+    DB::table('contacts')->insert([
+        ['business_id' => MKT_BIZ, 'type' => 'lead', 'name' => 'Lead antigo '.MKT_TAG, 'email' => $existente, 'mobile' => '0', 'created_by' => $admin->id, 'created_at' => now(), 'updated_at' => now()],
+        ['business_id' => MKT_OUTRO, 'type' => 'lead', 'name' => 'Lead do vizinho '.MKT_TAG, 'email' => $soNoVizinho, 'mobile' => '0', 'created_by' => $vizinho->id, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    mktImportadorFalso([
+        ['email' => 'novo-'.uniqid().'@test.local', 'name' => 'Lead novo '.MKT_TAG, 'inq_id' => 'A1', 'subject' => 'Banner'],
+        ['email' => $existente, 'name' => 'Lead antigo '.MKT_TAG, 'inq_id' => 'B2', 'subject' => 'Fachada'],
+        ['email' => $existente, 'name' => 'Lead antigo '.MKT_TAG, 'inq_id' => 'B2', 'subject' => 'Fachada'],
+        ['email' => '', 'name' => 'Sem email '.MKT_TAG, 'inq_id' => 'C3'],
+        ['email' => $soNoVizinho, 'name' => 'Lead do vizinho '.MKT_TAG, 'inq_id' => 'D4', 'subject' => 'Adesivo'],
+    ]);
+
+    try {
+        $this->actingAs($admin)->from(MKT_ROTA)->post('/crm/import-leads')
+            ->assertRedirect(MKT_ROTA)
+            ->assertSessionHas('status.success', true)
+            ->assertSessionHas('crm_importacao', [
+                'recebidas' => 5, 'leads_novos' => 2, 'leads_existentes' => 2,
+                'acompanhamentos' => 3, 'ja_importadas' => 1, 'sem_email' => 1,
+            ]);
+
+        // O e-mail que só existe no vizinho virou lead NOVO aqui; o lead do vizinho não ganhou acompanhamento.
+        expect(DB::table('contacts')->where('business_id', MKT_BIZ)->where('email', $soNoVizinho)->exists())->toBeTrue();
+        $leadVizinho = DB::table('contacts')->where('business_id', MKT_OUTRO)->where('email', $soNoVizinho)->value('id');
+        expect(DB::table('crm_schedules')->where('contact_id', $leadVizinho)->exists())->toBeFalse();
+    } finally {
+        mktLimpaImportacao();
+    }
+});
+
+it('UC-CRMMKT-07 · importar exige Admin (403) e não pode ir por fora da tela', function () {
+    mktImportadorFalso([['email' => 'x@test.local', 'name' => 'X '.MKT_TAG, 'inq_id' => 'Z9']]);
+    $this->actingAs(mktUsuario('crmmkt_comum_test', false))->post('/crm/import-leads')->assertForbidden();
+    expect(DB::table('contacts')->where('name', 'X '.MKT_TAG)->exists())->toBeFalse();
+});

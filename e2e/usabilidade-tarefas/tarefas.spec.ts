@@ -320,17 +320,21 @@ test('T4 · Gráfica · orçamento de banner 3×1 m em lona com ilhós e link de
   });
 
   await m.passo('conferir no servidor', async () => {
+    // UC-CVSAL-07: "Salvar orçamento" confere no mesmo clique. Só clica em "Conferir" se o botão
+    // de salvar ainda vier desligado (o atrito antigo, que fica registrado como achado).
     const salvar = page.getByRole('button', { name: /Salvar orçamento/i });
     if ((await salvar.count()) > 0 && (await salvar.isDisabled())) {
       m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir no servidor" — clique a mais obrigatório.');
+      await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+      await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
     }
-    await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
-    await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await m.passo('salvar orçamento', async () => {
     await m.clicar(page.getByRole('button', { name: /Salvar orçamento/i }));
     await expect(page.locator('[data-contract="enviar-cliente"]')).toBeVisible({ timeout: 20_000 });
+    // A conferência do servidor aparece na tela depois de salvar (o total oficial).
+    await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await m.passo('gerar link de aceite', async () => {

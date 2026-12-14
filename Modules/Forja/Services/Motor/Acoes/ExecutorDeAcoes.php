@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor\Acoes;
 
+use App\Scopes\ScopeByBusiness;
 use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Degrau;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\RegrasDoDono;
+use Modules\Jana\Entities\AcaoAprovacao;
 
 /**
  * Executa a tarefa que o DONO aprovou (ADR 0496 item 4). O envio ao cliente segue a ADR 0497
@@ -242,7 +244,9 @@ final class ExecutorDeAcoes
         if ($id === null || ! Schema::hasTable('jana_acao_aprovacoes')) {
             return null;
         }
-        $r = DB::table('jana_acao_aprovacoes')
+        // SUPERADMIN: o motor roda sem sessão (comando, fila, link do celular); a empresa vem por
+        // parâmetro e o filtro abaixo é obrigatório (ADR 0093).
+        $r = AcaoAprovacao::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $businessId)
             ->where('id', (int) $id)
             ->where('acao_key', 'forja_motor.'.$tarefa->acao_tipo)
