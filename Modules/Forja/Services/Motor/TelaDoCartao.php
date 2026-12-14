@@ -57,6 +57,15 @@ final class TelaDoCartao
                 'destaque' => isset($explicacao['dias_sem_comprar']) ? 'ultima_compra' : null,
             ];
         }
+        $ligadas = [...$ligadas, ...self::produtosLigados($explicacao)];
+        // O caixa não tem id: o número é quantos dias a projeção olhou.
+        $dias = (int) ($explicacao['horizonte_dias'] ?? $explicacao['dias_projecao'] ?? 0);
+        if ($dias > 0 && (isset($explicacao['furo']) || isset($explicacao['descoberto']))) {
+            $ligadas[] = ['tipo' => 'caixa', 'id' => $dias, 'rotulo' => 'Caixa previsto', 'valor' => null, 'destaque' => 'pior_dia'];
+        }
+        if ((int) ($explicacao['titulo_id'] ?? 0) > 0) {
+            $ligadas[] = ['tipo' => 'titulo', 'id' => (int) $explicacao['titulo_id'], 'rotulo' => 'Título', 'valor' => null, 'destaque' => 'vencimento'];
+        }
         foreach ((array) ($explicacao['titulos'] ?? []) as $id => $valor) {
             if ((int) $id > 0 && is_numeric($valor)) {
                 $ligadas[] = ['tipo' => 'titulo', 'id' => (int) $id, 'rotulo' => 'Título', 'valor' => (float) $valor, 'destaque' => 'vencimento'];
@@ -64,6 +73,26 @@ final class TelaDoCartao
         }
 
         return $ligadas;
+    }
+
+    /**
+     * O produto do preço a revisar, ou os que estão abaixo do mínimo (um por produto, mesmo em vários locais).
+     *
+     * @param  array<string, mixed>  $e
+     * @return list<array{tipo: string, id: int, rotulo: string, valor: null, destaque: string}>
+     */
+    private static function produtosLigados(array $e): array
+    {
+        $saida = [];
+        foreach (isset($e['product_id']) ? [$e] : (array) ($e['itens'] ?? []) as $p) {
+            $id = is_array($p) ? (int) ($p['product_id'] ?? 0) : 0;
+            if ($id > 0) {
+                $saida[$id] ??= ['tipo' => 'produto', 'id' => $id, 'rotulo' => trim((string) ($p['produto'] ?? '')) ?: 'Produto', 'valor' => null,
+                    'destaque' => isset($e['product_id']) ? 'preco' : 'estoque'];
+            }
+        }
+
+        return array_values($saida);
     }
 
     /**

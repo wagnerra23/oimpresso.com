@@ -144,3 +144,20 @@ em destaque na OS atrasada. Cada uma segue a regra da tela dela: empresa, local,
 vendas". Fora disso a resposta é uma só.
 
 **Regressão que defende:** mostrar venda ou OS de outra empresa, ou venda de outro vendedor a quem só vê as próprias.
+
+## UC-JUNICA-19 — [T0] O produto abre ao lado da conversa
+Status: 🧪 (`ProdutoECaixaAoLadoTest`)
+
+**Aceite:** Na decisão de repor estoque ou revisar preço, a pessoa abre o produto ao lado: saldo, mínimo, reservado, preço
+e custo. Preço e custo dependem da permissão de cada um; saldo e reservado contam só os locais da pessoa.
+
+**Regressão que defende:** mostrar produto de outra empresa, ou o custo a quem não pode ver.
+
+## UC-JUNICA-20 — [T0] O caixa previsto abre ao lado da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `ProdutoECaixaAoLadoTest`)
+
+**Aceite:** Em Metas, "Caixa da semana" mostra o saldo de hoje, o que entra e sai em 7 dias, o dia mais apertado e o gráfico.
+Na decisão de caixa, abre com os mesmos dias que ela olhou. A conta é a de `/financeiro/fluxo` (UC-FLX-08), e o botão
+só aparece para quem pode ver aquela tela. Sem saldo de banco informado, mostra só o que entra e o que sai.
+
+**Regressão que defende:** outra conta de caixa, que diria um número diferente do Financeiro.

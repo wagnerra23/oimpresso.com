@@ -40,6 +40,8 @@ class TelaUnicaController extends ChatController
                 'mensagens'          => $this->buildMensagensPayload($conversa),
                 'sugestoesPendentes' => $this->buildSugestoesPendentesPayload($conversa),
                 'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
+                // Só mostra o botão; quem abre o caixa confere de novo.
+                'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
