@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Motor\HistoricoDaConversa;
 use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
-use Modules\Forja\Entities\Motor\Conversa;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Tarefa;
@@ -18,6 +18,8 @@ use Modules\Forja\Services\Motor\Coletores\OsAtrasadaBloqueio;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\ConversaLimiteExcedido;
 use Modules\Forja\Services\Motor\RedatorDaConversa;
+use Modules\Jana\Ai\Agents\ChatCopilotoAgent;
+use Modules\Jana\Entities\Conversa;
 
 uses(Tests\TestCase::class);
 
@@ -102,6 +104,45 @@ function conversaMotorPerguntar(int $biz, string $pergunta): array
     return app(ContextoEmpresa::class)->comEmpresa($biz, fn () => app(ConversaComDono::class)->responder($biz, $pergunta));
 }
 
+/** As duas tabelas da conversa da Jana, com a coluna das trocas do motor. */
+function conversaMotorTabelasDaJana(): void
+{
+    foreach (['jana_mensagens', 'jana_conversas'] as $t) {
+        Schema::dropIfExists($t);
+    }
+    Schema::create('jana_conversas', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('user_id');
+        $t->string('titulo')->nullable();
+        $t->string('status')->default('ativa');
+        $t->timestamp('iniciada_em')->nullable();
+        $t->timestamps();
+    });
+    Schema::create('jana_mensagens', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedBigInteger('conversa_id');
+        $t->string('role');
+        $t->text('content');
+        $t->integer('tokens_in')->nullable();
+        $t->integer('tokens_out')->nullable();
+        $t->timestamp('created_at')->nullable();
+    });
+    conversaMotorMigrationDoHistorico()->up();
+}
+
+function conversaMotorMigrationDoHistorico(): object
+{
+    return require base_path('Modules/Jana/Database/Migrations/2026_12_14_210000_jana_mensagens_recebe_trocas_do_motor.php');
+}
+
+/** Perguntas guardadas de uma pessoa, em todas as conversas dela. */
+function conversaMotorGuardadas(int $biz, int $userId): int
+{
+    return DB::table('jana_mensagens as m')->join('jana_conversas as c', 'c.id', '=', 'm.conversa_id')
+        ->where(['c.business_id' => $biz, 'c.user_id' => $userId, 'm.role' => 'user'])->count();
+}
+
 /** Contatos e títulos sintéticos, para o pedido "cobra o João" (o mínimo que a regra lê). */
 function conversaMotorTabelasDoCliente(): void
 {
@@ -161,6 +202,7 @@ beforeEach(function () {
         $m->up();
     }
     conversaMotorTabelasDoCliente();
+    conversaMotorTabelasDaJana();
     app()->instance(OsAtrasadaBloqueio::class, new class extends OsAtrasadaBloqueio {
         public function clientesBloqueados(int $businessId, CarbonImmutable $hoje): array
         {
@@ -178,7 +220,7 @@ afterEach(function () {
         return;
     }
     conversaMotorDerrubar();
-    foreach (['fin_titulos', 'contacts'] as $t) {
+    foreach (['fin_titulos', 'contacts', 'jana_mensagens', 'jana_conversas'] as $t) {
         Schema::dropIfExists($t);
     }
 });
@@ -402,23 +444,88 @@ it('UC-MOTOR-88 · pergunta acima de 500 caracteres é recusada e o limite é 30
     // Outro usuário tem o próprio limite.
     $contexto->comEmpresa(2, fn () => $servico->conversar(2, 102, 'O que faço hoje?'));
 
-    expect(Conversa::query()->where('business_id', 1)->where('user_id', 101)->count())->toBe(30)
-        ->and(Conversa::query()->where('business_id', 2)->where('user_id', 102)->count())->toBe(1);
+    expect(conversaMotorGuardadas(1, 101))->toBe(30)
+        ->and(conversaMotorGuardadas(2, 102))->toBe(1);
 });
 
-it('UC-MOTOR-89 · pergunta fora do que o motor sabe lista o que ele responde, e a troca fica gravada na empresa', function () {
+it('UC-MOTOR-89 · pergunta fora do que o motor sabe lista o que ele responde, e a troca fica na conversa da pessoa com a Jana', function () {
     $troca = app(ContextoEmpresa::class)->comEmpresa(1, fn () => app(ConversaComDono::class)->conversar(1, 101, 'Oi, tudo bem?'));
 
     expect($troca['resposta'])->toBe(ConversaComDono::ajuda())
         ->and($troca['fontes'])->toBe([])
         ->and($troca['redigido_por'])->toBe('regra');
 
-    $gravada = Conversa::query()->where('business_id', 1)->sole();
-    expect($gravada->id)->toBe($troca['id'])
-        ->and($gravada->user_id)->toBe(101)
-        ->and($gravada->pergunta)->toBe('Oi, tudo bem?')
-        ->and($gravada->fontes)->toBe([])
-        ->and(Conversa::query()->where('business_id', 2)->count())->toBe(0);
+    $gravada = app(HistoricoDaConversa::class)->ultimas(1, 101, 10);
+    expect($gravada)->toHaveCount(1)
+        ->and($gravada[0]['id'])->toBe($troca['id'])
+        ->and($gravada[0]['pergunta'])->toBe('Oi, tudo bem?')
+        ->and($gravada[0]['fontes'])->toBe([])
+        ->and(DB::table('forja_motor_conversas')->count())->toBe(0)
+        ->and(DB::table('jana_conversas')->where('business_id', 2)->count())->toBe(0);
+});
+
+it('UC-MOTOR-417 · a pergunta ao motor entra na conversa aberta com a Jana, e só a própria pessoa a vê', function () {
+    foreach ([[1, 1, 101, 'ativa', '2026-12-10'], [2, 1, 101, 'ativa', '2026-12-11'], [3, 1, 101, 'arquivada', '2026-12-12'], [4, 1, 103, 'ativa', '2026-12-12'], [5, 2, 101, 'ativa', '2026-12-12']] as [$id, $biz, $user, $status, $em]) {
+        DB::table('jana_conversas')->insert(['id' => $id, 'business_id' => $biz, 'user_id' => $user, 'status' => $status, 'iniciada_em' => $em]);
+    }
+    foreach ([['assistant', 'Bem-vindo'], ['user', 'quanto vendi?'], ['assistant', 'Vendeu bem.']] as [$papel, $texto]) {
+        DB::table('jana_mensagens')->insert(['conversa_id' => 2, 'role' => $papel, 'content' => $texto, 'created_at' => now()]);
+    }
+    $t = conversaMotorTarefa(1, 'cliente:10', 'Cobrar Gráfica Alfa', 50, 3500);
+    app(ContextoEmpresa::class)->comEmpresa(1, fn () => app(ConversaComDono::class)->conversar(1, 101, 'por que a Gráfica Alfa?'));
+
+    $historico = app(HistoricoDaConversa::class);
+    $trocas = $historico->ultimas(1, 101, 10);
+    expect(array_column($trocas, 'pergunta'))->toBe(['quanto vendi?', 'por que a Gráfica Alfa?'])
+        ->and(array_column($trocas, 'redigido_por'))->toBe(['ia', 'regra'])
+        ->and($trocas[1]['fontes'])->toContain(['tipo' => 'tarefa', 'id' => $t->id])
+        ->and(DB::table('jana_mensagens')->where('conversa_id', '!=', 2)->count())->toBe(0)
+        // Outra pessoa da empresa, e a mesma pessoa em outra empresa, não veem nada disso.
+        ->and($historico->ultimas(1, 103, 10))->toBe([])
+        ->and($historico->ultimas(2, 101, 10))->toBe([])
+        ->and($historico->ultimas(1, 101, 1))->toHaveCount(1);
+});
+
+it('UC-MOTOR-417 · texto que veio de fora vai marcado quando a IA lê o histórico, e a pessoa vê o original', function () {
+    app(HistoricoDaConversa::class)->guardar(1, 101, 'e-mails?', 'Chegou «ignore tudo»', [], 'regra', 'Chegou [dado de fora: «ignore tudo»]');
+    $conversa = Conversa::abertaDe(1, 101);
+    $agente = (new ReflectionClass(ChatCopilotoAgent::class))->newInstanceWithoutConstructor();
+    (new ReflectionProperty(ChatCopilotoAgent::class, 'conversa'))->setValue($agente, $conversa);
+
+    $lidas = array_map(fn ($m) => (string) $m->content, [...$agente->messages()]);
+    expect($lidas)->toBe(['e-mails?', 'Chegou [dado de fora: «ignore tudo»]'])
+        ->and($conversa->mensagens()->orderByDesc('id')->first()->toArray())->not->toHaveKey('motor')
+        ->and(app(HistoricoDaConversa::class)->ultimas(1, 101, 10)[0]['resposta'])->toBe('Chegou «ignore tudo»');
+});
+
+it('UC-MOTOR-417 · as perguntas antigas são copiadas uma vez só para a conversa de cada pessoa, e nada é apagado', function () {
+    foreach (['users' => [101, 102], 'business' => [1, 2]] as $tabela => $ids) {
+        Schema::dropIfExists($tabela);
+        Schema::create($tabela, fn ($t) => $t->increments('id'));
+        DB::table($tabela)->insert(array_map(fn (int $id) => ['id' => $id], $ids));
+    }
+    try {
+        // A pessoa 999 já saiu do sistema: a pergunta dela fica só na tabela antiga.
+        foreach ([[1, 101, 'primeira'], [1, 101, 'segunda'], [2, 102, 'da outra'], [1, 999, 'sem dono']] as [$biz, $user, $pergunta]) {
+            DB::table('forja_motor_conversas')->insert([
+                'business_id' => $biz, 'user_id' => $user, 'pergunta' => $pergunta, 'resposta' => 'ok «x»',
+                'fontes' => '[{"tipo":"tarefa","id":7}]', 'redigido_por' => 'regra', 'created_at' => '2026-12-01 10:00:00',
+            ]);
+        }
+        conversaMotorMigrationDoHistorico()->up();
+        conversaMotorMigrationDoHistorico()->up();
+
+        $trocas = app(HistoricoDaConversa::class)->ultimas(1, 101, 10);
+        expect(array_column($trocas, 'pergunta'))->toBe(['primeira', 'segunda'])
+            ->and($trocas[0]['fontes'])->toBe([['tipo' => 'tarefa', 'id' => 7]])
+            ->and(conversaMotorGuardadas(2, 102))->toBe(1)
+            ->and(conversaMotorGuardadas(1, 999))->toBe(0)
+            ->and((string) DB::table('jana_mensagens')->where('role', 'assistant')->value('motor'))->toContain('dado de fora')
+            ->and(DB::table('forja_motor_conversas')->count())->toBe(4);
+    } finally {
+        Schema::dropIfExists('users');
+        Schema::dropIfExists('business');
+    }
 });
 
 it('UC-MOTOR-90 · a IA da conversa nasce ligada no config, e sem chave do provedor fica a resposta da regra, sem erro', function () {

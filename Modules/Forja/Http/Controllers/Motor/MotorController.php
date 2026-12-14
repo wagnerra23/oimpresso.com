@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Forja\Http\Controllers\Motor;
 
 use App\Contracts\Atendimento\CanalDoUsuarioWhatsapp;
+use App\Contracts\Motor\HistoricoDaConversa;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Forja\Entities\Motor\Conversa;
 use Modules\Forja\Entities\Motor\Degrau;
 use Modules\Forja\Entities\Motor\DegrauMudanca;
 use Modules\Forja\Entities\Motor\Politica;
@@ -193,7 +193,7 @@ class MotorController extends Controller
             'regrasCliente' => app(RegrasDoDono::class)->lista($businessId),
             'regrasEnvio'   => app(RegraDeEnvioDoDono::class)->lista($businessId),
             'motivosRecusa' => array_map(fn (string $k, string $v) => ['chave' => $k, 'rotulo' => $v], array_keys(DecisaoDoDono::MOTIVOS), DecisaoDoDono::MOTIVOS),
-            'conversa'      => $this->conversaRecente($businessId),
+            'conversa'      => $this->conversaRecente($businessId, (int) $request->user()->id),
             'sugestoes'     => app(SugestoesDoDono::class)->sugestoes($businessId),
             'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
             'avisoCelular'  => $this->avisoParaTela($businessId, (int) $request->user()->id),
@@ -373,34 +373,20 @@ class MotorController extends Controller
     }
 
     /**
-     * As últimas 10 trocas da conversa da empresa, da mais antiga para a mais nova. Os botões
-     * (`acoes`) são refeitos das fontes com o estado de agora (proposta ainda aberta, decidida na
+     * As últimas 10 trocas da conversa da pessoa com a Jana (uma só, UC-MOTOR-417), da mais antiga
+     * para a mais nova. Os botões (`acoes`) são refeitos das fontes com o estado de agora (proposta ainda aberta, decidida na
      * semana); os botões próprios de uma resposta (ex.: "Montar cobrança") só vêm na hora.
      *
      * @return list<array<string, mixed>>
      */
-    private function conversaRecente(int $businessId): array
+    private function conversaRecente(int $businessId, int $userId): array
     {
-        $trocas = Conversa::query()
-            ->where('business_id', $businessId)
-            ->orderByDesc('id')
-            ->limit(10)
-            ->get()
-            ->reverse()
-            ->values();
-        $acoes = app(ConversaComDono::class)->acoesDasFontes($businessId, $trocas->map(fn (Conversa $c): array => $c->fontes ?? [])->all());
+        $trocas = app(HistoricoDaConversa::class)->ultimas($businessId, $userId, 10);
+        $acoes = app(ConversaComDono::class)->acoesDasFontes($businessId, array_column($trocas, 'fontes'));
 
-        return $trocas
-            ->map(fn (Conversa $c, int $i) => [
-                'id'           => $c->id,
-                'pergunta'     => $c->pergunta,
-                'resposta'     => $c->resposta,
-                'fontes'       => $c->fontes ?? [],
-                'redigido_por' => $c->redigido_por,
-                'acoes'        => $acoes[$i] ?? [],
-                'criada_em'    => $c->created_at?->toIso8601String(),
-            ])
-            ->all();
+        return array_map(fn (array $troca, int $i): array => $troca + [
+            'acoes'        => $acoes[$i] ?? [],
+        ], $trocas, array_keys($trocas));
     }
 
     public function decidir(Request $request, int $tarefa, DecisaoDoDono $decisao): RedirectResponse

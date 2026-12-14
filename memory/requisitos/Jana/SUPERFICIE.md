@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 610 arquivos em 19 papéis.
+**Total mapeado:** 612 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -46,7 +46,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 100
+## Services — 101
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -69,6 +69,7 @@ module: Jana
 - [GovernancaService.php](../../../Modules/Jana/Services/GovernancaService.php)
 - [HealthNarratorService.php](../../../Modules/Jana/Services/HealthNarratorService.php)
 - [HealthSnapshotService.php](../../../Modules/Jana/Services/HealthSnapshotService.php)
+- [HistoricoNaConversaDaJana.php](../../../Modules/Jana/Services/HistoricoNaConversaDaJana.php)
 - [JanaAuditService.php](../../../Modules/Jana/Services/JanaAuditService.php)
 - [KbAnswerService.php](../../../Modules/Jana/Services/Kb/KbAnswerService.php)
 - [DsrEsquecimentoResult.php](../../../Modules/Jana/Services/Lgpd/DsrEsquecimentoResult.php)
@@ -268,7 +269,7 @@ module: Jana
 
 - [JanaServiceProvider.php](../../../Modules/Jana/Providers/JanaServiceProvider.php)
 
-## Migrations (schema) — 21
+## Migrations (schema) — 22
 
 - [2026_04_24_000001_create_copiloto_metas_table.php](../../../Modules/Jana/Database/Migrations/2026_04_24_000001_create_copiloto_metas_table.php)
 - [2026_04_24_000002_create_copiloto_meta_periodos_table.php](../../../Modules/Jana/Database/Migrations/2026_04_24_000002_create_copiloto_meta_periodos_table.php)
@@ -291,6 +292,7 @@ module: Jana
 - [2026_06_21_000001_create_jana_health_write_canary_table.php](../../../Modules/Jana/Database/Migrations/2026_06_21_000001_create_jana_health_write_canary_table.php)
 - [2026_06_23_120000_add_confidence_to_jana_ui_judge_runs.php](../../../Modules/Jana/Database/Migrations/2026_06_23_120000_add_confidence_to_jana_ui_judge_runs.php)
 - [2026_08_18_000000_create_jana_acao_aprovacoes_table.php](../../../Modules/Jana/Database/Migrations/2026_08_18_000000_create_jana_acao_aprovacoes_table.php)
+- [2026_12_14_210000_jana_mensagens_recebe_trocas_do_motor.php](../../../Modules/Jana/Database/Migrations/2026_12_14_210000_jana_mensagens_recebe_trocas_do_motor.php)
 
 ## Seeders — 4
 

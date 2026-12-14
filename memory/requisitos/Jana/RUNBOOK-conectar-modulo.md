@@ -92,7 +92,7 @@ Lido no código em 2026-12-14, sem rodar. "Juntar" é trabalho a fazer, não fei
 | Função | Onde existe hoje | Situação |
 |---|---|---|
 | **Memória** | `copiloto_memoria_facts` (a Jana tira da conversa) e `forja_motor_memoria` (regras, pessoas e pendências do dono) | **Juntada** em 2026-12-14 (#12405): na conversa, o que o dono disse vale; o que a IA tirou é palpite até ele confirmar |
-| **Conversa** | `copiloto_conversas` e `forja_motor_conversas` | **Repetida.** Juntar na etapa 3 |
+| **Conversa** | `jana_conversas` e `jana_mensagens` | **Juntada** em 2026-12-14 (UC-MOTOR-417): a pergunta ao motor entra na conversa da pessoa com a Jana. `forja_motor_conversas` ficou só com as antigas, já copiadas |
 | **Fila do sim** | `/ia/acoes` (`jana_acao_aprovacoes`) e os cartões (`forja_motor_tarefas`) | **Repetida.** Ficam os cartões |
 | **Cobrança** | Régua do Financeiro e cartão do motor | **Repetida.** O motor espera 48 h depois da régua; a régua não olha o que o motor enviou |
 | **NFS-e** | `NFSe` e `NfeBrasil` emitem na mesma tabela | **Repetida.** Já decidido: fica no NfeBrasil |
