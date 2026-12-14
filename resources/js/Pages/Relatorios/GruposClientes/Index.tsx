@@ -13,11 +13,15 @@ import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { textoDaParticipacao } from '../_shared/participacao';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { customer_group_id: string; location_id: string; start_date: string; end_date: string };
 type Props = {
-  linhas: { grupo: string | null; total: number }[];
+  /** `participacao` = % do grupo no total do período, pronto do servidor (onda F-backend). */
+  linhas: { grupo: string | null; total: number; participacao: number | null }[];
+  /** Soma das linhas, feita no servidor. */
+  total: number;
   filtros: Filtros;
   grupos: Opcao[];
   locais: Opcao[];
@@ -26,13 +30,13 @@ type Props = {
 
 const TODOS = 'todos';
 
-function GruposClientesIndex({ linhas, filtros, grupos, locais, moeda }: Props) {
+function GruposClientesIndex({ linhas, total, filtros, grupos, locais, moeda }: Props) {
   const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
 
   const filtrar = (mudanca: Partial<Filtros>) =>
     router.get('/reports/customer-group', { tela: 'nova', ...filtros, ...mudanca }, {
-      preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'filtros'],
+      preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'total', 'filtros'],
     });
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
@@ -70,18 +74,29 @@ function GruposClientesIndex({ linhas, filtros, grupos, locais, moeda }: Props) 
               <tr>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Grupo de clientes</th>
                 <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total vendido</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Participação</th>
               </tr>
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <LinhaVazia colSpan={2} texto="Nenhuma venda no período." />
+                <LinhaVazia colSpan={3} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.grupo ?? 'sem-grupo'}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.grupo || 'Sem grupo'}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums">{dinheiro(l.total)}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums" data-testid="gc-participacao">{textoDaParticipacao(l.participacao)}</td>
                 </tr>
               ))}
             </tbody>
+            {linhas.length > 0 ? (
+              <tfoot className="border-t bg-muted font-semibold">
+                <tr>
+                  <th scope="row" className="px-[10px] py-[7px] text-left">Total do período</th>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums" data-testid="gc-total">{dinheiro(total)}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums">{total > 0 ? '100%' : ''}</td>
+                </tr>
+              </tfoot>
+            ) : null}
           </table>
         </div>
       </Stack>

@@ -1148,7 +1148,12 @@ class SellController extends Controller
                 'priceGroups'          => $price_groups,
                 'defaultPriceGroupId'  => $default_price_group_id,
                 'shippingStatuses'     => $shipping_statuses,
-                'defaultDatetime'      => $default_datetime,
+                // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
+                // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
+                // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
+                // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
+                // A Blade segue recebendo `$default_datetime` no formato da empresa.
+                'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
                 'commissionAgents'     => $commission_agent,
                 'customerGroups'       => $customer_groups,
                 'accounts'             => $accounts,

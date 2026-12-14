@@ -94,7 +94,7 @@ Permitir que cada usuário cadastre **avisos pessoais** (data + hora + repetiç�
 
 ## Backend contract
 
-- `ReminderController@index` retorna `{ reminders: Reminder[], repeats: Option[] }`
+- `ReminderController@index` retorna `{ reminders: Reminder[] (Inertia::defer desde 2026-12-14 — chega no partial reload, skeleton no 1º render; UC-EREM-05), repeats: Option[] }`
 - `Reminder` shape: `{ id, name, date, time, end_time, repeat }`
 - POST `/essentials/reminder` (StoreReminderRequest)
 - PUT `/essentials/reminder/{id}` (UpdateReminderRequest)

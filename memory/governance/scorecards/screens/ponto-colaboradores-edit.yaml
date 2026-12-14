@@ -6,14 +6,14 @@ screen: Ponto/Colaboradores/Edit
 path: resources/js/Pages/Ponto/Colaboradores/Edit.tsx
 archetype: form
 persona: tecnico
-nota: 84
+nota: 85
 nivel: "Advanced"
 baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: onda-f-usabilidade-2026-12-14
+source: onda-f-backend-2026-12-14
 graded_at: "2026-12-14"
-resumo: "2026-12-14 (onda F): ajuda do banco de horas sem jargão (ledger, BH). Desligar o switch quando a escala não tem banco de horas pede o dado permite_banco_horas na prop escalas (backend)."
-dimensoes: { density: 80, discoverability: 80, speed_to_task: 78, error_recovery: 72, cognitive_load: 82, aesthetic_usability: 82, affordance: 74, brand_confidence: 82, mobile_fit: 80, a11y_wcag: 87, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 88, microcopy: 88, internal_consistency: 82, preflight_conformance: 80 }
+resumo: "2026-12-14 (onda F backend): a prop escalas traz permite_banco_horas; quando a escala escolhida não permite banco de horas o switch fica desligado e travado, com a frase do motivo (role=status), e a opção da escala avisa sem banco de horas. Quem já usa banco de horas não é travado (só pode desligar). Sobe affordance (+6) e error_recovery (+4, evita salvar combinação inválida). Máscara de CPF/PIS segue gap."
+dimensoes: { density: 80, discoverability: 80, speed_to_task: 78, error_recovery: 76, cognitive_load: 82, aesthetic_usability: 82, affordance: 80, brand_confidence: 82, mobile_fit: 80, a11y_wcag: 87, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 88, microcopy: 88, internal_consistency: 82, preflight_conformance: 80 }
 gaps:
   - dim: "Pre-Flight-conformance"
     best_of_class: "PT drawer 760 cadastral"
@@ -24,9 +24,4 @@ gaps:
     best_of_class: "Stripe (mascara)"
     fix: "CPF/PIS/matricula sem mascara nem validacao client; add input mask + erro inline"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Affordance"
-    best_of_class: "Notion"
-    fix: "Switch 'usa banco horas' nao desabilita quando escala sem BH (regra citada no hint mas nao aplicada)"
-    esforco: baixo
     origin: screen-grades-baseline-2026-05-30

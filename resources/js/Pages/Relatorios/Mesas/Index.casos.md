@@ -40,5 +40,11 @@ last_run: "2026-12-14"
   mesa nenhuma (mesmo desenho do #8986).
 - **Status: 🧪**
 
+> Onda F-backend (2026-12-14): consulta e prop mudaram só onde está dito abaixo; nenhuma fórmula de valor existente mudou.
+
+## UC-RME-05 · Total do período e participação de cada mesa · `should` `[valor]`
+- **Aceite:** Dado 26 mesas no período (duas páginas) · Quando abro a tela nova · Então o total do período chega deferido e soma as mesas das duas páginas (585) · E cada mesa da página mostra sua participação nele (1,7% para a de 10, 6,0% para a de 35) · E venda do negócio 99 não entra.
+- **Status: 🧪**
+
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).

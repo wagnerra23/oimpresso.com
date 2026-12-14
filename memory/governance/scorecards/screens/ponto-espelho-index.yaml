@@ -6,25 +6,15 @@ screen: Ponto/Espelho/Index
 path: resources/js/Pages/Ponto/Espelho/Index.tsx
 archetype: list
 persona: tecnico
-nota: 79
+nota: 80
 nivel: "Advanced"
-baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: onda-f-usabilidade-2026-12-14
+source: onda-f-backend-2026-12-14
 graded_at: "2026-12-14"
-resumo: "2026-12-14 (onda F): o campo Buscar deixou de ser em breve desabilitado — filtra por nome/matrícula os colaboradores carregados (protótipo PtCampo), com Esc, Limpar, estado Nenhum resultado e aviso quando há mais de uma página; carga deferida que falha mostra erro com Tentar de novo em vez de skeleton eterno; paginação em nav com aria-current e resumo em região viva. Teto: busca no servidor e marca de divergência por colaborador pedem controller."
-dimensoes: { density: 74, discoverability: 80, speed_to_task: 77, error_recovery: 86, cognitive_load: 76, aesthetic_usability: 74, affordance: 78, brand_confidence: 74, mobile_fit: 74, a11y_wcag: 82, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 76, microcopy: 80, internal_consistency: 76, preflight_conformance: 68 }
+resumo: "2026-12-14 (onda F backend): busca, filtro Só com divergência e ordem (matrícula, nome, divergências) valem para todos os colaboradores, no servidor, com paginação que mantém os filtros e o mês; nova coluna Divergências no mês lê as apurações já gravadas em estado divergência (sem recalcular), com ícone e texto além da cor. Sobe discoverability (busca em todas as páginas), speed_to_task (achar quem tem divergência sem abrir cada espelho) e information_hierarchy (a pendência aparece na lista). Brand_confidence segue contido até o gate visual do [W]."
+dimensoes: { density: 74, discoverability: 84, speed_to_task: 82, error_recovery: 86, cognitive_load: 76, aesthetic_usability: 74, affordance: 78, brand_confidence: 74, mobile_fit: 74, a11y_wcag: 82, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 79, microcopy: 80, internal_consistency: 76, preflight_conformance: 68 }
 gaps:
-  - dim: "Speed-to-task"
-    best_of_class: "Linear lista com contagem de divergencias"
-    fix: "Lista nao mostra por colaborador se o mes tem divergencia/pendencia — precisa dado novo do controller (backend)"
-    esforco: alto
-    origin: regrade-ux-ponto-2026-12-06
-  - dim: "Discoverability"
-    best_of_class: "Stripe busca no servidor"
-    fix: "Busca hoje vale so para a pagina carregada (25); buscar em todas as paginas exige parametro q no EspelhoController (backend)"
-    esforco: medio
-    origin: onda-f-usabilidade-2026-12-14
   - dim: "Brand-confidence"
     best_of_class: "gate visual [W]"
     fix: "brand_confidence contido ate o gate visual do [W] (charter draft para live); nao sobe por codigo"

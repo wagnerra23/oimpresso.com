@@ -8,18 +8,13 @@ archetype: list
 persona: tecnico
 nota: 81
 nivel: "Advanced"
-baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: onda-f-usabilidade-2026-12-14
+source: onda-f-backend-2026-12-14
 graded_at: "2026-12-14"
-resumo: "2026-12-14 (onda F): filtro por estado (mesmos rótulos do StatusBadge) e busca pelo nome do arquivo sobre a página carregada, com Limpar e estado Nenhum resultado; coluna Linhas mostra N de M lidas no lugar de N/M; cabeçalho fixo com rolagem própria; paginação nomeada com aria-current; estado vazio diz de onde vem o arquivo. Contrato intacto. O gap de os-page-h era fóssil: a tela já usa o header canon."
-dimensoes: { density: 82, discoverability: 82, speed_to_task: 82, error_recovery: 82, cognitive_load: 82, aesthetic_usability: 80, affordance: 80, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 88, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 84, microcopy: 86, internal_consistency: 82, preflight_conformance: 68 }
+resumo: "2026-12-14 (onda F backend): filtro por estado (erro junta falhou e concluída com erros), busca por nome do arquivo e ordem (recentes, antigas, arquivo) valem para todas as importações, no servidor, com paginação que mantém os filtros. Sobe discoverability e speed_to_task (+2 cada); preflight segue baixo (prop eager, sem defer)."
+dimensoes: { density: 82, discoverability: 84, speed_to_task: 84, error_recovery: 82, cognitive_load: 82, aesthetic_usability: 80, affordance: 80, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 88, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 84, microcopy: 86, internal_consistency: 82, preflight_conformance: 68 }
 gaps:
-  - dim: "Discoverability"
-    best_of_class: "Bling filtro no servidor"
-    fix: "Filtro e busca valem para a pagina carregada; filtrar todas as paginas exige parametros no ImportacaoController (backend)"
-    esforco: medio
-    origin: onda-f-usabilidade-2026-12-14
   - dim: "Brand-confidence"
     best_of_class: "gate visual [W]"
     fix: "brand_confidence contido ate o gate visual do [W] (charter draft para live); nao sobe por codigo"

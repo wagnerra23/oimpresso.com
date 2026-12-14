@@ -554,8 +554,11 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
     // e, sem esta exceção, ele caía aqui e levava para a página inicial. Esses caminhos seguem para as
     // rotas do NucleoPaciente e do Fisio, sem domínio, que valem em qualquer host. `/paciente` sozinho é a
     // entrada do app VivaFibro da Play (abre sem token); `/.well-known/` traz o assetlinks.json do app.
+    // Também passam os links que a associação divulga com `url_base`: o cadastro pelo QR (`entrar`), a
+    // confirmação com PIN que chega no WhatsApp (`confirmar`) e o voucher de parceiro. Sem a exceção, os três
+    // caíam na página inicial (visto em produção em 2026-12-14, link da AGFESC).
     Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
-        ->where('caminho', '(?!paciente(?:/|$)|fisio/p/|\\.well-known/).*')
+        ->where('caminho', '(?!paciente(?:/|$)|fisio/p/|associacoes/(?:entrar|confirmar|voucher)/|\\.well-known/).*')
         ->name('outros');
 });
 }
