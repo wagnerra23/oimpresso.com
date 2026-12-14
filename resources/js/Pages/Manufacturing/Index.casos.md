@@ -332,7 +332,7 @@ last_run: "2026-11-25"
 - **Persona:** Eliana (produção) — lança um consumo fracionado (0,125) e um lote grande de item barato.
 - **Aceite:** Dado um consumo de 0,125 · Quando finalizo · Então a linha grava 0,125 e o estoque baixa 0,125
   (não 125) · Dado um insumo com custo de 3 casas (12,345) · Então o preço da linha é 12,345 · Dado 3
-  unidades por 100 · Então o custo unitário do acabado é 33,3333 e quantidade × custo volta a 100 · Dado 400
+  unidades por 100 · Então o custo unitário do acabado é 33,33333333 (8 casas) e quantidade × custo volta a 100 · Dado 400
   unidades por 2 · Então o custo unitário é 0,005 (não 0,00 nem 0,01) · Dado 2,5 produzidas e 0,375
   perdidas · Então o acabado grava 2,125.
 - **Fonte:** handoff Fabricação §7 ponto 6 ("Nada é arredondado no meio da conta") e §9 (custo recalculado no
@@ -462,3 +462,4 @@ last_run: "2026-11-25"
 - 2026-11-11 · [C] UC-OP-18 (lote 1.3 da auditoria): trocar o local do rascunho leva entrada e baixa juntas. A tela não mudou.
 - 2026-11-11 · [C] UC-OP-09 ganha o caso da sub-unidade (lote 1.4 da auditoria): a lista fala a unidade do painel. A tela não mudou.
 - 2026-11-11 · [C] UC-OP-19 (lote 1.5 da auditoria): total da ordem calculado no servidor. A tela não mudou.
+- 2026-12-14 · [C] UC-OP-20: 100 por 3 passa de 33,3333 para 33,33333333. A coluna foi de 4 para 10 casas (UC-V424, PR #12341) e o controller manda o custo com 8 (`numeroParaCore`). O cálculo e a tela não mudaram.
