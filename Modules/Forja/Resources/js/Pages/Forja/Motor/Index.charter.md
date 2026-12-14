@@ -102,6 +102,7 @@ muda: o motor no máximo sugere subir.
 | POST | `/forja/motor/memoria/{item}/confirmar` | `forja.motor.memoria.confirmar` | confirma um palpite do gerente ("não cobrar" vira a regra do cliente de sempre) |
 | POST | `/forja/motor/memoria/{item}/descartar` | `forja.motor.memoria.descartar` | descarta um palpite (não volta por 90 dias) |
 | GET | `/forja/motor/titulo/{titulo}/cartao` | `forja.motor.titulo.cartao` | o cartão que envolve um título a receber, para a Visão Unificada do financeiro (JSON, só leitura; ver "Cartão dentro do título") |
+| GET | `/forja/motor/cartoes-do-trabalho` | `forja.motor.cartoes-do-trabalho` | `ids[]` (1 a 10): os cartões completos que a tela do trabalho já listou pelo contrato `CartoesDoTrabalho` (gaveta da venda, Ficha da OS, orçamento da gráfica), no formato do cartão no título; só do grupo tratado da empresa da sessão, id de outra empresa sai calado; quem não é dono = 403 (JSON, só leitura; ver "Cartão dentro da tela do trabalho") |
 | POST | `/forja/motor/jeito/{traco}/esquecer` | `forja.motor.jeito.esquecer` | o dono esquece um traço do jeito de escrever (US-FORJA-016): deixa de valer na hora, também nos cartões ainda a decidir; de outra empresa ou já fechado: `errors.jeito` |
 | POST | `/forja/motor/jeito/recomecar` | `forja.motor.jeito.recomecar` | o dono recomeça o jeito de escrever do zero: nada vale e as edições de antes não ensinam mais (continuam na medição) |
 
@@ -183,6 +184,24 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
   propósito estragaria a medição.
 - Decidir no título usa o mesmo `POST /forja/motor/{tarefa}/decidir`, com o `preparado_hash` do texto
   que a pessoa viu e o texto editado, se houver. Nenhuma lógica nova de envio.
+
+## Cartão dentro da tela do trabalho (onda D · `_components/CartoesNoTrabalho.tsx`)
+
+O dono decide o cartão sem sair da tela do trabalho, com a mesma decisão do título
+(`_components/DecisaoDoCartao.tsx`: texto exato, hash do que viu, editar, parquear, recusar com motivo).
+
+- Passo 1, na tela do trabalho, pelo contrato do núcleo `App\Contracts\Motor\CartoesDoTrabalho`
+  (origens `venda`, `op`, `orcamento_grafica`, `os_grafica`): `GET /sells/{id}/cartoes-do-gerente`
+  (venda e as OP dela), `GET /producao/ordens/{id}/cartoes-do-gerente` (a OP e a venda que a originou),
+  `GET /comunicacao-visual/orcamentos/{id}/cartoes-do-gerente` (o orçamento da gráfica e as OS dele).
+  Quem não é dono recebe lista vazia; outra empresa, 404. Juntos por `App\Support\Motor\CartoesDoTrabalhoJuntos`
+  (propostas antes, no máximo 5).
+- Passo 2: `GET /forja/motor/cartoes-do-trabalho?ids[]=` devolve `{cartoes, envio_ligado, motivos_recusa}`
+  com o cartão inteiro (proposta: mensagem montada agora; decidida: estado e mensagem guardada).
+- Decidir: o mesmo `POST /forja/motor/{tarefa}/decidir`, o mesmo recibo. Depois de decidir, a tela relê
+  só os cartões dos mesmos ids: o cartão decidido continua à vista com o estado novo.
+- Grupo de controle e expiradas nunca aparecem. OS da gráfica (`comvis_os`) não tem tela de uma OS só:
+  o cartão dela aparece dentro do orçamento de onde veio.
 
 ## Regras da conversa ("Pergunte ao motor", `ConversaComDono`)
 

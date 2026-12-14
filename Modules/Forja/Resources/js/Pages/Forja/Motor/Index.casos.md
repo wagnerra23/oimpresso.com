@@ -646,11 +646,11 @@ O recado a fornecedor, funcionário ou parceiro aprovado pelo dono entra na mesm
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-280 · O cartão do gerente aparece na gaveta da venda
-Na Venda V3 (núcleo da gráfica, US-SELL-083), quem abre a venda na gaveta vê o que o gerente propõe sobre ela e sobre as OS do PCP dela: "Lembrar o cliente do orçamento" (cartão do `OrcamentoParadoFonte`, chave `orcamento_venda:<venda>`) e "Avisar o cliente do atraso" (cartão do `OsAtrasadaFonte`, chave `op:<OS>`), com o motivo curto, o estado e o link "Ver no gerente". Propostas antes das aprovadas, no máximo 5; aprovada há mais de 7 dias sem execução, recusada, já executada e grupo de controle não entram. Orçamento e OS da gráfica antiga (`orcamento:<id>`, `os:<id>`) com o mesmo número não casam. `GET /sells/{id}/cartoes-do-gerente`.
+Na Venda V3 (núcleo da gráfica, US-SELL-083), quem abre a venda na gaveta vê o que o gerente propõe sobre ela e sobre as OS do PCP dela: "Lembrar o cliente do orçamento" (cartão do `OrcamentoParadoFonte`, chave `orcamento_venda:<venda>`) e "Avisar o cliente do atraso" (cartão do `OsAtrasadaFonte`, chave `op:<OS>`), com o motivo curto e o estado (onda D: o cartão decide ali mesmo, UC-MOTOR-300..310). Propostas antes das aprovadas, no máximo 5; aprovada há mais de 7 dias sem execução, recusada, já executada e grupo de controle não entram. Orçamento e OS da gráfica antiga (`orcamento:<id>`, `os:<id>`) com o mesmo número não casam. `GET /sells/{id}/cartoes-do-gerente`.
 Status: ⬜ (`CartaoNaVendaTest.php`)
 
 ## UC-MOTOR-281 · Ver o cartão na gaveta não decide nada
-Abrir a gaveta não aprova, não recusa e não muda o cartão: a tarefa fica como estava. O contrato `App\Contracts\Motor\CartoesDoTrabalho` só tem a leitura; aprovar continua na tela do motor.
+Abrir a gaveta não aprova, não recusa e não muda o cartão: a tarefa fica como estava. O contrato `App\Contracts\Motor\CartoesDoTrabalho` só tem a leitura; decidir é um gesto do dono no cartão, pelo POST do motor (UC-MOTOR-301).
 Status: ⬜ (`CartaoNaVendaTest.php`)
 
 ## UC-MOTOR-282 · Cada empresa só vê os cartões dela na gaveta da venda
@@ -660,6 +660,50 @@ Status: ⬜ (`CartaoNaVendaTest.php`)
 ## UC-MOTOR-283 · Só o dono vê o cartão na gaveta da venda
 A mesma regra da tela do motor: dono da empresa (`Admin#<empresa>`) ou superadmin. O vendedor que vê a venda recebe lista vazia e a gaveta não mostra nada; quem não vê a venda recebe 403. Sem a Forja, o padrão vazio do núcleo (`SemCartoesDoTrabalho`) deixa a gaveta sem cartão.
 Status: ⬜ (`CartaoNaVendaTest.php`)
+
+## UC-MOTOR-300 · Na tela do trabalho o dono recebe o cartão inteiro, com a mensagem exata
+Onda D do gerente (US-FORJA-014). A tela do trabalho (gaveta da venda e do orçamento, Ficha da OS, orçamento da gráfica) lista os cartões pelo contrato do núcleo e pede ao motor o cartão completo pelos ids: `GET /forja/motor/cartoes-do-trabalho?ids[]=` (até 10, repetido sai uma vez, na ordem pedida). Vem no mesmo formato do cartão no título: a mensagem exata que sairia, o hash dela, o destinatário com o celular mascarado, o estado, se o envio está ligado e os motivos de recusa.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-301 · Aprovar na tela do trabalho grava o mesmo recibo que a tela do motor
+O cartão do trabalho aprova pelo mesmo `POST /forja/motor/{id}/decidir`: o recibo no livro da Jana tem a mesma ação, o mesmo usuário, a prévia igual ao texto visto e o hash do que o dono viu, com os mesmos campos de uma aprovação feita na tela do motor. O cartão não some: relido, mostra que foi aprovado e em que pé está. Decidir de novo é recusado, sem segundo recibo.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-302 · O texto editado na tela do trabalho é o que vale
+O dono edita o texto no cartão e aprova: o recibo guarda o texto dele (`mensagem_aprovada`), o hash do texto do sistema que ele viu (`hash_sistema`) e o hash do texto final; é esse texto que o executor manda. Hash de uma mensagem que mudou desde que o dono viu não aprova nada: o cartão continua esperando e nenhum recibo é gravado.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-303 · Parquear e recusar com motivo na tela do trabalho
+Parquear e recusar funcionam como na tela do motor. Recusar sem motivo não passa; com o motivo, ele fica guardado na tarefa e o cartão relido mostra "Recusada". Só aprovar grava recibo.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-304 · Outra empresa não vê nem decide o cartão do trabalho
+A empresa vem da sessão. Venda, OS ou orçamento de outra empresa (ou apagado) respondem 404 sem dizer se o id existe; o motor não devolve cartão de outra empresa, mesmo pedido pelo id; decidir o cartão de outra empresa responde 404 e a tarefa fica como estava. O mesmo número em outra empresa não casa.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-305 · Quem não é dono não vê o cartão do trabalho
+A mesma regra da tela do motor: dono da empresa (`Admin#<empresa>`) ou superadmin. O vendedor (ou o dono de outra empresa logado nesta) recebe lista vazia nas telas do trabalho, 403 no cartão completo e 403 ao decidir; a tela não mostra nada.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-306 · O grupo de controle nunca aparece na tela do trabalho
+Tarefa do grupo de controle ou expirada não entra na lista das telas do trabalho nem sai no cartão completo, mesmo pedida pelo id; decidir uma tarefa de controle é recusado e ela fica como estava.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-307 · Na Ficha da OS vêm os cartões da OS e da venda que a originou
+`GET /producao/ordens/{id}/cartoes-do-gerente` (Produção, pelo contrato do núcleo): os cartões da OS (`op:<id>`) e os da venda que a originou (`orcamento_venda:<venda>`), propostas antes das aprovadas, no máximo 5. A OS irmã da mesma venda não entra. Mesmos portões da Ficha: `producao.access` e o módulo no pacote, senão 403.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-308 · No orçamento da gráfica vêm os cartões dele e das OS dele
+`GET /comunicacao-visual/orcamentos/{id}/cartoes-do-gerente`: o lembrete do orçamento da gráfica (`orcamento:<id>`) e o atraso de cada OS da gráfica dele (`os:<id>`). A venda de mesmo número e a OS do PCP de mesmo número não entram; o contrato confere a chave e a explicação. Sem permissão de orçamento, 403.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-309 · Uma decisão só, no componente do motor
+A decisão mora num componente só (`_components/DecisaoDoCartao.tsx`): texto exato, hash do que foi visto, editar, parquear e recusar com motivo. O cartão no título e os cartões do trabalho (`_components/CartoesNoTrabalho.tsx`, usado na gaveta da venda, na Ficha da OS e no orçamento da gráfica) usam esse mesmo componente. O PHP da Produção e da Comunicação Visual só conhece o contrato do núcleo.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-310 · As rotas novas são de quem está logado
+As três rotas novas passam por `auth` e `SetSessionData`; o cartão completo sai só pelo portão do dono e só do grupo tratado da empresa da sessão. Sem empresa na sessão, 403.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
 
 ## UC-MOTOR-230 · A memória junta tudo o que o gerente sabe do dono
 Na seção "O que o gerente sabe de você" aparecem juntas as regras do cliente ("não cobrar", tom), o degrau que o dono escolheu e os itens anotados (regras, pessoas, pendências, preferências), cada um com a origem. Pendência vencida vem primeiro, depois a de hoje e as que vêm.
