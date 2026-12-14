@@ -50,8 +50,13 @@ interface CartoesDoTrabalho
      * a OS do PCP (`pcp_ordens`; o motor grava `op:<id>`), o orçamento da gráfica
      * (`comvis_orcamentos`; o motor grava `orcamento:<id>`) e a OS da gráfica (`comvis_os`; o motor
      * grava `os:<id>`). Cada tabela tem a sua sequência de ids: a origem é que diz de qual se fala.
+     *
+     * Compras e estoque (onda E parte 3): o pedido de compra (`transactions` tipo `purchase_order`; o
+     * motor grava `pedido_compra:<id>`, cartão "cobrar o fornecedor do atraso") e o estoque mínimo da
+     * empresa (o motor grava a chave `empresa` com a ação `repor_estoque`). O estoque é um trabalho só
+     * por empresa: na origem `estoque_minimo` o `id` é o próprio `businessId` (outro número, lista vazia).
      */
-    public const ORIGENS = ['venda', 'op', 'orcamento_grafica', 'os_grafica'];
+    public const ORIGENS = ['venda', 'op', 'orcamento_grafica', 'os_grafica', 'pedido_compra', 'estoque_minimo'];
 
     /** Estados de um cartão aberto: esperando a decisão do dono, ou aprovado e ainda por executar. */
     public const ESTADOS = ['proposta', 'aprovada'];
@@ -64,7 +69,7 @@ interface CartoesDoTrabalho
      * vazia quando não há cartão, quando o usuário não vê o motor, quando a origem é desconhecida
      * ou quando o motor não está instalado.
      *
-     * @param  'venda'|'op'|'orcamento_grafica'|'os_grafica'|string  $origem
+     * @param  'venda'|'op'|'orcamento_grafica'|'os_grafica'|'pedido_compra'|'estoque_minimo'|string  $origem
      * @return list<CartaoDoTrabalho>
      */
     public function cartoes(int $businessId, Authenticatable $user, string $origem, int $id): array;

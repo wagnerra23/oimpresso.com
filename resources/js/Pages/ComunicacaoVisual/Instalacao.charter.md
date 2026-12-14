@@ -17,7 +17,8 @@ e deixar o comprovante da instalação sem voltar ao escritório.
 
 ## Objetivo desta página
 
-1. **Onde e quando** — OS, dia e hora, cliente, endereço com "Abrir no mapa", equipe e veículo.
+1. **Onde e quando** — OS, dia e hora, cliente, endereço com "Abrir no mapa", equipe e veículo, e "Ver a OS"
+   para a ficha dela (peças, medidas e arte, [`Ordem.charter.md`](Ordem.charter.md)).
 2. **Fotos** — tirar a foto antes e a foto depois pela câmera do celular; o item fica marcado quando a API
    grava. Refazer vale a mais nova.
 3. **Assinatura** — o cliente assina no quadro da tela; o instalador escreve o nome de quem assinou e marca o

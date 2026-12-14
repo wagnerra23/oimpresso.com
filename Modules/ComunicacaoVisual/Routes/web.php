@@ -119,6 +119,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
 
         // UC-CVOSL: lista das OS da gráfica por etapa; avançar a etapa é o POST da API.
         Route::get('ordens', [OrdemController::class, 'index'])->name('comunicacao-visual.ordens');
+        // UC-CVOSF: ficha da OS para a produção (peças, medidas, arquivos, instalações, apontamentos). Só lê.
+        Route::get('ordens/{id}', [OrdemController::class, 'show'])
+            ->whereNumber('id')->name('comunicacao-visual.ordem');
 
         // US-COMVIS-007 · UC-FLX-21: agenda de instalação em semana × equipe. Só lê; agendar é o POST da API.
         Route::get('agenda', [AgendaController::class, 'index'])->name('comunicacao-visual.agenda');

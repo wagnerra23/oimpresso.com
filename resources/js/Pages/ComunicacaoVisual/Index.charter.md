@@ -32,7 +32,7 @@ Calculadora de orçamento por m² do vertical ComVis (US-COMVIS-001 · P0). É o
 3f. **Roteiro da produção** (US-COMVIS-003, decisão [W] 2026-10-26) — para quem cuida do catálogo, o cartão escolhe o roteiro padrão com que toda OS nasce no quadro do PCP (UC-CVOS-11).
 3h. **PDF do orçamento** (BRIEFING I3, 2026-12-11) — orçamento salvo e sem mudança pendente mostra "Baixar PDF"; o mesmo PDF o cliente baixa pela página do link (UC-CVPDF-01/02).
 3g. **Custo e margem por peça** (US-COMVIS-022 · UC-FLX-03) — ao conferir, quem gerencia materiais vê custo e margem de cada peça e do orçamento (peças menos desconto). Peça sem custo cadastrado fica sem margem. Preço e total não mudam (UC-CVMRG-01..06).
-4. **Outras áreas** — Ordens de serviço e Materiais e acabamentos com link para as telas que já existem; Apontamentos segue "em breve".
+4. **Outras áreas** — Ordens de serviço, Materiais e acabamentos e Apontamentos com link (o apontamento mora na ficha da OS, [`Ordem.charter.md`](Ordem.charter.md), desde 2026-12-14). As abas do módulo ficam no topo, as mesmas do menu.
 
 Contrato comportamental: [`Index.casos.md`](Index.casos.md).
 

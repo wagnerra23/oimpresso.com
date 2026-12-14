@@ -1,0 +1,66 @@
+---
+page: /comunicacao-visual/ordens/{id}
+component: resources/js/Pages/ComunicacaoVisual/Ordem.tsx
+owner: wagner
+status: draft
+parent_module: ComunicacaoVisual
+related_prototype: n/a (o protótipo da CV não desenha a ficha da OS; a tela é a ficha de uma OS com o formulário de apontamento das etapas, montada do Design System, sem um Padrão de Tela que a descreva)
+alcance:
+  rota: /comunicacao-visual/ordens/{id}
+  rota_nome: comunicacao-visual.ordem        # name() da rota — é o que o guard procura
+  permission: comvis.os.view      # ou comvis.os.update_status; declaradas em DataController::user_permissions
+  menu_hook: Modules/ComunicacaoVisual/Http/Controllers/DataController.php::modifyAdminMenu
+  pacote: comunicacao_visual_module              # superadmin_package
+tier: B
+charter_version: 1
+related_us: [US-COMVIS-004, US-COMVIS-007, US-COMVIS-020]
+---
+
+# Page Charter — ComunicacaoVisual/Ordem (DRAFT · ficha da OS)
+
+> Contrato comportamental: [`Ordem.casos.md`](Ordem.casos.md). Irmã da lista [`Ordens.charter.md`](Ordens.charter.md):
+> a lista diz ONDE cada OS está; a ficha diz O QUE produzir. Sobe de `draft` → `live` com sinal de produção.
+
+## Persona-alvo
+
+Quem produz na gráfica (impressão, acabamento) e o gerente que acompanha. Monitor do balcão ou celular na produção.
+
+## Mission
+
+Abrir a OS e saber o que fazer: as peças com medida, material e acabamento, a arte anexada, o prazo prometido, e
+registrar o início e o fim de cada impressão. Até 2026-12-14 nenhuma tela mostrava as peças da OS, e a API de
+apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub).
+
+## Goals — Features (faz)
+
+- Cabeçalho: etapa, selo Atrasada, prazo prometido, data da entrega, orçamento de origem (link só para quem vê orçamento) e venda gerada (UC-CVOSF-01, 03, 07)
+- Peças: descrição, material, largura × altura, quantidade, área e o nome dos acabamentos, sem preço (UC-CVOSF-02)
+- Arquivos da OS (a arte e a foto do local que vieram do orçamento ao aprovar) (UC-CVOSF-01)
+- Avançar a etapa com os mesmos botões da lista, pela mesma API (`POST /comunicacao-visual/api/os/{id}/etapa`)
+- Produção: iniciar o apontamento (peça e máquina opcionais), finalizar com os m² produzidos ou cancelar com motivo; um aberto por pessoa, e se ele está noutra OS a tela leva até lá (UC-CVOSF-04)
+- Instalação: as instalações da OS com link para a tela de cada uma, e "Agendar instalação", que abre a Agenda com a OS já escolhida (UC-CVOSF-05)
+- Recusa da API aparece no alerta "Não enviado"
+
+## Non-Goals — Features (NÃO faz)
+
+- ❌ Não mostra preço, custo nem margem (isso fica no orçamento)
+- ❌ Não edita peças nem anexa arquivo: a OS nasce do orçamento aprovado e é fiel a ele
+- ❌ Não fatura nem emite nota: a venda mora na Venda V3; a ficha só leva até ela
+- ❌ Não substitui o quadro do PCP (Modules/Producao)
+
+## Alcance
+
+Rota `comunicacao-visual.ordem` (`GET /comunicacao-visual/ordens/{id}`, `OrdemController::show`, dados de
+`Services/FichaDaOs`). Chega-se pela lista das OS (o número é o link), pela tela do instalador ("Ver a OS") e pelo
+aviso de apontamento aberto noutra OS. A aba ativa no topo é "Ordens de serviço". Pacote `comunicacao_visual_module`
+(middleware `ComunicacaoVisualLiberado`). OS de outra empresa = 404.
+
+## UX Targets
+
+- Cabe em 360px (celular na produção) e em 1280px sem scroll horizontal
+- Tudo eager: é uma OS só, e a produção precisa de tudo no primeiro paint
+
+## Refs
+
+- Padrão de Tela: nenhum (ficha + formulário de apontamento; a lista é a tela Ordens, PT-01) · Constituição UI v2: UI-0013 · primitivos de layout ADR 0253
+- API de apontamentos: `Modules/ComunicacaoVisual/Http/Controllers/ApontamentoController.php`

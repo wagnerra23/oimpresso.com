@@ -50,6 +50,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->where('id', '[0-9]+')
             ->middleware(ComprasLiberado::class.':compras.view')
             ->name('show');
+        // Onda E parte 3: o que o gerente aponta no cockpit (estoque mínimo e pedidos atrasados).
+        Route::get('/cartoes-do-gerente', [ComprasController::class, 'cartoesDoGerente'])
+            ->middleware(ComprasLiberado::class.':compras.view')
+            ->name('cartoes-do-gerente');
         // US-COM-028 · UC-FLX-17: fila de preços propostos pelo recebimento (detalhe da compra).
         Route::post('/propostas-preco/{id}/aprovar', [PropostasPrecoController::class, 'aprovar'])
             ->where('id', '[0-9]+')->name('propostas-preco.aprovar');

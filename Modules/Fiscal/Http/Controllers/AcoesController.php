@@ -455,9 +455,11 @@ class AcoesController extends Controller
             abort(403, 'Sem permissão fiscal.nfe.acoes');
         }
 
+        // `n_seq_evento` ainda é aceito (tela antiga em cache), mas não decide nada: o número da
+        // carta vem do servidor (NfeCartaCorrecaoService::proximaSequencia). Ver auditoria A1.
         $data = $request->validate([
             'texto_correcao' => ['required', 'string', 'min:15', 'max:1000'],
-            'n_seq_evento'   => ['required', 'integer', 'min:1', 'max:20'],
+            'n_seq_evento'   => ['nullable', 'integer', 'min:1', 'max:20'],
         ]);
 
         $businessId = (int) session('user.business_id');
@@ -468,15 +470,21 @@ class AcoesController extends Controller
             ->firstOrFail();
 
         if ($nfeEmissao->status !== 'autorizada') {
-            return back()->with('error', "CCe só aplica em NFe autorizada. Status atual: {$nfeEmissao->status}");
+            return back()->with('error', "A carta de correção só vale para nota autorizada. Esta nota está como {$nfeEmissao->status}.");
         }
+
+        $sequencia = $service->proximaSequencia($businessId, (int) $nfeEmissao->id);
+        if ($sequencia > NfeCartaCorrecaoService::MAX_SEQUENCIA) {
+            return back()->with('error', 'Esta nota já tem '.NfeCartaCorrecaoService::MAX_SEQUENCIA.' cartas de correção, o limite da SEFAZ. Para corrigir de novo, fale com o seu contador.');
+        }
+        $data['n_seq_evento'] = $sequencia;
 
         try {
             $evento = $service->aplicar(
                 $businessId,
                 $nfeEmissao->id,
                 $data['texto_correcao'],
-                (int) $data['n_seq_evento'],
+                $sequencia,
             );
 
             Log::info('Fiscal.acoes.cartaCorrecao ok', [
@@ -487,7 +495,7 @@ class AcoesController extends Controller
                 'cstat_evento'   => $evento->cstat_evento,
             ]);
 
-            return back()->with('success', "CCe aplicada · NFe {$nfeEmissao->numero} seq {$data['n_seq_evento']} · cstat {$evento->cstat_evento}");
+            return back()->with('success', "Carta de correção nº {$sequencia} da NF-e {$nfeEmissao->numero} registrada na SEFAZ.");
         } catch (\Throwable $e) {
             Log::error('Fiscal.acoes.cartaCorrecao falhou', [
                 'business_id'    => $businessId,

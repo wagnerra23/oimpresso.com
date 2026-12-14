@@ -3,7 +3,8 @@
 //
 // Dois passos, cada um com o seu dono:
 //  1. `fonte` é o endereço da própria tela (GET /sells/{id}/cartoes-do-gerente,
-//     /producao/ordens/{id}/cartoes-do-gerente, /comunicacao-visual/orcamentos/{id}/cartoes-do-gerente), que
+//     /producao/ordens/{id}/cartoes-do-gerente, /comunicacao-visual/orcamentos/{id}/cartoes-do-gerente; nas compras,
+//     /purchase-order/cartoes-do-gerente, /purchase-requisition/cartoes-do-gerente e /compras/cartoes-do-gerente), que
 //     diz QUAIS cartões são do trabalho pelo contrato do núcleo `CartoesDoTrabalho`;
 //  2. com os ids, o motor devolve o cartão completo, com a mensagem exata e o hash
 //     (GET /forja/motor/cartoes-do-trabalho?ids[]=), e a decisão vai pelo POST /forja/motor/{id}/decidir de
@@ -19,7 +20,7 @@ import type { Cartao, MotivoRecusa } from './tipos';
 /** Um cartão como a tela do trabalho o lista (contrato `App\Contracts\Motor\CartoesDoTrabalho`). */
 export type CartaoDoTrabalho = {
   id: number;
-  origem: 'venda' | 'op' | 'orcamento_grafica' | 'os_grafica' | string;
+  origem: 'venda' | 'op' | 'orcamento_grafica' | 'os_grafica' | 'pedido_compra' | 'estoque_minimo' | string;
   ref_id: number;
   titulo: string;
   motivo: string | null;
@@ -59,6 +60,10 @@ function rotuloDaOrigem(c: Pick<CartaoDoTrabalho, 'origem' | 'ref_id'>): string 
       return `OS ${c.ref_id}`;
     case 'orcamento_grafica':
       return 'Orçamento';
+    case 'pedido_compra':
+      return 'Pedido de compra';
+    case 'estoque_minimo':
+      return 'Estoque mínimo';
     default:
       return 'Venda';
   }

@@ -161,6 +161,7 @@ Modules/Forja/Tests/Feature/Motor/Fontes/EntregaMargemFiscalFontesTest.php
 Modules/Forja/Tests/Feature/Motor/MotorExecucaoTest.php
 Modules/Forja/Tests/Feature/Motor/MotorRespostasTest.php
 Modules/Forja/Tests/Feature/Motor/MotorAcoesArquiteturaTest.php
+Modules/Forja/Tests/Feature/Motor/TelaDoCartaoTest.php
 Modules/Forja/Tests/Feature/Motor/MotorPesosGlobaisTest.php
 Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php
 Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
@@ -172,6 +173,7 @@ Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php
 # Núcleo da gráfica V3 (US-SELL-083): cartão do gerente e painel da produção na gaveta da venda.
 Modules/Forja/Tests/Feature/Motor/CartaoNaVendaTest.php
 Modules/Forja/Tests/Feature/Motor/CartaoQueDecideNoTrabalhoTest.php
+Modules/Forja/Tests/Feature/Motor/CartaoNasComprasTest.php
 tests/Feature/Sells/ProducaoDaVendaPainelTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
 # Onda D, parte 4 (US-FORJA-014): arte, instalação, refugo, nota recebida, ponto e férias pelo sinal do módulo dono.
@@ -744,6 +746,8 @@ tests/Feature/Site/PrivacidadeFisioContratoTest.php
 tests/Feature/Modules/OficinaAuto/PlacaStubForaDeProducaoTest.php
 tests/Feature/Modules/ModuleManagerServiceTest.php
 Modules/Producao/Tests/Feature/ProducaoModuloAtivacaoTest.php
+# Onda E (2026-12-14) · UC-PCAPA-07: o Apontamento (celular) no menu da Produção — pacote + permissão no modifyAdminMenu (sem DB).
+Modules/Producao/Tests/Feature/ProducaoMenuDoOperadorTest.php
 
 # [W] 2026-10-19: departamento do sidebar de Produção/Fisio/Arquivos (leitura de fonte, sem DB).
 tests/Feature/Sidebar/DepartamentoDoModuloSidebarTest.php

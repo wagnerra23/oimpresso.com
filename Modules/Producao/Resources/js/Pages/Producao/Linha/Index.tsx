@@ -13,6 +13,7 @@
 // - passar da entrega prometida (US-PCP-028) move, mas avisa.
 // O filtro é o do Quadro (`../_lib/filtro.ts`, UC-PCV-06) e mora na URL. Reprogramar = PUT /producao/etapas/{id}/reprogramar.
 // UC-PCOSF-09: clicar no bloco abre a Ficha no painel lateral, como no Quadro (decisão [W] no #10850), com `?os=` na URL.
+// Onda E (2026-12-14): carga que falha vira estado de erro com "Tentar de novo" (UC-PCLIN-02).
 import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
@@ -25,6 +26,9 @@ import { Input } from '@/Components/ui/input';
 import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Inline } from '@/Components/layout';
+import ErroAoCarregar from '../_components/ErroAoCarregar';
+import { useFalhaDoDeferido } from '../_lib/falhaDoDeferido';
 import ProducaoAbas from '../_components/ProducaoAbas';
 import { LIMPO, filtrado as temFiltro, passa, paraUrl, setorDe, type Filtravel, type Filtro } from '../_lib/filtro';
 import { json, Recusa } from '../Quadro/_lib/json';
@@ -211,20 +215,20 @@ function Conteudo({ p, linha, eventos, abrirFicha }: { p: Props; linha: Linha; e
       {msg && (
         <Alert variant={msg.tom === 'ok' ? 'default' : 'destructive'} data-contract="producao-linha-retorno">
           <AlertTitle>{msg.tom === 'recusa' ? 'Não movido' : msg.tom === 'aviso' ? 'Movido, com aviso' : 'Movido'}</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center gap-3">{msg.texto}
+          <AlertDescription><Inline gap={3} wrap>{msg.texto}
             {msg.desfazer && <Button size="sm" variant="outline" onClick={() => { const d = msg.desfazer; setMsg(null); d?.(); }}>Desfazer</Button>}
             <Button size="sm" variant="ghost" onClick={() => setMsg(null)}>Fechar</Button>
-          </AlertDescription>
+          </Inline></AlertDescription>
         </Alert>
       )}
       {escolha && (
         <Alert data-contract="producao-linha-quem-faz">
           <AlertTitle>Quem faz na {escolha.posto.nome}?</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center gap-2">
+          <AlertDescription><Inline gap={2} wrap>
             {escolha.b.responsavel ?? 'O responsável'} não opera a {escolha.posto.nome}. Escolha um operador dela para levar {escolha.b.numero} ({hhmm(escolha.inicio)}); quem você escolher passa a responder pela etapa e recebe o aviso no app.
             {escolha.opcoes.map((o) => <Button key={o.id} size="sm" onClick={() => void reprogramar(escolha.b, escolha.posto, escolha.inicio, o.id)}>{o.nome}</Button>)}
             <Button size="sm" variant="ghost" onClick={() => setEscolha(null)}>Cancelar</Button>
-          </AlertDescription>
+          </Inline></AlertDescription>
         </Alert>
       )}
       <div className="pcv-gantt" role="table" aria-label={`Linha do tempo por máquina — ${p.dia === 'hoje' ? 'hoje' : 'próximo dia útil'}, ${d2(diaIso)}`} data-contract="producao-linha-gantt">
@@ -308,10 +312,10 @@ function Conteudo({ p, linha, eventos, abrirFicha }: { p: Props; linha: Linha; e
       {s ? (
         <Alert data-contract="producao-linha-sugestao">
           <AlertTitle>Sugestão de reprogramação</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center gap-3">
+          <AlertDescription><Inline gap={3} wrap>
             Mover {s.numero} ({h1(s.horas)} h) da {s.de.nome} para a {s.para.nome} às {hhmm(horaDe(s.para.inicio))} tira a {s.de.nome} do vermelho ({h1(s.de.horas)} h → {h1(s.de.depois)} h, capacidade de {h1(s.de.capacidade)} h no dia). Ou arraste o bloco você mesmo.
             {p.pode_mover && <Button size="sm" onClick={() => void aplicar()}>Aplicar</Button>}
-          </AlertDescription>
+          </Inline></AlertDescription>
         </Alert>
       ) : estourados.length > 0 && (
         <Alert variant="destructive" data-contract="producao-linha-sugestao">
@@ -325,10 +329,13 @@ function Conteudo({ p, linha, eventos, abrirFicha }: { p: Props; linha: Linha; e
 
 export default function LinhaIndex(props: Props) {
   const painel = usePainelDaFicha('/producao/linha'); // UC-PCOSF-09
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido(['linha', 'eventos'], props.linha === undefined); // UC-PCLIN-02
   return (
     <div className="pcv-root" data-screen-label="Produção · Linha do tempo">
       <div className="pcv-ph"><PageHeader title="Produção" suffix=" · Linha do tempo" below={<ProducaoAbas ativa="/producao/linha" />} /></div>
-      <Deferred data={['linha', 'eventos']} fallback={<div className="pcv-body"><Skeleton className="h-64 w-full" /></div>}>
+      <Deferred data={['linha', 'eventos']} fallback={falhou
+        ? <ErroAoCarregar titulo="Não foi possível carregar a linha do tempo" tentarDeNovo={tentarDeNovo} />
+        : <div className="pcv-body"><Skeleton className="h-64 w-full" /></div>}>
         <Conteudo p={props} linha={props.linha ?? { postos: [], blocos: [], sugestao: null, agrupamento: null }} eventos={props.eventos ?? []} abrirFicha={painel.abrir} />
       </Deferred>
       <PainelDaFicha osId={painel.osAberta} ficha={props.ficha} carregando={painel.carregando} onFechar={painel.fechar} atualizar={['linha', 'eventos']} />

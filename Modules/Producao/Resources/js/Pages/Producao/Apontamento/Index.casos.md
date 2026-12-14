@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o apontamento vira custo real e fecha etapa da OS. Errar a etapa aponta tempo no lugar errado; errar a empresa expõe produção alheia; duplicar o envio offline dobra o custo.
 owner: wagner
-last_run: "2026-11-16"
+last_run: "2026-12-14"
 last_run_ci: "2026-11-15 — Status por UC lido do manifesto scripts/casos-test-results.json (#10900, JUnit das lanes). UC sem entrada lá segue 🧪."
 ---
 
@@ -1038,6 +1038,55 @@ Status: ✅
   - Comunicação visual: ok | Sim | arte e fotos do local
   - Clientes: Chico e Lu, Display Paraná, Plakart, Fixar
   - Etiquetas: part, cv
+
+## UC-PCTEL-01 · A tela abre para quem tem acesso e pacote; sem um ou outro, 403 · `must`
+
+**Dado** usuário da empresa 98 com a permissão da tela e o módulo no pacote **Quando** abre `/producao/apontamento` **Então** responde
+200 com o componente `Producao/Apontamento/Index` · usuário da mesma empresa sem a permissão → 403 · empresa sem o módulo no pacote → 403.
+Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCTEL-01`, dataset das 7 telas).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
+## UC-PCAPA-03 · A etapa mostra o número e o cliente da OS, como no Quadro · `must`
+
+**Dado** a etapa de uma OS por item da venda de "Gráfica Cliente" **Então** "Minhas etapas de hoje", "Rodando agora" e a
+resposta do QR trazem `numero` = "OP {id}" e o cliente, pela mesma leitura do Quadro (`QuadroDaProducao::rotulos`) — antes
+o operador via "OS {id interno}" · etapa da 98 apontando o id de uma OS da 99 fica "OS {id}" sem cliente (o rótulo da
+outra empresa não vaza). Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCAPA-03`).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
+## UC-PCAPA-04 · O botão que grava fica ocupado até a resposta · `must`
+
+**Dado** o operador tocou "Concluir etapa" **Então** enquanto o envio vai e volta os botões que gravam (Concluir, Pausar,
+iniciar etapa, Abrir pelo código, Ler QR) ficam desabilitados e o Concluir diz "Enviando…" · o toque duplo não manda um
+segundo apontamento (a segunda chave seria recusada e o operador veria erro).
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar.
+
+## UC-PCAPA-05 · Câmera negada ou ausente vira aviso, não botão morto · `must`
+
+**Dado** o navegador sem permissão de câmera, ou com a câmera presa em outro app **Quando** o operador toca "Ler QR da OS"
+**Então** aparece o aviso para liberar a câmera nas configurações do navegador ou digitar o código da etiqueta · antes a
+promessa rejeitada não mostrava nada.
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar.
+
+## UC-PCAPA-06 · Sem rede, a carga vira erro e lembra da fila do celular · `must`
+
+**Dado** a carga das props deferidas falha (servidor fora ou sem internet) **Então** no lugar do skeleton que girava
+para sempre aparece "Não foi possível carregar suas etapas", com "Nada foi alterado" e o botão "Tentar de novo", que pede
+as mesmas props de novo (`_lib/falhaDoDeferido.ts` + `_components/ErroAoCarregar.tsx`, a forma do UC-PCPNL-01). O texto lembra que o que o operador já apontou fica guardado no celular e entra quando a rede voltar.
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar.
+
+## UC-PCAPA-07 · O Apontamento (celular) tem caminho no menu · `must`
+
+**Dado** usuário com `producao.access` e a empresa com o módulo **Então** o item da Produção no menu traz a aba
+"Apontamento (celular)" → `/producao/apontamento` (antes só pelo endereço digitado ou pelo QR) · sem pacote ou sem a
+permissão, nada da Produção aparece. Teste: `Modules/Producao/Tests/Feature/ProducaoMenuDoOperadorTest.php` (lane sqlite).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane sqlite (ci.yml) rodar.
 
 ## Terceiro que executa o serviço da OS (pedido de 2026-10-23)
 
