@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Services\ApuracaoService;
+use Modules\Jana\Services\Modulos\ModulosConectados;
 
 /**
  * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
@@ -38,6 +39,8 @@ class TelaUnicaController extends ChatController
                 'sugestoesPendentes' => $this->buildSugestoesPendentesPayload($conversa),
                 'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
+                // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
+                'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
             ],
             $this->parteDoDono($request)
         ));

@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Jana\Ajuste;
+use App\Contracts\Jana\ModuloConectado;
 use App\Contracts\Motor\TelaDoDono;
 use App\User;
+use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -209,6 +212,40 @@ it('UC-JUNICA-03 · toda parte do contrato existe na montagem de /forja/motor', 
     foreach (TelaDoDono::PARTES as $parte) {
         expect($m[0])->toContain("'{$parte}'");
     }
+});
+
+it('UC-JUNICA-09 · [T0] Ajustes recebe só os módulos que a pessoa pode configurar, na empresa dela', function () {
+    $modulo = new class implements ModuloConectado
+    {
+        public array $vistas = [];
+
+        public function modulo(): string { return 'Teste'; }
+
+        public function nome(): string { return 'Módulo de teste'; }
+
+        public function podeConfigurar(Authorizable $usuario, int $businessId): bool
+        {
+            $this->vistas[] = $businessId;
+
+            return $usuario->ehDono && $businessId === 98;
+        }
+
+        public function ajustes(int $businessId): array { return [Ajuste::liga('x', 'Ajuste X', true)]; }
+
+        public function salvar(int $businessId, string $chave, bool|int|string $valor): void {}
+
+        public function telaCompleta(): ?string { return null; }
+    };
+    app()->instance('tu.modulo', $modulo);
+    app()->tag('tu.modulo', ModuloConectado::TAG);
+    $nomes = fn (User $u, int $empresa = 98) => array_column((tuProps(tuReq($u, [], $empresa))['modulos'])(), 'modulo');
+
+    expect(tuProps(tuReq(tuUsuario(false)))['modulos'])->toBeInstanceOf(DeferProp::class)
+        ->and($modulo->vistas)->toBe([]) // nada roda antes da primeira pintura
+        ->and($nomes(tuUsuario(true)))->toBe(['Teste'])
+        ->and($nomes(tuUsuario(false)))->toBe([])
+        ->and($nomes(tuUsuario(true, 99), 99))->toBe([])
+        ->and($modulo->vistas)->toBe([98, 98, 99]);
 });
 
 it('UC-JUNICA-05 · a rota usa o grupo protegido da Jana', function () {
