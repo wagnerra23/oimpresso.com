@@ -139,6 +139,62 @@ function dc7Compra(int $bizId, int $localId, int $userId, $produto, float $qtd, 
     return ['compra' => $compra, 'linha' => $linha, 'fornecedor' => $fornecedor];
 }
 
+/** Lote recebido num local (estoque inicial ou entrada de transferência). Devolve o id da linha. */
+function dc7Lote(int $bizId, int $localId, int $userId, $produto, float $qtd, string $tipo): int
+{
+    $t = DB::table('transactions')->insertGetId([
+        'business_id' => $bizId, 'location_id' => $localId, 'created_by' => $userId, 'type' => $tipo, 'status' => 'received',
+        'payment_status' => 'paid', 'ref_no' => 'DC7L-'.uniqid(), 'transaction_date' => now()->subDay(),
+        'total_before_tax' => $qtd * 10, 'final_total' => $qtd * 10, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return (int) DB::table('purchase_lines')->insertGetId([
+        'transaction_id' => $t, 'product_id' => $produto->productId, 'variation_id' => $produto->variations[0]['variation_id'],
+        'quantity' => $qtd, 'pp_without_discount' => 10, 'purchase_price' => 10, 'purchase_price_inc_tax' => 10, 'item_tax' => 0,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+/** Saldo dos lotes do produto num local: o que a venda e a transferência enxergam (mapPurchaseSell). */
+function dc7Lotes(object $t, int $localId): float
+{
+    return round((float) DB::table('purchase_lines as pl')->join('transactions as tr', 'tr.id', '=', 'pl.transaction_id')
+        ->where('tr.business_id', $t->bizId)->where('tr.location_id', $localId)->where('tr.status', 'received')
+        ->whereIn('tr.type', ['purchase', 'purchase_transfer', 'opening_stock'])
+        ->where('pl.product_id', $t->p->productId)
+        ->sum(DB::raw('pl.quantity - pl.quantity_sold - pl.quantity_adjusted - pl.quantity_returned - pl.mfg_quantity_used')), 4);
+}
+
+/** Saldo físico e lotes dos dois locais. */
+function dc7Saldos(object $t): array
+{
+    return [
+        'G' => EstoqueFixture::currentStock($t->p, 0, $t->locG), 'G_lotes' => dc7Lotes($t, $t->locG),
+        'L' => EstoqueFixture::currentStock($t->p, 0, $t->loc), 'L_lotes' => dc7Lotes($t, $t->loc),
+    ];
+}
+
+/** Vende `$qtd` no local da compra, casando com os lotes como a venda de verdade (recusa se faltar lote). */
+function dc7VenderEmL(object $t, float $qtd): void
+{
+    $v = EstoqueFixture::saleWithLine($t->p, 0, $t->loc, $qtd);
+    app(TransactionUtil::class)->mapPurchaseSell(
+        ['id' => $t->bizId, 'accounting_method' => 'fifo', 'location_id' => $t->loc, 'pos_settings' => null],
+        \App\TransactionSellLine::where('id', $v['sell_line_id'])->get(),
+        'purchase',
+        false
+    );
+    EstoqueFixture::setStock($t->p, 0, $t->loc, EstoqueFixture::currentStock($t->p, 0, $t->loc) - $qtd);
+}
+
+/** Põe desconto no total da compra (e imposto), com o total que a tela de compra gravaria. */
+function dc7Desconto(object $t, string $tipo, float $desconto, float $total, ?int $impostoId = null): void
+{
+    DB::table('transactions')->where('id', $t->c['compra'])->update([
+        'discount_type' => $tipo, 'discount_amount' => $desconto, 'final_total' => $total, 'tax_id' => $impostoId,
+    ]);
+}
+
 function dc7Chave(string $cnpjFornecedor, int $numero): string
 {
     return '42'.'2612'.$cnpjFornecedor.'55'.'001'.str_pad((string) $numero, 9, '0', STR_PAD_LEFT).'1'.'12345678'.'0';
@@ -303,6 +359,8 @@ beforeEach(function () {
     $this->p = EstoqueFixture::singleProduct($this->bizId);
     EstoqueFixture::setStock($this->p, 0, $this->loc, 50.0);
     EstoqueFixture::setStock($this->p, 0, $this->locG, 20.0);
+    // A mercadoria de G tem lote (entrada): sem ele nenhuma saída de estoque do sistema é aceita.
+    $this->loteG = dc7Lote($this->bizId, $this->locG, (int) $this->usuario->id, $this->p, 20.0, 'opening_stock');
     $this->c = dc7Compra($this->bizId, $this->loc, (int) $this->usuario->id, $this->p, 80.0, 12.50, DC7_CNPJ_FORNECEDOR);
 
     // ── tenant 99 (vítima): compra com nota e uma ocorrência "a expedir" pela NF-e ──
@@ -397,7 +455,7 @@ it('UC-DEVC-16 · [V0][E0] compra com NF-e: concluir separa, o estoque sai com a
 
     $r = dc7Concluir($this, 16)->assertOk();
     $id = (int) $r->json('ocorrencia.id');
-    $expedir = new ExpedicaoDaDevolucaoCompra(app(\App\Utils\ProductUtil::class));
+    $expedir = app(ExpedicaoDaDevolucaoCompra::class);
 
     // Concluída e a expedir: o saldo da compra já conta (16), o estoque ainda não saiu.
     expect($r->json('ocorrencia.estado'))->toBe('concluida')
@@ -444,7 +502,7 @@ it('UC-DEVC-16 · [V0][E0] compra com NF-e: concluir separa, o estoque sai com a
 
 it('UC-DEVC-16 · [T0] a nota autorizada não tira estoque de ocorrência de outra empresa', function () {
     config(['fiscal.devolucao_compra' => true]);
-    $expedir = new ExpedicaoDaDevolucaoCompra(app(\App\Utils\ProductUtil::class));
+    $expedir = app(ExpedicaoDaDevolucaoCompra::class);
 
     // A ocorrência do 99 (a expedir pela nota) pedida pelo 98: não é achada.
     expect($expedir->sincronizar($this->bizId, $this->ocOutro))->toBeNull();
@@ -621,6 +679,157 @@ it('UC-DEVC-17 · a gaveta mostra o acerto e o cancelamento que desfaz; sem esco
     // Opção que não existe: recusada pela validação, nada muda.
     dc7Concluir($this, 16, ['opcao' => 'vale'])->assertStatus(422);
     expect(dc7Retrato($this))->toBe($this->antes);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+// ── Saída por outro local: saldo físico e lotes ───────────────────────────────────────────────
+
+it('UC-DCREG-16 · [V0][E0] sair de outro local passa por transferência: saldo físico e lotes batem nos dois locais, e dá para vender o que sobrou', function () {
+    // Transferência de verdade já feita: comprou 80 em L, mandou 20 para G. L 60 (lote 80 − 20), G 20.
+    DB::table('purchase_lines')->where('id', $this->c['linha'])->update(['quantity_sold' => 20]);
+    EstoqueFixture::setStock($this->p, 0, $this->loc, 60.0);
+    expect(dc7Saldos($this))->toBe(['G' => 20.0, 'G_lotes' => 20.0, 'L' => 60.0, 'L_lotes' => 60.0]);
+
+    $id = (int) dc7Concluir($this, 16)->assertOk()->json('ocorrencia.id');
+
+    // Conta à mão: G 20 − 16 = 4. L: lote da compra 80 − 20 − 16 = 44, mais 16 da transferência = 60.
+    expect(dc7Saldos($this))->toBe(['G' => 4.0, 'G_lotes' => 4.0, 'L' => 60.0, 'L_lotes' => 60.0]);
+    $movimento = (int) DB::table('devolucao_ocorrencia_itens')->where('ocorrencia_id', $id)->value('movimento_transaction_id');
+    $saida = DB::table('transactions')->where('id', $movimento)->first();
+    expect($saida->type)->toBe('sell_transfer')
+        ->and((int) $saida->business_id)->toBe($this->bizId)
+        ->and((int) $saida->location_id)->toBe($this->locG)
+        ->and((int) DB::table('transactions')->where('transfer_parent_id', $movimento)->value('location_id'))->toBe($this->loc);
+
+    // Cancelar sem nada usado: a transferência some e tudo volta ao ANTES.
+    dc7Cancelar($this, $id)->assertOk();
+    expect(dc7Saldos($this))->toBe(['G' => 20.0, 'G_lotes' => 20.0, 'L' => 60.0, 'L_lotes' => 60.0])
+        ->and(DB::table('transactions')->where('id', $movimento)->exists())->toBeFalse()
+        ->and((float) DB::table('purchase_lines')->where('id', $this->c['linha'])->value('quantity_sold'))->toBe(20.0);
+
+    // De novo, e agora vende as 60 que L mostra: sem a transferência o lote teria 44 e a venda seria recusada.
+    $id = (int) dc7Concluir($this, 16)->assertOk()->json('ocorrencia.id');
+    dc7VenderEmL($this, 60.0);
+    expect(dc7Saldos($this))->toBe(['G' => 4.0, 'G_lotes' => 4.0, 'L' => 0.0, 'L_lotes' => 0.0]);
+
+    // Cancelar com o que entrou em L já vendido: uma transferência de volta devolve as 16 a G.
+    dc7Cancelar($this, $id)->assertOk();
+    expect(dc7Saldos($this))->toBe(['G' => 20.0, 'G_lotes' => 20.0, 'L' => 0.0, 'L_lotes' => 0.0]);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DCREG-16 · [E0] sem saldo no local escolhido a devolução é recusada e nada muda', function () {
+    EstoqueFixture::setStock($this->p, 0, $this->locG, 10.0);
+    $antes = [dc7Retrato($this), dc7Saldos($this)];
+    expect(dc7Concluir($this, 16)->assertStatus(422)->json('mensagem'))->toContain('tem 10 de')->toContain('a devolução pede 16');
+    expect([dc7Retrato($this), dc7Saldos($this)])->toBe($antes)
+        ->and(DB::table('transactions')->where('business_id', $this->bizId)->where('type', 'sell_transfer')->where('location_id', $this->locG)->count())->toBe(0);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DEVC-18 · [E0] com a NF-e: o separado não é prometido duas vezes, e a nota autorizada sem saldo avisa e sai depois', function () {
+    config(['fiscal.devolucao_compra' => true]);
+    DB::table('transactions')->where('id', $this->c['compra'])->update(['chave_entrada' => dc7Chave(DC7_CNPJ_FORNECEDOR, random_int(500000, 899999))]);
+    $id = (int) dc7Concluir($this, 16)->assertOk()->json('ocorrencia.id');
+
+    // G tem 20 e 16 já estão separadas: sobram 4.
+    expect(dc7Concluir($this, 5)->assertStatus(422)->json('mensagem'))->toContain('tem 4 de');
+
+    // Alguém tirou a mercadoria de G antes da nota: emitir é recusado antes da SEFAZ.
+    EstoqueFixture::setStock($this->p, 0, $this->locG, 5.0);
+    $expedir = app(ExpedicaoDaDevolucaoCompra::class);
+    expect(fn () => $expedir->conferirAntesDaNota($this->bizId, $id))
+        ->toThrow(\App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada::class);
+
+    // Autorizada mesmo assim (recibo consultado em outra tela): nada fica pela metade e a gaveta avisa.
+    dc7Nota($this, $id, 'autorizada');
+    expect($expedir->sincronizar($this->bizId, $id))->toBe('sem_saldo')
+        ->and(dc7Retrato($this)['G'])->toBe(5.0)
+        ->and(dc7Ocorrencia($id)->expedida_em)->toBeNull()
+        ->and(dc7Gaveta($this, $id)['expedicao']['texto'])->toContain('o estoque não saiu');
+
+    // Saldo acertado: abrir a gaveta conclui a saída. G 20 → 4.
+    EstoqueFixture::setStock($this->p, 0, $this->locG, 20.0);
+    expect(dc7Gaveta($this, $id)['estado'])->toBe('expedida')
+        ->and(dc7Retrato($this)['G'])->toBe(4.0);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+// ── Desconto do total da compra e valor da nota ───────────────────────────────────────────────
+
+it('UC-DCREG-17 · [V0] desconto de 10% no total da compra: devolver 200,00 de itens abate 180,00; extrato 720 = Financeiro 720', function () {
+    if (! \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::temFinanceiro()) {
+        $this->markTestSkipped('Módulo Financeiro ausente — roda na lane MySQL com as migrations.');
+    }
+    // 1.000,00 − 10% = 900,00 a pagar.
+    dc7Desconto($this, 'percentage', 10, 900);
+    dc7ParcelaDaCompra($this, 900.0);
+
+    // A prévia e o gravado saem da mesma conta: 16 × 12,50 = 200,00 − 20,00 = 180,00.
+    $previa = $this->withHeaders(dc7Json())->post("/purchase-return/compra/{$this->c['compra']}/previa", [
+        'itens' => [['purchase_line_id' => $this->c['linha'], 'quantidade' => 16]],
+    ])->assertOk()->json('totais');
+    expect((float) $previa['total_antes_imposto'])->toBe(200.0)
+        ->and((float) $previa['desconto_valor'])->toBe(20.0)
+        ->and((float) $previa['total'])->toBe(180.0);
+
+    $id = (int) dc7Concluir($this, 16, ['opcao' => 'abater'])->assertOk()->json('ocorrencia.id');
+    $devolucao = DB::table('transactions')->where('business_id', $this->bizId)->where('type', 'purchase_return')->where('return_parent_id', $this->c['compra'])->first();
+    expect((float) dc7TituloDaOcorrencia($this, $id)->valor_total)->toBe(180.0)
+        ->and((float) $devolucao->final_total)->toBe(180.0)
+        ->and((float) $devolucao->discount_amount)->toBe(20.0)
+        ->and($devolucao->discount_type)->toBe('fixed')
+        // 900 − 180 = 720 pelos dois lados.
+        ->and(dc7Extrato($this))->toBe(720.0)
+        ->and(dc7Financeiro($this))->toBe(720.0)
+        ->and(dc7Gaveta($this, $id)['desconto_texto'])->toContain('20,00');
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DCREG-17 · [V0] desconto fixo com imposto: devolver tudo em duas vezes dá exatamente o total da compra', function () {
+    $imposto = (int) DB::table('tax_rates')->insertGetId([
+        'business_id' => $this->bizId, 'name' => 'DC7 5%', 'amount' => 5, 'created_by' => $this->usuario->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    // (1.000 − 50) × 1,05 = 997,50.
+    dc7Desconto($this, 'fixed', 50, 997.5, $imposto);
+    EstoqueFixture::setStock($this->p, 0, $this->loc, 80.0);
+
+    // 16 un: (200 − 10) × 1,05 = 199,50. As outras 64: (800 − 40) × 1,05 = 798,00. Soma 997,50.
+    $a = dc7Concluir($this, 16, null, $this->loc)->assertOk();
+    $b = dc7Concluir($this, 64, null, $this->loc)->assertOk();
+    expect((float) $a->json('ocorrencia.total'))->toBe(199.5)
+        ->and((float) $b->json('ocorrencia.total'))->toBe(798.0)
+        ->and((float) DB::table('transactions')->where('type', 'purchase_return')->where('return_parent_id', $this->c['compra'])->value('final_total'))->toBe(997.5)
+        ->and(app(OcorrenciaDevolucaoCompra::class)->divergencias($this->bizId, $this->c['compra']))->toBe([]);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DEVC-19 · [V0][T0] a NF-e com valor diferente do acerto é avisada; igual, não; e a ocorrência de outra empresa não é lida', function () {
+    $id = (int) dc7Concluir($this, 16)->assertOk()->json('ocorrencia.id');
+    $nfe = app(\App\Domain\Devolucao\Services\NfeDaDevolucaoCompra::class);
+
+    expect($nfe->diferencaDoAcerto($this->bizId, $id, 200.0))->toBeNull()
+        // 200,00 de produtos + 15,00 de IPI na nota do fornecedor.
+        ->and($nfe->diferencaDoAcerto($this->bizId, $id, 215.0))->toContain('215,00')->toContain('200,00')->toContain('15,00')
+        ->and($nfe->diferencaDoAcerto($this->bizId, $this->ocOutro, 215.0))->toBeNull();
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DCREG-18 · [E0] material já consumido na produção sai do saldo da compra', function () {
+    // Conta à mão: 80 − 70 usadas = 10.
+    DB::table('purchase_lines')->where('id', $this->c['linha'])->update(['mfg_quantity_used' => 70]);
+    expect(dc7Concluir($this, 16, null, $this->loc)->assertStatus(422)->json('mensagem'))->toContain('passa do saldo deste item na compra (10)');
+    expect(dc7Retrato($this))->toBe($this->antes);
+
+    dc7Concluir($this, 10, null, $this->loc)->assertOk();
+    expect(dc7Retrato($this))->toBe(['G' => 20.0, 'L' => 40.0, 'devolvido' => 10.0, 'saldo_fornecedor' => 0.0]);
 
     expect(dc7Vitima($this))->toBe($this->vitima);
 });
