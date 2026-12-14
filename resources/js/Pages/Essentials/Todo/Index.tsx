@@ -8,8 +8,8 @@
 //   tests: Modules/Essentials/Tests/Feature/TodoTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import DeferredComErro from '@/Components/shared/DeferredComErro';
-import { Link, router, useForm } from '@inertiajs/react';
+import FalhaDeCarga from '../_components/FalhaDeCarga';
+import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/Components/ui/skeleton';
@@ -364,7 +364,8 @@ export default function TodoIndex({
           </CardContent>
         </Card>
 
-        <DeferredComErro titulo="Não foi possível carregar as tarefas." data="todos" fallback={<Skeleton className="h-64 w-full" />}>
+        <FalhaDeCarga titulo="Não foi possível carregar as tarefas." data="todos" fallback={<Skeleton className="h-64 w-full" />}>
+        <Deferred data="todos" fallback={<Skeleton className="h-64 w-full" />}>
         <Card>
           <CardContent className="p-0">
             {rows.length === 0 ? (
@@ -529,7 +530,8 @@ export default function TodoIndex({
             )}
           </CardContent>
         </Card>
-        </DeferredComErro>
+        </Deferred>
+        </FalhaDeCarga>
       </div>
 
       {/* Modal: troca rápida de status */}

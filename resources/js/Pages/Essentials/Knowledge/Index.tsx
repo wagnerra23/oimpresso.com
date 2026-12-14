@@ -6,8 +6,8 @@
 //   tests: Modules/Essentials/Tests/Feature/KnowledgeIndexTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import DeferredComErro from '@/Components/shared/DeferredComErro';
-import { Link, router } from '@inertiajs/react';
+import FalhaDeCarga from '../_components/FalhaDeCarga';
+import { Deferred, Link, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/Components/ui/skeleton';
@@ -170,7 +170,8 @@ export default function KnowledgeIndex({ books }: Props) {
           </CardContent>
         </Card>
 
-        <DeferredComErro titulo="Não foi possível carregar a base de conhecimento." data="books" fallback={<Skeleton className="h-64 w-full" />}>
+        <FalhaDeCarga titulo="Não foi possível carregar a base de conhecimento." data="books" fallback={<Skeleton className="h-64 w-full" />}>
+        <Deferred data="books" fallback={<Skeleton className="h-64 w-full" />}>
         {termo && livrosFiltrados.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center" data-contract="vazio">
@@ -307,7 +308,8 @@ export default function KnowledgeIndex({ books }: Props) {
             ))}
           </div>
         )}
-        </DeferredComErro>
+        </Deferred>
+        </FalhaDeCarga>
       </div>
 
       <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>

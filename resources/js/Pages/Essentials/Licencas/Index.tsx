@@ -12,9 +12,9 @@
 // As âncoras `data-contract` casam 1:1 com governance/design/contracts/essentials-licencas
 // .contract.json — não remova o atributo sem tirar a seção do contrato.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import DeferredComErro from '@/Components/shared/DeferredComErro';
+import FalhaDeCarga from '../_components/FalhaDeCarga';
 import { PageHeader } from '@/Components/PageHeader';
-import { router } from '@inertiajs/react';
+import { Deferred, router } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import {
@@ -369,7 +369,8 @@ export default function LicencasIndex({
 
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         {/* ── KPIs ── */}
-        <DeferredComErro titulo="Não foi possível carregar os indicadores de licenças." data="kpis" fallback={<Skeleton className="h-20 w-full" />}>
+        <FalhaDeCarga titulo="Não foi possível carregar os indicadores de licenças." data="kpis" fallback={<Skeleton className="h-20 w-full" />}>
+        <Deferred data="kpis" fallback={<Skeleton className="h-20 w-full" />}>
           <Grid data-contract="kpis" min="sm" gap={3}>
             <Card><CardContent className="pt-4">
               <p className="text-xs text-muted-foreground">Pendentes</p>
@@ -384,7 +385,8 @@ export default function LicencasIndex({
               <p className="text-2xl font-semibold tabular-nums">{kpis?.tipos ?? 0}</p>
             </CardContent></Card>
           </Grid>
-        </DeferredComErro>
+        </Deferred>
+        </FalhaDeCarga>
 
         {aba === 'saldo' ? (
           <SaldoPorTipo saldos={saldos} />
@@ -498,7 +500,8 @@ export default function LicencasIndex({
             )}
 
             {/* ── lista ── */}
-            <DeferredComErro titulo="Não foi possível carregar os pedidos de licença." data="licencas" fallback={<Skeleton className="h-96 w-full" />}>
+            <FalhaDeCarga titulo="Não foi possível carregar os pedidos de licença." data="licencas" fallback={<Skeleton className="h-96 w-full" />}>
+            <Deferred data="licencas" fallback={<Skeleton className="h-96 w-full" />}>
               <Card>
                 <CardContent className="p-0">
                   {linhas.length === 0 ? (
@@ -606,7 +609,8 @@ export default function LicencasIndex({
                   )}
                 </CardContent>
               </Card>
-            </DeferredComErro>
+            </Deferred>
+            </FalhaDeCarga>
 
             {licencas && licencas.last_page > 1 && (
               <Inline asChild gap={1} wrap>
@@ -686,7 +690,8 @@ export default function LicencasIndex({
 function SaldoPorTipo({ saldos }: { saldos?: Saldo[] }) {
   const linhas = saldos ?? [];
   return (
-    <DeferredComErro titulo="Não foi possível carregar os saldos." data="saldos" fallback={<Skeleton className="h-64 w-full" />}>
+    <FalhaDeCarga titulo="Não foi possível carregar os saldos." data="saldos" fallback={<Skeleton className="h-64 w-full" />}>
+    <Deferred data="saldos" fallback={<Skeleton className="h-64 w-full" />}>
       <Card>
         <CardContent className="p-0">
           {linhas.length === 0 ? (
@@ -733,7 +738,8 @@ function SaldoPorTipo({ saldos }: { saldos?: Saldo[] }) {
           )}
         </CardContent>
       </Card>
-    </DeferredComErro>
+    </Deferred>
+    </FalhaDeCarga>
   );
 }
 

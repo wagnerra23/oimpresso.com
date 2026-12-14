@@ -32,7 +32,7 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
-vi.mock('@/Components/shared/DeferredComErro', () => ({
+vi.mock('@/Pages/Essentials/_components/FalhaDeCarga', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 

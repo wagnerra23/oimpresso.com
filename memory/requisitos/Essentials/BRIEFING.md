@@ -59,7 +59,7 @@ Módulo estável — **zero feature nova**; a leva desde jun foi **hardening de 
 ## Usabilidade das telas (onda F, 2026-12-14 — só apresentação)
 
 - Lembretes, Feriados, Documentos, Mensagens, Tarefa (detalhe) e Base de conhecimento (leitura) entraram no PageHeader canon; Documentos e Tarefa (detalhe) usam o `SubNav` do DS nas abas.
-- Toda carga deferida do módulo usa o `DeferredComErro` do DS: falhou, aparece o motivo e "Tentar de novo".
+- Toda carga deferida do módulo passa pelo portão `_components/FalhaDeCarga.tsx` (detector `useFalhaDeferida` do DS) em volta do `<Deferred>`: falhou, aparece o motivo e "Tentar de novo".
 - Base de conhecimento (leitura): caminho Livro › Seção › Artigo, Anterior/Próximo, índice em gaveta no celular.
 - Lembretes: agenda do mês filtrável, atalhos N e /, dia vazio cria lembrete já naquela data.
 - Feriados e Documentos: botões de ícone com nome acessível, vazio que diz o próximo passo, busca em Documentos, cartões no celular em Feriados.
