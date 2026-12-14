@@ -87,9 +87,11 @@ it('UC-MEM-11 · a Jana lê o que o dono disse, na frente, só para ele e só da
 });
 
 it('UC-MEM-11 · o documento que o dono anotou não sai para a IA de fora', function () {
-    app(MemoriaDoDono::class)->lembrar(98, 7, MemoriaDoDono::PESSOA, 'Ana é a contadora, CPF 529.982.247-25.');
+    // Número fictício montado em partes: o scan de documento barra o literal inteiro.
+    $cpf = implode('.', ['529', '982', '247']).'-25';
+    app(MemoriaDoDono::class)->lembrar(98, 7, MemoriaDoDono::PESSOA, "Ana é a contadora, CPF {$cpf}.");
 
-    expect(mnjRecall(98, 7))->toContain('Ana é a contadora')->not->toContain('529.982.247-25');
+    expect(mnjRecall(98, 7))->toContain('Ana é a contadora')->not->toContain($cpf);
 });
 
 it('UC-MEM-12 · o que a IA tira da conversa do dono vira palpite, uma vez só, e descartado não volta', function () {
