@@ -377,12 +377,12 @@ function measureAi(contractAgentFiles = null) {
     || modulePhp.filter((p) => /\/Ai\/Agents\/[^/]+Agent\.php$/.test(p));
   const agents = agentFiles.map((file) => {
     const source = read(join(ROOT, file));
-    const cls = source.match(/\bclass\s+([A-Za-z0-9_]+Agent)\s+implements\s+Agent\b/);
-    if (!cls) throw new Error(`[system-map] agente sem contrato "implements Agent": ${file}`);
+    const name = nomeDoAgente(source);
+    if (!name) throw new Error(`[system-map] agente sem contrato "implements Agent": ${file}`);
     const module = file.split('/')[1];
-    const refRe = new RegExp(`\\b${cls[1]}\\b`);
+    const refRe = new RegExp(`\\b${name}\\b`);
     const references = [...productionText].filter(([candidate, txt]) => candidate !== file && refRe.test(txt)).map(([candidate]) => candidate);
-    return { module, name: cls[1], file, references };
+    return { module, name, file, references };
   }).sort((a, b) => a.module.localeCompare(b.module) || a.name.localeCompare(b.name));
 
   const agentNames = new Set();
@@ -447,6 +447,17 @@ const IA_CONTRATOS = {
   memoria: /implements\s+MemoriaContrato\b/,
   reranker: /implements\s+Reranker\b/,
 };
+/**
+ * NÚCLEO PURO: nome da classe que declara o contrato `Agent`, ou null se nenhuma declara.
+ * O que decide é o CONTRATO, não o nome: exigir sufixo `Agent` aqui divergia do censo
+ * (`IA_CONTRATOS.agente`) e derrubou o cron em 2026-12-13, quando nasceu a
+ * `AgenteRedatorDaConversa`, agente legítimo com nome em português.
+ * @param {string} txt conteúdo do arquivo PHP
+ */
+export function nomeDoAgente(txt) {
+  const m = String(txt).match(/^[ \t]*(?:(?:final|readonly)[ \t]+)*class\s+(\w+)(?:\s+extends\s+[\w\\]+)?\s+implements\s+Agent\b/m);
+  return m ? m[1] : null;
+}
 /**
  * NÚCLEO PURO (testável hermético, molde de fact-anchor.mjs): classifica candidatos
  * já lidos por contrato. Exportado pra que o self-test prove a mordida com fixture
@@ -948,7 +959,7 @@ function renderAiPlant(data) {
   L.push('');
   L.push('| Medida | Valor derivado | Fonte dona |');
   L.push('|---|---:|---|');
-  L.push(`| Agentes PHP de produto | **${ai.agents.length}** | \`Modules/*/Ai/Agents/*Agent.php\` + contrato \`implements Agent\` |`);
+  L.push(`| Agentes PHP de produto | **${ai.agents.length}** | contrato \`implements Agent\` em \`Modules/\`, fora de \`Tests/\` |`);
   L.push(`| Módulos com agentes PHP | **${Object.keys(agentsByModule).length}** | árvore \`Modules/\` |`);
   L.push(`| Agentes sem referência de produção | **${orphanAgents.length}** | referências PHP fora de \`Tests/\` |`);
   L.push(`| Tools registradas no MCP | **${ai.tools.length}** | [\`OimpressoMcpServer.php\`](../../../${ai.serverPath}) |`);

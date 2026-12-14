@@ -95,6 +95,7 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
             'produto e fornecedor (T13)' => fn () => $this->compraDeVinil($unidade),
             'instalador (T12)' => fn () => $this->instalador(),
             'título vencido da padaria (T15)' => fn () => $this->tituloDaPadaria(),
+            'financeiro que não é o dono (T17)' => fn () => $this->financeiroNaoDono(),
             'cartões do gerente (T16)' => fn () => $this->cartoesDoGerente(),
             'OP com prova de arte (T9/T10)' => fn () => $this->ordemComProva($unidade),
         ];
@@ -159,6 +160,52 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
             'status' => 'active',
             'allow_login' => 0,
         ]);
+    }
+
+    public const USER_FINANCEIRO = 98002;
+
+    /** Permissões de quem cuida do financeiro (o mesmo conjunto do papel Financeiro das empresas). */
+    private const PERMISSOES_FINANCEIRO = [
+        'financeiro.access', 'financeiro.dashboard.view', 'financeiro.contas_receber.view',
+        'financeiro.contas_receber.create', 'financeiro.contas_receber.baixar', 'financeiro.contas_pagar.view', 'access_all_locations',
+    ];
+
+    /**
+     * T17: alguém do financeiro que NÃO é o dono (papel `Financeiro#98`, sem `Admin#98`). Muda o valor
+     * de um título e o valor novo espera o dono confirmar no celular (decisão [W] 2026-12-14).
+     */
+    private function financeiroNaoDono(): void
+    {
+        if (! DB::table('users')->where('id', self::USER_FINANCEIRO)->exists()) {
+            DB::table('users')->insert([
+                'id' => self::USER_FINANCEIRO,
+                'user_type' => 'user',
+                'surname' => 'Sra.',
+                'first_name' => 'Fernanda',
+                'last_name' => 'Financeiro UX98',
+                'username' => 'ux98_financeiro',
+                'email' => 'ux98-financeiro@example.test',
+                'password' => bcrypt(bin2hex(random_bytes(12))),
+                'language' => 'pt',
+                'business_id' => self::BIZ,
+                'status' => 'active',
+                'allow_login' => 1,
+            ]);
+        }
+
+        $papel = 'Financeiro#' . self::BIZ;
+        $roleId = DB::table('roles')->where('name', $papel)->where('guard_name', 'web')->value('id')
+            ?: DB::table('roles')->insertGetId(['name' => $papel, 'guard_name' => 'web', 'business_id' => self::BIZ]);
+
+        foreach (self::PERMISSOES_FINANCEIRO as $nome) {
+            $permId = DB::table('permissions')->where('name', $nome)->where('guard_name', 'web')->value('id')
+                ?: DB::table('permissions')->insertGetId(['name' => $nome, 'guard_name' => 'web']);
+            DB::table('role_has_permissions')->insertOrIgnore(['permission_id' => $permId, 'role_id' => $roleId]);
+        }
+        DB::table('model_has_roles')->insertOrIgnore([
+            'role_id' => $roleId, 'model_type' => \App\User::class, 'model_id' => self::USER_FINANCEIRO,
+        ]);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     /** T15: segundo título vencido, de outro cliente, para a cobrança. */
