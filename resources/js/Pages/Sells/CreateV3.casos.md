@@ -1626,7 +1626,7 @@ Valor: nenhum valor gravado muda — as colunas só ganham casas à direita (as 
 
 **Status:** 🧪 — `tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php` (ajuste salvo em Configurações > Empresa, config da venda e casas da nota) e `tests/js/casas-decimais-empresa.test.ts` (formatação e envio). NASCE SEM RUN: sem veredito no manifesto ainda.
 
-Âncora: pedido do [W] (14/12/2026) — "isso deve ser configurável por empresa", aprovado com "Pode seguir". Leiaute NF-e 4.00 (`tiposBasico_v4.00.xsd`): qCom/qTrib de 0 a 4 casas, vUnCom/vUnTrib de 0 a 10, vProd e totais com 2 exatas. Rejeição 629 (NT 2011.004): round(qCom × vUnCom, 2) tem de dar vProd, com folga de R$ 0,01.
+Âncora: pedido do [W] (14/12/2026) — "isso deve ser configurável por empresa", aprovado com "Pode seguir". Leiaute NF-e 4.00 (`tiposBasico_v4.00.xsd`): qCom/qTrib de 0 a 4 casas, vUnCom/vUnTrib de 0 a 10, vProd e totais com 2 exatas. Rejeição 629 (NT 2011.004): round(qCom × vUnCom, 2) tem de dar vProd, com folga de um centavo.
 
 - **Dado** a empresa com "Casas decimais da quantidade" (0 a 4, ajuste que já existia) e "Casas decimais do preço unitário" (2 a 10, novo) em Configurações > Empresa,
 - **Quando** o operador lança ou edita um item na Venda V3,

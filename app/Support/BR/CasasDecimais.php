@@ -12,7 +12,7 @@ namespace App\Support\BR;
  *
  * Na NF-e (leiaute 4.00, tiposBasico_v4.00.xsd): qCom/qTrib são TDec_1104v (0 a 4 casas),
  * vUnCom/vUnTrib são TDec_1110v (0 a 10) e vProd e os totais são TDec_1302 (sempre 2).
- * A SEFAZ confere round(qCom × vUnCom, 2) = vProd com folga de R$ 0,01 (rejeição 629,
+ * A SEFAZ confere round(qCom × vUnCom, 2) = vProd com folga de um centavo (rejeição 629,
  * NT 2011.004). Por isso a nota nunca corta casas que o valor gravado tem: usa as casas do
  * ajuste e sobe até o máximo do leiaute só quando o valor precisa.
  */
