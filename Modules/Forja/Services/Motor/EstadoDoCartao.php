@@ -196,7 +196,7 @@ class EstadoDoCartao
             if (! $envioLigado) {
                 return $e('parado', 'Parado', 'O envio ao cliente está desligado na sua empresa.', 'Ligue o envio ao cliente no topo da tela para a mensagem sair. Enquanto isso, nada vai para o cliente.');
             }
-            if (! $this->chave->acaoNaLista((string) $t->acao_tipo)) {
+            if (! $this->chave->acaoNaListaDaEmpresa((string) $t->acao_tipo, (int) $t->business_id)) {
                 return $e('parado', 'Parado', 'Esta ação ainda não manda mensagem ao cliente.', 'Nada vai para o cliente. Faça o contato como sempre.');
             }
 
