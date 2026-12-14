@@ -91,7 +91,8 @@ class NfeDaDevolucaoCompra
             'avisos' => [],
         ];
         if ($emitida !== null) {
-            $base['avisos'] = array_values(array_filter([$this->diferencaDoAcerto($businessId, $ocorrenciaId, (float) $emitida->valor_total)]));
+            $aviso = $this->diferencaDoAcerto($businessId, $ocorrenciaId, (float) $emitida->valor_total);
+            $base['avisos'] = $aviso === null || $aviso === '' ? [] : [$aviso];
 
             return $base + ['disponivel' => false, 'motivo' => null];
         }
