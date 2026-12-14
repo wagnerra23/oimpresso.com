@@ -820,3 +820,71 @@ Status: 🧪 (`MotorEmailEAgendaTest.php`)
 ## UC-MOTOR-279 · Só o dono conecta e desconecta; desconectar apaga tudo; empresas isoladas
 Conectar, voltar do provedor, desconectar e mudar o aviso passam pela checagem de dono: quem não é dono, ou é dono de outra empresa, recebe 403 e a seção nem aparece. Desconectar apaga os tokens, os e-mails e os compromissos guardados. A conta, os e-mails e os cartões de uma empresa nunca aparecem na outra, mesmo com o mesmo e-mail de contato.
 Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-360 · Seis fontes novas da onda D leem o fato no módulo dono
+Arte esperando o cliente, instalação em risco e ponto com divergência (Entrega), férias vencendo (Entrega), refugo acima do normal (Margem) e nota de fornecedor sem manifestação (Fiscal) estão no catálogo de fontes, cada uma no objetivo dela. O fato vem pelo contrato de sinais do módulo dono (Produção, Comunicação Visual, NF-e, Ponto), nunca por consulta da Forja na tabela do outro módulo.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-361 · Arte sem resposta do cliente há 2 dias vira cobrança
+Prova de arte enviada há 2 dias ou mais, sem resposta, de OS que ainda não ficou pronta, vira cartão "Cobrar <cliente> pela aprovação da arte da OP <n>", com os dias de espera e o valor da linha da venda. Vale só o pedido mais recente da OS. Link vencido entra com o aviso e prazo curto; OS sem venda entra com valor zero.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-362 · Arte de outra empresa nunca vira cartão
+A OS de uma empresa nunca aparece na outra, e uma OS que aponta por engano para a venda da outra empresa entra sem cliente e sem valor. Medir a OS da outra empresa não dá resultado.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-363 · Cobrança de arte rendeu quando o cliente respondeu
+Rendeu = o cliente aprovou ou reprovou dentro da janela. O valor só conta como recuperado quando ele aprovou.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-364 · Instalação atrasada ou de amanhã sem equipe vira cartão
+Instalação agendada que passou do dia sem ser feita, ou marcada para amanhã sem ninguém na equipe, vira "Confirmar a instalação da <OS>", com cliente e valor da OS (ou do orçamento, ou da ordem antiga). Concluída, apagada, com equipe ou ainda no prazo fica fora.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-365 · Instalação de outra empresa nunca aparece
+A instalação e o valor da OS de uma empresa nunca entram no cartão da outra, nem quando a instalação aponta por engano para a OS da outra.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-366 · Instalação rendeu quando foi feita ou reagendada
+Atrasada: rendeu quando foi feita (vale o valor) ou reagendada para frente (sem valor). Amanhã sem equipe: rendeu quando a equipe foi definida.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-367 · Refugo acima do normal vira revisão de margem
+OS com refugo nos últimos 7 dias acima do maior entre 10% e o dobro do normal da empresa em 90 dias vira "Revisar o refugo da OP <n>", com a taxa, o normal e o material reposto pelo refugo. O normal e o custo são só da própria empresa.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-368 · Revisão de refugo rendeu quando o refugo parou
+Rendeu = nenhum refugo novo na OS depois do dia do cartão. O motor nunca conta valor recuperado nesse caso.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-369 · Notas de fornecedor sem manifestação viram um cartão que só propõe
+Notas recebidas pendentes (ou só com ciência) cujo prazo de manifestar acaba em até 15 dias viram um cartão só da empresa, com risco fiscal, o prazo da primeira e a soma das notas. O dono manifesta na tela de notas recebidas: o motor não manifesta nem transmite nada à SEFAZ.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-370 · Manifestação rendeu com metade das notas feitas
+Rendeu = ao menos metade das notas do cartão manifestadas; vale o valor das notas manifestadas. A outra empresa não mede as notas desta.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-371 · Divergência de ponto de ontem vira um cartão do dia
+Dias de ontem apurados em divergência (batida faltando, dia sem batida, entrada fora do horário) viram um cartão por dia. O cartão mostra só o nome e o que ajustar: nada de documento, matrícula ou motivo. Desligado, quem não controla ponto e outra empresa ficam fora.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-372 · Uma pessoa só leva o nome no título; dia abonado não conta
+Com uma pessoa, o título diz o nome e os ajustes. Falta em dia abonado por licença não é ajuste a fazer.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-373 · Ajuste de ponto rendeu com todos ajustados
+Rendeu = todas as pessoas do cartão com o dia ajustado; nunca conta valor.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-374 · Férias vencidas ou perto do prazo viram cartão por pessoa
+Período de férias da CLT com saldo e prazo para dar acabando em até 60 dias, ou já acabado (paga em dobro), vira "Marcar as férias de <nome>", com os dias e o prazo. Sem valor de salário no cartão. Desligado e outra empresa ficam fora.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-375 · Férias renderam quando o período ficou quitado
+Rendeu = férias aprovadas no RH cobrem o saldo do período do cartão.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-376 · Sem o módulo dono, a fonte fica vazia
+Sem o sinal no container (módulo desligado) ou sem a tabela, as seis fontes não propõem nada e não medem.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
