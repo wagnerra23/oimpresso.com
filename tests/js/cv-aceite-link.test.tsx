@@ -16,6 +16,9 @@ vi.mock('@inertiajs/react', () => ({
   // A tela ganhou as abas do módulo (ModuleTabs lê o menu do shell); menu vazio = sem abas.
   usePage: () => ({ props: { shell: { menu: [] } }, url: '/comunicacao-visual' }),
 }));
+// O cartão do gerente (onda D) busca os próprios dados ao reabrir o orçamento; aqui só importa
+// o que a calculadora envia, então ele sai da tela para não somar chamadas ao fetch.
+vi.mock('../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho', () => ({ default: () => null }));
 vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
