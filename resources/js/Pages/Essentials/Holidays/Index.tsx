@@ -32,6 +32,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { Badge } from '@/Components/ui/badge';
 import { PageHeader } from '@/Components/PageHeader';
+import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import {
@@ -255,7 +256,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
         <Card>
           <CardContent className="p-0">
             {rows.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 p-12 text-center text-sm text-muted-foreground">
+              <Stack gap={3} align="center" className="p-12 text-center text-sm text-muted-foreground">
                 <CalendarDays size={32} className="opacity-50" aria-hidden />
                 {activeFilters ? (
                   <>
@@ -275,13 +276,14 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                     )}
                   </>
                 )}
-              </div>
+              </Stack>
             ) : (
               <>
               {/* Abaixo de 640px a tabela vira lista de cartões (sem rolagem lateral). */}
               <ul className="divide-y divide-border sm:hidden" aria-label="Feriados">
                 {rows.map((h) => (
-                  <li key={h.id} className="flex items-start gap-3 p-3">
+                  <Inline key={h.id} asChild gap={3} align="start">
+                  <li className="p-3">
                     <div className="min-w-0 flex-1 space-y-1">
                       <p className="font-medium">{h.name}</p>
                       <p className="text-xs tabular-nums">
@@ -293,16 +295,17 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                       </p>
                     </div>
                     {can_manage && (
-                      <div className="flex shrink-0 gap-1">
+                      <Inline gap={1} className="shrink-0">
                         <Button size="icon-sm" variant="ghost" aria-label={`Editar ${h.name}`} onClick={() => openEdit(h)}>
                           <Edit size={14} aria-hidden />
                         </Button>
                         <Button size="icon-sm" variant="ghost" className="text-destructive" aria-label={`Remover ${h.name}`} onClick={() => setDeleteTarget(h)}>
                           <Trash2 size={14} aria-hidden />
                         </Button>
-                      </div>
+                      </Inline>
                     )}
                   </li>
+                  </Inline>
                 ))}
               </ul>
               <div className="hidden overflow-x-auto sm:block">

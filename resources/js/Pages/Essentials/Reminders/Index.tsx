@@ -23,7 +23,7 @@ import {
 import { Badge } from '@/Components/ui/badge';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
-import { Inline } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import { Card, CardContent } from '@/Components/ui/card';
 import {
   Dialog,
@@ -368,14 +368,16 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
 
         {reminders.length === 0 ? (
           <Card>
-            <CardContent className="flex flex-col items-start gap-3 py-6" data-contract="vazio">
-              <p className="text-sm text-muted-foreground">
-                Nenhum lembrete cadastrado. Use <strong>Adicionar lembrete</strong> — ele aparece no dia
-                marcado, e repete conforme a recorrência escolhida.
-              </p>
-              <Button variant="outline" size="sm" onClick={() => openCreate()}>
-                <Plus size={14} aria-hidden /> Criar o primeiro lembrete
-              </Button>
+            <CardContent className="py-6" data-contract="vazio">
+              <Stack gap={3} align="start">
+                <p className="text-sm text-muted-foreground">
+                  Nenhum lembrete cadastrado. Use <strong>Adicionar lembrete</strong> — ele aparece no dia
+                  marcado, e repete conforme a recorrência escolhida.
+                </p>
+                <Button variant="outline" size="sm" onClick={() => openCreate()}>
+                  <Plus size={14} aria-hidden /> Criar o primeiro lembrete
+                </Button>
+              </Stack>
             </CardContent>
           </Card>
         ) : (
@@ -408,7 +410,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
                   </div>
                 </Inline>
                 {agenda.length === 0 ? (
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <Inline gap={2} wrap className="text-sm text-muted-foreground">
                     {termo ? (
                       <>
                         Nenhum lembrete com "{busca.trim()}" em {MESES[mes]}.
@@ -417,24 +419,25 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
                     ) : (
                       <>Nenhum lembrete em {MESES[mes]}. Use as setas do mês para ver outros meses.</>
                     )}
-                  </div>
+                  </Inline>
                 ) : (
                   <ul className="divide-y divide-border" aria-label={`Lembretes de ${MESES[mes]} de ${ano}`}>
                     {agenda.map(({ dia, itens }) => (
-                      <li key={dia} className="flex gap-3 py-2">
+                      <Inline key={dia} asChild gap={3} align="start">
+                      <li className="py-2">
                         <span
                           className={`w-16 shrink-0 text-xs tabular-nums ${ehHoje(dia) ? 'font-semibold text-primary' : 'text-muted-foreground'}`}
                         >
                           {String(dia).padStart(2, '0')} · {DIAS_SEMANA[new Date(ano, mes, dia).getDay()]}
                           {ehHoje(dia) && <span className="block">hoje</span>}
                         </span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <Stack gap={1} className="min-w-0 flex-1">
                           {itens.map((r) => (
+                            <Inline key={`${r.id}-${dia}`} asChild gap={2}>
                             <button
-                              key={`${r.id}-${dia}`}
                               type="button"
                               onClick={() => setDetalhe(r)}
-                              className="flex min-h-8 min-w-0 items-center gap-2 rounded px-2 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="min-h-8 min-w-0 rounded px-2 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{r.time ?? '—'}</span>
                               <span className="truncate">{r.name}</span>
@@ -444,9 +447,11 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
                                 </Badge>
                               )}
                             </button>
+                            </Inline>
                           ))}
-                        </span>
+                        </Stack>
                       </li>
+                      </Inline>
                     ))}
                   </ul>
                 )}

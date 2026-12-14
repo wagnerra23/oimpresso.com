@@ -24,6 +24,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { PageHeader } from '@/Components/PageHeader';
+import { Inline, Stack } from '@/Components/layout';
 import {
   Sheet,
   SheetContent,
@@ -183,7 +184,8 @@ export default function KnowledgeShow({ item, book, sectionId, articleId }: Prop
       <div className="mx-auto max-w-7xl p-6 space-y-4">
         {/* Caminho no livro (padrão Notion): onde este nó mora, clicável. */}
         {item.kb_type !== 'knowledge_base' && (
-          <nav aria-label="Caminho no livro" className="flex min-w-0 items-center gap-1 px-6 text-xs text-muted-foreground">
+          <Inline asChild gap={1} className="min-w-0 px-6 text-xs text-muted-foreground">
+          <nav aria-label="Caminho no livro">
             <Link href={urlDo(book.id)} className="truncate hover:underline">{book.title}</Link>
             {secao && item.kb_type === 'article' && (
               <>
@@ -194,6 +196,7 @@ export default function KnowledgeShow({ item, book, sectionId, articleId }: Prop
             <ChevronRight size={12} aria-hidden />
             <span aria-current="page" className="truncate text-foreground">{item.title}</span>
           </nav>
+          </Inline>
         )}
         <PageHeader
           leading={typeIcon(item.kb_type)}
@@ -202,13 +205,15 @@ export default function KnowledgeShow({ item, book, sectionId, articleId }: Prop
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <Badge variant="secondary">{typeLabel(item.kb_type)}</Badge>
               {item.kb_type === 'knowledge_base' && item.share_with && (
-                <span className="flex items-center gap-1 text-xs">
+                <Inline asChild gap={1} className="text-xs">
+                <span>
                   <UsersIcon size={12} aria-hidden />
                   Compartilhado: <strong>{item.share_with === 'public' ? 'Público' : 'Apenas selecionados'}</strong>
                   {item.share_with === 'only_with' && item.shared_users.length > 0 && (
                     <span>({item.shared_users.join(', ')})</span>
                   )}
                 </span>
+                </Inline>
               )}
             </span>
           }
@@ -276,7 +281,7 @@ export default function KnowledgeShow({ item, book, sectionId, articleId }: Prop
                     dangerouslySetInnerHTML={{ __html: item.content }}
                   />
                 ) : (
-                  <div className="flex flex-col items-start gap-3 py-2">
+                  <Stack gap={3} align="start" className="py-2">
                     <p className="text-sm text-muted-foreground">
                       {item.kb_type === 'article'
                         ? 'Este artigo ainda está em branco.'
@@ -287,7 +292,7 @@ export default function KnowledgeShow({ item, book, sectionId, articleId }: Prop
                         <Edit size={14} aria-hidden /> Escrever o conteúdo
                       </Link>
                     </Button>
-                  </div>
+                  </Stack>
                 )}
               </CardContent>
             </Card>
