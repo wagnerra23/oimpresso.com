@@ -60,16 +60,18 @@ jobs:
           "$RUNNER_TEMP/ssh_exec.sh" "true" && echo "warm-up SSH OK" || echo "warm-up SSH frio"
 
       # Espera até 60 min: o deploy de a73d5e51 levou 38 min e a 1ª rodada (15 min) desistiu antes.
+      # Espera ESTE commit, não o arquivo: em a13aa794 o arquivo já existia (versão anterior,
+      # sem --detalhe), a espera passou na hora e o comando falhou. Mesmo oráculo do deploy.yml.
       - name: Espera o deploy deste commit chegar ao servidor
         run: |
           set -euo pipefail
           for i in $(seq 1 120); do
-            if "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && test -f app/Console/Commands/SellsDatasTrocadasCommand.php"; then
-              echo "comando presente no servidor"; exit 0
+            if "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && git merge-base --is-ancestor $GITHUB_SHA HEAD"; then
+              echo "commit $GITHUB_SHA presente no servidor"; exit 0
             fi
             echo "ainda não chegou ($i/120)"; sleep 30
           done
-          echo "::error::o comando não chegou ao servidor em 60 min — deploy não rodou"; exit 2
+          echo "::error::o commit não chegou ao servidor em 60 min — deploy não rodou"; exit 2
 
       - name: Conta (só leitura)
         run: |

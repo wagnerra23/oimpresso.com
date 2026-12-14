@@ -47,6 +47,29 @@ const topoRecolhido = () =>
     (a) => [a.getAttribute('data-tip'), a.getAttribute('href')]
   );
 
+describe('UC-SB-23 · a Jana mostra quantas decisões esperam', () => {
+  const abrir = (counts: object, mode?: 'rail') => {
+    shell.atual = { shortcuts: { ia: true, atendimento: false }, sidebar_counts: { atendimento: 0, tarefas: 0, chat: 5, ...counts } };
+    render(<SidebarMenu items={[VISAO, JANA]} mode={mode} />);
+  };
+
+  it('UC-SB-23: número no menu aberto, bolinha no recolhido; avisos internos não entram na conta', () => {
+    abrir({ jana: 3 });
+    expect(document.querySelector('.sb-shortcuts .badge')?.textContent).toBe('3');
+    cleanup();
+    abrir({ jana: 3 }, 'rail');
+    expect(document.querySelectorAll('.sb-rail-dot-badge')).toHaveLength(1);
+  });
+
+  it('UC-SB-23: sem decisão esperando, ou sem ser dono, não há número', () => {
+    abrir({ jana: 0 });
+    expect(document.querySelector('.sb-shortcuts .badge')).toBeNull();
+    cleanup();
+    abrir({});
+    expect(document.querySelector('.sb-shortcuts .badge')).toBeNull();
+  });
+});
+
 describe('UC-SB-22 · atalho da Jana no topo do menu', () => {
   it('UC-SB-22: com a Jana, "Decisões do dia" não vira segundo atalho', () => {
     shell.atual = { shortcuts: { ia: true, tarefas: true, atendimento: false } };

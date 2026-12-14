@@ -67,7 +67,7 @@ test('persiste narrativa com severity info quando snapshot health.ok=true (fixtu
     expect($narrative)->toBeInstanceOf(HealthNarrative::class);
     expect($narrative->severity)->toBe('info');
     expect($narrative->narrative)->toContain('checks SQL passaram');
-    expect($narrative->model)->toBe('gpt-4o-mini');
+    expect($narrative->model)->toBe('gpt-6-luna');
     expect($narrative->snapshot_hash)->toHaveLength(64);
 });
 

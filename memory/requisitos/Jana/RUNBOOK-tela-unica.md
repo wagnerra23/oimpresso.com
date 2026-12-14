@@ -148,6 +148,10 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 7. **Pedir de outro jeito.** Orçamento pela conversa; foto de nota; gráfico; voz.
 8. **Troca.** Empresa 1 por 7 dias; depois `/ia` abre a tela única e as abas antigas redirecionam.
 
+**Estado em 2026-12-14.** Etapa 1 no main (#12390, #12391). Etapa 2 construída: peças (#12396), tela em
+`/ia/unica` com a chave `useV2JanaTelaUnica` desligada (#12397) e contador no menu. Falta nela: ligar a chave na
+empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais.
+
 ### Módulos ajustados
 
 Ligações lidas no código em `dc4cf5dd5f` (2026-12-14), sem rodar. O motor já lê os sinais de todos estes
