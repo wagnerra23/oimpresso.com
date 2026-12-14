@@ -8,8 +8,9 @@
 // Âncora de design: alvo crm--logins--index (A2) · prototipo-ui/cowork/Wagner/crm-blade-telas.jsx → Logins()
 // Contrato: governance/design/contracts/crm-logins.contract.json
 //
-// Esta onda é LEITURA, atrás da flag useV2CrmLogins. Adicionar, editar e excluir login seguem nos
-// modais da Blade, aberta por `?classico=1`. A senha nunca chega às props — nem para leitura.
+// Atrás da flag useV2CrmLogins. Editar login abre uma gaveta (onda F-backend, UC-CRMLOG-07) que lê e
+// grava por JSON; adicionar e excluir seguem nos modais da Blade, aberta por `?classico=1`. A senha
+// nunca chega às props nem à gaveta.
 //
 // Onda F de usabilidade (2026-12-14): molde de Leads (CrmFiltros recolhível com contador de filtros
 // ligados, CrmCartao "x de y", busca de 190px na barra, Confortável/Compacto), "Editar login" com o nome
@@ -18,7 +19,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
@@ -31,6 +32,7 @@ import { CRM_BOTAO, CrmBusca, CrmCartao, CrmDensidade, CrmFiltros, CrmLimparFilt
 import { contarFiltros } from '../_components/filtros';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import { useCockpit } from '@/Hooks/useCockpit';
+import CrmLoginGaveta from './_components/CrmLoginGaveta';
 
 const ROTA = '/crm/all-contacts-login';
 const CLASSICO = `${ROTA}?classico=1`;
@@ -57,11 +59,11 @@ const texto = (header: string, acc: (r: Login) => ReactNode, width = 160, mono =
   id: header, header, cell: ({ row }) => acc(row.original) || '—', meta: { width, mono },
 });
 
-const COLUNAS: ColumnDef<Login>[] = [
-  // Editar abre a tela clássica (a edição do login ainda mora nos modais da Blade — o título diz isso).
+const colunas = (editar: (r: Login) => void): ColumnDef<Login>[] => [
+  // Editar abre a gaveta na própria lista (UC-CRMLOG-07).
   texto('Ação', (r) => (
-    <Button asChild variant="outline" size="sm" className={CRM_BOTAO}>
-      <a href={CLASSICO} title={`Editar o login de ${r.nome} na tela clássica`} aria-label={`Editar login de ${r.nome}`}>Editar login</a>
+    <Button variant="outline" size="sm" className={CRM_BOTAO} aria-label={`Editar login de ${r.nome}`} onClick={() => editar(r)}>
+      Editar login
     </Button>
   ), 110),
   texto('Contato', (r) => r.contato, 220),
@@ -75,6 +77,9 @@ const COLUNAS: ColumnDef<Login>[] = [
 export default function LoginsIndex({ filtros, opcoes, logins }: Props) {
   const cockpit = useCockpit();
   const [compacta, setCompacta] = useState(false);
+  const [editando, setEditando] = useState<Login | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const COLUNAS = useMemo(() => colunas((r) => { setAviso(null); setEditando(r); }), []);
   return (
     <div className="flex flex-col">
       <CrmCabecalho aba="Login de contatos" />
@@ -115,6 +120,7 @@ export default function LoginsIndex({ filtros, opcoes, logins }: Props) {
               </div>
             </div>
 
+            {aviso ? <p role="status" className="text-xs text-success">{aviso}</p> : null}
             <DeferredComErro data="logins" titulo="Não foi possível carregar os logins." fallback={<Skeleton className="h-64 w-full" />}>
               {logins ? (
                 <>
@@ -141,6 +147,19 @@ export default function LoginsIndex({ filtros, opcoes, logins }: Props) {
           </div>
         </CrmCartao>
       </div>
+
+      {editando ? (
+        <CrmLoginGaveta
+          id={editando.id}
+          nome={editando.nome}
+          onFechar={() => setEditando(null)}
+          onSalvo={(msg) => {
+            setEditando(null);
+            setAviso(msg);
+            router.reload({ only: ['logins'] });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

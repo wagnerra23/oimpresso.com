@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: a lista de propostas mostra e-mails comerciais enviados a contatos (assunto, corpo, cc, bcc, anexos). Errar o escopo vaza proposta de outro negócio ou de colega; errar o desvio Inertia × DataTables entrega JSON cru no lugar da tela.
 owner: wagner
 last_run: "2026-12-14"
-last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): molde de Leads (cartão com contador, busca na barra, Confortável/Compacto), gaveta CrmGaveta com \"Cópia\"/\"Cópia oculta\", vazio que diz o próximo passo, carga adiada com \"Tentar de novo\". Nenhuma prop mudou. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
+last_run_nota: "2026-12-14 onda F-backend: reenviar a proposta da gaveta (UC-CRMPRO-09). 2026-12-14 onda F de usabilidade (só apresentação): molde de Leads (cartão com contador, busca na barra, Confortável/Compacto), gaveta CrmGaveta com \"Cópia\"/\"Cópia oculta\", vazio que diz o próximo passo, carga adiada com \"Tentar de novo\". Nenhuma prop mudou. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
 last_run_ci: "_pendente_ — o trio nasce na thread Crm/14 (F3). O veredito por UC entra quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -100,3 +100,15 @@ Status: 🧪
 **Então** o vazio diz "Use Mandar para enviar a primeira a partir do modelo."
 
 Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.
+
+---
+
+## UC-CRMPRO-09 · Reenviar a proposta pela gaveta · `must` `[T0]`
+
+**Dado** uma proposta minha (ou, sendo Admin#, de qualquer colega) no meu negócio
+**Quando** abro a gaveta e clico em "Reenviar proposta"
+**Então** a tela chama `POST /crm/proposals/{id}/reenviar`, que notifica de novo o contato da proposta pelo mesmo canal
+do envio original (`SendProposalNotification`) e a gaveta avisa "Proposta reenviada para …" · sem `crm.access_proposal`,
+403 (e o botão não aparece) · proposta de outro negócio, ou do colega para quem não é Admin#, devolve 404 e ninguém é notificado.
+
+Status: 🧪 — onda F-backend 2026-12-14; `CrmPropostasContratoTest` com `Notification::fake()` (nada sai a contato real).
