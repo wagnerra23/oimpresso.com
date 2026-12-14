@@ -5,7 +5,7 @@ irmaos: Comparecimento.charter.md (lei) · Comparecimento.tsx (tela)
 tecnica: Caso de uso = narrativa da recepção + critério de aceite verificável (Dado/Quando/Então)
 por_que: a recepção precisa da declaração de comparecimento todo dia, mas não pode ver dado de saúde (LGPD art. 11). Se a tela vazar a queixa ou deixar emitir documento clínico, a permissão própria perde o sentido.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-13"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest rodar FisioRecepcaoComparecimentoTest."
 related_us: [US-FISIO-085]
 ---

@@ -9,35 +9,15 @@ screen: Fisio/Fiscal/Index
 path: Modules/Fisio/Resources/js/Pages/Fisio/Fiscal/Index.tsx
 archetype: lista
 persona: nao-resolvida   # público do charter: profissional que atende (NFS-e da clínica ou recibo do Receita Saúde)
-nota: 75
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 75   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
 peso_real: 1.0
-source: gerente-usabilidade-onda1-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Abas CNPJ/CPF, fila de recibos com estado claro e lote do dia no layout oficial. Usa window.prompt para o número do recibo, marca retificar sem confirmar, só mostra o dia de hoje e sempre abre na aba CNPJ."
-dimensoes: { density: 78, discoverability: 70, speed_to_task: 72, error_recovery: 62, cognitive_load: 78, aesthetic_usability: 76, affordance: 70, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 72, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 78, microcopy: 84, internal_consistency: 74, preflight_conformance: 70 }
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Número do recibo num diálogo do DS (useConfirmarAcao) no lugar do window.prompt; \"Precisa retificar\" confirma dizendo o que muda; navegação de dia (anterior/próximo/voltar para hoje) sobre o ?dia= que o controller já aceitava; aba lembra a última escolha no aparelho; erro do lote em FieldError ligado aos campos. Falta máscara de CPF (mudaria o valor enviado ao servidor: fica para backend). Nota 75→79 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 78, discoverability: 80, speed_to_task: 78, error_recovery: 76, cognitive_load: 78, aesthetic_usability: 76, affordance: 76, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 78, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 78, microcopy: 84, internal_consistency: 80, preflight_conformance: 80 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "anti-padrão F3 (prompt nativo)"
-    fix: "marcar() usa window.prompt para o número do recibo. Trocar por Dialog do DS com Input, rótulo e erro."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Error-recovery"
-    best_of_class: "Conta Azul (confirmação de estado fiscal)"
-    fix: "\"Precisa retificar\" grava com um clique. Confirmar no AlertDialog dizendo o que muda."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Discoverability"
-    best_of_class: "Bling (filtro por data)"
-    fix: "Tela presa ao dia de hoje. Seletor de dia (anterior/próximo/hoje) para fechar recibos esquecidos."
-    esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Speed-to-task"
-    best_of_class: "Linear (lembrar contexto)"
-    fix: "Aba começa sempre em Clínica (CNPJ). Abrir na forma de atendimento escolhida no onboarding (pf → Autônomo)."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
   - dim: "A11y"
     best_of_class: "GOV.UK (mensagem de erro)"
     fix: "Erro do lote sem role=alert e CPF sem máscara. role=alert e máscara de CPF no formato padrão."

@@ -19,6 +19,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Switch } from '@/Components/ui/switch';
+import { FieldError } from '@/Components/ui/field-state';
 
 interface Tipo { id: number; nome: string; duracao: number; online: boolean }
 interface Regras {
@@ -54,7 +55,15 @@ export default function ConfigAgendamento({ pode_editar, regras, tipos }: Props)
     f.setData('open_slots', { ...f.data.open_slots, [dia]: aberto(dia, h) ? atual.filter((x) => x !== h) : [...atual, h] });
   };
   const tipoOn = (id: number) => f.data.tipos_online.includes(id);
-  const enviar = (e: FormEvent) => { e.preventDefault(); f.put('/fisio/configuracoes/agendamento', { preserveScroll: true }); };
+  const [salvo, setSalvo] = useState(false);
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    setSalvo(false);
+    f.put('/fisio/configuracoes/agendamento', { preserveScroll: true, onSuccess: () => { f.setDefaults(); setSalvo(true); } });
+  };
+  // Todos os erros da grade (qualquer dia ou horário), não só o primeiro.
+  const errosGrade = [...new Set(Object.entries(f.errors as Record<string, string | undefined>)
+    .filter(([k, v]) => k.startsWith('open_slots') && v).map(([, v]) => v as string))];
   const ro = !pode_editar;
 
   return (
@@ -64,6 +73,7 @@ export default function ConfigAgendamento({ pode_editar, regras, tipos }: Props)
           <div className="flex items-center gap-2">
             <Switch id="cfg-ligado" checked={f.data.online_enabled} disabled={ro} onCheckedChange={(v) => f.setData('online_enabled', v)} />
             <Label htmlFor="cfg-ligado">{f.data.online_enabled ? 'Ligado' : 'Desligado'}</Label>
+            {f.data.online_enabled !== regras.online_enabled && <span className="text-xs text-muted-foreground">vale depois de Salvar</span>}
           </div>
         } />
       <FisioConfigAbas ativa="agendamento" />
@@ -103,8 +113,8 @@ export default function ConfigAgendamento({ pode_editar, regras, tipos }: Props)
                     {DIAS.map(([dia, n]) => (
                       <td key={dia}>
                         <button type="button" disabled={ro} aria-pressed={aberto(dia, h)} aria-label={`${n} ${h}`} onClick={() => alternar(dia, h)}
-                          className="h-7 w-14 rounded-md bg-muted text-xs text-primary aria-pressed:bg-primary/15 aria-pressed:font-medium">
-                          {aberto(dia, h) ? 'app' : ''}
+                          className="h-11 w-14 rounded-md bg-muted text-xs text-primary aria-pressed:bg-primary/15 aria-pressed:font-medium sm:h-7">
+                          {aberto(dia, h) ? 'app' : <span aria-hidden="true" className="text-muted-foreground">—</span>}
                         </button>
                       </td>
                     ))}
@@ -120,7 +130,8 @@ export default function ConfigAgendamento({ pode_editar, regras, tipos }: Props)
               <Button type="button" variant="outline" disabled={!novaHora} onClick={() => { setExtras([...extras, novaHora]); setNovaHora(''); }}>Acrescentar</Button>
             </div>
           )}
-          {f.errors['open_slots.1.0'] && <p className="text-sm text-destructive" role="alert">{f.errors['open_slots.1.0']}</p>}
+          <FieldError>{errosGrade.length ? errosGrade.join(' ') : undefined}</FieldError>
+          <p className="text-xs text-muted-foreground">“app” = o paciente pode marcar esse horário; “—” = só pela recepção.</p>
         </Secao>
 
         <Secao titulo="Regras" nota="Lembrete, confirmação e aviso de vaga saem pelo canal escolhido em Configurações · WhatsApp.">
@@ -136,7 +147,13 @@ export default function ConfigAgendamento({ pode_editar, regras, tipos }: Props)
         </Secao>
 
         <p className="text-xs text-muted-foreground">Não existe opção de promoção, venda extra no checkout ou nota pública: o app é da clínica, não vitrine.</p>
-        {pode_editar && <div><Button type="submit" disabled={f.processing}>Salvar</Button></div>}
+        {pode_editar && (
+          <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 py-3">
+            <Button type="submit" disabled={f.processing}>{f.processing ? 'Salvando…' : 'Salvar'}</Button>
+            {f.isDirty ? <span className="text-sm text-muted-foreground">Você tem alterações não salvas.</span>
+              : salvo && <span role="status" className="text-sm text-success">Regras salvas.</span>}
+          </div>
+        )}
       </form>
     </>
   );
@@ -155,8 +172,9 @@ function Numero({ id, rotulo, v, set, ro, erro }: { id: string; rotulo: string; 
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{rotulo}</Label>
-      <Input id={id} type="number" min={0} className="w-28 font-mono" value={v} disabled={ro} onChange={(e) => set(Number(e.target.value))} />
-      {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
+      <Input id={id} type="number" min={0} className="w-28 font-mono" value={v} disabled={ro} onChange={(e) => set(Number(e.target.value))}
+        aria-invalid={erro ? true : undefined} aria-describedby={erro ? `${id}-erro` : undefined} />
+      <FieldError id={`${id}-erro`}>{erro}</FieldError>
     </div>
   );
 }
