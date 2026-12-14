@@ -2,17 +2,18 @@
 title: "RUNBOOK — Backup diário e teste de restauração (banco + chave de cifra)"
 owner: W
 status: rascunho
-# last_validated = data da revisão do texto (o schema exige data). NUNCA validado ponta a ponta:
-# a tabela de testes do §3 está pendente até o 1º teste de restauração depois do merge do C1.
-last_validated: "2026-12-03"
+# last_validated = data da revisão do texto (o schema exige data). Banco restaurado e conferido em
+# 2026-12-14 (§3); falta provar que a APP_KEY guardada abre o texto cifrado e subir o app na cópia.
+last_validated: "2026-12-14"
 validado_ponta_a_ponta: false
 related_adrs: [0476-vivafibro-cobranca-teste-gratis-e-somente-leitura, 0473-campos-clinicos-cifrados-em-repouso]
 ---
 
 # RUNBOOK — Backup diário e teste de restauração
 
-> **Nunca validado ponta a ponta.** O procedimento está documentado; o 1º teste de restauração
-> (tabela do §3) ainda não rodou. Até lá, não afirme "restauração testada".
+> **Validado só em parte.** O banco e os anexos do zip de produção foram restaurados e conferidos em
+> 2026-12-14 (tabela do §3). Falta o passo 4 (a APP_KEY guardada abre o texto cifrado) e subir o
+> sistema inteiro em cima da cópia. Até lá, não afirme "restauração completa testada".
 
 > Nasce no PR C1 (comercialização VivaFibro): a associação só confia o dado de saúde à plataforma se
 > o backup for diário **e** a restauração for testada. Fatos medidos do backup estão em
@@ -91,13 +92,23 @@ batem? · chave abriu? · quem rodou.
 
 | Data | Zip | Restauração | Contagens | Chave abre | Quem |
 |---|---|---|---|---|---|
-| _pendente — 1º teste depois do merge do C1_ | | | | | |
+| 2026-12-14 | 1,1 GB (dump de 1,9 GB) | 250 s, sem erro | 702 tabelas e 169 gatilhos, iguais à produção; 683 tabelas com a mesma contagem e 19 com a diferença das 1h30 seguintes; anexos conferem | **não testado** (falta a APP_KEY do Vaultwarden) | [W+C] |
+
+Achado do teste de 2026-12-14: o dump vinha sem as 2 procedures do resumo diário da Jana
+(`get_current_brief`, `refresh_brief_inputs_cache`). Corrigido com `--routines` em
+`config/database.php`; zip anterior a essa correção restaura sem elas, e o SQL está nas migrations
+`2026_05_06_170045`, `2026_05_06_172445` e `2026_05_07_120000`.
+
+**Variante usada nesse teste (mais isolada que o staging):** contêiner `mariadb:11` próprio, com
+`--network none --rm` e o banco em memória (`--tmpfs /var/lib/mysql:size=16g`), lendo o dump direto do
+zip com o `zipfile` do Python. Nada vai para o disco e some ao parar o contêiner. O CT 100 não tem `unzip`.
 
 ## 4. Gaps conhecidos (não resolvidos por este RUNBOOK)
 
-- Cópia única no mesmo disco da Hostinger (SPOF-1 da auditoria): resolvida pelo §5 **quando a instalação
-  estiver feita**. Confira pelo `.status.json`, não por esta linha.
-- O drill de 2026-07 restaurou o clone anonimizado, não o zip de produção (DR-05).
+- Cópia única no mesmo disco da Hostinger (SPOF-1 da auditoria): resolvida pelo §5, instalado em
+  2026-12-14. Confira pelo `.status.json`, não por esta linha.
+- O drill de 2026-07 restaurou o clone anonimizado; o de 2026-12-14 (§3) usou o zip de produção. Falta
+  subir o sistema em cima da cópia e medir o tempo total (DR-05).
 - O Vaultwarden (onde mora a APP_KEY) ainda não tem backup próprio: [AUDITORIA-OPS-DR-2026-07](AUDITORIA-OPS-DR-2026-07.md) DR-04, P0 aberto.
 - Zips diários faltando: medido em [RUNBOOK-deploy-producao](RUNBOOK-deploy-producao.md) §7-D (5 dos últimos 10 dias sem zip).
 - `backup:run` sai com erro toda noite por causa do e-mail de aviso (SMTP 535), com o zip pronto: [RUNBOOK-data-readiness-uniafibro](RUNBOOK-data-readiness-uniafibro.md) — o backup se confere pelo arquivo, não pelo exit.
@@ -137,4 +148,4 @@ install -m 644 infra/cron/backup-externo /etc/cron.d/backup-externo
   no `.env` de produção resolve nos dois lugares; com ele ligado, `conferir_zip` precisa da senha.
 - Se o CT 100 parar, a cópia para e o alerta também, porque quem avisa é ele.
 - Sem a `APP_KEY` guardada fora da Hostinger (§2), o texto clínico cifrado não abre.
-- Restauração a partir da cópia segue sem teste (§3).
+- Restauração a partir da cópia: banco e anexos testados em 2026-12-14; o que falta está no §3.
