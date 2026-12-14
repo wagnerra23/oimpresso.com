@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-13"
 ---
 
 # Casos de uso — /financeiro/assinatura/atualizar
@@ -50,4 +50,4 @@ Sem a permissão, 403 e nada muda. Com ela, grava valor e forma. Assinatura de o
 
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
-- 2026-12-12 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: rótulos legíveis de ciclo/forma, data pt-BR, erro por campo, foco no formulário ao selecionar e confirmação no AlertDialog antes do PATCH. O payload do PATCH não mudou; UC-ASS-02 sai do backlog com prova em `tests/js/financeiro-usabilidade-onda2.test.tsx`.
+- 2026-12-13 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: rótulos legíveis de ciclo/forma, data pt-BR, erro por campo, foco no formulário ao selecionar e confirmação no AlertDialog antes do PATCH. O payload do PATCH não mudou; UC-ASS-02 sai do backlog com prova em `tests/js/financeiro-usabilidade-onda2.test.tsx`.
