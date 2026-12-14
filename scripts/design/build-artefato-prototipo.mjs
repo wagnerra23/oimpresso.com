@@ -12,6 +12,7 @@
 //   - <script src="x.js">                     → js/x.js copiado
 //   - <link rel=stylesheet href="x.css">      → css/x.css copiado
 //   - <link rel=preload as=image href="x">    → copiado na raiz
+//   - <link rel=prefetch href="x.html">       → copiado na raiz (tela que o shell busca e monta)
 //   - <script type="text/oi-lazy" data-src>   → js/lazy-bundle.js, um segmento por arquivo, na ordem
 //                                                do HTML, cada um no próprio escopo (como o carregador)
 //   - Babel standalone sai; a base do DS vira ds/ e leva os arquivos do Design System do git.
@@ -173,6 +174,11 @@ for (const linha of linhas) {
     return `${a}css/${basename(f)}"`;
   });
   l = l.replace(/<link rel="preload" as="image" href="(?!https?:)([^"]+)"/g, (t, f) => {
+    const src = ler(f);
+    if (src) gerados.set(basename(f), src);
+    return t.replace(f, basename(f));
+  });
+  l = l.replace(/<link rel="prefetch" href="(?!https?:)([^"]+\.html)"/g, (t, f) => {
     const src = ler(f);
     if (src) gerados.set(basename(f), src);
     return t.replace(f, basename(f));
