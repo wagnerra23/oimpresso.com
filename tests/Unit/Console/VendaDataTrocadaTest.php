@@ -34,3 +34,11 @@ it('UC-SDT-01 · dia igual ao mês (12/12) não tem como trocar e não aparece',
 it('UC-SDT-01 · data retroativa qualquer, sem a assinatura, não aparece', function () {
     expect(Contagem::foiTrocada('2026-11-30 10:00:00', '2026-12-14 10:01:00'))->toBeFalse();
 });
+
+it('UC-SDT-01 · detalhe: minutos entre a hora gravada e a hora de criação', function () {
+    // tela aberta 15:30, salva 15:31 → 1 min; created_at 3 h à frente (fuso) → 181; virada da meia-noite → 2
+    expect(Contagem::minutosEntreHoras('2027-02-12 15:30:00', '2026-12-14 15:31:07'))->toBe(1)
+        ->and(Contagem::minutosEntreHoras('2027-02-12 15:30:00', '2026-12-14 18:31:00'))->toBe(181)
+        ->and(Contagem::minutosEntreHoras('2027-02-12 23:59:00', '2026-12-15 00:01:00'))->toBe(2)
+        ->and(Contagem::minutosEntreHoras('2026-03-11 00:00:00', '2026-11-03 14:20:00'))->toBe(-580);
+});
