@@ -35,14 +35,16 @@ O banco tem uma trava que não deixa o mesmo produto aparecer duas vezes na mesm
 
 A tela de Venda V3 monta as duas linhas.
 
-**Resultado do teste:** aguardando a checagem do PR.
+**O teste** tenta gravar essa venda e espera que ela seja **recusada inteira**, com a mensagem genérica de
+erro. Se a checagem `Pest (Sells · MySQL)` passar, é isso que acontece hoje. O resultado medido fica na
+descrição do PR.
 
 ### O que isso causa
 
 - **Na migração:** no backup do piloto, 215 de 2.357 vendas desde 2026-09-01 têm produto repetido. O
-  importador pula a linha repetida e segue. Ficariam de fora **20.112 de 125.966 itens**. Ele conta quantos
-  pulou, mas não trata como erro.
-- **No dia a dia:** o mesmo vale para a venda nova, conforme o teste acima.
+  importador pula a linha repetida e segue. Ficariam de fora **20.112 de 125.966 itens**, sem erro. O número
+  de pulados só aparece no arquivo de auditoria, não no relatório final.
+- **No dia a dia:** confirmada a recusa, quem vende na tela nova também não consegue gravar, nem como orçamento.
 
 ### Por que a trava existe
 
