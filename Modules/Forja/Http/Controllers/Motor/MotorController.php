@@ -22,6 +22,7 @@ use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
 use Modules\Forja\Services\Motor\Acoes\AcaoDeCobranca;
+use Modules\Forja\Services\Motor\Acoes\AprovarPagamentoAcao;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
@@ -1120,6 +1121,11 @@ class MotorController extends Controller
             return $estado['ligado']
                 ? 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.'
                 : 'Aprovada. '.$estado['motivo'].' Nada sai até ligar.';
+        }
+        if ($acao instanceof AprovarPagamentoAcao) {
+            return AprovarPagamentoAcao::ligadaNaEmpresa($businessId)
+                ? 'Aprovada. O título é aprovado no Financeiro na próxima rodada. Nada é pago nem sai do banco.'
+                : 'Aprovada. '.AprovarPagamentoAcao::DESLIGADA;
         }
         if (! $acao->chegaAoCliente()) {
             return 'Aprovada. O rascunho é criado na próxima rodada.';
