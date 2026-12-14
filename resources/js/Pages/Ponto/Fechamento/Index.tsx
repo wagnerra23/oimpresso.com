@@ -4,7 +4,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
-import ErroAoCarregar from '@/Pages/Ponto/_shared/ErroAoCarregar';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
 import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 import { Deferred, Link, router } from '@inertiajs/react';
 import { useState, type MouseEvent, type ReactNode } from 'react';
@@ -177,7 +177,7 @@ export default function FechamentoIndex({ competencia, fechada, pode_fechar, blo
           <Deferred
             data="bloqueios"
             fallback={falhou
-              ? <ErroAoCarregar titulo="Não foi possível fazer a pré-checagem" tentarDeNovo={tentarDeNovo} />
+              ? <PontoErroCarga titulo="Não foi possível fazer a pré-checagem" tentarDeNovo={tentarDeNovo} />
               : <Skeleton className="h-24 w-full" />}
           >
             <table className="w-full text-sm">

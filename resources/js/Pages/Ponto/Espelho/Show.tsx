@@ -27,7 +27,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Input } from '@/Components/ui/input';
 import { cn, formatMinutes } from '@/Lib/utils';
 import MonthHeatmap from '../_components/MonthHeatmap';
-import ErroAoCarregar from '@/Pages/Ponto/_shared/ErroAoCarregar';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
 import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 
 interface Colaborador {
@@ -228,7 +228,7 @@ export default function EspelhoShow({ colaborador, mes, totais, linhas, ciencia 
         <Deferred
           data={['totais', 'linhas']}
           fallback={falhou ? (
-            <ErroAoCarregar titulo="Não foi possível carregar o espelho do mês" tentarDeNovo={tentarDeNovo} />
+            <PontoErroCarga titulo="Não foi possível carregar o espelho do mês" tentarDeNovo={tentarDeNovo} />
           ) : (
             <div className="space-y-4">
               <Grid cols={6} gap={3}>

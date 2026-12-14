@@ -19,7 +19,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { cn, formatMinutes } from '@/Lib/utils';
 
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
-import ErroAoCarregar from '@/Pages/Ponto/_shared/ErroAoCarregar';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
 import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -90,7 +90,7 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
         <Deferred
           data={['saldos', 'totais']}
           fallback={falhou ? (
-            <ErroAoCarregar titulo="Não foi possível carregar o banco de horas" tentarDeNovo={tentarDeNovo} />
+            <PontoErroCarga titulo="Não foi possível carregar o banco de horas" tentarDeNovo={tentarDeNovo} />
           ) : (
             <div className="space-y-4">
               <Grid cols={4} gap={3}>

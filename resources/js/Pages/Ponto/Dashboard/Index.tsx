@@ -23,7 +23,7 @@ import StatusBadge from '@/Components/shared/StatusBadge';
 import PresenceStrip from '../_components/PresenceStrip';
 import ActivityFeed from '../_components/ActivityFeed';
 import AlertInbox from '../_components/AlertInbox';
-import ErroAoCarregar from '../_shared/ErroAoCarregar';
+import PontoErroCarga from '../_shared/PontoErroCarga';
 import { useFalhaDoDeferido } from '../_shared/falhaDoDeferido';
 
 interface Kpis {
@@ -228,7 +228,7 @@ export default function DashboardIndex({
         <Deferred
           data="kpis"
           fallback={falhou
-            ? <ErroAoCarregar titulo="Não foi possível carregar os números do dia" tentarDeNovo={tentarDeNovo} />
+            ? <PontoErroCarga titulo="Não foi possível carregar os números do dia" tentarDeNovo={tentarDeNovo} />
             : <KpiSkeleton />}
         >
           {/* Thread 13 (playbook Ponto): os 6 tiles viram `variant="filter"` — a forma do

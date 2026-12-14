@@ -188,8 +188,8 @@ module: Ponto
 - [AlertInbox.tsx](../../../resources/js/Pages/Ponto/_components/AlertInbox.tsx)
 - [MonthHeatmap.tsx](../../../resources/js/Pages/Ponto/_components/MonthHeatmap.tsx)
 - [PresenceStrip.tsx](../../../resources/js/Pages/Ponto/_components/PresenceStrip.tsx)
-- [ErroAoCarregar.tsx](../../../resources/js/Pages/Ponto/_shared/ErroAoCarregar.tsx)
 - [PontoAreaHeader.tsx](../../../resources/js/Pages/Ponto/_shared/PontoAreaHeader.tsx)
+- [PontoErroCarga.tsx](../../../resources/js/Pages/Ponto/_shared/PontoErroCarga.tsx)
 - [PontoSubNav.tsx](../../../resources/js/Pages/Ponto/_shared/PontoSubNav.tsx)
 
 ## Charters (lei da tela) — 26

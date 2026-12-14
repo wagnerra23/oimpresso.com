@@ -9,7 +9,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
-import ErroAoCarregar from '@/Pages/Ponto/_shared/ErroAoCarregar';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
 import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 import { Deferred, Link, router } from '@inertiajs/react';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -130,7 +130,7 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
           <Deferred
             data="colaboradores"
             fallback={falhou
-              ? <ErroAoCarregar titulo="Não foi possível carregar os colaboradores" tentarDeNovo={tentarDeNovo} />
+              ? <PontoErroCarga titulo="Não foi possível carregar os colaboradores" tentarDeNovo={tentarDeNovo} />
               : <Skeleton className="h-64 w-full" />}
           >
             <section aria-labelledby="espelho-colaboradores-titulo">

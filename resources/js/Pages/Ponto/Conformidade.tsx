@@ -13,7 +13,7 @@ import KpiGrid from '@/Components/shared/KpiGrid';
 import KpiCard from '@/Components/shared/KpiCard';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
 import { Inline } from '@/Components/layout';
-import ErroAoCarregar from '@/Pages/Ponto/_shared/ErroAoCarregar';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
 import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 
 interface Verificacao {
@@ -92,7 +92,7 @@ export default function Conformidade({ mes, painel }: Props) {
         </Inline>
       </Inline>
 
-      <Deferred data="painel" fallback={falhou ? <ErroAoCarregar titulo="Não foi possível carregar o painel de conformidade" tentarDeNovo={tentarDeNovo} /> : <Skeleton className="h-16 w-full" />}>
+      <Deferred data="painel" fallback={falhou ? <PontoErroCarga titulo="Não foi possível carregar o painel de conformidade" tentarDeNovo={tentarDeNovo} /> : <Skeleton className="h-16 w-full" />}>
         <div
           data-contract="nota"
           role="status"

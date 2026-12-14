@@ -10,7 +10,7 @@ interface Props {
   tentarDeNovo: () => void;
 }
 
-export default function ErroAoCarregar({ titulo = 'Não foi possível carregar esta parte da tela', detalhe, tentarDeNovo }: Props) {
+export default function PontoErroCarga({ titulo = 'Não foi possível carregar esta parte da tela', detalhe, tentarDeNovo }: Props) {
   return (
     <div role="alert" data-contract="ponto-erro-carga">
       <EmptyState
