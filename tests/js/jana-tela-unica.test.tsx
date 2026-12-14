@@ -1,4 +1,4 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
@@ -13,6 +13,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
   JanaAssistantUiChat: ({ aboveThread }: { aboveThread?: React.ReactNode }) => <div data-testid="chat-da-jana">{aboveThread}</div>,
 }));
 
+import { router } from '@inertiajs/react';
 import TelaUnica from '@/Pages/Jana/TelaUnica';
 
 const base = {
@@ -30,6 +31,7 @@ const dono = {
 let largura = 1200;
 beforeEach(() => {
   largura = 1200;
+  vi.clearAllMocks();
   window.localStorage.clear();
   window.innerWidth = 1440;
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -84,5 +86,45 @@ describe('tela única da Jana', () => {
     cleanup();
     montar({ ...dono, emPausa: true });
     expect(screen.getByText('Em pausa')).toBeTruthy();
+  });
+
+  describe('UC-JUNICA-10: ajustes dos módulos', () => {
+    const ajuste = (p: object) => ({ chave: 'x', tipo: 'liga', rotulo: 'Ajuste X', valor: false, ajuda: 'Muda o preço.', pedeConfirmacao: false, min: 0, max: 0, opcoes: {}, ...p });
+    const abrir = (...ajustes: object[]) => {
+      montar({ ehDono: false, modulos: [{ modulo: 'Manufacturing', nome: 'Fabricação', telaCompleta: '/manufacturing/settings', ajustes }] });
+      fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    };
+
+    it('o ajuste simples salva no toque, e só recarrega os módulos', () => {
+      abrir(ajuste({}));
+      fireEvent.click(screen.getByRole('switch', { name: 'Ajuste X' }));
+      expect(router.post).toHaveBeenCalledTimes(1);
+      expect(router.post).toHaveBeenCalledWith('/ia/modulos/Manufacturing/ajustes/x', { valor: true, confirmado: false }, expect.objectContaining({ only: ['modulos'], preserveState: true }));
+    });
+
+    it('o que mexe em preço não salva antes do sim, e cancelar não salva nada', () => {
+      abrir(ajuste({ pedeConfirmacao: true }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Ajuste X' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(router.post).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('switch', { name: 'Ajuste X' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sim, mudar' }));
+      expect(router.post).toHaveBeenCalledWith('/ia/modulos/Manufacturing/ajustes/x', { valor: true, confirmado: true }, expect.anything());
+    });
+
+    it('texto só salva quando mudou', () => {
+      abrir(ajuste({ tipo: 'texto', valor: 'OP', max: 50 }));
+      const salvar = screen.getByRole('button', { name: 'Salvar Ajuste X' }) as HTMLButtonElement;
+      expect(salvar.disabled).toBe(true);
+      fireEvent.change(screen.getByRole('textbox', { name: 'Ajuste X' }), { target: { value: 'PROD' } });
+      fireEvent.click(salvar);
+      expect(router.post).toHaveBeenCalledWith('/ia/modulos/Manufacturing/ajustes/x', { valor: 'PROD', confirmado: false }, expect.anything());
+    });
+
+    it('sem módulo para configurar, a seção não aparece', () => {
+      montar({ ehDono: false, modulos: [] });
+      fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+      expect(screen.queryByText('Módulos')).toBeNull();
+    });
   });
 });

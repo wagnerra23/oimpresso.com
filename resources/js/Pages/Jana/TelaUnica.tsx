@@ -21,6 +21,7 @@ import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import { JanaConversaHeader } from './_components/JanaConversaHeader';
 import type { Meta } from './_components/metaFormat';
+import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
@@ -39,6 +40,7 @@ type Props = Partial<PartesDoDono> & {
   sugestoesPendentes?: Sugestao[];
   metas?: Meta[];
   podeGerenciarMetas: boolean;
+  modulos?: ModuloNaJana[];
   ehDono: boolean;
 };
 
@@ -97,6 +99,7 @@ export default function TelaUnica(props: Props) {
       dono={props}
       metas={props.metas}
       podeGerenciarMetas={props.podeGerenciarMetas}
+      modulos={props.modulos}
       onFechar={() => abrir(null)}
     />
   );

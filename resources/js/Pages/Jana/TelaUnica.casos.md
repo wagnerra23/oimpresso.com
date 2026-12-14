@@ -63,3 +63,16 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** Abaixo de 680 px a frase do estado sai da barra (empurrava Ajustes para fora da tela) e não há
 divisa. "Em pausa" continua à vista.
+
+## UC-JUNICA-09 — [T0] Ajustes recebe só os módulos que a pessoa pode configurar
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** A lista chega depois da primeira pintura e traz só o módulo que a pessoa pode configurar na
+empresa da sessão. Sem permissão, ou com a sessão em outra empresa, o módulo não vai nem com o nome.
+
+## UC-JUNICA-10 — Mudar um ajuste de módulo sem sair da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Ajuste simples salva no toque e só os módulos recarregam. O que mexe em preço, estoque ou algo que
+sai da empresa mostra o aviso e só salva depois de "Sim, mudar"; cancelar não salva nada. Texto só salva
+quando mudou. Sem módulo para configurar, a seção não aparece.

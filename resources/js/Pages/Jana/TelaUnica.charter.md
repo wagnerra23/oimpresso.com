@@ -40,7 +40,8 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
 - O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
 - O dono vê o resumo da manhã no começo da conversa, quantas decisões esperam e o que a Jana está fazendo.
-- Tudo usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
+- Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
+- O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
 
 ## Non-Goals
 
@@ -52,6 +53,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 
 - Nunca mandar ao navegador de quem não é dono nenhuma parte de `TelaDoDono::PARTES`, nem vazia.
 - Nunca aprovar por aqui sem passar pela rota do motor, que confere o texto que o dono viu.
+- Nunca salvar sem o sim um ajuste que mexe em preço, estoque ou algo que sai da empresa.
 - Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
 
 ## UX Targets
