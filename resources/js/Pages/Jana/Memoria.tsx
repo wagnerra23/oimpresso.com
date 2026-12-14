@@ -9,7 +9,7 @@
 
 import React, { useMemo, useState } from 'react'
 import AppShellV2 from '@/Layouts/AppShellV2'
-import { router, useForm } from '@inertiajs/react'
+import { Link, router, useForm } from '@inertiajs/react'
 import { Button } from '@/Components/ui/button'
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert'
 import { Badge } from '@/Components/ui/badge'
@@ -51,6 +51,8 @@ interface Props {
   /** Onda 2 da paridade: empresa + `biz=` no header, como no Painel. */
   janaContext?: { businessId: number; businessName: string; userName?: string | null }
   userId: number
+  /** Memória única do dono (UC-MEM-14). `null` para quem não é o dono. */
+  memoriaDoDono?: { total: number; palpites: number; url: string } | null
 }
 
 // Pills soft do DS, não escala crua. As 5 categorias eram `bg-<cor>-100 text-<cor>-800`
@@ -286,7 +288,7 @@ function FatoCard({ memoria }: { memoria: MemoriaFato }) {
 
 const TODAS = '__todas__'
 
-function Memoria({ memorias, janaContext }: Props) {
+function Memoria({ memorias, janaContext, memoriaDoDono }: Props) {
   // Config da Jana — mesmo hook e mesmo drawer do Painel (onda 4 da paridade).
   const [configAberto, setConfigAberto] = useState(false)
   const { config, alternarAnalise } = useJanaConfig()
@@ -393,6 +395,22 @@ function Memoria({ memorias, janaContext }: Props) {
             Toda alteração registra autor e motivo no log de auditoria.
           </AlertDescription>
         </Alert>
+
+        {memoriaDoDono && (
+          <Alert data-testid="memoria-do-dono">
+            <AlertTitle>O que a Jana aprende com você agora espera o seu sim</AlertTitle>
+            <AlertDescription>
+              {memoriaDoDono.palpites === 0
+                ? 'Nenhum palpite esperando. '
+                : memoriaDoDono.palpites === 1
+                  ? '1 palpite esperando você confirmar ou descartar. '
+                  : `${memoriaDoDono.palpites} palpites esperando você confirmar ou descartar. `}
+              <Link href={memoriaDoDono.url} className="underline">
+                Abrir as suas regras, pessoas e pendências
+              </Link>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {!semNada && (
           <Inline gap={3} align="center" wrap>
