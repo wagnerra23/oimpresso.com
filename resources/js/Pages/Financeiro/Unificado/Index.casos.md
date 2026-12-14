@@ -389,7 +389,8 @@ aberto/parcial vencido antes de hoje, de todos os períodos, só da empresa), ze
 contas a receber.
 - **Teste:** `Modules/Financeiro/Tests/Feature/UnificadoQuemMeDeveContratoTest.php`, it("UC-FUNI-17 · …")
   (dois casos: lista e KPI; o KPI é provado pela diferença antes→depois na tela e por recomputo no banco).
-- **Não prova:** onde a tela mostra o `receber_em_atraso` (o `.tsx` ainda não lê a chave).
+- **Tela:** a dica do cartão A receber mostra "R$ X em atraso (todos os meses)" a partir de `receber_em_atraso`; sem a chave (payload antigo), cai no atraso da lista carregada.
+- **Não prova:** a renderização da dica (o teste cobre o servidor).
 - **Status: 🧪**
 
 ### Regras do contas a receber (vindas da tela Contas a Receber, aposentada em 2026-12-10)

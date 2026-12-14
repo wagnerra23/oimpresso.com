@@ -163,6 +163,8 @@ interface Kpi {
   saldo_previsto: number;
   recebido: { valor: number; qtd: number };
   a_receber: { valor: number; qtd: number };
+  /** Em aberto vencido antes de hoje, de todos os períodos (UC-FUNI-17). Ausente em payload antigo. */
+  receber_em_atraso?: { valor: number; qtd: number };
   pago: { valor: number; qtd: number };
   a_pagar: { valor: number; qtd: number };
   // PR H (2026-05-25) US-FIN-023 — delta_pct vs mês anterior (null se anterior=0)
@@ -1030,9 +1032,14 @@ function KpiBar({ kpis, lancamentos, onKpiSelect, periodLabel, lenteAtiva, permi
         <b>{brl(kpis.a_receber.valor)}<DeltaBadge pct={kpis.delta_pct?.a_receber} valor={kpis.a_receber.valor} /></b>
         {/* PR 2 — canon hint: "R$ X em atraso" se houver atrasados; fallback genérico. */}
         <span className="fin-stat-hint">
-          {atrasadoReceber > 0
-            ? <><span className="fin-num-neg mono">{brl(atrasadoReceber)}</span> em atraso</>
-            : <>{kpis.a_receber.qtd} títulos</>}
+          {/* UC-FUNI-17: o servidor manda o atraso de TODOS os períodos; sem ele, cai no da lista carregada. */}
+          {kpis.receber_em_atraso
+            ? (kpis.receber_em_atraso.qtd > 0
+              ? <><span className="fin-num-neg mono">{brl(kpis.receber_em_atraso.valor)}</span> em atraso (todos os meses)</>
+              : <>{kpis.a_receber.qtd} títulos</>)
+            : atrasadoReceber > 0
+              ? <><span className="fin-num-neg mono">{brl(atrasadoReceber)}</span> em atraso</>
+              : <>{kpis.a_receber.qtd} títulos</>}
         </span>
       </button>
       </>}
