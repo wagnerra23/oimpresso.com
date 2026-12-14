@@ -109,25 +109,41 @@ final class MargemProdutoFonte implements FonteDeTarefas
         $depois = $this->prejuizos($businessId, $desde, $hoje->addDay()->startOfDay(), $variationId);
         $perdaDepois = round((float) ($depois[0]['perda'] ?? 0.0), 2);
 
+        $v = $this->precoAtual($businessId, $variationId);
+        if ($v === null) {
+            return null;
+        }
+        $precoAntes = (float) ($tarefa->explicacao['preco_cadastrado'] ?? 0);
+        $precoHoje = $v['preco'];
+        $ajustado = $precoHoje > $precoAntes && $precoHoje >= $v['custo'];
+        $perdaAntes = (float) ($tarefa->explicacao['perda'] ?? $tarefa->rs_em_jogo);
+
+        return [
+            'sucesso'       => $ajustado || $perdaDepois <= 0.0,
+            'rs_recuperado' => round(max(0.0, $perdaAntes - $perdaDepois), 2),
+            'dados'         => ['preco_antes' => $precoAntes, 'preco_hoje' => $precoHoje, 'custo_hoje' => $v['custo'], 'perda_depois' => $perdaDepois, 'preco_ajustado' => $ajustado],
+        ];
+    }
+
+    /**
+     * O preço e o custo cadastrados HOJE da variação, só se o produto é da empresa: usado pelo
+     * `medir` e pela ação do cartão (a proposta de preço novo, que nunca grava no cadastro).
+     *
+     * @return array{preco: float, custo: float}|null
+     */
+    public function precoAtual(int $businessId, int $variationId): ?array
+    {
+        if ($businessId <= 0 || $variationId <= 0 || ! $this->temTabelas()) {
+            return null;
+        }
         $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito
         $v = DB::table('variations as v')
             ->join('products as p', fn ($j) => $j->on('p.id', '=', 'v.product_id')->where('p.business_id', '=', $businessId))
             ->where('p.business_id', $businessId)
             ->where('v.id', $variationId)
             ->first(['v.default_purchase_price', 'v.default_sell_price']);
-        if ($v === null) {
-            return null;
-        }
-        $precoAntes = (float) ($tarefa->explicacao['preco_cadastrado'] ?? 0);
-        $precoHoje = (float) $v->default_sell_price;
-        $ajustado = $precoHoje > $precoAntes && $precoHoje >= (float) $v->default_purchase_price;
-        $perdaAntes = (float) ($tarefa->explicacao['perda'] ?? $tarefa->rs_em_jogo);
 
-        return [
-            'sucesso'       => $ajustado || $perdaDepois <= 0.0,
-            'rs_recuperado' => round(max(0.0, $perdaAntes - $perdaDepois), 2),
-            'dados'         => ['preco_antes' => $precoAntes, 'preco_hoje' => $precoHoje, 'custo_hoje' => (float) $v->default_purchase_price, 'perda_depois' => $perdaDepois, 'preco_ajustado' => $ajustado],
-        ];
+        return $v === null ? null : ['preco' => (float) $v->default_sell_price, 'custo' => (float) $v->default_purchase_price];
     }
 
     /**

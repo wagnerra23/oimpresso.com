@@ -73,6 +73,54 @@ final class VendasColetor
         ];
     }
 
+    /**
+     * Os clientes que mais compraram nos `diasBase` dias antes de `inicio` e não compraram nada de
+     * `inicio` até agora: a lista para o vendedor ligar quando o mês está fraco. Cliente balcão
+     * (`contacts.is_default = 1`) fica de fora, como no cliente parado. O maior total primeiro,
+     * desempate pelo id do cliente.
+     *
+     * @return list<array{cliente_id: int, total: float, vendas: int, ultima: string}>
+     */
+    public function clientesQueParam(int $businessId, CarbonImmutable $inicio, int $diasBase = 90, int $limite = 10): array
+    {
+        if ($businessId <= 0 || $limite <= 0 || ! Schema::hasTable('transactions')) {
+            return [];
+        }
+        $inicio = $inicio->startOfDay();
+        $voltaram = $this->vendasFinais($businessId)
+            ->whereNotNull('contact_id')
+            ->where('transaction_date', '>=', $inicio->toDateTimeString())
+            ->distinct()
+            ->pluck('contact_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $balcao = [];
+        if (Schema::hasTable('contacts') && Schema::hasColumn('contacts', 'is_default')) {
+            $balcao = DB::table('contacts')->where('business_id', $businessId)->where('is_default', 1)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        }
+        $fora = array_flip(array_merge($voltaram, $balcao));
+
+        $linhas = $this->vendasFinais($businessId)
+            ->whereNotNull('contact_id')
+            ->where('transaction_date', '>=', $inicio->subDays(max(1, $diasBase))->toDateTimeString())
+            ->where('transaction_date', '<', $inicio->toDateTimeString())
+            ->groupBy('contact_id')
+            ->selectRaw('contact_id, SUM(final_total) as total, COUNT(*) as vendas, MAX(transaction_date) as ultima')
+            ->get();
+
+        $saida = [];
+        foreach ($linhas as $l) {
+            $id = (int) $l->contact_id;
+            if ($id <= 0 || isset($fora[$id]) || (float) $l->total <= 0) {
+                continue;
+            }
+            $saida[] = ['cliente_id' => $id, 'total' => round((float) $l->total, 2), 'vendas' => (int) $l->vendas, 'ultima' => substr((string) $l->ultima, 0, 10)];
+        }
+        usort($saida, static fn (array $a, array $b): int => [$b['total'], $a['cliente_id']] <=> [$a['total'], $b['cliente_id']]);
+
+        return array_slice($saida, 0, $limite);
+    }
+
     private function vendasFinais(int $businessId): Builder
     {
         $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito

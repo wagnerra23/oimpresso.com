@@ -9,9 +9,12 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
+use Modules\Forja\Services\Motor\Acoes\ListaDeLigacaoAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
+use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
 
 /**
  * Em que pé está uma tarefa já decidida, em palavras simples, com o próximo passo.
@@ -61,6 +64,7 @@ class EstadoDoCartao
         }
         $proximo = match (true) {
             $mensagem === null => 'Aprovar, parquear ou recusar com motivo. Esta ação não manda mensagem ao cliente.',
+            ($mensagem['status'] ?? null) === RascunhoDoGerente::NO_CARTAO => 'Aprovar para guardar o rascunho, parquear ou recusar com motivo. Nada sai da empresa: quem aplica é você.',
             ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
             ! ($mensagem['na_lista'] ?? false) => 'Aprovar ou recusar. Esta ação ainda não manda mensagem ao cliente: o contato é com você.',
             ! $envioLigado => 'Aprovar ou editar o texto. Com o envio desligado, aprovar só registra: nada vai para o cliente.',
@@ -160,7 +164,7 @@ class EstadoDoCartao
                 return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. Depois disso a ação segue sozinha.');
             }
         }
-        if ($acao instanceof MensagemAPessoaAcao) {
+        if ($acao instanceof AcaoAPessoa) {
             return $this->estadoDoRecado($t, $exec, $e);
         }
         if ($t->getAttribute('executada_em') === null) {
@@ -190,6 +194,10 @@ class EstadoDoCartao
             'rascunho_criado' => ! empty($exec['recados'])
                 ? $e('feito', 'Feito', 'Rascunho de compra criado. O pedido de cotação ao fornecedor virou um cartão para você aprovar.', 'Confira o rascunho em Compras e o cartão do fornecedor no topo da lista.')
                 : $e('feito', 'Feito', 'Rascunho de compra criado.', 'Confira o rascunho em Compras antes de mandar ao fornecedor.'),
+            RascunhoDoGerente::REGISTRADO => $e('feito', 'Feito', $motivo ?? 'Rascunho guardado.', match ((string) $t->acao_tipo) {
+                ListaDeLigacaoAcao::ACAO => 'Passe a lista à equipe de vendas. Nada foi mandado a cliente.',
+                default => 'Se concordar, mude o preço na tela de origem: o motor não muda nada.',
+            }),
             'bloqueada_limite' => $e('parado', 'Parado', $motivo ?? 'O cliente já recebeu mensagem do motor há pouco.', 'Nada saiu. O motor propõe de novo depois, se ainda fizer sentido.'),
             'dispensada', 'sem_destinatario' => $e('parado', 'Parado', $motivo ?? 'Não havia o que mandar.', 'Nada saiu.'),
             'preparada_sem_envio' => $e('parado', 'Parado', $motivo ?? 'O envio estava desligado.', 'Nada saiu. A mensagem ficou guardada na tarefa.'),

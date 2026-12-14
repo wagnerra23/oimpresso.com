@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Sells;
 use App\Contracts\Motor\CartoesDoTrabalho;
 use App\Contracts\Producao\ProducaoDaVenda;
 use App\Http\Controllers\Controller;
+use App\Support\Motor\CartoesDoTrabalhoJuntos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  *   GET /sells/{id}/cartoes-do-gerente  → cartões abertos do gerente sobre a venda e as OS dela
  *
  * Só leitura. Gerar o link da prova é o endpoint da Produção (`POST /producao/ordens/{id}/aprovacao-arte`),
- * que a tela chama direto; aprovar cartão é na tela do motor.
+ * que a tela chama direto. Os cartões vêm só listados: a gaveta pede ao motor o cartão completo e o dono
+ * decide ali mesmo pelo POST do motor (onda D, UC-MOTOR-300..310).
  *
  * Quem vê: a mesma permissão de abrir a venda na gaveta (`direct_sell.view`, `view_own_sell_only`
  * ou `view_commission_agent_sell`); quem só vê as próprias, só as próprias. A empresa vem da sessão
@@ -28,7 +30,7 @@ use Illuminate\Support\Facades\DB;
 class ProducaoDaVendaController extends Controller
 {
     /** Cartões que a gaveta mostra no máximo, somando a venda e as OS dela. */
-    public const LIMITE_CARTOES = 5;
+    public const LIMITE_CARTOES = CartoesDoTrabalhoJuntos::LIMITE;
 
     public function producao(Request $request, int $id, ProducaoDaVenda $producao): JsonResponse
     {
@@ -48,18 +50,12 @@ class ProducaoDaVendaController extends Controller
         $user = $request->user();
         abort_if($user === null, 403);
 
-        $cartoes = $motor->cartoes($businessId, $user, 'venda', $id);
+        $trabalhos = [['venda', $id]];
         foreach ($producao->ordens($businessId, $id) as $ordemId) {
-            if (count($cartoes) >= self::LIMITE_CARTOES) {
-                break;
-            }
-            array_push($cartoes, ...$motor->cartoes($businessId, $user, 'op', $ordemId));
+            $trabalhos[] = ['op', (int) $ordemId];
         }
 
-        // Propostas (esperando o dono) antes das aprovadas; a ordem de cada grupo é a do motor.
-        usort($cartoes, static fn (array $a, array $b): int => ($a['estado'] === 'proposta' ? 0 : 1) <=> ($b['estado'] === 'proposta' ? 0 : 1));
-
-        return response()->json(['cartoes' => array_slice($cartoes, 0, self::LIMITE_CARTOES)]);
+        return response()->json(['cartoes' => CartoesDoTrabalhoJuntos::juntar($motor, $businessId, $user, $trabalhos, self::LIMITE_CARTOES)]);
     }
 
     /** Empresa da sessão, se o usuário vê esta venda; senão 403 (sem permissão) ou 404 (não é dele). */

@@ -210,7 +210,7 @@ Dado uma tarefa de repor estoque aprovada, com o envio desligado, quando o execu
 Status: 🧪 (`MotorExecucaoTest.php`)
 
 ## UC-MOTOR-59 · Ação só interna termina na aprovação
-Dado uma tarefa aprovada de revisão (ex.: furo de caixa), quando o executor roda, devolve `sem_executor` e não grava nada; revisar_*, renovar_certificado, corrigir_nfe_rejeitada, revisar_vendas_mes e lembrar_titulo_grande não têm executor.
+Dado uma tarefa aprovada sem executor (`responder_cliente`), quando o executor roda, devolve `sem_executor` e não grava nada. Desde a onda D, as antigas revisões (furo de caixa, certificado, NF-e rejeitada, vendas do mês, margem, preço do produto e título grande) têm ação: UC-MOTOR-320 a 329.
 Status: 🧪 (`MotorExecucaoTest.php`)
 
 ## UC-MOTOR-60 · Título já pago ou cliente que não quer receber dispensa a mensagem
@@ -646,11 +646,11 @@ O recado a fornecedor, funcionário ou parceiro aprovado pelo dono entra na mesm
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-280 · O cartão do gerente aparece na gaveta da venda
-Na Venda V3 (núcleo da gráfica, US-SELL-083), quem abre a venda na gaveta vê o que o gerente propõe sobre ela e sobre as OS do PCP dela: "Lembrar o cliente do orçamento" (cartão do `OrcamentoParadoFonte`, chave `orcamento_venda:<venda>`) e "Avisar o cliente do atraso" (cartão do `OsAtrasadaFonte`, chave `op:<OS>`), com o motivo curto, o estado e o link "Ver no gerente". Propostas antes das aprovadas, no máximo 5; aprovada há mais de 7 dias sem execução, recusada, já executada e grupo de controle não entram. Orçamento e OS da gráfica antiga (`orcamento:<id>`, `os:<id>`) com o mesmo número não casam. `GET /sells/{id}/cartoes-do-gerente`.
+Na Venda V3 (núcleo da gráfica, US-SELL-083), quem abre a venda na gaveta vê o que o gerente propõe sobre ela e sobre as OS do PCP dela: "Lembrar o cliente do orçamento" (cartão do `OrcamentoParadoFonte`, chave `orcamento_venda:<venda>`) e "Avisar o cliente do atraso" (cartão do `OsAtrasadaFonte`, chave `op:<OS>`), com o motivo curto e o estado (onda D: o cartão decide ali mesmo, UC-MOTOR-300..310). Propostas antes das aprovadas, no máximo 5; aprovada há mais de 7 dias sem execução, recusada, já executada e grupo de controle não entram. Orçamento e OS da gráfica antiga (`orcamento:<id>`, `os:<id>`) com o mesmo número não casam. `GET /sells/{id}/cartoes-do-gerente`.
 Status: ⬜ (`CartaoNaVendaTest.php`)
 
 ## UC-MOTOR-281 · Ver o cartão na gaveta não decide nada
-Abrir a gaveta não aprova, não recusa e não muda o cartão: a tarefa fica como estava. O contrato `App\Contracts\Motor\CartoesDoTrabalho` só tem a leitura; aprovar continua na tela do motor.
+Abrir a gaveta não aprova, não recusa e não muda o cartão: a tarefa fica como estava. O contrato `App\Contracts\Motor\CartoesDoTrabalho` só tem a leitura; decidir é um gesto do dono no cartão, pelo POST do motor (UC-MOTOR-301).
 Status: ⬜ (`CartaoNaVendaTest.php`)
 
 ## UC-MOTOR-282 · Cada empresa só vê os cartões dela na gaveta da venda
@@ -660,6 +660,50 @@ Status: ⬜ (`CartaoNaVendaTest.php`)
 ## UC-MOTOR-283 · Só o dono vê o cartão na gaveta da venda
 A mesma regra da tela do motor: dono da empresa (`Admin#<empresa>`) ou superadmin. O vendedor que vê a venda recebe lista vazia e a gaveta não mostra nada; quem não vê a venda recebe 403. Sem a Forja, o padrão vazio do núcleo (`SemCartoesDoTrabalho`) deixa a gaveta sem cartão.
 Status: ⬜ (`CartaoNaVendaTest.php`)
+
+## UC-MOTOR-300 · Na tela do trabalho o dono recebe o cartão inteiro, com a mensagem exata
+Onda D do gerente (US-FORJA-014). A tela do trabalho (gaveta da venda e do orçamento, Ficha da OS, orçamento da gráfica) lista os cartões pelo contrato do núcleo e pede ao motor o cartão completo pelos ids: `GET /forja/motor/cartoes-do-trabalho?ids[]=` (até 10, repetido sai uma vez, na ordem pedida). Vem no mesmo formato do cartão no título: a mensagem exata que sairia, o hash dela, o destinatário com o celular mascarado, o estado, se o envio está ligado e os motivos de recusa.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-301 · Aprovar na tela do trabalho grava o mesmo recibo que a tela do motor
+O cartão do trabalho aprova pelo mesmo `POST /forja/motor/{id}/decidir`: o recibo no livro da Jana tem a mesma ação, o mesmo usuário, a prévia igual ao texto visto e o hash do que o dono viu, com os mesmos campos de uma aprovação feita na tela do motor. O cartão não some: relido, mostra que foi aprovado e em que pé está. Decidir de novo é recusado, sem segundo recibo.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-302 · O texto editado na tela do trabalho é o que vale
+O dono edita o texto no cartão e aprova: o recibo guarda o texto dele (`mensagem_aprovada`), o hash do texto do sistema que ele viu (`hash_sistema`) e o hash do texto final; é esse texto que o executor manda. Hash de uma mensagem que mudou desde que o dono viu não aprova nada: o cartão continua esperando e nenhum recibo é gravado.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-303 · Parquear e recusar com motivo na tela do trabalho
+Parquear e recusar funcionam como na tela do motor. Recusar sem motivo não passa; com o motivo, ele fica guardado na tarefa e o cartão relido mostra "Recusada". Só aprovar grava recibo.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-304 · Outra empresa não vê nem decide o cartão do trabalho
+A empresa vem da sessão. Venda, OS ou orçamento de outra empresa (ou apagado) respondem 404 sem dizer se o id existe; o motor não devolve cartão de outra empresa, mesmo pedido pelo id; decidir o cartão de outra empresa responde 404 e a tarefa fica como estava. O mesmo número em outra empresa não casa.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-305 · Quem não é dono não vê o cartão do trabalho
+A mesma regra da tela do motor: dono da empresa (`Admin#<empresa>`) ou superadmin. O vendedor (ou o dono de outra empresa logado nesta) recebe lista vazia nas telas do trabalho, 403 no cartão completo e 403 ao decidir; a tela não mostra nada.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-306 · O grupo de controle nunca aparece na tela do trabalho
+Tarefa do grupo de controle ou expirada não entra na lista das telas do trabalho nem sai no cartão completo, mesmo pedida pelo id; decidir uma tarefa de controle é recusado e ela fica como estava.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-307 · Na Ficha da OS vêm os cartões da OS e da venda que a originou
+`GET /producao/ordens/{id}/cartoes-do-gerente` (Produção, pelo contrato do núcleo): os cartões da OS (`op:<id>`) e os da venda que a originou (`orcamento_venda:<venda>`), propostas antes das aprovadas, no máximo 5. A OS irmã da mesma venda não entra. Mesmos portões da Ficha: `producao.access` e o módulo no pacote, senão 403.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-308 · No orçamento da gráfica vêm os cartões dele e das OS dele
+`GET /comunicacao-visual/orcamentos/{id}/cartoes-do-gerente`: o lembrete do orçamento da gráfica (`orcamento:<id>`) e o atraso de cada OS da gráfica dele (`os:<id>`). A venda de mesmo número e a OS do PCP de mesmo número não entram; o contrato confere a chave e a explicação. Sem permissão de orçamento, 403.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-309 · Uma decisão só, no componente do motor
+A decisão mora num componente só (`_components/DecisaoDoCartao.tsx`): texto exato, hash do que foi visto, editar, parquear e recusar com motivo. O cartão no título e os cartões do trabalho (`_components/CartoesNoTrabalho.tsx`, usado na gaveta da venda, na Ficha da OS e no orçamento da gráfica) usam esse mesmo componente. O PHP da Produção e da Comunicação Visual só conhece o contrato do núcleo.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-310 · As rotas novas são de quem está logado
+As três rotas novas passam por `auth` e `SetSessionData`; o cartão completo sai só pelo portão do dono e só do grupo tratado da empresa da sessão. Sem empresa na sessão, 403.
+Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
 
 ## UC-MOTOR-230 · A memória junta tudo o que o gerente sabe do dono
 Na seção "O que o gerente sabe de você" aparecem juntas as regras do cliente ("não cobrar", tom), o degrau que o dono escolheu e os itens anotados (regras, pessoas, pendências, preferências), cada um com a origem. Pendência vencida vem primeiro, depois a de hoje e as que vêm.
@@ -820,3 +864,191 @@ Status: 🧪 (`MotorEmailEAgendaTest.php`)
 ## UC-MOTOR-279 · Só o dono conecta e desconecta; desconectar apaga tudo; empresas isoladas
 Conectar, voltar do provedor, desconectar e mudar o aviso passam pela checagem de dono: quem não é dono, ou é dono de outra empresa, recebe 403 e a seção nem aparece. Desconectar apaga os tokens, os e-mails e os compromissos guardados. A conta, os e-mails e os cartões de uma empresa nunca aparecem na outra, mesmo com o mesmo e-mail de contato.
 Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-320 · Título grande vencendo vira lembrete educado ao cliente, com as travas da cobrança
+O cartão do título grande (vence em até 3 dias) mostra o lembrete exato antes do vencimento: cliente, celular com os 4 últimos dígitos, cada título com número, data e valor, e o total. Pago ou vencido sai do texto; nada em aberto = nada a mandar. Aprovado com o envio ao cliente ligado, só sai se a ação estiver na lista `envio_cliente_acoes` (fora dela fica pronta e nada sai); na lista, sai uma vez, com o texto aprovado, no horário comercial. Cliente que não quer receber e título de outra empresa não viram mensagem.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-321 · Furo de caixa vira pedido de prorrogação ao fornecedor do maior pagamento
+O cartão do furo mostra o recado exato ao fornecedor do maior pagamento do furo que tem celular no cadastro (o maior sem celular é pulado): valor, vencimento e a nova data pedida (vencimento + `pedir_prorrogacao_dias`, padrão 15). O valor vem do sistema e não muda na edição. Só sai depois da aprovação com o hash do que o dono viu, com a chave de fornecedores ligada, uma vez, exatamente o texto aprovado (o editado pelo dono, se editou). Grupo de controle nunca executa; outra empresa não acha a tarefa nem o pagamento. Nenhum com celular: o cartão diz por quê.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-322 · Certificado vencendo vira recado ao contador
+O cartão do certificado A1 vencendo mostra o recado exato ao contador da empresa (parceiro com "contador" ou "contabilidade" no nome e com celular; com mais de um, o primeiro cadastrado, e o cartão conta os outros). Sai com a chave de parceiros ligada, depois da aprovação. Certificado já renovado = nada a mandar; sem contador no cadastro, o cartão diz como cadastrar. Cada empresa só lê o próprio certificado e fala com o próprio contador.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-323 · NF-e rejeitada vira recado ao contador com o motivo e o caminho da correção
+O cartão da nota rejeitada mostra o recado exato ao contador: a nota, o valor, o código e o motivo da SEFAZ e o que costuma resolver (pelo código: duplicidade, campo fora do padrão, inscrição estadual, uso denegado, NCM; erro no envio pede conferir internet e certificado). O motor nunca retransmite nem toca na nota. Nota autorizada depois (nova emissão da mesma venda) = nada a mandar. A empresa não lê a nota da outra.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-324 · Margem do orçamento vira proposta de preço novo, sem mexer no orçamento
+O cartão mostra a proposta exata: como está (subtotal, desconto, preço final, custo previsto, margem), o subtotal que chega à margem mínima, quanto sobe e, quando o desconto basta, baixar o desconto como outra saída. Aprovada, a proposta fica guardada em `forja_motor_rascunhos` (uma vez por cartão) e o orçamento continua com o mesmo preço: quem muda é o usuário, no orçamento. Orçamento fechado, já repreçado ou de outra empresa = nada a propor.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-325 · Produto vendido abaixo do custo vira proposta de preço, sem mexer no cadastro
+O cartão mostra o custo e o preço cadastrados de hoje, as vendas abaixo do custo e o preço sugerido (custo ÷ (1 − margem mínima), arredondado para cima no centavo). Se o preço cadastrado já cobre, o rascunho diz que o prejuízo veio do desconto e até onde ele pode ir. Aprovada, a proposta fica guardada e o cadastro não muda. Produto de outra empresa não é lido.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-326 · Vendas do mês abaixo do esperado viram lista de clientes para ligar
+O cartão mostra a lista exata: os clientes que mais compraram nos 90 dias antes do período e não compraram desde então (sem o cliente balcão, sem quem já voltou, só vendas finalizadas da empresa), com quanto compraram e a última compra, sem telefone no texto. Aprovada, a lista fica guardada para a equipe; nada vai a cliente, mesmo com o envio ligado. Ninguém parado = nada a guardar.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-327 · O rascunho aprovado é o que o dono viu
+Aprovar com o hash de um rascunho diferente do de agora é recusado ("confira de novo"). Se os números mudam entre a aprovação e a rodada, o rascunho guardado é o de hoje e o resultado diz que mudou. Grupo de controle nunca executa; outra empresa não acha a tarefa e nada é guardado.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-328 · O cartão mostra o rascunho só para ler; a tela dona lê a proposta pelo contrato
+No cartão, o rascunho interno aparece inteiro, sem edição, com "nada sai da empresa"; o botão diz "Aprovar e guardar o rascunho" e o próximo passo diz que quem aplica é o usuário. Depois, o estado fica "Feito" com o próximo passo na tela de origem. O recado que nasce de uma fonte mostra para quem vai (contador, fornecedor), a chave do tipo da pessoa e os valores travados. O contrato `RascunhosDoGerente` entrega só leitura, só da própria empresa, só os abertos.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-329 · Travas que valem para as sete ações
+Recado (fornecedor, contador) nunca fica em "faz e me avisa"; o lembrete do título grande também não, enquanto estiver fora da lista de envio. As sete ações estão no executor; nenhuma fala com a SEFAZ, com o módulo fiscal ou com um canal direto, e nenhum rascunho grava por cima de preço, quantidade, título ou estoque: o único lugar onde ele escreve é `forja_motor_rascunhos`. Sem executor sobrou só `responder_cliente`.
+Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
+
+## UC-MOTOR-340 · Conta a pagar sem saldo previsto vira cartão por título, com o que falta no caixa
+O Financeiro projeta o caixa dia a dia (saldo das contas + a receber − a pagar) de hoje até 7 dias. Cada conta a pagar que o saldo previsto não cobre vira um cartão "Conta a pagar sem saldo" com o fornecedor, o valor, o dia do vencimento e quanto falta. O valor em jogo é só o que falta, não o título inteiro. Conta apagada não entra no saldo; recebimento do mesmo dia entra antes dos pagamentos. Aprovar não paga nada.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-341 · Saldo e títulos de outra empresa nunca entram na conta a pagar
+O saldo, os títulos e os contatos de uma empresa nunca cobrem nem aparecem no cartão de outra. Contato com o id de outra empresa não dá nome nem vira assunto do cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-342 · Conta a pagar: pago ou prazo negociado rende; aberta ou cancelada não; sem Financeiro, nada
+Em 10 dias, o título pago, ou com o vencimento para depois do proposto, rende o que faltava. Aberto, cancelado ou apagado não rende. Sem conta com saldo cadastrado o Financeiro não diz que falta dinheiro e nenhum cartão aparece; sem o módulo Financeiro, nem cartão nem medida.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-343 · Extrato sem conciliar há 5 dias vira um cartão por conta
+Lançamentos de extrato pendentes ou só sugeridos, com 5 dias ou mais, viram um cartão por conta bancária: quantos são, desde quando, quanto entrou e quanto saiu. Conciliado, ignorado ou recente não conta. O valor em jogo é zero (sem conferência não é dinheiro perdido); a nota vem da idade do mais antigo. O motor não concilia nada.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-344 · Extrato e nome de conta de outra empresa nunca aparecem
+Os lançamentos e o nome da conta de uma empresa nunca entram no cartão de outra, mesmo com o mesmo id de conta.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-345 · Extrato: 80% conciliado rende, menos não; sem Financeiro, nada
+Em 7 dias, rende quando 80% ou mais dos lançamentos listados no cartão saíram da fila (conciliados ou ignorados). Sem o módulo Financeiro, ou sem a coluna de conciliação, nenhum cartão aparece.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-346 · Nota baixa na pesquisa da entrega vira "Atender fulano"
+Nota igual ou menor que a nota baixa da empresa (padrão 2 de 5) na pesquisa depois da entrega, respondida nos últimos 30 dias, vira um cartão por pesquisa com o cliente, a nota e o pedido. O valor em jogo é o ticket médio do cliente nos 12 meses (uma compra em risco). Nota boa, antiga ou sem resposta não entra. Aprovar não manda nada ao cliente.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-347 · Pesquisa e vendas de outra empresa nunca entram no cartão
+A pesquisa, a venda e o ticket de uma empresa nunca entram no cartão de outra, nem quando a pesquisa aponta para uma venda de outra empresa.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-348 · Cliente insatisfeito: comprar de novo rende; sem compra, não; sem a pesquisa, nada
+Em 30 dias, rende quando o cliente compra de novo, pelo valor comprado. Sem compra, não rende. Sem a tabela da pesquisa, nenhum cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-349 · WhatsApp de contato sem resposta há 4 horas vira "Responder fulano"
+Conversa de WhatsApp aberta de cliente ou fornecedor cadastrado, com a última mensagem do contato há 4 horas ou mais e nenhuma resposta depois, vira um cartão por conversa (prazo curto, entra também no ciclo de 15 minutos). Já respondida, ainda no prazo, de outro canal, de número sem cadastro, resolvida, bloqueada ou do celular do dono não vira cartão. O texto das mensagens nunca é lido e aprovar não manda nada.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-350 · Conversa de outra empresa nunca vira cartão
+Conversa, canal e contato de uma empresa nunca viram cartão na outra, nem quando a conversa aponta para o canal ou o contato de outra empresa.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-351 · WhatsApp: resposta depois da mensagem ou conversa resolvida rende; sem o módulo, nada
+Em 2 dias, rende quando sai uma resposta depois da última mensagem do contato ou a conversa é resolvida. Sem resposta, não rende. Sem o módulo WhatsApp, ou sem a tabela de canais, nenhum cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-352 · Negócio parado há 14 dias no funil vira "Retomar negócio"
+Negócio do CRM ainda aberto (nem ganho nem perdido), sem mudança há 14 dias ou mais, vira um cartão com o título entre «», o contato, o valor, os dias parado e a etapa. O valor em jogo é o valor estimado vezes a chance da etapa. Fechamento previsto em até 7 dias sobe a pressa; negócio frio (mais de 30 dias) desce.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-353 · Negócio de outra empresa nunca entra nos cartões
+Negócios e contatos de uma empresa nunca entram nos cartões de outra.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-354 · Negócio: ganho ou etapa adiante rende; perdido ou parado, não; sem o CRM, nada
+Em 14 dias, negócio ganho rende o valor; negócio que avançou de etapa rende o aumento do valor ponderado. Perdido ou na mesma etapa não rende. Sem o módulo CRM, nenhum cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-355 · Pedido de compra atrasado com item faltando vira "Cobrar fornecedor"
+Pedido de compra pedido ou parcial com a data de entrega prometida para trás (1 dia ou mais) e item ainda por receber vira um cartão com o fornecedor, o pedido, os dias de atraso e o valor ainda por entregar (falta × preço de compra). Pedido completo, recebido inteiro, no prazo ou compra que não é pedido não entra. Aprovar não manda nada ao fornecedor.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-356 · Pedido, fornecedor e produto de outra empresa nunca entram no cartão
+Pedidos, fornecedores e nomes de produto de uma empresa nunca entram no cartão de outra.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-357 · Pedido de compra: chegar inteiro rende; chegar em parte não; sem as linhas, nada
+Em 7 dias, o pedido completo rende o que estava por entregar. Chegou só uma parte: não rende, e o valor recuperado é a parte que chegou. Sem a tabela de linhas do pedido, nenhum cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-358 · Não retomar negócio com quem está sendo cobrado ou acabou de dar nota baixa
+No mesmo cliente, o cartão de retomar negócio cai quando há cobrança ou atendimento de cliente insatisfeito. Os outros clientes não são afetados.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-359 · As seis fontes estão no catálogo e os fatos vêm dos módulos donos
+As seis fontes estão na lista do motor, cada uma com o objetivo e a ação certos e um rótulo no relatório do mês. Nenhuma das seis ações executa nada ao aprovar. Os quatro sinais (contas a pagar sem saldo, extrato sem conciliar, WhatsApp sem resposta, negócio parado) são achados nos módulos donos, e as fontes não leem as tabelas desses módulos nem os importam.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-360 · Seis fontes novas da onda D leem o fato no módulo dono
+Arte esperando o cliente, instalação em risco e ponto com divergência (Entrega), férias vencendo (Entrega), refugo acima do normal (Margem) e nota de fornecedor sem manifestação (Fiscal) estão no catálogo de fontes, cada uma no objetivo dela. O fato vem pelo contrato de sinais do módulo dono (Produção, Comunicação Visual, NF-e, Ponto), nunca por consulta da Forja na tabela do outro módulo.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-361 · Arte sem resposta do cliente há 2 dias vira cobrança
+Prova de arte enviada há 2 dias ou mais, sem resposta, de OS que ainda não ficou pronta, vira cartão "Cobrar <cliente> pela aprovação da arte da OP <n>", com os dias de espera e o valor da linha da venda. Vale só o pedido mais recente da OS. Link vencido entra com o aviso e prazo curto; OS sem venda entra com valor zero.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-362 · Arte de outra empresa nunca vira cartão
+A OS de uma empresa nunca aparece na outra, e uma OS que aponta por engano para a venda da outra empresa entra sem cliente e sem valor. Medir a OS da outra empresa não dá resultado.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-363 · Cobrança de arte rendeu quando o cliente respondeu
+Rendeu = o cliente aprovou ou reprovou dentro da janela. O valor só conta como recuperado quando ele aprovou.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-364 · Instalação atrasada ou de amanhã sem equipe vira cartão
+Instalação agendada que passou do dia sem ser feita, ou marcada para amanhã sem ninguém na equipe, vira "Confirmar a instalação da <OS>", com cliente e valor da OS (ou do orçamento, ou da ordem antiga). Concluída, apagada, com equipe ou ainda no prazo fica fora.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-365 · Instalação de outra empresa nunca aparece
+A instalação e o valor da OS de uma empresa nunca entram no cartão da outra, nem quando a instalação aponta por engano para a OS da outra.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-366 · Instalação rendeu quando foi feita ou reagendada
+Atrasada: rendeu quando foi feita (vale o valor) ou reagendada para frente (sem valor). Amanhã sem equipe: rendeu quando a equipe foi definida.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-367 · Refugo acima do normal vira revisão de margem
+OS com refugo nos últimos 7 dias acima do maior entre 10% e o dobro do normal da empresa em 90 dias vira "Revisar o refugo da OP <n>", com a taxa, o normal e o material reposto pelo refugo. O normal e o custo são só da própria empresa.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-368 · Revisão de refugo rendeu quando o refugo parou
+Rendeu = nenhum refugo novo na OS depois do dia do cartão. O motor nunca conta valor recuperado nesse caso.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-369 · Notas de fornecedor sem manifestação viram um cartão que só propõe
+Notas recebidas pendentes (ou só com ciência) cujo prazo de manifestar acaba em até 15 dias viram um cartão só da empresa, com risco fiscal, o prazo da primeira e a soma das notas. O dono manifesta na tela de notas recebidas: o motor não manifesta nem transmite nada à SEFAZ.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-370 · Manifestação rendeu com metade das notas feitas
+Rendeu = ao menos metade das notas do cartão manifestadas; vale o valor das notas manifestadas. A outra empresa não mede as notas desta.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-371 · Divergência de ponto de ontem vira um cartão do dia
+Dias de ontem apurados em divergência (batida faltando, dia sem batida, entrada fora do horário) viram um cartão por dia. O cartão mostra só o nome e o que ajustar: nada de documento, matrícula ou motivo. Desligado, quem não controla ponto e outra empresa ficam fora.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-372 · Uma pessoa só leva o nome no título; dia abonado não conta
+Com uma pessoa, o título diz o nome e os ajustes. Falta em dia abonado por licença não é ajuste a fazer.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-373 · Ajuste de ponto rendeu com todos ajustados
+Rendeu = todas as pessoas do cartão com o dia ajustado; nunca conta valor.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-374 · Férias vencidas ou perto do prazo viram cartão por pessoa
+Período de férias da CLT com saldo e prazo para dar acabando em até 60 dias, ou já acabado (paga em dobro), vira "Marcar as férias de <nome>", com os dias e o prazo. Sem valor de salário no cartão. Desligado e outra empresa ficam fora.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-375 · Férias renderam quando o período ficou quitado
+Rendeu = férias aprovadas no RH cobrem o saldo do período do cartão.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-376 · Sem o módulo dono, a fonte fica vazia
+Sem o sinal no container (módulo desligado) ou sem a tabela, as seis fontes não propõem nada e não medem.
+Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)

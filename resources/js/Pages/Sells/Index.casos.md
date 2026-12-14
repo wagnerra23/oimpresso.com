@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-14"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-07 (G-6): `Index.tsx` mudou só num comentário (renumeração UC-SIDX-09 → UC-SIDX-10,
@@ -735,6 +735,14 @@ receber (`sale-sheet/FaturarReceber.tsx`, vazia até outra frente preencher). Os
 - **Âncora de contrato:** padrão dos contratos do núcleo com implementação no módulo (`App\Contracts\Motor\ConversaDoMotor` e o seu `Nulo`).
 - **Teste:** `tests/Feature/Sells/ProducaoDaVendaPainelTest.php` — `UC-SH-05 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-06 · O dono decide o cartão do gerente na gaveta da venda e do orçamento `[must]`
+- **Persona:** dono da gráfica que abre a venda (ou o orçamento) e vê ali o que o gerente propõe.
+- **Como usa:** na gaveta, o bloco "O gerente propõe" mostra cada cartão com a mensagem exata que sairia; o dono aprova com o texto que viu, edita o texto e aprova, parqueia ou recusa escolhendo o motivo, sem ir à tela do motor. Decidido, o cartão continua ali com o estado novo.
+- **Aceite:** Dado a venda V-70 com o lembrete do orçamento e o atraso da OP 6 · Quando o dono abre a gaveta · Então vê os dois cartões inteiros (texto, destinatário mascarado, estado) · E aprovar grava o mesmo recibo da tela do motor, com o hash do que ele viu · E o texto editado é o que vale · E hash de mensagem que mudou não aprova · E o vendedor não vê o bloco, outra empresa recebe 404 e o grupo de controle nunca aparece. Onda D do gerente (UC-MOTOR-300..310).
+- **Âncora de contrato:** `App\Contracts\Motor\CartoesDoTrabalho` (passo 1: `GET /sells/{id}/cartoes-do-gerente`) · `GET /forja/motor/cartoes-do-trabalho` (passo 2) · `POST /forja/motor/{id}/decidir` · componente `Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho.tsx` dentro de `sale-sheet/CartaoDoGerente.tsx`.
+- **Teste:** `Modules/Forja/Tests/Feature/Motor/CartaoQueDecideNoTrabalhoTest.php` — `UC-MOTOR-300 …` a `UC-MOTOR-306 …` (lista sqlite do CI).
+- **Status: ⬜** — Pest escrito em 2026-12-14; veredito pendente da lane.
 
 <!-- Núcleo da gráfica V3: faturar e receber (frente F4, US-SELL-084). Bloco próprio, no fim do arquivo, para não
 cruzar com os casos de outras frentes da gaveta. Faixa UC-SH-10..17 (começa 10 acima do último UC-SH, que não havia). -->

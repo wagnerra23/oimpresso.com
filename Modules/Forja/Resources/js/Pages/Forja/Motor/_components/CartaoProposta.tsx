@@ -5,7 +5,10 @@
 // No pé, "Próximo passo": o que o dono faz neste cartão, dito pelo servidor (EstadoDoCartao).
 // O mesmo cartão serve ao recado a fornecedor, funcionário ou parceiro (onda B): mostra para quem,
 // o texto todo do dono para editar, a chave do tipo da pessoa e, quando a conversa achou mais de
-// uma pessoa, a escolha antes de aprovar.
+// uma pessoa, a escolha antes de aprovar. Na onda D, os recados que nascem das fontes (pedir
+// prorrogação ao fornecedor, avisar o contador) usam o mesmo bloco, com os valores travados; e as
+// propostas internas (preço do orçamento ou do produto, lista de ligação) mostram o rascunho exato,
+// só para ler: aprovar guarda o rascunho, nada sai da empresa e nenhum preço muda sozinho.
 
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
@@ -55,8 +58,11 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
 
   const m = c.mensagem;
   const recado = c.acao === ACAO_RECADO;
+  // Recado a pessoa (o pedido na conversa ou o que nasce de uma fonte): vale a chave do tipo da pessoa.
+  const aPessoa = recado || !!m?.para;
   const escolhendo = m?.status === 'escolher_destinatario';
   const pronta = m?.status === 'pronto' && !!m.texto && !!m.hash;
+  const rascunho = m?.status === 'rascunho' && !!m.texto && !!m.hash;
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState(m?.texto ?? '');
   const editada = pronta && texto.trim() !== (m?.texto ?? '').trim();
@@ -82,7 +88,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
         decisao,
         motivo: decisao === 'recusar' && nota.trim() !== '' ? nota : null,
         motivo_tipo: decisao === 'recusar' ? motivoTipo : null,
-        preparado_hash: decisao === 'aprovar' && pronta ? m!.hash : null,
+        preparado_hash: decisao === 'aprovar' && (pronta || rascunho) ? m!.hash : null,
         mensagem: decisao === 'aprovar' && editada ? texto : null,
       },
       { preserveScroll: true, onFinish: () => setEnviando(false) },
@@ -97,16 +103,18 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
   const aviso = c.aviso ? AVISO[c.aviso] : null;
   const hist = c.detalhe.historico;
   // Recado: vale a chave do tipo da pessoa; cobrança: a chave do envio ao cliente.
-  const ligado = recado ? m?.envio_ligado === true : envioLigado;
+  const ligado = aPessoa ? m?.envio_ligado === true : envioLigado;
   const vaiSair = pronta && m!.na_lista && ligado;
 
-  const rotuloAprovar = !pronta
-    ? 'Aprovar'
-    : vaiSair
-      ? 'Aprovar e mandar'
-      : m!.na_lista
-        ? 'Aprovar (envio desligado)'
-        : 'Aprovar (não manda mensagem)';
+  const rotuloAprovar = rascunho
+    ? 'Aprovar e guardar o rascunho'
+    : !pronta
+      ? 'Aprovar'
+      : vaiSair
+        ? 'Aprovar e mandar'
+        : m!.na_lista
+          ? 'Aprovar (envio desligado)'
+          : 'Aprovar (não manda mensagem)';
 
   return (
     <Card
@@ -205,9 +213,17 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
                   )}
                   {editada && <Badge variant="info">Texto seu</Badge>}
                   {!m.na_lista && <Badge variant="neutral">Esta ação ainda não manda mensagem</Badge>}
-                  {recado && !ligado && <Badge variant="neutral">Envio a {m.para_rotulo?.toLowerCase() ?? 'esta pessoa'} desligado</Badge>}
+                  {aPessoa && !ligado && <Badge variant="neutral">Envio a {m.para_rotulo?.toLowerCase() ?? 'esta pessoa'} desligado</Badge>}
                 </div>
               </>
+            ) : rascunho ? (
+              <Stack gap={2} data-contract="rascunho-interno">
+                <Inline gap={2}>
+                  <Badge variant="info">{m.canal ?? 'Rascunho interno'}</Badge>
+                  <span className="text-xs text-muted-foreground">Nada sai da empresa. Quem aplica é você.</span>
+                </Inline>
+                <p className="whitespace-pre-line">{m.texto}</p>
+              </Stack>
             ) : escolhendo ? (
               <EscolhaDaPessoa tarefa={c.id} motivo={m.motivo ?? null} candidatos={m.candidatos ?? []} />
             ) : (

@@ -153,6 +153,7 @@ class ForjaServiceProvider extends ServiceProvider
         // vazio do núcleo (`bindIf` no AppServiceProvider) em qualquer ordem de registro.
         $this->app->bind(\App\Contracts\Motor\ConversaDoMotor::class, \Modules\Forja\Services\Motor\ConversaDoMotorParaJana::class);
         $this->app->bind(\App\Contracts\Motor\CartoesDoTrabalho::class, \Modules\Forja\Services\Motor\CartoesDoTrabalhoDoMotor::class); // cartão do gerente na gaveta da venda (US-SELL-083), só leitura
+        $this->app->bind(\App\Contracts\Motor\RascunhosDoGerente::class, \Modules\Forja\Services\Motor\RascunhosDoGerenteDoMotor::class); // proposta de preço e lista de ligação para a tela dona (onda D), só leitura
     }
 
     protected function registerConfig(): void

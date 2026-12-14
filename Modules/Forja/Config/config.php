@@ -143,6 +143,12 @@ return [
         // Fila do job (com worker próprio no Kernel: a `default` está atrás de um gate).
         'trabalho_longo_fila'                     => 'forja-motor',
         'avisar_atraso_os_dias_nova_data' => 2,
+        // Onda D · ações das antigas revisões (UC-MOTOR-320 a 329): dias de prorrogação pedidos ao
+        // fornecedor no furo de caixa; margem mínima da proposta de preço do produto (a do orçamento
+        // vem da regra da fonte); tamanho da lista de ligação das vendas do mês.
+        'pedir_prorrogacao_dias'          => 15,
+        'margem_minima'                   => 0.20,
+        'lista_ligacao_max'               => 10,
         // Onda C · e-mail e agenda do dono (US-FORJA-018): o gerente LÊ o Gmail/Google Agenda ou o
         // Outlook/calendário do dono, por OAuth, só com escopos de leitura. Desligado em cada empresa
         // até o administrador configurar `services.google`/`services.microsoft` e o dono clicar em
@@ -153,6 +159,17 @@ return [
         'email_max_por_rodada'          => 50,  // mensagens lidas por conta em cada rodada de 15 min
         'email_timeout_segundos'        => 10,  // cada chamada ao provedor; fora do ar não trava a rodada
         'compromisso_aviso_minutos'     => 60,  // "compromisso próximo": começa dentro destes minutos
+        // Onda D, parte 3 · seis fontes novas (a empresa inteira). Os fatos de outro módulo chegam pelo
+        // contrato `SinaisDoModulo`; sem o módulo, a fonte fica vazia. Nenhuma delas manda nada: só revisa.
+        'pagar_sem_saldo_dias'         => 7,    // contas a pagar que vencem de hoje até hoje + N dias
+        'pagar_sem_saldo_max'          => 10,   // cartões por ciclo, as maiores faltas primeiro
+        'conciliar_dias'               => 5,    // lançamento do extrato sem conciliar há N dias ou mais
+        'conciliar_sucesso'            => 0.8,  // rendeu = esta parte dos lançamentos do cartão conciliada
+        'insatisfeito_dias'            => 30,   // nota baixa respondida nos últimos N dias
+        'whatsapp_horas_sem_resposta'  => 4,    // conversa de contato sem resposta há N horas ou mais
+        'negocio_parado_dias'          => 14,   // negócio do funil sem mexer há N dias ou mais
+        'negocio_parado_max'           => 20,   // cartões por ciclo, os de maior valor ponderado primeiro
+        'compra_dias_atraso'           => 1,    // pedido de compra com a data prometida N dias para trás
         // Aprendizado entre empresas: só somas por ação, com ao menos N empresas (k-anonimato),
         // entrando como k pseudo-observações no prior da chance (ADR 0496 item 5).
         'pesos_globais_min_empresas' => 5,
@@ -169,6 +186,24 @@ return [
         'previsao_atraso_limiar'        => 0.6, // lembrar antes do vencimento a partir desta chance de atraso
         'previsao_atraso_dias_a_frente' => 5,   // títulos que vencem de hoje até hoje + N dias
 
+        // Onda D, parte 4 (US-FORJA-014): fontes de produção, instalação, nota recebida e ponto.
+        // O fato mora no módulo dono (SinaisDoModulo); aqui só os números de cada regra.
+        'dias_cobrar_aprovacao_arte'       => 2,    // arte enviada ao cliente sem resposta há N dias
+        'janela_cobrar_aprovacao_arte'     => 7,
+        'janela_confirmar_instalacao'      => 7,
+        'dias_revisar_refugo'              => 7,    // refugo lançado nos últimos N dias
+        'base_dias_revisar_refugo'         => 90,   // o "normal" da empresa: refugo ÷ quantidade nestes N dias
+        'limite_revisar_refugo_percent'    => 10,   // cartão a partir do maior entre este % ...
+        'fator_revisar_refugo'             => 2,    // ... e N vezes o normal da empresa
+        'janela_revisar_refugo'            => 14,
+        'dias_manifestar_nota_recebida'    => 15,   // nota de fornecedor com prazo de manifestar em até N dias
+        'janela_manifestar_nota_recebida'  => 15,
+        'sucesso_manifestar_nota_recebida' => 0.5,  // rendeu = ao menos metade das notas manifestadas
+        'dias_ajustar_ponto'               => 1,    // divergência de ponto dos últimos N dias (até ontem)
+        'janela_ajustar_ponto'             => 7,
+        'dias_programar_ferias'            => 60,   // férias cujo prazo para dar acaba em até N dias
+        'janela_programar_ferias'          => 30,
+
         // Objetivos que rodam quando a política da empresa não escolhe (null = todos).
         'objetivos_ligados' => ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'],
 
@@ -180,20 +215,32 @@ return [
             \Modules\Forja\Services\Motor\Fontes\TituloGrandeVencendoFonte::class,  // lembrar_titulo_grande
             \Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte::class,        // lembrar_antes_vencimento
             \Modules\Forja\Services\Motor\Fontes\FuroDeCaixaFonte::class,           // revisar_furo_caixa
+            \Modules\Forja\Services\Motor\Fontes\ContaAPagarSemSaldoFonte::class,   // pagar_conta_vencendo (onda D: sinal do Financeiro)
+            \Modules\Forja\Services\Motor\Fontes\ExtratoSemConciliarFonte::class,   // conciliar_extrato (onda D: sinal do Financeiro)
             // Vendas
             \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
             \Modules\Forja\Services\Motor\Fontes\ClienteParadoFonte::class,         // reativar_cliente
             \Modules\Forja\Services\Motor\Fontes\VendasAbaixoDaMetaFonte::class,    // revisar_vendas_mes
             \Modules\Forja\Services\Motor\Fontes\EmailSemRespostaFonte::class,      // responder_email (onda C: e-mail e agenda)
+            \Modules\Forja\Services\Motor\Fontes\ClienteInsatisfeitoFonte::class,   // atender_cliente_insatisfeito (onda D: pesquisa da entrega)
+            \Modules\Forja\Services\Motor\Fontes\WhatsappSemRespostaFonte::class,   // responder_whatsapp (onda D: sinal do Whatsapp)
+            \Modules\Forja\Services\Motor\Fontes\NegocioParadoFonte::class,         // retomar_negocio (onda D: sinal do Crm)
             // Entrega
             \Modules\Forja\Services\Motor\Fontes\OsAtrasadaFonte::class,            // avisar_atraso_os
             \Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte::class,         // repor_estoque
+            \Modules\Forja\Services\Motor\Fontes\CompraAtrasadaFonte::class,        // cobrar_fornecedor_atraso (onda D: pedido de compra)
+            \Modules\Forja\Services\Motor\Fontes\ArteEsperandoAprovacaoFonte::class, // cobrar_aprovacao_arte (onda D)
+            \Modules\Forja\Services\Motor\Fontes\InstalacaoEmRiscoFonte::class,     // confirmar_instalacao (onda D)
+            \Modules\Forja\Services\Motor\Fontes\PontoComDivergenciaFonte::class,   // ajustar_ponto (onda D)
+            \Modules\Forja\Services\Motor\Fontes\FeriasVencendoFonte::class,        // programar_ferias (onda D)
             // Margem
             \Modules\Forja\Services\Motor\Fontes\MargemOrcamentoFonte::class,       // revisar_margem_orcamento
             \Modules\Forja\Services\Motor\Fontes\MargemProdutoFonte::class,         // revisar_preco_produto
+            \Modules\Forja\Services\Motor\Fontes\RefugoAcimaDoNormalFonte::class,   // revisar_refugo (onda D)
             // Fiscal
             \Modules\Forja\Services\Motor\Fontes\CertificadoVencendoFonte::class,   // renovar_certificado
             \Modules\Forja\Services\Motor\Fontes\NfeRejeitadaFonte::class,          // corrigir_nfe_rejeitada
+            \Modules\Forja\Services\Motor\Fontes\NotaSemManifestacaoFonte::class,   // manifestar_nota_recebida (onda D, só propõe)
         ],
 
         // Regras de conflito: ação => ações que, no mesmo assunto, a derrubam.
@@ -202,10 +249,13 @@ return [
             'lembrar_titulo_grande' => ['cobrar_cliente'],         // quem já deve vencido entra na cobrança
             'lembrar_antes_vencimento' => ['cobrar_cliente', 'lembrar_titulo_grande'], // um cartão por cliente
             'lembrar_orcamento'     => ['revisar_margem_orcamento'], // revisar o preço antes de insistir
+            // Onda D: não insistir num negócio com quem está sendo cobrado ou acabou de dar nota baixa.
+            'retomar_negocio'       => ['cobrar_cliente', 'atender_cliente_insatisfeito'],
         ],
 
         // Ciclo de eventos (a cada 15 min, 07h–20h): só ações com prazo curto.
         // Onda C: `responder_email` também, para o cartão aparecer no dia útil seguinte sem esperar as 05:30.
-        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande', 'lembrar_antes_vencimento', 'responder_email'],
+        // Onda D: `responder_whatsapp` também (o prazo é em horas).
+        'acoes_eventos' => ['corrigir_nfe_rejeitada', 'avisar_atraso_os', 'lembrar_titulo_grande', 'lembrar_antes_vencimento', 'responder_email', 'responder_whatsapp'],
     ],
 ];

@@ -10,10 +10,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
+use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
 use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
 use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
 use Modules\Jana\Entities\AcaoAprovacao;
@@ -325,7 +327,7 @@ final class DecisaoDoDono
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
 
-        return $acao !== null && ($acao->chegaAoCliente() || $acao instanceof MensagemAPessoaAcao);
+        return $acao !== null && ($acao->chegaAoCliente() || $acao instanceof AcaoAPessoa);
     }
 
     private function conferirQuem(int $businessId, int $userId, ?string $origem): void
@@ -422,6 +424,9 @@ final class DecisaoDoDono
     private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0): ?array
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
+        if ($acao instanceof RascunhoDoGerente) {
+            return $this->rascunhoVisto($businessId, $tarefa, $acao, $preparadoHash);
+        }
         if (! ExecutorDeAcoes::mandaMensagem($acao)) {
             return null;
         }
@@ -430,7 +435,7 @@ final class DecisaoDoDono
             // Recado com mais de uma pessoa possível: aprovar só depois de escolher para quem vai.
             throw new \DomainException(MensagemAPessoaAcao::MOTIVO_ESCOLHER);
         }
-        if ($acao instanceof MensagemAPessoaAcao) {
+        if ($acao instanceof AcaoAPessoa) {
             $tipo = (string) ($base['destinatario']['tipo'] ?? '');
             $estadoEnvio = $this->chave->estadoParaPessoa($businessId, $tipo);
             $envio = $estadoEnvio['ligado'] ? 'ligado para '.$tipo : 'desligado: '.$estadoEnvio['motivo'];
@@ -474,7 +479,7 @@ final class DecisaoDoDono
             'cliente_id'     => $final['destinatario']['cliente_id'] ?? null,
             'envio'          => $envio,
         ];
-        if ($acao instanceof MensagemAPessoaAcao) {
+        if ($acao instanceof AcaoAPessoa) {
             // Para quem vai o recado (fornecedor, funcionário ou parceiro): tipo:id do cadastro.
             $contexto['destinatario'] = (string) ($final['destinatario']['tipo'] ?? '').':'.(int) ($final['destinatario']['pessoa_id'] ?? 0);
         }
@@ -484,6 +489,29 @@ final class DecisaoDoDono
         }
 
         return ['previa' => (string) $final['mensagem'], 'contexto' => $contexto];
+    }
+
+    /**
+     * Onda D: o rascunho interno (proposta de preço, lista de ligação) que o cartão mostrou vai no
+     * recibo, com o hash. Nada sai da empresa, então o texto não se edita; se o cartão mandou o hash
+     * e o rascunho de agora é outro (os números mudaram), o dono confere de novo.
+     *
+     * @return array{previa: string, contexto: array<string, mixed>}
+     *
+     * @throws \DomainException rascunho diferente do que o dono viu
+     */
+    private function rascunhoVisto(int $businessId, Tarefa $tarefa, RascunhoDoGerente $acao, ?string $preparadoHash): array
+    {
+        $base = $acao->preparar($businessId, $tarefa);
+        $envio = 'rascunho interno: nada sai da empresa';
+        if (($base['status'] ?? null) !== 'pronto') {
+            return ['previa' => $tarefa->titulo, 'contexto' => ['preparado_status' => (string) ($base['status'] ?? 'dispensada'), 'preparado_motivo' => $base['motivo'] ?? null, 'envio' => $envio]];
+        }
+        if ($preparadoHash !== null && $preparadoHash !== '' && ! hash_equals((string) $base['hash'], $preparadoHash)) {
+            throw new \DomainException(self::MENSAGEM_MUDOU);
+        }
+
+        return ['previa' => (string) $base['mensagem'], 'contexto' => ['preparado_hash' => (string) $base['hash'], 'canal' => RascunhoDoGerente::CANAL, 'envio' => $envio]];
     }
 
     /**
