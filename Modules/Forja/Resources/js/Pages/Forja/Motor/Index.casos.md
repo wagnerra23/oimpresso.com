@@ -820,3 +820,83 @@ Status: 🧪 (`MotorEmailEAgendaTest.php`)
 ## UC-MOTOR-279 · Só o dono conecta e desconecta; desconectar apaga tudo; empresas isoladas
 Conectar, voltar do provedor, desconectar e mudar o aviso passam pela checagem de dono: quem não é dono, ou é dono de outra empresa, recebe 403 e a seção nem aparece. Desconectar apaga os tokens, os e-mails e os compromissos guardados. A conta, os e-mails e os cartões de uma empresa nunca aparecem na outra, mesmo com o mesmo e-mail de contato.
 Status: 🧪 (`MotorEmailEAgendaTest.php`)
+
+## UC-MOTOR-340 · Conta a pagar sem saldo previsto vira cartão por título, com o que falta no caixa
+O Financeiro projeta o caixa dia a dia (saldo das contas + a receber − a pagar) de hoje até 7 dias. Cada conta a pagar que o saldo previsto não cobre vira um cartão "Conta a pagar sem saldo" com o fornecedor, o valor, o dia do vencimento e quanto falta. O valor em jogo é só o que falta, não o título inteiro. Conta apagada não entra no saldo; recebimento do mesmo dia entra antes dos pagamentos. Aprovar não paga nada.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-341 · Saldo e títulos de outra empresa nunca entram na conta a pagar
+O saldo, os títulos e os contatos de uma empresa nunca cobrem nem aparecem no cartão de outra. Contato com o id de outra empresa não dá nome nem vira assunto do cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-342 · Conta a pagar: pago ou prazo negociado rende; aberta ou cancelada não; sem Financeiro, nada
+Em 10 dias, o título pago, ou com o vencimento para depois do proposto, rende o que faltava. Aberto, cancelado ou apagado não rende. Sem conta com saldo cadastrado o Financeiro não diz que falta dinheiro e nenhum cartão aparece; sem o módulo Financeiro, nem cartão nem medida.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-343 · Extrato sem conciliar há 5 dias vira um cartão por conta
+Lançamentos de extrato pendentes ou só sugeridos, com 5 dias ou mais, viram um cartão por conta bancária: quantos são, desde quando, quanto entrou e quanto saiu. Conciliado, ignorado ou recente não conta. O valor em jogo é zero (sem conferência não é dinheiro perdido); a nota vem da idade do mais antigo. O motor não concilia nada.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-344 · Extrato e nome de conta de outra empresa nunca aparecem
+Os lançamentos e o nome da conta de uma empresa nunca entram no cartão de outra, mesmo com o mesmo id de conta.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-345 · Extrato: 80% conciliado rende, menos não; sem Financeiro, nada
+Em 7 dias, rende quando 80% ou mais dos lançamentos listados no cartão saíram da fila (conciliados ou ignorados). Sem o módulo Financeiro, ou sem a coluna de conciliação, nenhum cartão aparece.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-346 · Nota baixa na pesquisa da entrega vira "Atender fulano"
+Nota igual ou menor que a nota baixa da empresa (padrão 2 de 5) na pesquisa depois da entrega, respondida nos últimos 30 dias, vira um cartão por pesquisa com o cliente, a nota e o pedido. O valor em jogo é o ticket médio do cliente nos 12 meses (uma compra em risco). Nota boa, antiga ou sem resposta não entra. Aprovar não manda nada ao cliente.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-347 · Pesquisa e vendas de outra empresa nunca entram no cartão
+A pesquisa, a venda e o ticket de uma empresa nunca entram no cartão de outra, nem quando a pesquisa aponta para uma venda de outra empresa.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-348 · Cliente insatisfeito: comprar de novo rende; sem compra, não; sem a pesquisa, nada
+Em 30 dias, rende quando o cliente compra de novo, pelo valor comprado. Sem compra, não rende. Sem a tabela da pesquisa, nenhum cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-349 · WhatsApp de contato sem resposta há 4 horas vira "Responder fulano"
+Conversa de WhatsApp aberta de cliente ou fornecedor cadastrado, com a última mensagem do contato há 4 horas ou mais e nenhuma resposta depois, vira um cartão por conversa (prazo curto, entra também no ciclo de 15 minutos). Já respondida, ainda no prazo, de outro canal, de número sem cadastro, resolvida, bloqueada ou do celular do dono não vira cartão. O texto das mensagens nunca é lido e aprovar não manda nada.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-350 · Conversa de outra empresa nunca vira cartão
+Conversa, canal e contato de uma empresa nunca viram cartão na outra, nem quando a conversa aponta para o canal ou o contato de outra empresa.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-351 · WhatsApp: resposta depois da mensagem ou conversa resolvida rende; sem o módulo, nada
+Em 2 dias, rende quando sai uma resposta depois da última mensagem do contato ou a conversa é resolvida. Sem resposta, não rende. Sem o módulo WhatsApp, ou sem a tabela de canais, nenhum cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-352 · Negócio parado há 14 dias no funil vira "Retomar negócio"
+Negócio do CRM ainda aberto (nem ganho nem perdido), sem mudança há 14 dias ou mais, vira um cartão com o título entre «», o contato, o valor, os dias parado e a etapa. O valor em jogo é o valor estimado vezes a chance da etapa. Fechamento previsto em até 7 dias sobe a pressa; negócio frio (mais de 30 dias) desce.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-353 · Negócio de outra empresa nunca entra nos cartões
+Negócios e contatos de uma empresa nunca entram nos cartões de outra.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-354 · Negócio: ganho ou etapa adiante rende; perdido ou parado, não; sem o CRM, nada
+Em 14 dias, negócio ganho rende o valor; negócio que avançou de etapa rende o aumento do valor ponderado. Perdido ou na mesma etapa não rende. Sem o módulo CRM, nenhum cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-355 · Pedido de compra atrasado com item faltando vira "Cobrar fornecedor"
+Pedido de compra pedido ou parcial com a data de entrega prometida para trás (1 dia ou mais) e item ainda por receber vira um cartão com o fornecedor, o pedido, os dias de atraso e o valor ainda por entregar (falta × preço de compra). Pedido completo, recebido inteiro, no prazo ou compra que não é pedido não entra. Aprovar não manda nada ao fornecedor.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-356 · Pedido, fornecedor e produto de outra empresa nunca entram no cartão
+Pedidos, fornecedores e nomes de produto de uma empresa nunca entram no cartão de outra.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-357 · Pedido de compra: chegar inteiro rende; chegar em parte não; sem as linhas, nada
+Em 7 dias, o pedido completo rende o que estava por entregar. Chegou só uma parte: não rende, e o valor recuperado é a parte que chegou. Sem a tabela de linhas do pedido, nenhum cartão.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-358 · Não retomar negócio com quem está sendo cobrado ou acabou de dar nota baixa
+No mesmo cliente, o cartão de retomar negócio cai quando há cobrança ou atendimento de cliente insatisfeito. Os outros clientes não são afetados.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
+
+## UC-MOTOR-359 · As seis fontes estão no catálogo e os fatos vêm dos módulos donos
+As seis fontes estão na lista do motor, cada uma com o objetivo e a ação certos e um rótulo no relatório do mês. Nenhuma das seis ações executa nada ao aprovar. Os quatro sinais (contas a pagar sem saldo, extrato sem conciliar, WhatsApp sem resposta, negócio parado) são achados nos módulos donos, e as fontes não leem as tabelas desses módulos nem os importam.
+Status: 🧪 (`EmpresaInteiraFontesTest.php`)
