@@ -971,6 +971,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "#12399 trocou o modelo padrão da Jana para gpt-6-luna; o modelo que responde em produção e as variáveis que o fixam só existem no servidor, inalcançável pela sessão"
+    },
+    "jana-tela-unica-liga-biz1.yml": {
+      "nome": "Jana — liga useV2JanaTelaUnica só na empresa 1 via php artisan flag:set (rule biz-1, auditoria em feature_flag_audits) quando o arquivo chega ao main; confere só lendo que a flag avalia true na 1 e false em 4, 98 e 99, e reprova se não",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-14: tela única da Jana na empresa 1 por uns dias (RUNBOOK-tela-unica etapa 2); a sessão não tem SSH nem acesso ao GrowthBook do CT 100"
     }
   }
 }
