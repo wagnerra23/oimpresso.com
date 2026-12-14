@@ -60,6 +60,8 @@ interface Doc {
   is_mine: boolean;
   shared_by: string;
   created_at: string | null;
+  /** Bytes do arquivo em disco (só `document`); `null` em memorando ou arquivo ausente. */
+  size_bytes?: number | null;
 }
 
 interface Props {
@@ -76,6 +78,15 @@ interface Option { id: number; label: string; }
 const extensao = (nome: string) => {
   const m = /\.([a-z0-9]{1,5})$/i.exec(nome);
   return m?.[1] ? m[1].toUpperCase() : null;
+};
+/** Tamanho legível em pt-BR (1 casa): `null` vira travessão — ausência não é zero. */
+const formatarTamanho = (bytes: number | null | undefined) => {
+  if (bytes === null || bytes === undefined || bytes < 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  const fmt = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  if (bytes < 1024 * 1024) return `${fmt(bytes / 1024)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${fmt(bytes / (1024 * 1024))} MB`;
+  return `${fmt(bytes / (1024 * 1024 * 1024))} GB`;
 };
 interface ShareState {
   users: Option[];
@@ -371,6 +382,9 @@ export default function DocumentsIndex({ documents, memos, initialTab }: Props) 
                       <th scope="col" className="text-left p-3 font-medium">
                         {tab === 'memos' ? 'Data de criação' : 'Data do upload'}
                       </th>
+                      {tab === 'documents' && (
+                        <th scope="col" className="text-right p-3 font-medium">Tamanho</th>
+                      )}
                       <th scope="col" className="text-right p-3 font-medium">Ações</th>
                     </tr>
                   </thead>
@@ -397,6 +411,11 @@ export default function DocumentsIndex({ documents, memos, initialTab }: Props) 
                           {d.description ?? '—'}
                         </td>
                         <td className="p-3 text-xs">{d.created_at ?? '—'}</td>
+                        {tab === 'documents' && (
+                          <td className="p-3 text-right text-xs tabular-nums" data-contract="tamanho">
+                            {formatarTamanho(d.size_bytes)}
+                          </td>
+                        )}
                         <td className="p-3 text-right">
                           <div className="flex justify-end gap-1">
                             {tab === 'documents' ? (

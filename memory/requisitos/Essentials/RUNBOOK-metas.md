@@ -94,7 +94,7 @@ Nenhum próprio. A busca do `DataTable` e o `Dialog` do DS já respondem a `Tab`
 
 | Rota | Método | Papel |
 |---|---|---|
-| `/hrm/sales-target` | GET | `SalesTargetController@index` — **Inertia** quando navegação normal; o ramo `request()->ajax()` (DataTables) fica **intacto** enquanto a Blade existir (sai na HRM-O8) |
+| `/hrm/sales-target` | GET | `SalesTargetController@index` — **Inertia** sempre (desde 2026-12-14 o ramo `request()->ajax()`/DataTables saiu: a Blade que o consumia não existe mais) |
 | `/hrm/save-sales-target` | POST | `SalesTargetController@saveSalesTarget` — **inalterado nesta onda** |
 | `/hrm/set-sales-target/{id}` | GET | modal Blade legado — **inalterado**; a tela Inertia não o consome |
 
@@ -166,7 +166,8 @@ Os valores vão como **texto pt-BR com 2 casas** (`formatDecimalPtBR`), nunca fl
   > em vez de apagada.
 - ❌ **Renomear os campos do POST.** `montarFaixas` lê os nomes literais do Blade.
 - ❌ **Remover o ramo `request()->ajax()`** do `index` enquanto `sales_targets/index.blade.php`
-  existir — o DataTables daquela view consome esta mesma rota.
+  existir — o DataTables daquela view consome esta mesma rota. _(Cumprido 2026-12-14: a Blade saiu
+  em 2026-10-05 e o ramo foi removido na onda F-backend; ver UC-METAS-07.)_
 - ❌ **Afrouxar `SalesTargetFaixaValidator`** para "deixar salvar". As três regras vêm de
   defeitos medidos na query do `PayrollController`.
 - ❌ **Usar `biz=4`** (ROTA LIVRE) em teste ou smoke. Teste é tenant **98**, adversário **99**

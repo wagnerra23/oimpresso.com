@@ -76,6 +76,16 @@ describe('Knowledge/Show — leitura no contexto do livro', () => {
     expect(within(nav).getByRole('link', { name: /Próximo.*Estoque/ }).getAttribute('href')).toBe('/essentials/knowledge-base/5')
   })
 
+  it('UC-EKBS-03 · Anterior e Próximo são pré-carregados ao montar', () => {
+    render(<KnowledgeShow item={artigo(4, 'Fechar o caixa', '<p>texto</p>')} book={livro} sectionId={2} articleId={4} />)
+    const nav = screen.getByRole('navigation', { name: 'Navegar no livro' })
+    const anterior = within(nav).getByRole('link', { name: /Anterior.*Abrir o caixa/ })
+    const proximo = within(nav).getByRole('link', { name: /Próximo.*Estoque/ })
+    expect(anterior.getAttribute('prefetch')).toBe('mount')
+    expect(proximo.getAttribute('prefetch')).toBe('mount')
+    expect(anterior.getAttribute('cachefor')).toBe('1m')
+  })
+
   it('marca o nó aberto com aria-current no índice', () => {
     render(<KnowledgeShow item={artigo(3, 'Abrir o caixa', '<p>texto</p>')} book={livro} sectionId={2} articleId={3} />)
     const indice = screen.getByRole('navigation', { name: 'Índice do livro Manual da loja' })

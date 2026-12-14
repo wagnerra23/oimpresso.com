@@ -137,3 +137,20 @@ test('UC-RVL-04 Tier 0 — lote do negócio 99 não aparece; permissão da Blade
     $this->withHeaders($this->inertia)->get('/reports/stock-expiry?tela=nova')->assertForbidden();
     $this->withHeaders([])->get('/reports/stock-expiry')->assertForbidden();
 });
+
+// ── Onda F-backend (2026-12-14): dias até vencer, contados no servidor no fuso do negócio ───────────────
+
+test('UC-RVL-05 — dias até a validade no fuso do negócio: vencido negativo, hoje 0, futuro positivo', function () {
+    $fuso = 'America/Sao_Paulo';
+    session(['business_timezone' => $fuso]);
+    $hoje = \Carbon\Carbon::now($fuso)->startOfDay();
+    $marca = rvlMarca($this->business->id, $this->user->id);
+    rvlLote($this->business->id, $this->user->id, $marca, [5, 0, 0, 0], $hoje->copy()->subDays(3)->toDateString(), 'RVL-VENCIDO');
+    rvlLote($this->business->id, $this->user->id, $marca, [5, 0, 0, 0], $hoje->toDateString(), 'RVL-HOJE');
+    rvlLote($this->business->id, $this->user->id, $marca, [5, 0, 0, 0], $hoje->copy()->addDays(10)->toDateString(), 'RVL-10');
+    rvlLote($this->business->id, $this->user->id, $marca, [5, 0, 0, 0], $hoje->copy()->addDays(60)->toDateString(), 'RVL-60');
+
+    $dias = collect(rvlPage($this, ['brand_id' => $marca])['linhas'])->mapWithKeys(fn ($l) => [$l['lote'] => $l['dias_para_vencer']])->all();
+
+    expect($dias)->toBe(['RVL-VENCIDO' => -3, 'RVL-HOJE' => 0, 'RVL-10' => 10, 'RVL-60' => 60]);
+});

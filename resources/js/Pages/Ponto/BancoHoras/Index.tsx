@@ -9,7 +9,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router } from '@inertiajs/react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
@@ -21,6 +21,7 @@ import { cn, formatMinutes } from '@/Lib/utils';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
 import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
 import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
+import { useFiltrosNoServidor } from '@/Pages/Ponto/_shared/filtrosNoServidor';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -48,40 +49,48 @@ interface Totais {
   colaboradores_debito: number;
 }
 
+type Ordem = 'saldo_desc' | 'saldo_asc' | 'nome' | 'matricula';
+
+interface Filtros {
+  q: string | null;
+  ordem: Ordem;
+}
+
 interface Props {
   // saldos e totais vêm via Inertia::defer — undefined no first render
   saldos?: Paginated;
   totais?: Totais;
+  /** Busca e ordem aplicadas pelo SERVIDOR — valem para todas as páginas (onda F backend). */
+  filtros?: Filtros;
 }
+
+const FILTROS_PADRAO: Filtros = { q: null, ordem: 'saldo_desc' };
+// `totais` fica fora: é o agregado da empresa inteira e não muda com a busca.
+const ONLY_LISTA = ['saldos', 'filtros'];
+
+const botaoOrdem = 'inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const TOTAIS_FALLBACK: Totais = {
   credito_total: 0, debito_total: 0, colaboradores_credito: 0, colaboradores_debito: 0,
 };
 
-export default function BancoHorasIndex({ saldos, totais }: Props) {
+export default function BancoHorasIndex({ saldos, totais, filtros = FILTROS_PADRAO }: Props) {
   // Guardas defensivas (defesa dupla com o <Deferred>): props deferidas são
   // undefined no first render.
   const t = totais ?? TOTAIS_FALLBACK;
   const dados = saldos?.data;
   const rows = useMemo(() => dados ?? [], [dados]);
   const { falhou, tentarDeNovo } = useFalhaDoDeferido(['saldos', 'totais'], saldos === undefined);
-  const paginado = (saldos?.last_page ?? 1) > 1;
 
-  // Busca por nome/matrícula e ordem por saldo — sobre os saldos JÁ carregados (a página atual). O
-  // controller não recebe busca nem ordem nesta rota; a tela diz isso quando há mais de uma página.
-  // Nada de cálculo: o saldo exibido é o que veio do servidor, só muda a ORDEM das linhas.
-  const [q, setQ] = useState('');
-  const [ordem, setOrdem] = useState<'' | 'asc' | 'desc'>('');
-  const busca = q.trim().toLowerCase();
-  const visiveis = useMemo(() => {
-    const f = busca ? rows.filter((s) => `${s.nome} ${s.matricula ?? ''}`.toLowerCase().includes(busca)) : rows;
-    if (!ordem) return f;
-    return [...f].sort((a, b) => (ordem === 'asc' ? a.saldo_minutos - b.saldo_minutos : b.saldo_minutos - a.saldo_minutos));
-  }, [rows, busca, ordem]);
-  const proximaOrdem = () => setOrdem((o) => (o === '' ? 'desc' : o === 'desc' ? 'asc' : ''));
-  const ariaSort = ordem === 'asc' ? 'ascending' : ordem === 'desc' ? 'descending' : 'none';
-
-  return (
+  // Busca por nome/matrícula e ordem vão ao SERVIDOR (onda F backend, 2026-12-14): valem para todos
+  // os saldos, não só a página. Nada de cálculo — o saldo exibido é o que o ledger gravou.
+  const { q, setQ, aplicar } = useFiltrosNoServidor('/ponto/banco-horas', filtros, ONLY_LISTA);
+  const filtrando = !!filtros.q;
+  const ordem = filtros.ordem;
+  // O cabeçalho "Saldo atual" alterna maior → menor → maior primeiro (o servidor sempre ordena).
+  const proximaOrdem = () => aplicar({ ordem: ordem === 'saldo_desc' ? 'saldo_asc' : 'saldo_desc' });
+  const ariaSort = ordem === 'saldo_asc' ? 'ascending' : ordem === 'saldo_desc' ? 'descending' : 'none';
+    return (
     <>
       <div className="mx-auto max-w-7xl p-6 space-y-4">
         {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
@@ -133,7 +142,7 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
 
         <Card data-contract="bancohoras-saldos-por-colaborador">
           <CardContent className="p-0">
-            {rows.length > 0 && (
+            {(rows.length > 0 || filtrando) && (
               <Inline gap={2} align="end" wrap className="border-b border-border p-3">
                 <Stack asChild gap={1} className="min-w-0 flex-[1_1_240px] text-xs text-muted-foreground">
                 <label htmlFor="bh-busca">
@@ -150,13 +159,13 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                 </label>
                 </Stack>
                 <p role="status" aria-live="polite" className="pb-1.5 text-[11px] text-muted-foreground">
-                  {busca
-                    ? `${visiveis.length} de ${rows.length}${paginado ? ' nesta página' : ''}`
-                    : paginado ? 'Busca e ordem valem para os saldos desta página.' : `${rows.length} colaboradores`}
+                  {filtrando
+                    ? `${saldos?.total ?? 0} encontrado(s) em todos os saldos · os totais acima são da empresa toda`
+                    : `${saldos?.total ?? 0} colaborador(es) com saldo`}
                 </p>
               </Inline>
             )}
-            {rows.length === 0 ? (
+            {rows.length === 0 && !filtrando ? (
               <EmptyState
                 icon="piggy-bank"
                 title="Nenhum saldo registrado"
@@ -167,30 +176,38 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                   </Button>
                 }
               />
-            ) : visiveis.length === 0 ? (
+            ) : rows.length === 0 ? (
               <EmptyState
                 icon="search-x"
                 variant="search"
                 title="Nenhum resultado"
-                description={`Nenhum colaborador${paginado ? ' desta página' : ''} com “${q.trim()}” no nome ou na matrícula.`}
-                action={<Button size="sm" variant="outline" onClick={() => setQ('')}>Limpar busca</Button>}
+                description={`Nenhum colaborador com “${filtros.q ?? ''}” no nome ou na matrícula.`}
+                action={<Button size="sm" variant="outline" onClick={() => { setQ(''); aplicar({ q: null }); }}>Limpar busca</Button>}
               />
             ) : (
               <div className="max-h-[70vh] overflow-auto">
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 z-[1] border-b border-border bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th scope="col" className="text-left p-3 font-medium">Matrícula</th>
-                      <th scope="col" className="text-left p-3 font-medium">Colaborador</th>
+                      <th scope="col" className="text-left p-3 font-medium" aria-sort={ordem === 'matricula' ? 'ascending' : 'none'}>
+                        <button type="button" onClick={() => aplicar({ ordem: 'matricula' })} className={botaoOrdem} title="Ordenar pela matrícula">
+                          Matrícula {ordem === 'matricula' ? <ArrowUp size={12} aria-hidden /> : <ArrowUpDown size={12} aria-hidden />}
+                        </button>
+                      </th>
+                      <th scope="col" className="text-left p-3 font-medium" aria-sort={ordem === 'nome' ? 'ascending' : 'none'}>
+                        <button type="button" onClick={() => aplicar({ ordem: 'nome' })} className={botaoOrdem} title="Ordenar pelo nome">
+                          Colaborador {ordem === 'nome' ? <ArrowUp size={12} aria-hidden /> : <ArrowUpDown size={12} aria-hidden />}
+                        </button>
+                      </th>
                       <th scope="col" className="text-right p-3 font-medium" aria-sort={ariaSort}>
                         <button
                           type="button"
                           onClick={proximaOrdem}
-                          className="inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className={botaoOrdem}
                           title="Ordenar pelo saldo"
                         >
                           Saldo atual
-                          {ordem === 'desc' ? <ArrowDown size={12} aria-hidden /> : ordem === 'asc' ? <ArrowUp size={12} aria-hidden /> : <ArrowUpDown size={12} aria-hidden />}
+                          {ordem === 'saldo_desc' ? <ArrowDown size={12} aria-hidden /> : ordem === 'saldo_asc' ? <ArrowUp size={12} aria-hidden /> : <ArrowUpDown size={12} aria-hidden />}
                         </button>
                       </th>
                       <th scope="col" className="text-left p-3 font-medium">Atualizado</th>
@@ -198,7 +215,7 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {visiveis.map((s) => (
+                    {rows.map((s) => (
                       <tr key={s.colaborador_id} className="hover:bg-accent/30 transition-colors">
                         <td className="p-3 font-mono text-xs">{s.matricula ?? '—'}</td>
                         <td className="p-3 font-medium">{s.nome}</td>
@@ -243,7 +260,7 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                       aria-current={link.active ? 'page' : undefined}
                       // D-14: partial reload — paginação só re-busca `saldos`; `totais`
                       // (agregado por business, defer) não muda com a página e nem roda
-                      onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['saldos'] })}
+                      onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ONLY_LISTA })}
                     >
                       <span dangerouslySetInnerHTML={{ __html: link.label }} />
                     </Button>

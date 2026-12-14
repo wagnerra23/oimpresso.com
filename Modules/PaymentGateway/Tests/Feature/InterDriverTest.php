@@ -90,6 +90,8 @@ it('emitirBoleto OK — pipeline completa cria Cobranca emitida com artefatos', 
             'payer_cpf_cnpj' => '12345678900',
             'payer_name'     => 'João Silva',
             'payer_email'    => 'joao@test.local',
+            // Endereço do pagador: sem ele o boleto não sai (PagadorDoBoleto).
+            'payer_address' => 'Rua Ficticia, 2', 'payer_cep' => '88000000', 'payer_uf' => 'SC', 'payer_city' => 'Cidade',
         ],
     ));
 
@@ -120,7 +122,7 @@ it('emitirBoleto idempotente — 2x mesma key retorna existente sem chamar gatew
         vencimento: new DateTimeImmutable('+3 days'),
         descricao: 'Original',
         idempotencyKey: 'sale:idem-test',
-        meta: ['payer_cpf_cnpj' => '11122233344', 'payer_name' => 'Test'],
+        meta: ['payer_cpf_cnpj' => '11122233344', 'payer_name' => 'Test', 'payer_address' => 'Rua Ficticia, 2', 'payer_cep' => '88000000', 'payer_uf' => 'SC', 'payer_city' => 'Cidade'],
     );
 
     $first = $service->for($account)->emitirBoleto($input);
@@ -154,6 +156,7 @@ it('emitirBoleto Gateway 5xx → GatewayUnavailableException', function () {
         vencimento: new DateTimeImmutable('+1 day'),
         descricao: 'Falha',
         idempotencyKey: 'sale:err-001',
+        meta: ['payer_cpf_cnpj' => '11122233344', 'payer_name' => 'Test', 'payer_address' => 'Rua Ficticia, 2', 'payer_cep' => '88000000', 'payer_uf' => 'SC', 'payer_city' => 'Cidade'],
     )))->toThrow(GatewayUnavailableException::class);
 });
 

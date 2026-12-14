@@ -7,12 +7,12 @@ archetype: chat
 persona: misto
 nota: 82
 nivel: "Advanced"
-baseline_anterior: 81   # nota da medição anterior; o ratchet compara com origin/main
+baseline_anterior: 82   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: onda-f-usabilidade-2026-12-14
+source: onda-f-backend-2026-12-14
 graded_at: "2026-12-14"
-resumo: "Onda F (2026-12-14), leitura de código: a tela não tinha h1 (o título era um CardTitle) — agora PageHeader canon com o filtro de localidade nas ações (a11y, internal_consistency); jargão 'sem thread' trocado por 'sem conversa em grupo, sem mensagem privada'; sem permissão, a tela diz a quem pedir. Segue aberto: polling em vez de canal em tempo real (backend/Centrifugo)."
-dimensoes: { density: 80, discoverability: 79, speed_to_task: 83, error_recovery: 88, cognitive_load: 81, aesthetic_usability: 81, affordance: 84, brand_confidence: 81, mobile_fit: 78, a11y_wcag: 87, i18n_ptbr: 86, performance_perceived: 78, information_hierarchy: 80, microcopy: 88, internal_consistency: 85, preflight_conformance: 76 }
+resumo: "Onda F-backend (2026-12-14), leitura de código + testes: polling para de verdade com a aba oculta (sem relógio armado) e rearma com busca imediata ao voltar (UC-EMSG-04) — ganho é de custo de servidor, percepção sobe pouco (78→79). Centrifugo segue fora: não há canal por business do Essentials pronto. — Antes (onda F): Onda F (2026-12-14), leitura de código: a tela não tinha h1 (o título era um CardTitle) — agora PageHeader canon com o filtro de localidade nas ações (a11y, internal_consistency); jargão 'sem thread' trocado por 'sem conversa em grupo, sem mensagem privada'; sem permissão, a tela diz a quem pedir. Segue aberto: polling em vez de canal em tempo real (backend/Centrifugo)."
+dimensoes: { density: 80, discoverability: 79, speed_to_task: 83, error_recovery: 88, cognitive_load: 81, aesthetic_usability: 81, affordance: 84, brand_confidence: 81, mobile_fit: 78, a11y_wcag: 87, i18n_ptbr: 86, performance_perceived: 79, information_hierarchy: 80, microcopy: 88, internal_consistency: 85, preflight_conformance: 76 }
 gaps:
   - dim: "Performance-perceived"
     best_of_class: "Slack: canal em tempo real"
