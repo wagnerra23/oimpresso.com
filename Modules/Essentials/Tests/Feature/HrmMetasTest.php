@@ -289,14 +289,45 @@ it('UC-METAS-05: o texto pt-BR do front grava o MESMO valor que o numero cru —
         ->and((float) $viaNumero[0]->commission_percent)->toBe((float) $viaTexto[0]->commission_percent);
 });
 
-it('UC-METAS-07: a rota Inertia NAO quebrou o ramo DataTables que a Blade legada consome', function () {
+it('UC-METAS-07: X-Requested-With sem X-Inertia recebe a Page, nunca o JSON do DataTables (ramo legado removido)', function () {
     hmPular($this);
 
-    // Até a thread 11 do playbook HRM (2026-10-05), o jQuery de sales_targets/index.blade.php
-    // chamava ESTA rota via ajax. A blade saiu; o ramo DataTables segue travado por este teste.
-    $this->get(HM_ROTA_LISTA, ['X-Requested-With' => 'XMLHttpRequest'])
-        ->assertOk()
-        ->assertJsonStructure(['data', 'recordsTotal', 'recordsFiltered']);
+    // Até a onda F-backend (2026-12-14) esta requisição caía num ramo `ajax()` que devolvia o
+    // JSON do DataTables para o jQuery de sales_targets/index.blade.php — que saiu do repo em
+    // 2026-10-05. O ramo morto foi removido: a rota agora só sabe responder a Page Inertia.
+    $resp = $this->get(HM_ROTA_LISTA, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+
+    expect((string) $resp->headers->get('Content-Type'))->not->toContain('application/json');
+    expect($resp->getContent())->not->toContain('recordsTotal');
+    $resp->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Essentials/Metas')
+        ->has('filtros.q')
+        ->has('sem_imposto')
+        ->missing('paginator') // segue adiado: chega no partial reload, com skeleton
+    );
+});
+
+it('UC-METAS-07: as faixas do partial reload saem identicas ao banco depois da remocao do ramo (numeros intocados)', function () {
+    hmPular($this);
+
+    // Dupla prova de que nenhum valor mudou: (1) os números gravados por SQL direto, conhecidos;
+    // (2) o que a prop `paginator` devolve no partial reload — tem de ser byte a byte o mesmo.
+    $faixas = [
+        ['target_start' => 0, 'target_end' => 10000, 'commission_percent' => 1.5],
+        ['target_start' => 10000.01, 'target_end' => 25000, 'commission_percent' => 3],
+    ];
+    hmMetas($this->hmUser->id)->each(fn ($m) => $m->delete());
+    foreach ($faixas as $f) {
+        EssentialsUserSalesTarget::create(['user_id' => $this->hmUser->id] + $f);
+    }
+
+    $resp = $this->withHeaders(hmHeadersPaginator())->get(HM_ROTA_LISTA)->assertOk();
+    $linha = collect($resp->json('props.paginator.data'))->firstWhere('id', $this->hmUser->id);
+
+    expect($linha)->not->toBeNull();
+    // Cast pra float: o JSON serializa 0.0 como `0` (int) — o contrato é o VALOR, não o tipo.
+    expect(collect($linha['faixas'])->map(fn ($f) => [(float) $f['inicio'], (float) $f['fim'], (float) $f['percentual']])->all())
+        ->toBe([[0.0, 10000.0, 1.5], [10000.01, 25000.0, 3.0]]);
 });
 
 it('UC-METAS-08: o item HRM do menu tem a sub-tela "Metas de venda" apontando para a rota da tela', function () {

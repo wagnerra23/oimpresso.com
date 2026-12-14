@@ -201,3 +201,66 @@ it('UC-EDOC-04 · remover o item próprio apaga junto os compartilhamentos dele,
     expect(DB::table('essentials_documents')->where('id', $meu)->exists())->toBeFalse();
     expect($sharesDe($meu))->toBe(0);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Onda F-backend (2026-12-14): o tamanho do arquivo sai do disco, não de coluna.
+function edocArquivo(int $biz, int $userId, string $nome): int
+{
+    return DB::table('essentials_documents')->insertGetId([
+        'business_id' => $biz,
+        'user_id' => $userId,
+        'type' => 'document',
+        'name' => $nome,
+        'description' => null,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
+it('UC-EDOC-05 · arquivos: a lista traz o tamanho em bytes do arquivo em disco, null sem arquivo, e não traz o de outro tenant', function () {
+    \Illuminate\Support\Facades\Storage::fake();
+    $adversario = $this->seededSupportClientTenant(); // biz=99 fictício
+
+    $tag = 'EDOC05-'.uniqid();
+    $comArquivo = "1700000000_{$tag}-planilha.pdf";
+    $semArquivo = "1700000000_{$tag}-sumiu.pdf";
+    $alheio = "1700000000_{$tag}-alheio.pdf";
+
+    // 2.048 bytes conhecidos: o número que a tela mostra tem de ser exatamente este.
+    \Illuminate\Support\Facades\Storage::put("documents/{$comArquivo}", str_repeat('a', 2048));
+    \Illuminate\Support\Facades\Storage::put("documents/{$alheio}", str_repeat('b', 512));
+
+    edocArquivo(EDOC_BIZ, $this->eUser->id, $comArquivo);
+    edocArquivo(EDOC_BIZ, $this->eUser->id, $semArquivo);
+    // de MINHA autoria no tenant 99: só o filtro de business_id o segura (ADR 0093).
+    edocArquivo($adversario->id, $this->eUser->id, $alheio);
+
+    $res = $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => edocInertiaVersion(),
+        'X-Inertia-Partial-Data' => 'documents',
+        'X-Inertia-Partial-Component' => 'Essentials/Documents/Index',
+    ])->get('/essentials/document');
+
+    $res->assertStatus(200);
+    $docs = collect($res->json('props.documents') ?? [])->keyBy('name')->all();
+
+    // Controle positivo + contrato do número.
+    expect($docs)->toHaveKey($comArquivo);
+    expect($docs[$comArquivo]['size_bytes'])->toBe(2048);
+    // Arquivo ausente no disco: ausência, não zero fabricado.
+    expect($docs)->toHaveKey($semArquivo);
+    expect($docs[$semArquivo]['size_bytes'])->toBeNull();
+    // Tier 0
+    expect($docs)->not->toHaveKey($alheio);
+});
+
+it('UC-EDOC-05 · memos não têm arquivo: size_bytes vem null', function () {
+    $tag = 'EDOC05m-'.uniqid();
+    edocMemo(EDOC_BIZ, $this->eUser->id, "$tag-memo");
+
+    $memos = edocMemos($this);
+
+    expect($memos)->toHaveKey("$tag-memo");
+    expect($memos["$tag-memo"]['size_bytes'])->toBeNull();
+});
