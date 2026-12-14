@@ -1,0 +1,296 @@
+// A abertura curta e as decisões dentro da conversa, uma por vez (RUNBOOK-tela-unica, "Seis mudanças").
+// A decisão é a mesma do motor (useDecisao): mesma rota, mesmo texto conferido pelo servidor. O que o
+// motor marcou só para a lista espera a pessoa tocar em "Ver agora".
+
+import { Link, usePage } from '@inertiajs/react';
+import { useState, type ReactNode } from 'react';
+import { Inline, Stack } from '@/Components/layout';
+import { Button } from '@/Components/ui/button';
+import { Textarea } from '@/Components/ui/textarea';
+import { EscolhaDaPessoa } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta';
+import CodigoNoWhatsapp from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CodigoNoWhatsapp';
+import { DesfazerNoCartao } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JanelaDeDesfazer';
+import JeitoNoCartao from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JeitoNoCartao';
+import MotivoDoNao from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/MotivoDoNao';
+import { falta, useAgora } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/desfazer';
+import { brl, pct, type Cartao, type MotivoRecusa } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import { useDecisao } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/useDecisao';
+import type { PartesDoDono } from './partesDoDono';
+
+// Alvo de toque de 44 px no celular; no computador, a altura normal do botão.
+const TOQUE = 'min-h-11 md:min-h-9';
+
+const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
+
+function saudacao(): string {
+  const h = new Date().getHours();
+  return h < 12 ? 'Bom dia!' : h < 18 ? 'Boa tarde!' : 'Boa noite!';
+}
+
+function abertura(hoje: number, depois: number): string {
+  if (hoje === 1) return 'Uma coisa precisa de você hoje.';
+  if (hoje > 1) return `${hoje} coisas precisam de você hoje. Trago uma de cada vez.`;
+  if (depois > 0) return 'Nada é urgente hoje.';
+  return 'Nada precisa de você agora.';
+}
+
+function Fala({ children }: { children: ReactNode }) {
+  return (
+    <Inline gap={3} align="start" className="px-4 py-2">
+      <Inline justify="center" gap={0} aria-hidden className="h-8 w-8 shrink-0 rounded-full bg-primary/10 text-xs font-semibold text-primary">
+        J
+      </Inline>
+      <Stack gap={2} className="min-w-0 max-w-2xl flex-1 pt-1.5 text-sm">
+        {children}
+      </Stack>
+    </Inline>
+  );
+}
+
+/** O que acabou de ser aprovado, com o tempo que falta para sair. Lote se desfaz em Tarefas. */
+function Desfazer({ janelas }: { janelas: PartesDoDono['desfazer'] }) {
+  const sozinhas = janelas.filter((j) => !j.lote && j.tarefas[0]);
+  const agora = useAgora(sozinhas.length > 0);
+  const erro = (usePage().props as { errors?: Record<string, string> }).errors?.desfazer;
+  return (
+    <>
+      {sozinhas
+        .filter((j) => falta(j.ate, agora) > 0)
+        .map((j) => (
+          <Inline key={j.tarefas[0]!.id} wrap gap={2} className="py-1 pl-15 pr-4 text-xs text-muted-foreground">
+            <span>{j.tarefas[0]!.titulo}</span>
+            <DesfazerNoCartao tarefa={j.tarefas[0]!.id} ate={j.ate} />
+          </Inline>
+        ))}
+      {erro && (
+        <p role="alert" className="pl-15 pr-4 text-xs text-destructive">
+          {erro}
+        </p>
+      )}
+    </>
+  );
+}
+
+function Decisao({
+  c,
+  envioLigado,
+  emPausa,
+  motivos,
+  resta,
+}: {
+  c: Cartao;
+  envioLigado: boolean;
+  emPausa: boolean;
+  motivos: MotivoRecusa[];
+  resta: string | null;
+}) {
+  const d = useDecisao(c, envioLigado);
+  const { m } = d;
+  const [modo, setModo] = useState<'ver' | 'editar' | 'depois' | 'nao'>('ver');
+
+  const sim = d.rascunho ? 'Sim, guardar o rascunho' : d.vaiSair && !emPausa ? 'Sim, mandar' : 'Sim, aprovar';
+  // O botão não promete o que não acontece: diz aqui quando o sim não manda nada.
+  const semEnvio = !d.pronta || d.escolhendo
+    ? null
+    : !m!.na_lista
+      ? 'Esta ação ainda não manda mensagem.'
+      : !d.ligado
+        ? 'O envio está desligado: nada sai.'
+        : emPausa
+          ? 'Estou em pausa: fica guardado e sai quando você tirar a pausa.'
+          : null;
+
+  return (
+    <Stack gap={2} asChild>
+      <section data-contract="decisao-na-conversa" data-testid={`jana-decisao-${c.id}`} aria-label={`Decidir: ${c.titulo}`}>
+        <h2 className="text-base font-semibold">{c.titulo}</h2>
+        {!d.recado && (
+          <p className="text-muted-foreground">
+            {brl(c.rs_em_jogo)} em jogo
+            {c.detalhe.maior_atraso_dias != null && `, ${c.detalhe.maior_atraso_dias} dias de atraso`}
+          </p>
+        )}
+
+        {m && d.escolhendo && <EscolhaDaPessoa tarefa={c.id} motivo={m.motivo ?? null} candidatos={m.candidatos ?? []} />}
+        {m && !d.escolhendo && (
+          <Stack gap={2} data-contract="mensagem-exata" className="rounded-md bg-muted p-3">
+            {d.pronta || d.rascunho ? (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  {d.rascunho ? (
+                    <>{m.canal ?? 'Rascunho interno'}. Nada sai da empresa.</>
+                  ) : (
+                    <>
+                      {m.canal} para <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
+                      {m.destinatario?.celular && `, ${m.destinatario.celular}`}
+                    </>
+                  )}
+                </p>
+                {modo === 'editar' ? (
+                  <>
+                    <Textarea
+                      autoFocus
+                      value={d.texto}
+                      maxLength={m.limite ?? 1000}
+                      rows={7}
+                      onChange={(e) => d.setTexto(e.target.value)}
+                      aria-label="Texto da mensagem"
+                    />
+                    {!m.livre && (
+                      <p className="text-xs text-muted-foreground">
+                        O valor e o destinatário vêm do sistema e não mudam.
+                        {m.marca_link && ` Mantenha ${m.marca_link}: ele vira o link de pagamento.`} Não coloque outro valor em R$.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="whitespace-pre-line break-words">{d.rascunho ? m.texto : d.texto}</p>
+                )}
+                {d.pronta && !d.editada && <JeitoNoCartao jeito={m.jeito} />}
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">{m.motivo ?? 'A mensagem não ficou pronta.'}</p>
+            )}
+          </Stack>
+        )}
+
+        {semEnvio && <p className="text-xs text-muted-foreground">{semEnvio}</p>}
+        {d.erro && (
+          <p role="alert" className="text-xs text-destructive">
+            {d.erro}
+          </p>
+        )}
+
+        {modo === 'nao' ? (
+          <MotivoDoNao
+            c={c}
+            motivos={motivos}
+            enviando={d.enviando}
+            diasJaFalei={d.diasJaFalei}
+            onRecusar={(tipo, nota) => d.decidir('recusar', tipo, nota)}
+            onVoltar={() => setModo('ver')}
+          />
+        ) : modo === 'depois' ? (
+          <Inline wrap gap={2}>
+            <Button className={TOQUE} disabled={d.enviando} onClick={() => d.decidir('parquear')}>
+              Daqui a uma semana
+            </Button>
+            <Button className={TOQUE} variant="outline" onClick={() => setModo('nao')}>
+              Não fazer
+            </Button>
+            <Button className={TOQUE} variant="ghost" onClick={() => setModo('ver')}>
+              Voltar
+            </Button>
+          </Inline>
+        ) : (
+          <Inline wrap gap={2}>
+            <Button className={TOQUE} disabled={!d.podeAprovar} onClick={() => d.decidir('aprovar')}>
+              {sim}
+            </Button>
+            {d.pronta && (
+              <Button className={TOQUE} variant="outline" onClick={() => setModo(modo === 'editar' ? 'ver' : 'editar')}>
+                {modo === 'editar' ? 'Pronto' : 'Editar'}
+              </Button>
+            )}
+            {d.editada && (
+              <Button className={TOQUE} variant="ghost" onClick={() => d.setTexto(m?.texto ?? '')}>
+                Voltar ao texto do sistema
+              </Button>
+            )}
+            <Button className={TOQUE} variant="outline" onClick={() => setModo('depois')}>
+              Depois
+            </Button>
+          </Inline>
+        )}
+
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Ver detalhes</summary>
+          <Stack gap={1} className="pt-1">
+            {!d.recado && <p>Chance de dar certo: {pct(c.chance)}. {c.detalhe.fonte_chance}</p>}
+            {c.conta && <p>{c.conta}</p>}
+            {c.estado?.proximo && <p>Próximo passo: {c.estado.proximo}</p>}
+            {c.tela?.href.startsWith('/') && (
+              <Link href={c.tela.href} className="font-medium text-primary hover:underline">
+                {c.tela.rotulo}
+              </Link>
+            )}
+            <CodigoNoWhatsapp codigo={c.codigo} />
+          </Stack>
+        </details>
+        {resta && <p className="text-xs text-muted-foreground">{resta}</p>}
+      </section>
+    </Stack>
+  );
+}
+
+export default function DecisaoNaConversa({
+  dono,
+  enviadas,
+  onVerMetas,
+}: {
+  dono: PartesDoDono;
+  /** Mensagens mandadas nesta visita: cada uma recolhe a decisão, para a resposta ficar à vista. */
+  enviadas: number;
+  onVerMetas: () => void;
+}) {
+  const hoje = dono.propostas.filter(ehDeHoje);
+  const depois = dono.propostas.filter((c) => !ehDeHoje(c));
+  // A frase de abertura não muda enquanto a pessoa decide.
+  const [inicio] = useState(() => `${saudacao()} ${abertura(hoje.length, depois.length)}`);
+  const [verDepois, setVerDepois] = useState(false);
+  const [abertaEm, setAbertaEm] = useState(0);
+
+  const atual = hoje[0] ?? (verDepois ? depois[0] : undefined);
+  const faltam = hoje.length - 1;
+  const resta = !hoje[0] ? null : faltam > 0 ? `Depois desta, ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`} para hoje.` : 'É a última de hoje.';
+
+  return (
+    <div data-contract="jana-fala">
+      {enviadas === 0 && (
+        <Fala>
+          <p>{inicio}</p>
+          <Inline wrap gap={3} align="start" className="text-xs">
+            {dono.resumo && (
+              <details>
+                <summary className="cursor-pointer text-primary">Resumo da manhã</summary>
+                <p className="whitespace-pre-line pt-1">{dono.resumo.texto}</p>
+              </details>
+            )}
+            <button type="button" className="text-primary hover:underline" onClick={onVerMetas}>
+              Como estão as metas
+            </button>
+          </Inline>
+        </Fala>
+      )}
+      <Desfazer janelas={dono.desfazer ?? []} />
+      {atual && enviadas !== abertaEm ? (
+        <Inline wrap gap={2} className="py-2 pl-15 pr-4 text-sm">
+          <span className="text-muted-foreground">Espera você: {atual.titulo}</span>
+          <Button size="sm" variant="outline" onClick={() => setAbertaEm(enviadas)}>
+            Voltar à decisão
+          </Button>
+        </Inline>
+      ) : atual ? (
+        <Fala>
+          <Decisao
+            key={atual.id}
+            c={atual}
+            envioLigado={dono.envioLigado}
+            emPausa={dono.emPausa}
+            motivos={dono.motivosRecusa ?? []}
+            resta={resta}
+          />
+        </Fala>
+      ) : depois.length > 0 ? (
+        <Fala>
+          <p>{depois.length === 1 ? 'Há 1 decisão que pode esperar.' : `Há ${depois.length} decisões que podem esperar.`}</p>
+          <Inline>
+            <Button size="sm" variant="outline" onClick={() => setVerDepois(true)}>
+              Ver agora
+            </Button>
+          </Inline>
+        </Fala>
+      ) : null}
+    </div>
+  );
+}

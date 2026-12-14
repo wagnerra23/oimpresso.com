@@ -1,6 +1,6 @@
 ---
 id: resources-js-pages-jana-telaunica-casos
-casos: Jana numa tela só · conversa no centro · Tarefas, Metas e Ajustes ao lado · /ia/unica
+casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado · /ia/unica
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
@@ -49,8 +49,9 @@ Status: 🧪 (`TelaUnicaTest`)
 ## UC-JUNICA-06 — O painel abre ao lado, e a conversa não sai do lugar
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
-**Aceite:** O dono começa com Tarefas aberto em tela larga, e o botão diz quantas decisões esperam. Trocar
-para Metas e fechar não remonta a conversa. A escolha fica guardada para a próxima visita.
+**Aceite:** A tela começa só com a conversa, e o botão Tarefas diz quantas decisões esperam. Metas não tem
+botão na barra: abre pela conversa e por Ajustes, e volta para Ajustes. Fechar o painel não remonta a conversa.
+A escolha fica guardada para a próxima visita.
 
 ## UC-JUNICA-07 — Usuário comum vê Metas e Ajustes, sem Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
@@ -58,11 +59,11 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 **Aceite:** Sem botão Tarefas, sem estado do motor e sem Pausar, mesmo com "tarefas" guardado no navegador.
 Em Ajustes há o acesso à memória.
 
-## UC-JUNICA-08 — No celular cabe tudo na barra
+## UC-JUNICA-08 — No celular, só a conversa e um ícone
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
-**Aceite:** Abaixo de 680 px a frase do estado sai da barra (empurrava Ajustes para fora da tela) e não há
-divisa. "Em pausa" continua à vista.
+**Aceite:** Abaixo de 680 px a barra tem um ícone só, com a contagem; Tarefas, Ajustes e Conversas ficam
+dentro dele. A frase do estado sai da barra e não há divisa. "Em pausa" continua à vista.
 
 ## UC-JUNICA-09 — [T0] Ajustes recebe só os módulos que a pessoa pode configurar
 Status: 🧪 (`TelaUnicaTest`)
@@ -76,3 +77,18 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 **Aceite:** Ajuste simples salva no toque e só os módulos recarregam. O que mexe em preço, estoque ou algo que
 sai da empresa mostra o aviso e só salva depois de "Sim, mudar"; cancelar não salva nada. Texto só salva
 quando mudou. Sem módulo para configurar, a seção não aparece.
+
+## UC-JUNICA-11 — [T0] Decidir dentro da conversa, uma por vez
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** A decisão é uma mensagem com Sim, Editar e Depois, pela rota do motor. O sim manda o hash do texto
+que o dono viu; texto editado vai junto com o hash do texto do sistema. "Depois" abre "Daqui a uma semana" e
+"Não fazer", e sozinho não decide nada. Com o envio desligado ou em pausa, o botão não promete mandar.
+
+**Regressão que defende:** aprovar pela conversa um texto diferente do que estava na tela.
+
+## UC-JUNICA-12 — A conversa não é atropelada pela decisão
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** O que o motor marcou só para a lista espera "Ver agora". Quando a pessoa pergunta algo, a decisão se
+recolhe numa linha, para a resposta ficar à vista, e "Voltar à decisão" a traz de volta.
