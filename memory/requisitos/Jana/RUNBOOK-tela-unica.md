@@ -69,6 +69,7 @@ tarefas e regras do dono não são enviados ao navegador dele.
 | Jana criar cartão na conversa | Parcial | Liberar as intenções no contrato; evento de cartão no streaming |
 | "Depois" com data | Parcial | Gravar a data; hoje volta em cerca de 7 dias |
 | Abrir telas ao lado | Parcial | Gavetas reaproveitáveis de título, cliente, OS, venda e produto |
+| Dividir conversa e painel (barra ajustável) | Só no protótipo | Guardar a medida por usuário; o protótipo guarda no navegador |
 | Caixa da semana | Parcial | Entregar 7 dias do `FluxoCaixaService` |
 | Compra | Parcial | Hoje cria requisição; falta fornecedor e pedido |
 | Pagamento | Parcial | Hoje só revisa; ligar à aprovação do título no Financeiro. Não paga no banco |
@@ -76,6 +77,7 @@ tarefas e regras do dono não são enviados ao navegador dele.
 | Preço | Parcial | Hoje grava proposta e não toca o cadastro, por regra escrita no código |
 | Regras por cliente | Parcial | Regra de horário é anotada, mas não aplicada |
 | Pausa geral | Parcial | O campo existe, sem botão; o que já foi aprovado sai mesmo em pausa |
+| Lista de conversas (ícone na barra: nova, busca, assuntos e anteriores) | Parcial | A aba Conversa já tem lista; falta reunir assuntos e contador de decisões |
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
 | Gráfico na resposta | Parcial | Evento próprio no streaming |
@@ -99,6 +101,28 @@ tarefas e regras do dono não são enviados ao navegador dele.
 6. **Guardar e organizar.** Prontos com versões; assuntos com memória própria; "depois" com data.
 7. **Pedir de outro jeito.** Orçamento pela conversa; foto de nota; gráfico; voz.
 8. **Troca.** Empresa 1 por 7 dias; depois `/ia` abre a tela única e as abas antigas redirecionam.
+
+### Módulos ajustados
+
+Ligações lidas no código em `dc4cf5dd5f` (2026-12-14), sem rodar. O motor já lê os sinais de todos estes
+módulos; a coluna da direita é só o que muda.
+
+| Módulo | O que muda | Etapas |
+|---|---|---|
+| Jana | Tela única, conversa única, assuntos, prontos, resposta guardada | 1, 2, 3, 6, 7, 8 |
+| Forja (motor) | Pausa, cartão criado na conversa, "depois" com data, ações novas | 1, 3, 5, 6 |
+| Menu e permissões | Contador, dono × usuário comum, chave por empresa | 2, 8 |
+| Financeiro | Título e caixa da semana ao lado; aprovação de pagamento; foto de nota | 4, 5, 7 |
+| Cliente e CRM | Ficha ao lado; recompra; regras por cliente | 4, 5 |
+| Vendas | Venda ao lado; orçamento parado | 4, 5 |
+| Produção, Repair e Oficina | OS ao lado; entregas na agenda; aviso de atraso | 4, 5 |
+| Comunicação Visual | Instalações na agenda; orçamento pela conversa | 4, 7 |
+| Compras | Da requisição ao pedido com fornecedor | 5 |
+| Produto | Produto ao lado; preço, conforme a decisão do §6 | 4, 5 |
+| NfeBrasil e Fiscal | Corrigir o cadastro e retransmitir a nota | 5 |
+| Whatsapp | Enviar o aviso de atraso, o orçamento e a recompra; avisar que a tarefa terminou | 5 |
+
+Ponto só fornece sinais (férias e divergência) e não muda.
 
 ## 5. O que não pode acontecer
 
