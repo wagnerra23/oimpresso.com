@@ -93,6 +93,7 @@ O conserto de valor, vencimento e título repetido usa as rotas da Visão Unific
 
 | ação | dono (`Admin#<empresa>`) ou superadmin | financeiro |
 |---|---|---|
+| achar a tela | pelo motor ("Decisões do dia") e pelo menu | pelo menu: "Conferir cobranças" no grupo Finanças (`DataController::menuConferirCobrancas` da Forja, mesmas permissões de abrir; UC-MOTOR-395) |
 | abrir a tela | sim | com `financeiro.contas_receber.view` ou `financeiro.dashboard.view` (as permissões que já abrem os títulos a receber na Visão Unificada) |
 | gravar o celular do cliente na linha | sim | com `customer.update` (a mesma de editar cliente) |
 | arrumar valor, vencimento, título repetido | sim | na Visão Unificada, que pede `financeiro.dashboard.view` para editar e cancelar |

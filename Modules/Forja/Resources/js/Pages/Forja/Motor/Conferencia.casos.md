@@ -75,3 +75,7 @@ Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
 ## UC-MOTOR-394 · Outra empresa não vê nem grava celular nos clientes desta
 Dado títulos suspeitos nas empresas 98 e 99, inclusive um título da 99 com o mesmo id de cliente de um cliente da 98, o financeiro da 99 só vê os títulos da 99, não grava celular em título da 98 e não grava no cadastro da 98 pelo título dele. Gravar o celular de um cliente da 99 não muda nada na 98.
 Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
+
+## UC-MOTOR-395 · O financeiro acha a conferência no menu
+Dado alguém do financeiro na empresa 98 (sem ser dono nem superadmin) com a permissão que já abre os títulos a receber, o menu traz "Conferir cobranças" no grupo Finanças, levando a `/forja/motor/conferencia`, e a tela abre. "Decisões do dia" continua fora do menu dele, porque é do dono. Antes, o financeiro só chegava à conferência pela URL (simulação da semana da gráfica, 2026-12-14).
+Status: 🧪 (`ForjaSidebarEntradaContratoTest.php`)
