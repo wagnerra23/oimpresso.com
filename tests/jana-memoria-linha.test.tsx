@@ -113,3 +113,14 @@ describe('UC-MEM-10 · a linha apresenta o FATO antes da meta que o qualifica', 
     expect(within(meta).getByText(/relevância 6\/10/i)).toBeTruthy();
   });
 });
+
+describe('UC-MEM-14 · o dono sabe onde os palpites esperam', () => {
+  it('quem não é o dono não vê o aviso', () => {
+    expect(screen.queryByTestId('memoria-do-dono')).toBeNull();
+  });
+  it('o dono vê quantos esperam', () => {
+    cleanup();
+    render(<Memoria {...props} memoriaDoDono={{ total: 4, palpites: 2, url: '/forja/motor' }} />);
+    expect(screen.getByTestId('memoria-do-dono').textContent).toContain('2 palpites esperando');
+  });
+});
