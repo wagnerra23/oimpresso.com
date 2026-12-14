@@ -2,8 +2,10 @@
 //
 // Lista os títulos a receber em aberto que parecem errados, agrupados por motivo, com a
 // explicação em palavras simples. O motor não cobra nenhum título desta lista. Quem cuida
-// do financeiro arruma o título no financeiro (link em cada linha) ou o dono diz "Está certo",
-// com uma nota opcional: aquele motivo some daquele título, os outros motivos seguem.
+// do financeiro arruma o título: o celular do cliente direto na linha (CelularNaConferencia) e
+// valor, vencimento e título repetido no financeiro (link em cada linha). Só o dono diz
+// "Está certo", com uma nota opcional: aquele motivo some daquele título, os outros seguem.
+// O que cada pessoa pode fazer vem pronto do servidor em `pode` (a tela não mostra botão que dá 403).
 //
 // Nenhuma conta é feita aqui: tudo vem montado por regra do servidor (ConferenciaDeCobrancas).
 
@@ -11,10 +13,13 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import { Inline, Stack } from '@/Components/layout';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Textarea } from '@/Components/ui/textarea';
+import CelularNaConferencia from './_components/CelularNaConferencia';
 
 type Motivo = { motivo: string; rotulo: string; explicacao: string };
 
@@ -28,8 +33,18 @@ type Titulo = {
   valor_aberto: number;
   status: string;
   href: string | null;
+  celular_editavel?: boolean;
   motivos: Motivo[];
 };
+
+type Pode = {
+  papel: 'dono' | 'financeiro';
+  marcar_certo: boolean;
+  editar_celular: boolean;
+  corrigir_no_financeiro: boolean;
+};
+
+const PODE_DONO: Pode = { papel: 'dono', marcar_certo: true, editar_celular: true, corrigir_no_financeiro: true };
 
 type Total = { motivo: string; rotulo: string; quantidade: number; valor: number };
 
@@ -39,6 +54,7 @@ type Props = {
   geral: { quantidade: number; valor: number };
   conferidos: number;
   hoje: string;
+  pode?: Pode;
 };
 
 const LIMITE_NOTA = 500;
@@ -52,7 +68,7 @@ const data = (iso: string) => {
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-function LinhaTitulo({ t, m }: { t: Titulo; m: Motivo }) {
+function LinhaTitulo({ t, m, pode }: { t: Titulo; m: Motivo; pode: Pode }) {
   const [abrindo, setAbrindo] = useState(false);
   const [nota, setNota] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -113,40 +129,91 @@ function LinhaTitulo({ t, m }: { t: Titulo; m: Motivo }) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          {t.href && (
-            <Button size="sm" variant="outline" asChild>
-              <a href={t.href}>Abrir no financeiro</a>
-            </Button>
+        <Stack gap={2}>
+          {m.motivo === 'sem_celular' && t.celular_editavel && pode.editar_celular && (
+            <CelularNaConferencia tituloId={t.id} cliente={t.cliente} />
           )}
-          <Button size="sm" variant="ghost" onClick={() => setAbrindo(true)}>
-            Está certo
-          </Button>
-        </div>
+          <Inline gap={2} wrap>
+            {t.href && (
+              <Button size="sm" variant="outline" asChild>
+                <a href={t.href}>{pode.corrigir_no_financeiro ? 'Arrumar no financeiro' : 'Ver no financeiro'}</a>
+              </Button>
+            )}
+            {pode.marcar_certo && (
+              <Button size="sm" variant="ghost" onClick={() => setAbrindo(true)}>
+                Está certo
+              </Button>
+            )}
+          </Inline>
+          {!pode.marcar_certo && (
+            <p data-contract="so-o-dono" className="text-xs text-muted-foreground">
+              Se este título está certo do jeito que está, avise o dono: só ele libera a cobrança assim.
+            </p>
+          )}
+        </Stack>
       )}
     </li>
   );
 }
 
-export default function MotorConferencia({ titulos, totais, geral, conferidos }: Props) {
+export default function MotorConferencia({ titulos, totais, geral, conferidos, pode = PODE_DONO }: Props) {
   const erros = (usePage().props as { errors?: Record<string, string> }).errors ?? {};
   const comMotivo = totais.filter((x) => x.quantidade > 0);
+  const dono = pode.papel === 'dono';
 
   return (
     <AppShellV2
       title="Conferir cobranças"
-      breadcrumbItems={[{ label: 'Forja' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Conferir cobranças' }]}
+      breadcrumbItems={
+        dono
+          ? [{ label: 'Forja' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Conferir cobranças' }]
+          : [{ label: 'Financeiro', href: '/financeiro/unificado' }, { label: 'Conferir cobranças' }]
+      }
     >
       <div className="mx-auto max-w-4xl p-4">
         <PageHeader
           title="Conferir cobranças"
-          subtitle="Títulos a receber que parecem errados. O sistema não cobra nenhum deles até alguém arrumar ou dizer que está certo."
+          subtitle="Títulos a receber que parecem errados. O sistema não cobra nenhum deles até alguém arrumar ou o dono dizer que está certo."
           actions={
-            <Button size="sm" variant="outline" asChild>
-              <Link href="/forja/motor">Voltar às decisões</Link>
-            </Button>
+            dono ? (
+              <Button size="sm" variant="outline" asChild>
+                <Link href="/forja/motor">Voltar às decisões</Link>
+              </Button>
+            ) : (
+              <Button size="sm" variant="outline" asChild>
+                <a href="/financeiro/unificado?lente=receber">Ir para o financeiro</a>
+              </Button>
+            )
           }
         />
+
+        {!dono && (
+          <Alert data-contract="o-que-voce-pode" className="mt-3">
+            <AlertTitle>O que você pode fazer aqui</AlertTitle>
+            <AlertDescription>
+              <ul className="list-disc space-y-1 pl-4">
+                {pode.editar_celular ? (
+                  <li>Cliente sem celular: digite o celular na linha e salve.</li>
+                ) : (
+                  <li>Cliente sem celular: peça a quem edita clientes para cadastrar o celular.</li>
+                )}
+                {pode.corrigir_no_financeiro ? (
+                  <li>
+                    Valor, vencimento e título repetido: clique em Arrumar no financeiro, abra o título e corrija. Título
+                    repetido se cancela lá.
+                  </li>
+                ) : (
+                  <li>
+                    Valor, vencimento e título repetido: você vê o título no financeiro, mas para corrigir precisa da
+                    permissão de editar lançamentos. Peça ao dono.
+                  </li>
+                )}
+                <li>Quando o título fica certo, ele sai desta lista sozinho e o sistema volta a cobrar.</li>
+                <li>Dizer que um título está certo do jeito que está é decisão do dono.</li>
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {erros.conferencia && (
           <p role="alert" className="mt-3 text-sm text-destructive">
@@ -206,7 +273,12 @@ export default function MotorConferencia({ titulos, totais, geral, conferidos }:
                   <CardContent>
                     <ul className="divide-y divide-border">
                       {doMotivo.map((t) => (
-                        <LinhaTitulo key={t.id} t={t} m={t.motivos.find((m) => m.motivo === x.motivo) as Motivo} />
+                        <LinhaTitulo
+                          key={t.id}
+                          t={t}
+                          m={t.motivos.find((m) => m.motivo === x.motivo) as Motivo}
+                          pode={pode}
+                        />
                       ))}
                     </ul>
                   </CardContent>

@@ -1,7 +1,8 @@
 // "Avisos no meu WhatsApp" (US-FORJA-014): o dono liga os avisos do motor no WhatsApp dele, pelo
 // canal da própria empresa, e escolhe a hora do resumo da manhã. Das 9h às 22h, um aviso a cada
 // 3 horas só quando surge cartão urgente novo. Cada aviso traz um link que abre só a tela de
-// aprovar; responder no WhatsApp não aprova nada. Desligado por padrão em cada empresa.
+// aprovar e o código curto de cada cartão: responder o código aprova aquele cartão (cobrança e
+// pagamento só pelo link). Desligado por padrão em cada empresa.
 
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -96,7 +97,10 @@ export default function AvisoNoCelular({ aviso }: { aviso: AvisoCelular }) {
         <p className="text-xs text-muted-foreground">
           O resumo chega na hora escolhida com o que precisa de você primeiro. Das 9h às 22h, você recebe um aviso a
           cada 3 horas só quando surgir algo urgente, sem repetir o mesmo cartão. O link abre só a tela de aprovar, vale
-          por {aviso.horas} horas e só funciona para você. Responder no WhatsApp devolve um link novo e não aprova nada.
+          por {aviso.horas} horas e só funciona para você. Cada cartão traz um código curto: responda o código no
+          WhatsApp para aprovar aquele cartão, ou "desfaz" e o código para desfazer nos primeiros minutos. O código vale
+          uma vez e por pouco tempo. Cobrança e pagamento só se aprovam pelo link. Escreva "resumo" para receber o
+          resumo do dia, ou faça uma pergunta.
         </p>
         {celular && celular.confirma && celular.valor && (
           <div data-contract="aviso-celular-confirmar" className="flex flex-wrap items-center gap-3">

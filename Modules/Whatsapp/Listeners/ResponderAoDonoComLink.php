@@ -14,10 +14,11 @@ use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
 /**
  * O dono escreveu do celular dele para o número da empresa (US-FORJA-014): quem implementa
- * `RecebeMensagemDoDono` (a Forja) responde com um link novo para os cartões do motor.
+ * `RecebeMensagemDoDono` (a Forja) recebe o texto e responde só ao dono (código curto do cartão
+ * aprova ou desfaz aquele cartão, "resumo", pergunta ou link novo; cobrança e pagamento só pelo link).
  *
- * O texto não vai adiante: responder no WhatsApp nunca aprova nem recusa nada; a decisão é só no
- * cartão. Mensagem antiga, de histórico ou de número que não é o do dono: nada acontece.
+ * Só o número reservado para o dono nesta empresa chega lá. Mensagem antiga, de histórico ou de
+ * número que não é o do dono (cliente, outra empresa): nada acontece e o texto não vai adiante.
  * Tier 0 (ADR 0093): empresa da mensagem; o dono vem do número reservado nessa empresa.
  */
 class ResponderAoDonoComLink
@@ -48,7 +49,7 @@ class ResponderAoDonoComLink
         }
 
         try {
-            app(RecebeMensagemDoDono::class)->mensagemDoDono($biz, $dono);
+            app(RecebeMensagemDoDono::class)->mensagemDoDono($biz, $dono, mb_substr(trim((string) $m->body), 0, 1000));
         } catch (\Throwable $e) {
             Log::warning('[whatsapp.aviso_dono] resposta ao dono falhou', ['business_id' => $biz, 'user_id' => $dono, 'erro' => $e->getMessage()]);
         }

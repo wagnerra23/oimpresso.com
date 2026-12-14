@@ -105,9 +105,43 @@ class DataController extends Controller
         Menu::modify('admin-sidebar-menu', function ($menu) {
             $menu->url('/forja/motor', 'Decisões do dia', [
                 'icon'   => 'fa fas fa-lightbulb',
-                'active' => request()->is('forja/motor*'),
+                'active' => request()->is('forja/motor*') && ! request()->is('forja/motor/conferencia*'),
                 'group'  => 'ia',
             ])->order(8);
+        });
+    }
+
+    /**
+     * "Conferir cobranças" no grupo Finanças — para quem cuida do financeiro.
+     *
+     * A Conferência das cobranças (`/forja/motor/conferencia`) mostra os títulos a receber que o
+     * motor não cobra até alguém arrumar. Quem arruma é o financeiro, que não vê "Decisões do dia"
+     * (só do dono): sem esta entrada ele só chegava pela URL (simulação da semana da gráfica,
+     * 2026-12-14). Mesmas permissões que o `ConferenciaController` aceita para abrir a tela; o
+     * controller repete a checagem. Fica no módulo Forja: nenhuma classe do Financeiro conhece o
+     * motor (ratchet do grafo de módulos).
+     *
+     * order 85.25: entre o hub do Financeiro (85.20) e o Banco (85.30), livre no main (medido 2026-12-14).
+     */
+    private function menuConferirCobrancas(): void
+    {
+        $user = auth()->user();
+        $businessId = (int) session()->get('user.business_id');
+        if (! $user || $businessId <= 0) {
+            return;
+        }
+
+        $pode = $user->can('financeiro.contas_receber.view') || $user->can('financeiro.dashboard.view');
+        if (! $pode) {
+            return;
+        }
+
+        Menu::modify('admin-sidebar-menu', function ($menu) {
+            $menu->url('/forja/motor/conferencia', 'Conferir cobranças', [
+                'icon'   => 'fa fas fa-clipboard-check',
+                'active' => request()->is('forja/motor/conferencia*'),
+                'group'  => 'financas',
+            ])->order(85.25);
         });
     }
 
@@ -117,6 +151,7 @@ class DataController extends Controller
     public function modifyAdminMenu()
     {
         $this->menuDecisoesDoDia();
+        $this->menuConferirCobrancas();
 
         $module_util = new ModuleUtil();
 

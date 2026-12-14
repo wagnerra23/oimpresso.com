@@ -27,7 +27,8 @@ uses(Tests\TestCase::class);
  * - Resumo da manhã na hora que o dono escolheu (`hora_resumo`), no fuso da empresa, uma vez por dia.
  * - Check-in de 3 em 3 horas (09h–22h) só com cartão urgente que ainda não foi ao WhatsApp.
  * - Chave da empresa desligada por padrão; a do sistema é só de emergência.
- * - Responder no WhatsApp devolve um link novo e nunca aprova nada.
+ * - Mensagem do dono sem código, resumo nem pergunta devolve um link novo e não decide nada (o código do
+ *   cartão é coberto em MotorCodigoDoCartaoTest.php, UC-MOTOR-378 a 389).
  *
  * O canal é FALSO em todos os casos (dublê de `AvisaUsuarioWhatsapp`): nenhuma mensagem sai.
  * Duas empresas (1 e 2, nunca a 4). Donos: usuário 7 na empresa 1 e 8 na empresa 2 (dublê de
@@ -387,16 +388,16 @@ it('UC-MOTOR-173 · celular do dono igual ao número do canal: nada sai e a tela
     expect(fn () => app(MotorController::class)->avisoCelular($ruim))->toThrow(\Illuminate\Validation\ValidationException::class);
 });
 
-it('UC-MOTOR-174 · o dono responde no WhatsApp e recebe um link novo; a resposta nunca aprova nada', function () {
+it('UC-MOTOR-174 · o dono responde no WhatsApp sem código e recebe um link novo; a resposta não decide nada', function () {
     $canal = waDonoCanal();
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
     waDonoLigar(1);
     $t = waDonoTarefa(1, 'Cobrar Ana Souza', 3500.0);
 
-    // O Whatsapp chama pelo contrato; o texto da mensagem nem existe nele.
+    // O Whatsapp chama pelo contrato, agora com o texto (vazio = sem texto: só o link).
     expect(app(RecebeMensagemDoDono::class))->toBeInstanceOf(RespostaDoDonoNoWhatsapp::class);
     $m = new \ReflectionMethod(RecebeMensagemDoDono::class, 'mensagemDoDono');
-    expect(array_map(fn ($p) => $p->getName(), $m->getParameters()))->toBe(['businessId', 'userId']);
+    expect(array_map(fn ($p) => $p->getName(), $m->getParameters()))->toBe(['businessId', 'userId', 'texto']);
 
     app(RecebeMensagemDoDono::class)->mensagemDoDono(1, 7);
     expect($canal->chamadas)->toHaveCount(1)

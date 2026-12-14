@@ -498,7 +498,7 @@ Se o celular do cadastro do dono é o número do canal da empresa (com ou sem o 
 Status: 🧪 (`MotorAvisoWhatsappTest.php`)
 
 ## UC-MOTOR-174 · O dono responde e recebe um link novo
-Quando o dono escreve para o número da empresa, recebe um link novo para os cartões, com o aviso de que responder não aprova nada. O texto dele não é lido como decisão, nenhum cartão muda, e dentro de 2 minutos não sai outro link.
+Quando o dono escreve para o número da empresa algo que não é código de cartão, "resumo" nem pergunta (ex.: "oi"), recebe um link novo para os cartões, com o rodapé que explica como aprovar por código (cobrança e pagamento só pelo link). Nenhum cartão muda, e dentro de 2 minutos não sai outro link. O código do cartão está nos UC-MOTOR-378 a 389.
 Status: 🧪 (`MotorAvisoWhatsappTest.php`)
 
 ## UC-MOTOR-175 · Avisos de uma empresa nunca vão ao dono de outra
@@ -506,7 +506,7 @@ Cartões, resumo, check-in e resposta são sempre da empresa do dono; ligar na e
 Status: 🧪 (`MotorAvisoWhatsappTest.php`)
 
 ## UC-MOTOR-176 · O aviso sai pelo canal da empresa e o dono sai da caixa e do robô
-O aviso vai só ao dono cadastrado, pelo canal de saída da própria empresa, e a conversa guarda o texto sem o link. O celular do dono sai da caixa de entrada, das contagens, do app das lojas, do disparo em massa e do robô de menu, só na empresa dele. Mensagem do dono vira pedido de link novo, sem levar o texto.
+O aviso vai só ao dono cadastrado, pelo canal de saída da própria empresa, e a conversa guarda o texto sem o link. O celular do dono sai da caixa de entrada, das contagens, do app das lojas, do disparo em massa e do robô de menu, só na empresa dele. Mensagem do dono vai à Forja com o texto (código, resumo, pergunta ou link novo); mensagem de cliente, mesmo com um código, não vai.
 Status: 🧪 (`Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
 
 ## UC-MOTOR-177 · O canal recusa o mesmo número e quem não é o dono
@@ -1056,3 +1056,51 @@ Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
 ## UC-MOTOR-377 · O cartão fiscal leva à tela onde o dono age
 O cartão de nota de fornecedor sem manifestação abre `/fiscal/dfe` com as pendentes e o prazo mais curto primeiro; o de nota rejeitada abre a gaveta daquela NF-e (`/fiscal/nfe?...&nota={id}`) ou a lista de NFS-e rejeitadas; o de certificado vencendo abre a aba do certificado. O link é sempre interno e o id só entra quando a explicação diz que é uma NF-e; ação fora do mapa não ganha link. A tela de destino refaz o filtro da empresa.
 Status: 🧪 (`TelaDoCartaoTest.php`)
+
+## UC-MOTOR-378 · Responder o código do cartão no WhatsApp aprova aquele cartão
+O aviso do WhatsApp (check-in e resumo) traz o código curto de cada um dos primeiros cartões ("ABC4", sem 0, O, 1 e I). O dono responde, do celular dele, o código (com ou sem "aprova", maiúscula ou minúscula) e o cartão é aprovado pela mesma decisão da tela: o recibo fica no livro de aprovações com origem `whatsapp`, e o dono recebe "Aprovado: <cartão>." só no celular dele, sem link.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-379 · Código vindo de outro número não conta
+Só a mensagem do número reservado para o dono chega à Forja. Cliente mandando um código, o mesmo número em outra empresa, ou um usuário que não é o dono: nada é aprovado, o código continua sem uso e ninguém recebe resposta.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php` · `Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
+
+## UC-MOTOR-380 · Código de outra empresa é recusado
+O dono da empresa 99 manda o código de um cartão da 98 (e o contrário): a resposta é "Não achei o código", sem o título do cartão da outra empresa, e os cartões das duas continuam esperando.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-381 · O código vale uma vez
+Depois de aprovar, mandar o mesmo código de novo responde "O código já foi usado." e não cria segundo recibo.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-382 · Código vencido é recusado
+O código vale por pouco tempo (`codigo_whatsapp_minutos`, padrão 30, nunca acima de 120). Depois disso a resposta diz que venceu e o cartão continua esperando.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-383 · Texto do cartão mudou: o código não vale
+O código fica preso ao texto que o cartão mostrava quando ele apareceu (título, valor e a mensagem exata que sairia). Se algo mudou (outro valor, outro nome do cliente na mensagem), nada é aprovado, a resposta pede para conferir pelo link e o código morre.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-384 · Cobrança e pagamento só pelo link
+Cartão de cobrança (cobrar cliente, lembrar antes do vencimento, lembrar título grande) ou de pagamento (pedir prorrogação de um pagamento ao fornecedor), e ação que o motor não conhece, nunca se aprova por código: a resposta diz que aquele cartão só se aprova pelo link, que nada foi aprovado, e manda o link assinado de sempre.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-385 · "desfaz" e o código desfaz na janela de desfazer
+Aprovado pelo código, a resposta diz até que horas dá para desfazer. "desfaz ABC4" (ou "desfaça", "cancela", "volta") dentro da janela devolve o cartão para decidir, o recibo fica desfeito e a volta fica no histórico com origem `whatsapp`. Fora da janela é recusado com "O tempo para desfazer acabou". Depois de desfazer, o código não aprova de novo.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-386 · O cartão das telas mostra o código
+Na tela do motor e na tela do celular, cada cartão esperando mostra "Responda ABC4 no WhatsApp para aprovar" (cobrança e pagamento: "se aprovam só pelo link ou nesta tela", com o código para desfazer). O código só aparece com os avisos no WhatsApp ligados na empresa, é o mesmo enquanto o texto não muda, e um cartão de outra empresa nunca ganha código. Com os avisos desligados, um código antigo também não vale.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-387 · Resumo e perguntas pelo WhatsApp
+"resumo" devolve o resumo do dia (o que precisa do dono primeiro, os totais e os códigos). Uma pergunta ("o que faço hoje?") é respondida pela conversa com o motor, com os números da empresa. O resto ("oi") devolve um link novo. Nada disso decide cartão, e tudo vai só ao dono da empresa.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-388 · Código errado várias vezes seguidas bloqueia por alguns minutos
+Depois de N códigos errados seguidos (`codigo_whatsapp_erros`, padrão 5), por M minutos (`codigo_whatsapp_bloqueio_minutos`, padrão 15) nenhum código é aceito, nem o certo, e a resposta manda usar o link. O bloqueio é só daquele dono. Cada tentativa vai ao log com empresa, usuário, pedido e resultado, sem telefone e sem o código.
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-389 · Formas naturais de responder, sem confundir com palavra comum
+"ABC4", "aprova abc4", "ok ABC4", "desfaz ABC4", "Desfaça abc4", "cancela ABC4" são entendidos; maiúscula e acento não importam. O código tem sempre letra e número, então "tudo", "obra" ou "2026" nunca contam como código (nem como erro).
+Status: 🧪 (`MotorCodigoDoCartaoTest.php`)

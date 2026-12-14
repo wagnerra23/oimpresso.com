@@ -168,6 +168,8 @@ Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
 # Fase 4: envio com aprovação pelo hash, lote, recusa com motivo, regras do dono, regra de envio (ADR 0498).
 Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
 Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
+# Simulação do financeiro (não dono) arrumando a conferência na empresa 98 e o motor cobrando depois.
+Modules/Forja/Tests/Feature/Motor/ConferenciaFinanceiroSimulacaoTest.php
 # Cartão do motor dentro do título a receber da Visão Unificada do financeiro.
 Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php
 # Núcleo da gráfica V3 (US-SELL-083): cartão do gerente e painel da produção na gaveta da venda.
@@ -182,6 +184,8 @@ Modules/Forja/Tests/Feature/Motor/Fontes/OndaDProducaoFiscalPontoFontesTest.php
 Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
 # US-FORJA-014: avisos do motor no WhatsApp do dono (resumo, check-in, resposta)
 Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php
+# Código curto do cartão no WhatsApp do dono: aprovar, desfazer, cobrança só pelo link, resumo, pergunta, bloqueio (UC-MOTOR-378 a 389).
+Modules/Forja/Tests/Feature/Motor/MotorCodigoDoCartaoTest.php
 Modules/Forja/Tests/Feature/Motor/MotorSugestoesTest.php
 # US-FORJA-014 onda B: gerente do motor (tarefas, lembretes, rotinas e vigias), tabelas sintéticas.
 Modules/Forja/Tests/Feature/Motor/MotorGerentePedidosTest.php

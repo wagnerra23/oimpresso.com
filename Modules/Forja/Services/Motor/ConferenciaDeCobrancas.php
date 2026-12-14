@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor;
 
 use Carbon\CarbonImmutable;
+use App\Services\Pessoa\CelularDoContato;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -26,6 +27,10 @@ use Illuminate\Support\Facades\Schema;
  *
  * O dono pode marcar um par título + motivo como "conferido, está certo"
  * (`forja_motor_conferencias`): aquele motivo some daquele título, os outros seguem.
+ * Quem cuida do financeiro arruma o dado: o celular do cliente direto na linha
+ * (`salvarCelular`, grava em `contacts.mobile`) e o resto na Visão Unificada (`hrefDoTitulo`).
+ * Nada fica guardado: a lista é recalculada a cada leitura, então o título arrumado sai
+ * sozinho e volta para a cobrança no próximo ciclo.
  * `idsBloqueados()` devolve os títulos que ainda têm motivo sem conferir: as fontes de
  * cobrança não cobram nenhum deles.
  *
@@ -84,7 +89,7 @@ final class ConferenciaDeCobrancas
      * Os títulos suspeitos da empresa, já sem os motivos conferidos, com totais por motivo.
      *
      * @return array{
-     *     titulos: list<array{id: int, numero: ?string, cliente_id: ?int, cliente: string, vencimento: string, valor_total: float, valor_aberto: float, status: string, href: ?string, motivos: list<array{motivo: string, rotulo: string, explicacao: string}>}>,
+     *     titulos: list<array{id: int, numero: ?string, cliente_id: ?int, cliente: string, vencimento: string, valor_total: float, valor_aberto: float, status: string, href: string, celular_editavel: bool, motivos: list<array{motivo: string, rotulo: string, explicacao: string}>}>,
      *     totais: list<array{motivo: string, rotulo: string, quantidade: int, valor: float}>,
      *     geral: array{quantidade: int, valor: float},
      *     conferidos: int
@@ -129,6 +134,8 @@ final class ConferenciaDeCobrancas
                 'valor_aberto' => $t['valor_aberto'],
                 'status'       => $t['status'],
                 'href'         => self::hrefDoTitulo($t['numero'], $t['vencimento']),
+                // O celular só se digita aqui quando o título tem cliente cadastrado nesta empresa.
+                'celular_editavel' => $t['cliente_id'] !== null && $t['cliente_existe'],
                 'motivos'      => $motivos,
             ];
         }
@@ -265,19 +272,87 @@ final class ConferenciaDeCobrancas
 
     /**
      * Link para abrir o título na Visão Unificada do financeiro, com os filtros que ela já
-     * aceita: busca pelo número e o intervalo no vencimento (o período padrão é o mês corrente
-     * e esconderia título de outro mês). Mesmo formato de `PagamentosSemDestinoAbertos`.
+     * aceita (`UnificadoController::parseFilters`): a aba "A receber", a busca pelo número e o
+     * intervalo de um dia no vencimento (o período padrão é o mês corrente e esconderia título
+     * de outro mês). Título sem número abre só pelo dia do vencimento, na aba "A receber": a
+     * lista fica curta e o título está nela. Mesmo formato de `PagamentosSemDestinoAbertos`.
      */
-    public static function hrefDoTitulo(?string $numero, string $vencimento): ?string
+    public static function hrefDoTitulo(?string $numero, string $vencimento): string
     {
-        if ($numero === null || trim($numero) === '') {
-            return null;
-        }
         $venc = substr($vencimento, 0, 10);
+        $filtros = ['lente' => 'receber'];
+        if ($numero !== null && trim($numero) !== '') {
+            $filtros['busca'] = trim($numero);
+        }
 
-        return '/financeiro/unificado?'.http_build_query([
-            'busca' => $numero, 'data_campo' => 'vencimento', 'data_inicio' => $venc, 'data_fim' => $venc,
+        return '/financeiro/unificado?'.http_build_query($filtros + [
+            'data_campo' => 'vencimento', 'data_inicio' => $venc, 'data_fim' => $venc,
         ]);
+    }
+
+    /**
+     * Celular brasileiro digitado na conferência, no formato que o envio usa: DDD + número,
+     * só dígitos, sempre com o nono dígito. Aceita com ou sem pontuação, DDI 55 e zero de
+     * operadora (normalização de `CelularDoContato`). Fixo (número que começa por 2 a 5) não
+     * serve: mensagem não chega em telefone fixo. Devolve null quando não é celular.
+     */
+    public static function celularBrasileiro(string $digitado): ?string
+    {
+        $nacional = CelularDoContato::nacional($digitado);
+        if ($nacional === '' || $nacional[0] === '0' || $nacional[1] === '0') {
+            return null; // DDD vai de 11 a 99
+        }
+        $celular = strlen($nacional) === 11
+            ? ($nacional[2] === '9' ? $nacional : null)
+            : (in_array($nacional[2], ['6', '7', '8', '9'], true) ? CelularDoContato::canonico($nacional) : null);
+
+        return $celular !== null && self::celularValido($celular) ? $celular : null;
+    }
+
+    /**
+     * Quem cuida do financeiro digita o celular do cliente de um título que está na conferência
+     * por "Cliente sem celular". Grava em `contacts.mobile` do cliente DESTA empresa (o campo que
+     * o envio lê) e devolve o número gravado. Vale para todos os títulos do cliente. Título sem
+     * cliente cadastrado não serve: ali o conserto é ligar o título a um cliente no financeiro.
+     *
+     * @throws \InvalidArgumentException número que não é celular brasileiro
+     * @throws \DomainException título fora da conferência por esse motivo ou sem cliente
+     */
+    public function salvarCelular(int $businessId, int $tituloId, string $digitado, CarbonImmutable $hoje): string
+    {
+        if ($businessId <= 0 || $tituloId <= 0) {
+            throw new \InvalidArgumentException('Empresa e título são obrigatórios.');
+        }
+        $celular = self::celularBrasileiro($digitado);
+        if ($celular === null) {
+            throw new \InvalidArgumentException('Digite um celular com DDD, por exemplo (48) 99999-1234.');
+        }
+
+        $titulo = null;
+        foreach ($this->analisar($businessId, $hoje) as $t) {
+            if ($t['id'] === $tituloId) {
+                $titulo = $t;
+                break;
+            }
+        }
+        if ($titulo === null || ! isset($titulo['motivos'][self::SEM_CELULAR])) {
+            throw new \DomainException('Este título não está mais na conferência por falta de celular.');
+        }
+        if ($titulo['cliente_id'] === null || ! $titulo['cliente_existe']) {
+            throw new \DomainException('Este título não tem cliente cadastrado. Ligue o título a um cliente no financeiro.');
+        }
+
+        $mudanca = ['mobile' => $celular];
+        if ($this->temColuna('contacts', 'updated_at')) {
+            $mudanca['updated_at'] = now();
+        }
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito abaixo
+        DB::table('contacts')
+            ->where('business_id', $businessId)
+            ->where('id', $titulo['cliente_id'])
+            ->update($mudanca);
+
+        return $celular;
     }
 
     /** Celular que o envio aceita: ao menos DDD + número, só os dígitos. */
@@ -292,7 +367,7 @@ final class ConferenciaDeCobrancas
      * Todos os títulos abertos a receber com TODOS os motivos que acendem, antes de olhar
      * as conferências. Chave dos motivos = código, valor = explicação.
      *
-     * @return list<array{id: int, numero: ?string, cliente_id: ?int, cliente: string, vencimento: string, valor_total: float, valor_aberto: float, status: string, motivos: array<string, string>}>
+     * @return list<array{id: int, numero: ?string, cliente_id: ?int, cliente: string, cliente_existe: bool, vencimento: string, valor_total: float, valor_aberto: float, status: string, motivos: array<string, string>}>
      */
     private function analisar(int $businessId, CarbonImmutable $hoje): array
     {
@@ -374,6 +449,7 @@ final class ConferenciaDeCobrancas
                 'numero'       => $l['numero'],
                 'cliente_id'   => $l['cliente_id'],
                 'cliente'      => $l['cliente'],
+                'cliente_existe' => $l['cliente_existe'],
                 'vencimento'   => $venc->toDateString(),
                 'valor_total'  => $temValorTotal ? $valorTotal : $l['valor_aberto'],
                 'valor_aberto' => $l['valor_aberto'],

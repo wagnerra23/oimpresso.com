@@ -11,13 +11,16 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 
 /**
  * Avisos do motor ao DONO da empresa no WhatsApp dele (US-FORJA-014, sobre a fase 4 / US-FORJA-013).
  * O dono não precisa abrir o sistema: o aviso traz um link assinado novo da tela do celular, onde
- * ele aprova pelo texto visto. Três avisos, nenhum aprova nada:
+ * ele aprova pelo texto visto, e o código curto de cada cartão ({@see CodigoDoCartao}): responder o
+ * código aprova aquele cartão, "desfaz <código>" desfaz na janela de desfazer. Cobrança e pagamento
+ * só se aprovam pelo link. Os avisos:
  *
  *  - **Resumo da manhã** (`resumo`): na hora que o dono escolheu (`forja_motor_politicas.hora_resumo`,
  *    no fuso da empresa), uma vez por dia, só com cartão esperando: o que precisa dele primeiro e os
@@ -25,8 +28,10 @@ use Modules\Forja\Entities\Motor\Tarefa;
  *  - **Check-in** (`checkin`): de 3 em 3 horas entre 09h e 22h no fuso da empresa, só quando há cartão
  *    URGENTE (`aviso = imediato`) que ainda não foi ao WhatsApp. Cada cartão vai uma vez só
  *    (`forja_motor_tarefas.avisada_dono_em`) e cada bloco de 3 horas manda no máximo um check-in.
- *  - **Resposta** (`resposta`): o dono escreveu do celular dele para o número da empresa; volta um link
- *    novo. O texto dele nem chega aqui ({@see RespostaDoDonoNoWhatsapp}).
+ *  - **Resposta** (`resposta`): o dono escreveu do celular dele para o número da empresa e o texto não
+ *    era código, resumo nem pergunta; volta um link novo ({@see RespostaDoDonoNoWhatsapp}).
+ *  - **Conversa** (`conversa`): a resposta ao código, ao "resumo" ou à pergunta do dono
+ *    ({@see responderTextoAoDono}), só para ele, pelo mesmo canal.
  *
  * Duas chaves: a do sistema (`projectmgmt.motor.aviso_dono_celular`, LIGADA, só emergência) e a da
  * empresa (`forja_motor_politicas.resumo_whatsapp`, DESLIGADA por padrão: o dono liga na tela). Com o
@@ -63,10 +68,23 @@ final class AvisoAoDonoNoCelular
     /** Onda C (e-mail e agenda): o provedor recusou o acesso; o dono precisa conectar de novo (uma vez). */
     public const TIPO_RECONECTAR = 'reconectar';
 
+    /** Resposta ao código, ao "resumo" ou à pergunta do dono (sem link, salvo quando pedido). */
+    public const TIPO_CONVERSA = 'conversa';
+
     /** No máximo tantas respostas com link por dia, por dono (trava contra laço). */
     public const RESPOSTAS_POR_DIA = 30;
 
-    public const NAO_APROVA = 'Responder aqui não aprova nada: a decisão é só no cartão.';
+    /** No máximo tantas respostas de conversa por dia, por dono (trava contra laço). */
+    public const CONVERSAS_POR_DIA = 60;
+
+    /** Quantos cartões, no máximo, levam o código no texto do aviso. */
+    public const CODIGOS_NO_AVISO = 3;
+
+    /** Rodapé dos avisos com link: como decidir por aqui. */
+    public const RODAPE = 'Para aprovar por aqui, responda o código do cartão. Cobrança e pagamento só pelo link.';
+
+    /** Nome antigo do rodapé (antes do código do cartão); hoje é o mesmo texto de {@see RODAPE}. */
+    public const NAO_APROVA = self::RODAPE;
 
     private const FUSO_PADRAO = 'America/Sao_Paulo';
 
@@ -79,6 +97,20 @@ final class AvisoAoDonoNoCelular
     public static function sistemaLigado(): bool
     {
         return (bool) config('projectmgmt.motor.aviso_dono_celular', true);
+    }
+
+    /**
+     * Os avisos no WhatsApp do dono estão valendo para a empresa (chave geral, chave da empresa e motor
+     * ligados). É o que deixa o código do cartão aparecer e valer.
+     */
+    public static function ligadoNaEmpresa(int $businessId): bool
+    {
+        if ($businessId <= 0 || ! self::sistemaLigado()) {
+            return false;
+        }
+        $politica = Politica::query()->where('business_id', $businessId)->first();
+
+        return $politica !== null && (bool) $politica->resumo_whatsapp && (bool) $politica->ligado;
     }
 
     /** Fuso da empresa (`business.time_zone`); inválido ou vazio = Brasília. */
@@ -184,15 +216,12 @@ final class AvisoAoDonoNoCelular
         }
 
         $pendentes = $this->pendentes($businessId);
-        $primeiro = $pendentes->first();
-        if ($primeiro === null) {
+        if ($pendentes->isEmpty()) {
             return ['status' => 'nada_pendente'];
         }
         $cobrancas = $pendentes->filter(fn (Tarefa $t) => in_array((string) $t->acao_tipo, self::COBRANCAS, true));
         $total = round((float) $cobrancas->sum(fn (Tarefa $t) => (float) $t->rs_em_jogo), 2);
-        $frase = "Bom dia! Resumo do motor de hoje.\n"
-            .'Primeiro: '.self::rotulo($primeiro).".\n"
-            .self::frase($cobrancas->count(), $total, $pendentes->count() - $cobrancas->count()).'.';
+        $frase = "Bom dia! Resumo do motor de hoje.\n".$this->corpoDoResumo($businessId, $pendentes, $agora);
         $urgentes = self::ids($pendentes->filter(fn (Tarefa $t) => $t->aviso === 'imediato'));
 
         $resultado = $this->mandarAoDono($businessId, $dono, self::TIPO_RESUMO, $data, '', $frase, $urgentes, $pendentes->count(), $total);
@@ -239,7 +268,8 @@ final class AvisoAoDonoNoCelular
         }
         $mais = $novos->count() - 1;
         $frase = 'Novo e urgente no motor: '.self::rotulo($primeiro)
-            .($mais > 0 ? '; e mais '.($mais === 1 ? '1 urgente' : $mais.' urgentes') : '').'.';
+            .($mais > 0 ? '; e mais '.($mais === 1 ? '1 urgente' : $mais.' urgentes') : '').'.'
+            .$this->linhasDeCodigo($businessId, $novos, $agora);
         $total = round((float) $novos->sum(fn (Tarefa $t) => (float) $t->rs_em_jogo), 2);
 
         $resultado = $this->mandarAoDono($businessId, $dono, self::TIPO_CHECKIN, $data, $bloco, $frase, self::ids($novos), $novos->count(), $total);
@@ -253,12 +283,13 @@ final class AvisoAoDonoNoCelular
     /**
      * O dono escreveu do celular dele: volta um link novo. Qualquer hora; no máximo um a cada
      * `aviso_dono_resposta_minutos` e {@see RESPOSTAS_POR_DIA} por dia. Nunca decide nada.
+     * `$antes` vai antes do link (ex.: "este cartão só se aprova pelo link").
      *
      * @return array{status: string, resultado?: string}
      *   status: desligado_sistema | desligado_empresa | motor_desligado | nao_e_o_dono | muito_cedo |
      *   limite_do_dia | avisado
      */
-    public function responderAoDono(int $businessId, int $userId, ?CarbonImmutable $agora = null): array
+    public function responderAoDono(int $businessId, int $userId, ?CarbonImmutable $agora = null, ?string $antes = null): array
     {
         $politica = $this->politicaLigada($businessId);
         if (is_string($politica)) {
@@ -284,6 +315,9 @@ final class AvisoAoDonoNoCelular
         $frase = $esperando === 0
             ? 'Aqui está o link novo. Nada esperando por você agora.'
             : 'Aqui está o link novo para os seus cartões: '.($esperando === 1 ? '1 esperando' : $esperando.' esperando').' por você.';
+        if ($antes !== null && trim($antes) !== '') {
+            $frase = mb_substr(trim($antes), 0, 1000)."\n".$frase;
+        }
 
         $resultado = $this->mandarAoDono($businessId, $dono, self::TIPO_RESPOSTA, $data, $janela, $frase, [], $esperando, 0.0);
         if ($resultado === null) {
@@ -291,6 +325,58 @@ final class AvisoAoDonoNoCelular
         }
 
         return ['status' => 'avisado', 'resultado' => $resultado];
+    }
+
+    /**
+     * Resposta em texto ao dono (código do cartão, "resumo", pergunta), pelo mesmo canal dos avisos e
+     * com as mesmas chaves: só com "Avisos no meu WhatsApp" ligado, só para o dono de agora. Sem link,
+     * a não ser que `$comLink`. No máximo {@see CONVERSAS_POR_DIA} por dia. Nunca decide nada.
+     *
+     * @return array{status: string, resultado?: string}
+     *   status: desligado_sistema | desligado_empresa | motor_desligado | nao_e_o_dono | limite_do_dia |
+     *   ja_avisado | avisado
+     */
+    public function responderTextoAoDono(int $businessId, int $userId, string $frase, bool $comLink = false, ?CarbonImmutable $agora = null): array
+    {
+        $politica = $this->politicaLigada($businessId);
+        if (is_string($politica)) {
+            return ['status' => $politica];
+        }
+        $dono = $this->dono->doNegocio($businessId);
+        if ($dono === null || $dono !== $userId) {
+            return ['status' => 'nao_e_o_dono'];
+        }
+        $local = $this->agoraLocal($businessId, $agora);
+        $data = $local->toDateString();
+        $hoje = DB::table(self::TABELA)->where('business_id', $businessId)->where('user_id', $dono)
+            ->where('data', $data)->where('tipo', self::TIPO_CONVERSA)->count();
+        if ($hoje >= self::CONVERSAS_POR_DIA) {
+            return ['status' => 'limite_do_dia'];
+        }
+        $frase = mb_substr(trim($frase), 0, 1500);
+        // A chave única (empresa, dono, dia, tipo, janela) não pode barrar duas respostas no mesmo minuto:
+        // a janela da conversa é um sorteio curto, nunca repetido no dia.
+        $resultado = null;
+        for ($i = 0; $i < 3 && $resultado === null; $i++) {
+            $resultado = $this->mandarAoDono($businessId, $dono, self::TIPO_CONVERSA, $data, Str::upper(Str::random(5)), $frase, [], 0, 0.0, $comLink);
+        }
+
+        return $resultado === null ? ['status' => 'ja_avisado'] : ['status' => 'avisado', 'resultado' => $resultado];
+    }
+
+    /**
+     * O resumo do dia para quem pede "resumo" no WhatsApp: o mesmo corpo do resumo da manhã (o que
+     * precisa do dono primeiro, os totais) com os códigos dos primeiros cartões, ou o aviso de que não
+     * há nada esperando. Os números saem do banco da empresa, como no resumo da manhã.
+     */
+    public function resumoDoDia(int $businessId, ?CarbonImmutable $agora = null): string
+    {
+        $pendentes = $this->pendentes($businessId);
+        if ($pendentes->isEmpty()) {
+            return 'Resumo do motor de hoje: nada esperando por você agora.';
+        }
+
+        return "Resumo do motor de hoje.\n".$this->corpoDoResumo($businessId, $pendentes, $agora);
     }
 
     /**
@@ -345,6 +431,53 @@ final class AvisoAoDonoNoCelular
         $resultado = $this->mandarAoDono($businessId, $dono, $tipo, $local->toDateString(), mb_substr($janela, 0, 5), mb_substr(trim($frase), 0, 1500), [], 1, 0.0);
 
         return $resultado === null ? ['status' => 'ja_avisado'] : ['status' => 'avisado', 'resultado' => $resultado];
+    }
+
+    /**
+     * "Primeiro: X." + os totais + os códigos dos primeiros cartões.
+     *
+     * @param  Collection<int, Tarefa>  $pendentes  não vazio, na ordem de {@see pendentes()}
+     */
+    private function corpoDoResumo(int $businessId, Collection $pendentes, ?CarbonImmutable $agora): string
+    {
+        $cobrancas = $pendentes->filter(fn (Tarefa $t) => in_array((string) $t->acao_tipo, self::COBRANCAS, true));
+        $total = round((float) $cobrancas->sum(fn (Tarefa $t) => (float) $t->rs_em_jogo), 2);
+
+        return 'Primeiro: '.self::rotulo($pendentes->first()).".\n"
+            .self::frase($cobrancas->count(), $total, $pendentes->count() - $cobrancas->count()).'.'
+            .$this->linhasDeCodigo($businessId, $pendentes, $agora);
+    }
+
+    /**
+     * Uma linha por cartão (até {@see CODIGOS_NO_AVISO}) com o código curto: "ABC4: Repor papel" para
+     * responder e aprovar, ou "ABC4: Cobrar João (valor), cobrança, só pelo link". Sem a tabela dos
+     * códigos, ou com a chave desligada, nada muda no texto. Erro ao montar um código não derruba o aviso.
+     *
+     * @param  Collection<int, Tarefa>  $tarefas
+     */
+    private function linhasDeCodigo(int $businessId, Collection $tarefas, ?CarbonImmutable $agora): string
+    {
+        if (! CodigoDoCartao::ligado()) {
+            return '';
+        }
+        $codigos = app(CodigoDoCartao::class);
+        $linhas = [];
+        foreach ($tarefas->take(self::CODIGOS_NO_AVISO) as $t) {
+            try {
+                $c = $codigos->paraCartaoAgora($businessId, $t, $agora);
+            } catch (\Throwable $e) {
+                Log::warning('forja.motor.aviso_celular.codigo_falhou', ['business_id' => $businessId, 'tarefa_id' => $t->id, 'erro' => $e->getMessage()]);
+                $c = null;
+            }
+            if ($c !== null) {
+                $linhas[] = $c['codigo'].': '.self::rotulo($t).($c['so_link'] ? ', cobrança ou pagamento, só pelo link' : '');
+            }
+        }
+        if ($linhas === []) {
+            return '';
+        }
+
+        return "\nResponda o código para aprovar:\n".implode("\n", $linhas);
     }
 
     /** Resultado do último aviso da empresa (ex.: `mesmo_numero_do_canal`), para a tela. */
@@ -459,7 +592,7 @@ final class AvisoAoDonoNoCelular
      *
      * @param  list<int>  $tarefas
      */
-    private function mandarAoDono(int $businessId, int $dono, string $tipo, string $data, string $janela, string $frase, array $tarefas, int $quantidade, float $total): ?string
+    private function mandarAoDono(int $businessId, int $dono, string $tipo, string $data, string $janela, string $frase, array $tarefas, int $quantidade, float $total, bool $comLink = true): ?string
     {
         try {
             $linha = DB::table(self::TABELA)->insertGetId([
@@ -479,16 +612,18 @@ final class AvisoAoDonoNoCelular
             return null;
         }
 
-        $url = $this->link->gerar($businessId, $dono);
         $canal = app()->bound(AvisaUsuarioWhatsapp::class) ? app(AvisaUsuarioWhatsapp::class) : new SoRegistraAvisoAoUsuario();
-        $rodape = "\n".self::NAO_APROVA;
+        if ($comLink) {
+            $url = $this->link->gerar($businessId, $dono);
+            $rodape = "\n".self::RODAPE;
+            $texto = $frase."\nAbra os cartões: ".$url.$rodape;
+            $gravado = $frase."\nAbra os cartões: ".self::MARCA_LINK.$rodape;
+        } else {
+            $texto = $frase;
+            $gravado = $frase;
+        }
         try {
-            $r = $canal->avisarUsuario(
-                $businessId,
-                $dono,
-                $frase."\nAbra os cartões: ".$url.$rodape,
-                $frase."\nAbra os cartões: ".self::MARCA_LINK.$rodape,
-            );
+            $r = $canal->avisarUsuario($businessId, $dono, $texto, $gravado);
             $resultado = $r['enviado'] ? 'enviado' : mb_substr((string) ($r['motivo'] ?? 'nao_enviado'), 0, 40);
         } catch (\Throwable $e) {
             Log::warning('forja.motor.aviso_celular.falhou', ['business_id' => $businessId, 'user_id' => $dono, 'tipo' => $tipo, 'erro' => $e->getMessage()]);

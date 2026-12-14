@@ -80,6 +80,8 @@ export type Cartao = {
   estado: EstadoDoCartao | null;
   // Onda E: a tela do módulo dono onde o dono faz o que o cartão propõe (TelaDoCartao.php).
   tela?: { rotulo: string; href: string } | null;
+  // Código curto do cartão para o WhatsApp do dono (CodigoDoCartao.php). null = avisos desligados.
+  codigo?: { codigo: string; so_link: boolean; expira_em: string } | null;
   detalhe: {
     quantidade: number | null;
     maior_atraso_dias: number | null;

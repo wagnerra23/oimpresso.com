@@ -102,8 +102,20 @@ return [
         // Horas que o dono pode escolher para o resumo (de 30 em 30 min), no fuso da empresa.
         'aviso_dono_resumo_de'  => '06:00',
         'aviso_dono_resumo_ate' => '11:30',
-        // Responder no WhatsApp devolve um link novo, no máximo 1 a cada N minutos (nunca aprova nada).
+        // Pedido de link novo pelo WhatsApp (mensagem que não é código, resumo nem pergunta): no máximo
+        // 1 a cada N minutos.
         'aviso_dono_resposta_minutos' => 2,
+        // Código curto do cartão no WhatsApp do dono (US-FORJA-014): o dono responde, do celular dele, o
+        // código que o cartão mostra ("ABC4") para aprovar, ou "desfaz ABC4" para desfazer na janela de
+        // desfazer. Vale só para aquele cartão, uma vez, por N minutos (padrão 30, de 5 a 120), e só
+        // enquanto o texto do cartão for o mesmo de quando o código foi mostrado. Cobrança e pagamento
+        // NUNCA se aprovam por código: a resposta manda o link assinado. Só vale com "Avisos no meu
+        // WhatsApp" ligado na empresa. `codigo_whatsapp` é a chave geral de emergência (false = nenhum
+        // código aparece nem é aceito). Depois de N códigos errados seguidos, por M minutos só pelo link.
+        'codigo_whatsapp'              => true,
+        'codigo_whatsapp_minutos'      => 30,
+        'codigo_whatsapp_erros'        => 5,
+        'codigo_whatsapp_bloqueio_minutos' => 15,
         // Validade do link da tela do celular (rota assinada), em horas: de 1 a 24.
         'celular_link_horas'    => 12,
         // Gerente de gabinete (US-FORJA-014, onda B): tarefas do gerente, lembretes, rotinas e vigias

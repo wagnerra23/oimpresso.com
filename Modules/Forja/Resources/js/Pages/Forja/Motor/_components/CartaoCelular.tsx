@@ -7,6 +7,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
+import CodigoNoWhatsapp from './CodigoNoWhatsapp';
 import MotivoDoNao from './MotivoDoNao';
 import { brl, type Cartao, type MotivoRecusa } from './tipos';
 
@@ -102,6 +103,8 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
           )}
         </div>
       )}
+
+      <CodigoNoWhatsapp codigo={c.codigo} celular />
 
       {erroDaqui && (
         <p role="alert" className="text-sm text-destructive">

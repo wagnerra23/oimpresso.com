@@ -278,8 +278,9 @@ it('UC-MOTOR-105 · totais por motivo em quantidade e R$, e o total geral conta 
         ->and($totais['possivel_duplicado'])->toMatchArray(['quantidade' => 0, 'valor' => 0.0])
         ->and($r['geral'])->toBe(['quantidade' => 2, 'valor' => 500.0])
         ->and(array_column($r['titulos'], 'id'))->toBe([$doisMotivos, $umMotivo])
+        // `lente=receber` (UC-MOTOR-392): o link cai na aba A receber da Visão Unificada.
         ->and($r['titulos'][0]['href'])->toBe('/financeiro/unificado?'.http_build_query([
-            'busca' => 'R-'.$doisMotivos, 'data_campo' => 'vencimento',
+            'lente' => 'receber', 'busca' => 'R-'.$doisMotivos, 'data_campo' => 'vencimento',
             'data_inicio' => cnfHoje()->subDays(400)->toDateString(), 'data_fim' => cnfHoje()->subDays(400)->toDateString(),
         ]));
 });
@@ -398,7 +399,7 @@ it('UC-MOTOR-108 · o lembrete antes do vencimento também pula o título suspei
         ->and($depois[0]->explicacao['vence_em_dias'])->toBe(1);
 });
 
-it('UC-MOTOR-109 · rotas da conferência no grupo do motor, só para o dono, e lista vazia sem suspeitos', function () {
+it('UC-MOTOR-109 · rotas da conferência no grupo do motor, com a empresa e o dono da sessão, e lista vazia sem suspeitos', function () {
     $tela = Route::getRoutes()->getByName('forja.motor.conferencia');
     $marcar = Route::getRoutes()->getByName('forja.motor.conferencia.marcar');
 

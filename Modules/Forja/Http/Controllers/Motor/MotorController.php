@@ -120,7 +120,8 @@ class MotorController extends Controller
             ->map(function (Tarefa $t) use ($businessId, $estadoDoCartao, $envioLigado): array {
                 $mensagem = $this->mensagemDoCartao($businessId, $t);
 
-                return $this->cartao($t, $mensagem, $estadoDoCartao->estadoDaProposta($t, $mensagem, $envioLigado));
+                return $this->cartao($t, $mensagem, $estadoDoCartao->estadoDaProposta($t, $mensagem, $envioLigado))
+                    + ['codigo' => $this->codigoDoCartao($businessId, $t, $mensagem)];
             })
             ->values();
 
@@ -858,6 +859,32 @@ class MotorController extends Controller
                 'historico'         => $e['historico'] ?? null,
             ],
         ];
+    }
+
+    /**
+     * O código curto do cartão para o WhatsApp do dono ("Responda ABC4 no WhatsApp para aprovar"), preso
+     * ao texto que esta tela mostra (o hash da mensagem, quando há). Null quando os avisos no WhatsApp
+     * estão desligados na empresa ou o código não pôde ser montado: a tela segue sem ele.
+     *
+     * @param  array<string, mixed>|null  $mensagem  o que {@see mensagemDoCartao} devolveu
+     * @return array{codigo: string, so_link: bool, expira_em: string}|null
+     */
+    protected function codigoDoCartao(int $businessId, Tarefa $t, ?array $mensagem): ?array
+    {
+        if (! \Modules\Forja\Services\Motor\Celular\CodigoDoCartao::ligado()) {
+            return null;
+        }
+        if (($mensagem['status'] ?? null) === 'erro') {
+            return null; // a mensagem não montou: sem texto visto, sem código
+        }
+        $hash = isset($mensagem['hash']) && is_string($mensagem['hash']) && $mensagem['hash'] !== '' ? $mensagem['hash'] : null;
+        try {
+            return app(\Modules\Forja\Services\Motor\Celular\CodigoDoCartao::class)->paraCartao($businessId, $t, $hash);
+        } catch (\Throwable $ex) {
+            Log::warning('forja.motor.cartao.codigo_falhou', ['business_id' => $businessId, 'tarefa_id' => $t->id, 'erro' => $ex->getMessage()]);
+
+            return null;
+        }
     }
 
     /**

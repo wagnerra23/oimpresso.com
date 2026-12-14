@@ -218,8 +218,8 @@ class WhatsappServiceProvider extends ServiceProvider
         Event::listen(OmnichannelMessageReceived::class, PublishOmnichannelToCentrifugo::class);
         // US-WA-324 — bot de menu responde antes do humano (flag whatsapp.bot_menu.enabled, menu por canal).
         Event::listen(OmnichannelMessageReceived::class, [\Modules\Whatsapp\Listeners\ResponderMenuDeAtendimento::class, 'handle']);
-        // US-FORJA-014 — o dono escreveu do celular dele (número interno): responde com link novo para os
-        // cartões do motor, por `RecebeMensagemDoDono`. A mensagem nunca aprova nada.
+        // US-FORJA-014 — o dono escreveu do celular dele (número interno): o texto vai à Forja por
+        // `RecebeMensagemDoDono` (código do cartão, resumo, pergunta ou link novo; resposta só ao dono).
         Event::listen(OmnichannelMessageReceived::class, [\Modules\Whatsapp\Listeners\ResponderAoDonoComLink::class, 'handle']);
         Event::listen(OmnichannelMessageSent::class, PublishOmnichannelToCentrifugo::class);
 

@@ -6,14 +6,18 @@ namespace App\Contracts\Atendimento;
 
 /**
  * O dono da empresa escreveu, do celular dele, para o número de WhatsApp da empresa (o mesmo que
- * manda os avisos do motor). Quem implementa responde com um link novo para os cartões.
+ * manda os avisos do motor). Quem chama já conferiu que o número é o reservado para o dono nesta
+ * empresa; nenhuma outra mensagem chega aqui.
  *
- * O texto da mensagem NÃO é passado de propósito: uma resposta no WhatsApp nunca aprova nem recusa
- * nada, a decisão só acontece no cartão. Sem implementação registrada, o Whatsapp não faz nada.
+ * O texto vai junto (`$texto`, vazio quando não é texto). Quem implementa decide o que fazer com
+ * ele: na Forja, o código curto de um cartão aprova ou desfaz aquele cartão (uma vez, por pouco
+ * tempo, cobrança e pagamento só pelo link), "resumo" devolve o resumo do dia, uma pergunta vai
+ * para a conversa com o motor e o resto devolve um link novo. A resposta volta só para o dono.
+ * Sem implementação registrada, o Whatsapp não faz nada.
  *
  * Multi-tenant Tier 0 (ADR 0093): `business_id` e o dono vêm do número reservado na empresa.
  */
 interface RecebeMensagemDoDono
 {
-    public function mensagemDoDono(int $businessId, int $userId): void;
+    public function mensagemDoDono(int $businessId, int $userId, string $texto = ''): void;
 }
