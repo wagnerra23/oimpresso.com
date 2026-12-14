@@ -170,11 +170,21 @@ mesma linha ou nas 3 anteriores.
 
 Status: 🧪
 
+## UC-PCTEL-02 · A Ficha abre no Quadro para a OS da empresa; a da outra é 404 · `must`
+
+**Dado** uma OS da 98 e uma da 99 **Quando** o gestor da 98 abre `/producao/ordens/{id}` **Então** a da 98 leva ao Quadro com
+o painel aberto (`/producao/quadro?os={id}`, a ficha com "OP {id}") · a da 99 → 404 e, pedida pela URL do Quadro, a
+`ficha` vem nula · sem `producao.access` → 403. O bloco dos cartões do gerente (onda D, UC-PCOSF-11) não mudou.
+Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCTEL-02`).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Refugo e Histórico da OS — fora do lote 3.
 
 ## Trilha do tempo
+- 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-02 (portões e isolamento da Ficha). O bloco dos cartões do gerente da onda D ficou como estava.
 - 2026-12-14 · [C] O cartão do gerente aparece na Ficha e decide ali mesmo (UC-PCOSF-11, onda D do gerente). Rota nova `producao.ordens.cartoes-do-gerente`.
 - 2026-11-17 · [M+C] `/producao/ordens/{id}` passa a levar ao Quadro com a Ficha aberta no painel (UC-PCOSF-10), com os portões de antes. Os testes da Ficha leem os dados pelo painel do Quadro.
 - 2026-11-17 · [M+C] A página `OsShow` (`Show.tsx`) foi apagada: ninguém mais a renderiza. O conteúdo da Ficha é o `FichaDaOs.tsx`, no painel; este arquivo e o charter vieram de `Os/` para o lado dele.

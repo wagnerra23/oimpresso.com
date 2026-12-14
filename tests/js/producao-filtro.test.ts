@@ -3,7 +3,7 @@
 // 'Travadas por arte' + responsável 'Marcos' · Quando troco do Quadro para a Linha · Então o filtro
 // continua e os blocos visíveis são os das mesmas OS · E 'Limpar' volta tudo".
 import { describe, expect, it } from 'vitest';
-import { LIMPO, filtrado, passa, paraUrl, type Filtravel, type Filtro } from '../../Modules/Producao/Resources/js/Pages/Producao/_lib/filtro';
+import { LIMPO, filtrado, passa, paraUrl, urlDaAba, type Filtravel, type Filtro } from '../../Modules/Producao/Resources/js/Pages/Producao/_lib/filtro';
 
 const os = (numero: string, arte: string | null, resp: string | null, setor: string | null, atraso: string | null = null): Filtravel =>
   ({ numero, cliente: 'Padaria', titulo: 'Fachada ' + numero, atraso, arte, etapa: { responsavel: resp, setor } });
@@ -40,5 +40,21 @@ describe('UC-PCV-06 · filtro da Produção', () => {
     expect(lista.filter((c) => passa(c, { ...LIMPO, q: 'fachada os-3' })).map((c) => c.numero)).toEqual(['OS-3']);
     // Controle negativo: responsável que ninguém tem não deixa nada passar.
     expect(lista.filter((c) => passa(c, { ...LIMPO, resp: 'Fulano' }))).toHaveLength(0);
+  });
+});
+
+describe('UC-PCV-06 · a aba leva o filtro entre Quadro e Linha do tempo (onda E)', () => {
+  it('do Quadro para a Linha, o filtro vai junto; a OS aberta e o agrupar ficam', () => {
+    expect(urlDaAba('/producao/quadro', '/producao/linha', '?so=arte&resp=Marcos&os=57&agrupar=maquina'))
+      .toBe('/producao/linha?so=arte&resp=Marcos');
+    expect(urlDaAba('/producao/linha', '/producao/quadro', '?q=fachada&setor=Impress%C3%A3o&dia=proximo'))
+      .toBe('/producao/quadro?q=fachada&setor=Impress%C3%A3o');
+  });
+
+  it('sem filtro, ou indo para outra aba, o endereço é o puro; situação desconhecida vira "todas"', () => {
+    expect(urlDaAba('/producao/quadro', '/producao/linha', '')).toBe('/producao/linha');
+    expect(urlDaAba('/producao/quadro', '/producao/linha', '?so=qualquer')).toBe('/producao/linha');
+    expect(urlDaAba('/producao/quadro', '/producao/roteiros', '?so=arte')).toBe('/producao/roteiros');
+    expect(urlDaAba('/producao/painel', '/producao/quadro', '?so=arte')).toBe('/producao/quadro');
   });
 });

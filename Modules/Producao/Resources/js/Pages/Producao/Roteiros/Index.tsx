@@ -10,6 +10,8 @@
 //
 // Regra (UC-PCV-13, validada no servidor por SalvarRoteiroRequest): até 2 trilhas em paralelo,
 // que sempre se juntam numa etapa nomeada; etapa opcional liga pela opção do orçamento.
+// Onda E (2026-12-14): carga que falha vira estado de erro (UC-PCROT-13); sem roteiro, o vazio tem o botão de criar e,
+// sem posto cadastrado, manda primeiro a Postos e cadastros (UC-PCROT-14); o cabeçalho quebra linha no celular.
 import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
@@ -21,9 +23,13 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Inline, Stack } from '@/Components/layout';
+import ErroAoCarregar from '../_components/ErroAoCarregar';
+import { useFalhaDoDeferido } from '../_lib/falhaDoDeferido';
 import ProducaoAbas from '../_components/ProducaoAbas';
 import EditorRoteiro, { type Etapa, type Item, type Posto, type Roteiro } from './_components/EditorRoteiro';
 import ProdutosDoRoteiro from './_components/ProdutosDoRoteiro';
+import RoteiroVazio from './_components/RoteiroVazio';
 
 interface Props { roteiros?: Roteiro[]; postos?: Posto[] }
 
@@ -99,21 +105,21 @@ function Conteudo({ roteiros, postos }: { roteiros: Roteiro[]; postos: Posto[] }
       <div className="pcv-rot-r">
         {r ? (
           <Card data-contract="producao-roteiro">
-            <CardContent className="flex flex-col gap-3 p-4">
-              <div className="flex items-start gap-3">
+            <Stack gap={3} asChild><CardContent className="p-4">
+              <Inline gap={3} align="start" wrap>
                 <div className="min-w-0 flex-1"><h2 className="pcv-h2">{r.nome}</h2>
                   <p className="pcv-help">{r.familia} · vira as etapas da OS quando o orçamento é aprovado
                     {r.padrao ? ' · também vale para o produto que não tem roteiro ligado' : ''}</p></div>
                 <BotaoPadrao r={r} />
                 <Button size="sm" variant="outline" onClick={() => setEditando(r)}><Pencil className="size-3.5" aria-hidden="true" /> Ajustar roteiro</Button>
-              </div>
+              </Inline>
               <Fluxo r={r} postos={postos} />
               <p className="pcv-help">Tempo de máquina = quantidade ÷ capacidade do posto. Etapa marcada “só com…” entra na OS quando a opção vem marcada no orçamento.</p>
               <ProdutosDoRoteiro roteiroId={r.id} produtos={r.produtos ?? []} />
-            </CardContent>
+            </CardContent></Stack>
           </Card>
         ) : (
-          <Card><CardContent className="p-6 text-sm text-muted-foreground">Nenhum roteiro ainda. Comece pela família que você mais produz.</CardContent></Card>
+          <RoteiroVazio temPostos={postos.length > 0} onNovo={() => setEditando('novo')} />
         )}
         <Alert>
           <Info aria-hidden="true" />
@@ -127,10 +133,13 @@ function Conteudo({ roteiros, postos }: { roteiros: Roteiro[]; postos: Posto[] }
 }
 
 export default function RoteirosIndex({ roteiros, postos }: Props) {
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido(['roteiros', 'postos'], roteiros === undefined); // UC-PCROT-13
   return (
     <div className="pcv-root" data-screen-label="Produção · Roteiros">
       <div className="pcv-ph"><PageHeader title="Produção" suffix=" · Roteiros" below={<ProducaoAbas ativa="/producao/roteiros" />} /></div>
-      <Deferred data={['roteiros', 'postos']} fallback={<div className="pcv-body"><Skeleton className="h-64 w-full" /></div>}>
+      <Deferred data={['roteiros', 'postos']} fallback={falhou
+        ? <ErroAoCarregar titulo="Não foi possível carregar os roteiros" tentarDeNovo={tentarDeNovo} />
+        : <div className="pcv-body"><Skeleton className="h-64 w-full" /></div>}>
         <Conteudo roteiros={roteiros ?? []} postos={postos ?? []} />
       </Deferred>
     </div>

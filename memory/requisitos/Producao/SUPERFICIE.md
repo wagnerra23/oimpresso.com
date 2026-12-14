@@ -14,7 +14,7 @@ module: Producao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Producao/**` + `resources/js/Pages/Producao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 209 arquivos em 17 papéis.
+**Total mapeado:** 217 arquivos em 17 papéis.
 
 ## Controllers — 28
 
@@ -180,14 +180,18 @@ module: Producao
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.tsx)
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.tsx)
 
-## Componentes / apoio de tela — 9
+## Componentes / apoio de tela — 13
 
 - [AcaoDaProva.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Painel/_components/AcaoDaProva.tsx)
+- [CustoPessoa.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/_components/CustoPessoa.tsx)
 - [EditorPosto.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/_components/EditorPosto.tsx)
 - [Alocar.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_components/Alocar.tsx)
+- [QuadroVazio.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_components/QuadroVazio.tsx)
 - [SimuladorBobina.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_components/SimuladorBobina.tsx)
 - [EditorRoteiro.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/_components/EditorRoteiro.tsx)
 - [ProdutosDoRoteiro.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/_components/ProdutosDoRoteiro.tsx)
+- [RoteiroVazio.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/_components/RoteiroVazio.tsx)
+- [ErroAoCarregar.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/ErroAoCarregar.tsx)
 - [FichaDaOs.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.tsx)
 - [PainelDaFicha.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/PainelDaFicha.tsx)
 - [ProducaoAbas.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/ProducaoAbas.tsx)
@@ -214,16 +218,18 @@ module: Producao
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.casos.md)
 - [FichaDaOs.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.casos.md)
 
-## Testes (Pest) — 43
+## Testes (Pest) — 45
 
-- 43 em [Modules/Producao/Tests/Feature/](../../../Modules/Producao/Tests/Feature)
+- 45 em [Modules/Producao/Tests/Feature/](../../../Modules/Producao/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 13
+## Demais arquivos (manifestos, docs, assets e misc) — 15
 
 - [ApontamentoRecusado.php](../../../Modules/Producao/Exceptions/ApontamentoRecusado.php)
+- [camera.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_lib/camera.ts)
 - [fila.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_lib/fila.ts)
 - [quantidade.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_lib/quantidade.ts)
+- [umPorVez.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_lib/umPorVez.ts)
 - [json.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_lib/json.ts)
 - [tipos.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_lib/tipos.ts)
 - [falhaDoDeferido.ts](../../../Modules/Producao/Resources/js/Pages/Producao/_lib/falhaDoDeferido.ts)

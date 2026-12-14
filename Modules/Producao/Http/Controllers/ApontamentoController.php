@@ -22,6 +22,7 @@ use Modules\Producao\Services\ApontamentoOperadorService;
 use Modules\Producao\Services\AprovacaoArteService;
 use Modules\Producao\Services\ConsumoMaterialService;
 use Modules\Producao\Services\MateriaisDaEtapa;
+use Modules\Producao\Services\QuadroDaProducao;
 use Modules\Producao\Services\RefugoService;
 
 /**
@@ -41,7 +42,8 @@ class ApontamentoController extends Controller
         ApontamentoRecusado::OS_NAO_LIBERADA => 409,
     ];
 
-    public function __construct(private readonly ApontamentoOperadorService $svc, private readonly ModuleUtil $moduleUtil) {}
+    public function __construct(private readonly ApontamentoOperadorService $svc, private readonly ModuleUtil $moduleUtil,
+        private readonly QuadroDaProducao $quadro) {}
 
     public function index(Request $request): Response
     {
@@ -69,7 +71,9 @@ class ApontamentoController extends Controller
             $r = $this->svc->resolverQr($biz, $user, $d['os_tipo'], (int) $d['os_id'], $d['programacao_id'] ?? null);
             $nome = $r['programacao']->user_id ? User::query()->where('business_id', $biz)->whereKey($r['programacao']->user_id)->value('first_name') : null;
 
-            return ['pode_apontar' => $r['pode_apontar'], 'etapa' => $this->etapa($biz, $r['programacao']), 'responsavel' => $nome];
+            $p = $r['programacao'];
+
+            return ['pode_apontar' => $r['pode_apontar'], 'etapa' => $this->etapa($biz, $p, $this->rotulos($biz, [[$p->os_tipo, (int) $p->os_id]])), 'responsavel' => $nome];
         });
     }
 
@@ -205,13 +209,20 @@ class ApontamentoController extends Controller
 
     private function etapas(int $biz, int $user): array
     {
-        return $this->svc->minhasEtapasDeHoje($biz, $user, Carbon::now())->map(fn (Programacao $p) => $this->etapa($biz, $p))->all();
+        $etapas = $this->svc->minhasEtapasDeHoje($biz, $user, Carbon::now());
+        $rotulos = $this->rotulos($biz, $etapas->map(fn (Programacao $p) => [$p->os_tipo, (int) $p->os_id])->all());
+
+        return $etapas->map(fn (Programacao $p) => $this->etapa($biz, $p, $rotulos))->values()->all();
     }
 
     private function rodando(int $biz, int $user): array
     {
         $r = $this->svc->rodandoAgora($biz, $user, Carbon::now());
+        $rotulos = $this->rotulos($biz, collect([$r['pessoa'], ...$r['maquinas']->all()])->filter()
+            ->filter(fn (Apontamento $a) => $a->os_tipo !== null && $a->os_id !== null)->map(fn (Apontamento $a) => [$a->os_tipo, (int) $a->os_id])->all());
         $linha = fn (Apontamento $a) => ['id' => $a->id, 'programacao_id' => $a->programacao_id, 'os_tipo' => $a->os_tipo, 'os_id' => $a->os_id,
+            // Onda E: o número e o cliente que o PCP vê no Quadro ("OP 57 · Cliente"), não o id interno.
+            'numero' => $this->numero($a->os_tipo, $a->os_id, $rotulos), 'cliente' => $rotulos[$a->os_tipo.':'.$a->os_id]['cliente'] ?? null,
             'posto_id' => $a->posto_id, 'posto' => Posto::query()->where('business_id', $biz)->whereKey($a->posto_id)->value('nome'), 'tipo_custo' => $a->tipo_custo,
             'desde' => $a->momento->toIso8601String()];
 
@@ -262,11 +273,34 @@ class ApontamentoController extends Controller
         return $saida;
     }
 
-    private function etapa(int $biz, Programacao $p): array
+    /**
+     * @param  array<string, array{numero: string, cliente: ?string, prazo: ?string, midias: list<int>}>  $rotulos
+     */
+    private function etapa(int $biz, Programacao $p, array $rotulos = []): array
     {
         $posto = Posto::query()->where('business_id', $biz)->whereKey($p->posto_id)->first(['nome', 'tipo_custo']);
 
-        return ['id' => $p->id, 'os_tipo' => $p->os_tipo, 'os_id' => $p->os_id, 'posto' => $posto?->nome, 'tipo_custo' => $posto?->tipo_custo,
+        return ['id' => $p->id, 'os_tipo' => $p->os_tipo, 'os_id' => $p->os_id,
+            'numero' => $this->numero($p->os_tipo, $p->os_id, $rotulos), 'cliente' => $rotulos[$p->os_tipo.':'.$p->os_id]['cliente'] ?? null,
+            'posto' => $posto?->nome, 'tipo_custo' => $posto?->tipo_custo,
             'inicio_previsto' => $p->inicio_previsto->format('H:i'), 'status' => $p->status];
+    }
+
+    /**
+     * Onda E · UC-PCAPA-03 — número e cliente da OS pela mesma leitura do Quadro e do feed do Painel
+     * (`QuadroDaProducao::rotulos`, Tier 0 pela empresa da sessão). OS de outro tipo, ou apagada, fica sem rótulo.
+     *
+     * @param  list<array{0: string, 1: int}>  $refs
+     * @return array<string, array{numero: string, cliente: ?string, prazo: ?string, midias: list<int>}>
+     */
+    private function rotulos(int $biz, array $refs): array
+    {
+        return $refs === [] ? [] : $this->quadro->rotulos($biz, $refs);
+    }
+
+    /** @param  array<string, array{numero: string, cliente: ?string, prazo: ?string, midias: list<int>}>  $rotulos */
+    private function numero(?string $osTipo, int|string|null $osId, array $rotulos): string
+    {
+        return $rotulos[$osTipo.':'.$osId]['numero'] ?? ('OS '.$osId);
     }
 }

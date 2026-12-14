@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: roteiro fora da regra vira OS com etapas que ninguém treina; roteiro de outra empresa visível é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-13"
+last_run: "2026-12-14"
 last_run_ci: "2026-11-15 — Status por UC lido do manifesto scripts/casos-test-results.json (#10900, JUnit das lanes). UC sem entrada lá segue 🧪."
 ---
 
@@ -84,7 +84,32 @@ Status: ✅
 
 - Roteiro padrão da empresa para produto sem roteiro: UC-PCROT-07 (US-SELL-082).
 
+## UC-PCTEL-01 · A tela abre para quem tem acesso e pacote; sem um ou outro, 403 · `must`
+
+**Dado** usuário da empresa 98 com a permissão da tela e o módulo no pacote **Quando** abre `/producao/roteiros` **Então** responde
+200 com o componente `Producao/Roteiros/Index` · usuário da mesma empresa sem a permissão → 403 · empresa sem o módulo no pacote → 403. Os dados que a tela recebe são só da empresa da sessão: UC-PCTEL-03, em `../Quadro/Index.casos.md`.
+Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCTEL-01`, dataset das 7 telas).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
+## UC-PCROT-13 · Carga que falha vira erro com "Tentar de novo" · `must`
+
+**Dado** a carga das props deferidas falha (servidor fora ou sem internet) **Então** no lugar do skeleton que girava
+para sempre aparece "Não foi possível carregar os roteiros", com "Nada foi alterado" e o botão "Tentar de novo", que pede
+as mesmas props de novo (`_lib/falhaDoDeferido.ts` + `_components/ErroAoCarregar.tsx`, a forma do UC-PCPNL-01).
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar.
+
+## UC-PCROT-14 · Sem roteiro, o vazio leva ao próximo passo · `should`
+
+**Dado** a empresa sem roteiro **Então** o vazio tem o botão "Novo roteiro" · **Dado** a empresa também sem posto ativo
+**Então** o vazio diz para cadastrar os postos primeiro e leva a Postos e cadastros (cada etapa acontece num posto) ·
+no celular, os botões do cabeçalho do roteiro quebram linha em vez de vazar.
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar. A quebra de linha no celular é conferida no smoke.
+
 ## Trilha do tempo
+- 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-01, UC-PCROT-13 (erro de carga) e UC-PCROT-14 (vazio com próximo passo).
 - 2026-10-16 · [CL] thread 03 do playbook de Produção — trio nasce junto (charter + casos + teste).
 - 2026-10-21 · [CL] UC-PCROT-05/06 — seletor "Produtos que usam este roteiro" na tela (Popover + Command do DS).
 - 2026-10-20 · [CL] UC-PCROT-01..04 — o produto se liga ao roteiro e a OS copia as etapas na aprovação (US-PCP-026 · UC-FLX-07).
