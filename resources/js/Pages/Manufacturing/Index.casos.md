@@ -6,8 +6,14 @@ por_que: comportamento é durável — o contrato de teste nasce junto com a tel
 fonte: handoff "PROTÓTIPO OFICIAL - FABRICAÇÃO V1" §4.5 + §15.1 — os UC abaixo DERIVAM dele
 related_us: [US-MANU-004, US-MANU-008, US-MANU-009]
 owner: wagner
-last_run: "2026-11-25"
+last_run: "2026-12-14"
 ---
+
+> ℹ️ **`last_run` 2026-11-25 → 2026-12-14 (G-6): a tela mudou em 2026-11-26 só na forma (#11490).**
+> O diff do `Index.tsx` mexe em medidas de botão, cartões e filtro Local, negrito e "ordem"/"ordens";
+> filtros, dados e permissões não mudaram. Revalidado: 16 testes jsdom da tela passaram em 2026-12-14
+> (UC-OP-06, UC-OP-10, UC-OP-11). Os de servidor passaram na lane do `main` do mesmo dia, menos o
+> UC-OP-20 (run 49370585547), que muda neste PR para 10 casas e depende da lane dele.
 
 > ℹ️ **`last_run` 2026-11-17 → 2026-11-25 (G-6): forma e plural do subtítulo, não comportamento.**
 > Pendências da Fabricação (medição 2026-11-25), itens R-01 e C-01..C-04: o subtítulo do cabeçalho
