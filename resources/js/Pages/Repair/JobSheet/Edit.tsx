@@ -5,14 +5,16 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, Link, Deferred } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
-import { Save, X } from 'lucide-react';
+import { AlertCircle, Loader2, Save, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Checkbox } from '@/Components/ui/checkbox';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
+import SubNav from '@/Components/shared/SubNav';
 
 interface JobSheetPayload {
   id: number;
@@ -68,6 +70,44 @@ interface Props {
 
 type TabId = 'cliente' | 'aparelho' | 'defeitos' | 'checklist';
 
+// Campo → aba onde ele mora. Usado pelo indicador de erro da aba, pelo resumo de erros
+// e para abrir a aba certa quando o servidor recusa o salvamento.
+const CAMPO_ABA: Record<string, TabId> = {
+  contact_id: 'cliente',
+  service_type: 'cliente',
+  service_staff: 'cliente',
+  status_id: 'cliente',
+  brand_id: 'aparelho',
+  device_id: 'aparelho',
+  device_model_id: 'aparelho',
+  serial_no: 'aparelho',
+  delivery_date: 'aparelho',
+  estimated_cost: 'aparelho',
+  defects: 'defeitos',
+  product_condition: 'defeitos',
+  product_configuration: 'defeitos',
+  comment_by_ss: 'defeitos',
+  repair_checklist: 'checklist',
+};
+
+const ROTULO_CAMPO: Record<string, string> = {
+  contact_id: 'Código do cliente',
+  service_type: 'Tipo de serviço',
+  service_staff: 'Técnico responsável',
+  status_id: 'Status',
+  brand_id: 'Marca',
+  device_id: 'Tipo de aparelho',
+  device_model_id: 'Modelo',
+  serial_no: 'Nº de série',
+  delivery_date: 'Prazo de entrega',
+  estimated_cost: 'Valor estimado',
+  defects: 'Defeitos relatados',
+  product_condition: 'Condição do produto',
+  product_configuration: 'Configuração',
+  comment_by_ss: 'Comentário interno',
+  repair_checklist: 'Checklist',
+};
+
 export default function JobSheetEdit({ job_sheet, options }: Props) {
   const [activeTab, setActiveTab] = useState<TabId>('cliente');
 
@@ -97,73 +137,121 @@ export default function JobSheetEdit({ job_sheet, options }: Props) {
     repair_checklist: job_sheet.checklist ?? [],
   });
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    put(`/repair/job-sheet/${job_sheet.id}`);
+  const errorEntries = Object.entries(errors as Record<string, string | undefined>).filter(([, msg]) => !!msg);
+  const abaComErro = (aba: TabId) => errorEntries.some(([campo]) => (CAMPO_ABA[campo] ?? 'cliente') === aba);
+
+  const irParaCampo = (campo: string) => {
+    setActiveTab(CAMPO_ABA[campo] ?? 'cliente');
+    // Espera a aba renderizar antes de focar o campo.
+    window.setTimeout(() => document.getElementById(campo)?.focus(), 0);
   };
 
-  const tabs: Array<{ id: TabId; label: string; hasError?: boolean }> = [
-    { id: 'cliente', label: 'Cliente', hasError: !!(errors.contact_id || errors.service_staff) },
-    {
-      id: 'aparelho',
-      label: 'Aparelho',
-      hasError: !!(errors.brand_id || errors.device_id || errors.device_model_id || errors.serial_no),
-    },
-    { id: 'defeitos', label: 'Defeitos', hasError: !!(errors.defects || errors.product_condition) },
-    { id: 'checklist', label: 'Checklist' },
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    put(`/repair/job-sheet/${job_sheet.id}`, {
+      preserveScroll: true,
+      // Recusa do servidor: abre a aba do primeiro campo com erro (o erro numa aba fechada
+      // passava despercebido).
+      onError: (errs) => {
+        const primeiro = Object.keys(errs)[0];
+        if (primeiro) setActiveTab(CAMPO_ABA[primeiro] ?? 'cliente');
+      },
+    });
+  };
+
+  const tabs: Array<{ id: TabId; label: string; hasError: boolean }> = [
+    { id: 'cliente', label: 'Cliente', hasError: abaComErro('cliente') },
+    { id: 'aparelho', label: 'Aparelho', hasError: abaComErro('aparelho') },
+    { id: 'defeitos', label: 'Defeitos', hasError: abaComErro('defeitos') },
+    { id: 'checklist', label: 'Checklist', hasError: abaComErro('checklist') },
   ];
 
   return (
     <AppShellV2>
-      <form onSubmit={onSubmit} className="container mx-auto p-4 space-y-4">
+      {/* O <form> é só o painel: a barra de seções (SubNav do DS) fica fora dele, porque os
+          botões dela não declaram type e, dentro do form, trocar de aba enviaria a OS. */}
+      <div className="container mx-auto p-4 space-y-4">
         <PageHeader
-          icon="edit"
+          leading={<Icon name="edit" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
           title={`Editar OS #${job_sheet.job_sheet_no ?? job_sheet.id}`}
-          description="Atualize dados da ordem de serviço"
-          action={
+          subtitle="Atualize os dados da ordem de serviço. A etapa da OS muda na tela da OS, não aqui."
+          actions={
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="sm" asChild>
                 <Link href={`/repair/job-sheet/${job_sheet.id}`}>
                   <X className="mr-1 h-4 w-4" /> Cancelar
                 </Link>
               </Button>
-              <Button type="submit" size="sm" disabled={processing}>
-                <Save className="mr-1 h-4 w-4" /> Salvar
+              <Button type="submit" form="jobsheet-edit-form" size="sm" disabled={processing}>
+                {processing ? (
+                  <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Save className="mr-1 h-4 w-4" aria-hidden="true" />
+                )}
+                {processing ? 'Salvando…' : 'Salvar'}
               </Button>
             </div>
           }
         />
 
-        <div className="flex gap-2 border-b">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                activeTab === tab.id
-                  ? 'border-primary text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              } ${tab.hasError ? 'text-destructive' : ''}`}
-            >
-              {tab.label}
-              {tab.hasError && <span className="ml-1 text-destructive">!</span>}
-            </button>
-          ))}
-        </div>
+        {errorEntries.length > 0 && (
+          <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            <p className="flex items-center gap-2 font-medium text-destructive">
+              <AlertCircle className="h-4 w-4" aria-hidden="true" />
+              Não foi possível salvar — corrija {errorEntries.length === 1 ? 'o campo abaixo' : `os ${errorEntries.length} campos abaixo`}:
+            </p>
+            <ul className="mt-2 space-y-1">
+              {errorEntries.map(([campo, msg]) => (
+                <li key={campo}>
+                  <button
+                    type="button"
+                    onClick={() => irParaCampo(campo)}
+                    className="text-left text-destructive underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                  >
+                    {ROTULO_CAMPO[campo] ?? campo}: {msg}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <SubNav
+          ariaLabel="Seções da OS"
+          value={activeTab}
+          onChange={(v) => setActiveTab(v as TabId)}
+          items={tabs.map((tab) => ({
+            value: tab.id,
+            label: tab.label,
+            badge: tab.hasError ? 'com erro' : undefined,
+            testId: `aba-${tab.id}`,
+          }))}
+        />
 
         <Deferred data="options" fallback={<p className="text-xs text-muted-foreground italic">Carregando opções…</p>}>
-          <div className="rounded-lg border bg-card p-4 space-y-4">
+          <form
+            id="jobsheet-edit-form"
+            onSubmit={onSubmit}
+            role="tabpanel"
+            aria-label={tabs.find((t) => t.id === activeTab)?.label}
+            className="rounded-lg border border-border bg-card p-4 space-y-4"
+          >
             {activeTab === 'cliente' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="contact_id">Cliente</Label>
+                  <Label htmlFor="contact_id">Código do cliente</Label>
                   <Input
                     id="contact_id"
                     type="number"
+                    inputMode="numeric"
+                    aria-describedby="contact_id-ajuda"
+                    aria-invalid={!!errors.contact_id}
                     value={data.contact_id as string | number}
                     onChange={(e) => setData('contact_id', e.target.value)}
                   />
+                  <p id="contact_id-ajuda" className="text-xs text-muted-foreground mt-1">
+                    Código do contato no cadastro. Só altere para trocar o cliente da OS.
+                  </p>
                   {errors.contact_id && (
                     <p className="text-xs text-destructive mt-1">{errors.contact_id}</p>
                   )}
@@ -197,12 +285,12 @@ export default function JobSheetEdit({ job_sheet, options }: Props) {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="status_id">Status (legacy)</Label>
+                  <Label htmlFor="status_id">Status</Label>
                   <Select
                     value={String(data.status_id || '__none__')}
                     onValueChange={(v) => setData('status_id', v === '__none__' ? '' : v)}
                   >
-                    <SelectTrigger id="status_id" aria-label="Status (legacy)" className="w-full">
+                    <SelectTrigger id="status_id" aria-label="Status" className="w-full">
                       <SelectValue placeholder="— Status —" />
                     </SelectTrigger>
                     <SelectContent>
@@ -358,7 +446,8 @@ export default function JobSheetEdit({ job_sheet, options }: Props) {
             {activeTab === 'checklist' && (
               <div className="space-y-2">
                 <p className="text-xs text-muted-foreground">
-                  Checklist herda configuração do modelo selecionado. Marque itens validados.
+                  Itens conferidos na entrada do aparelho (vêm do modelo). Aqui são só consulta — ficam
+                  guardados como estão ao salvar.
                 </p>
                 {Array.isArray(data.repair_checklist) && data.repair_checklist.length > 0 ? (
                   data.repair_checklist.map((item, idx) => (
@@ -372,9 +461,9 @@ export default function JobSheetEdit({ job_sheet, options }: Props) {
                 )}
               </div>
             )}
-          </div>
+          </form>
         </Deferred>
-      </form>
+      </div>
     </AppShellV2>
   );
 }
