@@ -27,12 +27,12 @@ Histórico das importações de arquivos AFD/AFDT lidos dos REPs. Mostra cada ar
 ---
 
 ## Goals — Features (faz)
-- Lista paginada (20/página) de importações do business, ordenada por mais recente.
+- Lista paginada (20/página) de importações do business, ordenada por mais recente (padrão), mais antiga ou nome do arquivo; filtro por estado e busca pelo nome do arquivo — no servidor, todas as páginas (onda F backend 2026-12-14, UC-IMPIDX-04).
 - Colunas: arquivo, tipo (badge), tamanho, estado (`StatusBadge kind="importacao"`), linhas criadas/processadas, usuário, quando (humanizado).
 - Botão primário "Nova importação" → `/ponto/importacoes/novo`.
 - Empty state com CTA pra primeira importação.
 - Link "Ver" por linha → `/ponto/importacoes/{id}`.
-- Paginação via partial reload (`only: ['importacoes']`).
+- Paginação e filtros via partial reload (`only: ['importacoes','filtros']`).
 
 ---
 
