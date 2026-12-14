@@ -10,7 +10,6 @@ use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Services\Cnab\CnabBoletoAdapter;
-use Modules\PaymentGateway\Services\Drivers\BBApiDriver;
 use Modules\PaymentGateway\Services\Drivers\InterDriver;
 use Modules\PaymentGateway\Services\Drivers\SicoobApiDriver;
 
@@ -19,12 +18,12 @@ use Modules\PaymentGateway\Services\Drivers\SicoobApiDriver;
  *
  * Antes (auditoria de usabilidade do Financeiro, 2026-12-11): os chamadores mandavam o nome e às
  * vezes o CPF/CNPJ, nenhum mandava endereço, e os drivers que registram o boleto no banco (CNAB,
- * Inter, Sicoob API, BB API) preenchiam o que faltava com documento zerado, "Não informado" e
+ * Inter, Sicoob API) preenchiam o que faltava com documento zerado, "Não informado" e
  * São Paulo/SP. O boleto saía registrado com o pagador errado.
  *
  * - completar(): com contact_id, o que faltar no `meta` vem do cadastro do cliente (`contacts`),
  *   sempre filtrado pela empresa da cobrança (Tier 0). O que o chamador mandou não é trocado.
- * - exigir(): nesses quatro drivers, sem CPF/CNPJ (11 ou 14 dígitos), endereço, CEP de 8 dígitos,
+ * - exigir(): nesses drivers, sem CPF/CNPJ (11 ou 14 dígitos), endereço, CEP de 8 dígitos,
  *   cidade e UF o boleto não sai, e a mensagem diz o que completar no cadastro. Os outros drivers
  *   (Asaas, Pagar.me, C6...) têm a própria checagem e não mudam aqui.
  */
@@ -134,8 +133,7 @@ final class PagadorDoBoleto
     {
         return $driver instanceof CnabBoletoAdapter
             || $driver instanceof InterDriver
-            || $driver instanceof SicoobApiDriver
-            || $driver instanceof BBApiDriver;
+            || $driver instanceof SicoobApiDriver;
     }
 
     private static function vazio(mixed $v): bool
