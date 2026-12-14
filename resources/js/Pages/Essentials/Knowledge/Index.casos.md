@@ -4,7 +4,7 @@ casos: Essentials · Base de conhecimento interna · /essentials/knowledge-base
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /essentials/knowledge-base · Base de conhecimento interna

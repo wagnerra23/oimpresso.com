@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /essentials/knowledge-base
 //   module: Essentials
 //   status: implementada
@@ -6,6 +6,7 @@
 //   tests: Modules/Essentials/Tests/Feature/KnowledgeIndexTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import EssentialsFalhaDeCarga from '../_components/EssentialsFalhaDeCarga';
 import { Deferred, Link, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -169,6 +170,7 @@ export default function KnowledgeIndex({ books }: Props) {
           </CardContent>
         </Card>
 
+        <EssentialsFalhaDeCarga titulo="Não foi possível carregar a base de conhecimento." data="books" fallback={<Skeleton className="h-64 w-full" />}>
         <Deferred data="books" fallback={<Skeleton className="h-64 w-full" />}>
         {termo && livrosFiltrados.length === 0 ? (
           <Card>
@@ -307,6 +309,7 @@ export default function KnowledgeIndex({ books }: Props) {
           </div>
         )}
         </Deferred>
+        </EssentialsFalhaDeCarga>
       </div>
 
       <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>

@@ -21,8 +21,9 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Button } from '@/Components/ui/button';
+import { PageHeader } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Card, CardContent } from '@/Components/ui/card';
 import {
   Select,
   SelectContent,
@@ -193,20 +194,15 @@ export default function MessagesIndex({
 
   return (
     <>
-      <div className="mx-auto max-w-4xl p-6">
-        <Card className="flex flex-col h-[calc(100vh-12rem)]">
-          <CardHeader className="border-b border-border" data-contract="cabecalho-filtro">
-            <Inline gap={2} align="center" justify="between" wrap>
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <MessageCircle size={18} /> Mensagens
-                </CardTitle>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Mural interno do negócio: uma mensagem por vez, com a localidade a que se
-                  refere. Sem thread, sem privado.
-                </p>
-              </div>
-              {can.view && (locations ?? []).length > 0 && (
+      <div className="mx-auto max-w-4xl space-y-4 p-6">
+        {/* h1 da página no PageHeader canon (antes o título era um CardTitle e a tela não tinha h1). */}
+        <div data-contract="cabecalho-filtro">
+          <PageHeader
+            leading={<MessageCircle size={18} aria-hidden />}
+            title="Mensagens"
+            subtitle="Mural interno do negócio: uma mensagem por vez, com a localidade a que se refere. Sem conversa em grupo, sem mensagem privada."
+            actions={
+              can.view && (locations ?? []).length > 0 ? (
                 <Select value={filtroLocal} onValueChange={setFiltroLocal}>
                   <SelectTrigger className="w-52" aria-label="Filtrar o mural por localidade">
                     <SelectValue />
@@ -218,9 +214,11 @@ export default function MessagesIndex({
                     ))}
                   </SelectContent>
                 </Select>
-              )}
-            </Inline>
-          </CardHeader>
+              ) : undefined
+            }
+          />
+        </div>
+        <Card className="flex flex-col h-[calc(100vh-16rem)] min-h-96">
 
           {falhas >= 2 && (
             <div role="alert" className="border-b border-border bg-muted/60 px-4 py-2 text-sm">
@@ -236,7 +234,8 @@ export default function MessagesIndex({
           <CardContent className="flex-1 overflow-y-auto p-4" ref={scrollRef} aria-live="polite" aria-label="Mural de mensagens">
             {!can.view ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                Você não tem permissão para ver mensagens.
+                Você não tem permissão para ver o mural. Peça a quem administra o RH para liberar
+                a permissão de mensagens no seu perfil.
               </div>
             ) : visiveis.length === 0 ? (
               <div className="py-12 text-center text-sm text-muted-foreground" data-contract="vazio">

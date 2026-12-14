@@ -24,6 +24,7 @@
 //   num_uf ganhar a regra "1 ponto + >=4 dígitos = decimal". Citá-lo como perigo atual seria
 //   errado; o perigo que sobrou é a faixa de 3 dígitos acima. Ver UC-METAS-06.
 import AppShellV2 from '@/Layouts/AppShellV2';
+import EssentialsFalhaDeCarga from './_components/EssentialsFalhaDeCarga';
 import { PageHeader } from '@/Components/PageHeader';
 import DataTable from '@/Components/shared/DataTable';
 import { Deferred, router } from '@inertiajs/react';
@@ -177,6 +178,7 @@ export default function Metas({ filtros, sem_imposto, paginator }: Props) {
       </div>
 
       <div data-contract="lista">
+        <EssentialsFalhaDeCarga titulo="Não foi possível carregar as metas." data="paginator" fallback={<Skeleton className="h-96 w-full" />}>
         <Deferred data="paginator" fallback={<Skeleton className="h-96 w-full" />}>
           {paginator ? (
             <DataTable
@@ -193,6 +195,7 @@ export default function Metas({ filtros, sem_imposto, paginator }: Props) {
             />
           ) : null}
         </Deferred>
+        </EssentialsFalhaDeCarga>
       </div>
 
       {emEdicao && <DialogoFaixas colaborador={emEdicao} onFechar={() => setEmEdicao(null)} />}

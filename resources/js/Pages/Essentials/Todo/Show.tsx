@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /essentials/todo/show
 //   module: Essentials
 //   status: implementada
@@ -18,10 +18,8 @@ import {
   Clock,
   Download,
   ExternalLink,
-  File as FileIcon,
   FileSpreadsheet,
   Flag,
-  MessageCircle,
   Pencil,
   Send,
   Trash2,
@@ -39,6 +37,8 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Badge } from '@/Components/ui/badge';
+import { PageHeader } from '@/Components/PageHeader';
+import SubNav from '@/Components/shared/SubNav';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
@@ -245,14 +245,12 @@ export default function TodoShow({
     <>
       <Head title={`Tarefa ${todo.task_id ?? '#' + todo.id}`} />
       <div className="mx-auto max-w-5xl p-6 space-y-4">
-        <header className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2 flex-wrap">
-              <ClipboardList size={22} />
-              <span className="font-mono text-base text-muted-foreground">{todo.task_id}</span>
-              <span className="truncate">{todo.task}</span>
-            </h1>
-            <div className="text-sm text-muted-foreground mt-1 flex items-center gap-2 flex-wrap">
+        <PageHeader
+          leading={<ClipboardList size={18} aria-hidden />}
+          title={todo.task}
+          suffix={todo.task_id ? ` · ${todo.task_id}` : undefined}
+          subtitle={
+            <span className="flex flex-wrap items-center gap-2">
               {todo.status && (
                 <Badge dot variant={statusTone[todo.status] ?? 'neutral'}>
                   {labelFor(statuses, todo.status)}
@@ -264,26 +262,28 @@ export default function TodoShow({
                 </Badge>
               )}
               <span className="text-xs">Criada em {todo.created_at}</span>
-            </div>
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            <Button variant="outline" size="sm" onClick={openSharedDocs} className="gap-1.5">
-              <FileSpreadsheet size={14} /> Docs compartilhados
-            </Button>
-            {can.edit && (
+            </span>
+          }
+          actions={
+            <>
               <Button variant="outline" size="sm" asChild>
-                <Link href={`/essentials/todo/${todo.id}/edit`}>
-                  <Pencil size={14} className="mr-1.5" /> Editar
+                <Link href="/essentials/todo">
+                  <ArrowLeft size={14} aria-hidden /> Voltar
                 </Link>
               </Button>
-            )}
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/essentials/todo">
-                <ArrowLeft size={14} className="mr-1.5" /> Voltar
-              </Link>
-            </Button>
-          </div>
-        </header>
+              <Button variant="outline" size="sm" onClick={openSharedDocs}>
+                <FileSpreadsheet size={14} aria-hidden /> Docs compartilhados
+              </Button>
+              {can.edit && (
+                <Button size="sm" asChild>
+                  <Link href={`/essentials/todo/${todo.id}/edit`}>
+                    <Pencil size={14} aria-hidden /> Editar
+                  </Link>
+                </Button>
+              )}
+            </>
+          }
+        />
 
         <Card>
           <CardHeader>
@@ -300,7 +300,7 @@ export default function TodoShow({
             </div>
             <div>
               <div className="text-xs text-muted-foreground mb-0.5 flex items-center gap-1">
-                <Clock size={12} /> Horas estimadas
+                <Clock size={12} aria-hidden /> Horas estimadas
               </div>
               <div className="font-medium">{todo.estimated_hours ?? '—'}</div>
             </div>
@@ -310,11 +310,11 @@ export default function TodoShow({
             </div>
             <div className="md:col-span-2">
               <div className="text-xs text-muted-foreground mb-0.5 flex items-center gap-1">
-                <UsersIcon size={12} /> Atribuída a
+                <UsersIcon size={12} aria-hidden /> Atribuída a
               </div>
               <div className="flex flex-wrap gap-1">
                 {todo.users.length === 0 ? (
-                  <span className="text-muted-foreground text-xs">—</span>
+                  <span className="text-muted-foreground text-xs">Ninguém ainda — atribua em Editar.</span>
                 ) : (
                   todo.users.map((u) => (
                     <Badge key={u.id} variant="secondary" className="text-[10px]">{u.name}</Badge>
@@ -335,18 +335,17 @@ export default function TodoShow({
           </CardContent>
         </Card>
 
-        {/* Tabs */}
-        <div className="border-b border-border flex gap-1">
-          <TabButton active={tab === 'comments'} onClick={() => setTab('comments')} icon={<MessageCircle size={14} />}>
-            Comentários <span className="ml-1 text-xs text-muted-foreground">({initialComments.length})</span>
-          </TabButton>
-          <TabButton active={tab === 'documents'} onClick={() => setTab('documents')} icon={<FileIcon size={14} />}>
-            Anexos <span className="ml-1 text-xs text-muted-foreground">({initialDocs.length})</span>
-          </TabButton>
-          <TabButton active={tab === 'activities'} onClick={() => setTab('activities')} icon={<Activity size={14} />}>
-            Atividades <span className="ml-1 text-xs text-muted-foreground">({activities.length})</span>
-          </TabButton>
-        </div>
+        {/* Abas: SubNav do DS em modo controlado (switch in-page, sem URL). */}
+        <SubNav
+          ariaLabel="Detalhes da tarefa"
+          value={tab}
+          onChange={(v) => setTab(v as typeof tab)}
+          items={[
+            { value: 'comments', label: 'Comentários', icon: 'message-circle', badge: initialComments.length },
+            { value: 'documents', label: 'Anexos', icon: 'file', badge: initialDocs.length },
+            { value: 'activities', label: 'Atividades', icon: 'activity', badge: activities.length },
+          ]}
+        />
 
         {tab === 'comments' && (
           <Card>
@@ -640,33 +639,6 @@ TodoShow.layout = (page: ReactNode) => (
     {page}
   </AppShellV2>
 );
-
-function TabButton({
-  active,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`px-3 py-2 text-sm flex items-center gap-1.5 border-b-2 -mb-px transition ${
-        active
-          ? 'border-primary text-foreground font-medium'
-          : 'border-transparent text-muted-foreground hover:text-foreground'
-      }`}
-    >
-      {icon}
-      {children}
-    </button>
-  );
-}
 
 function initialsOf(name: string): string {
   if (!name || name === '—') return '?';

@@ -5,22 +5,17 @@ screen: Essentials/Todo/Show
 path: resources/js/Pages/Essentials/Todo/Show.tsx
 archetype: detail
 persona: misto
-nota: 82
+nota: 83
 nivel: "Advanced"
-baseline_anterior: 81   # nota da medição anterior; o ratchet compara com origin/main
+baseline_anterior: 82   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: regrade-lote-usabilidade-2026-12-12-leitura-codigo
-graded_at: "2026-12-12"
-resumo: "Subiu por: status e prioridade nas variantes de estado do DS com dot (as cores cruas amber/sky/emerald/rose saíram) e prioridade rotulada ('Prioridade alta'); conserto de tipo (TS2532) nas iniciais. Seguem: exclusão de comentário/anexo por GET e abas hand-roll."
-dimensoes: { density: 84, discoverability: 83, speed_to_task: 83, error_recovery: 72, cognitive_load: 82, aesthetic_usability: 87, affordance: 83, brand_confidence: 86, mobile_fit: 79, a11y_wcag: 82, i18n_ptbr: 87, performance_perceived: 82, information_hierarchy: 84, microcopy: 83, internal_consistency: 79, preflight_conformance: 74 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Onda F (2026-12-14), leitura de código: header hand-roll trocado pelo PageHeader canon (código da tarefa como sufixo, status/prioridade no subtítulo, Editar como ação principal) e abas hand-roll (TabButton) pelo SubNav do DS com contagem — fecha o gap de internal_consistency; ícones aria-hidden; 'Atribuída a' vazia diz 'atribua em Editar'. Segue aberto: apagar comentário/anexo via GET (contrato de rota — backend)."
+dimensoes: { density: 84, discoverability: 83, speed_to_task: 83, error_recovery: 72, cognitive_load: 82, aesthetic_usability: 87, affordance: 83, brand_confidence: 87, mobile_fit: 79, a11y_wcag: 85, i18n_ptbr: 87, performance_perceived: 82, information_hierarchy: 85, microcopy: 84, internal_consistency: 87, preflight_conformance: 80 }
 gaps:
   - dim: "Error-recovery"
-    best_of_class: "REST: DELETE + AlertDialog"
-    fix: "Delete de comentário/anexo via GET (muda contrato de rota — fora deste lote)"
+    best_of_class: "DELETE com confirmação e desfazer"
+    fix: "Delete de comentário/anexo via GET (muda contrato de rota — backend)"
     esforco: medio
-    origin: regrade-lote-usabilidade-2026-12-12
-  - dim: "Internal-consistency"
-    best_of_class: "@/ui Tabs"
-    fix: "Abas hand-roll (TabButton); sem PageHeader canon"
-    esforco: medio
-    origin: regrade-lote-usabilidade-2026-12-12
+    origin: onda-f-usabilidade-2026-12-14

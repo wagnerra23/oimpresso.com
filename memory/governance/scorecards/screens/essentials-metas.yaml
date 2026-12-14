@@ -5,12 +5,12 @@ archetype: list
 persona: kamila-martinho   # personas-por-modulo.yml:77-78 (essentials.primary)
 nota: 78
 nivel: "Advanced"
-baseline_anterior: 76   # nota da medição anterior; o ratchet compara com origin/main
+baseline_anterior: 78   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: regrade-lote-usabilidade-2026-12-12-leitura-codigo
-graded_at: "2026-12-12"
-resumo: "Subiu por: faixa recusada pelo SalesTargetFaixaValidator não fecha mais o diálogo — o onSuccess lê flash.error e mostra o motivo num Alert dentro do diálogo, com o que foi digitado intacto (gap médio fechado, sem tocar no payload nem no cálculo); linha de faixa vira grade responsiva (1 coluna < sm). Nada de valor mudou: mesmos campos e mesmo texto pt-BR de 2 casas. Segue aberto (não medido): o ramo ajax do SalesTargetController:48."
-dimensoes: { density: 80, discoverability: 76, speed_to_task: 78, error_recovery: 69, cognitive_load: 83, aesthetic_usability: 80, affordance: 83, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 84, i18n_ptbr: 92, performance_perceived: 40, information_hierarchy: 80, microcopy: 90, internal_consistency: 86, preflight_conformance: 70 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Onda F (2026-12-14): a carga deferida passou a usar o portão EssentialsFalhaDeCarga (detector useFalhaDeferida do DS) em volta do Deferred — se a segunda requisição falhar, a tela mostra o motivo e o botão 'Tentar de novo' em vez de esqueleto eterno (error_recovery +4, performance_perceived +2). Nenhuma outra mudança nesta tela. Medição anterior: Subiu por: faixa recusada pelo SalesTargetFaixaValidator não fecha mais o diálogo — o onSuccess lê flash.error e mostra o motivo num Alert dentro do diálogo, com o que foi digitado intacto (gap médio fechado, sem tocar no payload nem no cálculo); linha de faixa vira grade responsiva (1 coluna < sm). Nada de valor mudou: mesmos campos e mesmo texto pt-BR de 2 casas. Segue aberto (não medido): o ramo ajax do SalesTargetController:48."
+dimensoes: { density: 80, discoverability: 76, speed_to_task: 78, error_recovery: 73, cognitive_load: 83, aesthetic_usability: 80, affordance: 83, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 84, i18n_ptbr: 92, performance_perceived: 42, information_hierarchy: 80, microcopy: 90, internal_consistency: 86, preflight_conformance: 70 }
 # evidências da medição anterior (2026-09-23), preservadas
 evidencias:
   density: "DataTable com 7 colunas, larguras fixas e mono nos numeros (Metas.tsx:94-154)"
