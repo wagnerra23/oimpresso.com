@@ -29,7 +29,7 @@ use Tests\Support\EstoqueFixture;
  *   Acerto (Luiz): abater (parcela a receber para o Financeiro agrupar com a parcela a pagar),
  *   receber (o fornecedor devolve o dinheiro: conta a receber) ou crédito com o fornecedor.
  *
- * UCs de tela: PurchaseReturn/Registrar.casos.md (UC-DCREG-12..20) e Index.casos.md (UC-DEVC-16..21).
+ * UCs de tela: PurchaseReturn/Registrar.casos.md (UC-DCREG-12..21) e Index.casos.md (UC-DEVC-16..21).
  *
  * Tenants: 98 (dono) × 99 (vítima). Nunca biz=4.
  *
@@ -875,6 +875,45 @@ it('UC-DCREG-20 · [V0] com desconto, imposto e frete, devolver tudo em três ve
     config(['compras.devolucao_expedicao' => false]);
     $t = app(OcorrenciaDevolucaoCompra::class)->simular($this->bizId, $this->c['compra'], [['purchase_line_id' => $this->c['linha'], 'quantidade' => 16]]);
     expect((float) $t['total'])->toBe(189.0);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DCREG-21 · [V0] sem o frete, devolver 200,00 de itens vale 218,00; o rascunho guarda a escolha e a gaveta diz', function () {
+    // Compra sem frete: nada a perguntar.
+    $tela = fn (string $q = '') => $this->withHeaders(dc7Inertia())->get("/purchase-return/compra/{$this->c['compra']}{$q}")->assertOk()->json('props');
+    expect($tela()['expedicao']['frete_texto'])->toBeNull();
+
+    dc7Acrescimos($this, 1150);
+    expect($tela()['expedicao']['frete_texto'])->toContain('60,00');
+    $corpo = [
+        'itens' => [['purchase_line_id' => $this->c['linha'], 'quantidade' => 16]],
+        'locais' => [(string) $this->c['linha'] => $this->locG],
+    ];
+    $enviar = fn (string $acao, array $mais = []) => $this->withHeaders(dc7Json())
+        ->post("/purchase-return/compra/{$this->c['compra']}/{$acao}", $corpo + $mais)->assertOk();
+
+    // 1/5: 200 + IPI 10 + ST 8 = 218 sem o frete; + 12 de frete = 230.
+    expect((float) $enviar('previa', ['frete_volta' => false])->json('totais.total'))->toBe(218.0)
+        ->and((float) $enviar('previa', ['frete_volta' => true])->json('totais.total'))->toBe(230.0)
+        ->and((float) $enviar('previa')->json('totais.total'))->toBe(230.0);
+
+    $rascunho = $enviar('rascunho', ['frete_volta' => false])->json('ocorrencia');
+    expect((float) $rascunho['total'])->toBe(218.0)
+        ->and($tela('?rascunho='.$rascunho['id'])['rascunho']['frete_volta'])->toBeFalse();
+
+    $id = (int) $enviar('concluir', ['frete_volta' => false, 'rascunho_id' => $rascunho['id']])->json('ocorrencia.id');
+    $g = dc7Gaveta($this, $id);
+    expect($id)->toBe((int) $rascunho['id'])
+        ->and((float) $g['total'])->toBe(218.0)
+        ->and($g['sem_frete'])->toBeTrue()
+        ->and($g['acrescimos_texto'])->toContain('18,00')
+        // 1.150 − 218 = 932.
+        ->and(dc7Extrato($this))->toBe(932.0)
+        ->and(app(OcorrenciaDevolucaoCompra::class)->divergencias($this->bizId, $this->c['compra']))->toBe([]);
+
+    dc7Cancelar($this, $id)->assertOk();
+    expect(dc7Extrato($this))->toBe(1150.0)->and(dc7Retrato($this))->toBe($this->antes);
 
     expect(dc7Vitima($this))->toBe($this->vitima);
 });

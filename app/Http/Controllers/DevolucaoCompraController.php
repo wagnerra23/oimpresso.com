@@ -132,7 +132,7 @@ class DevolucaoCompraController extends Controller
         $v = $this->validarItens($request);
 
         try {
-            $totais = $this->ocorrencias->simular($businessId, (int) $origem->id, $v['itens'], $this->locaisDoPedido($businessId, $v));
+            $totais = $this->ocorrencias->simular($businessId, (int) $origem->id, $v['itens'], $this->locaisDoPedido($businessId, $v), (bool) ($v['frete_volta'] ?? true));
         } catch (DevolucaoCompraRecusada $e) {
             return response()->json(['mensagem' => $e->getMessage()], 422);
         }
@@ -456,6 +456,9 @@ class DevolucaoCompraController extends Controller
         // Onda 7: locais de saída (só os permitidos ao usuário) e o acerto no Financeiro.
         if (ExpedicaoDaDevolucaoCompra::ligadaPara($businessId)) {
             $opcoes['locais'] = $this->locaisDoPedido($businessId, $v);
+            if (isset($v['frete_volta'])) {
+                $opcoes['frete_volta'] = (bool) $v['frete_volta'];
+            }
             if ($concluir && isset($v['financeiro'])) {
                 $opcoes['financeiro'] = $v['financeiro'];
             }
@@ -479,7 +482,7 @@ class DevolucaoCompraController extends Controller
         return response()->json(['ocorrencia' => $this->resumo($o), 'nfe' => $nfe]);
     }
 
-    /** @return array{itens: list<array{purchase_line_id:int, quantidade:mixed}>, motivo_geral?: string|null, rascunho_id?: int|null, fiscal?: array<string, mixed>|null, emitir_nfe?: bool|null, locais?: array<int|string, mixed>|null, financeiro?: array{opcao?: string|null, forma?: string|null, vencimento?: string|null}|null} */
+    /** @return array{itens: list<array{purchase_line_id:int, quantidade:mixed}>, motivo_geral?: string|null, rascunho_id?: int|null, fiscal?: array<string, mixed>|null, emitir_nfe?: bool|null, frete_volta?: bool|null, locais?: array<int|string, mixed>|null, financeiro?: array{opcao?: string|null, forma?: string|null, vencimento?: string|null}|null} */
     private function validarItens(Request $request): array
     {
         $v = $request->validate([
@@ -493,6 +496,7 @@ class DevolucaoCompraController extends Controller
             // Onda 7
             'locais' => ['nullable', 'array', 'max:500'],
             'locais.*' => ['nullable', 'integer'],
+            'frete_volta' => ['nullable', 'boolean'],
             'financeiro' => ['nullable', 'array'],
             'financeiro.opcao' => ['nullable', 'string', 'in:abater,receber,credito'],
             'financeiro.forma' => ['nullable', 'string', 'max:20'],
@@ -637,6 +641,7 @@ class DevolucaoCompraController extends Controller
             'numero' => (string) $o->numero,
             'motivo_geral' => $o->motivo_geral,
             'itens' => $itens,
+            'frete_volta' => $o->frete_volta,
             'fiscal' => is_array($o->fiscal_parametros) && $o->fiscal_parametros !== [] ? $o->fiscal_parametros : null,
         ];
     }
@@ -678,6 +683,8 @@ class DevolucaoCompraController extends Controller
                 : 'Compra sem nota: ao concluir, o estoque sai do local escolhido em cada item e o acerto entra no Financeiro.',
             'local_padrao' => (int) $compra->location_id,
             'locais' => $locais,
+            // Frete lançado na compra: a tela pergunta se ele volta. Null = compra sem frete, nada a perguntar.
+            'frete_texto' => (float) $compra->shipping_charges > 0 ? $util->num_f((float) $compra->shipping_charges, true) : null,
             'financeiro' => $financeiro,
         ];
     }

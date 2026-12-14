@@ -85,7 +85,7 @@ final class OcorrenciaDevolucaoCompra
      * Com `$rascunhoId`, troca os itens do rascunho e mantém o número DC.
      *
      * @param  list<array{purchase_line_id:int|string, quantidade?:float|int|string|null}>  $itens  quantidade na unidade da LINHA
-     * @param  array{motivo_geral?:string|null, created_by?:int|null, fiscal_parametros?:array<string,mixed>|null, locais?:array<int|string,mixed>|null}  $opcoes
+     * @param  array{motivo_geral?:string|null, created_by?:int|null, fiscal_parametros?:array<string,mixed>|null, locais?:array<int|string,mixed>|null, frete_volta?:bool|null}  $opcoes
      */
     public function salvarRascunho(int $businessId, int $compraId, array $itens, array $opcoes = [], ?int $rascunhoId = null): DevolucaoOcorrencia
     {
@@ -93,13 +93,13 @@ final class OcorrenciaDevolucaoCompra
             $this->travarEmpresa($businessId);
             $compra = $this->compra($businessId, $compraId);
             $linhas = $this->linhasDaCompra($businessId, $compraId, false);
-            $montagem = $this->montar($businessId, $compra, $linhas, $itens, false);
+            $montagem = $this->montar($businessId, $compra, $linhas, $itens, false, [], $this->freteVolta($opcoes));
             $locais = $this->locais($businessId, $opcoes);
 
             if ($rascunhoId !== null) {
                 $ocorrencia = $this->rascunhoDaCompra($businessId, $rascunhoId, $compraId);
                 $this->itensQuery($businessId, (int) $ocorrencia->id)->delete();
-                $ocorrencia->fill($montagem['totais']);
+                $ocorrencia->fill($this->escolhaDoFrete($opcoes) + $montagem['totais']);
                 if (array_key_exists('motivo_geral', $opcoes)) {
                     $ocorrencia->setAttribute('motivo_geral', $this->motivo($opcoes['motivo_geral']));
                 }
@@ -111,7 +111,7 @@ final class OcorrenciaDevolucaoCompra
                     'canal' => DevolucaoOcorrencia::CANAL_TELA,
                     'motivo_geral' => $this->motivo($opcoes['motivo_geral'] ?? null),
                     'created_by' => $opcoes['created_by'] ?? null,
-                ] + $this->parametrosFiscais($opcoes) + $montagem['totais']);
+                ] + $this->escolhaDoFrete($opcoes) + $this->parametrosFiscais($opcoes) + $montagem['totais']);
             }
             $this->gravarItens($businessId, $ocorrencia, $montagem['itens'], $locais);
 
@@ -129,7 +129,7 @@ final class OcorrenciaDevolucaoCompra
      * compra não tem nota; com nota, sai quando a NF-e de devolução for autorizada.
      *
      * @param  list<array{purchase_line_id:int|string, quantidade?:float|int|string|null}>  $itens
-     * @param  array{motivo_geral?:string|null, created_by?:int|null, fiscal_parametros?:array<string,mixed>|null, locais?:array<int|string,mixed>|null, financeiro?:array{opcao?:string|null, forma?:string|null, vencimento?:string|null}|null}  $opcoes
+     * @param  array{motivo_geral?:string|null, created_by?:int|null, fiscal_parametros?:array<string,mixed>|null, locais?:array<int|string,mixed>|null, frete_volta?:bool|null, financeiro?:array{opcao?:string|null, forma?:string|null, vencimento?:string|null}|null}  $opcoes
      */
     public function concluir(int $businessId, int $compraId, array $itens, array $opcoes = [], ?int $rascunhoId = null): DevolucaoOcorrencia
     {
@@ -143,14 +143,14 @@ final class OcorrenciaDevolucaoCompra
             $this->garantirLegado($businessId, $compra, $linhas);
             $modo = $this->expedicao->modo($businessId, $compra);
             $locais = $modo === null ? [] : $this->locais($businessId, $opcoes);
-            $montagem = $this->montar($businessId, $compra, $linhas, $itens, true, $locais);
+            $montagem = $this->montar($businessId, $compra, $linhas, $itens, true, $locais, $this->freteVolta($opcoes));
 
             $dados = [
                 'estado' => $modo === DevolucaoOcorrencia::EXPEDICAO_CONCLUSAO ? DevolucaoOcorrencia::ESTADO_EXPEDIDA : DevolucaoOcorrencia::ESTADO_CONCLUIDA,
                 'efetivada_em' => now(),
                 'expedicao' => $modo,
                 'expedida_em' => $modo === DevolucaoOcorrencia::EXPEDICAO_CONCLUSAO ? now() : null,
-            ] + $montagem['totais'];
+            ] + $this->escolhaDoFrete($opcoes) + $montagem['totais'];
 
             if ($rascunhoId !== null) {
                 $ocorrencia = $this->rascunhoDaCompra($businessId, $rascunhoId, $compraId);
@@ -306,14 +306,15 @@ final class OcorrenciaDevolucaoCompra
      *
      * @param  list<array{purchase_line_id:int|string, quantidade?:float|int|string|null}>  $itens
      * @param  array<int|string, mixed>  $locais  purchase_line_id → local de saída (onda 7)
+     * @param  bool  $freteVolta  o frete da compra entra no valor (onda 7)
      * @return array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}
      */
-    public function simular(int $businessId, int $compraId, array $itens, array $locais = []): array
+    public function simular(int $businessId, int $compraId, array $itens, array $locais = [], bool $freteVolta = true): array
     {
         $compra = $this->compra($businessId, $compraId);
         $linhas = $this->linhasDaCompra($businessId, $compraId, false);
 
-        return $this->montar($businessId, $compra, $linhas, $itens, true, $this->locais($businessId, ['locais' => $locais]))['totais'];
+        return $this->montar($businessId, $compra, $linhas, $itens, true, $this->locais($businessId, ['locais' => $locais]), $freteVolta)['totais'];
     }
 
     /**
@@ -422,7 +423,7 @@ final class OcorrenciaDevolucaoCompra
      * @param  array<int, int>  $locais  purchase_line_id → local de saída, já conferidos
      * @return array{itens: list<array{linha:PurchaseLine, base:float, total:float}>, totais: array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}}
      */
-    private function montar(int $businessId, Transaction $compra, Collection $linhas, array $itens, bool $conferirSaldo, array $locais = []): array
+    private function montar(int $businessId, Transaction $compra, Collection $linhas, array $itens, bool $conferirSaldo, array $locais = [], bool $freteVolta = true): array
     {
         $pedidoPorLinha = [];
         foreach ($itens as $item) {
@@ -483,7 +484,7 @@ final class OcorrenciaDevolucaoCompra
         $t = $this->servidor->totais($businessId, $soma - $desconto, $compra->tax_id);
         // Onda 7: o frete e as despesas da compra (onde entram o IPI e o ST cobrados à parte) voltam na
         // mesma proporção, depois do imposto. Com a chave desligada, o total é o de antes.
-        $acrescimos = $this->expedicao->modo($businessId, $compra) === null ? 0.0 : $this->acrescimosRateados($compra, $linhas, $soma);
+        $acrescimos = $this->expedicao->modo($businessId, $compra) === null ? 0.0 : $this->acrescimosRateados($compra, $linhas, $soma, $freteVolta);
 
         return [
             'itens' => $montados,
@@ -518,13 +519,14 @@ final class OcorrenciaDevolucaoCompra
     /**
      * A parte do frete e das despesas da compra que cabe ao que está sendo devolvido. É o que falta
      * para a devolução de tudo valer o total da compra (o que se deve ao fornecedor):
-     * itens − desconto + imposto + frete + despesas (purchase.js::update_grand_total).
+     * itens − desconto + imposto + frete + despesas (purchase.js::update_grand_total). Sem o frete quando
+     * a pessoa diz que o fornecedor não o devolve; as despesas (IPI, ST) voltam sempre.
      *
      * @param  Collection<int, PurchaseLine>  $linhas
      */
-    private function acrescimosRateados(Transaction $compra, Collection $linhas, float $devolvido): float
+    private function acrescimosRateados(Transaction $compra, Collection $linhas, float $devolvido, bool $freteVolta): float
     {
-        $acrescimos = (float) $compra->shipping_charges;
+        $acrescimos = $freteVolta ? (float) $compra->shipping_charges : 0.0;
         foreach ([1, 2, 3, 4] as $n) {
             $acrescimos += (float) $compra->getAttribute("additional_expense_value_{$n}");
         }
@@ -917,6 +919,27 @@ final class OcorrenciaDevolucaoCompra
         if ($p !== []) {
             $ocorrencia->setAttribute('fiscal_parametros', $p['fiscal_parametros']);
         }
+    }
+
+    /**
+     * Onda 7 · o frete da compra volta no acerto? Sem resposta, volta.
+     *
+     * @param  array<string,mixed>  $opcoes
+     */
+    private function freteVolta(array $opcoes): bool
+    {
+        return (bool) ($opcoes['frete_volta'] ?? true);
+    }
+
+    /**
+     * A escolha a gravar, só quando a tela mandou (chave da onda 7 ligada).
+     *
+     * @param  array<string,mixed>  $opcoes
+     * @return array{frete_volta?: bool}
+     */
+    private function escolhaDoFrete(array $opcoes): array
+    {
+        return isset($opcoes['frete_volta']) ? ['frete_volta' => (bool) $opcoes['frete_volta']] : [];
     }
 
     /** Número digitado na tela ("1,5", "1.5", 2) ou null quando vazio. */

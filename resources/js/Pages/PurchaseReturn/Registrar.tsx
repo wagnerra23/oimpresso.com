@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import { FileText, Info, Link2, Package, Search, TriangleAlert, Upload } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -103,6 +104,7 @@ interface Rascunho {
   numero: string;
   motivo_geral: string | null;
   itens: { purchase_line_id: number; quantidade: number; local_id?: number | null }[];
+  frete_volta?: boolean | null;
   fiscal?: Partial<ParametrosFiscais> | null;
 }
 interface Props {
@@ -447,6 +449,9 @@ function Itens({
     return m;
   });
   const [acerto, setAcerto] = useState<EscolhaAcerto>(() => escolhaInicialAcerto(expedicao?.financeiro));
+  // Há fornecedor que não devolve o frete: a pessoa escolhe por devolução (padrão: volta).
+  const [freteVolta, setFreteVolta] = useState(rascunho?.frete_volta ?? true);
+  const escolheFrete = expedicao?.frete_texto != null;
   const localDe = (linhaId: number): string => locais[linhaId] ?? String(expedicao?.local_padrao ?? '');
 
   // Saindo de outro local, a peça já vendida que voltou do cliente (garantia) também pode ser devolvida.
@@ -458,7 +463,7 @@ function Itens({
     .filter((i) => i.quantidade > 0);
   const acimaDoSaldo = compra.linhas.filter((l) => numBR(qtd[l.purchase_line_id] ?? '') > limiteDe(l) + 0.00001);
   const locaisDosItens = Object.fromEntries(itens.map((i) => [i.purchase_line_id, Number(localDe(i.purchase_line_id)) || null]));
-  const pedido = JSON.stringify(expedicao ? { itens, locais: locaisDosItens } : { itens });
+  const pedido = JSON.stringify(expedicao ? { itens, locais: locaisDosItens, ...(escolheFrete ? { frete_volta: freteVolta } : {}) } : { itens });
 
   // A conta é do servidor: a prévia usa a mesma rotina que grava (OcorrenciaDevolucaoCompra::simular).
   useEffect(() => {
@@ -492,6 +497,7 @@ function Itens({
       ...(expedicao
         ? {
             locais: locaisDosItens,
+            ...(escolheFrete ? { frete_volta: freteVolta } : {}),
             ...(concluir && acerto.opcao
               ? { financeiro: { opcao: acerto.opcao, forma: acerto.opcao === 'receber' ? acerto.forma : null, vencimento: acerto.opcao === 'receber' ? acerto.vencimento : null } }
               : {}),
@@ -683,7 +689,7 @@ function Itens({
                   <dd className="text-right font-mono">{previa.imposto_texto}</dd>
                   {previa.acrescimos_valor > 0 && (
                     <>
-                      <dt className="text-muted-foreground">Frete e despesas da compra (proporcional)</dt>
+                      <dt className="text-muted-foreground">{escolheFrete && !freteVolta ? 'Despesas da compra (proporcional)' : 'Frete e despesas da compra (proporcional)'}</dt>
                       <dd className="text-right font-mono">{previa.acrescimos_texto}</dd>
                     </>
                   )}
@@ -693,6 +699,17 @@ function Itens({
               </Grid>
             ) : (
               <span className="text-sm text-muted-foreground">{previaErro ?? 'Digite as quantidades para ver o valor.'}</span>
+            )}
+            {escolheFrete && (
+              <Inline gap={2} className="items-start" data-contract="frete-volta">
+                <Checkbox id="frete-volta" checked={freteVolta} onCheckedChange={(v) => setFreteVolta(v === true)} />
+                <Label htmlFor="frete-volta" className="font-normal">
+                  O fornecedor devolve o frete
+                  <span className="block text-xs text-muted-foreground">
+                    Frete da compra: {expedicao?.frete_texto}. Volta só a parte do que está sendo devolvido.
+                  </span>
+                </Label>
+              </Inline>
             )}
             <Stack gap={1}>
               <Label htmlFor="motivo-geral">Motivo</Label>

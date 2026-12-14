@@ -114,6 +114,8 @@ interface Detalhe {
   imposto_texto: string;
   /** Onda 7: frete e despesas da compra, na proporção do devolvido. */
   acrescimos_texto: string | null;
+  /** Ao registrar, foi dito que o fornecedor não devolve o frete. */
+  sem_frete: boolean;
   total: number;
   total_texto: string;
   devolucao_compra: {
@@ -261,7 +263,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                     <dd className="text-right font-mono">{detalhe.imposto_texto}</dd>
                     {detalhe.acrescimos_texto && (
                       <>
-                        <dt className="text-muted-foreground">Frete e despesas da compra (proporcional)</dt>
+                        <dt className="text-muted-foreground">{detalhe.sem_frete ? 'Despesas da compra (proporcional)' : 'Frete e despesas da compra (proporcional)'}</dt>
                         <dd className="text-right font-mono">{detalhe.acrescimos_texto}</dd>
                       </>
                     )}
@@ -269,6 +271,11 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                     <dd className="text-right font-mono font-semibold">{detalhe.total_texto}</dd>
                   </dl>
                 </Grid>
+                {detalhe.sem_frete && (
+                  <p className="text-xs text-muted-foreground" data-contract="sem-frete">
+                    O frete da compra não volta nesta devolução.
+                  </p>
+                )}
               </section>
 
               {detalhe.devolucao_compra && (

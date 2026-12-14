@@ -48,6 +48,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $refacao_os_id a OS nova no módulo do setor
  * @property string|null $expedicao onda 7 (compra): null = saiu ao concluir (antes da onda 7) | conclusao | nota
  * @property \Illuminate\Support\Carbon|null $expedida_em onda 7 (compra): quando o estoque saiu
+ * @property bool|null $frete_volta onda 7 (compra): o frete da compra entra no acerto? Null = sim (não perguntado)
  */
 class DevolucaoOcorrencia extends Model
 {
@@ -186,6 +187,7 @@ class DevolucaoOcorrencia extends Model
         'abatimento_total' => 'decimal:4',
         'expedida_em' => 'datetime',
         'saida_manual' => 'array',
+        'frete_volta' => 'boolean',
     ];
 
     /**

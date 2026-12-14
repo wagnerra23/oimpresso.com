@@ -176,6 +176,14 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DCREG-20`).
 - **Status: 🧪**
 
+## UC-DCREG-21 · Escolher se o frete volta na devolução · `[valor]`
+- **Persona:** o financeiro cujo fornecedor devolve a mercadoria e os impostos, mas não o frete.
+- **Aceite:** Dado a compra de 1.150,00 (itens 1.000,00, frete 60,00, IPI 50,00 e ST 40,00) · Quando devolvo 200,00 de
+  itens sem o frete · Então a prévia e a devolução valem 218,00 · E a gaveta diz que o frete não volta · E sem
+  responder, o frete volta (230,00) · E o rascunho guarda a escolha · E compra sem frete não mostra a pergunta.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DCREG-21`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.
 - [BACKLOG] Guardar o XML pela entrada por XML (`nfebrasil.entrada_xml_enabled` ligada) e ligar a nota guardada.
@@ -186,6 +194,7 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - [BACKLOG] Compra com lote, validade ou número de série: a tela não mostra nem deixa escolher o lote que sai.
 
 ## Trilha do tempo
+- 2026-12-14 · [W+C] UC-DCREG-21 (escolher se o frete volta na devolução).
 - 2026-12-14 · [W+C] UC-DCREG-20 (frete, IPI e ST lançados na compra entram no acerto, na proporção).
 - 2026-12-14 · [W+C] UC-DCREG-19 (peça em garantia de compra já toda vendida; saiu do backlog).
 - 2026-12-14 · [W+C] UC-DCREG-16..18 (saída por outro local com transferência; desconto do total proporcional; material usado na produção fora do saldo).

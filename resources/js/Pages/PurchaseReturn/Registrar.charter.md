@@ -42,7 +42,8 @@ Achar a NF-e de entrada do fornecedor e devolver parte (ou tudo) do que veio nel
 - G5 Prévia do total pelo servidor (a mesma conta que grava); rascunho salvo no servidor com o mesmo DC; `?rascunho=` retoma.
 - G5b O desconto do total da compra volta na proporção do que é devolvido, e a prévia mostra a linha do desconto.
 - G5c (onda 7) O frete e as despesas da compra voltam na mesma proporção, depois do imposto: devolver tudo vale o total
-  da compra. IPI e ST entram se foram lançados na compra (despesa ou preço); o que só está na nota é avisado (R13).
+  da compra. Compra com frete: "O fornecedor devolve o frete" (marcado); desmarcado, o frete fica fora do valor e as
+  despesas continuam. IPI e ST entram se foram lançados na compra (despesa ou preço); o que só está na nota é avisado (R13).
 - G6 Concluir: a mercadoria sai do estoque do local da compra e a devolução da compra soma o valor.
 - G7 (onda 7, chave `COMPRAS_DEVOLUCAO_EXPEDICAO`) Coluna "Sai de": cada item sai do local escolhido (só locais
   permitidos ao usuário; padrão = o da compra). Compra sem nota: sai ao concluir e já nasce "Expedida". Compra com a

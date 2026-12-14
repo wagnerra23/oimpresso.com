@@ -38,6 +38,8 @@ export interface ExpedicaoDaTela {
   texto: string;
   local_padrao: number;
   locais: { id: number; nome: string }[];
+  /** Frete lançado na compra; null quando não há. */
+  frete_texto: string | null;
   financeiro: SituacaoAcerto;
 }
 
