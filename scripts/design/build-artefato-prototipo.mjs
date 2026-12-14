@@ -245,11 +245,14 @@ const rotaInicial = ROTA
 const ocultar = OCULTAR.length
   ? `\n<style id="oi-ocultar">/* build-artefato-prototipo --ocultar: só na página publicada */ ${OCULTAR.join(", ")}{display:none!important}</style>`
   : "";
+// O Artefato embrulha a página, e o shell (100vh) passa 1px da altura: no Windows isso abre as duas barras
+// de rolagem. Quem rola é cada tela, por dentro.
+const semBarra = `\n<style id="oi-sem-barra">@media screen{html{overflow:hidden}}</style>`;
 const escapa = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 let corpo = saida.join("\n");
 if (TITULO) corpo = corpo.replace(/<title>[^<]*<\/title>/, `<title>${escapa(TITULO)}</title>`);
 const indexHtml =
-  blocoVista + corpo.replace("<head>", `<head>\n<meta name="oi-fonte" content="${HTML}@${commit}"/>${rotaInicial}${ocultar}`);
+  blocoVista + corpo.replace("<head>", `<head>\n<meta name="oi-fonte" content="${HTML}@${commit}"/>${rotaInicial}${semBarra}${ocultar}`);
 gerados.set("index.html", Buffer.from(indexHtml));
 
 const sha = (b) => createHash("sha256").update(b).digest("hex");
