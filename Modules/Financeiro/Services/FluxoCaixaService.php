@@ -138,6 +138,10 @@ class FluxoCaixaService
 
         $saldoAcumulado = $saldoNoInicio;
 
+        // As datas vêm como Carbon: comparar com texto pelo `where()` da coleção nunca casa ("… 00:00:00").
+        $baixasPorDia = $baixasHistoricas->groupBy(fn (TituloBaixa $b) => $b->data_baixa->toDateString());
+        $titulosPorDia = $titulosFuturos->groupBy(fn (Titulo $t) => $t->vencimento->toDateString());
+
         for ($d = $inicioHistorico; $d->lte($fimProjecao); $d = $d->addDay()) {
             $isToday = $d->isSameDay($hoje);
             $isPast = $d->lt($hoje);
@@ -149,7 +153,7 @@ class FluxoCaixaService
 
             if ($isPast) {
                 // Histórico: baixas realizadas
-                foreach ($baixasHistoricas->where('data_baixa', $d->toDateString()) as $b) {
+                foreach ($baixasPorDia->get($dataIso, []) as $b) {
                     /** @var TituloBaixa $b */
                     $titulo = $b->titulo;
                     if (! $titulo) {
@@ -173,7 +177,7 @@ class FluxoCaixaService
                 }
             } else {
                 // Futuro: títulos com vencimento neste dia
-                foreach ($titulosFuturos->where('vencimento', $d->toDateString()) as $t) {
+                foreach ($titulosPorDia->get($dataIso, []) as $t) {
                     /** @var Titulo $t */
                     $valor = (float) $t->valor_aberto;
                     $kind = $t->tipo === 'receber' ? 'receivable' : 'payable';
