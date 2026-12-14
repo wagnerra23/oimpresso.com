@@ -263,7 +263,7 @@ module: Essentials
 
 ## Componentes / apoio de tela — 4
 
-- [FalhaDeCarga.tsx](../../../resources/js/Pages/Essentials/_components/FalhaDeCarga.tsx)
+- [EssentialsFalhaDeCarga.tsx](../../../resources/js/Pages/Essentials/_components/EssentialsFalhaDeCarga.tsx)
 - [KbFormulario.tsx](../../../resources/js/Pages/Essentials/_components/KbFormulario.tsx)
 - [SeletorUsuarios.tsx](../../../resources/js/Pages/Essentials/_components/SeletorUsuarios.tsx)
 - [TodoFormulario.tsx](../../../resources/js/Pages/Essentials/_components/TodoFormulario.tsx)

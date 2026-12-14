@@ -6,7 +6,7 @@
 //   tests: Modules/Essentials/Tests/Feature/HolidaysIndexTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import FalhaDeCarga from '../_components/FalhaDeCarga';
+import EssentialsFalhaDeCarga from '../_components/EssentialsFalhaDeCarga';
 import { Deferred, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -251,7 +251,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
           </CardContent>
         </Card>
 
-        <FalhaDeCarga titulo="Não foi possível carregar os feriados." data="holidays" fallback={<Skeleton className="h-64 w-full" />}>
+        <EssentialsFalhaDeCarga titulo="Não foi possível carregar os feriados." data="holidays" fallback={<Skeleton className="h-64 w-full" />}>
         <Deferred data="holidays" fallback={<Skeleton className="h-64 w-full" />}>
         <Card>
           <CardContent className="p-0">
@@ -366,7 +366,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
           </CardContent>
         </Card>
         </Deferred>
-        </FalhaDeCarga>
+        </EssentialsFalhaDeCarga>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

@@ -6,7 +6,7 @@
 //   tests: Modules/Essentials/Tests/Feature/DocumentsIndexTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import FalhaDeCarga from '../_components/FalhaDeCarga';
+import EssentialsFalhaDeCarga from '../_components/EssentialsFalhaDeCarga';
 import { Deferred, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -326,7 +326,7 @@ export default function DocumentsIndex({ documents, memos, initialTab }: Props) 
           </div>
         </div>
 
-        <FalhaDeCarga titulo="Não foi possível carregar os documentos e memorandos." data={['documents', 'memos']} fallback={<Skeleton className="h-64 w-full" />}>
+        <EssentialsFalhaDeCarga titulo="Não foi possível carregar os documentos e memorandos." data={['documents', 'memos']} fallback={<Skeleton className="h-64 w-full" />}>
         <Deferred data={['documents', 'memos']} fallback={<Skeleton className="h-64 w-full" />}>
         <Card>
           <CardContent className="p-0">
@@ -444,7 +444,7 @@ export default function DocumentsIndex({ documents, memos, initialTab }: Props) 
           </CardContent>
         </Card>
         </Deferred>
-        </FalhaDeCarga>
+        </EssentialsFalhaDeCarga>
       </div>
 
       {/* Upload dialog */}

@@ -8,9 +8,9 @@
 // "Tentar de novo" (mesmo texto do `DeferredComErro`), em vez de esqueleto eterno.
 //
 // Uso:
-//   <FalhaDeCarga data="holidays" titulo="Não foi possível carregar os feriados." fallback={<Skeleton …/>}>
+//   <EssentialsFalhaDeCarga data="holidays" titulo="Não foi possível carregar os feriados." fallback={<Skeleton …/>}>
 //     <Deferred data="holidays" fallback={<Skeleton …/>}>…</Deferred>
-//   </FalhaDeCarga>
+//   </EssentialsFalhaDeCarga>
 
 import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -29,7 +29,7 @@ interface Props {
   children: ReactNode;
 }
 
-export default function FalhaDeCarga({ data, titulo, fallback, children }: Props) {
+export default function EssentialsFalhaDeCarga({ data, titulo, fallback, children }: Props) {
   const falha = useFalhaDeferida(Array.isArray(data) ? data : [data]);
 
   // Depois de "Tentar de novo" o botão sai (entra o esqueleto); se falhar de novo, o foco volta
