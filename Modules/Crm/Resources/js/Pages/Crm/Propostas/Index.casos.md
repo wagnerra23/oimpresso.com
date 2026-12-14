@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista de propostas mostra e-mails comerciais enviados a contatos (assunto, corpo, cc, bcc, anexos). Errar o escopo vaza proposta de outro negócio ou de colega; errar o desvio Inertia × DataTables entrega JSON cru no lugar da tela.
 owner: wagner
-last_run: "2026-11-25"
-last_run_nota: "2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
+last_run: "2026-12-14"
+last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): molde de Leads (cartão com contador, busca na barra, Confortável/Compacto), gaveta CrmGaveta com \"Cópia\"/\"Cópia oculta\", vazio que diz o próximo passo, carga adiada com \"Tentar de novo\". Nenhuma prop mudou. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
 last_run_ci: "_pendente_ — o trio nasce na thread Crm/14 (F3). O veredito por UC entra quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -91,3 +91,12 @@ Status: 🧪
 **Então** recebo a view `crm::proposal.index`.
 
 Status: 🧪
+
+---
+
+## UC-CRMPRO-08 · Sem proposta, o vazio diz o próximo passo · `should`
+
+**Dado** nenhuma proposta enviada e permissão de mandar
+**Então** o vazio diz "Use Mandar para enviar a primeira a partir do modelo."
+
+Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.

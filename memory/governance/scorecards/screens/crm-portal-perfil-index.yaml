@@ -7,28 +7,23 @@
 screen: Crm/Portal/Perfil/Index
 path: Modules/Crm/Resources/js/Pages/Crm/Portal/Perfil/Index.tsx
 archetype: form
-persona: nao-resolvida   # público do charter: contato do cliente no portal (não operador)
-nota: 84
-nivel: "Advanced"
-baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+persona: nao-resolvida
+nota: 85
+nivel: "Expert"
+baseline_anterior: 84   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: gerente-usabilidade-onda2-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Dois formulários com erro ligado ao campo nos dados; nome e documento só leitura com motivo. Gaps sem backend."
-dimensoes: { density: 82, discoverability: 84, speed_to_task: 84, error_recovery: 80, cognitive_load: 88, aesthetic_usability: 82, affordance: 84, brand_confidence: 80, mobile_fit: 84, a11y_wcag: 82, i18n_ptbr: 90, performance_perceived: 90, information_hierarchy: 84, microcopy: 84, internal_consistency: 80, preflight_conformance: 82 }
-gaps:
-  - dim: "A11y-WCAG"
-    best_of_class: "GitHub Primer (todo erro ligado ao campo)"
-    fix: "Nova senha e Confirmar senha não têm aria-invalid nem aria-describedby, ao contrário dos outros campos. Usar o mesmo helper."
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Nova senha e Confirmar ligam o erro ao campo como os demais, as duas senhas são comparadas ao digitar (aviso + botão desativado), aviso de salvo nos dois formulários, subtítulo fiel ao campo ('Nome e documento')."
+dimensoes: { density: 82, discoverability: 84, speed_to_task: 84, error_recovery: 86, cognitive_load: 88, aesthetic_usability: 82, affordance: 86, brand_confidence: 80, mobile_fit: 84, a11y_wcag: 88, i18n_ptbr: 90, performance_perceived: 90, information_hierarchy: 84, microcopy: 88, internal_consistency: 80, preflight_conformance: 82 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
+  - dim: "Internal-consistency"
+    best_of_class: "Shopify Polaris"
+    fix: "Blocos cp-* do bundle do portal; mapear para o DS quando o portal entrar no padrão."
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    best_of_class: "Stripe"
+    fix: "Contido até o gate visual do [W] (charter draft)."
     esforco: baixo
-    origin: gerente-usabilidade-onda2-2026-12-12
-  - dim: "Error-recovery"
-    best_of_class: "Stripe (força da senha e regra antes de enviar)"
-    fix: "Sem regra mínima nem aviso de senhas diferentes antes de enviar. Mostrar a regra e comparar as duas ao digitar."
-    esforco: baixo
-    origin: gerente-usabilidade-onda2-2026-12-12
-  - dim: "Microcopy"
-    best_of_class: "Linear (texto exato)"
-    fix: "Subtítulo fala em Nome e CNPJ, mas o campo é CNPJ / CPF. Nome e documento mudam só pelo balcão."
-    esforco: baixo
-    origin: gerente-usabilidade-onda2-2026-12-12
+    origin: onda-f-usabilidade-2026-12-14

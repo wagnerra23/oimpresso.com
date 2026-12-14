@@ -7,28 +7,28 @@
 screen: Crm/Logins/Index
 path: Modules/Crm/Resources/js/Pages/Crm/Logins/Index.tsx
 archetype: lista
-persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
-nota: 76
+persona: nao-resolvida
+nota: 80
 nivel: "Advanced"
-baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 76   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: gerente-usabilidade-onda2-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Lista só leitura dos logins do portal com busca e filtro de contato; toda escrita vai à tela clássica. Gaps com backend/rota: sim (marcados exige)."
-dimensoes: { density: 80, discoverability: 72, speed_to_task: 70, error_recovery: 72, cognitive_load: 80, aesthetic_usability: 76, affordance: 64, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 80, i18n_ptbr: 86, performance_perceived: 86, information_hierarchy: 76, microcopy: 76, internal_consistency: 72, preflight_conformance: 82 }
-gaps:
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Molde de Leads (CrmFiltros com contador de filtros ligados, CrmCartao 'x de y', busca de 190px na barra, Confortável/Compacto), 'Editar login' com o nome no rótulo acessível, vazio que diz o próximo passo ou oferece 'Limpar filtros', carga adiada que falha com 'Tentar de novo' (DeferredComErro)."
+dimensoes: { density: 82, discoverability: 78, speed_to_task: 72, error_recovery: 80, cognitive_load: 80, aesthetic_usability: 80, affordance: 66, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 82, i18n_ptbr: 86, performance_perceived: 88, information_hierarchy: 80, microcopy: 78, internal_consistency: 84, preflight_conformance: 86 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
   - dim: "Affordance"
     best_of_class: "GitHub (editar abre o registro certo)"
-    fix: "Editar login em cada linha leva à lista clássica inteira, sem o login escolhido. Link com o id ou edição em gaveta (exige rota)."
+    fix: "Editar login ainda leva à lista clássica inteira, sem o login escolhido: gaveta de edição exige rota JSON (backend)."
     esforco: medio
-    origin: gerente-usabilidade-onda2-2026-12-12
+    origin: onda-f-usabilidade-2026-12-14
   - dim: "Microcopy"
     best_of_class: "Linear (rótulo no vocabulário do usuário)"
-    fix: "Designação é tradução literal de designation. Cargo."
+    fix: "'Designação' fica: é o rótulo do protótipo (Logins()) e do contrato; trocar por 'Cargo' é decisão de forma do [W] no protótipo."
     esforco: baixo
-    origin: gerente-usabilidade-onda2-2026-12-12
-  - dim: "Internal-consistency"
-    best_of_class: "Shopify Polaris (um molde de lista no módulo inteiro)"
-    fix: "Card cru, diferente de Leads. Migrar para CrmFiltros e CrmCartao."
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    best_of_class: "Stripe (tela aprovada visualmente)"
+    fix: "Contido até o gate visual do [W] (charter draft)."
     esforco: baixo
-    origin: gerente-usabilidade-onda2-2026-12-12
+    origin: onda-f-usabilidade-2026-12-14

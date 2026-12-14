@@ -2,7 +2,7 @@
 id: requisitos-crm-briefing
 module: Crm
 status: producao
-updated_at: "2026-09-06"
+updated_at: "2026-12-14"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -26,7 +26,7 @@ distilled_by: jana:distill-module-truth
 - Zona cinza — portal `/contact/*`: uso real medido em 2026-09-04 com controle positivo (`DEPRECATION-PLAN-pipeline.md` §Recibo do portal); decisão [W].
 
 ## Última mudança
-2026-10-26 — funil de vendas em kanban (US-CRM-092, ADR 0441). Antes: 2026-09-04/05 — os bloqueios do plano de depreciação passam a ter medição: BLOQUEIO 3 fechado (#6774, 2026-09-04), uso do portal medido em zero com controle positivo (#6804) e bloqueios 1 e 2 medidos no CT 100 (#6791), ambos 2026-09-05. Antes: gate de módulo real no endpoint de veículos (#5725/#5729, 2026-08-13) e o fix "salvar a tela apagava o CRM em silêncio" (#6302, 2026-08-26).
+2026-12-14 — onda F de usabilidade nas 15 telas React do CRM, só apresentação: molde de Leads nas listas (filtros recolhíveis com contador de filtros ligados, contador "x de y", busca na barra, Confortável/Compacto), estado vazio que diz o próximo passo ou oferece "Limpar filtros", carga adiada que falha com "Tentar de novo" (`DeferredComErro`), exclusão de chamadas no diálogo do DS, coluna "Ação" das campanhas, KPIs do Painel que abrem a lista filtrada, erros ligados ao campo no Marketplace, Configurações, Funil e Perfil do portal, e atalhos do portal como links. Nenhum controller, rota, prop ou valor mudou. Antes: 2026-10-26 — funil de vendas em kanban (US-CRM-092, ADR 0441). Antes: 2026-09-04/05 — os bloqueios do plano de depreciação passam a ter medição: BLOQUEIO 3 fechado (#6774, 2026-09-04), uso do portal medido em zero com controle positivo (#6804) e bloqueios 1 e 2 medidos no CT 100 (#6791), ambos 2026-09-05. Antes: gate de módulo real no endpoint de veículos (#5725/#5729, 2026-08-13) e o fix "salvar a tela apagava o CRM em silêncio" (#6302, 2026-08-26).
 
 ## Proveniência (destilado de)
 

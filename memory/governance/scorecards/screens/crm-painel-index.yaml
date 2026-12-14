@@ -7,28 +7,28 @@
 screen: Crm/Painel/Index
 path: Modules/Crm/Resources/js/Pages/Crm/Painel/Index.tsx
 archetype: dashboard
-persona: nao-resolvida   # público do charter: vendedor e gestor comercial do CRM
-nota: 82
+persona: nao-resolvida
+nota: 83
 nivel: "Advanced"
-baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 82   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: gerente-usabilidade-onda2-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Dashboard PT-04 com KPIs pessoais e do negócio adiados, tabelas Mini e aniversários com envio por campanha. Gaps com backend/rota: sim (marcados exige)."
-dimensoes: { density: 82, discoverability: 78, speed_to_task: 76, error_recovery: 78, cognitive_load: 80, aesthetic_usability: 82, affordance: 74, brand_confidence: 82, mobile_fit: 80, a11y_wcag: 80, i18n_ptbr: 90, performance_perceived: 88, information_hierarchy: 80, microcopy: 82, internal_consistency: 84, preflight_conformance: 88 }
-gaps:
-  - dim: "Affordance"
-    best_of_class: "Stripe Dashboard (cartão leva à lista já filtrada)"
-    fix: "KPIs e linhas das tabelas não são clicáveis. Acompanhamentos de hoje e Meus leads abrindo a lista filtrada."
-    esforco: baixo
-    origin: gerente-usabilidade-onda2-2026-12-12
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "KPIs pessoais abrem a lista que resumem, já filtrada (acompanhamentos e chamadas de hoje, leads), vazios das tabelas no vocabulário do usuário, carga adiada com 'Tentar de novo'."
+dimensoes: { density: 82, discoverability: 82, speed_to_task: 80, error_recovery: 84, cognitive_load: 80, aesthetic_usability: 82, affordance: 82, brand_confidence: 82, mobile_fit: 80, a11y_wcag: 80, i18n_ptbr: 90, performance_perceived: 90, information_hierarchy: 80, microcopy: 86, internal_consistency: 84, preflight_conformance: 90 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
   - dim: "Speed-to-task"
-    best_of_class: "HubSpot (período do painel no topo)"
-    fix: "Sem escolher período: os números são fixos. Seletor de período aplicado aos blocos do negócio (exige backend)."
+    best_of_class: "Pipedrive (período escolhível)"
+    fix: "Números fixos, sem seletor de período (backend)."
     esforco: medio
-    origin: gerente-usabilidade-onda2-2026-12-12
+    origin: onda-f-usabilidade-2026-12-14
   - dim: "Microcopy"
-    best_of_class: "Linear (rótulo no vocabulário do usuário)"
-    fix: "Estágios de vida é tradução literal de life stage. Usar Etapas do funil, como em Leads."
+    best_of_class: "Linear"
+    fix: "'Estágios de vida' fica: copy literal do contrato crm-painel (decisão [W])."
     esforco: baixo
-    origin: gerente-usabilidade-onda2-2026-12-12
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    best_of_class: "Stripe"
+    fix: "Contido até o gate visual do [W] (charter draft)."
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14

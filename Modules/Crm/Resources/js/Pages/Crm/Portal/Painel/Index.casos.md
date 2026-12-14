@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do contato logado + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a única superfície que um terceiro acessa com login. Errar o escopo mostra a dívida de outro contato — incidente LGPD, não bug de tela.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-14"
+last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): atalhos e \"Ver extrato\" viram links (sem `#`), conta sem movimento vê estado vazio. Valores seguem prontos do servidor."
 last_run_ci: "run 40498496667 (verticais-pest): UC-CRMPO-01/02/03 passaram, UC-CRMPO-18 quebrou e foi corrigido no PR #10023."
 ---
 
@@ -59,3 +60,13 @@ Status: ⬜ — quebrou no run 40498496667 (o operador recebe 404, não 403; o t
 ## Backlog de casos
 
 - **[BACKLOG]** UC-CRMPO-17 · Aviso no Início quando uma OS do contato está pronta ou com orçamento aguardando. Fora desta thread: o `main` não tem a derivação de fase/orçamento da OS para o portal — nasce com a aba Assistência (thread 25, UC-COS-52).
+
+---
+
+## UC-CRMPO-19 · Atalhos são links e a conta vazia orienta · `should`
+
+**Dado** o menu do portal com pedidos
+**Então** "Pedir de novo" e "Acompanhar pedidos" são links com o destino ·
+**Dado** a conta sem vendas, compras nem atalhos **Então** a tela diz que o saldo e o extrato aparecem quando houver movimento.
+
+Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.
