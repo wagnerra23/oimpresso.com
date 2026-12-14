@@ -4,11 +4,11 @@
 > Regenerar: `node scripts/governance/skills-index-generate.mjs --write`. Convenção de tiers: ADR 0095 · recalibração 5 núcleo + auto-trigger: ADR 0225.
 
 ## Resumo
-- **77** skills · Tier A **5** (5 núcleo + 0 dormente) · Tier B **62** · Tier C **10**
+- **78** skills · Tier A **5** (5 núcleo + 0 dormente) · Tier B **63** · Tier C **10**
 - Auto-trigger explícito: 10 (session_start 2 · path 5 · intent 1 · on_demand 2)
 - Destacadas no bloco do CLAUDE.md: 13 (entre marcadores AUTO:SKILLS)
 
-## Todas as skills (77)
+## Todas as skills (78)
 | Skill | Tier | auto_trigger | enabled | Descrição (início) |
 |---|---|---|---|---|
 | alinhar-tela | B | — | sim | Use quando Wagner pedir "alinhar a tela X", "ligar a máquina da tela Y", "o que já tem pronto e o que falta na tela Z… |
@@ -39,6 +39,7 @@
 | feedback-dashboard | B | — | sim | ATIVAR quando Wagner pedir "/feedback-dashboard", "mostra feedback", "como está o feedback", "que feedback tem aberto… |
 | funcao-scorecard | B | — | sim | ATIVAR quando [W] pedir "o que você acha dessas funções", "concorda com essa função?", "avalie as funções do <arquivo… |
 | gerente-fila | B | — | sim | ATIVAR quando Wagner pedir "gerencie o merge", "gerente da fila", "cuida da fila de PRs", "placar dos playbooks", "qu… |
+| gerente-usabilidade | B | — | sim | ATIVAR quando Wagner pedir "gerente de usabilidade", "usabilidade do sistema inteiro", "suba a nota de todas as telas… |
 | governance-pr-summary | B | — | sim | Use ANTES de `gh pr create` em qualquer branch que toque Modules/<X>/. ⚠️ PARCIALMENTE APOSENTADA (ADR 0399, 2026-09-… |
 | hostinger-dns-autonomy | A | — | sim | BLOQUEADOR Tier A — ATIVAR antes de pedir Wagner pra criar/editar DNS record, qualquer ação Hostinger painel/UI, OU s… |
 | incident-done-checklist | A | — | sim | BLOQUEADOR — ATIVAR antes de declarar "incident fechado" / "está pronto" / "feature funcionando" / encerrar sessão de… |

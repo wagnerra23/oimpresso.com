@@ -12,7 +12,7 @@
 // o backend nem manda o dado para quem não vê (mesmo gate da Blade, `?classico=1`).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -23,6 +23,7 @@ import CrmCabecalho from '../_components/CrmCabecalho';
 import { CrmCartao, CrmMini } from '../_components/CrmBlocos';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 
 interface Permissoes { acompanhamentos: boolean; leads: boolean; chamadas: boolean; admin: boolean }
 interface Pessoal {
@@ -44,6 +45,14 @@ interface Negocio {
 interface Props { permissoes: Permissoes; pessoal?: Pessoal; negocio?: Negocio | null }
 
 const espera = <Skeleton className="h-32 w-full" />;
+
+/** Data de hoje no fuso do navegador, no formato do filtro de data das listas (AAAA-MM-DD). */
+const hojeIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+/** O KPI leva à lista que ele resume, já filtrada — mesmas rotas e filtros das abas do CRM. */
+const abrir = (rota: string, filtros: Record<string, string> = {}) => () => router.get(rota, filtros);
 
 // CRM-13: o cartão é o `Widget` do protótipo — `CrmCartao` (../_components/CrmBlocos).
 const Bloco = CrmCartao;
@@ -67,14 +76,14 @@ export default function PainelIndex({ permissoes, pessoal, negocio }: Props) {
           O cabeçalho já tem o próprio px-6; sem este corpo os blocos encostavam nas bordas do painel. */}
       <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
 
-      <Deferred data="pessoal" fallback={espera}>
+      <DeferredComErro data="pessoal" titulo="Não foi possível carregar os seus números." fallback={espera}>
         <PainelPessoal permissoes={permissoes} pessoal={pessoal} />
-      </Deferred>
+      </DeferredComErro>
 
       {permissoes.admin && (
-        <Deferred data="negocio" fallback={espera}>
+        <DeferredComErro data="negocio" titulo="Não foi possível carregar os números do negócio." fallback={espera}>
           {negocio ? <PainelNegocio negocio={negocio} /> : null}
-        </Deferred>
+        </DeferredComErro>
       )}
       </div>
     </div>
@@ -86,10 +95,13 @@ function PainelPessoal({ permissoes, pessoal }: { permissoes: Permissoes; pessoa
   return (
     <>
       <KpiGrid cols={Math.max(2, [pessoal.hoje !== null, pessoal.meus_leads !== null, true, !!pessoal.chamadas].filter(Boolean).length) as 2 | 3 | 4}>
-        {pessoal.hoje !== null && <KpiCard label="Acompanhamentos de hoje" value={pessoal.hoje} tone="info" />}
-        {pessoal.meus_leads !== null && <KpiCard label="Meus leads" value={pessoal.meus_leads} tone="info" />}
+        {pessoal.hoje !== null && <KpiCard label="Acompanhamentos de hoje" value={pessoal.hoje} tone="info"
+          description="Abre a lista com a data de hoje" onClick={abrir('/crm/follow-ups', { start_date_time: hojeIso(), end_date_time: hojeIso() })} />}
+        {pessoal.meus_leads !== null && <KpiCard label="Meus leads" value={pessoal.meus_leads} tone="info"
+          description="Abre a lista de leads" onClick={abrir('/crm/leads')} />}
         <KpiCard label="Meus leads convertidos" value={pessoal.convertidos} tone="success" />
-        {pessoal.chamadas && <KpiCard label="Chamadas hoje" value={pessoal.chamadas.hoje} tone="warning" />}
+        {pessoal.chamadas && <KpiCard label="Chamadas hoje" value={pessoal.chamadas.hoje} tone="warning"
+          description="Abre o registro de chamadas de hoje" onClick={abrir('/crm/call-log', { start_time: hojeIso(), end_time: hojeIso() })} />}
       </KpiGrid>
       <div className="grid gap-4 md:grid-cols-2">
         {permissoes.acompanhamentos && pessoal.por_status && (
@@ -118,7 +130,7 @@ function PainelNegocio({ negocio }: { negocio: Negocio }) {
   const lista = (titulo: string, pessoas: Aniversario[]) => (
     <div className="flex flex-col gap-1">
       <p className="text-xs font-semibold">{titulo}</p>
-      {pessoas.length === 0 && <span className="text-xs text-muted-foreground">Sem dados</span>}
+      {pessoas.length === 0 && <span className="text-xs text-muted-foreground">{titulo === 'Hoje' ? 'Ninguém faz aniversário hoje.' : 'Nenhum aniversário nos próximos dias.'}</span>}
       {pessoas.map((p) => (
         <label key={p.id} className="flex items-center gap-2 text-sm">
           <Checkbox checked={marcados.includes(p.id)} onCheckedChange={() => alternar(p.id)} />
@@ -133,16 +145,16 @@ function PainelNegocio({ negocio }: { negocio: Negocio }) {
     <>
       <KpiGrid cols={4}>
         <KpiCard label="Clientes" value={negocio.clientes} />
-        <KpiCard label="Leads" value={negocio.leads} />
+        <KpiCard label="Leads" value={negocio.leads} description="Abre a lista de leads" onClick={abrir('/crm/leads')} />
         <KpiCard label="Fontes" value={negocio.total_fontes} tone="warning" />
         <KpiCard label="Estágios de vida" value={negocio.total_fases} tone="warning" />
       </KpiGrid>
       <div className="grid gap-4 md:grid-cols-2">
         <Bloco data-contract="crm-painel-fontes" titulo="Fontes">
-          <Tabela cabecalho={['Fonte', 'Total', 'Conversão']} linhas={negocio.por_fonte.map((f) => [f.fonte, f.total, `${f.conversao}%`])} />
+          <Tabela cabecalho={['Fonte', 'Total', 'Conversão']} vazio="Nenhum lead com fonte. A fonte se escolhe no cadastro do lead." linhas={negocio.por_fonte.map((f) => [f.fonte, f.total, `${f.conversao}%`])} />
         </Bloco>
         <Bloco data-contract="crm-painel-fases" titulo="Estágios de vida">
-          <Tabela cabecalho={['Estágio', 'Total']} linhas={negocio.por_fase.map((f) => [f.fase, f.total])} />
+          <Tabela cabecalho={['Estágio', 'Total']} vazio="Nenhum lead com etapa do funil." linhas={negocio.por_fase.map((f) => [f.fase, f.total])} />
         </Bloco>
       </div>
       <Bloco
@@ -166,7 +178,7 @@ function PainelNegocio({ negocio }: { negocio: Negocio }) {
       </Bloco>
       <div className="grid gap-4 md:grid-cols-2">
         <Bloco data-contract="crm-painel-conversao" titulo="Leads convertidos em cliente">
-          <Tabela cabecalho={['Convertido por', 'Total']} linhas={negocio.conversao.map((c) => [c.usuario, c.total])} />
+          <Tabela cabecalho={['Convertido por', 'Total']} vazio="Nenhum lead convertido em cliente ainda." linhas={negocio.conversao.map((c) => [c.usuario, c.total])} />
         </Bloco>
         {negocio.chamadas && (
           <Bloco data-contract="crm-painel-chamadas-todos" titulo="Registro de chamadas — todos os usuários">

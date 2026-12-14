@@ -14,6 +14,7 @@ import { ArrowLeft, Check, Copy, History } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import FisioAreaHeader from './_components/FisioAreaHeader';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
 import { fmtDataHoraBr } from '@/Lib/datetime-br';
 
 interface Escala { chave: 'dor' | 'fadiga' | 'funcao'; rotulo: string; min: string; max: string }
@@ -57,13 +58,17 @@ function Numero({ rotulo, valor, faixa }: { rotulo: string; valor: ReactNode; fa
 
 export default function Preparo({ consulta, paciente, escalas, resumo, linha_do_tempo, link_escalas }: Props) {
   const [copiado, setCopiado] = useState(false);
+  // Se o navegador não deixar copiar (sem permissão ou sem HTTPS), mostra o link selecionável.
+  const [manual, setManual] = useState(false);
   const copiar = async () => {
     if (!link_escalas) return;
     try {
       await navigator.clipboard.writeText(link_escalas);
       setCopiado(true);
+      setManual(false);
     } catch {
       setCopiado(false);
+      setManual(true);
     }
   };
   const desde = resumo.desde ? `desde ${dataBr(resumo.desde)}` : 'desde o começo do acompanhamento';
@@ -87,6 +92,13 @@ export default function Preparo({ consulta, paciente, escalas, resumo, linha_do_
                     <Button variant="outline" size="sm" onClick={() => void copiar()}>
                       {copiado ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />} {copiado ? 'Link copiado' : 'Copiar o link das 3 perguntas'}
                     </Button>
+                    <span className="sr-only" role="status">{copiado ? 'Link copiado.' : ''}</span>
+                    {manual && (
+                      <div className="mt-2 flex flex-col gap-1">
+                        <p className="text-xs text-muted-foreground" role="status">Não deu para copiar automaticamente. Selecione o link abaixo e copie à mão.</p>
+                        <Input readOnly value={link_escalas} aria-label="Link das 3 perguntas" onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

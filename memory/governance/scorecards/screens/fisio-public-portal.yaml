@@ -1,0 +1,30 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Public/Portal
+path: Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx
+archetype: app-mobile
+persona: nao-resolvida   # público do charter: paciente com link + PIN (programa de exercícios)
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 79   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
+peso_real: 1.0
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Importa cockpit.css e se envolve em .cockpit como as irmãs públicas (tokens do DS chegam); troca de tela leva o foco ao título. \"Pedir novo link\" depende do WhatsApp da clínica no payload (backend) e o empilhamento do Hoje fica para depois. Nota 79→80 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 78, discoverability: 82, speed_to_task: 82, error_recovery: 70, cognitive_load: 72, aesthetic_usability: 80, affordance: 80, brand_confidence: 74, mobile_fit: 88, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 82, information_hierarchy: 78, microcopy: 86, internal_consistency: 82, preflight_conformance: 78 }
+gaps:
+  - dim: "Cognitive-load"
+    best_of_class: "Duolingo (uma tarefa por vez)"
+    fix: "Hoje empilha pré-anamnese, questionário, avaliação do estudo, outros cuidados e convite de instalar. Mostrar só o aviso mais prioritário e o resto em \"mais\"."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "WhatsApp wa.me"
+    fix: "Link inválido/sem link não oferece ação. Botão \"Pedir novo link à clínica\" pelo WhatsApp da clínica."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12

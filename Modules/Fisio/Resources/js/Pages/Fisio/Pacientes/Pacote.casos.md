@@ -5,7 +5,7 @@ irmaos: Pacote.charter.md (lei) · Pacote.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o pacote vendido é dinheiro já recebido pela clínica; sessão debitada duas vezes ou título duplicado em outro módulo vira cobrança errada ao paciente.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-13"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioPacoteTelaTest."
 related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 ---
@@ -43,7 +43,7 @@ related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 - **Status: 🧪**
 
 ## UC-FPK-02 · Abrir pacote e registrar sessão · `must`
-- **Aceite:** Quando abre um pacote de 1 sessão e registra uma sessão · Então o saldo vai a 0; registrar de novo devolve erro no campo `pacote` e não lança nada.
+- **Aceite:** Quando abre um pacote de 1 sessão e registra uma sessão · Então o saldo vai a 0; registrar de novo devolve erro no campo `pacote` e não lança nada. Na tela, "Registrar sessão" pede confirmação (mostra o saldo atual) antes do mesmo POST sem corpo; sem saldo, o botão fica desligado e diz por quê; "Devolver" pede o motivo no diálogo do DS no lugar do `window.prompt` (render: `tests/js/fisio-usabilidade-lote.test.tsx` L-01/L-02). O saldo continua vindo só do servidor.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPacoteTelaTest.php`
 - **Status: 🧪**
 

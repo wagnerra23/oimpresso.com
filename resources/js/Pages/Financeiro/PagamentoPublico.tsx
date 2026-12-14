@@ -40,20 +40,30 @@ const AVISO: Record<Exclude<Titulo['situacao'], 'aberto'>, string> = {
 };
 
 function Codigo({ rotulo, valor }: { rotulo: string; valor: string }) {
-  const [copiado, setCopiado] = useState(false);
+  const [estado, setEstado] = useState<'idle' | 'copiado' | 'falhou'>('idle');
+  // Navegador sem área de transferência (ou permissão negada): antes o botão não fazia nada.
+  const copiar = () => {
+    if (!navigator.clipboard?.writeText) {
+      setEstado('falhou');
+      return;
+    }
+    navigator.clipboard.writeText(valor).then(
+      () => setEstado('copiado'),
+      () => setEstado('falhou'),
+    );
+  };
   return (
     <div className="space-y-1.5">
       <p className="text-sm font-medium">{rotulo}</p>
-      <p className="text-xs break-all bg-muted rounded p-2 font-mono">{valor}</p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => navigator.clipboard?.writeText(valor).then(() => setCopiado(true))}
-      >
+      <p className="text-xs break-all bg-muted rounded p-2 font-mono select-all">{valor}</p>
+      <Button type="button" variant="outline" size="sm" onClick={copiar} aria-label={`Copiar ${rotulo.toLowerCase()}`}>
         <Copy className="size-4 mr-1.5" aria-hidden="true" />
-        {copiado ? 'Copiado' : 'Copiar'}
+        {estado === 'copiado' ? 'Copiado' : 'Copiar'}
       </Button>
+      <p role="status" aria-live="polite" className="text-xs text-muted-foreground min-h-4">
+        {estado === 'copiado' && 'Código copiado. Cole no app do seu banco.'}
+        {estado === 'falhou' && 'Não deu para copiar automaticamente. Toque no código para selecionar e copie.'}
+      </p>
     </div>
   );
 }
@@ -61,6 +71,7 @@ function Codigo({ rotulo, valor }: { rotulo: string; valor: string }) {
 export default function PagamentoPublico({ token, titulo, gerado }: Props) {
   const { errors } = usePage<{ errors: Record<string, string> }>().props;
   const form = useForm({});
+  const [pedido, setPedido] = useState<'pix' | 'boleto' | null>(null);
   const meio = gerado ?? titulo.meio;
   const aberto = titulo.situacao === 'aberto';
 
@@ -86,14 +97,14 @@ export default function PagamentoPublico({ token, titulo, gerado }: Props) {
         </section>
 
         {!aberto && (
-          <Alert variant={titulo.situacao === 'pago' ? 'default' : 'destructive'} data-contract="indisponivel">
+          <Alert role={titulo.situacao === 'pago' ? 'status' : 'alert'} variant={titulo.situacao === 'pago' ? 'default' : 'destructive'} data-contract="indisponivel">
             {titulo.situacao === 'pago' ? <CheckCircle2 /> : <AlertTriangle />}
             <AlertTitle>{titulo.situacao === 'pago' ? 'Pago' : 'Não dá para pagar por este link'}</AlertTitle>
             <AlertDescription>{AVISO[titulo.situacao as Exclude<Titulo['situacao'], 'aberto'>]}</AlertDescription>
           </Alert>
         )}
         {errors.pagamento && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertTriangle />
             <AlertDescription>{errors.pagamento}</AlertDescription>
           </Alert>
@@ -112,19 +123,19 @@ export default function PagamentoPublico({ token, titulo, gerado }: Props) {
         )}
 
         {aberto && !meio && (
-          <Grid cols={2} gap={2} data-contract="acoes">
-            <Button type="button" disabled={form.processing} onClick={() => form.post(`/pagar/${token}/pix`, { preserveScroll: true })}>
+          <Grid cols={2} gap={2} data-contract="acoes" aria-busy={form.processing || undefined}>
+            <Button type="button" disabled={form.processing} onClick={() => { setPedido('pix'); form.post(`/pagar/${token}/pix`, { preserveScroll: true }); }}>
               <QrCode className="size-4 mr-1.5" aria-hidden="true" />
-              Pagar com Pix
+              {form.processing && pedido === 'pix' ? 'Gerando Pix…' : 'Pagar com Pix'}
             </Button>
             <Button
               type="button"
               variant="outline"
               disabled={form.processing}
-              onClick={() => form.post(`/pagar/${token}/boleto`, { preserveScroll: true })}
+              onClick={() => { setPedido('boleto'); form.post(`/pagar/${token}/boleto`, { preserveScroll: true }); }}
             >
               <Barcode className="size-4 mr-1.5" aria-hidden="true" />
-              Gerar boleto
+              {form.processing && pedido === 'boleto' ? 'Gerando boleto…' : 'Gerar boleto'}
             </Button>
           </Grid>
         )}

@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Juridico e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Juridico/Index
+path: resources/js/Pages/Juridico/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: advogado escolhido pelo associado (caixa de casos autorizados)
+nota: 83
+nivel: "Advanced"
+baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "PT-01 com DataTable do DS, busca ao digitar, prazo em badge de alerta e vazio que explica de onde o caso vem. Perfil OAB pedido na própria tela. Sem contagem de casos nem filtro por situação/prazo, e a descrição do prazo só existe em atributo title. Nenhum gap exige backend."
+dimensoes: { density: 80, discoverability: 80, speed_to_task: 84, error_recovery: 78, cognitive_load: 86, aesthetic_usability: 80, affordance: 78, brand_confidence: 78, mobile_fit: 76, a11y_wcag: 76, i18n_ptbr: 94, performance_perceived: 86, information_hierarchy: 82, microcopy: 90, internal_consistency: 88, preflight_conformance: 86 }
+gaps:
+  - dim: "Density"
+    best_of_class: "Linear (contagem + filtro rápido por estado)"
+    fix: "Sem total nem filtro por situação. Mostrar \"N casos\" acima da tabela e chips Novos/Em andamento/Com prazo perto, filtrando no cliente."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "A11y WCAG"
+    best_of_class: "GitHub (tooltip acessível)"
+    fix: "A descrição do próximo prazo só existe em title=, invisível a teclado e leitor de tela. Trocar por Tooltip do DS no badge ou texto curto abaixo da data."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Stripe (confirmação inline ao salvar)"
+    fix: "Salvar perfil OAB não confirma nada na tela. Mensagem role=\"status\" de sucesso e foco no campo com erro quando houver."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Speed-to-task"
+    best_of_class: "Superhuman (ordenação por urgência)"
+    fix: "Lista não vem ordenada pelo prazo mais próximo. Ordenação inicial por próximo prazo, com os de alerta primeiro."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

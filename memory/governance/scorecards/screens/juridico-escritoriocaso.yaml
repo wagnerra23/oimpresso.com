@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Juridico e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Juridico/EscritorioCaso
+path: resources/js/Pages/Juridico/EscritorioCaso.tsx
+archetype: detalhe
+persona: nao-resolvida   # público do charter: advogado do escritório montando o caso da perícia
+nota: 81
+nivel: "Advanced"
+baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Detalhe com abas por endereço, KPIs do dossiê, vazio por aba que diz o próximo passo e ação de começar quando não há prova. Visão geral empilha resumo, prazos, CNIS, documentos e encerramento numa coluna longa; carregamento só em texto e abas sem contagem. Nenhum gap exige backend."
+dimensoes: { density: 78, discoverability: 82, speed_to_task: 80, error_recovery: 80, cognitive_load: 76, aesthetic_usability: 80, affordance: 80, brand_confidence: 82, mobile_fit: 74, a11y_wcag: 76, i18n_ptbr: 92, performance_perceived: 80, information_hierarchy: 78, microcopy: 88, internal_consistency: 86, preflight_conformance: 86 }
+gaps:
+  - dim: "Cognitive load"
+    best_of_class: "Linear (detalhe com colunas: conteúdo + lateral)"
+    fix: "Visão geral empilha cinco blocos. Pôr prazos e encerramento numa coluna lateral a partir de lg e deixar CNIS/documentos no corpo."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Discoverability"
+    best_of_class: "GitHub (contagem nas abas)"
+    fix: "As abas não mostram quantidade. Contagem de provas e de lacunas no rótulo da aba (já vem no painel)."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Performance percebida"
+    best_of_class: "Linear (skeleton com forma)"
+    fix: "Resumo carrega com texto solto. Skeleton dos quatro KPIs."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "A11y WCAG"
+    best_of_class: "WAI-ARIA Tabs"
+    fix: "Conferir se as abas por link anunciam a aba atual (aria-current) e se o foco vai ao conteúdo ao trocar."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

@@ -22,7 +22,8 @@ import { Save, X, Plus, Trash2, Wrench, Search, Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 
 interface JobSheetMin {
   id: number;
@@ -332,10 +333,10 @@ export default function JobSheetAddParts({
     <AppShellV2>
       <form onSubmit={onSubmit} className="container mx-auto p-4 space-y-4">
         <PageHeader
-          icon="wrench"
+          leading={<Icon name="wrench" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
           title={`Adicionar peças — OS #${job_sheet.job_sheet_no ?? job_sheet.id}`}
-          description={job_sheet.contact_name ?? 'Sem cliente'}
-          action={
+          subtitle={job_sheet.contact_name ?? 'Sem cliente'}
+          actions={
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="sm" asChild>
                 <Link href={`/repair/job-sheet/${job_sheet.id}`}>
@@ -343,7 +344,12 @@ export default function JobSheetAddParts({
                 </Link>
               </Button>
               <Button type="submit" size="sm" disabled={processing}>
-                <Save className="mr-1 h-4 w-4" /> Salvar peças
+                {processing ? (
+                  <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Save className="mr-1 h-4 w-4" aria-hidden="true" />
+                )}
+                {processing ? 'Salvando…' : 'Salvar peças'}
               </Button>
             </div>
           }

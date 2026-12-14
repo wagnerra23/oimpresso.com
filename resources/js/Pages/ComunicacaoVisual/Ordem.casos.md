@@ -1,0 +1,90 @@
+---
+id: resources-js-pages-comunicacao-visual-ordem-casos
+casos: Ficha da OS · /comunicacao-visual/ordens/{id}
+irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
+tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
+por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
+owner: wagner
+last_run: "2026-12-14"
+last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
+---
+
+# Casos de Uso & Aceite — Ficha da OS (`/comunicacao-visual/ordens/{id}`)
+
+> **Âncora:** onda E do gerente de gabinete ("telas da gráfica no ar", 2026-12-14). A lista das OS
+> ([`Ordens.casos.md`](Ordens.casos.md)) mostrava número, cliente e etapa; as peças com medida, material e
+> acabamento só existiam no banco, e o hub dizia "Apontamentos — em breve" com a API pronta desde o Sprint 1.
+
+> **Valor:** a ficha não mostra preço. Apontar não muda a etapa nem o valor da OS.
+
+| UC | Caso | Prioridade | Teste | Status |
+|---|---|---|---|---|
+| UC-CVOSF-01 | A ficha abre a OS desta empresa com peças, arquivo e instalação; a OS da 99 é 404 | must `[T0]` | `OsFichaContratoTest` | 🧪 |
+| UC-CVOSF-02 | As peças trazem medida, material e o nome dos acabamentos, sem preço | must | `OsFichaContratoTest` | 🧪 |
+| UC-CVOSF-03 | Quem só vê abre a ficha sem ações nem link do orçamento; sem permissão 403 | must | `OsFichaContratoTest` | 🧪 |
+| UC-CVOSF-04 | Iniciar e finalizar a produção pela ficha aparece nela, com os m² produzidos | must | `OsFichaContratoTest` | 🧪 |
+| UC-CVOSF-05 | A Agenda aberta pela ficha já vem com a OS escolhida; OS da 99 é ignorada | should `[T0]` | `OsFichaContratoTest` | 🧪 |
+| UC-CVOSF-06 | A tela do instalador sabe a OS da instalação, para abrir a ficha | should `[T0]` | `OsFichaContratoTest` | 🧪 |
+| UC-CVOSF-07 | OS faturada mostra a venda gerada, só se a venda for desta empresa | should `[T0]` | `OsFichaContratoTest` | 🧪 |
+
+## UC-CVOSF-01 · A ficha abre a OS desta empresa com peças, arquivo e instalação; a OS da 99 é 404 · `must` `[T0]`
+
+**Dado** uma OS da empresa 98 em produção, com uma peça, um arquivo e uma instalação agendada, e uma OS gêmea da
+empresa 99 com o mesmo tipo de dado e um apontamento **Quando** o operador abre a ficha da OS da 98 **Então** vêm a
+etapa Produção com o próximo passo Acabamento, o cliente, o orçamento, o arquivo e a instalação da 98, e nada da 99
+(nem arquivo, nem instalação, nem apontamento). Abrir a OS da 99 dá 404.
+
+Status: 🧪
+
+## UC-CVOSF-02 · As peças trazem medida, material e o nome dos acabamentos, sem preço · `must`
+
+**Dado** a peça "Faixa" de 3 × 1 m, 2 unidades, 6 m², em lona, com ilhós e bainha **Quando** a ficha abre **Então**
+a peça mostra exatamente isso, e nenhum preço, subtotal ou valor de acabamento chega à tela.
+
+Status: 🧪
+
+## UC-CVOSF-03 · Quem só vê abre a ficha sem ações nem link do orçamento; sem permissão 403 · `must`
+
+**Dado** um usuário só com `comvis.os.view` **Então** ele abre a ficha sem botão de etapa, sem agendar, sem apontar e
+sem o link do orçamento (o número aparece sem link). O operador com `comvis.os.update_status` e
+`comvis.apontamento.create` tem as ações. Sem permissão da CV, 403.
+
+Status: 🧪
+
+## UC-CVOSF-04 · Iniciar e finalizar a produção pela ficha aparece nela, com os m² produzidos · `must`
+
+**Quando** o operador inicia a produção da peça na "Plotter 1" **Então** a ficha mostra o apontamento aberto dele
+nesta OS. **Quando** ele finaliza com 6,5 m² **Então** a ficha lista o apontamento finalizado com 6,5 m² produzidos
+de 6 m² orçados e o nome do operador, e não há mais apontamento aberto. A etapa e o valor da OS não mudam. Com um
+apontamento aberto noutra OS, a tela não oferece iniciar e leva até a OS dele.
+
+Status: 🧪
+
+## UC-CVOSF-05 · A Agenda aberta pela ficha já vem com a OS escolhida; OS da 99 é ignorada · `should` `[T0]`
+
+**Quando** o gerente clica "Agendar instalação" na ficha **Então** a Agenda abre com `?os={id}` e o formulário já
+vem com a OS escolhida. Um `?os=` de OS da 99 (ou de OS encerrada) é ignorado: nada vem escolhido.
+
+Status: 🧪
+
+## UC-CVOSF-06 · A tela do instalador sabe a OS da instalação, para abrir a ficha · `should` `[T0]`
+
+**Dado** uma instalação agendada pela OS **Quando** o instalador abre a instalação **Então** ela traz o id da OS e a
+tela oferece "Ver a OS: peças, medidas e arte". A instalação da 99 continua não encontrada.
+
+Status: 🧪
+
+## UC-CVOSF-07 · OS faturada mostra a venda gerada, só se a venda for desta empresa · `should` `[T0]`
+
+**Dado** a OS ligada a uma venda da empresa **Então** a ficha mostra o número da venda com link para ela. Se a
+ligação apontar para uma venda de outra empresa (linha corrompida), a ficha não mostra venda nenhuma.
+
+Status: 🧪
+
+## Backlog — prosa honesta, sem id
+
+- `[BACKLOG]` Imprimir a ficha da OS para a produção (folha de produção em PDF), no mesmo padrão do PDF do orçamento.
+- `[BACKLOG]` Concluir a instalação avançar a OS sozinha (lacuna B4, segunda metade; já no backlog da lista).
+
+## Trilha do tempo
+- 2026-12-14 · [CC] nasce na onda E (telas da gráfica no ar, parte 1): ficha, apontamento pela tela e Agenda com a OS escolhida.

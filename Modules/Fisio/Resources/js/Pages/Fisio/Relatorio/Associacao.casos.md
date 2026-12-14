@@ -5,7 +5,7 @@ irmaos: Associacao.charter.md (lei) · Associacao.tsx (tela)
 tecnica: Caso de uso = narrativa da associação + critério de aceite verificável (Dado/Quando/Então)
 por_que: o relatório sai da clínica para editais e convênios; número errado engana quem financia, e número pequeno demais identifica a pessoa (LGPD art. 11).
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-13"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest rodar FisioRelatorioAssociacaoTest."
 related_us: [US-FISIO-062]
 ---

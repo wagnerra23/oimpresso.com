@@ -10,7 +10,8 @@
 // pergunta 24 (US-FISIO-024), para importar no e-CAC › Carnê-Leão › Escrituração.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, Link, usePage } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
 import SubNav from '@/Components/shared/SubNav';
 import { Badge } from '@/Components/ui/badge';
@@ -19,11 +20,20 @@ import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { FieldError } from '@/Components/ui/field-state';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 
 interface Nota { id: number; numero: string | null; status: string; tomador: string; erro: string | null }
 interface Recibo { payment_id: number; patient_id: number; pagador: string; valor: string; cpf_ok: boolean; cpf_fim: string | null; status: string; numero: string | null }
 interface Lote { tem_cpf: boolean; cpf_fim: string | null; ocupacao: string; registro: string | null }
 interface Props { dia: string; pode_editar: boolean; notas?: Nota[]; recibos?: Recibo[]; nfse_fisioterapia?: { estado: 'sem_nfse' | 'pendente' | 'pronta' }; lote?: Lote }
+
+const isoLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const somarDias = (dia: string, n: number) => { const d = new Date(`${dia}T12:00:00`); d.setDate(d.getDate() + n); return isoLocal(d); };
+const CHAVE_ABA = 'fisio.fiscal.aba';
+const abaGuardada = (): 'pj' | 'pf' => {
+  try { return typeof window !== 'undefined' && window.localStorage.getItem(CHAVE_ABA) === 'pf' ? 'pf' : 'pj'; } catch { return 'pj'; }
+};
 
 const moeda = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const ROTULO_NOTA: Record<string, string> = { emitida: 'autorizada', erro: 'rejeitada', processando: 'enviando', rascunho: 'rascunho', cancelada: 'cancelada' };
@@ -36,15 +46,32 @@ const rotuloRecibo = (r: Recibo) => {
 };
 
 function Recibos({ recibos, podeEditar }: { recibos: Recibo[]; podeEditar: boolean }) {
-  const marcar = (r: Recibo) => {
-    const numero = window.prompt('Número do recibo no Receita Saúde (opcional)') ?? undefined;
-    router.post(`/fisio/fiscal/recibos/${r.payment_id}/enviado`, { receipt_number: numero || null }, { preserveScroll: true });
-  };
+  // Diálogo do DS no lugar do window.prompt: rótulo, tema e cancelar sem gravar. O número segue
+  // opcional (mínimo 0) e o POST é o mesmo de antes.
+  const { pedir, dialogo } = useConfirmarAcao();
+  const marcar = (r: Recibo) =>
+    pedir({
+      titulo: `Recibo de ${r.pagador} enviado`,
+      descricao: 'Marca este pagamento como enviado no Receita Saúde. O oimpresso não envia nada: confirme só depois de emitir no app ou no Carnê-Leão.',
+      rotuloConfirmar: 'Marcar como enviado',
+      justificativa: { rotulo: 'Número do recibo no Receita Saúde (opcional)', minimo: 0, maximo: 60 },
+      onConfirmar: (numero) =>
+        router.post(`/fisio/fiscal/recibos/${r.payment_id}/enviado`, { receipt_number: numero || null }, { preserveScroll: true }),
+    });
   // Recibo enviado com erro: marca para retificar no Receita Saúde (UC-FFI-06). Não reenvia nada.
   const retificar = (r: Recibo) =>
-    router.post(`/fisio/fiscal/recibos/${r.payment_id}/enviado`, { marca: 'retificar' }, { preserveScroll: true });
-  if (recibos.length === 0) return <p className="text-sm text-muted-foreground">Nenhum pagamento de paciente hoje.</p>;
+    pedir({
+      titulo: `Marcar o recibo de ${r.pagador} para retificar?`,
+      descricao: 'O recibo sai de "enviado" e volta para a fila como "retificar". A correção é feita por você no Receita Saúde; o oimpresso não reenvia nada.',
+      rotuloConfirmar: 'Marcar para retificar',
+      perigo: true,
+      onConfirmar: () =>
+        router.post(`/fisio/fiscal/recibos/${r.payment_id}/enviado`, { marca: 'retificar' }, { preserveScroll: true }),
+    });
+  if (recibos.length === 0) return <p className="text-sm text-muted-foreground">Nenhum pagamento de paciente neste dia.</p>;
   return (
+    <>
+    {dialogo}
     <ul className="divide-y rounded-md border">
       {recibos.map((r) => (
         <li key={r.payment_id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
@@ -52,11 +79,12 @@ function Recibos({ recibos, podeEditar }: { recibos: Recibo[]; podeEditar: boole
           <span className="font-mono tabular-nums">{moeda(r.valor)}</span>
           {!r.cpf_ok ? <Badge variant="outline">falta CPF do pagador</Badge>
             : <Badge variant={r.status === 'enviado' ? 'secondary' : r.status === 'retificar' ? 'destructive' : 'outline'}>{rotuloRecibo(r)}</Badge>}
-          {podeEditar && r.cpf_ok && r.status !== 'enviado' && <Button size="sm" variant="outline" onClick={() => marcar(r)}>Marquei como enviado</Button>}
-          {podeEditar && r.status === 'enviado' && <Button size="sm" variant="ghost" onClick={() => retificar(r)}>Precisa retificar</Button>}
+          {podeEditar && r.cpf_ok && r.status !== 'enviado' && <Button size="sm" variant="outline" onClick={() => marcar(r)} aria-label={`Marquei como enviado o recibo de ${r.pagador}`}>Marquei como enviado</Button>}
+          {podeEditar && r.status === 'enviado' && <Button size="sm" variant="ghost" onClick={() => retificar(r)} aria-label={`Precisa retificar o recibo de ${r.pagador}`}>Precisa retificar</Button>}
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
@@ -78,14 +106,16 @@ function LoteDoDia({ dia, lote }: { dia: string; lote: Lote }) {
         <div className="grid gap-1">
           <Label htmlFor="lote-cpf">CPF do profissional</Label>
           <Input id="lote-cpf" name="cpf_profissional" inputMode="numeric" maxLength={14} autoComplete="off"
+            aria-invalid={errors.cpf_profissional ? true : undefined} aria-describedby={erro ? 'lote-erro' : undefined}
             placeholder={lote.tem_cpf ? `usar o salvo · …${lote.cpf_fim ?? ''}` : 'o mesmo do Carnê-Leão'} />
         </div>
         <div className="grid gap-1">
           <Label htmlFor="lote-registro">Registro profissional (CREFITO)</Label>
-          <Input id="lote-registro" name="registro" maxLength={15} defaultValue={lote.registro ?? ''} placeholder="vazio se só um registro ativo" />
+          <Input id="lote-registro" name="registro" maxLength={15}
+            aria-invalid={errors.registro ? true : undefined} aria-describedby={erro ? 'lote-erro' : undefined} defaultValue={lote.registro ?? ''} placeholder="vazio se só um registro ativo" />
         </div>
       </div>
-      {erro && <p className="text-destructive">{erro}</p>}
+      <FieldError id="lote-erro">{erro}</FieldError>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="outline">Baixar o lote do dia</Button>
         <span className="flex-1 text-xs text-muted-foreground">Entram os recibos pendentes com CPF. Importe no e-CAC › Carnê-Leão › Escrituração › Importar Escrituração, confira em &quot;Analisar Arquivo&quot; e depois marque cada recibo como enviado.</span>
@@ -96,14 +126,25 @@ function LoteDoDia({ dia, lote }: { dia: string; lote: Lote }) {
 
 export default function FiscalDoDia({ dia, pode_editar, notas, recibos, nfse_fisioterapia, lote }: Props) {
   const estadoNfse = nfse_fisioterapia?.estado ?? 'sem_nfse';
-  const [aba, setAba] = useState<'pj' | 'pf'>('pj');
+  // A aba lembra a última escolha neste aparelho: quem atende como autônomo não reescolhe todo dia.
+  const [aba, setAba] = useState<'pj' | 'pf'>(abaGuardada);
+  useEffect(() => { try { window.localStorage.setItem(CHAVE_ABA, aba); } catch { /* aparelho sem armazenamento */ } }, [aba]);
+  const hoje = isoLocal(new Date());
+  // O controller já aceita ?dia= (FiscalController): navegar só troca a data pedida.
+  const irPara = (novo: string) => router.get('/fisio/fiscal', novo === hoje ? {} : { dia: novo }, { preserveState: true });
   return (
     <>
       <FisioAreaHeader active="fiscal" title="Documentos fiscais do dia" subtitle="Cada pagamento recebido no Fisio gera o documento certo para quem atende." />
       <div className="mx-auto grid w-full max-w-4xl gap-4 p-4">
         <SubNav variant="segmented" ariaLabel="Tipo de atendimento" value={aba} onChange={(v) => setAba(v === 'pf' ? 'pf' : 'pj')}
           items={[{ value: 'pj', label: 'Clínica (CNPJ)' }, { value: 'pf', label: 'Autônomo (CPF)' }]} />
-        <p className="text-xs text-muted-foreground">Dia {new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR')}</p>
+        <nav aria-label="Dia dos documentos" className="flex flex-wrap items-center gap-2 text-sm">
+          <Button size="sm" variant="ghost" onClick={() => irPara(somarDias(dia, -1))} aria-label="Dia anterior"><ChevronLeft className="size-4" aria-hidden="true" /></Button>
+          <p className="min-w-32 text-center font-medium" aria-live="polite">{dia === hoje ? 'Hoje · ' : ''}{new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR')}</p>
+          <Button size="sm" variant="ghost" onClick={() => irPara(somarDias(dia, 1))} disabled={dia >= hoje} aria-label="Próximo dia"><ChevronRight className="size-4" aria-hidden="true" /></Button>
+          {dia !== hoje && <Button size="sm" variant="outline" onClick={() => irPara(hoje)}>Voltar para hoje</Button>}
+          <span className="text-xs text-muted-foreground">Use para fechar recibos de dias anteriores.</span>
+        </nav>
 
         {aba === 'pj' ? (
           <Card><CardContent className="grid gap-3 pt-6">
@@ -123,7 +164,7 @@ export default function FiscalDoDia({ dia, pode_editar, notas, recibos, nfse_fis
               )}
             </div>
             <Deferred data="notas" fallback={<Skeleton className="h-24 w-full" />}>
-              {(notas ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma NFS-e de paciente hoje.</p> : (
+              {(notas ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma NFS-e de paciente neste dia.</p> : (
                 <ul className="divide-y rounded-md border">{(notas ?? []).map((n) => (
                   <li key={n.id} className="grid gap-1 p-3 text-sm">
                     <span className="flex flex-wrap items-center gap-3"><span className="flex-1">{n.tomador}</span>

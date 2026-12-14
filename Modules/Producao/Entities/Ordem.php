@@ -34,6 +34,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $retrabalho_motivo
  * @property ?int $retrabalho_de_linha_id
  * @property ?int $devolucao_item_id
+ * @property ?int $pecas medidas copiadas do item da venda ao nascer (US-SELL-082)
+ * @property ?string $altura
+ * @property ?string $largura
+ * @property ?string $area
+ * @property ?string $tipo_impressao
+ * @property ?string $local_aplicacao
+ * @property ?int $funcionario_id
  */
 class Ordem extends Model
 {

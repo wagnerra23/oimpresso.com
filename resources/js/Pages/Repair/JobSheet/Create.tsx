@@ -14,7 +14,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, Link, Deferred } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Save, X, Plus, Wrench } from 'lucide-react';
+import { Save, X, Plus, Wrench, Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -26,7 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/Components/ui/select';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
+import { Icon } from '@/Components/Icon';
 import CustomerSearchAutocomplete, {
   type CustomerSearchResult,
 } from '@/Pages/Sells/_components/CustomerSearchAutocomplete';
@@ -170,10 +171,10 @@ export default function JobSheetCreate({ options, walk_in_customer, default_stat
     <AppShellV2>
       <form onSubmit={(e) => onSubmit(e, 'save')} className="container mx-auto p-4 space-y-4">
         <PageHeader
-          icon="plus"
+          leading={<Icon name="plus" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
           title="Nova Ordem de Serviço"
-          description="Cadastre uma OS pra reparo"
-          action={
+          subtitle="Cadastre o cliente, o aparelho e o defeito. Campos com * são obrigatórios."
+          actions={
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="sm" asChild>
                 <Link href="/repair/job-sheet">
@@ -181,7 +182,12 @@ export default function JobSheetCreate({ options, walk_in_customer, default_stat
                 </Link>
               </Button>
               <Button type="submit" size="sm" disabled={processing}>
-                <Save className="mr-1 h-4 w-4" /> Salvar
+                {processing ? (
+                  <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Save className="mr-1 h-4 w-4" aria-hidden="true" />
+                )}
+                {processing ? 'Salvando…' : 'Salvar'}
               </Button>
               <Button
                 type="button"

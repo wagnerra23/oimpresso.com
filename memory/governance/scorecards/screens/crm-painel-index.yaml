@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Painel/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Painel/Index.tsx
+archetype: dashboard
+persona: nao-resolvida
+nota: 83
+nivel: "Advanced"
+baseline_anterior: 82   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
+peso_real: 1.0
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "KPIs pessoais abrem a lista que resumem, já filtrada (acompanhamentos e chamadas de hoje, leads), vazios das tabelas no vocabulário do usuário, carga adiada com 'Tentar de novo'."
+dimensoes: { density: 82, discoverability: 82, speed_to_task: 80, error_recovery: 84, cognitive_load: 80, aesthetic_usability: 82, affordance: 82, brand_confidence: 82, mobile_fit: 80, a11y_wcag: 80, i18n_ptbr: 90, performance_perceived: 90, information_hierarchy: 80, microcopy: 86, internal_consistency: 84, preflight_conformance: 90 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
+  - dim: "Speed-to-task"
+    best_of_class: "Pipedrive (período escolhível)"
+    fix: "Números fixos, sem seletor de período (backend)."
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Microcopy"
+    best_of_class: "Linear"
+    fix: "'Estágios de vida' fica: copy literal do contrato crm-painel (decisão [W])."
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    best_of_class: "Stripe"
+    fix: "Contido até o gate visual do [W] (charter draft)."
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14

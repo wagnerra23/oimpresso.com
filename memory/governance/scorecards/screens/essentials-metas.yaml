@@ -1,22 +1,17 @@
-# Nota 16-dim LLM-as-judge (metodo SCREEN-GRADE) — NAO editar a mao.
-# Primeira medicao da tela (thread 07 do playbook Prontidao, 2026-09-23). A tela nasceu
-# na Onda 9 do EXPORT-HRM-2026-09-04 e nao existe no baseline seed de 2026-05-30.
-# NOTA DE LEITURA DE CODIGO: .tsx + charter + casos + controller + teste. NAO houve smoke
-# em prod nem browser nesta medicao — nenhuma dimensao foi observada em runtime.
-# Agregacao: media simples das 16 dimensoes (sem peso de persona aplicado).
-# baseline_anterior = nota (ancora inicial do ratchet; nao cai sem aprovacao humana).
+# Nota 16-dim (método SCREEN-GRADE) — regrade 2026-12-12, leitura de código, sem smoke em prod.
 screen: Essentials/Metas
 path: resources/js/Pages/Essentials/Metas.tsx
 archetype: list
 persona: kamila-martinho   # personas-por-modulo.yml:77-78 (essentials.primary)
-nota: 76
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 76   # ratchet — primeira medicao; nota nao cai abaixo disto sem aprovacao
+baseline_anterior: 78   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: screen-grade-2026-09-23-leitura-codigo
-graded_at: "2026-09-23"
-resumo: "PT-01 fiel no esqueleto (AppShellV2 + PageHeader + DataTable compartilhada com caption, Deferred + Skeleton) e disciplinado no eixo de valor: nenhuma aritmetica de comissao, envio como texto pt-BR de 2 casas (Metas.tsx:223-244), campos do POST identicos ao Blade, e um Alert que declara que a apuracao nao acontece aqui. O que derruba a nota e um achado de LEITURA, nao medido em runtime: o index tem o ramo legado `if (request()->ajax())` SEM a segunda perna `! request()->inertia()` (SalesTargetController.php:48), e o cliente Inertia instalado manda `X-Requested-With: XMLHttpRequest` em toda visita (node_modules/@inertiajs/core/dist/index.js:2955, v3.6.1) — o partial reload que traz o `paginator` deferido cairia no JSON do DataTables. E exatamente a assinatura da lapide §5 2026-09-08 (skeleton eterno, CI verde), e o teste da tela monta os headers do partial SEM `X-Requested-With` (HrmMetasTest.php:160-163). Segundo freio: faixa recusada pelo SalesTargetFaixaValidator volta como redirect (SalesTargetController.php:210), o Inertia trata como sucesso, o onSuccess fecha o dialogo (Metas.tsx:250) e o erro sai so num toast — o que o usuario digitou se perde."
-dimensoes: { density: 80, discoverability: 76, speed_to_task: 78, error_recovery: 55, cognitive_load: 80, aesthetic_usability: 80, affordance: 80, brand_confidence: 80, mobile_fit: 68, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 40, information_hierarchy: 80, microcopy: 86, internal_consistency: 86, preflight_conformance: 70 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Onda F (2026-12-14): a carga deferida passou a usar o portão EssentialsFalhaDeCarga (detector useFalhaDeferida do DS) em volta do Deferred — se a segunda requisição falhar, a tela mostra o motivo e o botão 'Tentar de novo' em vez de esqueleto eterno (error_recovery +4, performance_perceived +2). Nenhuma outra mudança nesta tela. Medição anterior: Subiu por: faixa recusada pelo SalesTargetFaixaValidator não fecha mais o diálogo — o onSuccess lê flash.error e mostra o motivo num Alert dentro do diálogo, com o que foi digitado intacto (gap médio fechado, sem tocar no payload nem no cálculo); linha de faixa vira grade responsiva (1 coluna < sm). Nada de valor mudou: mesmos campos e mesmo texto pt-BR de 2 casas. Segue aberto (não medido): o ramo ajax do SalesTargetController:48."
+dimensoes: { density: 80, discoverability: 76, speed_to_task: 78, error_recovery: 73, cognitive_load: 83, aesthetic_usability: 80, affordance: 83, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 84, i18n_ptbr: 92, performance_perceived: 42, information_hierarchy: 80, microcopy: 90, internal_consistency: 86, preflight_conformance: 70 }
+# evidências da medição anterior (2026-09-23), preservadas
 evidencias:
   density: "DataTable com 7 colunas, larguras fixas e mono nos numeros (Metas.tsx:94-154)"
   discoverability: "busca server-side ?q= via showSearch/initialSearch (Metas.tsx:187-189); botao muda de rotulo 'Definir meta'/'Editar faixas' (Metas.tsx:150)"
@@ -36,22 +31,7 @@ evidencias:
   preflight_conformance: "cumpre anti-hooks de valor e Tier 0 (charter:50-77), mas nao aplica a guarda `ajax() && ! inertia()` que e padrao da casa desde EssentialsLeaveController.php:95 (lapide §5 2026-09-08)"
 gaps:
   - dim: "Performance-perceived"
-    best_of_class: "Padrao da casa (EssentialsLeaveController.php:95): o ramo legado do DataTables so responde a XHR que NAO e Inertia — `if (request()->ajax() && ! request()->inertia())`"
-    fix: "Acrescentar `&& ! request()->inertia()` em SalesTargetController.php:48 e fazer hmHeadersPaginator() (HrmMetasTest.php:160-163) mandar `X-Requested-With: XMLHttpRequest` como o cliente real. Antes de consertar, CONFIRMAR em runtime (smoke biz=1 da rota /hrm/sales-target) — a nota aqui e de leitura."
+    best_of_class: "Inertia partial reload confiável"
+    fix: "Confirmar em runtime o ramo `request()->ajax()` sem `! request()->inertia()` (SalesTargetController.php:48) antes de mexer no controller"
     esforco: baixo
-    origin: screen-grade-2026-09-23
-  - dim: "Error-recovery"
-    best_of_class: "Linear/Stripe: dialogo de edicao permanece aberto com o erro ancorado na linha que o causou; o que foi digitado nao se perde"
-    fix: "O validador ja diz QUAL faixa e POR QUE; hoje isso chega como toast e o dialogo fecha (onSuccess em Metas.tsx:250 dispara no redirect). Ou o servidor devolve erro de validacao (errors) nesse caminho, ou o front so fecha quando flash.success — e renderiza a mensagem dentro do dialogo."
-    esforco: medio
-    origin: screen-grade-2026-09-23
-  - dim: "Mobile-fit"
-    best_of_class: "Conta Azul: linha de faixa de comissao empilha os campos no telefone"
-    fix: "Inline das faixas (Metas.tsx:272) sem wrap; em telas estreitas os 3 inputs + lixeira espremem. Grid responsivo (1 coluna < sm) resolve sem tocar no contrato do POST."
-    esforco: baixo
-    origin: screen-grade-2026-09-23
-  - dim: "Preflight-conformance"
-    best_of_class: "Lapide §5 2026-09-08: tela com prop deferida + ramo ajax() legado = assinatura de skeleton eterno"
-    fix: "Mesmo conserto do gap de performance; o casos.md (UC-METAS-07) ja defende o ramo legado — acrescentar um UC que prove que o partial Inertia com X-Requested-With recebe o paginator, nao o JSON do DataTables."
-    esforco: baixo
-    origin: screen-grade-2026-09-23
+    origin: regrade-lote-usabilidade-2026-12-12

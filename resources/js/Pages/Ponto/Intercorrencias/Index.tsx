@@ -160,17 +160,17 @@ export default function IntercorrenciasIndex({ intercorrencias, filtros }: Props
                 }
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-h-[70vh] overflow-auto">
                 <table className="w-full text-sm">
-                  <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
+                  <thead className="sticky top-0 z-[1] border-b border-border bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="text-left p-3 font-medium">Código</th>
-                      <th className="text-left p-3 font-medium">Colaborador</th>
-                      <th className="text-left p-3 font-medium">Tipo</th>
-                      <th className="text-left p-3 font-medium">Data</th>
-                      <th className="text-left p-3 font-medium">Estado</th>
-                      <th className="text-left p-3 font-medium">Criada</th>
-                      <th className="text-right p-3 font-medium"></th>
+                      <th scope="col" className="text-left p-3 font-medium">Código</th>
+                      <th scope="col" className="text-left p-3 font-medium">Colaborador</th>
+                      <th scope="col" className="text-left p-3 font-medium">Tipo</th>
+                      <th scope="col" className="text-left p-3 font-medium">Data</th>
+                      <th scope="col" className="text-left p-3 font-medium">Estado</th>
+                      <th scope="col" className="text-left p-3 font-medium">Criada</th>
+                      <th scope="col" className="text-right p-3 font-medium"><span className="sr-only">Ações</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -196,8 +196,8 @@ export default function IntercorrenciasIndex({ intercorrencias, filtros }: Props
                         <td className="p-3 text-xs text-muted-foreground">{i.created_at_human ?? '—'}</td>
                         <td className="p-3 text-right">
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/ponto/intercorrencias/${i.id}`} className="text-xs gap-1">
-                              Ver <ArrowRight size={12} />
+                            <Link href={`/ponto/intercorrencias/${i.id}`} aria-label={`Ver intercorrência ${i.codigo}`} className="text-xs gap-1">
+                              Ver <ArrowRight size={12} aria-hidden />
                             </Link>
                           </Button>
                         </td>
@@ -220,6 +220,7 @@ export default function IntercorrenciasIndex({ intercorrencias, filtros }: Props
                       size="sm"
                       className="h-7 min-w-8 px-2 text-xs"
                       disabled={!link.url}
+                      aria-current={link.active ? 'page' : undefined}
                       // D-14: partial reload — paginação só re-busca a página filtrada
                       onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['intercorrencias', 'filtros'] })}
                     >

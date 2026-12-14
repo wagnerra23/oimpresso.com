@@ -70,9 +70,9 @@ function classifyDay(l: Linha): DayState {
 
 const stateStyles: Record<DayState, string> = {
   falta:     'bg-destructive/80 text-destructive-foreground hover:bg-destructive',
-  atraso:    'bg-amber-500/70 text-white hover:bg-amber-500',
-  he_alta:   'bg-emerald-600 text-white hover:bg-emerald-500',
-  he_media:  'bg-emerald-400/60 text-emerald-950 hover:bg-emerald-400 dark:text-emerald-50',
+  atraso:    'bg-warning/70 text-white hover:bg-warning',
+  he_alta:   'bg-success text-white hover:bg-success/90',
+  he_media:  'bg-success/40 text-foreground hover:bg-success/60',
   normal:    'bg-muted-foreground/20 text-foreground hover:bg-muted-foreground/30',
   weekend:   'bg-muted/50 text-muted-foreground/60',
   vazio:     'bg-background text-muted-foreground/40 border border-dashed border-border',
@@ -200,7 +200,7 @@ export default function MonthHeatmap({ mes, linhas, onDayClick, className }: Pro
             const cellClasses = cn(
               'relative aspect-square flex flex-col items-center justify-center rounded-md text-xs font-mono transition-transform',
               stateStyles[state],
-              linha?.divergencia && 'ring-2 ring-amber-500 ring-offset-1 ring-offset-card',
+              linha?.divergencia && 'ring-2 ring-warning ring-offset-1 ring-offset-card',
               onDayClick && linha && 'cursor-pointer hover:scale-110',
             );
 
@@ -262,7 +262,7 @@ export default function MonthHeatmap({ mes, linhas, onDayClick, className }: Pro
                   <div className="font-semibold">
                     {String(linha.dia).padStart(2, '0')} · {linha.dow}
                     {linha.divergencia && (
-                      <span className="ml-1 inline-flex items-center gap-0.5 text-amber-500">
+                      <span className="ml-1 inline-flex items-center gap-0.5 text-warning-fg">
                         <AlertTriangle size={10} strokeWidth={3} aria-hidden /> divergência
                       </span>
                     )}
@@ -327,7 +327,7 @@ function Row({
       <span
         className={cn(
           'font-mono tabular-nums font-medium',
-          amber && 'text-amber-500',
+          amber && 'text-warning-fg',
           danger && 'text-destructive',
           emerald && 'text-success',
         )}

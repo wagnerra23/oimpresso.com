@@ -1,0 +1,25 @@
+# Nota 16-dim LLM-as-judge (agente screen-qa, método SCREEN-GRADE-9.75) — 1ª nota desta tela.
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Ponto/Fechamento/Index
+path: resources/js/Pages/Ponto/Fechamento/Index.tsx
+archetype: form
+persona: tecnico
+nota: 84
+nivel: "Advanced"
+baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "2026-12-14 (onda F): mês anterior/seguinte por botão; confirmado o fechamento, o diálogo fica aberto em Fechando… com Cancelar travado até a resposta (antes fechava no clique e o botão seguia clicável) — mesma rota, mesmo payload; passos dizem concluído/agora/a fazer em texto; pré-checagem que falha mostra erro com Tentar de novo. Nada de regra de fechamento mudou."
+dimensoes: { density: 82, discoverability: 84, speed_to_task: 86, error_recovery: 90, cognitive_load: 84, aesthetic_usability: 80, affordance: 86, brand_confidence: 82, mobile_fit: 80, a11y_wcag: 85, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 87, microcopy: 86, internal_consistency: 80, preflight_conformance: 80 }
+gaps:
+  - dim: "Internal-consistency"
+    best_of_class: "useConfirmarAcao"
+    fix: "AlertDialog local em vez do hook compartilhado — lapide 2026-10-19 diz que re-aplicar wrapper nao entrega token; manter ate decisao do DS"
+    esforco: baixo
+    origin: regrade-ux-ponto-2026-12-12
+  - dim: "Brand-confidence"
+    best_of_class: "gate visual [W]"
+    fix: "brand_confidence contido ate o gate visual do [W] (charter draft para live); nao sobe por codigo"
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14

@@ -1,0 +1,29 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Portal/Perfil/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Portal/Perfil/Index.tsx
+archetype: form
+persona: nao-resolvida
+nota: 85
+nivel: "Expert"
+baseline_anterior: 84   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
+peso_real: 1.0
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Nova senha e Confirmar ligam o erro ao campo como os demais, as duas senhas são comparadas ao digitar (aviso + botão desativado), aviso de salvo nos dois formulários, subtítulo fiel ao campo ('Nome e documento')."
+dimensoes: { density: 82, discoverability: 84, speed_to_task: 84, error_recovery: 86, cognitive_load: 88, aesthetic_usability: 82, affordance: 86, brand_confidence: 80, mobile_fit: 84, a11y_wcag: 88, i18n_ptbr: 90, performance_perceived: 90, information_hierarchy: 84, microcopy: 88, internal_consistency: 80, preflight_conformance: 82 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
+  - dim: "Internal-consistency"
+    best_of_class: "Shopify Polaris"
+    fix: "Blocos cp-* do bundle do portal; mapear para o DS quando o portal entrar no padrão."
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    best_of_class: "Stripe"
+    fix: "Contido até o gate visual do [W] (charter draft)."
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14

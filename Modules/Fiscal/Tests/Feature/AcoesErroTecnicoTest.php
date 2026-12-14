@@ -92,6 +92,8 @@ it('cancelar NF-e: o erro técnico do serviço não aparece na mensagem', functi
 it('carta de correção: o erro técnico do serviço não aparece na mensagem', function () {
     $nota = erroTecNota($this->biz);
     $cce = Mockery::mock(NfeCartaCorrecaoService::class);
+    // Onda E: o número da carta vem do servidor antes de chamar a SEFAZ (auditoria A1).
+    $cce->shouldReceive('proximaSequencia')->andReturn(1);
     $cce->shouldReceive('aplicar')->andThrow(new RuntimeException(ERRO_TEC_SEGREDO));
 
     (new AcoesController())->cartaCorrecao(

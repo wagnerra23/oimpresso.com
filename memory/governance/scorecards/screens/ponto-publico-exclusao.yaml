@@ -1,0 +1,20 @@
+# Nota 16-dim LLM-as-judge (agente screen-qa, método SCREEN-GRADE-9.75) — 1ª nota desta tela.
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+screen: Ponto/Publico/Exclusao
+path: resources/js/Pages/Ponto/Publico/Exclusao.tsx
+archetype: other
+persona: nao-resolvida   # página pública para o colaborador (fora da matriz de personas do ERP)
+nota: 82
+nivel: "Advanced"
+baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: regrade-ux-ponto-2026-12-12
+graded_at: "2026-12-12"
+resumo: "1ª nota (2026-12-12): explica o caminho real (o empregador é o controlador) e separa o que pode ser encerrado do que a Portaria 671/2021 obriga a guardar, sem prometer apagar marcação. Sem mudança nesta passagem — rascunho jurídico à espera de [E] e moldura compartilhada. Pesa: o pedido é só por e-mail, sem modelo de mensagem pronto para copiar."
+dimensoes: { density: 80, discoverability: 80, speed_to_task: 78, error_recovery: 78, cognitive_load: 84, aesthetic_usability: 82, affordance: 80, brand_confidence: 82, mobile_fit: 90, a11y_wcag: 82, i18n_ptbr: 96, performance_perceived: 92, information_hierarchy: 84, microcopy: 88, internal_consistency: 80, preflight_conformance: 78 }
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Apple/Google páginas de exclusão com mailto pré-preenchido"
+    fix: "Link mailto sem assunto/corpo pré-preenchidos com os campos pedidos (nome, empresa, pedido) — depende da revisão jurídica de [E]"
+    esforco: baixo
+    origin: regrade-ux-ponto-2026-12-12

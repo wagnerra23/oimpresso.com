@@ -5,12 +5,16 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { VariantesVendas } from '../_shared/VariantesVendas';
 
 type Opcao = { id: number; nome: string };
 type Filtros = {
@@ -37,6 +41,7 @@ type Props = {
 const TODOS = 'todos';
 
 function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, clientes, grupos, locais, categorias, marcas }: Props) {
+  const consulta = useCarregando();
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
     router.get('/reports/product-sell-report-with-purchase', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
       preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'paginacao', 'filtros'],
@@ -44,7 +49,7 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <div className="w-52">
+    <CampoFiltro rotulo={rotulo} largura="w-52">
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -52,7 +57,7 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   const th = 'px-[10px] py-[7px] text-left font-semibold';
@@ -64,6 +69,7 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
         <PageHeader title="Vendas por produto — com compra" subtitle="De qual compra saiu cada item vendido" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
+        <VariantesVendas atual="com-compra" filtros={filtros} />
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
           {filtro('Cliente', 'Todos os clientes', clientes, 'customer_id')}
@@ -71,11 +77,12 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
-          <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => navegar({ start_date: e.target.value })} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
+          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Vendas por produto com compra, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -93,7 +100,7 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={colunas} className="px-3 py-6 text-center text-muted-foreground">Nenhuma venda no período.</td></tr>
+                <LinhaVazia colSpan={colunas} texto="Nenhuma venda no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${l.sku}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.produto}</td>

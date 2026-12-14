@@ -36,9 +36,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const TAREFAS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-/** Menor caminho com fonte (doc §3): T1 = JTBD da Larissa; nas demais, o mínimo lógico. */
-export const META_CLIQUES = { T1: 5, T2: 2, T3: 16, T4: 4, T5: 3, T6: 1, T7: 1 };
+export const TAREFAS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12', 'T13', 'T14', 'T15', 'T16'];
+/** Menor caminho com fonte (doc §3): T1 = JTBD da Larissa; nas demais, o mínimo lógico.
+ *  T8–T16 = semana da gráfica; a fonte de cada meta está na tabela "T8+" do doc dono. */
+export const META_CLIQUES = {
+  T1: 5, T2: 2, T3: 16, T4: 4, T5: 3, T6: 1, T7: 1,
+  T8: 8, T9: 2, T10: 2, T11: 4, T12: 5, T13: 8, T14: 1, T15: 1, T16: 5,
+};
 export const META_NOTA = 9.75;
 export const QUEDA_MAX = 0.25;
 export const DOC_PADRAO = 'memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md';
@@ -348,11 +352,11 @@ function selftest() {
     const mdBoa = join(tmp, 'boa.md');
     const mdRuim = join(tmp, 'ruim.md');
     writeFileSync(mdBoa, texto('| Dá baixa em 2 cliques. [T2] | f |', '- dá baixa no recebimento [T2]', 'Baixa rápida [T2] · Baixa em 3 cliques [T2]'));
-    writeFileSync(mdRuim, texto('| Emite nota. | f |', '- abre OS [T3]\n- tarefa inventada [T9]', 'Baixa em 1 clique [T2] · Orçamento [T4]'));
+    writeFileSync(mdRuim, texto('| Emite nota. | f |', '- abre OS [T3]\n- tarefa inventada [T99]', 'Baixa em 1 clique [T2] · Orçamento [T4]'));
     ok(cli('--promessas', mdBoa, '--historico', hp) === 0, 'promessas: texto com tarefas provadas passa (exit 0)');
-    ok(cli('--promessas', mdRuim, '--historico', hp) === 1, 'promessas MORDEM: sem tarefa, T9, T3 abaixo do piso, T4 não concluiu, cliques menores (exit 1)');
+    ok(cli('--promessas', mdRuim, '--historico', hp) === 1, 'promessas MORDEM: sem tarefa, T99, T3 abaixo do piso, T4 não concluiu, cliques menores (exit 1)');
     const pr = checarPromessas(extrairPromessas(readFileSync(mdRuim, 'utf8')), serie);
-    ok(pr.length === 5 && pr.some((x) => /sem tarefa/.test(x)) && pr.some((x) => /T9 não existe/.test(x)) && pr.some((x) => /T3 com nota 6,75/.test(x))
+    ok(pr.length === 5 && pr.some((x) => /sem tarefa/.test(x)) && pr.some((x) => /T99 não existe/.test(x)) && pr.some((x) => /T3 com nota 6,75/.test(x))
       && pr.some((x) => /T4 não concluiu/.test(x)) && pr.some((x) => /promete 1 cliques, T2 mede 2/.test(x)), 'promessas: cada acusação diz linha e motivo');
     ok(cli('--promessas', mdBoa, '--historico', join(tmp, 'sem-serie.json')) === 2, 'promessas: série ausente = não medido (exit 2), não verde');
     writeFileSync(join(tmp, 'vazio.md'), '# sem seções\n');

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o recibo do Receita Saúde é obrigatório para o profissional pessoa física desde 2025 (IN RFB 2.240/2024) e é emitido no dia do pagamento; pagamento sem recibo é risco fiscal do profissional.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-13"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioFiscalFilaTest e FisioLoteReceitaSaudeTest. 2026-12-01: UC-FFI-08 nasce com o lote do Receita Saúde; a parte sem banco (FisioLoteReceitaSaudeLayoutTest) passou local. UC-FFI-01..07 relidos: o botão desligado virou o formulário do lote, nenhum aceite deles muda."
 related_us: [US-FISIO-023, US-FISIO-024]
 ---
@@ -43,7 +43,7 @@ related_us: [US-FISIO-023, US-FISIO-024]
 - **Status: 🧪**
 
 ## UC-FFI-03 · Marcar enviado · `must`
-- **Aceite:** Quando marca o mesmo recibo duas vezes · Então fica uma marca só, com o último número; a tabela do Fisio não tem valor nem data de pagamento.
+- **Aceite:** Quando marca o mesmo recibo duas vezes · Então fica uma marca só, com o último número; a tabela do Fisio não tem valor nem data de pagamento. Na tela, o número do recibo é pedido num diálogo do DS (opcional; vazio vai como `null`), no lugar do `window.prompt` (render: `tests/js/fisio-usabilidade-lote.test.tsx` L-03).
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioFiscalFilaTest.php`
 - **Status: 🧪**
 
@@ -60,7 +60,7 @@ related_us: [US-FISIO-023, US-FISIO-024]
 ## UC-FFI-06 · Marcar para retificar `[T0]` · `must`
 - **Persona:** fisioterapeuta autônomo que percebeu erro num recibo já enviado ao Receita Saúde (pagador ou valor errado).
 - **Fonte:** SPEC do Fisio, US-FISIO-023 (`fisio_health_receipts` com status `pendente`, `enviado`, `retificar`). O protótipo `FiscalFila.dc.html` só desenha "Marquei como enviado"; a ação "Precisa retificar" segue o mesmo padrão de botão da linha.
-- **Aceite:** Dado um recibo marcado como enviado · Quando clica em "Precisa retificar" (mesma rota da marca, `marca=retificar`) duas vezes · Então fica uma marca só, `retificar`, com o número do recibo mantido e nenhum valor copiado; marcar enviado de novo volta a `enviado`. Recibo pendente não vira `retificar` (erro de validação, nada gravado), e marca fora de `enviado`/`retificar` é recusada. Sem `fisio.editar`, 403 e a marca não muda. Recibo de pagamento da 99 tentado pela 98: 404 e a marca da 99 não muda.
+- **Aceite:** Dado um recibo marcado como enviado · Quando clica em "Precisa retificar" (mesma rota da marca, `marca=retificar`) duas vezes · Então fica uma marca só, `retificar`, com o número do recibo mantido e nenhum valor copiado; marcar enviado de novo volta a `enviado`. Recibo pendente não vira `retificar` (erro de validação, nada gravado), e marca fora de `enviado`/`retificar` é recusada. Sem `fisio.editar`, 403 e a marca não muda. Recibo de pagamento da 99 tentado pela 98: 404 e a marca da 99 não muda. Na tela, "Precisa retificar" pede confirmação dizendo o que muda antes do POST.
 - **Regressão que defende:** status `retificar` no banco sem nenhum caminho que o grave (auditoria 2026-11-05, d19).
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioFiscalFilaTest.php`
 - **Status: 🧪**

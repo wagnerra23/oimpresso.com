@@ -1,0 +1,200 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ComunicacaoVisual\Services;
+
+use App\Media;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Modules\ComunicacaoVisual\Entities\Os;
+use Modules\ComunicacaoVisual\Http\Controllers\OrdemController;
+
+/**
+ * Ficha da OS da gráfica (UC-CVOSF-01..07): tudo o que a produção precisa para fazer o trabalho, numa leitura.
+ *
+ *   - cabeçalho: número, etapa e próximos passos, prazo prometido, cliente, orçamento de origem, venda gerada;
+ *   - peças: descrição, material, medidas, quantidade, área e acabamentos (copiadas do orçamento aprovado, sem preço);
+ *   - arquivos: arte e foto do local, os mesmos do orçamento (copiados para a OS ao aprovar, UC-FLX-01);
+ *   - instalações agendadas para a OS (a tela leva para a ficha de cada uma);
+ *   - apontamentos de produção (início, fim, máquina, m² produzidos) e o que está aberto agora para quem olha.
+ *
+ * Só LÊ. Avançar etapa, apontar e agendar continuam nas rotas da API, que são quem decide o que pode.
+ * Sem preço: a ficha vai para a produção; o valor fica no orçamento (link para quem vê orçamento).
+ *
+ * Tier 0 (ADR 0093): `business_id` explícito em toda consulta, inclusive nos joins; OS de outra empresa = null.
+ * `transactions`, `contacts`, `users` e `media` são tabelas do núcleo (leitura permitida).
+ */
+class FichaDaOs
+{
+    /** @return array<string, mixed>|null null = OS não existe nesta empresa */
+    public function montar(int $businessId, int $osId, int $usuarioId): ?array
+    {
+        $os = DB::table('comvis_os as os')
+            ->leftJoin('comvis_orcamentos as orc', fn ($j) => $j->on('orc.id', '=', 'os.orcamento_id')
+                ->where('orc.business_id', $businessId))
+            ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'orc.contato_id')
+                ->where('c.business_id', $businessId))
+            ->leftJoin('transactions as t', fn ($j) => $j->on('t.id', '=', 'os.transaction_id')
+                ->where('t.business_id', $businessId))
+            ->where('os.business_id', $businessId)
+            ->whereNull('os.deleted_at')
+            ->where('os.id', $osId)
+            ->first(['os.id', 'os.numero', 'os.status_etapa', 'os.data_inicio', 'os.data_prazo', 'os.data_conclusao',
+                'os.observacoes', 'orc.id as orcamento_id', 'orc.numero as orcamento_numero', 'c.name as cliente',
+                't.id as venda_id', 't.invoice_no as venda_numero']);
+        if ($os === null) {
+            return null;
+        }
+
+        $data = fn ($v) => $v ? Carbon::parse($v)->toDateString() : null;
+        $hora = fn ($v) => $v ? Carbon::parse($v)->toIso8601String() : null;
+
+        return [
+            'os' => [
+                'id' => (int) $os->id,
+                'numero' => (string) $os->numero,
+                'etapa' => (string) $os->status_etapa,
+                'proximas' => OrdemController::proximas((string) $os->status_etapa),
+                'inicio' => $data($os->data_inicio),
+                'prazo' => $data($os->data_prazo),
+                'concluida_em' => $data($os->data_conclusao),
+                'observacoes' => $os->observacoes,
+                'cliente' => $os->cliente,
+            ],
+            'orcamento' => $os->orcamento_id !== null
+                ? ['id' => (int) $os->orcamento_id, 'numero' => (string) $os->orcamento_numero]
+                : null,
+            'venda' => $os->venda_id !== null
+                ? ['id' => (int) $os->venda_id, 'numero' => (string) ($os->venda_numero ?: $os->venda_id)]
+                : null,
+            'itens' => $this->itens($businessId, $osId),
+            'arquivos' => $this->arquivos($businessId, $osId),
+            'instalacoes' => $this->instalacoes($businessId, $osId, $hora),
+            'apontamentos' => $this->apontamentos($businessId, $osId, $hora),
+            'meuApontamento' => $this->meuApontamento($businessId, $usuarioId, $hora),
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function itens(int $businessId, int $osId): array
+    {
+        return DB::table('comvis_os_itens as i')
+            ->leftJoin('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'i.material_id')
+                ->where('m.business_id', $businessId))
+            ->leftJoin('comvis_orcamento_itens as oi', fn ($j) => $j->on('oi.id', '=', 'i.orcamento_item_id')
+                ->where('oi.business_id', $businessId))
+            ->where('i.business_id', $businessId)
+            ->where('i.os_id', $osId)
+            ->orderBy('i.ordem')->orderBy('i.id')
+            ->get(['i.id', 'i.orcamento_item_id', 'i.descricao', 'm.nome as material', 'i.largura_m', 'i.altura_m',
+                'i.quantidade', 'i.area_m2', 'i.observacoes', 'oi.acabamentos_json'])
+            ->map(fn ($i) => [
+                'id' => (int) $i->id,
+                'orcamento_item_id' => $i->orcamento_item_id !== null ? (int) $i->orcamento_item_id : null,
+                'descricao' => (string) $i->descricao,
+                'material' => $i->material,
+                'largura_m' => $i->largura_m !== null ? (float) $i->largura_m : null,
+                'altura_m' => $i->altura_m !== null ? (float) $i->altura_m : null,
+                'quantidade' => (int) $i->quantidade,
+                'area_m2' => $i->area_m2 !== null ? (float) $i->area_m2 : null,
+                'observacoes' => $i->observacoes,
+                'acabamentos' => self::nomesDosAcabamentos($i->acabamentos_json),
+            ])->values()->all();
+    }
+
+    /** Só o nome de cada acabamento (o valor fica no orçamento). @return list<string> */
+    public static function nomesDosAcabamentos(mixed $json): array
+    {
+        $lista = is_string($json) ? json_decode($json, true) : $json;
+        if (! is_array($lista)) {
+            return [];
+        }
+
+        return array_values(array_map(
+            fn (array $a) => (string) ($a['nome'] ?? 'Acabamento'),
+            array_filter($lista, 'is_array'),
+        ));
+    }
+
+    /** @return list<array{id: int, nome: string, url: string}> */
+    private function arquivos(int $businessId, int $osId): array
+    {
+        // `media` não tem global scope: business_id explícito.
+        return Media::query()->where('business_id', $businessId)
+            ->where('model_type', Os::class)->where('model_id', $osId)
+            ->orderBy('id')->get()
+            ->map(fn (Media $m) => ['id' => (int) $m->id, 'nome' => (string) $m->display_name, 'url' => (string) $m->display_url])
+            ->values()->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function instalacoes(int $businessId, int $osId, \Closure $hora): array
+    {
+        return DB::table('cv_instalacoes')
+            ->where('business_id', $businessId)
+            ->where('os_id', $osId)
+            ->whereNull('deleted_at')
+            ->orderBy('data_agendada')
+            ->get(['id', 'data_agendada', 'data_fim', 'veiculo', 'status'])
+            ->map(fn ($i) => [
+                'id' => (int) $i->id,
+                'inicio' => $hora($i->data_agendada),
+                'fim' => $hora($i->data_fim),
+                'veiculo' => $i->veiculo,
+                'status' => (string) $i->status,
+            ])->values()->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function apontamentos(int $businessId, int $osId, \Closure $hora): array
+    {
+        $linhas = DB::table('comvis_apontamentos as a')
+            ->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'a.operador_id')->where('u.business_id', $businessId))
+            ->where('a.business_id', $businessId)
+            ->where('a.os_id', $osId)
+            ->orderByDesc('a.iniciado_em')->orderByDesc('a.id')
+            ->limit(50)
+            // Do operador só o nome: `users` guarda documento e dados bancários (mesma regra do UC-CVAPT-01).
+            ->get(['a.id', 'a.maquina', 'a.iniciado_em', 'a.finalizado_em', 'a.duracao_segundos', 'a.m2_produzido',
+                'a.m2_orcado', 'a.observacoes', 'u.first_name', 'u.last_name']);
+
+        return $linhas->map(function ($a) use ($hora) {
+            $obs = (string) ($a->observacoes ?? '');
+            $cancelado = str_starts_with($obs, '[CANCELADO]');
+
+            return [
+                'id' => (int) $a->id,
+                'operador' => trim(($a->first_name ?? '').' '.($a->last_name ?? '')) ?: null,
+                'maquina' => $a->maquina,
+                'iniciado_em' => $hora($a->iniciado_em),
+                'finalizado_em' => $hora($a->finalizado_em),
+                'duracao_segundos' => $a->duracao_segundos !== null ? (int) $a->duracao_segundos : null,
+                'm2_produzido' => $a->m2_produzido !== null ? (float) $a->m2_produzido : null,
+                'm2_orcado' => $a->m2_orcado !== null ? (float) $a->m2_orcado : null,
+                'situacao' => $a->finalizado_em === null ? 'em_andamento' : ($cancelado ? 'cancelado' : 'finalizado'),
+                'observacoes' => $obs !== '' ? $obs : null,
+            ];
+        })->values()->all();
+    }
+
+    /** O apontamento aberto de quem olha, em qualquer OS desta empresa (1 por operador). @return array<string, mixed>|null */
+    private function meuApontamento(int $businessId, int $usuarioId, \Closure $hora): ?array
+    {
+        $a = DB::table('comvis_apontamentos as a')
+            ->leftJoin('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'a.os_id')->where('o.business_id', $businessId))
+            ->where('a.business_id', $businessId)
+            ->where('a.operador_id', $usuarioId)
+            ->whereNull('a.finalizado_em')
+            ->orderByDesc('a.id')
+            ->first(['a.id', 'a.os_id', 'o.numero as os_numero', 'a.maquina', 'a.iniciado_em']);
+
+        return $a === null ? null : [
+            'id' => (int) $a->id,
+            'os_id' => (int) $a->os_id,
+            'os_numero' => $a->os_numero,
+            'maquina' => $a->maquina,
+            'iniciado_em' => $hora($a->iniciado_em),
+        ];
+    }
+}

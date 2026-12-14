@@ -110,6 +110,10 @@ class DataController extends Controller
         $user = auth()->user();
         $pode = fn (string $permissao): bool => $user->can('superadmin') || $user->can($permissao);
         $ver_notas = $pode('fiscal.nfe.view');
+        //   /fiscal/nfse   → NfseCockpitController::index → fiscal.nfse.view
+        //     (onda E 2026-12-14: gráfica emite NFS-e de serviço gráfico todo dia, e a lista só
+        //     abria por URL; o item "NFS-e" do NFSe saiu do menu em 2026-05-22 à espera disto)
+        $ver_nfse = $pode('fiscal.nfse.view');
         $ver_dfe = $pode('fiscal.dfe.manage');
         $ver_config = $pode('fiscal.config.edit');
         $ver_tributacao = $pode('nfe.tributacao.manage');
@@ -120,7 +124,7 @@ class DataController extends Controller
             ['business_id' => (int) session('user.business_id')]
         );
 
-        if (! $ver_notas && ! $ver_dfe && ! $ver_config && ! $ver_tributacao && ! $ver_das) {
+        if (! $ver_notas && ! $ver_nfse && ! $ver_dfe && ! $ver_config && ! $ver_tributacao && ! $ver_das) {
             return;
         }
 
@@ -139,7 +143,7 @@ class DataController extends Controller
         //
         // Ordering: Notas 95 · Manifestação 96 · Certificado 97.
         // Mantém afinidade visual antes do Financeiro (order 85).
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $is_fiscal, $ver_notas, $ver_dfe, $ver_config, $ver_tributacao, $ver_das) {
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $is_fiscal, $ver_notas, $ver_nfse, $ver_dfe, $ver_config, $ver_tributacao, $ver_das) {
             if ($ver_notas) {
                 // Entry 1 — Notas Fiscais (cockpit NF-e/NFC-e — sub-página 2)
                 // Active também quando segment(2) é null pra cobrir /fiscal raiz
@@ -151,6 +155,21 @@ class DataController extends Controller
                         'icon'   => 'fa fas fa-receipt',
                         'style'  => 'background-color:' . $background_color,
                         'active' => $is_fiscal && in_array(request()->segment(2), [null, 'nfe'], true),
+                        'group'  => 'fiscal',
+                    ]
+                )->order(95);
+            }
+
+            if ($ver_nfse) {
+                // Entry 1b — Notas de serviço (Fiscal/Nfse.tsx — sub-página 3). Mesma ordem das
+                // Notas Fiscais: as duas notas de saída lado a lado, antes da Manifestação.
+                $menu->url(
+                    url('/fiscal/nfse'),
+                    'Notas de serviço',
+                    [
+                        'icon'   => 'fa fas fa-file-invoice',
+                        'style'  => 'background-color:' . $background_color,
+                        'active' => $is_fiscal && request()->segment(2) === 'nfse',
                         'group'  => 'fiscal',
                     ]
                 )->order(95);

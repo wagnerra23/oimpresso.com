@@ -43,8 +43,10 @@ it('UC-FNFE-08 · cancelar, CC-e e inutilizar chegam ao controller e validam o c
 
     $this->postJson("/fiscal/acoes/nfe/{$id}/cancelar", [])
         ->assertStatus(422)->assertJsonValidationErrors('motivo');
+    // Onda E: `n_seq_evento` deixou de ser exigido — o número da carta vem do servidor (UC-FNFE-84).
     $this->postJson("/fiscal/acoes/nfe/{$id}/cce", [])
-        ->assertStatus(422)->assertJsonValidationErrors(['texto_correcao', 'n_seq_evento']);
+        ->assertStatus(422)->assertJsonValidationErrors(['texto_correcao'])
+        ->assertJsonMissingValidationErrors(['n_seq_evento']);
     $this->postJson('/fiscal/acoes/nfe/inutilizar', [])
         ->assertStatus(422)->assertJsonValidationErrors(['modelo', 'serie', 'numero_de', 'numero_ate', 'justificativa']);
 });

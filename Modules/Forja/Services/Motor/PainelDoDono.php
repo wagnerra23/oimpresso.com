@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Forja\Services\Motor;
+
+use Carbon\CarbonImmutable;
+use Modules\Forja\Entities\Motor\Resumo;
+use Modules\Forja\Entities\Motor\Tarefa;
+
+/**
+ * O que a tela /forja/motor mostra além da lista: o resumo da manhã do dia e as
+ * contagens por objetivo (ADR 0496 itens 3 e 6). Separado do controller para ser
+ * testado sem HTTP. Toda consulta filtra `business_id` explícito além do escopo global.
+ */
+class PainelDoDono
+{
+    /** Rótulos dos objetivos, na ordem da tela. */
+    public const ROTULOS = [
+        'caixa'   => 'Caixa',
+        'vendas'  => 'Vendas',
+        'entrega' => 'Entrega',
+        'margem'  => 'Margem',
+        'fiscal'  => 'Fiscal',
+    ];
+
+    /**
+     * Propostas do grupo tratado por objetivo, sempre os 5, na ordem da tela.
+     * Controle e já decididas não contam (o dono não vê nem decide controle).
+     *
+     * @return list<array{chave: string, rotulo: string, total: int, rs_em_jogo: float}>
+     */
+    public function objetivos(int $businessId): array
+    {
+        $contagens = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::PROPOSTA)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->groupBy('objetivo')
+            ->selectRaw('objetivo, COUNT(*) as total, SUM(rs_em_jogo) as rs')
+            ->get()
+            ->keyBy('objetivo');
+
+        $saida = [];
+        foreach (CicloDoMotor::OBJETIVOS as $chave) {
+            $linha = $contagens->get($chave);
+            $saida[] = [
+                'chave'      => $chave,
+                'rotulo'     => self::ROTULOS[$chave],
+                'total'      => (int) ($linha?->getAttribute('total') ?? 0),
+                'rs_em_jogo' => round((float) ($linha?->getAttribute('rs') ?? 0), 2),
+            ];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Resumo da manhã do dia (data de America/Sao_Paulo, a mesma do comando).
+     * Quando quem abre é o dono, marca como lido; o superadmin olhando não marca.
+     *
+     * @return array{data: string, texto: string, redigido_por: string, notificado_em: string|null, lido_em: string|null, novo: bool}|null
+     */
+    public function resumoDoDia(int $businessId, bool $abertoPeloDono, ?CarbonImmutable $hoje = null): ?array
+    {
+        $data = ($hoje ?? CarbonImmutable::now('America/Sao_Paulo'))->toDateString();
+        $resumo = Resumo::query()->where('business_id', $businessId)->whereDate('data', $data)->first();
+        if ($resumo === null) {
+            return null;
+        }
+
+        $novo = $resumo->lido_em === null;
+        if ($novo && $abertoPeloDono) {
+            Resumo::query()->where('business_id', $businessId)->whereKey($resumo->id)->whereNull('lido_em')->update(['lido_em' => now()]);
+            $resumo->refresh();
+        }
+
+        return [
+            'data'          => $resumo->data->toDateString(),
+            'texto'         => $resumo->texto,
+            'redigido_por'  => $resumo->redigido_por,
+            'notificado_em' => $resumo->notificado_em?->toIso8601String(),
+            'lido_em'       => $resumo->lido_em?->toIso8601String(),
+            'novo'          => $novo,
+        ];
+    }
+}

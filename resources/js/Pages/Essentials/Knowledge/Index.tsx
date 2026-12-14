@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /essentials/knowledge-base
 //   module: Essentials
 //   status: implementada
@@ -6,6 +6,7 @@
 //   tests: Modules/Essentials/Tests/Feature/KnowledgeIndexTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import EssentialsFalhaDeCarga from '../_components/EssentialsFalhaDeCarga';
 import { Deferred, Link, router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -34,6 +35,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { Button } from '@/Components/ui/button';
 import { Inline } from '@/Components/layout';
+import { PageHeader } from '@/Components/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 
@@ -133,21 +135,18 @@ export default function KnowledgeIndex({ books }: Props) {
   return (
     <>
       <div className="mx-auto max-w-7xl p-6 space-y-4">
-        <header className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
-              <BookOpen size={22} /> Base de conhecimento
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Organize manuais, procedimentos e artigos em livros → seções → artigos.
-            </p>
-          </div>
-          <Button asChild>
-            <Link href="/essentials/knowledge-base/create">
-              <Plus size={14} className="mr-1.5" /> Novo livro
-            </Link>
-          </Button>
-        </header>
+        <PageHeader
+          leading={<BookOpen size={18} aria-hidden />}
+          title="Base de conhecimento"
+          subtitle="Organize manuais, procedimentos e artigos em livros → seções → artigos"
+          actions={
+            <Button asChild>
+              <Link href="/essentials/knowledge-base/create">
+                <Plus size={14} aria-hidden /> Novo livro
+              </Link>
+            </Button>
+          }
+        />
 
         {/* ── busca (charter do intake: é a 1ª seção da tela) ── */}
         <Card>
@@ -171,6 +170,7 @@ export default function KnowledgeIndex({ books }: Props) {
           </CardContent>
         </Card>
 
+        <EssentialsFalhaDeCarga titulo="Não foi possível carregar a base de conhecimento." data="books" fallback={<Skeleton className="h-64 w-full" />}>
         <Deferred data="books" fallback={<Skeleton className="h-64 w-full" />}>
         {termo && livrosFiltrados.length === 0 ? (
           <Card>
@@ -208,26 +208,26 @@ export default function KnowledgeIndex({ books }: Props) {
                     <span className="truncate flex items-center gap-1.5">
                       <BookOpen size={16} /> {book.title}
                     </span>
-                    <div className="flex-shrink-0 flex gap-1">
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" asChild>
-                        <Link href={`/essentials/knowledge-base/${book.id}`} title="Ver">
-                          <Eye size={14} />
+                    <Inline gap={0} className="shrink-0">
+                      <Button size="icon-sm" variant="ghost" asChild>
+                        <Link href={`/essentials/knowledge-base/${book.id}`} title="Ver" aria-label={`Ver o livro ${book.title}`}>
+                          <Eye size={14} aria-hidden />
                         </Link>
                       </Button>
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" asChild>
-                        <Link href={`/essentials/knowledge-base/${book.id}/edit`} title="Editar">
-                          <Edit size={14} />
+                      <Button size="icon-sm" variant="ghost" asChild>
+                        <Link href={`/essentials/knowledge-base/${book.id}/edit`} title="Editar" aria-label={`Editar o livro ${book.title}`}>
+                          <Edit size={14} aria-hidden />
                         </Link>
                       </Button>
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleteTarget({ id: book.id, title: book.title })} title="Remover">
-                        <Trash2 size={14} />
+                      <Button size="icon-sm" variant="ghost" className="text-destructive" onClick={() => setDeleteTarget({ id: book.id, title: book.title })} title="Remover" aria-label={`Remover o livro ${book.title}`}>
+                        <Trash2 size={14} aria-hidden />
                       </Button>
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0" asChild>
-                        <Link href={`/essentials/knowledge-base/create?parent=${book.id}`} title="Adicionar seção">
-                          <Plus size={14} />
+                      <Button size="icon-sm" variant="ghost" asChild>
+                        <Link href={`/essentials/knowledge-base/create?parent=${book.id}`} title="Adicionar seção" aria-label={`Adicionar seção em ${book.title}`}>
+                          <Plus size={14} aria-hidden />
                         </Link>
                       </Button>
-                    </div>
+                    </Inline>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm flex-1">
@@ -249,41 +249,51 @@ export default function KnowledgeIndex({ books }: Props) {
                               <button
                                 type="button"
                                 onClick={() => toggleSection(section.id)}
+                                aria-expanded={isOpen}
+                                aria-label={`${isOpen ? 'Recolher' : 'Expandir'} a seção ${section.title} (${section.children.length} artigo${section.children.length === 1 ? '' : 's'})`}
                                 className="flex-1 flex items-center gap-1 text-left hover:text-primary transition"
                               >
-                                {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                <FolderOpen size={14} className="text-muted-foreground" />
+                                {isOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+                                <FolderOpen size={14} aria-hidden className="text-muted-foreground" />
                                 <span className="text-sm truncate">{section.title}</span>
                               </button>
-                              <div className="flex-shrink-0 flex gap-0.5">
-                                <Link href={`/essentials/knowledge-base/${section.id}`} className="text-muted-foreground hover:text-primary p-1" title="Ver">
-                                  <Eye size={11} />
-                                </Link>
-                                <Link href={`/essentials/knowledge-base/${section.id}/edit`} className="text-muted-foreground hover:text-primary p-1" title="Editar">
-                                  <Edit size={11} />
-                                </Link>
-                                <button type="button" onClick={() => setDeleteTarget({ id: section.id, title: section.title })} className="text-muted-foreground hover:text-destructive p-1" title="Remover">
-                                  <Trash2 size={11} />
-                                </button>
-                                <Link href={`/essentials/knowledge-base/create?parent=${section.id}`} className="text-muted-foreground hover:text-primary p-1" title="Adicionar artigo">
-                                  <Plus size={11} />
-                                </Link>
-                              </div>
+                              <Inline gap={0} className="shrink-0">
+                                <Button size="icon-xs" variant="ghost" asChild>
+                                  <Link href={`/essentials/knowledge-base/${section.id}`} title="Ver" aria-label={`Ver a seção ${section.title}`}>
+                                    <Eye aria-hidden />
+                                  </Link>
+                                </Button>
+                                <Button size="icon-xs" variant="ghost" asChild>
+                                  <Link href={`/essentials/knowledge-base/${section.id}/edit`} title="Editar" aria-label={`Editar a seção ${section.title}`}>
+                                    <Edit aria-hidden />
+                                  </Link>
+                                </Button>
+                                <Button size="icon-xs" variant="ghost" className="hover:text-destructive" onClick={() => setDeleteTarget({ id: section.id, title: section.title })} title="Remover" aria-label={`Remover a seção ${section.title}`}>
+                                  <Trash2 aria-hidden />
+                                </Button>
+                                <Button size="icon-xs" variant="ghost" asChild>
+                                  <Link href={`/essentials/knowledge-base/create?parent=${section.id}`} title="Adicionar artigo" aria-label={`Adicionar artigo em ${section.title}`}>
+                                    <Plus aria-hidden />
+                                  </Link>
+                                </Button>
+                              </Inline>
                             </div>
                             {isOpen && section.children.length > 0 && (
                               <ul className="ml-4 mb-2 space-y-0.5">
                                 {section.children.map((article) => (
                                   <li key={article.id} className="flex items-center gap-1 px-2 py-1 hover:bg-accent/30 rounded">
-                                    <FileText size={11} className="text-muted-foreground" />
+                                    <FileText size={11} aria-hidden className="text-muted-foreground" />
                                     <Link href={`/essentials/knowledge-base/${article.id}`} className="text-xs flex-1 hover:text-primary truncate">
                                       {article.title}
                                     </Link>
-                                    <Link href={`/essentials/knowledge-base/${article.id}/edit`} className="text-muted-foreground hover:text-primary p-0.5">
-                                      <Edit size={10} />
-                                    </Link>
-                                    <button type="button" onClick={() => setDeleteTarget({ id: article.id, title: article.title })} className="text-muted-foreground hover:text-destructive p-0.5">
-                                      <Trash2 size={10} />
-                                    </button>
+                                    <Button size="icon-xs" variant="ghost" asChild>
+                                      <Link href={`/essentials/knowledge-base/${article.id}/edit`} title="Editar" aria-label={`Editar o artigo ${article.title}`}>
+                                        <Edit aria-hidden />
+                                      </Link>
+                                    </Button>
+                                    <Button size="icon-xs" variant="ghost" className="hover:text-destructive" onClick={() => setDeleteTarget({ id: article.id, title: article.title })} title="Remover" aria-label={`Remover o artigo ${article.title}`}>
+                                      <Trash2 aria-hidden />
+                                    </Button>
                                   </li>
                                 ))}
                               </ul>
@@ -299,6 +309,7 @@ export default function KnowledgeIndex({ books }: Props) {
           </div>
         )}
         </Deferred>
+        </EssentialsFalhaDeCarga>
       </div>
 
       <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
