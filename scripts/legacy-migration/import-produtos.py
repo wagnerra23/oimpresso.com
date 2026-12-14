@@ -5,11 +5,12 @@ PRODUTO Delphi tem PK alfanumérica (CODIGO VARCHAR(15) — ex: "16L24/100"). N�
 existe FK FK_CODPRODUTO em VENDA_PRODUTO porque é match por string.
 
 Mapping mínimo viable (pra demo + linkage com transaction_sell_lines):
-  - PRODUTO.CODIGO → products.sku + products.legacy_id (lookup key)
+  - PRODUTO.CODIGO → products.sku + products.officeimpresso_codigo (chave usada por
+    import-estoque.py, import-compras.py e conferir-migracao.py)
   - PRODUTO.DESCRICAO → products.name
   - PRODUTO.VALOR → products.unit_price (preço default tabela)
   - PRODUTO.UNIDADE → products.unit_id (via lookup tabela units, fallback id=1)
-  - PRODUTO.ATIVO='S' → products.not_for_selling=0
+  - PRODUTO.ATIVO≠'S' → products.is_inactive=1 (só com --incluir-inativos)
 
 Cria também 1 default `variation` por product (DUMMY variation_id 1 padrão UltimatePOS,
 mas precisa criar real per product pra FK do transaction_sell_lines funcionar).
@@ -49,7 +50,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-IMPORTER_VERSION = "0.1.0"
+IMPORTER_VERSION = "0.2.0"
 LEGACY_SOURCE = "wr-comercial-delphi"
 
 # Cols canônicas Martinho v1404
@@ -135,18 +136,21 @@ def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int], defau
     valor = normalize_decimal(prod.get("VALOR"))
     ativo = (prod.get("ATIVO") or "S").upper() == "S"
 
-    # NOTA: tabela `products` UltimatePOS NÃO tem coluna `legacy_id` ainda.
     # Idempotência via UK (business_id, sku) onde sku = CODIGO Delphi.
     # Valor default + NCM ficam pra preencher via UPDATE de campos diretos
     # (não JSON) — alert_quantity reusado pra valor_default? Não — fica em
-    # observação futura quando migration add_legacy_id rodar.
+    # observação futura.
     return {
         "business_id": business_id,
         "name": descricao,
         "type": "single",  # produto simples (sem variations reais)
         "unit_id": unit_id,
         "sku": codigo[:191],
-        "not_for_selling": 0 if ativo else 1,
+        "officeimpresso_codigo": codigo[:255],
+        # Inativo já sai da venda por is_inactive; not_for_selling=1 junto faria o produto
+        # reativado na tela continuar fora da venda sem ninguém entender por quê.
+        "is_inactive": 0 if ativo else 1,
+        "not_for_selling": 0,
         "enable_stock": 1 if normalize_decimal(prod.get("ESTOQUE")) > 0 else 0,
         "alert_quantity": 0,
         "tax_type": "exclusive",
@@ -163,7 +167,7 @@ def main() -> int:
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     parser.add_argument("--only-ativo", action="store_true", default=True)
     # Itens de venda antigos apontam para produto que hoje está inativo; sem ele o item
-    # se perde. Inativo entra com not_for_selling=1.
+    # se perde. Inativo entra com is_inactive=1.
     parser.add_argument("--incluir-inativos", dest="only_ativo", action="store_false")
     # Só NCM, CEST e origem, em produto que já existe: não toca nome, preço, unidade nem
     # variação (o que alguém já ajustou no oimpresso fica). Produto que não existe é pulado.
@@ -190,7 +194,7 @@ def main() -> int:
     print(f"  business_id alvo : {args.target_business}")
     print(f"  Target MySQL     : {args.target}")
 
-    stats = {"lidos": 0, "inserts": 0, "updates": 0, "skipped": 0, "errors": 0,
+    stats = {"lidos": 0, "inativos": 0, "inserts": 0, "updates": 0, "skipped": 0, "errors": 0,
              "variations_inserts": 0, "variations_existing": 0, "ean_validos": 0, "ean_aplicados": 0, "cest": 0,
              "ncm": 0, "ncm_invalido": []}
 
@@ -263,6 +267,7 @@ def main() -> int:
                     continue
 
                 data, valor = map_produto(prod, args.target_business, unit_lookup, default_unit)
+                stats["inativos"] += data["is_inactive"]
                 # O código de barras do UltimatePOS é o sub_sku da variação (é por ele que o PDV
                 # lê o leitor e que a NF-e preenche o cEAN). Sem EAN válido fica o código Delphi.
                 ean = gtin_valido(prod.get("CODIGOEAN"))
@@ -406,7 +411,7 @@ def main() -> int:
     print(f"\n[Audit JSON] {audit_path}")
 
     print("\n== Relatório ==")
-    print(f"  Lidos              : {stats['lidos']}")
+    print(f"  Lidos              : {stats['lidos']} ({stats['inativos']} inativos)")
     print(f"  Produtos INSERT    : {stats['inserts']}")
     print(f"  Produtos UPDATE    : {stats['updates']}")
     print(f"  Variations INSERT  : {stats['variations_inserts']}")
