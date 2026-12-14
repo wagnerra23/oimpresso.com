@@ -42,6 +42,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.saldo_custo import controla_estoque, ler_saldos  # noqa: E402
 
 try:
     import pymysql
@@ -147,7 +148,7 @@ def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int], defau
         "unit_id": unit_id,
         "sku": codigo[:191],
         "not_for_selling": 0 if ativo else 1,
-        "enable_stock": 1 if normalize_decimal(prod.get("ESTOQUE")) > 0 else 0,
+        "enable_stock": controla_estoque(normalize_decimal(prod.get("ESTOQUE"))),
         "alert_quantity": 0,
         "tax_type": "exclusive",
         "cest": cest_valido(prod.get("CODNF_CEST")),
@@ -232,6 +233,9 @@ def main() -> int:
                 tmp_con.close()
             print(f"[Units lookup] {len(unit_lookup)} entries · default unit_id={default_unit}")
 
+        # ESTOQUE do registro passa a ser o saldo de PRODUTO_ESTOQUE; map_produto lê dele.
+        saldos = ler_saldos(fb_con, cols_existentes) or {}
+
         # Query PRODUTO
         where_clause = "WHERE ATIVO = 'S'" if args.only_ativo and "ATIVO" in cols_existentes else ""
         select_clause = ", ".join(cols_pedidas)
@@ -261,6 +265,7 @@ def main() -> int:
                 if not codigo:
                     stats["skipped"] += 1
                     continue
+                prod["ESTOQUE"] = saldos.get(codigo, 0.0)
 
                 data, valor = map_produto(prod, args.target_business, unit_lookup, default_unit)
                 # O código de barras do UltimatePOS é o sub_sku da variação (é por ele que o PDV
@@ -291,6 +296,9 @@ def main() -> int:
                         if args.so_fiscal:
                             update_fields = {k: v for k, v in update_fields.items()
                                              if k in ("cest", "ncm", "origem_mercadoria")}
+                        # Saldo zero não desliga o controle que alguém ligou no oimpresso.
+                        if not update_fields.get("enable_stock"):
+                            update_fields.pop("enable_stock", None)
                         # CEST vazio no Delphi não apaga o que alguém cadastrou no oimpresso.
                         # Mesma regra para NCM e origem: o Delphi sem valor válido não apaga o cadastro.
                         for campo in ("cest", "ncm", "origem_mercadoria"):
