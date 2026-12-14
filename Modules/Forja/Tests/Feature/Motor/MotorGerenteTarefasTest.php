@@ -360,14 +360,36 @@ it('UC-MOTOR-194 · só o dono pede ao gerente, e só pelos canais que criam; a 
         ->and(Trabalho::query()->count())->toBe(0)
         ->and(Tarefa::query()->count())->toBe(0);
 
-    // Pela Jana (contrato do núcleo): pedido ao gerente é atendido; "cobra o João" segue barrado.
+    // Pela Jana (contrato do núcleo): pedido ao gerente é atendido.
     $jana = app(ConversaDoMotorParaJana::class);
     expect($jana)->toBeInstanceOf(ConversaDoMotor::class);
     $r = $jana->perguntar(1, 7, 'cobra todos os vencidos acima de 30 dias');
     expect($r['atendida'])->toBeTrue()
         ->and($r['resposta'])->toContain('Agora é com você')
-        ->and(Trabalho::query()->where('business_id', 1)->count())->toBe(1)
-        ->and($jana->perguntar(1, 7, 'cobra a Gráfica Alfa')['atendida'])->toBeFalse();
+        ->and(Trabalho::query()->where('business_id', 1)->count())->toBe(1);
+});
+
+it('UC-MOTOR-416 · "cobra a Gráfica Alfa" pela Jana monta um cartão só, à espera do dono e só na empresa dele', function () {
+    $v = trabVencidos();
+    $jana = app(ConversaDoMotorParaJana::class);
+
+    $estranho = $jana->perguntar(1, 99, 'cobra a Gráfica Alfa');
+    expect($estranho['atendida'])->toBeFalse()
+        ->and($estranho['cartoes'])->toBe([])
+        ->and(Tarefa::query()->count())->toBe(0);
+
+    $r = $jana->perguntar(1, 7, 'cobra a Gráfica Alfa');
+    $cartao = Tarefa::query()->sole();
+    expect($r['atendida'])->toBeTrue()
+        ->and($r['cartoes'])->toBe([(int) $cartao->id])
+        ->and((int) $cartao->business_id)->toBe(1)
+        ->and($cartao->status)->toBe(Tarefa::PROPOSTA)
+        ->and($cartao->explicacao['cliente_id'])->toBe($v['alfa']);
+
+    // Pedir de novo aponta para o mesmo cartão; cliente de outra empresa não é achado.
+    expect($jana->perguntar(1, 7, 'cobra a Gráfica Alfa')['cartoes'])->toBe([(int) $cartao->id])
+        ->and($jana->perguntar(1, 7, 'cobra o Cliente da Outra')['cartoes'])->toBe([])
+        ->and(Tarefa::query()->count())->toBe(1);
 });
 
 it('UC-MOTOR-211 · a página Tarefas traz as seções na ordem, "Precisa de você" com contador e só as feitas recentes', function () {

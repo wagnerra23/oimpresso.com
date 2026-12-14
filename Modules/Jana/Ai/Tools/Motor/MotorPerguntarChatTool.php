@@ -12,15 +12,16 @@ use Modules\Jana\Contracts\DeclaraPermissao;
 use Stringable;
 
 /**
- * Tool do chat da Jana: pergunta ao motor de decisão da Forja, SÓ LEITURA (UC-MOTOR-179).
+ * Tool do chat da Jana: pergunta ao motor de decisão da Forja; nunca decide nem envia (UC-MOTOR-179).
  *
  * A Jana vira o cérebro único da conversa com o dono, mas a resposta sobre o motor (cartões para
  * decidir, cobranças, resumo, "o que precisa de mim") continua sendo a do PRÓPRIO motor, montada por
  * regra e com os números conferidos ({@see ConversaDoMotor}). A Jana só repassa o texto e os links
  * dos cartões; aprovar é só no cartão do motor, onde o dono vê a mensagem exata.
  *
- * Pedido de cobrança de um cliente ou de "não cobrar" volta com a frase que manda o dono para a
- * tela do motor. Nunca aprova nem envia. A exceção são os pedidos ao gerente (contrato:
+ * Pedido de cobrança de um cliente ou de recado monta o cartão, que espera o sim do dono (contrato:
+ * `INTENCOES_QUE_MONTAM_CARTAO`); `cartoes` diz quais, e a tela os mostra na conversa. "Não cobrar"
+ * volta com a frase que manda o dono para a tela do motor. Os pedidos ao gerente (contrato:
  * `INTENCOES_DO_GERENTE`): lembrete, rotina, vigia e tarefa do gerente são criados, porque só avisam
  * o próprio dono ou montam cartões que ele aprova no motor.
  * O trabalho longo (contrato: `INTENCOES_DE_TRABALHO_LONGO`, onda C) também é criado: só lê dados
@@ -52,7 +53,10 @@ class MotorPerguntarChatTool implements Tool, DeclaraPermissao
             .'Repasse também pedidos de trabalho longo, que o gerente faz em segundo plano com os dados da '
             .'empresa e devolve no cartão da tarefa ("levanta os clientes que pararam de comprar há 90 dias", '
             .'"compara o que paguei de lona nos últimos 6 meses por fornecedor"). '
-            .'Não aprova, não envia, não cria cobrança de um cliente nem regra. Repasse a resposta sem mudar números.';
+            .'Repasse ainda, com as palavras do dono e só quando ele pedir, a cobrança de um cliente '
+            .'("cobra o João Silva") e o recado a fornecedor, funcionário ou parceiro ("avisa o João da produção '
+            .'que a OS 123 atrasou"): o motor monta o cartão e o dono decide. '
+            .'Não aprova, não envia e não cria regra. Repasse a resposta sem mudar números.';
     }
 
     public function handle(Request $request): Stringable|string
@@ -63,8 +67,25 @@ class MotorPerguntarChatTool implements Tool, DeclaraPermissao
         $r = app(ConversaDoMotor::class)->perguntar($this->businessId, $this->userId, $pergunta);
 
         return json_encode($r + [
-            'lembrete' => 'Aprovar, editar ou recusar é só no cartão do motor, pelo link. A Jana não aprova nem envia nada.',
+            'lembrete' => 'Aprovar, editar ou recusar é só no cartão. A Jana não aprova nem envia nada.',
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Os cartões que o motor montou nesta chamada, lidos do resultado da ferramenta (nunca do texto
+     * da IA), para a tela mostrar cada um na conversa.
+     *
+     * @return list<int>
+     */
+    public static function cartoesDoResultado(string $ferramenta, mixed $resultado): array
+    {
+        if ($ferramenta !== class_basename(self::class) || ! is_string($resultado)) {
+            return [];
+        }
+        $r = json_decode($resultado, true);
+        $ids = is_array($r) && is_array($r['cartoes'] ?? null) ? $r['cartoes'] : [];
+
+        return array_values(array_filter($ids, static fn ($id): bool => is_int($id) && $id > 0));
     }
 
     /**

@@ -207,10 +207,10 @@ export default function TelaUnica(daTela: Props) {
                   conversaId={conversa.id}
                   mensagensIniciais={mensagens}
                   compacto
-                  fimDaConversa={(enviadas) =>
+                  fimDaConversa={(enviadas, pedidos) =>
                     ehDono && chegou(props) ? (
                       <>
-                        <DecisaoNaConversa dono={props} enviadas={enviadas} onVerMetas={() => abrir('metas')} />
+                        <DecisaoNaConversa dono={props} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} />
                         <AvisoDeTermino trabalhos={props.trabalhos ?? []} />
                       </>
                     ) : null
