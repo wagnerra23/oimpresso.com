@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-14"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -14,6 +14,12 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 > O [#9319](https://github.com/wagnerra23/oimpresso.com/pull/9319) passou as cores da pílula de direção (Receber/Pagar) de `style` inline para classes com par `dark:`, e a borda e a sombra para `currentColor`. No modo claro as cores são as mesmas oklch de antes. Zero handler, prop, rota, cálculo ou copy alterado.
 > **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
 
+<!-- REVALIDAÇÃO 2026-12-14 (G-6, devolução onda 5 · PR #12171): a tela mudou na main depois de
+     2026-12-11 (#12278, #12302 lista sem informação inventada e baixa com confirmação; #12316 cartão
+     do motor). Conferido contra a tela de hoje o trecho do agrupamento: o "Agrupar" da seleção e o
+     FinAgruparSheet seguem iguais, nenhuma dessas PRs mexe nele. Esta PR só acrescenta UC-FAGR-02
+     (quem dá baixa em contas a receber também agrupa) e a ressalva no aceite do UC-FAGR-01; os demais
+     UCs ficam como as PRs da main os deixaram. -->
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, decisão do Luiz no PR #12132 · agrupamento): com duas ou mais
      linhas selecionadas, a barra de lote ganha "Agrupar (n)", que abre a confirmação com a conta
      (+ a receber − a pagar = saldo) e o vencimento da parcela nova; grava pela ação `agrupar` do
