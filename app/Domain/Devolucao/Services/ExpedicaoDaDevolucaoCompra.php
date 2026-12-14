@@ -6,6 +6,7 @@ namespace App\Domain\Devolucao\Services;
 
 use App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\PurchaseLine;
 use App\Scopes\ScopeByBusiness;
 use App\Transaction;
 use App\Utils\ProductUtil;
@@ -29,6 +30,12 @@ use Illuminate\Support\Facades\Log;
  * local da compra e sai de lá (TransferenciaDaExpedicao), para o saldo físico e os lotes baterem nos
  * dois locais. Sem saldo no local escolhido, a devolução é recusada ao concluir e antes de emitir.
  *
+ * Saída registrada à mão (`registrarSaida`): a nota foi emitida fora daqui, ou a mercadoria saiu sem
+ * nota. O estoque sai na hora e a ocorrência não emite mais NF-e por aqui.
+ *
+ * O acerto no Financeiro acompanha a mercadoria: compra com NF-e lança a parcela ou o crédito quando
+ * o estoque sai, e desfaz se a nota for cancelada. Nota rejeitada: nada foi lançado.
+ *
  * Sem a chave (`compras.devolucao_expedicao`), tudo como na onda 5: sai ao concluir, do local da compra.
  *
  * Quem chama `sincronizar()`: a emissão pela gaveta e pelo "emitir ao concluir", o cancelamento da
@@ -40,9 +47,18 @@ use Illuminate\Support\Facades\Log;
  */
 final class ExpedicaoDaDevolucaoCompra
 {
+    /** Saída à mão: a NF-e de devolução foi emitida fora deste sistema. */
+    public const SAIDA_NOTA_EXTERNA = 'nota_externa';
+
+    /** Saída à mão sem NF-e de devolução (ex.: recusada na entrega, voltou com a nota do fornecedor). */
+    public const SAIDA_SEM_NOTA = 'sem_nota';
+
+    public const SAIU_A_MAO = 'A saída desta devolução foi registrada à mão: a NF-e de devolução não é emitida por aqui.';
+
     public function __construct(
         private readonly ProductUtil $productUtil,
         private readonly TransferenciaDaExpedicao $transferencia,
+        private readonly FinanceiroDaDevolucaoCompra $financeiro,
     ) {
     }
 
@@ -123,6 +139,7 @@ final class ExpedicaoDaDevolucaoCompra
             foreach ($this->porOutroLocal($itens, $localDaCompra) as $local => $doLocal) {
                 $this->transferencia->conferirSaldo($businessId, $local, $doLocal, (int) $ocorrencia->id, false);
                 $movimento = $this->transferencia->transferir($businessId, $local, $localDaCompra, $doLocal, $usuario, "Devolução {$ocorrencia->numero}: saída para o fornecedor");
+                $this->transferencia->passarVendas($businessId, $movimento, $doLocal);
                 $this->marcarMovimento($businessId, array_column($doLocal, 'item_id'), $movimento);
             }
         }
@@ -140,6 +157,8 @@ final class ExpedicaoDaDevolucaoCompra
 
         if ($sinal > 0) {
             foreach (array_unique(array_filter(array_column($itens, 'movimento'))) as $movimento) {
+                $daTransferencia = array_values(array_filter($itens, fn (array $i) => $i['movimento'] === $movimento));
+                $this->transferencia->devolverVendas($businessId, $movimento, $daTransferencia);
                 $this->transferencia->desfazer($businessId, $movimento, $usuario, "Devolução {$ocorrencia->numero}: a saída foi desfeita");
             }
             $this->marcarMovimento($businessId, array_column($itens, 'item_id'), null);
@@ -157,6 +176,110 @@ final class ExpedicaoDaDevolucaoCompra
         }
     }
 
+    /**
+     * A linha pode voltar ao fornecedor mesmo já vendida? Só quando a peça está em outro local (o
+     * cliente devolveu e ela foi para a garantia): lá o saldo é conferido, e os lotes são acertados na
+     * transferência (TransferenciaDaExpedicao::passarVendas).
+     */
+    public function aceitaVendido(int $businessId, Transaction $compra, PurchaseLine $linha, ?int $local): bool
+    {
+        return self::ligadaPara($businessId)
+            && $local !== null
+            && $local !== (int) $compra->location_id
+            && $this->transferencia->controlaEstoque($businessId, (int) $linha->product_id);
+    }
+
+    /**
+     * Registra à mão a saída de uma devolução "a expedir": `nota_externa` (a NF-e de devolução foi
+     * emitida fora daqui: pede a chave) ou `sem_nota` (pede o motivo). O estoque sai agora e o acerto
+     * é lançado; para voltar atrás, cancela-se a devolução.
+     *
+     * @param  array{tipo?:string|null, chave?:string|null, motivo?:string|null}  $saida
+     */
+    public function registrarSaida(int $businessId, int $ocorrenciaId, array $saida, int $userId): DevolucaoOcorrencia
+    {
+        $tipo = (string) ($saida['tipo'] ?? '');
+        $motivo = mb_substr(trim((string) ($saida['motivo'] ?? '')), 0, 255);
+        $chave = null;
+        if ($tipo === self::SAIDA_NOTA_EXTERNA) {
+            $chave = $this->chaveDaNota((string) ($saida['chave'] ?? ''));
+        } elseif ($tipo !== self::SAIDA_SEM_NOTA) {
+            throw new DevolucaoCompraRecusada('Diga como a mercadoria saiu: com a nota emitida em outro lugar ou sem nota.');
+        } elseif (mb_strlen($motivo) < 5) {
+            throw new DevolucaoCompraRecusada('Diga por que a mercadoria saiu sem a NF-e de devolução.');
+        }
+
+        return DB::transaction(function () use ($businessId, $ocorrenciaId, $tipo, $chave, $motivo, $userId) {
+            // A mesma trava do concluir: duas devoluções não registram a mesma chave ao mesmo tempo.
+            DB::table('business')->where('id', $businessId)->lockForUpdate()->first();
+            $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+                ->where('business_id', $businessId)
+                ->where('area', DevolucaoOcorrencia::AREA_COMPRA)
+                ->lockForUpdate()
+                ->findOrFail($ocorrenciaId);
+            if (! $o->contaNoAcumulado() || $o->expedicao !== DevolucaoOcorrencia::EXPEDICAO_NOTA || $o->expedida_em !== null) {
+                throw new DevolucaoCompraRecusada("A {$o->numero} não está a expedir.");
+            }
+            $nota = $this->notaValendo($businessId, $ocorrenciaId);
+            if ($nota !== null) {
+                throw new DevolucaoCompraRecusada("A {$o->numero} já tem a NF-e de devolução nº {$nota->numero} ({$nota->status}): o estoque sai com ela.");
+            }
+            $compra = Transaction::where('business_id', $businessId)->where('type', 'purchase')->findOrFail($o->origem_transaction_id);
+            if ($chave !== null) {
+                $this->conferirChave($businessId, $compra, $o, $chave);
+            }
+
+            $this->moverEstoque($businessId, $o, $compra, -1);
+            $o->fill([
+                'estado' => DevolucaoOcorrencia::ESTADO_EXPEDIDA,
+                'expedicao' => DevolucaoOcorrencia::EXPEDICAO_MANUAL,
+                'expedida_em' => now(),
+                'saida_manual' => ['tipo' => $tipo, 'chave' => $chave, 'motivo' => $motivo === '' ? null : $motivo, 'por' => $userId, 'em' => now()->toIso8601String()],
+            ])->save();
+            $this->financeiro->aplicarNaSaida($businessId, $o, $userId);
+            Log::info('DevolucaoCompra.saida_manual', ['business_id' => $businessId, 'ocorrencia_id' => $ocorrenciaId, 'tipo' => $tipo]);
+
+            return $o;
+        });
+    }
+
+    /** Chave de acesso de uma NF-e (modelo 55) com o dígito verificador certo. */
+    private function chaveDaNota(string $texto): string
+    {
+        $chave = preg_replace('/\D/', '', $texto) ?? '';
+        $ok = strlen($chave) === 44 && substr($chave, 20, 2) === '55';
+        if ($ok) {
+            $soma = 0;
+            for ($i = 0; $i < 43; $i++) {
+                $soma += (int) $chave[42 - $i] * (2 + $i % 8);
+            }
+            $resto = $soma % 11;
+            $ok = (int) $chave[43] === ($resto < 2 ? 0 : 11 - $resto);
+        }
+        if (! $ok) {
+            throw new DevolucaoCompraRecusada('A chave de acesso da NF-e de devolução não confere: são 44 números, de uma nota modelo 55.');
+        }
+
+        return $chave;
+    }
+
+    /** A chave não é a da nota de entrada nem a de outra devolução que vale. */
+    private function conferirChave(int $businessId, Transaction $compra, DevolucaoOcorrencia $o, string $chave): void
+    {
+        if (preg_replace('/\D/', '', (string) $compra->getAttribute('chave_entrada')) === $chave) {
+            throw new DevolucaoCompraRecusada('Esta é a chave da nota de entrada. Informe a da NF-e de devolução.');
+        }
+        $outra = DB::table('devolucao_ocorrencias')
+            ->where('business_id', $businessId)
+            ->where('id', '<>', $o->id)
+            ->whereNull('cancelada_em')
+            ->where('saida_manual->chave', $chave)
+            ->value('numero');
+        if ($outra !== null) {
+            throw new DevolucaoCompraRecusada("Esta NF-e já foi registrada na {$outra}.");
+        }
+    }
+
     /** A conferência de antes da emissão, pela ocorrência. Sem expedição pela nota, nada a conferir. */
     public function conferirAntesDaNota(int $businessId, int $ocorrenciaId): void
     {
@@ -164,6 +287,9 @@ final class ExpedicaoDaDevolucaoCompra
             ->where('business_id', $businessId)
             ->where('area', DevolucaoOcorrencia::AREA_COMPRA)
             ->find($ocorrenciaId);
+        if ($o !== null && $o->expedicao === DevolucaoOcorrencia::EXPEDICAO_MANUAL) {
+            throw new DevolucaoCompraRecusada(self::SAIU_A_MAO);
+        }
         if ($o === null || $o->expedicao !== DevolucaoOcorrencia::EXPEDICAO_NOTA || $o->expedida_em !== null || ! $o->contaNoAcumulado()) {
             return;
         }
@@ -176,7 +302,7 @@ final class ExpedicaoDaDevolucaoCompra
     /**
      * Itens da ocorrência com quantidade, na unidade base.
      *
-     * @return list<array{item_id:int, product_id:int, variation_id:int, quantidade:float, local:int, movimento:int, controla:bool}>
+     * @return list<array{item_id:int, product_id:int, variation_id:int, purchase_line_id:int, quantidade:float, custo:float, custo_com_imposto:float, local:int, movimento:int, controla:bool}>
      */
     private function itensASair(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $compra): array
     {
@@ -187,7 +313,7 @@ final class ExpedicaoDaDevolucaoCompra
             ->where('i.ocorrencia_id', $ocorrencia->id)
             ->where('pl.transaction_id', $compra->id)
             ->orderBy('i.id')
-            ->get(['i.id', 'i.quantidade', 'i.destino_location_id', 'i.movimento_transaction_id', 'pl.product_id', 'pl.variation_id']);
+            ->get(['i.id', 'i.quantidade', 'i.destino_location_id', 'i.movimento_transaction_id', 'i.purchase_line_id', 'pl.product_id', 'pl.variation_id', 'pl.purchase_price', 'pl.purchase_price_inc_tax']);
         foreach ($linhas as $l) {
             $quantidade = round((float) $l->quantidade, 4);
             if ($quantidade <= 0) {
@@ -197,7 +323,10 @@ final class ExpedicaoDaDevolucaoCompra
                 'item_id' => (int) $l->id,
                 'product_id' => (int) $l->product_id,
                 'variation_id' => (int) $l->variation_id,
+                'purchase_line_id' => (int) $l->purchase_line_id,
                 'quantidade' => $quantidade,
+                'custo' => (float) $l->purchase_price,
+                'custo_com_imposto' => (float) $l->purchase_price_inc_tax,
                 'local' => (int) ($l->destino_location_id ?? $compra->location_id),
                 'movimento' => (int) ($l->movimento_transaction_id ?? 0),
                 'controla' => $this->transferencia->controlaEstoque($businessId, (int) $l->product_id),
@@ -210,8 +339,8 @@ final class ExpedicaoDaDevolucaoCompra
     /**
      * Os itens com controle de estoque que saem de um local que não é o da compra, por local.
      *
-     * @param  list<array{item_id:int, product_id:int, variation_id:int, quantidade:float, local:int, movimento:int, controla:bool}>  $itens
-     * @return array<int, list<array{item_id:int, product_id:int, variation_id:int, quantidade:float, local:int, movimento:int, controla:bool}>>
+     * @param  list<array{item_id:int, product_id:int, variation_id:int, purchase_line_id:int, quantidade:float, custo:float, custo_com_imposto:float, local:int, movimento:int, controla:bool}>  $itens
+     * @return array<int, list<array{item_id:int, product_id:int, variation_id:int, purchase_line_id:int, quantidade:float, custo:float, custo_com_imposto:float, local:int, movimento:int, controla:bool}>>
      */
     private function porOutroLocal(array $itens, int $localDaCompra): array
     {
@@ -272,13 +401,21 @@ final class ExpedicaoDaDevolucaoCompra
             if ($autorizada && $o->expedida_em === null) {
                 $this->moverEstoque($businessId, $o, $compra, -1);
                 $o->fill(['estado' => DevolucaoOcorrencia::ESTADO_EXPEDIDA, 'expedida_em' => now()])->save();
+                $this->acertoDaSaida($businessId, $o);
                 Log::info('DevolucaoCompra.expedida', ['business_id' => $businessId, 'ocorrencia_id' => $ocorrenciaId]);
 
                 return 'saiu';
             }
-            if (! $autorizada && $o->expedida_em !== null) {
+            if ($autorizada) {
+                // Já saiu: só o acerto que não pôde ser lançado na hora tenta de novo.
+                $this->acertoDaSaida($businessId, $o);
+
+                return null;
+            }
+            if ($o->expedida_em !== null) {
                 $this->moverEstoque($businessId, $o, $compra, 1);
                 $o->fill(['estado' => DevolucaoOcorrencia::ESTADO_CONCLUIDA, 'expedida_em' => null])->save();
+                $this->acertoDaVolta($businessId, $o);
                 Log::info('DevolucaoCompra.expedicao_desfeita', ['business_id' => $businessId, 'ocorrencia_id' => $ocorrenciaId]);
 
                 return 'voltou';
@@ -288,21 +425,48 @@ final class ExpedicaoDaDevolucaoCompra
         });
     }
 
+    /** Lança o acerto. A nota já vale: se o Financeiro recusar, o estoque sai assim mesmo e a gaveta avisa. */
+    private function acertoDaSaida(int $businessId, DevolucaoOcorrencia $o): void
+    {
+        try {
+            DB::transaction(fn () => $this->financeiro->aplicarNaSaida($businessId, $o, (int) ($o->created_by ?? 0)));
+        } catch (DevolucaoCompraRecusada $e) {
+            $o->refresh();
+            Log::warning('DevolucaoCompra.acerto_nao_lancado', ['business_id' => $businessId, 'ocorrencia_id' => (int) $o->id, 'motivo' => $e->getMessage()]);
+        }
+    }
+
+    /** A nota não vale mais: desfaz o acerto, ou o mantém (com aviso) se ele já andou no Financeiro. */
+    private function acertoDaVolta(int $businessId, DevolucaoOcorrencia $o): void
+    {
+        try {
+            DB::transaction(fn () => $this->financeiro->suspender($businessId, $o));
+        } catch (DevolucaoCompraRecusada $e) {
+            $o->refresh();
+            Log::warning('DevolucaoCompra.acerto_mantido', ['business_id' => $businessId, 'ocorrencia_id' => (int) $o->id, 'motivo' => $e->getMessage()]);
+        }
+    }
+
     /** A NF-e de devolução da ocorrência está autorizada (e não cancelada)? */
     public function notaAutorizada(int $businessId, int $ocorrenciaId): bool
     {
-        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoCompraService::class)) {
-            return false;
-        }
-        $nota = app(\Modules\NfeBrasil\Services\DevolucaoCompraService::class)->nfeDaOcorrencia($businessId, $ocorrenciaId);
+        return $this->notaValendo($businessId, $ocorrenciaId)?->status === 'autorizada';
+    }
 
-        return $nota !== null && $nota->status === 'autorizada';
+    /** A NF-e de devolução que vale ou está a caminho (nem rejeitada nem cancelada). */
+    private function notaValendo(int $businessId, int $ocorrenciaId): ?\Modules\NfeBrasil\Models\NfeEmissao
+    {
+        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoCompraService::class)) {
+            return null;
+        }
+
+        return app(\Modules\NfeBrasil\Services\DevolucaoCompraService::class)->nfeDaOcorrencia($businessId, $ocorrenciaId);
     }
 
     /**
      * Para a gaveta: como a mercadoria sai e se já saiu, e de quais locais.
      *
-     * @return array{modo:string, saiu:bool, expedida_em:?string, texto:string, locais:list<string>}|null
+     * @return array{modo:string, saiu:bool, expedida_em:?string, texto:string, locais:list<string>, pode_registrar_saida:bool}|null
      */
     public function resumo(int $businessId, DevolucaoOcorrencia $o, int $localDaCompra): ?array
     {
@@ -326,6 +490,7 @@ final class ExpedicaoDaDevolucaoCompra
             $o->estado === DevolucaoOcorrencia::ESTADO_CANCELADA => 'Devolução cancelada: a mercadoria que tinha saído voltou ao estoque.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu && $this->notaAutorizada($businessId, (int) $o->id) => 'A NF-e de devolução foi autorizada, mas o estoque não saiu: falta saldo no local de saída. Acerte o estoque desse local e abra esta devolução de novo.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu => 'A expedir: o estoque sai quando a NF-e de devolução for autorizada.',
+            $modo === DevolucaoOcorrencia::EXPEDICAO_MANUAL => $this->textoDaSaidaManual((array) $o->saida_manual),
             $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA => 'Expedida com a NF-e de devolução: o estoque saiu na autorização.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_CONCLUSAO => 'Compra sem nota: o estoque saiu ao concluir.',
             default => 'O estoque saiu ao concluir, do local da compra.',
@@ -337,6 +502,22 @@ final class ExpedicaoDaDevolucaoCompra
             'expedida_em' => $o->expedida_em?->format('d/m/Y H:i'),
             'texto' => $texto,
             'locais' => $locais,
+            // A expedir e sem nota valendo: a saída pode ser registrada à mão.
+            'pode_registrar_saida' => $o->contaNoAcumulado() && $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu
+                && $this->notaValendo($businessId, (int) $o->id) === null,
         ];
+    }
+
+    /** @param  array<string, mixed>  $saida */
+    private function textoDaSaidaManual(array $saida): string
+    {
+        $motivo = trim((string) ($saida['motivo'] ?? ''));
+        if (($saida['tipo'] ?? null) === self::SAIDA_NOTA_EXTERNA) {
+            $chave = (string) ($saida['chave'] ?? '');
+
+            return 'Saída registrada à mão com a NF-e de devolução nº '.(int) substr($chave, 25, 9).", emitida fora deste sistema (chave {$chave}).".($motivo === '' ? '' : " {$motivo}");
+        }
+
+        return 'Saída registrada à mão, sem NF-e de devolução: '.$motivo;
     }
 }

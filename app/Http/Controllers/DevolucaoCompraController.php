@@ -132,7 +132,7 @@ class DevolucaoCompraController extends Controller
         $v = $this->validarItens($request);
 
         try {
-            $totais = $this->ocorrencias->simular($businessId, (int) $origem->id, $v['itens']);
+            $totais = $this->ocorrencias->simular($businessId, (int) $origem->id, $v['itens'], $this->locaisDoPedido($businessId, $v));
         } catch (DevolucaoCompraRecusada $e) {
             return response()->json(['mensagem' => $e->getMessage()], 422);
         }
@@ -330,14 +330,45 @@ class DevolucaoCompraController extends Controller
         return response()->json(['mensagem' => $resultado['mensagem'], 'nfe' => $resultado], $resultado['ok'] ? 200 : 422);
     }
 
+    /** Onda 7 · registra à mão a saída de uma devolução a expedir (nota emitida fora daqui, ou sem nota). */
+    public function registrarSaida(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigir('purchase.update');
+        $businessId = $this->empresa($request);
+        if (! ExpedicaoDaDevolucaoCompra::ligadaPara($businessId)) {
+            abort(404);
+        }
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        $v = $request->validate([
+            'tipo' => ['required', 'string', 'in:nota_externa,sem_nota'],
+            'chave' => ['nullable', 'string', 'max:60'],
+            'motivo' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $o = $this->nfe->registrarSaida($businessId, $ocorrencia, $v, (int) auth()->id());
+        } catch (DevolucaoCompraRecusada $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['mensagem' => "Saída da {$o->numero} registrada: a mercadoria saiu do estoque.", 'ocorrencia' => $this->resumo($o)]);
+    }
+
     /** Cancela na SEFAZ a NF-e de devolução autorizada (a ocorrência segue valendo e pode emitir outra). */
     public function cancelarNfe(Request $request, int $ocorrencia): JsonResponse
     {
         $this->exigir('purchase.update');
         $businessId = $this->empresa($request);
         $this->nfe->exigir($businessId);
-        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        $atual = $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
         $v = $request->validate(['justificativa' => ['required', 'string', 'min:15', 'max:255']]);
+        // Onda 7: cancelar a nota desfaz o acerto. Se ele já andou no Financeiro, recusa antes da SEFAZ.
+        $bloqueio = $atual->expedicao === DevolucaoOcorrencia::EXPEDICAO_NOTA
+            ? app(FinanceiroDaDevolucaoCompra::class)->bloqueioParaDesfazer($businessId, $atual)
+            : null;
+        if ($bloqueio !== null) {
+            return response()->json(['mensagem' => 'A NF-e não foi cancelada. '.$bloqueio], 422);
+        }
 
         try {
             $evento = app(\Modules\NfeBrasil\Services\DevolucaoCompraService::class)->cancelarNfe($businessId, $ocorrencia, (string) $v['justificativa']);
@@ -421,13 +452,7 @@ class DevolucaoCompraController extends Controller
         }
         // Onda 7: locais de saída (só os permitidos ao usuário) e o acerto no Financeiro.
         if (ExpedicaoDaDevolucaoCompra::ligadaPara($businessId)) {
-            $locais = (array) ($v['locais'] ?? []);
-            foreach ($locais as $local) {
-                if ((int) $local > 0) {
-                    $this->exigirLocal($businessId, (int) $local);
-                }
-            }
-            $opcoes['locais'] = $locais;
+            $opcoes['locais'] = $this->locaisDoPedido($businessId, $v);
             if ($concluir && isset($v['financeiro'])) {
                 $opcoes['financeiro'] = $v['financeiro'];
             }
@@ -478,6 +503,27 @@ class DevolucaoCompraController extends Controller
         return $v;
     }
 
+    /**
+     * Onda 7 · locais de saída pedidos, só os permitidos ao usuário. Chave desligada: nenhum.
+     *
+     * @param  array<string, mixed>  $v
+     * @return array<int|string, mixed>
+     */
+    private function locaisDoPedido(int $businessId, array $v): array
+    {
+        if (! ExpedicaoDaDevolucaoCompra::ligadaPara($businessId)) {
+            return [];
+        }
+        $locais = (array) ($v['locais'] ?? []);
+        foreach ($locais as $local) {
+            if ((int) $local > 0) {
+                $this->exigirLocal($businessId, (int) $local);
+            }
+        }
+
+        return $locais;
+    }
+
     /** @return array{id:int, numero:string, estado:string, total:float} */
     private function resumo(DevolucaoOcorrencia $o): array
     {
@@ -526,7 +572,7 @@ class DevolucaoCompraController extends Controller
                 $unidade = (string) ($sub->short_name ?? $unidade);
                 $permiteDecimal = (int) ($sub->allow_decimal ?? 1) !== 0;
             }
-            $s = $saldos[(int) $linha->id] ?? ['comprado' => 0.0, 'vendido' => 0.0, 'ajustado' => 0.0, 'usado' => 0.0, 'devolvido' => 0.0, 'saldo' => 0.0];
+            $s = $saldos[(int) $linha->id] ?? ['comprado' => 0.0, 'vendido' => 0.0, 'ajustado' => 0.0, 'usado' => 0.0, 'devolvido' => 0.0, 'saldo' => 0.0, 'saldo_outro_local' => 0.0];
             $preco = (float) $linha->purchase_price_inc_tax * $multiplicador;
 
             $linhas[] = [
@@ -540,6 +586,7 @@ class DevolucaoCompraController extends Controller
                 'vendido_ajustado' => round(($s['vendido'] + $s['ajustado'] + $s['usado']) / $multiplicador, 4),
                 'devolvido' => round($s['devolvido'] / $multiplicador, 4),
                 'saldo' => round($s['saldo'] / $multiplicador, 4),
+                'saldo_outro_local' => round($s['saldo_outro_local'] / $multiplicador, 4),
                 'preco' => round($preco, 4),
                 'preco_texto' => $util->num_f($preco, true),
                 'ja_voltou' => array_map(fn ($x) => ['numero' => $x['numero'], 'quantidade' => round($x['quantidade'] / $multiplicador, 4)], $porLinha[(int) $linha->id] ?? []),
@@ -557,7 +604,7 @@ class DevolucaoCompraController extends Controller
             'local' => $local,
             'imposto' => $imposto === null ? null : ['nome' => (string) $imposto->name, 'aliquota' => (float) $imposto->amount],
             'linhas' => $linhas,
-            'tem_saldo' => collect($linhas)->contains(fn ($l) => $l['saldo'] > 0.00001),
+            'tem_saldo' => collect($linhas)->contains(fn ($l) => $l['saldo_outro_local'] > 0.00001),
         ];
     }
 
@@ -624,8 +671,8 @@ class DevolucaoCompraController extends Controller
         return [
             'modo' => $modo,
             'texto' => $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA
-                ? 'Compra com NF-e: concluir separa a mercadoria, e o estoque sai quando a NF-e de devolução for autorizada.'
-                : 'Compra sem nota: o estoque sai ao concluir, do local escolhido em cada item.',
+                ? 'Compra com NF-e: concluir separa a mercadoria; o estoque sai e o acerto entra no Financeiro quando a NF-e de devolução for autorizada.'
+                : 'Compra sem nota: ao concluir, o estoque sai do local escolhido em cada item e o acerto entra no Financeiro.',
             'local_padrao' => (int) $compra->location_id,
             'locais' => $locais,
             'financeiro' => $financeiro,

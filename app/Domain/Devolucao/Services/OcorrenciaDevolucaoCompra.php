@@ -141,9 +141,9 @@ final class OcorrenciaDevolucaoCompra
             }
             $linhas = $this->linhasDaCompra($businessId, $compraId, true);
             $this->garantirLegado($businessId, $compra, $linhas);
-            $montagem = $this->montar($businessId, $compra, $linhas, $itens, true);
             $modo = $this->expedicao->modo($businessId, $compra);
             $locais = $modo === null ? [] : $this->locais($businessId, $opcoes);
+            $montagem = $this->montar($businessId, $compra, $linhas, $itens, true, $locais);
 
             $dados = [
                 'estado' => $modo === DevolucaoOcorrencia::EXPEDICAO_CONCLUSAO ? DevolucaoOcorrencia::ESTADO_EXPEDIDA : DevolucaoOcorrencia::ESTADO_CONCLUIDA,
@@ -185,7 +185,10 @@ final class OcorrenciaDevolucaoCompra
                 if ($modo !== null) {
                     $financeiro = $opcoes['financeiro'] ?? null;
                     $this->financeiro->guardarEscolha($businessId, $ocorrencia, $compra, is_array($financeiro) ? $financeiro : null);
-                    $this->financeiro->aplicar($businessId, $ocorrencia, $acumulador, (int) ($opcoes['created_by'] ?? 0));
+                    // Com a NF-e, o acerto espera a mercadoria sair: a nota rejeitada não deixa parcela nem crédito.
+                    if ($modo !== DevolucaoOcorrencia::EXPEDICAO_NOTA) {
+                        $this->financeiro->aplicar($businessId, $ocorrencia, $acumulador, (int) ($opcoes['created_by'] ?? 0));
+                    }
                 }
             }
 
@@ -302,24 +305,25 @@ final class OcorrenciaDevolucaoCompra
      * Prévia dos totais, pela mesma conta do concluir. Não grava nada e não trava linha.
      *
      * @param  list<array{purchase_line_id:int|string, quantidade?:float|int|string|null}>  $itens
+     * @param  array<int|string, mixed>  $locais  purchase_line_id → local de saída (onda 7)
      * @return array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}
      */
-    public function simular(int $businessId, int $compraId, array $itens): array
+    public function simular(int $businessId, int $compraId, array $itens, array $locais = []): array
     {
         $compra = $this->compra($businessId, $compraId);
         $linhas = $this->linhasDaCompra($businessId, $compraId, false);
 
-        return $this->montar($businessId, $compra, $linhas, $itens, true)['totais'];
+        return $this->montar($businessId, $compra, $linhas, $itens, true, $this->locais($businessId, ['locais' => $locais]))['totais'];
     }
 
     /**
      * Saldo por linha, para a tela (C1). Tudo na unidade BASE; a tela converte para a da linha.
      *
-     * @return array<int, array{comprado:float, vendido:float, ajustado:float, usado:float, devolvido:float, saldo:float}>
+     * @return array<int, array{comprado:float, vendido:float, ajustado:float, usado:float, devolvido:float, saldo:float, saldo_outro_local:float}>
      */
     public function saldoPorLinha(int $businessId, int $compraId): array
     {
-        $this->compra($businessId, $compraId);
+        $compra = $this->compra($businessId, $compraId);
         $saida = [];
         foreach ($this->linhasDaCompra($businessId, $compraId, false) as $linha) {
             $saida[(int) $linha->id] = [
@@ -329,6 +333,8 @@ final class OcorrenciaDevolucaoCompra
                 'usado' => round((float) $linha->mfg_quantity_used, 4),
                 'devolvido' => round((float) $linha->quantity_returned, 4),
                 'saldo' => round(max($this->saldo($linha), 0.0), 4),
+                // O vendido também pode voltar se a peça estiver em outro local (0 = qualquer outro).
+                'saldo_outro_local' => round(max($this->limite($businessId, $compra, $linha, 0), 0.0), 4),
             ];
         }
 
@@ -413,9 +419,10 @@ final class OcorrenciaDevolucaoCompra
      *
      * @param  Collection<int, PurchaseLine>  $linhas
      * @param  list<array{purchase_line_id:int|string, quantidade?:float|int|string|null}>  $itens
+     * @param  array<int, int>  $locais  purchase_line_id → local de saída, já conferidos
      * @return array{itens: list<array{linha:PurchaseLine, base:float, total:float}>, totais: array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}}
      */
-    private function montar(int $businessId, Transaction $compra, Collection $linhas, array $itens, bool $conferirSaldo): array
+    private function montar(int $businessId, Transaction $compra, Collection $linhas, array $itens, bool $conferirSaldo, array $locais = []): array
     {
         $pedidoPorLinha = [];
         foreach ($itens as $item) {
@@ -446,12 +453,22 @@ final class OcorrenciaDevolucaoCompra
             /** @var PurchaseLine $linha */
             $linha = $linhas->get($linhaId);
             if ($conferirSaldo) {
-                $saldo = $this->saldo($linha);
+                $local = $locais[$linhaId] ?? null;
+                $saldo = $this->limite($businessId, $compra, $linha, $local);
                 if ($base > $saldo + self::EPS_QTD) {
                     $multiplicador = $this->multiplicador($linha);
+                    if ($this->expedicao->aceitaVendido($businessId, $compra, $linha, $local)) {
+                        throw new DevolucaoCompraRecusada(
+                            'A quantidade devolvida ('.$this->legivel($base / $multiplicador).') passa do que este item da compra ainda pode devolver ('
+                            .$this->legivel(max($saldo, 0) / $multiplicador).'): comprado − ajustado − usado na produção − já devolvido.'
+                        );
+                    }
+                    $dica = (float) $linha->quantity_sold > 0 && $this->expedicao->aceitaVendido($businessId, $compra, $linha, 0)
+                        ? ' Se a peça vendida voltou e está em outro local (ex.: garantia), escolha esse local em "Sai de".'
+                        : '';
                     throw new DevolucaoCompraRecusada(
                         'A quantidade devolvida ('.$this->legivel($base / $multiplicador).') passa do saldo deste item na compra ('
-                        .$this->legivel(max($saldo, 0) / $multiplicador).'): comprado − vendido − ajustado − usado na produção − já devolvido.'
+                        .$this->legivel(max($saldo, 0) / $multiplicador).'): comprado − vendido − ajustado − usado na produção − já devolvido.'.$dica
                     );
                 }
             }
@@ -711,6 +728,29 @@ final class OcorrenciaDevolucaoCompra
             - (float) $linha->quantity_adjusted
             - (float) $linha->mfg_quantity_used
             - (float) $linha->quantity_returned;
+    }
+
+    /**
+     * Quanto a linha pode devolver saindo de `$local`. Saindo do local da compra, o saldo (C1). Saindo
+     * de outro, o já vendido também conta: a peça voltou do cliente e está lá (onda 7).
+     */
+    private function limite(int $businessId, Transaction $compra, PurchaseLine $linha, ?int $local): float
+    {
+        return $this->saldo($linha)
+            + ($this->expedicao->aceitaVendido($businessId, $compra, $linha, $local) ? (float) $linha->quantity_sold : 0.0);
+    }
+
+    /**
+     * Subconsulta das listas de compra: quantas linhas ainda têm o que devolver (a regra de `limite`).
+     * Para `addSelect` numa query sobre `transactions`.
+     */
+    public static function sqlLinhasComSaldo(int $businessId): string
+    {
+        $vendido = ExpedicaoDaDevolucaoCompra::ligadaPara($businessId) ? '' : ' - purchase_lines.quantity_sold';
+
+        return '(SELECT COUNT(*) FROM purchase_lines WHERE purchase_lines.transaction_id = transactions.id'
+            .' AND (purchase_lines.quantity'.$vendido.' - purchase_lines.quantity_adjusted - purchase_lines.mfg_quantity_used'
+            .' - purchase_lines.quantity_returned) > 0.00001) as linhas_com_saldo';
     }
 
     /** Trava a linha da empresa: serializa as devoluções dela e o próximo número DC-xxxx. */

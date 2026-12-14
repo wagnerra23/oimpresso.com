@@ -234,6 +234,55 @@ final class FinanceiroDaDevolucaoCompra
     }
 
     /**
+     * A mercadoria saiu (NF-e autorizada ou saída registrada à mão): lança o acerto guardado ao
+     * concluir. Sem escolha, ou já lançado, não faz nada.
+     */
+    public function aplicarNaSaida(int $businessId, DevolucaoOcorrencia $ocorrencia, int $userId): void
+    {
+        if ($ocorrencia->financeiro_opcao === null || $ocorrencia->financeiro_aplicado_em !== null) {
+            return;
+        }
+        $acumulador = Transaction::where('business_id', $businessId)->where('type', 'purchase_return')
+            ->where('return_parent_id', $ocorrencia->origem_transaction_id)->orderBy('id')->first();
+        if ($acumulador === null) {
+            throw new DevolucaoCompraRecusada("A {$ocorrencia->numero} está sem a devolução da compra. Fale com o suporte.");
+        }
+        $this->aplicar($businessId, $ocorrencia, $acumulador, $userId);
+    }
+
+    /** A NF-e foi cancelada e a devolução voltou a "a expedir": desfaz o acerto, que volta a esperar a saída. */
+    public function suspender(int $businessId, DevolucaoOcorrencia $ocorrencia): void
+    {
+        if ($ocorrencia->financeiro_aplicado_em === null) {
+            return;
+        }
+        $this->desfazer($businessId, $ocorrencia);
+        $ocorrencia->financeiro_dados = array_diff_key((array) $ocorrencia->financeiro_dados, ['desfeito_em' => 1, 'valor_aplicado' => 1, 'titulo_numero' => 1, 'agrupar_com' => 1]);
+        $ocorrencia->financeiro_aplicado_em = null;
+        $ocorrencia->save();
+    }
+
+    /** Por que o acerto não pode mais ser desfeito (parcela agrupada ou recebida, crédito usado). Null: pode. */
+    public function bloqueioParaDesfazer(int $businessId, DevolucaoOcorrencia $ocorrencia): ?string
+    {
+        if ($ocorrencia->financeiro_aplicado_em === null || isset(((array) $ocorrencia->financeiro_dados)['desfeito_em'])) {
+            return null;
+        }
+        if (in_array($ocorrencia->financeiro_opcao, [DevolucaoOcorrencia::FIN_ABATER, DevolucaoOcorrencia::FIN_RECEBER], true) && self::temFinanceiro()) {
+            return app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAReceber::class)->bloqueioParaCancelar($businessId, (int) $ocorrencia->id);
+        }
+        $pagamento = $ocorrencia->financeiro_pagamento_id === null ? null : TransactionPayment::query()
+            ->where('business_id', $businessId)->find($ocorrencia->financeiro_pagamento_id);
+        if ($pagamento === null) {
+            return null;
+        }
+        // O crédito sai do saldo com o fornecedor: ele precisa ainda estar lá.
+        $saldo = (float) DB::table('contacts')->where('business_id', $businessId)->where('id', $pagamento->payment_for)->value('balance');
+
+        return $saldo + self::EPS < (float) $pagamento->amount ? 'O crédito que ela deu com o fornecedor já foi usado.' : null;
+    }
+
+    /**
      * A ocorrência vai ser cancelada: desfaz o acerto, ou recusa quando ele já andou (parcela
      * agrupada ou recebida, crédito já usado). Chamado antes de mexer no acumulado.
      */
@@ -248,25 +297,20 @@ final class FinanceiroDaDevolucaoCompra
         }
         $numero = (string) $ocorrencia->numero;
         $opcao = $ocorrencia->financeiro_opcao;
+        $bloqueio = $this->bloqueioParaDesfazer($businessId, $ocorrencia);
+        if ($bloqueio !== null) {
+            throw new DevolucaoCompraRecusada("A {$numero} não pode ser cancelada: ".lcfirst($bloqueio));
+        }
 
         if (in_array($opcao, [DevolucaoOcorrencia::FIN_ABATER, DevolucaoOcorrencia::FIN_RECEBER], true) && self::temFinanceiro()) {
-            try {
-                app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAReceber::class)
-                    ->cancelar($businessId, (int) $ocorrencia->id, "Devolução {$numero} cancelada");
-            } catch (\DomainException $e) {
-                throw new DevolucaoCompraRecusada("A {$numero} não pode ser cancelada: ".lcfirst($e->getMessage()));
-            }
+            app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAReceber::class)
+                ->cancelar($businessId, (int) $ocorrencia->id, "Devolução {$numero} cancelada");
         }
 
         $pagamento = $ocorrencia->financeiro_pagamento_id === null ? null : TransactionPayment::query()
             ->where('business_id', $businessId)
             ->find($ocorrencia->financeiro_pagamento_id);
         if ($pagamento !== null) {
-            // O crédito sai do saldo com o fornecedor: ele precisa ainda estar lá.
-            $saldo = (float) DB::table('contacts')->where('business_id', $businessId)->where('id', $pagamento->payment_for)->value('balance');
-            if ($saldo + self::EPS < (float) $pagamento->amount) {
-                throw new DevolucaoCompraRecusada("A {$numero} não pode ser cancelada: o crédito que ela deu com o fornecedor já foi usado.");
-            }
             $devolucaoId = (int) $pagamento->transaction_id;
             event(new TransactionPaymentDeleted($pagamento));
             $pagamento->delete();
@@ -299,7 +343,8 @@ final class FinanceiroDaDevolucaoCompra
         $dados = (array) $ocorrencia->financeiro_dados;
         $titulo = null;
         $agrupamento = null;
-        if (in_array($opcao, [DevolucaoOcorrencia::FIN_ABATER, DevolucaoOcorrencia::FIN_RECEBER], true) && self::temFinanceiro()) {
+        // À espera da saída não há parcela: a que aparecesse seria a cancelada junto com a nota anterior.
+        if ($ocorrencia->financeiro_aplicado_em !== null && in_array($opcao, [DevolucaoOcorrencia::FIN_ABATER, DevolucaoOcorrencia::FIN_RECEBER], true) && self::temFinanceiro()) {
             $t = app(\Modules\Financeiro\Services\ParcelaDeDevolucaoAReceber::class)->daOcorrencia($businessId, (int) $ocorrencia->id);
             if ($t !== null) {
                 $titulo = [
@@ -322,6 +367,8 @@ final class FinanceiroDaDevolucaoCompra
             'rotulo' => DevolucaoOcorrencia::FIN_OPCOES_COMPRA[$opcao] ?? $opcao,
             'aplicada' => $ocorrencia->financeiro_aplicado_em !== null,
             'desfeita' => isset($dados['desfeito_em']),
+            // Compra com NF-e: só é lançado quando a mercadoria sai.
+            'aguardando' => $ocorrencia->financeiro_aplicado_em === null && $ocorrencia->contaNoAcumulado(),
             'valor' => round((float) ($dados['valor_aplicado'] ?? $dados['valor'] ?? $ocorrencia->total), 2),
             'forma' => isset($dados['forma']) ? (self::FORMAS_RECEBER[$dados['forma']] ?? $dados['forma']) : null,
             'vencimento' => $dados['vencimento'] ?? null,

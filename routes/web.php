@@ -1314,6 +1314,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/compra/{compra}/nota', [\App\Http\Controllers\DevolucaoCompraController::class, 'vincularNota'])->whereNumber('compra')->name('nota');
         Route::post('/ocorrencia/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
         Route::delete('/ocorrencia/{ocorrencia}', [\App\Http\Controllers\DevolucaoCompraController::class, 'excluir'])->whereNumber('ocorrencia')->name('excluir');
+        // Onda 7: saída registrada à mão (nota emitida fora daqui, ou sem nota). Chave desligada = 404.
+        Route::post('/ocorrencia/{ocorrencia}/saida', [\App\Http\Controllers\DevolucaoCompraController::class, 'registrarSaida'])->whereNumber('ocorrencia')->middleware('throttle:20,1')->name('saida');
         // Onda 6: NF-e de devolução de compra (flag NFEBRASIL_DEVOLUCAO_COMPRA; desligada = 404).
         Route::post('/compra/{compra}/xml', [\App\Http\Controllers\DevolucaoCompraController::class, 'guardarXml'])->whereNumber('compra')->middleware('throttle:20,1')->name('xml');
         Route::post('/ocorrencia/{ocorrencia}/fiscal', [\App\Http\Controllers\DevolucaoCompraController::class, 'parametrosNfe'])->whereNumber('ocorrencia')->name('fiscal');

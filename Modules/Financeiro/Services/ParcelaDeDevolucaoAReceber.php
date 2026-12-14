@@ -66,13 +66,30 @@ class ParcelaDeDevolucaoAReceber
         }
 
         $existente = $this->daOcorrencia($businessId, $pedido['ocorrencia_id']);
-        if ($existente !== null) {
+        if ($existente !== null && $existente->status !== 'cancelado') {
             return $existente;
         }
 
         $texto = $pedido['agrupar']
             ? "Devolução {$pedido['numero']}: abater na parcela a pagar da compra (agrupar no Financeiro)"
             : "Devolução {$pedido['numero']}: valor a receber do fornecedor";
+
+        if ($existente !== null) {
+            // A NF-e de devolução foi cancelada (a parcela também) e outra foi autorizada: a chave da
+            // origem é única, então a mesma parcela reabre, com o valor e o vencimento de agora.
+            $existente->fill([
+                'status' => 'aberto',
+                'valor_total' => $pedido['valor'],
+                'valor_aberto' => $pedido['valor'],
+                'vencimento' => $pedido['vencimento'],
+                'forma_pagamento' => self::FORMAS[$pedido['forma']],
+                'observacoes' => $texto,
+                'metadata' => array_diff_key((array) ($existente->metadata ?? []), ['motivo_cancelamento' => 1]),
+                'updated_by' => $pedido['criado_por'],
+            ])->save();
+
+            return $existente;
+        }
 
         return $this->lancamento->criar([
             'business_id' => $businessId,
@@ -106,6 +123,22 @@ class ParcelaDeDevolucaoAReceber
             ->first();
     }
 
+    /** Por que a parcela não pode ser cancelada: agrupada ou já recebida. Null: pode (ou não há parcela). */
+    public function bloqueioParaCancelar(int $businessId, int $ocorrenciaId): ?string
+    {
+        $titulo = $this->daOcorrencia($businessId, $ocorrenciaId);
+        if ($titulo === null || $titulo->status === 'cancelado') {
+            return null;
+        }
+        $grupo = app(AgrupamentoDeTitulos::class)->doTitulo($businessId, (int) $titulo->id);
+        if ($grupo !== null) {
+            return "A parcela {$titulo->numero} está agrupada em {$grupo['numero']}: desfaça o agrupamento no Financeiro antes.";
+        }
+        $recebido = (float) DB::table('fin_titulo_baixas')->where('business_id', $businessId)->where('titulo_id', $titulo->id)->sum('valor_baixa');
+
+        return $recebido > 0.005 ? "A parcela {$titulo->numero} já recebeu baixa no Financeiro: estorne a baixa antes." : null;
+    }
+
     /** Devolução cancelada: cancela o título. Recusa se ele está agrupado ou se algo dele já foi recebido. */
     public function cancelar(int $businessId, int $ocorrenciaId, string $motivo): void
     {
@@ -113,13 +146,9 @@ class ParcelaDeDevolucaoAReceber
         if ($titulo === null || $titulo->status === 'cancelado') {
             return;
         }
-        $grupo = app(AgrupamentoDeTitulos::class)->doTitulo($businessId, (int) $titulo->id);
-        if ($grupo !== null) {
-            throw new \DomainException("A parcela {$titulo->numero} está agrupada em {$grupo['numero']}: desfaça o agrupamento no Financeiro antes.");
-        }
-        $recebido = (float) DB::table('fin_titulo_baixas')->where('business_id', $businessId)->where('titulo_id', $titulo->id)->sum('valor_baixa');
-        if ($recebido > 0.005) {
-            throw new \DomainException("A parcela {$titulo->numero} já recebeu baixa no Financeiro: estorne a baixa antes.");
+        $bloqueio = $this->bloqueioParaCancelar($businessId, $ocorrenciaId);
+        if ($bloqueio !== null) {
+            throw new \DomainException($bloqueio);
         }
         $meta = (array) ($titulo->metadata ?? []);
         $meta['motivo_cancelamento'] = $motivo;

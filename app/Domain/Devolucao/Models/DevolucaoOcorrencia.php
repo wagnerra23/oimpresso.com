@@ -89,6 +89,9 @@ class DevolucaoOcorrencia extends Model
     /** Compra com NF-e: o estoque sai quando a NF-e de devolução é autorizada (decisão do Luiz, 2026-12-11). */
     public const EXPEDICAO_NOTA = 'nota';
 
+    /** Compra com NF-e cuja saída foi registrada à mão: nota emitida fora daqui ou saída sem nota. */
+    public const EXPEDICAO_MANUAL = 'manual';
+
     public const CANAL_TELA = 'tela';
 
     public const CANAL_API = 'api';
@@ -182,6 +185,7 @@ class DevolucaoOcorrencia extends Model
         'financeiro_aplicado_em' => 'datetime',
         'abatimento_total' => 'decimal:4',
         'expedida_em' => 'datetime',
+        'saida_manual' => 'array',
     ];
 
     /**

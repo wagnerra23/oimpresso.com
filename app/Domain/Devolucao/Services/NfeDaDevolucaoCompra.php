@@ -102,6 +102,12 @@ class NfeDaDevolucaoCompra
             return $base + ['disponivel' => false, 'motivo' => 'A NF-e de devolução sai depois de concluir a devolução.'];
         }
 
+        $expedicao = \App\Domain\Devolucao\Models\DevolucaoOcorrencia::withoutGlobalScope(\App\Scopes\ScopeByBusiness::class)
+            ->where('business_id', $businessId)->whereKey($ocorrenciaId)->value('expedicao');
+        if ($expedicao === \App\Domain\Devolucao\Models\DevolucaoOcorrencia::EXPEDICAO_MANUAL) {
+            return $base + ['disponivel' => false, 'motivo' => ExpedicaoDaDevolucaoCompra::SAIU_A_MAO];
+        }
+
         try {
             $base['fiscal'] = $this->fiscalDaOcorrencia($businessId, $ocorrenciaId, $compraId);
         } catch (\RuntimeException $e) {
@@ -209,6 +215,24 @@ class NfeDaDevolucaoCompra
             'numero' => $nota->numero === null ? null : (string) $nota->numero,
             'status' => (string) $nota->status,
         ];
+    }
+
+    /**
+     * Registra a saída à mão com a mesma trava da emissão: a nota não é enviada enquanto isso.
+     *
+     * @param  array{tipo?:string|null, chave?:string|null, motivo?:string|null}  $saida
+     */
+    public function registrarSaida(int $businessId, int $ocorrenciaId, array $saida, int $userId): \App\Domain\Devolucao\Models\DevolucaoOcorrencia
+    {
+        $trava = Cache::lock("devolucao:nfe:{$businessId}:{$ocorrenciaId}", 120);
+        if (! $trava->get()) {
+            throw new DevolucaoCompraRecusada('A NF-e de devolução desta ocorrência está sendo emitida. Tente de novo em instantes.');
+        }
+        try {
+            return app(ExpedicaoDaDevolucaoCompra::class)->registrarSaida($businessId, $ocorrenciaId, $saida, $userId);
+        } finally {
+            $trava->release();
+        }
     }
 
     /**

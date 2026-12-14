@@ -242,6 +242,7 @@ final class ConsultaDevolucoesCompra
                 : app(ExpedicaoDaDevolucaoCompra::class)->resumo($businessId, $modelo, (int) ($o->compra_location_id ?? 0)),
             'financeiro' => $modelo === null ? null : $this->financeiro($businessId, $modelo),
             'acoes' => [
+                'registrar_saida' => $vale && $pode['editar'],
                 'continuar' => $estado === DevolucaoOcorrencia::ESTADO_RASCUNHO && $pode['editar'],
                 'excluir' => $estado === DevolucaoOcorrencia::ESTADO_RASCUNHO && $pode['editar'],
                 'cancelar' => $vale && $pode['cancelar'],

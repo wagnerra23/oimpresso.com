@@ -136,10 +136,7 @@ class ComprasService
         // (comprado − vendido − ajustado − já devolvido, a regra C1 do OcorrenciaDevolucaoCompra).
         // Zero esconde "Devolver ao fornecedor" no menu da linha. Subselect pelo mesmo motivo do
         // `items_count`: não toca o GROUP BY nem os agregados de valor da query do core.
-        $query->addSelect(DB::raw(
-            '(SELECT COUNT(*) FROM purchase_lines WHERE purchase_lines.transaction_id = transactions.id'
-            .' AND (purchase_lines.quantity - purchase_lines.quantity_sold - purchase_lines.quantity_adjusted - purchase_lines.quantity_returned) > 0.00001) as linhas_com_saldo'
-        ));
+        $query->addSelect(DB::raw(\App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra::sqlLinhasComSaldo((int) $businessId)));
 
         if (! empty($filters['q'])) {
             $q = $filters['q'];
