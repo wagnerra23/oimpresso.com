@@ -170,7 +170,7 @@ item 1.
 |---|---|---|
 | **Campo** | `Tipo` (dropdown, ex: `PRODUTO`) | `type` (default `single`) |
 | **O que é** | `PRODUTO_TIPO` — **tabela configurável** de natureza do item (PRODUTO/SERVIÇO/matéria-prima/uso-e-consumo) + flags `TEM_*` | `products.type` do UltimatePOS — **estrutura de variação** |
-| **Valores** | configuráveis por business | `{single, variable, modifier}` (`memory/dominio/estoque.md`) |
+| **Valores** | **nome** (`DESCRICAO`) livre por empresa; **modelo** (`CLASSIFICACAO`) fixo, com 8 opções no código *(corrigido em 2026-12-14, #12400)* | `{single, variable, modifier}` (`memory/dominio/estoque.md`) |
 
 São conceitos distintos. O charter **não** cobre a natureza do item — e o `Edit.charter` reforça o
 engano ao declarar Non-Goal *"Mudar `type` (Single/Variable/Combo)"*, que fala da estrutura, não do Tipo.
