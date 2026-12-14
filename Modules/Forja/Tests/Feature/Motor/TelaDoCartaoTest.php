@@ -66,7 +66,7 @@ it('UC-MOTOR-418 · o cliente vem antes dos títulos; a última compra só pesa 
 
     expect(array_column(TelaDoCartao::ligadas(['cliente_id' => 7, 'titulos' => [2231 => 400.0]]), 'tipo'))->toBe(['cliente', 'titulo'])
         ->and(TelaDoCartao::ligadas(['cliente_id' => 7, 'cliente' => 'Fictício']))->toBe([$cliente])
-        ->and(TelaDoCartao::ligadas(['cliente_id' => 7, 'cliente' => 'Fictício', 'dias_sem_comprar' => 200]))->toBe([['destaque' => 'ultima_compra'] + $cliente])
+        ->and(TelaDoCartao::ligadas(['cliente_id' => 7, 'cliente' => 'Fictício', 'dias_sem_comprar' => 200]))->toBe([array_merge($cliente, ['destaque' => 'ultima_compra'])])
         ->and(TelaDoCartao::ligadas(['cliente_id' => null, 'cliente' => 'Sem cadastro']))->toBe([]);
 });
 
