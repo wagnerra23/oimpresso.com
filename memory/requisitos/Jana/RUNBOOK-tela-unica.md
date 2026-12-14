@@ -77,6 +77,7 @@ tarefas e regras do dono não são enviados ao navegador dele.
 | Preço | Parcial | Hoje grava proposta e não toca o cadastro, por regra escrita no código |
 | Regras por cliente | Parcial | Regra de horário é anotada, mas não aplicada |
 | Pausa geral | Parcial | O campo existe, sem botão; o que já foi aprovado sai mesmo em pausa |
+| Lista de conversas (ícone na barra: nova, busca, assuntos e anteriores) | Parcial | A aba Conversa já tem lista; falta reunir assuntos e contador de decisões |
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
 | Gráfico na resposta | Parcial | Evento próprio no streaming |
