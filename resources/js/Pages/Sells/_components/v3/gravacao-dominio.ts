@@ -373,6 +373,17 @@ const CAMPOS_DA_TELA_NA_EDICAO = [
  * Converter não lança recebimento: a venda nasce a prazo (`is_credit_sale`) e o recebimento segue o
  * fluxo de pagamentos da venda. Com pagamento na tela, recusa em vez de sumir com ele.
  */
+/**
+ * Preço unitário para o `num_uf` do servidor: vírgula decimal, sem milhar, até 10 casas (o banco
+ * guarda decimal(28,10) desde o UC-V424) e no mínimo 4, como o `numeroParaEnvio`. Com vírgula o
+ * `num_uf` nunca lê o ponto como milhar (incidente de 2026-06-05).
+ */
+export function unitarioParaEnvio(n: number): string {
+  const v = Number.isFinite(n) ? n : 0;
+  const [inteiro, dec = ''] = v.toFixed(10).split('.');
+  return `${inteiro},${dec.replace(/0+$/, '').padEnd(4, '0')}`;
+}
+
 export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar): ResultadoEdicao {
   if (e.converter && v.pagamentos.length > 0) {
     return { ok: false, motivo: 'Ao transformar o orçamento em venda o recebimento não é lançado aqui — tire os pagamentos e receba pela venda depois de gravar.' };
@@ -395,8 +406,9 @@ export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar
     return {
       ...linha,
       quantity: numeroParaEnvio(Number(linha.quantity)),
-      unit_price: numeroParaEnvio(Number(linha.unit_price)),
-      unit_price_inc_tax: numeroParaEnvio(Number(linha.unit_price_inc_tax)),
+      // UC-V424/V425: o unitário guarda até 10 casas; `numeroParaEnvio` corta em 4 (é o da edição React).
+      unit_price: unitarioParaEnvio(Number(linha.unit_price)),
+      unit_price_inc_tax: unitarioParaEnvio(Number(linha.unit_price_inc_tax)),
       discount: numeroParaEnvio(Number(linha.discount)),
       line_discount_amount: numeroParaEnvio(Number(linha.line_discount_amount)),
       ...(sellLineId ? { transaction_sell_lines_id: sellLineId } : {}),

@@ -44,7 +44,7 @@ import {
   unidadeDeMedida,
   unitarioLiquido,
 } from './calculo-item';
-import { brl, fmtBR, fmtQtd, num, parseBR } from './numeros';
+import { brl, CASAS_PADRAO, fmtQtd, fmtUnit, num, parseBR, type Casas } from './numeros';
 
 export type ProdutoCatalogo = {
   sku: string;
@@ -113,6 +113,7 @@ export function LancarItem({
   piso,
   estoqueBloqueia = false,
   gravando = false,
+  casas = CASAS_PADRAO,
   onFechar,
   onConfirmar,
 }: {
@@ -126,6 +127,8 @@ export function LancarItem({
   /** Gravação ligada (UC-V408): as informações adicionais não chegam à gravação, e as listas de
    *  local e de impressão eram de demonstração. A dobra dá lugar a um aviso. */
   gravando?: boolean;
+  /** Casas da empresa (UC-V425): quantidade e preço unitário. Sem elas, 2 e 2 como sempre. */
+  casas?: Casas;
   onFechar: () => void;
   onConfirmar: (item: ItemLancado) => void;
 }) {
@@ -154,7 +157,7 @@ export function LancarItem({
      próximo lançamento — e preço vazado é valor errado, não inconveniência. */
   useEffect(() => {
     if (!produto) return;
-    setPreco(fmtBR(produto.preco));
+    setPreco(fmtUnit(produto.preco, casas.unitario));
     setPecas('1');
     setQtdDireta('1');
     setDesc('0');
@@ -169,7 +172,7 @@ export function LancarItem({
     setLocal('');
     setImpressao('');
     setAdicionaisAbertas(false);
-  }, [produto, executantes]);
+  }, [produto, executantes, casas.unitario]);
 
   /* ─── derivados (nunca em estado) ──────────────────────────────────────── */
   const nPecas = Math.max(parseBR(pecas), 0);
@@ -197,8 +200,8 @@ export function LancarItem({
       nome: produto.nome,
       un: produto.un,
       medidas: medidasResumo,
-      qtd: fmtQtd(qtd),
-      preco: fmtBR(parseBR(preco)),
+      qtd: fmtQtd(qtd, casas.quantidade),
+      preco: fmtUnit(parseBR(preco), casas.unitario),
       desc: String(parseBR(desc)),
       acr: String(parseBR(acr)),
       estoque: produto.estoque,
@@ -276,7 +279,7 @@ export function LancarItem({
                 <Inline gap={2} align="baseline" className="ml-auto">
                   <Lbl className="mb-0">Quantidade faturada</Lbl>
                   <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">
-                    {fmtQtd(qtd)} {produto.un}
+                    {fmtQtd(qtd, casas.quantidade)} {produto.un}
                   </b>
                 </Inline>
               </Inline>
@@ -303,7 +306,7 @@ export function LancarItem({
           <div>
             <Lbl>Valores</Lbl>
             <Grid gap={3} className="sm:grid-cols-4">
-              <MoneyInput label="Valor de tabela" value={fmtBR(produto.preco)} readOnly />
+              <MoneyInput label="Valor de tabela" value={fmtUnit(produto.preco, casas.unitario)} readOnly />
               <MoneyInput
                 label="Valor unitário"
                 value={preco}
@@ -321,12 +324,12 @@ export function LancarItem({
             <Inline gap={4} wrap align="baseline" className="mt-3 rounded-lg border border-border bg-muted p-3">
               <div>
                 <Lbl className="mb-0">Unitário líquido</Lbl>
-                <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">{brl(unitario)}</b>
+                <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">{`R$ ${fmtUnit(unitario, casas.unitario)}`}</b>
               </div>
               <div>
                 <Lbl className="mb-0">Quantidade</Lbl>
                 <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">
-                  {fmtQtd(qtd)} {produto.un}
+                  {fmtQtd(qtd, casas.quantidade)} {produto.un}
                 </b>
               </div>
               <div className="ml-auto text-right">
@@ -360,7 +363,7 @@ export function LancarItem({
             {semEstoque && (
               <div className="mt-2">
                 <Aviso tom="destructive" titulo="Quantidade acima do estoque">
-                  Pedido de {fmtQtd(qtd)} {produto.un} com {num(produto.estoque ?? 0, 2)} em estoque —{' '}
+                  Pedido de {fmtQtd(qtd, casas.quantidade)} {produto.un} com {num(produto.estoque ?? 0, 2)} em estoque —{' '}
                   {estoqueBloqueia
                     ? 'esta empresa não vende sem estoque, e a venda não grava assim.'
                     : 'vai gerar saldo negativo ou pedido de compra.'}

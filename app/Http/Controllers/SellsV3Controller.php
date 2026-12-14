@@ -12,6 +12,7 @@ use App\Services\Sells\IniciarPipelineVendaV3;
 use App\Services\Sells\MedidasDaLinhaV3;
 use App\BusinessLocation;
 use App\SellingPriceGroup;
+use App\Support\BR\CasasDecimais;
 use App\TransactionSellLine;
 use App\Transportadora;
 use App\Services\FeatureFlagService;
@@ -517,6 +518,12 @@ class SellsV3Controller extends Controller
             'arredondamento' => (float) ($pos['amount_rounding_method'] ?? 0),
             // 1 = lançar o mesmo produto soma na linha; 0 = linha nova (pos.js, pos_product_row).
             'somaNaLinha' => (int) $business->item_addition_method === 1,
+            // UC-V425: casas da quantidade (0 a 4) e do unitário (2 a 10) da empresa. Unitário sem
+            // ajuste = 2, como a V3 sempre mostrou. Os totais seguem com 2 casas.
+            'casas' => [
+                'quantidade' => max(0, min(CasasDecimais::QUANTIDADE_MAX, (int) ($business->quantity_precision ?? 2))),
+                'unitario' => CasasDecimais::ajusteDoUnitario($business->unit_price_precision ?? null) ?? CasasDecimais::UNITARIO_MIN,
+            ],
         ];
     }
 
