@@ -4,9 +4,12 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estoque e valor da devolução ao fornecedor passam por aqui; o saldo por item, a nota certa e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-14"
 last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465 item 11). Veredito dos UCs segue o da lane Domain · Pest (MySQL), teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php."
 ---
+
+<!-- REVALIDAÇÃO 2026-12-14 (G-6, correções da onda 7): Registrar.tsx: limite da linha pelo local de saída (saldo_outro_local), prévia com os locais e o texto do acerto na compra com NF-e. Com a chave da onda 7
+     desligada, `expedicao` é null, o limite é o saldo de antes e o corpo da prévia é o mesmo. -->
 
 <!-- REVALIDAÇÃO 2026-12-11 (G-6, onda 6 do roteiro Devolução V3.2, "Compras: NF-e de devolução de
      compra"): o Registrar.tsx ganhou o painel "NF-e de devolução" (_components/PainelNfeRegistro.tsx, prop
@@ -155,16 +158,26 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DCREG-18`).
 - **Status: 🧪**
 
+## UC-DCREG-19 · Peça em garantia de uma compra já toda vendida · `[T0]` `[estoque]` `[valor]`
+- **Persona:** o estoquista com a peça que o cliente devolveu por defeito, guardada no local "garantia".
+- **Aceite:** Dado 80 un compradas em L e todas vendidas, e 20 un em G · Quando devolvo 16 un saindo de L · Então é
+  recusado e a mensagem manda escolher o local onde a peça está · E saindo de G é aceito: G fica com 4, no saldo e nos
+  lotes, L continua com 0 nos dois, e o custo das vendas antigas não muda · E cancelar volta tudo ao que era, lote por
+  lote · E passar de 80 devolvidas é recusado.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DCREG-19`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.
 - [BACKLOG] Guardar o XML pela entrada por XML (`nfebrasil.entrada_xml_enabled` ligada) e ligar a nota guardada.
 
-- [BACKLOG] Compra já toda vendida ou transferida (saldo zero na compra) com a peça de volta no local "garantia": hoje é
-  recusada pelo saldo da compra; falta a regra.
+- [BACKLOG] Peça de volta no mesmo local da compra, com a compra já consumida por outras vendas: segue recusada pelo
+  saldo da compra (só o local separado da garantia é aceito).
 - [BACKLOG] Uma mesma linha saindo de dois locais: hoje cada linha tem um só local de saída.
 - [BACKLOG] Compra com lote, validade ou número de série: a tela não mostra nem deixa escolher o lote que sai.
 
 ## Trilha do tempo
+- 2026-12-14 · [W+C] UC-DCREG-19 (peça em garantia de compra já toda vendida; saiu do backlog).
 - 2026-12-14 · [W+C] UC-DCREG-16..18 (saída por outro local com transferência; desconto do total proporcional; material usado na produção fora do saldo).
 - 2026-12-10 · [F+C] criado com a onda 5 do roteiro "Devolução V3.2 em produção".
 - 2026-12-11 · [F+C] UC-DCREG-10..11 (onda 6: painel da NF-e de devolução de compra).

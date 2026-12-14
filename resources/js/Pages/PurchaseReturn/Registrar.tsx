@@ -79,6 +79,8 @@ interface Linha {
   vendido_ajustado: number;
   devolvido: number;
   saldo: number;
+  /** Onda 7: até quanto volta saindo de um local que não é o da compra (o já vendido também conta). */
+  saldo_outro_local: number;
   preco: number;
   preco_texto: string;
   ja_voltou: { numero: string; quantidade: number }[];
@@ -447,11 +449,16 @@ function Itens({
   const [acerto, setAcerto] = useState<EscolhaAcerto>(() => escolhaInicialAcerto(expedicao?.financeiro));
   const localDe = (linhaId: number): string => locais[linhaId] ?? String(expedicao?.local_padrao ?? '');
 
+  // Saindo de outro local, a peça já vendida que voltou do cliente (garantia) também pode ser devolvida.
+  const limiteDe = (l: Linha): number =>
+    expedicao && Number(localDe(l.purchase_line_id)) !== expedicao.local_padrao ? l.saldo_outro_local : l.saldo;
+
   const itens = compra.linhas
     .map((l) => ({ purchase_line_id: l.purchase_line_id, quantidade: numBR(qtd[l.purchase_line_id] ?? '') }))
     .filter((i) => i.quantidade > 0);
-  const acimaDoSaldo = compra.linhas.filter((l) => numBR(qtd[l.purchase_line_id] ?? '') > l.saldo + 0.00001);
-  const pedido = JSON.stringify(itens);
+  const acimaDoSaldo = compra.linhas.filter((l) => numBR(qtd[l.purchase_line_id] ?? '') > limiteDe(l) + 0.00001);
+  const locaisDosItens = Object.fromEntries(itens.map((i) => [i.purchase_line_id, Number(localDe(i.purchase_line_id)) || null]));
+  const pedido = JSON.stringify(expedicao ? { itens, locais: locaisDosItens } : { itens });
 
   // A conta é do servidor: a prévia usa a mesma rotina que grava (OcorrenciaDevolucaoCompra::simular).
   useEffect(() => {
@@ -461,7 +468,7 @@ function Itens({
       return;
     }
     const espera = window.setTimeout(async () => {
-      const r = await enviar<Previa>(`/purchase-return/compra/${compra.id}/previa`, 'POST', { itens: JSON.parse(pedido) });
+      const r = await enviar<Previa>(`/purchase-return/compra/${compra.id}/previa`, 'POST', JSON.parse(pedido));
       if (r.ok && r.dados) setPrevia(r.dados.totais);
       else setPreviaErro(r.mensagem);
     }, 350);
@@ -471,7 +478,7 @@ function Itens({
 
   const tudo = () => {
     const m: Record<number, string> = {};
-    for (const l of compra.linhas) if (l.saldo > 0) m[l.purchase_line_id] = String(l.saldo).replace('.', ',');
+    for (const l of compra.linhas) if (limiteDe(l) > 0) m[l.purchase_line_id] = String(limiteDe(l)).replace('.', ',');
     setQtd(m);
   };
 
@@ -484,7 +491,7 @@ function Itens({
       ...(nfe.escolha.fiscal ? { fiscal: nfe.escolha.fiscal, emitir_nfe: nfe.escolha.emitir } : {}),
       ...(expedicao
         ? {
-            locais: Object.fromEntries(itens.map((i) => [i.purchase_line_id, Number(localDe(i.purchase_line_id)) || null])),
+            locais: locaisDosItens,
             ...(concluir && acerto.opcao
               ? { financeiro: { opcao: acerto.opcao, forma: acerto.opcao === 'receber' ? acerto.forma : null, vencimento: acerto.opcao === 'receber' ? acerto.vencimento : null } }
               : {}),
@@ -507,7 +514,7 @@ function Itens({
         ? `${oc.numero} concluída. A mercadoria saiu do estoque de ${compra.local ?? 'o local da compra'}.`
         : oc.estado === 'expedida'
           ? `${oc.numero} concluída e expedida: a mercadoria saiu do estoque.`
-          : `${oc.numero} concluída. A mercadoria sai do estoque quando a NF-e de devolução for autorizada.`,
+          : `${oc.numero} concluída. A mercadoria sai do estoque, e o acerto entra no Financeiro, quando a NF-e de devolução for autorizada.`,
     );
     if (r.dados.nfe) {
       if (r.dados.nfe.ok) toast.success(r.dados.nfe.mensagem);
@@ -559,7 +566,11 @@ function Itens({
           icone={<Package />}
           tom="success"
           titulo="Itens que voltam ao fornecedor"
-          sub="Até o saldo de cada linha: o comprado menos o vendido, o ajustado e o que já foi devolvido."
+          sub={
+            expedicao
+              ? 'Até o saldo de cada linha. Peça vendida que o cliente devolveu: escolha em "Sai de" o local onde ela está.'
+              : 'Até o saldo de cada linha: o comprado menos o vendido, o ajustado e o que já foi devolvido.'
+          }
           semPadding
           direita={
             <Inline gap={1}>
@@ -589,9 +600,10 @@ function Itens({
               <tbody>
                 {compra.linhas.map((l) => {
                   const valor = qtd[l.purchase_line_id] ?? '';
-                  const acima = numBR(valor) > l.saldo + 0.00001;
+                  const limite = limiteDe(l);
+                  const acima = numBR(valor) > limite + 0.00001;
                   return (
-                    <tr key={l.purchase_line_id} className={`border-t border-[var(--border-2)] align-top ${l.saldo <= 0 ? 'text-[var(--text-dim)]' : ''}`} data-contract="linha">
+                    <tr key={l.purchase_line_id} className={`border-t border-[var(--border-2)] align-top ${l.saldo_outro_local <= 0 ? 'text-[var(--text-dim)]' : ''}`} data-contract="linha">
                       <td className="px-2.5 py-2">
                         <strong className="block break-words">{l.produto}</strong>
                         {l.sku && <span className="block font-mono text-xs text-[var(--text-dim)]">{l.sku}</span>}
@@ -606,11 +618,18 @@ function Itens({
                       </td>
                       <td className="px-2.5 py-2 text-right font-mono">{fmtQtd(l.vendido_ajustado)}</td>
                       <td className="px-2.5 py-2 text-right font-mono">{fmtQtd(l.devolvido)}</td>
-                      <td className="px-2.5 py-2 text-right font-mono font-semibold">{fmtQtd(l.saldo)}</td>
+                      <td className="px-2.5 py-2 text-right font-mono font-semibold">
+                        {fmtQtd(l.saldo)}
+                        {expedicao && l.saldo_outro_local > l.saldo && (
+                          <span className="block font-sans text-xs font-normal text-[var(--text-dim)]" data-contract="saldo-outro-local">
+                            até {fmtQtd(l.saldo_outro_local)} se a peça estiver em outro local
+                          </span>
+                        )}
+                      </td>
                       <td className="px-2.5 py-2 text-right font-mono">{l.preco_texto}</td>
                       {expedicao && (
                         <td className="px-2.5 py-2" data-contract="local-saida">
-                          <Select value={localDe(l.purchase_line_id)} onValueChange={(v) => setLocais((m) => ({ ...m, [l.purchase_line_id]: v }))} disabled={l.saldo <= 0}>
+                          <Select value={localDe(l.purchase_line_id)} onValueChange={(v) => setLocais((m) => ({ ...m, [l.purchase_line_id]: v }))} disabled={l.saldo_outro_local <= 0}>
                             <SelectTrigger className="h-[35px] w-40" aria-label={`Local de onde ${l.produto} sai`}>
                               <SelectValue />
                             </SelectTrigger>
@@ -629,13 +648,13 @@ function Itens({
                           inputMode={l.permite_decimal ? 'decimal' : 'numeric'}
                           className={`ml-auto h-[35px] w-24 text-right font-mono ${acima ? 'border-destructive' : ''}`}
                           value={valor}
-                          disabled={l.saldo <= 0}
+                          disabled={limite <= 0 && valor === ''}
                           onChange={(e) => setQtd((m) => ({ ...m, [l.purchase_line_id]: e.target.value }))}
                           aria-label={`Quantidade de ${l.produto} a devolver`}
                           aria-invalid={acima || undefined}
                           data-contract="quantidade"
                         />
-                        {acima && <span className="block text-xs text-destructive">Saldo {fmtQtd(l.saldo)}</span>}
+                        {acima && <span className="block text-xs text-destructive">Saldo {fmtQtd(limite)}</span>}
                       </td>
                     </tr>
                   );
@@ -680,7 +699,7 @@ function Itens({
             )}
             <AvisoConferencia tom="warning" icone={<TriangleAlert />} titulo="Estoque">
               {expedicao
-                ? `${expedicao.texto} O acerto escolhido entra no Financeiro ao concluir.`
+                ? expedicao.texto
                 : `Ao concluir, a mercadoria sai do estoque e a devolução da compra soma este valor para o fornecedor pagar.${fiscal ? '' : ' A NF-e de devolução vem na próxima etapa.'}`}
             </AvisoConferencia>
             <Inline gap={2} wrap>

@@ -47,9 +47,12 @@ Achar a NF-e de entrada do fornecedor e devolver parte (ou tudo) do que veio nel
   NF-e de devolução de compra ligada: concluir separa, e o estoque sai quando a NF-e é autorizada
   (`ExpedicaoDaDevolucaoCompra`). Item de outro local passa por uma transferência até o local da compra; sem saldo
   no local escolhido, é recusado.
+- G7b (onda 7) Compra já vendida: saindo de um local que não é o da compra, o vendido também conta no limite (a peça
+  voltou do cliente e está na garantia). Vale só o que existe nesse local, e os lotes são acertados na transferência.
 - G8 (onda 7) Bloco "Financeiro": mostra a parcela a pagar da compra e pede o acerto — abater (parcela a receber para
   o Financeiro agrupar), o fornecedor devolve o dinheiro (conta a receber com forma e vencimento) ou crédito com o
-  fornecedor (`FinanceiroDaDevolucaoCompra`). Concluir só libera com o acerto escolhido.
+  fornecedor (`FinanceiroDaDevolucaoCompra`). Concluir só libera com o acerto escolhido. Compra sem nota: lançado ao
+  concluir. Compra com NF-e: lançado quando a mercadoria sai (nota autorizada ou saída registrada à mão).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)

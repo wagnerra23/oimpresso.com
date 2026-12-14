@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é dinheiro — devolução de outro negócio na tela, ou devido diferente do da Blade, faz cobrar ou pagar errado o fornecedor.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-14"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-14 (G-6, correções da onda 7): Index.tsx: "Registrar saída" na gaveta (_components/RegistrarSaida.tsx) e o aviso de quando o acerto
+     entra no Financeiro. Com a chave da onda 7 desligada, nenhum dos dois aparece. -->
 
 > ℹ️ **`last_run` 2026-10-13 → 2026-12-07 (G-6): só `className` no `Index.tsx`.** Cartões de resumo e caixa de aviso com o tamanho, as maiúsculas, as cores e os cantos do protótipo `compras-extras.jsx` (decisão [W] 2026-12-07: só aviso e cartões; a tabela compartilhada fica). Nenhum texto, dado ou comportamento mudou; nenhum UC foi reexecutado.
 
@@ -188,6 +191,24 @@ last_run: "2026-12-11"
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DEVC-19`).
 - **Status: 🧪**
 
+## UC-DEVC-20 · Registrar a saída quando a NF-e não sai por aqui · `[T0]` `[estoque]` `[valor]`
+- **Persona:** o estoquista cuja nota de devolução foi emitida pelo contador, ou que recusou a carga na entrega.
+- **Aceite:** Dado a devolução de 16 un de G a expedir · Quando registro a saída com a chave da nota emitida fora · Então G
+  vai de 20 a 4, a devolução fica "Expedida", a parcela de 200,00 nasce e a NF-e deixa de ser oferecida · E sem nota
+  pede o motivo · E chave com dígito errado, a da nota de entrada, uma já usada, ou a devolução com NF-e a caminho são
+  recusadas sem gravar nada · E cancelar devolve tudo · E a devolução de outra empresa não é achada.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DEVC-20`).
+- **Status: 🧪**
+
+## UC-DEVC-21 · Com NF-e, o acerto só entra no Financeiro quando a mercadoria sai · `[valor]`
+- **Persona:** o financeiro que não pode abater uma devolução cuja nota a SEFAZ rejeitou.
+- **Aceite:** Dado a compra de 1.000,00 com NF-e · Quando concluo a devolução de 200,00 com "Abater" e a nota é rejeitada ·
+  Então não há parcela a receber · E com a nota autorizada nasce a parcela de 200,00, uma vez só · E com a nota cancelada
+  a parcela é cancelada, e outra nota autorizada a reabre · E com crédito o saldo do fornecedor segue o mesmo caminho ·
+  E com a parcela já agrupada ou o crédito usado a NF-e não é cancelada por aqui.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DEVC-21`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Homologação real da NF-e de devolução de compra na SEFAZ (precisa de certificado; roteiro no handoff, seção 22).
 - [BACKLOG] Total devolvido e total devido (rodapé/KPIs) — decisão [W], com dupla prova.
@@ -196,6 +217,7 @@ last_run: "2026-12-11"
 - [BACKLOG] Cancelar com o fornecedor já tendo pago mais do que a devolução valeria depois: o serviço recusa (C4), falta o teste.
 
 ## Trilha do tempo
+- 2026-12-14 · [W+C] UC-DEVC-20..21 (saída registrada à mão; acerto lançado só quando a mercadoria sai).
 - 2026-12-14 · [W+C] UC-DEVC-18..19 (reserva e falta de saldo na saída pela NF-e; diferença entre a nota e o acerto).
 - 2026-10-13 · [CL] criado com a F3 da thread `compras/playbook/08`.
 - 2026-11-05 · [CL] UC-DEVC-06 (lote 0 da auditoria de Compras, PR 0.5).

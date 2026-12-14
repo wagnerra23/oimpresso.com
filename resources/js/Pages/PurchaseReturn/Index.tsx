@@ -24,6 +24,7 @@
 // Onda 7 (2026-12-11): estado "Expedida" (aba e etiqueta) e, na gaveta, as seções "Estoque" (a expedir
 // ou expedida, e de quais locais) e "Acerto no Financeiro" (_components/ExpedicaoEAcertoGaveta.tsx),
 // atrás da chave COMPRAS_DEVOLUCAO_EXPEDICAO. Abrir a gaveta acerta o estoque pela NF-e no servidor.
+// Devolução a expedir sem NF-e valendo: "Registrar saída" à mão (_components/RegistrarSaida.tsx).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
@@ -122,7 +123,7 @@ interface Detalhe {
     pagamento: string;
     pagamento_rotulo: string;
   } | null;
-  acoes: { continuar: boolean; excluir: boolean; cancelar: boolean };
+  acoes: { registrar_saida: boolean; continuar: boolean; excluir: boolean; cancelar: boolean };
   /** Onda 6: NF-e de devolução de compra. Ausente/null = flag desligada, sem permissão fiscal ou devolução antiga. */
   nfe?: NfeDaGaveta | null;
   /** Onda 7: como a mercadoria sai e se já saiu. Null no rascunho. */
@@ -285,9 +286,9 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 </section>
               )}
 
-              {detalhe.expedicao && <ExpedicaoNaGavetaSecao expedicao={detalhe.expedicao} />}
+              {detalhe.expedicao && <ExpedicaoNaGavetaSecao expedicao={detalhe.expedicao} ocorrenciaId={detalhe.id} podeRegistrar={detalhe.acoes.registrar_saida} />}
 
-              {detalhe.financeiro && <AcertoNaGavetaSecao acerto={detalhe.financeiro} />}
+              {detalhe.financeiro && <AcertoNaGavetaSecao acerto={detalhe.financeiro} saiu={detalhe.expedicao?.saiu ?? true} />}
 
               {detalhe.nfe && <NfeDevolucaoCompra ocorrenciaId={detalhe.id} compraId={detalhe.compra.id} nfe={detalhe.nfe} />}
 
@@ -314,7 +315,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                     {detalhe.expedicao && !detalhe.expedicao.saiu
                       ? 'A mercadoria ainda não saiu: o estoque não muda. A devolução da compra é recalculada.'
                       : 'A mercadoria volta ao estoque do local de onde saiu e a devolução da compra é recalculada.'}
-                    {detalhe.financeiro && !detalhe.financeiro.desfeita ? ' O acerto no Financeiro é desfeito.' : ''}
+                    {detalhe.financeiro?.aplicada && !detalhe.financeiro.desfeita ? ' O acerto no Financeiro é desfeito.' : ''}
                   </span>
                 </Stack>
               )}

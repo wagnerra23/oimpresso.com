@@ -49,11 +49,14 @@ export interface EscolhaAcerto {
 
 /** ExpedicaoDaDevolucaoCompra::resumo (gaveta). */
 export interface ExpedicaoNaGaveta {
-  modo: 'nota' | 'conclusao' | 'conclusao_antiga';
+  /** 'manual': a saída foi registrada à mão (nota emitida fora daqui, ou sem nota). */
+  modo: 'nota' | 'manual' | 'conclusao' | 'conclusao_antiga';
   saiu: boolean;
   expedida_em: string | null;
   texto: string;
   locais: string[];
+  /** A expedir e sem NF-e valendo. */
+  pode_registrar_saida: boolean;
 }
 
 /** FinanceiroDaDevolucaoCompra::resumo + textos (gaveta). */
@@ -62,6 +65,8 @@ export interface AcertoNaGaveta {
   rotulo: string;
   aplicada: boolean;
   desfeita: boolean;
+  /** Compra com NF-e: o acerto só é lançado quando a mercadoria sai. */
+  aguardando: boolean;
   valor: number;
   valor_texto: string;
   forma: string | null;
