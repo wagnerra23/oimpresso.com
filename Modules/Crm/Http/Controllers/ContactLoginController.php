@@ -319,6 +319,87 @@ class ContactLoginController extends Controller
         }
     }
 
+    /**
+     * Gaveta de edição do login na tela React (onda F-backend, UC-CRMLOG-07). Lê só os campos que a
+     * gaveta mostra — nunca `password`/`remember_token`. Login de outro negócio, ou usuário da equipe
+     * (sem `crm_contact_id`), dá 404 (Tier 0, ADR 0093).
+     */
+    public function dados($id)
+    {
+        $business_id = (int) request()->session()->get('user.business_id');
+        $this->exigeAcessoAoLogin($business_id);
+
+        $u = $this->loginDeContato($business_id, (int) $id);
+
+        return response()->json([
+            'id' => (int) $u->id,
+            'crm_contact_id' => (int) $u->crm_contact_id,
+            'surname' => $u->surname,
+            'first_name' => $u->first_name,
+            'last_name' => $u->last_name,
+            'email' => $u->email,
+            'username' => $u->username,
+            'contact_no' => $u->contact_no,
+            'crm_department' => $u->crm_department,
+            'crm_designation' => $u->crm_designation,
+            'ativo' => $u->status === 'active',
+        ]);
+    }
+
+    /**
+     * Grava a gaveta (UC-CRMLOG-07). Mesmo escopo do `update()` da Blade (login de contato deste
+     * negócio), com validação de verdade. Não mexe em comissão (`cmmsn_percent`): percentual de
+     * comissão é valor e segue só no modal da Blade. Senha só troca se vier preenchida.
+     */
+    public function salvarDados(Request $request, $id)
+    {
+        $business_id = (int) $request->session()->get('user.business_id');
+        $this->exigeAcessoAoLogin($business_id);
+
+        $u = $this->loginDeContato($business_id, (int) $id);
+
+        $dados = $request->validate([
+            'surname' => ['nullable', 'string', 'max:10'],
+            'first_name' => ['required', 'string', 'max:191'],
+            'last_name' => ['nullable', 'string', 'max:191'],
+            'email' => ['nullable', 'email', 'max:191'],
+            'username' => ['required', 'string', 'min:4', 'max:191', \Illuminate\Validation\Rule::unique('users', 'username')->ignore($u->id)],
+            'contact_no' => ['nullable', 'string', 'max:15'],
+            'crm_department' => ['nullable', 'string', 'max:191'],
+            'crm_designation' => ['nullable', 'string', 'max:191'],
+            'ativo' => ['required', 'boolean'],
+            'password' => ['nullable', 'string', 'min:6', 'max:191', 'confirmed'],
+        ], [], [
+            'first_name' => 'nome', 'username' => 'nome de usuário', 'email' => 'e-mail', 'password' => 'senha',
+        ]);
+
+        $grava = collect($dados)->only(['surname', 'first_name', 'last_name', 'email', 'username', 'contact_no', 'crm_department', 'crm_designation'])->all();
+        $grava['status'] = $dados['ativo'] ? 'active' : 'inactive';
+        if (! empty($dados['password'])) {
+            $grava['password'] = Hash::make($dados['password']);
+        }
+
+        User::where('business_id', $business_id)->whereNotNull('crm_contact_id')->where('id', $u->id)->update($grava);
+
+        return response()->json(['success' => true, 'msg' => 'Login atualizado.']);
+    }
+
+    private function exigeAcessoAoLogin(int $business_id): void
+    {
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module')) || ! auth()->user()->can('crm.access_contact_login')) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+
+    /** Login de contato (usuário com `crm_contact_id` de contato vivo) deste negócio, ou 404. */
+    private function loginDeContato(int $business_id, int $id): User
+    {
+        $u = User::where('business_id', $business_id)->whereNotNull('crm_contact_id')->findOrFail($id);
+        $this->contatoDoNegocio($business_id, $u->crm_contact_id);
+
+        return $u;
+    }
+
     /** 404 se o contato não existe no negócio da sessão (inclui vazio). */
     private function contatoDoNegocio(int $business_id, $crm_contact_id): void
     {

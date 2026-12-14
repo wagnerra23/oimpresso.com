@@ -239,6 +239,33 @@ class ProposalController extends Controller
     }
 
     /**
+     * Reenviar a proposta pela gaveta da tela React (onda F-backend, UC-CRMPRO-09). Mesmo canal do
+     * envio original (`SendProposalNotification` ao contato), mesmo escopo da lista (negócio da sessão
+     * e "só as que enviei" para quem não é Admin#) e a permissão de mandar (`crm.access_proposal`).
+     * Proposta de outro negócio ou de colega dá 404; contato de outro negócio nunca é notificado.
+     */
+    public function reenviar($id)
+    {
+        $business_id = (int) request()->session()->get('user.business_id');
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module'))
+            || ! auth()->user()->can('crm.access_proposal')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
+        $visivel = $this->propostasQuery($business_id, $is_admin)->where('crm_proposals.id', (int) $id)->exists();
+        abort_unless($visivel, 404);
+
+        $proposta = Proposal::with(['media'])->where('business_id', $business_id)->findOrFail((int) $id);
+        $contato = CrmContact::where('business_id', $business_id)->find($proposta->contact_id);
+        abort_if(empty($contato), 404);
+
+        $contato->notify(new SendProposalNotification($proposta));
+
+        return response()->json(['success' => true, 'msg' => 'Proposta reenviada para '.$contato->name.'.']);
+    }
+
+    /**
      * Propostas que o usuário pode ver: `business_id` da sessão + "só as que enviei" para quem
      * não é `Admin#` — a MESMA consulta da DataTable da Blade e da tela React (thread 14, F3).
      */
@@ -291,6 +318,8 @@ class ProposalController extends Controller
         return Inertia::render('Crm/Propostas/Index', [
             'filtros' => request()->only(['q']),
             'pode_enviar' => $tem_modelo && auth()->user()->can('crm.access_proposal'),
+            // Reenviar a proposta da gaveta (UC-CRMPRO-09) não depende do modelo: reusa o corpo já enviado.
+            'pode_reenviar' => (bool) auth()->user()->can('crm.access_proposal'),
             'propostas' => Inertia::defer(fn () => (clone $base)
                 ->orderByDesc('crm_proposals.created_at')
                 ->paginate(25)

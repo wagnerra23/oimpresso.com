@@ -111,13 +111,14 @@ class CrmDashboardController extends Controller
     /**
      * Function to fetch all the followups of the logged in user
      */
-    private function myFollowUps()
+    private function myFollowUps(?array $janela = null)
     {
         $my_follow_ups = User::user()
                     ->where('users.id', auth()->user()->id)
                     ->join('crm_schedule_users as su', 'su.user_id', '=', 'users.id')
                     ->join('crm_schedules as follow_ups', 'follow_ups.id', '=', 'su.schedule_id')
                     ->where('follow_ups.business_id', request()->session()->get('user.business_id'))
+                    ->when($janela, fn ($q) => $q->whereBetween('follow_ups.start_datetime', $janela))
                     ->select(
                         'follow_ups.status',
                         DB::raw('COUNT(su.id) as total_follow_ups')
@@ -184,10 +185,11 @@ class CrmDashboardController extends Controller
     /**
      * Function to count all the leads to customer conversion of the logged in user
      */
-    private function myConversion()
+    private function myConversion(?array $janela = null)
     {
         $count = Contact::where('business_id', request()->session()->get('user.business_id'))
                         ->where('converted_by', auth()->user()->id)
+                        ->when($janela, fn ($q) => $q->whereBetween('converted_on', $janela))
                         ->count();
 
         return $count;
@@ -241,18 +243,53 @@ class CrmDashboardController extends Controller
             'admin' => (bool) $this->crmUtil->is_admin($user),
         ];
 
+        $periodo = $this->periodo();
+        $janela = $this->janela($periodo);
+
         return Inertia::render('Crm/Painel/Index', [
             'permissoes' => $perm,
-            'pessoal' => Inertia::defer(fn () => $this->painelPessoal($perm)),
-            'negocio' => $perm['admin'] ? Inertia::defer(fn () => $this->painelNegocio($business_id, $perm['chamadas'])) : null,
+            'periodo' => $periodo,
+            'periodos' => collect(self::PERIODOS)->map(fn ($l, $v) => ['value' => $v, 'label' => $l])->values(),
+            'pessoal' => Inertia::defer(fn () => $this->painelPessoal($perm, $janela)),
+            'negocio' => $perm['admin'] ? Inertia::defer(fn () => $this->painelNegocio($business_id, $perm['chamadas'], $janela)) : null,
         ]);
     }
 
-    private function painelPessoal(array $perm): array
+    /**
+     * Seletor de período do painel (onda F-backend, UC-CRMPAI-08). Recorta no servidor só o que é
+     * EVENTO com data: acompanhamentos por status (`start_datetime`) e conversões (`converted_on`).
+     * Contagens de estoque (clientes, leads, fontes, fases, aniversários, chamadas, "hoje") não mudam.
+     * `tudo` (padrão) = sem recorte, os números de antes.
+     */
+    public const PERIODOS = ['tudo' => 'Todo o período', 'hoje' => 'Hoje', '7d' => 'Últimos 7 dias', '30d' => 'Últimos 30 dias', 'mes' => 'Este mês'];
+
+    private function periodo(): string
+    {
+        $p = (string) request()->input('periodo', 'tudo');
+
+        return array_key_exists($p, self::PERIODOS) ? $p : 'tudo';
+    }
+
+    /** @return array{0: string, 1: string}|null */
+    private function janela(string $periodo): ?array
+    {
+        $agora = now();
+        $inicio = match ($periodo) {
+            'hoje' => $agora->copy()->startOfDay(),
+            '7d' => $agora->copy()->subDays(6)->startOfDay(),
+            '30d' => $agora->copy()->subDays(29)->startOfDay(),
+            'mes' => $agora->copy()->startOfMonth(),
+            default => null,
+        };
+
+        return $inicio ? [$inicio->toDateTimeString(), $agora->copy()->endOfDay()->toDateTimeString()] : null;
+    }
+
+    private function painelPessoal(array $perm, ?array $janela = null): array
     {
         $porStatus = null;
         if ($perm['acompanhamentos']) {
-            $contagem = $this->myFollowUps()->mapWithKeys(fn ($r) => [($r->status ?: '__other') => (int) $r->total_follow_ups]);
+            $contagem = $this->myFollowUps($janela)->mapWithKeys(fn ($r) => [($r->status ?: '__other') => (int) $r->total_follow_ups]);
             $porStatus = [];
             foreach (Schedule::statusDropdown() as $k => $rotulo) {
                 $porStatus[] = ['rotulo' => $rotulo, 'total' => $contagem[$k] ?? 0];
@@ -264,13 +301,13 @@ class CrmDashboardController extends Controller
         return [
             'hoje' => $perm['acompanhamentos'] ? $this->todaysFollowUp() : null,
             'meus_leads' => $perm['leads'] ? $this->myLeads() : null,
-            'convertidos' => $this->myConversion(),
+            'convertidos' => $this->myConversion($janela),
             'por_status' => $porStatus,
             'chamadas' => $chamadas ? ['hoje' => (int) $chamadas->calls_today, 'ontem' => (int) $chamadas->calls_yesterday, 'mes' => (int) $chamadas->calls_this_month] : null,
         ];
     }
 
-    private function painelNegocio($business_id, bool $comChamadas): array
+    private function painelNegocio($business_id, bool $comChamadas, ?array $janela = null): array
     {
         $ativos = fn () => Contact::where('contacts.business_id', $business_id)->Active();
         $fontes = Category::where('business_id', $business_id)->where('category_type', 'source')->get(['id', 'name']);
@@ -287,6 +324,7 @@ class CrmDashboardController extends Controller
             ->join('crm_schedule_users as su', 'su.user_id', '=', 'users.id')
             ->join('crm_schedules as f', 'f.id', '=', 'su.schedule_id')
             ->where('f.business_id', $business_id)
+            ->when($janela, fn ($q) => $q->whereBetween('f.start_datetime', $janela))
             ->selectRaw("{$nome} as usuario, COUNT(su.id) as total, SUM(IF(f.status IS NULL, 1, 0)) as nenhum")
             ->groupBy('users.id', 'users.surname', 'users.first_name', 'users.last_name');
         $status = Schedule::statusDropdown();
@@ -316,6 +354,7 @@ class CrmDashboardController extends Controller
                 ->merge(['usuario' => $r->usuario, 'nenhum' => (int) $r->nenhum, 'total' => (int) $r->total]))->values(),
             'conversao' => User::where('users.business_id', $business_id)->user()->where('is_cmmsn_agnt', 0)
                 ->join('contacts as c', 'c.converted_by', '=', 'users.id')->where('c.business_id', $business_id)
+                ->when($janela, fn ($q) => $q->whereBetween('c.converted_on', $janela))
                 ->selectRaw("{$nome} as usuario, COUNT(c.id) as total")
                 ->groupBy('users.id', 'users.surname', 'users.first_name', 'users.last_name')->toBase()->get()
                 ->map(fn ($r) => ['usuario' => $r->usuario, 'total' => (int) $r->total])->values(),

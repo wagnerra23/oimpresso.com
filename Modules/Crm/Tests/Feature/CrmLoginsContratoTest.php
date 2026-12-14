@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-CRMLOG-01, UC-CRMLOG-02, UC-CRMLOG-03, UC-CRMLOG-04, UC-CRMLOG-05 (Crm/Logins/Index.casos.md).
+// Cobre UC-CRMLOG-01, UC-CRMLOG-02, UC-CRMLOG-03, UC-CRMLOG-04, UC-CRMLOG-05, UC-CRMLOG-07, UC-CRMLOG-08 (Crm/Logins/Index.casos.md).
 
 use App\Business;
 use App\User;
@@ -172,4 +172,54 @@ it('UC-CRMLOG-05 · o filtro de contato e a busca por usuário restringem a list
     $porBusca = array_column(logcLinhas($op, '?q='.LOGC_TAG.'_beta'), 'usuario');
     expect($porBusca)->toContain(LOGC_TAG.'_beta');
     $this->assertNotContains(LOGC_TAG.'_alfa', $porBusca, 'a busca por usuário não restringiu');
+});
+
+/** Id do login semeado por `logcLogin` (pelo username, que tem a tag). */
+function logcIdDoLogin(string $sufixo): int
+{
+    return (int) DB::table('users')->where('username', LOGC_TAG.'_'.$sufixo)->value('id');
+}
+
+it('UC-CRMLOG-07 · a gaveta lê e grava o login do meu negócio, sem senha nas respostas, e não alcança o do vizinho [T0]', function () {
+    $op = logcOperador(['crm.access_contact_login']);
+    logcLogin(LOGC_BIZ, logcContato(LOGC_BIZ, 'Gaveta'), 'gaveta');
+    logcLogin(LOGC_OUTRO, logcContato(LOGC_OUTRO, 'Vizinho'), 'vizinho');
+    $meu = logcIdDoLogin('gaveta');
+    $vizinho = logcIdDoLogin('vizinho');
+
+    $leitura = $this->actingAs($op)->getJson("/crm/contact-login/{$meu}/dados")->assertOk();
+    expect($leitura->json('username'))->toBe(LOGC_TAG.'_gaveta');
+    $this->assertStringNotContainsString('nao-vaza', (string) $leitura->getContent(), 'a senha ou o token chegou à gaveta');
+    $this->assertArrayNotHasKey('password', (array) $leitura->json());
+
+    $this->actingAs($op)->patchJson("/crm/contact-login/{$meu}/dados", [
+        'first_name' => 'Nome Novo', 'username' => LOGC_TAG.'_gaveta', 'crm_designation' => 'Compras', 'ativo' => false,
+    ])->assertOk()->assertJson(['success' => true]);
+    $gravado = DB::table('users')->where('id', $meu)->first(['first_name', 'crm_designation', 'status', 'password']);
+    expect($gravado->first_name)->toBe('Nome Novo');
+    expect($gravado->crm_designation)->toBe('Compras');
+    expect($gravado->status)->toBe('inactive');
+    expect(\Illuminate\Support\Facades\Hash::check('nao-vaza', $gravado->password))->toBeTrue('sem senha no corpo, a senha não pode mudar');
+
+    // O login do vizinho não abre nem muda (404), e segue como estava.
+    $this->actingAs($op)->getJson("/crm/contact-login/{$vizinho}/dados")->assertNotFound();
+    $this->actingAs($op)->patchJson("/crm/contact-login/{$vizinho}/dados", [
+        'first_name' => 'Invasor', 'username' => LOGC_TAG.'_vizinho', 'ativo' => true,
+    ])->assertNotFound();
+    expect(DB::table('users')->where('id', $vizinho)->value('first_name'))->toBe('Login');
+
+    // Usuário da equipe (sem crm_contact_id) também não é login de contato.
+    $this->actingAs($op)->getJson("/crm/contact-login/{$op->id}/dados")->assertNotFound();
+});
+
+it('UC-CRMLOG-08 · sem crm.access_contact_login a gaveta devolve 403; dado inválido devolve 422', function () {
+    logcLogin(LOGC_BIZ, logcContato(LOGC_BIZ, 'Barrado'), 'barrado');
+    $id = logcIdDoLogin('barrado');
+
+    $this->actingAs(logcOperador([], 'sem'))->getJson("/crm/contact-login/{$id}/dados")->assertForbidden();
+    $this->actingAs(logcOperador([], 'sem2'))->patchJson("/crm/contact-login/{$id}/dados", ['first_name' => 'X', 'username' => 'xxxx', 'ativo' => true])->assertForbidden();
+
+    $this->actingAs(logcOperador(['crm.access_contact_login'], 'val'))
+        ->patchJson("/crm/contact-login/{$id}/dados", ['first_name' => '', 'username' => 'ab', 'ativo' => true])
+        ->assertStatus(422)->assertJsonValidationErrors(['first_name', 'username']);
 });

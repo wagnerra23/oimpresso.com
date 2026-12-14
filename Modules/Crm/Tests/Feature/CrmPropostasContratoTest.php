@@ -214,3 +214,30 @@ it('UC-CRMPRO-07 · flag desligada, ou ?classico=1 com ela ligada, seguem na Bla
     $this->actingAs($admin)->withSession($sessao)->get(PRC_ROTA)
         ->assertOk()->assertViewIs('crm::proposal.index');
 });
+
+it('UC-CRMPRO-09 · reenviar notifica de novo o contato da proposta, pelo mesmo canal, só no meu negócio [T0]', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $quem = prcUsuario('prc_envia_test', ['crm.access_proposal']);
+    $vizinho = prcUsuario('prc_vizinho_test', ['crm.access_proposal'], false, PRC_OUTRO);
+    $minha = prcProposta(PRC_BIZ, 'Para reenviar', $quem);
+    $daVizinha = prcProposta(PRC_OUTRO, 'Da vizinha', $vizinho);
+    $contato = \Modules\Crm\Entities\CrmContact::find(DB::table('crm_proposals')->where('id', $minha)->value('contact_id'));
+    $contatoVizinho = \Modules\Crm\Entities\CrmContact::find(DB::table('crm_proposals')->where('id', $daVizinha)->value('contact_id'));
+
+    expect(prcProps($quem, 'pode_reenviar')['pode_reenviar'])->toBeTrue();
+    $this->actingAs($quem)->postJson(PRC_ROTA.'/'.$minha.'/reenviar')->assertOk()->assertJson(['success' => true]);
+    \Illuminate\Support\Facades\Notification::assertSentTo($contato, \Modules\Crm\Notifications\SendProposalNotification::class);
+
+    $this->actingAs($quem)->postJson(PRC_ROTA.'/'.$daVizinha.'/reenviar')->assertNotFound();
+    \Illuminate\Support\Facades\Notification::assertNotSentTo($contatoVizinho, \Modules\Crm\Notifications\SendProposalNotification::class);
+});
+
+it('UC-CRMPRO-09 · reenviar exige crm.access_proposal (403) e quem não é Admin# não reenvia a do colega (404)', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $colega = prcUsuario('prc_colega_test', ['crm.access_proposal']);
+    $doColega = prcProposta(PRC_BIZ, 'Do colega', $colega);
+
+    $this->actingAs(prcUsuario('prc_comum_test'))->postJson(PRC_ROTA.'/'.$doColega.'/reenviar')->assertForbidden();
+    $this->actingAs(prcUsuario('prc_envia_test', ['crm.access_proposal']))->postJson(PRC_ROTA.'/'.$doColega.'/reenviar')->assertNotFound();
+    \Illuminate\Support\Facades\Notification::assertNothingSent();
+});
