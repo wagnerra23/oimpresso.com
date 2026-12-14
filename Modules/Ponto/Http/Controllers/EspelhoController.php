@@ -134,7 +134,8 @@ class EspelhoController extends Controller
             'cpf'          => $c->cpf,
             'nome'         => trim(optional($c->user)->first_name . ' ' . optional($c->user)->last_name) ?: '—',
             'email'        => optional($c->user)->email,
-            'divergencias' => (int) $c->divergencias,
+            // `divergencias` vem do withCount (atributo agregado, não coluna do Model)
+            'divergencias' => (int) $c->getAttribute('divergencias'),
         ]);
 
         return $paginated;
