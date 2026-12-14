@@ -2199,10 +2199,11 @@ function ClienteSheet({
   // padrão PJ quando falta). Antes era um estado fixo em 'PJ' sem nenhum `setTipo`, e a gaveta
   // dizia "Pessoa jurídica" até para contato com CPF (medição 2026-11-25, A-01). Acompanha a troca
   // feita na aba Identificação pelo `onSaved` dela.
-  const [tipo, setTipo] = useState<'PF' | 'PJ'>(contact ? tipoInicial(contact) : 'PJ');
+  const tipoDoContato: 'PF' | 'PJ' = contact ? tipoInicial(contact) : 'PJ';
+  const [tipo, setTipo] = useState<'PF' | 'PJ'>(tipoDoContato);
   useEffect(() => {
-    setTipo(contact ? tipoInicial(contact) : 'PJ');
-  }, [contact?.id, contact?.tipo]);
+    setTipo(tipoDoContato);
+  }, [contact?.id, tipoDoContato]);
   // Fix Wagner 2026-05-27 — version counter pra forçar remount do EnderecoTab
   // SÓ quando CNPJ lookup explicitamente persistir endereço (sobrescrita autorizada
   // pelo user). Tabs cadastrais agora usam useEffect deps `[contact.id]` apenas
