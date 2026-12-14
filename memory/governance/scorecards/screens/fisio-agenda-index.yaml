@@ -11,22 +11,17 @@ archetype: calendario
 persona: nao-resolvida   # público do charter: fisioterapeuta (semana, confirmações, faltas, lista de espera)
 nota: 81
 nivel: "Advanced"
-baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 81   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
 peso_real: 1.0
-source: gerente-usabilidade-onda1-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Semana do profissional com legenda, resumo do dia, vaga liberada e lista de espera, tudo em <Deferred> e componentes do DS; nova sessão em 3 campos com encaixe só quando há conflito. Perde em escolher paciente num Select sem busca e em tirar da lista de espera sem confirmação."
-dimensoes: { density: 82, discoverability: 80, speed_to_task: 80, error_recovery: 74, cognitive_load: 82, aesthetic_usability: 80, affordance: 78, brand_confidence: 74, mobile_fit: 74, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 82, microcopy: 84, internal_consistency: 82, preflight_conformance: 84 }
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "\"Tirar\" da lista de espera confirma no AlertDialog do DS. Combobox de paciente e sugestão de horários livres ficam para a próxima onda. Nota 81→81 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 82, discoverability: 80, speed_to_task: 80, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 80, affordance: 78, brand_confidence: 74, mobile_fit: 74, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 82, microcopy: 84, internal_consistency: 82, preflight_conformance: 84 }
 gaps:
   - dim: "Speed-to-task"
     best_of_class: "Calendly / Google Agenda"
     fix: "Paciente da Nova sessão é Select simples: com muitos pacientes não dá para digitar. Trocar por combobox com busca (Command do DS), como o Pacientes já faz na busca de contato."
     esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Error-recovery"
-    best_of_class: "Gmail (desfazer)"
-    fix: "\"Tirar\" da lista de espera chama router.delete direto. Pedir confirmação no AlertDialog do DS ou mostrar aviso com Desfazer por alguns segundos."
-    esforco: baixo
     origin: gerente-usabilidade-onda1-2026-12-12
   - dim: "Error-recovery"
     best_of_class: "Cal.com (horários livres)"

@@ -5,7 +5,7 @@ irmaos: Portabilidade.charter.md (lei) · Portabilidade.tsx (tela) · Modules/Nu
 tecnica: Caso de uso = narrativa do profissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: ninguém troca de sistema para experimentar. Se o prontuário vai e volta com autoria e assinatura, o profissional usa junto, sem medo.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-13"
 last_run_ci: "_pendente_ — FisioJornadaE1ContratoTest entra na lane verticais-pest (MySQL) neste PR."
 related_us: [US-FISIO-100, US-NP-012]
 ---

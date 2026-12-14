@@ -9,32 +9,12 @@ screen: Fisio/Pacientes/Pacote
 path: Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Pacote.tsx
 archetype: detalhe
 persona: nao-resolvida   # público do charter: fisioterapeuta e recepção (saldo de sessões, cobrança e nota)
-nota: 76
+nota: 79
 nivel: "Advanced"
-baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 76   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
 peso_real: 1.0
-source: gerente-usabilidade-onda1-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Saldo com barra de progresso acessível, sessões usadas, comprovante, venda/renovação pelo núcleo e leitura de cobrança e nota. Devolver sessão via window.prompt, Registrar sessão baixa o saldo sem confirmar, erro do formulário só o primeiro e status crus."
-dimensoes: { density: 80, discoverability: 76, speed_to_task: 78, error_recovery: 60, cognitive_load: 80, aesthetic_usability: 76, affordance: 70, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 74, i18n_ptbr: 84, performance_perceived: 84, information_hierarchy: 80, microcopy: 76, internal_consistency: 74, preflight_conformance: 70 }
-gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "anti-padrão F3 (prompt nativo)"
-    fix: "devolver() usa window.prompt para o motivo. Dialog do DS com Textarea obrigatória e erro."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Error-recovery"
-    best_of_class: "Shopify (ajuste de estoque com motivo)"
-    fix: "\"Registrar sessão\" baixa o saldo do pacote com um clique, sem confirmar nem desfazer. Confirmar com a data da sessão ou aviso com Desfazer."
-    esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Error-recovery"
-    best_of_class: "GOV.UK (erro por campo)"
-    fix: "AbrirPacote mostra só Object.values(errors)[0] no rodapé. Erro abaixo de cada campo com aria-describedby."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "I18n-ptbr"
-    best_of_class: "Fiscal/Index (ROTULO_NOTA)"
-    fix: "Badge exibe t.status e nota.status crus do Financeiro/NFSe. Mapear para rótulos em português."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Só apresentação: \"Registrar sessão\" confirma no AlertDialog (com o saldo atual) antes do mesmo POST sem corpo; sem saldo, o botão diz por quê; \"Devolver\" pede o motivo no diálogo do DS no lugar do window.prompt; erro por campo no Abrir pacote; estado do título (enum aberto/parcial/quitado/cancelado) e da NFS-e em português. Cálculo do saldo, payload e endpoints intocados (tests/js/fisio-usabilidade-lote.test.tsx L-01/L-02). Nota 76→79 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 80, discoverability: 76, speed_to_task: 78, error_recovery: 76, cognitive_load: 80, aesthetic_usability: 76, affordance: 74, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 80, microcopy: 82, internal_consistency: 80, preflight_conformance: 82 }
+gaps: []

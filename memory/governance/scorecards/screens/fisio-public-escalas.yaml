@@ -9,27 +9,12 @@ screen: Fisio/Public/Escalas
 path: Modules/Fisio/Resources/js/Pages/Fisio/Public/Escalas.tsx
 archetype: mobile-publica
 persona: nao-resolvida   # público do charter: paciente antes da consulta (dor, cansaço, função)
-nota: 84
+nota: 85
 nivel: "Advanced"
-baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 84   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
 peso_real: 1.0
-source: gerente-usabilidade-onda1-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Três perguntas de 0 a 10 com botões grandes, pontas escritas e mensagens de fim claras; não interpreta os números. Os 33 botões entram todos no Tab sem setas e o envio não trata falha de rede."
-dimensoes: { density: 86, discoverability: 84, speed_to_task: 88, error_recovery: 72, cognitive_load: 88, aesthetic_usability: 84, affordance: 84, brand_confidence: 74, mobile_fit: 84, a11y_wcag: 74, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 88, internal_consistency: 84, preflight_conformance: 84 }
-gaps:
-  - dim: "A11y"
-    best_of_class: "WAI-ARIA radio group (roving tabindex)"
-    fix: "Cada escala tem 11 button role=radio no Tab (33 paradas). Roving tabindex com setas, só o selecionado no Tab."
-    esforco: medio
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Error-recovery"
-    best_of_class: "GOV.UK (falha de envio)"
-    fix: "router.post sem onError: sem rede o paciente acha que enviou. Mensagem de erro e manter as respostas."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
-  - dim: "Mobile-fit"
-    best_of_class: "NRS digital (escala contínua)"
-    fix: "Grade de 6 colunas quebra 0 a 10 em duas linhas e perde a leitura contínua. 11 colunas compactas ou linha rolável."
-    esforco: baixo
-    origin: gerente-usabilidade-onda1-2026-12-12
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Cada escala com roving tabindex e setas (uma parada de Tab por escala); sem rede ou erro, aviso e as respostas ficam; 0 a 10 numa linha só de 11 colunas. Nota 84→85 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 86, discoverability: 84, speed_to_task: 88, error_recovery: 84, cognitive_load: 88, aesthetic_usability: 84, affordance: 84, brand_confidence: 74, mobile_fit: 88, a11y_wcag: 84, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 88, internal_consistency: 84, preflight_conformance: 84 }
+gaps: []
