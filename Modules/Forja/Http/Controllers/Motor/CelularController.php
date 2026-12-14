@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
@@ -141,7 +142,9 @@ class CelularController extends MotorController
 
         $n = count($r['aprovadas']);
         $msg = $n === 1 ? '1 aprovada.' : $n.' aprovadas.';
-        if ($n > 0 && ! app(ChaveDeEnvio::class)->ligado($businessId)) {
+        if ($n > 0 && Politica::emPausa($businessId)) {
+            $msg .= ' '.self::GUARDADA_NA_PAUSA;
+        } elseif ($n > 0 && ! app(ChaveDeEnvio::class)->ligado($businessId)) {
             $msg .= ' O envio está desligado na sua empresa: nada vai para o cliente.';
         } elseif ($n > 0) {
             $msg .= ' As mensagens saem na próxima rodada, em horário comercial.';

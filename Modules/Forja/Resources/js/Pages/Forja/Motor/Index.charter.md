@@ -49,6 +49,7 @@ muda: o motor no máximo sugere subir.
 | `decididas` | idem, aprovada/parqueada/recusada nos últimos 7 dias | histórico curto; `estado` = `{chave, rotulo, detalhe, proximo, valor, precisa_de_voce}` (`EstadoDoCartao`) e `mensagem` guardada (`texto`, `editada`) |
 | `caixa` | `forja_motor_sinais` (inadimplencia_total, faturamento_30d) | vencido a receber e desvio de 8 semanas |
 | `aprendizado` | `forja_motor_resultados` | tratado × controle, medidos em 14 dias |
+| `emPausa` | `Politica::emPausa` (`forja_motor_politicas.ligado` = false; sem linha = trabalhando) | pausa geral da empresa: nada novo é sugerido e nada sai, nem o já aprovado |
 | `envioLigado` | `ChaveDeEnvio::ligado` | chave do sistema (`projectmgmt.motor.envio_cliente`) E chave da empresa (`forja_motor_politicas.envio_cliente`, padrão false) |
 | `envioPessoas` | `ChaveDeEnvio::sistemaPessoasLigado` + `pessoaLigadaNaEmpresa` | `{sistema, tipos[{tipo (fornecedor, funcionario, parceiro), rotulo, ligado}]}`: uma chave por tipo de pessoa na empresa (`forja_motor_politicas.envio_fornecedor`, `envio_funcionario`, `envio_parceiro`, padrão false), separadas da do cliente; chave geral `projectmgmt.motor.envio_pessoas` |
 | `envio` | `ChaveDeEnvio` + config | `{ligado, sistema, empresa, acoes[{acao, rotulo}], horario, intervalo_horas, controle_percent, por_regra, min_titulos}` para o interruptor e a regra de envio |
@@ -75,6 +76,7 @@ muda: o motor no máximo sugere subir.
 | GET | `/forja/motor` | `forja.motor.index` | a tela |
 | POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back) |
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
+| POST | `/forja/motor/pausa` | `forja.motor.pausa` | `pausado` (bool): pausa o motor da empresa da sessão ou tira da pausa. O aprovado continua aprovado e segue na primeira rodada depois da pausa, com todas as conferências |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
 | POST | `/forja/motor/envio-pessoas` | `forja.motor.envio-pessoas` | `tipo` (fornecedor, funcionario, parceiro) e `ligado` (bool): liga ou desliga o envio de recados àquele tipo de pessoa, só na empresa da sessão |
 | POST | `/forja/motor/{tarefa}/destinatario` | `forja.motor.destinatario` | `tipo` e `pessoa_id`: no recado com mais de uma pessoa possível, o dono escolhe para quem vai; só uma das opções do cartão, ainda no cadastro da empresa, com o cartão em `proposta` (`errors.decisao` se não) |

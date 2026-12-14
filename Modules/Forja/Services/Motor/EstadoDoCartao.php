@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
@@ -25,6 +26,7 @@ use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
  * - Não saiu por horário, 48 h, opt-out, envio desligado ou mensagem que mudou: "Parado", com o
  *   motivo.
  * - Aprovada há pouco e ainda na janela de desfazer: "Aprovada: dá para desfazer", até que horas.
+ * - Aprovada com o motor em pausa: "Em pausa"; segue sozinha quando o dono tirar a pausa.
  * - Aprovada pelo motor no degrau "faz e me avisa": o texto do estado diz que foi ele.
  * - Proposta ainda sem decisão ({@see estadoDaProposta}): "Para decidir", com o que o dono faz no
  *   cartão (aprovar ou editar o texto, conferir a mensagem que não ficou pronta...).
@@ -42,6 +44,9 @@ class EstadoDoCartao
     /** @var array<string, int>|null janela de medição de cada ação, em dias (lida uma vez) */
     private ?array $janelas = null;
 
+    /** @var array<int, bool> empresa => em pausa (lida uma vez por abertura da tela) */
+    private array $pausas = [];
+
     public function __construct(
         private readonly ExecutorDeAcoes $executor,
         private readonly ChaveDeEnvio $chave,
@@ -57,8 +62,11 @@ class EstadoDoCartao
      */
     public function estadoDaProposta(Tarefa $t, ?array $mensagem, bool $envioLigado): array
     {
+        $sai = $this->emPausa((int) $t->business_id)
+            ? 'a mensagem fica guardada e sai quando você tirar o motor da pausa.'
+            : 'a mensagem sai na próxima rodada, em horário comercial.';
         if ($mensagem !== null && isset($mensagem['para'])) {
-            $proximo = $this->proximoDoRecado($mensagem);
+            $proximo = $this->proximoDoRecado($mensagem, $sai);
 
             return ['chave' => 'para_decidir', 'rotulo' => 'Para decidir', 'detalhe' => null, 'proximo' => $proximo, 'valor' => null, 'precisa_de_voce' => true];
         }
@@ -68,7 +76,7 @@ class EstadoDoCartao
             ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
             ! ($mensagem['na_lista'] ?? false) => 'Aprovar ou recusar. Esta ação ainda não manda mensagem ao cliente: o contato é com você.',
             ! $envioLigado => 'Aprovar ou editar o texto. Com o envio desligado, aprovar só registra: nada vai para o cliente.',
-            default => 'Aprovar ou editar o texto. Aprovada, a mensagem sai na próxima rodada, em horário comercial.',
+            default => 'Aprovar ou editar o texto. Aprovada, '.$sai,
         };
 
         return ['chave' => 'para_decidir', 'rotulo' => 'Para decidir', 'detalhe' => null, 'proximo' => $proximo, 'valor' => null, 'precisa_de_voce' => true];
@@ -79,7 +87,7 @@ class EstadoDoCartao
      *
      * @param  array<string, mixed>  $mensagem
      */
-    private function proximoDoRecado(array $mensagem): string
+    private function proximoDoRecado(array $mensagem, string $sai): string
     {
         $rotulo = ChaveDeEnvio::ROTULO_DAS_PESSOAS[(string) $mensagem['para']] ?? 'esta pessoa';
 
@@ -87,8 +95,13 @@ class EstadoDoCartao
             ($mensagem['status'] ?? null) === MensagemAPessoaAcao::ESCOLHER => 'Escolher para quem vai a mensagem. Depois, aprovar ou editar o texto.',
             ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
             ! ($mensagem['envio_ligado'] ?? false) => 'Aprovar ou editar o texto. Com o envio a '.$rotulo.' desligado, aprovar só registra: nada sai.',
-            default => 'Aprovar ou editar o texto. Aprovada, a mensagem sai na próxima rodada, em horário comercial.',
+            default => 'Aprovar ou editar o texto. Aprovada, '.$sai,
         };
+    }
+
+    private function emPausa(int $businessId): bool
+    {
+        return $this->pausas[$businessId] ??= Politica::emPausa($businessId);
     }
 
     /**
@@ -161,8 +174,11 @@ class EstadoDoCartao
             if ($ate !== null && $ate->isFuture()) {
                 $hora = $ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i');
 
-                return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. Depois disso a ação segue sozinha.');
+                return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. '.($this->emPausa((int) $t->business_id) ? 'Depois disso ela espera você tirar o motor da pausa.' : 'Depois disso a ação segue sozinha.'));
             }
+        }
+        if ($acao !== null && $t->getAttribute('executada_em') === null && $this->emPausa((int) $t->business_id)) {
+            return $e('em_pausa', 'Em pausa', 'O motor está em pausa na sua empresa.', 'Segue sozinha quando você tirar a pausa no topo da tela.');
         }
         if ($acao instanceof AcaoAPessoa) {
             return $this->estadoDoRecado($t, $exec, $e);
@@ -309,7 +325,7 @@ class EstadoDoCartao
      */
     private static function precisaDeVoce(string $chave, string $proximo): bool
     {
-        if (in_array($chave, ['esperando', 'na_fila', 'na_janela', 'resolvido', 'parqueada', 'recusada'], true)) {
+        if (in_array($chave, ['esperando', 'na_fila', 'na_janela', 'em_pausa', 'resolvido', 'parqueada', 'recusada'], true)) {
             return false;
         }
 

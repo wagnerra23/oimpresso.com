@@ -100,6 +100,8 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  */
 class MotorController extends Controller
 {
+    protected const GUARDADA_NA_PAUSA = 'O motor está em pausa: fica guardado e segue quando você tirar a pausa.';
+
     public function index(Request $request): Response
     {
         $businessId = $this->empresaDoDono($request);
@@ -173,6 +175,7 @@ class MotorController extends Controller
                 'tratado'  => ['medidas' => (clone $tratadoMedido)->count(), 'sucessos' => (clone $tratadoMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $tratadoMedido)->sum('rs_recuperado'), 2)],
                 'controle' => ['medidas' => (clone $controleMedido)->count(), 'sucessos' => (clone $controleMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $controleMedido)->sum('rs_recuperado'), 2)],
             ],
+            'emPausa'       => Politica::emPausa($businessId),
             'envioLigado'   => $envioLigado,
             'envio'         => $this->envioParaTela($businessId, $chave),
             'envioPessoas'  => $this->envioPessoasParaTela($businessId, $chave),
@@ -446,7 +449,9 @@ class MotorController extends Controller
         $this->tarefaDoGerenteAnda($businessId, $r['aprovadas']);
         $n = count($r['aprovadas']);
         $msg = $n === 1 ? '1 aprovada.' : $n.' aprovadas.';
-        if ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
+        if ($n > 0 && Politica::emPausa($businessId)) {
+            $msg .= ' '.self::GUARDADA_NA_PAUSA;
+        } elseif ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
             $msg .= ' As mensagens saem na próxima rodada, em horário comercial.';
             if (DecisaoDoDono::minutosParaDesfazer() > 0) {
                 $msg .= ' Dá para desfazer o lote inteiro nos próximos '.DecisaoDoDono::minutosParaDesfazer().' minutos.';
@@ -532,6 +537,23 @@ class MotorController extends Controller
         }
 
         return back()->with('status', ['success' => 1, 'msg' => 'Combinado. O motor só sugere de novo depois de mais aprovações.']);
+    }
+
+    /**
+     * Pausa geral do motor na empresa. Em pausa nada novo é sugerido e nada sai, nem o já aprovado
+     * (quem segura é o ExecutorDeAcoes e a RegraDeEnvioDoDono); tirar a pausa faz tudo seguir.
+     */
+    public function pausa(Request $request): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $pausado = (bool) $request->validate(['pausado' => ['required', 'boolean']])['pausado'];
+
+        Politica::query()->updateOrCreate(['business_id' => $businessId], ['ligado' => ! $pausado]);
+        Log::info('forja.motor.pausa.alterada', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'pausado' => $pausado]);
+
+        return back()->with('status', ['success' => 1, 'msg' => $pausado
+            ? 'Motor em pausa. Nada sai, nem o que você já aprovou, até você tirar a pausa.'
+            : 'Motor de volta. O que estava aprovado segue na próxima rodada.']);
     }
 
     /** Liga ou desliga o envio de mensagens ao cliente da empresa (chave da empresa, ADR 0497). */
@@ -1058,6 +1080,9 @@ class MotorController extends Controller
         $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);
         if ($acao === null) {
             return 'Aprovada. Esta ação não manda nada sozinha: é com você.';
+        }
+        if (Politica::emPausa($businessId)) {
+            return 'Aprovada. '.self::GUARDADA_NA_PAUSA;
         }
         if ($acao instanceof RascunhoDoGerente) {
             return 'Aprovada. O rascunho fica guardado na próxima rodada. Nada sai da empresa e nenhum preço muda sozinho.';

@@ -306,7 +306,7 @@ it('UC-MOTOR-85 · "desligar caixa" explica onde mudar e não muda nada em forja
 
     // Empresa sem política: a conversa não cria uma.
     $r2 = conversaMotorPerguntar(2, 'desliga o motor');
-    expect($r2['resposta'])->toContain('Hoje o motor está ligado para a sua empresa.')
+    expect($r2['resposta'])->toContain('Hoje o motor está trabalhando na sua empresa.')
         ->and($r2['fontes'])->toBe([['tipo' => 'politica', 'id' => 'padrao']])
         ->and(DB::table('forja_motor_politicas')->count())->toBe(1);
 });
