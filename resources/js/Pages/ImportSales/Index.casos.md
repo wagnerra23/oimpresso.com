@@ -93,3 +93,4 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 ## Trilha do tempo
 - 2026-10-02 · [CL] trio criado na thread 05 do playbook `venda-menu`. Refs: ADR 0104 · ADR 0264 G-1/G-2 · ADR 0358.
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
+- 2026-12-11 · [L+C] revalidação G-6: a tela saiu do `container mx-auto` (em monitor largo ficava estreita e centralizada) e o cabeçalho passou a ir de ponta a ponta, com o corpo no respiro `px-6 py-6` das outras telas de Vendas (como Assinaturas no #12201). Só espaçamento; nenhum UC muda.

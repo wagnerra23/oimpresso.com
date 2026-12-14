@@ -80,6 +80,20 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 
 - **Status: 🧪**
 
+## UC-SSUB-07 · A lista mostra data, intervalo e próxima fatura como o servidor calculou · `must`
+
+**Dado** uma assinatura que começou em 02/06/2025, cobra a cada 30 dias e está ativa, e outra pausada
+**Quando** abro Assinaturas
+**Então** a data de início aparece como **02/06/2025** (não 06/02/25), o intervalo como **30 dias** (não "NaN dias") e a próxima fatura com a data que o servidor calculou
+**E** na pausada, que não tem próxima fatura, a célula mostra só "—", sem chip
+**E** pausar/retomar e o Enter agem na assinatura daquela linha (a linha sabe o id da venda).
+
+- **Por que existe:** reportado em 2026-12-11 com print da tela em produção. O servidor manda a data já no formato do business (d/m/Y) e a tela relia com `new Date()`, que entende m/d/Y: dia até 12 trocava com o mês, dia acima de 12 aparecia cru (dois formatos na mesma coluna). O intervalo vinha como texto ("1Mês") e virava `NaN`. A pausada recebia `""` e a classe `empty`, que é a do estado vazio da página (`.cockpit .empty`, padding 40px), e virava um bloco cinza grande. E o `removeColumn('id')` do DataTable deixava a linha sem id.
+- **Fonte:** charter (Tabela 7 colunas: data início · intervalo · próxima fatura) + RUNBOOK §1 (próxima fatura calculada no servidor) + o print reportado.
+- **Endpoint real:** `GET /sells/subscriptions?ajax=1` — ganhou `DT_RowId`, `transaction_date_iso` (aaaa-mm-dd) e `recur_interval_num` (número). As colunas antigas seguem iguais para o Blade.
+- **Teste:** `SellsSubscriptionsContratoTest` — `UC-SSUB-07 cada linha da lista leva o id da venda, a data de início em ISO e o intervalo em número` · `tests/js/sells-listas-simples-usabilidade.test.tsx` — `UC-SSUB-07 …` (falha com o código anterior: "06/02/25 … NaN dias").
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Divergência de permissão do toggle (`sell.update` no contrato × `sell.create` no código) — ver UC-SSUB-05. Vira caso próprio quando [W] decidir a permissão.
@@ -92,3 +106,4 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`) e o cabeçalho passou a ser o `PageHeader` padrão (selo no subtítulo; a seta de voltar saiu, o `Esc` continua). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
 - 2026-12-06 · [CL] usabilidade PT-01 (lote ux-vendas): esqueleto, erro com retry, cabeçalhos ordenáveis, `/` + J/K/Enter. Casos novos neste arquivo; os UCs anteriores não mudam (mesmos endpoints, mesmos dados).
 - 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), e o corpo da tela saiu do `container mx-auto` (ficava estreito e centralizado; agora usa a largura toda, como as outras telas de Vendas). Só espaçamento; nenhum UC muda. PR #12201.
+- 2026-12-11 · [L+C] UC-SSUB-07 novo: data de início trocada (dia ↔ mês), "NaN dias", chip vazio gigante na pausada e linha sem id. Servidor manda as colunas cruas (`DT_RowId`, `transaction_date_iso`, `recur_interval_num`); a tela para de reler a data com `new Date()`.
