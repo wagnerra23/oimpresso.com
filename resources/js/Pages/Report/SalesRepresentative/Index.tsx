@@ -4,10 +4,15 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useEffect, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Button } from '@/Components/ui/button';
+import { Skeleton } from '@/Components/ui/skeleton';
+// Mesmo rótulo de filtro e mesma barra de período (Dia/Semana/Mês + De/Até) da família Relatórios.
+import { CampoFiltro } from '../../Relatorios/_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../../Relatorios/_shared/PeriodoRelatorio';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 
 type Opcao = { id: number; nome: string };
@@ -41,7 +46,7 @@ async function buscar<T>(url: string, params: Record<string, string>): Promise<T
 function Filtro({ rotulo, todos, opcoes, valor, mudar }: { rotulo: string; todos: string; opcoes: Opcao[]; valor: string; mudar: (v: string) => void }) {
   return (
     // Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle.
-    <div className="w-60">
+    <CampoFiltro rotulo={rotulo} largura="w-60">
       <Select value={valor || TODOS} onValueChange={v => mudar(v === TODOS ? '' : v)}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -49,7 +54,7 @@ function Filtro({ rotulo, todos, opcoes, valor, mudar }: { rotulo: string; todos
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 }
 
@@ -62,6 +67,7 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
   const [despesa, setDespesa] = useState<number | null>(null);
   const [comissao, setComissao] = useState<Comissao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   const dinheiro = (v: number | null | undefined) =>
     v == null ? '…' : `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
@@ -80,7 +86,20 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
         .then(d => vivo && setComissao(d)).catch(falhou);
     }
     return () => { vivo = false; };
-  }, [vendedor, local, inicio, fim]);
+  }, [vendedor, local, inicio, fim, tentativa]);
+
+  const carregando = !erro && (venda === null || despesa === null || (vendedor !== '' && comissao === null));
+
+  /** Cartão de total: skeleton enquanto o endpoint responde (antes, reticências). Só formata o que veio. */
+  const cartao = (rotulo: string, valor: number | null | undefined, testid: string, detalhe: ReactNode, destaque = false) => (
+    <Stack gap={1} className={`rounded-lg border px-4 py-3 ${destaque ? 'bg-muted' : 'bg-card'}`}>
+      <span className="text-xs uppercase tracking-wider text-muted-foreground">{rotulo}</span>
+      {valor == null && !erro
+        ? <Skeleton className="h-7 w-32" aria-hidden="true" />
+        : <strong className="font-mono text-xl font-semibold tabular-nums" data-testid={testid}>{dinheiro(valor)}</strong>}
+      {detalhe ? <span className="text-xs text-muted-foreground">{detalhe}</span> : null}
+    </Stack>
+  );
 
   const baseValor = comissao?.total_payment_with_commission ?? comissao?.total_sales_with_commission;
   const baseRotulo = base_comissao === 'payment_received' ? 'dos pagamentos recebidos' : 'das vendas faturadas';
@@ -94,29 +113,37 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
         <Inline data-contract="filtros" wrap gap={2}>
           <Filtro rotulo="Vendedor" todos="Todos os usuários" opcoes={vendedores} valor={vendedor} mudar={setVendedor} />
           <Filtro rotulo="Local" todos="Todos os locais" opcoes={locais} valor={local} mudar={setLocal} />
-          <div className="w-40"><Input type="date" aria-label="Início" value={inicio} onChange={e => setInicio(e.target.value)} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={fim} onChange={e => setFim(e.target.value)} /></div>
+          <PeriodoRelatorio inicio={inicio} fim={fim} onChange={(i, f) => { setInicio(i); setFim(f); }} aceitaVazio />
         </Inline>
 
-        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+        {erro && (
+          <Alert variant="destructive" data-contract="erro-consulta">
+            <AlertTitle>{erro}</AlertTitle>
+            <AlertDescription>
+              <p>Confira a conexão e tente de novo; os filtros escolhidos continuam valendo.</p>
+              <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => setTentativa(t => t + 1)}>Tentar de novo</Button>
+            </AlertDescription>
+          </Alert>
+        )}
+        <p role="status" aria-live="polite" className="sr-only">{carregando ? 'Atualizando o resumo…' : ''}</p>
 
-        <Stack data-contract="resumo" gap={2} className="rounded-lg border p-4 text-sm">
-          <p>
-            Vendas − devoluções: <strong>{dinheiro(venda?.total_sell_exc_tax)}</strong> − <strong>{dinheiro(venda?.total_sell_return_exc_tax)}</strong>
-            {' = '}<strong data-testid="sr-total-venda">{dinheiro(venda?.total_sell)}</strong>
-          </p>
+        {/* Um cartão por número (antes, frases num bloco só): rótulo pequeno em cima, valor em destaque. */}
+        <Grid data-contract="resumo" fit="md" gap={3}>
+          {cartao('Vendas − devoluções', venda?.total_sell, 'sr-total-venda',
+            venda ? <>{dinheiro(venda.total_sell_exc_tax)} vendidos − {dinheiro(venda.total_sell_return_exc_tax)} devolvidos</> : null)}
           {vendedor ? (
-            <p>
-              Comissão: <strong data-testid="sr-total-comissao">{dinheiro(comissao?.total_commission)}</strong>
-              {comissao && Number(comissao.commission_percentage) !== 0 && baseValor != null && (
-                <span className="text-muted-foreground"> ({comissao.commission_percentage}% {baseRotulo}: {dinheiro(baseValor)})</span>
-              )}
-            </p>
+            cartao('Comissão', comissao?.total_commission, 'sr-total-comissao',
+              comissao && Number(comissao.commission_percentage) !== 0 && baseValor != null
+                ? <>{comissao.commission_percentage}% {baseRotulo}: {dinheiro(baseValor)}</>
+                : null, true)
           ) : (
-            <p className="text-muted-foreground">Escolha um vendedor para ver a comissão.</p>
+            <Stack gap={1} className="rounded-lg border border-dashed bg-card px-4 py-3">
+              <span className="text-xs uppercase tracking-wider text-muted-foreground">Comissão</span>
+              <span className="text-sm text-muted-foreground">Escolha um vendedor no filtro acima para ver a comissão.</span>
+            </Stack>
           )}
-          <p>Despesas: <strong data-testid="sr-total-despesa">{dinheiro(despesa)}</strong></p>
-        </Stack>
+          {cartao('Despesas', despesa, 'sr-total-despesa', null)}
+        </Grid>
       </Stack>
     </>
   );

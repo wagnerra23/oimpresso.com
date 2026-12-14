@@ -1,4 +1,4 @@
-# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# Scorecard de tela — primeira medição (2026-12-12), regradeada em 2026-12-14 (onda F), método SCREEN-GRADE
 # (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
 # AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
 # sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
@@ -8,27 +8,21 @@ screen: Relatorios/CompraVenda/Index
 path: resources/js/Pages/Relatorios/CompraVenda/Index.tsx
 archetype: dashboard
 persona: nao-resolvida   # público do charter: dono e gerente que conferem o período (relatório de leitura)
-nota: 80
+nota: 81
 nivel: "Advanced"
-baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 80   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: gerente-usabilidade-onda2-2026-12-12
-graded_at: "2026-12-12"
-resumo: "Tabela da família Relatórios com PageHeader, filtros que aplicam na hora, legenda só para leitor de tela, estado vazio e Paginacao do DS. Resumo em dois painéis e duas diferenças coloridas, com carregando anunciado e erro em role=alert. Gaps com backend/prop: sim (marcados exige backend/prop)."
-dimensoes: { density: 78, discoverability: 72, speed_to_task: 74, error_recovery: 82, cognitive_load: 82, aesthetic_usability: 78, affordance: 70, brand_confidence: 76, mobile_fit: 72, a11y_wcag: 84, i18n_ptbr: 92, performance_perceived: 80, information_hierarchy: 84, microcopy: 86, internal_consistency: 78, preflight_conformance: 84 }
-gaps:
-  - dim: "Affordance"
-    best_of_class: "Linear (filtro na URL: recarregar e compartilhar mantêm o recorte)"
-    fix: "Local e período ficam só no estado da tela: recarregar volta ao padrão e o link não leva o recorte. Guardar os filtros na URL."
-    esforco: baixo
-    origin: gerente-usabilidade-onda2-2026-12-12
-  - dim: "Speed-to-task"
-    best_of_class: "Stripe Reports (atalhos de período: hoje, 7 dias, este mês, mês anterior)"
-    fix: "O campo de data navega a cada mudança (digitar o ano dispara várias consultas). Aplicar ao sair do campo ou com espera de 400 ms e oferecer atalhos de período."
-    esforco: baixo
-    origin: gerente-usabilidade-onda2-2026-12-12
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Onda F (2026-12-14), só apresentação: local e período guardados na URL (recarregar e mandar o link mantêm o recorte); skeleton no lugar das reticências enquanto o JSON chega; falha com o próximo passo e \"Tentar de novo\" que refaz a mesma busca; o período só busca com a data completa. Nenhum endpoint, conta ou prop mudou. Teto: brand_confidence contido até o gate visual [W] e exportar exige backend."
+dimensoes: { density: 78, discoverability: 72, speed_to_task: 78, error_recovery: 88, cognitive_load: 82, aesthetic_usability: 78, affordance: 78, brand_confidence: 76, mobile_fit: 72, a11y_wcag: 85, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 84, microcopy: 87, internal_consistency: 78, preflight_conformance: 84 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
   - dim: "Discoverability"
     best_of_class: "Shopify Analytics (exportar o recorte filtrado em CSV com um clique)"
     fix: "Sem exportar nem imprimir o recorte filtrado. Botão Exportar CSV chamando a mesma rota com formato=csv (exige backend)."
     esforco: medio
     origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Brand-confidence"
+    fix: "Contido até o gate visual do [W] (charter segue draft): só código não leva a tela a 98."
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14
