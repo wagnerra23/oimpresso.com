@@ -387,7 +387,7 @@ Declara `dictation` e `tts` (voz). Plano: [`RUNBOOK-tela-unica.md`](../requisito
 
 | Medido em | Vista | Estado |
 |---|---|---|
-| 2026-12-14 | 👁 [Jana no menu — protótipo](https://claude.ai/artifact/YbVCbppmmDSEEXjUESHgis) | **viva** (retrato do commit `20250f7343`) |
+| 2026-12-14 | 👁 [Jana no menu — protótipo](https://claude.ai/artifact/YbVCbppmmDSEEXjUESHgis) | **viva** (retrato do commit `2a011071b7`) |
 
 > Até 2026-10-22 esta página era um recorte montado à mão, com os `.jsx` crus e só os módulos da
 > Produção. Em 2026-10-28 ela estava atrás do git: faltavam a aba Postos e cadastros e as decisões de
