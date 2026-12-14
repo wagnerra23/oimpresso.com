@@ -128,7 +128,14 @@ function conversaMotorTabelasDaJana(): void
         $t->integer('tokens_out')->nullable();
         $t->timestamp('created_at')->nullable();
     });
+    // A cópia das perguntas antigas consulta pessoas e empresas, que aqui só existem durante a migration.
+    foreach (['users', 'business'] as $t) {
+        Schema::dropIfExists($t);
+        Schema::create($t, fn ($c) => $c->increments('id'));
+    }
     conversaMotorMigrationDoHistorico()->up();
+    Schema::drop('users');
+    Schema::drop('business');
 }
 
 function conversaMotorMigrationDoHistorico(): object
