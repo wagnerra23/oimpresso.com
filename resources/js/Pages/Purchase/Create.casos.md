@@ -692,6 +692,20 @@ O saldo fiscal do produto e o aviso na emissão estão em `Produto/Index.casos.m
 
 ---
 
+## UC-PURCRE-21 · Empresa com uma filial só: a compra já abre com ela · `should`
+
+- **Persona:** quem lança a compra numa gráfica pequena, que tem uma loja só.
+- **Aceite:** Dado que o usuário só pode usar uma filial · Quando abre "Nova compra" · Então a filial já vem
+  marcada e a pessoa vai direto ao fornecedor · E com duas ou mais filiais a compra abre sem filial e a
+  pessoa escolhe · E vindo de um pedido ("Receber") a filial do pedido manda (UC-PURCRE-20).
+- **Teste:** [`purchase-filial-inicial.test.ts`](../../../../tests/purchase-filial-inicial.test.ts) (regra) ·
+  medido no navegador pela tarefa T13 de [`tarefas.spec.ts`](../../../../e2e/usabilidade-tarefas/tarefas.spec.ts)
+  (o clique na filial única era um defeito descontado na nota).
+- **Origem:** simulação da semana da gráfica, 2026-12-14.
+- **Status: 🧪 comportamento**
+
+---
+
 ## Produto duplicado pela nota de compra (pedido de 2026-10-28)
 
 > PraMoto e Techpress importam notas de fornecedores diferentes e não ligam o item da nota ao produto já

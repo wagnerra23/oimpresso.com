@@ -130,7 +130,9 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
     /** T13: vinil em rolo (produto simples do cadastro) e o fornecedor de quem a gráfica compra. */
     private function compraDeVinil(int $unidade): void
     {
-        $this->produto('UX-0004', 'Vinil adesivo branco rolo UX98', 89.90, $unidade);
+        // Material comprado controla estoque: a busca de produto da compra só lista quem tem
+        // `enable_stock` (PurchaseController::getProducts, check_enable_stock padrão ligado).
+        $this->produto('UX-0004', 'Vinil adesivo branco rolo UX98', 89.90, $unidade, true);
         $this->contato('UX-FO0001', 'Distribuidora de Vinil Fictícia UX98', 'supplier', '');
     }
 
@@ -360,15 +362,18 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
     }
 
     /** Mesma estrutura do VisregTenantSeeder::ensureProduct (single, sem estoque, com local). */
-    private function produto(string $sku, string $nome, float $preco, int $unidade): void
+    private function produto(string $sku, string $nome, float $preco, int $unidade, bool $controlaEstoque = false): void
     {
         if (DB::table('products')->where('business_id', self::BIZ)->where('sku', $sku)->exists()) {
+            DB::table('products')->where('business_id', self::BIZ)->where('sku', $sku)
+                ->update(['enable_stock' => $controlaEstoque ? 1 : 0]);
+
             return;
         }
         $productId = DB::table('products')->insertGetId([
             'name' => $nome, 'business_id' => self::BIZ, 'type' => 'single',
             'unit_id' => $unidade, 'sku' => $sku, 'barcode_type' => 'C128',
-            'enable_stock' => 0, 'not_for_selling' => 0, 'is_inactive' => 0,
+            'enable_stock' => $controlaEstoque ? 1 : 0, 'not_for_selling' => 0, 'is_inactive' => 0,
             'tax_type' => 'exclusive', 'created_by' => self::USER,
         ]);
         $pvId = DB::table('product_variations')->insertGetId([

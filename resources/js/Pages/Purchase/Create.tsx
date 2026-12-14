@@ -31,6 +31,7 @@ import SugerirPelaCurva from '@/Pages/Purchase/_components/SugerirPelaCurva';
 import type { SugestaoNaGrade } from '@/Pages/Purchase/_components/curvaDeCompra';
 import ReceberDoPedido from '@/Pages/Purchase/_components/ReceberDoPedido';
 import { linhasDoPedido, type PedidoAberto } from '@/Pages/Purchase/_components/pedidoAberto';
+import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
 
 // ---------- Tipos ----------
 
@@ -162,7 +163,7 @@ function PurchaseCreate({
     contact_id: (pedido_inicial ? String(pedido_inicial.contact_id) : '') as string,
     contact_name: (pedido_inicial?.contact_name ?? '') as string,
     transaction_date: default_datetime,
-    location_id: (pedido_inicial ? String(pedido_inicial.location_id) : '') as string,
+    location_id: filialInicial(pedido_inicial, business_locations) as string,
     discount_type: 'fixed' as DiscountType,
     discount_amount: 0,
     tax_id: '' as string,

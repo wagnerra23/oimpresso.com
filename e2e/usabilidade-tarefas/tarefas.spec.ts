@@ -784,6 +784,11 @@ test('T13 · Gráfica · compras · lançar a compra de vinil já recebida (Comp
   });
 
   await m.passo('filial', async () => {
+    // UC-PURCRE-21: com uma filial só, a compra já abre com ela marcada.
+    if (!/Selecione uma filial/i.test(await page.locator('#location_id').innerText())) {
+      m.achado('T13: a empresa tem uma filial só e a compra já abre com ela marcada.');
+      return;
+    }
     await m.clicar(page.locator('#location_id'));
     const opcoes = page.getByRole('option').filter({ hasNotText: /Selecione uma filial/i });
     await expect(opcoes.first()).toBeVisible({ timeout: 10_000 });
