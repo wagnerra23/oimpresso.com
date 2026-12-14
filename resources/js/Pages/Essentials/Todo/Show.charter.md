@@ -29,8 +29,8 @@ Mostrar tudo sobre uma tarefa: cabeçalho com código/status/prioridade, card de
 ## Goals — Features (faz)
 - Cabeçalho com `task_id`, título, badges de status/prioridade e data de criação.
 - Card "Dados" com início/término, horas estimadas, criador, atribuídos (badges) e descrição (renderizada como TEXTO — `<br>` legado vira quebra).
-- Tab Comentários: adicionar (`POST /essentials/todo/add-comment`, throttle 60/min) e remover próprio (`GET /essentials/todo/delete-comment/{id}`).
-- Tab Anexos: upload múltiplo (`POST /essentials/todo/upload-document`, throttle 30/min, com barra de progresso), download e remoção do próprio (`GET /essentials/todo/delete-document/{id}`).
+- Tab Comentários: adicionar (`POST /essentials/todo/add-comment`, throttle 60/min) e remover próprio (`DELETE /essentials/todo/delete-comment/{id}`; GET responde 405).
+- Tab Anexos: upload múltiplo (`POST /essentials/todo/upload-document`, throttle 30/min, com barra de progresso), download e remoção do próprio (`DELETE /essentials/todo/delete-document/{id}`, só dentro do business; GET responde 405).
 - Tab Atividades: histórico de activity log (causer + descrição + data).
 - Diálogo "Docs compartilhados" via `GET /essentials/view-todo-{id}-share-docs` (JSON).
 - Gating por `can.edit`; botões Editar / Voltar.
@@ -59,11 +59,11 @@ Mostrar tudo sobre uma tarefa: cabeçalho com código/status/prioridade, card de
 ## Anti-hooks (NÃO faz automaticamente)
 - ❌ NÃO faz polling/refresh dos comentários/anexos.
 - ❌ NÃO renderiza HTML de usuário via `dangerouslySetInnerHTML` (texto escapado).
-- ❌ Endpoints de remoção via GET herdados do legado — não são disparados sem ação explícita do usuário (confirmar hardening com Wagner).
+- ✅ Remoção de comentário/anexo só por DELETE com CSRF (2026-12-14); GET responde 405 — UC-ETDS-03/04.
 
 ---
 
 ## Pendências antes de `status: live`
 - [ ] Wagner aprova Non-Goals + Anti-hooks
 - [ ] Smoke visual 1280/1440 (screenshot)
-- [ ] Avaliar migrar deletes de comentário/anexo de GET para DELETE (CSRF/idempotência)
+- [x] Migrar deletes de comentário/anexo de GET para DELETE (CSRF/idempotência) — 2026-12-14

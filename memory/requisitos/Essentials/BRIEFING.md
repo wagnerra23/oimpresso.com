@@ -64,6 +64,14 @@ Módulo estável — **zero feature nova**; a leva desde jun foi **hardening de 
 - Lembretes: agenda do mês filtrável, atalhos N e /, dia vazio cria lembrete já naquela data.
 - Feriados e Documentos: botões de ícone com nome acessível, vazio que diz o próximo passo, busca em Documentos, cartões no celular em Feriados.
 
+## Backend da onda F (onda F-backend, 2026-12-14)
+
+- Metas (`/hrm/sales-target`): saiu o ramo `ajax()`/DataTables do `SalesTargetController@index` — a Blade que o consumia não existe desde 2026-10-05. A rota só responde a Page; a lista vem pela prop adiada `paginator`. Nenhum número mudou (UC-METAS-07 compara as faixas com o banco).
+- Lembretes: `reminders` virou `Inertia::defer` com skeleton e portão de falha (UC-EREM-05).
+- Mensagens: o polling de `get-new-messages` não mantém relógio armado com a aba oculta; ao voltar, busca na hora (UC-EMSG-04). Centrifugo **não** entrou: não há canal por business do Essentials nem publicação no envio (o cliente/token do repo é do Whatsapp).
+- Documentos: `size_bytes` lido do arquivo em `documents/` no disco, coluna **Tamanho** na aba Arquivos, "—" para arquivo ausente (UC-EDOC-05).
+- Base de conhecimento (leitura): Anterior/Próximo com `prefetch="mount"` (UC-EKBS-03).
+
 ## Arquitetura
 
 - **19 Controllers** em `Modules/Essentials/Http/Controllers/`

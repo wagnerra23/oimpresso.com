@@ -29,7 +29,7 @@ O gestor configura os parâmetros de ponto de um colaborador já cadastrado no H
 ## Goals — Features (faz)
 - Formulário de edição dos campos de ponto (`PUT /ponto/colaboradores/{id}`).
 - Campos: matrícula, CPF, PIS, admissão (obrigatória), desligamento, escala (select).
-- Switches: "controla ponto" (participa da apuração CLT) e "usa banco de horas".
+- Switches: "controla ponto" (participa da apuração CLT) e "usa banco de horas". A chave do banco de horas trava para ligar quando a escala escolhida não tem `permite_banco_horas` (ou não há escala), com o motivo escrito; ligada, segue destravada para desligar — só exibição, sem regra nova no salvar (onda F backend 2026-12-14, UC-COLEDT-03).
 - Validação de campos com feedback inline; toast de sucesso/erro.
 
 ---

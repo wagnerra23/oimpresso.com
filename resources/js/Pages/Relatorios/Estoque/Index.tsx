@@ -1,9 +1,11 @@
 // Relatório de estoque (stock_report) · charter/casos ao lado.
 // Não calcula nada: estoque, valores, lucro potencial e rodapé chegam prontos do controller (getProductStockDetails e
 // as contas da coluna da Blade), 25 por página no servidor. Preço e valores só vêm com a permissão, como na Blade.
+// Onda F-backend (2026-12-14): busca por nome ou SKU e ordem por SKU/produto, as duas no servidor.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Input } from '@/Components/ui/input';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
@@ -14,10 +16,11 @@ import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { RelatoriosColunaOrdenavel, type DirecaoDaOrdem } from '../_shared/RelatoriosColunaOrdenavel';
 
 type Opcao = { id: number; nome: string };
-type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string };
-type CampoSelect = keyof Filtros;
+type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string; q: string; ordem: string; direcao: DirecaoDaOrdem };
+type CampoSelect = 'location_id' | 'category_id' | 'brand_id' | 'unit_id';
 type Linha = {
   sku: string; produto: string; variacao: string; categoria: string; local: string; preco: number | null;
   estoque: number | null; unidade: string; valor_compra: number | null; valor_venda: number | null;
@@ -47,6 +50,13 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
   const consulta = useCarregando();
   const dinheiro = (v: number | null) => (v === null ? '' : `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`);
   const qtd = (v: number, unidade = '') => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
+  // Busca aplica com Enter ou ao sair do campo (não consulta a cada tecla).
+  const [busca, setBusca] = useState(filtros.q ?? '');
+  useEffect(() => setBusca(filtros.q ?? ''), [filtros.q]);
+  const aplicarBusca = () => {
+    if (busca.trim() !== (filtros.q ?? '')) navegar({ q: busca.trim() });
+  };
+  const ordenar = (ordem: string, direcao: DirecaoDaOrdem) => navegar({ ordem, direcao });
 
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
     router.get('/reports/stock-report', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
@@ -95,6 +105,16 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
+          <CampoFiltro rotulo="Buscar produto" largura="w-64">
+            <Input
+              type="search" aria-label="Buscar por nome ou SKU" aria-describedby="estoque-busca-dica" placeholder="Nome ou SKU"
+              value={busca}
+              onChange={e => setBusca(e.target.value)}
+              onBlur={aplicarBusca}
+              onKeyDown={e => { if (e.key === 'Enter') aplicarBusca(); }}
+            />
+            <span id="estoque-busca-dica" className="text-[11px] text-muted-foreground">Enter para buscar em todas as páginas</span>
+          </CampoFiltro>
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -104,8 +124,8 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
             <caption className="sr-only">Estoque por produto e local, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className={`${th} text-left`}>SKU</th>
-                <th scope="col" className={`${th} text-left`}>Produto</th>
+                <RelatoriosColunaOrdenavel rotulo="SKU" coluna="sku" ordem={filtros.ordem} direcao={filtros.direcao} onOrdenar={ordenar} />
+                <RelatoriosColunaOrdenavel rotulo="Produto" coluna="produto" ordem={filtros.ordem} direcao={filtros.direcao} onOrdenar={ordenar} />
                 <th scope="col" className={`${th} text-left`}>Variação</th>
                 <th scope="col" className={`${th} text-left`}>Categoria</th>
                 <th scope="col" className={`${th} text-left`}>Local</th>
@@ -125,7 +145,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <LinhaVazia colSpan={colunas} texto="Nenhum produto com os filtros escolhidos." dica="Tire algum filtro para ver mais produtos." />
+                <LinhaVazia colSpan={colunas} texto={filtros.q ? `Nenhum produto com "${filtros.q}" no nome ou no SKU.` : 'Nenhum produto com os filtros escolhidos.'} dica={filtros.q ? 'Confira a grafia ou apague a busca.' : 'Tire algum filtro para ver mais produtos.'} />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.local}-${i}`} className={l.alerta ? 'border-t bg-destructive/10' : 'border-t'}>
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>

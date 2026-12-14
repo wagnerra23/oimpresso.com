@@ -20,26 +20,72 @@ class BancoHorasController extends Controller
         $this->service = $service;
     }
 
+    /** Ordens aceitas na lista (whitelist — onda F backend, 2026-12-14). Default: maior saldo primeiro. */
+    public const ORDENS = ['saldo_desc', 'saldo_asc', 'nome', 'matricula'];
+
     public function index(Request $request): Response
     {
-        $businessId = session('business.id') ?: $request->user()->business_id;
+        $businessId = (int) (session('business.id') ?: $request->user()->business_id);
+
+        $q = trim((string) $request->input('q', ''));
+        $ordem = (string) $request->input('ordem', 'saldo_desc');
+        $filtros = [
+            'q'     => $q !== '' ? mb_substr($q, 0, 100) : null,
+            'ordem' => in_array($ordem, self::ORDENS, true) ? $ordem : 'saldo_desc',
+        ];
 
         // Wave 26 D6 Inertia::defer DEFAULT — paginate(30) + 4 aggregates (sum/count)
         // viram closures lazy (RUNBOOK-inertia-defer-pattern.md).
+        // `totais` NÃO recebe os filtros, de propósito: é o agregado da empresa inteira e a
+        // fórmula dele não muda (regra mestre de valor) — o filtro só escolhe as LINHAS.
         return Inertia::render('Ponto/BancoHoras/Index', [
-            'saldos' => Inertia::defer(fn () => $this->buildSaldosPagina($businessId)),
-            'totais' => Inertia::defer(fn () => $this->buildTotaisSaldos($businessId)),
+            'saldos'  => Inertia::defer(fn () => $this->buildSaldosPagina($businessId, $filtros)),
+            'totais'  => Inertia::defer(fn () => $this->buildTotaisSaldos($businessId)),
+            'filtros' => $filtros,
         ]);
     }
 
     /**
-     * Paginação 30 saldos (orderByDesc saldo) — eager `colaborador.user`. Wave 26 extraído.
+     * Paginação 30 saldos — eager `colaborador.user`. Wave 26 extraído.
+     *
+     * Onda F backend (2026-12-14): busca por nome/matrícula e ordem no SERVIDOR, para todas
+     * as páginas. Só leitura: o saldo exibido é o gravado no ledger, nada é recalculado.
+     *
+     * @param  array{q: string|null, ordem: string}  $filtros
      */
-    private function buildSaldosPagina(int $businessId)
+    private function buildSaldosPagina(int $businessId, array $filtros)
     {
-        $paginated = BancoHorasSaldo::where('business_id', $businessId)
+        $query = BancoHorasSaldo::where('business_id', $businessId)
             ->with('colaborador.user:id,first_name,last_name')
-            ->orderByDesc('saldo_minutos')
+            ->when($filtros['q'], function ($q) use ($filtros, $businessId) {
+                $termo = '%' . $filtros['q'] . '%';
+                // Tier 0: o colaborador casado tem de ser do MESMO empregador do saldo.
+                $q->whereHas('colaborador', function ($c) use ($termo, $businessId) {
+                    $c->where('business_id', $businessId)
+                        ->where(function ($sub) use ($termo) {
+                            $sub->where('matricula', 'like', $termo)
+                                ->orWhereHas('user', fn ($u) => $u->where('first_name', 'like', $termo)->orWhere('last_name', 'like', $termo));
+                        });
+                });
+            });
+
+        $colaboradorDoSaldo = fn () => DB::table('ponto_colaborador_config')
+            ->whereColumn('ponto_colaborador_config.id', 'ponto_banco_horas_saldo.colaborador_config_id');
+
+        match ($filtros['ordem']) {
+            'saldo_asc' => $query->orderBy('saldo_minutos'),
+            'nome'      => $query->orderBy(
+                $colaboradorDoSaldo()
+                    ->join('users', 'users.id', '=', 'ponto_colaborador_config.user_id')
+                    ->select('users.first_name')
+                    ->limit(1)
+            ),
+            'matricula' => $query->orderBy($colaboradorDoSaldo()->select('ponto_colaborador_config.matricula')->limit(1)),
+            default     => $query->orderByDesc('saldo_minutos'),
+        };
+
+        $paginated = $query
+            ->orderBy('colaborador_config_id')
             ->paginate(30)
             ->withQueryString();
 

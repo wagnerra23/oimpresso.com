@@ -31,6 +31,13 @@ Status: 🧪 sem veredito
 - **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php` — `UC-EKBS-02 · …`
 - **Regressão que defende:** charter Non-Goal *"NÃO exibe nó de outro business"* (ADR 0093).
 
+## UC-EKBS-03 · Anterior e Próximo já vêm pré-carregados `[should]`
+Status: 🧪 sem veredito
+- **Persona:** quem lê o manual da loja artigo por artigo — o próximo abre sem esperar o servidor.
+- **Aceite:** Dado um artigo com vizinho anterior e próximo na ordem do livro · Quando a página monta · Então os dois links "Anterior" e "Próximo" são `Link` do Inertia com `prefetch="mount"` (cache de 1 min) e apontam para o vizinho certo.
+- **Teste:** `tests/js/essentials-onda-f-usabilidade.test.tsx` — `UC-EKBS-03 · …` (componente).
+- **Regressão que defende:** voltar a buscar o artigo vizinho só no clique (espera a cada página do livro).
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

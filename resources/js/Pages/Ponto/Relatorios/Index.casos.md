@@ -47,6 +47,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-RELIDX-14 | Atrasos e Faltas: falta só vira dia quando cheia e sem trabalho | must | US-PONTO-019 + CLT art. 130 (falta injustificada é dia) | `RelatorioFolhaContratoTest` | 🧪 sem veredito |
 | UC-RELIDX-15 | Banco de Horas: crédito e débito do mês e saldo atual com sinal | must | US-PONTO-019 | `RelatorioFolhaContratoTest` | 🧪 sem veredito |
 | UC-RELIDX-16 | Exportação só do empregador da sessão, CSV para download, 3 cards disponíveis | must `[T0]` | `CU-PONTO-12` + ADR 0093 + US-PONTO-019 | `RelatorioFolhaContratoTest` | 🧪 sem veredito |
+| UC-RELIDX-18 | Erro e tempo esgotado do gerador aparecem no cartão do relatório | should | `CU-PONTO-14` + onda F backend | `ListasFiltroServidorContratoTest` + `ponto-onda-f-backend.test.tsx` | 🧪 teste cita o UC, sem veredito |
 | UC-RELIDX-17 | Relatório indisponível vem marcado, sem botão travado, depois dos disponíveis | should | UC-RELIDX-01 + onda F (sai botão morto e "Em breve") | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
 
 > 📋 **O que a lane disse até agora (run de 2026-08-28, commit anterior ao fix):**
@@ -301,3 +302,14 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
 
 - 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — indisponível sem botão morto e depois dos disponíveis, ícones fora do leitor de tela. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.
+
+---
+
+## UC-RELIDX-18 · Erro e tempo esgotado do gerador aparecem no cartão do relatório · `should`
+
+- **Aceite:** Dado um relatório disponível · Quando clico em "Gerar" · Então o pedido sai pelo mesmo GET de leitura com `Accept: application/json`; se o gerador recusa (422 com o motivo legal, validação, 404 de colaborador de outro empregador, 501 de relatório que não existe), a mensagem aparece no cartão (role="alert"), em vez da página de erro crua do navegador; se passar de 60 segundos, o pedido é cancelado e a tela diz que demorou demais; deu certo, o arquivo é baixado com o nome que o servidor deu. Ctrl/⌘-clique segue abrindo o link como antes.
+- **Teste:** [`ListasFiltroServidorContratoTest.php`](../../../../../Modules/Ponto/Tests/Feature/ListasFiltroServidorContratoTest.php) — `UC-RELIDX-18` (contrato JSON 422/404/501 do endpoint) · [`tests/js/ponto-onda-f-backend.test.tsx`](../../../../../tests/js/ponto-onda-f-backend.test.tsx) — `UC-RELIDX-18` (mensagem no cartão, cancelamento por tempo, nome do arquivo).
+- **Âncora:** `CU-PONTO-14` ("o catálogo não promete o que não entrega") + pedido da onda F (#12356). Não há job: o gerador é síncrono, então o "status do job" é a própria resposta do GET.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · onda F backend (PR claude/onda-f-backend-ponto): Gerar por fetch com erro e tempo esgotado na tela. Nenhum gerador mudou.

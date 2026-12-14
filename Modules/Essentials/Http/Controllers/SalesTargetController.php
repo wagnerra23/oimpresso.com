@@ -13,7 +13,6 @@ use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Modules\Essentials\Entities\EssentialsUserSalesTarget;
 use Modules\Essentials\Services\SalesTargetFaixaValidator;
-use Yajra\DataTables\Facades\DataTables;
 
 class SalesTargetController extends Controller
 {
@@ -33,10 +32,17 @@ class SalesTargetController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * Dois retornos por desenho: JSON do DataTables no ramo `ajax()` (a Blade legada ainda
-     * consome esta rota até a HRM-O8) e a Page Inertia na navegação normal.
+     * Um retorno só: a Page Inertia. A lista chega pela prop `paginator` (Inertia::defer, com
+     * skeleton no front) — sem chamada separada.
      *
-     * @return \Illuminate\Http\JsonResponse|\Inertia\Response
+     * Onda F-backend (2026-12-14): saiu o ramo `request()->ajax()` que devolvia o JSON do
+     * DataTables. Quem o consumia era o jQuery de `sales_targets/index.blade.php`, que já
+     * não existe no repo (saiu na thread 11 do playbook HRM, 2026-10-05); o ramo tinha virado
+     * caminho morto que só servia para desviar partial reload Inertia (o `X-Requested-With`
+     * vai em toda visita do cliente v3). Nenhum número muda: as faixas seguem saindo de
+     * `paginarColaboradores`, intocado.
+     *
+     * @return \Inertia\Response
      */
     public function index()
     {
@@ -45,43 +51,6 @@ class SalesTargetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // `! request()->inertia()`: o cliente Inertia v3 manda `X-Requested-With` em TODA
-        // visita (@inertiajs/core getHeaders), e é o header que `ajax()` lê. Sem esta
-        // perna, o partial reload da prop adiada caía no JSON do DataTables e a lista
-        // ficava no skeleton para sempre (medido no staging em 2026-09-23). O DataTables
-        // do Blade legado não manda `X-Inertia`, então segue neste ramo.
-        if (request()->ajax() && ! request()->inertia()) {
-            $user_id = request()->session()->get('user.id');
-
-            $users = User::where('business_id', $business_id)
-                        ->user()
-                        ->where('allow_login', 1)
-                        ->select(['id',
-                            DB::raw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) as full_name"), ]);
-
-            return Datatables::of($users)
-                ->addColumn(
-                    'action',
-                    '<button type="button" data-href="{{action(\'\Modules\Essentials\Http\Controllers\SalesTargetController@setSalesTarget\', [$id])}}" class="btn btn-xs btn-primary btn-modal" data-container="#set_sales_target_modal"><i class="fas fa-bullseye"></i> @lang("essentials::lang.set_sales_target")</button>'
-                )
-                ->filterColumn('full_name', function ($query, $keyword) {
-                    $query->where(function ($q) use ($keyword) {
-                        $q->whereRaw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) like ?", ["%{$keyword}%"])
-                        ->orWhere('username', 'like', "%{$keyword}%")
-                        ->orWhere('email', 'like', "%{$keyword}%");
-                    });
-                })
-                ->removeColumn('id')
-                ->rawColumns(['action'])
-                ->make(true);
-        }
-
-        // HRM-O7 / PR-9 (Onda 9 do EXPORT-HRM-2026-09-04): a tela vira Inertia.
-        //
-        // O ramo request()->ajax() ACIMA fica INTACTO de propósito: enquanto
-        // `sales_targets/index.blade.php` existir (ele sai só na HRM-O8), o DataTables
-        // jQuery daquela view continua consumindo esta MESMA rota. Trocar por
-        // Inertia-only aqui apagaria a tela legada sem aviso.
         return Inertia::render('Essentials/Metas', [
             'filtros' => ['q' => (string) request()->input('q', '')],
             // Config do módulo (não é valor): decide se o vendido entra com ou sem tributo
@@ -109,9 +78,8 @@ class SalesTargetController extends Controller
      * responde DataTables. Trazê-la é caminho de VALOR e exige a dupla prova da regra
      * mestre (memory/proibicoes.md) — PR próprio, não esta onda.
      *
-     * O predicado dos colaboradores é o MESMO do ramo ajax acima (user() + allow_login=1),
-     * incluindo o filtro de busca, pra que as duas tabelas nunca mostrem populações
-     * diferentes enquanto a Blade coexistir.
+     * O predicado dos colaboradores (user() + allow_login=1, busca por nome/usuário/e-mail) é
+     * o mesmo que o antigo ramo DataTables usava — a população listada não mudou quando ele saiu.
      */
     private function paginarColaboradores(int $business_id): LengthAwarePaginator
     {
