@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1406,
-    "edges": 1906,
+    "nodes": 1407,
+    "edges": 1907,
     "by_node_type": {
       "module": 63,
       "table": 179,
       "adr": 178,
-      "component": 860,
+      "component": 861,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 869,
+      "hasComponent": 870,
       "dependsOn": 239,
       "delegatesTo": 191,
       "migratesTo": 1,
@@ -5622,6 +5622,13 @@
       "module": "Jana",
       "name": "SuperadminController",
       "desc": "superadmin package"
+    },
+    {
+      "id": "component:Jana/TelaUnicaController",
+      "type": "component",
+      "module": "Jana",
+      "name": "TelaUnicaController",
+      "desc": "tela única (/ia/unica), atrás da chave useV2JanaTelaUnica"
     },
     {
       "id": "component:Juridico/Autorização do associado",
@@ -17852,6 +17859,12 @@
     {
       "from": "module:Jana",
       "to": "component:Jana/SuperadminController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
+      "to": "component:Jana/TelaUnicaController",
       "type": "hasComponent",
       "source": "contains"
     },
