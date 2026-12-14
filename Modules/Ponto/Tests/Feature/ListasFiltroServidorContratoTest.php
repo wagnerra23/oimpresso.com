@@ -140,7 +140,7 @@ it('UC-ESPIDX-04 · a busca do espelho vale para todas as páginas e não traz c
     $outroMeu = lfsColaborador($biz, 'Outro' . Str::random(5));
     $doAlheio = lfsColaborador($alheio, $termo);
 
-    $resp = $this->inertiaPartialGet('/ponto/espelho?q=' . urlencode($termo), ['colaboradores'], 'Ponto/Espelho/Index');
+    $resp = $this->inertiaPartialGet('/ponto/espelho?q=' . urlencode($termo), ['colaboradores', 'filtros'], 'Ponto/Espelho/Index');
     $resp->assertStatus(200);
     $ids = collect(lfsLista($resp, 'colaboradores'))->pluck('id')->all();
 
@@ -183,7 +183,7 @@ it('UC-ESPIDX-06 · cada colaborador traz os dias com divergência do mês, lido
         ->and($porId[$sem]['divergencias'] ?? null)->toBe(0);
 
     $this->flushHeaders();
-    $filtrado = $this->inertiaPartialGet("/ponto/espelho?mes={$mes}&divergencia=1", ['colaboradores'], 'Ponto/Espelho/Index');
+    $filtrado = $this->inertiaPartialGet("/ponto/espelho?mes={$mes}&divergencia=1", ['colaboradores', 'filtros'], 'Ponto/Espelho/Index');
     $ids = collect(lfsLista($filtrado, 'colaboradores'))->pluck('id')->all();
     expect($ids)->toContain($com)->and($ids)->not->toContain($sem);
     expect($filtrado->json('props.filtros.divergencia'))->toBeTrue();
