@@ -54,8 +54,8 @@ use Tests\Support\EstoqueFixture;
  *   falhou ou pulado = 0. Nota nunca fica abaixo de 0.
  * O orçamento de cada passo está na chamada (`ms` e `consultas`).
  *
- * O teste só fica vermelho por passo OBRIGATÓRIO que falhou (1 a 7, 2b e 9; 2b desde o conserto das 3 casas,
- * UC-V423). O recebimento (8) entra na tabela com a nota que tirou e a causa — achado medido, não teste pulado.
+ * O teste só fica vermelho por passo OBRIGATÓRIO que falhou (1 a 7, 2b, 2c e 9; 2b desde o conserto das 3 casas,
+ * UC-V423; 2c desde o unitário de 10 casas, UC-V424). O recebimento (8) entra na tabela com a nota que tirou e a causa — achado medido, não teste pulado.
  *
  * Valores de teste (conta à mão): lona 2 peças de 1,20 × 0,80 m = 1,92 m² × 55,00 = 105,60;
  * adesivo 10 peças de 0,30 × 0,30 m = 0,90 m² × 40,00 = 36,00; total 141,60. Estoque da lona 50 → 48,08.
@@ -450,6 +450,37 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         $somaDasLinhas = (float) DB::table('transaction_sell_lines')->where('transaction_id', $linha->transaction_id)
             ->sum(DB::raw('quantity * unit_price'));
         expect(round($somaDasLinhas, 2))->toBe(128.53);
+    });
+
+    // ── 2c. Unitário de 10 casas, como numa nota de importação ──────────────────────────────────
+    // O leiaute da NF-e aceita 4 casas em qCom e 10 em vUnCom. Até UC-V424 o preço unitário da venda e da
+    // compra era decimal(22,4) e arredondava na 5ª casa. À mão: 1,1234 × 12,3456789012 = 13,869135... → 13,87.
+    $m->passo('2c', 'Unitário de 10 casas no orçamento da V3 (nota de importação)', 2000, 300, true, ['1'], function (GraficaVirtualMedidor $p) {
+        gvjComo($this);
+        $importado = gvjMaterial($this, 'Vinil importado', 20);
+        $this->postJson('/pos', gvjPayloadOrcamento($this, [gvjLinha($importado, 1.1234, 12.3456789012)], [null], 13.87));
+
+        $linha = DB::table('transaction_sell_lines')->where('product_id', $importado->productId)
+            ->first(['quantity', 'unit_price_before_discount', 'unit_price']);
+        expect($linha)->not->toBeNull('o store não gravou o orçamento do vinil importado');
+        $p->nota(sprintf('gravado: quantidade %s (esperado 1.1234); unitário %s (esperado 12.3456789012)',
+            rtrim(rtrim((string) $linha->quantity, '0'), '.'), rtrim(rtrim((string) $linha->unit_price_before_discount, '0'), '.')));
+        expect((float) $linha->quantity)->toEqualWithDelta(1.1234, 0.000001)
+            ->and((string) $linha->unit_price_before_discount)->toStartWith('12.3456789012')
+            ->and((string) $linha->unit_price)->toStartWith('12.3456789012');
+
+        // As colunas de preço da compra (onde a nota de importação entra) têm as mesmas 10 casas.
+        $casas = DB::table('information_schema.columns')
+            ->where('table_schema', DB::getDatabaseName())
+            ->whereIn('table_name', ['transaction_sell_lines', 'purchase_lines'])
+            ->whereIn('column_name', ['unit_price_before_discount', 'unit_price', 'unit_price_inc_tax', 'pp_without_discount', 'purchase_price', 'purchase_price_inc_tax'])
+            ->selectRaw('column_name as coluna, numeric_scale as casas') // alias: o MySQL 8 devolve COLUMN_NAME em maiúsculas
+            ->pluck('casas', 'coluna')->map(fn ($v) => (int) $v)->all();
+        ksort($casas);
+        expect($casas)->toBe([
+            'pp_without_discount' => 10, 'purchase_price' => 10, 'purchase_price_inc_tax' => 10,
+            'unit_price' => 10, 'unit_price_before_discount' => 10, 'unit_price_inc_tax' => 10,
+        ]);
     });
 
     // ── 3. Gaveta mostra "Abrir na V3" e a V3 reabre com as medidas ──────────────────────────────

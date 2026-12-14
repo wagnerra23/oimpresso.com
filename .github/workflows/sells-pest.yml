@@ -54,6 +54,7 @@ on:
       - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
       - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
       - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
+      - 'database/migrations/2026_12_16_090000_widen_unit_price_scale_on_sell_and_purchase_lines.php'  # UC-V424 unitário com 10 casas
       - 'database/migrations/2026_10_19_220100_add_sell_aprovar_margem_baixa_permission.php'
       - 'app/TransactionSellLine.php'
       - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
@@ -266,6 +267,7 @@ jobs:
               - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
               - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
               - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
+              - 'database/migrations/2026_12_16_090000_widen_unit_price_scale_on_sell_and_purchase_lines.php'  # UC-V424 unitário com 10 casas
               - 'database/migrations/2026_10_19_220100_add_sell_aprovar_margem_baixa_permission.php'
               - 'app/TransactionSellLine.php'
               - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
