@@ -137,8 +137,11 @@ class DevolucaoCompraController extends Controller
             return response()->json(['mensagem' => $e->getMessage()], 422);
         }
         $util = app(Util::class);
+        $acrescimos = round(max($totais['total'] - ($totais['total_antes_imposto'] - $totais['desconto_valor'] + $totais['imposto']), 0.0), 4);
 
         return response()->json(['totais' => $totais + [
+            'acrescimos_valor' => $acrescimos,
+            'acrescimos_texto' => $util->num_f($acrescimos, true),
             'antes_imposto_texto' => $util->num_f($totais['total_antes_imposto'], true),
             'desconto_texto' => $util->num_f($totais['desconto_valor'], true),
             'imposto_texto' => $util->num_f($totais['imposto'], true),

@@ -226,6 +226,7 @@ final class ConsultaDevolucoesCompra
             'antes_imposto_texto' => $this->util->num_f((float) $o->total_antes_imposto, true),
             'desconto_texto' => (float) $o->desconto_valor > 0 ? $this->util->num_f((float) $o->desconto_valor, true) : null,
             'imposto_texto' => $this->util->num_f((float) $o->imposto, true),
+            'acrescimos_texto' => $modelo !== null && $modelo->acrescimos() > 0.005 ? $this->util->num_f($modelo->acrescimos(), true) : null,
             'total' => round((float) $o->total, 2),
             'total_texto' => $this->util->num_f((float) $o->total, true),
             'devolucao_compra' => ($vale && $acumulador !== null) ? [

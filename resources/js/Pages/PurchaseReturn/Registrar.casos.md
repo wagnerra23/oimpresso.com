@@ -167,6 +167,15 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DCREG-19`).
 - **Status: 🧪**
 
+## UC-DCREG-20 · Frete, IPI e ST da compra voltam no acerto, na proporção · `[valor]`
+- **Persona:** o financeiro que pagou frete, IPI e ST ao fornecedor e devolve parte da mercadoria.
+- **Aceite:** Dado a compra de 1.000,00 em itens com frete 60,00 e despesas de IPI 50,00 e ST 40,00 (1.150,00) · Quando
+  devolvo 200,00 de itens · Então a prévia, a devolução e a parcela valem 230,00, e o extrato e o Financeiro dizem
+  920,00 · E com desconto e imposto, devolver tudo em três vezes dá o total da compra · E cancelar volta ao que era ·
+  E com a chave da onda 7 desligada o valor é o dos itens.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DCREG-20`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.
 - [BACKLOG] Guardar o XML pela entrada por XML (`nfebrasil.entrada_xml_enabled` ligada) e ligar a nota guardada.
@@ -177,6 +186,7 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - [BACKLOG] Compra com lote, validade ou número de série: a tela não mostra nem deixa escolher o lote que sai.
 
 ## Trilha do tempo
+- 2026-12-14 · [W+C] UC-DCREG-20 (frete, IPI e ST lançados na compra entram no acerto, na proporção).
 - 2026-12-14 · [W+C] UC-DCREG-19 (peça em garantia de compra já toda vendida; saiu do backlog).
 - 2026-12-14 · [W+C] UC-DCREG-16..18 (saída por outro local com transferência; desconto do total proporcional; material usado na produção fora do saldo).
 - 2026-12-10 · [F+C] criado com a onda 5 do roteiro "Devolução V3.2 em produção".

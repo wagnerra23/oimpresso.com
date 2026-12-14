@@ -481,6 +481,9 @@ final class OcorrenciaDevolucaoCompra
         // incide depois do desconto, na mesma ordem da tela de compra (purchase.js::update_grand_total).
         $desconto = $this->descontoRateado($compra, $linhas, $soma);
         $t = $this->servidor->totais($businessId, $soma - $desconto, $compra->tax_id);
+        // Onda 7: o frete e as despesas da compra (onde entram o IPI e o ST cobrados à parte) voltam na
+        // mesma proporção, depois do imposto. Com a chave desligada, o total é o de antes.
+        $acrescimos = $this->expedicao->modo($businessId, $compra) === null ? 0.0 : $this->acrescimosRateados($compra, $linhas, $soma);
 
         return [
             'itens' => $montados,
@@ -488,7 +491,7 @@ final class OcorrenciaDevolucaoCompra
                 'total_antes_imposto' => round($soma, 4),
                 'imposto' => $t['tax_amount'],
                 'desconto_valor' => $desconto,
-                'total' => $t['final_total'],
+                'total' => round($t['final_total'] + $acrescimos, 4),
             ],
         ];
     }
@@ -510,6 +513,27 @@ final class OcorrenciaDevolucaoCompra
         $fracao = $compra->discount_type === 'percentage' ? $informado / 100 : $informado / $todas;
 
         return round($devolvido * min($fracao, 1.0), 4);
+    }
+
+    /**
+     * A parte do frete e das despesas da compra que cabe ao que está sendo devolvido. É o que falta
+     * para a devolução de tudo valer o total da compra (o que se deve ao fornecedor):
+     * itens − desconto + imposto + frete + despesas (purchase.js::update_grand_total).
+     *
+     * @param  Collection<int, PurchaseLine>  $linhas
+     */
+    private function acrescimosRateados(Transaction $compra, Collection $linhas, float $devolvido): float
+    {
+        $acrescimos = (float) $compra->shipping_charges;
+        foreach ([1, 2, 3, 4] as $n) {
+            $acrescimos += (float) $compra->getAttribute("additional_expense_value_{$n}");
+        }
+        $todas = (float) $linhas->sum(fn (PurchaseLine $l) => (float) $l->purchase_price_inc_tax * (float) $l->quantity);
+        if ($acrescimos <= 0 || $todas <= 0) {
+            return 0.0;
+        }
+
+        return round($acrescimos * min($devolvido / $todas, 1.0), 4);
     }
 
     /**
@@ -553,6 +577,7 @@ final class OcorrenciaDevolucaoCompra
             ->where('estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
             ->toBase()
             ->selectRaw('COUNT(*) as n, SUM(total_antes_imposto) as antes, SUM(imposto) as imposto, SUM(desconto_valor) as desconto, SUM(total) as total')
+            ->selectRaw('SUM(CASE WHEN canal = ? THEN 0 ELSE total - (total_antes_imposto - desconto_valor + imposto) END) as acrescimos', [DevolucaoOcorrencia::CANAL_LEGADO])
             ->first();
         $n = (int) ($somas->n ?? 0);
 
@@ -573,6 +598,8 @@ final class OcorrenciaDevolucaoCompra
             'tax_id' => $compra->tax_id,
             'discount_type' => (float) $somas->desconto > 0 ? 'fixed' : null,
             'discount_amount' => round((float) $somas->desconto, 4),
+            // Onda 7: frete e despesas devolvidos, num campo só (as partes da devolução fecham com o total).
+            'shipping_charges' => round(max((float) $somas->acrescimos, 0.0), 4),
         ];
 
         if ($acumulador === null) {

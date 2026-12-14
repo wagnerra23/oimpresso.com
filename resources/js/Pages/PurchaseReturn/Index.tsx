@@ -112,6 +112,8 @@ interface Detalhe {
   antes_imposto_texto: string;
   desconto_texto: string | null;
   imposto_texto: string;
+  /** Onda 7: frete e despesas da compra, na proporção do devolvido. */
+  acrescimos_texto: string | null;
   total: number;
   total_texto: string;
   devolucao_compra: {
@@ -257,6 +259,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                     )}
                     <dt className="text-muted-foreground">Imposto da compra</dt>
                     <dd className="text-right font-mono">{detalhe.imposto_texto}</dd>
+                    {detalhe.acrescimos_texto && (
+                      <>
+                        <dt className="text-muted-foreground">Frete e despesas da compra (proporcional)</dt>
+                        <dd className="text-right font-mono">{detalhe.acrescimos_texto}</dd>
+                      </>
+                    )}
                     <dt className="font-semibold">Total</dt>
                     <dd className="text-right font-mono font-semibold">{detalhe.total_texto}</dd>
                   </dl>

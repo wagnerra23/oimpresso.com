@@ -29,7 +29,7 @@ use Tests\Support\EstoqueFixture;
  *   Acerto (Luiz): abater (parcela a receber para o Financeiro agrupar com a parcela a pagar),
  *   receber (o fornecedor devolve o dinheiro: conta a receber) ou crédito com o fornecedor.
  *
- * UCs de tela: PurchaseReturn/Registrar.casos.md (UC-DCREG-12..19) e Index.casos.md (UC-DEVC-16..21).
+ * UCs de tela: PurchaseReturn/Registrar.casos.md (UC-DCREG-12..20) e Index.casos.md (UC-DEVC-16..21).
  *
  * Tenants: 98 (dono) × 99 (vítima). Nunca biz=4.
  *
@@ -192,6 +192,15 @@ function dc7Desconto(object $t, string $tipo, float $desconto, float $total, ?in
 {
     DB::table('transactions')->where('id', $t->c['compra'])->update([
         'discount_type' => $tipo, 'discount_amount' => $desconto, 'final_total' => $total, 'tax_id' => $impostoId,
+    ]);
+}
+
+/** Frete 60, IPI 50 e ST 40 lançados na compra (150 a mais no total). */
+function dc7Acrescimos(object $t, float $total): void
+{
+    DB::table('transactions')->where('id', $t->c['compra'])->update([
+        'shipping_charges' => 60, 'additional_expense_key_1' => 'IPI', 'additional_expense_value_1' => 50,
+        'additional_expense_key_2' => 'ICMS-ST', 'additional_expense_value_2' => 40, 'final_total' => $total,
     ]);
 }
 
@@ -806,6 +815,66 @@ it('UC-DCREG-17 · [V0] desconto fixo com imposto: devolver tudo em duas vezes d
         ->and((float) $b->json('ocorrencia.total'))->toBe(798.0)
         ->and((float) DB::table('transactions')->where('type', 'purchase_return')->where('return_parent_id', $this->c['compra'])->value('final_total'))->toBe(997.5)
         ->and(app(OcorrenciaDevolucaoCompra::class)->divergencias($this->bizId, $this->c['compra']))->toBe([]);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DCREG-20 · [V0] frete, IPI e ST lançados na compra: devolver 200,00 de itens abate 230,00; extrato 920 = Financeiro 920', function () {
+    if (! \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::temFinanceiro()) {
+        $this->markTestSkipped('Módulo Financeiro ausente — roda na lane MySQL com as migrations.');
+    }
+    // 1.000,00 + frete 60 + IPI 50 + ST 40 = 1.150,00 a pagar.
+    dc7Acrescimos($this, 1150);
+    dc7ParcelaDaCompra($this, 1150.0);
+
+    // 16 de 80 = 1/5: 200 + 12 + 10 + 8 = 230.
+    $previa = $this->withHeaders(dc7Json())->post("/purchase-return/compra/{$this->c['compra']}/previa", [
+        'itens' => [['purchase_line_id' => $this->c['linha'], 'quantidade' => 16]],
+    ])->assertOk()->json('totais');
+    expect((float) $previa['total_antes_imposto'])->toBe(200.0)
+        ->and((float) $previa['acrescimos_valor'])->toBe(30.0)
+        ->and((float) $previa['total'])->toBe(230.0);
+
+    $id = (int) dc7Concluir($this, 16, ['opcao' => 'abater'])->assertOk()->json('ocorrencia.id');
+    $devolucao = DB::table('transactions')->where('business_id', $this->bizId)->where('type', 'purchase_return')->where('return_parent_id', $this->c['compra'])->first();
+    expect((float) dc7TituloDaOcorrencia($this, $id)->valor_total)->toBe(230.0)
+        ->and((float) $devolucao->final_total)->toBe(230.0)
+        ->and((float) $devolucao->shipping_charges)->toBe(30.0)
+        // 1.150 − 230 = 920 pelos dois lados.
+        ->and(dc7Extrato($this))->toBe(920.0)
+        ->and(dc7Financeiro($this))->toBe(920.0)
+        ->and(dc7Gaveta($this, $id)['acrescimos_texto'])->toContain('30,00')
+        // A NF-e com os mesmos IPI, ST e frete bate com o acerto; sem eles, avisa.
+        ->and(app(\App\Domain\Devolucao\Services\NfeDaDevolucaoCompra::class)->diferencaDoAcerto($this->bizId, $id, 230.0))->toBeNull()
+        ->and(app(\App\Domain\Devolucao\Services\NfeDaDevolucaoCompra::class)->diferencaDoAcerto($this->bizId, $id, 200.0))->toContain('30,00');
+
+    dc7Cancelar($this, $id)->assertOk();
+    expect(dc7Extrato($this))->toBe(1150.0)->and(dc7Financeiro($this))->toBe(1150.0);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});
+
+it('UC-DCREG-20 · [V0] com desconto, imposto e frete, devolver tudo em três vezes dá o total da compra; chave desligada não soma o frete', function () {
+    $imposto = (int) DB::table('tax_rates')->insertGetId([
+        'business_id' => $this->bizId, 'name' => 'DC7 5%', 'amount' => 5, 'created_by' => $this->usuario->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    // (1.000 − 10%) × 1,05 = 945,00; + 150,00 = 1.095,00.
+    dc7Desconto($this, 'percentage', 10, 1095, $imposto);
+    dc7Acrescimos($this, 1095);
+    EstoqueFixture::setStock($this->p, 0, $this->loc, 80.0);
+
+    // 16 un: 189 + 30 = 219 · 24 un: 283,50 + 45 = 328,50 · 40 un: 472,50 + 75 = 547,50. Soma 1.095,00.
+    $totais = array_map(fn (int $q) => (float) dc7Concluir($this, $q, null, $this->loc)->assertOk()->json('ocorrencia.total'), [16, 24, 40]);
+    expect($totais)->toBe([219.0, 328.5, 547.5])
+        ->and((float) DB::table('transactions')->where('type', 'purchase_return')->where('return_parent_id', $this->c['compra'])->value('final_total'))->toBe(1095.0)
+        ->and((float) DB::table('transactions')->where('type', 'purchase_return')->where('return_parent_id', $this->c['compra'])->value('shipping_charges'))->toBe(150.0)
+        ->and(app(OcorrenciaDevolucaoCompra::class)->divergencias($this->bizId, $this->c['compra']))->toBe([]);
+
+    // Só a conta (simular não confere a chave da tela): sem a onda 7, 16 un valem 189,00.
+    DB::table('purchase_lines')->where('id', $this->c['linha'])->update(['quantity_returned' => 0]);
+    config(['compras.devolucao_expedicao' => false]);
+    $t = app(OcorrenciaDevolucaoCompra::class)->simular($this->bizId, $this->c['compra'], [['purchase_line_id' => $this->c['linha'], 'quantidade' => 16]]);
+    expect((float) $t['total'])->toBe(189.0);
 
     expect(dc7Vitima($this))->toBe($this->vitima);
 });

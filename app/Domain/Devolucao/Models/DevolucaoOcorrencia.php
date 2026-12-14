@@ -215,6 +215,20 @@ class DevolucaoOcorrencia extends Model
         return $this->expedicao !== self::EXPEDICAO_NOTA || $this->expedida_em !== null;
     }
 
+    /**
+     * Onda 7 (compra): frete e despesas da compra dentro do total = total − (itens − desconto + imposto).
+     * A devolução copiada da tela antiga não tem essa parte (os totais dela vêm como estavam gravados).
+     */
+    public function acrescimos(): float
+    {
+        if ($this->area !== self::AREA_COMPRA || $this->canal === self::CANAL_LEGADO) {
+            return 0.0;
+        }
+        $semAcrescimo = (float) $this->total_antes_imposto - (float) $this->desconto_valor + (float) $this->imposto;
+
+        return round(max((float) $this->total - $semAcrescimo, 0.0), 4);
+    }
+
     /** Conta no acumulado (R2 e R3): efetivada e não cancelada. */
     public function contaNoAcumulado(): bool
     {

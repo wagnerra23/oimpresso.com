@@ -237,7 +237,7 @@ class NfeDaDevolucaoCompra
 
     /**
      * O valor da NF-e vem da nota do fornecedor (com IPI, ST, frete); o do acerto vem da compra
-     * lançada. Quando não batem, quem cobra o fornecedor precisa saber. Null: batem (até 2 centavos).
+     * lançada, com o frete e as despesas dela: o que não foi lançado na compra não é devido a ninguém. Quando não batem, quem cobra o fornecedor precisa saber. Null: batem (até 2 centavos).
      */
     public function diferencaDoAcerto(int $businessId, int $ocorrenciaId, float $valorDaNota): ?string
     {
@@ -253,7 +253,7 @@ class NfeDaDevolucaoCompra
         $texto = fn (float $v): string => (string) $this->util->num_f($v, true);
 
         return "Os valores não batem: a NF-e é de {$texto($valorDaNota)} e a devolução, no acerto com o fornecedor, é de {$texto($valor)} "
-            .'(diferença de '.$texto(abs($diferenca)).'). A nota segue o XML do fornecedor (IPI, ST e frete entram); o acerto segue a compra lançada. Confirme com o fornecedor qual vale.';
+            .'(diferença de '.$texto(abs($diferenca)).'). A nota segue o XML do fornecedor; o acerto segue a compra lançada, com o frete e as despesas dela. Confira se o IPI, o ST e o frete da nota foram lançados na compra e confirme com o fornecedor qual valor vale.';
     }
 
     /**
