@@ -458,7 +458,7 @@ final class DecisaoDoDono
             $estadoEnvio = $this->chave->estado($businessId);
             $envio = ! $estadoEnvio['ligado']
                 ? 'desligado: '.$estadoEnvio['motivo']
-                : ($this->chave->acaoNaLista((string) $tarefa->acao_tipo) ? 'ligado (ADR 0497 aceita)' : 'ação fora da lista de envio');
+                : ($this->chave->acaoNaListaDaEmpresa((string) $tarefa->acao_tipo, $businessId) ? 'ligado (ADR 0497 aceita)' : 'ação fora da lista de envio');
         }
 
         if (($base['status'] ?? null) !== 'pronto') {

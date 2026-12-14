@@ -488,4 +488,16 @@ it('UC-MOTOR-449 · título que mudou de valor depois do sim espera o dono de no
     expect($r['status'])->toBe(ExecutorDeAcoes::AGUARDA_APROVACAO)
         ->and(simPagLinha($id)->aprovacao_status)->toBe('pendente')
         ->and((float) simPagLinha($id)->valor_aberto)->toBe(1500.0);
+
+    // Recibo sem o texto visto (sem hash) também não aprova: espera o dono de novo.
+    $id2 = simPagTitulo(98, ['numero' => 'P-449S']);
+    $t2 = simPagSim(98, simPagTarefa(98, $id2));
+    $rec = DB::table('jana_acao_aprovacoes')->where('id', $t2->fresh()->aprovacao_id)->first();
+    $ctx = json_decode((string) $rec->contexto, true);
+    unset($ctx['preparado_hash']);
+    DB::table('jana_acao_aprovacoes')->where('id', $rec->id)->update(['contexto' => json_encode($ctx)]);
+
+    $r2 = simPagRodar(98, $t2);
+    expect($r2['status'])->toBe(ExecutorDeAcoes::AGUARDA_APROVACAO)
+        ->and(simPagLinha($id2)->aprovacao_status)->toBe('pendente');
 });

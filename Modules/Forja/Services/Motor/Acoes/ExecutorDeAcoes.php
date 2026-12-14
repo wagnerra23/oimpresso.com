@@ -177,7 +177,7 @@ final class ExecutorDeAcoes
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => AprovarPagamentoAcao::NAO_APROVADO, 'motivo' => 'Aprovar pagamento só com o seu sim no cartão: o "faz e me avisa" não aprova.'], $userId);
                 }
                 $visto = (string) ($recibo['contexto']['preparado_hash'] ?? '');
-                if ($visto !== '' && ! hash_equals($visto, (string) $preparado['hash'])) {
+                if ($visto === '' || ! hash_equals($visto, (string) $preparado['hash'])) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'O título mudou desde a aprovação (valor ou vencimento): nada foi aprovado.'], $userId);
                 }
                 $aprovador = (string) ($recibo['contexto']['aprovador'] ?? '');
@@ -199,7 +199,12 @@ final class ExecutorDeAcoes
                 if (! $estado['ligado']) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => $estado['motivo']], $userId);
                 }
-                if (! $this->chave->acaoNaLista((string) $tarefa->acao_tipo)) {
+                // A chave por empresa (etapa 5 da tela única) só vale com o sim do dono no cartão:
+                // recibo de degrau ou de regra ("faz e me avisa") lê só a lista fixa.
+                $naLista = $degrau === null
+                    ? $this->chave->acaoNaListaDaEmpresa((string) $tarefa->acao_tipo, $businessId)
+                    : $this->chave->acaoNaLista((string) $tarefa->acao_tipo);
+                if (! $naLista) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => AcaoAoCliente::FORA_DA_LISTA], $userId);
                 }
                 if (! hash_equals((string) ($recibo['contexto']['preparado_hash'] ?? ''), (string) $preparado['hash'])) {
