@@ -9,7 +9,7 @@
 // pergunta do cancelamento (só a nota × a venda junto, decisão [W] 2026-10-26).
 
 import { router } from '@inertiajs/react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { btnProps } from '../_lib/botao-fiscal';
 import { Button } from '@/Components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
@@ -90,16 +90,16 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
     });
   };
 
-  // CCe — próxima sequência derivada da contagem local (server valida 1-20)
-  const proximaSequenciaCCe = useMemo(() => 1, [nota?.id]);
-
+  // CC-e: o número da carta (nSeqEvento) é decidido no servidor a partir das cartas já
+  // autorizadas (NfeCartaCorrecaoService::proximaSequencia). A tela mandava sempre 1 e a 2ª carta
+  // da mesma nota nunca passava (auditoria Fiscal 2026-12-11, A1 · UC-FNFE-84).
   const handleCCe = () => {
     if (textoCce.trim().length < 15) return;
     if (!nota) return;
     setBusy(true);
     router.post(
       `/fiscal/acoes/nfe/${nota.id}/cce`,
-      { texto_correcao: textoCce, n_seq_evento: proximaSequenciaCCe },
+      { texto_correcao: textoCce },
       {
         preserveScroll: true,
         onFinish: () => {
@@ -216,14 +216,13 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
             <div style={{ background: 'var(--fx-bg-2, #fafafa)', borderRadius: 7, padding: 12, fontSize: 12.5, marginBottom: 14 }}>
               <b style={{ display: 'block', marginBottom: 4 }}>O que vai acontecer:</b>
               <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.55 }}>
-                <li>Novo número fiscal será reservado (sequência monotônica)</li>
-                <li>cNF + chave de acesso 44 dígitos serão regenerados</li>
-                <li>Payload re-derivado da Venda associada (cadastro atual)</li>
-                <li>NFe antiga (nº {nota.num}) sai do registro — fica "buraco" no sequencial até inutilização SEFAZ formal</li>
+                <li>Uma nova nota, com um número novo, substitui esta.</li>
+                <li>Os dados saem da venda como ela está agora: o que você corrigiu no cadastro entra.</li>
+                <li>A nota nº {nota.num} fica guardada no histórico; o número dela fica sem uso e o contador pode inutilizá-lo depois.</li>
               </ul>
             </div>
             <p style={{ fontSize: 11.5, color: 'var(--fx-text-mute)', margin: '0 0 14px' }}>
-              ⚠️ Se a rejeição foi por cadastro (NCM/CST/CFOP/dest), corrija ANTES de retransmitir — caso contrário a SEFAZ vai rejeitar de novo com mesma causa.
+              Se a recusa foi por cadastro (NCM, tributação ou dados do cliente), corrija antes de reenviar. Sem isso, a SEFAZ recusa de novo pelo mesmo motivo.
             </p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <Button {...btnProps('ghost')} onClick={() => setRetransmitOpen(false)} disabled={busy}>

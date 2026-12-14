@@ -10,7 +10,7 @@
 // propostas internas (preço do orçamento ou do produto, lista de ligação) mostram o rascunho exato,
 // só para ler: aprovar guarda o rascunho, nada sai da empresa e nenhum preço muda sozinho.
 
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -263,6 +263,15 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
         {c.estado?.proximo && (
           <p data-contract="proximo-passo" className="text-xs">
             <span className="font-medium">Próximo passo:</span> {c.estado.proximo}
+          </p>
+        )}
+
+        {/* Onda E: a tela do módulo onde o dono faz o que o cartão propõe. Só link interno. */}
+        {c.tela && c.tela.href.startsWith('/') && (
+          <p data-contract="tela-do-cartao" className="text-xs">
+            <Link href={c.tela.href} className="font-medium text-primary underline-offset-2 hover:underline">
+              {c.tela.rotulo}
+            </Link>
           </p>
         )}
 

@@ -5,7 +5,7 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-14"
 ---
 
 > **Revalidação `last_run` 2026-12-03 — saiu o botão "Emitir" do topo:** NF-e e NFC-e são emitidas só
@@ -147,6 +147,10 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-22 | com a chave desligada (o padrão) ou fatura não encontrada, nenhuma nota sai (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 2 | `EmitirNFeAoReceberPagamentoTest` (2) | 🧪 |
 | UC-FNFE-82 | na recorrência, a nota da fatura paga sai só se o plano estiver marcado com nota (NF-e) | `[must]` `[fiscal]` `[T0]` | US-FIN-091 CU-BJ-13 · decisão [W] 2026-12-11 | `RecorrenciaNotaDoPlanoTest` (5) | 🧪 |
 | UC-FNFE-83 | a NF-e da venda vai ao cliente da venda com DANFE, XML e os boletos em aberto anexados | `[must]` `[fiscal]` `[T0]` | US-FIN-091 CU-BJ-02/05/11/12 · decisões [W] 2026-12-11 | `NotaDaVendaLevaBoletoTest` (5) | 🧪 |
+| UC-FNFE-84 | o número da carta de correção vem do servidor; a 2ª carta da mesma nota passa | `[must]` `[fiscal]` | CU-FISC-04 · auditoria 2026-12-11 A1 | `OndaETelasFiscaisTest` (2) · `AcoesControllerTest` · `fiscal-cockpit-acoes-nota.test.tsx` | 🧪 |
+| UC-FNFE-85 | "Rejeitadas" inclui a nota que nem chegou à SEFAZ; "Processando" a que está enviando | `[must]` `[fiscal]` `[T0]` | CU-FISC-02 · onda E | `OndaETelasFiscaisTest` | 🧪 |
+| UC-FNFE-86 | `/fiscal/nfe?nota={id}` abre a gaveta daquela nota, só se for da empresa | `[must]` `[T0]` | onda E (destino do cartão "nota rejeitada") | `OndaETelasFiscaisTest` (2) · `fiscal-onda-e-telas.test.tsx` | 🧪 |
+| UC-FNFE-87 | inutilizar números pede conferência da faixa e um "entendi" antes de enviar | `[must]` `[fiscal]` | CU-FISC-06 · auditoria 2026-12-11 A3 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
@@ -916,6 +920,45 @@ fatura recorrente, ou emitida antes desta mudança, segue o caminho da fatura e 
 > Ainda não coberto aqui (US-FIN-091): boleto das **parcelas** (`fin_titulo` da venda) entra pela mesma consulta,
 > mas o teste só monta cobranças da própria venda; o boleto **nascer** na nota (CU-BJ-03); NFS-e (CU-BJ-04).
 
+## UC-FNFE-84 · O número da carta de correção vem do servidor · `must`
+
+Status: 🧪 (`OndaETelasFiscaisTest` — `UC-FNFE-84 · …`, 2 casos; `AcoesControllerTest` — corpo vazio só cobra o texto; `fiscal-cockpit-acoes-nota.test.tsx` — a tela manda só o texto)
+
+Auditoria 2026-12-11, A1: a tela mandava sempre `n_seq_evento = 1`, e o serviço é idempotente por
+(nota, número) — a 2ª carta de correção da mesma nota devolvia a 1ª e nada ia à SEFAZ. **Dado** uma nota
+autorizada com a carta nº 1 autorizada (e uma nº 2 rejeitada) **Quando** a pessoa manda outra carta **Então** o
+servidor usa o nº 2 (`NfeCartaCorrecaoService::proximaSequencia`: maior autorizada + 1; rejeitada e outra empresa
+não contam), e a mensagem diz o número. Com 20 cartas autorizadas, a 21ª é recusada antes de chamar o serviço
+("limite da SEFAZ"). O campo `n_seq_evento` ainda é aceito (tela antiga em cache), mas não decide nada.
+
+## UC-FNFE-85 · "Rejeitadas" inclui a nota que nem chegou à SEFAZ · `must` `[T0]`
+
+Status: 🧪 (`OndaETelasFiscaisTest` — `UC-FNFE-85 · …`)
+
+**Dado** notas `rejeitada`, `erro_envio`, `enviando` e `autorizada` da empresa 98, e uma `erro_envio` da 99
+**Quando** a lista filtra "Rejeitadas" **Então** vêm a rejeitada e a com erro de envio (o cartão do gerente
+"nota rejeitada" conta as duas, e antes a `erro_envio` não aparecia em chip nenhum); "Processando" traz
+`pendente` e `enviando`; a da 99 não aparece. Os contadores dos chips usam as mesmas listas.
+
+## UC-FNFE-86 · `?nota={id}` abre a gaveta daquela nota, só se for da empresa · `must` `[T0]`
+
+Status: 🧪 (`OndaETelasFiscaisTest` — `UC-FNFE-86 · …`, 2 casos, um pela rota HTTP; `fiscal-onda-e-telas.test.tsx`)
+
+É o destino do cartão "nota rejeitada" do gerente (Forja, `TelaDoCartao`, UC-MOTOR-377). **Dado**
+`/fiscal/nfe?status=rejeitadas&nota={id}` **Quando** o id é de uma nota da empresa da sessão **Então** a tela
+recebe `notaFoco` com a linha da nota e abre a gaveta dela já com as ações (corrigir, retransmitir), mesmo que
+ela não esteja na primeira página. Id de outra empresa (99), zero ou inexistente: `notaFoco = null`, a tela abre
+normal. Sem `fiscal.nfe.view`, a mesma URL dá 403.
+
+## UC-FNFE-87 · Inutilizar números pede conferência antes de enviar · `must`
+
+Status: 🧪 (`fiscal-onda-e-telas.test.tsx` — `UC-FNFE-87 · …`)
+
+Auditoria 2026-12-11, A3: um clique inutilizava a faixa, e isso não tem volta. **Dado** a faixa 120 a 125 da
+série 1 **Quando** a pessoa clica "Revisar e inutilizar" **Então** a tela mostra "Vai inutilizar 6 números, do 120
+ao 125, da série 1" e não envia nada; o botão "Inutilizar 6 números" só libera depois de marcar "Entendi que não
+tem volta", e aí envia uma vez, com a faixa conferida.
+
 ## UC-FNFE-22 · Com a chave desligada, ou sem a fatura, nenhuma nota sai · `must`
 
 Status: 🧪 (`EmitirNFeAoReceberPagamentoTest` — `UC-FNFE-22 · …`, 2 casos)
@@ -1034,6 +1077,11 @@ Status: 🧪
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão fiscal.
 
 ## Trilha do tempo
+
+- 2026-12-14 · [C] Onda E (telas da gráfica no ar): **+4 UC (84..87)**. A carta de correção ganha o número
+  do servidor (A1), "Rejeitadas" passa a mostrar a nota com erro de envio, `?nota=` abre a gaveta (destino do
+  cartão do gerente) e inutilizar pede conferência (A3). Saiu o botão morto "Importar XML" (B1). Os UC
+  anteriores não mudam de aceite; o `AcoesControllerTest` do corpo vazio foi ajustado ao contrato novo.
 - 2026-10-27 · [F+C] Backlog: nota que deixaria o saldo fiscal negativo avisa, pedido da PraMoto, sem id.
 - 2026-10-23 · [M+C] Backlog: emissão recusada antes da SEFAZ por pendência de imposto ou de cliente, sem id.
 - 2026-10-23 · [M+C] Backlog: NF-e de devolução total ou parcial, remessa para conserto, remessa em garantia e notas da venda para entrega futura, sem id.

@@ -161,6 +161,7 @@ Modules/Forja/Tests/Feature/Motor/Fontes/EntregaMargemFiscalFontesTest.php
 Modules/Forja/Tests/Feature/Motor/MotorExecucaoTest.php
 Modules/Forja/Tests/Feature/Motor/MotorRespostasTest.php
 Modules/Forja/Tests/Feature/Motor/MotorAcoesArquiteturaTest.php
+Modules/Forja/Tests/Feature/Motor/TelaDoCartaoTest.php
 Modules/Forja/Tests/Feature/Motor/MotorPesosGlobaisTest.php
 Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php
 Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php

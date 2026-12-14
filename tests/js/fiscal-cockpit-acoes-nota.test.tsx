@@ -52,7 +52,8 @@ describe('UC-FCKP-27 · ações da nota na gaveta da aba Notas fiscais', () => {
 
     expect(post).toHaveBeenCalledTimes(1);
     expect(post.mock.calls[0][0]).toBe('/fiscal/acoes/nfe/42/cce');
-    expect(post.mock.calls[0][1]).toEqual({ texto_correcao: 'Onde se lê Rua A 123, leia-se Rua A 1234.', n_seq_evento: 1 });
+    // UC-FNFE-84: o número da carta vem do servidor; a tela manda só o texto.
+    expect(post.mock.calls[0][1]).toEqual({ texto_correcao: 'Onde se lê Rua A 123, leia-se Rua A 1234.' });
   });
 
   it('Cancelar nota pergunta o escopo e manda o mesmo payload da aba NF-e', () => {

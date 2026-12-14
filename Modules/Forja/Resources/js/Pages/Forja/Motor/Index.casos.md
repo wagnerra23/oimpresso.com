@@ -1052,3 +1052,7 @@ Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
 ## UC-MOTOR-376 · Sem o módulo dono, a fonte fica vazia
 Sem o sinal no container (módulo desligado) ou sem a tabela, as seis fontes não propõem nada e não medem.
 Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
+
+## UC-MOTOR-377 · O cartão fiscal leva à tela onde o dono age
+O cartão de nota de fornecedor sem manifestação abre `/fiscal/dfe` com as pendentes e o prazo mais curto primeiro; o de nota rejeitada abre a gaveta daquela NF-e (`/fiscal/nfe?...&nota={id}`) ou a lista de NFS-e rejeitadas; o de certificado vencendo abre a aba do certificado. O link é sempre interno e o id só entra quando a explicação diz que é uma NF-e; ação fora do mapa não ganha link. A tela de destino refaz o filtro da empresa.
+Status: 🧪 (`TelaDoCartaoTest.php`)
