@@ -38,7 +38,7 @@ cliente avalia se quiser. Não corrigimos por conta própria nem pedimos revisã
 | | Situação no Delphi | O que fazer no oimpresso |
 |---|---|---|
 | 1 | Item cadastrado como produto, mas que parece serviço | Continua **produto** |
-| 2 | Item do tipo "bem de consumo" | Vira **uso e consumo** |
+| 2 | Item do modelo "bem de consumo" | Vira **uso e consumo** |
 | 3 | Fórmula de material que as 6 regras atuais não cobrem | Acrescentar **arredondar para cima** e **calcular por um lado só** |
 | 4 | Compra ligada ao produto errado | Vem como está, marcada **"a conferir"** |
 | 5 | Venda ou compra com código de produto que não existe mais | Liga ao produto novo **se a troca estiver registrada**. Senão, fica só o texto |
@@ -94,11 +94,54 @@ seguem um caminho só:
 | **Com** lista de materiais | Receita na **Fabricação**. Aparece na consulta e pode ser vendido, como no Delphi |
 | **Sem** lista de materiais | Só no cadastro, como **Produto**, com o aviso "a conferir" |
 
-A segunda linha é proposta do Claude, **a confirmar por [W]**. São 36 itens "Fórmula" do cliente A: nenhum tem
-lista de materiais, e 35 já foram comprados. Na Fabricação, seriam receitas vazias.
+A segunda linha é proposta do Claude, **a confirmar por [W]**. São 36 itens "Fórmula" do cliente A, com
+modelo `PRODUTO`: nenhum tem lista de materiais, e 35 já foram comprados. Na Fabricação, seriam
+receitas vazias.
 
-Por isso o **tipo do item** tem quatro opções: Produto, Serviço, Matéria-prima e Uso e consumo. O que
-mostra que um item é fabricado é ele ter receita.
+## O tipo sai do modelo, não do nome
+
+Revisão pedida pelo [W] no [#12400](https://github.com/wagnerra23/oimpresso.com/pull/12400). No Delphi, o
+tipo tem um **nome** (`DESCRICAO`, texto livre de cada empresa) e um **modelo** (`CLASSIFICACAO`, 8
+opções fixas em `wrConversao.Produto.pas`). O tipo do item sai do modelo. O nome e o modelo originais
+também são guardados no produto.
+
+| Modelo no Delphi | Tipo do item | Ativos: A | B | C |
+|---|---|---:|---:|---:|
+| `PRODUTO` | Produto | 1.372 | 784 | 1.998 |
+| `SERVICO` | Serviço | 2 | 232 | 116 |
+| `MATERIAPRIMA` | Matéria-prima | 1.186 | 495 | 77 |
+| `USOECONSUMO` | Uso e consumo | 86 | 0 | 0 |
+| `BEMDECONSUMO` (fora dos 8) | Uso e consumo (regra 2) | 0 | 58 | 0 |
+| `PATRIMONIO` | **Patrimônio** (opção nova) | 0 | 93 | 3 |
+| `COMPOSICAO` | Produto, com receita se tiver lista | 0 | 0 | 65 |
+| `PERSONALIZADO` | Produto, com receita se tiver lista | 0 | 0 | 0 |
+| `VARIACAO` | Produto, "a conferir" | 0 | 0 | 0 |
+| Sem tipo | Vazio, "a conferir" | 1 | 1 | 0 |
+
+**Nomes que não batem com o modelo, ou que o modelo não explica (itens ativos):**
+
+| Cliente | Nome | Modelo | Ativos | O que fazer |
+|---|---|---|---:|---|
+| A | Serviço | `PRODUTO` | 172 | Continua Produto (regra 1) |
+| A | Fórmula | `PRODUTO` | 36 | Produto, "a conferir" |
+| B | Insumos | `BEMDECONSUMO` | 34 | Uso e consumo (regra 2) |
+| B | Manutenção | `BEMDECONSUMO` | 24 | Uso e consumo (regra 2) |
+| B | Ferramenta | `PATRIMONIO` | 80 | Patrimônio |
+| B | Despesa administrativa | `SERVICO` | 4 | Serviço |
+| C | Folha | `PRODUTO` | 53 | Produto |
+| C | Kit | `PRODUTO` | 5 | Produto |
+
+**O que a contagem mostrou:**
+
+- **Regra 2 continua valendo.** "Bem de consumo" não é nome de tipo: é um valor antigo gravado no campo
+  do modelo. O Delphi atual não o reconhece e o trata como Produto.
+- **"Fórmula" tem modelo `PRODUTO` nos 3 clientes.** Pode ser efeito da atualização 1120 do Delphi, que
+  gravou `PRODUTO` em todo tipo sem modelo. Só o cliente A tem itens nesse tipo.
+- **Ter receita não depende do tipo.** No cliente B, os itens com lista de materiais são 82 produtos, 133
+  serviços e 3 matérias-primas. No C, 1 dos 65 itens `COMPOSICAO` não tem lista. Por isso o que manda
+  é a lista, e o tipo do item não muda quando ele ganha receita.
+- **Variação não tem nenhum item nos 3 clientes.** Se aparecer em outro, o item entra como Produto "a
+  conferir", e montar a variação fica para quando houver caso real.
 
 ## O que foi medido
 

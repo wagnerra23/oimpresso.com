@@ -10,10 +10,14 @@ use Illuminate\Support\Facades\Schema;
  * Campos que o cadastro de produto precisa para receber os dados do Delphi. Ninguém lê ainda.
  * Decisão: memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md.
  *
- * - `products.tipo_item` (`produto`, `servico`, `materia_prima`, `uso_consumo`; nulo = não informado).
- *   Fórmula, Composição e Personalizado não são tipo: quem diz que o item é fabricado é a receita.
+ * - `products.tipo_item` (`produto`, `servico`, `materia_prima`, `uso_consumo`, `patrimonio`; nulo =
+ *   não informado). Sai do MODELO do Delphi (`PRODUTO_TIPO.CLASSIFICACAO`, 8 opções fixas), nunca do
+ *   nome. Composição, Personalizado e Variação entram como `produto`: quem diz que o item é fabricado
+ *   é a receita, e quem diz que ele varia é `products.type`.
  *   Não é `products.type` (simples, variável, combo) nem a natureza fiscal (`nfe_naturezas_produto`),
  *   que é decisão do contador e continua mandando na nota.
+ * - `products.tipo_origem_nome` e `tipo_origem_modelo`: `DESCRICAO` e `CLASSIFICACAO` do Delphi, sem
+ *   tradução. O nome é texto livre do cliente; o modelo pode ter valor fora dos 8 em banco antigo.
  * - `product_codigos_anteriores`: os códigos que o produto já teve. Um produto pode ter vários, e um
  *   código antigo pode hoje ser de outro produto; por isso não é único na empresa.
  * - `product_conferencias`: o que está "a conferir" no produto, um motivo por linha. Conferido =
@@ -29,7 +33,21 @@ return new class extends Migration
         if (! Schema::hasColumn('products', 'tipo_item')) {
             Schema::table('products', function (Blueprint $table) {
                 $table->string('tipo_item', 20)->nullable()
-                    ->comment('produto · servico · materia_prima · uso_consumo; nulo = não informado');
+                    ->comment('produto · servico · materia_prima · uso_consumo · patrimonio; nulo = não informado');
+            });
+        }
+
+        if (! Schema::hasColumn('products', 'tipo_origem_nome')) {
+            Schema::table('products', function (Blueprint $table) {
+                $table->string('tipo_origem_nome', 60)->nullable()
+                    ->comment('Nome do tipo no sistema de origem, como o cliente escreveu');
+            });
+        }
+
+        if (! Schema::hasColumn('products', 'tipo_origem_modelo')) {
+            Schema::table('products', function (Blueprint $table) {
+                $table->string('tipo_origem_modelo', 50)->nullable()
+                    ->comment('Modelo do tipo no sistema de origem, sem tradução');
             });
         }
 
@@ -78,8 +96,10 @@ return new class extends Migration
         Schema::dropIfExists('product_conferencias');
         Schema::dropIfExists('product_codigos_anteriores');
 
-        if (Schema::hasColumn('products', 'tipo_item')) {
-            Schema::table('products', fn (Blueprint $table) => $table->dropColumn('tipo_item'));
+        foreach (['tipo_origem_modelo', 'tipo_origem_nome', 'tipo_item'] as $coluna) {
+            if (Schema::hasColumn('products', $coluna)) {
+                Schema::table('products', fn (Blueprint $table) => $table->dropColumn($coluna));
+            }
         }
     }
 };

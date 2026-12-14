@@ -43,6 +43,19 @@ it('produto sem tipo informado continua valendo: tipo_item nasce vazio', functio
     expect(DB::table('products')->where('id', $this->lona)->value('tipo_item'))->toBe('materia_prima');
 });
 
+it('guarda o nome e o modelo que vieram do Delphi, mesmo fora da lista de 8 modelos', function () {
+    DB::table('products')->where('id', $this->lona)->update([
+        'tipo_item' => 'uso_consumo', 'tipo_origem_nome' => 'MANUTENÇÃO', 'tipo_origem_modelo' => 'BEMDECONSUMO',
+    ]);
+
+    $lona = DB::table('products')->where('id', $this->lona)->first();
+    expect([$lona->tipo_item, $lona->tipo_origem_nome, $lona->tipo_origem_modelo])
+        ->toBe(['uso_consumo', 'MANUTENÇÃO', 'BEMDECONSUMO']);
+
+    $vinil = DB::table('products')->where('id', $this->vinil)->first();
+    expect([$vinil->tipo_origem_nome, $vinil->tipo_origem_modelo])->toBe([null, null]);
+});
+
 it('um produto guarda mais de um código anterior, mas não o mesmo duas vezes', function () {
     ($this->codigoAnterior)($this->lona, 'LN10');
     ($this->codigoAnterior)($this->lona, 'LN-10');
