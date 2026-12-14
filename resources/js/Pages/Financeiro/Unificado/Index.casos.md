@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-14"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -1315,3 +1315,4 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-08 · [W+C] P-259: corte volta a 30 dias, por decisão [W] no mesmo dia ("deixa como era antes").
 - 2026-12-08 · [W+C] P-259 descartado pelo [W]: as parcelas migram do jeito que estão, sem alteração nossa; #12115 fechado sem merge.
 - 2026-12-09 · [W+C] UC-FJV-01..03: jornada venda a prazo → recebimento pelo caminho real (pagamento + venda gravada como paga), com a D2 desligada e ligada. Achado do roteiro de usabilidade: com a D2 desligada, a venda recebida deixa o título cancelado, não quitado. Prova: `JornadaVendaRecebimentoContratoTest`. Nenhum comportamento mudou.
+- 2026-12-14 · [W+C] Decisão [W]: valor de título mudado por quem não é o dono espera o dono confirmar no celular (tela do motor). A gaveta Editar mostra o aviso "Valor novo … espera o dono confirmar" e a lista traz `valor_pendente`; até a confirmação o título fica com o valor atual. Casos UC-MOTOR-410..412 em `Forja/Motor/Index.casos.md`, prova `ConferenciaFinanceiroSimulacaoTest`.

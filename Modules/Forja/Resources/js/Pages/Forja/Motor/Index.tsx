@@ -59,6 +59,7 @@ import RelatorioMensal, { type RelatorioMensalDados } from './_components/Relato
 import DegrausDeConfianca from './_components/DegrausDeConfianca';
 import JanelaDeDesfazer, { DesfazerNoCartao } from './_components/JanelaDeDesfazer';
 import ResultadoDaSemana from './_components/ResultadoDaSemana';
+import ValoresParaConfirmar, { type ValorParaConfirmar } from './_components/ValoresParaConfirmar';
 import JeitoDeEscrever from './_components/JeitoDeEscrever';
 import EmailEAgenda from './_components/EmailEAgenda';
 import {
@@ -132,6 +133,7 @@ type Props = {
   relatorio: RelatorioMensalDados | null;
   avisoCelular?: AvisoCelular;
   desfazer?: Janela[];
+  valoresParaConfirmar?: ValorParaConfirmar[];
   degraus?: DegrauDoTipo[];
   semana?: Semana | null;
   trabalhos?: TrabalhoDoGerente[];
@@ -460,6 +462,7 @@ export default function MotorIndex({
   relatorio,
   avisoCelular,
   desfazer,
+  valoresParaConfirmar,
   degraus,
   semana,
   trabalhos,
@@ -609,6 +612,8 @@ export default function MotorIndex({
         <ResultadoDaSemana semana={semana} />
 
         <CartaoResumo resumo={resumo} />
+
+        <ValoresParaConfirmar pendentes={valoresParaConfirmar ?? []} />
 
         <PerguntasProntas sugestoes={perguntasProntas} aguardando={conversaEstado.aguardando} onEscolher={perguntarDoTopo} />
 

@@ -59,6 +59,8 @@ interface Lancamento {
   valor: number;
   observacao: string | null;
   valor_mutavel: boolean;
+  // Decisão [W] 2026-12-14: valor novo pedido pelo financeiro espera o dono confirmar (UC-FUED-VP).
+  valor_pendente?: number | null;
   status: string;
   // 2026-06-03 — forma de pagamento. Editável só se não-realizada (sem baixa).
   forma_pagamento: string | null;
@@ -176,7 +178,11 @@ export function TituloEditSheet({ open, onClose, lancamento, categorias, planos,
                     ? <>Valor <Lock className="size-3 text-warning-fg" aria-hidden /><span className="sr-only">(travado)</span></>
                     : 'Valor (R$)'}
                   error={errors.valor_total}
-                  hint={travado ? 'Título baixado ou cancelado guarda o valor original. Para corrigir, cancele e crie outro.' : undefined}
+                  hint={travado
+                    ? 'Título baixado ou cancelado guarda o valor original. Para corrigir, cancele e crie outro.'
+                    : lancamento.valor_pendente != null
+                      ? `Valor novo de ${lancamento.valor_pendente.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} espera o dono confirmar no celular. Até lá vale o valor atual.`
+                      : undefined}
                 >
                   <Input
                     id="ed-valor"

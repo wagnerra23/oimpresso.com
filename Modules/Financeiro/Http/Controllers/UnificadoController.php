@@ -304,7 +304,10 @@ class UnificadoController extends Controller
             ->dosTitulos($businessId, $rows->map(fn (Titulo $t) => (int) $t->id)->values()->all());
         // UC-FIN-BOLETO-PDF: quais boletos da página têm PDF para reimprimir, numa consulta só.
         $boletosComPdf = app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->comPdf($businessId, $rows->all());
-        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf));
+        // Decisão [W] 2026-12-14: valores novos à espera do dono, numa consulta só para a página.
+        $valoresPendentes = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)
+            ->pendentesPorTitulo($businessId, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null]);
 
         $pagination = [
             'page' => $page,
@@ -471,15 +474,27 @@ class UnificadoController extends Controller
             'updated_by' => $request->user()->id,
         ];
 
+        // Decisão [W] 2026-12-14: valor mudado por quem não é o dono espera o dono confirmar no
+        // celular. O título fica com o valor antigo (e o motor cobra o antigo) até a confirmação.
+        $valorDono = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class);
+        $pendencia = null;
         if ($request->has('valor_total')) {
             $valorTotal = (float) $request->input('valor_total');
-            // Recalcula valor_aberto preservando baixas existentes.
-            $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
-            $payload['valor_total'] = $valorTotal;
-            $payload['valor_aberto'] = max(0, $valorTotal - $somaBaixas);
+            if ($valorDono->precisaDoDono($request->user(), $businessId, $titulo, $valorTotal)) {
+                $pendencia = $valorDono->pedir($titulo, $valorTotal, $request->user());
+            } else {
+                // Recalcula valor_aberto preservando baixas existentes.
+                $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
+                $payload['valor_total'] = $valorTotal;
+                $payload['valor_aberto'] = max(0, $valorTotal - $somaBaixas);
+            }
         }
 
         $titulo->fill($payload)->save();
+
+        if ($pendencia !== null) {
+            return back()->with('success', "Lançamento {$titulo->numero} atualizado. O valor novo espera o dono confirmar no celular; até lá vale o valor atual.");
+        }
 
         return back()->with('success', "Lançamento {$titulo->numero} atualizado.");
     }
