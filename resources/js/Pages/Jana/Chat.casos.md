@@ -998,6 +998,17 @@ mecanismo que o `QuickPrompts` já usava.
 **Pronto quando:** os três chips existem com a copy literal, não aparecem no vazio, e clicar em
 um deles envia a pergunta de verdade.
 
+## UC-JCHAT-18 — pedido e pergunta de decisão nunca recebem resposta guardada
+Status: 🧪 (`Modules/Jana/Tests/Feature/Chat/RespostaGuardadaNaoValeParaPedidoTest.php`)
+
+A Jana guarda respostas por até 1 hora e reaproveita para pergunta igual ou parecida. Isso vale para
+pergunta comum ("qual o faturamento do mês?"). Não vale para pedido ("me lembra sexta..."), pergunta de
+decisão ("o que preciso aprovar hoje?") nem confirmação solta ("sim", "pode mandar"): nesses a Jana
+responde de novo, e a resposta nova também não é guardada. Resposta montada com o motor nunca é guardada.
+
+**Pronto quando:** com uma resposta velha guardada para a mesma frase, o pedido recebe a resposta de
+agora nos dois caminhos (tempo real e resposta inteira), e a pergunta comum segue usando a guardada.
+
 ---
 
 ## Revalidação de 2026-09-03 (onda 3b) — três linhas ❌ da rodada medida viraram teste

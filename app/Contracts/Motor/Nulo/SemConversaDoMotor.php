@@ -14,6 +14,11 @@ final class SemConversaDoMotor implements ConversaDoMotor
         return false;
     }
 
+    public function precisaDeRespostaDeAgora(string $pergunta): bool
+    {
+        return false;
+    }
+
     public function perguntar(int $businessId, int $userId, string $pergunta): array
     {
         return [
