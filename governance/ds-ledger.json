@@ -596,7 +596,7 @@
     },
     {
       "screen": "Sells",
-      "note": "102 arquivo(s)",
+      "note": "105 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -717,7 +717,7 @@
     },
     {
       "screen": "Forja",
-      "note": "44 arquivo(s)",
+      "note": "60 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -884,8 +884,8 @@
   "progressPct": 73,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "6c58511785",
-  "generatedAt": "2026-12-13T01:27:06.717Z",
+  "measuredAgainstSha": "fa91962432",
+  "generatedAt": "2026-12-14T01:16:15.973Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
