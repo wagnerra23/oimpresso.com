@@ -42,6 +42,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -597,7 +598,7 @@ export default function MotorIndex({
   };
 
   return (
-    <AppShellV2 title="Decisões do dia" breadcrumbItems={[{ label: 'Forja' }, { label: 'Decisões do dia' }]}>
+    <AppShellV2 title="Decisões do dia" breadcrumbItems={[{ label: 'Jana' }, { label: 'Decisões do dia' }]}>
       <div className="mx-auto max-w-4xl p-4">
         <PageHeader
           title="Decisões do dia"
@@ -607,6 +608,7 @@ export default function MotorIndex({
               <Link href="/forja/motor/conferencia">Conferir cobranças</Link>
             </Button>
           }
+          below={<ModuleTabs modulo="Jana" active="decisoes" />}
         />
 
         <ResultadoDaSemana semana={semana} />

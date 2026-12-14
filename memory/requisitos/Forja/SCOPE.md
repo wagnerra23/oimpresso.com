@@ -71,6 +71,9 @@ not_contains:
   - "Painel/tokens do MCP (TeamMcp) — em deprecação; endpoints /api/mcp JÁ são daqui"
   - "Knowledge browsing → Modules/KB"
   - "Chat IA → Modules/Jana"
+  # Delegações do Motor de decisão (ADR 0496): a Forja chama o serviço do dono, não refaz a regra.
+  - "Regra de estoque mínimo (quantidade sugerida e última compra) do rascunho de requisição do motor → Modules/Compras (RequisicaoEstoqueMinimoService)"
+  - "Link de pagamento do título nas mensagens de cobrança do motor → Modules/Financeiro (LinkDePagamentoDoTitulo)"
 trust_required: L2
 owner: wagner
 permission_prefix: projectmgmt.*

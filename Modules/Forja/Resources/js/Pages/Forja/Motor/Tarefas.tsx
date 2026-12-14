@@ -15,6 +15,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -146,7 +147,7 @@ export default function MotorTarefas({ secoes, precisam_de_voce, total, feito_di
   return (
     <AppShellV2
       title="Tarefas do gerente"
-      breadcrumbItems={[{ label: 'Forja' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Tarefas' }]}
+      breadcrumbItems={[{ label: 'Jana' }, { label: 'Decisões do dia', href: '/forja/motor' }, { label: 'Tarefas' }]}
     >
       <div className="mx-auto max-w-3xl p-4">
         <PageHeader
@@ -157,6 +158,7 @@ export default function MotorTarefas({ secoes, precisam_de_voce, total, feito_di
               <Link href="/forja/motor">Voltar às decisões</Link>
             </Button>
           }
+          below={<ModuleTabs modulo="Jana" active="decisoes" />}
         />
 
         {erro && !tarefaAberta && (

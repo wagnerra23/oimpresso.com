@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do vendedor + critério de aceite verificável 
 por_que: o funil mostra valores de negócio e clientes. Errar o escopo vaza negócio de outra empresa; errar a etapa final deixa um ganho voltar a aberto e distorce a previsão.
 owner: wagner
 last_run: "2026-12-14"
-last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): mover recusado avisa e recarrega o quadro, erros do Novo negócio ligados ao campo, \"Criar negócio\" desativado diz o que falta, carga adiada com \"Tentar de novo\". Valor e conta não mudaram; UCs relidos contra o diff, nenhum muda. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
+last_run_nota: "2026-12-14 onda F-backend: busca e filtro por responsável no servidor; KPIs seguem do funil inteiro (UC-CRMFN-06). 2026-12-14 onda F de usabilidade (só apresentação): mover recusado avisa e recarrega o quadro, erros do Novo negócio ligados ao campo, \"Criar negócio\" desativado diz o que falta, carga adiada com \"Tentar de novo\". Valor e conta não mudaram; UCs relidos contra o diff, nenhum muda. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
 ---
 
 # Casos de Uso & Aceite — Crm · Funil de vendas (`/crm/funil`)
@@ -84,3 +84,16 @@ Status: 🧪
 
 ## Trilha do tempo
 - 2026-10-26 · [C] trio nascido com a tela (US-CRM-092 · ADR 0441).
+
+---
+
+## UC-CRMFN-06 · Buscar e filtrar o funil por responsável · `should` [T0]
+
+**Dado** negócios de dois responsáveis da minha empresa (e um negócio parecido na empresa vizinha)
+**Quando** busco por título ou cliente, ou escolho um responsável
+**Então** a tela pede `?q=` / `?responsavel=` e o servidor devolve só os negócios que batem, só desta empresa ·
+o total de cada coluna é a soma dos cartões que a coluna mostra (fórmula de antes, sobre o recorte) ·
+os indicadores do topo (Em aberto, Ganhos, Previsão do mês) seguem do funil inteiro e a tela avisa isso ·
+as opções de responsável são só pessoas desta empresa · responsável inválido é ignorado · sem `crm.funil.ver`, 403.
+
+Status: 🧪 — onda F-backend 2026-12-14; `CrmFunilContratoTest` (lane Verticais). Mexe em soma exibida (coluna): ver tabela antes→depois no PR.

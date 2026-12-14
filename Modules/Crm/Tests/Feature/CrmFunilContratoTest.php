@@ -180,3 +180,54 @@ it('UC-CRMFN-05 · o resumo soma por etapa e prevê o fechamento do mês só com
     expect((float) $resumo['por_etapa']['proposta']['valor_total'])->toBe($antes)
         ->and((float) $resumo['por_etapa']['proposta']['valor_total'])->toBeLessThan(50000.0);
 });
+
+/** Prop parcial do funil com query string (busca e responsável). */
+function funilParcialCom(User $user, string $prop, string $query): array
+{
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $r = test()->actingAs($user)->get('/crm/funil'.$query, [
+        'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao,
+        'X-Inertia-Partial-Data' => $prop, 'X-Inertia-Partial-Component' => 'Crm/Funil/Index',
+    ]);
+    $r->assertOk();
+
+    return (array) $r->json('props.'.$prop);
+}
+
+it('UC-CRMFN-06 · busca e filtro por responsável recortam os negócios no servidor; a soma da coluna é a soma dos cartões filtrados [T0]', function () {
+    $ana = funilUsuario('funil_ana_test', ['crm.funil.ver']);
+    $bia = funilUsuario('funil_bia_test', ['crm.funil.ver']);
+    $vizinho = funilUsuario('funil_vizinho_test', ['crm.funil.ver'], FUNIL_OUTRO);
+    $c = funilCliente(FUNIL_BIZ, 'Grafica Azul', $ana);
+    funilDeal(FUNIL_BIZ, $c, $ana, 'Banner loja', 'proposta', 100.00);
+    funilDeal(FUNIL_BIZ, $c, $ana, 'Fachada', 'proposta', 250.50);
+    funilDeal(FUNIL_BIZ, $c, $bia, 'Adesivo frota', 'proposta', 999.00);
+    funilDeal(FUNIL_OUTRO, funilCliente(FUNIL_OUTRO, 'Viz', $vizinho), $vizinho, 'Banner vizinho', 'proposta', 5000.00);
+    $meus = fn (array $lista) => collect($lista)->filter(fn ($n) => str_contains($n['titulo'], FUNIL_TAG))->values();
+
+    // Responsável: só os 2 negócios da Ana; a soma dos cartões = 100,00 + 250,50 = 350,50.
+    $daAna = $meus(funilParcialCom($ana, 'negocios', '?responsavel='.$ana->id));
+    expect($daAna->pluck('titulo')->sort()->values()->all())->toBe(['Banner loja '.FUNIL_TAG, 'Fachada '.FUNIL_TAG]);
+    expect(round($daAna->sum('valor'), 2))->toBe(350.50);
+
+    // Busca pelo título: só "Banner loja" daqui — o "Banner vizinho" do outro negócio nunca aparece.
+    $banner = $meus(funilParcialCom($ana, 'negocios', '?q=Banner'));
+    expect($banner->pluck('titulo')->all())->toBe(['Banner loja '.FUNIL_TAG]);
+
+    // Busca pelo nome do cliente traz os 3 negócios dele; responsável inválido é ignorado.
+    expect($meus(funilParcialCom($ana, 'negocios', '?q=Grafica+Azul&responsavel=abc'))->count())->toBe(3);
+
+    // O resumo (KPIs) é do funil inteiro da empresa e NÃO muda com o filtro: 100 + 250,50 + 999 na etapa.
+    $resumoFiltrado = funilParcialCom($ana, 'resumo', '?responsavel='.$ana->id);
+    $resumoTodo = funilParcial($ana, 'resumo');
+    expect((float) $resumoFiltrado['por_etapa']['proposta']['valor_total'])->toBe((float) $resumoTodo['por_etapa']['proposta']['valor_total']);
+
+    // As opções de responsável são só gente desta empresa.
+    $opcoes = collect(funilParcial($ana, 'responsaveis'))->pluck('value')->all();
+    expect($opcoes)->toContain((string) $ana->id)->toContain((string) $bia->id);
+    $this->assertNotContains((string) $vizinho->id, $opcoes, 'responsável de outra empresa apareceu no filtro');
+});
+
+it('UC-CRMFN-06 · sem crm.funil.ver a busca também é 403', function () {
+    $this->actingAs(funilUsuario('funil_sem_test', []))->get('/crm/funil?q=Banner')->assertForbidden();
+});

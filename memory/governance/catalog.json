@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1406,
-    "edges": 1902,
+    "edges": 1906,
     "by_node_type": {
       "module": 63,
       "table": 179,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 869,
-      "dependsOn": 237,
-      "delegatesTo": 189,
+      "dependsOn": 239,
+      "delegatesTo": 191,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 92,
@@ -16362,6 +16362,20 @@
     },
     {
       "from": "module:Forja",
+      "to": "module:Compras",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Regra de estoque mínimo (quantidade sugerida e última compra) do rascunho de requisição do motor"
+    },
+    {
+      "from": "module:Forja",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Link de pagamento do título nas mensagens de cobrança do motor"
+    },
+    {
+      "from": "module:Forja",
       "to": "module:Jana",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -16387,6 +16401,20 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "UltimatePOS Project legado (TimeLog, Invoice, ClientProjects)"
+    },
+    {
+      "from": "module:Forja",
+      "to": "module:Compras",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Regra de estoque mínimo (quantidade sugerida e última compra) do rascunho de requisição do motor"
+    },
+    {
+      "from": "module:Forja",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Link de pagamento do título nas mensagens de cobrança do motor"
     },
     {
       "from": "module:Forja",

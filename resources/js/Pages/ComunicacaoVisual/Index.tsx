@@ -475,14 +475,17 @@ export default function Index({
 
   // Confere no servidor (authoritative): o backend recalcula área/subtotal/total
   // e respeita business_id. Se bater com o preview local, dá confiança pra Larissa.
-  async function conferirNoServidor() {
+  // Devolve se conferiu: "Salvar" confere antes de gravar e só grava se a conferência passou.
+  async function conferirNoServidor(): Promise<boolean> {
     setConferindo(true);
     setErro(null);
     setConferido(null);
     try {
       setConferido((await chamarApi('POST', '/comunicacao-visual/api/calcular', montarPayload())) as ServerResult);
+      return true;
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha inesperada ao conferir no servidor.');
+      return false;
     } finally {
       setConferindo(false);
     }
@@ -565,6 +568,10 @@ export default function Index({
   // Grava o orçamento: POST na 1ª vez, PUT no reaberto. O servidor recalcula tudo de novo e o
   // número fica o mesmo. A URL passa a ter ?orcamento={id}, então recarregar reabre o mesmo.
   async function salvarOrcamento() {
+    // UC-CVSAL-07: sem conferência na tela, "Salvar" confere primeiro (mesmo payload, mesmo
+    // cálculo do servidor) e só grava se ela passou. A pessoa vê o total oficial e não precisa do
+    // clique a mais em "Conferir no servidor" (atrito T4 da medição por tarefa, 2026-12-14).
+    if (!conferido && !(await conferirNoServidor())) return;
     setSalvando(true);
     setErro(null);
     try {
@@ -589,8 +596,9 @@ export default function Index({
 
   const semCatalogo = materiais.length === 0;
   const editavel = !salvo || EDITAVEIS.includes(salvo.status);
-  // Salvar só depois de conferir (protótipo): orçamento salvo com número errado vira retrabalho.
-  const podeSalvar = podeCriar && editavel && temItemValido && !!conferido && (!salvo || alterado);
+  // Salvar sempre passa pela conferência (protótipo: orçamento salvo com número errado vira
+  // retrabalho). Sem conferência na tela, o próprio "Salvar" confere antes (UC-CVSAL-07).
+  const podeSalvar = podeCriar && editavel && temItemValido && !conferindo && (!salvo || alterado);
   // Aprovar só o que está gravado igual à tela: mudança não salva não pode virar OS.
   // `aprovado` sem OS (gravado antes desta tela) também aprova: o servidor cria a OS que falta.
   const podeAprovar =

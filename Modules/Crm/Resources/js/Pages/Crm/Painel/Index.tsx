@@ -10,6 +10,8 @@
 //
 // Os números caros chegam por `Inertia::defer`. O bloco do negócio só existe para Admin —
 // o backend nem manda o dado para quem não vê (mesmo gate da Blade, `?classico=1`).
+// Seletor de período (onda F-backend, UC-CRMPAI-08): `?periodo=` recorta no servidor só os eventos com
+// data (acompanhamentos por status e conversões); contagens de estoque não mudam.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
@@ -24,6 +26,9 @@ import { CrmCartao, CrmMini } from '../_components/CrmBlocos';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import DeferredComErro from '@/Components/shared/DeferredComErro';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Inline } from '@/Components/layout';
+import { useCockpit } from '@/Hooks/useCockpit';
 
 interface Permissoes { acompanhamentos: boolean; leads: boolean; chamadas: boolean; admin: boolean }
 interface Pessoal {
@@ -42,7 +47,8 @@ interface Negocio {
   conversao: { usuario: string; total: number }[];
   chamadas: { usuario: string; hoje: number; mes: number; todas: number }[] | null;
 }
-interface Props { permissoes: Permissoes; pessoal?: Pessoal; negocio?: Negocio | null }
+interface Opcao { value: string; label: string }
+interface Props { permissoes: Permissoes; periodo?: string; periodos?: Opcao[]; pessoal?: Pessoal; negocio?: Negocio | null }
 
 const espera = <Skeleton className="h-32 w-full" />;
 
@@ -67,7 +73,9 @@ const diaDoAniversario = (dob?: string) => {
   return m && d ? `${d} de ${MESES[m - 1]}` : null;
 };
 
-export default function PainelIndex({ permissoes, pessoal, negocio }: Props) {
+export default function PainelIndex({ permissoes, periodo = 'tudo', periodos = [], pessoal, negocio }: Props) {
+  const cockpit = useCockpit();
+  const rotuloPeriodo = periodos.find((p) => p.value === periodo)?.label ?? 'Todo o período';
   return (
     <div className="flex flex-col">
       <CrmCabecalho aba="Painel" />
@@ -75,6 +83,21 @@ export default function PainelIndex({ permissoes, pessoal, negocio }: Props) {
       {/* Corpo da página = `.pb-body` do protótipo (crm-blade.jsx · produto-blade.css): 16px 24px 28px e gap 14px.
           O cabeçalho já tem o próprio px-6; sem este corpo os blocos encostavam nas bordas do painel. */}
       <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
+
+      {periodos.length ? (
+        <Inline gap={2} align="center" data-contract="crm-painel-periodo">
+          <span className="text-xs text-muted-foreground">Período</span>
+          <Select value={periodo} onValueChange={(v) => router.get('/crm/dashboard', v === 'tudo' ? {} : { periodo: v }, { preserveScroll: true, replace: true })}>
+            <SelectTrigger aria-label="Período do painel" className="h-[26px] w-[180px] text-[11.5px]"><SelectValue /></SelectTrigger>
+            <SelectContent container={cockpit}>
+              {periodos.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {periodo !== 'tudo' ? (
+            <span className="text-xs text-muted-foreground">{rotuloPeriodo}: acompanhamentos e conversões. Clientes, leads, fontes e aniversários não mudam com o período.</span>
+          ) : null}
+        </Inline>
+      ) : null}
 
       <DeferredComErro data="pessoal" titulo="Não foi possível carregar os seus números." fallback={espera}>
         <PainelPessoal permissoes={permissoes} pessoal={pessoal} />
