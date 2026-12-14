@@ -424,6 +424,9 @@ class ConsignacaoController extends Controller
                 DB::raw('(SELECT COALESCE(SUM(x.quantidade_vendida), 0) FROM devolucao_ocorrencia_itens x WHERE x.ocorrencia_id = o.id AND x.business_id = o.business_id) as vendeu'),
                 DB::raw('(SELECT COALESCE(SUM(x.quantidade), 0) FROM devolucao_ocorrencia_itens x WHERE x.ocorrencia_id = o.id AND x.business_id = o.business_id) as voltou')]);
 
+        $situacoes = app(\App\Services\Sells\SituacaoPagamentoVenda::class)
+            ->dasVendas($businessId, array_values(array_map('intval', $acertos->pluck('venda_id')->filter()->all())));
+
         return [
             'remessa' => [
                 'id' => (int) $r->id,
@@ -451,13 +454,13 @@ class ConsignacaoController extends Controller
                 'em_poder' => round((float) $i->quantidade - (float) $i->quantidade_vendida - (float) $i->quantidade_devolvida, 4),
                 'preco' => round((float) $i->preco_unitario, 4),
             ])->values()->all(),
-            'acertos' => $acertos->map(function ($a) {
+            'acertos' => $acertos->map(function ($a) use ($situacoes) {
                 $dados = is_string($a->financeiro_dados) ? (array) json_decode($a->financeiro_dados, true) : [];
 
                 return [
                     'id' => (int) $a->id,
                     'numero' => (string) $a->numero,
-                    'estado' => (string) $a->estado,
+                    'estado' => ConsignacaoDaVenda::estadoDoAcerto((string) $a->estado, $a->payment_status, $situacoes[(int) $a->venda_id]['situacao'] ?? ''),
                     'data' => (string) $a->efetivada_em,
                     'vendeu' => round((float) $a->vendeu, 4),
                     'voltou' => round((float) $a->voltou, 4),

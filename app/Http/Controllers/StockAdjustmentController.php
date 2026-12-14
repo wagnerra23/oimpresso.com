@@ -502,6 +502,12 @@ class StockAdjustmentController extends Controller
             abort(404);
         }
 
+        // Consignação (onda 8): o ajuste da remessa só sai cancelando a remessa.
+        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->doAjuste((int) $business_id, (int) $id);
+        if ($trava !== null) {
+            return ['success' => 0, 'msg' => $trava];
+        }
+
         try {
             if (request()->ajax()) {
                 DB::beginTransaction();

@@ -51,3 +51,33 @@ last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito 
 - **Aceite:** Vendeu + Volta acima do que está em poder, nada informado, a prazo sem vencimento, remessa acima do estoque e consumidor final como revendedor → 422 e nada muda.
 - **Teste:** `ConsignacaoOnda8Test` — `UC-CONSAC-07`.
 - **Status: 🧪**
+
+## UC-CONSAC-08 · A venda e a transferência do acerto não são excluídas por fora `[must]`
+- **Aceite:** Dado um acerto valendo, com venda e volta para outro depósito · Quando alguém exclui a venda (em Vendas ou no PDV) ou a transferência · Então é recusado com o número do acerto e estoque, caixa e remessa não mudam, com o caixa aberto ou fechado · Cancelar o acerto continua desfazendo tudo.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONSAC-08`.
+- **Status: 🧪**
+
+## UC-CONSAC-09 · A venda do acerto não muda itens, valores nem cliente na edição `[must]`
+- **Aceite:** Dado o acerto a prazo, sem nota e sem pagamento · Quando a edição da venda muda a quantidade ou o cliente · Então é recusada e nada muda · Só os campos de texto (observação, entrega) são gravados.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONSAC-09`.
+- **Status: 🧪**
+
+## UC-CONSAC-10 · Conta recebida conclui o acerto `[must]`
+- **Aceite:** Dado o acerto a prazo de 105,00 "financeiro pendente" · Quando recebe 100,00 · Então segue pendente · Quando recebe os 5,00 que faltam · Então aparece concluído · Estornado o recebimento, volta a pendente.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONSAC-10`.
+- **Status: 🧪**
+
+## UC-CONSAC-11 · Título do acerto no Financeiro `[must]`
+- **Aceite:** Dado o acerto a prazo de 70,00 em 30 dias · Então nasce um título a receber de 70,00, com esse vencimento, em nome do revendedor · No crédito que não cobre, só a diferença fica em aberto · A remessa e o acerto em dinheiro não deixam conta em aberto · Cancelado o acerto, o título fica cancelado.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONSAC-11`.
+- **Status: 🧪**
+
+## UC-CONSAC-12 · Baixa no Financeiro ou NF-e seguram o cancelamento `[must]`
+- **Aceite:** Dado o título com baixa no Financeiro, ou a venda com NF-e autorizada, em contingência ou em transmissão · Quando cancela o acerto · Então 422 e nada muda · Com a baixa estornada e a nota cancelada, cancela.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONSAC-12`.
+- **Status: 🧪**
+
+## UC-CONSAC-13 · A venda do acerto fica fora do fluxo de etapas (FSM) `[must]`
+- **Aceite:** Dado a empresa com o processo de venda ativo · Quando fecha o acerto · Então a venda nasce finalizada e sem etapa, sem histórico de etapa e sem OS, e o vendido sai do estoque uma vez só · A remessa tem estado próprio (aberta, encerrada, cancelada), calculado pelo que está em poder do revendedor.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONSAC-13`.
+- **Status: 🧪**

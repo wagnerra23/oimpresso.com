@@ -11,6 +11,7 @@ use App\Domain\Devolucao\Models\ConsignacaoRemessaItem;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Sells\SituacaoPagamentoVenda;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -384,6 +385,21 @@ final class ConsignacaoDaVenda
         }
 
         return $remessa;
+    }
+
+    /**
+     * Estado do acerto para mostrar: o que nasceu "financeiro pendente" passa a concluído quando a
+     * venda dele é recebida, pelo pagamento da venda ou pela baixa do título no Financeiro. É
+     * calculado na leitura (a coluna guarda como o acerto nasceu): estornado o recebimento, volta a
+     * pendente sozinho.
+     */
+    public static function estadoDoAcerto(string $estado, ?string $pagamentoDaVenda, string $situacaoDoTitulo): string
+    {
+        $recebida = $pagamentoDaVenda === 'paid' || $situacaoDoTitulo === SituacaoPagamentoVenda::PAGO;
+
+        return $estado === DevolucaoOcorrencia::ESTADO_FINANCEIRO_PENDENTE && $recebida
+            ? DevolucaoOcorrencia::ESTADO_CONCLUIDA
+            : $estado;
     }
 
     public function acertosValendo(int $businessId, int $remessaId): int

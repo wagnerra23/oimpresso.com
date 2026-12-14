@@ -171,7 +171,7 @@ final class VendaDoAcerto
         if (DB::getSchemaBuilder()->hasTable('nfe_emissoes') && DB::table('nfe_emissoes')
             ->where('business_id', $businessId)
             ->where('transaction_id', $vendaId)
-            ->whereIn('status', ['autorizada', 'pendente'])
+            ->whereIn('status', ['autorizada', 'contingencia', 'pendente', 'enviando'])
             ->whereNull('deleted_at')
             ->exists()) {
             return 'A venda do acerto tem NF-e autorizada ou em transmissão. Cancele a nota antes.';
@@ -200,7 +200,7 @@ final class VendaDoAcerto
     /** Desfaz a venda (cancelar o acerto): estoque, lotes, pagamentos, caixa e título voltam. */
     public function excluir(int $businessId, int $vendaId): void
     {
-        $r = $this->transactionUtil->deleteSale($businessId, $vendaId);
+        $r = $this->transactionUtil->deleteSale($businessId, $vendaId, true);
         if (empty($r['success'])) {
             throw new ConsignacaoRecusada((string) ($r['msg'] ?? 'A venda do acerto não pôde ser desfeita.'));
         }

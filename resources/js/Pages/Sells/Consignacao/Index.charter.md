@@ -41,6 +41,8 @@ Mandar mercadoria em consignação ao revendedor e saber, a qualquer hora, o que
 - ❌ Não emite a NF-e 5.917 nem o retorno 1.918/1.919 (etapa seguinte, com o contador).
 - ❌ Não cria local de estoque por revendedor (decisão do Luiz: lista à parte).
 - ❌ Não mexe em remessas de outra empresa nem de local não permitido (404).
+- ❌ O ajuste de estoque da remessa não é excluído em Ajuste de estoque (`TravaDaConsignacao`): o caminho é cancelar a remessa.
+- ❌ A remessa não entra na FSM: o estado dela sai do que está em poder do revendedor.
 
 ## UX Targets
 

@@ -40,6 +40,8 @@ Fechar a conta com o revendedor: o que ele vendeu vira venda e é cobrado; o que
 
 - ❌ Não emite a NF-e sozinho: a venda do acerto fica marcada "NF-e de venda (a emitir)".
 - ❌ Não emite o retorno de consignação 1.918/1.919 (etapa seguinte, com o contador).
+- ❌ A venda e a transferência do acerto não são excluídas nem alteradas pelas telas delas (`TravaDaConsignacao`): o caminho é cancelar o acerto.
+- ❌ A venda do acerto não entra na FSM: nasce finalizada, sem etapa e sem OS.
 
 ## UX Targets
 

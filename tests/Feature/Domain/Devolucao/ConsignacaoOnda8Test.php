@@ -562,3 +562,255 @@ it('UC-SRCRE-12 · Nova devolução › filtro Consignação lista as remessas c
         ->get('/sell-return/create?nota=consig')->assertOk()->json('props');
     expect(collect($props['remessas'])->pluck('id')->all())->not->toContain($id);
 });
+
+// ── As telas antigas não desfazem a consignação por fora ──────────────────────────────────────
+
+/** Permissões das telas antigas para o usuário do 98. */
+function cs8Permitir(object $t, array $permissoes): void
+{
+    foreach ($permissoes as $p) {
+        Permission::findOrCreate($p, 'web');
+        $t->usuario->givePermissionTo($p);
+    }
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+}
+
+function cs8CaixaAberto(object $t): int
+{
+    return (int) DB::table('cash_registers')->insertGetId([
+        'business_id' => $t->bizId, 'user_id' => $t->usuario->id, 'status' => 'open', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+/** O acerto como a gaveta da remessa mostra. */
+function cs8AcertoNaGaveta(object $t, int $remessaId, int $ocorrenciaId): array
+{
+    $props = $t->withHeaders(cs8Inertia())->get("/vendas/consignacoes?estado=todas&ver={$remessaId}")->assertOk()->json('props');
+
+    return collect($props['detalhe']['acertos'])->firstWhere('id', $ocorrenciaId);
+}
+
+function cs8ExigeFinanceiro(): void
+{
+    if (! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
+        test()->markTestSkipped('Módulo Financeiro ausente nesta lane (fin_titulos).');
+    }
+}
+
+function cs8Titulo(object $t, int $vendaId): ?object
+{
+    return DB::table('fin_titulos')->where('business_id', $t->bizId)->where('origem', 'venda')->where('origem_id', $vendaId)->first();
+}
+
+it('UC-CONS-04 · [E0] o ajuste da remessa não é excluído em Ajuste de estoque; cancelar a remessa continua sendo o caminho', function () {
+    cs8Permitir($this, ['purchase.delete']);
+    $id = (int) cs8Remessa($this)->assertOk()->json('remessa.id');
+    $ajuste = (int) DB::table('consignacao_remessas')->where('id', $id)->value('stock_adjustment_id');
+    $retrato = cs8Retrato($this);
+
+    $r = $this->withHeaders(cs8Json())->delete("/stock-adjustments/{$ajuste}")->assertOk();
+    expect((int) $r->json('success'))->toBe(0)
+        ->and($r->json('msg'))->toContain(DB::table('consignacao_remessas')->where('id', $id)->value('numero'))
+        ->and(cs8Retrato($this))->toBe($retrato);
+
+    // Encerrada também segura: cancelar o acerto devolve a mercadoria às linhas deste ajuste.
+    $oc = (int) cs8Acerto($this, $id, 0, 20)->assertOk()->json('ocorrencia.id');
+    expect((int) $this->withHeaders(cs8Json())->delete("/stock-adjustments/{$ajuste}")->json('success'))->toBe(0);
+    cs8CancelarAcerto($this, $oc)->assertOk();
+
+    $this->withHeaders(cs8Json())->post("/vendas/consignacoes/{$id}/cancelar")->assertOk();
+    expect(cs8Retrato($this))->toBe($this->antes);
+
+    // O ajuste comum segue excluível: a trava é só do ajuste da remessa.
+    $comum = app(\App\Domain\Devolucao\Services\EstoqueDaRemessa::class)->criar($this->bizId, $this->loc, 'CS8-COMUM', 'ajuste comum', [
+        ['product_id' => $this->p->productId, 'variation_id' => $this->p->variations[0]['variation_id'], 'quantidade' => 2.0],
+    ], (int) $this->usuario->id)['ajuste'];
+    expect(cs8Retrato($this)['L'])->toBe(48.0)
+        ->and((int) $this->withHeaders(cs8Json())->delete("/stock-adjustments/{$comum}")->json('success'))->toBe(1)
+        ->and(cs8Retrato($this))->toBe($this->antes);
+});
+
+it('UC-CONSAC-08 · [V0][E0] a venda e a transferência do acerto não são excluídas pelas telas delas, nem com o caixa fechado', function () {
+    cs8Permitir($this, ['purchase.delete']);
+    $id = (int) cs8Remessa($this)->assertOk()->json('remessa.id');
+    $caixa = cs8CaixaAberto($this);
+    $r = cs8Acerto($this, $id, 12, 5, ['deposito_location_id' => $this->locD])->assertOk();
+    $oc = (int) $r->json('ocorrencia.id');
+    $venda = (int) $r->json('ocorrencia.venda_id');
+    $transferencia = (int) DB::table('devolucao_ocorrencias')->where('id', $oc)->value('consignacao_transferencia_id');
+    expect($transferencia)->toBeGreaterThan(0);
+    $retrato = cs8Retrato($this);
+
+    foreach (["/sells/{$venda}", "/pos/{$venda}", "/stock-transfers/{$transferencia}"] as $url) {
+        $x = $this->withHeaders(cs8Json())->delete($url)->assertOk();
+        expect((int) $x->json('success'))->toBe(0)
+            ->and($x->json('msg'))->toContain($r->json('ocorrencia.numero'));
+    }
+    DB::table('cash_registers')->where('id', $caixa)->update(['status' => 'close', 'closed_at' => now()]);
+    expect((int) $this->withHeaders(cs8Json())->delete("/sells/{$venda}")->json('success'))->toBe(0)
+        ->and(cs8Retrato($this))->toBe($retrato)
+        ->and((float) DB::table('cash_register_transactions')->where('cash_register_id', $caixa)->sum('amount'))->toBe(420.0);
+
+    // [T0] a trava lê só a própria empresa: para o 99, a venda do 98 não é de acerto nenhum.
+    $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class);
+    expect($trava->daVenda($this->bizId, $venda))->not->toBeNull()
+        ->and($trava->daVenda($this->outroBizId, $venda))->toBeNull();
+
+    // Caixa reaberto: o cancelamento do acerto segue desfazendo tudo.
+    DB::table('cash_registers')->where('id', $caixa)->update(['status' => 'open', 'closed_at' => null]);
+    cs8CancelarAcerto($this, $oc)->assertOk();
+    expect(cs8EmPoder($this))->toBe(20.0)->and(Transaction::find($venda))->toBeNull();
+});
+
+it('UC-CONSAC-09 · [V0][E0] a venda do acerto a prazo não muda quantidade nem cliente na edição; a observação muda', function () {
+    cs8Permitir($this, ['sell.update']);
+    $id = (int) cs8Remessa($this)->assertOk()->json('remessa.id');
+    $r = cs8Acerto($this, $id, 3, 0, ['forma' => 'prazo', 'vencimento' => Carbon::today()->addDays(30)->toDateString()])->assertOk();
+    $venda = (int) $r->json('ocorrencia.venda_id');
+    $linha = DB::table('transaction_sell_lines')->where('transaction_id', $venda)->first();
+    $retrato = cs8Retrato($this);
+
+    $editar = fn (string $qtd, int $cliente, string $obs) => $this->put("/pos/{$venda}", [
+        'transaction_date' => (string) DB::table('transactions')->where('id', $venda)->value('transaction_date'),
+        'contact_id' => $cliente, 'location_id' => $this->loc, 'status' => 'final',
+        'discount_type' => 'fixed', 'discount_amount' => '0,00', 'tax_rate_id' => null, 'shipping_charges' => '0,00',
+        'calcular_total_no_servidor' => 1, 'additional_notes' => $obs,
+        'products' => [[
+            'transaction_sell_lines_id' => $linha->id, 'product_id' => $linha->product_id, 'variation_id' => $linha->variation_id,
+            'quantity' => $qtd, 'unit_price' => '35,0000', 'unit_price_inc_tax' => '35,0000', 'item_tax' => '0,0000', 'tax_id' => null,
+            'line_discount_amount' => '0,0000', 'line_discount_type' => 'fixed',
+        ]],
+    ]);
+
+    $outroCliente = cs8Revendedor($this->bizId, (int) $this->usuario->id, 'Outro CS8');
+    foreach ([['1,0000', $this->rev], ['3,0000', $outroCliente]] as [$qtd, $cliente]) {
+        $editar($qtd, $cliente, 'troca')->assertRedirect();
+        expect((int) data_get(session('status'), 'success', -1))->toBe(0)
+            ->and((string) data_get(session('status'), 'msg'))->toContain($r->json('ocorrencia.numero'))
+            ->and((float) DB::table('transaction_sell_lines')->where('id', $linha->id)->value('quantity'))->toBe(3.0)
+            ->and(cs8Retrato($this))->toBe($retrato);
+    }
+
+    $editar('3,0000', $this->rev, 'combinado por telefone')->assertRedirect();
+    expect((int) data_get(session('status'), 'success', -1))->toBe(1)
+        ->and(DB::table('transactions')->where('id', $venda)->value('additional_notes'))->toBe('combinado por telefone')
+        ->and(cs8Retrato($this))->toBe($retrato);
+});
+
+// ── Financeiro do acerto ──────────────────────────────────────────────────────────────────────
+
+it('UC-CONSAC-10 · [V0] recebida a conta a prazo, o acerto aparece concluído; estornado o recebimento, volta a pendente', function () {
+    $id = (int) cs8Remessa($this)->assertOk()->json('remessa.id');
+    $r = cs8Acerto($this, $id, 3, 0, ['forma' => 'prazo', 'vencimento' => Carbon::today()->addDays(30)->toDateString()])->assertOk();
+    $oc = (int) $r->json('ocorrencia.id');
+    $venda = (int) $r->json('ocorrencia.venda_id');
+    expect(cs8AcertoNaGaveta($this, $id, $oc)['estado'])->toBe('financeiro_pendente');
+
+    // Recebe 105,00 em duas vezes: 100,00 (parcial, segue pendente) e 5,00 (fecha).
+    $util = app(\App\Utils\TransactionUtil::class);
+    $receber = function (float $valor) use ($venda, $util) {
+        $p = \App\TransactionPayment::create([
+            'transaction_id' => $venda, 'business_id' => $this->bizId, 'amount' => $valor, 'method' => 'cash', 'is_return' => 0,
+            'paid_on' => now()->toDateTimeString(), 'created_by' => $this->usuario->id, 'payment_for' => $this->rev,
+        ]);
+        $util->updatePaymentStatus($venda, 105.0);
+
+        return $p;
+    };
+    $receber(100.0);
+    expect(cs8AcertoNaGaveta($this, $id, $oc)['estado'])->toBe('financeiro_pendente');
+    $ultimo = $receber(5.0);
+    expect(cs8AcertoNaGaveta($this, $id, $oc)['estado'])->toBe('concluida');
+
+    $ultimo->delete();
+    $util->updatePaymentStatus($venda, 105.0);
+    expect(cs8AcertoNaGaveta($this, $id, $oc)['estado'])->toBe('financeiro_pendente');
+});
+
+it('UC-CONSAC-11 · [V0] o título do acerto nasce com valor, vencimento e cliente certos e é cancelado com ele; a remessa e o dinheiro não deixam conta em aberto', function () {
+    cs8ExigeFinanceiro();
+    $emAberto = fn () => round((float) DB::table('fin_titulos')->where('business_id', $this->bizId)->where('cliente_id', $this->rev)
+        ->where('status', '<>', 'cancelado')->sum('valor_aberto'), 2);
+
+    $id = (int) cs8Remessa($this)->assertOk()->json('remessa.id');
+    expect($emAberto())->toBe(0.0);
+    cs8Acerto($this, $id, 12, 5)->assertOk();
+    expect($emAberto())->toBe(0.0);
+
+    // A prazo: 2 × 35 = 70,00 em 30 dias.
+    $venc = Carbon::today()->addDays(30)->toDateString();
+    $r = cs8Acerto($this, $id, 2, 0, ['forma' => 'prazo', 'vencimento' => $venc])->assertOk();
+    $t = cs8Titulo($this, (int) $r->json('ocorrencia.venda_id'));
+    expect($t)->not->toBeNull()
+        ->and($t->tipo)->toBe('receber')
+        ->and($t->status)->toBe('aberto')
+        ->and((float) $t->valor_total)->toBe(70.0)
+        ->and((float) $t->valor_aberto)->toBe(70.0)
+        ->and((int) $t->cliente_id)->toBe($this->rev)
+        ->and(Carbon::parse($t->vencimento)->toDateString())->toBe($venc);
+
+    // Crédito que não cobre: 35,00 = 20,00 do crédito + 15,00 a receber.
+    DB::table('contacts')->where('id', $this->rev)->update(['balance' => 20]);
+    $c = cs8Acerto($this, $id, 1, 0, ['forma' => 'credito', 'vencimento' => $venc])->assertOk();
+    expect((float) cs8Titulo($this, (int) $c->json('ocorrencia.venda_id'))->valor_aberto)->toBe(15.0)
+        ->and($emAberto())->toBe(85.0);
+
+    cs8CancelarAcerto($this, (int) $c->json('ocorrencia.id'))->assertOk();
+    cs8CancelarAcerto($this, (int) $r->json('ocorrencia.id'))->assertOk();
+    expect(DB::table('fin_titulos')->where('id', $t->id)->value('status'))->toBe('cancelado')
+        ->and($emAberto())->toBe(0.0);
+});
+
+it('UC-CONSAC-12 · [V0] com baixa no Financeiro ou NF-e autorizada, em contingência ou em transmissão, o acerto não cancela', function () {
+    cs8ExigeFinanceiro();
+    $id = (int) cs8Remessa($this)->assertOk()->json('remessa.id');
+    $r = cs8Acerto($this, $id, 3, 0, ['forma' => 'prazo', 'vencimento' => Carbon::today()->addDays(30)->toDateString()])->assertOk();
+    $oc = (int) $r->json('ocorrencia.id');
+    $venda = (int) $r->json('ocorrencia.venda_id');
+    $titulo = (int) cs8Titulo($this, $venda)->id;
+    $retrato = cs8Retrato($this);
+
+    $baixa = fn (float $valor, ?int $estornoDe = null) => (int) DB::table('fin_titulo_baixas')->insertGetId([
+        'business_id' => $this->bizId, 'titulo_id' => $titulo, 'valor_baixa' => $valor, 'data_baixa' => now()->toDateString(),
+        'meio_pagamento' => 'pix', 'idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'estorno_de_id' => $estornoDe,
+        'created_by' => $this->usuario->id, 'created_at' => now(),
+    ]);
+    $b = $baixa(50.0);
+    expect(cs8CancelarAcerto($this, $oc)->assertStatus(422)->json('mensagem'))->toContain('baixa no Financeiro')
+        ->and(cs8Retrato($this))->toBe($retrato);
+    $baixa(-50.0, $b);
+
+    if (Schema::hasTable('nfe_emissoes')) {
+        $nfe = (int) DB::table('nfe_emissoes')->insertGetId([
+            'business_id' => $this->bizId, 'transaction_id' => $venda, 'modelo' => '55', 'serie' => '918', 'numero' => 9_181_001,
+            'status' => 'autorizada', 'valor_total' => 105, 'emitido_em' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        foreach (['autorizada', 'contingencia', 'pendente', 'enviando'] as $status) {
+            DB::table('nfe_emissoes')->where('id', $nfe)->update(['status' => $status]);
+            expect(cs8CancelarAcerto($this, $oc)->assertStatus(422)->json('mensagem'))->toContain('NF-e')
+                ->and(cs8Retrato($this))->toBe($retrato);
+        }
+        DB::table('nfe_emissoes')->where('id', $nfe)->update(['status' => 'cancelada']);
+    }
+
+    // Baixa estornada e nota cancelada: cancela.
+    cs8CancelarAcerto($this, $oc)->assertOk();
+    expect(cs8EmPoder($this))->toBe(20.0);
+});
+
+it('UC-CONSAC-13 · [E0] a venda do acerto fica fora da FSM: sem etapa, sem histórico, sem OS e com uma baixa de estoque só', function () {
+    // Empresa com o processo de venda ativo: é o caso em que entrar na FSM seria possível.
+    (new \Database\Seeders\FsmProcessoVendaComProducaoSeeder())->runForBusiness($this->bizId);
+    $os = fn () => Schema::hasTable('pcp_ordens') ? DB::table('pcp_ordens')->where('business_id', $this->bizId)->count() : 0;
+    $osAntes = $os();
+
+    $id = (int) cs8Remessa($this)->assertOk()->json('remessa.id');
+    $venda = (int) cs8Acerto($this, $id, 12, 5)->assertOk()->json('ocorrencia.venda_id');
+
+    expect(DB::table('transactions')->where('id', $venda)->value('current_stage_id'))->toBeNull()
+        ->and(DB::table('sale_stage_history')->where('transaction_id', $venda)->count())->toBe(0)
+        ->and($os())->toBe($osAntes)
+        // L 30 + 12 + 5 − 12 = 35: o vendido saiu uma vez.
+        ->and(cs8Retrato($this)['L'])->toBe(35.0)
+        ->and(cs8Retrato($this)['L_lotes'])->toBe(35.0);
+});

@@ -811,6 +811,12 @@ class StockTransferController extends Controller
             abort(404);
         }
 
+        // Consignação (onda 8): a transferência do acerto só sai cancelando o acerto.
+        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daTransferencia((int) $business_id, (int) $id);
+        if ($trava !== null) {
+            return ['success' => 0, 'msg' => $trava];
+        }
+
         try {
             if (request()->ajax()) {
                 $edit_days = request()->session()->get('business.transaction_edit_days');

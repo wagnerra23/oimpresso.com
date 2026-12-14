@@ -31,3 +31,15 @@ last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito 
 - **Aceite:** Dado `VENDAS_CONSIGNACAO` desligada (ou ligada só para outra empresa) · Então a lista e as gravações respondem 404 e Nova devolução não tem o filtro Consignação.
 - **Teste:** `ConsignacaoOnda8Test` — `UC-CONS-03`.
 - **Status: 🧪**
+
+## UC-CONS-04 · O ajuste da remessa não é excluído em Ajuste de estoque `[must]`
+- **Aceite:** Dado uma remessa aberta ou encerrada · Quando alguém exclui o ajuste CS-x em Ajuste de estoque · Então é recusado com o número da remessa e nada muda · Cancelar a remessa continua devolvendo tudo · O ajuste comum segue excluível.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONS-04`.
+- **Status: 🧪**
+
+---
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Posição de estoque com o que está em poder dos revendedores: hoje a remessa sai do saldo da loja e o valor só aparece em Consignações. Decisão de produto do Wagner.
+- **[BACKLOG]** NF-e de remessa (5.917) e de retorno (1.918/1.919), depois do contador.
