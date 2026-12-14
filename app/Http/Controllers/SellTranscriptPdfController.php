@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\Transaction;
+use App\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -52,6 +52,7 @@ class SellTranscriptPdfController extends Controller
 
         $sale = Transaction::where('business_id', $businessId)
             ->where('type', 'sell')
+            ->queAListaMostraPara($request->user()) // UC-SIDX-15: mesma regra da lista
             ->with([
                 'contact:id,name,supplier_business_name,mobile,tax_number',
                 'sell_lines.product:id,name,sku',

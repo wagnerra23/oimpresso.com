@@ -286,6 +286,16 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 
 ---
 
+## UC-SIDX-15 · O PDF do transcript responde, e só para quem vê a venda `[T0]` `[must]`
+- **Persona:** vendedor que manda o resumo da venda ao cliente; o dono, que separa as carteiras.
+- **Como usa:** na gaveta abre o Transcript e clica em "Baixar PDF". Sem o gerador de PDF no servidor, a tela esconde o botão e fica o Imprimir.
+- **Aceite:** Dado a própria venda · Quando pede o PDF · Então recebe o PDF, ou 503 `browsershot_not_installed` onde o gerador não existe, nunca erro 500 · Dado quem só vê as próprias ou as de comissão · Quando pede a de outro vendedor · Então 404 · E a de outra empresa é 404 para todos · Dado `direct_sell.view` · Então qualquer venda da empresa passa.
+- **Âncora de contrato:** UC-SIDX-13 (`Transaction::scopeQueAListaMostraPara`) · US-SELL-COWORK-R4-C1 (503 no lugar do erro) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `tests/Feature/Sells/SellsTranscriptSoAsPropriasContratoTest.php` — os `UC-SIDX-15 …` (lane `Sells · Pest (MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
 ## UC-SBON-02 · A lista de vendas mostra a bonificação `[must]`
 - **Persona:** quem bonifica cliente (Sabor Brasil → supermercado) e precisa achar a bonificação depois de gravar.
 - **Aceite:** Dado uma venda comum, uma bonificação, um reparo e uma fatura de projeto · Quando a lista é montada · Então aparecem a venda comum e a bonificação · E o reparo e a fatura de projeto continuam fora.
