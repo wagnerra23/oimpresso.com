@@ -2,11 +2,23 @@
 
 namespace App\Console;
 
+use App\Console\Scheduling\Agenda;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
 class Kernel extends ConsoleKernel
 {
+    /**
+     * O agendador usa a Agenda da casa: os workers em segundo plano soltam a trava do
+     * cron do hPanel. Sem isso metade dos minutos é pulada (ver EventoAgendado).
+     */
+    public function resolveConsoleSchedule()
+    {
+        return tap(new Agenda($this->scheduleTimezone()), function (Agenda $schedule) {
+            $this->schedule($schedule->useCache($this->scheduleCache()));
+        });
+    }
+
     /**
      * Define the application's command schedule.
      *
