@@ -4,7 +4,8 @@
 // nunca número inventado (Painel.charter.md). A tela não escreve nada.
 // RUNBOOK: memory/requisitos/Essentials/RUNBOOK-painel.md (ADR 0104 F1 PLAN)
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
+import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import KpiGrid from '@/Components/shared/KpiGrid';
@@ -69,9 +70,9 @@ export default function Painel({ is_admin, painel }: Props) {
       <div data-contract="cabecalho">
         <PageHeader below={<ModuleTabs modulo="HRM" />} title="Painel" subtitle="Pessoas: licenças, metas, feriados e setores" />
       </div>
-      <Deferred data="painel" fallback={<Skeleton className="h-64 w-full" />}>
+      <DeferredComErro titulo="Não foi possível carregar o painel de RH." data="painel" fallback={<Skeleton className="h-64 w-full" />}>
         <Conteudo is_admin={is_admin} painel={painel} />
-      </Deferred>
+      </DeferredComErro>
     </AppShellV2>
   );
 }

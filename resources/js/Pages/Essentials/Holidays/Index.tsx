@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /hrm/holiday
 //   module: Essentials
 //   status: implementada
@@ -6,7 +6,8 @@
 //   tests: Modules/Essentials/Tests/Feature/HolidaysIndexTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
+import { router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/Components/ui/skeleton';
@@ -30,6 +31,7 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Badge } from '@/Components/ui/badge';
+import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import {
@@ -93,6 +95,12 @@ const emptyForm: FormData = {
   note: '',
 };
 
+/** 'YYYY-MM-DD' (como o controller grava) → 'dd/mm/aaaa'. Outro formato passa intacto. */
+const dataBr = (d: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : d;
+};
+
 export default function HolidaysIndex({ holidays, locations, filtros, can_manage }: Props) {
   const rows = holidays ?? [];
   const locs = locations ?? [];
@@ -121,6 +129,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
     router.get('/hrm/holiday', {}, { preserveScroll: true, only: ['holidays', 'filtros'] });
 
   const openCreate = () => {
+    form.clearErrors();
     form.setData(emptyForm);
     setEditTarget(null);
     setDialogOpen(true);
@@ -134,6 +143,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
       location_id: h.location_id,
       note: h.note ?? '',
     });
+    form.clearErrors();
     setEditTarget(h);
     setDialogOpen(true);
   };
@@ -148,7 +158,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
         toast.success(editTarget ? 'Feriado atualizado.' : 'Feriado criado.');
         setDialogOpen(false);
       },
-      onError: () => toast.error('Verifique os campos.'),
+      onError: () => toast.error('Não salvou: revise os campos marcados em vermelho.'),
     });
   };
 
@@ -160,40 +170,41 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
         toast.success('Feriado removido.');
         setDeleteTarget(null);
       },
-      onError: () => toast.error('Falha ao remover.'),
+      onError: () => toast.error('Não foi possível remover o feriado. Tente de novo.'),
     });
   };
 
   const activeFilters =
     !!filtros.location_id || !!filtros.start_date || !!filtros.end_date;
+  // O controller só filtra por período com as DUAS datas (EssentialsHolidayController:58).
+  const periodoIncompleto = !!filtros.start_date !== !!filtros.end_date;
+  const fimAntesDoInicio =
+    !!form.data.start_date && !!form.data.end_date && form.data.end_date < form.data.start_date;
 
   return (
     <>
       <div className="mx-auto max-w-6xl p-6 space-y-4">
-        <header className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
-              <CalendarDays size={22} /> Feriados
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Feriados do negócio — opcionalmente escopados por localidade.
-            </p>
-          </div>
-          {can_manage && (
-            <Button onClick={openCreate}>
-              <Plus size={14} className="mr-1.5" /> Novo feriado
-            </Button>
-          )}
-        </header>
+        <PageHeader
+          leading={<CalendarDays size={18} aria-hidden />}
+          title="Feriados"
+          subtitle="Feriados do negócio — de todas as localidades ou só de uma."
+          actions={
+            can_manage ? (
+              <Button onClick={openCreate}>
+                <Plus size={14} aria-hidden /> Novo feriado
+              </Button>
+            ) : undefined
+          }
+        />
 
         <Card>
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
-              <Filter size={14} />
+              <Filter size={14} aria-hidden />
               <span>Filtros</span>
               {activeFilters && (
                 <Button variant="ghost" size="sm" className="h-7 px-2 ml-auto" onClick={clearFilters}>
-                  <RefreshCw size={12} className="mr-1" /> Limpar
+                  <RefreshCw size={12} aria-hidden /> Limpar filtros
                 </Button>
               )}
             </div>
@@ -203,7 +214,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                   value={filtros.location_id ? String(filtros.location_id) : 'ALL'}
                   onValueChange={(v) => setFilter('location_id', v === 'ALL' ? null : Number(v))}
                 >
-                  <SelectTrigger><SelectValue placeholder="Localidade" /></SelectTrigger>
+                  <SelectTrigger aria-label="Filtrar por localidade" className="self-end"><SelectValue placeholder="Localidade" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ALL">Todas as localidades</SelectItem>
                     {locs.map((l) => (
@@ -231,27 +242,78 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                 />
               </div>
             </div>
+            {periodoIncompleto && (
+              <p className="mt-2 text-xs text-muted-foreground" role="status">
+                Preencha <strong>De</strong> e <strong>Até</strong> para filtrar por período.
+              </p>
+            )}
           </CardContent>
         </Card>
 
-        <Deferred data="holidays" fallback={<Skeleton className="h-64 w-full" />}>
+        <DeferredComErro titulo="Não foi possível carregar os feriados." data="holidays" fallback={<Skeleton className="h-64 w-full" />}>
         <Card>
           <CardContent className="p-0">
             {rows.length === 0 ? (
-              <div className="p-12 text-center text-sm text-muted-foreground">
-                <CalendarDays size={32} className="mx-auto mb-2 opacity-50" />
-                Nenhum feriado cadastrado.
+              <div className="flex flex-col items-center gap-3 p-12 text-center text-sm text-muted-foreground">
+                <CalendarDays size={32} className="opacity-50" aria-hidden />
+                {activeFilters ? (
+                  <>
+                    <p>Nenhum feriado neste filtro.</p>
+                    <Button variant="outline" size="sm" onClick={clearFilters}>Limpar filtros</Button>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      Nenhum feriado cadastrado. Cadastre os feriados do ano para a equipe saber quando a loja
+                      fecha{can_manage ? '.' : ' — peça a quem administra o RH.'}
+                    </p>
+                    {can_manage && (
+                      <Button size="sm" onClick={openCreate}>
+                        <Plus size={14} aria-hidden /> Cadastrar o primeiro feriado
+                      </Button>
+                    )}
+                  </>
+                )}
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* Abaixo de 640px a tabela vira lista de cartões (sem rolagem lateral). */}
+              <ul className="divide-y divide-border sm:hidden" aria-label="Feriados">
+                {rows.map((h) => (
+                  <li key={h.id} className="flex items-start gap-3 p-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="font-medium">{h.name}</p>
+                      <p className="text-xs tabular-nums">
+                        {dataBr(h.start_date)}{h.end_date !== h.start_date && ` – ${dataBr(h.end_date)}`}
+                        {' · '}{h.days} {h.days === 1 ? 'dia' : 'dias'}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {h.location_name ?? 'Todas as localidades'}{h.note ? ` · ${h.note}` : ''}
+                      </p>
+                    </div>
+                    {can_manage && (
+                      <div className="flex shrink-0 gap-1">
+                        <Button size="icon-sm" variant="ghost" aria-label={`Editar ${h.name}`} onClick={() => openEdit(h)}>
+                          <Edit size={14} aria-hidden />
+                        </Button>
+                        <Button size="icon-sm" variant="ghost" className="text-destructive" aria-label={`Remover ${h.name}`} onClick={() => setDeleteTarget(h)}>
+                          <Trash2 size={14} aria-hidden />
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full text-sm">
+                  <caption className="sr-only">Feriados cadastrados, do mais recente para o mais antigo</caption>
                   <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                     <tr>
-                      <th className="text-left p-3 font-medium">Nome</th>
-                      <th className="text-left p-3 font-medium">Período</th>
-                      <th className="text-left p-3 font-medium">Localidade</th>
-                      <th className="text-left p-3 font-medium">Nota</th>
-                      {can_manage && <th className="text-right p-3 font-medium">Ações</th>}
+                      <th scope="col" className="text-left p-3 font-medium">Nome</th>
+                      <th scope="col" className="text-left p-3 font-medium">Período</th>
+                      <th scope="col" className="text-left p-3 font-medium">Localidade</th>
+                      <th scope="col" className="text-left p-3 font-medium">Nota</th>
+                      {can_manage && <th scope="col" className="text-right p-3 font-medium">Ações</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -259,7 +321,9 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                       <tr key={h.id} className="hover:bg-accent/30">
                         <td className="p-3 font-medium">{h.name}</td>
                         <td className="p-3 text-xs">
-                          <div>{h.start_date} – {h.end_date}</div>
+                          <div className="tabular-nums">
+                            {dataBr(h.start_date)}{h.end_date !== h.start_date && ` – ${dataBr(h.end_date)}`}
+                          </div>
                           <Badge variant="secondary" className="text-[10px] mt-0.5">
                             {h.days} {h.days === 1 ? 'dia' : 'dias'}
                           </Badge>
@@ -267,23 +331,23 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                         <td className="p-3 text-xs">
                           {h.location_name ? (
                             <span className="inline-flex items-center gap-1">
-                              <MapPin size={10} /> {h.location_name}
+                              <MapPin size={12} aria-hidden /> {h.location_name}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground">Todas</span>
+                            <span className="text-muted-foreground">Todas as localidades</span>
                           )}
                         </td>
-                        <td className="p-3 text-xs text-muted-foreground max-w-xs truncate">
+                        <td className="p-3 text-xs text-muted-foreground max-w-xs truncate" title={h.note ?? undefined}>
                           {h.note ?? '—'}
                         </td>
                         {can_manage && (
                           <td className="p-3 text-right">
                             <div className="flex justify-end gap-1">
-                              <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => openEdit(h)}>
-                                <Edit size={12} />
+                              <Button size="icon-sm" variant="ghost" aria-label={`Editar ${h.name}`} onClick={() => openEdit(h)}>
+                                <Edit size={14} aria-hidden />
                               </Button>
-                              <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleteTarget(h)}>
-                                <Trash2 size={12} />
+                              <Button size="icon-sm" variant="ghost" className="text-destructive" aria-label={`Remover ${h.name}`} onClick={() => setDeleteTarget(h)}>
+                                <Trash2 size={14} aria-hidden />
                               </Button>
                             </div>
                           </td>
@@ -293,10 +357,11 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </CardContent>
         </Card>
-        </Deferred>
+        </DeferredComErro>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -327,6 +392,7 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                     onChange={(e) => form.setData('start_date', e.target.value)}
                     required
                   />
+                  {form.errors.start_date && <p className="text-xs text-destructive">{form.errors.start_date}</p>}
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="h-end">Fim *</Label>
@@ -336,9 +402,17 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                     value={form.data.end_date}
                     onChange={(e) => form.setData('end_date', e.target.value)}
                     required
+                    aria-invalid={fimAntesDoInicio || undefined}
+                    aria-describedby={fimAntesDoInicio ? 'h-end-aviso' : undefined}
                   />
+                  {form.errors.end_date && <p className="text-xs text-destructive">{form.errors.end_date}</p>}
                 </div>
               </div>
+              {fimAntesDoInicio && (
+                <p id="h-end-aviso" className="text-xs text-destructive" role="alert">
+                  O fim está antes do início. Feriado de um dia só: use a mesma data nos dois campos.
+                </p>
+              )}
               {locs.length > 0 && (
                 <div className="space-y-1">
                   <Label htmlFor="h-loc">Localidade</Label>
@@ -356,6 +430,9 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
                       ))}
                     </SelectContent>
                   </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Sem localidade, o feriado vale para todas as lojas.
+                  </p>
                 </div>
               )}
               <div className="space-y-1">
@@ -372,8 +449,8 @@ export default function HolidaysIndex({ holidays, locations, filtros, can_manage
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={form.processing}>
-                Salvar
+              <Button type="submit" disabled={form.processing || fimAntesDoInicio}>
+                {form.processing ? 'Salvando…' : 'Salvar'}
               </Button>
             </DialogFooter>
           </form>

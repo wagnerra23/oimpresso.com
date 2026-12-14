@@ -18,6 +18,7 @@
 // RUNBOOK: memory/requisitos/Essentials/RUNBOOK-tipos.md (ADR 0104 F1 PLAN)
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import { Deferred, router } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -379,7 +380,7 @@ export default function TiposIndex({ tipos, can_manage }: Props) {
           )}
         </Inline>
 
-        <Deferred data="tipos" fallback={<Skeleton className="h-64 w-full" />}>
+        <DeferredComErro titulo="Não foi possível carregar os tipos de licença." data="tipos" fallback={<Skeleton className="h-64 w-full" />}>
           <Card data-contract="lista">
             <CardContent className="p-0">
               {todos.length === 0 ? (
@@ -464,7 +465,7 @@ export default function TiposIndex({ tipos, can_manage }: Props) {
               )}
             </CardContent>
           </Card>
-        </Deferred>
+        </DeferredComErro>
       </Stack>
 
       {can_manage && <TipoPainel alvo={painel} onClose={() => setPainel(null)} />}
