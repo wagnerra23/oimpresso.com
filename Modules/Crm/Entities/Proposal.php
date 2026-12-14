@@ -39,7 +39,7 @@ class Proposal extends Model
             ->useLogName('crm.proposal');
     }
 
-    public function media()
+    public function media(): \Illuminate\Database\Eloquent\Relations\MorphMany
     {
         return $this->morphMany(\App\Media::class, 'model');
     }

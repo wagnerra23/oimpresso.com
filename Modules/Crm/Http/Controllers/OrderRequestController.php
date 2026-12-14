@@ -44,6 +44,9 @@ class OrderRequestController extends Controller
 
     protected $crmUtil;
 
+    /** @var array<string, array{label: string, class: string}> */
+    protected array $order_statuses = [];
+
     /**
      * Constructor
      *

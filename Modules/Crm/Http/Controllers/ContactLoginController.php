@@ -340,8 +340,8 @@ class ContactLoginController extends Controller
             'email' => $u->email,
             'username' => $u->username,
             'contact_no' => $u->contact_no,
-            'crm_department' => $u->crm_department,
-            'crm_designation' => $u->crm_designation,
+            'crm_department' => $u->getAttribute('crm_department'),
+            'crm_designation' => $u->getAttribute('crm_designation'),
             'ativo' => $u->status === 'active',
         ]);
     }
