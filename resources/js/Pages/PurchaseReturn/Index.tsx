@@ -175,7 +175,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
   useEffect(() => {
     setCancelando(false);
     setMotivo('');
-  }, [detalhe?.id]);
+  }, [detalhe?.id, detalhe?.estado]);
 
   const agir = async (url: string, metodo: 'POST' | 'DELETE', corpo?: unknown) => {
     setEnviando(true);
@@ -559,7 +559,7 @@ export default function DevolucoesCompraIndex({ filtros, abas, kpis, ocorrencias
       <Grid data-contract="kpis" min="sm" gap={4} className="mt-4 px-6">
         <KpiCard label="Registradas" value={kpis.registradas_mes} description="devoluções no mês" />
         <KpiCard label="Em andamento" value={kpis.em_andamento} description="rascunhos esperando conclusão" tone={kpis.em_andamento > 0 ? 'warning' : 'default'} />
-        <KpiCard label="Valor devolvido" value={kpis.valor_mes_texto} description="saiu do estoque no mês" />
+        <KpiCard label="Valor devolvido" value={kpis.valor_mes_texto} description="devoluções concluídas no mês" />
       </Grid>
 
       <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">

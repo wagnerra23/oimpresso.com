@@ -401,7 +401,7 @@ function NotaDaCompra({ compra, nota }: { compra: Compra; nota: Nota | null }) {
   return (
     <Stack gap={1} data-contract="ligar-nota">
       <span className={rotulo}>Nota de entrada</span>
-      <span className="text-xs text-muted-foreground">Compra lançada sem a NF-e do fornecedor. Ligue a chave para a nota de devolução (onda 6) referenciar a entrada.</span>
+      <span className="text-xs text-muted-foreground">Compra lançada sem a NF-e do fornecedor. Ligue a chave para a nota de devolução referenciar a entrada.</span>
       <form onSubmit={ligar}>
         <Inline gap={2}>
           <Input className="font-mono" value={chave} onChange={(e) => setChave(e.target.value)} placeholder="Chave de acesso (44 dígitos)" aria-label="Chave de acesso da nota de entrada" />
@@ -632,7 +632,7 @@ function Itens({
                           </span>
                         )}
                       </td>
-                      <td className="px-2.5 py-2 text-right font-mono">{l.preco_texto}</td>
+                      <td className="px-2.5 py-2 text-right font-mono whitespace-nowrap">{l.preco_texto}</td>
                       {expedicao && (
                         <td className="px-2.5 py-2" data-contract="local-saida">
                           <Select value={localDe(l.purchase_line_id)} onValueChange={(v) => setLocais((m) => ({ ...m, [l.purchase_line_id]: v }))} disabled={l.saldo_outro_local <= 0}>
@@ -704,9 +704,12 @@ function Itens({
               <Inline gap={2} className="items-start" data-contract="frete-volta">
                 <Checkbox id="frete-volta" checked={freteVolta} onCheckedChange={(v) => setFreteVolta(v === true)} />
                 <Label htmlFor="frete-volta" className="font-normal">
-                  O fornecedor devolve o frete
-                  <span className="block text-xs text-muted-foreground">
-                    Frete da compra: {expedicao?.frete_texto}. Volta só a parte do que está sendo devolvido.
+                  {/* Um filho só: o Label do DS é flex e poria o título e a explicação lado a lado. */}
+                  <span className="text-sm">
+                    O fornecedor devolve o frete
+                    <span className="block text-xs text-muted-foreground">
+                      Frete da compra: {expedicao?.frete_texto}. Volta só a parte do que está sendo devolvido.
+                    </span>
                   </span>
                 </Label>
               </Inline>

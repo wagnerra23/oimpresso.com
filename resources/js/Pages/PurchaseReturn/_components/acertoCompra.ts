@@ -57,6 +57,8 @@ export interface ExpedicaoNaGaveta {
   expedida_em: string | null;
   texto: string;
   locais: string[];
+  /** Devolução cancelada: nada sai nem está a expedir. */
+  cancelada: boolean;
   /** A expedir, sem NF-e valendo e com permissão de editar compra. */
   pode_registrar_saida: boolean;
 }

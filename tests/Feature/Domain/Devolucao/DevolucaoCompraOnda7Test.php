@@ -683,11 +683,22 @@ it('UC-DEVC-17 · a gaveta mostra o acerto e o cancelamento que desfaz; sem esco
     $g = dc7Gaveta($this, $id);
     expect($g['estado'])->toBe('cancelada')
         ->and($g['financeiro']['desfeita'])->toBeTrue()
-        ->and($g['expedicao']['texto'])->toContain('cancelada');
+        ->and($g['expedicao']['cancelada'])->toBeTrue()
+        ->and($g['expedicao']['texto'])->toContain('voltou ao estoque');
 
     // Opção que não existe: recusada pela validação, nada muda.
     dc7Concluir($this, 16, ['opcao' => 'vale'])->assertStatus(422);
     expect(dc7Retrato($this))->toBe($this->antes);
+
+    // Compra com NF-e, cancelada antes de a nota sair: a gaveta não diz que a mercadoria voltou.
+    dc7ComNota($this);
+    $id = (int) dc7Concluir($this, 16, ['opcao' => 'credito'])->assertOk()->json('ocorrencia.id');
+    expect(dc7Gaveta($this, $id)['expedicao'])->toMatchArray(['saiu' => false, 'cancelada' => false]);
+    dc7Cancelar($this, $id)->assertOk();
+    $g = dc7Gaveta($this, $id);
+    expect($g['expedicao'])->toMatchArray(['saiu' => false, 'cancelada' => true, 'pode_registrar_saida' => false])
+        ->and($g['expedicao']['texto'])->toContain('o estoque não mudou')
+        ->and(dc7Retrato($this))->toBe($this->antes);
 
     expect(dc7Vitima($this))->toBe($this->vitima);
 });

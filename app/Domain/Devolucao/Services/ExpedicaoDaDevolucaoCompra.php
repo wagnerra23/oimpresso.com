@@ -466,7 +466,7 @@ final class ExpedicaoDaDevolucaoCompra
     /**
      * Para a gaveta: como a mercadoria sai e se já saiu, e de quais locais.
      *
-     * @return array{modo:string, saiu:bool, expedida_em:?string, texto:string, locais:list<string>, pode_registrar_saida:bool}|null
+     * @return array{modo:string, saiu:bool, expedida_em:?string, texto:string, locais:list<string>, cancelada:bool, pode_registrar_saida:bool}|null
      */
     public function resumo(int $businessId, DevolucaoOcorrencia $o, int $localDaCompra): ?array
     {
@@ -486,8 +486,11 @@ final class ExpedicaoDaDevolucaoCompra
             ->map(fn ($n) => (string) $n)
             ->all();
         $saiu = $o->estoqueSaiu();
+        $cancelada = $o->estado === DevolucaoOcorrencia::ESTADO_CANCELADA;
         $texto = match (true) {
-            $o->estado === DevolucaoOcorrencia::ESTADO_CANCELADA => 'Devolução cancelada: a mercadoria que tinha saído voltou ao estoque.',
+            // Cancelar não apaga `expedida_em`: é ela que diz se a mercadoria chegou a sair.
+            $cancelada && $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && $o->expedida_em === null => 'Devolução cancelada antes de a mercadoria sair: o estoque não mudou.',
+            $cancelada => 'Devolução cancelada: a mercadoria que tinha saído voltou ao estoque.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu && $this->notaAutorizada($businessId, (int) $o->id) => 'A NF-e de devolução foi autorizada, mas o estoque não saiu: falta saldo no local de saída. Acerte o estoque desse local e abra esta devolução de novo.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu => 'A expedir: o estoque sai quando a NF-e de devolução for autorizada.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_MANUAL => $this->textoDaSaidaManual((array) $o->saida_manual),
@@ -502,6 +505,7 @@ final class ExpedicaoDaDevolucaoCompra
             'expedida_em' => $o->expedida_em?->format('d/m/Y H:i'),
             'texto' => $texto,
             'locais' => $locais,
+            'cancelada' => $cancelada,
             // A expedir e sem nota valendo: a saída pode ser registrada à mão.
             'pode_registrar_saida' => $o->contaNoAcumulado() && $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu
                 && $this->notaValendo($businessId, (int) $o->id) === null,

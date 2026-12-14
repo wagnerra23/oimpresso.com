@@ -17,12 +17,12 @@ export function ExpedicaoNaGavetaSecao({ expedicao, ocorrenciaId }: { expedicao:
       </h3>
       <Stack gap={1}>
         <div>
-          <Badge variant={expedicao.saiu ? 'info' : 'warning'} dot>
-            {expedicao.saiu ? 'Expedida' : 'A expedir'}
+          <Badge variant={expedicao.cancelada ? 'outline' : expedicao.saiu ? 'info' : 'warning'} dot>
+            {expedicao.cancelada ? 'Cancelada' : expedicao.saiu ? 'Expedida' : 'A expedir'}
           </Badge>
         </div>
         <p>{expedicao.texto}</p>
-        {expedicao.locais.length > 0 && (
+        {!expedicao.cancelada && expedicao.locais.length > 0 && (
           <p className="text-xs text-muted-foreground">
             {expedicao.saiu ? 'Saiu de' : 'Vai sair de'}: {expedicao.locais.join(', ')}
             {expedicao.expedida_em ? ` · em ${expedicao.expedida_em}` : ''}

@@ -217,6 +217,7 @@ last_run: "2026-12-14"
 - [BACKLOG] Cancelar com o fornecedor já tendo pago mais do que a devolução valeria depois: o serviço recusa (C4), falta o teste.
 
 ## Trilha do tempo
+- 2026-12-14 · [W+C] UC-DEVC-17 ampliado: devolução cancelada não aparece "A expedir" e diz se a mercadoria chegou a sair.
 - 2026-12-14 · [W+C] UC-DEVC-20..21 (saída registrada à mão; acerto lançado só quando a mercadoria sai).
 - 2026-12-14 · [W+C] UC-DEVC-18..19 (reserva e falta de saldo na saída pela NF-e; diferença entre a nota e o acerto).
 - 2026-10-13 · [CL] criado com a F3 da thread `compras/playbook/08`.

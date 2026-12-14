@@ -24,18 +24,18 @@ const hojeIso = (): string => new Date().toISOString().slice(0, 10);
 
 /** O que a escolha faz, em duas linhas. `valorTexto` é o total da prévia do servidor. */
 function efeito(s: SituacaoAcerto, e: EscolhaAcerto, valorTexto: string | null): [string, string] {
-  const valor = valorTexto ?? 'o valor da devolução';
+  const de = valorTexto ? `de ${valorTexto}` : 'do valor da devolução';
   const forma = s.formas_receber.find((f) => f.valor === e.forma)?.rotulo ?? '';
   switch (e.opcao) {
     case 'abater':
       return [
-        `Parcela a receber de ${valor} do fornecedor. A parcela da compra não muda.`,
+        `Parcela a receber do fornecedor, ${de}. A parcela da compra não muda.`,
         `No Financeiro, agrupe com o que falta pagar da compra (${s.em_aberto_texto}): o que sobra é o novo valor a pagar.`,
       ];
     case 'receber':
-      return [`Conta a receber de ${valor}, vence em ${e.vencimento ? fmtDataBr(e.vencimento) : '—'}.`, `Forma: ${forma.toLowerCase()}. A baixa é feita no Financeiro quando o dinheiro cair.`];
+      return [`Conta a receber ${de}, vence em ${e.vencimento ? fmtDataBr(e.vencimento) : '—'}.`, `Forma: ${forma.toLowerCase()}. A baixa é feita no Financeiro quando o dinheiro cair.`];
     case 'credito':
-      return [`Crédito de ${valor} com o fornecedor.`, `A parcela da compra continua a pagar. O crédito aparece como adiantamento ao pagar uma próxima compra (saldo hoje: ${s.saldo_fornecedor_texto}).`];
+      return [`Crédito ${de} com o fornecedor.`, `A parcela da compra continua a pagar. O crédito aparece como adiantamento ao pagar uma próxima compra (saldo hoje: ${s.saldo_fornecedor_texto}).`];
     default:
       return ['Escolha o que fazer com o valor.', ''];
   }
@@ -80,8 +80,11 @@ export default function AcertoFinanceiroCompra({
             <Inline key={o.valor} gap={2} className="items-start" data-contract={`acerto-${o.valor}`}>
               <RadioGroupItem id={`acerto-${o.valor}`} value={o.valor} disabled={o.bloqueio !== null} />
               <Label htmlFor={`acerto-${o.valor}`} className={`font-normal ${o.bloqueio ? 'text-muted-foreground' : ''}`}>
-                {o.rotulo}
-                <span className="block text-xs text-muted-foreground">{o.bloqueio ?? o.descricao}</span>
+                {/* Um filho só: o Label do DS é flex e poria o título e a explicação lado a lado. */}
+                <span className="text-sm">
+                  {o.rotulo}
+                  <span className="block text-xs text-muted-foreground">{o.bloqueio ?? o.descricao}</span>
+                </span>
               </Label>
             </Inline>
           ))}
