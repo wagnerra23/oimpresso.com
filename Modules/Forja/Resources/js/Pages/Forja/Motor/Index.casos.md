@@ -1141,3 +1141,23 @@ Status: 🧪 (`TelaDoCartaoTest`)
 
 **Aceite:** O cliente cadastrado vai no cartão, e depois cada título guardado na explicação, com o valor e o dado que pesou, para abrir ao lado da
 conversa da Jana (UC-JUNICA-16). Só ids que a tarefa já guarda; quem abre confere empresa e permissão.
+
+## UC-MOTOR-430 · Sem a chave da empresa, o aviso de atraso aprovado não sai
+Etapa 5 da tela única da Jana. O aviso de OS atrasada (`avisar_atraso_os`) fica fora da lista fixa de envio. Com a chave `janaSimAvisoAtrasoOs` desligada na empresa (o padrão), o cartão aprovado fecha "preparada sem envio", com o motivo "Esta ação ainda não manda mensagem ao cliente", e nada vai para o cliente.
+Status: 🧪 (`Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-431 · Com a chave ligada, o sim do dono manda exatamente o texto que ele viu
+Com a chave ligada na empresa e o envio ao cliente ligado, o sim do dono no cartão (com o hash do texto mostrado) manda ao cliente da própria empresa exatamente a mensagem do cartão, uma vez só, em horário comercial.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-432 · A chave de uma empresa não vale para outra
+A chave ligada na empresa 98 não faz o aviso da empresa 99 sair.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-433 · Aprovar sem o texto visto não vale; o texto editado é o que sai
+Aprovar com um hash que não é o do texto mostrado é recusado e o cartão continua esperando. Se o dono editar o texto, sai o texto editado, exatamente.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-434 · O "faz e me avisa" nunca manda o aviso de atraso
+Mesmo com a chave ligada, o aviso de atraso não pode ir para "faz e me avisa", e um recibo gravado por degrau não faz o aviso sair: só o sim do dono naquele cartão.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)

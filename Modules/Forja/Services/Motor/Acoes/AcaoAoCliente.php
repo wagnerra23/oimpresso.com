@@ -68,7 +68,7 @@ abstract class AcaoAoCliente implements AcaoExecutavel
         if (! $estado['ligado']) {
             return ['status' => 'preparada_sem_envio', 'motivo' => (string) $estado['motivo'], 'canal' => self::CANAL];
         }
-        if (! $this->chave->acaoNaLista($this->acaoTipo())) { // envio_cliente_acoes: ação fora da lista nunca envia
+        if (! $this->chave->acaoNaListaDaEmpresa($this->acaoTipo(), $businessId)) { // envio_cliente_acoes (+ chave por empresa): ação fora da lista nunca envia
             return ['status' => 'preparada_sem_envio', 'motivo' => self::FORA_DA_LISTA, 'canal' => self::CANAL];
         }
         if ($clienteId <= 0 || trim($texto) === '') {
