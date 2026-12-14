@@ -131,6 +131,10 @@ também são guardados no produto.
 | C | Folha | `PRODUTO` | 53 | Produto |
 | C | Kit | `PRODUTO` | 5 | Produto |
 
+**Quando o nome e o modelo discordam, vale o modelo, com o aviso "a conferir".** Decisão do [W] em
+2026-12-14 para o tipo chamado "Serviço" com modelo `PRODUTO`: o item entra como **Produto**, com aviso,
+como na regra 1. Em 27 bancos de clientes lidos no mesmo dia, são 787 produtos em 9 bancos.
+
 **O que a contagem mostrou:**
 
 - **Regra 2 continua valendo.** "Bem de consumo" não é nome de tipo: é um valor antigo gravado no campo
