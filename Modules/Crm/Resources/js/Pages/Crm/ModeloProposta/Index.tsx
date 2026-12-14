@@ -12,13 +12,19 @@
 // Atrás da flag useV2CrmModeloProposta (default ligado, decisão [F] 2026-11-27). Editar, Exibir,
 // Mandar e Adicionar ainda abrem as telas Blade do mesmo controller (Ondas 2 e 3 do RUNBOOK);
 // `?classico=1` devolve a Blade desta tela.
+//
+// Onda F de usabilidade (2026-12-14): cartão e corpo do CRM, "Cópia" e "Cópia oculta" no lugar de
+// Cc/Bcc, "Exibir" e "Mandar" com o rótulo do protótipo (`Modelo()`) e o destino dito no title, estado vazio que
+// explica para que serve o modelo e põe "Adicionar modelo" em destaque, e o caminho para quem não
+// pode criar.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import type { ReactNode } from 'react';
-import { Card, CardContent } from '@/Components/ui/card';
+import { Eye, FileText, Pencil, Plus, Send } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import CrmCabecalho from '../_components/CrmCabecalho';
+import { CRM_BOTAO, CrmCartao } from '../_components/CrmBlocos';
 
 const EDITAR = '/crm/edit-proposal-template';
 const EXIBIR = '/crm/view-proposal-template';
@@ -40,34 +46,43 @@ interface Props {
 }
 
 export default function ModeloPropostaIndex({ modelo, pode_editar, pode_mandar }: Props) {
+  // Ações no rodapé do cartão, à direita, como no protótipo (`Modelo()` do crm-blade-telas.jsx).
+  const acoes = modelo && (pode_editar || pode_mandar) ? (
+    <div className="mt-3.5 flex flex-wrap justify-end gap-2">
+      {pode_editar ? <Button asChild variant="outline" size="sm" className={CRM_BOTAO}><a href={EDITAR} title="Editar o modelo de proposta"><Pencil /> Editar</a></Button> : null}
+      {pode_mandar ? <Button asChild variant="outline" size="sm" className={CRM_BOTAO}><a href={EXIBIR} title="Ver como a proposta chega ao contato"><Eye /> Exibir</a></Button> : null}
+      {pode_mandar ? <Button asChild size="sm" className={CRM_BOTAO}><a href={MANDAR} title="Mandar uma proposta a partir deste modelo"><Send /> Mandar</a></Button> : null}
+    </div>
+  ) : null;
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <CrmCabecalho aba="Modelo de proposta" />
 
-      <Alert>
-        <AlertTitle>Um modelo por empresa</AlertTitle>
-        <AlertDescription>O módulo aceita um único modelo de proposta. É ele que alimenta o envio em “Propostas”.</AlertDescription>
-      </Alert>
+      {/* Corpo = `.pb-body` do protótipo, o mesmo de Leads e Acompanhamentos. */}
+      <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
+        <Alert>
+          <AlertTitle>Um modelo por empresa</AlertTitle>
+          <AlertDescription>O módulo aceita um único modelo de proposta. É ele que alimenta o envio em “Propostas”.</AlertDescription>
+        </Alert>
 
-      <Card data-contract="crm-modelo">
-        <CardContent className="flex flex-col gap-4 p-4">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <h3 className="text-sm font-medium">Modelo de proposta</h3>
-            {modelo?.atualizado_em ? <span className="text-xs text-muted-foreground">atualizado em {modelo.atualizado_em}</span> : null}
-          </div>
-
+        <CrmCartao
+          data-contract="crm-modelo"
+          titulo="Modelo de proposta"
+          nota={modelo?.atualizado_em ? `atualizado em ${modelo.atualizado_em}` : null}
+        >
           {modelo ? (
-            <>
-              <dl className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
+            <div className="flex flex-col gap-4">
+              <dl className="m-0 grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
                 <div>
                   <dt className="mb-1 text-xs font-semibold text-muted-foreground">Assunto</dt>
-                  <dd>{modelo.assunto || '—'}</dd>
+                  <dd className="m-0">{modelo.assunto || '—'}</dd>
                 </div>
                 <div>
                   <dt className="mb-1 text-xs font-semibold text-muted-foreground">Anexos</dt>
-                  <dd>
+                  <dd className="m-0">
                     {modelo.anexos.length ? (
-                      <ul className="flex flex-wrap gap-2">
+                      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
                         {modelo.anexos.map((a) => (
                           <li key={a.url}>
                             <a className="rounded-sm border px-2 py-0.5 text-xs underline-offset-2 hover:underline" href={a.url} target="_blank" rel="noreferrer">{a.nome}</a>
@@ -78,31 +93,39 @@ export default function ModeloPropostaIndex({ modelo, pode_editar, pode_mandar }
                   </dd>
                 </div>
                 <div>
-                  <dt className="mb-1 text-xs font-semibold text-muted-foreground">Cc</dt>
-                  <dd>{modelo.cc || '—'}</dd>
+                  <dt className="mb-1 text-xs font-semibold text-muted-foreground">Cópia</dt>
+                  <dd className="m-0">{modelo.cc || '—'}</dd>
                 </div>
                 <div>
-                  <dt className="mb-1 text-xs font-semibold text-muted-foreground">Bcc</dt>
-                  <dd>{modelo.bcc || '—'}</dd>
+                  <dt className="mb-1 text-xs font-semibold text-muted-foreground">Cópia oculta</dt>
+                  <dd className="m-0">{modelo.bcc || '—'}</dd>
                 </div>
               </dl>
               <section className="flex flex-col gap-1">
-                <h4 className="text-xs font-semibold text-muted-foreground">Corpo da proposta</h4>
-                <p className="whitespace-pre-line text-sm">{modelo.corpo || '—'}</p>
+                <h4 className="m-0 text-xs font-semibold text-muted-foreground">Corpo da proposta</h4>
+                <p className="m-0 whitespace-pre-line text-sm">{modelo.corpo || '—'}</p>
               </section>
-            </>
+              {acoes}
+            </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Nenhum modelo de proposta cadastrado.</p>
+            <div className="flex flex-col items-center gap-3 py-8 text-center" data-slot="crm-modelo-vazio">
+              <FileText className="size-8 text-muted-foreground" aria-hidden />
+              <div className="flex max-w-md flex-col gap-1">
+                <p className="m-0 text-sm font-semibold">Nenhum modelo de proposta cadastrado.</p>
+                <p className="m-0 text-sm text-muted-foreground">
+                  O modelo guarda o assunto, o texto e os anexos que vão em toda proposta enviada pelo CRM.
+                  Sem ele, “Propostas” não consegue enviar.
+                </p>
+              </div>
+              {pode_editar ? (
+                <Button asChild size="sm"><a href={ADICIONAR}><Plus /> Adicionar modelo</a></Button>
+              ) : (
+                <p className="m-0 text-xs text-muted-foreground">Peça a quem administra o CRM para cadastrar o modelo.</p>
+              )}
+            </div>
           )}
-
-          <div className="flex flex-wrap justify-end gap-2">
-            {modelo && pode_editar ? <Button asChild variant="outline" size="sm"><a href={EDITAR}>Editar</a></Button> : null}
-            {modelo && pode_mandar ? <Button asChild variant="outline" size="sm"><a href={EXIBIR}>Exibir</a></Button> : null}
-            {modelo && pode_mandar ? <Button asChild size="sm"><a href={MANDAR}>Mandar</a></Button> : null}
-            {!modelo && pode_editar ? <Button asChild size="sm"><a href={ADICIONAR}>Adicionar</a></Button> : null}
-          </div>
-        </CardContent>
-      </Card>
+        </CrmCartao>
+      </div>
     </div>
   );
 }

@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: os relatórios agregam o trabalho comercial de toda a equipe e nomeiam contatos convertidos. Errar o escopo soma usuário ou contato de outro negócio; errar o portão abre a visão da equipe inteira para quem não é admin.
 owner: wagner
-last_run: "2026-11-26"
-last_run_nota: "2026-11-26 a pilha do inventário (CRM-03 + CRM-10/11) entra junta no main; a tela só junta os imports dos dois lados (CrmCabecalho e useCockpit), nenhum UC muda — UCs relidos contra o diff. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. Também 2026-11-25 CRM-03: portais no .cockpit, nenhum UC muda. Antes: 2026-10-13 thread Crm/13 F3: trio nasce; os testes moram em Modules/Crm/Tests/Feature/CrmRelatoriosContratoTest.php (lane verticais-pest)."
+last_run: "2026-12-14"
+last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): blocos do CRM, tabelas no estilo .pb-tbl, linha \"Total\" em cada matriz (soma das contagens já na tela), \"Por contato\" mostra dez e \"Ver todos\", aviso de que os filtros valem para a matriz por usuário, gaveta CrmGaveta, carga adiada com \"Tentar de novo\". Nenhuma consulta mudou. 2026-11-26 a pilha do inventário (CRM-03 + CRM-10/11) entra junta no main; a tela só junta os imports dos dois lados (CrmCabecalho e useCockpit), nenhum UC muda — UCs relidos contra o diff. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. Também 2026-11-25 CRM-03: portais no .cockpit, nenhum UC muda. Antes: 2026-10-13 thread Crm/13 F3: trio nasce; os testes moram em Modules/Crm/Tests/Feature/CrmRelatoriosContratoTest.php (lane verticais-pest)."
 last_run_ci: "_pendente_ — o veredito por UC entra no manifesto quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -80,3 +80,13 @@ Status: 🧪
 **Então** recebo a view `crm::reports.index`.
 
 Status: 🧪
+
+---
+
+## UC-CRMREL-07 · Matriz com total e lista longa recolhida · `should`
+
+**Dado** duas linhas na matriz por usuário e doze contatos
+**Então** a matriz por usuário fecha com a linha "Total" somando cada coluna ·
+**E** a de contatos mostra dez com "Mostrando 10 de 12" e "Ver todos" revela o resto.
+
+Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.

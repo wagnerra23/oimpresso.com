@@ -10,26 +10,36 @@
 //
 // Os registros chegam pelo app (API do Connector); a tela só lista e, para o admin, exclui em massa
 // pela MESMA rota da Blade (`POST /crm/mass-delete-call-log`).
+//
+// Onda F de usabilidade (2026-12-14): molde de Leads (CrmFiltros com contador, CrmCartao "x de y",
+// busca de 190px na barra, Confortável/Compacto no Segmented), selo do tipo no tom do CRM, exclusão em massa confirmada no AlertDialog do DS (sai o
+// `window.confirm`), estado vazio com "Limpar filtros" e carga adiada que falha com "Tentar de novo".
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useState, type ReactNode } from 'react';
-import { Card, CardContent } from '@/Components/ui/card';
-import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
+import { toast } from 'sonner';
 import CrmCabecalho from '../_components/CrmCabecalho';
-import DataTable, { type DensidadeDaTabela, type PaginatorShape } from '@/Components/shared/DataTable';
+import { CRM_BOTAO, CrmBusca, CrmCartao, CrmDensidade, CrmFiltros, CrmLimparFiltros, CrmPilula, type TomPilula } from '../_components/CrmBlocos';
+import { contarFiltros } from '../_components/filtros';
+import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import { useCockpit } from '@/Hooks/useCockpit';
 
 const ROTA = '/crm/call-log';
 const EXCLUIR = '/crm/mass-delete-call-log';
 const TODOS = '__todos';
+const CAMPOS_FILTRO = ['contact_id', 'user_id', 'start_time', 'end_time', 'q'];
 
 interface Opcao { value: string; label: string }
 interface Chamada {
@@ -44,10 +54,10 @@ interface Props {
   chamadas?: PaginatorShape<Chamada>;
 }
 
-const TIPO: Record<string, { rotulo: string; variante: 'info' | 'success' | 'danger' }> = {
-  incoming: { rotulo: 'Recebida', variante: 'info' },
-  outgoing: { rotulo: 'Efetuada', variante: 'success' },
-  missed: { rotulo: 'Perdida', variante: 'danger' },
+const TIPO: Record<string, { rotulo: string; tom: TomPilula }> = {
+  incoming: { rotulo: 'Recebida', tom: 'info' },
+  outgoing: { rotulo: 'Efetuada', tom: 'ok' },
+  missed: { rotulo: 'Perdida', tom: 'neg' },
 };
 
 function filtrar(filtros: Filtros, mudanca: Filtros) {
@@ -55,24 +65,31 @@ function filtrar(filtros: Filtros, mudanca: Filtros) {
 }
 
 export default function ChamadasIndex({ filtros, pode_excluir, opcoes, chamadas }: Props) {
-  const [densidade, setDensidade] = useState<DensidadeDaTabela>('default');
+  const cockpit = useCockpit();
+  const [compacta, setCompacta] = useState(false);
   const [marcadas, setMarcadas] = useState<number[]>([]);
+  const [confirmando, setConfirmando] = useState(false);
   const pagina = chamadas?.data ?? [];
   const todasMarcadas = pagina.length > 0 && pagina.every((c) => marcadas.includes(c.id));
+  const qtd = marcadas.length === 1 ? '1 registro de chamada' : `${marcadas.length} registros de chamada`;
 
   function excluir() {
-    if (!window.confirm(`Excluir ${marcadas.length} registro(s) de chamada? Esta ação não pode ser desfeita.`)) return;
-    router.post(EXCLUIR, { selected_rows: marcadas.join(',') }, { preserveScroll: true, onSuccess: () => setMarcadas([]) });
+    const n = marcadas.length;
+    router.post(EXCLUIR, { selected_rows: marcadas.join(',') }, {
+      preserveScroll: true,
+      onSuccess: () => { setMarcadas([]); setConfirmando(false); toast.success(n === 1 ? '1 registro excluído.' : `${n} registros excluídos.`); },
+      onError: () => toast.error('Não foi possível excluir. Nada foi apagado; tente de novo.'),
+    });
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <CrmCabecalho aba="Registro de chamadas" />
 
-      <Card data-contract="crm-filtros">
-        <CardContent className="flex flex-col gap-3 p-4">
-          <h3 className="text-sm font-medium">Filtros</h3>
-          <Deferred data="opcoes" fallback={<Skeleton className="h-16 w-full" />}>
+      {/* Corpo = `.pb-body` do protótipo, o mesmo de Leads e Acompanhamentos. */}
+      <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
+        <CrmFiltros data-contract="crm-filtros" ativos={contarFiltros(filtros, ['contact_id', 'user_id', 'start_time', 'end_time'])}>
+          <DeferredComErro data="opcoes" titulo="Não foi possível carregar os filtros." fallback={<Skeleton className="h-16 w-full" />}>
             <div className="grid gap-3 sm:grid-cols-4">
               <Filtro rotulo="Contato" campo="contact_id" lista={opcoes?.contatos} filtros={filtros} />
               <Filtro rotulo="Registro criado por" campo="user_id" lista={opcoes?.usuarios} filtros={filtros} />
@@ -85,54 +102,77 @@ export default function ChamadasIndex({ filtros, pode_excluir, opcoes, chamadas 
                 <Input id="cha-ate" type="date" value={filtros.end_time ?? ''} onChange={(e) => filtrar(filtros, { end_time: e.target.value || undefined })} />
               </div>
             </div>
-          </Deferred>
-        </CardContent>
-      </Card>
+          </DeferredComErro>
+        </CrmFiltros>
 
-      <Card data-contract="crm-chamadas">
-        <CardContent className="flex flex-col gap-3 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-medium">Registro de chamadas</h3>
-            <div className="ml-auto flex flex-wrap gap-2" data-contract="crm-toolbar">
-              <Button variant={densidade === 'default' ? 'secondary' : 'outline'} size="sm" aria-pressed={densidade === 'default'} onClick={() => setDensidade('default')}>Confortável</Button>
-              <Button variant={densidade === 'dense' ? 'secondary' : 'outline'} size="sm" aria-pressed={densidade === 'dense'} onClick={() => setDensidade('dense')}>Compacto</Button>
+        <CrmCartao
+          data-contract="crm-chamadas"
+          titulo="Registro de chamadas"
+          nota={chamadas ? `${chamadas.data.length} de ${chamadas.total}` : null}
+          semPadding
+        >
+          <div className="flex flex-col gap-3 p-3">
+            <div className="flex flex-wrap items-center gap-2" data-contract="crm-toolbar">
+              <CrmBusca rota={ROTA} filtros={filtros} placeholder="Buscar por contato ou número" />
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <CrmDensidade compacta={compacta} onChange={setCompacta} />
+              </div>
             </div>
-          </div>
 
-          <Deferred data="chamadas" fallback={<Skeleton className="h-64 w-full" />}>
-            {chamadas ? (
-              <>
-                <DataTable<Chamada>
-                  caption="Registro de chamadas"
-                  columns={COLUNAS}
-                  data={chamadas.data}
-                  pagination={chamadas}
-                  endpoint={ROTA}
-                  filters={filtros}
-                  initialSearch={filtros.q ?? ''}
-                  searchPlaceholder="Buscar por contato ou número"
-                  emptyMessage="Nenhum registro com esses filtros"
-                  rowKey={(r) => r.id}
-                  density={densidade}
-                  selection={pode_excluir ? {
-                    isSelected: (r) => marcadas.includes(r.id),
-                    onToggle: (r) => setMarcadas((m) => (m.includes(r.id) ? m.filter((x) => x !== r.id) : [...m, r.id])),
-                    allState: todasMarcadas ? 'all' : marcadas.length ? 'some' : 'none',
-                    onToggleAll: (marcar) => setMarcadas(marcar ? pagina.map((c) => c.id) : []),
-                    rowLabel: (r) => `chamada de ${r.inicio ?? r.numero}`,
-                  } : undefined}
-                />
-                {pode_excluir ? (
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-contract="crm-rodape">
-                    <span>{marcadas.length ? `${marcadas.length} registro(s) selecionado(s)` : 'Selecione linhas para excluir em massa.'}</span>
-                    <Button className="ml-auto" variant="outline" size="sm" disabled={!marcadas.length} onClick={excluir}>Excluir selecionados</Button>
-                  </div>
-                ) : null}
-              </>
-            ) : null}
-          </Deferred>
-        </CardContent>
-      </Card>
+            <DeferredComErro data="chamadas" titulo="Não foi possível carregar as chamadas." fallback={<Skeleton className="h-64 w-full" />}>
+              {chamadas ? (
+                <>
+                  <DataTable<Chamada>
+                    caption="Registro de chamadas"
+                    columns={COLUNAS}
+                    data={chamadas.data}
+                    pagination={chamadas}
+                    endpoint={ROTA}
+                    filters={filtros}
+                    showSearch={false}
+                    emptyMessage={contarFiltros(filtros, CAMPOS_FILTRO)
+                      ? 'Nenhum registro com esses filtros'
+                      : 'Nenhuma chamada registrada ainda. As chamadas chegam pelo aplicativo do celular.'}
+                    rowKey={(r) => r.id}
+                    density={compacta ? 'grid' : 'grid-relaxed'}
+                    zebra={false}
+                    tableWrapperClassName="overflow-hidden rounded-md border border-border"
+                    selection={pode_excluir ? {
+                      isSelected: (r) => marcadas.includes(r.id),
+                      onToggle: (r) => setMarcadas((m) => (m.includes(r.id) ? m.filter((x) => x !== r.id) : [...m, r.id])),
+                      allState: todasMarcadas ? 'all' : marcadas.length ? 'some' : 'none',
+                      onToggleAll: (marcar) => setMarcadas(marcar ? pagina.map((c) => c.id) : []),
+                      rowLabel: (r) => `chamada de ${r.inicio ?? r.numero}`,
+                    } : undefined}
+                  />
+                  {chamadas.data.length === 0 ? <CrmLimparFiltros rota={ROTA} filtros={filtros} campos={CAMPOS_FILTRO} /> : null}
+                  {pode_excluir ? (
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-contract="crm-rodape">
+                      <span>{marcadas.length ? `${qtd} selecionado(s)` : 'Selecione linhas para excluir em massa.'}</span>
+                      <Button className={`ml-auto ${CRM_BOTAO}`} variant="outline" size="sm" disabled={!marcadas.length} onClick={() => setConfirmando(true)}>Excluir selecionados</Button>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+            </DeferredComErro>
+          </div>
+        </CrmCartao>
+      </div>
+
+      <AlertDialog open={confirmando} onOpenChange={setConfirmando}>
+        <AlertDialogContent container={cockpit}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir {qtd}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Os registros somem da lista e dos relatórios do CRM. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <Button variant="destructive" onClick={excluir}>Excluir {qtd}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -153,17 +193,18 @@ function Filtro({ rotulo, campo, lista, filtros }: { rotulo: string; campo: stri
   );
 }
 
-const texto = (header: string, acc: (r: Chamada) => ReactNode, width = 150): ColumnDef<Chamada> => ({
-  id: header, header, cell: ({ row }) => acc(row.original) || '—', meta: { width },
+const texto = (header: string, acc: (r: Chamada) => ReactNode, width = 150, mono = false): ColumnDef<Chamada> => ({
+  id: header, header, cell: ({ row }) => acc(row.original) || '—', meta: { width, mono },
 });
 
+// Três colunas de tempo, como no protótipo (`Chamadas()` do crm-blade-telas.jsx) e no charter.
 const COLUNAS: ColumnDef<Chamada>[] = [
-  texto('Hora de início', (r) => r.inicio, 150),
-  texto('Hora de término', (r) => r.fim, 150),
-  texto('Duração da chamada', (r) => r.duracao, 156),
+  texto('Hora de início', (r) => r.inicio, 150, true),
+  texto('Hora de término', (r) => r.fim, 150, true),
+  texto('Duração da chamada', (r) => r.duracao, 156, true),
   texto('Tipo de chamada', (r) => {
     const t = r.tipo ? TIPO[r.tipo] : undefined;
-    return t ? <Badge variant={t.variante}>{t.rotulo}</Badge> : r.tipo;
+    return t ? <CrmPilula tom={t.tom}>{t.rotulo}</CrmPilula> : r.tipo;
   }, 140),
   texto('Nº do contato', (r) => (r.nome_no_celular ? `${r.numero} (${r.nome_no_celular})` : r.numero), 168),
   texto('Contato', (r) => r.contato, 210),

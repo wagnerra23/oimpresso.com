@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela guarda a credencial de uma integração externa e cria leads atribuídos a usuários. Errar o escopo mostra a credencial de outra empresa ou atribui lead a usuário de outra empresa.
 owner: felipe
-last_run: "2026-11-27"
+last_run: "2026-12-14"
+last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): cartão do CRM, erro ligado ao campo (aria-invalid + aria-describedby), usuários num fieldset com legenda, placeholder no vocabulário do usuário, motivo do \"Importar leads\" desativado escrito ao lado, aviso de salvo, lista de fontes dentro do .cockpit. Mesmo POST e mesmo GET."
 last_run_ci: "_pendente_ — o trio nasce na Onda 1 do RUNBOOK-marketplace. O veredito por UC entra quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -63,3 +64,13 @@ Status: 🧪
 **Então** a configuração fica gravada no meu negócio e volto com o aviso de sucesso.
 
 Status: 🧪
+
+---
+
+## UC-CRMMKT-06 · Erro no campo e motivo do botão desativado à vista · `should`
+
+**Dado** o servidor devolveu erro na chave e não há configuração salva
+**Então** o campo Chave fica `aria-invalid` e aponta para a mensagem ·
+**E** "Importar leads" desativado aponta para o texto "Salve a configuração antes de importar." · os usuários formam um grupo rotulado.
+
+Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.
