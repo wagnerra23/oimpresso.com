@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Jana\Ai\Agents\BriefingAgent;
 use Modules\Jana\Ai\Agents\ChatCopilotoAgent;
 use Modules\Jana\Ai\Agents\SugestoesMetasAgent;
+use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Contracts\AiAdapter;
 use Modules\Jana\Contracts\MemoriaContrato;
 use Modules\Jana\Entities\Conversa;
@@ -35,7 +36,7 @@ class LaravelAiSdkDriver implements AiAdapter
      */
     protected array $ultimoUso = ['tokens_in' => null, 'tokens_out' => null];
 
-    /** @var array{path:string,status:string,cache_hit:bool,recall_count:int,jobs_dispatched:int,error_class:?string} */
+    /** @var array{path:string,status:string,cache_hit:bool,recall_count:int,jobs_dispatched:int,error_class:?string,cartoes?:list<int>} */
     protected array $ultimoResultadoStream = [
         'path' => 'idle',
         'status' => 'idle',
@@ -244,6 +245,12 @@ class LaravelAiSdkDriver implements AiAdapter
                 }
                 if ($event instanceof \Laravel\Ai\Streaming\Events\ToolCall) {
                     $ferramentas[] = $event->toolCall;
+                }
+                if ($event instanceof \Laravel\Ai\Streaming\Events\ToolResult && $event->successful) {
+                    $this->ultimoResultadoStream['cartoes'] = array_values(array_unique([
+                        ...($this->ultimoResultadoStream['cartoes'] ?? []),
+                        ...MotorPerguntarChatTool::cartoesDoResultado($event->toolResult->name, $event->toolResult->result),
+                    ]));
                 }
                 // Outros eventos (StreamEnd) são ignorados aqui — usage
                 // fica disponível em $stream->usage após iteração completa.

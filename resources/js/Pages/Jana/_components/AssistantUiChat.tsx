@@ -46,6 +46,11 @@ interface MensagemBackend {
   created_at: string;
 }
 
+/** Cartões que o motor montou para a mensagem de número `vez` desta visita. */
+export type CartoesPedidos = { vez: number; ids: number[] };
+
+const NENHUM_PEDIDO: CartoesPedidos = { vez: 0, ids: [] };
+
 interface Props {
   conversaId: number;
   mensagensIniciais: MensagemBackend[];
@@ -53,8 +58,9 @@ interface Props {
   sugestoesIniciais?: string[];
   /** Renderiza extras abaixo do Thread, antes do Composer (ex: cards) */
   /** Depois da última mensagem, dentro da rolagem (a abertura e a decisão, na tela única). Recebe
-      quantas mensagens a pessoa mandou nesta visita: quem perguntou quer ler a resposta primeiro. */
-  fimDaConversa?: (enviadas: number) => ReactNode;
+      quantas mensagens a pessoa mandou nesta visita (quem perguntou quer ler a resposta primeiro) e
+      os cartões que o último pedido montou. */
+  fimDaConversa?: (enviadas: number, pedidos: CartoesPedidos) => ReactNode;
   /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
   compacto?: boolean;
   belowThread?: ReactNode;
@@ -403,6 +409,8 @@ export function JanaAssistantUiChat({
   );
   const [isRunning, setIsRunning] = useState(false);
   const [enviadas, setEnviadas] = useState(0);
+  const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
+  const ultimaVez = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
 
@@ -439,7 +447,9 @@ export function JanaAssistantUiChat({
       ]);
 
       setIsRunning(true);
-      setEnviadas((n) => n + 1);
+      const vez = ++ultimaVez.current;
+      let montouCartao = false;
+      setEnviadas(vez);
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -483,6 +493,9 @@ export function JanaAssistantUiChat({
                       : m,
                   ),
                 );
+              } else if (ev.type === 'end' && Array.isArray(ev.cartoes) && ev.cartoes.length > 0) {
+                montouCartao = true;
+                setPedidos({ vez, ids: ev.cartoes });
               } else if (ev.type === 'error') {
                 toast.error(ev.message ?? 'Erro no streaming.');
               }
@@ -499,13 +512,13 @@ export function JanaAssistantUiChat({
         setIsRunning(false);
         // Inertia partial reload pra trazer IDs reais do DB + sugestoesPendentes
         router.reload({
-          only: ['mensagens', 'sugestoesPendentes'],
+          only: ['mensagens', 'sugestoesPendentes', ...(montouCartao && fimDaConversa ? ['propostas', 'objetivos'] : [])],
           preserveScroll: true,
           preserveState: true,
         });
       }
     },
-    [conversaId],
+    [conversaId, fimDaConversa],
   );
 
   const onCancel = useCallback(async () => {
@@ -540,7 +553,7 @@ export function JanaAssistantUiChat({
               AssistantMessage,
             }}
           />
-          {fimDaConversa?.(enviadas)}
+          {fimDaConversa?.(enviadas, pedidos)}
           <div className="h-4" />
         </ThreadPrimitive.Viewport>
 
