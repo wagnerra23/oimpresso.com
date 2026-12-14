@@ -123,7 +123,7 @@ function descInput(int $biz, int $contactId, int $centavos, string $venc, ?int $
         idempotencyKey: 'zz-p086-'.uniqid(),
         origemType: $tituloId ? 'fin_titulo' : null,
         origemId: $tituloId,
-        meta: ['payer_name' => 'Pagador Ficticio', 'payer_cpf_cnpj' => '00000000000'], // pii-allowlist — fixture
+        meta: ['payer_name' => 'Pagador Ficticio', 'payer_cpf_cnpj' => '00000000191', 'payer_address' => 'Rua Ficticia, 2', 'payer_cep' => '88000000', 'payer_uf' => 'SC', 'payer_city' => 'Cidade'], // pii-allowlist — fixture
     );
 }
 
