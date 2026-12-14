@@ -45,7 +45,15 @@ class FunilController extends Controller
         abort_unless(auth()->user()?->can('crm.funil.ver'), 403);
         $businessId = (int) $request->session()->get('user.business_id');
 
+        // Busca e filtro por responsável no servidor (onda F-backend, UC-CRMFN-06). O resumo (KPIs)
+        // segue sem filtro — é o funil da empresa inteira, com a mesma fórmula de antes.
+        $filtros = array_filter([
+            'q' => trim((string) $request->input('q', '')),
+            'responsavel' => ctype_digit((string) $request->input('responsavel')) ? (string) $request->input('responsavel') : '',
+        ], fn ($v) => $v !== '');
+
         return Inertia::render('Crm/Funil/Index', [
+            'filtros' => $filtros,
             'etapas' => collect(Deal::STAGES)->map(fn (string $s) => [
                 'id' => $s,
                 'rotulo' => self::ROTULOS[$s],
@@ -53,7 +61,8 @@ class FunilController extends Controller
                 'terminal' => in_array($s, [Deal::STAGE_GANHO, Deal::STAGE_PERDIDO], true),
             ])->values(),
             'pode_editar' => (bool) auth()->user()?->can('crm.funil.editar'),
-            'negocios' => Inertia::defer(fn () => $this->negocios($businessId)),
+            'negocios' => Inertia::defer(fn () => $this->negocios($businessId, $filtros)),
+            'responsaveis' => Inertia::defer(fn () => $this->responsaveis($businessId)),
             'resumo' => Inertia::defer(fn () => [
                 'por_etapa' => $this->pipeline->pipelineSummary($businessId),
                 'previsao_mes' => $this->pipeline->forecastFechamento($businessId, Carbon::now()->endOfMonth()),
@@ -108,14 +117,25 @@ class FunilController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    private function negocios(int $businessId): array
+    private function negocios(int $businessId, array $filtros = []): array
     {
-        return DB::table('crm_deals as d')
+        $q = DB::table('crm_deals as d')
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'd.contact_id')->where('c.business_id', $businessId))
             ->leftJoin('users as u', 'u.id', '=', 'd.owner_user_id')
             ->where('d.business_id', $businessId)
-            ->whereNull('d.deleted_at')
-            ->orderByDesc('d.updated_at')
+            ->whereNull('d.deleted_at');
+
+        if (! empty($filtros['responsavel'])) {
+            $q->where('d.owner_user_id', (int) $filtros['responsavel']);
+        }
+        if (! empty($filtros['q'])) {
+            $termo = '%'.$filtros['q'].'%';
+            $q->where(fn ($w) => $w->where('d.titulo', 'like', $termo)
+                ->orWhere('c.name', 'like', $termo)
+                ->orWhere('c.supplier_business_name', 'like', $termo));
+        }
+
+        return $q->orderByDesc('d.updated_at')
             ->limit(500)
             ->get([
                 'd.id', 'd.titulo', 'd.stage', 'd.valor_estimado', 'd.data_fechamento_prevista', 'd.updated_at',
@@ -133,6 +153,25 @@ class FunilController extends Controller
                 'contato' => trim((string) ($r->empresa ?: $r->contato)) ?: null,
                 'responsavel' => trim((string) $r->responsavel) ?: null,
             ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Quem é dono de algum negócio desta empresa — as opções do filtro "Responsável".
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private function responsaveis(int $businessId): array
+    {
+        return DB::table('crm_deals as d')
+            ->join('users as u', fn ($j) => $j->on('u.id', '=', 'd.owner_user_id')->where('u.business_id', $businessId))
+            ->where('d.business_id', $businessId)
+            ->whereNull('d.deleted_at')
+            ->groupBy('u.id', 'u.first_name', 'u.last_name')
+            ->orderBy('u.first_name')
+            ->get(['u.id', DB::raw("TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) as nome")])
+            ->map(fn ($r) => ['value' => (string) $r->id, 'label' => trim((string) $r->nome) ?: 'Sem nome'])
             ->values()
             ->all();
     }

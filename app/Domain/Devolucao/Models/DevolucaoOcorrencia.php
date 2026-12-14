@@ -46,6 +46,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $refacao_venda_id
  * @property string|null $refacao_os_modulo oficina | reparo: a refação abriu OS no módulo do setor (2026-12-09)
  * @property int|null $refacao_os_id a OS nova no módulo do setor
+ * @property string|null $expedicao onda 7 (compra): null = saiu ao concluir (antes da onda 7) | conclusao | nota
+ * @property \Illuminate\Support\Carbon|null $expedida_em onda 7 (compra): quando o estoque saiu
+ * @property bool|null $frete_volta onda 7 (compra): o frete da compra entra no acerto? Null = sim (não perguntado)
+ * @property int|null $consignacao_remessa_id onda 8: o acerto (area consig) é desta remessa
+ * @property int|null $consignacao_transferencia_id onda 8: transferência do que voltou para outro depósito
  */
 class DevolucaoOcorrencia extends Model
 {
@@ -54,6 +59,13 @@ class DevolucaoOcorrencia extends Model
     public const AREA_VENDA = 'venda';
 
     public const AREA_COMPRA = 'compra';
+
+    /**
+     * Onda 8: acerto da remessa em consignação (AC-0001…). `origem_transaction_id` é o ajuste de estoque
+     * da remessa; `acumulador_transaction_id` é a venda do que o revendedor vendeu (null se nada vendeu).
+     */
+    /** Onda 8: o acerto da consignação. `area` é varchar(10): por isso `consig`. */
+    public const AREA_CONSIGNACAO = 'consig';
 
     public const MODO_COM_NFE = 'com_nfe';
 
@@ -75,8 +87,20 @@ class DevolucaoOcorrencia extends Model
 
     public const ESTADO_CANCELADA = 'cancelada';
 
-    /** Só na compra (onda 7). */
+    /** Só na compra (onda 7): o estoque já saiu (pela NF-e de devolução autorizada ou, sem nota, ao concluir). */
     public const ESTADO_EXPEDIDA = 'expedida';
+
+    // ── Onda 7 · como a mercadoria da devolução de compra sai do estoque (coluna `expedicao`) ──
+    // Null = antes da onda 7 ou com a chave desligada: saiu ao concluir, do local da compra.
+
+    /** Compra sem NF-e do fornecedor: o estoque sai ao concluir. */
+    public const EXPEDICAO_CONCLUSAO = 'conclusao';
+
+    /** Compra com NF-e: o estoque sai quando a NF-e de devolução é autorizada (decisão do Luiz, 2026-12-11). */
+    public const EXPEDICAO_NOTA = 'nota';
+
+    /** Compra com NF-e cuja saída foi registrada à mão: nota emitida fora daqui ou saída sem nota. */
+    public const EXPEDICAO_MANUAL = 'manual';
 
     public const CANAL_TELA = 'tela';
 
@@ -106,6 +130,19 @@ class DevolucaoOcorrencia extends Model
     /** Cobrar normalmente (só venda sem nota): o retorno não mexe no financeiro. */
     public const FIN_COBRAR = 'cobrar';
 
+    /** Onda 7 (compra): o fornecedor devolve o dinheiro — conta a receber com forma e vencimento. */
+    public const FIN_RECEBER = 'receber';
+
+    /**
+     * Onda 7 · rótulos do acerto da devolução de COMPRA (decisão do Luiz, 2026-12-11: "vai depender
+     * do acordado com o fornecedor"). `abater` e `credito` reusam os códigos da venda.
+     */
+    public const FIN_OPCOES_COMPRA = [
+        self::FIN_ABATER => 'Abater no que falta pagar da compra',
+        self::FIN_RECEBER => 'Fornecedor devolve o dinheiro (conta a receber)',
+        self::FIN_CREDITO => 'Crédito com o fornecedor',
+    ];
+
     /** Rótulos da tela, na ordem do protótipo. */
     public const FIN_OPCOES = [
         self::FIN_COBRAR => 'Cobrar normalmente',
@@ -134,10 +171,11 @@ class DevolucaoOcorrencia extends Model
         'Cor fora do aprovado',
     ];
 
-    /** Prefixo do número por área: DV-0001 (venda), DC-0001 (compra). */
+    /** Prefixo do número por área: DV-0001 (venda), DC-0001 (compra), AC-0001 (acerto de consignação). */
     public const PREFIXO = [
         self::AREA_VENDA => 'DV',
         self::AREA_COMPRA => 'DC',
+        self::AREA_CONSIGNACAO => 'AC',
     ];
 
     protected $table = 'devolucao_ocorrencias';
@@ -157,6 +195,9 @@ class DevolucaoOcorrencia extends Model
         'fiscal_parametros' => 'array',
         'financeiro_aplicado_em' => 'datetime',
         'abatimento_total' => 'decimal:4',
+        'expedida_em' => 'datetime',
+        'saida_manual' => 'array',
+        'frete_volta' => 'boolean',
     ];
 
     /**
@@ -171,6 +212,33 @@ class DevolucaoOcorrencia extends Model
     public static function formatarNumero(string $area, int $sequencial): string
     {
         return sprintf('%s-%04d', self::PREFIXO[$area] ?? 'DV', $sequencial);
+    }
+
+    /**
+     * Onda 7 (compra): o estoque desta ocorrência já saiu? Antes da onda 7 (`expedicao` null) saía ao
+     * concluir; sem nota, também; com a NF-e, só depois de ela ser autorizada (`expedida_em`).
+     */
+    public function estoqueSaiu(): bool
+    {
+        if (! $this->contaNoAcumulado()) {
+            return false;
+        }
+
+        return $this->expedicao !== self::EXPEDICAO_NOTA || $this->expedida_em !== null;
+    }
+
+    /**
+     * Onda 7 (compra): frete e despesas da compra dentro do total = total − (itens − desconto + imposto).
+     * A devolução copiada da tela antiga não tem essa parte (os totais dela vêm como estavam gravados).
+     */
+    public function acrescimos(): float
+    {
+        if ($this->area !== self::AREA_COMPRA || $this->canal === self::CANAL_LEGADO) {
+            return 0.0;
+        }
+        $semAcrescimo = (float) $this->total_antes_imposto - (float) $this->desconto_valor + (float) $this->imposto;
+
+        return round(max((float) $this->total - $semAcrescimo, 0.0), 4);
     }
 
     /** Conta no acumulado (R2 e R3): efetivada e não cancelada. */

@@ -66,6 +66,12 @@ devido — com os mesmos números que a Blade mostra.
 | R7 | Cancelar devolve ao estoque do local da compra e recalcula a devolução da compra; precisa de motivo e de `purchase.delete` | `OcorrenciaDevolucaoCompra::cancelar` |
 | R8 | Empresa sem ocorrência abre em "Por compra"; `estado=todas` fica em "Todas" | `PurchaseReturnController::index` |
 | R9 | A tela antiga não grava nem exclui devolução de compra com ocorrência | `PurchaseReturnController::store`/`destroy` |
+| R10 | Onda 7: "Expedida" = o estoque saiu. Com a NF-e, sai na autorização e volta no cancelamento; abrir a gaveta acerta o estoque pela nota | `ExpedicaoDaDevolucaoCompra::sincronizar` |
+| R11 | Onda 7: cancelar desfaz o acerto antes (parcela a receber cancelada, crédito retirado) e recusa se a parcela foi agrupada ou recebida, ou se o crédito já foi usado; o estoque volta ao local de onde saiu, só se saiu | `OcorrenciaDevolucaoCompra::cancelar` · `FinanceiroDaDevolucaoCompra::desfazer` |
+| R12 | Saída por local diferente do da compra = transferência de estoque até o local da compra e saída de lá; sem saldo no local, recusa ao concluir e antes de emitir a NF-e | `TransferenciaDaExpedicao` · `ExpedicaoDaDevolucaoCompra::conferirSaida` |
+| R13 | A NF-e de devolução com valor diferente do da devolução é avisada na prévia, na emissão e na gaveta | `NfeDaDevolucaoCompra::diferencaDoAcerto` |
+| R14 | "Registrar saída": devolução a expedir, sem NF-e valendo, sai à mão com a chave da nota emitida fora daqui (dígito conferido, nunca a da entrada nem uma já usada) ou sem nota, com o motivo; depois disso não emite NF-e por aqui | `ExpedicaoDaDevolucaoCompra::registrarSaida` |
+| R15 | Compra com NF-e: o acerto só entra no Financeiro quando a mercadoria sai, e é desfeito se a nota for cancelada. Se ele já andou (agrupado, recebido, crédito usado), a NF-e não é cancelada por aqui | `FinanceiroDaDevolucaoCompra::aplicarNaSaida`/`suspender`/`bloqueioParaDesfazer` |
 
 ## Refs
 

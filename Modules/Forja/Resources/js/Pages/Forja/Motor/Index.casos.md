@@ -1104,3 +1104,26 @@ Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
 ## UC-MOTOR-389 · Formas naturais de responder, sem confundir com palavra comum
 "ABC4", "aprova abc4", "ok ABC4", "desfaz ABC4", "Desfaça abc4", "cancela ABC4" são entendidos; maiúscula e acento não importam. O código tem sempre letra e número, então "tudo", "obra" ou "2026" nunca contam como código (nem como erro).
 Status: 🧪 (`MotorCodigoDoCartaoTest.php`)
+
+## UC-MOTOR-410 · Valor mudado pelo financeiro espera o dono confirmar no celular
+Decisão [W] 2026-12-14. Dado na empresa 98 um título a receber de 300 com 100 já pagos (200 em aberto), quando alguém do financeiro que não é o dono muda o valor para 450 na Visão Unificada, o título não muda: o motor segue cobrando 200 e o cartão "Valores para você confirmar" aparece nesta tela com "de 300 para 450" e quem pediu. O financeiro não consegue confirmar (403). O dono confirma e o título passa a 450, com 350 em aberto (450 − 100), e é isso que o motor cobra dali em diante. O dono mudando direto o mesmo valor chega nos mesmos 350, sem pedido.
+Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
+
+## UC-MOTOR-411 · Recusar mantém o valor; pedido novo substitui; pedido velho não é confirmado
+Dado um pedido de valor aberto, recusar deixa o título como estava e o motor segue cobrando o valor antigo. Pedir de novo deixa só o último pedido aberto (o anterior fica "substituído", nada é apagado). Se o título mudou depois do pedido (outro valor, pagamento ou cancelamento), confirmar o pedido velho é recusado com o motivo na tela e o título fica como está. Mudar outro campo sem mexer no valor não cria pedido.
+Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
+
+## UC-MOTOR-412 · O dono de outra empresa não vê nem decide o pedido desta
+Dado um pedido de valor aberto na empresa 98, o dono da 99 não o vê na tela dele e recebe "não encontrado" ao tentar confirmar ou recusar; o título e o pedido da 98 seguem iguais.
+Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
+
+## UC-MOTOR-413 · Pausar segura também o que já foi aprovado
+Dado uma cobrança aprovada pelo dono com o envio ligado, quando ele pausa o motor, a rodada não manda nada e não encerra a tarefa; o cartão diz "Em pausa". Ao tirar a pausa, a próxima rodada manda uma vez só, com o texto aprovado.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-414 · Em pausa o "faz e me avisa" não aprova nada, e a outra empresa segue trabalhando
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-415 · Só o dono pausa, e só a própria empresa
+O botão "Pausar" fica no topo da tela; em pausa, o aviso "Em pausa" traz "Tirar da pausa". Quem não é dono recebe 403 e nada muda. Pausar não mexe na chave de envio ao cliente.
+Status: 🧪 (`MotorEnvioTest.php`)

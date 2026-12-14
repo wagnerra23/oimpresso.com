@@ -746,10 +746,11 @@ it('UC-MOTOR-128 · as rotas novas existem e toda ação da tela passa pela chec
     }
 
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
-    foreach (['index', 'decidir', 'lote', 'envio', 'salvarRegraCliente', 'removerRegraCliente', 'salvarRegraEnvio', 'conversar'] as $metodo) {
+    foreach (['dadosDaTela', 'decidir', 'lote', 'envio', 'salvarRegraCliente', 'removerRegraCliente', 'salvarRegraEnvio', 'conversar'] as $metodo) {
         expect(preg_match('/public function '.$metodo.'\(.*?\n    \}/s', $src, $m))->toBe(1, "método {$metodo} sumiu");
         expect($m[0])->toContain('$this->empresaDoDono($request)');
     }
+    expect($src)->toContain("Inertia::render('Forja/Motor/Index', \$this->dadosDaTela(\$request))");
     // A tela não promete "nada é enviado" quando o envio está ligado.
     expect($src)->not->toContain("'envioLigado' => false")
         ->and($src)->not->toContain('Nada foi enviado ao cliente: o envio segue desligado.');
@@ -1232,9 +1233,11 @@ function recadoControlador(int $biz, array $papeis, string $metodo, array $dados
     $req->setUserResolver(fn () => $u);
 
     try {
-        $resposta = $metodo === 'envioPessoas'
-            ? app(MotorController::class)->envioPessoas($req, app(ChaveDeEnvio::class))
-            : app(MotorController::class)->escolherDestinatario($req, (int) $tarefa, app(RecadoPedidoPeloDono::class));
+        $resposta = match ($metodo) {
+            'pausa'        => app(MotorController::class)->pausa($req),
+            'envioPessoas' => app(MotorController::class)->envioPessoas($req, app(ChaveDeEnvio::class)),
+            default        => app(MotorController::class)->escolherDestinatario($req, (int) $tarefa, app(RecadoPedidoPeloDono::class)),
+        };
     } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
         if (in_array('Admin#'.$biz, $papeis, true)) {
             throw $e; // o dono nunca leva 403 aqui: deixa o teste mostrar de onde veio
@@ -1489,4 +1492,64 @@ it('UC-MOTOR-210 · recado aprovado também espera a janela de desfazer, e desfa
     $volta = app(DecisaoDoDono::class)->desfazer(1, (int) $t->id, 7);
     expect($volta->status)->toBe(Tarefa::PROPOSTA)
         ->and($this->canal->chamadas)->toBe([]);
+});
+
+// ── pausa geral do motor ────────────────────────────────────────────────────────
+
+it('UC-MOTOR-413 · pausar segura também o que já foi aprovado; tirar a pausa manda uma vez só', function () {
+    envioMotorLigar(1);
+    $t = envioMotorCobranca();
+    $cartao = envioMotorCartao(1, $t);
+    $t = envioMotorDecidir(1, $t, 'aprovar', $cartao['hash']);
+    Politica::query()->where('business_id', 1)->update(['ligado' => false]);
+
+    expect(envioMotorRodar(1, $t)['status'])->toBe(ExecutorDeAcoes::EM_PAUSA);
+    $this->artisan('forja:motor:executar', ['--business' => '1'])->assertExitCode(0);
+    $t->refresh();
+    expect($this->canal->chamadas)->toBe([])
+        ->and($t->status)->toBe(Tarefa::APROVADA)
+        ->and($t->getAttribute('executada_em'))->toBeNull();
+    $estado = app(EstadoDoCartao::class)->estados(1, [$t])[$t->id];
+    expect($estado['chave'])->toBe('em_pausa')
+        ->and($estado['precisa_de_voce'])->toBeFalse();
+
+    Politica::query()->where('business_id', 1)->update(['ligado' => true]);
+    $this->artisan('forja:motor:executar', ['--business' => '1'])->assertExitCode(0);
+    $this->artisan('forja:motor:executar', ['--business' => '1'])->assertExitCode(0);
+    expect($this->canal->chamadas)->toHaveCount(1)
+        ->and($this->canal->chamadas[0]['texto'])->toBe($cartao['mensagem']);
+});
+
+it('UC-MOTOR-414 · em pausa o "faz e me avisa" não aprova nada, e a outra empresa segue trabalhando', function () {
+    envioMotorLigar(1);
+    envioMotorPagos(1, 10, 3);
+    envioMotorRegraEnvio(1, 5000.0);
+    $t = envioMotorCobranca();
+
+    Politica::query()->where('business_id', 1)->update(['ligado' => false]);
+    expect(app(RegraDeEnvioDoDono::class)->aplicar(1)['aprovadas'])->toBe([])
+        ->and($t->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and(Politica::emPausa(2))->toBeFalse();
+
+    // A pausa da empresa 2 não segura a 1.
+    Politica::query()->where('business_id', 1)->update(['ligado' => true]);
+    Politica::query()->updateOrCreate(['business_id' => 2], ['ligado' => false]);
+    expect(app(RegraDeEnvioDoDono::class)->aplicar(1)['aprovadas'])->toBe([$t->id]);
+});
+
+it('UC-MOTOR-415 · só o dono pausa, só a própria empresa, e a chave de envio não muda', function () {
+    expect(Route::has('forja.motor.pausa'))->toBeTrue();
+    envioMotorLigar(1);
+    envioMotorLigar(2);
+
+    expect(recadoControlador(1, ['Vendas#1'], 'pausa', ['pausado' => true]))->toBe(403)
+        ->and(Politica::emPausa(1))->toBeFalse();
+
+    expect(recadoControlador(1, ['Admin#1'], 'pausa', ['pausado' => true]))->toBe(302)
+        ->and(Politica::emPausa(1))->toBeTrue()
+        ->and(Politica::emPausa(2))->toBeFalse()
+        ->and(app(ChaveDeEnvio::class)->ligado(1))->toBeTrue();
+
+    expect(recadoControlador(1, ['Admin#1'], 'pausa', ['pausado' => false]))->toBe(302)
+        ->and(Politica::emPausa(1))->toBeFalse();
 });

@@ -61,6 +61,8 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+            // Backup (spatie): sem --routines o dump deixa de fora as procedures do banco.
+            'dump' => ['add_extra_option' => '--routines'],
             //'dump' => [ 'dump_binary_path' => 'D:\laragon\bin\mysql\mysql-8.0.30-winx64\bin']
             // Uncomment above line for windows & provide path to mysql dump binary for backup to work
         ],

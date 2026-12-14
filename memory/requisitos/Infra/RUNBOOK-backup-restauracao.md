@@ -2,17 +2,18 @@
 title: "RUNBOOK — Backup diário e teste de restauração (banco + chave de cifra)"
 owner: W
 status: rascunho
-# last_validated = data da revisão do texto (o schema exige data). NUNCA validado ponta a ponta:
-# a tabela de testes do §3 está pendente até o 1º teste de restauração depois do merge do C1.
-last_validated: "2026-12-03"
+# last_validated = data da revisão do texto (o schema exige data). Banco restaurado e conferido em
+# 2026-12-14 (§3); falta provar que a APP_KEY guardada abre o texto cifrado e subir o app na cópia.
+last_validated: "2026-12-14"
 validado_ponta_a_ponta: false
 related_adrs: [0476-vivafibro-cobranca-teste-gratis-e-somente-leitura, 0473-campos-clinicos-cifrados-em-repouso]
 ---
 
 # RUNBOOK — Backup diário e teste de restauração
 
-> **Nunca validado ponta a ponta.** O procedimento está documentado; o 1º teste de restauração
-> (tabela do §3) ainda não rodou. Até lá, não afirme "restauração testada".
+> **Validado só em parte.** O banco e os anexos do zip de produção foram restaurados e conferidos em
+> 2026-12-14 (tabela do §3). Falta o passo 4 (a APP_KEY guardada abre o texto cifrado) e subir o
+> sistema inteiro em cima da cópia. Até lá, não afirme "restauração completa testada".
 
 > Nasce no PR C1 (comercialização VivaFibro): a associação só confia o dado de saúde à plataforma se
 > o backup for diário **e** a restauração for testada. Fatos medidos do backup estão em
@@ -91,13 +92,60 @@ batem? · chave abriu? · quem rodou.
 
 | Data | Zip | Restauração | Contagens | Chave abre | Quem |
 |---|---|---|---|---|---|
-| _pendente — 1º teste depois do merge do C1_ | | | | | |
+| 2026-12-14 | 1,1 GB (dump de 1,9 GB) | 250 s, sem erro | 702 tabelas e 169 gatilhos, iguais à produção; 683 tabelas com a mesma contagem e 19 com a diferença das 1h30 seguintes; anexos conferem | **não testado** (falta a APP_KEY do Vaultwarden) | [W+C] |
+
+Achado do teste de 2026-12-14: o dump vinha sem as 2 procedures do resumo diário da Jana
+(`get_current_brief`, `refresh_brief_inputs_cache`). Corrigido com `--routines` em
+`config/database.php`; zip anterior a essa correção restaura sem elas, e o SQL está nas migrations
+`2026_05_06_170045`, `2026_05_06_172445` e `2026_05_07_120000`.
+
+**Variante usada nesse teste (mais isolada que o staging):** contêiner `mariadb:11` próprio, com
+`--network none --rm` e o banco em memória (`--tmpfs /var/lib/mysql:size=16g`), lendo o dump direto do
+zip com o `zipfile` do Python. Nada vai para o disco e some ao parar o contêiner. O CT 100 não tem `unzip`.
 
 ## 4. Gaps conhecidos (não resolvidos por este RUNBOOK)
 
-- Cópia única no mesmo disco da Hostinger (SPOF-1 da auditoria): cópia fora do servidor é decisão
-  de [W] (custo de armazenamento).
-- O drill de 2026-07 restaurou o clone anonimizado, não o zip de produção (DR-05).
+- Cópia única no mesmo disco da Hostinger (SPOF-1 da auditoria): resolvida pelo §5, instalado em
+  2026-12-14. Confira pelo `.status.json`, não por esta linha.
+- O drill de 2026-07 restaurou o clone anonimizado; o de 2026-12-14 (§3) usou o zip de produção. Falta
+  subir o sistema em cima da cópia e medir o tempo total (DR-05).
 - O Vaultwarden (onde mora a APP_KEY) ainda não tem backup próprio: [AUDITORIA-OPS-DR-2026-07](AUDITORIA-OPS-DR-2026-07.md) DR-04, P0 aberto.
 - Zips diários faltando: medido em [RUNBOOK-deploy-producao](RUNBOOK-deploy-producao.md) §7-D (5 dos últimos 10 dias sem zip).
 - `backup:run` sai com erro toda noite por causa do e-mail de aviso (SMTP 535), com o zip pronto: [RUNBOOK-data-readiness-uniafibro](RUNBOOK-data-readiness-uniafibro.md) — o backup se confere pelo arquivo, não pelo exit.
+
+## 5. Cópia diária fora da Hostinger (DR-01)
+
+O CT 100 (servidor da empresa) busca o zip mais novo todo dia às 04:15 e guarda as 7 cópias mais
+recentes em `/srv/backup/hostinger` (só root lê). Código: `scripts/infra/backup-externo-ct100.sh`
+(quem busca), `scripts/infra/backup-externo-servir.sh` (lado Hostinger, só leitura),
+`infra/cron/backup-externo`. Teste: `bash scripts/infra/backup-externo.test.sh`.
+
+Um zip só vira cópia se o sha256 bater com a origem, todos os arquivos abrirem e o dump do banco
+chegar ao fim. Se a cópia falhar, ou se o backup de produção não rodou na noite, sai alerta em
+`mcp_alertas_eventos` (`drift_backup_externo`).
+
+**Instalar (uma vez, com autorização do [W]: cria uma chave de acesso nova).** Só depois do merge e do
+deploy, porque a Hostinger usa o `servir.sh` que chega pelo deploy.
+
+```bash
+# 1) CT 100: chave própria, usada só para isto
+ssh-keygen -t ed25519 -N '' -C backup-externo@ct100 -f /root/.ssh/backup_externo
+# 2) Hostinger: uma linha no ~/.ssh/authorized_keys. O comando forçado impede qualquer outro uso.
+restrict,command="bash $HOME/domains/oimpresso.com/public_html/scripts/infra/backup-externo-servir.sh" <conteúdo de backup_externo.pub>
+# 3) CT 100: conferir a impressão digital do servidor na primeira conexão; tem de listar os zips
+ssh -p 65002 -i /root/.ssh/backup_externo -o IdentitiesOnly=yes u906587222@148.135.133.115 listar
+# 4) CT 100: a partir de um checkout do main
+install -m 755 scripts/infra/backup-externo-ct100.sh /opt/scripts/
+install -m 644 infra/cron/backup-externo /etc/cron.d/backup-externo
+# 5) primeira cópia na mão; tem de terminar em "em-dia"
+/opt/scripts/backup-externo-ct100.sh; cat /srv/backup/hostinger/.status.json
+```
+
+**Desligar:** apagar `/etc/cron.d/backup-externo` e a linha do `authorized_keys`.
+
+**O que isto não cobre:**
+- O zip não tem senha. No CT 100 só root lê, mas quem levar o disco lê tudo. `BACKUP_ARCHIVE_PASSWORD`
+  no `.env` de produção resolve nos dois lugares; com ele ligado, `conferir_zip` precisa da senha.
+- Se o CT 100 parar, a cópia para e o alerta também, porque quem avisa é ele.
+- Sem a `APP_KEY` guardada fora da Hostinger (§2), o texto clínico cifrado não abre.
+- Restauração a partir da cópia: banco e anexos testados em 2026-12-14; o que falta está no §3.

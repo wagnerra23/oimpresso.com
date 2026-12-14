@@ -38,16 +38,21 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
+import { fmtDataBr } from '@/Lib/datetime-br';
 
 interface SubscriptionRow {
   id: number;
+  /** Texto que o servidor já formatou no padrão de data do business (ex.: "02/06/2025"). */
   transaction_date: string;
+  /** A mesma data em "aaaa-mm-dd" (`transaction_date_iso`) — base da exibição e da ordenação. */
+  transaction_date_iso: string | null;
   invoice_no: string;
   subscription_no: string | null;
   customer_name: string | null;
   business_location: string;
   recur_stopped_on: string | null;
-  recur_interval: number;
+  /** `null` quando o servidor não mandou um número. */
+  recur_interval: number | null;
   recur_interval_type: 'days' | 'months' | 'years' | string;
   recur_repetitions: number | null;
   invoices_count: number;
@@ -62,25 +67,32 @@ export interface SellsSubscriptionsPageProps {
   urls: { datatable: string; toggle: string; back: string };
 }
 
-function formatDateTime(input: string | null): string {
-  if (!input) return '—';
-  const d = new Date(input);
-  if (Number.isNaN(d.getTime())) return input;
-  return new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: '2-digit',
-  }).format(d);
+/**
+ * Data de início sem `new Date()`: o texto do servidor vem no formato do business (d/m/Y), que
+ * o navegador lê como m/d/Y — "02/06/2025" virava 6 de fevereiro e aparecia "06/02/25". Com a
+ * data ISO, formata por string; sem ela, mostra o texto do servidor como veio.
+ */
+function dataInicio(r: Pick<SubscriptionRow, 'transaction_date' | 'transaction_date_iso'>): string {
+  if (r.transaction_date_iso) return fmtDataBr(r.transaction_date_iso);
+  return r.transaction_date || '—';
 }
 
-function intervalLabel(value: number, type: string): string {
+/** Número do intervalo: o `recur_interval_num` cru ou o número no começo do texto ("1Mês"). */
+function numeroDoIntervalo(cru: unknown, texto: unknown): number | null {
+  if (typeof cru === 'number' && Number.isFinite(cru)) return cru;
+  const n = Number.parseInt(String(texto ?? ''), 10);
+  return Number.isFinite(n) ? n : null;
+}
+
+function intervalLabel(value: number | null, type: string): string {
   const labels: Record<string, [string, string]> = {
     days: ['dia', 'dias'],
     months: ['mês', 'meses'],
     years: ['ano', 'anos'],
   };
-  const [singular, plural] = labels[type] ?? ['?', '?'];
-  return `${value} ${value === 1 ? singular : plural}`;
+  const rotulos = labels[type];
+  if (value === null || !rotulos) return '—';
+  return `${value} ${value === 1 ? rotulos[0] : rotulos[1]}`;
 }
 
 export default function SellsSubscriptions(props: SellsSubscriptionsPageProps) {
@@ -112,17 +124,20 @@ export default function SellsSubscriptions(props: SellsSubscriptionsPageProps) {
       const items: SubscriptionRow[] = (json.data ?? []).map((r: Record<string, unknown>) => ({
         id: Number(r.id ?? r.DT_RowId ?? 0),
         transaction_date: String(r.transaction_date ?? ''),
+        transaction_date_iso: typeof r.transaction_date_iso === 'string' ? r.transaction_date_iso : null,
         invoice_no: String(r.invoice_no ?? ''),
         subscription_no: r.subscription_no ? String(r.subscription_no) : null,
         customer_name: r.name ? String(r.name) : null,
         business_location: String(r.business_location ?? ''),
         recur_stopped_on: r.recur_stopped_on ? String(r.recur_stopped_on) : null,
-        recur_interval: Number(r.recur_interval ?? 1),
+        recur_interval: numeroDoIntervalo(r.recur_interval_num, r.recur_interval),
         recur_interval_type: String(r.recur_interval_type ?? 'months'),
         recur_repetitions: r.recur_repetitions != null ? Number(r.recur_repetitions) : null,
         invoices_count: 0,  // backend retorna como subscription_invoices HTML — não usar count exato aqui
         last_generated: null,
-        upcoming_invoice: typeof r.upcoming_invoice === 'string' ? r.upcoming_invoice : null,
+        // Pausada não tem próxima fatura: o servidor manda "" (não null).
+        upcoming_invoice:
+          typeof r.upcoming_invoice === 'string' && r.upcoming_invoice.trim() !== '' ? r.upcoming_invoice : null,
       }));
       setRows(items);
     } catch {
@@ -212,7 +227,7 @@ export default function SellsSubscriptions(props: SellsSubscriptionsPageProps) {
     : rows;
 
   const { ordenadas, ordem, alternar } = useOrdenacao(filteredRows, {
-    data: (r) => r.transaction_date,
+    data: (r) => r.transaction_date_iso ?? r.transaction_date,
     numero: (r) => r.subscription_no ?? r.invoice_no,
     cliente: (r) => r.customer_name ?? '',
     status: (r) => (r.recur_stopped_on ? 'pausada' : 'ativa'),
@@ -340,7 +355,7 @@ export default function SellsSubscriptions(props: SellsSubscriptionsPageProps) {
                       aria-label={`Assinatura ${numero}${r.customer_name ? `, ${r.customer_name}` : ''}, ${isActive ? 'ativa' : 'pausada'}`}
                       className={`border-b border-border last:border-0 ${idx % 2 === 1 ? 'bg-muted/20' : ''} ${CLASSE_LINHA_FOCAVEL}`}
                     >
-                      <td className="px-5 py-3 tabular-nums">{formatDateTime(r.transaction_date)}</td>
+                      <td className="px-5 py-3 tabular-nums">{dataInicio(r)}</td>
                       <td className="px-3 py-3 font-mono text-xs">
                         {r.subscription_no ?? r.invoice_no}
                       </td>
@@ -351,12 +366,17 @@ export default function SellsSubscriptions(props: SellsSubscriptionsPageProps) {
                         </span>
                       </td>
                       <td className="px-3 py-3">
-                        <span
-                          className={`vd-sub-next${r.upcoming_invoice ? '' : ' empty'}`}
-                          aria-label="Próxima fatura"
-                        >
-                          {r.upcoming_invoice ?? '—'}
-                        </span>
+                        {/* Sem data, sem chip: a classe `empty` que marcava esse caso é a do estado
+                            vazio da página (`.cockpit .empty`, 40px de respiro) e virava um bloco. */}
+                        {r.upcoming_invoice ? (
+                          <span className="vd-sub-next" aria-label="Próxima fatura">
+                            {r.upcoming_invoice}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground" aria-label="Sem próxima fatura">
+                            —
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-3">
                         {isActive ? (

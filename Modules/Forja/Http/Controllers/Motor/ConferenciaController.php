@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Financeiro\Services\ValorDoTituloPeloDono;
 use Modules\Forja\Services\Motor\ConferenciaDeCobrancas;
 
 /**
@@ -69,6 +70,30 @@ class ConferenciaController extends Controller
         }
 
         return back()->with('status', ['success' => 1, 'msg' => 'Celular '.$gravado.' salvo no cadastro do cliente. O título volta para a cobrança.']);
+    }
+
+    /**
+     * O dono confirma o valor novo que o financeiro pediu (decisão [W] 2026-12-14): o título passa
+     * ao valor novo e o motor cobra esse daqui para frente. Até aqui valia o antigo.
+     */
+    public function confirmarValor(Request $request, int $pendencia, ValorDoTituloPeloDono $valores): RedirectResponse
+    {
+        $businessId = $this->empresaDaSessao($request);
+        $r = $valores->confirmar($businessId, $pendencia, $request->user());
+        if (! $r['ok']) {
+            return back()->withErrors(['valor_pendente' => $r['motivo']]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Valor novo confirmado. O título e a cobrança passam a usar esse valor.']);
+    }
+
+    /** O dono recusa o valor novo: o título fica com o valor de antes. */
+    public function recusarValor(Request $request, int $pendencia, ValorDoTituloPeloDono $valores): RedirectResponse
+    {
+        $businessId = $this->empresaDaSessao($request);
+        $valores->recusar($businessId, $pendencia, $request->user());
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Valor novo recusado. O título continua com o valor de antes.']);
     }
 
     public function marcar(Request $request, int $titulo, ConferenciaDeCobrancas $conferencia): RedirectResponse

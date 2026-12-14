@@ -46,20 +46,28 @@ class ReminderController extends Controller
         $businessId = $this->currentBusinessId();
         $this->authorizeAccess($businessId);
 
-        $userId = auth()->user()->id;
+        $userId = (int) auth()->user()->id;
 
-        $reminders = Reminder::where('business_id', $businessId)
+        // Onda F-backend (2026-12-14): a lista vai em `Inertia::defer` (RUNBOOK-inertia-defer-pattern)
+        // — o shell e o cabeçalho pintam na hora e a agenda chega no partial reload, com skeleton.
+        // O escopo é o MESMO de antes (business da sessão + usuário logado): só mudou QUANDO roda.
+        return Inertia::render('Essentials/Reminders/Index', [
+            'reminders' => Inertia::defer(fn () => $this->listarLembretes($businessId, $userId)),
+            'repeats'   => $this->repeatOptions(),
+        ]);
+    }
+
+    /** Lembretes do usuário logado no business da sessão (Tier 0 ADR 0093 + escopo por usuário). */
+    protected function listarLembretes(int $businessId, int $userId): array
+    {
+        return Reminder::where('business_id', $businessId)
             ->where('user_id', $userId)
             ->orderBy('date', 'asc')
             ->orderBy('time', 'asc')
             ->get()
             ->map(fn (Reminder $r) => $this->toShape($r))
-            ->values();
-
-        return Inertia::render('Essentials/Reminders/Index', [
-            'reminders' => $reminders,
-            'repeats'   => $this->repeatOptions(),
-        ]);
+            ->values()
+            ->all();
     }
 
     public function store(StoreReminderRequest $request): RedirectResponse

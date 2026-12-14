@@ -6,6 +6,7 @@ contains:
   # Chat IA core
   - "ChatController — UI chat principal"
   - "IndexController — Painel (raiz /ia): brief · KPIs · análises · ações · metas"
+  - "TelaUnicaController — tela única (/ia/unica), atrás da chave useV2JanaTelaUnica"
   - "AcaoHitlController — prévia + aprovação HITL das ações sugeridas do Painel (/ia/acoes/*); registra em jana_acao_aprovacoes, NÃO dispara"
   # PainelController: removido 2026-08-06 [W] — onda 1 da fusão das telas da Jana.
   #   Era hub de 3 links + `buildMockPayload()`; a capacidade (brief · KPIs ·
@@ -27,6 +28,8 @@ contains:
   - "PeriodosController — períodos de apuração"
   # Alertas
   - "AlertasController — alerts gerenciados pela IA"
+  # Núcleo (ADR 0501): os módulos se conectam à Jana e entregam as configurações
+  - "ModulosController — salva configuração de módulo conectado (/ia/modulos/*); Services/Modulos/ModulosConectados confere e registra"
   # Ghosts canon hub IA (stubs ADR 0182 + GUIA-SIDEBAR-V3) — os DOIS foram apagados.
   # BriefController: removido 2026-06-15 [W] (stub redundante com brief-fetch/chat).
   #   ⚠️ Ficou listado aqui por ~7 semanas depois de deixar de existir — nenhuma

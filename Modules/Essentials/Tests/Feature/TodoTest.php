@@ -146,7 +146,7 @@ class TodoTest extends EssentialsTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function delete_document_requer_autenticacao(): void
     {
-        $response = $this->get('/essentials/todo/delete-document/1');
+        $response = $this->delete('/essentials/todo/delete-document/1');
         $response->assertRedirect('/login');
     }
 

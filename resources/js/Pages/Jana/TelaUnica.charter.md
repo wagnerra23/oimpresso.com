@@ -1,0 +1,64 @@
+---
+id: resources-js-pages-jana-telaunica-charter
+page: /ia/unica
+component: resources/js/Pages/Jana/TelaUnica.tsx
+owner: wagner
+status: draft
+last_validated: "2026-12-14"
+parent_module: Jana
+parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
+related_prototype: prototipo-ui/cowork/Wagner/jana-tela-unica.html
+related_adrs: [93, 104, 438, 496, 499]
+related_charters:
+  - resources/js/Pages/Jana/Chat.charter.md
+  - resources/js/Pages/Jana/Index.charter.md
+related_us: [US-COPI-148]
+runbook: memory/requisitos/Jana/RUNBOOK-tela-unica.md
+related_casos:
+  - resources/js/Pages/Jana/TelaUnica.casos.md
+alcance:
+  rota: /ia/unica
+  rota_nome: jana.unica
+  permission: jana.access
+  menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
+  pacote: jana_module
+tier: A
+charter_version: 2
+permissao: jana.access
+---
+
+# Page Charter — `/ia/unica` (a Jana numa tela só)
+
+## Mission
+
+Falar com a Jana, decidir e acompanhar sem sair da conversa.
+
+## Goals
+
+- A conversa fica no centro e não some nem recomeça quando algo abre ao lado.
+- A decisão chega como mensagem, uma por vez, com Sim, Editar e Depois.
+- Começa só com a conversa. Tarefas e Ajustes abrem ao lado, um por vez; Metas, pela conversa e por Ajustes. A divisa arrasta e a medida fica no navegador.
+- Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
+- O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
+- A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
+- No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
+- Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
+- O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
+
+## Non-Goals
+
+- Não troca `/ia` para todos: só a empresa com a chave `useV2JanaTelaUnica` entra por aqui. A troca geral é a etapa 8.
+- Não cria decisão nova a partir da conversa (etapa 3): mostra as que o motor já propôs. Não tem Prontos nem assuntos (etapa 6), não tem voz (etapa 7).
+- Não mostra botão de coisa que ainda não existe.
+
+## Automation Anti-hooks
+
+- Nunca mandar ao navegador de quem não é dono nenhuma parte de `TelaDoDono::PARTES`, nem vazia.
+- Nunca aprovar por aqui sem passar pela rota do motor, que confere o texto que o dono viu.
+- Nunca salvar sem o sim um ajuste que mexe em preço, estoque ou algo que sai da empresa.
+- Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
+
+## UX Targets
+
+- Cabe em 1280 px com o painel aberto e em 375 px sem rolagem para o lado.
+- Aprovar um cartão não faz a lista piscar.

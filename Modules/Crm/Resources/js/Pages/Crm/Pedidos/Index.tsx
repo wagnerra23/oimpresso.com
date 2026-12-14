@@ -8,8 +8,9 @@
 // Âncora de design: alvo crm--pedidos--index (A2) · prototipo-ui/cowork/Wagner/crm-blade-telas.jsx → Pedidos()
 // Contrato: governance/design/contracts/crm-pedidos.contract.json
 //
-// Esta onda é LEITURA, atrás da flag useV2CrmPedidos. A mudança de status do pedido segue na Blade
-// (`?classico=1`). Valores só são MOSTRADOS: o total de cada pedido e a soma vêm prontos do servidor.
+// Atrás da flag useV2CrmPedidos. Admin troca o status do pedido no seletor da própria linha (onda
+// F-backend, UC-CRMPED-07 — PATCH /crm/order-request/{id}/status, só a coluna status). Valores só são
+// MOSTRADOS: o total de cada pedido e a soma vêm prontos do servidor e não mudam com o status.
 //
 // Onda F de usabilidade (2026-12-14): blocos do CRM (CrmFiltros com contador, CrmCartao "x de y",
 // busca de 190px na barra), status no selo do CRM, sem permissão explicando a quem pedir, estado vazio
@@ -19,7 +20,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -32,6 +33,7 @@ import CrmCabecalho from '../_components/CrmCabecalho';
 import { CRM_BOTAO, CrmBusca, CrmCartao, CrmFiltros, CrmLimparFiltros, CrmPilula, type TomPilula } from '../_components/CrmBlocos';
 import { contarFiltros } from '../_components/filtros';
 import { useCockpit } from '@/Hooks/useCockpit';
+import { crmJson } from '../_components/crmJson';
 
 const ROTA = '/crm/order-request';
 const CLASSICO = `${ROTA}?classico=1`;
@@ -47,6 +49,7 @@ interface Pedido {
 type Filtros = Record<string, string | undefined>;
 interface Props {
   filtros: Filtros;
+  pode_mudar_status?: boolean;
   opcoes?: Opcoes;
   pedidos?: { pode_ver: boolean; lista: PaginatorShape<Pedido> | null; total: string };
 }
@@ -60,7 +63,7 @@ function filtrar(filtros: Filtros, mudanca: Filtros) {
   router.get(ROTA, { ...filtros, ...mudanca }, { preserveState: true, preserveScroll: true, replace: true });
 }
 
-function colunas(opcoes: Opcoes | undefined): ColumnDef<Pedido>[] {
+function colunas(opcoes: Opcoes | undefined, mudarStatus: ((r: Pedido, status: string) => void) | null): ColumnDef<Pedido>[] {
   const texto = (header: string, acc: (r: Pedido) => ReactNode, width = 150): ColumnDef<Pedido> => ({
     id: header, header, cell: ({ row }) => acc(row.original) ?? '—', meta: { width },
   });
@@ -70,14 +73,27 @@ function colunas(opcoes: Opcoes | undefined): ColumnDef<Pedido>[] {
     texto('Nº do pedido', (r) => <span className="font-mono">{r.numero}</span>),
     texto('Contato', (r) => r.contato || '—', 220),
     texto('Local', (r) => r.local, 140),
-    texto('Status', (r) => <CrmPilula tom={TOM[r.status] ?? 'mute'}>{rotulo(opcoes?.status, r.status)}</CrmPilula>, 160),
+    texto('Status', (r) => (mudarStatus && opcoes?.status?.length
+      ? <StatusDaLinha pedido={r} opcoes={opcoes.status} onMudar={mudarStatus} />
+      : <CrmPilula tom={TOM[r.status] ?? 'mute'}>{rotulo(opcoes?.status, r.status)}</CrmPilula>), 180),
     texto('Quantidade restante', (r) => <span className="font-mono">{r.restante ?? '—'}</span>, 170),
     texto('Total', (r) => <span className="font-mono">{brl(r.total)}</span>, 140),
   ];
 }
 
-export default function PedidosIndex({ filtros, opcoes, pedidos }: Props) {
+export default function PedidosIndex({ filtros, pode_mudar_status = false, opcoes, pedidos }: Props) {
   const lista = pedidos?.lista;
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  async function mudarStatus(r: Pedido, status: string) {
+    setAviso(null);
+    const resp = await crmJson<{ msg?: string }>(`/crm/order-request/${r.id}/status`, 'PATCH', { status });
+    setAviso({
+      ok: resp.ok,
+      texto: resp.ok ? (resp.msg ?? 'Status atualizado.') : (resp.erros.status ?? resp.msg ?? `Não foi possível mudar o status do pedido ${r.numero}.`),
+    });
+    router.reload({ only: ['pedidos'] });
+  }
   return (
     <div className="flex flex-col">
       <CrmCabecalho aba="Pedido de ordem" abas={false} />
@@ -112,10 +128,12 @@ export default function PedidosIndex({ filtros, opcoes, pedidos }: Props) {
               <CrmBusca rota={ROTA} filtros={filtros} placeholder="Buscar por nº ou contato" />
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 <Button asChild variant="outline" size="sm" className={CRM_BOTAO}>
-                  <a href={CLASSICO} title="A troca de status ainda mora na tela clássica">Mudar status na tela clássica</a>
+                  <a href={CLASSICO} title="Abre a lista na tela clássica">Tela clássica</a>
                 </Button>
               </div>
             </div>
+            {aviso ? <p role={aviso.ok ? 'status' : 'alert'} className={aviso.ok ? 'text-xs text-success' : 'text-xs text-destructive'}>{aviso.texto}</p> : null}
+            {!pode_mudar_status ? <p className="text-xs text-muted-foreground">Só o administrador do negócio troca o status do pedido.</p> : null}
 
             <DeferredComErro data="pedidos" titulo="Não foi possível carregar os pedidos." fallback={<Skeleton className="h-64 w-full" />}>
               {pedidos && !pedidos.pode_ver ? (
@@ -126,7 +144,7 @@ export default function PedidosIndex({ filtros, opcoes, pedidos }: Props) {
                 <>
                   <DataTable<Pedido>
                     caption="Pedido de ordem"
-                    columns={colunas(opcoes)}
+                    columns={colunas(opcoes, pode_mudar_status ? mudarStatus : null)}
                     data={lista.data}
                     pagination={lista}
                     endpoint={ROTA}
@@ -151,6 +169,19 @@ export default function PedidosIndex({ filtros, opcoes, pedidos }: Props) {
         </CrmCartao>
       </div>
     </div>
+  );
+}
+
+/** Seletor de status na linha (só Admin). Grava ao escolher; a lista recarrega com o status do servidor. */
+function StatusDaLinha({ pedido, opcoes, onMudar }: { pedido: Pedido; opcoes: Opcao[]; onMudar: (r: Pedido, status: string) => void }) {
+  const cockpit = useCockpit();
+  return (
+    <Select value={pedido.status} onValueChange={(v) => { if (v !== pedido.status) onMudar(pedido, v); }}>
+      <SelectTrigger aria-label={`Status do pedido ${pedido.numero}`} className="h-7 text-xs"><SelectValue /></SelectTrigger>
+      <SelectContent container={cockpit}>
+        {opcoes.map((o) => <SafeSelectItem key={o.value} value={o.value}>{o.label}</SafeSelectItem>)}
+      </SelectContent>
+    </Select>
   );
 }
 

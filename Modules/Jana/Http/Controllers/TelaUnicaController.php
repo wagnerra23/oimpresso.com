@@ -1,0 +1,95 @@
+<?php
+
+namespace Modules\Jana\Http\Controllers;
+
+use App\Contracts\Motor\TelaDoDono;
+use App\Services\FeatureFlagService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\ApuracaoService;
+use Modules\Jana\Services\Modulos\ModulosConectados;
+
+/**
+ * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
+ *
+ * Conversa no centro (a mesma de /ia/conversa); Tarefas, Metas e Ajustes ao lado. Nada novo é
+ * gravado aqui: cada peça usa a rota que já tinha. A parte do dono só vai ao navegador do dono,
+ * conferido no servidor pelo contrato {@see TelaDoDono}.
+ */
+class TelaUnicaController extends ChatController
+{
+    /** Chave por empresa no GrowthBook. Sem ela, desligada. */
+    public const CHAVE = 'useV2JanaTelaUnica';
+
+    public function index(Request $request)
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        $userId = auth()->id();
+
+        if (! self::ligada($businessId)) {
+            return redirect()->route('jana.index');
+        }
+
+        return Inertia::render('Jana/TelaUnica', array_merge(
+            $this->shellPropsForDeferred($businessId, $conversa = $this->conversaPedida($request, $businessId, $userId), $userId),
+            [
+                'conversa'           => $conversa->only(['id', 'titulo', 'status']),
+                'mensagens'          => $this->buildMensagensPayload($conversa),
+                'sugestoesPendentes' => $this->buildSugestoesPendentesPayload($conversa),
+                'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
+                'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
+                // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
+                'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
+            ],
+            $this->parteDoDono($request)
+        ));
+    }
+
+    public static function ligada(int $businessId): bool
+    {
+        return $businessId > 0 && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+    }
+
+    /** `?conversa=ID` abre aquela (só a da própria pessoa, na própria empresa); sem ele, a aberta. */
+    private function conversaPedida(Request $request, int $businessId, $userId): Conversa
+    {
+        $id = $request->integer('conversa');
+        if ($id <= 0) {
+            return $this->conversaAtiva($businessId, $userId);
+        }
+
+        return Conversa::where('business_id', $businessId)->where('user_id', $userId)->findOrFail($id);
+    }
+
+    /**
+     * Cartões, tarefas e regras do dono. Quem não é dono recebe só `ehDono: false`.
+     *
+     * Vêm depois da primeira pintura, numa consulta só. Logo depois de uma ação (a resposta traz
+     * `status` ou erro) vêm junto, para a lista não piscar a cada aprovação.
+     *
+     * @return array<string, mixed>
+     */
+    private function parteDoDono(Request $request): array
+    {
+        $tela = app(TelaDoDono::class);
+        if (! $tela->disponivelPara($request)) {
+            return ['ehDono' => false];
+        }
+
+        $dados = null;
+        $ler = function (string $parte) use (&$dados, $tela, $request) {
+            $dados ??= $tela->dados($request);
+
+            return $dados[$parte] ?? null;
+        };
+        $acabouDeAgir = $request->session()->has('status') || $request->session()->has('errors');
+
+        $props = ['ehDono' => true];
+        foreach (TelaDoDono::PARTES as $parte) {
+            $props[$parte] = $acabouDeAgir ? fn () => $ler($parte) : Inertia::defer(fn () => $ler($parte), 'dono');
+        }
+
+        return $props;
+    }
+}

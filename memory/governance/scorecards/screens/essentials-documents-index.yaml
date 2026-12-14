@@ -8,21 +8,16 @@ archetype: list
 persona: misto
 nota: 87
 nivel: "Leader"
-baseline_anterior: 83   # nota da medição anterior; o ratchet compara com origin/main
+baseline_anterior: 87   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: onda-f-usabilidade-2026-12-14
+source: onda-f-backend-2026-12-14
 graded_at: "2026-12-14"
-resumo: "Onda F (2026-12-14), leitura de código: PageHeader canon (âncora data-contract='cabecalho' mantida); abas hand-roll trocadas pelo SubNav do DS com contagem (internal_consistency); busca por nome/descrição com atalho / e 'Limpar busca' (discoverability, speed); Compartilhar e Remover eram botões só de ícone sem nome — agora aria-label com o nome do arquivo (a11y); extensão do arquivo em Badge (information_hierarchy); descrição sobe para baixo do nome no celular; mensagens de erro dizem o que fazer; carga deferida com 'Tentar de novo'. O gap 'sem charter' da medição de julho estava superado (Index.charter.md existe)."
-dimensoes: { density: 85, discoverability: 89, speed_to_task: 87, error_recovery: 90, cognitive_load: 86, aesthetic_usability: 86, affordance: 88, brand_confidence: 85, mobile_fit: 80, a11y_wcag: 89, i18n_ptbr: 90, performance_perceived: 86, information_hierarchy: 84, microcopy: 87, internal_consistency: 89, preflight_conformance: 84 }
+resumo: "Onda F-backend (2026-12-14), leitura de código + testes: coluna Tamanho na aba Arquivos, lida do arquivo em disco (size_bytes), \"—\" para arquivo ausente (UC-EDOC-05) — information_hierarchy 84→87. — Antes (onda F): Onda F (2026-12-14), leitura de código: PageHeader canon (âncora data-contract='cabecalho' mantida); abas hand-roll trocadas pelo SubNav do DS com contagem (internal_consistency); busca por nome/descrição com atalho / e 'Limpar busca' (discoverability, speed); Compartilhar e Remover eram botões só de ícone sem nome — agora aria-label com o nome do arquivo (a11y); extensão do arquivo em Badge (information_hierarchy); descrição sobe para baixo do nome no celular; mensagens de erro dizem o que fazer; carga deferida com 'Tentar de novo'. O gap 'sem charter' da medição de julho estava superado (Index.charter.md existe)."
+dimensoes: { density: 85, discoverability: 89, speed_to_task: 87, error_recovery: 90, cognitive_load: 86, aesthetic_usability: 86, affordance: 88, brand_confidence: 85, mobile_fit: 80, a11y_wcag: 89, i18n_ptbr: 90, performance_perceived: 86, information_hierarchy: 87, microcopy: 87, internal_consistency: 89, preflight_conformance: 84 }
 gaps:
   - dim: "Brand-confidence"
     best_of_class: "Charter live + aprovação visual do [W]"
     fix: "Teto até o gate visual do [W] (charter draft → live não é promovido por agente)"
-    esforco: baixo
-    origin: onda-f-usabilidade-2026-12-14
-  - dim: "Information-hierarchy"
-    best_of_class: "Google Drive: tamanho do arquivo"
-    fix: "Tamanho do arquivo não vem nas props (backend)"
     esforco: baixo
     origin: onda-f-usabilidade-2026-12-14
   - dim: "Mobile-fit"

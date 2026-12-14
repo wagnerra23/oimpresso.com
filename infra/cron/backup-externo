@@ -1,0 +1,5 @@
+# Cópia externa do backup de produção (Hostinger -> CT 100). Vai em /etc/cron.d/backup-externo (644).
+# 04:15 BRT: depois do backup:run (01:30). Receita: memory/requisitos/Infra/RUNBOOK-backup-restauracao.md §5
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+15 4 * * * root flock -n /run/backup-externo.lock /opt/scripts/backup-externo-ct100.sh >> /var/log/backup-externo.log 2>&1

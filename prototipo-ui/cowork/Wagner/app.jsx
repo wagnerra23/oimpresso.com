@@ -542,8 +542,8 @@ function App() {
   const [route, setRoute] = useStateA(() => {
     // Paridade com Modules/Financeiro/Routes/web.php:173 — GET /boletos é 301 → /financeiro/cobranca
     // (tela aposentada 2026-05-19, ADR 0144 + 0170). Rota salva antiga cai na Cobrança.
-    try {const r = localStorage.getItem("oimpresso.route") || "chat";return ROUTE_301[r] || r;}
-    catch (e) {return "chat";}
+    try {const r = localStorage.getItem("oimpresso.route") || "jana-unica";return ROUTE_301[r] || r;}
+    catch (e) {return "jana-unica";}
   });
   const [showLaravel, setShowLaravel] = useStateA(false);
   const [linkedCollapsed, setLinkedCollapsed] = useStateA(() => {
@@ -805,6 +805,14 @@ function App() {
     return () => window.removeEventListener('pg:goto-route', onGoto);
   }, []);
 
+  // Contador do item "Jana" no menu = decisões esperando na tela única (jana-unica-page.jsx avisa).
+  const [, setDecisoes] = useStateA(0);
+  useEffectA(() => {
+    const ouvir = (e) => {if (window.MOCK?.SIDEBAR_COUNTS) window.MOCK.SIDEBAR_COUNTS.chat = e.detail;setDecisoes(e.detail);};
+    window.addEventListener("oi:jana-decisoes", ouvir);
+    return () => window.removeEventListener("oi:jana-decisoes", ouvir);
+  }, []);
+
   // Abas de área da Jana — Metas como seção do Painel (canon) ou aba própria (tweak).
   const janaTab = tweaks.janaMetas !== "aba" && chatTab === "metas" ? "painel" : chatTab;
 
@@ -848,6 +856,7 @@ function App() {
   // fin-link-pagar/fin-portal-cliente: o #9961 usava "fin-pagar", que já é Contas a pagar e casava antes.
   if (route === "fin-link-pagar" || route === "fin-portal-cliente") content = <window.FinPagamentoPublicoPage key={route} view={route === "fin-link-pagar" ? "pagar" : "portal"} />;else
   if (route === "fin-contabil") content = <window.FinContabilPage />;else
+  if (route === "jana-unica") content = <window.JanaUnicaPage />;else
   if (route === "chat") content = <window.JanaPage company={company} tab={janaTab} metasMode={tweaks.janaMetas === "aba" ? "aba" : "secao"} estado={tweaks.janaEstado} papel={tweaks.janaPapel} onGoTab={setChatTab} />;else
   if (route === "tarefas") content = <window.TasksPage />;else
   if (route === "dash-legacy") content = <window.DashLegacyPage />;else

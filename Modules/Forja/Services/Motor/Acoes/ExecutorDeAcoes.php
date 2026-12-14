@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor\Acoes;
 
+use App\Scopes\ScopeByBusiness;
 use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Degrau;
+use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\RegrasDoDono;
+use Modules\Jana\Entities\AcaoAprovacao;
 
 /**
  * Executa a tarefa que o DONO aprovou (ADR 0496 item 4). O envio ao cliente segue a ADR 0497
@@ -26,7 +29,9 @@ use Modules\Forja\Services\Motor\RegrasDoDono;
  *    enquanto o degrau continuar em "faz e me avisa" e `envio_por_regra` ligado;
  * 4. ainda não executada (`executada_em` vazio): nunca roda duas vezes;
  * 5. fora da janela de desfazer (`desfazer_ate` vencido ou vazio): na janela, o dono ainda pode
- *    voltar atrás e nada é feito nem gravado (a rodada seguinte executa).
+ *    voltar atrás e nada é feito nem gravado (a rodada seguinte executa);
+ * 6. motor fora da pausa do dono (`Politica::emPausa`): em pausa nada é feito nem gravado, nem o que
+ *    já foi aprovado; a primeira rodada depois da pausa executa, com todas as conferências.
  *
  * Ação que chega ao cliente final pede ainda: cliente sem regra "não cobrar" (ações de
  * cobrança); as duas chaves ligadas (ChaveDeEnvio); a ação na lista `envio_cliente_acoes`; o
@@ -77,6 +82,9 @@ final class ExecutorDeAcoes
 
     /** A aprovação ainda pode ser desfeita: nada roda, nada é gravado. */
     public const NA_JANELA = 'na_janela_de_desfazer';
+
+    /** O dono pausou o motor: nada roda, nada é gravado, e a tarefa continua aprovada. */
+    public const EM_PAUSA = 'em_pausa';
 
     public function __construct(private readonly ChaveDeEnvio $chave) {}
 
@@ -140,6 +148,9 @@ final class ExecutorDeAcoes
             $ate = $tarefa->desfazer_ate;
             if ($ate !== null && $ate->isFuture()) {
                 return ['status' => self::NA_JANELA, 'motivo' => 'O dono ainda pode desfazer esta aprovação: roda depois de '.$ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i').'.'];
+            }
+            if (Politica::emPausa($businessId)) {
+                return ['status' => self::EM_PAUSA, 'motivo' => 'O motor está em pausa nesta empresa: segue quando o dono tirar a pausa.'];
             }
             if ($acao === null) {
                 return ['status' => 'sem_executor', 'motivo' => 'Ação interna: a aprovação do dono é o fim.'];
@@ -242,7 +253,9 @@ final class ExecutorDeAcoes
         if ($id === null || ! Schema::hasTable('jana_acao_aprovacoes')) {
             return null;
         }
-        $r = DB::table('jana_acao_aprovacoes')
+        // SUPERADMIN: o motor roda sem sessão (comando, fila, link do celular); a empresa vem por
+        // parâmetro e o filtro abaixo é obrigatório (ADR 0093).
+        $r = AcaoAprovacao::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $businessId)
             ->where('id', (int) $id)
             ->where('acao_key', 'forja_motor.'.$tarefa->acao_tipo)

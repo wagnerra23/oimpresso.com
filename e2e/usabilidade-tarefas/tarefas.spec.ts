@@ -25,8 +25,11 @@ test.setTimeout(240_000);
 
 const USER_98 = 98;
 
-async function entrar(page: Page, destino: string): Promise<void> {
-  await page.goto(`/_visreg-login/${USER_98}?to=${encodeURIComponent(destino)}`);
+/** Alguém do financeiro da empresa 98 que NÃO é o dono (VisregUsabilidadeTarefasSeeder::USER_FINANCEIRO). */
+const USER_FINANCEIRO_98 = 98002;
+
+async function entrar(page: Page, destino: string, usuario: number = USER_98): Promise<void> {
+  await page.goto(`/_visreg-login/${usuario}?to=${encodeURIComponent(destino)}`);
   await page.waitForLoadState('networkidle').catch(() => {});
   // Aviso de cookies do 1º acesso: fechado ANTES de começar a contar (aparece uma vez por navegador).
   const cookies = page.getByRole('button', { name: 'Só essenciais' });
@@ -320,17 +323,21 @@ test('T4 · Gráfica · orçamento de banner 3×1 m em lona com ilhós e link de
   });
 
   await m.passo('conferir no servidor', async () => {
+    // UC-CVSAL-07: "Salvar orçamento" confere no mesmo clique. Só clica em "Conferir" se o botão
+    // de salvar ainda vier desligado (o atrito antigo, que fica registrado como achado).
     const salvar = page.getByRole('button', { name: /Salvar orçamento/i });
     if ((await salvar.count()) > 0 && (await salvar.isDisabled())) {
       m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir no servidor" — clique a mais obrigatório.');
+      await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+      await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
     }
-    await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
-    await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await m.passo('salvar orçamento', async () => {
     await m.clicar(page.getByRole('button', { name: /Salvar orçamento/i }));
     await expect(page.locator('[data-contract="enviar-cliente"]')).toBeVisible({ timeout: 20_000 });
+    // A conferência do servidor aparece na tela depois de salvar (o total oficial).
+    await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await m.passo('gerar link de aceite', async () => {
@@ -989,6 +996,79 @@ test.describe('dono no celular', () => {
 
     await finalizar(m);
   });
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// T17 — VALOR MUDADO PELO FINANCEIRO ESPERA O DONO (decisão [W] 2026-12-14). Quem cuida do financeiro
+// (não é o dono) muda o valor do título da padaria na Visão Unificada a 1280 px: o título NÃO muda e o
+// aviso diz que espera o dono. O dono abre o gerente no celular (390×844), vê "Valores para você
+// confirmar" e confirma; só então o título passa ao valor novo. Nada é cobrado nem enviado.
+test('T17 · Gráfica · financeiro muda o valor e o dono confirma no celular (Financeiro → Forja/Motor)', async ({ page, browser, baseURL }) => {
+  const m = new Medidor(page, 'T17', 'Financeiro muda o valor de um título e o dono confirma no celular');
+  await entrar(page, '/financeiro/contas-receber', USER_FINANCEIRO_98);
+  await expect(page).toHaveURL(/\/financeiro\/unificado\?lente=receber/, { timeout: 20_000 });
+  m.iniciar();
+
+  const nome = 'Padaria Pão Quente Fictícia UX98';
+  const linha = () => page.getByRole('row').filter({ hasText: nome }).first();
+  let valorAntes = 0;
+
+  await m.passo('abrir o título da padaria e editar', async () => {
+    const filtro = page.getByPlaceholder(/Filtrar nesta lista/i);
+    if (!(await apareceu(linha())) && (await filtro.count()) > 0) {
+      m.achado('T17: o título não veio na tela do financeiro — foi preciso filtrar pelo nome.');
+      await m.digitar(filtro, 'filtro da lista', 'Padaria');
+      await m.tecla('Enter');
+    }
+    await expect(linha(), 'o financeiro (não dono) não vê o título da padaria').toBeVisible({ timeout: 20_000 });
+    await m.clicar(linha().getByText(nome).first());
+    await m.clicar(page.getByRole('button', { name: /Editar campos/i }).first());
+    await expect(page.getByRole('heading', { name: 'Editar lançamento' })).toBeVisible({ timeout: 20_000 });
+    valorAntes = Number(await page.locator('#ed-valor').inputValue());
+  });
+
+  await m.passo('mudar o valor e salvar', async () => {
+    await m.digitar(page.locator('#ed-valor'), 'valor', String(valorAntes + 40));
+    await m.clicar(page.getByRole('button', { name: 'Salvar alterações' }));
+    const aviso = page.getByText(/espera o dono confirmar/i).first();
+    if (!(await apareceu(aviso, 15_000))) {
+      m.defeito('T17: salvar o valor novo não avisou que ele espera o dono — o financeiro não sabe que o valor não mudou.');
+    }
+  });
+
+  const dono = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'pt-BR' });
+  const pd = await dono.newPage();
+  try {
+    await pd.goto(`/_visreg-login/${USER_98}?to=${encodeURIComponent('/forja/motor')}`);
+    await pd.waitForLoadState('networkidle').catch(() => {});
+    const cookies = pd.getByRole('button', { name: 'Só essenciais' });
+    if (await cookies.isVisible().catch(() => false)) await cookies.click();
+
+    await m.passo('dono confirma o valor novo no celular', async () => {
+      const cartao = pd.locator('[data-contract="valores-para-confirmar"]');
+      if (!(await apareceu(cartao, 20_000))) {
+        m.defeito('T17: o pedido do financeiro não chegou ao dono — "Valores para você confirmar" não aparece no gerente.');
+        throw new Error('pedido de valor ausente na tela do dono');
+      }
+      const caixa = await cartao.boundingBox();
+      if (caixa && caixa.y > 844 * 2) m.achado(`T17: no celular o pedido de valor fica longe do topo (y=${Math.round(caixa.y)}).`);
+      const pedido = cartao.locator('[data-testid^="motor-valor-pendente-"]').first();
+      await m.clicar(pedido.getByRole('button', { name: /Confirmar valor novo/i }));
+      await expect(cartao.locator('[data-testid^="motor-valor-pendente-"]')).toHaveCount(0, { timeout: 20_000 });
+    });
+  } finally {
+    await dono.close();
+  }
+
+  await m.passo('o título passa ao valor novo', async () => {
+    await page.reload();
+    await expect(linha()).toBeVisible({ timeout: 20_000 });
+    const texto = await linha().innerText();
+    const novo = (valorAntes + 40).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+    if (!texto.includes(novo)) m.defeito(`T17: depois da confirmação do dono a lista não mostra o valor novo (${novo}).`);
+  });
+
+  await finalizar(m);
 });
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────

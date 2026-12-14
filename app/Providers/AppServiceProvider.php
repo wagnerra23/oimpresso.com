@@ -366,7 +366,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Rede\ProjetosDaCaptacao::class, \App\Contracts\Rede\Nulo\SemProjetosDaCaptacao::class);
         // A Jana pergunta ao motor de decisão, só leitura (UC-MOTOR-179): a Forja registra a
         // implementação real; sem ela, ninguém tem o motor e a Jana nem oferece a pergunta.
+        $this->app->bindIf(\App\Contracts\Motor\TelaDoDono::class, \App\Contracts\Motor\Nulo\SemTelaDoDono::class);
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
+        // Memória única do dono (UC-MEM-11): a conversa da Jana lê o que ele disse e guarda como
+        // palpite o que deduzir. Sem implementação, a Jana segue só com a memória dela.
+        $this->app->bindIf(\App\Contracts\Motor\MemoriaDoDono::class, \App\Contracts\Motor\Nulo\SemMemoriaDoDono::class);
         // Núcleo da gráfica V3 (US-SELL-083): a gaveta da venda mostra o painel da produção e o
         // cartão do gerente. A Produção e a Forja registram as implementações reais; sem elas, a
         // gaveta não mostra nem um nem outro.

@@ -100,7 +100,20 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  */
 class MotorController extends Controller
 {
+    protected const GUARDADA_NA_PAUSA = 'O motor está em pausa: fica guardado e segue quando você tirar a pausa.';
+
     public function index(Request $request): Response
+    {
+        return Inertia::render('Forja/Motor/Index', $this->dadosDaTela($request));
+    }
+
+    /**
+     * Tudo que a tela do dono mostra. Uma montagem só para /forja/motor e para a tela única da Jana.
+     * Quem não é dono recebe 403 daqui: nada disto vai para o navegador de outra pessoa.
+     *
+     * @return array<string, mixed>
+     */
+    public function dadosDaTela(Request $request): array
     {
         $businessId = $this->empresaDoDono($request);
         $chave = app(ChaveDeEnvio::class);
@@ -157,7 +170,7 @@ class MotorController extends Controller
         $user = $request->user();
         $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
 
-        return Inertia::render('Forja/Motor/Index', [
+        return [
             'resumo'     => $painel->resumoDoDia($businessId, $abertoPeloDono),
             'objetivos'  => $painel->objetivos($businessId),
             'propostas'  => $propostas,
@@ -173,6 +186,7 @@ class MotorController extends Controller
                 'tratado'  => ['medidas' => (clone $tratadoMedido)->count(), 'sucessos' => (clone $tratadoMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $tratadoMedido)->sum('rs_recuperado'), 2)],
                 'controle' => ['medidas' => (clone $controleMedido)->count(), 'sucessos' => (clone $controleMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $controleMedido)->sum('rs_recuperado'), 2)],
             ],
+            'emPausa'       => Politica::emPausa($businessId),
             'envioLigado'   => $envioLigado,
             'envio'         => $this->envioParaTela($businessId, $chave),
             'envioPessoas'  => $this->envioPessoasParaTela($businessId, $chave),
@@ -184,6 +198,8 @@ class MotorController extends Controller
             'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
             'avisoCelular'  => $this->avisoParaTela($businessId, (int) $request->user()->id),
             'desfazer'      => $this->janelasDeDesfazer($businessId),
+            // Decisão [W] 2026-12-14: valores de título que o financeiro mudou, à espera do dono.
+            'valoresParaConfirmar' => $abertoPeloDono ? app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)->abertas($businessId) : [],
             'degraus'       => app(DegrausDeConfianca::class)->paraTela($businessId),
             'semana'        => app(ResultadoDaSemana::class)->calcular($businessId, CarbonImmutable::now('America/Sao_Paulo')),
             'trabalhos'     => app(TrabalhosDoGerente::class)->lista($businessId, CarbonImmutable::now()),
@@ -193,7 +209,7 @@ class MotorController extends Controller
             'jeito'         => app(JeitoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
             // Onda C: e-mail e agenda do dono (null para quem não é o dono)
             'emailEAgenda'  => app(\Modules\Forja\Services\Motor\EmailEAgenda\ConexaoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
-        ]);
+        ];
     }
 
     /**
@@ -444,7 +460,9 @@ class MotorController extends Controller
         $this->tarefaDoGerenteAnda($businessId, $r['aprovadas']);
         $n = count($r['aprovadas']);
         $msg = $n === 1 ? '1 aprovada.' : $n.' aprovadas.';
-        if ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
+        if ($n > 0 && Politica::emPausa($businessId)) {
+            $msg .= ' '.self::GUARDADA_NA_PAUSA;
+        } elseif ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
             $msg .= ' As mensagens saem na próxima rodada, em horário comercial.';
             if (DecisaoDoDono::minutosParaDesfazer() > 0) {
                 $msg .= ' Dá para desfazer o lote inteiro nos próximos '.DecisaoDoDono::minutosParaDesfazer().' minutos.';
@@ -530,6 +548,23 @@ class MotorController extends Controller
         }
 
         return back()->with('status', ['success' => 1, 'msg' => 'Combinado. O motor só sugere de novo depois de mais aprovações.']);
+    }
+
+    /**
+     * Pausa geral do motor na empresa. Em pausa nada novo é sugerido e nada sai, nem o já aprovado
+     * (quem segura é o ExecutorDeAcoes e a RegraDeEnvioDoDono); tirar a pausa faz tudo seguir.
+     */
+    public function pausa(Request $request): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $pausado = (bool) $request->validate(['pausado' => ['required', 'boolean']])['pausado'];
+
+        Politica::query()->updateOrCreate(['business_id' => $businessId], ['ligado' => ! $pausado]);
+        Log::info('forja.motor.pausa.alterada', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'pausado' => $pausado]);
+
+        return back()->with('status', ['success' => 1, 'msg' => $pausado
+            ? 'Motor em pausa. Nada sai, nem o que você já aprovou, até você tirar a pausa.'
+            : 'Motor de volta. O que estava aprovado segue na próxima rodada.']);
     }
 
     /** Liga ou desliga o envio de mensagens ao cliente da empresa (chave da empresa, ADR 0497). */
@@ -808,14 +843,21 @@ class MotorController extends Controller
     /** Empresa da sessão, e só para o dono dela (ou superadmin). */
     private function empresaDoDono(Request $request): int
     {
+        abort_unless($this->podeDecidir($request), 403, 'Só o dono da empresa decide as tarefas do motor.');
+
+        return (int) $request->session()->get('user.business_id');
+    }
+
+    /** É o dono da empresa da sessão (ou superadmin)? Uma regra só para abrir a tela e para decidir. */
+    public function podeDecidir(Request $request): bool
+    {
         $businessId = (int) $request->session()->get('user.business_id');
         $user = $request->user();
-        abort_if($businessId <= 0 || $user === null, 403);
+        if ($businessId <= 0 || $user === null) {
+            return false;
+        }
 
-        $ehDono = (method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId)) || $user->can('superadmin');
-        abort_unless($ehDono, 403, 'Só o dono da empresa decide as tarefas do motor.');
-
-        return $businessId;
+        return (method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId)) || $user->can('superadmin');
     }
 
     /**
@@ -1056,6 +1098,9 @@ class MotorController extends Controller
         $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);
         if ($acao === null) {
             return 'Aprovada. Esta ação não manda nada sozinha: é com você.';
+        }
+        if (Politica::emPausa($businessId)) {
+            return 'Aprovada. '.self::GUARDADA_NA_PAUSA;
         }
         if ($acao instanceof RascunhoDoGerente) {
             return 'Aprovada. O rascunho fica guardado na próxima rodada. Nada sai da empresa e nenhum preço muda sozinho.';

@@ -576,8 +576,8 @@ class ConversaComDono
             $linhas[] = sprintf('Hoje o objetivo %s está %s para a sua empresa.', $rotulo, in_array($objetivo, $ligados, true) ? 'ligado' : 'desligado');
             $linhas[] = 'Ligar ou desligar um objetivo é feito na política do motor da sua empresa (lista de objetivos ligados). Enquanto não há tela para isso, peça a mudança ao suporte do oimpresso.';
         } else {
-            $linhas[] = sprintf('Hoje o motor está %s para a sua empresa.', $politica === null || $politica->ligado ? 'ligado' : 'desligado');
-            $linhas[] = 'Ligar ou desligar o motor, ou um objetivo (Caixa, Vendas, Entrega, Margem, Fiscal), é feito na política do motor da sua empresa. Enquanto não há tela para isso, peça a mudança ao suporte do oimpresso.';
+            $linhas[] = sprintf('Hoje o motor está %s na sua empresa.', $politica === null || $politica->ligado ? 'trabalhando' : 'em pausa');
+            $linhas[] = 'Para pausar ou tirar da pausa, use o botão no topo de Decisões do dia. Em pausa nada sai, nem o que você já aprovou. Desligar só um objetivo (Caixa, Vendas, Entrega, Margem, Fiscal) ainda é com o suporte do oimpresso.';
         }
 
         return [implode("\n", $linhas), $fontes];

@@ -237,6 +237,7 @@ que a tela mostra (o WhatsApp da prova, `PRODUCAO_ARTE_WHATSAPP`, é desligado p
 | T14 | Financeiro (1280) | preencher a NFS-e da instalação até a prévia, **sem transmitir** | 1 — abrir a emissão (o resto é digitação) | `Nfse/Emitir.casos.md` UC-NFSEM-01 (dados mínimos) | **10** · 1 |
 | T15 | Financeiro (1280) | abrir o título vencido da padaria e chegar ao botão de cobrança, **sem enviar** | 1 — abrir o título | `Financeiro/Unificado/Index.casos.md` UC-FBT-17 (o rodapé mostra o boleto) | **10** · 1 |
 | T16 | Dono no celular (390) | ler o resumo da manhã, aprovar um lembrete, desfazer na janela, aprovar outro, anotar na memória e perguntar ao gerente | 5 — aprovar 1 + desfazer 1 + aprovar 1 + anotar 1 + perguntar 1 | `Forja/Motor/Index.casos.md` UC-MOTOR-40, UC-MOTOR-50, UC-MOTOR-181, UC-MOTOR-236, UC-MOTOR-89 | **10** · 5 |
+| T17 | Financeiro (1280, não é o dono) + dono no celular (390) | o financeiro muda o valor do título da padaria na Visão Unificada; o valor novo espera o dono, que confirma no gerente pelo celular | 4 — abrir o título 1 + editar 1 + salvar 1 + confirmar 1 | `Forja/Motor/Index.casos.md` UC-MOTOR-410 (decisão [W] 2026-12-14: valor mudado pelo financeiro espera o dono) | a medir |
 | — | Isolamento (Tier 0) | o admin do tenant 99 abre Agenda, Motor e Financeiro e não vê nada "UX98" do tenant 98 (controle positivo: o 98 vê) | não é tarefa medida | [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) | **passou** |
 
 **Dados da semana** (`VisregUsabilidadeTarefasSeeder`, bloco "semana da gráfica"; nomes fictícios com
@@ -335,3 +336,5 @@ Evolução: 2026-12-06 — criado (PR #12024), 6 tarefas, números do CI.
 2026-12-07 — medição automática: nota calculada pelo script, série histórica no main (push + agendamento), catraca advisory em PR; T6 passou a esperar a lista carregar (a leitura anterior era antes do `fetch`).
 2026-12-14 — §10 semana da gráfica: T8–T16 (vendedor, produção, PCP, compras, financeiro a 1280; dono no celular com o gerente a 390) + teste de isolamento do tenant 99; nota fiscal só até a prévia e cobrança sem envio; mapa tarefa → tela.
 2026-12-14 — resultado medido da §10: semana da gráfica 9,96, sistema inteiro 9,61; T13 de 4 para 10; nota por tela e por função do gerente; 10 atritos por ganho/hora.
+
+2026-12-14 — T17 (valor mudado pelo financeiro espera o dono confirmar no celular, decisão [W]): tarefa nova na semana da gráfica, meta 4 cliques; o financeiro entra com um usuário próprio que não é o dono (VisregUsabilidadeTarefasSeeder::USER_FINANCEIRO).

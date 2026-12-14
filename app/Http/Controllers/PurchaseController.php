@@ -245,10 +245,7 @@ class PurchaseController extends Controller
         $purchasesQuery = $this->transactionUtil->getListPurchases($business_id);
         // Onda 5 (roteiro Devolução V3.2): linhas com saldo para devolver ao fornecedor (comprado −
         // vendido − ajustado − já devolvido). Subselect: não toca o GROUP BY nem os agregados.
-        $purchasesQuery->addSelect(DB::raw(
-            '(SELECT COUNT(*) FROM purchase_lines WHERE purchase_lines.transaction_id = transactions.id'
-            .' AND (purchase_lines.quantity - purchase_lines.quantity_sold - purchase_lines.quantity_adjusted - purchase_lines.quantity_returned) > 0.00001) as linhas_com_saldo'
-        ));
+        $purchasesQuery->addSelect(DB::raw(\App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra::sqlLinhasComSaldo((int) $business_id)));
 
         $permitted_locations = auth()->user()->permitted_locations();
         if ($permitted_locations != 'all') {

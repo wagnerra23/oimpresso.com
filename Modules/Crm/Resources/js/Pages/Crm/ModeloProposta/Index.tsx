@@ -9,9 +9,9 @@
 // RUNBOOK: memory/requisitos/Crm/RUNBOOK-modelo-proposta.md
 // Âncora de design: prototipo-ui/cowork/Wagner/crm-blade-telas.jsx → Modelo()
 //
-// Atrás da flag useV2CrmModeloProposta (default ligado, decisão [F] 2026-11-27). Editar, Exibir,
-// Mandar e Adicionar ainda abrem as telas Blade do mesmo controller (Ondas 2 e 3 do RUNBOOK);
-// `?classico=1` devolve a Blade desta tela.
+// Atrás da flag useV2CrmModeloProposta (default ligado, decisão [F] 2026-11-27). Editar abre uma gaveta
+// que lê e grava por JSON (onda F-backend, UC-CRMMOD-07); Exibir, Mandar, Adicionar e o editor completo
+// (anexos) seguem nas telas Blade do mesmo controller. `?classico=1` devolve a Blade desta tela.
 //
 // Onda F de usabilidade (2026-12-14): cartão e corpo do CRM, "Cópia" e "Cópia oculta" no lugar de
 // Cc/Bcc, "Exibir" e "Mandar" com o rótulo do protótipo (`Modelo()`) e o destino dito no title, estado vazio que
@@ -19,12 +19,14 @@
 // pode criar.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { router } from '@inertiajs/react';
 import { Eye, FileText, Pencil, Plus, Send } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CRM_BOTAO, CrmCartao } from '../_components/CrmBlocos';
+import CrmModeloGaveta from './_components/CrmModeloGaveta';
 
 const EDITAR = '/crm/edit-proposal-template';
 const EXIBIR = '/crm/view-proposal-template';
@@ -46,10 +48,12 @@ interface Props {
 }
 
 export default function ModeloPropostaIndex({ modelo, pode_editar, pode_mandar }: Props) {
+  const [editando, setEditando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
   // Ações no rodapé do cartão, à direita, como no protótipo (`Modelo()` do crm-blade-telas.jsx).
   const acoes = modelo && (pode_editar || pode_mandar) ? (
     <div className="mt-3.5 flex flex-wrap justify-end gap-2">
-      {pode_editar ? <Button asChild variant="outline" size="sm" className={CRM_BOTAO}><a href={EDITAR} title="Editar o modelo de proposta"><Pencil /> Editar</a></Button> : null}
+      {pode_editar ? <Button variant="outline" size="sm" className={CRM_BOTAO} title="Editar o modelo de proposta" onClick={() => { setAviso(null); setEditando(true); }}><Pencil /> Editar</Button> : null}
       {pode_mandar ? <Button asChild variant="outline" size="sm" className={CRM_BOTAO}><a href={EXIBIR} title="Ver como a proposta chega ao contato"><Eye /> Exibir</a></Button> : null}
       {pode_mandar ? <Button asChild size="sm" className={CRM_BOTAO}><a href={MANDAR} title="Mandar uma proposta a partir deste modelo"><Send /> Mandar</a></Button> : null}
     </div>
@@ -105,6 +109,7 @@ export default function ModeloPropostaIndex({ modelo, pode_editar, pode_mandar }
                 <h4 className="m-0 text-xs font-semibold text-muted-foreground">Corpo da proposta</h4>
                 <p className="m-0 whitespace-pre-line text-sm">{modelo.corpo || '—'}</p>
               </section>
+              {aviso ? <p role="status" className="m-0 text-xs text-success">{aviso}</p> : null}
               {acoes}
             </div>
           ) : (
@@ -126,6 +131,14 @@ export default function ModeloPropostaIndex({ modelo, pode_editar, pode_mandar }
           )}
         </CrmCartao>
       </div>
+
+      {editando ? (
+        <CrmModeloGaveta
+          editorCompleto={EDITAR}
+          onFechar={() => setEditando(false)}
+          onSalvo={(msg) => { setEditando(false); setAviso(msg); router.reload({ only: ['modelo'] }); }}
+        />
+      ) : null}
     </div>
   );
 }

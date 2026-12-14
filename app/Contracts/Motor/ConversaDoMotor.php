@@ -67,6 +67,13 @@ interface ConversaDoMotor
     public function disponivelPara(int $businessId, int $userId): bool;
 
     /**
+     * A frase é um pedido ou uma pergunta de decisão? Então a resposta tem de ser a de agora, nunca
+     * uma guardada: quem chama não pode reaproveitar resposta antiga (UC-JCHAT-18). Só olha o texto;
+     * não lê dado nem cria nada.
+     */
+    public function precisaDeRespostaDeAgora(string $pergunta): bool;
+
+    /**
      * Pergunta ao motor, só leitura. `resposta` é o texto para o dono; `acoes` são links absolutos
      * para telas do motor (o cartão citado, a conferência), nunca uma ação que aprove ou envie;
      * `atendida` = false quando a pergunta não foi respondida pelo motor (não é o dono, pedido que

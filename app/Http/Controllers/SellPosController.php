@@ -324,7 +324,12 @@ class SellPosController extends Controller
                 'priceGroups'          => $price_groups,
                 'defaultPriceGroupId'  => $default_price_group_id,
                 'shippingStatuses'     => $shipping_statuses,
-                'defaultDatetime'      => $default_datetime,
+                // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
+                // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
+                // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
+                // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
+                // A Blade segue recebendo `$default_datetime` no formato da empresa.
+                'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
                 'commissionAgents'     => $commission_agent,
                 'customerGroups'       => $customer_groups,
                 'accounts'             => $accounts,
@@ -1519,7 +1524,7 @@ class SellPosController extends Controller
         }
 
         $only_payment = ! $is_direct_sale && ! auth()->user()->can('sell.update') && auth()->user()->can('edit_pos_payment');
-        if (! $estado['nota'] || $only_payment) {
+        if ((! $estado['nota'] && ! $estado['acerto']) || $only_payment) {
             return null;
         }
 
@@ -2819,6 +2824,14 @@ class SellPosController extends Controller
                     }
                 )
                 ->removeColumn('id')
+                // A Page React (Sells/Subscriptions) lê o id pelo DT_RowId: o `removeColumn('id')`
+                // acima tira o `id` da saída, e sem ele pausar/retomar e o Enter na linha não
+                // sabiam qual assinatura era. As duas colunas cruas abaixo também são dela: o
+                // `transaction_date` sai no formato do business (d/m/Y), que o `Date` do navegador
+                // lê como m/d/Y, e o `recur_interval` sai como texto ("1Mês"), não como número.
+                ->setRowId('id')
+                ->addColumn('transaction_date_iso', fn ($row) => \Carbon::parse($row->transaction_date)->format('Y-m-d'))
+                ->addColumn('recur_interval_num', fn ($row) => (int) $row->recur_interval)
                 ->editColumn('transaction_date', '{{@format_date($transaction_date)}}')
                 ->editColumn('recur_interval', function ($row) {
                     $type = $row->recur_interval == 1 ? Str::singular(__('lang_v1.' . $row->recur_interval_type)) : __('lang_v1.' . $row->recur_interval_type);

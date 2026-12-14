@@ -35,7 +35,7 @@ Catálogo dos relatórios do módulo de ponto (AFD, AFDT, AEJ, Espelho, Horas Ex
 ---
 
 ## Non-Goals — Features (NÃO faz)
-- ❌ Não gera o relatório na própria tela — "Gerar" navega pra rota de geração (a maioria hoje `abort(501)` — não implementada).
+- ❌ Não gera o relatório na própria tela — "Gerar" pede ao GET de geração. Desde a onda F backend (2026-12-14) o pedido sai por fetch com `Accept: application/json`: erro do gerador e tempo esgotado (60 s) aparecem no cartão, e o arquivo é baixado com o nome do servidor (UC-RELIDX-18).
 - ❌ Não permite gerar relatórios marcados "Em breve" (botão desabilitado).
 - ❌ Não persiste nem agenda relatórios — é geração sob demanda.
 - ❌ Não expõe dados de outro tenant — a geração é escopada por `business_id` no backend. *(inferência pendente de Wagner)*

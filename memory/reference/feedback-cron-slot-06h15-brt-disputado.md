@@ -51,6 +51,8 @@ Ao adicionar `$schedule->command('...')->dailyAt('HH:MM')` em `app/Console/Kerne
 3. **Sempre** adicionar `->onFailure(fn() => Log::channel('single')->error(...))` — ciente de que
    ele cobre **exit != 0** e é cego a "nunca começou" (evento pulado por filtro, ou `schedule:run`
    que morre antes; comandos rodam in-process, sem `runInBackground`).
+   Desde 2026-12-14 quem cobre o "nunca começou" é o `agenda:vigia` (workflow `agenda-vigia.yml`);
+   ver [deploy-recovery-patterns §13](deploy-recovery-patterns.md).
 4. **Nunca** adicionar mais ao 06:15 sem decisão arquitetural explícita
 
 ## Validado

@@ -49,6 +49,7 @@ muda: o motor no máximo sugere subir.
 | `decididas` | idem, aprovada/parqueada/recusada nos últimos 7 dias | histórico curto; `estado` = `{chave, rotulo, detalhe, proximo, valor, precisa_de_voce}` (`EstadoDoCartao`) e `mensagem` guardada (`texto`, `editada`) |
 | `caixa` | `forja_motor_sinais` (inadimplencia_total, faturamento_30d) | vencido a receber e desvio de 8 semanas |
 | `aprendizado` | `forja_motor_resultados` | tratado × controle, medidos em 14 dias |
+| `emPausa` | `Politica::emPausa` (`forja_motor_politicas.ligado` = false; sem linha = trabalhando) | pausa geral da empresa: nada novo é sugerido e nada sai, nem o já aprovado |
 | `envioLigado` | `ChaveDeEnvio::ligado` | chave do sistema (`projectmgmt.motor.envio_cliente`) E chave da empresa (`forja_motor_politicas.envio_cliente`, padrão false) |
 | `envioPessoas` | `ChaveDeEnvio::sistemaPessoasLigado` + `pessoaLigadaNaEmpresa` | `{sistema, tipos[{tipo (fornecedor, funcionario, parceiro), rotulo, ligado}]}`: uma chave por tipo de pessoa na empresa (`forja_motor_politicas.envio_fornecedor`, `envio_funcionario`, `envio_parceiro`, padrão false), separadas da do cliente; chave geral `projectmgmt.motor.envio_pessoas` |
 | `envio` | `ChaveDeEnvio` + config | `{ligado, sistema, empresa, acoes[{acao, rotulo}], horario, intervalo_horas, controle_percent, por_regra, min_titulos}` para o interruptor e a regra de envio |
@@ -58,6 +59,7 @@ muda: o motor no máximo sugere subir.
 | `conversa` | `forja_motor_conversas` da empresa | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}]`, da mais antiga para a mais nova; `acoes` refeitas das fontes com o estado de agora (`ConversaComDono::acoesDasFontes`) |
 | `avisoCelular` | `forja_motor_politicas.resumo_whatsapp` + `hora_resumo` + config + `CanalDoUsuarioWhatsapp::situacao` | `{empresa, sistema, horas, hora, horarios, problema}` para "Avisos no meu WhatsApp" (US-FORJA-014): ligado na empresa, chave geral, hora do resumo, horas que a tela oferece e a frase do que impede o envio (ex.: "o celular do dono precisa ser diferente do número do canal") |
 | `desfazer` | `forja_motor_tarefas` aprovadas, não executadas, com `desfazer_ate` no futuro | `[{lote, ate, tarefas[{id, titulo, cliente}]}]`: o que ainda dá para desfazer (onda B); um lote vira um grupo só |
+| `valoresParaConfirmar` | `fin_titulo_valor_pendencias` pendentes da empresa (só para o dono) | `[{id, titulo_id, numero, cliente, tipo, valor_anterior, valor_novo, solicitado_por, solicitado_em}]`: valor de título mudado pelo financeiro esperando o dono (decisão [W] 2026-12-14, UC-MOTOR-410..412) |
 | `degraus` | `DegrausDeConfianca::paraTela` (`forja_motor_degraus` + tarefas dos últimos 30 dias) | `[{acao, rotulo, degrau (cada_um, lote, avisa), rotulo_degrau, permitidos, precisa_limites, limite_valor, min_titulos_pagos, propostas, sugestao}]` para "Quanto o motor faz sozinho"; `sugestao` = `{acao, de, para, rotulo, aprovacoes, texto}` ou null (o motor só sugere) |
 | `semana` | `ResultadoDaSemana::calcular` (`forja_motor_resultados`) | `{inicio, fim, texto, suficiente, a_mais, cartoes, sem_base}`: a semana passada em uma linha contra o grupo de controle; sem dado suficiente, `texto` diz isso e `a_mais` = null |
 | `sugestoes` | `SugestoesDoDono::sugestoes` (regra sobre os dados da empresa) | até 4 `[{chave, rotulo (até 40 caracteres), pergunta, detalhe}]`; empresa sem dados recebe só `ajuda` ("O que você sabe responder?") |
@@ -74,6 +76,7 @@ muda: o motor no máximo sugere subir.
 | GET | `/forja/motor` | `forja.motor.index` | a tela |
 | POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back) |
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
+| POST | `/forja/motor/pausa` | `forja.motor.pausa` | `pausado` (bool): pausa o motor da empresa da sessão ou tira da pausa. O aprovado continua aprovado e segue na primeira rodada depois da pausa, com todas as conferências |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
 | POST | `/forja/motor/envio-pessoas` | `forja.motor.envio-pessoas` | `tipo` (fornecedor, funcionario, parceiro) e `ligado` (bool): liga ou desliga o envio de recados àquele tipo de pessoa, só na empresa da sessão |
 | POST | `/forja/motor/{tarefa}/destinatario` | `forja.motor.destinatario` | `tipo` e `pessoa_id`: no recado com mais de uma pessoa possível, o dono escolhe para quem vai; só uma das opções do cartão, ainda no cadastro da empresa, com o cartão em `proposta` (`errors.decisao` se não) |
@@ -84,6 +87,8 @@ muda: o motor no máximo sugere subir.
 | POST | `/forja/motor/regras-envio` | `forja.motor.regras-envio.salvar` | `acao`, `limite_valor`, `min_titulos_pagos` (≥ 3), `ativo` (ADR 0498) |
 | POST | `/forja/motor/{tarefa}/desfazer` | `forja.motor.desfazer` | desfaz a aprovação dentro da janela (onda B): o cartão volta a proposta, o recibo fica `desfeita`; fora da janela, já feita ou sem janela = recusado em `errors.desfazer` |
 | POST | `/forja/motor/lote/{lote}/desfazer` | `forja.motor.lote.desfazer` | desfaz o lote aprovado inteiro (UUID do lote); se algum cartão já saiu da janela, nada muda |
+| POST | `/forja/motor/valor-pendente/{pendencia}/confirmar` | `forja.motor.valor-pendente.confirmar` | só o dono: o título passa ao valor novo (valor_aberto = novo − pagos); título mudado depois do pedido = recusado em `errors.valor_pendente` |
+| POST | `/forja/motor/valor-pendente/{pendencia}/recusar` | `forja.motor.valor-pendente.recusar` | só o dono: o título fica com o valor de antes |
 | POST | `/forja/motor/degraus` | `forja.motor.degraus.salvar` | `acao`, `degrau` (cada_um, lote, avisa): o dono muda quanto o motor faz sozinho naquele tipo; erros em `errors.degrau` + `errors.acao` |
 | POST | `/forja/motor/degraus/sugestao` | `forja.motor.degraus.sugestao` | `acao`: "Agora não" na sugestão de subir o degrau (some até novas aprovações) |
 | POST | `/forja/motor/conversa` | `forja.motor.conversa` | pergunta ao motor; JSON `{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}` (`acoes` é campo novo e opcional para quem lê; os demais não mudaram); 422 pergunta inválida, 429 limite por hora |

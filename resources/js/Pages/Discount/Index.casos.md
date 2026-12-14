@@ -85,4 +85,5 @@ last_run_ci: "0 UC executado — trio nasce na thread 04; veredito pendente da l
 
 ## Trilha do tempo
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
+- 2026-12-11 · [L+C] revalidação G-6: a tela saiu do `container mx-auto` (em monitor largo ficava estreita e centralizada) e o cabeçalho passou a ir de ponta a ponta, com o corpo no respiro `px-6 py-6` das outras telas de Vendas (como Assinaturas no #12201). Só espaçamento; nenhum UC muda.
 - 2026-12-11 · [L+C] revalidação G-6: o cabeçalho da tabela ganhou a faixa `--bg-2` do protótipo (`prototipo-ui/cowork/Wagner/styles.css`, `.vd-aplus-table thead th`), a mesma nas 9 telas de Vendas; antes era da cor das linhas. Aqui pela variante `density="lista"` do `DataTable` (faixa `--bg-2` e títulos em caixa alta, como as outras listas). Só forma; nenhum UC muda.

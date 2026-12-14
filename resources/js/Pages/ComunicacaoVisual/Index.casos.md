@@ -1240,6 +1240,22 @@ resposta é 403 e nenhum orçamento é criado; listar continua permitido.
 
 Status: 🧪
 
+## UC-CVSAL-07 · "Salvar orçamento" confere no servidor no mesmo clique · `should` `[V0]`
+
+**Dado** um orçamento montado e ainda não conferido **Quando** a pessoa clica "Salvar orçamento"
+**Então** o botão já está ligado, a tela confere em `/calcular` e grava em `/orcamentos` com o
+**mesmo** payload, mostrando o total oficial · **E** se a conferência falha, nada é gravado e o erro
+aparece · **E** já conferido, salvar não confere de novo.
+
+Valor: não muda. `calcular`, `store` e `update` passam pelo mesmo `validarPayload` e pelo mesmo
+`OrcamentoCalculator` (`OrcamentoController`); o teste prova que o corpo gravado é idêntico ao
+conferido. Âncora: atrito T4 da medição por tarefa (`USABILIDADE-POR-TAREFA.md` §10, 2026-12-14:
+"Salvar orçamento está desabilitado antes de Conferir no servidor — clique a mais obrigatório"),
+pedido [W] 2026-12-14. Teste: `tests/js/cv-salvar-confere.test.tsx` — `UC-CVSAL-07 …` (job
+Frontend, passo Comunicação Visual · JUnit). Com o código anterior, 2 dos 3 casos ficam vermelhos.
+
+Status: ⬜ — contrato nasce neste PR; local 2026-12-14: 3/3 verdes.
+
 ---
 
 ## Aceite do orçamento pelo link (US-COMVIS-023)

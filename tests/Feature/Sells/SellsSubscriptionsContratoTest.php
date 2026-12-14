@@ -16,7 +16,7 @@ use Tests\Support\EstoqueFixture;
  * dados em `GET /sells/subscriptions?ajax=1` sem X-Inertia — o DataTable que o Blade e a Page leem;
  * pausar/retomar em `GET /toggle-subscription/{id}` → `SellPosController@toggleRecurringInvoices`).
  *
- * UCs: resources/js/Pages/Sells/Subscriptions.casos.md (UC-SSUB-01..05). Derivados do aceite da
+ * UCs: resources/js/Pages/Sells/Subscriptions.casos.md (UC-SSUB-01..05 e 07). Derivados do aceite da
  * US-SELL-062 (SPEC) + Subscriptions.charter.md + RUNBOOK-subscriptions.md — não do `.tsx`.
  *
  * Fixture (identificada pelo prefixo no invoice_no — a lane MySQL persiste dados alheios no
@@ -87,8 +87,8 @@ function ssubTx(object $test, int $bizId, int $locationId, int $userId, string $
     ]);
 }
 
-/** invoice_no (só os desta fixture) da lista de assinaturas, pelo endpoint do DataTable. */
-function ssubLista(object $test): array
+/** Linhas (só as desta fixture) da lista de assinaturas, pelo endpoint do DataTable, por sufixo. */
+function ssubLinhas(object $test): array
 {
     $json = $test->withHeaders(['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'])
         ->get('/sells/subscriptions?ajax=1')
@@ -99,16 +99,22 @@ function ssubLista(object $test): array
     expect($json['error'] ?? null)->toBeNull();
     expect($json)->toHaveKey('data');
 
-    $nos = [];
+    $linhas = [];
     foreach ($json['data'] as $row) {
         $no = trim(strip_tags((string) ($row['invoice_no'] ?? '')));
         if (str_starts_with($no, $test->prefixo)) {
-            $nos[] = substr($no, strlen($test->prefixo));
+            $linhas[substr($no, strlen($test->prefixo))] = $row;
         }
     }
-    sort($nos);
+    ksort($linhas);
 
-    return $nos;
+    return $linhas;
+}
+
+/** invoice_no (só os desta fixture) da lista de assinaturas, sem o prefixo. */
+function ssubLista(object $test): array
+{
+    return array_keys(ssubLinhas($test));
 }
 
 function ssubVersao(): string
@@ -179,6 +185,26 @@ it('UC-SSUB-01 [T0] a lista traz só as vendas finais recorrentes do business �
     ssubLogin($this, ssubUsuario($this->bizId, ['sell.view', 'access_all_locations']));
 
     expect(ssubLista($this))->toBe(['rAt', 'rPa']);
+});
+
+it('UC-SSUB-07 cada linha da lista leva o id da venda, a data de início em ISO e o intervalo em número', function () {
+    $ids = ssubFixture($this);
+    // Dia ≤ 12 de propósito: é a data que o navegador trocava (02/06 virava 6 de fevereiro).
+    DB::table('transactions')->where('id', $ids['rAt'])->update([
+        'transaction_date' => '2025-06-02 10:00:00',
+        'recur_interval' => 30,
+        'recur_interval_type' => 'days',
+    ]);
+    ssubLogin($this, ssubUsuario($this->bizId, ['sell.view', 'access_all_locations']));
+
+    $rAt = ssubLinhas($this)['rAt'] ?? null;
+    expect($rAt)->not->toBeNull();
+
+    expect((int) ($rAt['DT_RowId'] ?? 0))->toBe($ids['rAt']);
+    expect($rAt['transaction_date_iso'] ?? null)->toBe('2025-06-02');
+    expect($rAt['recur_interval_num'] ?? null)->toBe(30);
+    // O texto formatado segue igual para o Blade (formato do business, d/m/Y na fixture).
+    expect(trim(strip_tags((string) $rAt['transaction_date'])))->toBe('02/06/2025');
 });
 
 it('UC-SSUB-02 a tela abre com sell.view ou com direct_sell.access e é negada (403) sem nenhuma das duas', function () {

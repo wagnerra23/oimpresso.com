@@ -459,6 +459,9 @@ Route::group(
         // Aprovar várias de uma vez: cada item conferido sozinho pelo hash do que o dono viu.
         Route::post('/lote', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'lote'])
             ->name('forja.motor.lote');
+        // Pausa geral do motor na empresa: em pausa nada sai, nem o que já foi aprovado.
+        Route::post('/pausa', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'pausa'])
+            ->name('forja.motor.pausa');
         // Liga/desliga o envio de mensagens ao cliente da empresa (ADR 0497).
         Route::post('/envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'envio'])
             ->name('forja.motor.envio');
@@ -518,6 +521,11 @@ Route::group(
         // O financeiro digita o celular do cliente na linha "Cliente sem celular" (contacts.mobile).
         Route::post('/conferencia/{titulo}/celular', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'celular'])
             ->whereNumber('titulo')->name('forja.motor.conferencia.celular');
+        // Decisão [W] 2026-12-14: valor de título mudado pelo financeiro espera o dono confirmar.
+        Route::post('/valor-pendente/{pendencia}/confirmar', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'confirmarValor'])
+            ->whereNumber('pendencia')->name('forja.motor.valor-pendente.confirmar');
+        Route::post('/valor-pendente/{pendencia}/recusar', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'recusarValor'])
+            ->whereNumber('pendencia')->name('forja.motor.valor-pendente.recusar');
         // Onda C: memória do dono e motivo do não. "O que o gerente sabe de você": só o dono anota,
         // muda, apaga e confirma ou descarta palpite. Item: m<id> (memória) ou rc<id> (regra do cliente).
         Route::post('/memoria', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'lembrar'])

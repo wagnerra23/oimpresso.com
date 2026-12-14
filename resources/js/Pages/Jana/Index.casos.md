@@ -4,7 +4,7 @@ casos: Jana Painel · metas ativas · farol server-side · cockpit deferido · /
 irmaos: Index.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-index.md (runbook) · governance/design/contracts/jana-painel.contract.json (contrato visual)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /ia (Painel da Jana)
@@ -2134,3 +2134,11 @@ criando a meta, sem período. A `MetaFonte` fica **fora** — residual declarado
 - **Teste:** `Modules/Jana/Tests/Feature/MetasControllerBaselineTest.php` — `UC-JPAIN-37 · US-COPI-011 · o drawer recebe as 12 apurações MAIS RECENTES, em ordem crescente`.
 - **Regressão que defende:** o `orderBy('data_ref')->limit(12)` que entregava as 12 mais ANTIGAS ao drawer.
 - **Status: ⬜** — escrito no PR do cutover; aguarda o run da lane `PHP / Pest (Jana · MySQL)`.
+
+## UC-JPAIN-38 · As abas da Jana aparecem mesmo com outro item no grupo, e o dono acha "Decisões"
+- **Persona:** dono da empresa, com a Jana e o Gerente ("Decisões do dia") no menu.
+- **Fonte:** pedido [W] 2026-12-14 ("quero deixar tudo na mesma tela com fácil uso") + [ADR 0499](../../../../memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md) (Jana é o cérebro único).
+- **Aceite:** Dado o menu com "Decisões do dia" (grupo `ia`, sem abas) ANTES da Jana · Quando abro o Painel · Então a barra de abas da Jana aparece, com "Decisões" levando a `/forja/motor`; Dado um usuário que não é dono da empresa nem superadmin · Então a aba "Decisões" não existe no menu dele.
+- **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` (barra de abas) e `Modules/Forja/Tests/Feature/ForjaSidebarEntradaContratoTest.php` — `UC-JPAIN-38 · a aba "Decisões" da Jana é só do dono`.
+- **Regressão que defende:** o `JanaSubNav` pegava o primeiro item do grupo `ia` e a barra inteira sumia (produção, 2026-12-14).
+- **Status: ⬜** — escrito neste PR; aguarda o run das lanes.
