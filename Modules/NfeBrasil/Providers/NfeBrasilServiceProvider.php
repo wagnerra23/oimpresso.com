@@ -79,6 +79,10 @@ class NfeBrasilServiceProvider extends ServiceProvider
 
         // UC-FLX-31 · UC-PIDX-31 — a consulta de produto (núcleo) mostra e filtra a natureza fiscal.
         $this->app->bind(\App\Contracts\Fiscal\NaturezaDoProduto::class, \Modules\NfeBrasil\Services\Tributacao\NaturezaDoProdutoConsulta::class);
+
+        // Onda D do gerente (US-FORJA-014): o motor da Forja lê as notas recebidas sem manifestação
+        // por contrato do núcleo. Só leitura: nada manifesta nem fala com a SEFAZ por aqui.
+        $this->app->tag([\Modules\NfeBrasil\Services\Motor\NotaRecebidaSemManifestacaoSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**
