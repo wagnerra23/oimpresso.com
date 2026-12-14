@@ -865,8 +865,6 @@ Status: 🧪 (`MotorEmailEAgendaTest.php`)
 Conectar, voltar do provedor, desconectar e mudar o aviso passam pela checagem de dono: quem não é dono, ou é dono de outra empresa, recebe 403 e a seção nem aparece. Desconectar apaga os tokens, os e-mails e os compromissos guardados. A conta, os e-mails e os cartões de uma empresa nunca aparecem na outra, mesmo com o mesmo e-mail de contato.
 Status: 🧪 (`MotorEmailEAgendaTest.php`)
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 ## UC-MOTOR-320 · Título grande vencendo vira lembrete educado ao cliente, com as travas da cobrança
 O cartão do título grande (vence em até 3 dias) mostra o lembrete exato antes do vencimento: cliente, celular com os 4 últimos dígitos, cada título com número, data e valor, e o total. Pago ou vencido sai do texto; nada em aberto = nada a mandar. Aprovado com o envio ao cliente ligado, só sai se a ação estiver na lista `envio_cliente_acoes` (fora dela fica pronta e nada sai); na lista, sai uma vez, com o texto aprovado, no horário comercial. Cliente que não quer receber e título de outra empresa não viram mensagem.
 Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
@@ -906,7 +904,7 @@ Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
 ## UC-MOTOR-329 · Travas que valem para as sete ações
 Recado (fornecedor, contador) nunca fica em "faz e me avisa"; o lembrete do título grande também não, enquanto estiver fora da lista de envio. As sete ações estão no executor; nenhuma fala com a SEFAZ, com o módulo fiscal ou com um canal direto, e nenhum rascunho grava por cima de preço, quantidade, título ou estoque: o único lugar onde ele escreve é `forja_motor_rascunhos`. Sem executor sobrou só `responder_cliente`.
 Status: 🧪 (`MotorAcoesDasRevisoesTest.php`)
-=======
+
 ## UC-MOTOR-340 · Conta a pagar sem saldo previsto vira cartão por título, com o que falta no caixa
 O Financeiro projeta o caixa dia a dia (saldo das contas + a receber − a pagar) de hoje até 7 dias. Cada conta a pagar que o saldo previsto não cobre vira um cartão "Conta a pagar sem saldo" com o fornecedor, o valor, o dia do vencimento e quanto falta. O valor em jogo é só o que falta, não o título inteiro. Conta apagada não entra no saldo; recebimento do mesmo dia entra antes dos pagamentos. Aprovar não paga nada.
 Status: 🧪 (`EmpresaInteiraFontesTest.php`)
@@ -986,8 +984,7 @@ Status: 🧪 (`EmpresaInteiraFontesTest.php`)
 ## UC-MOTOR-359 · As seis fontes estão no catálogo e os fatos vêm dos módulos donos
 As seis fontes estão na lista do motor, cada uma com o objetivo e a ação certos e um rótulo no relatório do mês. Nenhuma das seis ações executa nada ao aprovar. Os quatro sinais (contas a pagar sem saldo, extrato sem conciliar, WhatsApp sem resposta, negócio parado) são achados nos módulos donos, e as fontes não leem as tabelas desses módulos nem os importam.
 Status: 🧪 (`EmpresaInteiraFontesTest.php`)
->>>>>>> claude/onda-d-p3
-=======
+
 ## UC-MOTOR-360 · Seis fontes novas da onda D leem o fato no módulo dono
 Arte esperando o cliente, instalação em risco e ponto com divergência (Entrega), férias vencendo (Entrega), refugo acima do normal (Margem) e nota de fornecedor sem manifestação (Fiscal) estão no catálogo de fontes, cada uma no objetivo dela. O fato vem pelo contrato de sinais do módulo dono (Produção, Comunicação Visual, NF-e, Ponto), nunca por consulta da Forja na tabela do outro módulo.
 Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
@@ -1055,4 +1052,3 @@ Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
 ## UC-MOTOR-376 · Sem o módulo dono, a fonte fica vazia
 Sem o sinal no container (módulo desligado) ou sem a tabela, as seis fontes não propõem nada e não medem.
 Status: 🧪 (`OndaDProducaoFiscalPontoFontesTest.php`)
->>>>>>> claude/onda-d-p4

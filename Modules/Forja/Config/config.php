@@ -228,14 +228,11 @@ return [
             // Entrega
             \Modules\Forja\Services\Motor\Fontes\OsAtrasadaFonte::class,            // avisar_atraso_os
             \Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte::class,         // repor_estoque
-<<<<<<< HEAD
             \Modules\Forja\Services\Motor\Fontes\CompraAtrasadaFonte::class,        // cobrar_fornecedor_atraso (onda D: pedido de compra)
-=======
             \Modules\Forja\Services\Motor\Fontes\ArteEsperandoAprovacaoFonte::class, // cobrar_aprovacao_arte (onda D)
             \Modules\Forja\Services\Motor\Fontes\InstalacaoEmRiscoFonte::class,     // confirmar_instalacao (onda D)
             \Modules\Forja\Services\Motor\Fontes\PontoComDivergenciaFonte::class,   // ajustar_ponto (onda D)
             \Modules\Forja\Services\Motor\Fontes\FeriasVencendoFonte::class,        // programar_ferias (onda D)
->>>>>>> claude/onda-d-p4
             // Margem
             \Modules\Forja\Services\Motor\Fontes\MargemOrcamentoFonte::class,       // revisar_margem_orcamento
             \Modules\Forja\Services\Motor\Fontes\MargemProdutoFonte::class,         // revisar_preco_produto
