@@ -734,6 +734,7 @@ jobs:
             tests/Feature/Sells/SellsDraftsContratoTest.php \
             tests/Feature/Sells/SellsIndexRascunhosContratoTest.php \
             tests/Feature/Sells/SellsGavetaSoAsPropriasContratoTest.php \
+            tests/Feature/Sells/SellsImpressaoSoAsPropriasContratoTest.php \
             tests/Feature/Sells/SellsIndexPilulaNotaContratoTest.php \
             tests/Feature/Sells/SellsDuplicarContratoTest.php \
             tests/Feature/Sells/CatalogoPublicoSituacaoContratoTest.php \

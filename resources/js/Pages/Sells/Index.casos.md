@@ -256,6 +256,14 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Teste:** `tests/Feature/Sells/SellsGavetaSoAsPropriasContratoTest.php` — os oito `UC-SIDX-13 …` (lane `Sells · Pest (MySQL)`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SIDX-14 · Quem só vê as próprias vendas não imprime, não baixa e não copia a de outro vendedor `[T0]` `[must]`
+- **Persona:** vendedor ou comissionado com "ver só as próprias vendas"; o caixa, que imprime o recibo logo depois de vender.
+- **Como usa:** clica em imprimir na linha, na gaveta ou no POS. Trocar o número no endereço não entrega o recibo de outro vendedor.
+- **Aceite:** Dado quem só vê as próprias ou as de comissão · Quando imprime a venda que criou ou em que é o comissionado · Então o recibo sai · Quando pede a de outro vendedor · Então a resposta é a mesma de uma venda que não existe, sem recibo · E o PDF, o link público e Duplicar respondem 404, sem gravar cópia · Dado quem não tem permissão de "só as próprias" (caixa de POS) · Então imprime como antes · Dado o comissionado que lançou a venda para outro · Então imprime, porque o POS a lista para ele · Dado `repair.view` · Então imprime o reparo de qualquer pessoa, como na lista de reparos · E a venda de outra empresa não sai para ninguém, nem no PDF.
+- **Âncora de contrato:** UC-SIDX-13 (`Transaction::scopeQueAListaMostraPara`) com as telas que também imprimem, em `Transaction::scopeQueImprimePara` · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `tests/Feature/Sells/SellsImpressaoSoAsPropriasContratoTest.php` — os `UC-SIDX-14 …` (lane `Sells · Pest (MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SDUP-04 · A venda duplicada mostra na linha de qual venda veio `[must]`
 - **Persona:** vendedor que repete o pedido de um cliente (recompra) — Sabor Brasil, Zoom, Techpress.
 - **Como usa:** no menu ⋮ da linha escolhe **Duplicar**; a venda nova aparece na lista com "Duplicada de #V-150" embaixo do número.

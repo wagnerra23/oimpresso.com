@@ -478,6 +478,32 @@ class Transaction extends Model
     }
 
     /**
+     * UC-SIDX-14 — imprimir, baixar o PDF e pegar o link público seguem a regra da lista, mais o que
+     * as outras telas com botão de imprimir mostram à pessoa: no POS, o que ela mesma lançou
+     * (`SellPosController::getRecentTransactions`, inclusive o comissionado que vendeu para outro);
+     * no reparo, `repair.view` ou `repair.view_own` (`RepairController::index`).
+     * NÃO filtra empresa: o `business_id` continua na consulta de quem chama (ADR 0093).
+     */
+    public function scopeQueImprimePara($query, $user)
+    {
+        if (! self::soVeAsPropriasVendas($user)) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($user) {
+            $q->where(fn ($lista) => $lista->queAListaMostraPara($user))
+                ->orWhere('transactions.created_by', $user->id);
+
+            if ($user->can('repair.view')) {
+                $q->orWhere('transactions.sub_type', 'repair');
+            } elseif ($user->can('repair.view_own')) {
+                $q->orWhere(fn ($r) => $r->where('transactions.sub_type', 'repair')
+                    ->where('transactions.res_waiter_id', $user->id));
+            }
+        });
+    }
+
+    /**
      * Tira a bonificação de onde a venda conta como receita ou dívida (faturamento, saldo em
      * aberto do cliente, relatórios de venda e lucro). Reparo e os outros tipos continuam.
      */
