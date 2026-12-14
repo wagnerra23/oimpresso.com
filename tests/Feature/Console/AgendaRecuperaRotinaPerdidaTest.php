@@ -21,6 +21,11 @@ use Symfony\Component\Console\Output\NullOutput;
  * acusada. O foco é o que não pode acontecer: repetir envio ou cobrança.
  */
 beforeEach(function () {
+    // O teste recria a tabela; no MySQL persistente do noturno isso apagaria a real.
+    if (DB::connection()->getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('só em sqlite em memória: recria agenda_execucoes');
+    }
+
     Schema::dropIfExists('agenda_execucoes');
     $this->travelTo('2026-12-14 00:30:00');
     (require database_path('migrations/2026_12_16_110000_create_agenda_execucoes_table.php'))->up();
@@ -30,7 +35,11 @@ beforeEach(function () {
     $this->registro = app(RegistroDaAgenda::class);
 });
 
-afterEach(fn () => Schema::dropIfExists('agenda_execucoes'));
+afterEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        Schema::dropIfExists('agenda_execucoes');
+    }
+});
 
 function rotinaDiaria(object $teste, string $hora, string $nome = 'cobranca:enviar'): CallbackEvent
 {
