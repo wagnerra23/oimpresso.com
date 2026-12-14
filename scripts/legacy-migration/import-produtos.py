@@ -8,7 +8,7 @@ Mapping mínimo viable (pra demo + linkage com transaction_sell_lines):
   - PRODUTO.CODIGO → products.sku + products.legacy_id (lookup key)
   - PRODUTO.DESCRICAO → products.name
   - PRODUTO.VALOR → products.unit_price (preço default tabela)
-  - PRODUTO.UNIDADE → products.unit_id (via lookup tabela units, fallback id=1)
+  - PRODUTO.UNIDADE → products.unit_id (cada grafia como está; a que falta é criada)
   - PRODUTO.ATIVO='S' → products.not_for_selling=0
 
 Cria também 1 default `variation` por product (DUMMY variation_id 1 padrão UltimatePOS,
@@ -42,6 +42,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.unidades import garantir_unidades, ler_unidades  # noqa: E402
 
 try:
     import pymysql
@@ -127,11 +128,12 @@ def normalize_decimal(raw) -> float:
         return 0.0
 
 
-def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int], default_unit: int) -> dict:
+def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int],
+                default_unit: int | None) -> tuple[dict, float]:
     codigo = str(prod["CODIGO"]).strip()
     descricao = normalize_str(prod.get("DESCRICAO"), 191) or f"Produto {codigo}"
     unidade_str = normalize_str(prod.get("UNIDADE"))
-    unit_id = unit_lookup.get((unidade_str or "").upper(), default_unit) if unidade_str else default_unit
+    unit_id = unit_lookup.get(unidade_str or "", default_unit)
     valor = normalize_decimal(prod.get("VALOR"))
     ativo = (prod.get("ATIVO") or "S").upper() == "S"
 
@@ -192,7 +194,7 @@ def main() -> int:
 
     stats = {"lidos": 0, "inserts": 0, "updates": 0, "skipped": 0, "errors": 0,
              "variations_inserts": 0, "variations_existing": 0, "ean_validos": 0, "ean_aplicados": 0, "cest": 0,
-             "ncm": 0, "ncm_invalido": []}
+             "ncm": 0, "ncm_invalido": [], "sem_unidade": 0, "unidades_criadas": 0}
 
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
         cols_existentes = get_existing_cols(fb_con, "PRODUTO")
@@ -200,9 +202,10 @@ def main() -> int:
         if len(cols_pedidas) < len(PRODUTO_COLS):
             print(f"[Adapter] cols ausentes: {set(PRODUTO_COLS) - cols_existentes}")
 
-        # Lookup units no oimpresso pra mapear UNIDADE Delphi → unit_id
+        # Unidades: cria antes as que faltam. Cair na "primeira da empresa" trocava metro por peça.
+        unidades = ler_unidades(fb_con, cols_existentes, args.only_ativo)
         unit_lookup: dict[str, int] = {}
-        default_unit = 1
+        default_unit: int | None = None
         if args.target in ("local", "prod"):
             if pymysql is None:
                 print("[ERRO] pymysql não instalado", file=sys.stderr)
@@ -214,23 +217,16 @@ def main() -> int:
                 cursorclass=pymysql.cursors.DictCursor,
             )
             try:
-                with tmp_con.cursor() as cur:
-                    cur.execute(
-                        "SELECT id, short_name FROM units WHERE business_id=%s",
-                        (args.target_business,),
-                    )
-                    for r in cur.fetchall():
-                        if r["short_name"]:
-                            unit_lookup[r["short_name"].upper()] = int(r["id"])
-                    # default
-                    cur.execute("SELECT id FROM units WHERE business_id=%s ORDER BY id LIMIT 1",
-                                (args.target_business,))
-                    row = cur.fetchone()
-                    if row:
-                        default_unit = int(row["id"])
+                # --so-fiscal não toca unidade: só lê as que existem.
+                unit_lookup, default_unit, stats["unidades_criadas"] = garantir_unidades(
+                    tmp_con, args.target_business, {} if args.so_fiscal else unidades, args.created_by)
+                tmp_con.commit()
             finally:
                 tmp_con.close()
-            print(f"[Units lookup] {len(unit_lookup)} entries · default unit_id={default_unit}")
+            if default_unit is None:
+                print("[ERRO] a empresa não tem nenhuma unidade cadastrada", file=sys.stderr)
+                return 4
+        print(f"[Unidades] {len(unidades)} grafias no Delphi · {stats['unidades_criadas']} criadas")
 
         # Query PRODUTO
         where_clause = "WHERE ATIVO = 'S'" if args.only_ativo and "ATIVO" in cols_existentes else ""
@@ -267,6 +263,7 @@ def main() -> int:
                 # lê o leitor e que a NF-e preenche o cEAN). Sem EAN válido fica o código Delphi.
                 ean = gtin_valido(prod.get("CODIGOEAN"))
                 stats["ean_validos"] += 1 if ean else 0
+                stats["sem_unidade"] += 0 if normalize_str(prod.get("UNIDADE")) else 1
                 stats["cest"] += 1 if data.get("cest") else 0
                 stats["ncm"] += 1 if data.get("ncm") else 0
                 if not data.get("ncm"):
@@ -409,6 +406,8 @@ def main() -> int:
     print(f"  Lidos              : {stats['lidos']}")
     print(f"  Produtos INSERT    : {stats['inserts']}")
     print(f"  Produtos UPDATE    : {stats['updates']}")
+    print(f"  Unidades criadas   : {stats['unidades_criadas']}")
+    print(f"  Sem unidade        : {stats['sem_unidade']} (ficam com a unidade padrão da empresa)")
     print(f"  Variations INSERT  : {stats['variations_inserts']}")
     print(f"  Variations existing: {stats['variations_existing']}")
     print(f"  Skipped            : {stats['skipped']}")
