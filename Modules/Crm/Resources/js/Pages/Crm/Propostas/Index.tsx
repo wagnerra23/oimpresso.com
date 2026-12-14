@@ -14,6 +14,8 @@
 // Onda F de usabilidade (2026-12-14): molde de Leads (CrmCartao com contador, busca de 190px na barra,
 // Confortável/Compacto no Segmented), gaveta CrmGaveta do CRM, "Cópia / Cópia
 // oculta" no lugar de Cc/Bcc, estado vazio que diz o próximo passo e carga adiada com "Tentar de novo".
+//
+// Onda F-backend (2026-12-14, UC-CRMPRO-09): "Reenviar proposta" na gaveta, para quem tem crm.access_proposal.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
@@ -27,6 +29,7 @@ import DeferredComErro from '@/Components/shared/DeferredComErro';
 import CrmCabecalho from '../_components/CrmCabecalho';
 import { CRM_BOTAO, CrmBusca, CrmCartao, CrmGaveta, CrmLimparFiltros, CrmMini, CrmSecao } from '../_components/CrmBlocos';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
+import { crmJson } from '../_components/crmJson';
 
 const ROTA = '/crm/proposals';
 const MODELO = '/crm/proposal-template';
@@ -43,6 +46,7 @@ type Filtros = Record<string, string | undefined>;
 interface Props {
   filtros: Filtros;
   pode_enviar: boolean;
+  pode_reenviar?: boolean;
   propostas?: PaginatorShape<Proposta>;
   proposta?: Detalhe | null;
 }
@@ -53,8 +57,19 @@ function verProposta(filtros: Filtros, id: number | null) {
   });
 }
 
-export default function PropostasIndex({ filtros, pode_enviar, propostas, proposta }: Props) {
+export default function PropostasIndex({ filtros, pode_enviar, pode_reenviar = false, propostas, proposta }: Props) {
   const [compacta, setCompacta] = useState(false);
+  const [reenviando, setReenviando] = useState(false);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  // Reenviar da gaveta (onda F-backend, UC-CRMPRO-09): POST /crm/proposals/{id}/reenviar, mesmo canal do envio.
+  async function reenviar(id: number) {
+    setReenviando(true);
+    setAviso(null);
+    const r = await crmJson(`${ROTA}/${id}/reenviar`, 'POST');
+    setReenviando(false);
+    setAviso({ ok: r.ok, texto: r.msg ?? (r.ok ? 'Proposta reenviada.' : 'Não foi possível reenviar a proposta. Tente de novo.') });
+  }
 
   const colunas: ColumnDef<Proposta>[] = [
     texto('Contato', (r) => r.contato, 220),
@@ -136,8 +151,14 @@ export default function PropostasIndex({ filtros, pode_enviar, propostas, propos
           onFechar={() => verProposta(filtros, null)}
           titulo={proposta.assunto || '—'}
           subtitulo={[proposta.contato, proposta.enviado_por, proposta.data].filter(Boolean).join(' · ') || '—'}
-          rodape={<Button variant="outline" onClick={() => verProposta(filtros, null)}>Fechar</Button>}
+          rodape={<>
+            <Button variant="outline" onClick={() => { setAviso(null); verProposta(filtros, null); }}>Fechar</Button>
+            {pode_reenviar ? (
+              <Button onClick={() => reenviar(proposta.id)} disabled={reenviando}>{reenviando ? 'Reenviando…' : 'Reenviar proposta'}</Button>
+            ) : null}
+          </>}
         >
+          {aviso ? <p role={aviso.ok ? 'status' : 'alert'} className={`px-[18px] pb-2 text-xs ${aviso.ok ? 'text-success' : 'text-destructive'}`}>{aviso.texto}</p> : null}
           <CrmSecao titulo="Destinatários">
             <CrmMini linhas={[
               ['Enviado para', proposta.contato || '—'], ['Cópia', proposta.cc || '—'], ['Cópia oculta', proposta.bcc || '—'],

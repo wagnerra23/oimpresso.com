@@ -66,6 +66,8 @@ class CrmMarketplaceController extends Controller
                 ] : null,
                 'usuarios' => $opcao($users),
                 'fontes' => $opcao($sources),
+                // Resumo da última importação desta sessão (UC-CRMMKT-07): só contagens, nenhum dado de lead.
+                'importacao' => session('crm_importacao'),
             ]);
         }
 
@@ -135,20 +137,22 @@ class CrmMarketplaceController extends Controller
                 return redirect()->back()->with('status', ['success' => 0, 'msg' => 'Configure o marketplace (chave e e-mail) antes de importar leads.']);
             }
 
-            $url = 'https://my.exportersindia.com/api-inquiry-detail.php?k='.$marketplace->site_key.'&email='.$marketplace->site_id;
+            $data = $this->buscarConsultas($marketplace);
 
-            $response = file_get_contents($url);
-
-            $data = json_decode($response, true);
+            // Resumo do que entrou (onda F-backend, UC-CRMMKT-07): contagens por resultado, sem valores.
+            $resumo = ['recebidas' => count($data), 'leads_novos' => 0, 'leads_existentes' => 0, 'acompanhamentos' => 0, 'ja_importadas' => 0, 'sem_email' => 0];
 
             DB::beginTransaction();
             foreach ($data as $user_data) {
                 if (empty($user_data['email'])) {
+                    $resumo['sem_email']++;
+
                     continue;
                 }
 
                 //check if email exists
                 $lead = $this->buscarLeadPorEmail((int) $business_id, $user_data['email']);
+                $leadNovo = empty($lead);
 
                 //if lead don't exist create one
                 if (empty($lead)) {
@@ -183,6 +187,9 @@ class CrmMarketplaceController extends Controller
                                         ->first();
 
                     if (! empty($schedule)) {
+                        $resumo[$leadNovo ? 'leads_novos' : 'leads_existentes']++;
+                        $resumo['ja_importadas']++;
+
                         continue;
                     }
                 }
@@ -210,12 +217,19 @@ class CrmMarketplaceController extends Controller
                     'schedule_type' => 'call',
                     'description' => $description,
                     'user_id' => $marketplace->assigned_users,
+                    // CrmUtil::addFollowUp lê esta chave sem `??`: ausente, o PHP 8 avisa "Undefined array key",
+                    // o Laravel vira exceção e a importação inteira caía no catch (achado da onda F-backend).
+                    'followup_category_id' => null,
                 ];
 
                 $this->crmUtil->addFollowUp($follow_up_data, auth()->user());
+                $resumo[$leadNovo ? 'leads_novos' : 'leads_existentes']++;
+                $resumo['acompanhamentos']++;
             }
 
             DB::commit();
+
+            session()->flash('crm_importacao', $resumo);
 
             $output = [
                 'success' => true,
@@ -235,6 +249,21 @@ class CrmMarketplaceController extends Controller
         }
 
         return redirect()->back()->with(['status' => $output]);
+    }
+
+    /**
+     * Consultas do Exporters India (a mesma URL de sempre). Isolada num método para o teste trocar a
+     * fonte sem tocar a rede — nada sai para o marketplace real em teste.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function buscarConsultas(CrmMarketplace $marketplace): array
+    {
+        $url = 'https://my.exportersindia.com/api-inquiry-detail.php?k='.$marketplace->site_key.'&email='.$marketplace->site_id;
+
+        $data = json_decode((string) file_get_contents($url), true);
+
+        return is_array($data) ? array_values($data) : [];
     }
 
     /**

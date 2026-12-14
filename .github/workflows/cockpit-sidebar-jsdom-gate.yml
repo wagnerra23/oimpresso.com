@@ -52,6 +52,7 @@ on:
     paths:
       # Sob teste — a casca do cockpit (Sidebar.tsx e os módulos que ela importa).
       - 'resources/js/Components/cockpit/**'
+      - 'resources/js/Pages/Jana/_shared/JanaSubNav.tsx'
       # Os specs, o setup do jsdom e este workflow.
       - 'tests/sidebarSair.spec.tsx'
       - 'tests/sidebarMenuSemantics.spec.tsx'
@@ -65,6 +66,7 @@ on:
     branches: [main]
     paths:
       - 'resources/js/Components/cockpit/**'
+      - 'resources/js/Pages/Jana/_shared/JanaSubNav.tsx'
       - 'tests/sidebarSair.spec.tsx'
       - 'tests/sidebarMenuSemantics.spec.tsx'
       - 'tests/sidebarAparencia.spec.tsx'
@@ -113,6 +115,7 @@ jobs:
             tests/js/sidebar-subitem-ativo.test.tsx \
             tests/js/sidebar-saude-rede.test.tsx \
             tests/js/sidebar-saude-equipe-clinica.test.tsx \
+            tests/js/sidebar-jana-decisoes.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cockpit-sidebar-jsdom-junit.xml

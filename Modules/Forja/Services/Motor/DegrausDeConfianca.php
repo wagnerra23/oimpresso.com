@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor;
 
+use App\Scopes\ScopeByBusiness;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
+use Modules\Jana\Entities\AcaoAprovacao;
 
 /**
  * Degraus de confiança do dono por tipo de tarefa (onda B, UC-MOTOR-185 a 188).
@@ -453,7 +455,9 @@ class DegrausDeConfianca
         if ($recibos === [] || ! Schema::hasTable('jana_acao_aprovacoes')) {
             return false;
         }
-        $linhas = DB::table('jana_acao_aprovacoes')
+        // SUPERADMIN: o motor roda sem sessão (comando, fila, link do celular); a empresa vem por
+        // parâmetro e o filtro abaixo é obrigatório (ADR 0093).
+        $linhas = AcaoAprovacao::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $businessId)
             ->whereIn('id', $recibos)
             ->pluck('contexto');
