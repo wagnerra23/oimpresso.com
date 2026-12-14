@@ -91,6 +91,8 @@ class NfeDaDevolucaoCompra
             'avisos' => [],
         ];
         if ($emitida !== null) {
+            $base['avisos'] = array_values(array_filter([$this->diferencaDoAcerto($businessId, $ocorrenciaId, (float) $emitida->valor_total)]));
+
             return $base + ['disponivel' => false, 'motivo' => null];
         }
         if ($cancelada) {
@@ -166,6 +168,8 @@ class NfeDaDevolucaoCompra
         }
 
         try {
+            // Onda 7: sem a mercadoria no local de saída, a nota não vai para a SEFAZ.
+            app(ExpedicaoDaDevolucaoCompra::class)->conferirAntesDaNota($businessId, $ocorrenciaId);
             $nota = $this->servico()->emitirDaOcorrencia($businessId, $ocorrenciaId);
         } catch (\RuntimeException $e) {
             return ['ok' => false, 'mensagem' => $e->getMessage(), 'numero' => null, 'status' => null];
@@ -190,16 +194,42 @@ class NfeDaDevolucaoCompra
         ]);
         // Onda 7: com a nota autorizada, a mercadoria sai do estoque (decisão 1, "emitiu a nota, baixou").
         $saida = app(ExpedicaoDaDevolucaoCompra::class)->sincronizar($businessId, $ocorrenciaId);
+        $diferenca = $this->diferencaDoAcerto($businessId, $ocorrenciaId, (float) $nota->valor_total);
         $vale = in_array($nota->status, \Modules\NfeBrasil\Services\DevolucaoService::STATUS_QUE_CONSOMEM_SALDO, true);
 
         return [
             'ok' => $vale,
             'mensagem' => $nota->status === 'autorizada'
-                ? "NF-e de devolução nº {$nota->numero} autorizada.".($saida === 'saiu' ? ' A mercadoria saiu do estoque.' : '')
+                ? "NF-e de devolução nº {$nota->numero} autorizada.".match ($saida) {
+                    'saiu' => ' A mercadoria saiu do estoque.',
+                    'sem_saldo' => ' O estoque NÃO saiu: falta saldo no local de saída. Acerte o estoque e abra a devolução de novo.',
+                    default => '',
+                }.($diferenca === null ? '' : ' '.$diferenca)
                 : "NF-e de devolução nº {$nota->numero}: {$nota->status}".($nota->motivo ? " · {$nota->motivo}" : '').'.',
             'numero' => $nota->numero === null ? null : (string) $nota->numero,
             'status' => (string) $nota->status,
         ];
+    }
+
+    /**
+     * O valor da NF-e vem da nota do fornecedor (com IPI, ST, frete); o do acerto vem da compra
+     * lançada. Quando não batem, quem cobra o fornecedor precisa saber. Null: batem (até 2 centavos).
+     */
+    public function diferencaDoAcerto(int $businessId, int $ocorrenciaId, float $valorDaNota): ?string
+    {
+        $total = \App\Domain\Devolucao\Models\DevolucaoOcorrencia::withoutGlobalScope(\App\Scopes\ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->whereKey($ocorrenciaId)
+            ->value('total');
+        $valor = (float) $total;
+        $diferenca = round($valorDaNota - $valor, 2);
+        if ($total === null || $valorDaNota <= 0 || abs($diferenca) <= 0.02) {
+            return null;
+        }
+        $texto = fn (float $v): string => (string) $this->util->num_f($v, true);
+
+        return "Os valores não batem: a NF-e é de {$texto($valorDaNota)} e a devolução, no acerto com o fornecedor, é de {$texto($valor)} "
+            .'(diferença de '.$texto(abs($diferenca)).'). A nota segue o XML do fornecedor (IPI, ST e frete entram); o acerto segue a compra lançada. Confirme com o fornecedor qual vale.';
     }
 
     /**

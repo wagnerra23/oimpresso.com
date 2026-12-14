@@ -40,11 +40,13 @@ Achar a NF-e de entrada do fornecedor e devolver parte (ou tudo) do que veio nel
 - G3 Na compra sem nota, ligar a chave ali mesmo; recusa CNPJ de outro fornecedor e nota já ligada a outra compra.
 - G4 Por linha: comprado, vendido/ajustado, já devolvido ("3 na DC-0001") e o SALDO; quantidade até o saldo.
 - G5 Prévia do total pelo servidor (a mesma conta que grava); rascunho salvo no servidor com o mesmo DC; `?rascunho=` retoma.
+- G5b O desconto do total da compra volta na proporção do que é devolvido, e a prévia mostra a linha do desconto.
 - G6 Concluir: a mercadoria sai do estoque do local da compra e a devolução da compra soma o valor.
 - G7 (onda 7, chave `COMPRAS_DEVOLUCAO_EXPEDICAO`) Coluna "Sai de": cada item sai do local escolhido (só locais
   permitidos ao usuário; padrão = o da compra). Compra sem nota: sai ao concluir e já nasce "Expedida". Compra com a
   NF-e de devolução de compra ligada: concluir separa, e o estoque sai quando a NF-e é autorizada
-  (`ExpedicaoDaDevolucaoCompra`).
+  (`ExpedicaoDaDevolucaoCompra`). Item de outro local passa por uma transferência até o local da compra; sem saldo
+  no local escolhido, é recusado.
 - G8 (onda 7) Bloco "Financeiro": mostra a parcela a pagar da compra e pede o acerto — abater (parcela a receber para
   o Financeiro agrupar), o fornecedor devolve o dinheiro (conta a receber com forma e vencimento) ou crédito com o
   fornecedor (`FinanceiroDaDevolucaoCompra`). Concluir só libera com o acerto escolhido.

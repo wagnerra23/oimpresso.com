@@ -175,6 +175,19 @@ last_run: "2026-12-11"
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DEVC-17`).
 - **Status: 🧪**
 
+## UC-DEVC-18 · Com NF-e, o que está separado não é prometido duas vezes, e falta de saldo avisa · `[estoque]`
+- **Aceite:** Dado 20 un em G e 16 separadas numa devolução à espera da NF-e · Quando concluo outra de 5 un de G · Então é
+  recusada (sobram 4) · E sem a mercadoria em G a nota não é enviada · E se a nota for autorizada assim mesmo, o estoque
+  não sai pela metade, a gaveta avisa, e a saída acontece ao abri-la com o saldo acertado.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DEVC-18`).
+- **Status: 🧪**
+
+## UC-DEVC-19 · Nota e acerto com valores diferentes são avisados · `[T0]` `[valor]`
+- **Aceite:** Dado a devolução de 200,00 · Quando a NF-e dela dá 215,00 (IPI do fornecedor) · Então a prévia, a emissão e
+  a gaveta dizem os dois valores e a diferença · E com valores iguais não há aviso · E a devolução de outra empresa não é lida.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DEVC-19`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Homologação real da NF-e de devolução de compra na SEFAZ (precisa de certificado; roteiro no handoff, seção 22).
 - [BACKLOG] Total devolvido e total devido (rodapé/KPIs) — decisão [W], com dupla prova.
@@ -183,6 +196,7 @@ last_run: "2026-12-11"
 - [BACKLOG] Cancelar com o fornecedor já tendo pago mais do que a devolução valeria depois: o serviço recusa (C4), falta o teste.
 
 ## Trilha do tempo
+- 2026-12-14 · [W+C] UC-DEVC-18..19 (reserva e falta de saldo na saída pela NF-e; diferença entre a nota e o acerto).
 - 2026-10-13 · [CL] criado com a F3 da thread `compras/playbook/08`.
 - 2026-11-05 · [CL] UC-DEVC-06 (lote 0 da auditoria de Compras, PR 0.5).
 - 2026-12-02 · [F+C] UC-DEVC-07 e UC-DEVC-08 (onda 0 do roteiro "Devolução V3.2 em produção").

@@ -45,8 +45,9 @@ use Illuminate\Support\Facades\DB;
  * Acerto no Financeiro (onda 7 — FinanceiroDaDevolucaoCompra): com a chave ligada, concluir grava a
  * escolha (abater, conta a receber ou crédito com o fornecedor); cancelar desfaz antes de tudo.
  *
- * Preço e imposto (regra mestre): a mesma conta do store antigo — Σ preço da linha com imposto ×
- * quantidade na unidade base, e o imposto da COMPRA sobre essa soma (DevolucaoCompraServidor::totais).
+ * Preço, desconto e imposto (regra mestre): Σ preço da linha com imposto × quantidade na unidade
+ * base, menos a parte do desconto do total da compra (descontoRateado), mais o imposto da COMPRA sobre
+ * o que sobra (DevolucaoCompraServidor::totais). Compra sem desconto no total = a conta do store antigo.
  * Nada de valor vem do navegador.
  *
  * Devolução gravada antes das ocorrências (tela antiga): na primeira ocorrência nova da compra, a
@@ -173,6 +174,8 @@ final class OcorrenciaDevolucaoCompra
             // Sem a chave (modo null) ou sem nota: o estoque sai agora. Com a nota, na autorização.
             if ($modo !== DevolucaoOcorrencia::EXPEDICAO_NOTA) {
                 $this->expedicao->moverEstoque($businessId, $ocorrencia, $compra, -1);
+            } else {
+                $this->expedicao->conferirSaida($businessId, $ocorrencia, $compra, true);
             }
             $acumulador = $this->sincronizarAcumulador($businessId, $compra, (int) ($opcoes['created_by'] ?? 0));
             if ($acumulador !== null) {
@@ -456,17 +459,39 @@ final class OcorrenciaDevolucaoCompra
             $montados[] = ['linha' => $linha, 'base' => round($base, 4), 'total' => round($total, 4)];
         }
 
-        $t = $this->servidor->totais($businessId, $soma, $compra->tax_id);
+        // O desconto do total da compra volta na proporção do que é devolvido; o imposto da compra
+        // incide depois do desconto, na mesma ordem da tela de compra (purchase.js::update_grand_total).
+        $desconto = $this->descontoRateado($compra, $linhas, $soma);
+        $t = $this->servidor->totais($businessId, $soma - $desconto, $compra->tax_id);
 
         return [
             'itens' => $montados,
             'totais' => [
-                'total_antes_imposto' => $t['total_before_tax'],
+                'total_antes_imposto' => round($soma, 4),
                 'imposto' => $t['tax_amount'],
-                'desconto_valor' => 0.0,
+                'desconto_valor' => $desconto,
                 'total' => $t['final_total'],
             ],
         ];
+    }
+
+    /**
+     * A parte do desconto do total da compra que cabe ao que está sendo devolvido:
+     * desconto da compra × (valor devolvido ÷ valor de todas as linhas). O desconto por linha já está
+     * no preço da linha e não entra aqui.
+     *
+     * @param  Collection<int, PurchaseLine>  $linhas
+     */
+    private function descontoRateado(Transaction $compra, Collection $linhas, float $devolvido): float
+    {
+        $informado = (float) $compra->discount_amount;
+        $todas = (float) $linhas->sum(fn (PurchaseLine $l) => (float) $l->purchase_price_inc_tax * (float) $l->quantity);
+        if ($informado <= 0 || $todas <= 0) {
+            return 0.0;
+        }
+        $fracao = $compra->discount_type === 'percentage' ? $informado / 100 : $informado / $todas;
+
+        return round($devolvido * min($fracao, 1.0), 4);
     }
 
     /**
@@ -509,7 +534,7 @@ final class OcorrenciaDevolucaoCompra
             ->whereNull('cancelada_em')
             ->where('estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
             ->toBase()
-            ->selectRaw('COUNT(*) as n, SUM(total_antes_imposto) as antes, SUM(imposto) as imposto, SUM(total) as total')
+            ->selectRaw('COUNT(*) as n, SUM(total_antes_imposto) as antes, SUM(imposto) as imposto, SUM(desconto_valor) as desconto, SUM(total) as total')
             ->first();
         $n = (int) ($somas->n ?? 0);
 
@@ -528,6 +553,8 @@ final class OcorrenciaDevolucaoCompra
             'tax_amount' => round((float) $somas->imposto, 4),
             'final_total' => round((float) $somas->total, 4),
             'tax_id' => $compra->tax_id,
+            'discount_type' => (float) $somas->desconto > 0 ? 'fixed' : null,
+            'discount_amount' => round((float) $somas->desconto, 4),
         ];
 
         if ($acumulador === null) {

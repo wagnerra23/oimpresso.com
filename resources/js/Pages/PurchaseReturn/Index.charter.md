@@ -68,6 +68,8 @@ devido — com os mesmos números que a Blade mostra.
 | R9 | A tela antiga não grava nem exclui devolução de compra com ocorrência | `PurchaseReturnController::store`/`destroy` |
 | R10 | Onda 7: "Expedida" = o estoque saiu. Com a NF-e, sai na autorização e volta no cancelamento; abrir a gaveta acerta o estoque pela nota | `ExpedicaoDaDevolucaoCompra::sincronizar` |
 | R11 | Onda 7: cancelar desfaz o acerto antes (parcela a receber cancelada, crédito retirado) e recusa se a parcela foi agrupada ou recebida, ou se o crédito já foi usado; o estoque volta ao local de onde saiu, só se saiu | `OcorrenciaDevolucaoCompra::cancelar` · `FinanceiroDaDevolucaoCompra::desfazer` |
+| R12 | Saída por local diferente do da compra = transferência de estoque até o local da compra e saída de lá; sem saldo no local, recusa ao concluir e antes de emitir a NF-e | `TransferenciaDaExpedicao` · `ExpedicaoDaDevolucaoCompra::conferirSaida` |
+| R13 | A NF-e de devolução com valor diferente do da devolução é avisada na prévia, na emissão e na gaveta | `NfeDaDevolucaoCompra::diferencaDoAcerto` |
 
 ## Refs
 

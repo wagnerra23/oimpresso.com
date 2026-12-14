@@ -25,6 +25,10 @@ use Illuminate\Support\Facades\Log;
  *  - compra SEM nota (decisão da onda 6: "faz os lançamentos para que possa sair o produto do
  *    estoque"): o estoque sai ao concluir, e a ocorrência já nasce "expedida".
  *
+ * Saída por local diferente do da compra: a mercadoria passa por uma transferência de estoque até o
+ * local da compra e sai de lá (TransferenciaDaExpedicao), para o saldo físico e os lotes baterem nos
+ * dois locais. Sem saldo no local escolhido, a devolução é recusada ao concluir e antes de emitir.
+ *
  * Sem a chave (`compras.devolucao_expedicao`), tudo como na onda 5: sai ao concluir, do local da compra.
  *
  * Quem chama `sincronizar()`: a emissão pela gaveta e pelo "emitir ao concluir", o cancelamento da
@@ -36,8 +40,10 @@ use Illuminate\Support\Facades\Log;
  */
 final class ExpedicaoDaDevolucaoCompra
 {
-    public function __construct(private readonly ProductUtil $productUtil)
-    {
+    public function __construct(
+        private readonly ProductUtil $productUtil,
+        private readonly TransferenciaDaExpedicao $transferencia,
+    ) {
     }
 
     /** A chave da onda 7 está ligada para esta empresa? Lista vazia = todas. */
@@ -103,42 +109,150 @@ final class ExpedicaoDaDevolucaoCompra
     }
 
     /**
-     * Tira (sinal −1, a mercadoria sai) ou devolve (+1) ao estoque os itens da ocorrência, cada um no
-     * local de saída dele (sem local: o da compra), com a função de estoque de sempre.
+     * Tira (sinal −1, a mercadoria sai) ou devolve (+1) ao estoque os itens da ocorrência. A saída é
+     * sempre no local da compra, onde está o lote devolvido; o item que sai de outro local é
+     * transferido para lá antes, e volta para o local de onde saiu quando a saída é desfeita.
      */
     public function moverEstoque(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $compra, int $sinal): void
     {
-        $itens = DB::table('devolucao_ocorrencia_itens as i')
+        $localDaCompra = (int) $compra->location_id;
+        $usuario = (int) ($ocorrencia->created_by ?? $compra->created_by);
+        $itens = $this->itensASair($businessId, $ocorrencia, $compra);
+
+        if ($sinal < 0) {
+            foreach ($this->porOutroLocal($itens, $localDaCompra) as $local => $doLocal) {
+                $this->transferencia->conferirSaldo($businessId, $local, $doLocal, (int) $ocorrencia->id, false);
+                $movimento = $this->transferencia->transferir($businessId, $local, $localDaCompra, $doLocal, $usuario, "Devolução {$ocorrencia->numero}: saída para o fornecedor");
+                $this->marcarMovimento($businessId, array_column($doLocal, 'item_id'), $movimento);
+            }
+        }
+
+        foreach ($itens as $item) {
+            // decreaseProductQuantity tira (novo − antigo): saída = (q, 0); volta = (0, q).
+            $this->productUtil->decreaseProductQuantity(
+                $item['product_id'],
+                $item['variation_id'],
+                $localDaCompra,
+                $sinal < 0 ? $item['quantidade'] : 0,
+                $sinal < 0 ? 0 : $item['quantidade']
+            );
+        }
+
+        if ($sinal > 0) {
+            foreach (array_unique(array_filter(array_column($itens, 'movimento'))) as $movimento) {
+                $this->transferencia->desfazer($businessId, $movimento, $usuario, "Devolução {$ocorrencia->numero}: a saída foi desfeita");
+            }
+            $this->marcarMovimento($businessId, array_column($itens, 'item_id'), null);
+        }
+    }
+
+    /**
+     * Recusa agora, antes de concluir ou de emitir a NF-e, a saída que o local escolhido não
+     * comporta: depois da nota autorizada não há mais como recusar.
+     */
+    public function conferirSaida(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $compra, bool $contarReservas): void
+    {
+        foreach ($this->porOutroLocal($this->itensASair($businessId, $ocorrencia, $compra), (int) $compra->location_id) as $local => $doLocal) {
+            $this->transferencia->conferirSaldo($businessId, $local, $doLocal, (int) $ocorrencia->id, $contarReservas);
+        }
+    }
+
+    /** A conferência de antes da emissão, pela ocorrência. Sem expedição pela nota, nada a conferir. */
+    public function conferirAntesDaNota(int $businessId, int $ocorrenciaId): void
+    {
+        $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where('area', DevolucaoOcorrencia::AREA_COMPRA)
+            ->find($ocorrenciaId);
+        if ($o === null || $o->expedicao !== DevolucaoOcorrencia::EXPEDICAO_NOTA || $o->expedida_em !== null || ! $o->contaNoAcumulado()) {
+            return;
+        }
+        $compra = Transaction::where('business_id', $businessId)->where('type', 'purchase')->find($o->origem_transaction_id);
+        if ($compra !== null) {
+            $this->conferirSaida($businessId, $o, $compra, false);
+        }
+    }
+
+    /**
+     * Itens da ocorrência com quantidade, na unidade base.
+     *
+     * @return list<array{item_id:int, product_id:int, variation_id:int, quantidade:float, local:int, movimento:int, controla:bool}>
+     */
+    private function itensASair(int $businessId, DevolucaoOcorrencia $ocorrencia, Transaction $compra): array
+    {
+        $itens = [];
+        $linhas = DB::table('devolucao_ocorrencia_itens as i')
             ->join('purchase_lines as pl', 'pl.id', '=', 'i.purchase_line_id')
             ->where('i.business_id', $businessId)
             ->where('i.ocorrencia_id', $ocorrencia->id)
             ->where('pl.transaction_id', $compra->id)
             ->orderBy('i.id')
-            ->get(['i.quantidade', 'i.destino_location_id', 'pl.product_id', 'pl.variation_id']);
-
-        foreach ($itens as $item) {
-            $quantidade = round((float) $item->quantidade, 4);
+            ->get(['i.id', 'i.quantidade', 'i.destino_location_id', 'i.movimento_transaction_id', 'pl.product_id', 'pl.variation_id']);
+        foreach ($linhas as $l) {
+            $quantidade = round((float) $l->quantidade, 4);
             if ($quantidade <= 0) {
                 continue;
             }
-            $local = $item->destino_location_id !== null ? (int) $item->destino_location_id : (int) $compra->location_id;
-            // decreaseProductQuantity tira (novo − antigo): saída = (q, 0); volta = (0, q).
-            $this->productUtil->decreaseProductQuantity(
-                (int) $item->product_id,
-                (int) $item->variation_id,
-                $local,
-                $sinal < 0 ? $quantidade : 0,
-                $sinal < 0 ? 0 : $quantidade
-            );
+            $itens[] = [
+                'item_id' => (int) $l->id,
+                'product_id' => (int) $l->product_id,
+                'variation_id' => (int) $l->variation_id,
+                'quantidade' => $quantidade,
+                'local' => (int) ($l->destino_location_id ?? $compra->location_id),
+                'movimento' => (int) ($l->movimento_transaction_id ?? 0),
+                'controla' => $this->transferencia->controlaEstoque($businessId, (int) $l->product_id),
+            ];
         }
+
+        return $itens;
+    }
+
+    /**
+     * Os itens com controle de estoque que saem de um local que não é o da compra, por local.
+     *
+     * @param  list<array{item_id:int, product_id:int, variation_id:int, quantidade:float, local:int, movimento:int, controla:bool}>  $itens
+     * @return array<int, list<array{item_id:int, product_id:int, variation_id:int, quantidade:float, local:int, movimento:int, controla:bool}>>
+     */
+    private function porOutroLocal(array $itens, int $localDaCompra): array
+    {
+        $grupos = [];
+        foreach ($itens as $item) {
+            if ($item['controla'] && $item['local'] !== $localDaCompra) {
+                $grupos[$item['local']][] = $item;
+            }
+        }
+
+        return $grupos;
+    }
+
+    /** @param  list<int>  $itemIds */
+    private function marcarMovimento(int $businessId, array $itemIds, ?int $movimentoId): void
+    {
+        DB::table('devolucao_ocorrencia_itens')
+            ->where('business_id', $businessId)
+            ->whereIn('id', $itemIds)
+            ->update(['movimento_transaction_id' => $movimentoId]);
     }
 
     /**
      * Acerta o estoque de uma ocorrência que sai com a nota pelo estado da NF-e de devolução:
      * autorizada e ainda não saiu → sai (estado "expedida"); saiu e a nota não vale mais (cancelada)
-     * → volta (estado "concluida", a expedir de novo). Devolve 'saiu', 'voltou' ou null.
+     * → volta (estado "concluida", a expedir de novo). Devolve 'saiu', 'voltou', 'sem_saldo' (o
+     * estoque não comporta o movimento: nada muda e a gaveta avisa e tenta de novo ao abrir) ou null.
      */
     public function sincronizar(int $businessId, int $ocorrenciaId): ?string
+    {
+        try {
+            return $this->acertarPelaNota($businessId, $ocorrenciaId);
+        } catch (DevolucaoCompraRecusada $e) {
+            // A nota já foi autorizada (ou cancelada) na SEFAZ: não há o que recusar, só o que avisar.
+            Log::warning('DevolucaoCompra.expedicao_sem_saldo', ['business_id' => $businessId, 'ocorrencia_id' => $ocorrenciaId, 'motivo' => $e->getMessage()]);
+
+            return 'sem_saldo';
+        }
+    }
+
+    private function acertarPelaNota(int $businessId, int $ocorrenciaId): ?string
     {
         return DB::transaction(function () use ($businessId, $ocorrenciaId) {
             $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
@@ -210,6 +324,7 @@ final class ExpedicaoDaDevolucaoCompra
         $saiu = $o->estoqueSaiu();
         $texto = match (true) {
             $o->estado === DevolucaoOcorrencia::ESTADO_CANCELADA => 'Devolução cancelada: a mercadoria que tinha saído voltou ao estoque.',
+            $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu && $this->notaAutorizada($businessId, (int) $o->id) => 'A NF-e de devolução foi autorizada, mas o estoque não saiu: falta saldo no local de saída. Acerte o estoque desse local e abra esta devolução de novo.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA && ! $saiu => 'A expedir: o estoque sai quando a NF-e de devolução for autorizada.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA => 'Expedida com a NF-e de devolução: o estoque saiu na autorização.',
             $modo === DevolucaoOcorrencia::EXPEDICAO_CONCLUSAO => 'Compra sem nota: o estoque saiu ao concluir.',

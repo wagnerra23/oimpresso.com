@@ -140,6 +140,7 @@ class DevolucaoCompraController extends Controller
 
         return response()->json(['totais' => $totais + [
             'antes_imposto_texto' => $util->num_f($totais['total_antes_imposto'], true),
+            'desconto_texto' => $util->num_f($totais['desconto_valor'], true),
             'imposto_texto' => $util->num_f($totais['imposto'], true),
             'total_texto' => $util->num_f($totais['total'], true),
         ]]);
@@ -308,6 +309,11 @@ class DevolucaoCompraController extends Controller
             return response()->json(['mensagem' => $e->getMessage()], 422);
         }
 
+        $diferenca = $this->nfe->diferencaDoAcerto($businessId, $ocorrencia, (float) $previa['totais']['nota']);
+        if ($diferenca !== null) {
+            $previa['avisos'][] = $diferenca;
+        }
+
         return response()->json($this->comTextos($previa));
     }
 
@@ -344,7 +350,11 @@ class DevolucaoCompraController extends Controller
 
         return response()->json([
             'mensagem' => $ok
-                ? 'NF-e de devolução cancelada.'.($volta === 'voltou' ? ' A mercadoria voltou ao estoque e a devolução está a expedir de novo.' : '')
+                ? 'NF-e de devolução cancelada.'.match ($volta) {
+                    'voltou' => ' A mercadoria voltou ao estoque e a devolução está a expedir de novo.',
+                    'sem_saldo' => ' O estoque NÃO voltou: confira o saldo do local da compra e abra a devolução de novo.',
+                    default => '',
+                }
                 : 'A SEFAZ não confirmou o cancelamento ('.((string) ($evento->cstat_evento ?? $evento->status)).').',
             'ok' => $ok,
         ], $ok ? 200 : 422);

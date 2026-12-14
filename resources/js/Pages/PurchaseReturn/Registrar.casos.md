@@ -133,11 +133,33 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DCREG-15`).
 - **Status: 🧪**
 
+## UC-DCREG-16 · Sair de outro local mantém saldo e lotes certos nos dois · `[estoque]`
+- **Persona:** o estoquista que devolve a peça separada no local "garantia" de uma compra lançada no local da loja.
+- **Aceite:** Dado 80 un compradas em L e 20 transferidas para G · Quando concluo 16 un saindo de G · Então nasce a
+  transferência de 16 de G para L, G fica com 4 e L com 60, no saldo físico e nos lotes · E as 60 de L podem ser vendidas ·
+  E cancelar devolve as 16 a G, mesmo que L já tenha vendido tudo · E sem saldo em G a devolução é recusada sem gravar nada.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DCREG-16`).
+- **Status: 🧪**
+
+## UC-DCREG-17 · O desconto do total da compra volta na proporção · `[valor]`
+- **Persona:** o financeiro que negociou 10% no total da compra e não pode cobrar do fornecedor mais do que pagou.
+- **Aceite:** Dado a compra de 1.000,00 com 10% (900,00) · Quando devolvo 200,00 de itens · Então a prévia, a devolução
+  e a parcela valem 180,00, e o extrato e o Financeiro dizem 720,00 · E com desconto fixo e imposto, devolver tudo em
+  duas vezes dá o total da compra.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DCREG-17`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.
 - [BACKLOG] Guardar o XML pela entrada por XML (`nfebrasil.entrada_xml_enabled` ligada) e ligar a nota guardada.
 
+- [BACKLOG] Compra já toda vendida ou transferida (saldo zero na compra) com a peça de volta no local "garantia": hoje é
+  recusada pelo saldo da compra; falta a regra.
+- [BACKLOG] Uma mesma linha saindo de dois locais: hoje cada linha tem um só local de saída.
+- [BACKLOG] Compra com lote, validade ou número de série: a tela não mostra nem deixa escolher o lote que sai.
+
 ## Trilha do tempo
+- 2026-12-14 · [W+C] UC-DCREG-16..17 (saída por outro local com transferência; desconto do total proporcional).
 - 2026-12-10 · [F+C] criado com a onda 5 do roteiro "Devolução V3.2 em produção".
 - 2026-12-11 · [F+C] UC-DCREG-10..11 (onda 6: painel da NF-e de devolução de compra).
 - 2026-12-11 · [F+C] UC-DCREG-12..15 (onda 7: local de saída por item e acerto no Financeiro).

@@ -109,6 +109,7 @@ interface Detalhe {
   nota: { chave: string; numero: string; serie: string } | null;
   itens: { produto: string; sku: string | null; quantidade: number; unidade: string; preco_texto: string; total_texto: string; local_saida?: string | null }[];
   antes_imposto_texto: string;
+  desconto_texto: string | null;
   imposto_texto: string;
   total: number;
   total_texto: string;
@@ -247,6 +248,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   <dl>
                     <dt className="text-muted-foreground">Itens</dt>
                     <dd className="text-right font-mono">{detalhe.antes_imposto_texto}</dd>
+                    {detalhe.desconto_texto && (
+                      <>
+                        <dt className="text-muted-foreground">Desconto da compra (proporcional)</dt>
+                        <dd className="text-right font-mono">− {detalhe.desconto_texto}</dd>
+                      </>
+                    )}
                     <dt className="text-muted-foreground">Imposto da compra</dt>
                     <dd className="text-right font-mono">{detalhe.imposto_texto}</dd>
                     <dt className="font-semibold">Total</dt>

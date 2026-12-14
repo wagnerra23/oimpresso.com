@@ -115,7 +115,7 @@ interface Props {
   expedicao?: ExpedicaoDaTela | null;
 }
 interface Previa {
-  totais: { antes_imposto_texto: string; imposto_texto: string; total_texto: string; total: number };
+  totais: { antes_imposto_texto: string; desconto_texto: string; desconto_valor: number; imposto_texto: string; total_texto: string; total: number };
 }
 interface Gravada {
   ocorrencia: { id: number; numero: string; estado: string; total: number };
@@ -654,6 +654,12 @@ function Itens({
                 <dl data-contract="totais">
                   <dt className="text-muted-foreground">Itens</dt>
                   <dd className="text-right font-mono">{previa.antes_imposto_texto}</dd>
+                  {previa.desconto_valor > 0 && (
+                    <>
+                      <dt className="text-muted-foreground">Desconto da compra (proporcional)</dt>
+                      <dd className="text-right font-mono">− {previa.desconto_texto}</dd>
+                    </>
+                  )}
                   <dt className="text-muted-foreground">{compra.imposto ? `Imposto (${compra.imposto.nome})` : 'Imposto'}</dt>
                   <dd className="text-right font-mono">{previa.imposto_texto}</dd>
                   <dt className="font-semibold">Total</dt>
