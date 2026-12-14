@@ -13,8 +13,23 @@ related_adrs: [448]
 > **Status: `proposto`.** Merge deste PR = "sim às 5 regras abaixo". Nenhum código muda aqui e
 > nenhum dado foi migrado.
 
-**A ideia em uma frase:** os dados vêm como estão no Delphi. O que parecer errado ganha um aviso, e
-o cliente avalia se quiser. Não corrigimos por conta própria nem pedimos revisão item a item.
+## A situação
+
+Vamos trazer clientes do Delphi para o oimpresso, começando por um piloto. Antes de migrar, olhamos
+cópias dos bancos de 3 clientes para saber em que estado estão os produtos e as compras.
+
+**O que encontramos:** os cadastros trazem problemas que já existem no Delphi hoje:
+
+- **Compras ligadas ao produto errado.** Em um cliente são 604 itens de compra. A nota diz uma coisa e o sistema aponta para outra, o que pode deixar errado o custo do produto.
+- **Vendas e compras com código de produto que não existe mais.** Em parte dos casos o cliente trocou o código. Nos outros, não sabemos o motivo.
+- **Produtos que parecem serviço** e um tipo de produto que não temos na nossa lista.
+- **Fórmulas de material** que o oimpresso ainda não sabe calcular.
+
+**Por que precisa de decisão:** sem uma regra, cada caso seria resolvido de um jeito. O cliente
+poderia ver custo, estoque ou histórico errado e achar que o erro é do oimpresso.
+
+**O que propomos:** trazer os dados como estão no Delphi. O que parecer errado ganha um aviso, e o
+cliente avalia se quiser. Não corrigimos por conta própria nem pedimos revisão item a item.
 
 ## As 5 regras
 
