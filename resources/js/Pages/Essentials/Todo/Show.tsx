@@ -201,7 +201,7 @@ export default function TodoShow({
 
   const confirmDeleteComment = () => {
     if (deleteCommentId === null) return;
-    router.get(`/essentials/todo/delete-comment/${deleteCommentId}`, {}, {
+    router.delete(`/essentials/todo/delete-comment/${deleteCommentId}`, {
       preserveScroll: true,
       onSuccess: () => {
         toast.success('Comentário removido.');
@@ -213,7 +213,7 @@ export default function TodoShow({
 
   const confirmDeleteDoc = () => {
     if (deleteDocId === null) return;
-    router.get(`/essentials/todo/delete-document/${deleteDocId}`, {}, {
+    router.delete(`/essentials/todo/delete-document/${deleteDocId}`, {
       preserveScroll: true,
       onSuccess: () => {
         toast.success('Anexo removido.');
