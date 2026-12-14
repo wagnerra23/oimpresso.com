@@ -131,6 +131,11 @@ function tuMotor(bool $dono): object
 
             return array_fill_keys(self::PARTES, 'do-dono');
         }
+
+        public function trabalhos(Request $request): array
+        {
+            return [['id' => 7, 'estado' => 'feito']];
+        }
     };
     app()->instance(TelaDoDono::class, $motor);
 
@@ -204,6 +209,18 @@ it('UC-JUNICA-02 · [T0] no motor de verdade, só o dono da empresa da sessão p
         // Dono da 98 com a sessão na 99: não é dono de lá.
         ->and($tela->disponivelPara(tuReq(tuUsuario(true, 98), [], 99)))->toBeFalse()
         ->and(fn () => $tela->dados(tuReq(tuUsuario(false))))->toThrow(HttpException::class);
+});
+
+it('UC-JUNICA-14 · [T0] perguntar pelas tarefas responde só ao dono e não remonta a tela', function () {
+    $motor = tuMotor(true);
+    $c = app(TelaUnicaController::class);
+
+    expect($c->trabalhos(tuReq(tuUsuario(true)), $motor)->getData(true))->toBe(['trabalhos' => [['id' => 7, 'estado' => 'feito']]])
+        ->and($motor->montagens)->toBe(0)
+        ->and(fn () => $c->trabalhos(tuReq(tuUsuario(false)), tuMotor(false)))->toThrow(HttpException::class)
+        // No motor de verdade: dono da 98 com a sessão na 99 também não passa.
+        ->and(fn () => app(TelaDoDonoDoMotor::class)->trabalhos(tuReq(tuUsuario(true, 98), [], 99)))->toThrow(HttpException::class)
+        ->and(app('router')->getRoutes()->getByName('jana.unica.trabalhos')?->gatherMiddleware())->toContain('auth', 'SetSessionData', 'can:jana.access');
 });
 
 it('UC-JUNICA-03 · toda parte do contrato existe na montagem de /forja/motor', function () {

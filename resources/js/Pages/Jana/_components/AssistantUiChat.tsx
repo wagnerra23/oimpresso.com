@@ -281,7 +281,7 @@ function ScrollToBottomBtn() {
       <button
         type="button"
         aria-label="Rolar pro fim"
-        className="absolute bottom-24 right-6 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background shadow-md transition hover:bg-accent disabled:invisible"
+        className="absolute bottom-3 right-6 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background shadow-md transition hover:bg-accent disabled:invisible"
       >
         <ArrowDown className="h-4 w-4" />
       </button>
@@ -544,7 +544,10 @@ export function JanaAssistantUiChat({
           <div className="h-4" />
         </ThreadPrimitive.Viewport>
 
-        <ScrollToBottomBtn />
+        {/* Logo acima do que vem depois da conversa: a altura do campo e dos chips varia, e a seta cobria o Enviar. */}
+        <div className="relative h-0 shrink-0">
+          <ScrollToBottomBtn />
+        </div>
 
         {!compacto && !hasUserMessage && <QuickPrompts sugestoes={sugestoes} />}
 

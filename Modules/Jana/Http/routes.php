@@ -89,6 +89,8 @@ Route::group(
         // desligada (padrão) volta para o Painel. Só troca a raiz `/ia` na etapa 8.
         Route::get('/unica', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'index'])
             ->name('jana.unica');
+        Route::get('/unica/trabalhos', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'trabalhos'])
+            ->name('jana.unica.trabalhos');
 
         // ---- Cockpit — DESATIVADO na onda 3, arquivo removido na onda 4 ------
         // O `ChatController@cockpit` renderizava `Jana/Cockpit`, que responde MOCK

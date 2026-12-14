@@ -8,20 +8,14 @@ import { Stack, Inline, Grid } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 import AvisoNoCelular from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/AvisoNoCelular';
-import DecisoesDoDia from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DecisoesDoDia';
 import DegrausDeConfianca from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DegrausDeConfianca';
 import EmailEAgenda from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EmailEAgenda';
 import EnvioAoCliente from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAoCliente';
 import EnvioAPessoas from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAPessoas';
-import JanelaDeDesfazer from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JanelaDeDesfazer';
 import JeitoDeEscrever from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JeitoDeEscrever';
 import MemoriaDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/MemoriaDoDono';
 import { AvisoDePausa, BotaoPausar } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/PausaDoMotor';
 import RegrasDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RegrasDoDono';
-import RelatorioMensal from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RelatorioMensal';
-import ResultadoDaSemana from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDaSemana';
-import RotinasDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RotinasDoDono';
-import ValoresParaConfirmar from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ValoresParaConfirmar';
 import { MetaCard } from '../../Index';
 import JanaMetaDrawer from '../JanaMetaDrawer';
 import JanaMetaNovaDrawer from '../JanaMetaNovaDrawer';
@@ -29,6 +23,7 @@ import type { Meta } from '../metaFormat';
 import AjustesDosModulos, { type ModuloNaJana } from './AjustesDosModulos';
 import type { Lado } from './lado';
 import { chegou, type PartesDoDono } from './partesDoDono';
+import TarefasDaJana from './TarefasDaJana';
 
 const TITULO: Record<Lado, string> = { tarefas: 'Tarefas', metas: 'Metas', ajustes: 'Ajustes' };
 
@@ -38,31 +33,6 @@ function Carregando() {
       <Skeleton className="h-24 w-full" />
       <Skeleton className="h-24 w-full" />
     </Stack>
-  );
-}
-
-function Tarefas({ dono }: { dono: Partial<PartesDoDono> }) {
-  const [alvo, setAlvo] = useState<number | null>(null);
-  if (!chegou(dono)) return <Carregando />;
-  return (
-    <>
-      {dono.emPausa && <AvisoDePausa />}
-      <ValoresParaConfirmar pendentes={dono.valoresParaConfirmar ?? []} />
-      <JanelaDeDesfazer janelas={dono.desfazer ?? []} />
-      <DecisoesDoDia
-        objetivos={dono.objetivos}
-        propostas={dono.propostas}
-        decididas={dono.decididas}
-        envioLigado={dono.envioLigado}
-        motivosRecusa={dono.motivosRecusa}
-        trabalhos={dono.trabalhos}
-        alvo={alvo}
-        onAlvo={setAlvo}
-      />
-      <RotinasDoDono rotinas={dono.rotinas ?? []} />
-      <ResultadoDaSemana semana={dono.semana} />
-      <RelatorioMensal relatorio={dono.relatorio} />
-    </>
   );
 }
 
@@ -164,7 +134,7 @@ export default function PainelAoLado({
           </Button>
         </Inline>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {lado === 'tarefas' && ehDono && <Tarefas dono={dono} />}
+          {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} /> : <Carregando />)}
           {lado === 'metas' && <Metas metas={metas} podeGerenciar={podeGerenciarMetas} />}
           {lado === 'ajustes' && (
             <>

@@ -38,7 +38,8 @@ steps:
 
 ### Seis mudanças aprovadas em 2026-12-14 (uso como o Claude Duet)
 
-[W]: "Sim, aprovo as seis". Estão no protótipo; a tela do sistema (`/ia/unica`) ainda não mudou.
+[W]: "Sim, aprovo as seis". Estão no protótipo e na tela do sistema (`/ia/unica`, chave desligada), menos
+"Prontos", que entra na etapa 6. O arquivo da mudança 4 é hoje a planilha do resultado do trabalho longo.
 
 1. Abre com uma mensagem curta. Caixa, agenda, metas e o que foi feito à noite só aparecem se a pessoa pedir.
 2. A decisão é uma mensagem da Jana, uma por vez, com **Sim**, **Editar** e **Depois**. "Não fazer" fica dentro
