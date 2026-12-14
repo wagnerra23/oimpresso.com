@@ -84,7 +84,7 @@ final class NegocioParadoFonte implements FonteDeTarefas
             $valor = round((float) $d['valor_estimado'], 2);
             $rs = $ponderado($f);
             $diasParado = (int) $d['dias_parado'];
-            $fechamento = isset($d['data_fechamento_prevista']) && $d['data_fechamento_prevista'] !== null
+            $fechamento = isset($d['data_fechamento_prevista'])
                 ? CarbonImmutable::parse((string) $d['data_fechamento_prevista'])->startOfDay()
                 : null;
             $diasAteFechar = $fechamento !== null ? (int) $ctx->hoje->startOfDay()->diffInDays($fechamento, false) : null;
