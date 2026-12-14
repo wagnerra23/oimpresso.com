@@ -78,6 +78,8 @@ export type Cartao = {
   conta: string | null;
   mensagem: Mensagem | null;
   estado: EstadoDoCartao | null;
+  // Onda E: a tela do módulo dono onde o dono faz o que o cartão propõe (TelaDoCartao.php).
+  tela?: { rotulo: string; href: string } | null;
   detalhe: {
     quantidade: number | null;
     maior_atraso_dias: number | null;
