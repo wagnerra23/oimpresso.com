@@ -47,11 +47,14 @@ function mcjUsuario(string ...$pode): Authorizable
     };
 }
 
+beforeEach(function () {
+    if (config('database.default') !== 'sqlite') {
+        $this->markTestSkipped('Cria tabelas sintéticas: só no sqlite em memória.');
+    }
+});
+
 function mcjMontar(): void
 {
-    if (DB::connection()->getDriverName() !== 'sqlite') {
-        test()->markTestSkipped('Cria tabelas sintéticas: só no sqlite em memória.');
-    }
     Schema::dropIfExists('business');
     Schema::dropIfExists('activity_log');
     Schema::create('business', function ($t) {

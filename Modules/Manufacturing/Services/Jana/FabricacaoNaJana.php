@@ -51,12 +51,12 @@ final class FabricacaoNaJana implements ModuloConectado
     {
         DB::transaction(function () use ($businessId, $chave, $valor) {
             $empresa = Business::where('id', $businessId)->lockForUpdate()->firstOrFail();
-            $atual = (array) json_decode((string) $empresa->manufacturing_settings, true);
+            $atual = (array) json_decode((string) $empresa->getAttribute('manufacturing_settings'), true);
             Business::where('id', $businessId)->update(['manufacturing_settings' => json_encode([$chave => $valor] + $atual)]);
         });
     }
 
-    public function telaCompleta(): ?string
+    public function telaCompleta(): string
     {
         return '/manufacturing/settings';
     }
